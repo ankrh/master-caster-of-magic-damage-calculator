@@ -341,7 +341,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Blood Lust does not reach the breath channel, so the only feature the fixture adds cannot move the breath 3.',
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. The doubling is applied per pre-melee channel and only where `channel.key === \'thrown\'` (combat.js:675-677); Fire Breath rides its own channel and keeps `channel.strength` untouched, so Blood Lust has no breath effect to remove. bloodLustDoublesThrownCoM2 runs the same version and ability with a thrown channel and pins the doubling at 6.000, though it is not a one-value sibling — it differs in a.atk, the channel, the To Hit fields and b.hp.',
+        'Keep, and the absence is the rule under test. The doubling is applied per pre-melee channel and only where `channel.key === \'thrown\'` (the pre-melee channel loop in `resolveCombat`, combat.js); Fire Breath rides its own channel and keeps `channel.strength` untouched, so Blood Lust has no breath effect to remove. bloodLustDoublesThrownCoM2 runs the same version and ability with a thrown channel and pins the doubling at 6.000, though it is not a one-value sibling — it differs in a.atk, the channel, the To Hit fields and b.hp.',
     },
   },
   bloodLustThrownCoM1MeleeOnly: {
@@ -366,7 +366,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `targetIsNormal` is false for a fantastic defender (combat_effects.js:356-358), so `bloodLustMeleeAttack` returns the strength unchanged on both the melee and the thrown call and Blood Lust has nothing to remove. bloodLustThrownCoM2 differs only in b.unitType and pins 8.000 against this 4.000; b.unitType is the live half.',
+        'Keep, and the absence is the rule under test. `targetIsNormal` is false for a fantastic defender (`bloodLustMeleeAttack`, combat_effects.js), so `bloodLustMeleeAttack` returns the strength unchanged on both the melee and the thrown call and Blood Lust has nothing to remove. bloodLustThrownCoM2 differs only in b.unitType and pins 8.000 against this 4.000; b.unitType is the live half.',
     },
   },
   bloodLustThrownWarlord: {
@@ -394,7 +394,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Blood Lust does not reach the conventional ranged channel, so the only feature the fixture adds cannot move the missile 3.',
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `bloodLustMeleeAttack` has three call sites in Calculator/: the melee pair at combat.js:28-29, and the pre-melee channel loop at combat.js:676, which reaches it only where `channel.key === \'thrown\'` (combat.js:675). The conventional ranged phase calls none of them, so Blood Lust has no ranged strength to double and nothing to remove. bloodLustMagicalRangedUndoubledWarlord makes the same claim at the other modern engine; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
+        'Keep, and the absence is the rule under test. `bloodLustMeleeAttack` has three call sites in Calculator/: the melee pair near the top of `resolveCombat` (combat.js), and the pre-melee channel loop in the same function, which reaches it only where `channel.key === \'thrown\'`. The conventional ranged phase calls none of them, so Blood Lust has no ranged strength to double and nothing to remove. bloodLustMagicalRangedUndoubledWarlord makes the same claim at the other modern engine; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
     },
   },
   bloodLustMagicalRangedUndoubledWarlord: {
@@ -426,7 +426,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `targetIsNormal` is false for a fantastic defender, so `bloodLustMeleeAttack` returns the strength unchanged (combat_effects.js:356-358) and Blood Lust has nothing to remove. bloodLustDoublesVsNormalCoM differs only in b.unitType and pins 6.000 against this 3.000; b.unitType is the live half.',
+        'Keep, and the absence is the rule under test. `targetIsNormal` is false for a fantastic defender, so `bloodLustMeleeAttack` returns the strength unchanged (combat_effects.js) and Blood Lust has nothing to remove. bloodLustDoublesVsNormalCoM differs only in b.unitType and pins 6.000 against this 3.000; b.unitType is the live half.',
     },
   },
   bloodLustFantasticBecomesDeathRealmCoM2: {
@@ -509,7 +509,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the trigger guard `if (outcome.damage <= 0) return outcome;` (combat_fear_and_touch.js:247) is the assertion itself, so with the armor blocking every point the one feature the fixture adds cannot move the zero.',
+        'Inert by construction: the trigger guard `if (outcome.damage <= 0) return outcome;` (the Bloodsucker block of `convolveTouchAttacks`, combat_fear_and_touch.js) is the assertion itself, so with the armor blocking every point the one feature the fixture adds cannot move the zero.',
       'name-binds-nothing':
         'Keep, and the absence is the rule under test. A tokenisation artefact as well: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker armor blocks all no trigger warlord\', where the ability is one unsplittable token (tools/preset_vacuity_sweep.js). bloodsuckerBasicMeleeWarlord is the positive arm at 7.000; it differs in a.atk, b.def and b.hp.',
     },
@@ -732,7 +732,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.destruction':
-        'Keep, and the absence is the rule under test. `destructionFailProb` returns 0 as soon as the defender carries Magic Immunity (combat_special_attacks.js:147), before the modifier is read at all, so the Destruction the fixture arms has no roll left for the ablation to remove; the comment at :140-142 records the deliberate asymmetry, that Death and Stoning Immunity do not apply to a Chaos-realm touch but Magic Immunity does. Magic Immunity is the live half. destructionWholeUnitCoM2 differs only in b.abilities.magicImmunity and pins 20.000 against this 0.',
+        'Keep, and the absence is the rule under test. `destructionFailProb` returns 0 as soon as the defender carries Magic Immunity (its `destructionReachesRoll` test, combat_special_attacks.js), before the modifier is read at all, so the Destruction the fixture arms has no roll left for the ablation to remove; the comment above `destructionFailProb` records the deliberate asymmetry, that Death and Stoning Immunity do not apply to a Chaos-realm touch but Magic Immunity does. Magic Immunity is the live half. destructionWholeUnitCoM2 differs only in b.abilities.magicImmunity and pins 20.000 against this 0.',
     },
   },
   destructionHighResistanceCoM2: {
@@ -745,7 +745,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: at effective Res 10 no Destruction roll can fail, so the result is 0 whatever save modifier the fixture sets, and the melee 1 is fully blocked by def 1.',
       'a.ability.destruction':
-        'Keep, and the absence is the rule under test. The discriminator is b.res, which is not an ablatable feature: `destructionFailProb` returns 0 once `effectiveRes >= 10` (combat_special_attacks.js:149), and res 10 with modifier 0 reaches exactly that. destructionWholeUnitCoM2 differs only in b.res and pins 20.000 against this 0.',
+        'Keep, and the absence is the rule under test. The discriminator is b.res, which is not an ablatable feature: `destructionFailProb` returns 0 once `effectiveRes >= 10` (combat_special_attacks.js), and res 10 with modifier 0 reaches exactly that. destructionWholeUnitCoM2 differs only in b.res and pins 20.000 against this 0.',
     },
   },
   destructionRangedMagicCoM2: {
@@ -799,7 +799,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that MoM has no Destruction at all, and the melee 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
       'a.ability.destruction':
-        'Keep, and the absence is the rule under test. `destructionFailProb` returns 0 for any version whose id does not begin `com2_` (combat_special_attacks.js:146), ahead of both the Magic Immunity test and the resistance read, so at mom_1.31 there is no roll left for the ablation to remove. The discriminator is the version, which is not an ablatable feature. destructionWholeUnitCoM2 is the positive arm at 20.000; it is not a one-value sibling, differing in the version and in the to-hit control that version offers (hitChance in place of toHitMod). The `version-dead` label is literally true and uninformative: this is the only preset in Calculator/presets_*.js that configures the ability at mom_1.31, every other fixture that sets it standing in the CoM2/Warlord block at presets_warlord_effects.js:613-696.',
+        'Keep, and the absence is the rule under test. `destructionFailProb` returns 0 for any version that is not a modern one (`destructionInVersion`, read through `destructionReachesRoll`, combat_special_attacks.js), ahead of both the Magic Immunity test and the resistance read, so at mom_1.31 there is no roll left for the ablation to remove. The discriminator is the version, which is not an ablatable feature. destructionWholeUnitCoM2 is the positive arm at 20.000; it is not a one-value sibling, differing in the version and in the to-hit control that version offers (hitChance in place of toHitMod). The `version-dead` label is literally true and uninformative: this is the only preset in Calculator/presets_*.js that configures the ability at mom_1.31, every other fixture that sets it standing in the CoM2/Warlord fixtures of this file\'s Destruction section.',
     },
   },
   // --- Angelic Guardians (Warlord global: grants/improves Exorcise on friendly units) ---

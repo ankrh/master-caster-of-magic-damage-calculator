@@ -488,7 +488,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.700, sdDmgToB: 0.458 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A tokenisation artefact - containsRun looks for \'lava smelter resist elements\' / \'lava smelter resist elem\' and \'lava smelter elemental armor\' / \'lava smelter elem armor\', and the key says \'lava smelter protections stack warlord\'. The key names the interaction rather than either operand, and the sweep binds one candidate at a time, so a stacking claim can have no single named candidate. Both operands are live: they are two separate writes to effectiveDefense with independent gates, +4 at combat_effects.js:438-440 and +12 at :442-444, so ablating either leaves the other\'s write standing.',
+        'Keep. A tokenisation artefact - containsRun looks for \'lava smelter resist elements\' / \'lava smelter resist elem\' and \'lava smelter elemental armor\' / \'lava smelter elem armor\', and the key says \'lava smelter protections stack warlord\'. The key names the interaction rather than either operand, and the sweep binds one candidate at a time, so a stacking claim can have no single named candidate. Both operands are live: they are two separate writes to effectiveDefense with independent gates, +4 at `effectiveDefense:resistElements` and +12 at `effectiveDefense:elementalArmor` (`EFFECTIVE_DEFENSE_STEPS`, combat_effects.js), so ablating either leaves the other\'s write standing.',
     },
   },
   rustClearsLavaSmelterProtectionsWarlord: {

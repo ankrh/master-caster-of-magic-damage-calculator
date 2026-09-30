@@ -30,7 +30,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: a non-normal weapon fails the test at combat_special_attacks.js:601, so no Weapon Immunity marker is set and the floor of 10 at combat_effects.js:826 never runs. a.weapon=magic is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: a non-normal weapon leaves `Weapon_Plus1` above 0 (`BU_Construct`, dos_unitcalc.js), so `Battle_Unit_Attack_Immunities` sets no Weapon Immunity bit and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. a.weapon=magic is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
   weaponImmunityFantastic: {
@@ -40,7 +40,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the marker is offered only against a Normal-type attacker (combat_special_attacks.js:602), so a fantastic attacker never sets it and the floor of 10 at combat_effects.js:826 never runs. The unit type is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: the marker is offered only against a Normal-type attacker - `BU_Construct` (dos_unitcalc.js) raises a fantastic unit\'s `Weapon_Plus1` to 1, so `Battle_Unit_Attack_Immunities` never sets the Weapon Immunity bit - and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. The unit type is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
   weaponImmunityHero: {
@@ -50,7 +50,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: a hero is not a Normal-type attacker, so the same test at combat_special_attacks.js:602 that weaponImmunityFantastic takes on the fantastic side refuses the marker here and the floor of 10 never runs. a.unitType=hero is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: a hero is not a Normal-type attacker, so `weaponImmunityApplies` (combat_special_attacks.js) refuses the marker here and the floor of 10 never runs. That is the DOS reader outside the 1.31 port, which executes no hero card yet (hero rows, TASKS F41). a.unitType=hero is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
   weaponImmunityCounter: {
@@ -83,7 +83,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Weapon Immunity does not reach a magic ranged attack, so the only feature the fixture adds cannot move the number. The discriminator is a.rtbType, which candidates() does not enumerate.',
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the ranged branch offers the marker only for a physical shot - missile or boulder (combat_effects.js:964, 983) - and magic_c is neither. weaponImmunityRangedMissile differs only in a.rtbType and pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: the ranged branch of `Battle_Unit_Attack_Immunities` (dos_attack.js) offers the marker only for a physical shot - missile or boulder - and magic_c is neither. weaponImmunityRangedMissile differs only in a.rtbType and pins 0 against this 10.',
     },
   },
   // --- Weapon Immunity (version-specific) ---
@@ -126,7 +126,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a generic hull bypasses Weapon Immunity in 1.31, so the only feature the fixture adds cannot move the number. The discriminator is aUnitName, which candidates() does not reach.',
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: 1.31 marks generic hulls as carrying a magical weapon, so the marker is refused at combat_special_attacks.js:605 and the floor of 10 at combat_effects.js:826 never runs. weaponImmunityGenericPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 1.800.',
+        'Keep, and the absence is the rule under test: 1.31 marks generic hulls as carrying a magical weapon - `BU_Construct` (dos_unitcalc.js) raises `Weapon_Plus1` to 1 for a race at or above Generic - so `Battle_Unit_Attack_Immunities` refuses the marker and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. weaponImmunityGenericPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 1.800.',
     },
   },
   weaponImmunityGenericPatched: {
@@ -147,7 +147,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a generic hull bypasses Weapon Immunity in 1.31 on the ranged path too, so the only feature the fixture adds cannot move the number. The discriminator is aUnitName, which candidates() does not reach.',
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: a boulder is a physical shot and passes the ranged branch\'s own test (combat_effects.js:964, 983), so it is the generic gate at combat_special_attacks.js:605 alone that refuses the marker here. weaponImmunityGenericCatapultPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 3.000.',
+        'Keep, and the absence is the rule under test: a boulder is a physical shot and passes the ranged branch\'s own class test (`Battle_Unit_Attack_Immunities`, dos_attack.js), so it is the generic hull\'s `Weapon_Plus1` write in `BU_Construct` (dos_unitcalc.js) alone that refuses the marker here. weaponImmunityGenericCatapultPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 3.000.',
     },
   },
   weaponImmunityGenericCatapultPatched: {
@@ -177,7 +177,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Missile Immunity does not cover a boulder, so the only feature the fixture adds cannot move the number. The discriminator is a.rtbType, which candidates() does not enumerate.',
       'b.ability.missileImmunity':
-        'Keep, and the absence is the rule under test: the immunity mask reads missileAttack, which the ranged branch sets from rangedType === \'missile\' alone (combat_effects.js:963, 980), so a boulder never opens the missile arm at combat_effects.js:781 and the defense stays at its own 2. missileImmunityMissile differs only in a.rtbType and pins 0 against this 2.400.',
+        'Keep, and the absence is the rule under test: the immunity mask sets its Missile bit for the missile class alone (`Battle_Unit_Attack_Immunities`, dos_attack.js), so a boulder never opens the blanket marker in `Battle_Unit_Defense_Special` and the defense stays at its own 2. missileImmunityMissile differs only in a.rtbType and pins 0 against this 2.400.',
     },
   },
   missileImmunityMagic: {
@@ -190,7 +190,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Missile Immunity does not cover a magic ranged attack, so the only feature the fixture adds cannot move the number. The discriminator is a.rtbType, which candidates() does not enumerate.',
       'b.ability.missileImmunity':
-        'Keep, and the absence is the rule under test: magic_c is not a missile, so missileAttack stays false (combat_effects.js:963, 980) and the mask arm at combat_effects.js:781 never opens. missileImmunityMissile is the positive arm at the same shot strength, though not a one-value sibling - it also sets b.def 2.',
+        'Keep, and the absence is the rule under test: magic_c is not of the missile class, so `Battle_Unit_Attack_Immunities` sets no Missile bit and the blanket marker in `Battle_Unit_Defense_Special` (both dos_attack.js) never opens. missileImmunityMissile is the positive arm at the same shot strength, though not a one-value sibling - it also sets b.def 2.',
     },
   },
   missileImmunityMelee: {
@@ -202,7 +202,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Missile Immunity does not reach a melee attack, so the only feature the fixture adds cannot move the number. The discriminator is that the attacker has melee only, which candidates() does not enumerate.',
       'b.ability.missileImmunity':
-        'Keep, and the absence is the rule under test: the mask is gated on isRanged before it looks at any immunity bit (combat_effects.js:780), and the melee branch builds a descriptor that sets neither isRanged nor missileAttack (combat_effects.js:952-961). missileImmunityMissile is the positive arm, though not a one-value sibling - it also sets b.def 2.',
+        'Keep, and the absence is the rule under test: the blanket marker in `Battle_Unit_Defense_Special` is gated on a non-melee attack before it looks at any immunity bit, and the melee branch of `Battle_Unit_Attack_Immunities` (both dos_attack.js) sets no Missile bit. missileImmunityMissile is the positive arm, though not a one-value sibling - it also sets b.def 2.',
     },
   },
   missileImmunityArmorPiercing: {
@@ -286,7 +286,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Fire Immunity does not reach a melee attack, so the only feature the fixture adds cannot move the number. The discriminator is that the attacker has melee only, which candidates() does not enumerate.',
       'b.ability.fireImmunity':
-        'Keep, and the absence is the rule under test: the mask is gated on isRanged before it looks at any immunity bit (combat_effects.js:780), and the melee branch sets neither isRanged nor fireAttack (combat_effects.js:952-961). fireImmunityFireBreath is the positive arm and carries the same contrast inside one card - its breath is blocked while its melee lands against the defender\'s own 2.',
+        'Keep, and the absence is the rule under test: the blanket marker in `Battle_Unit_Defense_Special` is gated on a non-melee attack before it looks at any immunity bit, and the melee branch of `Battle_Unit_Attack_Immunities` (both dos_attack.js) sets no Fire bit. fireImmunityFireBreath is the positive arm and carries the same contrast inside one card - its breath is blocked while its melee lands against the defender\'s own 2.',
     },
   },
   fireImmunityNotThrown: {
@@ -298,7 +298,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Fire Immunity does not reach a physical Thrown attack, so the only feature the fixture adds cannot move the number. The discriminator is a.rtbType, which candidates() does not enumerate.',
       'b.ability.fireImmunity':
-        'Keep, and the absence is the rule under test: the thrown branch sets fireAttack only for a fire breath (combat_effects.js:987, 998), so a plain Thrown leaves the fire arm of the mask (combat_effects.js:782) shut and both the thrown 3 and the melee 1 land. fireImmunityFireBreath is the positive arm, though not a one-value sibling - it also differs in the attack strengths and in b.def.',
+        'Keep, and the absence is the rule under test: `Battle_Unit_Attack_Immunities` sets its Fire bit only for a fire breath, so a plain Thrown leaves the blanket marker in `Battle_Unit_Defense_Special` (both dos_attack.js) shut to Fire Immunity and both the thrown 3 and the melee 1 land. fireImmunityFireBreath is the positive arm, though not a one-value sibling - it also differs in the attack strengths and in b.def.',
     },
   },
   fireImmunityNotMissile: {
@@ -311,7 +311,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Fire Immunity does not reach a missile, so the only feature the fixture adds cannot move the number. The discriminator is a.rtbType, which candidates() does not enumerate.',
       'b.ability.fireImmunity':
-        'Keep, and the absence is the rule under test: the ranged branch never sets fireAttack at all (combat_effects.js:971-984), so a missile can only open the mask\'s missile arm, never the fire arm at combat_effects.js:782. missileImmunityMissile shoots the identical attacker into the arm that does open and pins 0, though it is not a one-value sibling - it also sets b.def 2.',
+        'Keep, and the absence is the rule under test: `Battle_Unit_Attack_Immunities` sets its Fire bit for a fire breath alone, so a missile can open the blanket marker in `Battle_Unit_Defense_Special` (both dos_attack.js) only through its Missile bit, never through Fire. missileImmunityMissile shoots the identical attacker into the arm that does open and pins 0, though it is not a one-value sibling - it also sets b.def 2.',
     },
   },
   fireImmunityAfterArmorPiercing: {
@@ -321,7 +321,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.armorPiercing':
-        'Keep, and the absence is the rule under test: the Fire Immunity marker is cashed in by an outright assignment, u.effectiveDefense = ctx.defenseSpecialValue (combat_effects.js:834), and 1.31 runs that step after the halving at combat_effects.js:822 - the list orders armorPiercing at combat_effects.js:852 ahead of defenseSpecial at 854. Whatever Armor Piercing wrote is discarded, so on any card where the marker is set its presence cannot move the number. The size is what pins that order: halving the assigned 50 instead would leave 25 and let the 70-strength breath deal 45.',
+        'Keep, and the absence is the rule under test: the Fire Immunity marker is cashed in by an outright return of `MOM_DEFENSE_SPECIAL_VALUE`, and `Battle_Unit_Defense_Special` (dos_attack.js) makes that return after its Armor Piercing halving. Whatever Armor Piercing wrote is discarded, so on any card where the marker is set its presence cannot move the number. The size is what pins that order: halving the assigned 50 instead would leave 25 and let the 70-strength breath deal 45.',
     },
   },
   fireImmunityIllusionOverrides: {
@@ -353,7 +353,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a defending unit\'s Cause Fear does nothing in this build, so the only feature the fixture adds cannot move the number. The discriminator is the version, which candidates() does not enumerate.',
       'b.ability.fear':
-        'Keep, and the absence is the rule under test: aFearedByB is bFear && opts.version !== \'mom_1.31\' (combat.js:190), so B\'s Cause Fear is silenced in this build and only the phase row survives it (combat.js:193). The expectation is what catches a build that let it through: A carries Resistance 5, so a live defender fear would fail its roll half the time and cut the 5.000 A deals.',
+        'Keep, and the absence is the rule under test: aFearedByB is bFear && !isMoM131Version(opts.version) (`resolveCombat`, combat.js), so B\'s Cause Fear is silenced in this build and only the phase row survives it (`showFearNoop`, the same function). The expectation is what catches a build that let it through: A carries Resistance 5, so a live defender fear would fail its roll half the time and cut the 5.000 A deals.',
     },
   },
   fearDeathImmune: {
@@ -363,7 +363,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.fear':
-        'Keep, and the absence is the rule under test: fearFailProb returns 0 for a Death-Immune target before any roll (combat_fear_and_touch.js:24), so A\'s Cause Fear moves nothing. It also leaves A itself unfeared, because 1.31\'s self-fear bug arms only while that probability is positive (combat.js:191) - which is what the 5.000 on the attacker side pins. b.ability.deathImmunity is the live half.',
+        'Keep, and the absence is the rule under test: `BU_CauseFear` (dos_attack.js) returns before any roll for a Death-Immune target, so A\'s Cause Fear moves nothing. It also leaves A itself unfeared, because 1.31\'s self-fear bug arms only while that probability is positive (`aFearBug`, `resolveCombat`, combat.js) - which is what the 5.000 on the attacker side pins. b.ability.deathImmunity is the live half.',
     },
   },
   fearMagicImmune: {
@@ -373,7 +373,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.fear':
-        'Keep, and the absence is the rule under test: Magic Immunity is never tested inside fearFailProb; it arrives as the +30 on the death-realm resistance (combat_effects.js:540, in this build\'s list at combat_effects.js:572), which clears the effectiveRes >= 10 return (combat_fear_and_touch.js:26). So A\'s Cause Fear moves nothing, and with that probability at zero the 1.31 self-fear bug does not arm either (combat.js:191) - the 5.000 on the attacker side is that second half. b.ability.magicImmunity is the live half.',
+        'Keep, and the absence is the rule under test: Magic Immunity is never tested inside `BU_CauseFear`; it arrives as the +30 on the death-realm resistance (`Combat_Effective_Resistance`, both dos_attack.js), which leaves no d10 face above the threshold (`dosResistanceFailChance`, combat_phases.js). So A\'s Cause Fear moves nothing, and with that probability at zero the 1.31 self-fear bug does not arm either (`aFearBug`, `resolveCombat`, combat.js) - the 5.000 on the attacker side is that second half. b.ability.magicImmunity is the live half.',
     },
   },
   fearNotRanged: {
@@ -386,7 +386,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Cause Fear does not reach a ranged exchange, so the only feature the fixture adds cannot move the number. The discriminator is rangedCheck, which candidates() does not enumerate.',
       'a.ability.fear':
-        'Keep, and the absence is the rule under test: both Cause Fear reads are gated on !isRanged (combat.js:173-174), so a ranged exchange never computes a fear probability at all and the missile 5 stands undiminished. fearBasic is the positive arm in the same build, though not a one-value sibling - it is a four-figure melee card.',
+        'Keep, and the absence is the rule under test: both Cause Fear reads are gated on !isRanged (`dosClickContext`, combat_phases.js), so a ranged exchange never computes a fear probability at all and the missile 5 stands undiminished. fearBasic is the positive arm in the same build, though not a one-value sibling - it is a four-figure melee card.',
     },
   },
 
@@ -423,7 +423,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.448, sdDmgToB: 0.789 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: the Illusion step is gated on the target not carrying Illusion Immunity (combat_effects.js:769), so the zeroing at combat_effects.js:768 never runs and the defender keeps its own 6. illusionMelee is the same card without the immunity and pins 1.500 against this 0.449.',
+        'Keep, and the absence is the rule under test: the Illusion bit is cleared when the target carries Illusion Immunity, so the zeroing return in `Battle_Unit_Defense_Special` (dos_attack.js) never runs and the defender keeps its own 6. illusionMelee is the same card without the immunity and pins 1.500 against this 0.449.',
     },
   },
   trueSightNegatesIllusion: {
@@ -629,7 +629,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.cityPosition=wall':
-        'Keep, and the absence is the rule under test: CoM2 takes City Walls as EffectiveDefense extra defense, folded into the seed at combat_effects.js:428 from the value supplied at combat_effects.js:723, and the very next step assigns u.effectiveDefense = 0 and returns HALT (combat_effects.js:431). The walls are discarded with the base Defense rather than surviving it. illusionCityWalls is the same card in the DOS engine - the only other difference is that build\'s own To Hit control, toHitMod in place of hitChance - and pins 2.000, because there the bonus is added after the whole sequence has run (combat_effects.js:1074).',
+        'Keep, and the absence is the rule under test: CoM2 takes City Walls as EffectiveDefense extra defense, folded into the seed at `effectiveDefense:base` (`EFFECTIVE_DEFENSE_STEPS`, combat_effects.js; no caller supplies that value at present), and the very next step, `effectiveDefense:illusion`, assigns u.effectiveDefense = 0 and returns HALT. The walls are discarded with the base Defense rather than surviving it. illusionCityWalls is the same card in the DOS engine - the only other difference is that build\'s own To Hit control, toHitMod in place of hitChance - and pins 2.000, because there the bonus is added after the whole sequence has run (`BU_ProcessAttack`, after its `Battle_Unit_Defense_Special` call, dos_attack.js).',
     },
   },
   cityWallsAfterWarpDefenseCoM2: {
@@ -689,7 +689,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.immolation':
-        'Keep, and the absence is the rule under test: the spell path builds its own descriptor with no illusion term (combat_effects.js:1027-1037), so ctx.illusion is false for the Immolation defense and the zeroing at combat_effects.js:768 is skipped; Immolation\'s strength 4 in this build (combat_special_attacks.js:641) then meets the defender\'s own Defense 4 at 100% To Block and none of it lands. Contributing zero is the claim, so ablating it cannot move a number - the 1.000 is the melee that Illusion does reach, and an Illusion that reached the spell path would make it 5.000.',
+        'Keep, and the absence is the rule under test: the spell path hands `Battle_Unit_Defense_Special` the spell\'s own immunity mask, which has no Illusion bit (`Apply_Battle_Unit_Damage_From_Spell`, dos_attack.js), so the zeroing return is skipped for the Immolation defense; Immolation\'s strength 4 in this build (`MOM_IMMOLATION_STRENGTH`, passed by `BU_ProcessAttack`) then meets the defender\'s own Defense 4 at 100% To Block and none of it lands. Contributing zero is the claim, so ablating it cannot move a number - the 1.000 is the melee that Illusion does reach, and an Illusion that reached the spell path would make it 5.000.',
     },
   },
 
@@ -715,7 +715,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
       'b.ability.invisibility':
-        'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity satisfies aCanSeeB whatever the defender has (combat_phases.js:276), so the ranged early return at combat.js:1147 is not taken and the MoM To Hit penalty is not applied (combat_phases.js:278). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity and pins 0 against this 1.500.',
+        'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity sees the defender whatever it has (`Check_Attack_Ranged`), so `Battle_Unit_Attack` does not refuse the shot and the MoM To Hit penalty is not applied (`BU_ProcessAttack`, all dos_attack.js). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity and pins 0 against this 1.500.',
     },
   },
   // MoM 1.31's ranged click on an invisible defender: `Battle_Unit_Attack` asks
@@ -861,7 +861,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
       'b.ability.invisibility':
-        'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity satisfies aCanSeeB (combat_phases.js:276), so the ten-point melee penalty at combat_phases.js:280 is skipped and the attack stays at its base 30%. invisibilityMelee is the same card without the attacker\'s immunity and pins 1.000 against this 1.500.',
+        'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity is exempt from the Invisibility test in `BU_ProcessAttack` (dos_attack.js), so its ten-point To Hit penalty is skipped and the attack stays at its base 30%. invisibilityMelee is the same card without the attacker\'s immunity and pins 1.000 against this 1.500.',
     },
   },
   invisibilityDoomIgnores: {
@@ -1595,7 +1595,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that Inner Power grants nothing to a unit carrying neither Fire Immunity nor Lightning Resist, so the only feature the fixture adds cannot move the number. The discriminator is the *absence* of those two flags, and candidates() enumerates only what a preset configures (tools/preset_vacuity_sweep.js:250-293).',
+        'Inert by construction: the claim is that Inner Power grants nothing to a unit carrying neither Fire Immunity nor Lightning Resist, so the only feature the fixture adds cannot move the number. The discriminator is the *absence* of those two flags, and candidates() enumerates only what a preset configures (`candidates` in tools/preset_vacuity_sweep.js).',
       'a.ability.innerPower':
         'Keep, and the absence is the rule under test: Inner Power\'s block is gated on `(U.Fireimmunity or U.lightningresist)` on the calculated record ($005A1957, Units.RecalculateUnits.pas). With neither flag set the block never runs, so its +3 melee is not written and atk 1 stays 1. innerPowerFireImmunityMeleeCoM2 is this card with `fireImmunity` added to the same ability map and pins 4.000 against this 1.000.',
     },
@@ -1647,7 +1647,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that Orihalcon\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate - it reaches the ability maps, the seven UNIT_FIELD_DEFAULTS fields, the identity fields and the top-level combat fields (tools/preset_vacuity_sweep.js:250-293).',
+        'Inert by construction: the claim is that Orihalcon\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate - it reaches the ability maps, the seven UNIT_FIELD_DEFAULTS fields, the identity fields and the top-level combat fields (`candidates` in tools/preset_vacuity_sweep.js).',
       'a.armor=orihalcon':
         'Keep, and the absence is the rule under test: Orihalcon\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A0E4B, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its other write, +1 Resistance, cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js) and no phase rolls against A\'s Resistance. orihalconMagicRangedBonusCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
     },
@@ -1686,7 +1686,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that Reinforce Magic\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate (tools/preset_vacuity_sweep.js:250-293).',
+        'Inert by construction: the claim is that Reinforce Magic\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate (`candidates` in tools/preset_vacuity_sweep.js).',
       'a.ability.reinforceMagic':
         'Keep, and the absence is the rule under test: Reinforce Magic\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A1F12, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its unconditional +2 Resistance cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js) and no phase rolls against A\'s Resistance. reinforceMagicMagicRangedCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
     },
@@ -1811,7 +1811,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that the hero package\'s +2 does not reach a Thrown channel, so neither feature the fixture adds can move the number. The discriminator is the thrown entry in a.modernAttacks, which candidates() does not enumerate (tools/preset_vacuity_sweep.js:250-293).',
+        'Inert by construction: the claim is that the hero package\'s +2 does not reach a Thrown channel, so neither feature the fixture adds can move the number. The discriminator is the thrown entry in a.modernAttacks, which candidates() does not enumerate (`candidates` in tools/preset_vacuity_sweep.js).',
       'a.ability.tactician':
         'Keep, and the absence is the rule under test: the hero arm\'s secondary write is `if U.ranged > 0 then Inc(U.ranged, 2)` ($005A6135, Units.RecalculateUnits.pas), and a thrown attack is `U.thrown`, not `U.ranged`, so Thrown 1 stays 1. The arm\'s other writes cannot show either: the melee +2 is refused by `B.attack > 0` with base melee 0, and A\'s Defense and Resistance are never scored against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js).',
       'a.unitType=hero':

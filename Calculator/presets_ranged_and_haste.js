@@ -237,7 +237,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000, regDmgToB: 1.701, sdRegDmgToB: 0.458 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. B holds def 1, so a non-AP breath 1 can be blocked and B counters; lightning\'s own AP arm at combat_effects.js:997 halves def to 0 for the kill. No one-value sibling exists - fireBreathBasic differs in b.def as well.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. B holds def 1, so a non-AP breath 1 can be blocked and B counters; lightning\'s own AP arm (`BU_ProcessAttack`, dos_attack.js) halves def to 0 for the kill. No one-value sibling exists - fireBreathBasic differs in b.def as well.',
     },
   },
   // MoM 1.31 has no Lightning Resist (Reference docs/DOS reconstructed/F412.lightning-resist.evidence.md):
@@ -259,7 +259,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
-        'Keep, and the absence is the rule under test. combat_effects.js:973-974 makes the thrown channel\'s AP `aArmorPiercing || (isLightning && !lightningResist)`, so Lightning Resist cancels only the lightning-derived arm and the ability\'s own AP survives. lightningResistCancelsAPBreathCoM2 differs only in a.abilities.armorPiercing and pins 0.',
+        'Keep, and the absence is the rule under test. The thrown descriptor of `dosDefenseForAttack` (combat_effects.js) makes the channel\'s AP `aArmorPiercing || (isLightning && !lightningResist)`, so Lightning Resist cancels only the lightning-derived arm and the ability\'s own AP survives. That is the DOS reader; the modern one, `computeCasterDefenseForAttack` with `effectiveDefense:armorPiercing`, cancels the ability\'s AP as well, so the two disagree until CoM 2 is ported. lightningResistCancelsAPBreathCoM2 differs only in a.abilities.armorPiercing and pins 0.',
     },
   },
   // `Combat.ApplyAttack.pas:230-231` sets `islightning` on the modern conventional ranged path
@@ -283,7 +283,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
-        'Keep, and the absence is the rule under test. On the modern ranged path `isLightning` is `rangedType === \'magic_lightning\'` alone (combat_effects.js:679), so a plain magical ranged is not lightning and effectiveDefense:armorPiercing still halves. lightningResistCancelsAPLightningBoltRangedCoM2 differs only in the ranged type and pins 0.',
+        'Keep, and the absence is the rule under test. On the modern ranged path `isLightning` is `rangedType === \'magic_lightning\'` alone (`computeCasterDefenseForAttack`, combat_effects.js), so a plain magical ranged is not lightning and effectiveDefense:armorPiercing still halves. lightningResistCancelsAPLightningBoltRangedCoM2 differs only in the ranged type and pins 0.',
     },
   },
   lightningResistCancelsAPLightningBoltRangedWarlord: {
@@ -303,7 +303,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
-        'Keep, and the absence is the rule under test. On the modern ranged path `isLightning` is `rangedType === \'magic_lightning\'` alone (combat_effects.js:679), so a plain magical ranged is not lightning and effectiveDefense:armorPiercing still halves. lightningResistCancelsAPLightningBoltRangedWarlord differs only in the ranged type and pins 0.',
+        'Keep, and the absence is the rule under test. On the modern ranged path `isLightning` is `rangedType === \'magic_lightning\'` alone (`computeCasterDefenseForAttack`, combat_effects.js), so a plain magical ranged is not lightning and effectiveDefense:armorPiercing still halves. lightningResistCancelsAPLightningBoltRangedWarlord differs only in the ranged type and pins 0.',
     },
   },
   levelWeaponBonus: {
@@ -1975,7 +1975,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the second source of Armor Piercing adds nothing, so removing it leaves the number where it was.',
       'a.ability.armorPiercing':
-        'Keep, and the absence is the rule under test: Lightning Breath already carries Armor Piercing on the thrown path (combat_effects.js:996-997), so the ability is a second source of one flag and Defense is halved once, not twice. Halving twice would take def 2 to 0 and return 3.0 rather than 2.4.',
+        'Keep, and the absence is the rule under test: Lightning Breath already carries Armor Piercing on the thrown path (`BU_ProcessAttack`, dos_attack.js), so the ability is a second source of one flag and Defense is halved once, not twice. Halving twice would take def 2 to 0 and return 3.0 rather than 2.4.',
     },
   },
   armorPiercingDefenderCounter: {

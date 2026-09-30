@@ -1551,7 +1551,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. The gap is in the naming, not the fixture: the control is registered as `lavaSmelterFieryBlade`, label "Lava Smelter: Fiery Blade" (enchantments.js:110), and the sweep binds a feature only when the whole token run `lava smelter fiery blade` appears in the key, while this key names the effect without its Lava Smelter source. The feature is live all the same - the Lava Smelter retrain writes the Flame Blade flag onto the unit (`OverlandEndTurn.CAS`) and the compiled Flame Blade block adds the modern melee bonus of 3, taking atk 1 to 4. The other candidate, `race: \'Dwarf\'`, is not read by that grant: the retrain\'s admission test is the mineral pair and the permanent Fantastic flag, and no race test appears anywhere in the block.',
+        'Keep. The gap is in the naming, not the fixture: the control is registered as `lavaSmelterFieryBlade`, label "Lava Smelter: Fiery Blade" (`ENCHANTMENT_DEFS`, enchantments.js), and the sweep binds a feature only when the whole token run `lava smelter fiery blade` appears in the key, while this key names the effect without its Lava Smelter source. The feature is live all the same - the Lava Smelter retrain writes the Flame Blade flag onto the unit (`OverlandEndTurn.CAS`) and the compiled Flame Blade block adds the modern melee bonus of 3, taking atk 1 to 4. The other candidate, `race: \'Dwarf\'`, is not read by that grant: the retrain\'s admission test is the mineral pair and the permanent Fantastic flag, and no race test appears anywhere in the block.',
     },
   },
   fieryBladeNoFireBreathWarlord: {
@@ -1562,7 +1562,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. Same naming gap as fieryBladeMeleeWarlord - the control is `lavaSmelterFieryBlade` / "Lava Smelter: Fiery Blade" (enchantments.js:110) and the key names only the effect, so no candidate\'s token run appears in it. The claim itself is live and negative at once: the +1 Fire Breath is a late-script-hook write gated on `GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)` (`UnitCalc.CAS`) and so reads the combat-cast enchantment rather than the Lava Smelter grant, leaving breath 1 beside the melee 1 + 3 that the compiled block does land. Widen that gate to the grant and this reads 6.000, which flameBladeFireBreathWarlord pins - it is this card with the combat-cast Flame Blade in place of the grant, and stating Barbarian rather than this card\'s Dwarf. Ablating the grant leaves the Flame Blade flag unwritten, which is the compiled block\'s own gate, so the melee +3 goes and the candidate is not inert.',
+        'Keep. Same naming gap as fieryBladeMeleeWarlord - the control is `lavaSmelterFieryBlade` / "Lava Smelter: Fiery Blade" (`ENCHANTMENT_DEFS`, enchantments.js) and the key names only the effect, so no candidate\'s token run appears in it. The claim itself is live and negative at once: the +1 Fire Breath is a late-script-hook write gated on `GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)` (`UnitCalc.CAS`) and so reads the combat-cast enchantment rather than the Lava Smelter grant, leaving breath 1 beside the melee 1 + 3 that the compiled block does land. Widen that gate to the grant and this reads 6.000, which flameBladeFireBreathWarlord pins - it is this card with the combat-cast Flame Blade in place of the grant, and stating Barbarian rather than this card\'s Dwarf. Ablating the grant leaves the Flame Blade flag unwritten, which is the compiled block\'s own gate, so the melee +3 goes and the candidate is not inert.',
     },
   },
   fieryFuryMeleeWarlord: {
@@ -1711,11 +1711,11 @@ definePresets({
       'a.ability.spiritLink':
         'Keep, and the ordering is the rule under test: EncMagic\'s Fantastic arm is read in the compiled magic calculation, and Spirit Link\'s clearing write (UnitCalc.CAS!NOTICEAGE!+3 "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }") comes after it in the late script hook, so `modernAttackIsMagic` answers from a Fantastic unit (combat_special_attacks.js). Ablating the enchantment removes the clear along with the assertion and can never show that; the position is what does. Take the flag from the finished identity instead and the attack is no longer magical, Weapon Immunity holds and Warlord\'s +10 (combat_effects.js) meets a 10-strength attack against Defence 0 at a 100% block chance. Spirit Link is not the source of the Fantastic this read finds, only of the later clear; spiritLinkExorciseImmuneWarlord is where the same clearing write is the live half.',
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. `modernAttackIsMagic` is true, so `wi` is false (combat_effects.js:646-647) and `effectiveDefense:weaponImmunity` never fires (combat_effects.js:474-475), leaving the melee 10 whole. Removing the flag reaches the same 10.000 through the other term of that conjunction instead, `hasWeaponImmunityEffect` answering false (combat_special_attacks.js:570-574).',
+        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. `modernAttackIsMagic` is true, so `wi` is false (`computeCasterDefenseForAttack`, combat_effects.js) and `effectiveDefense:weaponImmunity` never fires (`EFFECTIVE_DEFENSE_STEPS`, the same file), leaving the melee 10 whole. Removing the flag reaches the same 10.000 through the other term of that conjunction instead, `hasWeaponImmunityEffect` answering false (combat_special_attacks.js).',
     },
   },
   spiritLinkBlessNoBonusWarlord: {
-    desc: 'Spirit Link: a spirit-linked fantastic_chaos missile attacker grants the enemy no anti-Chaos Bless bonus, and neither does any other Warlord unit attack. The defence half needs magicImmunityEligible && spellId > 0 with a Chaos or Death realm (combat_effects.js:448-450) and every unit-attack descriptor passes spellId: 0 (:654, :663, :689, :701), so no missile configuration can reach it — Immolation (:709-717) is the one modern channel that does, and Spirit Link does not participate there. missile 10 vs def 0 → 10.0.',
+    desc: 'Spirit Link: a spirit-linked fantastic_chaos missile attacker grants the enemy no anti-Chaos Bless bonus, and neither does any other Warlord unit attack. The defence half needs magicImmunityEligible && spellId > 0 with a Chaos or Death realm (`effectiveDefense:bless`, combat_effects.js) and every unit-attack descriptor `computeCasterDefenseForAttack` builds passes spellId: 0 - melee, ranged, thrown and gaze - so no missile configuration can reach it — its Immolation descriptor is the one modern channel that does, and Spirit Link does not participate there. missile 10 vs def 0 → 10.0.',
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:10, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, unitType: 'fantastic_chaos', abilities: { spiritLink: true } },
     b: { race: 'Barbarian', def:0, toBlkMod:70, res:5, hp:10, abilities: { bless: true } },
@@ -2002,7 +2002,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the 1.31 enemy penalty is melee-only, and the defender\'s Lucky is the only feature the fixture adds. Its own three writes (131:0x8EF6F, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
       'b.ability.lucky':
-        'Keep, and the absence is the rule under test: the 1.31 block writes the opponent\'s `toHitMelee` and nothing else (combat_phases.js:255), where the Invisibility block below it writes `toHitMelee` and `toHitRtb` together (combat_phases.js:280-281), so a missile attacker is outside it and the 30% base To Hit stands. Give the block the shared secondary slot as well and this reads 0.200 - the value its melee twin luckyEnemyMeleePenalty131 pins against the same Lucky defender.',
+        'Keep, and the absence is the rule under test: the 1.31 penalty is the defender\'s To Block, which Lucky raises, coming off the attacker\'s To Hit in the melee arm of `BU_ProcessAttack` (dos_attack.js) and nowhere else, where the Invisibility decrement after both arms reaches every attack mode, so a missile attacker is outside it and the 30% base To Hit stands. Give the ranged arm the same subtraction and this reads 0.200 - the value its melee twin luckyEnemyMeleePenalty131 pins against the same Lucky defender.',
     },
   },
   luckyEnemyPenaltyRemovedPatched: {
@@ -2062,7 +2062,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Large Shield is a ranged-only bonus, so the only feature the fixture adds cannot move the 3.7.',
       'b.ability.largeShield':
-        'Keep, and the absence is the rule under test: `dosEffectiveDefense:largeShield` is gated on `ctx.isRanged` (combat_effects.js:773), and the melee descriptor is the one branch of `dosDefenseForAttack` that never sets that flag (combat_effects.js:955-961), so Defence stays 1 and 4 - 0.3 = 3.7. Drop the `isRanged` term and MoM\'s +2 (combat_effects.js:904) makes it three dice, 4 - 0.9 = 3.1, which is what its ranged twin largeShieldRangedMissile pins against the same Defence-1 Large Shield defender.',
+        'Keep, and the absence is the rule under test: the Large Shield term of `Battle_Unit_Defense_Special` is gated on an attack other than the melee channel, and the melee arm of `BU_ProcessAttack` is the one caller that passes that channel (both dos_attack.js), so Defence stays 1 and 4 - 0.3 = 3.7. Drop the melee test and MoM\'s +2 (`MOM_LARGE_SHIELD_DEFENSE`) makes it three dice, 4 - 0.9 = 3.1, which is what its ranged twin largeShieldRangedMissile pins against the same Defence-1 Large Shield defender.',
     },
   },
   largeShieldThrown: {
@@ -2151,7 +2151,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep. Inert as a consequence of the assertion: the claim is that 1.31 lets the defender\'s own Illusion Immunity switch its Blur off, so the Blur has to be worth nothing. `getBlurChance` picks the 10% rate (combat_effects.js:24, :27) and then returns 0 because the 1.31 branch tests the *defender\'s* flag (combat_effects.js:40-41), leaving all 10 hits to land. Illusion Immunity is the live half. Delete that branch and the test falls to the attacker, who carries none, so the Blur survives - blurIllImmDefenderFixed is this fixture with `version` alone changed to CP 1.60 and pins 9.000, the round 9 rather than blurBasicMoM131\'s 9.083 because `blurBuggy` is 1.31-only (combat.js:71).',
+        'Keep. Inert as a consequence of the assertion: the claim is that 1.31 lets the defender\'s own Illusion Immunity switch its Blur off, so the Blur has to be worth nothing. the Blur test in `BU_ProcessAttack` (dos_attack.js) reads the *defender\'s* flag, so the side\'s 10% Blur never arms, leaving all 10 hits to land. Illusion Immunity is the live half. Move that test to the attacker, who carries none, and the Blur survives - blurIllImmDefenderFixed is this fixture with `version` alone changed to CP 1.60 and pins 9.000, the round 9 rather than blurBasicMoM131\'s 9.083 because `blurBuggy` is 1.31-only (`resolveCombat`, combat.js).',
     },
   },
   blurIllImmAtkBugV131: {
@@ -2169,7 +2169,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep. Inert as a consequence of the assertion: the claim is that CP 1.60 reads Illusion Immunity on the attacker, which is where this fixture puts it, so the defender\'s Blur has to be worth nothing. `getBlurChance` picks the 10% rate (combat_effects.js:24, :27) and then returns 0 on the non-1.31 branch (combat_effects.js:42-43). The attacker\'s Illusion Immunity is the live half; blurIllImmAtkBugV131 is this fixture with `version` alone changed to 1.31, where the same flag is read on the wrong unit and the Blur survives at 9.083.',
+        'Keep. Inert as a consequence of the assertion: the claim is that CP 1.60 reads Illusion Immunity on the attacker, which is where this fixture puts it, so the defender\'s Blur has to be worth nothing. `getBlurChance` (combat_effects.js) picks the 10% rate and then returns 0 on the attacker\'s Illusion Immunity. The attacker\'s Illusion Immunity is the live half; blurIllImmAtkBugV131 is this fixture with `version` alone changed to 1.31, where the same flag is read on the wrong unit and the Blur survives at 9.083.',
     },
   },
   blurIllImmDefenderFixed: {
@@ -2198,7 +2198,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - the key abbreviates the ability, so camelTokens gives `invis`/`to`/`hit`/`mo`/`m` while the candidate\'s only terms are its key and label, `invisibility` and `Invisibility` (enchantments.js:40). The feature is live: on a MoM build `invisGivesBlur` is false (combat_effects.js:26), so Invisibility acts only as the -10 percentage points written at combat_phases.js:280, gated on `!invisIsCoM` at :278, taking a capped 100% To Hit to 90% for 9.000 where a visible defender takes the full 10.',
+        'Keep. A pure tokenisation artefact - the key abbreviates the ability, so camelTokens gives `invis`/`to`/`hit`/`mo`/`m` while the candidate\'s only terms are its key and label, `invisibility` and `Invisibility` (`ENCHANTMENT_DEFS`, enchantments.js). The feature is live: on a MoM build `invisGivesBlur` is false (`getBlurChance`, combat_effects.js), so Invisibility acts only as the -10 percentage points `applyPairToHitModifiers` writes (combat_phases.js), gated on `!invisIsCoM`, taking a capped 100% To Hit to 90% for 9.000 where a visible defender takes the full 10.',
     },
   },
   blurInvisCoM: {
