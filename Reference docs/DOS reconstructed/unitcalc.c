@@ -1659,10 +1659,10 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
         bu->resist += _ITEMS[item].resistance;       /* 131:0x8DD33 */
         bu->Gold_Resist += _ITEMS[item].resistance;  /* 131:0x8DD4B */
 #else
-        {   uint8_t move_bits = 0;                    /* 160:0x8DD00  com1:= */
+        {   uint8_t move_bits = 0;                    /* 160:0x8DD00  com1:0x8DD00 */
             uint8_t resistance;
             uint16_t powers_hi;
-            bu->Gold_Defense += _ITEMS[item].defense; /* 160:0x8DCEF  com1:= */
+            bu->Gold_Defense += _ITEMS[item].defense; /* 160:0x8DCEF  com1:0x8DCEF */
             if (_ITEMS[item].Powers & IP_MERGING)     /* 0x8DD02; je 0x8DD08 ->0x8DD0D */
                 move_bits |= MV_MERGING;              /* 0x8DD0A */
             resistance = _ITEMS[item].resistance;     /* 0x8DD0D */
@@ -1711,8 +1711,8 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
             bu->Gold_Melee += _ITEMS[item].attack;      /* 0x8DDA5 */
             bu->melee_tohit += _ITEMS[item].tohit;      /* 0x8DDBD */
             if (_ITEMS[item].Powers & IP_FLAMING) {
-                /* 131:0x8DDCE/0x8DDDE `jl` dead; live 0x8DDE0 `jg` ->0x8DDE6;
-                   0x8DDE4 ->0x8DE04. 160:=
+                /* 131:0x8DDCE/0x8DDDE `jl` dead; live 0x8DDE0 `jg` ->0x8DDE6  160:=;
+                   131:0x8DDE4 ->0x8DE04  160:=;
                    com1:0x8DDCE/0x8DDDE ->0x8DE04; 0x8DDE0 ->0x8DDE6; 0x8DDE4 ->0x8DE04. */
                 bu->melee += 3;                         /* 131:0x8DDE9/0x8DDF1  160:=
                                                            com1:0x8DDE9/0x8DDF1 */
@@ -1755,8 +1755,8 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
                 bu->Gold_Ranged += _ITEMS[item].attack; /* 0x8DF33 */
                 bu->ranged_tohit += _ITEMS[item].tohit; /* 0x8DF4B */
                 if (_ITEMS[item].Powers & IP_FLAMING) {
-                    /* 131:0x8DF6C `jl` dead; live 0x8DF6E `jg` ->0x8DF74;
-                       0x8DF72 ->0x8DF94. 160:=
+                    /* 131:0x8DF6C `jl` dead; live 0x8DF6E `jg` ->0x8DF74  160:=;
+                       131:0x8DF72 ->0x8DF94  160:=;
                        com1:0x8DF6C ->0x8DF94; 0x8DF6E ->0x8DF74; 0x8DF72 ->0x8DF94. */
                     bu->ranged += 3;                    /* 131:0x8DF77/0x8DF80  160:=
                                                            com1:0x8DF77/0x8DF80 */
@@ -1901,8 +1901,8 @@ void __far BU_Apply_Item_Attack_Specials(uint16_t __far *attrs, int16_t item)
     if (_ITEMS[item].Powers & IP_DEATH)            /* 131:0x8E59A; jg 0x8E5A1 ->0x8E5A7; jbe 0x8E5A5 ->0x8E5AE  160:=  com1:= */
         acc |= ATT_DEATH_TOUCH;                    /* 131:0x8E5A9  160:=  com1:= */
     if (_ITEMS[item].Powers & IP_ATTACK_SPECIAL_POWER_DRAIN_INPUT)
-                                                    /* 131:0x8E5C6; jg 0x8E5CD ->0x8E5D3;
-                                                       jbe 0x8E5D1 ->0x8E5DA  160:=  com1:= */
+                                                    /* 131:0x8E5C6; jg 0x8E5CD ->0x8E5D3  160:=  com1:=;
+                                                       jbe 131:0x8E5D1 ->0x8E5DA  160:=  com1:= */
         acc |= ATT_POWER_DRAIN;                    /* 131:0x8E5D5  160:=  com1:= */
     if (_ITEMS[item].Powers & IP_HOLY_AVENGER)     /* 131:0x8E5F2; jg 0x8E5F9 ->0x8E5FF; jbe 0x8E5FD ->0x8E606  160:=  com1:= */
         acc |= ATT_DISPEL_EVIL;                    /* 131:0x8E601  160:=  com1:= */
@@ -2522,8 +2522,8 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
 #endif
 
     /* Exactly three byte stores. The initial jump enters at the test; the `jl` at the end returns
-       to the body. 131:0x8EBCB,0x8EBCD,0x8EBCF,0x8EBD4,0x8EBDD
-       160:= com1:0x8EC1C,0x8EC1E,0x8EC20,0x8EC25,0x8EC2E */
+       to the body. 131:0x8EBCB,0x8EBCD,0x8EBCF,0x8EBD4,0x8EBDD 160:=
+       com1:0x8EC1C,0x8EC1E,0x8EC20,0x8EC25,0x8EC2E */
     for (i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i)
         bu->damage[i] = 0;
 
@@ -2541,8 +2541,8 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
     /* 131:0x8EC11 160:= com1:0x8EC53 */
     bu->Poison_Strength = 0;
 
-    /* Far callee returns the signed/byte upkeep in AL. 131:0x8EC16,0x8EC17,0x8EC20
-       160:= com1:0x8EC58,0x8EC59,0x8EC62 */
+    /* Far callee returns the signed/byte upkeep in AL. 131:0x8EC16,0x8EC17,0x8EC20 160:=
+       com1:0x8EC58,0x8EC59,0x8EC62 */
     bu->upkeep = (int8_t)Unit_Upkeep_0x961F3(unit_idx);
 
     /* The first `je` skips the complete poison block to the constructor setup.
@@ -2558,8 +2558,8 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
     }
 
     /* Arguments are the far bu pointer; `push cs` makes the near call a far call compatible with
-       the constructor's retf. 131:0x8EC4F,0x8EC52,0x8EC56,0x8EC57
-       160:= com1:0x8EC91,0x8EC94,0x8EC98,0x8EC99 */
+       the constructor's retf. 131:0x8EC4F,0x8EC52,0x8EC56,0x8EC57 160:=
+       com1:0x8EC91,0x8EC94,0x8EC98,0x8EC99 */
     BU_Construct(bu);
 
     /* 131:0x8EC5C,0x8EC5F,0x8EC66 160:= com1:0x8EC9E,0x8ECA1,0x8ECA5 */
@@ -2599,10 +2599,9 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
     /* 131:0x8EC6A,0x8EC76,0x8EC7D 160:= com1:— */
     bu->damage[0] = (uint8_t)_UNITS[unit_idx].Damage;
     /* Two complete signed divide idioms, each `cbw / cwd / idiv bx`.
-       131:0x8EC81,0x8EC8D,0x8EC91,0x8EC96,0x8EC9A,0x8EC9E,0x8EC9F
-       160:= com1:— */
+       131:0x8EC81,0x8EC8D,0x8EC91,0x8EC96,0x8EC9A,0x8EC9E,0x8EC9F 160:= com1:— */
     bu->front_figure_damage = (int8_t)(_UNITS[unit_idx].Damage % bu->hits);
-    /* 131:0x8ECA8,0x8ECB4,0x8ECB8,0x8ECBD,0x8ECC1,0x8ECC5,0x8ECC6,
+    /* 131:0x8ECA8,0x8ECB4,0x8ECB8,0x8ECBD,0x8ECC1,0x8ECC5,0x8ECC6 160:= com1:—;
        131:0x8ECCB,0x8ECCF,0x8ECD4 160:= com1:— */
     bu->Cur_Figures = (int8_t)(bu->Max_Figures - (_UNITS[unit_idx].Damage / bu->hits));
 #if BUILD == CP160
@@ -2645,11 +2644,11 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
     bu->Move_Bob = 0;
 
     /* Signed Hero_Slot test. Failure goes directly to the epilogue.
-       131:0x8ED4C,0x8ED58,0x8ED5D jg 0x8ED62 / jmp 0x8EDF7
-       160:= com1:0x8ED64,0x8ED70,0x8ED75 jg 0x8ED7A / jmp 0x8EDF7 */
+       131:0x8ED4C,0x8ED58,0x8ED5D jg 0x8ED62 / jmp 0x8EDF7 160:=
+       com1:0x8ED64,0x8ED70,0x8ED75 jg 0x8ED7A / jmp 0x8EDF7 */
     if (_UNITS[unit_idx].Hero_Slot > HERO_SLOT_NONE) {
-        /* Signed item-index admission. 131:0x8ED62..0x8ED92,0x8ED97 jle 0x8EDE2
-           160:= com1:0x8ED7A..0x8ED92,0x8ED97 jle 0x8EDE2 */
+        /* Signed item-index admission. 131:0x8ED62..0x8ED92,0x8ED97 jle 0x8EDE2 160:=
+           com1:0x8ED7A..0x8ED92,0x8ED97 jle 0x8EDE2 */
         if (players[_UNITS[unit_idx].owner_idx]
                    .Heroes[_UNITS[unit_idx].Hero_Slot].Items[0] > ITEM_SLOT_EMPTY) {
             /* Recomputed owner/Hero_Slot/item expression, item stride 0x32, signed byte load.
@@ -2665,8 +2664,7 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
             item_charges = 0;
         }
         /* Signed local comparison; nonpositive values leave the initial zero intact.
-           131:0x8EDE7,0x8EDEB jle 0x8EDF7,0x8EDED,0x8EDF3
-           160:= com1:= */
+           131:0x8EDE7,0x8EDEB jle 0x8EDF7,0x8EDED,0x8EDF3 160:= com1:= */
         if (item_charges > 0)
             bu->Item_Charges = (int8_t)item_charges;
     }
@@ -3652,12 +3650,12 @@ void __far BU_Apply_Hero_Abilities(int16_t unit_idx, struct s_BATTLE_UNIT __far 
     if (hero->Casting_Skill > 0) {
 #if BUILD == MOM131 || BUILD == CP160
         /* 1.31 re-derives the hero pointer a further time before the read; `cbw` 0x8FE6A,
-           `inc ax` 0x8FE6B.   131:0x8FE53, 0x8FE59, 0x8FE5F, 0x8FE66, 0x8FE6A, 0x8FE6B
-           160:=  com1:— */
+           `inc ax` 0x8FE6B.
+           131:0x8FE53, 0x8FE59, 0x8FE5F, 0x8FE66, 0x8FE6A, 0x8FE6B  160:=  com1:— */
         v = hero->Casting_Skill + 1;
         /* _UNITS is reloaded; AX is stacked across it at 0x8FE79/0x8FE82.
-           131:0x8FE6C, 0x8FE79, 0x8FE7A, 0x8FE7E, 0x8FE7F, 0x8FE80, 0x8FE82, 0x8FE83
-           160:=  com1:— */
+           131:0x8FE6C, 0x8FE79, 0x8FE7A, 0x8FE7E  160:=  com1:—;
+           131:0x8FE7F, 0x8FE80, 0x8FE82, 0x8FE83  160:=  com1:— */
         v = v * (_UNITS[unit_idx].Level + 1);
         /* `imul 5` then `cwd`/`sub ax,dx`/`sar ax,1`.
            131:0x8FE85, 0x8FE88, 0x8FE8A, 0x8FE8B, 0x8FE8D  160:=  com1:— */

@@ -33,11 +33,10 @@ the extract is a citation list, not a readable artifact.
 
 **A wrapped annotation must repeat its marker.** A continuation line carrying no
 `131:` / `160:` / `com1:` marker is dropped, and the checker then reports
-unaccounted branches that the same document passes cleanly on an unsplit run --
-so a non-zero count here is a question about the artifact's annotation style
-before it is a question about its coverage. `unitcalc.c` predates this tool and
-wraps that way: splitting it reports 29 unaccounted `com1` jumps in R6.1c's
-extent where the documented unsplit command reports none.
+unaccounted branches that the annotation does cite -- so a non-zero count here
+is a question about the artifact's annotation style before it is a question
+about its coverage. The same holds for an annotation with no marker at all,
+dropped for every build, and for an `=` whose line has no `131:` address.
 """
 import re
 import sys
