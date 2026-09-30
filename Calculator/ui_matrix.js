@@ -270,7 +270,7 @@ let closeMatrixModal = null;
 
 // The handler is source text for a worker blob rather than page scope, so its `distExpectedValue`
 // is the one restatement of `expectedDamage` (`engine.js`) that F269.3 leaves standing. The blob
-// importScripts the same nine `data-worker` sources, so it could call `expectedDamage` instead —
+// importScripts the same `data-worker` sources, so it could call `expectedDamage` instead —
 // the copy stands because the subtask's boundary was page scope, not because the worker lacks the
 // function. The main thread keeps no copy of its own: it calls `expectedDamage`.
 const MATRIX_WORKER_HANDLER = `

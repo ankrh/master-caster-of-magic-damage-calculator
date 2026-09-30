@@ -2151,7 +2151,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep. Inert as a consequence of the assertion: the claim is that 1.31 lets the defender\'s own Illusion Immunity switch its Blur off, so the Blur has to be worth nothing. the Blur test in `BU_ProcessAttack` (dos_attack.js) reads the *defender\'s* flag, so the side\'s 10% Blur never arms, leaving all 10 hits to land. Illusion Immunity is the live half. Move that test to the attacker, who carries none, and the Blur survives - blurIllImmDefenderFixed is this fixture with `version` alone changed to CP 1.60 and pins 9.000, the round 9 rather than blurBasicMoM131\'s 9.083 because `blurBuggy` is 1.31-only (`resolveCombat`, combat.js).',
+        'Keep. Inert as a consequence of the assertion: the claim is that 1.31 lets the defender\'s own Illusion Immunity switch its Blur off, so the Blur has to be worth nothing. the Blur test in `BU_ProcessAttack` (dos_attack.js) reads the *defender\'s* flag, so the side\'s 10% Blur never arms, leaving all 10 hits to land. Illusion Immunity is the live half. Move that test to the attacker, who carries none, and the Blur survives - blurIllImmDefenderFixed is this fixture with `version` alone changed to CP 1.60 and pins 9.000, the round 9 rather than blurBasicMoM131\'s 9.083 because only 1.31\'s Blur skips the roll after a success (`blurSurvivingDist`, engine.js).',
     },
   },
   blurIllImmAtkBugV131: {

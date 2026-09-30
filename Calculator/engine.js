@@ -39,40 +39,18 @@ function binomialPMF(n, p) {
   return pmf;
 }
 
-// Build the exact block-count PMF for one defense roll. Most engines roll every
-// defense die at the same chance. Caster.exe profiles instead carry the shipped
-// post-cap rule: dice after capDice use cappedChance.
+// The block-count PMF for one defense roll: every die blocks at the same chance.
 function defenseBlockPMF(defStr, toBlock) {
-  const probability = chance => Math.min(1, Math.max(0, Number(chance) || 0));
-  if (!toBlock || typeof toBlock !== 'object') return binomialPMF(defStr, probability(toBlock));
-  // DefenseRoll compares Random(100) directly with To Defend. Values above 100
-  // therefore block with certainty; values at or below zero never block.
-  const chance = probability(toBlock.chance);
-  const capDice = Math.max(0, Math.min(defStr, toBlock.capDice));
-  const cappedDice = defStr - capDice;
-  const ordinary = binomialPMF(capDice, chance);
-  if (cappedDice <= 0) return ordinary;
-  const capped = binomialPMF(cappedDice,
-    Math.min(chance, probability(toBlock.cappedChance)));
-  const combined = new Array(defStr + 1).fill(0);
-  for (let i = 0; i < ordinary.length; i++) {
-    for (let j = 0; j < capped.length; j++) {
-      combined[i + j] += ordinary[i] * capped[j];
-    }
-  }
-  return combined;
+  return binomialPMF(defStr, Math.min(1, Math.max(0, Number(toBlock) || 0)));
 }
 
 // Compute distribution of surviving hits after Blur filtering.
-// h: number of initial hits; blurChance: probability each hit is negated (0.1 or 0.2).
-// buggy (v1.31): on success, skip next roll — at most ceil(h / 2) hits are blocked.
+// h: number of initial hits; blurChance: probability each hit is negated.
+// v1.31 bug: on success, skip next roll — at most ceil(h / 2) hits are blocked.
 // Returns array where dist[s] = P(exactly s hits survive).
-function blurSurvivingDist(h, blurChance, buggy) {
+function blurSurvivingDist(h, blurChance) {
   if (!blurChance || h === 0) {
     const d = new Array(h + 1).fill(0); d[h] = 1; return d;
-  }
-  if (!buggy) {
-    return binomialPMF(h, 1 - blurChance);
   }
   // v1.31 bug: success skips next roll. DP on number of hits negated.
   // negated(h) = blurChance * addOne(negated(h-2)) + (1-blurChance) * negated(h-1)
@@ -101,29 +79,14 @@ function blurSurvivingDist(h, blurChance, buggy) {
   return survivingDist;
 }
 
-function remapDistByMinDamage(dist, minDamage) {
-  if (!minDamage) return dist;
-  const remapped = new Array(dist.length).fill(0);
-  for (let d = 0; d < dist.length; d++) {
-    if (dist[d] < 1e-15) continue;
-    remapped[Math.min(Math.max(d, minDamage), dist.length - 1)] += dist[d];
-  }
-  return remapped;
-}
-
 // Compute damage distribution for a single figure's attack against a multi-figure target.
 // Returns an array where dist[d] = probability of dealing exactly d damage.
 // Handles overflow: when a hit kills a figure (damage >= hp), excess hits roll
 // against the next figure with fresh defense rolls.
 // invulnBonus: Invulnerability reduces incoming damage by this amount per defense roll,
 // triggering again on every chained figure's fresh defense roll (default 0).
-// blurChance/blurBuggy: Blur pre-defense hit negation (0 = no blur).
-// topFigHP: CoM2 only — remaining HP of the wounded top figure. When set and < hp,
-// the rollover triggers at topFigHP instead of hp for the first figure only;
-// subsequent overflow figures still use full hp.
-// minDamageFromHits: optional callback that maps the pre-defense hit count to a minimum
-// total damage floor for this single attack (used by Supernatural).
-function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance, blurBuggy, topFigHP, minDamageFromHits) {
+// blurChance: Blur pre-defense hit negation (0 = no blur).
+function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance) {
   const hitsPMF = binomialPMF(atkStr, toHit);
   const blocksPMF = defenseBlockPMF(defStr, toBlock);
   const inv = invulnBonus || 0;
@@ -148,35 +111,11 @@ function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, bl
     }
   }
 
-  // CoM2: if the top figure is wounded (topFigHP < hp), build a first-figure array
-  // that uses topFigHP as the rollover threshold; overflow chains into full-HP figures.
-  let topDmg = chainDmg;
-  if (topFigHP != null && topFigHP < hp) {
-    topDmg = new Array(atkStr + 1);
-    topDmg[0] = [1];
-    for (let e = 1; e <= atkStr; e++) {
-      topDmg[e] = new Array(e + 1).fill(0);
-      for (let b = 0; b <= defStr; b++) {
-        const net = Math.max(e - b - inv, 0);
-        if (net < topFigHP) {
-          topDmg[e][net] += blocksPMF[b];
-        } else {
-          const excess = net - topFigHP;
-          const sub = chainDmg[excess];
-          for (let d = 0; d < sub.length; d++) {
-            if (sub[d] < 1e-15) continue;
-            topDmg[e][topFigHP + d] += blocksPMF[b] * sub[d];
-          }
-        }
-      }
-    }
-  }
-
   const dist = new Array(atkStr + 1).fill(0);
   if (!blurChance) {
     for (let h = 0; h <= atkStr; h++) {
       if (hitsPMF[h] < 1e-15) continue;
-      const sub = remapDistByMinDamage(topDmg[h], minDamageFromHits ? minDamageFromHits(h) : 0);
+      const sub = chainDmg[h];
       for (let d = 0; d < sub.length; d++) {
         if (sub[d] < 1e-15) continue;
         dist[d] += hitsPMF[h] * sub[d];
@@ -185,11 +124,10 @@ function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, bl
   } else {
     for (let h = 0; h <= atkStr; h++) {
       if (hitsPMF[h] < 1e-15) continue;
-      const bFilter = blurSurvivingDist(h, blurChance, blurBuggy);
-      const minDamage = minDamageFromHits ? minDamageFromHits(h) : 0;
+      const bFilter = blurSurvivingDist(h, blurChance);
       for (let s = 0; s < bFilter.length; s++) {
         if (bFilter[s] < 1e-15) continue;
-        const sub = remapDistByMinDamage(topDmg[s], minDamage);
+        const sub = chainDmg[s];
         for (let d = 0; d < sub.length; d++) {
           if (sub[d] < 1e-15) continue;
           dist[d] += hitsPMF[h] * bFilter[s] * sub[d];
@@ -216,11 +154,9 @@ function convolveDists(a, b) {
 
 // Compute total damage distribution for `atkFigs` figures each attacking with
 // `atkStr` strength. Uses exponentiation-by-squaring for efficiency.
-// blurChance/blurBuggy: Blur pre-defense hit negation passed to singleAttackDmgDist.
-// topFigHP: CoM2 wounded-top-figure rollover threshold (see singleAttackDmgDist).
-// minDamageFromHits: optional callback passed through to singleAttackDmgDist.
-function calcTotalDamageDist(atkFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance, blurBuggy, topFigHP, minDamageFromHits) {
-  const single = singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance, blurBuggy, topFigHP, minDamageFromHits);
+// blurChance: Blur pre-defense hit negation passed to singleAttackDmgDist.
+function calcTotalDamageDist(atkFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance) {
+  const single = singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance);
 
   let result = [1];
   let base = single;
@@ -236,9 +172,7 @@ function calcTotalDamageDist(atkFigs, atkStr, toHit, defStr, toBlock, hp, invuln
 // Per-figure damage distribution for area damage (no overflow between figures).
 // Each target figure independently takes min(hp, max(0, hits - blocks)) damage.
 // Unlike singleAttackDmgDist, excess damage beyond hp is lost (not carried to the next figure).
-// minDamageFromHits: optional callback that maps the pre-defense hit count to a minimum
-// per-target damage floor (still capped by hp).
-function areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, minDamageFromHits) {
+function areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus) {
   const hitsPMF = binomialPMF(atkStr, toHit);
   const blocksPMF = defenseBlockPMF(defStr, toBlock);
   const inv = invulnBonus || 0;
@@ -246,10 +180,9 @@ function areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, m
   const dist = new Array(maxDmg + 1).fill(0);
   for (let h = 0; h <= atkStr; h++) {
     if (hitsPMF[h] < 1e-15) continue;
-    const minDamage = minDamageFromHits ? minDamageFromHits(h) : 0;
     for (let b = 0; b <= defStr; b++) {
       if (blocksPMF[b] < 1e-15) continue;
-      dist[Math.min(hp, Math.max(Math.max(0, h - b - inv), minDamage))] += hitsPMF[h] * blocksPMF[b];
+      dist[Math.min(hp, Math.max(0, h - b - inv))] += hitsPMF[h] * blocksPMF[b];
     }
   }
   return dist;
@@ -257,17 +190,17 @@ function areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, m
 
 // Compute area damage distribution: each of `targetFigs` figures independently
 // takes damage from an attack of strength `atkStr`. No overflow between figures.
-// Used for Immolation, Fireball, and other area-damage effects.
-// topFigHP (optional): remaining HP of the wounded top figure. When supplied and
-// less than `hp`, exactly one figure is capped at topFigHP (it cannot take more
-// than its current HP) and the remaining targetFigs-1 figures are capped at full hp.
-function calcAreaDamageDist(targetFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus, minDamageFromHits, topFigHP) {
+// Used for the Fireball call Immolation and Wall of Fire make (`dosSpellDamageDist`).
+// topFigHP: remaining HP of the wounded top figure. When less than `hp`, exactly one figure is
+// capped at topFigHP (it cannot take more than its current HP) and the remaining targetFigs-1
+// figures are capped at full hp.
+function calcAreaDamageDist(targetFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus, topFigHP) {
   if (targetFigs <= 0 || atkStr <= 0) return [1];
-  const single = areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, minDamageFromHits);
+  const single = areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus);
   // Number of full-HP figures: all but the wounded top one when topFigHP applies.
   const useTopCap = typeof topFigHP === 'number' && topFigHP < hp;
   let result = useTopCap
-    ? areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, topFigHP, invulnBonus, minDamageFromHits)
+    ? areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, topFigHP, invulnBonus)
     : [1];
   let base = single;
   let n = useTopCap ? targetFigs - 1 : targetFigs;
@@ -289,171 +222,6 @@ function calcResistDmgDist(numRolls, pFail) {
   const dist = new Array(numRolls + 1).fill(0);
   for (let d = 0; d <= numRolls; d++) dist[d] += pmf[d];
   return dist;
-}
-
-// Persistent Combatheal state used by the modern Life Steal/Bloodsucker model.
-// `hp` excludes base bonus HP; HpPerFigure is hp + bonusHp.
-function normalizeCombatHealState(state) {
-  const totalDamage = Math.max(0, Math.trunc(Number(state.totalDamage) || 0));
-  const irrecoverableDamage = Math.min(totalDamage,
-    Math.max(0, Math.trunc(Number(state.irrecoverableDamage) || 0)));
-  const undeadDamage = Math.min(totalDamage - irrecoverableDamage,
-    Math.max(0, Math.trunc(Number(state.undeadDamage) || 0)));
-  return {
-    figures: Math.max(1, Math.trunc(Number(state.figures) || 1)),
-    hp: Math.max(1, Math.trunc(Number(state.hp) || 1)),
-    totalDamage,
-    irrecoverableDamage,
-    undeadDamage,
-    bonusHp: Math.min(90, Math.max(0, Math.trunc(Number(state.bonusHp) || 0))),
-    noHealing: !!state.noHealing,
-    raceNoHeal: !!state.raceNoHeal,
-  };
-}
-
-function combatHealLivingFigures(state) {
-  const hpPerFigure = state.hp + state.bonusHp;
-  return state.figures - Math.trunc(state.totalDamage / hpPerFigure);
-}
-
-// Exact source-shaped projection of Combatheal(u, amount, overheal, isregen).
-// Returns the revised persistent state plus the two user-visible benefits:
-// recoverable damage removed and base bonus HP gained per living figure.
-function combatHealTransition(inputState, requestedAmount, overheal, isregen) {
-  const state = normalizeCombatHealState(inputState);
-  let amount = Math.max(0, Math.trunc(Number(requestedAmount) || 0));
-  const healable = state.totalDamage - state.irrecoverableDamage;
-  if (!overheal && healable < amount) amount = healable;
-
-  let healedDamage = 0;
-  const canHealNaturally = !state.noHealing && !state.raceNoHeal;
-  if (canHealNaturally || isregen || overheal) {
-    const normalDamage = healable - state.undeadDamage;
-    const normalHeal = Math.min(normalDamage, amount);
-    state.totalDamage -= normalHeal;
-    amount -= normalHeal;
-    healedDamage += normalHeal;
-
-    const undeadHeal = Math.min(state.undeadDamage, amount);
-    state.totalDamage -= undeadHeal;
-    state.undeadDamage -= undeadHeal;
-    amount -= undeadHeal;
-    healedDamage += undeadHeal;
-  }
-
-  let bonusHpGain = 0;
-  let bonusHpBenefit = 0;
-  if (overheal) {
-    const livingFigures = combatHealLivingFigures(state);
-    // ApplyAttack can call Life Steal only for a living attacker. Keep the helper
-    // total for defensive direct callers without inventing a division-by-zero result.
-    if (livingFigures > 0) {
-      const deadFigures = state.figures - livingFigures;
-      bonusHpGain = Math.trunc(amount / livingFigures);
-      if (state.bonusHp + bonusHpGain > 90) bonusHpGain = 90 - state.bonusHp;
-      state.bonusHp += bonusHpGain;
-      bonusHpBenefit = bonusHpGain * livingFigures;
-      const deadAdjustment = bonusHpGain * deadFigures;
-      if (!canHealNaturally) state.irrecoverableDamage += deadAdjustment;
-      state.totalDamage += deadAdjustment;
-    }
-  }
-
-  return { state, healedDamage, bonusHpGain, bonusHpBenefit };
-}
-
-// Which of the two combat-heal records a state is. `normalizeDosCombatHealState` stamps
-// `engine: 'dos'` and nothing else writes the tag, so this file owns the question; every
-// reader that has to pick between the DOS and Caster record asks it here.
-function isDosCombatHealState(state) {
-  return !!(state && state.engine === 'dos');
-}
-
-function combatHealStateKey(state) {
-  if (isMoM131CellState(state)) return mom131CellStateKey(state);
-  if (isDosCombatHealState(state)) {
-    return ['dos', state.version, state.figures, state.baseHp, state.extraHits,
-      state.currentFigures, state.frontFigureDamage, state.regularDamage,
-      state.undeadDamage, state.irreversibleDamage].join(',');
-  }
-  return [state.figures, state.hp, state.totalDamage, state.irrecoverableDamage,
-    state.undeadDamage, state.bonusHp, state.noHealing ? 1 : 0,
-    state.raceNoHeal ? 1 : 0].join(',');
-}
-
-function dosUint8(value) {
-  return Math.trunc(Number(value) || 0) & 0xff;
-}
-
-function dosInt8(value) {
-  const byte = dosUint8(value);
-  return byte >= 0x80 ? byte - 0x100 : byte;
-}
-
-function dosInt16(value) {
-  const word = Math.trunc(Number(value) || 0) & 0xffff;
-  return word >= 0x8000 ? word - 0x10000 : word;
-}
-
-function dosCombatHits(state) {
-  return dosUint8(state.baseHp + state.extraHits);
-}
-
-function normalizeDosCombatHealState(input) {
-  // The version selects the Extra Hits ceiling (CoM 1's 90 against CP 1.60's 255), so it is a
-  // stat input, not a label. Every caller reaches here through `usesDosCombatHealing(version)`
-  // or re-normalizes a record that already carries one. A MoM 1.31 cell carries its battle
-  // record instead (`mom131CellState`).
-  const version = input.version;
-  if (!ENGINE_VERSIONS.includes(version)) {
-    throw new Error(
-      `normalizeDosCombatHealState: version '${version}' is not one of `
-      + `${ENGINE_VERSIONS.join(', ')}; the Extra Hits ceiling cannot be chosen without it.`);
-  }
-  if (isMoM131Version(version)) {
-    throw new Error('normalizeDosCombatHealState: a MoM 1.31 cell carries its battle record '
-      + '(`mom131CellState`), not this healing record.');
-  }
-  const figures = Math.min(255, Math.max(1, Math.trunc(Number(input.figures) || 1)));
-  const baseHp = Math.max(1, Math.trunc(Number(input.baseHp ?? input.hp) || 1));
-  const extraCap = isCoM1Version(version) ? 90 : 255;
-  const extraHits = Math.min(extraCap,
-    Math.max(0, Math.trunc(Number(input.extraHits ?? input.bonusHp) || 0)));
-  const hits = dosCombatHits({ baseHp, extraHits });
-  const suppliedCategoryTotal = input.regularDamage == null ? null
-    : Math.min(255, Math.max(0, Math.trunc(Number(input.regularDamage) || 0)))
-      + Math.min(255, Math.max(0, Math.trunc(Number(input.undeadDamage) || 0)))
-      + Math.min(255, Math.max(0, Math.trunc(Number(input.irreversibleDamage) || 0)));
-  const totalDamage = suppliedCategoryTotal == null
-    ? Math.max(0, Math.trunc(Number(input.totalDamage) || 0))
-    : suppliedCategoryTotal;
-  const irreversibleDamage = Math.min(255, totalDamage,
-    Math.max(0, Math.trunc(Number(input.irreversibleDamage
-      ?? input.irrecoverableDamage) || 0)));
-  const undeadDamage = Math.min(255, totalDamage - irreversibleDamage,
-    Math.max(0, Math.trunc(Number(input.undeadDamage) || 0)));
-  const regularDamage = input.regularDamage == null
-    ? Math.min(255, totalDamage - irreversibleDamage - undeadDamage)
-    : Math.min(255, Math.max(0, Math.trunc(Number(input.regularDamage) || 0)));
-  const currentFigures = input.currentFigures == null
-    ? Math.max(0, figures - (hits > 0 ? Math.floor(totalDamage / hits) : figures))
-    : Math.min(255, Math.max(0, Math.trunc(Number(input.currentFigures) || 0)));
-  const frontFigureDamage = input.frontFigureDamage == null
-    ? (currentFigures > 0 && hits > 0 ? dosUint8(totalDamage % hits) : 0)
-    : dosUint8(input.frontFigureDamage);
-  return { engine: 'dos', version, figures, baseHp, extraHits,
-    currentFigures, frontFigureDamage, regularDamage, undeadDamage,
-    irreversibleDamage };
-}
-
-function dosCombatHealLivingFigures(state) {
-  return normalizeDosCombatHealState(state).currentFigures;
-}
-
-function dosCombatHealRemainingHp(state) {
-  const s = normalizeDosCombatHealState(state);
-  return Math.max(0, s.currentFigures * dosCombatHits(s)
-    - s.frontFigureDamage);
 }
 
 // --- MoM 1.31: the battle record a joint cell carries ---
@@ -576,84 +344,12 @@ function mom131CellLifeStealHeal(state, amount) {
   return { state: healed, healedDamage, bonusHpGain, bonusHpBenefit: 0 };
 }
 
-function dosLifeStealHealTransition(inputState, requestedAmount) {
-  const state = normalizeDosCombatHealState(inputState);
-  const oldRemaining = dosCombatHealRemainingHp(state);
-  const oldExtraHits = state.extraHits;
-  const healing = Math.max(0, Math.trunc(Number(requestedAmount) || 0));
-
-  let remainder = healing;
-  const regular = Math.min(state.regularDamage, remainder);
-  state.regularDamage -= regular;
-  remainder -= regular;
-  const undeath = Math.min(state.undeadDamage, remainder);
-  state.undeadDamage -= undeath;
-
-  // Battle_Unit_Heal subtracts the low byte and tests the stored byte as signed.
-  let storedFront = ((state.frontFigureDamage - (healing & 0xff)) & 0xff);
-  if (storedFront >= 0x80) storedFront -= 0x100;
-  state.frontFigureDamage = storedFront < 0 ? 0 : storedFront;
-  // The local is initialized to zero and is populated only by the signed-negative
-  // front-damage arm. A nonnegative byte stays in the record but cannot create
-  // Extra Hits merely because its value exceeds Max Figures.
-  let top = storedFront < 0 ? storedFront : 0;
-  const hits = dosCombatHits(state);
-  const signedHits = dosInt8(hits);
-  const irreversibleFigures = isMoMCPVersion(state.version)
-    ? (hits > 0 ? Math.floor(dosUint8(state.irreversibleDamage) / hits) : 0) : 0;
-  const effectiveMax = dosUint8(state.figures - irreversibleFigures);
-  while (top < 0) {
-    const canRestore = isMoMCPVersion(state.version)
-      ? dosInt8(effectiveMax) > dosInt8(state.currentFigures)
-      : dosInt8(state.figures) > dosInt8(state.currentFigures);
-    if (!canRestore) break;
-    state.currentFigures = dosUint8(state.currentFigures + 1);
-    top += signedHits;
-  }
-  if (top > 0) {
-    state.frontFigureDamage = top & 0xff;
-    top &= 0xff00;
-  }
-  top = Math.abs(top);
-
-  let extraHitsGain = 0;
-  if (isMoMCPVersion(state.version)) {
-    const signedEffectiveMax = dosInt8(effectiveMax);
-    const signedTopLow = dosInt8(top);
-    if (signedEffectiveMax <= signedTopLow && effectiveMax !== 0) {
-      extraHitsGain = Math.floor(top / effectiveMax) & 0xff;
-      state.extraHits = (state.extraHits + extraHitsGain) & 0xff;
-      let irreversible = (extraHitsGain * irreversibleFigures
-        + dosUint8(state.irreversibleDamage)) & 0xffff;
-      if (dosInt16(irreversible) > 200) irreversible = (irreversible & 0xff00) | 200;
-      state.irreversibleDamage = irreversible & 0xff;
-    }
-  } else if (dosInt8(state.figures) <= top && dosInt8(state.figures) !== 0) {
-    // CoM 1, the one other build this record serves.
-    extraHitsGain = Math.trunc(top / dosInt8(state.figures));
-    state.extraHits = Math.min(90, state.extraHits + extraHitsGain);
-    extraHitsGain = state.extraHits - oldExtraHits;
-  }
-
-  const normalized = normalizeDosCombatHealState(state);
-  return {
-    state: normalized,
-    healedDamage: Math.max(0, dosCombatHealRemainingHp(normalized) - oldRemaining),
-    bonusHpGain: Math.max(0, extraHitsGain),
-    bonusHpBenefit: 0,
-  };
-}
-
 // Life Steal's heal, one `Battle_Unit_Heal` call per attacking figure's roll, over the roll's
-// ten faces. A MoM 1.31 cell heals through the port (`mom131CellLifeStealHeal`) and weighs each
-// face as 1.31's `Random` does (`mom131RandomFaceChance`); CP 1.60 and CoM 1 heal through the
-// transcription above, their faces uniform.
-function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, inputState) {
+// ten faces. The cell heals through the port (`mom131CellLifeStealHeal`) and weighs each face as
+// 1.31's `Random` does (`mom131RandomFaceChance`).
+function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
   let paths = new Map();
-  const mom131 = isMoM131CellState(inputState);
-  const initial = mom131 ? inputState : normalizeDosCombatHealState(inputState);
-  const heal = mom131 ? mom131CellLifeStealHeal : dosLifeStealHealTransition;
-  paths.set(`${combatHealStateKey(initial)}|0|0|0`, {
+  paths.set(`${mom131CellStateKey(initial)}|0|0|0`, {
     probability: 1, state: initial, rawDrain: 0, healedDamage: 0,
     bonusHpGain: 0, bonusHpBenefit: 0,
   });
@@ -663,52 +359,16 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, inputState) {
     for (const path of paths.values()) {
       for (let roll = 1; roll <= 10; roll++) {
         const raw = Math.max(0, roll - effRes);
-        const healed = heal(path.state, raw);
+        const healed = mom131CellLifeStealHeal(path.state, raw);
         const value = {
-          probability: path.probability * (mom131 ? mom131RandomFaceChance(roll, 10) : 1 / 10),
+          probability: path.probability * mom131RandomFaceChance(roll, 10),
           state: healed.state,
           rawDrain: path.rawDrain + raw,
           healedDamage: path.healedDamage + healed.healedDamage,
           bonusHpGain: path.bonusHpGain + healed.bonusHpGain,
           bonusHpBenefit: 0,
         };
-        const key = `${combatHealStateKey(value.state)}|${value.rawDrain}|${value.healedDamage}|${value.bonusHpGain}`;
-        const old = next.get(key);
-        if (old) old.probability += value.probability;
-        else next.set(key, value);
-      }
-    }
-    paths = next;
-  }
-  return [...paths.values()];
-}
-
-// One Combatheal call is made immediately for every eligible modern Life Steal
-// resistance roll. Preserve the roll order so integer overheal conversion and the
-// 90-point base-bonus cap are exact rather than applying Combatheal once to an EV/sum.
-function calcLifeStealCombatHealOutcomes(numFigs, defRes, modifier, inputState) {
-  let paths = new Map();
-  const initial = normalizeCombatHealState(inputState);
-  paths.set(`${combatHealStateKey(initial)}|0|0|0`, {
-    probability: 1, state: initial, rawDrain: 0, healedDamage: 0,
-    bonusHpGain: 0, bonusHpBenefit: 0,
-  });
-  const effRes = defRes + modifier;
-  for (let figure = 0; figure < Math.max(0, numFigs); figure++) {
-    const next = new Map();
-    for (const path of paths.values()) {
-      for (let roll = 1; roll <= 10; roll++) {
-        const raw = Math.max(0, roll - effRes);
-        const healed = combatHealTransition(path.state, raw, true, false);
-        const value = {
-          probability: path.probability / 10,
-          state: healed.state,
-          rawDrain: path.rawDrain + raw,
-          healedDamage: path.healedDamage + healed.healedDamage,
-          bonusHpGain: path.bonusHpGain + healed.bonusHpGain,
-          bonusHpBenefit: path.bonusHpBenefit + healed.bonusHpBenefit,
-        };
-        const key = `${combatHealStateKey(value.state)}|${value.rawDrain}|${value.healedDamage}|${value.bonusHpGain}|${value.bonusHpBenefit}`;
+        const key = `${mom131CellStateKey(value.state)}|${value.rawDrain}|${value.healedDamage}|${value.bonusHpGain}`;
         const old = next.get(key);
         if (old) old.probability += value.probability;
         else next.set(key, value);
@@ -740,57 +400,6 @@ function calcFigureKillDmgDist(numRolls, pFail, defHP) {
   const dist = new Array(numRolls * defHP + 1).fill(0);
   for (let k = 0; k <= numRolls; k++) dist[k * defHP] += pmf[k];
   return dist;
-}
-
-// A Destruction success writes a flat 150 into the irrecoverable bucket, and it writes it by
-// **assignment**: `Result.field_00 := 150` at `Combat.ApplyAttack.pas:523`, not `Inc`. Every
-// irrecoverable HP the Exorcise/Dispel Evil and Stoning Touch blocks accumulated earlier in the
-// same ApplyAttack is therefore discarded, and only the rolls made by figures *after* the last
-// successful Destruction survive alongside the 150.
-const DESTRUCTION_PAYLOAD = 150;
-
-// Cross product of one Binomial(n, p) per entry of `probs`, as paths carrying a count vector.
-function crossBinomialPaths(n, probs) {
-  let paths = [{ probability: 1, counts: [] }];
-  for (const p of probs) {
-    const pmf = binomialPMF(Math.max(0, n), Math.min(Math.max(p, 0), 1));
-    const next = [];
-    for (const path of paths) {
-      for (let k = 0; k < pmf.length; k++) {
-        if (pmf[k] < 1e-15) continue;
-        next.push({ probability: path.probability * pmf[k], counts: [...path.counts, k] });
-      }
-    }
-    paths = next;
-  }
-  return paths;
-}
-
-// The joint distribution of the irrecoverable-bucket riders for one ApplyAttack, when
-// Destruction is among them. The per-figure loop runs Exorcise/Dispel Evil, then Stoning Touch,
-// then Destruction, so the last successful Destruction at figure k discards everything figures
-// 1..k contributed and the figures after k accumulate on top of the 150.
-// `keys`/`probs` are the surviving irrecoverable riders in engine order; the returned `values`
-// map is keyed by rider id and denominated in HP.
-function calcIrrecoverableRiderOutcomes(atkFigs, keys, probs, destructionFail, targetHP) {
-  const figures = Math.max(0, atkFigs);
-  const pDestruction = Math.min(Math.max(destructionFail, 0), 1);
-  const out = [];
-  const emit = (weight, survivingFigures, destroyed) => {
-    if (weight < 1e-15) return;
-    for (const path of crossBinomialPaths(survivingFigures, probs)) {
-      const probability = weight * path.probability;
-      if (probability < 1e-15) continue;
-      const values = { destruction: destroyed ? DESTRUCTION_PAYLOAD : 0 };
-      keys.forEach((key, index) => { values[key] = path.counts[index] * targetHP; });
-      out.push({ probability, values });
-    }
-  };
-  emit(Math.pow(1 - pDestruction, figures), figures, false);
-  for (let after = 0; after < figures; after++) {
-    emit(pDestruction * Math.pow(1 - pDestruction, after), after, true);
-  }
-  return out;
 }
 
 // The mean of a distribution, in the units the distribution is indexed in — the first moment of

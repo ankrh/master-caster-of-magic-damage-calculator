@@ -23,7 +23,7 @@ const ORIGIN = 'authored';
 // global object, which would silently see `undefined` for half of them.
 const REALM_BINDINGS = [
   'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'presetVersionsFromTestTree', 'presetToCardState',
-  'portResolveCards', 'resolveCombat', 'setStatStepDebug',
+  'portResolveCards', 'resolveCombat',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/engine.js`).
@@ -125,7 +125,6 @@ function prepareRealm(startVersion) {
       + 'The manifest in index.html is the file list this realm was built from; a rename that '
       + 'reached the page and not the manifest would look exactly like this.');
   }
-  realm.setStatStepDebug(true);
   const presetVersions = realm.presetVersionsFromTestTree(realm.TEST_TREE);
   if (typeof startVersion !== 'string' || !realm.VERSION_DATA[startVersion]) {
     throw new Error(`preset_evaluation: the start version is ${JSON.stringify(startVersion)}, `

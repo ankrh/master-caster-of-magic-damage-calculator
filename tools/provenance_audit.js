@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 
-// R9's durable stat-formula provenance audit. The combat readers use two constructors for
-// source-authored transforms: statStep() and attackSpecificStep(). Every literal formula ID at
-// those construction sites must have exactly one adjacent PROVENANCE comment. Direct formulas which cannot use one of those constructors are
-// declared with STAT-FORMULA and are checked by the same machinery.
+// R9's durable stat-formula provenance audit. A source-authored transform built with one of the
+// step constructors (statStep() or attackSpecificStep()) must have exactly one adjacent
+// PROVENANCE comment for each literal formula ID at its construction site. Direct formulas which
+// cannot use one of those constructors are declared with STAT-FORMULA and are checked by the same
+// machinery.
 //
 // Reviewed source excerpts may use `path@span:<line-count>:<sha256-prefix>`. The digest locates
 // the exact 1-40-line excerpt wherever it currently lives, so unrelated insertions do not move
@@ -17,9 +18,7 @@
 // `versions=` states calculator use: the versions whose calculator path runs the annotated code
 // and uses what it produces (user, 2026-09-28). A version whose path reaches the code only to be
 // turned away by a version test does not count. Source applicability is not stated here; the
-// reconstructions' per-build annotations state it. A version whose click the engine port does
-// not yet run (no `dosSupportTable`, `dos_translate.js`) counts by the reader it had before the
-// cutover, which is still in these sources, so its names stay until its port retires that reader.
+// reconstructions' per-build annotations state it.
 
 const fs = require('fs');
 const path = require('path');
@@ -33,10 +32,8 @@ const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.j
 // be excluded below or matched by the generated-set pattern in runAudit(), which fails loudly on
 // an unclassified file.
 const calculatorFiles = [
-  'Calculator/combat_abilities.js',
   'Calculator/combat_special_attacks.js',
   'Calculator/combat_fear_and_touch.js',
-  'Calculator/combat_effects.js',
   'Calculator/combat_state.js',
   'Calculator/combat_phases.js',
   'Calculator/combat.js',
@@ -53,7 +50,7 @@ const excludedJavaScript = new Map([
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
   ['Calculator/engine.js', 'generic probability and damage-distribution math'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
-  ['Calculator/steps.js', 'version scopes and the attack-specific step runner'],
+  ['Calculator/steps.js', 'engine versions and their named sets'],
   ['Calculator/card_state.js', 'card control state, unit identity and version gating'],
   // The engine port. Each record write is cited at its `put` site, `<routine>@<build>:<address>`,
   // the reconstruction's own annotation, rather than by a PROVENANCE comment.
@@ -87,28 +84,7 @@ const directFormulaPattern = /STAT-FORMULA\[([^\]]+)\]/g;
 const stableSpanPrefixLength = 24;
 const sourceSnapshotCache = new Map();
 const directFunctionIds = new Map([
-  ['woundedTopFigHP', 'woundedTopFigureHp'],
-  ['destinyActiveForUnit', 'destinyEligibility'],
   ['dosCombatSummonPredicateMatches', 'dosCombatSummonPredicate'],
-  ['supernaturalMinDamageForHits', 'supernaturalMinimumDamage'],
-  ['applyRage', 'rageEffectiveAttack'],
-  ['rulerOfUnderworldActiveForUnit', 'rulerOfUnderworldEligibility'],
-  ['eldritchWeaponActiveForUnit', 'eldritchWeaponEligibility'],
-  ['blazingMarchMagicWeaponForUnit', 'blazingMarchMagicWeapon'],
-  ['dispelEvilFailProb', 'dispelEvilTouchRider'],
-  ['exorciseFailProb', 'exorciseTouchRider'],
-  ['immolationStr', 'immolationStrength'],
-  ['wallOfFireStr', 'wallOfFireStrength'],
-  ['applyDamageSpellAmplifier', 'applyDamageSpellAmplifier'],
-  ['calcDamageSpellDist', 'damageSpellResolution'],
-  ['wallOfFireToHit', 'wallOfFireToHit'],
-  ['wallOfFireSingleFigure', 'wallOfFireAreaShape'],
-  ['wallOfFireEligible', 'wallOfFireEligibility'],
-  ['wallOfFireAmplified', 'wallOfFireAmplifierProjection'],
-  ['bloodLustMeleeAttack', 'bloodLustMeleeAttack'],
-  ['computeDefenseProfile', 'dosEffectiveDefenseProfile'],
-  ['applyPairToHitModifiers', 'pairToHitModifiers'],
-  ['buildToBlockContext', 'resolutionToBlockContext'],
 ]);
 
 function fail(message) {

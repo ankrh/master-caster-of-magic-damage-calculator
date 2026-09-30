@@ -20,26 +20,15 @@ const {
   assert, assertEqual, assertionTotal, assertSameKeyList, evalInContext,
 } = require('./unit_checks/assertions');
 const {
-  runPhaseChecks, runRiderHistogramChecks, runRiderChainChecks, runModernRidersF25Checks,
-  runHasteGazeFearF30F31Checks, runLifeStealHealingChecks,
+  runPhaseChecks, runRiderHistogramChecks, runRiderChainChecks, runLifeStealHealingChecks,
 } = require('./unit_checks/phases');
-const {
-  runResolutionStepChecks, runModernWeaponImmunityMappingChecks, runDefenseCapBlessF32F34Checks,
-} = require('./unit_checks/resolution_steps');
-const {
-  runF23Checks, runR9G1eChecks,
-  runPriorityPrerequisitesChecks,
-} = require('./unit_checks/backlog_checks');
+const { runResolutionStepChecks } = require('./unit_checks/resolution_steps');
+const { runF23Checks } = require('./unit_checks/backlog_checks');
 const { runHiddenControlGatingChecks } = require('./unit_checks/hidden_control_gating');
 const { runCardStateProjectionChecks } = require('./unit_checks/card_state_projection');
 const { runEngineRecordChecks } = require('./unit_checks/engine_records');
 const { runVersionGateDivergenceChecks } = require('./unit_checks/version_gating');
 const { runPresetApplierChecks } = require('./unit_checks/preset_applier');
-const { runPhaseOrderF29Checks } = require('./unit_checks/phase_order_f29');
-const {
-  runDamageSpellF35F37Checks,
-} = require('./unit_checks/damage_spell_f35_f37');
-const { runExorciseF43Checks } = require('./unit_checks/exorcise_f43');
 
 // Suites migrated out of Playwright by F268, keyed by the name their `TESTS.md` section still
 // carries. Each of these was a `tests/*.spec.js` that used Chrome only as a JavaScript runtime,
@@ -47,30 +36,10 @@ const { runExorciseF43Checks } = require('./unit_checks/exorcise_f43');
 // migrated check that is folded anonymously into this file's total has quietly become part of
 // `node-unit-checks`' `scaffolding` claim, which is the loss F268 exists to prevent.
 //
-// The registry is what makes each one's `TESTS.md` command runnable on its own:
+// The registry is what makes each one runnable on its own:
 //
-//     node tools/node_unit_checks.js --only phase-order-f29
-//
-// A later F268 row adds a file under `unit_checks/`, one row here, and updates the suite's
-// existing `TESTS.md` section (command changes; tag and anchor travel unchanged).
+//     node tools/node_unit_checks.js --only life-steal-healing
 const MIGRATED_SUITES = {
-  'phase-order-f29': runPhaseOrderF29Checks,
-  'damage-spell-f35-f37': runDamageSpellF35F37Checks,
-  'exorcise-f43': runExorciseF43Checks,
-  // F268.4 additions.  These four survived that row's deletion default and live inside an
-  // existing `unit_checks/` family rather than in a file of their own — the row's brief asked for
-  // a smaller suite, not a relocated one.  They are registered here anyway, because a migrated
-  // `regression` suite whose only command is `node tools/node_unit_checks.js` has had its anchor
-  // absorbed into the `scaffolding`-tagged `node-unit-checks` entry (F268.1's finding), and that
-  // is a loss whether or not the claim keeps a file.
-  'modern-gaze-riders-f25': runModernRidersF25Checks,
-  'defense-cap-bless-f32-f34': runDefenseCapBlessF32F34Checks,
-  // F268.5 additions.  Same pattern as F268.4's: each suite keeps its `TESTS.md` section, its
-  // `regression` tag and its anchor, and lives inside an existing `unit_checks/` family rather
-  // than a file of its own.  These three are what survived F268.5's mutation pass; that row's
-  // fourth spec, `r9-g1c`, left no surviving assertion and is simply gone.
-  'priority-prerequisites': runPriorityPrerequisitesChecks,
-  'haste-gaze-fear-f30-f31': runHasteGazeFearF30F31Checks,
   'life-steal-healing': runLifeStealHealingChecks,
 };
 
@@ -160,7 +129,6 @@ function main() {
   const only = selectedSuite(process.argv.slice(2));
   if (only) {
     const ctx = loadCalculatorContext();
-    ctx.setStatStepDebug(true);
     MIGRATED_SUITES[only](ctx);
     console.log(JSON.stringify({
       allPassed: true, suite: only, total: assertionTotal(), failures: [],
@@ -170,16 +138,12 @@ function main() {
   runSourceManifestChecks();
   runPresetGroupingChecks();
   const ctx = loadCalculatorContext();
-  // Every attack-specific step list below runs the step runner's write check (steps.js).
-  ctx.setStatStepDebug(true);
   runEngineRecordChecks(ctx);
   runResolutionStepChecks(ctx);
-  runModernWeaponImmunityMappingChecks(ctx);
   runPhaseChecks(ctx);
   runRiderHistogramChecks(ctx);
   runRiderChainChecks(ctx);
   runF23Checks(ctx);
-  runR9G1eChecks(ctx);
   runHiddenControlGatingChecks(ctx);
   runCardStateProjectionChecks(ctx);
   runVersionGateDivergenceChecks(ctx);

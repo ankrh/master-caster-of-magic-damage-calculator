@@ -94,7 +94,7 @@ and Warlord adds to-hit steps at levels 3–4 (+5) and 7–8 (+15) that CoM2 doe
 | `InvisibilitydamageReduction` | 20 | 20 |
 | `BlurInvisibilityTotalReduction` | 30 | **40** |
 
-`getBlurChance` (`combat_effects.js`) matches all three. R5.2c subsequently settled the shape from
+R5.2c settled the shape from
 `Caster.exe`: Blur is a side-wide combat global selected by `CGADEnemy`, each hit is independently
 removed at the configured percentage before defence, and the attacker's Illusion Immunity
 disables it. `CGADEnemy` selects the side opposite the current combat-turn side, so this is the

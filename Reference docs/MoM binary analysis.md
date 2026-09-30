@@ -1842,9 +1842,9 @@ still `Random(10)`, the success sentinel merely moved from `==10` to `==1`.
 So CoM 1's rate is 20%, Invisibility alone grants the same 20%, the two together cap at 30%
 (`mov cx, 0x1E`), and no equivalent invisibility branch exists in either MoM build.
 
-The calculator matches all of this: `getBlurChance` (`combat_effects.js`) and `blurSurvivingDist`
-(`engine.js`, whose DP is exactly the 1.31 loop's distribution). Its one simplification is
-modelling Blur as a defender ability rather than a side-wide enchantment.
+The calculator's `blurSurvivingDist` (`engine.js`) is exactly the 1.31 loop's distribution; the
+MoM 1.31 port reads whether Blur applies off the ported attack call (`BU_ProcessAttack`,
+`dos_attack.js`).
 
 The entire block and its surrounding attack/defence ordering are reconstructed in R6.2c. Full
 evidence: `DOS reconstructed/R6.2c.evidence.md`.

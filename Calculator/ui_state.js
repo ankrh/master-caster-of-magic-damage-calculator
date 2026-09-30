@@ -1062,90 +1062,83 @@ function runTests(tolerance, names) {
   // A fixture whose click the engine port does not execute is pending: listed, neither passed
   // nor failed (`tools/preset_checks.js` is the Node twin).
   const pending = [];
-  // Run the whole suite with the step runner's write check on: an attack-specific step that
-  // writes a field it did not declare is a bug the damage numbers may not reveal (steps.js).
-  setStatStepDebug(true);
-  try {
-    for (const name of presetNamesToRun(names)) {
-      const preset = PRESETS[name];
-      applyPreset(name);
-      const click = readCardClick();
-      if (!click.supported) {
-        pending.push({ name, unsupported: click.unsupported });
-        continue;
-      }
-      const panels = document.querySelectorAll('.dist-header .avg');
-      const dmgToA = parseFloat(panels[0].textContent);
-      const dmgToB = parseFloat(panels[1].textContent);
-      // The spread is read off the same two elements the means are read off, so the four numbers
-      // provably describe one panel of one render rather than a mean from this recalculation and a
-      // spread from whatever the page last held (F268.3). `renderDistPanel` writes it.
-      const sdToA = parseFloat(panels[0].dataset.sd);
-      const sdToB = parseFloat(panels[1].dataset.sd);
-      if (!Number.isFinite(sdToA) || !Number.isFinite(sdToB)) {
-        throw new Error(`runTests: the damage panels for '${name}' carry no \`data-sd\`, so the `
-          + 'standard deviation half of every expectation would be compared against NaN and pass. '
-          + '`renderDistPanel` (`ui.js`) is what writes it.');
-      }
-      // The four category quantities per side, off the panel `renderCombatStateSummary` wrote
-      // for the same recalculation (F268.7). A panel with no attributes is a halt for the same
-      // reason a missing `data-sd` is: sixteen expectations would otherwise be compared against
-      // NaN and every one of them would pass.
-      const categoryPanels = {
-        A: document.getElementById('aCombatStateSummary'),
-        B: document.getElementById('bCombatStateSummary'),
-      };
-      const observedCategories = {};
-      for (const [side, panel] of Object.entries(categoryPanels)) {
-        if (!panel) {
-          throw new Error(`runTests: '${name}' rendered no #${side.toLowerCase()}`
-            + 'CombatStateSummary panel, so its four category expectations would be compared '
-            + 'against nothing. `renderCombatStateSummary` (`ui.js`) is what writes it.');
-        }
-        observedCategories[side] = {};
-        for (const attribute of COMBAT_CATEGORY_PANEL_ATTRIBUTES) {
-          const mean = parseFloat(panel.dataset[attribute.mean]);
-          const sd = parseFloat(panel.dataset[attribute.sd]);
-          if (!Number.isFinite(mean) || !Number.isFinite(sd)) {
-            throw new Error(`runTests: the post-combat panel for '${name}' side ${side} carries `
-              + `no \`data-${attribute.mean}\`/\`data-${attribute.sd}\` pair for `
-              + `${attribute.metric}, so that expectation would be compared against NaN and pass.`);
-          }
-          observedCategories[side][attribute.metric] = { mean, sd };
-        }
-      }
-      const expected = presetExpectation(name, preset);
-      comparisons += expected.comparisons;
-      categoryComparisons += expected.categoryComparisons;
-      categoryStated += expected.categoryStated;
-      const categoryFailures = [];
-      for (const claim of Object.values(expected.categories)) {
-        const observed = observedCategories[claim.side][claim.metric];
-        const errMean = Math.abs(observed.mean - claim.mean);
-        const errSd = Math.abs(observed.sd - claim.sd);
-        if (!(errMean < tolerance) || !(errSd < tolerance)) {
-          categoryFailures.push(`${claim.meanField}=${observed.mean} (exp ${claim.mean}), `
-            + `${claim.sdField}=${observed.sd} (exp ${claim.sd})`);
-        }
-      }
-      const errA = expected.comparedA ? Math.abs(dmgToA - expected.dmgToA) : 0;
-      const errB = expected.comparedB ? Math.abs(dmgToB - expected.dmgToB) : 0;
-      const errSdA = expected.comparedA ? Math.abs(sdToA - expected.sdDmgToA) : 0;
-      const errSdB = expected.comparedB ? Math.abs(sdToB - expected.sdDmgToB) : 0;
-      const pass = errA < tolerance && errB < tolerance
-        && errSdA < tolerance && errSdB < tolerance && categoryFailures.length === 0;
-      if (!pass) allPassed = false;
-      results.push({
-        name, pass,
-        dmgToA, expectedA: expected.dmgToA, errA: +errA.toFixed(4),
-        dmgToB, expectedB: expected.dmgToB, errB: +errB.toFixed(4),
-        sdToA, expectedSdA: expected.sdDmgToA, errSdA: +errSdA.toFixed(4),
-        sdToB, expectedSdB: expected.sdDmgToB, errSdB: +errSdB.toFixed(4),
-        categoryFailures,
-      });
+  for (const name of presetNamesToRun(names)) {
+    const preset = PRESETS[name];
+    applyPreset(name);
+    const click = readCardClick();
+    if (!click.supported) {
+      pending.push({ name, unsupported: click.unsupported });
+      continue;
     }
-  } finally {
-    setStatStepDebug(false);
+    const panels = document.querySelectorAll('.dist-header .avg');
+    const dmgToA = parseFloat(panels[0].textContent);
+    const dmgToB = parseFloat(panels[1].textContent);
+    // The spread is read off the same two elements the means are read off, so the four numbers
+    // provably describe one panel of one render rather than a mean from this recalculation and a
+    // spread from whatever the page last held (F268.3). `renderDistPanel` writes it.
+    const sdToA = parseFloat(panels[0].dataset.sd);
+    const sdToB = parseFloat(panels[1].dataset.sd);
+    if (!Number.isFinite(sdToA) || !Number.isFinite(sdToB)) {
+      throw new Error(`runTests: the damage panels for '${name}' carry no \`data-sd\`, so the `
+        + 'standard deviation half of every expectation would be compared against NaN and pass. '
+        + '`renderDistPanel` (`ui.js`) is what writes it.');
+    }
+    // The four category quantities per side, off the panel `renderCombatStateSummary` wrote
+    // for the same recalculation (F268.7). A panel with no attributes is a halt for the same
+    // reason a missing `data-sd` is: sixteen expectations would otherwise be compared against
+    // NaN and every one of them would pass.
+    const categoryPanels = {
+      A: document.getElementById('aCombatStateSummary'),
+      B: document.getElementById('bCombatStateSummary'),
+    };
+    const observedCategories = {};
+    for (const [side, panel] of Object.entries(categoryPanels)) {
+      if (!panel) {
+        throw new Error(`runTests: '${name}' rendered no #${side.toLowerCase()}`
+          + 'CombatStateSummary panel, so its four category expectations would be compared '
+          + 'against nothing. `renderCombatStateSummary` (`ui.js`) is what writes it.');
+      }
+      observedCategories[side] = {};
+      for (const attribute of COMBAT_CATEGORY_PANEL_ATTRIBUTES) {
+        const mean = parseFloat(panel.dataset[attribute.mean]);
+        const sd = parseFloat(panel.dataset[attribute.sd]);
+        if (!Number.isFinite(mean) || !Number.isFinite(sd)) {
+          throw new Error(`runTests: the post-combat panel for '${name}' side ${side} carries `
+            + `no \`data-${attribute.mean}\`/\`data-${attribute.sd}\` pair for `
+            + `${attribute.metric}, so that expectation would be compared against NaN and pass.`);
+        }
+        observedCategories[side][attribute.metric] = { mean, sd };
+      }
+    }
+    const expected = presetExpectation(name, preset);
+    comparisons += expected.comparisons;
+    categoryComparisons += expected.categoryComparisons;
+    categoryStated += expected.categoryStated;
+    const categoryFailures = [];
+    for (const claim of Object.values(expected.categories)) {
+      const observed = observedCategories[claim.side][claim.metric];
+      const errMean = Math.abs(observed.mean - claim.mean);
+      const errSd = Math.abs(observed.sd - claim.sd);
+      if (!(errMean < tolerance) || !(errSd < tolerance)) {
+        categoryFailures.push(`${claim.meanField}=${observed.mean} (exp ${claim.mean}), `
+          + `${claim.sdField}=${observed.sd} (exp ${claim.sd})`);
+      }
+    }
+    const errA = expected.comparedA ? Math.abs(dmgToA - expected.dmgToA) : 0;
+    const errB = expected.comparedB ? Math.abs(dmgToB - expected.dmgToB) : 0;
+    const errSdA = expected.comparedA ? Math.abs(sdToA - expected.sdDmgToA) : 0;
+    const errSdB = expected.comparedB ? Math.abs(sdToB - expected.sdDmgToB) : 0;
+    const pass = errA < tolerance && errB < tolerance
+      && errSdA < tolerance && errSdB < tolerance && categoryFailures.length === 0;
+    if (!pass) allPassed = false;
+    results.push({
+      name, pass,
+      dmgToA, expectedA: expected.dmgToA, errA: +errA.toFixed(4),
+      dmgToB, expectedB: expected.dmgToB, errB: +errB.toFixed(4),
+      sdToA, expectedSdA: expected.sdDmgToA, errSdA: +errSdA.toFixed(4),
+      sdToB, expectedSdB: expected.sdDmgToB, errSdB: +errSdB.toFixed(4),
+      categoryFailures,
+    });
   }
   const failures = results.filter(r => !r.pass);
   if (results.length > 0 && comparisons === 0) {

@@ -20,13 +20,13 @@ const sample = [
   'addChanceContribution(`chance:${event.id}`, event.source, event.phase, event.order, deltas);',
   '// STAT-FORMULA[chance-projection]',
   'const chanceSteps = chanceContributions.map(item => statStep({',
-  'function woundedTopFigHP(remHP, hpPerFig) { return remHP % hpPerFig || hpPerFig; }',
+  'function dosCombatSummonPredicateMatches(version, unittype) { return false; }',
 ].join('\n');
 assert.deepStrictEqual(
   discoverFormulaSites('synthetic.js', sample).map(site => site.id).sort(),
   [
-    'base-prep', 'chance-event', 'chance-literal', 'chance-projection', 'literal-step',
-    'resolution-step', 'table-case', 'woundedTopFigureHp',
+    'base-prep', 'chance-event', 'chance-literal', 'chance-projection',
+    'dosCombatSummonPredicate', 'literal-step', 'resolution-step', 'table-case',
   ],
   'all supported source-authored formula declarations must be discovered',
 );
@@ -144,17 +144,18 @@ const result = runAudit();
 assert(result.formulas > 0, 'repository audit must find formulas');
 assert.strictEqual(result.formulas, result.verified + result.unverified);
 
-const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'provenance_verified_anchors.json'), 'utf8'));
+// The binding a reviewer recorded for this citation when `destinyEligibility` was VERIFIED.
+const reviewedDestinyBinding = '7ca0f389d25a8c1aae80fe2a6a10754dea3de0ffc58f077b9e6d2c3acefcf768';
 const validBinding = computeVerifiedBinding(
   ['com2_1.05.11', 'com2_warlord_1.5.12.9'],
   ['Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87'],
 );
-assert.strictEqual(validBinding, manifest.destinyEligibility, 'reviewed formula binding must match');
+assert.strictEqual(validBinding, reviewedDestinyBinding, 'reviewed formula binding must match');
 const unrelatedBinding = computeVerifiedBinding(
   ['com2_1.05.11', 'com2_warlord_1.5.12.9'],
   ['Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:43a163f18b24d003ce1baa22'],
 );
-assert.notStrictEqual(unrelatedBinding, manifest.destinyEligibility,
+assert.notStrictEqual(unrelatedBinding, reviewedDestinyBinding,
   'wrong-but-code-shaped source range must fail the formula-specific binding');
 
 assert.throws(() => discoverFormulaSites('synthetic.js', "case 'elite': return { atk: 2 };"),

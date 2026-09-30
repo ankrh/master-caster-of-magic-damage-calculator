@@ -353,7 +353,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a defending unit\'s Cause Fear does nothing in this build, so the only feature the fixture adds cannot move the number. The discriminator is the version, which candidates() does not enumerate.',
       'b.ability.fear':
-        'Keep, and the absence is the rule under test: aFearedByB is bFear && !isMoM131Version(opts.version) (`resolveCombat`, combat.js), so B\'s Cause Fear is silenced in this build and only the phase row survives it (`showFearNoop`, the same function). The expectation is what catches a build that let it through: A carries Resistance 5, so a live defender fear would fail its roll half the time and cut the 5.000 A deals.',
+        'Keep, and the absence is the rule under test: `resolveCombat` (combat.js) gives B\'s Cause Fear no reach on A in 1.31, so B\'s Cause Fear is silenced in this build and only the phase row survives it (`showFearNoop`, the same function). The expectation is what catches a build that let it through: A carries Resistance 5, so a live defender fear would fail its roll half the time and cut the 5.000 A deals.',
     },
   },
   fearDeathImmune: {

@@ -208,8 +208,9 @@ D5 fixes when this happens.
 
 | Deleted | Detail |
 |---|---|
-| `Calculator/stats.js`, `stats_sequence.js`, `stats_manifests.js`, `stats_origins.js`, `stats_identity.js`, `cast_execution.js`, `dos_stat_schedule.js`; `steps.js` down to the readers' step runner (§2) | The flat path, the whole-run selection, the qualification ledgers and the duplicate field sets with their copying code (e.g. `modern:nativeRecordProjection`, `projectDosNativeAbilityFields`). The card's unit identity and the special-unit table moved to `card_state.js` |
+| `Calculator/stats.js`, `stats_sequence.js`, `stats_manifests.js`, `stats_origins.js`, `stats_identity.js`, `cast_execution.js`, `dos_stat_schedule.js`; `steps.js` down to its version scopes | The flat path, the whole-run selection, the qualification ledgers and the duplicate field sets with their copying code (e.g. `modern:nativeRecordProjection`, `projectDosNativeAbilityFields`). The card's unit identity and the special-unit table moved to `card_state.js` |
 | stat-writing code in combat modules | combat_abilities.js:719-1747; combat_effects.js:64-281; the stat writes in combat_phases.js:341-393 |
+| the readers of versions without a port | `combat_effects.js`, `combat_abilities.js`, the step runner, and each combat module's arms for them; a version's readers return with its port |
 | `card_state.js` derivation projection | `cardStateToDerivationInput` and its helpers. Card state, persistence, `presetToCardState` and the version-gating pass stay |
 | instruments | `tools/derivation_equivalence.js`, `derivation_equivalence_diff.js`, `bench_derive_unit_stats.js`, `ability_read_census.js` |
 | unit-check families | See the TESTS.md proposals |
@@ -219,7 +220,7 @@ D5 fixes when this happens.
 |---|---|
 | `Reference docs/` reconstructions and evidence | They are the sources of the port |
 | `units_*.js` and their generators; `Unit rosters/` | Roster data. The DOS port adds `unit_types_mom131.js` and its generator |
-| `engine.js`, `combat_state.js`, `combat.js`, `combat_phases.js`, `combat_special_attacks.js`, `combat_fear_and_touch.js`, `combat_effects.js` readers | Distribution machinery; readers are re-pointed to the ported attack routines |
+| `engine.js`, `combat_state.js`, `combat.js`, `combat_phases.js`, `combat_special_attacks.js`, `combat_fear_and_touch.js` | Distribution machinery, reading the ported attack routines |
 | `abilities.js`, `enchantments.js`, `ability_gating.js`, `data.js`, UI files | Control definitions, tooltips and gating. A tooltip is re-checked when its routine lands |
 | fixtures (`presets_*.js`, `test_tree.js`) | Their `expected` blocks are the targets |
 | citation, quotation, generator and derivation-verifier tools | Unchanged |

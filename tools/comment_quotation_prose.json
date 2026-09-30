@@ -8,20 +8,12 @@
     "quote": "it rolled zero"
   },
   {
-    "file": "combat_effects.js",
-    "quote": "Effective Resistance Resist Magic"
-  },
-  {
     "file": "combat_state.js",
     "quote": "this value is certain"
   },
   {
     "file": "combat.js",
     "quote": "Hasted 2nd Strike + Counter"
-  },
-  {
-    "file": "steps.js",
-    "quote": "applies everywhere"
   },
   {
     "file": "dos_translate.js",
