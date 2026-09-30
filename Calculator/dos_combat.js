@@ -156,7 +156,7 @@ const ovl113_0x87823 = portRoutine('ovl113_0x87823', (g, side) => {
   ovl124_0x9E979(g, side);                                     // 131:0x8782E
 });
 
-// --- ovl103_0x7A46B() -- combat.c, section F424: the node lookup that sets g_C7C2 ---
+// --- ovl103_0x7A46B() -- combat.c, section F424: the node lookup that sets _combat_node_type ---
 const ovl103_0x7A46B = portRoutine('ovl103_0x7A46B', (g) => {
   const D = g.DGROUP;
   let found = -1;                                              // 131:0x7A470
