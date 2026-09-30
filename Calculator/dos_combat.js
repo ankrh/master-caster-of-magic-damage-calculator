@@ -276,8 +276,9 @@ const ovl91_0x6D18C = portRoutine('ovl91_0x6D18C', (g, idx) => {
   put(D, 'g_C582', idx, 'ovl91_0x6D18C@mom131:0x6D1A6');
 });
 
-// The movement points the preparation pass states for `Battle_Unit_Moves2`'s store: a positive
-// half-point count, of which only the sign is read.
+// The movement points the preparation pass states for `Battle_Unit_Moves2`'s store, and a custom
+// card's row states as its Move_Halves (`dosTranslateCard`): a positive half-point count, of
+// which only the sign is read.
 const DOS_MOVEMENT_LEFT = 1;
 
 // --- ovl91_0x6C5C7() -- combat.c, section F399: the all-unit preparation pass ---

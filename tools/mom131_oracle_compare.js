@@ -30,19 +30,26 @@
 //     names, and the preparation passes before the click are F399's for that case with player 0
 //     as `g_BD8C`: two when the strategic attacker is player 0, one when it is the defender;
 //   - a custom card is one shipped unit-type row (`CUSTOM_ROWS`, one per side and per Fantastic
-//     control) overwritten with the card's numbers; `toHitMod` is the row's To_Hit. The row
+//     control) replaced by the card's numbers; `toHitMod` is the row's To_Hit. The row
 //     answers the engine's tests of the type byte as a unit of that kind does (the project
 //     CLAUDE.md's Ruling on a custom card's unit-type row): a non-Fantastic card sits below Magic
 //     Spirit's row (0x9A), which `Calc_Unit_Level` compares it with (131:0x97654, 0x977EF), and
 //     a Fantastic one at or above it. No row is Floating Island's (190, the loader's and the
 //     per-side status pass's test, 131:0x75DF8, 0x75FB4, 0x9E9FA), one of
 //     `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122), a ship or a hero. The
-//     non-Fantastic rows are two Settlers rows, which no 1.31 roster card is, and which differ
-//     from each other only in bytes the mapping states. The fields the card does not state stay
-//     the row's own: on each, Move_Halves 2, Sight 1 and Transport 0 (the loader's city-combat
-//     test, 131:0x761CF), with the row's name, cost, upkeep and building bytes. Every row at or
+//     non-Fantastic rows are two Settlers rows, which no 1.31 roster card is. Every row at or
 //     above Magic Spirit's is a roster unit's, so a roster card on the other side's Fantastic
 //     custom row halts the mapping;
+//   - a custom row's bytes the card does not state are 0 (the oracle zeroes a replaced row),
+//     save Move_Halves, which is `CUSTOM_MOVE_HALVES`. On the paths the oracles emulate, an
+//     unstated byte is read only by the loader's row copy (`Load_Battle_Unit`, 131:0x8EAC1..
+//     0x8EAEA), whose copies of them only the battle-record copy helper (0x3187) reads, and by
+//     three routines: `Unit_Moves2` and `Battle_Unit_Moves2` read Move_Halves and Transport
+//     (131:0x985B2, 0x9864B; 0x9F2B8, 0x9F2EA), and the upkeep routine the upkeep byte +0x0C
+//     (0x96264) into the record's upkeep, which only that helper reads. `BU_Construct` stores
+//     `Unit_Moves2`'s return in movement_points (0x8F2B2), which the click handler tests `> 0`
+//     (0x6D299; the project CLAUDE.md's Ruling that the attacker has movement left), so a
+//     positive Move_Halves is the one non-zero statement the click needs;
 //   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
 //     rows carry; the card has one control where the engine has two bits;
 //   - a custom row with a ranged attack (`Battle_Unit_Has_Ranged_Attack`'s test, a ranged_type
@@ -127,6 +134,7 @@ const POSITIVE_ONLY = new Set(['poison', 'holyBonus', 'resistanceToAll']);
 const RAT_THROWN = 100;                    // combat.c RAT_THROWN
 const USA_CASTER_MASK = 0x2000 | 0x4000;  // combat.c USA_CASTER_20 | USA_CASTER_40
 const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
+const CUSTOM_MOVE_HALVES = 1;             // some movement left (see the header)
 // The battlefield's city_enchantments[] bytes the globals' city enchantments state (see the header).
 const CITY_ENCHANTMENTS = { cloudOfShadow: '0x06', heavenlyLight: '0x15' };
 // Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it
@@ -263,6 +271,7 @@ function specFor(state) {
       if (toHit % 10) return skip(`${side}: toHitMod ${toHit}`);
       const row = { Melee: int(c.atk, 'atk'), Ranged: int(c.rtb, 'rtb'),
         ranged_type: RANGED_TYPES[c.rtbType], ammo: 0, To_Hit: toHit / 10,
+        Move_Halves: CUSTOM_MOVE_HALVES,
         Defense: int(c.def, 'def'), Resist: int(c.res, 'res'), Hits: int(c.hp, 'hp'),
         Figures: int(c.figs, 'figs'), race: RACES[id.baseRace], Spec_Att_Attrib: 0, Attribs_1: 0,
         Attribs_2: 0, Abilities: id.baseFantastic ? 0x0001 : 0, attack_attributes: 0,

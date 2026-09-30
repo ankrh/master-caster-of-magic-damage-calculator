@@ -25,8 +25,15 @@
 //     `_combat_defender_player` are the players of its other side and of it. The combat
 //     routine's list is the strategic attacker's unit, and the loader finds the strategic
 //     defender's on the square (F399, terms L and S), so the battle units are in that order;
-//   - a custom card is a shipped `unit_types` row overwritten with the card's row
+//   - a custom card is a shipped `unit_types` row replaced by the card's row
 //     (`DOS_CUSTOM_UNIT_TYPES`), so the engine's tests of the type byte read a real row index.
+//     The row's bytes the card does not state are 0, save Move_Halves, which states that the
+//     unit has movement left (CLAUDE.md, *Rulings*): `Unit_Moves2` reads it (131:0x985B2) for
+//     `BU_Construct`'s movement store (0x8F2B2), which the click handler tests (0x6D299). Past
+//     `Load_Battle_Unit`'s row copy, the ported routines read no other unstated byte but
+//     Transport (the loader, 131:0x761CF), and the engine's beyond them only Transport
+//     (`Unit_Moves2`, `Battle_Unit_Moves2`) and the upkeep byte +0x0C, into a battle-record
+//     field the click does not read (131:0x96264).
 //     The engine's tests of a type range answer from the card's Fantastic control (CLAUDE.md,
 //     *Rulings*): a non-Fantastic card's row is below Magic Spirit's, 0x9A, and a Fantastic
 //     card's at or above it, which is what `Calc_Unit_Level`'s two tests read (131:0x9764A,
@@ -611,6 +618,9 @@ function dosTranslateCard(state, table, version, side) {
       attack_attributes: stated.bits.attack_attributes,
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };
+    // The row's movement is some movement left (conventions above), as `Battle_Unit_Moves2`'s
+    // store is stated (`DOS_MOVEMENT_LEFT`, `dos_combat.js`).
+    values.Move_Halves = DOS_MOVEMENT_LEFT;
     // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); without a
     // Caster bit the row carries 4 ammunition (CLAUDE.md, *Rulings*), and otherwise none.
     values.ammo = values.ranged_type > RAT_RANGED_FLOOR && values.ranged_type < RAT_THROWN

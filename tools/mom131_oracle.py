@@ -19,8 +19,8 @@ F398 collation, read from their single code home `Calculator/dos_records.js`
 The engine state is crafted, so a result is only as good as the state stated:
 
 * The unit-type table is the EXE's own initialised data (unit_types base, stride
-  0x24). A custom unit overwrites one row (`row` overrides on a base `type`),
-  keyed by the unit_types field names.
+  0x24). A custom unit replaces one row: `row` on a base `type` zeroes its 0x24
+  bytes and writes the fields it states, keyed by the unit_types field names.
 * `_UNITS`, battle units, combat enchantments, battlefield, hero table, items
   and the three side-maxima arrays are zeroed far allocations whose pointers
   are written into DGROUP. The optional "battlefield" block states the city-wall
@@ -731,6 +731,7 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
                 raise SystemExit(f'unit {i}: row {t} already overwritten by unit {rows_written[t]}')
             rows_written[t] = i
             row = m.ds(DS_UNIT_TYPES + t * UNIT_TYPE_STRIDE)
+            m.mu.mem_write(row, b'\0' * UNIT_TYPE_STRIDE)
             for name, v in u['row'].items():
                 if name not in ROW_FIELDS:
                     raise SystemExit(f'unit {i}: row field {name!r} not in {sorted(ROW_FIELDS)}')
