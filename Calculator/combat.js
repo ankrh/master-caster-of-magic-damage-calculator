@@ -650,10 +650,6 @@ function resolveCombat(a, b, opts) {
     const exactBHealedDist = jointMetricDist(joint, 'bHealedDamage');
     const exactABonusDist = jointMetricDist(joint, 'aBonusHpGain');
     const exactBBonusDist = jointMetricDist(joint, 'bBonusHpGain');
-    const exactABenefitDist = jointCombinedMetricDist(joint,
-      ['aHealedDamage', 'aBonusHpBenefit']);
-    const exactBBenefitDist = jointCombinedMetricDist(joint,
-      ['bHealedDamage', 'bBonusHpBenefit']);
     const aDestroyPct = jointDestroyedProbability(joint, 'a');
     const bDestroyPct = jointDestroyedProbability(joint, 'b');
 
@@ -667,17 +663,15 @@ function resolveCombat(a, b, opts) {
       aLifeStealDist: exactARawDist,
       aLifeStealRawDist: exactARawDist,
       aLifeStealRawExpected: expectedDamage(exactARawDist),
-      aLifeStealExpected: expectedDamage(exactABenefitDist),
+      aLifeStealExpected: expectedDamage(exactAHealedDist),
       aHealedDamageDist: exactAHealedDist,
       aBonusHpDist: exactABonusDist,
-      aAppliedHealingBenefitDist: exactABenefitDist,
       bLifeStealDist: exactBRawDist,
       bLifeStealRawDist: exactBRawDist,
       bLifeStealRawExpected: expectedDamage(exactBRawDist),
-      bLifeStealExpected: expectedDamage(exactBBenefitDist),
+      bLifeStealExpected: expectedDamage(exactBHealedDist),
       bHealedDamageDist: exactBHealedDist,
       bBonusHpDist: exactBBonusDist,
-      bAppliedHealingBenefitDist: exactBBenefitDist,
       aPostCombatStateMean: jointCombatHealingStateMeans(joint, 'a'),
       bPostCombatStateMean: jointCombatHealingStateMeans(joint, 'b'),
       // The same record read as four distributions, which is what a second moment needs
@@ -724,7 +718,6 @@ function resolveCombat(a, b, opts) {
   // same boundary and against the same figure: the HP B had entering the volley.
   dmgToB = clipDistAtRemainingHp(tR.dist, bRemHP);
   const aLifeStealDistR = tR.lifeStealDist;
-  const aLifeStealExpectedR = tR.lifeStealEV;
   const rangedStateMeans = rangedCombatHealingStateMeans(tR.outcomes, a, b);
   const rangedCategoryDists = rangedCombatHealingCategoryDists(tR.outcomes, a, b);
 
@@ -740,12 +733,11 @@ function resolveCombat(a, b, opts) {
     totalDmgToB: dmgToB,
     aLifeStealDist: aLifeStealDistR,
     aLifeStealRawDist: aLifeStealDistR,
-    aLifeStealExpected: aLifeStealExpectedR,
+    aLifeStealExpected: expectedDamage(tR.healedDamageDist),
     aLifeStealRawExpected: tR.rawDrainEV,
     aHealedDamageDist: tR.healedDamageDist,
     aBonusHpDist: tR.bonusHpDist,
     aBonusHpExpected: tR.bonusHpEV,
-    aBloodsuckerHealDist: tR.bloodsuckerHealDist,
     bLifeStealDist: null,
     bLifeStealExpected: 0,
     aPostCombatStateMean: rangedStateMeans.sourceMeans,

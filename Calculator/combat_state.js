@@ -12,7 +12,7 @@
 
 // --- Combat Phase Pipeline ---
 // A phase is { kind, source, target, active, label, compute } where compute is
-// (sourceAlive, targetAlive, cap, context) -> { dist, lifeStealEV, outcomes? }.
+// (sourceAlive, targetAlive, cap, context) -> { dist, outcomes? }.
 // The engine maintains a 2D joint distribution P(cumDmgA, cumDmgB) and walks the
 // phase list, calling each phase's compute for every path of the joint and folding
 // the resulting damage into the appropriate dimension. Per-phase 1D damage marginals
@@ -29,9 +29,7 @@ function healingPathKey(path) {
     path.aDamageTaken, path.bDamageTaken,
     path.aRawDrain, path.bRawDrain,
     path.aHealedDamage, path.bHealedDamage,
-    path.aBonusHpGain, path.bBonusHpGain,
-    path.aBonusHpBenefit, path.bBonusHpBenefit,
-    path.aBloodsuckerHealed, path.bBloodsuckerHealed].join('|');
+    path.aBonusHpGain, path.bBonusHpGain].join('|');
 }
 
 function addHealingPath(cell, path) {
@@ -50,8 +48,6 @@ function initialHealingPath(units) {
     aRawDrain: 0, bRawDrain: 0,
     aHealedDamage: 0, bHealedDamage: 0,
     aBonusHpGain: 0, bBonusHpGain: 0,
-    aBonusHpBenefit: 0, bBonusHpBenefit: 0,
-    aBloodsuckerHealed: 0, bBloodsuckerHealed: 0,
   };
 }
 
@@ -84,8 +80,6 @@ function outcomePaths(out, sourceState) {
     rawDrain: 0,
     healedDamage: 0,
     bonusHpGain: 0,
-    bonusHpBenefit: 0,
-    bloodsuckerHealed: 0,
     irrecoverableDamage: 0,
     undeadDamage: 0,
     normalDamage: damage,
@@ -99,9 +93,6 @@ function applyOutcomeToHealingPath(path, side, outcome) {
     [side + 'RawDrain']: path[side + 'RawDrain'] + (outcome.rawDrain || 0),
     [side + 'HealedDamage']: path[side + 'HealedDamage'] + (outcome.healedDamage || 0),
     [side + 'BonusHpGain']: path[side + 'BonusHpGain'] + (outcome.bonusHpGain || 0),
-    [side + 'BonusHpBenefit']: path[side + 'BonusHpBenefit'] + (outcome.bonusHpBenefit || 0),
-    [side + 'BloodsuckerHealed']: path[side + 'BloodsuckerHealed']
-      + (outcome.bloodsuckerHealed || 0),
   };
 }
 
@@ -351,23 +342,6 @@ function jointMetricDist(joint, key) {
   for (const row of joint) {
     for (const cell of row) {
       for (const path of cell.values()) dist[path[key] || 0] += path.probability;
-    }
-  }
-  return dist;
-}
-
-function jointCombinedMetricDist(joint, keys) {
-  let max = 0;
-  const valueOf = path => keys.reduce((sum, key) => sum + (path[key] || 0), 0);
-  for (const row of joint) {
-    for (const cell of row) {
-      for (const path of cell.values()) max = Math.max(max, valueOf(path));
-    }
-  }
-  const dist = new Array(max + 1).fill(0);
-  for (const row of joint) {
-    for (const cell of row) {
-      for (const path of cell.values()) dist[valueOf(path)] += path.probability;
     }
   }
   return dist;
@@ -705,11 +679,11 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
             const counterOut = bAliveAfterFs > 0
               ? computes.counter(bAliveAfterFs, aAliveAfterFs, capAAfterFs,
                 { sourceState: postFsPath.bState, targetState: postFsPath.aState })
-              : { dist: [1], lifeStealEV: 0 };
+              : { dist: [1] };
             const secondOut = k > 0
               ? computes.aStrikeNoFear(k, bAliveAfterFs, capBAfterFs,
                 { sourceState: postFsPath.aState, targetState: postFsPath.bState })
-              : { dist: [1], lifeStealEV: 0 };
+              : { dist: [1] };
             tallyRiderPresence(counterTally, counterOut);
             tallyRiderPresence(secondTally, secondOut);
             for (const counterOutcome of outcomePaths(counterOut, postFsPath.bState)) {

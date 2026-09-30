@@ -341,7 +341,7 @@ function mom131CellLifeStealHeal(state, amount) {
     throw new Error(`mom131CellLifeStealHeal: a heal of ${amount} takes the record from `
       + `${mom131RecordKey(state.record)} to ${key}, which loses hit points or Extra Hits.`);
   }
-  return { state: healed, healedDamage, bonusHpGain, bonusHpBenefit: 0 };
+  return { state: healed, healedDamage, bonusHpGain };
 }
 
 // Life Steal's heal, one `Battle_Unit_Heal` call per attacking figure's roll, over the roll's
@@ -350,8 +350,7 @@ function mom131CellLifeStealHeal(state, amount) {
 function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
   let paths = new Map();
   paths.set(`${mom131CellStateKey(initial)}|0|0|0`, {
-    probability: 1, state: initial, rawDrain: 0, healedDamage: 0,
-    bonusHpGain: 0, bonusHpBenefit: 0,
+    probability: 1, state: initial, rawDrain: 0, healedDamage: 0, bonusHpGain: 0,
   });
   const effRes = defRes + modifier;
   for (let figure = 0; figure < Math.max(0, numFigs); figure++) {
@@ -366,7 +365,6 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
           rawDrain: path.rawDrain + raw,
           healedDamage: path.healedDamage + healed.healedDamage,
           bonusHpGain: path.bonusHpGain + healed.bonusHpGain,
-          bonusHpBenefit: 0,
         };
         const key = `${mom131CellStateKey(value.state)}|${value.rawDrain}|${value.healedDamage}|${value.bonusHpGain}`;
         const old = next.get(key);

@@ -281,7 +281,7 @@ function buildWallOfFirePhase(wofSpell) {
     target: 'a',
     appliesToRecord: true,
     compute: (_sAlive, _tAlive, _cap, context) => ({
-      dist: dosSpellDamageDist(wofSpell, context.targetState), lifeStealEV: 0 }),
+      dist: dosSpellDamageDist(wofSpell, context.targetState) }),
   };
 }
 
@@ -307,7 +307,7 @@ function buildThrownPhase(active, params) {
     target: 'b',
     compute: (sAlive, tAlive, cap, context) => {
       const tgt = cellTarget(b, context);
-      if (sAlive <= 0) return { dist: [1], lifeStealEV: 0 };
+      if (sAlive <= 0) return { dist: [1] };
       const tFigs = callTargetFigures(context.targetState);
       let dist = a.rtb > 0
         ? (aDoomsB ? calcDoomDist(sAlive, a.rtb)
@@ -346,7 +346,7 @@ function meleeStrikeCompute(params, fearFor, doubleStrike) {
     bBlurChance,
   } = params;
   return (sAlive, tAlive, cap, context) => {
-    if (sAlive <= 0) return { dist: [1], lifeStealEV: 0 };
+    if (sAlive <= 0) return { dist: [1] };
     const tgt = cellTarget(b, context);
     const tFigs = callTargetFigures(context.targetState);
     const aImmMDist = !(aImmSpell && tFigs > 0) ? null
@@ -390,7 +390,7 @@ function buildCounterPhase(params) {
     source: 'b',
     target: 'a',
     compute: (sAlive, tAlive, cap, context) => {
-      if (sAlive <= 0) return { dist: [1], lifeStealEV: 0 };
+      if (sAlive <= 0) return { dist: [1] };
       const tgt = cellTarget(a, context);
       const bImmMDist = !(bImmSpell && callTargetFigures(context.targetState) > 0)
         ? null
@@ -453,7 +453,7 @@ function gazeCallCompute(gazer, target, params) {
   } = params;
   return (sAlive, tAlive, cap, context) => {
     const tgt = cellTarget(target, context);
-    if (sAlive <= 0 || cap <= 0) return { dist: [1], lifeStealEV: 0 };
+    if (sAlive <= 0 || cap <= 0) return { dist: [1] };
     const dist = buildGazeDist(gazer, tgt, sAlive, tAlive, cap, gazeKill.deathFail, doomStr,
       targetDefense, targetInvulnBonus, targetBlurChance, targetBlackSleep, targetToBlock,
       sAlive);

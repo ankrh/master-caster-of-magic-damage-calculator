@@ -128,8 +128,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
     if (dist[damage] < 1e-15) continue;
     outcomes.push({ probability: dist[damage], damage,
       state: p.sourceState,
-      rawDrain: 0, healedDamage: 0, bonusHpGain: 0, bonusHpBenefit: 0,
-      bloodsuckerHealed: 0,
+      rawDrain: 0, healedDamage: 0, bonusHpGain: 0,
       irrecoverableDamage: 0,
       undeadDamage: 0,
       normalDamage: damage,
@@ -189,10 +188,9 @@ function convolveTouchAttacks(dist, atkFigs, p) {
           rawDrain: outcome.rawDrain + heal.rawDrain,
           healedDamage: outcome.healedDamage + heal.healedDamage,
           bonusHpGain: outcome.bonusHpGain + heal.bonusHpGain,
-          bonusHpBenefit: outcome.bonusHpBenefit + heal.bonusHpBenefit,
           riders: addRiderValue(outcome.riders, 'lifeSteal', heal.rawDrain),
           sourceRiders: addRiderValue(outcome.sourceRiders, 'lifeStealHeal',
-            heal.healedDamage + heal.bonusHpBenefit) });
+            heal.healedDamage) });
       }
     }
     outcomes = next;
@@ -257,7 +255,6 @@ function mergeRiderMaps(first, second) {
   return merged;
 }
 
-// The Life Steal benefit is the healed damage plus the Extra Hits benefit the heal recorded.
 // The damage axis is sized from the outcomes themselves: overkill is displayed, not clipped.
 function collapseTouchOutcomes(outcomes, hasLifeSteal, present) {
   let maxDamage = 0;
@@ -267,17 +264,13 @@ function collapseTouchOutcomes(outcomes, hasLifeSteal, present) {
   const lifeStealDist = hasLifeSteal ? outcomeMetricDist(outcomes, 'rawDrain') : null;
   const healedDamageDist = outcomeMetricDist(outcomes, 'healedDamage');
   const bonusHpDist = outcomeMetricDist(outcomes, 'bonusHpGain');
-  const bonusHpBenefitDist = outcomeMetricDist(outcomes, 'bonusHpBenefit');
-  const bloodsuckerHealDist = outcomeMetricDist(outcomes, 'bloodsuckerHealed');
   return {
     dist, outcomes, lifeStealDist,
     ridersPresent: ridersPresentList(present),
     sourceRidersPresent: sourceRidersPresentList(present),
     rawDrainEV: expectedDamage(lifeStealDist),
-    healedDamageDist, bonusHpDist, bonusHpBenefitDist, bloodsuckerHealDist,
-    lifeStealEV: expectedDamage(healedDamageDist) + expectedDamage(bonusHpBenefitDist),
+    healedDamageDist, bonusHpDist,
     bonusHpEV: expectedDamage(bonusHpDist),
-    bloodsuckerHealEV: expectedDamage(bloodsuckerHealDist),
   };
 }
 
@@ -314,8 +307,6 @@ function combineRepeatedTouchOutcome(prior, after, probability) {
     rawDrain: prior.rawDrain + after.rawDrain,
     healedDamage: prior.healedDamage + after.healedDamage,
     bonusHpGain: prior.bonusHpGain + after.bonusHpGain,
-    bonusHpBenefit: prior.bonusHpBenefit + after.bonusHpBenefit,
-    bloodsuckerHealed: prior.bloodsuckerHealed + after.bloodsuckerHealed,
     riders: mergeRiderMaps(prior.riders, after.riders),
     sourceRiders: mergeRiderMaps(prior.sourceRiders, after.sourceRiders),
   };
@@ -332,10 +323,9 @@ function combineRepeatedTouchOutcome(prior, after, probability) {
 function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlock,
                                touchSpec, defInvulnBonus, blurChance, doubleStrike) {
   if (maxFigs <= 0) {
-    return { damageDist: [1], lifeStealEV: 0 };
+    return { damageDist: [1] };
   }
   const result = [0];
-  let lifeStealEV = 0;
   let ridersPresent = [];
   let sourceRidersPresent = [];
   const outcomes = [];
@@ -367,7 +357,6 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
       continue;
     }
     dist = tOut.dist;
-    lifeStealEV += pK * tOut.lifeStealEV;
     for (const outcome of tOut.outcomes) {
       outcomes.push({ ...outcome, probability: pK * outcome.probability });
     }
@@ -394,7 +383,7 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
     return { ...collapsed, damageDist: collapsed.dist,
       ridersPresent, sourceRidersPresent };
   }
-  return { damageDist: result, lifeStealEV, outcomes,
+  return { damageDist: result, outcomes,
     ridersPresent, sourceRidersPresent };
 }
 

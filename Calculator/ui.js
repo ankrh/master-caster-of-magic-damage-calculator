@@ -141,7 +141,6 @@ const RIDER_LABELS = Object.freeze({
   poison: 'Poison Touch',
   bloodsucker: 'Blood Sucker',
   lifeStealHeal: 'Life Steal healing',
-  bloodsuckerHeal: 'Blood Sucker healing',
 });
 
 const RIDER_SIDE_NAMES = Object.freeze({ atk: 'attacker', def: 'defender' });
