@@ -1608,7 +1608,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.701, sdDmgToB: 0.458 },
     vacuity: {
       'a.dosSpecial.poison':
-        'Keep, and the absence is the rule under test. Black Channels grants the MoM defender Poison Immunity (131:0x8F4BE, the `UE_BLACK_CHANNELS` block of `Reference docs/DOS reconstructed/unitcalc.c`), and `poisonFailProb` returns 0 on that flag before the resistance is read at all (combat_special_attacks.js), so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 meets the defender\'s Defense 1 at 30% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
+        'Keep, and the absence is the rule under test. Black Channels grants the MoM defender Poison Immunity (131:0x8F4BE, the `UE_BLACK_CHANNELS` block of `BU_Apply_Specials`, dos_unitcalc.js), and `BU_ProcessAttack` (dos_attack.js) lists no Poison roll against that flag (131:0x9A2F0..0x9A303), before the resistance is read at all, so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 meets the defender\'s Defense 1 at 30% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
     },
   },
   blackChannelsDeathImmune: {

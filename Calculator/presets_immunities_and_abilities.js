@@ -50,7 +50,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: a hero is not a Normal-type attacker, so `weaponImmunityApplies` (combat_special_attacks.js) refuses the marker here and the floor of 10 never runs. That is the DOS reader outside the 1.31 port, which executes no hero card yet (hero rows, TASKS F41). a.unitType=hero is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: `BU_Construct`\'s hero block raises a hero\'s `Weapon_Plus1` to 1 (131:0x8EFD7, `Reference docs/DOS reconstructed/unitcalc.c`), so `Battle_Unit_Attack_Immunities` sets no Weapon Immunity bit and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. The port does not execute that block yet - `BU_Construct` (dos_unitcalc.js) halts on it - nor any hero card (hero rows, TASKS F41). a.unitType=hero is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
   weaponImmunityCounter: {
@@ -331,7 +331,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.fireImmunity':
-        'Keep, and the absence is the rule under test: the Illusion step zeroes the defense and stops the sequence (`return HALT` in combat_effects.js, which runStatSteps in steps.js breaks on) - and every DOS effective-defense list in combat_effects.js places it ahead of the immunity mask, so Fire Immunity never reaches a write of its own. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
+        'Keep, and the absence is the rule under test: the breath carries Illusion\'s bit among its attack immunities (`Battle_Unit_Attack_Immunities`), and `Battle_Unit_Defense_Special` (both dos_attack.js) returns a defense of 0 for it (131:0x9A62F) ahead of the immunity-mask test that would make it 50 (131:0x9A652..0x9A66E), so Fire Immunity never reaches a write of its own. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
     },
   },
 
@@ -440,7 +440,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.208, sdDmgToB: 1.119 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity, and the Illusion step of the effective-defense sequence (combat_effects.js) is gated on the target not carrying it, so the zeroing never runs and the defender keeps its own 6. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
+        'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity (131:0x8F34F, `BU_Apply_Specials`, dos_unitcalc.js), and `Battle_Unit_Defense_Special` (dos_attack.js) clears Illusion\'s bit from the attack immunities of a target carrying it (131:0x9A613..0x9A625), so the zeroing return (131:0x9A62F) is not taken and the defender keeps its own 6. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
     },
   },
   trueSightRangedToHitWarlord: {
@@ -686,7 +686,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the Illusion step zeroes the defense and stops the sequence (combat_effects.js, broken on by runStatSteps in steps.js), and every DOS effective-defense list in combat_effects.js places it ahead of the Weapon Immunity marker, so the marker is never set and the Weapon Immunity floor never runs. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
+        'Keep, and the absence is the rule under test: the melee carries Illusion\'s bit among its attack immunities (`Battle_Unit_Attack_Immunities`), and `Battle_Unit_Defense_Special` (both dos_attack.js) returns a defense of 0 for it (131:0x9A62F) ahead of its Weapon Immunity test (131:0x9A673..0x9A68C), so that marker is never set and the Weapon Immunity floor never runs. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
     },
   },
   illusionDoesNotOverrideImmolationDefense: {
