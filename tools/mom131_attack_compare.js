@@ -13,6 +13,12 @@
 // attack, read off the engine's battle record (Cur_Figures * hits - front_figure_damage), which is
 // the cap the project CLAUDE.md states for a published total.
 //
+// Beside the totals, the hit points each side's heals restore (the oracle's "attacker healed" and
+// "defender healed": Life Steal's Battle_Unit_Heal, each heal measured on the record as the
+// attack's damage to the unit so far would leave it) are set beside the calculator's
+// `healedDamage` (`aPostCombatCategoryDists`, `bPostCombatCategoryDists`), which a fixture's
+// `healToA` / `healToB` states, and compared as the totals are. Neither is capped.
+//
 // enumerate compares exactly, with each die weighted by its 9-bit residue count (the oracle's
 // 'game' weighting), as the calculator weighs 1.31's dice. sample runs the game's own LFSR
 // (`--dice game`) and compares with each bin's z = (sampled - calc) / sqrt(calc(1 - calc) / N), or,
@@ -141,6 +147,8 @@ function capped(pmf, cap) {
   for (const [v, p] of Object.entries(pmf)) out[Math.min(Number(v), cap)] += Array.isArray(p) ? p[0] : p;
   return out;
 }
+
+const asArray = (pmf) => capped(pmf, Math.max(...Object.keys(pmf).map(Number)));
 
 const mean = (dist) => dist.reduce((s, p, v) => s + v * p, 0);
 
@@ -350,6 +358,10 @@ function main() {
         method, samples),
       toA: compareSide(result.totalDmgToA, capped(pmfs['attacker total'].pmf, remaining(ua)),
         method, samples),
+      healToA: compareSide(result.aPostCombatCategoryDists.healedDamage,
+        asArray(pmfs['attacker healed'].pmf), method, samples),
+      healToB: compareSide(result.bPostCombatCategoryDists.healedDamage,
+        asArray(pmfs['defender healed'].pmf), method, samples),
     };
     // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
     const records = compareRecords(result, pmfs);

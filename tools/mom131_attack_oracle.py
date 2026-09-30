@@ -30,6 +30,11 @@ Beside the two arrays:
     damage to the attacker's record itself, through `BU_ApplyDamage` (far 0388:003E, the call at
     0x9EE79), not through the attacker's array. That array is read before the call and counted in the
     attacker's damage ("attacker wall of fire");
+  - healing: Life Steal's `Battle_Unit_Heal` (0x9A196) heals the unit making the
+    BU_ProcessAttack call, on its record. Each heal is measured as the hit points the unit has
+    after it less those before it, each read as the caller's `BU_ApplyDamage` would leave the
+    record with the unit's damage array as it stands at the heal (`applied_hits`); each side's
+    heals are summed ("attacker healed", "defender healed");
   - the spell table: SPELLDAT.LBX's records are always loaded at DGROUP 0x912C
     (`mom131_oracle.load_spell_table`), as Immolation's and Wall of Fire's Fireball calls
     (`Apply_Battle_Unit_Damage_From_Spell`, 0x87036) read them.
@@ -147,6 +152,10 @@ RAT_NONE = -1                                          # combat.c RAT_NONE
 # Check_Wall_Of_Fire_Attack: the return from the call at 0x9EE6C that fills its damage array
 # [bp-6], which BU_ApplyDamage(attacker, &[bp-6]) (the call at 0x9EE79) then applies.
 WALL_OF_FIRE_APPLY = 0x9EE71
+# BU_ProcessAttack's Life Steal heal, Battle_Unit_Heal(attacker, i, 1) (`lcall 0370:002A` at
+# 0x9A196): the fall-through of its SpFx test (JE at 0x9A18C), where DI holds the index of the
+# unit making the call, and the call's return.
+HEAL_BEFORE, HEAL_RETURN = 0x9A18E, 0x9A19B
 BU_SLOTS = 4                   # the Haste gate's stale index 3 (131:0x9936C) is a slot
 HASTE_STALE_SLOT = 3
 
@@ -252,6 +261,8 @@ class AttackMachine(oracle.Machine):
     def reset_log(self):
         self.draws, self.phases, self.pending, self.current = [], [], {}, None
         self.wall_of_fire = [0, 0, 0]
+        self.healed = [0, 0]        # the hit points the attacker's and the defender's heals restore
+        self.heal_from = None       # (unit, side, hit points) at the heal in progress
 
     def stack_words(self, n):
         """(return linear address, n argument words) at a far routine's entry."""
@@ -335,6 +346,32 @@ class AttackMachine(oracle.Machine):
         ptr = (self.mu.reg_read(UC_X86_REG_BP) - 6) & 0xFFFF
         self.wall_of_fire = list(struct.unpack('<3h', self.mu.mem_read(self.ds(ptr), 6)))
 
+    def _heal_before(self):
+        idx = self.mu.reg_read(UC_X86_REG_DI)
+        side = self.sides.index(idx)
+        self.heal_from = (idx, side, self.applied_hits(idx, side))
+
+    def _heal_return(self):
+        idx, side, before = self.heal_from
+        self.heal_from = None
+        self.healed[side] += self.applied_hits(idx, side) - before
+
+    def applied_hits(self, idx, side):
+        """The hit points of battle unit `idx` (side 0 the attacker, 1 the defender) as
+        `BU_ApplyDamage` (0x8739D..0x87500) would leave its record with its side's damage array
+        as it stands, never below 0. An array whose total is not positive, or a record not
+        active, is not applied; otherwise Cur_Figures loses (total + front_figure_damage) / hits
+        figures, at most all of them, and front_figure_damage becomes the remainder."""
+        r = oracle.read_battle_unit(self, self.bu_base + oracle.BU_STRIDE * idx)
+        total = sum(self.outputs()[1 - side])
+        figures, front, hits = r['Cur_Figures'], r['front_figure_damage'], r['hits']
+        if total > 0 and r['status'] == BUS_ACTIVE:
+            total += front
+            if total > 0:
+                figures -= min(figures, total // hits)
+                front = total % hits
+        return max(0, figures * hits - front)
+
     def _attack_target_entry(self):
         if not self.catching:
             return
@@ -368,7 +405,10 @@ class AttackMachine(oracle.Machine):
         restore(self, snap)
         return None if caught is None else caught[4]
 
-    def watch_attack(self):
+    def watch_attack(self, bu_base, att, dfn):
+        self.bu_base, self.sides = bu_base, (att, dfn)
+        self.hook_at(self.lin(HEAL_BEFORE), self._heal_before)
+        self.hook_at(self.lin(HEAL_RETURN), self._heal_return)
         self.hook_at(self.lin(BU_PROCESS_ATTACK), self._process_attack_entry)
         for site in PHASE_SITES:
             self.hook_at(self.lin(site + 3), self._process_attack_return)
@@ -390,7 +430,7 @@ class AttackMachine(oracle.Machine):
             raise RuntimeError('a BU_ProcessAttack call did not return')
         defender, attacker = self.outputs()
         return {'defender': defender, 'attacker': attacker, 'wall_of_fire': self.wall_of_fire,
-                'phases': self.phases, 'draws': self.draws}
+                'healed': self.healed, 'phases': self.phases, 'draws': self.draws}
 
 
 def far_pointer(m, ds_off):
@@ -444,7 +484,7 @@ def setup(spec, exe):
     if cells is not c:
         place(cells)
         ranged = m.click(att, dfn, bu_base, len(spec['units']))
-    m.watch_attack()
+    m.watch_attack(bu_base, att, dfn)
     units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
              for i in range(len(spec['units']))]
     for u in units:
@@ -467,19 +507,21 @@ def regions(m):
 
 def snapshot(m):
     """CPU context, writable memory, and the phase bookkeeping of the run so far."""
-    book = ([dict(p) for p in m.phases], dict(m.pending), m.current, list(m.wall_of_fire))
+    book = ([dict(p) for p in m.phases], dict(m.pending), m.current, list(m.wall_of_fire),
+            list(m.healed), m.heal_from)
     return (m.mu.context_save(), [(lin, bytes(m.mu.mem_read(lin, n))) for lin, n in regions(m)],
             book)
 
 
 def restore(m, snap):
-    ctx, mem, (phases, pending, current, wall_of_fire) = snap
+    ctx, mem, (phases, pending, current, wall_of_fire, healed, heal_from) = snap
     m.mu.context_restore(ctx)
     for lin, data in mem:
         m.mu.mem_write(lin, data)
     m.reset_log()
     m.phases, m.pending, m.current = [dict(p) for p in phases], dict(pending), current
     m.wall_of_fire = list(wall_of_fire)
+    m.healed, m.heal_from = list(healed), heal_from
 
 
 def resume_point(m):
@@ -528,16 +570,18 @@ def phase_key(site, n):
     return f"phase {site:#x}{'#%d' % n if n else ''} {PHASE_SITES.get(site, 'unknown')}"
 
 
-def outcome_keys(defender, attacker, history, wall_of_fire, called=None):
+def outcome_keys(defender, attacker, history, wall_of_fire, healed, called=None):
     """The damage each side takes on the click, by kind: a refused attack none, and the
-    attacker's Wall of Fire damage added to its own; and each BU_ProcessAttack call's in
-    `history`. `called` says whether any call was made, when `history` is not all of them."""
+    attacker's Wall of Fire damage added to its own; the hit points each side's heals restore;
+    and each BU_ProcessAttack call's damage in `history`. `called` says whether any call was
+    made, when `history` is not all of them."""
     no_attack = refused(defender, bool(history) if called is None else called)
     if no_attack:
         defender = [0] * len(DAMAGE_TYPES)
     attacker = [a + w for a, w in zip(attacker, wall_of_fire)]
     keys = {'defender total': sum(defender), 'attacker total': sum(attacker),
-            'refused': int(no_attack), 'attacker wall of fire': sum(wall_of_fire)}
+            'refused': int(no_attack), 'attacker wall of fire': sum(wall_of_fire),
+            'attacker healed': healed[0], 'defender healed': healed[1]}
     for side, arr in (('defender', defender), ('attacker', attacker)):
         for t, v in zip(DAMAGE_TYPES, arr):
             keys[f'{side} {t}'] = v
@@ -631,7 +675,7 @@ def run_log(spec, exe, seed):
         p['site'] = f"{p['site']:#x}"
     sort = lambda s: sorted(s, key=lambda x: (len(x), x))  # noqa: E731
     return {'protocol': trace, 'units': units, 'cells': cells, 'defender': r['defender'],
-            'attacker': r['attacker'], 'wall_of_fire': r['wall_of_fire'],
+            'attacker': r['attacker'], 'wall_of_fire': r['wall_of_fire'], 'healed': r['healed'],
             'refused': refused(r['defender'], bool(r['phases'])),
             'phases': r['phases'], 'draws': r['draws'],
             'census': {kind: {k: sort(v) for k, v in sorted(t.items())}
@@ -644,7 +688,7 @@ def leaf_keys(m, bu_base, att, dfn, called=None):
     if m.pending:
         raise RuntimeError('a BU_ProcessAttack call did not return')
     keys = outcome_keys(*m.outputs(), [(p['site'], p['damage']) for p in m.phases],
-                        m.wall_of_fire, called)
+                        m.wall_of_fire, m.healed, called)
     keys.update(record_keys(m, bu_base, att, dfn))
     return keys
 
@@ -715,12 +759,14 @@ class Enumerator:
             live &= (at < bp + slot) | (at >= bp + slot + 2)
         k_at = at[live]
         h = hashlib.blake2b(repr(([(p['site'], p.get('damage')) for p in m.phases],
-                                  m.wall_of_fire, sorted(self.counts.items()))).encode(),
+                                  m.wall_of_fire, m.healed, m.heal_from,
+                                  sorted(self.counts.items()))).encode(),
                             digest_size=16)
         h.update(struct.pack('<8H', *regs))
         h.update(k_at.tobytes())
         h.update(mem[k_at].tobytes())
-        book = (m.phases, m.pending, m.current, m.wall_of_fire, self.counts)
+        book = (m.phases, m.pending, m.current, m.wall_of_fire, m.healed, m.heal_from,
+                self.counts)
         packed = zlib.compress(pickle.dumps((m.mu.context_save(), book, resume_point(m))), 1)
         return h.digest(), (packed, at.tobytes(), mem[at].tobytes())
 
@@ -729,7 +775,7 @@ class Enumerator:
         m = self.m
         packed, at, vals = state
         ctx, book, point = pickle.loads(zlib.decompress(packed))
-        phases, pending, current, wall_of_fire, self.counts = book
+        phases, pending, current, wall_of_fire, healed, heal_from, self.counts = book
         m.mu.context_restore(ctx)
         mem = self.base.copy()
         mem[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
@@ -739,6 +785,7 @@ class Enumerator:
             off += n
         m.reset_log()
         m.phases, m.pending, m.current, m.wall_of_fire = phases, pending, current, wall_of_fire
+        m.healed, m.heal_from = list(healed), heal_from
         m.resuming = True
         m.set_script([value])
         m.run_from(point, what='BU_AttackTarget')
@@ -921,13 +968,13 @@ def _sample_part(args):
         if ranged is None:
             no_attack(m)
             r = {'defender': [0, 0, 0], 'attacker': [0, 0, 0], 'wall_of_fire': [0, 0, 0],
-                 'phases': []}
+                 'healed': [0, 0], 'phases': []}
         else:
             r = m.attack(att, dfn, ranged)
         if dice == 'game':
             seed = struct.unpack('<I', m.mu.mem_read(m.ds(SEED), 4))[0]
         hist = [(p['site'], p['damage']) for p in r['phases']]
-        keys = outcome_keys(r['defender'], r['attacker'], hist, r['wall_of_fire'])
+        keys = outcome_keys(r['defender'], r['attacker'], hist, r['wall_of_fire'], r['healed'])
         keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs, keys, 1)
     return ({k: dict(v) for k, v in pmfs.items()}, seed if dice == 'game' else None,
