@@ -84,7 +84,7 @@ function runRecorderChecks(ctx) {
   halts('and a value above the half range',
     "put(bu, 'Gold_Melee', 128, 'BU_Construct@mom131:0x8EE63');", /signedness is unresolved/);
   halts('a field the layout does not state halts',
-    "put(bu, 'Grey_Hits', 0, 'BU_Construct@mom131:0x8EE63');", /has no field 'Grey_Hits'/);
+    "put(bu, 'unknown_0C', 0, 'BU_Construct@mom131:0x8EE63');", /has no field 'unknown_0C'/);
   halts('a site naming another routine halts',
     "put(bu, 'melee', 1, 'Load_Battle_Unit@mom131:0x8EAEA');", /names Load_Battle_Unit/);
   halts('a site without a build and address halts',

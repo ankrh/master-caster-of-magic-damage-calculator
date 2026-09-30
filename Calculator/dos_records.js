@@ -101,7 +101,8 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "Grey_Melee", "offset": "0x69", "width": 1, "sign": null},
       {"name": "Grey_Ranged", "offset": "0x6A", "width": 1, "sign": null},
       {"name": "Grey_Defense", "offset": "0x6B", "width": 1, "sign": null},
-      {"name": "Grey_Resist", "offset": "0x6C", "width": 1, "sign": null}
+      {"name": "Grey_Resist", "offset": "0x6C", "width": 1, "sign": null},
+      {"name": "Grey_Hits", "offset": "0x6D", "width": 1, "sign": null}
     ]
   },
   "_UNITS": {
