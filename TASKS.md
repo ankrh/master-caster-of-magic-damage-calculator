@@ -20,41 +20,41 @@ lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F423** | Reconstruct the chooser's callees `0xBC1C9`, `0x84EAD`, `0x9EAAF`, `0xBBCCC` and a first subunit of the scorer `0xB9C1D`, to settle whether `0x831CB` can act at combat start. Method B. Category: binary reconstruction. |
-| 2 | **F510** | F423 continued: `0x831CB`'s cast part. Method B. Needs F423. Category: binary reconstruction. |
-| 3 | **F511** | F423 continued: the rest of the units' turn, `0x886A0`, `0x89AED`, `0x889E4`. Method B. Category: binary reconstruction. |
-| 4 | **F512** | F423 continued: the combat loop's command handlers. Method B. Category: binary reconstruction. |
-| 5 | **F515** | Port 1.31 `0x9F7B8` and its callees under the reach-the-click Ruling: the port evaluates the test and the attack is computed regardless. Needs F511. Category: faithfulness. |
-| 6 | **F505** | Does 1.31 count Crusade twice in hit points? Category: binary reconstruction. |
-| 7 | **F506** | The 1.31 card states base experience, with Heroism, Crusade and the Warlord retort as separate controls. Needs F505. Category: faithfulness. |
-| 8 | **F527** | MoM 1.31 custom cards go on rows no roster card can be: Settlers rows below Magic Spirit, and an unoffered row at or above it. Needs F506. Category: other. |
-| 9 | **F516** | Which `[0x912C]` writer is live in 1.31 combat. Optional, low priority. Category: binary reconstruction. |
-| 10 | **F508** | Settle the unresolved 1.31 sites that compare against the lightning attack type. Optional, low priority. Category: binary reconstruction. |
-| 11 | **F509** | The 1.31 `Image_Effect` writers the click can see. Low priority. Category: binary reconstruction. |
-| 12 | **F524** | The 1.31 fixture notes that cite deleted code are re-cited to the port routines. Category: documentation. |
-| 13 | **F383** | The matrix restore halts on a saved value outside its control's set, and the number field stops accepting out-of-range integers. Category: other. |
-| 14 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
-| 15 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
-| 16 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
-| 17 | **T8.4** | The unsourced engine claims in `combat_phases.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
-| 18 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
-| 19 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
-| 20 | **F147** | **PAUSED 2026-09-20** — its evidence no longer reproduces; see the item. Not to be picked up until the user lifts it. |
-| 21 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
-| 22 | **F151** | A version's default-state map is built without resetting the live page. |
-| 23 | **F128** | The `Other` unit category no roster can fill goes. |
-| 24 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
-| 25 | **F318** | The two UI specs red on clean `main` go green, so `npm run test:all` is a usable gate again. |
-| 26 | **F321** | `formatTraceValue` stops rendering an absent value as the retired string `None / unaligned`. |
-| 27 | **F336** | `tools/preset_vacuity_sweep.js` loads again. Category: other. |
-| 28 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
-| 29 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
-| 30 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
-| 31 | **F41.1** | The DOS eight-threshold hero ladders. MoM 1.31 part only until the user starts the other versions. |
-| 32 | **F41.2** | The DOS template-ability formulas. MoM 1.31 part only until the user starts the other versions. |
-| 33 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. MoM 1.31 part only until the user starts the other versions; that part needs F41.1 and F41.2. |
-| 34 | **M3** | The DOS Destruction path. Needs F41. MoM 1.31 part only until the user starts the other versions; that part needs F41.1, F41.2 and F41.4. |
-| 35 | **F443** | How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Low priority. Category: decision. |
+| 1 | **F505** | Does 1.31 count Crusade twice in hit points? Category: binary reconstruction. |
+| 2 | **F506** | The 1.31 card states base experience, with Heroism, Crusade and the Warlord retort as separate controls. Needs F505. Category: faithfulness. |
+| 3 | **F527** | MoM 1.31 custom cards go on rows no roster card can be: Settlers rows below Magic Spirit, and an unoffered row at or above it. Needs F506. Category: other. |
+| 4 | **F516** | Which `[0x912C]` writer is live in 1.31 combat. Optional, low priority. Category: binary reconstruction. |
+| 5 | **F508** | Settle the unresolved 1.31 sites that compare against the lightning attack type. Optional, low priority. Category: binary reconstruction. |
+| 6 | **F509** | The 1.31 `Image_Effect` writers the click can see. Low priority. Category: binary reconstruction. |
+| 7 | **F524** | The 1.31 fixture notes that cite deleted code are re-cited to the port routines. Category: documentation. |
+| 8 | **F383** | The matrix restore halts on a saved value outside its control's set, and the number field stops accepting out-of-range integers. Category: other. |
+| 9 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
+| 10 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
+| 11 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
+| 12 | **T8.4** | The unsourced engine claims in `combat_phases.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
+| 13 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
+| 14 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
+| 15 | **F147** | **PAUSED 2026-09-20** — its evidence no longer reproduces; see the item. Not to be picked up until the user lifts it. |
+| 16 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
+| 17 | **F151** | A version's default-state map is built without resetting the live page. |
+| 18 | **F128** | The `Other` unit category no roster can fill goes. |
+| 19 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
+| 20 | **F318** | The two UI specs red on clean `main` go green, so `npm run test:all` is a usable gate again. |
+| 21 | **F321** | `formatTraceValue` stops rendering an absent value as the retired string `None / unaligned`. |
+| 22 | **F336** | `tools/preset_vacuity_sweep.js` loads again. Category: other. |
+| 23 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
+| 24 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
+| 25 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
+| 26 | **F41.1** | The DOS eight-threshold hero ladders. MoM 1.31 part only until the user starts the other versions. |
+| 27 | **F41.2** | The DOS template-ability formulas. MoM 1.31 part only until the user starts the other versions. |
+| 28 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. MoM 1.31 part only until the user starts the other versions; that part needs F41.1 and F41.2. |
+| 29 | **M3** | The DOS Destruction path. Needs F41. MoM 1.31 part only until the user starts the other versions; that part needs F41.1, F41.2 and F41.4. |
+| 30 | **F443** | How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Low priority. Category: decision. |
+| 31 | **F423** | Reconstruct the chooser's callees `0xBC1C9`, `0x84EAD`, `0x9EAAF`, `0xBBCCC` and a first subunit of the scorer `0xB9C1D`, to settle whether `0x831CB` can act at combat start. Method B. Category: binary reconstruction. Low priority, placed last in the 1.31 group (user, 2026-09-30): what happens before the click is stated by the controls (CLAUDE.md, *Rulings*). |
+| 32 | **F510** | F423 continued: `0x831CB`'s cast part. Method B. Needs F423. Category: binary reconstruction. Low priority, placed last in the 1.31 group (user, 2026-09-30): what happens before the click is stated by the controls (CLAUDE.md, *Rulings*). |
+| 33 | **F511** | F423 continued: the rest of the units' turn, `0x886A0`, `0x89AED`, `0x889E4`. Method B. Category: binary reconstruction. Low priority, placed last in the 1.31 group (user, 2026-09-30): what happens before the click is stated by the controls (CLAUDE.md, *Rulings*). |
+| 34 | **F512** | F423 continued: the combat loop's command handlers. Method B. Category: binary reconstruction. Low priority, placed last in the 1.31 group (user, 2026-09-30): what happens before the click is stated by the controls (CLAUDE.md, *Rulings*). |
+| 35 | **F515** | Port 1.31 `0x9F7B8` and its callees under the reach-the-click Ruling: the port evaluates the test and the attack is computed regardless. Needs F511. Category: faithfulness. Low priority, placed last in the 1.31 group (user, 2026-09-30): what happens before the click is stated by the controls (CLAUDE.md, *Rulings*). |
 | 36 | **F521** | Method B on the CoM2/Warlord routine that chooses ranged or melee for an adjacent click. Category: binary reconstruction. |
 | 37 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F437; the 1.31 cast runs through the ported overland writer, and the enchantment stays unsupported only for the Immolation spell-damage call. Re-scoped 2026-09-29 by the user: the MoM 1.31 half is done (F437, `ada970c`); what remains is the CP 1.60 and CoM 1 halves, resolved within F454 and F457. |
 | 38 | **F330** | DOS Vertigo admission, resistance and continuation fidelity. Category: faithfulness. |
