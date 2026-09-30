@@ -94,8 +94,8 @@
 //   - the battlefield's `walled` is 0 before the builder, which leaves it unwritten outside its
 //     cases 2 and 3; what it holds there is not in evidence (F426 open question 1);
 //   - the word at far [0x912C]+0x62C, which the loader compares with each unit's type (F399,
-//     schedule row 2), is stated as 0xFFFF, which no type byte equals. Its real value is not
-//     established;
+//     schedule row 2), is SPELLDAT record 43's +0x20, 0x00BE, Floating Island's type
+//     (`F430.retreat-test.evidence.md`); no card is that type;
 //   - two players take part (`num_players` 2) and the `_UNITS` table holds the two cards' units;
 //   - the card's Damage Taken is the damage the unit has at the click, and the unit enters the
 //     combat undamaged (CLAUDE.md, *Rulings*): `_UNITS[].Damage` is 0, and `dosRunClick`
@@ -910,7 +910,7 @@ function dosNewEngineState(build, version, cards) {
     table_9CC0: [],
     table_9CC4: [],
     table_9CC8: [],
-    special_type_word: 0xFFFF,
+    special_type_word: 0x00BE,
   };
   putStated(g.DGROUP, 'num_players', 2, 'convention:two players');
   putStated(g.DGROUP, 'g_BD92', 2, 'convention:two units');

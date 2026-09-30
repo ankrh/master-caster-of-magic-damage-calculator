@@ -131,7 +131,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   `wallOfFireBoost` mark states that the unit is a non-Fantastic defender of a Wall of Fire city
   and carries that block's +1 melee, +1 physical ranged, +1 thrown and magic weapon.
 - The combat reaches the click. An engine test before the first action that would end the combat
-  or make a side retreat (the MoM 1.31 end-of-combat test's `0x9F7B8` arm) is taken as not firing.
+  or make a side retreat (MoM 1.31: `0x7B750`'s call of `0x9F7B8` at `0x7B81D`, which before the
+  first input poll is reached only at `0x6B3EE`, when card A's side is the strategic attacker and
+  no city is on the combat square) is taken as not firing.
 - The attacker has movement left at the click. Movement is out of scope, so an engine store of a
   unit's movement points whose routine is not reconstructed (MoM 1.31 `Battle_Unit_Moves2`,
   `0x9F12D`, stored by the preparation pass at `0x6C6C7`) is taken to leave some, and the click
@@ -144,8 +146,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   as not magic, so the attacker's own Caster flag decides between the mana and ammunition branches.
 - The combat square's terrain selects no special rule: an engine test of the square's terrain
   class (MoM 1.31 `0xED6A5`, and `0x9E8C0`'s tests of the square's grid word) takes the answer
-  that selects none, and no unit on it is set aside by the loader's unit-type test (the word at
-  far `[0x912C]+0x62C`, whose value is not established). The square holds a city exactly when a
+  that selects none. The square holds a city exactly when a
   control states one: a card standing inside the city, city walls other than None, or a city
   enchantment. A city combat is the one the strategic attacker's overland move into the city
   starts (MoM 1.31: `g_9284` 1, `g_9286` the city's index).
