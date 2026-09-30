@@ -723,7 +723,7 @@ void far far_0430_0057(int wx, int wy, int wp);              /* 0430:0057 -> 0xB
 void far far_04A8_002F(char *buf);                           /* 04A8:002F -> 0xCF636; AX not read */
 void far far_0050_09FF(char *file, int entry, char *buf, int rec, int a4,
                        int rec_size);                        /* 0050:09FF -> 0x08C3F; AX not read */
-void far far_0000_3C37(char *dst, char *src);                /* 0000:3C37 -> 0x06637; AX not read */
+char *far strcpy(char *dst, const char *src);                /* 0000:3C37 -> 0x06637; AX not read */
 void far far_0000_3BFE(char *dst, char *src);                /* 0000:3BFE -> 0x065FE; AX not read */
 void far far_0040_0222(int);                                 /* 0040:0222 -> 0x07CC2; AX not read */
 void far far_0040_0250(int);                                 /* 0040:0250 -> 0x07CF0; AX not read */
@@ -828,7 +828,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB30BD */
                         far_0200_0020();                                   /* 131:0xB30C2 */
                         far_0430_0039();                                   /* 131:0xB30C7 */
-                        far_0000_3C37(g_C7FC, str_6A8C);                   /* 131:0xB30CC, 0xB30D4 */
+                        strcpy(g_C7FC, str_6A8C);                          /* 131:0xB30CC, 0xB30D4 */
                         far_0000_3BFE(g_C7FC, local_30);                   /* 131:0xB30DB, 0xB30E3 */
                         far_0000_3BFE(g_C7FC, str_6AA3);                   /* 131:0xB30EA, 0xB30F2 */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB30F9, 0xB30FD */
@@ -873,7 +873,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB323F */
                         far_0200_0020();                                   /* 131:0xB3244 */
                         far_0430_0039();                                   /* 131:0xB3249 */
-                        far_0000_3C37(g_C7FC, str_6AAF);                   /* 131:0xB324E, 0xB3256 */
+                        strcpy(g_C7FC, str_6AAF);                          /* 131:0xB324E, 0xB3256 */
                         far_0000_3BFE(g_C7FC, local_30);                   /* 131:0xB325D, 0xB3265 */
                         far_0000_3BFE(g_C7FC, str_6ACB);                   /* 131:0xB326C, 0xB3274 */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB327B, 0xB327F */
@@ -984,7 +984,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB3605 */
                         far_0200_0020();                                   /* 131:0xB360A */
                         far_0430_0039();                                   /* 131:0xB360F */
-                        far_0000_3C37(g_C7FC, str_6AD9);                   /* 131:0xB3614, 0xB361C */
+                        strcpy(g_C7FC, str_6AD9);                          /* 131:0xB3614, 0xB361C */
                         far_0000_3BFE(g_C7FC, local_30);                   /* 131:0xB3623, 0xB362B */
                         far_0000_3BFE(g_C7FC, str_6ACB);                   /* 131:0xB3632, 0xB363A */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB3641, 0xB3645 */

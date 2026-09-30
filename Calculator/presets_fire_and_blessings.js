@@ -1428,7 +1428,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.199, sdDmgToB: 0.399 },
   },
   prayerStrategicDefenderA131: {
-    desc: 'Prayer cast by card B\'s wizard with card A\'s side the strategic defender (MoM 1.31): card B\'s player is g_C586, so the store takes the even byte 0x0C (131:0x827D2), which the battlefield pass reads for the side g_C586 controls; A\'s melee 30% → 20%, 1 atk vs 0 def → 0.2, as prayerEnemyMeleePenalty131',
+    desc: 'Prayer cast by card B\'s wizard with card A\'s side the strategic defender (MoM 1.31): card B\'s player is _combat_attacker_player, so the store takes the even byte 0x0C (131:0x827D2), which the battlefield pass reads for the side _combat_attacker_player controls; A\'s melee 30% → 20%, 1 atk vs 0 def → 0.2, as prayerEnemyMeleePenalty131',
     version: V_MOM_131,
     strategicDefender: 'a',
     a: { race: 'Barbarian', atk:1, hp:10 },
@@ -1591,7 +1591,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   blackPrayerStrategicDefenderA131: {
-    desc: 'Black Prayer on card A, cast by card B\'s wizard, with card A\'s side the strategic defender (MoM 1.31): the caster\'s player is g_C586, so the store takes the even byte 6 (131:0x827D2), which the battlefield pass reads against the other side; base 2 atk − 1 = 1, 100% hit vs 0 def → 1 dmg, as blackPrayerAtkPenalty',
+    desc: 'Black Prayer on card A, cast by card B\'s wizard, with card A\'s side the strategic defender (MoM 1.31): the caster\'s player is _combat_attacker_player, so the store takes the even byte 6 (131:0x827D2), which the battlefield pass reads against the other side; base 2 atk − 1 = 1, 100% hit vs 0 def → 1 dmg, as blackPrayerAtkPenalty',
     version: V_MOM_131,
     strategicDefender: 'a',
     a: { race: 'Barbarian', atk:2, toHitMod:70, hp:10, abilities: { blackPrayer: true } },

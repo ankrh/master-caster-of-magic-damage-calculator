@@ -234,7 +234,8 @@ WRITES_FAR = {**COMBAT_FAR, LAYOUTS['combat_enchantments']['pointer']: 'CE',
               LAYOUTS['leadership_bonus']['pointer']: 'C896',
               LAYOUTS['resistance_to_all']['pointer']: 'C89A',
               LAYOUTS['holy_bonus']['pointer']: 'C89E'}
-WRITES_GLOBALS = {0xC582: 'g_C582', 0xC584: 'g_C584', 0xC586: 'g_C586', 0xC588: 'g_C588',
+WRITES_GLOBALS = {0xC582: 'g_C582', 0xC584: '_combat_defender_player',
+                  0xC586: '_combat_attacker_player', 0xC588: '_combat_total_unit_count',
                   0xC434: 'g_C434', 0xC436: 'g_C436', 0xC7C2: 'g_C7C2', 0xBD9C: 'g_BD9C'}
 WRITES_DS = {rec: (base, stride) for rec, (base, stride, _imm) in CENSUS_DS.items()}
 WRITE_MNEMONICS = {'mov', 'add', 'sub', 'inc', 'dec', 'or', 'and', 'xor', 'neg', 'not', 'shl',

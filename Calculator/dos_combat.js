@@ -996,10 +996,10 @@ const F402_Prefix_Tail = portRoutine('F402_Prefix_Tail', (g, spell_idx, arg_0E) 
 
 // --- F402_Resolve_Combat_Enchantment: the resolver's class-0x0A/0x15 case ---
 // `combat.c`, section F402 (131:0x8277B..0x828E3). The store: `combat_enchantments[]` at the
-// record's slot, the odd byte when the caster's player is not `g_C586`
-// (`_combat_attacker_player`), and the rebuild of every status-0 battle unit of both sides with
-// its movement points kept. `caster_player` is the resolver's (131:0x81DCC..0x81DED). Returns
-// whether the effect was stored.
+// record's slot, the odd byte when the caster's player is not `_combat_attacker_player`, and
+// the rebuild of every status-0 battle unit of both sides with its movement points kept.
+// `caster_player` is the resolver's (131:0x81DCC..0x81DED). Returns whether the effect was
+// stored.
 const F402_Resolve_Combat_Enchantment = portRoutine('F402_Resolve_Combat_Enchantment',
   (g, spell_idx, caster_player) => {
     const S = 'F402_Resolve_Combat_Enchantment@mom131:';

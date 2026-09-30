@@ -349,10 +349,8 @@
 #define UNIT_MOVES2_FIRST_WIND_MASTERY_ADDR 0xA350
 #define UNIT_MOVES2_NUM_PLAYERS_ADDR        0xBD9C
 
-/* CoM 1 side tables/globals read by Battle_Unit_Moves2. */
+/* CoM 1 side table read by Battle_Unit_Moves2. */
 #define COM1_LOGISTICS_MAX_ADDR       0x3AC8
-#define COM1_ENTANGLE_PLAYER_C584     0xC584
-#define COM1_ENTANGLE_PLAYER_C586     0xC586
 
 /* B9 Create_Unit frame, sentinels and build-specific unit limits. */
 #define HUMAN_PLAYER_IDX               0
@@ -2003,14 +2001,14 @@ int16_t __far Battle_Unit_Moves2(int16_t bu_idx)
         if (combat_enchantments[CE_ENTANGLE_SIDE_C584] != 0) {
                                                 /* com1:0x9F247/0x9F250 */
             bu = BU_From_DI_0x9F2D4(bu_idx);    /* call com1:0x9F252 */
-            if ((int8_t)bu->controller_idx == *(int16_t *)COM1_ENTANGLE_PLAYER_C584)
+            if ((int8_t)bu->controller_idx == _combat_defender_player)
                                                 /* com1:0x9F25A/0x9F25E */
                 entangled = 1;
         }
         if (!entangled && combat_enchantments[CE_ENTANGLE_SIDE_C586] != 0) {
                                                 /* com1:0x9F260/0x9F269 */
             bu = BU_From_DI_0x9F2D4(bu_idx);    /* call com1:0x9F26B */
-            if ((int8_t)bu->controller_idx == *(int16_t *)COM1_ENTANGLE_PLAYER_C586)
+            if ((int8_t)bu->controller_idx == _combat_attacker_player)
                                                 /* com1:0x9F273/0x9F277 */
                 entangled = 1;
         }
