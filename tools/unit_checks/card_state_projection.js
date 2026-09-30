@@ -458,9 +458,10 @@ function runBlazingEyesGlobalChecks(context, state) {
     JSON.stringify({ ...base131, aToHitMod: '20' }), 'equal DOS To hit values migrate to one');
   assert(haltsWith(() => chance({ aToHitMod: '20', aToHitRtbMod: '40' }, 'mom_1.31'),
     /To hit melee 20 and To hit rng\/thr\/breath 40 differ/), 'unequal DOS To hit values halt');
-  assert(haltsWith(() => chance({ bToHitMod: '20' }, 'com_6.08'),
-    /To hit melee 20 and To hit rng\/thr\/breath 0 differ/),
-  'a To hit melee changed alone left the retired control at its default, and halts');
+  for (const version of ['mom_1.31', 'com_6.08']) {
+    assertEqual(chance({ bToHitMod: '20' }, version), JSON.stringify({ ...base131, bToHitMod: '20' }),
+      `${version}: a state stating only a non-default To hit (the current shape) passes unchanged`);
+  }
   assertEqual(chance({ aToHitRtbMod: '40' }, 'com2_1.05.11'), JSON.stringify(base131),
     'off the DOS versions the retired control is dropped');
   assertEqual(chance({ aToBlkMod: '0' }, 'mom_1.31'), JSON.stringify(base131),

@@ -801,8 +801,10 @@ function migrateRetiredMarkedUndead(ids, version) {
 // design.md` §7, *Proposed control changes*), each with the saved-state rule stated there:
 //   - DOS: one To hit (`<side>ToHitMod`, the unit type's To_Hit) replaced To hit melee and To hit
 //     rng/thr/breath (`<side>ToHitRtbMod`). Equal values migrate to the one control; unequal
-//     values halt, naming both. Off the DOS versions the retired control was hidden and unread,
-//     and it is dropped;
+//     values halt, naming both. Only a state that states the retired id is recognised as old:
+//     one that left it at its default stated only `<side>ToHitMod`, exactly as a current state
+//     does, so it restores that value as the one To hit. Off the DOS versions the retired control
+//     was hidden and unread, and it is dropped;
 //   - DOS: the base To block control (`<side>ToBlkMod`, still the modern record's) went. 0 is
 //     dropped; any other value halts;
 //   - MoM 1.31: the Chaos Surge count (`chaosSurge`) became whether player 0 holds Chaos Surge
@@ -825,11 +827,6 @@ function migrateRetiredDosChanceControls(merged, ids, defaults, version) {
         throw new TypeError(`Saved card ${prefix}: To hit melee ${one} and To hit rng/thr/breath `
           + `${rtb} differ; the ${version} card states one To hit.`);
       }
-    } else if (isDOSVersion(version) && stated(melee)
-        && String(ids[melee]) !== String(defaults[melee])) {
-      // The retired control was left at its default, which was the melee control's default.
-      throw new TypeError(`Saved card ${prefix}: To hit melee ${ids[melee]} and To hit `
-        + `rng/thr/breath ${defaults[melee]} differ; the ${version} card states one To hit.`);
     }
     delete migrated[retired];
     const block = prefix + 'ToBlkMod';

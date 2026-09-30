@@ -348,7 +348,7 @@ unit filters iterate `_UNITS[].type`.
 
 | # | Change | Category | Saved-state consequence |
 |---|---|---|---|
-| C1 | DOS: one "To hit" control replaces To hit melee and To hit rng/thr/breath (template To_Hit) | faithfulness | Equal values migrate. Unequal values halt, naming both |
+| C1 | DOS: one "To hit" control replaces To hit melee and To hit rng/thr/breath (template To_Hit) | faithfulness | Equal values migrate. Unequal values halt, naming both. A state stating only To hit melee restores it as the one To hit: it cannot be told from a current state |
 | C2 | DOS: the base To block control goes; the modern record's is hidden and stated 0 | faithfulness | 0 is dropped. Any other value halts |
 | C3 | 1.31: combatSummoned is not offered | other | The version-gating pass clears it |
 | C4 | 1.31: a Heroism control | faithfulness | New id. An older state reads it as off |
