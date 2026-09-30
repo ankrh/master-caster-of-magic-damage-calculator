@@ -325,7 +325,7 @@ definePresets({
     },
   },
   fireImmunityIllusionOverrides: {
-    desc: 'Illusion overrides Fire Immunity: FI sets def to 50, then Illusion sets to 0 → full breath damage',
+    desc: 'Illusion overrides Fire Immunity: Battle_Unit_Defense_Special returns a defense of 0 for the illusionary breath (131:0x9A62F) ahead of the immunity-mask test that would make it 50 → full breath damage',
     a: { race: 'Barbarian', atk:1, rtbType:'fire', rtb:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
@@ -636,7 +636,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.cityPosition=wall':
-        'Keep, and the absence is the rule under test: CoM2 takes City Walls as EffectiveDefense extra defense, folded into the seed at `effectiveDefense:base` (`EFFECTIVE_DEFENSE_STEPS`, combat_effects.js; no caller supplies that value at present), and the very next step, `effectiveDefense:illusion`, assigns u.effectiveDefense = 0 and returns HALT. The walls are discarded with the base Defense rather than surviving it. illusionCityWalls is the same card in the DOS engine - the only other difference is that build\'s own To Hit control, toHitMod in place of hitChance - and pins 2.000, because there the bonus is added after the whole sequence has run (`BU_ProcessAttack`, after its `Battle_Unit_Defense_Special` call, dos_attack.js).',
+        'Keep, and the absence is the rule under test: CoM2 takes City Walls as EffectiveDefense extra defense, folded into the seed at `effectiveDefense:base` (`EFFECTIVE_DEFENSE_STEPS`, combat_effects.js; no caller supplies that value at present), and the very next step, `effectiveDefense:illusion`, assigns u.effectiveDefense = 0 and returns HALT. The walls are discarded with the base Defense rather than surviving it. illusionCityWalls is the same card in MoM 1.31, except that build\'s own To Hit control, toHitMod, stands in place of hitChance and its defender has no toBlkMod, and pins 4.104, because there the bonus is added after the whole sequence has run (`BU_ProcessAttack`, after its `Battle_Unit_Defense_Special` call, dos_attack.js).',
     },
   },
   cityWallsAfterWarpDefenseCoM2: {
@@ -680,7 +680,7 @@ definePresets({
     expected: { dmgToA: 4.000, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   illusionOverridesWeaponImmunity: {
-    desc: 'Illusion overrides Weapon Immunity: WI sets def to 10, then Illusion sets to 0 → full damage',
+    desc: 'Illusion overrides Weapon Immunity: Battle_Unit_Defense_Special returns a defense of 0 for the illusionary melee (131:0x9A62F) ahead of the Weapon Immunity test whose floor would make it 10 → full damage',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },

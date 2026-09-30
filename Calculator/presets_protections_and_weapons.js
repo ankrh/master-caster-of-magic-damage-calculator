@@ -2000,9 +2000,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that the 1.31 enemy penalty is melee-only, and the defender\'s Lucky is the only feature the fixture adds. Its own three writes (131:0x8EF6F, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
+        'Inert by construction: the claim is that the 1.31 enemy penalty is melee-only, and the defender\'s Lucky is the only feature the fixture adds. Its own four writes (131:0x8EF6F, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
       'b.ability.lucky':
-        'Keep, and the absence is the rule under test: the 1.31 penalty is the defender\'s To Block, which Lucky raises, coming off the attacker\'s To Hit in the melee arm of `BU_ProcessAttack` (dos_attack.js) and nowhere else, where the Invisibility decrement after both arms reaches every attack mode, so a missile attacker is outside it and the 30% base To Hit stands. Give the ranged arm the same subtraction and this reads 0.200 - the value its melee twin luckyEnemyMeleePenalty131 pins against the same Lucky defender.',
+        'Keep, and the absence is the rule under test: the 1.31 penalty is the defender\'s To Block, which Lucky raises, coming off the attacker\'s To Hit in the melee arm of `BU_ProcessAttack` (dos_attack.js) and nowhere else, where the Invisibility decrement after both arms reaches every attack mode, so a missile attacker is outside it and the 30% base To Hit stands. Give the ranged arm the same subtraction and this reads 0.199 - the value its melee twin luckyEnemyMeleePenalty131 pins against the same Lucky defender.',
     },
   },
   luckyEnemyPenaltyRemovedPatched: {
@@ -2013,9 +2013,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty, so the defender\'s Lucky has to move nothing. Its own three writes (131:0x8EF6F, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
+        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty, so the defender\'s Lucky has to move nothing. Its own four writes (131:0x8EF6F, the same in 160, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
       'b.ability.lucky':
-        'Keep, and the absence is the fix under test: the whole enemy-penalty block sits inside `if (version === \'mom_1.31\')` (combat_phases.js), so no CP 1.60 attacker takes its -10 and the 30% base To Hit stands. luckyEnemyMeleePenalty131 is this fixture with `version` alone changed and pins 0.200. version-dead is a coverage fact rather than a second claim: this is the only mom_cp_1.60.00 preset in the suite that configures `lucky`, the other seven being luckyToHit, luckyToHitRanged, luckyToBlock, luckyResistance, luckyEnemyMeleePenalty131 and luckyEnemyPenaltyNotRanged131 on mom_1.31 and luckyStarEnchantedUnitWarlord on Warlord.',
+        'Keep, and the absence is the fix under test: 1.31\'s melee arm of `BU_ProcessAttack` takes the defender\'s To Block, which Lucky raises, off the attacker\'s To Hit, and CP 1.60 replaces that subtraction with two NOPs (160:0x99C3A..0x99C3B, `Reference docs/DOS reconstructed/combat.c`), so the 30% base To Hit stands. luckyEnemyMeleePenalty131 is this fixture with `version` alone changed and pins 0.199. version-dead is a coverage fact rather than a second claim: this is the only mom_cp_1.60.00 preset in the suite that configures `lucky`.',
     },
   },
 
