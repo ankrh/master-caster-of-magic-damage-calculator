@@ -226,6 +226,8 @@ function writeCardStateToControls(prefix, state, source) {
   setIdentityControls(prefix, state.identity);
   syncLegacyUnitTypeControl(prefix, legacyUnitTypeFromIdentity(unitIdentity[prefix]));
   unitBaseStats[prefix] = { generic: !!state.generic };
+  // The Level select's option list is version-scoped too.
+  populateLevelOptions(prefix, version, state.level);
 
   // Driven by the reader's own field lists (`card_state.js`) rather than by a second list of the
   // same fields: a field added to `REQUIRED_CARD_STATE_FIELDS` that this writer has no control for

@@ -41,7 +41,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 
 | Routine | Source | Status | Port role |
 |---|---|---|---|
-| `Create_Unit` | UC:540 (B9) | reconstructed | Not called in 1.31, because the card states `_UNITS` Level and weapon quality directly (§7) |
+| `Create_Unit` | UC:540 (B9) | reconstructed | Not called in 1.31, because the card states `_UNITS` XP and weapon quality directly (§7) |
 | `Apply_Chaos_Channels` | UC:405 (F6) | reconstructed; ported, 1.31 arm (`dos_unitcalc.js`) | Its rejection tests refuse a marked outcome. The marked outcome replaces the random pick (ruling) |
 | overland unit-enchantment writer | overland.c ([F250.3](DOS%20reconstructed/F250.3.overland.evidence.md)); its target screen, overland.c section F404 ([F404](DOS%20reconstructed/F404.target-screen.evidence.md)); the picker the screen calls, section F404b ([F404b](DOS%20reconstructed/F404b.target-picker.evidence.md)) | reconstructed; ported, 1.31 arm (`dos_overland.js`): the screen's tests, the picker's owner test, the writer and the common exit's scan; the pre-screen loops and the picker's input loop are not ported | Admission by the picker's owner test and the screen's tests, then ORs the spell record's mask words into P (D1). A request is overland when its record is in the overland spellbook ([F405](DOS%20reconstructed/F405.spell-eligibility.evidence.md)) |
 | `Load_Battle_Unit` | UC:1995 (D41) | ported, 1.31 arm (`dos_unitcalc.js`) | Runs once per unit when the combat loads |
@@ -272,7 +272,7 @@ unit filters iterate `_UNITS[].type`.
 | To hit (C1) | `unit_types` To_Hit (UC:2308). `ranged_tohit` is zeroed at load and in the constructor (UC:2011, UC:2313); the card shows the melee and the shared chance the record holds at the click |
 | To block (C2) | no control: `toblock` is zeroed (UC:2015, UC:2316), and in 1.31 only Lucky (UC:2424) and Prayer (UC:3425-3467) raise it; the card shows the chance the record holds at the click |
 | City position | the unit's current square (`cgx`, `cgy`): outside the 4×4 at 5..8 × 10..13, one of its twelve outer squares, or one of its inner four. The pairs of squares of those kinds at the click's distance are taken in row order (`dosCitySquarePairs`), and the units stand on the first pair on which the click handler reaches its `BU_AttackTarget` call, or on the first pair when none does (`dosRunClick`); the click is refused where no pair exists. The engine's placement is not ported. `BU_ProcessAttack` adds +3 defence draws when the defender stands on an outer square whose `walls[]` word is 1 and `walled` is 1, +1 on the inner four or another word, and nothing unless the defender is inside and the attacker outside ([F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), CB:5029-5047) |
-| Level | `_UNITS[].Level` 0..5 (UC:2772, ladder UC:2963) |
+| Level | the base experience, Normal to Elite: `_UNITS[].XP` is `TBL_Experience[level]`, and the stored `_UNITS[].Level` (UC:2772, ladder UC:2963) is `Calc_Unit_Level`'s return, stored by `dosRunClick` before the overland requests (CLAUDE.md, *Rulings*; F486, F505) |
 | Weapon Type | `_UNITS[].mutations & 0x03` (UC:2467) |
 | Damage Taken | the damage at the click (CLAUDE.md, *Rulings*): `_UNITS[].Damage` (UC:2190-2197) is stated 0, and the card's damage is applied as regular damage through `BU_ApplyDamage` (CB:3296) after the combat-start passes (`dosRunClick`) |
 
@@ -302,10 +302,12 @@ unit filters iterate `_UNITS[].type`.
 | blackPrayer | the enemy side's slot (UC:3717-3730) |
 | holyArms | `players[owner].holy_arms` (UC:2607) |
 | charmOfLife | `Globals[OE_CHARM_OF_LIFE]` (UC:303, UC:1622) |
+| crusade | `Globals[OE_CRUSADE]`, read by `Calc_Unit_Level` (131:0x977DC) and again by `BU_Recompute_Hit_Points` (131:0x8E8C3) |
+| warlordRetort | `players[owner].warlord` (+0x065), read by `Calc_Unit_Level` (131:0x977BA) |
 | eternalNight | not offered (C7): its one stat read sets the Darkness slots (CB:3692-3712, 131:0x9A8E1), and `Globals[OE_ETERNAL_NIGHT]` is stated 0. `scan_mom_binary.py census PL` finds eleven other 1.31 accesses of `+0x482`: two in the combat routine's call closure (root 0x6B110), both display (the enchantment icon list 0x7A10C and the icon count 0x7A36B, read at 0x6B5C6 and 0x771D7 to pick a picture), and nine outside it |
 | ccDefense, ccFlight, ccFireBreath | `_UNITS[].mutations` 0x04/0x08/0x10 (UC:123-125), admitted by `Apply_Chaos_Channels`' rejection tests |
 | Received holy bonus, Received res. to all | a contributor to the side maxima that `Calc_Battlefield_Bonuses` computes (CB:3775-3790) and `BU_Apply_Battlefield_Effects` reads (UC:3381-3403) |
-| heroism (C4) | `UE_HEROISM` (UC:54), an overland cast whose writer stores `Calc_Unit_Level`'s return in `_UNITS[].Level` (131:0xB3725, 0xB3738; F486). Unsupported at Ultra Elite or Champion (`dos_translate.js`, conventions) |
+| heroism (C4) | `UE_HEROISM` (UC:54), an overland cast whose writer stores `Calc_Unit_Level`'s return in `_UNITS[].Level` (131:0xB3725, 0xB3738; F486) |
 | animated | not offered: the one mark of Animate Dead the click reads is `UM_UNDEAD` (131:0xAB782), which the undead control states ([F468](DOS%20reconstructed/F468.raise-animate-dead.evidence.md), *Animate Dead*) |
 | raiseDead | not offered: nothing Raise Dead writes marks the unit; its figures and front damage are Damage Taken's, and its clears a card with no request marked ([F468](DOS%20reconstructed/F468.raise-animate-dead.evidence.md), *Raise Dead*) |
 | combatSummoned (C3) | not offered: in 1.31, "summoned" is a unit-type predicate (CB:4188-4205) |

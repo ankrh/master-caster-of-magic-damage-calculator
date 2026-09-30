@@ -556,9 +556,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   gazeLevelLadderMoM: {
-    desc: 'MoM\'s level routine has no ranged_type gate, so a Champion gaze takes the full ranged ladder: 5+3=8.',
+    desc: 'MoM\'s level routine has no ranged_type gate, so a Champion gaze takes the full ranged ladder: 5+3=8. On 1.31 Champion is Elite experience with the owner\'s Warlord retort and Crusade.',
     version: V_MOM_131,
-    a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, level:'champion', abilities: {  } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { race: 'Barbarian', atk:0, def:0, hp:20, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8, sdDmgToB: 0.000 },
   },
@@ -570,9 +570,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
   },
   doomGazeLevelLadderMoM: {
-    desc: 'Doom Gaze strength is the same .ranged slot, so MoM\'s Champion ladder reaches it too: 4+3=7.',
+    desc: 'Doom Gaze strength is the same .ranged slot, so MoM\'s Champion ladder reaches it too: 4+3=7. On 1.31 Champion is Elite experience with the owner\'s Warlord retort and Crusade.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10, level:'champion' },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { race: 'Barbarian', def:10, res:10, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
   },

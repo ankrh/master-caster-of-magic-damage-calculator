@@ -2,7 +2,6 @@
 // The editable Attacker, Defender and Global property lists shown in the matrix view, and
 // their persisted state. Each list is independent of the main calculator panels.
 
-const MATRIX_LEVEL_OPTIONS  = [['normal','Normal'],['regular','Regular'],['veteran','Veteran'],['elite','Elite'],['ultra_elite','Ultra Elite'],['champion','Champion']];
 const MATRIX_WEAPON_OPTIONS = [['normal','Normal'],['magic','Magic'],['mithril','Mithril'],['adamantium','Adamantium']];
 const MATRIX_ARMOR_OPTIONS  = [['normal','Normal'],['orihalcon','Orihalcon']];
 const MATRIX_CITY_POSITION_OPTIONS = [['outside','Outside the city'],['wall','Inside, wall square'],['inner','Inside, inner square']];
@@ -166,6 +165,8 @@ function loadMatrixPropertyStateFromStorage() {
       }
       for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'eternalNight'));
     }
+    // A level MoM 1.31 does not offer, when the state loads under it.
+    migrateRetiredMoM131MatrixLevel({ a, b }, document.getElementById('gameVersion').value);
     // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
     // innate abilities (the roster record and the card do), so a saved row is dropped.
     const retiredSideRows = new Set([
@@ -182,6 +183,33 @@ function loadMatrixPropertyStateFromStorage() {
     try { localStorage.removeItem(MATRIX_STATE_KEY); } catch (_) { /* Preserve the original error. */ }
     throw err;
   }
+}
+
+// MoM 1.31's Level control states the base experience (`cardLevelOptions`, `card_state.js`). A
+// side's level row carrying Ultra Elite or Champion under MoM 1.31 is migrated through
+// `migrateRetiredMoM131Level`: the row states Elite, and the owning wizard's Warlord retort, and
+// for Champion Crusade, get a row enabled as the level row is (an existing row is enabled and
+// ticked when the level row is enabled). A saved level row is otherwise version-independent state,
+// but a value the active version's control does not offer cannot be kept and read as off the way
+// a withheld row is (`matrixGlobalValue`), so the load and a switch into MoM 1.31 both run this.
+// Returns whether it changed a row.
+function migrateRetiredMoM131MatrixLevel(state, version) {
+  if (!isMoM131Version(version)) return false;
+  let changed = false;
+  for (const rows of [state.a, state.b]) {
+    const level = rows.find(row => row.key === 'level');
+    const retired = level && migrateRetiredMoM131Level(level.value);
+    if (!retired) continue;
+    level.value = retired.level;
+    for (const key of ['warlordRetort', 'crusade']) {
+      if (!retired[key]) continue;
+      const row = rows.find(candidate => candidate.key === key);
+      if (!row) rows.push({ key, enabled: level.enabled, value: true });
+      else if (level.enabled) Object.assign(row, { enabled: true, value: true });
+    }
+    changed = true;
+  }
+  return changed;
 }
 
 // Every edit of the matrix state saves through here, so the dependent rows are brought in line
@@ -207,7 +235,8 @@ function matrixPropertyDef(box, key) {
   if (box === 'global') {
     return MATRIX_GLOBAL_DEFS.find(d => d.key === key) || null;
   }
-  if (key === 'level')  return { key: 'level',  label: 'Unit level',  type: 'select', options: MATRIX_LEVEL_OPTIONS };
+  if (key === 'level')  return { key: 'level',  label: 'Unit level',  type: 'select',
+    options: cardLevelOptions(document.getElementById('gameVersion').value) };
   if (key === 'weapon') return { key: 'weapon', label: 'Weapon type', type: 'select', options: MATRIX_WEAPON_OPTIONS };
   if (key === 'armor')  return { key: 'armor',  label: 'Armor type',  type: 'select', options: MATRIX_ARMOR_OPTIONS };
   if (key === 'cityPosition') return { key: 'cityPosition', label: 'City position', type: 'select', options: MATRIX_CITY_POSITION_OPTIONS };
@@ -374,8 +403,9 @@ function matrixGlobalOffValue(def) {
 //
 // Restoration policy (U02): a saved global row is version-independent state, like a side
 // enchantment row (`matrixEnchantmentValue` below). Switching version never rewrites
-// `matrixPropertyState`, and the load (`loadMatrixPropertyStateFromStorage`) runs without a
-// version to test against, so a row for a global the active version withholds is kept, neither
+// `matrixPropertyState` but for a level MoM 1.31 does not offer
+// (`migrateRetiredMoM131MatrixLevel`), and the load (`loadMatrixPropertyStateFromStorage`) runs
+// without a version to test against, so a row for a global the active version withholds is kept, neither
 // dropped nor a halt: its key is one this build has and its value is one the control offers in
 // the versions that have it. It is read here as the off value and not rendered
 // (`matrixPropertyRowShown`), and it comes back when a version offering it is chosen. A

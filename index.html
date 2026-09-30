@@ -311,15 +311,9 @@
     </div>
     <div class="abilities-section hide-inactive-abilities hide-inactive-enchantments">
       <div class="panel-fields loadout-fields">
-        <label for="aLevel" data-tooltip="Disregarded for fantastic units (unless Spirit Link, Warlord) and heroes.&#10;&#10;MoM 1.31 &amp; 1.60:&#10;Regular:     +1 atk/rng/thr, +1 res&#10;Veteran:     +1 atk/rng/thr, +2 res, +1 def&#10;Elite:       +2 atk/rng/thr, +3 res, +1 def, +1 hp, +10% hit&#10;Ultra Elite: +2 atk/rng/thr, +4 res, +2 def, +1 hp, +20% hit&#10;Champion:    +3 atk/rng/thr, +5 res, +2 def, +2 hp, +30% hit&#10;&#10;CoM &amp; CoM2:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +1 thr, +3 def, +1 hp&#10;Champion:    +3 atk/rng, +2 res, +1 thr, +3 def, +2 hp, +10% hit&#10;&#10;Warlord:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +2 thr, +3 def, +1 hp, +5% hit&#10;Champion:    +4 atk/rng, +3 res, +2 thr, +5 def, +1 hp, +10% hit">Level</label>
-        <select id="aLevel" disabled>
-          <option value="normal" selected>Normal</option>
-          <option value="regular">Regular</option>
-          <option value="veteran">Veteran</option>
-          <option value="elite">Elite</option>
-          <option value="ultra_elite">Ultra Elite</option>
-          <option value="champion">Champion</option>
-        </select>
+        <label for="aLevel" data-tooltip="Disregarded for fantastic units (unless Spirit Link, Warlord) and heroes.&#10;&#10;MoM 1.31: The unit's experience, Normal to Elite. The owning wizard's&#10;Warlord retort and Crusade each add a level, up to Ultra Elite and&#10;Champion, and Heroism raises the experience to Elite.&#10;&#10;MoM 1.31 &amp; 1.60:&#10;Regular:     +1 atk/rng/thr, +1 res&#10;Veteran:     +1 atk/rng/thr, +2 res, +1 def&#10;Elite:       +2 atk/rng/thr, +3 res, +1 def, +1 hp, +10% hit&#10;Ultra Elite: +2 atk/rng/thr, +4 res, +2 def, +1 hp, +20% hit&#10;Champion:    +3 atk/rng/thr, +5 res, +2 def, +2 hp, +30% hit&#10;&#10;CoM &amp; CoM2:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +1 thr, +3 def, +1 hp&#10;Champion:    +3 atk/rng, +2 res, +1 thr, +3 def, +2 hp, +10% hit&#10;&#10;Warlord:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +2 thr, +3 def, +1 hp, +5% hit&#10;Champion:    +4 atk/rng, +3 res, +2 thr, +5 def, +1 hp, +10% hit">Level</label>
+        <!-- Options per version: `populateLevelOptions` (ui_units.js), from `cardLevelOptions`. -->
+        <select id="aLevel" disabled></select>
 
         <label for="aWeapon" data-tooltip="Disregarded for fantastic units (except Zombies) and heroes.&#10;&#10;Magic:      +10% To Hit&#10;Mithril:    +10% To Hit, +1 atk, +1 def&#10;Adamantium: +10% To Hit, +2 atk, +2 def&#10;All three bypass Weapon Immunity.&#10;To Hit: melee, missile, boulder only.&#10;Atk:    melee, missile, boulder, thrown only.">Weapon Type</label>
         <select id="aWeapon">
@@ -512,15 +506,9 @@
     </div>
     <div class="abilities-section hide-inactive-abilities hide-inactive-enchantments">
       <div class="panel-fields loadout-fields">
-        <label for="bLevel" data-tooltip="Disregarded for fantastic units (unless Spirit Link, Warlord) and heroes.&#10;&#10;MoM 1.31 &amp; 1.60:&#10;Regular:     +1 atk/rng/thr, +1 res&#10;Veteran:     +1 atk/rng/thr, +2 res, +1 def&#10;Elite:       +2 atk/rng/thr, +3 res, +1 def, +1 hp, +10% hit&#10;Ultra Elite: +2 atk/rng/thr, +4 res, +2 def, +1 hp, +20% hit&#10;Champion:    +3 atk/rng/thr, +5 res, +2 def, +2 hp, +30% hit&#10;&#10;CoM &amp; CoM2:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +1 thr, +3 def, +1 hp&#10;Champion:    +3 atk/rng, +2 res, +1 thr, +3 def, +2 hp, +10% hit&#10;&#10;Warlord:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +2 thr, +3 def, +1 hp, +5% hit&#10;Champion:    +4 atk/rng, +3 res, +2 thr, +5 def, +1 hp, +10% hit">Level</label>
-        <select id="bLevel" disabled>
-          <option value="normal" selected>Normal</option>
-          <option value="regular">Regular</option>
-          <option value="veteran">Veteran</option>
-          <option value="elite">Elite</option>
-          <option value="ultra_elite">Ultra Elite</option>
-          <option value="champion">Champion</option>
-        </select>
+        <label for="bLevel" data-tooltip="Disregarded for fantastic units (unless Spirit Link, Warlord) and heroes.&#10;&#10;MoM 1.31: The unit's experience, Normal to Elite. The owning wizard's&#10;Warlord retort and Crusade each add a level, up to Ultra Elite and&#10;Champion, and Heroism raises the experience to Elite.&#10;&#10;MoM 1.31 &amp; 1.60:&#10;Regular:     +1 atk/rng/thr, +1 res&#10;Veteran:     +1 atk/rng/thr, +2 res, +1 def&#10;Elite:       +2 atk/rng/thr, +3 res, +1 def, +1 hp, +10% hit&#10;Ultra Elite: +2 atk/rng/thr, +4 res, +2 def, +1 hp, +20% hit&#10;Champion:    +3 atk/rng/thr, +5 res, +2 def, +2 hp, +30% hit&#10;&#10;CoM &amp; CoM2:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +1 thr, +3 def, +1 hp&#10;Champion:    +3 atk/rng, +2 res, +1 thr, +3 def, +2 hp, +10% hit&#10;&#10;Warlord:&#10;Regular:     +1 atk/rng, +1 res&#10;Veteran:     +2 atk/rng, +1 res, +1 thr, +1 def&#10;Elite:       +2 atk/rng, +2 res, +1 thr, +2 def, +1 hp&#10;Ultra Elite: +3 atk/rng, +2 res, +2 thr, +3 def, +1 hp, +5% hit&#10;Champion:    +4 atk/rng, +3 res, +2 thr, +5 def, +1 hp, +10% hit">Level</label>
+        <!-- Options per version: `populateLevelOptions` (ui_units.js), from `cardLevelOptions`. -->
+        <select id="bLevel" disabled></select>
 
         <label for="bWeapon" data-tooltip="Disregarded for fantastic units (except Zombies) and heroes.&#10;&#10;Magic:      +10% To Hit&#10;Mithril:    +10% To Hit, +1 atk, +1 def&#10;Adamantium: +10% To Hit, +2 atk, +2 def&#10;All three bypass Weapon Immunity.&#10;To Hit: melee, missile, boulder only.&#10;Atk:    melee, missile, boulder, thrown only.">Weapon Type</label>
         <select id="bWeapon">

@@ -26,8 +26,13 @@ The engine state is crafted, so a result is only as good as the state stated:
   are written into DGROUP. The optional "battlefield" block states the city-wall
   words (F398 names; `walls` is the 16 words of the 4x4, row by row), which the
   battlefield builder would otherwise write; the builder itself is not run. Player global-enchantment bytes are the player
-  record's `Globals[]`. The combat node word is -1 unless stated; 0 would mean
-  a Sorcery node.
+  record's `Globals[]`, and a player's "warlord" its Warlord retort byte (+0x065).
+  The combat node word is -1 unless stated; 0 would mean a Sorcery node.
+* A unit stating "xp" has that XP, and its stored `Level` is then the return of
+  the game's `Calc_Unit_Level` (0x9761F) over the stated records, stored as the
+  game's recompute stores it (the low byte, 131:0xBF318): the project CLAUDE.md's
+  Ruling on the stored level. "level" is the Level the call starts from, which it
+  returns unchanged for a type at or above Magic Spirit's row.
 * Heroes and items are not supported (Hero_Slot is always -1).
 * With "requests", SPELLDAT.LBX's records are the spell table (*Cast requests*).
 
@@ -61,11 +66,11 @@ A JSON list of specs runs as a batch and prints a list of results.
 Spec (JSON; integers may be given as "0x.." strings):
     {"combat": {"attacker": 0, "defender": 1, "structure": 0, "node_type": -1,
                 "combat_enchantments": {"0x0E": 1}, "passes": 2},
-     "players": [{"globals": {"10": 1}}, {}],
+     "players": [{"globals": {"10": 1}, "warlord": 1}, {}],
      "battlefield": {"walled": 1, "walls": [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1],
                      "wall_of_fire": 0, "wall_of_darkness": 0},
      "units": [{"type": 39, "row": {"Melee": 7, "race": 0, "To_Hit": 7},
-                "owner": 0, "level": 0, "weapon": 0, "mutations": 0,
+                "owner": 0, "level": 0, "xp": 0, "weapon": 0, "mutations": 0,
                 "enchantments": 0, "damage": 0,
                 "battle": {"enchantments": 0, "combat_effects": 0}}],
      "requests": [{"spell": "Holy Weapon", "target": 0, "caster": 0},
@@ -124,6 +129,7 @@ LOAD_BATTLE_UNIT = 0x8EAB9
 BU_CONSTRUCT = 0x8EDFD
 BU_APPLY_BATTLEFIELD_EFFECTS = 0x8FF09
 CALC_BATTLEFIELD_BONUSES = 0x9A8AB
+CALC_UNIT_LEVEL = 0x9761F
 
 LAYOUTS = dos_record_layouts.load()
 _BU, _UNITS_L, _UT = LAYOUTS['BATTLE_UNIT'], LAYOUTS['_UNITS'], LAYOUTS['unit_types']
@@ -135,6 +141,7 @@ DS_ITEMS, DS_HEROES = 0x9136, 0x9232
 DS_BATTLE_UNITS, DS_COMBAT_ENCH = _BU['pointer'], LAYOUTS['combat_enchantments']['pointer']
 DS_BATTLEFIELD, DS_UNITS = _BF['pointer'], _UNITS_L['pointer']
 DS_PLAYER_GLOBALS = _PL['base'] + _PL['fields']['Globals'][0]
+DS_PLAYER_WARLORD = _PL['base'] + _PL['fields']['warlord'][0]
 PLAYER_STRIDE = _PL['stride']
 DS_NUM_PLAYERS = _DG['fields']['num_players'][0]
 DS_DEFENDER = _DG['fields']['_combat_defender_player'][0]
@@ -700,6 +707,8 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
     for p, player in enumerate(players):
         for idx, v in player.get('globals', {}).items():
             m.w8(m.ds(DS_PLAYER_GLOBALS + p * PLAYER_STRIDE + num(idx)), num(v))
+        if 'warlord' in player:
+            m.w8(m.ds(DS_PLAYER_WARLORD + p * PLAYER_STRIDE), num(player['warlord']))
     for idx, v in combat.get('city_enchantments', {}).items():
         m.w8(bf + CITY_ENCHANTMENTS + num(idx), num(v))
     for name, v in spec.get('battlefield', {}).items():
@@ -735,8 +744,17 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
         m.w8(rec + UNIT_FIELD['Damage'][0], num(u.get('damage', 0)))
         m.w8(rec + UNIT_FIELD['mutations'][0], num(u.get('mutations', 0)) | num(u.get('weapon', 0)))
         m.w32(rec + UNIT_FIELD['enchantments'][0], num(u.get('enchantments', 0)))
+        if 'xp' in u:
+            m.w16(rec + UNIT_FIELD['XP'][0], num(u['xp']))
 
     trace = []
+    # The stored level (the module docstring); the level routine reads the SPELLDAT bound.
+    if any('xp' in u for u in units):
+        load_spell_table(m)
+    for i, u in enumerate(units):
+        if 'xp' in u:
+            m.w8(unit_base + UNIT_STRIDE * i + UNIT_FIELD['Level'][0], m.call(CALC_UNIT_LEVEL, i))
+            trace.append('Calc_Unit_Level(%d) stored in Level' % i)
     casts = None
     if spec.get('requests'):
         casts = Casts(m, spec['requests'], unit_base, bu_base, len(units))

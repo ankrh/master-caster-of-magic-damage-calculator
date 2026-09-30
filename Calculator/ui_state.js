@@ -63,7 +63,7 @@ function resetUnitFields(prefix) {
   document.getElementById(prefix + 'Dmg').value = s.dmg;
   document.getElementById(prefix + 'Weapon').value = s.weapon;
   document.getElementById(prefix + 'Armor').value = s.armor;
-  document.getElementById(prefix + 'Level').value = s.level;
+  populateLevelOptions(prefix, document.getElementById('gameVersion').value, s.level);
   // No race argument: the legacy translator takes the realm its token names, or
   // `DEFAULT_BASE_RACE` where it names none. Passing `''` would have asked for the retired
   // `None / unaligned` value (F308); passing the default outright would overrule a realm token.
@@ -218,6 +218,19 @@ function onVersionChange() {
     }
   }
 
+  // The Level select offers the version's options (`cardLevelOptions`). A level MoM 1.31 does not
+  // offer is migrated (`migrateRetiredMoM131Level`), and the marks it adds are restored with the
+  // saved enchantments below.
+  for (const prefix of ['a', 'b']) {
+    const level = document.getElementById(prefix + 'Level').value;
+    const retired = isMoM131Version(version) && migrateRetiredMoM131Level(level);
+    if (retired) {
+      if (retired.warlordRetort) savedEnch[prefix].warlordRetort = true;
+      if (retired.crusade) savedEnch[prefix].crusade = true;
+    }
+    populateLevelOptions(prefix, version, retired ? retired.level : level);
+  }
+
   _activeVersion = version;
   updateUnitLock('a');
   updateUnitLock('b');
@@ -233,6 +246,7 @@ function onVersionChange() {
   }
 
   refreshAbilityFieldVisibility();
+  if (migrateRetiredMoM131MatrixLevel(matrixPropertyState, version)) saveMatrixPropertyState();
   renderAllMatrixPropLists();
   recalculate();
 }
@@ -853,6 +867,26 @@ function migrateRetiredMoM131EternalNight(merged, version) {
   return migrated;
 }
 
+// MoM 1.31's Level control states the base experience, Normal to Elite (`cardLevelOptions`,
+// `card_state.js`). A MoM 1.31 state carrying Ultra Elite or Champion is migrated through
+// `migrateRetiredMoM131Level`: the level becomes Elite and the owning wizard's Warlord retort, and
+// for Champion Crusade, are marked. It runs on the merged map, since the level a blob omits is
+// the version's default.
+function migrateRetiredMoM131LevelIds(merged, version) {
+  if (!isMoM131Version(version)) return merged;
+  const migrated = { ...merged };
+  const markId = (prefix, key) => abilityControlId(prefix,
+    abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key));
+  for (const prefix of ['a', 'b']) {
+    const retired = migrateRetiredMoM131Level(migrated[prefix + 'Level']);
+    if (!retired) continue;
+    migrated[prefix + 'Level'] = retired.level;
+    if (retired.warlordRetort) migrated[markId(prefix, 'warlordRetort')] = true;
+    if (retired.crusade) migrated[markId(prefix, 'crusade')] = true;
+  }
+  return migrated;
+}
+
 // Restore a blob from collectState(): re-expand the default-diff against the blob version's
 // defaults, then apply the full map. Tolerant of full (undiffed) blobs too — legacy
 // localStorage and older share links merge cleanly since their ids already cover everything.
@@ -878,9 +912,10 @@ function applyState(blob) {
   const migratedIds = migrateRetiredControlIds(blob.ids, version);
   const migratedIdentity = migrateRetiredIdentityBaseRace(blob);
   const defaults = getDefaultIds(version);
-  const merged = migrateRetiredMoM131EternalNight(migrateRetiredDosChanceControls(
-    migrateRetiredMarkedUndead({ ...defaults, ...migratedIds, gameVersion: version }, version),
-    migratedIds, defaults, version), version);
+  const merged = migrateRetiredMoM131LevelIds(migrateRetiredMoM131EternalNight(
+    migrateRetiredDosChanceControls(
+      migrateRetiredMarkedUndead({ ...defaults, ...migratedIds, gameVersion: version }, version),
+      migratedIds, defaults, version), version), version);
   applyFullState({
     v: blob.v,
     ids: merged,

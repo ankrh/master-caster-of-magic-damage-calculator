@@ -35,14 +35,16 @@
 //     of `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122). No candidate is a hero's
 //     or a ship's row. Each kind has two candidates: side a takes the first and side b the
 //     second, unless the other card's row is it, so neither card's row reads the other's numbers;
-//   - the unit's XP is `TBL_Experience[level]` for the levels Normal to Elite: the least XP of
-//     the level the card states, the value `Create_Unit` gives a unit built at that level
+//   - the unit's XP is `TBL_Experience[level]` for the base experience the card states, Normal
+//     to Elite: the least XP of that level, the value `Create_Unit` gives a unit built at it
 //     (`unitcalc.c`, 131:0x97D6D..0x97DD1). `Calc_Unit_Level` is the one ported reader of XP and
-//     reads only which threshold band the XP is in, so every XP of the band gives its result. No
-//     XP gives a non-hero Ultra Elite or Champion, which the game reaches only through its
-//     owner's Warlord retort or Crusade: a card at those levels states no XP, and a Heroism mark
-//     on it is unsupported;
-//   - each owner's `warlord` byte is 0: a 1.31 card states no Warlord retort;
+//     reads only which threshold band the XP is in, so every XP of the band gives its result.
+//     `_UNITS[].Level` is stated as the same level, which `Calc_Unit_Level` returns unchanged
+//     for a type at or above Magic Spirit's row; `dosRunClick` stores its return, the stored
+//     level at the click (CLAUDE.md, *Rulings*);
+//   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
+//     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
+//     reader (F505, answer 5);
 //   - a custom card's Caster control is the row bit `USA_CASTER_20` (UC:78), the bit two of the
 //     1.31 roster's three Caster rows carry (Efreet and Djinn; Arch Angel carries `USA_CASTER_40`).
 //     The card has one control where the engine has two bits. Which bit a unit carries moves only
@@ -122,8 +124,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
     build: 'mom131',
     // `_UNITS[].Level` (UC:2772) and weapon quality `_UNITS[].mutations & 3` (UC:2467).
-    level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3, ultra_elite: 4,
-      champion: 5 }),
+    // The card's Level control on 1.31 states the base experience (`cardLevelOptions`).
+    level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
     weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
     // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
     // realm for a conventional attack, not a type, so each such token takes one `ranged_type` of
@@ -207,10 +209,14 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // and a custom card's row carries `custom` (conventions above).
     caster: Object.freeze({ bits: USA_CASTER_20 | USA_CASTER_40, custom: USA_CASTER_20 }),
     // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
-    // Holy Arms (UC:2607), Charm of Life (UC:1622). Eternal Night, whose one stat read sets the
+    // Holy Arms (UC:2607), Charm of Life (UC:1622), Crusade (`Calc_Unit_Level`, 131:0x977DC;
+    // `BU_Recompute_Hit_Points`, 131:0x8E8C3). Eternal Night, whose one stat read sets the
     // Darkness slots (CB:3692-3712, 131:0x9A8E1), is not offered: the Darkness global states that
     // end state however it was reached, so `Globals[OE_ETERNAL_NIGHT]` is stated 0.
-    wizardGlobals: Object.freeze({ holyArms: OE_HOLY_ARMS, charmOfLife: OE_CHARM_OF_LIFE }),
+    wizardGlobals: Object.freeze({ holyArms: OE_HOLY_ARMS, charmOfLife: OE_CHARM_OF_LIFE,
+      crusade: OE_CRUSADE }),
+    // The owning wizard's retorts, each the `players[owner]` byte it states (conventions above).
+    wizardRetorts: Object.freeze({ warlordRetort: 'warlord' }),
     // Card controls the port does not execute, with the reason.
     unsupportedControls: Object.freeze({
       // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
@@ -487,6 +493,7 @@ function dosTranslateCard(state, table, version, side) {
   let caster = false;
   let mutations = 0;
   const wizardGlobals = [];
+  const wizardRetorts = [];
   const requests = [];
   for (const control of dosMarkedControls(state)) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
@@ -494,6 +501,7 @@ function dosTranslateCard(state, table, version, side) {
     else if (control.uiKey === 'caster') caster = true;
     else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
+    else if (control.uiKey in table.wizardRetorts) wizardRetorts.push(table.wizardRetorts[control.uiKey]);
     else if (control.uiKey in table.unsupportedControls) {
       unsupported(`${control.label}: ${table.unsupportedControls[control.uiKey]}`);
     } else {
@@ -631,15 +639,9 @@ function dosTranslateCard(state, table, version, side) {
     unsupported(`Damage Taken ${damage} is more than the ${BU_DAMAGE_CEILING} a battle record's `
       + 'damage byte holds (BU_ApplyDamage, 131:0x873F8)');
   }
-  // The XP the card's level states (conventions above), and Heroism, whose writer recomputes the
-  // level from it (`overland_writer_splice`, `dos_overland.js`).
+  // The XP the card's base experience states (conventions above).
   const level = table.level[state.level];
-  const xp = level < UNIT_LEVEL_NORMAL_XP_END ? TBL_EXPERIENCE[level] : null;
-  if (requests.some(control => control.uiKey === 'heroism') && xp === null) {
-    unsupported(`Heroism: Calc_Unit_Level recomputes the level from XP, and no XP gives a `
-      + `non-hero level ${level} without the owner's Warlord retort or Crusade, which a `
-      + '1.31 card does not state');
-  }
+  const xp = TBL_EXPERIENCE[level];
   return {
     reasons,
     roster,
@@ -653,6 +655,7 @@ function dosTranslateCard(state, table, version, side) {
       damage,
     },
     wizardGlobals,
+    wizardRetorts,
     requests,
   };
 }
@@ -765,8 +768,9 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(unit, 'type', card.type, side === 'a' ? 'card a:unit' : 'card b:unit');
     putStated(unit, 'Hero_Slot', HERO_SLOT_NONE, 'card:hero');
     putStated(unit, 'Level', card.unit.level, `card ${side}:level`);
-    if (card.unit.xp !== null) putStated(unit, 'XP', card.unit.xp, `card ${side}:level`);
-    putStated(g.players[i], 'warlord', 0, 'convention:a 1.31 card states no Warlord retort');
+    putStated(unit, 'XP', card.unit.xp, `card ${side}:level`);
+    putStated(g.players[i], 'warlord', card.wizardRetorts.includes('warlord') ? 1 : 0,
+      `card ${side}:owning wizard's Warlord retort`);
     putStated(unit, 'mutations', card.unit.mutations, `card ${side}:weapon and undead`);
     putStated(unit, 'Damage', 0, 'ruling:the unit enters the combat undamaged');
     // The side's wizard is the unit's owner, player `i` (convention above).

@@ -344,6 +344,26 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
   select.value = specialUnitAllowed(version, current, `#${prefix}SpecialUnit`) ? current : 'none';
 }
 
+// The Level select's options under the version (`cardLevelOptions`, `card_state.js`), holding
+// `value`. A value the version does not offer halts: each path into a version migrates a level it
+// retires before it gets here (`migrateRetiredMoM131Level`).
+function populateLevelOptions(prefix, version, value) {
+  const select = document.getElementById(prefix + 'Level');
+  const options = cardLevelOptions(version);
+  if (!options.some(([option]) => option === value)) {
+    throw new Error(`populateLevelOptions: #${prefix}Level='${value}' is not a level ${version} `
+      + `offers (${options.map(([option]) => option).join(', ')}).`);
+  }
+  select.innerHTML = '';
+  for (const [option, label] of options) {
+    const el = document.createElement('option');
+    el.value = option;
+    el.textContent = label;
+    select.appendChild(el);
+  }
+  select.value = value;
+}
+
 // The card's identity, read from the page into the one field the card state carries. Which of
 // the two sources speaks is decided here rather than at calculation time: a stored record naming a
 // template is a roster pick and is authoritative, and without one the unit is custom and the four

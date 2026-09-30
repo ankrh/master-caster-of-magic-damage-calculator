@@ -134,14 +134,14 @@ definePresets({
     },
   },
   predefDeathKnightsVsPaladins: {
-    desc: 'Death Knights vs Ultra Elite Paladins: Death fantastic (life steal) vs strong normal unit',
+    desc: 'Death Knights vs Ultra Elite Paladins (Elite experience and the owner\'s Warlord retort): Death fantastic (life steal) vs strong normal unit',
     aUnitName: 'Death Knights',
     bUnitName: 'Paladins',
-    b: { level: 'ultra_elite', weapon: 'adamantium' },
+    b: { level: 'elite', weapon: 'adamantium', abilities: { warlordRetort: true } },
     expected: { dmgToA: 7.672, sdDmgToA: 4.180, dmgToB: 14.796, sdDmgToB: 2.983, regDmgToB: 14.829, sdRegDmgToB: 3.052 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A tokenisation artefact - containsRun looks for \'weapon adamantium\' and \'level ultra elite\' and the key names the two units. Both are live, at delta 5.499 and 6.058, and the rest of the fixture comes through aUnitName and bUnitName.',
+        'Keep. A tokenisation artefact - containsRun looks for \'weapon adamantium\', \'level elite\' and \'warlord retort\' and the key names the two units. The rest of the fixture comes through aUnitName and bUnitName.',
     },
   },
   predefChaosSpawnVsUnicorns: {
@@ -991,6 +991,50 @@ definePresets({
     a: { race: 'Barbarian', figs: 4, atk: 4, toHitMod: 20, hp: 10 },
     b: { race: 'High Men', figs: 4, atk: 1, def: 2, res: 4, hp: 1, level: 'veteran', abilities: { heroism: true } },
     expected: { dmgToA: 4.781, sdDmgToA: 1.696, dmgToB: 4.501, sdDmgToB: 1.827, regDmgToB: 4.525, sdRegDmgToB: 1.882 },
+  },
+  heroismWarlordAttackerMoM131: {
+    desc: 'MoM 1.31 Heroism on a Normal (XP 0) custom attacker whose owning wizard has the Warlord retort: Calc_Unit_Level raises the XP level 0 to 3 for the kept Heroism bit (131:0x9779D) and adds 1 for the retort (131:0x977C1), so the unit fights Ultra Elite: melee 1 + 2 at To_Hit 30% + 20%: 1.494 with the game\'s dice, where 3 x 0.5 = 1.5.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 1, atk: 1, hp: 10, abilities: { heroism: true, warlordRetort: true } },
+    b: { race: 'Barbarian', atk: 0, def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 0.866 },
+  },
+  heroismEliteCrusadeWarlordDefenderMoM131: {
+    desc: 'MoM 1.31 Heroism on an Elite (XP 120) custom defender whose owning wizard has the Warlord retort and Crusade: the XP level is already 3, so the writer\'s Calc_Unit_Level clears the bit it was just given (131:0x97775) and the retort and Crusade raise the stored level to 5, Champion. BU_Recompute_Hit_Points adds Crusade again (131:0x8E8FB), so the hit points count level 6: 1 + 3 = 4, where Champion alone gives 3. The attacker\'s 20 melee at To_Hit 100% overwhelms any block, so the defender takes its 4 hit points. Both wizards hold the retort and Crusade.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 1, atk: 20, toHitMod: 70, hp: 10, abilities: { warlordRetort: true, crusade: true } },
+    b: { race: 'Barbarian', figs: 1, atk: 0, def: 0, hp: 1, level: 'elite', abilities: { heroism: true, warlordRetort: true, crusade: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000, regDmgToB: 18.043, sdRegDmgToB: 1.328 },
+  },
+
+  // --- The owning wizard's Crusade and Warlord retort (MoM 1.31) ---
+  crusadeAddsLevelAttackerMoM131: {
+    desc: 'MoM 1.31 Crusade: Calc_Unit_Level adds 1 to the level of a unit below Magic Spirit\'s row that is not Undead (131:0x977DC..0x97809), so a Veteran (XP 60) custom attacker fights Elite: melee 1 + 2 at To_Hit 30% + 10%: 1.195 with the game\'s dice, where Veteran\'s 2 at 30% gives 0.598.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 1, atk: 1, hp: 10, level: 'veteran', abilities: { crusade: true } },
+    b: { race: 'Barbarian', atk: 0, def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.195, sdDmgToB: 0.848 },
+  },
+  crusadeHitPointsCountLevelTwiceMoM131: {
+    desc: 'MoM 1.31 bug: a Regular (XP 20) custom defender whose owning wizard has Crusade is stored Veteran (Calc_Unit_Level, 131:0x97809), and BU_Recompute_Hit_Points adds Crusade to that stored level again (131:0x8E8C3..0x8E8FB), so its hit points count level 3 and gain the Elite hit (131:0x8EA3B): 1 + 1 = 2. Counted once, level 2 gives no hit and the defender would take 1. The attacker\'s 20 melee at To_Hit 100% overwhelms the Veteran defense 1.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 1, atk: 20, toHitMod: 70, hp: 10 },
+    b: { race: 'Barbarian', figs: 1, atk: 0, def: 0, hp: 1, level: 'regular', abilities: { crusade: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 17.310, sdRegDmgToB: 1.209 },
+  },
+  crusadeUndeadHitPointsOnlyMoM131: {
+    desc: 'MoM 1.31: Calc_Unit_Level skips Crusade for a unit whose mutations carry Undead (131:0x97802), and BU_Recompute_Hit_Points has no such test (131:0x8E8C3..0x8E8F9). An Elite (XP 120) Undead custom defender whose owning wizard has the Warlord retort and Crusade is stored Ultra Elite, 3 + 1, and its hit points count level 5: 1 + 2 = 3. Crusade in the stored level too would give 4; Crusade in neither, 2. The attacker\'s 20 melee at To_Hit 100% overwhelms any block.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 1, atk: 20, toHitMod: 70, hp: 10 },
+    b: { race: 'Barbarian', figs: 1, atk: 0, def: 0, hp: 1, level: 'elite', abilities: { undead: true, warlordRetort: true, crusade: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 16.475, sdRegDmgToB: 1.343 },
+  },
+  warlordRetortAddsLevelMoM131: {
+    desc: 'MoM 1.31 Warlord retort: Calc_Unit_Level adds 1 to the level when the owner\'s warlord byte is positive (131:0x977BA..0x977C1), so an Elite (XP 120) custom attacker fights Ultra Elite: melee 1 + 2 at To_Hit 30% + 20%: 1.494 with the game\'s dice, where Elite\'s 40% gives 1.195.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 1, atk: 1, hp: 10, level: 'elite', abilities: { warlordRetort: true } },
+    b: { race: 'Barbarian', atk: 0, def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 0.866 },
   },
 
   // --- Bless ---

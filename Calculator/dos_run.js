@@ -5,9 +5,9 @@
 // non-input side's turn, as F399 schedules them for this click. Card a's unit is player 0's and
 // `g_BD8C` is 0 (CLAUDE.md, *Rulings*; `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`):
 // with card b's side the strategic defender that is F399's case A, two passes with the defender's non-input turn between them; with card a's side
-// the strategic defender, one pass, and the click is still card a's first action. The marked
-// overland requests run before the combat routine's entry (`dosRunOverlandRequests`), on the
-// persistent records the combat loads from. The combat requests run after the combat start
+// the strategic defender, one pass, and the click is still card a's first action. Each unit's
+// stored level is stated first, then the marked overland requests run before the combat
+// routine's entry (`dosRunOverlandRequests`), on the persistent records the combat loads from. The combat requests run after the combat start
 // (`dosRunRequests`), then each card's Damage Taken is applied to its unit, and the records as
 // they stand are the click's state. Which of the combat requests and the damage comes first is a
 // convention: both fall after the combat start and before the click (CLAUDE.md, *Architecture*
@@ -27,6 +27,13 @@ function dosRunClick(translation, options = {}) {
   }
   const { g, args, click } = translation;
   portTraceBegin(!!options.trace);
+  // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
+  // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*). A Heroism
+  // request's writer recomputes it with Heroism (`overland_writer_splice`, `dos_overland.js`).
+  for (const idx of Object.values(translation.unitRecords)) {
+    putStated(g._UNITS[idx], 'Level', Calc_Unit_Level(g, idx),
+      'ruling:the stored level is Calc_Unit_Level of the stated experience');
+  }
   const overland = dosRunOverlandRequests(g,
     translation.requests.filter(request => dosRequestIsOverland(g, request.spell)),
     translation.unitRecords);

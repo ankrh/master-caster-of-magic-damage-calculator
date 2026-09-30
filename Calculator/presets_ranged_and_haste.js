@@ -307,10 +307,10 @@ definePresets({
     },
   },
   levelWeaponBonus: {
-    desc: 'Level+Weapon Bonus: Champion+Adamantium (base 1atk/2def/1hp) matches defender with equivalent effective stats',
-    a: { race: 'Barbarian', figs:8, atk:1, def:2, res:5, hp:1, level:'champion', weapon:'adamantium' },
-    b: { race: 'Barbarian', figs:8, atk:6, toHitMod:40, def:6, res:10, hp:3 },
-    expected: { dmgToA: 17.328, sdDmgToA: 3.257, dmgToB: 17.328, sdDmgToB: 3.257, regDmgToA: 17.346, sdRegDmgToA: 3.297, regDmgToB: 17.346, sdRegDmgToB: 3.297 },
+    desc: 'Level+Weapon Bonus: Champion+Adamantium (base 1atk/2def/1hp) matches defender with equivalent effective stats. On 1.31 Champion is Elite experience with the owner\'s Warlord retort and Crusade, and the hit points count Crusade\'s level a second time (BU_Recompute_Hit_Points, 131:0x8E8FB): 1 + 3 = 4 hp, where Champion alone gives 1 + 2.',
+    a: { race: 'Barbarian', figs:8, atk:1, def:2, res:5, hp:1, level:'elite', weapon:'adamantium', abilities: { warlordRetort: true, crusade: true } },
+    b: { race: 'Barbarian', figs:8, atk:6, toHitMod:40, def:6, res:10, hp:4 },
+    expected: { dmgToA: 18.875, sdDmgToA: 3.828, dmgToB: 18.875, sdDmgToB: 3.828 },
   },
 
   // --- Warlord experience bonuses (Ultra Elite / Champion differ from CoM2) ---
@@ -853,14 +853,18 @@ definePresets({
   // (`attack_strength = bu->ranged`, 131:0x99B0B). The pair below raises it two different ways.
   hiddenGazeLevelLadderNeedsStrength: {
     desc: 'Exclusion the engine makes: every ranged step of MoM\'s level ladder is `if (bu->ranged > 0) bu->ranged++` — 131:0x8FA8E, 0x8FAD4, 0x8FB21 on the six-step normal ladder and 0x8F8FB, 0x8F935, 0x8F961, 0x8F994, 0x8F9C7 on the nine-step hero one — so Champion\'s +3 never reaches a gaze template that ships strength 0, and 1.31\'s effective-strength gaze test then suppresses the gaze outright: 0. `doomGazeLevelLadderMoM` is the positive twin, where the same ladder does reach a gaze whose byte carries strength. Applying the ladder ungated would give 3.',
-    a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, level:'champion', abilities: {  } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that the level ladder never reaches this record, so no level the fixture sets can move the zero.',
-      'a.level=champion':
+      'a.level=elite':
         'Keep, and the absence is the rule under test. Every ranged step of MoM\'s ladder is gated `if (bu->ranged > 0)`, so Champion\'s +3 never reaches a gaze template shipping strength 0 and 1.31\'s effective-strength gaze test then suppresses the gaze outright. doomGazeLevelLadderMoM is the positive twin, where the same ladder does reach a gaze whose byte carries strength; run the ladder ungated and this fixture returns 3.',
+      'a.ability.warlordRetort':
+        'Keep, as a.level=elite: the Warlord retort is one of the three statements that make the card Champion.',
+      'a.ability.crusade':
+        'Keep, as a.level=elite: Crusade is one of the three statements that make the card Champion.',
     },
   },
   // One byte, one gate (F135). Each preset below names the test its own block makes on

@@ -984,6 +984,33 @@ function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
   };
 }
 
+// The Level control's options, as `[value, label]`, under a version. MoM 1.31's control states
+// the base experience the XP bands give a normal unit, Normal to Elite: the stored level is
+// `Calc_Unit_Level` of it, Heroism, Crusade and the owner's Warlord retort (CLAUDE.md, *Rulings*),
+// and the last two are their own controls there. The other versions' control states the level.
+const CARD_LEVEL_OPTIONS = Object.freeze([['normal', 'Normal'], ['regular', 'Regular'],
+  ['veteran', 'Veteran'], ['elite', 'Elite'], ['ultra_elite', 'Ultra Elite'],
+  ['champion', 'Champion']]);
+const MOM131_BASE_EXPERIENCE_OPTIONS = 4;
+function cardLevelOptions(version) {
+  return isMoM131Version(version) ? CARD_LEVEL_OPTIONS.slice(0, MOM131_BASE_EXPERIENCE_OPTIONS)
+    : CARD_LEVEL_OPTIONS.slice();
+}
+
+// The migration of the retired MoM 1.31 Level values Ultra Elite and Champion, which state a level
+// no base experience gives (CLAUDE.md, *Input/output contract*: a retired value is migrated or
+// older states stop). Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with
+// the Warlord retort and Crusade, the mapping the user approved on 2026-09-30. Returns `{ level, warlordRetort, crusade }`
+// for a retired value and null for any other. Every carrier of a 1.31 card's level runs through
+// this one mapping: a saved state or share link (`migrateRetiredMoM131LevelIds`, `ui_state.js`),
+// the matrix state (`migrateRetiredMoM131MatrixLevel`, `ui_matrix_properties.js`), and a switch
+// into MoM 1.31 (`onVersionChange`, `presetToCardState`).
+function migrateRetiredMoM131Level(level) {
+  if (level === 'ultra_elite') return { level: 'elite', warlordRetort: true, crusade: false };
+  if (level === 'champion') return { level: 'elite', warlordRetort: true, crusade: true };
+  return null;
+}
+
 // Does this derived record carry a conventional ranged attack? One question with four askers —
 // the ranged-mode control, the ranged matrix's attacker filter, the guard at resolution
 // and `assertPresetRangedMode` below — so it is derived once, here. It
@@ -1455,6 +1482,11 @@ function presetToCardState(name, preset, options = {}) {
       const locks = cardStateLoadoutLocks(start.identity, start.abilities.spiritLink, version);
       if (locks.level) states[prefix].level = 'normal';
       if (locks.weapon) states[prefix].weapon = 'normal';
+      // A level MoM 1.31 does not offer, carried in from another version, as `onVersionChange`
+      // migrates it (`migrateRetiredMoM131Level`). The Warlord and Crusade marks it would add
+      // are cleared with the rest of the card's abilities above.
+      const retired = isMoM131Version(version) && migrateRetiredMoM131Level(states[prefix].level);
+      if (retired) states[prefix].level = retired.level;
     }
   }
 

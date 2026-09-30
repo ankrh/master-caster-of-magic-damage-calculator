@@ -155,7 +155,6 @@ const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, v
 // and the special-unit definitions.
 function syntheticFixtures(context) {
   const vocabularies = {
-    level: selectOptions('aLevel'),
     weapon: selectOptions('aWeapon'),
     armor: selectOptions('aArmor'),
     cityPosition: selectOptions('aCityPosition'),

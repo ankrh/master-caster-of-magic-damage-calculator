@@ -42,6 +42,15 @@
 //   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
 //     rows carry; the card has one control where the engine has two bits;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
+//   - the card's Level is the unit's base experience: its XP is the least of that level's band,
+//     `TBL_Experience[level]` (F486, *Data*), and the oracle stores `Calc_Unit_Level`'s return in
+//     `Level` (the project CLAUDE.md's Ruling on the stored level). The owning wizard's Crusade
+//     and Warlord retort marks are the owner's `Globals[0x11]` and `warlord` byte;
+//   - the oracle's overland and combat casts restate the target's owner or controller byte for
+//     the whole call, 0 when it is the caster's side and 1 otherwise (tools/mom131_oracle.py,
+//     `Casts.stated_side`), so during a cast by player 1 the byte names the other player, and
+//     the cast's reads of the owner's Warlord and Crusade take that player's; a spec where the
+//     two players' Warlord or Crusade differ and player 1 casts is skipped;
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires
 //     or Blur is cast by the marked unit's own player, and a marked curse or Black Prayer by the
 //     other player; a unit spell targets the marked unit;
@@ -75,7 +84,9 @@ const RACES = {
 const RANGED_TYPES = { none: 0xFF, boulder: 10, missile: 20, magic_c: 31, magic_s: 32,
   magic_n: 37, thrown: 100, fire: 101, lightning: 102, gaze_stoning: 103, gaze_multiple: 104,
   gaze_death: 105 };
-const LEVELS = { normal: 0, regular: 1, veteran: 2, elite: 3, ultra_elite: 4, champion: 5 };
+const LEVELS = { normal: 0, regular: 1, veteran: 2, elite: 3 };
+// `TBL_Experience[0..3]`, DS 0x1D74 (F486.calc-unit-level.evidence.md, *Data*).
+const TBL_EXPERIENCE = [0, 20, 60, 120];
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 
 // Innate (template) abilities: [row field, bit].
@@ -132,7 +143,9 @@ const SPELLS = {
 const GLOBAL_SPELLS = { trueLight: 'True Light', darkness: 'Darkness', warpReality: 'Warp Reality' };
 const GLOBAL_CASTER = 0;
 const MUTATIONS = { undead: 0x20 };
-const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21 };
+const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21, crusade: 0x11 };
+// The owning wizard's retorts: the player record byte each states.
+const PLAYER_RETORTS = { warlordRetort: 'warlord' };
 const IGNORED = new Set(['marionettePrimary']);
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
 
@@ -181,7 +194,7 @@ function specFor(state) {
   const defenderIsA = (g.strategicDefender || 'b') === 'a';
   const spec = { combat: { attacker: defenderIsA ? 1 : 0, defender: defenderIsA ? 0 : 1,
     structure: 0, node_type: -1, combat_enchantments: {}, passes: defenderIsA ? 1 : 2 },
-    players: [{ globals: {} }, { globals: {} }], units: [] };
+    players: [{ globals: {}, warlord: 0 }, { globals: {}, warlord: 0 }], units: [] };
   if (g.nodeAura && g.nodeAura !== 'none') {
     if (!(g.nodeAura in NODES)) return skip(`nodeAura ${g.nodeAura}`);
     spec.combat.node_type = NODES[g.nodeAura];
@@ -199,7 +212,8 @@ function specFor(state) {
     const id = c.identity;
     if (id.isHero) return skip(`${side}: hero`);
     if (c.armor !== 'normal') return skip(`${side}: armor ${c.armor}`);
-    const unit = { owner: OWNER[side], level: LEVELS[c.level], weapon: WEAPONS[c.weapon],
+    const unit = { owner: OWNER[side], level: LEVELS[c.level],
+      xp: TBL_EXPERIENCE[LEVELS[c.level]], weapon: WEAPONS[c.weapon],
       mutations: 0, enchantments: 0, damage: int(c.dmg, 'dmg'),
       battle: { enchantments: 0, combat_effects: 0 } };
     if (unit.level === undefined || unit.weapon === undefined) {
@@ -251,6 +265,7 @@ function specFor(state) {
       if (k in SPELLS) marks[side].push(k);
       else if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
       else if (k in PLAYER_GLOBALS) spec.players[OWNER[side]].globals[PLAYER_GLOBALS[k]] = 1;
+      else if (k in PLAYER_RETORTS) spec.players[OWNER[side]][PLAYER_RETORTS[k]] = 1;
       else return skip(`${side}: request ${k}`);
     }
     spec.units.push(unit);
@@ -287,6 +302,13 @@ function specFor(state) {
     }
   }
   if (requests.length) spec.requests = requests;
+  // A cast by player 1 reads the other player's Warlord and Crusade (see the header).
+  const [p0, p1] = spec.players;
+  if (requests.some(r => r.caster === 1)
+      && (p0.warlord !== p1.warlord
+        || !!p0.globals[PLAYER_GLOBALS.crusade] !== !!p1.globals[PLAYER_GLOBALS.crusade])) {
+    return skip('a cast by player 1 while the players\' Warlord or Crusade differ');
+  }
   return { spec };
 }
 
