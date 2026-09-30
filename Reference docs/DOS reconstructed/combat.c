@@ -12537,4 +12537,343 @@ int16_t ovl91_0x6D74C(int16_t u)
         }
     }
     return res;                                                      /* 131:0x6D851 */
+
+/* ===========================================================================
+ * F507 -- MoM 1.31 0x9B590 (overlay 122 slot 12, far 03D0:005C), a target score, and its only
+ * direct caller 0x89ED6 (overlay 114 slot 6, far 0390:003E), a target chooser: its entry
+ * [0x89ED6,0x89EFD) and its candidate loop [0x8A26B,0x8A6F6). The rest of 0x89ED6,
+ * [0x89EFD,0x8A26B), is context: it appears below as a marked stand-in that is not binary
+ * code. Only MoM 1.31 was derived, so each annotation carries only its 131 field. Notation as
+ * in section F399: BU[] is the battle-unit array (far [0x922A], stride 0x6E), _UNITS the unit
+ * array (far [0x9EC2], stride 0x20), battlefield the far pointer [0x9274]; field names are
+ * F398's; routines are named by overlay and file offset. The shared RAT_, MV_, UA_, USA_,
+ * UE_, BUE_BLACK_SLEEP, ST_ and SPELL_FIREBALL symbols are this file's (top of file). Not
+ * standalone compilable C. Findings, open questions and ledgers: F507.target-score.evidence.md.
+ * ======================================================================== */
+
+/* The mode word both routines receive. Its only direct producer is 0x89AED: 0x9BB03(unit)
+ * at 0x89B3F..0x89B48, or 0 at 0x89BF4. 0x9BB03 returns 1 exactly when the signed byte
+ * ranged_type is > 0 (0x9BB19, jle) and < 0x64 (0x9BB2D, jge). */
+#define F507_MODE_MELEE                 0
+#define F507_MODE_RANGED                1
+#define F507_RAT_CLASS_DIVISOR          10       /* signed idiv, 0x9B6F5..0x9B6F9 */
+#define F507_RAT_CLASS_MAGIC            3        /* 0x9B6FB */
+#define F507_UA_UNKNOWN_0400            0x0400   /* Abilities, 0x9B861 */
+#define F507_UA_UNKNOWN_0800            0x0800   /* Abilities, 0x9B907 (this file names 0x0800
+                                                    only inside a CoM 1 block) */
+#define F507_BUE_UNKNOWN_0002           0x0002   /* Combat_Effects, 0x9B819 (likewise) */
+#define F507_HERO_SLOT_NONE             (-1)     /* _UNITS +0x06, raw 0xFF, 0x8A3DA */
+
+#define F507_SCORE_INITIAL              (-100)   /* raw 0xFF9C, 0x9B59E and 0x89EE1 */
+#define F507_SCORE_UNKNOWN_M200         (-200)   /* raw 0xFF38, 0x9B5DF */
+#define F507_SCORE_UNKNOWN_M20          (-20)    /* raw 0xFFEC, 0x9B995, 0x9B9F0, 0x9BA8E */
+#define F507_RANGE_DIVISOR              3        /* idiv 3, 0x9B708 */
+#define F507_LONG_RANGE_PENALTY         1        /* 0x9B72C */
+#define F507_BU_IDX_UNKNOWN_40          40       /* raw 0x28, 0x9B837, 0x9B875 */
+#define F507_TIE_BAND                   3        /* add ax,0xFFFD, 0x8A52F and 0x8A53D */
+
+#define F507_CGX_UNKNOWN_8              8        /* 0x9B97A, 0x8A3A1, 0x8A4E2 */
+#define F507_CGY_UNKNOWN_12             12       /* raw 0x0C */
+#define F507_CGX_UNKNOWN_6              6        /* 0x9B9AD */
+#define F507_CGX_UNKNOWN_7              7        /* 0x9B9C1 */
+#define F507_CGY_UNKNOWN_11             11       /* raw 0x0B, 0x9B9D5 */
+
+#define F507_BF_UNKNOWN_14F2            0x14F2   /* battlefield word, 0x9B829 */
+#define F507_BF14F2_UNKNOWN_9           9
+#define F507_BF_BYTE_1595               0x1595   /* battlefield signed byte, 0x8A352 */
+
+extern int16_t g_C972;                 /* compared with -1, 0x89EF0 */
+extern int16_t g_C8AE;                 /* compared with 1, 0x8A3ED; 0x8972C stores 0 at 0x89957
+                                          and 1 at 0x89A2C */
+extern int16_t g_C8B4;                 /* bits set by 0x8972C from the battlefield: */
+#define F507_C8B4_WALLED                0x0001   /* 0x897C3..0x897C9: walled == 1 */
+#define F507_C8B4_WALL_OF_FIRE          0x0002   /* 0x897ED..0x897F3: wall_of_fire == 1 */
+#define F507_C972_NONE                  (-1)
+#define F507_C8AE_UNKNOWN_1             1
+#define F507_ACTION_UNKNOWN_0           0        /* *action_out; 0x89AED turns 0 into action
+                                                    0x65 (mode 1) or 0x64 (mode 0) */
+
+#define F507_BF_W(off)   (*(int16_t far *)((char far *)battlefield + (off)))
+#define F507_BF_SB(off)  (*(int8_t  far *)((char far *)battlefield + (off)))
+
+int16_t ovl122_0x99150(int16_t bu, int16_t mode);        /* Battle_Unit_Attack_Immunities */
+int16_t ovl122_0x9A79E(int16_t rt_key, int16_t bu);      /* Battle_Unit_Attack_Magic_Realm */
+int16_t ovl122_0x9A587(int16_t def, int16_t rt, int16_t imm,
+                       int16_t flags, int16_t realm);    /* Battle_Unit_Defense_Special */
+int16_t ovl122_0x9B50C(int16_t a, int16_t b);            /* Range_To_Battle_Unit */
+int16_t ovl122_0x9BB03(int16_t bu);                      /* Battle_Unit_Has_Ranged_Attack */
+int16_t ovl124_0x9EFE3(int16_t bu);                      /* 03E0:0052, Battle_Unit_In_City_Wall_Box */
+int16_t ovl124_0x9F046(int16_t cgx, int16_t cgy);        /* 03E0:0057, Combat_Grid_Cell_Has_City_Wall */
+void    ovl113_0x87036(int16_t spell, int16_t bu, int16_t *dmg /* near, 3 words */,
+                       int16_t strength);                /* 0388:0039,
+                                                            Apply_Battle_Unit_Damage_From_Spell */
+int16_t ovl91_0x6D74C(int16_t bu);                       /* 02D8:0043; not reconstructed */
+
+/* ---- 0x9B590(attacker, defender, mode): a score for attacking defender ---- */
+int16_t __far ovl122_0x9B590(int16_t attacker_idx,   /* [bp+6] -> si, 0x9B598 */
+                             int16_t defender_idx,   /* [bp+8] -> di, 0x9B59B */
+                             int16_t mode)           /* [bp+0xA] */
+{
+    int16_t attack_strength;        /* [bp-0x02] */
+    int16_t defense;                /* [bp-0x04] */
+    int16_t score;                  /* [bp-0x06] */
+    int16_t defender_best_attack;   /* [bp-0x08] */
+    int16_t distance_penalty;       /* [bp-0x0A] */
+    int16_t attack_ranged_type;     /* [bp-0x0C] */
+    int16_t attack_magic_realm;     /* [bp-0x0E] */
+    int16_t melee_flags_unread;     /* [bp-0x10]: written at 0x9B76F, never read */
+    int16_t attack_flags;           /* [bp-0x12] */
+    int16_t attack_immunities;      /* [bp-0x14] */
+    int16_t to_hit;                 /* [bp-0x16]: written, never read */
+    int16_t fire_damage[NUM_DAMAGE_TYPES]; /* [bp-0x1C] */
+
+    score = F507_SCORE_INITIAL;                                         /* 131:0x9B59E */
+    if ((BU[defender_idx].Move_Flags & MV_FLYING)                       /* 131:0x9B5A3..0x9B5B5 */
+     && !(BU[attacker_idx].Move_Flags & MV_FLYING)                      /* 131:0x9B5B7..0x9B5C9 */
+     && (int8_t)BU[attacker_idx].ranged_type == RAT_NONE)               /* 131:0x9B5CB..0x9B5DD */
+        return F507_SCORE_UNKNOWN_M200;                                 /* 131:0x9B5DF, JMP 0x9BAFD at 0x9B5E2 */
+
+    defender_best_attack =
+        ((int8_t)BU[defender_idx].ranged > (int8_t)BU[defender_idx].melee) /* 131:0x9B5E5..0x9B608 (signed jle) */
+        ? (int8_t)BU[defender_idx].ranged                               /* 131:0x9B60A..0x9B61B */
+        : (int8_t)BU[defender_idx].melee;                               /* 131:0x9B61D..0x9B62A, store 0x9B62E */
+    attack_flags = BU[attacker_idx].attack_attributes;                  /* 131:0x9B631..0x9B642 */
+    to_hit = (int8_t)BU[attacker_idx].tohit;                            /* 131:0x9B645..0x9B657 */
+
+    if (mode != F507_MODE_MELEE) {                                      /* 131:0x9B65A..0x9B660 */
+        attack_immunities = ovl122_0x99150(attacker_idx, mode);         /* 131:0x9B663..0x9B66D, call 0x9B668 */
+        attack_flags |= BU[attacker_idx].ranged_attack_attributes;      /* 131:0x9B670..0x9B684 */
+        /* No ranged_type 102 or 104 flag is added here, unlike BU_ProcessAttack
+           (131:0x99B46..0x99B61); see the evidence, answer 2. */
+        attack_strength = (int8_t)BU[attacker_idx].ranged;              /* 131:0x9B687..0x9B699 */
+        attack_magic_realm = ovl122_0x9A79E(
+            (int8_t)BU[attacker_idx].ranged_type, attacker_idx);        /* 131:0x9B69C..0x9B6B6, call 0x9B6B1 */
+        attack_ranged_type = (int8_t)BU[attacker_idx].ranged_type;      /* 131:0x9B6B9..0x9B6CB */
+        to_hit += (int8_t)BU[attacker_idx].ranged_tohit;                /* 131:0x9B6CE..0x9B6E0 */
+        if ((int8_t)BU[attacker_idx].ranged_type / F507_RAT_CLASS_DIVISOR
+                != F507_RAT_CLASS_MAGIC) {                              /* 131:0x9B6E3..0x9B6FE */
+            distance_penalty = ovl122_0x9B50C(attacker_idx, defender_idx)
+                               / F507_RANGE_DIVISOR;                    /* 131:0x9B700..0x9B70E, call 0x9B703 */
+            if ((BU[attacker_idx].Abilities & UA_LONG_RANGE)            /* 131:0x9B711..0x9B724 */
+             && distance_penalty > 0)                                   /* 131:0x9B726..0x9B72A */
+                distance_penalty = F507_LONG_RANGE_PENALTY;             /* 131:0x9B72C */
+            to_hit -= distance_penalty;                                 /* 131:0x9B731..0x9B734 */
+        }
+    } else {                                                            /* JMP 0x9B7C3 at 131:0x9B737 */
+        attack_immunities = ovl122_0x99150(attacker_idx, mode);         /* 131:0x9B73A..0x9B744, call 0x9B73F */
+        attack_flags |= BU[attacker_idx].melee_attack_attributes;       /* 131:0x9B747..0x9B75B */
+        melee_flags_unread = BU[attacker_idx].melee_attack_attributes;  /* 131:0x9B75E..0x9B76F */
+        to_hit += (int8_t)BU[attacker_idx].melee_tohit
+                - (int8_t)BU[defender_idx].toblock;                     /* 131:0x9B772..0x9B79A */
+        attack_strength = (int8_t)BU[attacker_idx].melee;               /* 131:0x9B79D..0x9B7AE */
+        attack_magic_realm = ovl122_0x9A79E(RAT_MELEE_CHANNEL, attacker_idx); /* 131:0x9B7B1..0x9B7BB, call 0x9B7B6 */
+        attack_ranged_type = RAT_MELEE_CHANNEL;                         /* 131:0x9B7BE */
+    }
+
+    defense = ovl122_0x9A587(defender_idx, attack_ranged_type,
+                             attack_immunities, attack_flags, attack_magic_realm);
+                                      /* pushes 131:0x9B7C3..0x9B7CF, call 0x9B7D1, store 0x9B7D7 */
+    score = attack_strength - defense;                                  /* 131:0x9B7DA..0x9B7E0 */
+
+    if (ovl122_0x9BB03(defender_idx) != 0)                              /* 131:0x9B7E3..0x9B7EC, call 0x9B7E6 */
+        score += (int8_t)BU[defender_idx].ranged / 3 + 2;               /* 131:0x9B7EE..0x9B809 */
+    if (BU[defender_idx].Combat_Effects & F507_BUE_UNKNOWN_0002)        /* 131:0x9B80C..0x9B81F (TEST/JLE = JE) */
+        score -= 10;                                                    /* 131:0x9B821 */
+
+    if (F507_BF_W(F507_BF_UNKNOWN_14F2) >= F507_BF14F2_UNKNOWN_9        /* 131:0x9B825..0x9B82F */
+     && score > 0                                                       /* 131:0x9B831..0x9B835 */
+     && attacker_idx < F507_BU_IDX_UNKNOWN_40                           /* 131:0x9B837..0x9B83A */
+     && (int8_t)BU[attacker_idx].controller_idx == _combat_defender_player /* 131:0x9B83C..0x9B852 */
+     && (BU[defender_idx].Abilities & F507_UA_UNKNOWN_0400))            /* 131:0x9B854..0x9B867 */
+        score += 3;                                                     /* 131:0x9B869, JMP 0x9B89A at 0x9B86D */
+    else if (score > 0                                                  /* 131:0x9B86F..0x9B873 */
+          && attacker_idx < F507_BU_IDX_UNKNOWN_40                      /* 131:0x9B875..0x9B878 */
+          && (int8_t)BU[attacker_idx].defense / 2 > defender_best_attack) /* 131:0x9B87A..0x9B894 */
+        score -= 10;                                                    /* 131:0x9B896 */
+
+    if ((int8_t)BU[attacker_idx].target_battle_unit_idx == defender_idx) /* 131:0x9B89A..0x9B8AE */
+        score += 10;                                                    /* 131:0x9B8B0 */
+
+    if ((g_C8B4 & F507_C8B4_WALLED)                                     /* 131:0x9B8B4..0x9B8BC */
+     && mode == F507_MODE_MELEE                                         /* 131:0x9B8BF..0x9B8C5 */
+     && (int8_t)BU[attacker_idx].controller_idx == _combat_attacker_player /* 131:0x9B8C8..0x9B8E0, je 0x9B8DE */
+     && !(BU[attacker_idx].Move_Flags & MV_FLYING)                      /* 131:0x9B8E3..0x9B8F7, je 0x9B8F5 */
+     && !(BU[attacker_idx].Abilities & F507_UA_UNKNOWN_0800)            /* 131:0x9B8FA..0x9B90F, je 0x9B90D */
+     && !(BU[attacker_idx].Move_Flags & MV_TELEPORT)                    /* 131:0x9B912..0x9B926, je 0x9B924 */
+     && !(BU[attacker_idx].Move_Flags & MV_MERGING)) {                  /* 131:0x9B929..0x9B93D, je 0x9B93B */
+        if (ovl124_0x9F046(BU[defender_idx].cgx, BU[defender_idx].cgy) > 0) { /* 131:0x9B940..0x9B96B, lcall 0x9B962 */
+            if (BU[defender_idx].cgx == F507_CGX_UNKNOWN_8              /* 131:0x9B96D..0x9B97F */
+             && BU[defender_idx].cgy == F507_CGY_UNKNOWN_12)            /* 131:0x9B981..0x9B993 */
+                score += 5;                                             /* 131:0x9B99C */
+            else
+                score = F507_SCORE_UNKNOWN_M20;                         /* 131:0x9B995, JMP 0x9B9A0 at 0x9B99A */
+        }
+        if ((BU[defender_idx].cgx == F507_CGX_UNKNOWN_6                 /* 131:0x9B9A0..0x9B9B2 */
+          || BU[defender_idx].cgx == F507_CGX_UNKNOWN_7)                /* 131:0x9B9B4..0x9B9C6 */
+         && (BU[defender_idx].cgy == F507_CGY_UNKNOWN_11                /* 131:0x9B9C8..0x9B9DA */
+          || BU[defender_idx].cgy == F507_CGY_UNKNOWN_12))              /* 131:0x9B9DC..0x9B9EE */
+            score = F507_SCORE_UNKNOWN_M20;                             /* 131:0x9B9F0 */
+    }
+
+    if ((g_C8B4 & F507_C8B4_WALL_OF_FIRE)                               /* 131:0x9B9F5..0x9B9FD */
+     && mode == F507_MODE_MELEE                                         /* 131:0x9BA00..0x9BA06 */
+     && (int8_t)BU[attacker_idx].controller_idx == _combat_attacker_player /* 131:0x9BA09..0x9BA1F */
+     && !(BU[attacker_idx].Move_Flags & MV_FLYING)                      /* 131:0x9BA21..0x9BA33 */
+     && !(BU[attacker_idx].Move_Flags & MV_TELEPORT)                    /* 131:0x9BA35..0x9BA47 */
+     && !(BU[attacker_idx].Move_Flags & MV_MERGING)                     /* 131:0x9BA49..0x9BA5B */
+     && ovl124_0x9EFE3(defender_idx) == 1                               /* 131:0x9BA5D..0x9BA67, lcall 0x9BA5E */
+     && ovl124_0x9EFE3(attacker_idx) == 0) {                            /* 131:0x9BA69..0x9BA72, lcall 0x9BA6A */
+        /* Fireball damage estimate against the attacker; may advance the random generator. */
+        ovl113_0x87036(SPELL_FIREBALL, attacker_idx, fire_damage, 0);
+                                      /* pushes 131:0x9BA74..0x9BA7F, lcall 0x9BA80, add sp 0x9BA85 */
+        if (fire_damage[0] > 1)                                         /* 131:0x9BA88..0x9BA8C */
+            score = F507_SCORE_UNKNOWN_M20;                             /* 131:0x9BA8E */
+    }
+
+    if (mode == F507_MODE_RANGED                                        /* 131:0x9BA93..0x9BA97 */
+     && (BU[defender_idx].Combat_Effects & BUE_BLACK_SLEEP))            /* 131:0x9BA99..0x9BAAC */
+        score += 20;                                                    /* 131:0x9BAAE */
+
+    if (mode == F507_MODE_MELEE                                         /* 131:0x9BAB2..0x9BAB6 */
+     && ovl122_0x9B50C(attacker_idx, defender_idx) * 2
+          <= (int8_t)BU[attacker_idx].movement_points) {                /* 131:0x9BAB8..0x9BAD8, call 0x9BABB */
+        if (BU[defender_idx].Combat_Effects & BUE_BLACK_SLEEP)          /* 131:0x9BADA..0x9BAED */
+            score += 20;                                                /* 131:0x9BAEF */
+        score += 25;                                                    /* 131:0x9BAF3 */
+    }
+    return score;                     /* 131:0x9BAF7, JMP 0x9B5E2 at 0x9BAFA -> JMP 0x9BAFD */
+}
+
+/* NOT BINARY CODE. A stand-in for [0x89EFD,0x8A26B), which is inline code in 0x89ED6 read as
+ * context and not reconstructed. It exists so that the function below runs with that code's
+ * possible effects on the shared frame. Its postconditions, read from the disassembly as
+ * context (evidence, answer 3):
+ *   - it reads bu_idx and *action_out, not mode;
+ *   - *best_score stays -100, or becomes 30 (0x89FD3) or 16 - 0x9A587(t, 0x1F, 0x21, 0, 2)
+ *     (0x8A04C);
+ *   - *best_target stays -1, becomes 0x63 (0x89F80), or becomes a 0x80330 return, stored
+ *     before its > -1 test and so possibly -1 (0x89FCA, 0x8A024, 0x8A09B, 0x8A11B, 0x8A202);
+ *   - *chosen may become 1 (0x89F7B, 0x8A0A4, 0x8A124, 0x8A20B, 0x8A266);
+ *   - *action_out may become 0x6D, 0x68, 0x69, 0x6A, 0x6E, 0x6B or 0x6C;
+ *   - BU[bu_idx].Attribs_2 ^= 0x01 at 0x8A0CB, and Random(15) is called at 0x8A254. */
+void ovl114_0x89ED6_context_stand_in(int16_t bu_idx, int16_t *action_out,
+                                     int16_t *best_score, int16_t *best_target,
+                                     int16_t *chosen);
+
+/* ---- 0x89ED6(bu_idx, action_out, mode): the target a unit's turn picks ---- */
+int16_t __far ovl114_0x89ED6(int16_t bu_idx,          /* [bp+6] -> di, 0x89EDE */
+                             int16_t *action_out,     /* [bp+8], near */
+                             int16_t mode)            /* [bp+0xA] */
+{
+    int16_t hp_candidate;     /* [bp-0x02] */
+    int16_t hp_best;          /* [bp-0x04] */
+    int16_t best_score;       /* [bp-0x06] */
+    int16_t best_target;      /* [bp-0x08] */
+    int16_t score;            /* [bp-0x0A] */
+    int16_t chosen;           /* [bp-0x0C] */
+    int16_t si;
+
+    best_score  = F507_SCORE_INITIAL;                                   /* 131:0x89EE1 */
+    best_target = ST_UNDEFINED;                                         /* 131:0x89EE6 */
+    chosen      = ST_FALSE;                                             /* 131:0x89EEB */
+    if (g_C972 != F507_C972_NONE)                                       /* 131:0x89EF0..0x89EF5 */
+        return ST_UNDEFINED;                                            /* 131:0x89EF7, JMP 0x8A6F0 at 0x89EFA */
+
+    ovl114_0x89ED6_context_stand_in(bu_idx, action_out,
+                                    &best_score, &best_target, &chosen); /* not binary code */
+
+    if (chosen != ST_FALSE)                                             /* 131:0x8A26B..0x8A26F */
+        return best_target;                                             /* JMP 0x8A6EA at 131:0x8A271 */
+
+    for (si = 0; si < _combat_total_unit_count; ++si) {                 /* 131:0x8A274..0x8A276, 0x8A6E0..0x8A6E7 */
+        if ((int8_t)BU[bu_idx].controller_idx == (int8_t)BU[si].controller_idx) /* 131:0x8A279..0x8A29D */
+            continue;                                                   /* 131:0x8A29F */
+        if (BU[si].status != 0)                                         /* 131:0x8A2A2..0x8A2B4 */
+            continue;                                                   /* 131:0x8A2B6 */
+
+        if (mode == F507_MODE_RANGED) {                                 /* 131:0x8A2B9..0x8A2BF */
+            if ((BU[si].enchantments & UE_INVISIBILITY)                 /* 131:0x8A2C2..0x8A2E0 */
+             || (BU[si].item_enchantments & UE_INVISIBILITY)            /* 131:0x8A2E2..0x8A300 */
+             || (_UNITS[BU[si].unit_idx].enchantments & UE_INVISIBILITY) /* 131:0x8A302..0x8A32E */
+             || (BU[si].Abilities & UA_INVISIBILITY))                   /* 131:0x8A330..0x8A343 */
+                continue;                                               /* 131:0x8A345 */
+        }
+        if (mode == F507_MODE_RANGED                                    /* 131:0x8A348..0x8A34C */
+         && F507_BF_SB(F507_BF_BYTE_1595) > 0                           /* 131:0x8A34E..0x8A358 */
+         && !(BU[bu_idx].Attribs_1 & USA_IMMUNITY_ILLUSION)             /* 131:0x8A35A..0x8A36D */
+         && ovl124_0x9EFE3(bu_idx) == 0                                 /* 131:0x8A36F..0x8A378, lcall 0x8A370 */
+         && ovl124_0x9EFE3(si) == 1)                                    /* 131:0x8A37A..0x8A384, lcall 0x8A37B */
+            continue;                                                   /* 131:0x8A386 */
+        if (ovl91_0x6D74C(si) == 0                                      /* 131:0x8A389..0x8A392, lcall 0x8A38A */
+         && !(BU[si].cgx == F507_CGX_UNKNOWN_8                          /* 131:0x8A394..0x8A3A6 */
+              && BU[si].cgy == F507_CGY_UNKNOWN_12))                    /* 131:0x8A3A8..0x8A3BA */
+            continue;                                                   /* 131:0x8A3BC */
+
+        if ((int8_t)_UNITS[BU[bu_idx].unit_idx].Hero_Slot > F507_HERO_SLOT_NONE /* 131:0x8A3BF..0x8A3DF */
+         && mode == F507_MODE_MELEE                                     /* 131:0x8A3E4..0x8A3E8 */
+         && g_C8AE != F507_C8AE_UNKNOWN_1) {                            /* 131:0x8A3ED..0x8A3F2 */
+            if ((int8_t)BU[bu_idx].melee < (int8_t)BU[si].defense)      /* 131:0x8A3F7..0x8A41A */
+                continue;                                               /* 131:0x8A493 */
+            if ((int8_t)BU[bu_idx].defense < (int8_t)BU[si].melee * 2 / 3) /* 131:0x8A41C..0x8A44B */
+                continue;                                               /* 131:0x8A493 */
+            if ((int8_t)BU[si].ranged_type >= RAT_THROWN                /* 131:0x8A44D..0x8A45F */
+             && (int8_t)BU[bu_idx].defense < (int8_t)BU[si].ranged * 2 / 3) /* 131:0x8A461..0x8A491 */
+                continue;                                               /* 131:0x8A493 */
+        }
+
+        if (g_C8B4 > 0                                                  /* 131:0x8A496..0x8A49B */
+         && mode == F507_MODE_MELEE                                     /* 131:0x8A49D..0x8A4A1 */
+         && ovl122_0x9B50C(bu_idx, si) != 1                             /* 131:0x8A4A3..0x8A4AF, lcall 0x8A4A5 */
+         && (int8_t)BU[bu_idx].controller_idx == _combat_defender_player /* 131:0x8A4B1..0x8A4C7 */
+         && ovl124_0x9EFE3(bu_idx) == 1) {                              /* 131:0x8A4C9..0x8A4D3, lcall 0x8A4CA */
+            if ((BU[bu_idx].cgx == F507_CGX_UNKNOWN_8                   /* 131:0x8A4D5..0x8A4E7 */
+                 && BU[bu_idx].cgy == F507_CGY_UNKNOWN_12               /* 131:0x8A4E9..0x8A4FB */
+                 && (g_C8B4 & F507_C8B4_WALLED))                        /* 131:0x8A4FD..0x8A503 */
+             || ovl124_0x9EFE3(si) == 0)                                /* 131:0x8A505..0x8A50E, lcall 0x8A506 */
+                continue;                                               /* 131:0x8A510 */
+        }
+
+        score = ovl122_0x9B590(bu_idx, si, mode);                       /* 131:0x8A513..0x8A520, lcall 0x8A518 */
+
+        if (mode == F507_MODE_RANGED) {                                 /* 131:0x8A523..0x8A529 */
+            if (best_score - F507_TIE_BAND <= score                     /* 131:0x8A52C..0x8A537 */
+             && score - F507_TIE_BAND <= best_score                     /* 131:0x8A53A..0x8A545 */
+             && best_target > ST_UNDEFINED) {                           /* 131:0x8A548..0x8A54E */
+                hp_candidate = (int8_t)BU[si].Cur_Figures * (int8_t)BU[si].hits
+                             - (int8_t)BU[si].front_figure_damage;      /* 131:0x8A551..0x8A591 */
+                hp_best = (int8_t)BU[best_target].Cur_Figures * (int8_t)BU[best_target].hits
+                        - (int8_t)BU[best_target].front_figure_damage;  /* 131:0x8A594..0x8A5D7 */
+                if (hp_candidate < hp_best) {                           /* 131:0x8A5DA..0x8A5E0 */
+                    if (best_score < score)                             /* 131:0x8A5E2..0x8A5E8 */
+                        best_score = score;                             /* 131:0x8A5EA..0x8A5ED */
+                    best_target = si;                                   /* 131:0x8A5F0 */
+                    *action_out = F507_ACTION_UNKNOWN_0;                /* 131:0x8A5F3..0x8A5F6 */
+                }                                                       /* JMP 0x8A614 at 131:0x8A5FA */
+            } else if (best_score < score) {                            /* 131:0x8A5FC..0x8A602 */
+                best_score = score;                                     /* 131:0x8A604..0x8A607 */
+                best_target = si;                                       /* 131:0x8A60A */
+                *action_out = F507_ACTION_UNKNOWN_0;                    /* 131:0x8A60D..0x8A610 */
+            }
+        } else {                                                        /* JMP 0x8A617 at 131:0x8A529 */
+            if (score < best_score)                                     /* 131:0x8A617..0x8A61D */
+                continue;                                               /* 131:0x8A61F */
+            if (score == best_score) {                                  /* 131:0x8A622..0x8A62A */
+                hp_candidate = (int8_t)BU[si].Cur_Figures * (int8_t)BU[si].hits
+                             - (int8_t)BU[si].front_figure_damage;      /* 131:0x8A62D..0x8A66D */
+                hp_best = (int8_t)BU[best_target].Cur_Figures * (int8_t)BU[best_target].hits
+                        - (int8_t)BU[best_target].front_figure_damage;  /* 131:0x8A670..0x8A6B3; best_target
+                                                                           may be -1 here */
+                if (hp_candidate > hp_best) {                           /* 131:0x8A6B6..0x8A6BC */
+                    best_score = score;                                 /* 131:0x8A6BE..0x8A6C1 */
+                    best_target = si;                                   /* 131:0x8A6C4 */
+                    *action_out = F507_ACTION_UNKNOWN_0;                /* 131:0x8A6C7..0x8A6CA */
+                }
+            } else {
+                best_score = score;                                     /* 131:0x8A6D0..0x8A6D3 */
+                best_target = si;                                       /* 131:0x8A6D6 */
+                *action_out = F507_ACTION_UNKNOWN_0;                    /* 131:0x8A6D9..0x8A6DC */
+            }
+        }
+    }
+    return best_target;               /* 131:0x8A6EA, JMP 0x89EFA at 0x8A6ED -> JMP 0x8A6F0 */
 }

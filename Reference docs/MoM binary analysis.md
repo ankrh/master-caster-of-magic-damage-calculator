@@ -195,7 +195,7 @@ ReMoM's `MoM/src/UNITTYPE.h`, confirmed by the branches that consume them:
 | `Distance(bu_a, bu_b)` — Chebyshev, over `+0x44`/`+0x46` | `0x9B50C`–`0x9B58F`; reconstructed in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R6.2d.evidence.md` |
 | `Has_Ranged_Attack(bu_idx)` — `0 < ranged_type < 100` | `0x9BB03`–`0x9BB3D`; reconstructed in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R6.2d.evidence.md` |
 | `Check_Wall_Of_Fire_Attack` | ends `retf` at `0x9EE84` |
-| `Target_Unit_Value` (AI estimator, *not* a combat path) | `0x9B590`–`0x9BB02` |
+| `Target_Unit_Value` (AI estimator, *not* a combat path) | `0x9B590`–`0x9BB02`; reconstructed with its reader `0x89ED6` in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/F507.target-score.evidence.md` |
 | Weapon-quality stat block | `0x8F060`–`0x8F0FF` |
 | Name→mask tables | `0x2D0B0` (`attack_attributes`), `0x2D020` (`Attribs_1`), `0x2CFA8` (`Abilities`), `0x2D13E` (unit enchantments), `0x2D27E` (`Combat_Effects`); data base `0x294A0` |
 | Unit-type table | full records at `0x2963C` (dseg `0x19C`), stride `0x24`, indexed by `_UNITS[].+0x05`; field layout in [F398](DOS%20reconstructed/F398.records.evidence.md). The older `0x2963E` / dseg `0x19E` anchor is the first-stat payload base |
