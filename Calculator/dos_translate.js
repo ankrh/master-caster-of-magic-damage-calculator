@@ -188,6 +188,15 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       holyBonus: ['Attribs_2', BU_ATTRIBS2_HOLY_BONUS],
       resistanceToAll: ['Attribs_2', BU_ATTRIBS2_RESIST_ALL],
     }),
+    // The consumers whose bit is stated only when the signed byte is positive, where the game
+    // sets it. The bits reach a battle record only through Load_Battle_Unit's copy of the unit
+    // type row (`unitcalc.c`, 131:0x8EAC1..0x8EAEA): `scan_mom_binary.py census` finds no other
+    // store to them, nor to the row's fields, and every shipped row carrying one states a byte of
+    // 1 to 15 (`unit_types_mom131.js`). At a byte of 0 the bits are inert (131:0x9A370..0x9A385,
+    // 0x9A9E7, 0x9AA3B); below 0, Poison's would also clear the byte (131:0x8EC27..0x8EC4A).
+    // Stoning Touch, Death Touch and Life Steal roll at -abs of the byte whatever it is
+    // (CB:4958-4984), and the Necromancer row carries Life Steal at 0.
+    specialFlagsPositiveOnly: Object.freeze(['poison', 'holyBonus', 'resistanceToAll']),
     // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763).
     mutations: Object.freeze({ undead: UM_UNDEAD }),
     // The Caster control: a roster card marking it names a row carrying either bit (UC:78-79),
@@ -415,17 +424,19 @@ function dosStatedRowBits(state, table, innateKeys) {
   if (magnitude < 0 || magnitude > 0xFF) {
     throw new Error(`dosTranslateClick: the DOS special magnitude ${magnitude} is not a byte.`);
   }
+  // The block's magnitude is the byte; the row's field is signed (F398).
+  const signed = magnitude >= 0x80 ? magnitude - 0x100 : magnitude;
   for (const [key, on] of Object.entries(special.flags || {})) {
     if (!on) continue;
     if (!table.specialFlags[key]) {
       throw new Error(`dosTranslateClick: the DOS special block states flag '${key}', which `
         + 'names no consumer the support table maps.');
     }
+    if (signed <= 0 && table.specialFlagsPositiveOnly.includes(key)) continue;
     const [field, bit] = table.specialFlags[key];
     bits[field] |= bit;
   }
-  // The block's magnitude is the byte; the row's field is signed (F398).
-  return { bits, Spec_Att_Attrib: magnitude >= 0x80 ? magnitude - 0x100 : magnitude };
+  return { bits, Spec_Att_Attrib: signed };
 }
 
 // The fields and bits the translation states, for comparing a roster row with its card.

@@ -89,6 +89,7 @@ const DOS_SPECIAL = {
   stoningTouch: ['attack_attributes', 0x0080], deathTouch: ['attack_attributes', 0x0200],
   resistanceToAll: ['Attribs_2', 0x40], holyBonus: ['Attribs_2', 0x80],
 };
+const POSITIVE_ONLY = new Set(['poison', 'holyBonus', 'resistanceToAll']);
 // Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it
 // addresses the marked unit's own side or the enemy's, and the Random(3) face it is answered with
 // where the effect is drawn: Warp Creature's writer stores Warped Attack, Defense, Resistance on
@@ -218,15 +219,18 @@ function specFor(state) {
         const [field, bit] = INNATE[k];
         row[field] |= bit;
       }
-      // A present special attack is stated whatever its number. Stoning Touch, Death Touch and
-      // Life Steal roll resistance at -abs(Spec_Att_Attrib) with no test on the number
-      // (`combat.c`, 131:0x9A010..0x9A091, 0x9A094..0x9A11A, 0x9A11D..0x9A154); at 0, Poison's
-      // loop runs no roll (131:0x9A370..0x9A385) and Holy Bonus and Resistance to All raise no
-      // side maximum from 0 (131:0x9A9E7, 0x9AA3B), so stating them changes only the flag bits.
+      // Stoning Touch, Death Touch and Life Steal are stated whatever the number: they roll
+      // resistance at -abs(Spec_Att_Attrib) with no test on it (`combat.c`, 131:0x9A010..0x9A091,
+      // 0x9A094..0x9A11A, 0x9A11D..0x9A154), and the Necromancer row carries Life Steal at 0.
+      // Poison, Holy Bonus and Resistance to All are stated only at a positive signed byte, as
+      // the game has them: every shipped row carrying one states 1 to 15, and no store but
+      // Load_Battle_Unit's row copy (131:0x8EAC1..0x8EAEA) writes their bits.
       const ds = c.dosSpecial;
       row.Spec_Att_Attrib = int(ds.magnitude, 'magnitude');
+      const signed = row.Spec_Att_Attrib >= 0x80 ? row.Spec_Att_Attrib - 0x100 : row.Spec_Att_Attrib;
       for (const [k, on] of Object.entries(ds.flags)) {
         if (!on) continue;
+        if (POSITIVE_ONLY.has(k) && signed <= 0) continue;
         const [field, bit] = DOS_SPECIAL[k];
         row[field] |= bit;
       }
