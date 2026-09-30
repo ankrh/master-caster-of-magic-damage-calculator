@@ -531,21 +531,24 @@ function runCardStateProjectionChecks(ctx) {
   const unit = translation.g._UNITS[0];
   const row = translation.g.unit_types[unit.type];
   // A custom card overwrites a shipped row on its side of Magic Spirit's (0x9A), by its Fantastic
-  // control (the user's F504 decision), and never the other card's row.
+  // control (CLAUDE.md, *Rulings*), and never the other card's row.
   assertEqual(unit.type, 165, "side a's Fantastic custom card is on the Skeletons row");
-  assertEqual(translation.g._UNITS[1].type, 43, "side b's non-Fantastic custom card is on the Shaman row");
+  assertEqual(translation.g._UNITS[1].type, 87, "side b's non-Fantastic custom card is on a Settlers row");
   const beside = dosTranslateClick(cardState('a'), cardState('b'), handBuiltGlobals('mom_1.31'));
-  assertEqual(`${beside.g._UNITS[0].type}/${beside.g._UNITS[1].type}`, '41/43',
-    'two non-Fantastic cards take the two rows below Magic Spirit\'s');
-  const bowmen = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Barbarian Bowmen' }, {})");
-  const taken = dosTranslateClick(bowmen.a, cardState('b'), handBuiltGlobals('mom_1.31'));
-  assertEqual(`${taken.g._UNITS[0].type}/${taken.g._UNITS[1].type}`, '41/43',
-    "side b's custom card keeps its row when side a's roster card is on the other");
-  const swapped = dosTranslateClick(cardState('a'), { ...bowmen.a }, handBuiltGlobals('mom_1.31'));
-  assertEqual(`${swapped.g._UNITS[0].type}/${swapped.g._UNITS[1].type}`, '43/41',
-    "side a's custom card takes the other row when side b's roster card is on its first");
-  assertEqual(JSON.stringify(Array.from(swapped.g.unit_types_bytes.subarray(41 * 0x24, 42 * 0x24))),
-    JSON.stringify(read('MOM131_UNIT_TYPES')[41].bytes), "the roster card's row keeps its own bytes");
+  assertEqual(`${beside.g._UNITS[0].type}/${beside.g._UNITS[1].type}`, '44/87',
+    'two non-Fantastic cards take the two Settlers rows');
+  const fantastic = (prefix) => cardState(prefix, {
+    identity: { ...cardState(prefix).identity, baseRace: 'Death', baseFantastic: true },
+  });
+  const skeletons = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Skeletons' }, {})");
+  const taken = dosTranslateClick(skeletons.a, fantastic('b'), handBuiltGlobals('mom_1.31'));
+  assertEqual(`${taken.g._UNITS[0].type}/${taken.g._UNITS[1].type}`, '165/166',
+    "side b's Fantastic custom card keeps its row when side a's roster card is on the other");
+  const swapped = dosTranslateClick(fantastic('a'), { ...skeletons.a }, handBuiltGlobals('mom_1.31'));
+  assertEqual(`${swapped.g._UNITS[0].type}/${swapped.g._UNITS[1].type}`, '166/165',
+    "side a's Fantastic custom card takes the other row when side b's roster card is on its own");
+  assertEqual(JSON.stringify(Array.from(swapped.g.unit_types_bytes.subarray(165 * 0x24, 166 * 0x24))),
+    JSON.stringify(read('MOM131_UNIT_TYPES')[165].bytes), "the roster card's row keeps its own bytes");
   for (const [field, expected] of [['Melee', 5], ['Defense', 3], ['Resist', 7], ['Hits', 9],
     ['Figures', 4], ['Ranged', 2], ['ranged_type', 20], ['To_Hit', 3], ['race', 16],
     ['Abilities', 0x0001]]) {

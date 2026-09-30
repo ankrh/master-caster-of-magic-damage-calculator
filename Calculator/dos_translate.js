@@ -27,14 +27,16 @@
 //     defender's on the square (F399, terms L and S), so the battle units are in that order;
 //   - a custom card is a shipped `unit_types` row overwritten with the card's row
 //     (`DOS_CUSTOM_UNIT_TYPES`), so the engine's tests of the type byte read a real row index.
-//     The engine's tests of a type range answer from the card's Fantastic control (the user's
-//     F504 decision, 2026-09-30): a non-Fantastic card's row is below Magic Spirit's, 0x9A, and a
-//     Fantastic card's at or above it, which is what `Calc_Unit_Level`'s two tests read
-//     (131:0x9764A, 0x977EF). No candidate row is one a ported equality test names: Floating
-//     Island's, the loader's and the per-side status pass's (`special_type_word`, below), or one
-//     of `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122). No candidate is a hero's
-//     or a ship's row. Each kind has two candidates: side a takes the first and side b the
-//     second, unless the other card's row is it, so neither card's row reads the other's numbers;
+//     The engine's tests of a type range answer from the card's Fantastic control (CLAUDE.md,
+//     *Rulings*): a non-Fantastic card's row is below Magic Spirit's, 0x9A, and a Fantastic
+//     card's at or above it, which is what `Calc_Unit_Level`'s two tests read (131:0x9764A,
+//     0x977EF). No candidate row is one a ported equality test names: Floating Island's, the
+//     loader's and the per-side status pass's (`special_type_word`, below), or one of
+//     `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122). No candidate is a hero's or a
+//     ship's row. Each kind has two candidates, side a's and side b's. The non-Fantastic ones
+//     are rows no roster card is, so no card's row reads the other's numbers. Every row at or
+//     above Magic Spirit's is a roster unit's, so a Fantastic card whose candidate is the other
+//     card's roster row takes its kind's other candidate;
 //   - the unit's XP is `TBL_Experience[level]` for the base experience the card states, Normal
 //     to Elite: the least XP of that level, the value `Create_Unit` gives a unit built at it
 //     (`unitcalc.c`, 131:0x97D6D..0x97DD1). `Calc_Unit_Level` is the one ported reader of XP and
@@ -852,13 +854,14 @@ function dosTranslateClick(stateA, stateB, globals) {
 }
 
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:
-// side a's first choice, then side b's. MoM 1.31: Bowmen (41) and Shaman (43) below Magic
-// Spirit's row, Skeletons (165) and Ghouls (166) at or above it.
+// side a's, then side b's. MoM 1.31: two Settlers rows (44, 87) below Magic Spirit's row, which
+// the 1.31 roster (`units_mom.js`) does not offer; Skeletons (165) and Ghouls (166) at or above
+// it, where the roster offers every row.
 const DOS_CUSTOM_UNIT_TYPES = Object.freeze({
-  'mom_1.31': Object.freeze({ normal: Object.freeze([41, 43]), fantastic: Object.freeze([165, 166]) }),
+  'mom_1.31': Object.freeze({ normal: Object.freeze([44, 87]), fantastic: Object.freeze([165, 166]) }),
 });
 
-// Gives each custom card its row index (conventions above), side a first.
+// Gives each custom card its row index (conventions above).
 function dosCustomUnitTypes(version, cards) {
   const candidates = DOS_CUSTOM_UNIT_TYPES[version];
   if (!candidates) {
@@ -867,9 +870,11 @@ function dosCustomUnitTypes(version, cards) {
   for (const [side, other] of [['a', 'b'], ['b', 'a']]) {
     const card = cards[side];
     if (card.roster) continue;
-    const [first, second] = candidates[card.fantastic ? 'fantastic' : 'normal'];
-    const preferred = side === 'a' ? [first, second] : [second, first];
-    card.type = preferred.find(type => type !== cards[other].type);
+    const [own, others] = side === 'a' ? [0, 1] : [1, 0];
+    const rows = candidates[card.fantastic ? 'fantastic' : 'normal'];
+    // A roster card on this side's Fantastic candidate: the custom card takes the other one.
+    card.type = card.fantastic && cards[other].roster && cards[other].type === rows[own]
+      ? rows[others] : rows[own];
   }
 }
 
