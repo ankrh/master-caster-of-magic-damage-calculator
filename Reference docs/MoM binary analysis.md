@@ -1404,7 +1404,7 @@ are untouched — this test exists only to keep Immolation off ranged, thrown an
 Neither has a damage routine of its own. Both call
 `Apply_Battle_Unit_Damage_From_Spell(spell_id, bu_idx, &dmg[3], strength_override)` at far
 `0x388:0x39`, and both pass **spell id `0x60` = 96 = Fireball**. The helper takes the override when
-it is `> 0` and otherwise reads `spell_data_table[96].strength`, which is data, not code — it lives
+it is `> 0` and otherwise reads `_SPELL_DATA[96].strength`, which is data, not code — it lives
 in `SPELLDAT.LBX` beside each build's `WIZARDS.EXE`, as 0x24-byte records with the name in the
 first 19.
 

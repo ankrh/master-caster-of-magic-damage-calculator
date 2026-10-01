@@ -348,7 +348,6 @@
 /* R6.5c Unit_Moves2 address anchors: player stride 0x04C8, owned-hero stride 0x001C. */
 #define UNIT_MOVES2_FIRST_HERO_ITEMS_ADDR   0x9F50
 #define UNIT_MOVES2_FIRST_WIND_MASTERY_ADDR 0xA350
-#define UNIT_MOVES2_NUM_PLAYERS_ADDR        0xBD9C
 
 /* CoM 1 side table read by Battle_Unit_Moves2. */
 #define COM1_LOGISTICS_MAX_ADDR       0x3AC8
@@ -497,9 +496,9 @@ void __far Apply_Chaos_Channels(int16_t unit_idx)
  * 0x1C64 = 201*0x24 + 0x20 at 131:0x97654; shipped value 0x009A). */
 #define SPL_MAGIC_SPIRIT                 201
 #define SPELLDAT_OFF_PARAMETER_0         0x20
-extern uint8_t far *spell_data_table;              /* DS:0x912C (segment DS:0x912E) */
+extern struct s_SPELL_DATA far *_SPELL_DATA;              /* DS:0x912C (segment DS:0x912E) */
 #define SPELLDAT_WORD(rec, off) \
-    (*(int16_t far *)(spell_data_table + (rec) * 0x24 + (off)))
+    (*(int16_t far *)(((uint8_t far *)_SPELL_DATA) + (rec) * 0x24 + (off)))
 #define UT_MAGIC_SPIRIT                  0x9A      /* immediate at 131:0x977EF */
 #define UL_NORMAL_XP_END                 4         /* 131:0x97689 */
 #define UL_HERO_XP_END                   9         /* 131:0x976CD */

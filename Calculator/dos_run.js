@@ -107,7 +107,7 @@ function dosRunClick(translation, options = {}) {
   };
   const clickOn = () => Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
 // ENGINE-CLAIM[runWallCellArm]
-// PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:91c04bbba38f8eb1ea8226d9
+// PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
 // A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
 // F442), which is not ported; a trial on such a pair is taken as not reaching the attack call.
   let squares = null;

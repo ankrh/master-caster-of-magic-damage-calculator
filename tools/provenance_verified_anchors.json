@@ -1,5 +1,5 @@
 {
-  "specialSharedByte": "d865bc5c642ad86963e4ecefa0d7ae28c3210236cb59647b8cbac08854f8c9fe",
+  "specialSharedByte": "56d99c050ca01f7d2f7e2a1a57238f4b7e38beac0c5ee661defec8655079fc29",
   "specialLiteralModifiers": "b96730253b3573865c17d280bf2c1cf8d50760853ffc564bf76f05bbb3343a67",
   "specialGazeTypes": "b09c81a2f6d7a5e0c274142e01649b34ca60a64599d72894575bbcf216109136",
   "specialGazeDefense": "c1a4912b368fd985257554305a3eb49318be0cf40254993deedd25f8cde22548",
@@ -64,8 +64,8 @@
   "heroRecomputedHitPoints": "315023a2589f475d0fd6c132c21b212e984484075ff07d4ce462f080f9f18a02",
   "portSquarePredicateReadOrder": "df949aa18cd99df4c611586b3d263a54f67ce8b13c6be6903852b95480be62f4",
   "translateRangedRealms": "0dbb08c1215ac0b5ea9de86fcb2748f913fdad5007ad6b2952dd23a645f7189f",
-  "translateSpecialModifierReaders": "efa0c730324f5a5f913290f2bf13d797ed2574e41b9d41db57cc98f83a3e2d04",
-  "runWallCellArm": "a3cfd2cffc5fc4b9b4703b5d3a232c5daf0eb5019a2393d63ae73535051f9137",
+  "translateSpecialModifierReaders": "7473f7f95138327a4e3663ee64cc587d110947c6ccfe1658d4320a25971caff9",
+  "runWallCellArm": "d260c3fdfd979043533bd37508a310179a1c9717acdcae752867fc2a1026fe8b",
   "runRecordChances": "304ed8b918282759a8f4605f3136ca541cea53364839f8c6326ba682a8bb8600",
   "runResistanceMargin": "d3cce38436689490ed5da36b691dfe01bf96f400c7918cbafb2202bbfe5d5f8f",
   "runRangedHasteGate": "67bac0867187ea9ac5a809ce99907345bf014474c8017ef54d18dcc1439ea92b",

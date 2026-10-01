@@ -9,7 +9,7 @@
 // All contribute that byte to their controller's maxima (131:0x9A9E7..0x9AA70).
 // Load_Battle_Unit copies it to Poison_Strength (+0x42) when Poison is set, clearing the
 // original except for Multiple Gaze (131:0x8EC27..0x8EC4A). Poison's loop reads the copy.
-// PROVENANCE[specialSharedByte]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:9b2c29f9c80f922be6337abd | Reference docs/DOS reconstructed/combat.c@span:22:8606f1b6c8ad49544a9328a8 | Reference docs/DOS reconstructed/combat.c@span:30:7e5ed5c29daa27913922eaa2 | Reference docs/DOS reconstructed/combat.c@span:19:9f3b2730fef4d8df96e393e6 | Reference docs/DOS reconstructed/unitcalc.c@span:9:9ffc9a3dc2b8749dcf4a9e15 | Reference docs/DOS reconstructed/combat.c@span:22:843215602c719ec2e4553596
+// PROVENANCE[specialSharedByte]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:9b2c29f9c80f922be6337abd | Reference docs/DOS reconstructed/combat.c@span:22:8606f1b6c8ad49544a9328a8 | Reference docs/DOS reconstructed/combat.c@span:30:7e5ed5c29daa27913922eaa2 | Reference docs/DOS reconstructed/combat.c@span:19:5e7ba60738826afd88e023c6 | Reference docs/DOS reconstructed/unitcalc.c@span:9:9ffc9a3dc2b8749dcf4a9e15 | Reference docs/DOS reconstructed/combat.c@span:22:843215602c719ec2e4553596
 // ENGINE-CLAIM[specialSharedByte]
 // This list joins those consumers for the card's shared value and flags. Its third element
 // converts that value to each calculator ability's sign. Holy Bonus and Resistance to All

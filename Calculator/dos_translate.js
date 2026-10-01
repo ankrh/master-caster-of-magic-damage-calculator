@@ -633,7 +633,7 @@ function dosTranslateCard(state, table, version, side) {
       unsupported(`Caster is not marked and the ${shipped.name} row carries a Caster bit`);
     }
     // ENGINE-CLAIM[translateSpecialModifierReaders]
-// PROVENANCE[translateSpecialModifierReaders]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:6237b53fd93264a40839cdea | Reference docs/DOS reconstructed/combat.c@span:23:9c3ae99ac0880891d0ef323d | Reference docs/DOS reconstructed/combat.c@span:21:a0b0d5d9a84bb893b2200abf | Reference docs/DOS reconstructed/combat.c@span:21:aefb67ee23d3dff6389ef494 | Reference docs/DOS reconstructed/combat.c@span:26:472a7ca2a700a9e31375faed | Reference docs/DOS reconstructed/combat.c@span:21:f98fd2edc030ad88655affef | Reference docs/DOS reconstructed/unitcalc.c@span:11:a5f993085ab58a75681a528b
+// PROVENANCE[translateSpecialModifierReaders]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:6237b53fd93264a40839cdea | Reference docs/DOS reconstructed/combat.c@span:23:9c3ae99ac0880891d0ef323d | Reference docs/DOS reconstructed/combat.c@span:21:a0b0d5d9a84bb893b2200abf | Reference docs/DOS reconstructed/combat.c@span:21:aefb67ee23d3dff6389ef494 | Reference docs/DOS reconstructed/combat.c@span:26:472a7ca2a700a9e31375faed | Reference docs/DOS reconstructed/combat.c@span:21:ea8cb57dd19b80d1b6acf628 | Reference docs/DOS reconstructed/unitcalc.c@span:11:a5f993085ab58a75681a528b
 // The special byte, as its readers read it. The touch riders and the gazes read
 // `-abs((int8_t)Spec_Att_Attrib)` (`combat.c`, `BU_ProcessAttack`), so only its magnitude
 // matters to them; Poison copies it (`unitcalc.c`, `Load_Battle_Unit`) and the side maxima

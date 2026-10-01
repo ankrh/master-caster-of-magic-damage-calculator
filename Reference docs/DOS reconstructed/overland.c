@@ -11,10 +11,9 @@
  * replacing actual reloads, stack aliasing or returned live state with cached C fields.
  */
 #include <stdint.h>
+#include "dos_globals.h"
 #include <stdbool.h>
 
-#define F250_OL_DS_UNITS_PTR 0x9EC2
-#define F250_OL_DS_SPELLS_PTR 0x912C
 #define F250_OL_UNIT_ENCH_LOW 0x18
 #define F250_OL_UNIT_ENCH_HIGH 0x1A
 #define F250_OL_UNIT_LEVEL 0x0C
@@ -38,7 +37,6 @@
 #define F250_OL_SPELL_BLACK_CHANNELS 0x00AF
 #define F250_OL_WIZARD_STRIDE 0x04C8
 #define F250_OL_SPELL_STRIDE 0x0024
-#define F250_OL_DS_WIZARD_COUNT 0xBD9C
 #define F250_OL_DS_UNIT_COUNT 0xBD92
 #define F250_OL_DS_TAIL_FLAG 0xC9F0
 #define F250_OL_WIZARD_SCAN_MOM 0xA354
@@ -228,7 +226,7 @@ static void overland_writer_splice(Machine *m, Build build)
     set_cl(m, 5);
     m->ax = shl16(m, m->ax, (u8)m->cx);
 
-    les(m, &m->bx, F250_OL_DS_UNITS_PTR);
+    les(m, &m->bx, DS_UNITS);
     m->bx = add16(m, m->bx, m->ax);
 
     m->ax = r16(m, m->es, off16((u32)m->bx + F250_OL_UNIT_ENCH_HIGH));
@@ -240,7 +238,7 @@ static void overland_writer_splice(Machine *m, Build build)
     push16(m, m->dx);                 /* Old low word second. */
     imul_ax(m, m->bx);
 
-    les(m, &m->bx, F250_OL_DS_SPELLS_PTR);
+    les(m, &m->bx, DS_SPELL_DATA_TABLE);
     m->bx = add16(m, m->bx, m->ax);
 
     m->ax = pop16(m);
@@ -253,7 +251,7 @@ static void overland_writer_splice(Machine *m, Build build)
     m->bx = frame16(m, F250_OL_LOCAL_UNIT);        /* Fresh frame read. */
     set_cl(m, 5);
     m->bx = shl16(m, m->bx, (u8)m->cx);
-    les(m, &m->si, F250_OL_DS_UNITS_PTR);           /* Fresh far-pointer read. */
+    les(m, &m->si, DS_UNITS);           /* Fresh far-pointer read. */
     m->si = add16(m, m->si, m->bx);
 
     w16(m, m->es, off16((u32)m->si + F250_OL_UNIT_ENCH_HIGH), m->dx);
@@ -303,7 +301,7 @@ static void overland_writer_splice(Machine *m, Build build)
         m->dx = frame16(m, F250_OL_LOCAL_UNIT);
         set_cl(m, 5);
         m->dx = shl16(m, m->dx, (u8)m->cx);
-        les(m, &m->bx, F250_OL_DS_UNITS_PTR);
+        les(m, &m->bx, DS_UNITS);
         m->bx = add16(m, m->bx, m->dx);
         w8(m, m->es, off16((u32)m->bx + F250_OL_UNIT_LEVEL), al(m));
     }
@@ -315,7 +313,7 @@ static void overland_writer_splice(Machine *m, Build build)
         m->ax = frame16(m, F250_OL_LOCAL_UNIT);
         set_cl(m, 5);
         m->ax = shl16(m, m->ax, (u8)m->cx);
-        les(m, &m->bx, F250_OL_DS_UNITS_PTR);
+        les(m, &m->bx, DS_UNITS);
         m->bx = add16(m, m->bx, m->ax);
 
         set_al(m, r8(m, m->es, off16((u32)m->bx + F250_OL_UNIT_MUTATIONS)));
@@ -324,7 +322,7 @@ static void overland_writer_splice(Machine *m, Build build)
         m->dx = frame16(m, F250_OL_LOCAL_UNIT);
         set_cl(m, 5);
         m->dx = shl16(m, m->dx, (u8)m->cx);
-        les(m, &m->bx, F250_OL_DS_UNITS_PTR);
+        les(m, &m->bx, DS_UNITS);
         m->bx = add16(m, m->bx, m->dx);
         w8(m, m->es, off16((u32)m->bx + F250_OL_UNIT_MUTATIONS), al(m));
     }
@@ -364,7 +362,7 @@ mom_loop_increment:
 mom_loop_test:
     /* 0xB4840–0xB4847: pretested, signed word comparison. */ /* 131:0xB4840,0xB4847 160:= com1:— */
     m->ax = frame16(m, F250_OL_LOCAL_SCAN);
-    cmp16(m, m->ax, r16(m, m->ds, F250_OL_DS_WIZARD_COUNT));
+    cmp16(m, m->ax, r16(m, m->ds, DS_NUM_PLAYERS));
     if (lt(m))
         goto mom_loop_body;
 
@@ -377,7 +375,7 @@ mom_loop_test:
     m->ax = m->di;
     m->dx = F250_OL_SPELL_STRIDE;
     imul_ax(m, m->dx);
-    les(m, &m->bx, F250_OL_DS_SPELLS_PTR);
+    les(m, &m->bx, DS_SPELL_DATA_TABLE);
     m->bx = add16(m, m->bx, m->ax);
 
     cmp8(m, r8(m, m->es, off16((u32)m->bx + F250_OL_SPELL_TAIL_KIND)), F250_OL_TAIL_KIND_2);
@@ -388,7 +386,7 @@ mom_loop_test:
     m->ax = m->di;
     m->dx = F250_OL_SPELL_STRIDE;
     imul_ax(m, m->dx);
-    les(m, &m->bx, F250_OL_DS_SPELLS_PTR);
+    les(m, &m->bx, DS_SPELL_DATA_TABLE);
     m->bx = add16(m, m->bx, m->ax);
 
     cmp8(m, r8(m, m->es, off16((u32)m->bx + F250_OL_SPELL_TAIL_KIND)), F250_OL_TAIL_KIND_4);
@@ -477,7 +475,7 @@ com1_loop_body:
 
     m->ax = F250_OL_SPELL_STRIDE;
     imul_ax(m, m->cx);
-    les(m, &m->bx, F250_OL_DS_SPELLS_PTR);
+    les(m, &m->bx, DS_SPELL_DATA_TABLE);
     m->bx = add16(m, m->bx, m->ax);
     push16(m, r16(m, m->es, off16((u32)m->bx + F250_OL_SPELL_MASK_LOW)));
 
@@ -495,7 +493,7 @@ com1_loop_body:
 com1_loop_increment:
     /* 0xB4878–0xB487D: live SI and fresh count read. */ /* 131:— 160:— com1:0xB4878,0xB487D */
     m->si = inc16(m, m->si);
-    cmp16(m, m->si, r16(m, m->ds, F250_OL_DS_WIZARD_COUNT));
+    cmp16(m, m->si, r16(m, m->ds, DS_NUM_PLAYERS));
     if (lt(m))
         goto com1_loop_body;
 
@@ -632,7 +630,7 @@ struct s_SPELL_DATA {                    /* SPELLDAT, far ptr DS 0x912C/0x912E, 
 };
 
 extern struct s_UNIT       far *_UNITS;      /* DS 0x9EC2 */
-extern struct s_SPELL_DATA far *spell_data;  /* DS 0x912C / 0x912E */
+extern struct s_SPELL_DATA far *_SPELL_DATA;  /* DS 0x912C / 0x912E */
 extern struct s_UNIT_TYPE  unit_types[];     /* DS 0x019C */
 
 /* ===== Fixed globals ===== */
@@ -810,7 +808,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
     /* context [0xB29D4,0xB2C82): spell_idx load, return 0 if none, local_30 fill,
        three pre-screen loops that may set local_14 = 0, status gate, record 0xD5 */
 
-    switch (spell_data[spell_idx].byte_15) {     /* context [0xB2C82,0xB2CA5), table 0xB48C4 */
+    switch (_SPELL_DATA[spell_idx].byte_15) {     /* context [0xB2C82,0xB2CA5), table 0xB48C4 */
 
     case F404_SD_CLASS_UNKNOWN_01:
     case F404_SD_CLASS_UNKNOWN_0F:                    /* table indices 1 and 15 -> 0xB3041 */
@@ -824,7 +822,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                 if (local_14 == F404_STATUS_CHOSEN) {                           /* 131:0xB3082 */
                     /* own mask already carried */
                     if ((_UNITS[unit_idx].enchantments
-                         & spell_data[spell_idx].mask_20) != 0) {          /* 131:0xB30B0, 131:0xB30B5 */
+                         & _SPELL_DATA[spell_idx].mask_20) != 0) {          /* 131:0xB30B0, 131:0xB30B5 */
                         local_16 = 0;                                      /* 131:0xB30BD */
                         FUN_4A5D0();                                       /* 131:0xB30C2 */
                         FUN_B16B3();                                       /* 131:0xB30C7 */
@@ -867,7 +865,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         FUN_CF636(g_C7FC);                                 /* 131:0xB320F, 0xB3213 */
                     }
                     /* class 15 (or record 0x5D, unreachable here): normal units only */
-                    if ((spell_data[spell_idx].byte_15 == F404_SD_CLASS_UNKNOWN_0F /* 131:0xB3226 */
+                    if ((_SPELL_DATA[spell_idx].byte_15 == F404_SD_CLASS_UNKNOWN_0F /* 131:0xB3226 */
                          || spell_idx == F404_SPL_CHAOS_CHANNELS)               /* 131:0xB322D */
                      && unit_not_fantastic_or_undead_986BD(unit_idx) == 0) { /* 131:0xB3235, 131:0xB323B */
                         local_16 = 0;                                      /* 131:0xB323F */
@@ -1045,7 +1043,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
 #define F404B_CITY_WP_UNKNOWN_2       2       /* cmp es:[bx+0x11],2 at 0x4DFDA; meaning unknown */
 
 /* ---- picker modes (first argument); "OWN" = owner equals g_BD8C ---- */
-#define F404B_PICK_OWN_UNIT_STACK     0  /* both supplied callers: 0xB3074, 0xA4F56 */
+#define DOS_PICK_OWN_UNIT_STACK     0  /* both supplied callers: 0xB3074, 0xA4F56 */
 #define F404B_PICK_OWN_UNIT_DIRECT    1
 #define F404B_PICK_OTHER_UNIT_STACK   2
 #define F404B_PICK_OTHER_UNIT_DIRECT  3
@@ -1152,7 +1150,7 @@ extern uint8_t far *g_9CB0_map;            /* [0x9CB0] bytes [plane][y][x]; mean
 extern struct s_9F1C g_9F1C[];             /* DS 0x9F1C */
 extern int16_t g_BD8C;                     /* compared with owners; census E11: only stores are 0 (0x6EB1, 0xEC682) */
 extern int16_t g_BD92;                     /* bound of the _UNITS loops: 0x5EDE6, 0x453E4, 0x4DFA8 */
-extern int16_t g_BD94;                     /* num_cities (F398 l.259): 0x4E0FD */
+extern int16_t num_cities;                 /* DS:0xBD94, loop test 131:0x4E0FD */
 extern int16_t g_9442;                     /* UNKNOWN: 0x4DE9C */
 extern int16_t g_view_plane;               /* [0xBD86] */
 extern int16_t g_view_y;                   /* [0xBD88] */
@@ -1185,8 +1183,8 @@ extern int16_t g_popup_box_field;          /* [0xC00E] */
 extern int16_t g_popup_field_C010;         /* [0xC010]: field over raw rect (0,0)-(0x13F,0xC7) */
 extern int16_t g_BFBC, g_BFBA, g_9756, g_998E; /* UNKNOWN */
 
-/* ================= rt_abs  far 0000:02C8 = 0x02CC8 ================= */
-int16_t rt_abs(int16_t v)
+/* ================= abs  far 0000:02C8 = 0x02CC8 ================= */
+int16_t abs(int16_t v)
 {
     if (v < 0)                                                    /* 131:0x02CCB 131:0x02CD0 */
         v = (int16_t)(0u - (uint16_t)v);                          /* 131:0x02CD2  16-bit neg: 0x8000 stays 0x8000 */
@@ -1253,7 +1251,7 @@ void Build_Cell_Entities(int16_t view_x, int16_t view_y, int16_t plane)
         }
     }
 
-    for (i = 0; i < g_BD94; i++) {                                /* 131:0x4DFB1 131:0x4E0FD 131:0x4E0FC */
+    for (i = 0; i < num_cities; i++) {                                /* 131:0x4DFB1 131:0x4E0FD 131:0x4E0FC */
         if (_CITIES[i].wp != plane                                /* 131:0x4DFB6 131:0x4DFCB */
          && _CITIES[i].wp != F404B_CITY_WP_UNKNOWN_2)             /* 131:0x4DFCD 131:0x4DFDF */
             continue;
@@ -1575,13 +1573,13 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
             }
             if (entity != F404B_NONE) {                           /* 131:0x503CC */
                 FUN_071FF();                                      /* 131:0x503D4 */
-                entity = rt_abs(entity);                          /* 131:0x503D9 131:0x503DA */
+                entity = abs(entity);                          /* 131:0x503D9 131:0x503DA */
                 if (g_pick_mode == F404B_PICK_MAP_SQUARE) {       /* 131:0x503E2 */
                     done = Pick_Map_Square(g_grid_col, g_grid_row); /* 131:0x503E9 131:0x503F3 */
                 } else {
                     if (entity < F404B_ENTITY_CITY_BASE) {        /* 131:0x503FE */
                         if (_UNITS[entity].owner_idx == g_BD8C) { /* 131:0x50404 131:0x50419 */
-                            if (g_pick_mode == F404B_PICK_OWN_UNIT_STACK    /* 131:0x5041B */
+                            if (g_pick_mode == DOS_PICK_OWN_UNIT_STACK    /* 131:0x5041B */
                              || g_pick_mode == F404B_PICK_OWN_UNIT_DIRECT   /* 131:0x50422 */
                              || g_pick_mode == F404B_PICK_MAP_SQUARE)       /* 131:0x50429 dead */
                                 admitted = F404B_ADMITTED;        /* 131:0x50430 */
@@ -1594,7 +1592,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
                     } else if (entity < F404B_ENTITY_UNKNOWN7_BASE) { /* 131:0x50450 */
                         entity -= F404B_ENTITY_CITY_BASE;         /* 131:0x50459 */
                         switch (g_pick_mode) {                    /* 131:0x50460  table 0x50AA4 */
-                        case F404B_PICK_OWN_UNIT_STACK:
+                        case DOS_PICK_OWN_UNIT_STACK:
                         case F404B_PICK_OWN_UNIT_DIRECT:
                             if (_CITIES[entity].UNKNOWN_12 == g_BD8C) {          /* 131:0x504AE 131:0x504C4 */
                                 City_Square_Units(entity, &city_unit_count, city_units); /* 131:0x504C6 131:0x504CF */
@@ -1638,7 +1636,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
                         if (g_pick_cell_row == F404B_GRID_ROW_FIRST) g_pick_cell_row++; /* 131:0x50559 */
                         if (g_pick_cell_row == F404B_GRID_ROW_LAST)  g_pick_cell_row--; /* 131:0x50564 */
                         switch (g_pick_mode) {                    /* 131:0x5056F  table 0x50A94 */
-                        case F404B_PICK_OWN_UNIT_STACK:
+                        case DOS_PICK_OWN_UNIT_STACK:
                             screen_x = g_grid_col * F404B_GRID_CELL_W;                  /* 131:0x505A4 */
                             screen_y = g_grid_row * F404B_GRID_CELL_H + F404B_GRID_TOP; /* 131:0x505AF */
                             g_pick_index = Unit_Stack_Popup(entity, F404B_POPUP_WITH_ROWS,
@@ -1709,7 +1707,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
             }
         }
 
-        if (rt_abs(field) == g_pick_field_973E) {                 /* 131:0x506F7 131:0x506FA 131:0x50700 */
+        if (abs(field) == g_pick_field_973E) {                 /* 131:0x506F7 131:0x506FA 131:0x50700 */
             FUN_071FF();                                          /* 131:0x50706 */
             FUN_4E61C(&screen_x, &screen_y,                       /* 131:0x5070B 131:0x5072F  0220:002A, opaque */
                       (g_view_x + F404B_GRID_HALF_COLS) % F404B_WORLD_WIDTH,
@@ -1733,10 +1731,10 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
                 FUN_4D970();                                      /* 131:0x509EA */
             } else {
                 FUN_071FF();                                      /* 131:0x507A9 */
-                entity = rt_abs(entity);                          /* 131:0x507AE 131:0x507AF */
+                entity = abs(entity);                          /* 131:0x507AE 131:0x507AF */
                 if (entity < F404B_ENTITY_CITY_BASE) {            /* 131:0x507B7 */
                     if (_UNITS[entity].owner_idx == g_BD8C) {     /* 131:0x507C0 131:0x507D5 */
-                        if (g_pick_mode == F404B_PICK_OWN_UNIT_STACK        /* 131:0x507DA */
+                        if (g_pick_mode == DOS_PICK_OWN_UNIT_STACK        /* 131:0x507DA */
                          || g_pick_mode == F404B_PICK_OWN_UNIT_DIRECT) {    /* 131:0x507E1 */
                             screen_x = g_grid_col * F404B_GRID_CELL_W;                  /* 131:0x507E8 */
                             screen_y = g_grid_row * F404B_GRID_CELL_H + F404B_GRID_TOP; /* 131:0x507F3 */
@@ -1772,7 +1770,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
                     admitted = 0;                                 /* 131:0x508EF */
                     entity -= F404B_ENTITY_CITY_BASE;             /* 131:0x508F1 */
                     switch (g_pick_mode) {                        /* 131:0x508F8  table 0x50A86 */
-                    case F404B_PICK_OWN_UNIT_STACK:
+                    case DOS_PICK_OWN_UNIT_STACK:
                     case F404B_PICK_OWN_UNIT_DIRECT:
                         if (_CITIES[entity].UNKNOWN_12 == g_BD8C) /* 131:0x50942 131:0x50958 */
                             admitted = F404B_ADMITTED;            /* 131:0x5095A */
@@ -1843,8 +1841,8 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
  * 0xB29D4 (the F404 section above); the combat book (mode 1) from 0x83312 in 0x831CB.
  * Source-shaped C, not standalone compilable. Only MoM 1.31 was examined, so each annotation
  * carries only its 131 field. The record structs are this section's byte-exact views of the
- * F398 layouts (s_F405_*, and _UNITS_F405 for the _UNITS far pointer DS 0x9EC2), kept apart from
- * the F404 section's s_UNIT and s_SPELL_DATA; abs is the F404b section's rt_abs (0x02CC8).
+ * F398 layouts (s_F405_*), used as explicit casts of the canonical pointers and kept apart from
+ * the F404 section's s_UNIT and s_SPELL_DATA; abs is reconstructed in the F404b section (0x02CC8).
  * Findings, ledgers and open questions: F405.spell-eligibility.evidence.md.
  * ======================================================================== */
 
@@ -2036,11 +2034,9 @@ _Static_assert(sizeof(struct s_F405_WIZARD)      == 0x4C8, "player stride");
 _Static_assert(sizeof(struct s_F405_BOOK_PAGE)   == 0x1E,  "book page stride");
 
 /* ---- globals ---- */
-extern struct s_F405_SPELL_DATA  far *spell_data_table;   /* [0x912C] */
-extern struct s_F405_BATTLE_UNIT far *battle_units;       /* [0x922A] */
+extern BATTLE_UNIT far *_battle_units;       /* [0x922A] */
 extern struct s_F405_TBL_9232    far *g_9232;             /* [0x9232] */
 extern struct s_F405_TBL_9136    far *g_9136;             /* [0x9136] */
-extern struct s_F405_UNIT        far *_UNITS_F405;             /* [0x9EC2] */
 extern struct s_F405_WIZARD      _players[6];             /* 0x9ECA */
 extern int16_t far *g_book_list;                     /* [0xC910]:[0xC912] */
 extern int16_t  g_book_list_count;                   /* [0xC926] */
@@ -2085,9 +2081,9 @@ void Build_Spell_List(int16_t mode, int16_t far *list)
             case BOOK_LIST_OVERLAND:
                 if (_players[PLAYER_IDX_0].spells_list[realm * SPELLS_PER_REALM + slot]
                         == SLS_UNKNOWN_2                                 /* 131:0x90C58 */
-                 && spell_data_table[spell_idx].Eligibility
+                 && ((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[spell_idx].Eligibility
                         > ELIG_COMBAT_ONLY_MAX                           /* 131:0x90C6A */
-                 && spell_data_table[spell_idx].Eligibility
+                 && ((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[spell_idx].Eligibility
                         != ELIG_UNKNOWN_5)                               /* 131:0x90C7F */
                 {
                     admit = ADMIT_AS_POSITIVE;                           /* 131:0x90C94 */
@@ -2096,9 +2092,9 @@ void Build_Spell_List(int16_t mode, int16_t far *list)
             case BOOK_LIST_COMBAT:
                 if (_players[PLAYER_IDX_0].spells_list[realm * SPELLS_PER_REALM + slot]
                         == SLS_UNKNOWN_2                                 /* 131:0x90C99 */
-                 && spell_data_table[spell_idx].Eligibility
+                 && ((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[spell_idx].Eligibility
                         != ELIG_OVERLAND_ONLY                            /* 131:0x90CAB */
-                 && spell_data_table[spell_idx].Eligibility
+                 && ((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[spell_idx].Eligibility
                         != ELIG_UNKNOWN_5)                               /* 131:0x90CC0 */
                 {
                     admit = ADMIT_AS_POSITIVE;                           /* 131:0x90CD5 */
@@ -2149,7 +2145,7 @@ void Build_Realm_Spell_List(int16_t far *list, int16_t realm)
     {
         unused_4 = 0;                                                    /* 131:0x90D5F */
         spell_idx = realm_copy * SPELLS_PER_REALM + slot + 1;            /* 131:0x90D64 */
-        if (spell_data_table[spell_idx].Eligibility != ELIG_OVERLAND_ONLY) /* 131:0x90D71 */
+        if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[spell_idx].Eligibility != ELIG_OVERLAND_ONLY) /* 131:0x90D71 */
         {
             list[g_book_list_count] = spell_idx;                         /* 131:0x90D85 */
             g_book_list_count++;                                         /* 131:0x90D92 */
@@ -2166,7 +2162,7 @@ void Tally_Book_Sections(void)
     {
         for (i = 0; i < g_book_list_count; i++)                          /* 131:0x90DAC */
         {
-            switch (spell_data_table[rt_abs(g_book_list[i])].spell_book_category) /* 131:0x90DB0 131:0x90DD8 131:0x90DBD */
+            switch (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[i])].spell_book_category) /* 131:0x90DB0 131:0x90DD8 131:0x90DBD */
             {
             case SBC_UNKNOWN_0: g_count_C91E++; break;                   /* 131:0x90DE7 */
             case SBC_UNKNOWN_1: g_count_C920++; break;                   /* 131:0x90DE1 */
@@ -2181,7 +2177,7 @@ void Tally_Book_Sections(void)
     {
         for (i = 0; i < g_book_list_count; i++)                          /* 131:0x90E10 */
         {
-            switch (spell_data_table[rt_abs(g_book_list[i])].magic_realm)   /* 131:0x90E14 131:0x90E3C 131:0x90E21 */
+            switch (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[i])].magic_realm)   /* 131:0x90E14 131:0x90E3C 131:0x90E21 */
             {
             case REALM_NATURE:  g_count_C91A++; break;                   /* 131:0x90E5D */
             case REALM_SORCERY: g_count_C916++; break;                   /* 131:0x90E63 */
@@ -2359,20 +2355,20 @@ int16_t Build_Combat_Spellbook(int16_t caster_idx)
     }
     else
     {
-        g_cast_cap = battle_units[caster_idx].mana;                      /* 131:0x912EF */
+        g_cast_cap = ((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].mana;                      /* 131:0x912EF */
     }
 
     if (caster_idx < CASTER_PLAYER_BASE)                                 /* 131:0x91306 */
     {
-        if (battle_units[caster_idx].unk_18 & BU_UNKNOWN_18_6000)        /* 131:0x9130F */
+        if (((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].unk_18 & BU_UNKNOWN_18_6000)        /* 131:0x9130F */
         {
             Build_Realm_Spell_List(g_book_list,
-                battle_units[caster_idx].unk_0B - BU_UNKNOWN_0B_BIAS);   /* 131:0x91325 131:0x91345 */
+                ((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].unk_0B - BU_UNKNOWN_0B_BIAS);   /* 131:0x91325 131:0x91345 */
         }
         else
         {
             Build_Spell_List(BOOK_LIST_COMBAT, g_book_list);             /* 131:0x9134E 131:0x9135B */
-            n = _UNITS_F405[battle_units[caster_idx].unit_idx].unk_05;        /* 131:0x91361 */
+            n = ((struct s_F405_UNIT far *)_UNITS)[((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].unit_idx].unk_05;        /* 131:0x91361 */
             for (si = 0; si < 4; si++)                                   /* 131:0x91385 */
             {
                 found = 0;                                               /* 131:0x9138A */
@@ -2393,11 +2389,11 @@ int16_t Build_Combat_Spellbook(int16_t caster_idx)
                     g_book_list_count++;                                 /* 131:0x9140E */
                 }
             }                                                            /* 131:0x91412 */
-            if (battle_units[caster_idx].unk_41 > 0)                     /* 131:0x9141B */
+            if (((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].unk_41 > 0)                     /* 131:0x9141B */
             {
-                n = _UNITS_F405[battle_units[caster_idx].unit_idx].unk_06;    /* 131:0x91433 */
+                n = ((struct s_F405_UNIT far *)_UNITS)[((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].unit_idx].unk_06;    /* 131:0x91433 */
                 item_spell = g_9136[WIZ_ROW_86_W0(
-                                 &_players[battle_units[caster_idx].owner_idx], n)]
+                                 &_players[((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].owner_idx], n)]
                              .spell;                                     /* 131:0x91456 */
                 if (item_spell > 0)                                      /* 131:0x91491 */
                 {
@@ -2429,15 +2425,15 @@ int16_t Build_Combat_Spellbook(int16_t caster_idx)
         for (si = 0; si < g_book_list_count; si++)                       /* 131:0x91505 */
         {
             if (FUN_9807C(caster_idx - CASTER_PLAYER_BASE,
-                         rt_abs(g_book_list[si]), 1) > g_cast_cap)          /* 131:0x9150A 131:0x9151B 131:0x91529 */
+                         abs(g_book_list[si]), 1) > g_cast_cap)          /* 131:0x9150A 131:0x9151B 131:0x91529 */
             {
                 continue;                                                /* 131:0x91537 */
             }
-            if (spell_data_table[rt_abs(g_book_list[si])].type == SPELL_TYPE_SUMMON /* 131:0x9153A 131:0x91547 */
+            if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[si])].type == SPELL_TYPE_SUMMON /* 131:0x9153A 131:0x91547 */
              && g_C520 == UNKNOWN_C520_6                                 /* 131:0x9155F */
-             && !(DS_TBL_1B4_BYTE(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+             && !(DS_TBL_1B4_BYTE(((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[si])].unit_type)
                   & DS_TBL_UNKNOWN_1B4_08)                               /* 131:0x91566 131:0x91573 */
-             && !(DS_TBL_1BA_WORD(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+             && !(DS_TBL_1BA_WORD(((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[si])].unit_type)
                   & DS_TBL_UNKNOWN_1BA_0800))                            /* 131:0x91596 131:0x915A3 */
             {
                 continue;                                                /* 131:0x915C5 */
@@ -2449,7 +2445,7 @@ int16_t Build_Combat_Spellbook(int16_t caster_idx)
             }
         }                                                                /* 131:0x915E3 */
     }
-    else if (battle_units[caster_idx].unk_41 > 0)                        /* 131:0x915F0 131:0x91603 */
+    else if (((struct s_F405_BATTLE_UNIT far *)_battle_units)[caster_idx].unk_41 > 0)                        /* 131:0x915F0 131:0x91603 */
     {
         any = 1;                                                         /* 131:0x91605 */
     }
@@ -2457,15 +2453,15 @@ int16_t Build_Combat_Spellbook(int16_t caster_idx)
     {
         for (si = 0; si < g_book_list_count; si++)                       /* 131:0x9160D */
         {
-            if (spell_data_table[rt_abs(g_book_list[si])].casting_cost > g_cast_cap) /* 131:0x91612 131:0x91638 131:0x9161F */
+            if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[si])].casting_cost > g_cast_cap) /* 131:0x91612 131:0x91638 131:0x9161F */
             {
                 continue;                                                /* 131:0x9163A */
             }
-            if (spell_data_table[rt_abs(g_book_list[si])].type == SPELL_TYPE_SUMMON /* 131:0x9163D 131:0x9164A */
+            if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[si])].type == SPELL_TYPE_SUMMON /* 131:0x9163D 131:0x9164A */
              && g_C520 == UNKNOWN_C520_6                                 /* 131:0x91662 */
-             && !(DS_TBL_1B4_BYTE(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+             && !(DS_TBL_1B4_BYTE(((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[si])].unit_type)
                   & DS_TBL_UNKNOWN_1B4_08)                               /* 131:0x91669 131:0x91676 */
-             && !(DS_TBL_1BA_WORD(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+             && !(DS_TBL_1BA_WORD(((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[si])].unit_type)
                   & DS_TBL_UNKNOWN_1BA_0800))                            /* 131:0x91699 131:0x916A6 */
             {
                 continue;                                                /* 131:0x916C8 */
@@ -2518,7 +2514,7 @@ void Book_Add_Section(int16_t count, int16_t key, char *title, int16_t per_page)
         match = 0;                                                       /* 131:0x92DB9 */
         if (g_BDBA == UNKNOWN_BDBA_1)                                    /* 131:0x92DBE */
         {
-            if (spell_data_table[rt_abs(g_book_list[i])].spell_book_category == key /* 131:0x92DC5 131:0x92DEB 131:0x92DD3 */
+            if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[i])].spell_book_category == key /* 131:0x92DC5 131:0x92DEB 131:0x92DD3 */
              || key == BOOK_SECTION_ANY)                                 /* 131:0x92DED */
             {
                 match = 1;                                               /* 131:0x92DF2 */
@@ -2526,7 +2522,7 @@ void Book_Add_Section(int16_t count, int16_t key, char *title, int16_t per_page)
         }
         else
         {
-            if (spell_data_table[rt_abs(g_book_list[i])].magic_realm == key /* 131:0x92DF9 131:0x92E1F 131:0x92E07 */
+            if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[abs(g_book_list[i])].magic_realm == key /* 131:0x92DF9 131:0x92E1F 131:0x92E07 */
              || key == BOOK_SECTION_ANY)                                 /* 131:0x92E21 */
             {
                 match = 1;                                               /* 131:0x92E26 */
@@ -2544,7 +2540,7 @@ void Book_Add_Section(int16_t count, int16_t key, char *title, int16_t per_page)
                 {
                     if (g_BDBA == UNKNOWN_BDBA_1)                        /* 131:0x92E71 */
                     {
-                        if (spell_data_table[g_book_pages[g_book_page_count - 1].spell[0]]
+                        if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[g_book_pages[g_book_page_count - 1].spell[0]]
                                 .spell_book_category != key)             /* 131:0x92E78 131:0x92E9C */
                         {
                             strcpy(g_book_pages[g_book_page_count].title, title); /* 131:0x92E9E 131:0x92EB0 */
@@ -2552,7 +2548,7 @@ void Book_Add_Section(int16_t count, int16_t key, char *title, int16_t per_page)
                     }
                     else
                     {
-                        if (spell_data_table[g_book_pages[g_book_page_count - 1].spell[0]]
+                        if (((struct s_F405_SPELL_DATA far *)_SPELL_DATA)[g_book_pages[g_book_page_count - 1].spell[0]]
                                 .magic_realm != key)                     /* 131:0x92EB9 131:0x92EDD */
                         {
                             strcpy(g_book_pages[g_book_page_count].title, title); /* 131:0x92EDF 131:0x92EF1 */
@@ -2566,7 +2562,7 @@ void Book_Add_Section(int16_t count, int16_t key, char *title, int16_t per_page)
             }
             count--;                                                     /* 131:0x92F13 */
             if (per_page != BOOK_PER_PAGE_UNKNOWN_4                      /* 131:0x92F16 */
-             && rt_abs(g_book_list[i]) == _players[PLAYER_IDX_0].casting_spell) /* 131:0x92F1C 131:0x92F34 131:0x92F2A */
+             && abs(g_book_list[i]) == _players[PLAYER_IDX_0].casting_spell) /* 131:0x92F1C 131:0x92F34 131:0x92F2A */
             {
                 g_UNKNOWN_C924 = slot;          /* within-page slot, not a page; 131:0x92F36 */
             }
