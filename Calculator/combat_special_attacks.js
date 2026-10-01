@@ -153,6 +153,7 @@ function appendBreakdownTouchLabels(label, params) {
     deathTouch = false,
     dispelEvil = false,
     lifeSteal = false,
+    destruction = false,
     immolation = false,
   } = params;
   let out = label;
@@ -161,6 +162,7 @@ function appendBreakdownTouchLabels(label, params) {
   if (deathTouch) out += ' + Death Touch';
   if (dispelEvil) out += ' + Dispel Evil';
   if (lifeSteal) out += ' + Life Steal';
+  if (destruction) out += ' + Destruction';
   if (immolation) out += ' + Immolation';
   return out;
 }
@@ -174,10 +176,11 @@ function thrownPhaseLabel(params) {
     deathTouch,
     dispelEvil,
     lifeSteal,
+    destruction,
     immolation,
   } = params;
   return appendBreakdownTouchLabels(thrownAttackName(thrownType, hasted),
-    { poisonTouch, stoningTouch, deathTouch, dispelEvil, lifeSteal, immolation });
+    { poisonTouch, stoningTouch, deathTouch, dispelEvil, lifeSteal, destruction, immolation });
 }
 
 function gazePhaseLabel(side, params) {
@@ -190,6 +193,7 @@ function gazePhaseLabel(side, params) {
     deathTouch,
     dispelEvil,
     lifeSteal,
+    destruction,
     immolation,
   } = params;
   return appendBreakdownTouchLabels(side + ' ' + gazeLabel(stoningGaze, deathGaze, doomGaze), {
@@ -198,6 +202,7 @@ function gazePhaseLabel(side, params) {
     deathTouch,
     dispelEvil,
     lifeSteal,
+    destruction,
     immolation,
   });
 }

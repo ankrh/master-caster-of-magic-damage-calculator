@@ -789,18 +789,56 @@ definePresets({
         'Keep, and the absence is the rule under test. `destructionFailProb` tests only the engine version, Magic Immunity and the effective resistance (combat_special_attacks.js); it has no Death Immunity arm, unlike the next function down, `deathGazeFailProb`, which skips its roll on `deathImmunity`. Destruction is the live half. destructionWholeUnitCoM2 differs only in b.abilities.deathImmunity and pins the same 20.000, which is the assertion. The `version-dead` label is literally true and uninformative: this is the only preset in Calculator/presets_*.js that configures deathImmunity at com2_1.05.11. The seven others are all named in subs of TEST_TREE\'s mom_1.31 group, (test_tree.js), so CoM2\'s positive Death Immunity behaviour is unasserted.',
     },
   },
-  destructionNotInMoM: {
-    desc: 'Destruction does not exist in MoM: same setup as destructionWholeUnitCoM2 under MoM 1.31 → 0 (20.0 in CoM2).',
+  destructionFiguresMoM131: {
+    desc: 'Each attacking figure rolls Destruction once; two attacker figures add seven irreversible HP per failed Chaos save against four target figures.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-30, abilities:{destruction:0} },
+    b: { race:'Barbarian', figs:4, hp:7, res:5, abilities:{} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.172, sdDmgToB: 4.968, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 6.973, sdIrrDmgToB: 4.950 },
+  },
+  destructionModifierIgnored131: {
+    desc: 'MoM 1.31 uses modifier zero even when the Destruction control states 8.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-30, abilities:{destruction:8} },
+    b: { race:'Barbarian', figs:4, hp:7, res:5, abilities:{} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.172, sdDmgToB: 4.968, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 6.973, sdIrrDmgToB: 4.950 },
+  },
+  destructionResistElements131: {
+    desc: 'Resist Elements raises the defender’s Chaos resistance for Destruction.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-30, abilities:{destruction:0} },
+    b: { race:'Barbarian', figs:4, hp:7, res:5, abilities:{resistElements:true} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.988, sdDmgToB: 3.977, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 2.789, sdIrrDmgToB: 3.954 },
+  },
+  destructionElementalArmor131: {
+    desc: 'Elemental Armor leaves a reached Destruction roll with no failing die.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-30, abilities:{destruction:0} },
+    b: { race:'Barbarian', figs:4, hp:7, res:5, abilities:{elementalArmor:true} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.199, sdDmgToB: 0.424 },
+    vacuity: { 'a.ability.destruction': 'Elemental Armor raises Chaos resistance above every failing die; Destruction remains reached with all its mass at zero. Removing that protection gives destructionFiguresMoM131; the protection is the live half.' },
+  },
+  destructionMagicImmunity131: {
+    desc: 'Magic Immunity skips the Destruction rider while the ordinary missile can still deal damage.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-30, abilities:{destruction:0} },
+    b: { race:'Barbarian', figs:4, hp:7, res:5, abilities:{magicImmunity:true} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.199, sdDmgToB: 0.424 },
+    vacuity: { 'a.ability.destruction': 'Magic Immunity excludes the Destruction rider before its resistance roll. Removing that protection gives destructionFiguresMoM131; the protection is the live half.' },
+  },
+  destructionBless131: {
+    desc: 'Bless adds its Chaos resistance bonus to the Destruction roll.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-30, abilities:{destruction:0} },
+    b: { race:'Barbarian', figs:4, hp:7, res:5, abilities:{bless:true} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.988, sdDmgToB: 3.977, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 2.789, sdIrrDmgToB: 3.954 },
+  },
+  destructionGaze131: {
+    desc: 'Doom Gaze carries Destruction once per attacking figure. Death and Stoning Immunity isolate that rider from the shared slot’s other gaze loops.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { destruction: 0 } },
-    b: { race: 'Barbarian', figs:4, def:1, toBlkMod:70, res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-    vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that MoM has no Destruction at all, and the melee 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
-      'a.ability.destruction':
-        'Keep, and the absence is the rule under test. `destructionFailProb` returns 0 for any version that is not a modern one (`destructionInVersion`, read through `destructionReachesRoll`, combat_special_attacks.js), ahead of both the Magic Immunity test and the resistance read, so at mom_1.31 there is no roll left for the ablation to remove. The discriminator is the version, which is not an ablatable feature. destructionWholeUnitCoM2 is the positive arm at 20.000; it is not a one-value sibling, differing in the version and in the to-hit control that version offers (hitChance in place of toHitMod). The `version-dead` label is literally true and uninformative: this is the only preset in Calculator/presets_*.js that configures the ability at mom_1.31, every other fixture that sets it standing in the CoM2/Warlord fixtures of this file\'s Destruction section.',
-    },
+    a: { race:'Barbarian', figs:2, hp:10, rtbType:'gaze_multiple', rtb:1, abilities:{destruction:0} },
+    b: { race:'Barbarian', figs:4, hp:7, res:5, abilities:{deathImmunity:true,stoningImmunity:true} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 8.973, sdDmgToB: 4.950, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 6.973, sdIrrDmgToB: 4.950 },
   },
   // --- Angelic Guardians (Warlord global: grants/improves Exorcise on friendly units) ---
   angelicGuardiansGrantsExorciseRegularWarlord: {

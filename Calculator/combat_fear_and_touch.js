@@ -47,13 +47,14 @@ function marginalFearRemovedDist(counts, pFear) {
 }
 
 // Convolve the supplied rider distributions into `dist`, retaining their uncapped damage.
-// Poison, Stoning Touch, Dispel Evil, Death Touch and Life Steal use `atkFigs`; Immolation and
-// Stoning Gaze arrive as distributions already counted over the target's record figures.
+// Poison, Stoning Touch, Dispel Evil, Death Touch, Life Steal and Destruction use `atkFigs`;
+// Immolation and Stoning Gaze arrive as distributions already counted over the target's record figures.
 // The caller supplies the ordinary attack distribution and each rider's parameters:
 //   poisonStr > 0 && poisonFail > 0  → Poison Touch
 //   stoningFail > 0                   → Stoning Touch (kills figures, damage = targetHP)
 //   deathTouchFail > 0                → Death Touch   (kills figures, damage = targetHP)
 //   dispelEvilFail > 0                → Dispel Evil   (kills figures, damage = targetHP)
+//   destructionFail > 0              → Destruction  (damage = targetHP)
 //   lifeStealMod != null              → Life Steal    (uses lifeStealRes)
 //   immDist truthy                    → Immolation    (caller pre-computes the area dist)
 
@@ -66,7 +67,7 @@ function marginalFearRemovedDist(counts, pFear) {
 // of that order; the port's attack call supplies their eligibility and roll parameters.
 const TOUCH_RIDER_KEYS = Object.freeze([
   'immolation', 'stoningGaze', 'dispelEvil', 'stoningTouch', 'deathTouch',
-  'lifeSteal', 'poison', 'melee',
+  'lifeSteal', 'destruction', 'poison', 'melee',
 ]);
 
 // ENGINE-CLAIM[touchSourceHealing]
@@ -101,6 +102,7 @@ function touchRidersPresent(p) {
     stoningTouch: isPlaced('stoningTouch', p.stoningFail > 0),
     deathTouch: isPlaced('deathTouch', p.deathTouchFail > 0),
     lifeSteal: isPlaced('lifeSteal', p.lifeStealMod != null),
+    destruction: isPlaced('destruction', p.destructionFail > 0),
     poison: isPlaced('poison', p.poisonStr > 0 && p.poisonFail > 0),
   };
 }
@@ -190,6 +192,14 @@ function convolveTouchAttacks(dist, atkFigs, p) {
       }
     }
     outcomes = next;
+  }
+  // ENGINE-CLAIM[touchDestructionBucket]
+  // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
+  // Each attacking figure's failed Chaos save adds the target record's hits to
+  // local_damage[2] (131:0x9A19E..0x9A1E3). Admission and resistance come from the port.
+  if (p.destructionFail > 0) {
+    addDamage(calcFigureKillDmgDist(atkFigs, p.destructionFail, p.targetHP),
+      'irrecoverableDamage', 'destruction');
   }
   addDamage(p.immDist, 'normalDamage', 'immolation');
   return collapseTouchOutcomes(outcomes, p.lifeStealMod != null, present);

@@ -377,6 +377,7 @@ function resolveCombat(a, b, opts) {
         deathTouch: thrownTouch.deathTouchFail > 0,
         dispelEvil: thrownTouch.dispelEvilFail > 0,
         lifeSteal: thrownTouch.lifeStealMod !== null,
+        destruction: thrownTouch.destructionFail > 0,
         immolation: aImmWithThrown,
       });
       breakdown.push({ label: thrownLabel,
@@ -464,6 +465,7 @@ function resolveCombat(a, b, opts) {
       deathTouch: aTouchG.deathTouchWith,
       dispelEvil: aTouchG.dispelEvilWith,
       lifeSteal: aTouchG.lifeStealWith,
+      destruction: aTouchG.destructionWith,
       immolation: aImmWithGaze,
     };
     const defenderGazeLabels = {
@@ -475,6 +477,7 @@ function resolveCombat(a, b, opts) {
       deathTouch: bTouchG.deathTouchWith,
       dispelEvil: bTouchG.dispelEvilWith,
       lifeSteal: bTouchG.lifeStealWith,
+      destruction: bTouchG.destructionWith,
       immolation: bImmWithGaze,
     };
 
@@ -511,6 +514,7 @@ function resolveCombat(a, b, opts) {
       deathTouch: touch.deathTouchFail > 0,
       dispelEvil: touch.dispelEvilFail > 0,
       lifeSteal: touch.lifeStealMod !== null,
+      destruction: touch.destructionFail > 0,
     });
 
     if (hasFirstStrike) {

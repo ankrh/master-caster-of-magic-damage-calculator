@@ -78,5 +78,6 @@
   "heroTalentVocabulary": "548cb98a2493babaa3ce8dc833b29d9ac558eab762d9ad5664b094b5a22a7f17",
   "heroNativeTemplates": "7b6b5f20b9bb6db634b3233210bcf597061fe5723f64912718ff6cd64ff6d5ee",
   "heroNativeDrawOutcome": "84d02a01d5d1cf463320494a0eccdaf79276488cdf970e6cd05800f8d5da7d50",
-  "heroStartingRecords": "3e3cd456fa328f7998412acec3e299aac801b3adfb9eb8dd2b4aa535885ae2f2"
+  "heroStartingRecords": "3e3cd456fa328f7998412acec3e299aac801b3adfb9eb8dd2b4aa535885ae2f2",
+  "touchDestructionBucket": "7e1d5c689db8ae4a5a581972e3044a6b43773d915fb3f1dd666b3f2f6eff2ee9"
 }

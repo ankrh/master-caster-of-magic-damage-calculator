@@ -196,6 +196,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       firstStrike: ['attack_attributes', ATT_FIRST_STRIKE],
       illusion: ['attack_attributes', ATT_ILLUSIONARY],
       dispelEvil: ['attack_attributes', ATT_DISPEL_EVIL],
+      // Destruction uses a literal zero modifier, independent of the shared value.
+      destruction: ['attack_attributes', ATT_DESTRUCTION],
     }),
     // The DOS special block's consumers: each flag's bit beside the shared `Spec_Att_Attrib`
 // byte the block's magnitude states (`combat.c`, `BU_ProcessAttack` and
@@ -236,9 +238,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     unsupportedControls: Object.freeze({
       // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
       doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
-      // `BU_ProcessAttack` (`dos_attack.js`) lists the Destruction rider, and `dosTouchParams`
-      // (`combat_phases.js`) halts on it: its DOS damage is not modelled.
-      destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
       charmed: 'Charmed is a fixed or stated random hero talent; an arbitrary unit toggle states no native hero record',
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
       supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '

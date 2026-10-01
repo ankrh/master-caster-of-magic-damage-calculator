@@ -22,7 +22,7 @@ is resolved within or after. Within each group rows keep their relative order.
 | 14 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. Deferred until the user starts those versions. |
 | 15 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. Deferred until the user starts those versions. |
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
-| 18 | **M3** | The DOS Destruction damage distribution, using the ported rider admission. MoM 1.31 needs F41.1, F41.2 and F41.4; other versions wait for the user to start them. |
+| 18 | **M3** | CP 1.60 and CoM 1 Destruction distributions. Deferred until their hero progression and the user starts those versions. |
 | 21 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. |
 | 22 | **F547** | The published cumulative damage total is capped at the HP its target had at the start of the attack. Category: other. |
 | 23 | **F561** | Every 1.31 First Strike + Haste block runs through one path, so the Haste repeat strikes with the engine's figures. Category: faithfulness. |
@@ -159,9 +159,6 @@ against the game as AGENT_WORKFLOW.md specifies. Refresh descriptions, spreads, 
 expectations and vacuity declarations together. If the claimed rule is wrong, correct or
 replace the claim using evidence; do not merely delete a rejected field and keep the old number.
 No new suite.
-
-The thirteenth fixture's restatement is already owned by M3, which also implements its
-missing Destruction path. Do not duplicate that work here.
 
 ## F547 — published total cap
 
@@ -1033,22 +1030,11 @@ later work (user, 2026-09-29): an item with the Chaos power grants Doom in all D
 
 ### M3 — The DOS Destruction damage distribution
 
-*Category: faithfulness.* Needs F41.1, F41.2 and F41.4 for MoM 1.31; other builds wait for
-their own hero progression and the user's version-development instruction.
-
-`BU_ProcessAttack` in `Calculator/dos_attack.js` already discovers Destruction and publishes
-its Chaos resistance roll and irreversible damage kind (131:0x9A19E..0x9A1A3).
-`dosTouchParams` (`Calculator/combat_phases.js`) still throws for that rider, and the support
-table rejects the control. Implement its damage distribution and publication against the
-existing reconstruction, including elemental protection, without duplicating rider admission.
-MoM 1.31 adds the defender's per-figure hits where CoM 1 adds a flat 100; verify each build's
-own path when implementing it.
-
-The `destructionNotInMoM` fixture claims a rule the 1.31 rider contradicts. Once the path is
-executable, restate it on a statable card or delete it (user, 2026-09-30). Its current
-setup also uses the retired To Block input; the restatement must use legal inputs and
-game-checked expectations, with the fixture restatement high priority once the path is
-executable (user, 2026-10-01).
+*Category: faithfulness.* CP 1.60 and CoM 1 remain deferred until their hero progression
+and the user's version-development instruction. Implement each build's distribution
+against `Reference docs/DOS reconstructed/combat.c`, reusing its own rider admission
+and elemental protection. CoM 1 adds a flat 100 where MoM 1.31 adds per-figure hits;
+verify each remaining build's own path and fixtures against its game.
 
 ## Open evidence questions
 

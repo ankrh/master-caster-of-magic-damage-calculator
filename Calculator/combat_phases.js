@@ -93,17 +93,12 @@ function cellTarget(unit, context) {
 }
 
 // Project the published call's rider list, poison rolls and chains into the touch helpers'
-// input shape. A listed rider is placed even when its failure chance is zero. A listed
-// Destruction rider halts because this projection has no damage distribution for it.
+// input shape. A listed rider is placed even when its failure chance is zero.
 function dosTouchParams(call, wantChains) {
   const delivers = dosCallDelivers(call);
   const riders = delivers ? call.riders : [];
   const rider = key => riders.find(entry => entry.key === key) || null;
   const failOf = entry => (entry ? dosResistanceFailChance(entry) : 0);
-  if (rider('destruction')) {
-    throw new Error('dosTouchParams: the call lists the DOS Destruction rider, which combat '
-      + 'resolution does not model (TASKS M3).');
-  }
   const lifeSteal = rider('lifeSteal');
   const poison = delivers ? call.poison : null;
   const chains = {};
@@ -121,6 +116,7 @@ function dosTouchParams(call, wantChains) {
     hang('deathTouch', rider('deathTouch'));
     hang('lifeSteal', lifeSteal);
     hang('lifeStealHeal', lifeSteal);
+    hang('destruction', rider('destruction'));
     hang('poison', poison);
   }
   const poisonStr = poison ? poison.rolls : 0;
@@ -130,6 +126,7 @@ function dosTouchParams(call, wantChains) {
     stoningFail: failOf(rider('stoningTouch')),
     deathTouchFail: failOf(rider('deathTouch')),
     dispelEvilFail: failOf(rider('dispelEvil')),
+    destructionFail: failOf(rider('destruction')),
     // Null selects no drain distribution when failure chance is zero; placement still
     // records the rider for its histogram.
     lifeStealMod: lifeSteal && lifeSteal.resistance + lifeSteal.save_modifier < 10
@@ -142,6 +139,7 @@ function dosTouchParams(call, wantChains) {
       deathTouch: !!rider('deathTouch'),
       dispelEvil: !!rider('dispelEvil'),
       lifeSteal: !!lifeSteal,
+      destruction: !!rider('destruction'),
     },
   };
 }
@@ -191,6 +189,7 @@ function dosTouchSpec(touch) {
     stoningFail: touch.stoningFail,
     deathTouchFail: touch.deathTouchFail,
     dispelEvilFail: touch.dispelEvilFail,
+    destructionFail: touch.destructionFail,
     lifeStealMod: touch.lifeStealMod,
     lifeStealRes: touch.lifeStealRes,
     placed: touch.placed,
@@ -232,6 +231,7 @@ function gazeTouchParams(dosCall, gazeActive, selfSleep, wantChains) {
     stoningWith:    active && touch.stoningFail > 0,
     deathTouchWith: active && touch.deathTouchFail > 0,
     dispelEvilWith: active && touch.dispelEvilFail > 0,
+    destructionWith: active && touch.destructionFail > 0,
     lifeStealWith:  active && touch.lifeStealMod !== null,
     // The gaze call's placement map, narrowed by the same `active` gate the `*With` booleans
     // use.
@@ -459,6 +459,7 @@ function gazeCallCompute(gazer, target, params) {
       stoningFail: touch.stoningWith ? touch.stoningFail : 0,
       deathTouchFail: touch.deathTouchWith ? touch.deathTouchFail : 0,
       dispelEvilFail: touch.dispelEvilWith ? touch.dispelEvilFail : 0,
+      destructionFail: touch.destructionWith ? touch.destructionFail : 0,
       targetHP: tgt.hp,
       lifeStealMod: touch.lifeStealWith ? touch.lifeStealMod : null,
       lifeStealRes: touch.lifeStealRes,
