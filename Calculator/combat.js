@@ -18,13 +18,12 @@
 //     aRemHP, aHP, aAlive, bRemHP, bHP, bAlive }
 //   phases: array of { label, atkDist, defDist, atkHP, defHP, atkHPper, defHPper, atkFigs, defFigs } or null
 
-// R6.2f E6 compares the battle unit's stored type against the five spell-defined DOS summon
-// types and the Demon type. These are source ids, not a general Fantastic or Summoned Unit label:
-// arbitrary custom units must not enter this predicate merely because the caller supplied the
-// combat-summoned context. Five ids are each build's SPELLDAT.LBX unit_type words; 169 is a
-// literal. Only spell 90 (Fire Elemental) differs: 158 in MoM, 153 in CoM 1. These are template
-// ids, not roster row ids.
-// PROVENANCE[dosCombatSummonPredicate]: UNVERIFIED versions=mom_1.31; gap=no anchor manifest entry yet; pointer=Reference docs/DOS reconstructed/G06.R.1.evidence.md
+// MoM 1.31's summon predicate compares the persistent unit type against five
+// SPELLDAT unit_type words and Demon's literal 169 (131:0x9F0B2..0x9F12C).
+// The words are 158, 187, 191, 192 and 194; their raw records and extraction are
+// in Reference docs/DOS reconstructed/G06.R.1.evidence.md, *Spell-table words*.
+// A supplied combat-summoned label does not substitute for this type test.
+// PROVENANCE[dosCombatSummonPredicate]: UNVERIFIED versions=mom_1.31; gap=the predicate's spell-table words have an evidence home but no implementation-span anchor; pointer=Reference docs/DOS reconstructed/G06.R.1.evidence.md#spell-table-words
 const DOS_COMBAT_SUMMON_PREDICATE_TYPES = Object.freeze({
   'mom_1.31': Object.freeze([158, 169, 187, 191, 192, 194]),
   'mom_cp_1.60.00': Object.freeze([158, 169, 187, 191, 192, 194]),
@@ -57,20 +56,24 @@ function resolveCombat(a, b, opts) {
   a = D.a;
   b = D.b;
 
-  // Blur: pre-defense hit negation, the target's (`dosClickContext`). The automatic-damage arm
-  // jumps past blur, the defense roll and Invulnerability together (`Reference docs/MoM binary
-  // analysis.md`, *Blur*).
+  // Blur filters hits before the defense roll. Automatic damage jumps to the poison
+  // gate at 131:0x9A2D8, bypassing Blur, defense and Invulnerability. The port
+  // queries the target's Blur gate; the shrinking hit loop is in the reconstruction.
+  // PROVENANCE[resolveBlur]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b
+  // ENGINE-CLAIM[resolveBlur]
   const bBlurChance = D.bBlurChance;
   const aBlurChance = D.aBlurChance;
 
-  // First Strike applies when A is voluntarily attacking in melee and B cannot negate it
-  // (`BU_AttackTarget` `0x9969C`-`0x996BC`; `Reference docs/MoM binary analysis.md`, *First
-  // Strike's 24-HP cutoff and Haste repeats*).
+  // MoM 1.31 First Strike requires the attacker's flag and no Negate First Strike
+  // on the defender (131:0x9969A and 0x996B3).
+  // PROVENANCE[resolveFirstStrike]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:417d660211acc935e88cba0f
+  // ENGINE-CLAIM[resolveFirstStrike]
   const hasFirstStrike = D.hasFirstStrike;
 
-  // Haste repeats melee, thrown/breath, and (most) ranged attacks, and 1.31 repeats the
-  // counterattack too: `Reference docs/MoM binary analysis.md`, *First Strike's 24-HP cutoff and
-  // Haste repeats*.
+  // MoM 1.31 Haste can repeat the ranged volley after its resource gate, repeats
+  // thrown/breath below the gaze types, and repeats both melee and counterattack.
+  // PROVENANCE[resolveHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:732ed1dee04cb164c684fce8 | Reference docs/DOS reconstructed/combat.c@span:15:a4b4bd5d8020c411ecdd2061 | Reference docs/DOS reconstructed/combat.c@span:14:096d6fd9d6459b1e8f5e50b4 | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
+  // ENGINE-CLAIM[resolveHaste]
   const aHaste = D.aHaste;
   const bHaste = D.bHaste;
   const bCounterHaste = bHaste;
@@ -85,8 +88,11 @@ function resolveCombat(a, b, opts) {
   const bAlive = bState.alive;
   const bRemHP = bState.remHP;
 
-  // R6.2f's summon test is consumed after BU_ApplyDamage has eliminated a unit. Keep the
-  // transition beside combat resolution rather than admitting the caller flag to DOS loading.
+  // After zeroing Cur_Figures, BU_ApplyDamage tests the summon predicate and writes
+  // the persistent unit's wp = 9 (131:0x87536..0x8755B). Publish that conditional
+  // transition beside the combat result.
+  // PROVENANCE[resolveSummonElimination]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:0d4b88daee0dd6fbaec9dab8
+  // ENGINE-CLAIM[resolveSummonElimination]
   const dosPostEliminationState = unit => {
     if (!dosCombatSummonPredicateMatches(ver, unit.unittype)) return null;
     return {
@@ -95,15 +101,14 @@ function resolveCombat(a, b, opts) {
     };
   };
 
-  // Black Sleep: sleeping unit cannot attack; all incoming conventional damage becomes Doom.
+  // The target's Black Sleep adds Doom to an attack call. A Black-Sleeping defender
+  // gets no melee counterattack (131:0x9975E).
+  // PROVENANCE[resolveBlackSleep]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0
+  // ENGINE-CLAIM[resolveBlackSleep]
   const aBlackSleep = D.aBlackSleep;
   const bBlackSleep = D.bBlackSleep;
-  // A Black-Sleeping attacker lands no outgoing attack: the DOS counterattack is gated on the
-  // acting unit's Black Sleep at `131:0x9975E` (`Reference docs/DOS reconstructed/combat.c`).
-  // Suppressing the *incoming* Wall of Fire and counterattack as well is the calculator's own
-  // boundary, not a gate the engine has: a sleeping unit is never selected to attack, so the
-  // engine has no such exchange to resolve, and returning an empty one keeps the projection
-  // unambiguous.
+  // This projection branch returns an empty exchange for a sleeping attacker,
+  // including empty incoming Wall of Fire and counterattack distributions.
   if (aBlackSleep) {
     return {
       phases: null,
@@ -125,23 +130,29 @@ function resolveCombat(a, b, opts) {
       bRemHP, bHP: b.hp, bAlive,
     };
   }
-  // Doom Damage: a call carries its automatic damage itself: `BU_ProcessAttack` sets it from the
-  // Doom flag, Multiple Gaze and the target's Black Sleep (131:0x99B16, 0x99B1D, 0x99EC5).
+  // The call's automatic-damage flag includes the attacker's stored Doom flag,
+  // Multiple Gaze's Doom addition (131:0x99B55..0x99B61), and the target's Black Sleep
+  // (131:0x99EBD..0x99ECB). Automatic damage bypasses the conventional rolls.
+  // PROVENANCE[resolveDoom]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:24:46869aaa74c5681bd5b16068 | Reference docs/DOS reconstructed/combat.c@span:8:36444bb08a835ae8f530a9dd | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
+  // ENGINE-CLAIM[resolveDoom]
   const aDoomsB = D.aSharedDoomsB;
   const aMeleeDoomsB = D.aMeleeDoomsB;
   const bMeleeDoomsA = D.bMeleeDoomsA;
 
-  // Invulnerability: reduces incoming damage by 2 per defense roll, hard-coded in the DOS builds
-  // (`Reference docs/MoM binary analysis.md`, the subtraction after each defense roll and the
-  // automatic-damage skip). Does NOT apply to resist-based effects or Doom.
+  // MoM 1.31 Invulnerability subtracts 2 after each conventional defense roll
+  // (131:0x9A2C9). The automatic-damage branch bypasses that subtraction; gaze
+  // kill rolls write their damage before it.
+  // PROVENANCE[resolveInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:24:80257eb59bee7ad9b7162326
+  // ENGINE-CLAIM[resolveInvulnerability]
   const aInvulnBonus = D.aInvulnBonus;
   const bInvulnBonus = D.bInvulnBonus;
 
-  // Cause Fear: reduces opponent's effective melee + touch-attack figures, before the melee
-  // exchange. The click reads `BU_CauseFear`'s test and roll in each direction
-  // (`dosClickContext`). v1.31 bugs: (1) defending Fear doesn't work; (2) attacker's Fear also
-  // self-fears attacker. Both are the caller's argument order: `Reference docs/MoM binary
-  // analysis.md`, *Cause Fear direction and resistance modifier*.
+  // MoM 1.31 calls BU_CauseFear(attacker, defender) for the First Strike, ordinary
+  // melee and counterattack. The failed defender figures reduce the attacker's
+  // melee count too, so attacker Death Immunity cannot prevent that self-fear.
+  // The defender is never the fear source on these calls.
+  // PROVENANCE[resolveFearDirections]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071 | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8
+  // ENGINE-CLAIM[resolveFearDirections]
   const aFear = D.aFear;
   const bFear = D.bFear;
   const bPFear = D.bPFear; // A's fear on B
@@ -154,12 +165,12 @@ function resolveCombat(a, b, opts) {
   const simultaneousFearLabel = hasDefenderFear && bFearedByA ? 'Cause Fear'
     : bFearedByA ? 'Attacker Cause Fear' : 'Defender Cause Fear';
 
-  // Whether the attacker has a thrown/breath attack (melee only): the call's effective strength
-  // must be > 0. Melee strength does NOT gate the rider: `BU_AttackTarget` admits it on attack
-  // type alone (`ranged_type >= RAT_THROWN`, `DOS reconstructed/combat.c:2605`), its melee entry
-  // carries no strength gate (`MoM binary analysis.md`, *phase gates in the caller*), and the
-  // routine's sole call site is unconditional (`DOS reconstructed/R6.2a.evidence.md`, *Call-site
-  // admission*). So a zero-melee attacker still throws.
+  // The melee branch dispatches the shared thrown/breath/gaze slot on ranged_type
+  // >= RAT_THROWN (131:0x99499), independently of melee strength. This distribution
+  // is built only for a positive-strength call; BU_ProcessAttack aborts the call
+  // at 131:0x99ED4 after its preliminary spell and gaze work.
+  // PROVENANCE[resolveThrownAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:71d45ff45a406d63d3b373eb | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveThrownAdmission]
   const dosThrown = !isRanged && a.thrownType !== 'none' && a.rtb > 0 && !aBlackSleep;
 
   const bToBlockVsAMelee = D.bToBlockVsAMelee;
@@ -167,19 +178,24 @@ function resolveCombat(a, b, opts) {
   const aToBlockVsBMelee = D.aToBlockVsBMelee;
   const aToBlockVsBShared = D.aToBlockVsBShared;
 
-  // --- Wall of Fire ---
-  // `Check_Wall_Of_Fire_Attack` (`dos_attack.js`) decides it and makes the Fireball call,
-  // ported up to its rolls.
+  // Wall of Fire is the Fireball call Check_Wall_Of_Fire_Attack makes after its
+  // square and movement gates (131:0x9EE6C), followed by BU_ApplyDamage. Read the
+  // ported call from dosClickContext.
+  // PROVENANCE[resolveWallOfFire]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:37:ff5177e395c761172603e836
+  // ENGINE-CLAIM[resolveWallOfFire]
   const wallOfFireActive = !!D.wallOfFire;
 
-  // --- Melee phase pipeline ---
-  // All non-ranged combat runs through a single joint-state engine, and each opening phase is
-  // dealt before the next reads living figures (CLAUDE.md, *Architecture*). The order is
-  // `BU_AttackTarget`'s (`Reference docs/DOS reconstructed/combat.c`).
+  // The joint tracks living figures between opening phases (CLAUDE.md,
+  // *Architecture*). BU_AttackTarget orders the shared attacker slot, defender gaze,
+  // Wall of Fire, First Strike, counterattack, ordinary melee and Haste repeat.
+  // PROVENANCE[resolveOpeningOrder]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:28:376e9a0289423769f1fb8c8b | Reference docs/DOS reconstructed/combat.c@span:37:add4fb7fb38667e01ca404aa | Reference docs/DOS reconstructed/combat.c@span:37:3a494cd686fbb20398f2e96e | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8 | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
+  // ENGINE-CLAIM[resolveOpeningOrder]
   const aGazeDoomStrP = (a.effectiveDoomGaze || 0) > 0 ? a.effectiveDoomGaze : 0;
   const bGazeDoomStrP = (b.effectiveDoomGaze || 0) > 0 ? b.effectiveDoomGaze : 0;
-  // A DOS gaze call runs its kill loops before its strength abort (131:0x99D73..0x99ED2), so a
-  // loop is active whenever the call's type runs it.
+  // The stoning and death gaze loops run before the attack-strength abort
+  // (131:0x99D73..0x99ED4), with their own type and immunity gates.
+  // PROVENANCE[resolveGazeBeforeStrength]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:24:80257eb59bee7ad9b7162326 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveGazeBeforeStrength]
   const aStoningGazeActiveP = D.aGazeKill.stoningActive;
   const bStoningGazeActiveP = D.bGazeKill.stoningActive;
   const aDeathGazeActiveP = D.aGazeKill.deathActive;
@@ -221,35 +237,27 @@ function resolveCombat(a, b, opts) {
     };
   }
 
-  // Immolation is the spell call each attack call makes, ported up to its rolls
-  // (`BU_ProcessAttack`, `dos_attack.js`), by the phase the call is dealt in (`dosClickContext`);
-  // its dice are `dosSpellDamageDist`'s. An automatic call rolls no defense, so its chain is
-  // withheld there.
+  // BU_ProcessAttack can make an Immolation Fireball call before its strength
+  // abort, gated by source Immolation and target Magic Immunity. dosClickContext
+  // partitions those calls by phase; an automatic spell has no defense-roll chain.
+  // PROVENANCE[resolveImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveImmolation]
   const bImmChain = D.bImmChain;
   const aImmChain = D.aImmChain;
 
   if (!isRanged) {
-    // There is deliberately no melee-initiation guard here: no build admits or refuses the
-    // exchange on the initiating card's attack strength, so a zero-melee attacker still engages
-    // and still gets counterattacked. `BU_AttackTarget`'s melee entry has "no strength gate in
-    // any build" (`Reference docs/MoM binary analysis.md`, *The zero-attack-strength abort, and
-    // what it takes down with it*, the `BU_AttackTarget` gate table). Its sole call site is
-    // unconditional, and the melee strength it reads at `0x9AE4B` only picks the
-    // ranged-versus-melee mode (`DOS reconstructed/R6.2a.evidence.md`, *Call-site admission*). In
-    // the body, the ordinary melee dispatch (`131:0x99939`) is reached with no strength test and
-    // the counterattack (`131:0x99823`) is gated only on defender Black Sleep (`131:0x9975E`) and
-    // `Figs > 0` (`131:0x99803`) — `DOS reconstructed/combat.c`, `BU_AttackTarget`.
-    // The only real melee-strength test is `BU_ProcessAttack`'s abort at `0x99ED2`, which
-    // discards a single attack call whose strength is 0; it is per call, never per exchange, so
-    // it cannot withhold the defender's counterattack, and the ported call carries it
-    // (`BU_ProcessAttack`, `dos_attack.js`).
+    // The MoM 1.31 caller dispatches ordinary melee without a melee-strength gate;
+    // it independently gates the defender's counterattack on Black Sleep and Figs > 0.
+    // BU_ProcessAttack's strength abort ends only that individual call.
+    // PROVENANCE[resolveMeleeAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+    // ENGINE-CLAIM[resolveMeleeAdmission]
 
     // Touch attack params: the melee calls' rider groups.
     const aTouchM = D.aTouchMelee;
     const bTouchM = D.bTouchMelee;
 
-    // A DOS gaze carries the touch group: `BU_ProcessAttack` merges its ranged flag record into
-    // every non-melee call, read off the gaze call (`gazeTouchParams`, `combat_phases.js`).
+    // Read the touch parameters from the gaze call via gazeTouchParams
+    // (combat_phases.js), with the same activity flags used by the gaze builder.
     const aTouchG = gazeTouchParams(D.aGaze, aGazeActiveP, aBlackSleep, wantChains);
     const bTouchG = gazeTouchParams(D.bGaze, bGazeActiveP, bBlackSleep, wantChains);
 
@@ -257,19 +265,19 @@ function resolveCombat(a, b, opts) {
     const aGazeKill = D.aGazeKill;
     const bGazeKill = D.bGazeKill;
 
-    // Immolation activation per phase: a call makes its Immolation call whenever it is made at
-    // all (`BU_AttackTarget` gates the defender's melee counterattack on its Black Sleep,
-    // 131:0x9975E).
+    // Read each phase's Immolation call from dosClickContext; the defender's melee
+    // flag additionally checks the Black Sleep value already read above.
     const aImmWithThrown = !!D.aImm.thrown;
     const aImmWithGaze   = !!D.aImm.gaze;
     const bImmWithGaze   = !!D.bImm.gaze;
     const aImmWithMelee  = !!D.aImm.melee;
     const bImmWithMelee  = !!D.bImm.melee && !bBlackSleep;
 
-    // Phase compute closures.
-    // Per-cell fear PMFs over the attacking side's unfeared count, or null where no fear reaches
-    // it. Each rolls over B's record figures (`calcUnfearedDist`): A's by the self-fear bug, and
-    // B's counterattack figures by A's fear on B (131:0x997FB).
+    // Per-cell fear distributions take the living count and B's record figure
+    // count separately. The latter bounds BU_CauseFear's rolls; its failed count
+    // comes off the attacking count at the caller's subtraction.
+    // PROVENANCE[resolveFearFigureBounds]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:4d383df2cd78159fb82d9d6d | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
+    // ENGINE-CLAIM[resolveFearFigureBounds]
     function aFearForCell(aAliveLocal, bRecordFigs) {
       if (aFearBug) return calcUnfearedDist(aAliveLocal, bRecordFigs, bPFear);
       return null;
@@ -334,7 +342,7 @@ function resolveCombat(a, b, opts) {
       bTouch: bTouchG,
     });
 
-    // Thrown / breath: A→B, fires before melee, in the one shared slot.
+    // Build A's shared thrown/breath distribution before applying the melee pair.
     const thrownTouch = dosTouchParams(dosThrown ? D.aShared : null, wantChains);
     const thrownPhase = buildThrownPhase(dosThrown, {
       a,
@@ -349,11 +357,11 @@ function resolveCombat(a, b, opts) {
       aHaste,
     });
 
-    // A MoM 1.31 joint always carries each cell's battle record: the post-click record is the
-    // one `BU_ApplyDamage` leaves when it applies the click's damage per kind, uncapped up to its
-    // 200 saturation (131:0x9B1E1 for the defender, 0x9B1ED for the attacker; `mom131CellApplied`,
-    // `engine.js`). Its Immolation and Wall of Fire calls read and move that record as well
-    // (`dosSpellDamageDist`, `buildWallOfFirePhase`).
+    // The joint carries each path's battle record. BU_ApplyDamage adds the raw
+    // per-kind damage to that record with a ceiling of 200 (131:0x873D5..0x8743F);
+    // mom131CellApplied in engine.js applies that record transition.
+    // PROVENANCE[resolveDamageRecordCeiling]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:20:37396a12275b9de28f3cfc2f
+    // ENGINE-CLAIM[resolveDamageRecordCeiling]
     let joint = makeJoint2D(aRemHP, bRemHP, { a, b });
     const breakdown = [];   // accumulate phase rows
 
@@ -390,10 +398,11 @@ function resolveCombat(a, b, opts) {
       labelParams.deathGaze ? chains.deathGaze : null,
     ];
 
-    // Only a gaze's conventional component is scored against Defense, and the target's Black
-    // Sleep turns that component into Doom damage for the whole row, whose builder passes the
-    // flag down once (`combat_phases.js`, the gaze phase builders). `gazeConsultsDefense`
-    // (`combat_special_attacks.js`) is the rule itself.
+    // Gaze kill loops write their damage independently of conventional defense.
+    // Black Sleep adds Doom to the conventional component, whose automatic-damage
+    // branch bypasses defense. gazeConsultsDefense selects the row's hover chain.
+    // PROVENANCE[resolveGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:24:80257eb59bee7ad9b7162326 | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
+    // ENGINE-CLAIM[resolveGazeDefense]
     const gazeDefenseChainForRow = (gazer, targetSleep, chain) =>
       (gazeConsultsDefense(gazer, targetSleep) ? chain : null);
 
@@ -438,9 +447,8 @@ function resolveCombat(a, b, opts) {
       breakdown.push({ label: 'Wall of Fire',
         atkDist: r.marginal, atkHP: aRemHP, atkHPper: a.hp, atkFigs: aAlive,
         defDist: [1], defHP: bRemHP, defHPper: b.hp, defFigs: bAlive,
-        // Wall of Fire is not an attack call, so it places no riders and `phaseRiderRows`
-        // returns an empty array; the name is stated anyway so the row cannot be the one that
-        // has a `melee` slot and nothing to call it.
+        // phaseRiderRows returns no rider slots for this spell-only row. State its
+        // attack label explicitly for the renderer.
         attackLabels: { atk: 'Wall of Fire' },
         riders: phaseRiderRows(r, 'atk', 'def'),
         atkDestroyPct: jointDestroyedProbability(joint, 'a'),
@@ -475,9 +483,8 @@ function resolveCombat(a, b, opts) {
     applyDefenderGazePhase(bGazePhase, defenderGazeLabels);
     applyWallOfFirePhase();
 
-    // B's counts at the counterattack's fear call, per cell: its living figures, which the
-    // failures come off, and its record's figures, which `BU_CauseFear` rolls over
-    // (`bFearForCell`). Merged over equal pairs.
+    // Merge the living and record figure counts from each joint path. The fear
+    // distribution needs both counts (see PROVENANCE[resolveFearFigureBounds]).
     const bFearCounts = (j) => {
       const counts = new Map();
       for (let cumA = 0; cumA < j.length; cumA++) {
@@ -507,11 +514,13 @@ function resolveCombat(a, b, opts) {
     });
 
     if (hasFirstStrike) {
-      // FS path. With Haste: FS strike → (counter + 2nd strike simultaneous).
-      // Without Haste: FS strike → counter sequentially.
+      // This branch publishes First Strike separately, followed by a combined
+      // counterattack/Haste-strike row or by the counterattack alone.
 
-      // Step 5: the Cause Fear row before the First Strike: MoM 1.31's self-fear bug, which the
-      // First Strike block rolls before its strike (131:0x996CA).
+      // Publish the fear sample from before First Strike (131:0x996CA); MoM 1.31
+      // subtracts that defender-based count from the attacker's strike figures.
+      // PROVENANCE[resolveFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
+      // ENGINE-CLAIM[resolveFirstStrikeFear]
       const beforeFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, false, showFearNoop, null);
       if (beforeFear) {
         breakdown.push({ label: 'Defender Cause Fear', mode: 'feared',
@@ -523,9 +532,11 @@ function resolveCombat(a, b, opts) {
 
       let fsResult;
       if (aHaste) {
-        // The DOS engine couples the First Strike and the Haste strike to one fear sample;
-        // otherwise no fear roll happens on FS, so coupling is moot — fall through to the
-        // independent path.
+        // The First Strike and Haste strike reuse Feared_Figures: the repeat subtracts
+        // the same local without another BU_CauseFear call (131:0x99996). Share that
+        // sample across these computes when self-fear is active.
+        // PROVENANCE[resolveFirstStrikeFearReuse]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:e1390492fcea3ecd3481da5e | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
+        // ENGINE-CLAIM[resolveFirstStrikeFearReuse]
         const coupleKa = aFearBug && aHaste;
         fsResult = applyFsBlockHaste(joint,
           { fsStrike: fsStrikeCompute, secondStrike: secondStrikeCompute,
@@ -611,8 +622,10 @@ function resolveCombat(a, b, opts) {
       const pair = applySimultaneousPair(joint, counterPhase, meleePhase, aRemHP, bRemHP);
       joint = pair.joint;
 
-      // A Doom slot is not scored against Defense at all (`calcDoomDist`), so its base-roll
-      // histogram carries no defense chain rather than one that explained nothing.
+      // The automatic-damage branch bypasses defense. Omit the defense hover chain
+      // for that base-roll histogram.
+      // PROVENANCE[resolveMeleeDoomChain]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
+      // ENGINE-CLAIM[resolveMeleeDoomChain]
       const meleeRiderRows = [...phaseRiderRows(pair.ridersB, 'def', 'atk',
         rowRiderChains(aTouchM.chains, aMeleeDoomsB ? null : defChains.bDefVsA, bImmChain)),
       ...phaseRiderRows(pair.ridersA, 'atk', 'def',
@@ -666,8 +679,8 @@ function resolveCombat(a, b, opts) {
       bLifeStealExpected: expectedDamage(exactBHealedDist),
       aPostCombatStateMean: jointCombatHealingStateMeans(joint, 'a'),
       bPostCombatStateMean: jointCombatHealingStateMeans(joint, 'b'),
-      // The same record read as four distributions, which is what a second moment needs
-      // (F268.7). `regularDamage` is not among them; `combat_state.js` states why.
+      // Read category distributions from the same joint paths for their second
+      // moments; combat_state.js defines the published categories.
       aPostCombatCategoryDists: jointCombatHealingCategoryDists(joint, 'a'),
       bPostCombatCategoryDists: jointCombatHealingCategoryDists(joint, 'b'),
       aRemHP, aHP: a.hp, aAlive,
@@ -675,18 +688,25 @@ function resolveCombat(a, b, opts) {
     };
   }
 
-  // --- Ranged: attacker shoots, no counter-attack ---
+  // The ranged arm calls BU_ProcessAttack with am_Ranged and returns before
+  // the melee/counterattack dispatch (131:0x99329, 0x9944B, 0x9946E).
+  // PROVENANCE[resolveRangedDispatch]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:ace0fbea26a904a3f39c8312 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
+  // ENGINE-CLAIM[resolveRangedDispatch]
   let dmgToB = aAlive > 0 && bRemHP > 0 && a.rtb > 0 && !aBlackSleep
     ? (aDoomsB ? calcDoomDist(aAlive, a.rtb)
                : calcTotalDamageDist(aAlive, a.rtb, a.toHitRtb,
                    bDefVsAShared, bToBlockVsAShared, b.hp, bInvulnBonus, bBlurChance))
     : [1];
 
-  // Touch attacks accompanying the volley are the ranged call's rider group. A volley whose
-  // call aborts on its strength (131:0x99ED2) deals no rider.
+  // Read the ranged call's touch parameters. A call that aborts on its strength
+  // does not reach the touch rolls after the conventional-damage block.
+  // PROVENANCE[resolveRangedTouchAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5 | Reference docs/DOS reconstructed/combat.c@span:23:6cf4a91992e0810411cb9510
+  // ENGINE-CLAIM[resolveRangedTouchAdmission]
   const aTouchR = D.aTouchShared;
-  // The volley's Immolation call comes before its strength abort (131:0x99D5F, 0x99ED2), and
-  // reads the defender's record as the click leaves it.
+  // The ranged call reaches the Immolation gate before its strength abort
+  // (131:0x99D57..0x99D70, 0x99ED4). Query it against the defender's record.
+  // PROVENANCE[resolveRangedImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveRangedImmolation]
   const aImmDistR = !(D.aImm.ranged && aAlive > 0 && bAlive > 0 && bRemHP > 0) ? null
     : dosSpellDamageDist(D.aImm.ranged, combatHealStateFromUnit(b));
   const rangedTouchSpec = {
@@ -697,10 +717,11 @@ function resolveCombat(a, b, opts) {
   };
   let tR = convolveTouchAttacks(dmgToB, aAlive, rangedTouchSpec);
 
-  // Haste repeats the volley where the engine's repeat gate makes the second call:
-  // `BU_AttackTarget`'s mana and ammunition tests on the records (`dosHasteRangedRepeat`,
-  // `dos_run.js`). Self-convolving captures both the main ranged damage and all touch +
-  // immolation effects folded in above.
+  // BU_AttackTarget's Haste repeat is gated on its mana/ammunition branch and
+  // Can_Attack_Again. dosHasteRangedRepeat publishes that gate; repeatTouchAttack
+  // combines the second call's damage and riders with the first.
+  // PROVENANCE[resolveRangedHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:732ed1dee04cb164c684fce8 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
+  // ENGINE-CLAIM[resolveRangedHaste]
   const hasteDoublesRanged = D.aHasteRangedRepeat
     && a.rtb > 0 && aAlive > 0 && bRemHP > 0;
   if (hasteDoublesRanged) {

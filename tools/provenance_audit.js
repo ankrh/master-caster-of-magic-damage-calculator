@@ -7,6 +7,9 @@
 // cannot use one of those constructors are declared with STAT-FORMULA and are checked by the same
 // machinery.
 //
+// ENGINE-CLAIM[id] marks source-backed prose at its claim site. It uses the same adjacent
+// PROVENANCE binding as a formula; code documentation without an engine claim needs no marker.
+//
 // Reviewed source excerpts may use `path@span:<line-count>:<sha256-prefix>`. The digest locates
 // the exact 1-40-line excerpt wherever it currently lives, so unrelated insertions do not move
 // the citation while an edit inside the reviewed excerpt still invalidates its manifest binding.
@@ -233,6 +236,8 @@ function discoverFormulaSites(file, text) {
     return null;
   }
   lines.forEach((line, index) => {
+    const claim = /^\s*\/\/\s*ENGINE-CLAIM\[([^\]]+)\]\s*$/.exec(line);
+    if (claim) sites.push({ id: claim[1], kind: 'engine claim', line: index + 1, file });
     const functionMatch = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
     if (functionMatch && directFunctionIds.has(functionMatch[1])) {
       sites.push({ id: directFunctionIds.get(functionMatch[1]), kind: 'direct function', line: index + 1, file });
@@ -370,6 +375,12 @@ function runAudit() {
     comments.push(...readProvenanceComments(file, lines));
   }
 
+  const manifest = fs.existsSync(verifiedManifestPath)
+    ? JSON.parse(fs.readFileSync(verifiedManifestPath, 'utf8')) : {};
+  return validateBindings(sites, comments, manifest);
+}
+
+function validateBindings(sites, comments, manifest) {
   const sitesById = new Map();
   for (const site of sites) {
     if (!sitesById.has(site.id)) sitesById.set(site.id, []);
@@ -382,20 +393,21 @@ function runAudit() {
   }
 
   for (const [id, formulaSites] of sitesById) {
+    if (formulaSites.some(site => site.kind === 'engine claim') && formulaSites.length !== 1) {
+      fail(`duplicate engine claim site ${id}`);
+    }
     const comment = commentsById.get(id);
     if (!comment) {
       const first = formulaSites[0];
       fail(`${first.file}:${first.line} ${first.kind} formula ${id} has no PROVENANCE comment`);
     }
     if (!formulaSites.some(site => site.file === comment.file && Math.abs(site.line - comment.line) <= 14)) {
-      fail(`${comment.file}:${comment.line} PROVENANCE[${id}] is not adjacent (within 14 lines) to its formula`);
+      fail(`${comment.file}:${comment.line} PROVENANCE[${id}] is not adjacent (within 14 lines) to its site`);
     }
   }
-  const manifest = fs.existsSync(verifiedManifestPath)
-    ? JSON.parse(fs.readFileSync(verifiedManifestPath, 'utf8')) : {};
   const seenVerified = new Set();
   for (const [id, comment] of commentsById) {
-    if (!sitesById.has(id)) fail(`${comment.file}:${comment.line} PROVENANCE[${id}] has no formula site`);
+    if (!sitesById.has(id)) fail(`${comment.file}:${comment.line} PROVENANCE[${id}] has no formula/claim site`);
     if (comment.body.startsWith('VERIFIED ')) {
       const parsed = validateVerifiedComment(comment);
       const expected = manifest[id];
@@ -415,13 +427,15 @@ function runAudit() {
 
   const unverified = comments.filter(comment => comment.body.startsWith('UNVERIFIED '));
 
-  return { formulas: sitesById.size, verified: comments.length - unverified.length, unverified: unverified.length };
+  const claims = [...sitesById.values()].filter(group => group[0].kind === 'engine claim').length;
+  return { sites: sitesById.size, formulas: sitesById.size - claims, claims,
+    verified: comments.length - unverified.length, unverified: unverified.length };
 }
 
 if (require.main === module) {
   try {
     const result = runAudit();
-    console.log(`Provenance audit passed: ${result.formulas} formulas (${result.verified} verified, ${result.unverified} UNVERIFIED).`);
+    console.log(`Provenance audit passed: ${result.formulas} formulas + ${result.claims} engine claims (${result.verified} verified, ${result.unverified} UNVERIFIED).`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
@@ -430,5 +444,5 @@ if (require.main === module) {
 
 module.exports = {
   calculatorFiles, computeVerifiedBinding, discoverFormulaSites, hasImplementationWrite, isReconstructedCodeFence,
-  makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments,
+  makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments, validateBindings,
 };

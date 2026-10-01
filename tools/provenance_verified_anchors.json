@@ -1,1 +1,26 @@
-{}
+{
+  "resolveBlur": "37fbad7f05ede907a94db4b2e41f2e5333f3f09187be194088c155210ea82ca9",
+  "resolveFirstStrike": "dcf7136f10ad59e35aba0f0cb16f3e922b004c6f980304d0dbea1dcbac04422d",
+  "resolveHaste": "5dbbf8fd43fdc4105f818bae467e1bf45b47fb118a0d746cb62458737b10101a",
+  "resolveSummonElimination": "b2bc17e623df4b62daa4a3146c5a78ec51a61b5f476a2c58724749545b2a7b43",
+  "resolveBlackSleep": "f1b9b18171b22ac03c29c3760516e014cd77b03cba9ccea1ea35f9533b9fc870",
+  "resolveDoom": "7f1ef15d0827488aefcc4e10b4d34172397b3196e130e7926c36ab12ea6793d7",
+  "resolveInvulnerability": "c0995d7b32d24164aea2e2fc1624658a4c8b40a9e3cd8be1a1d5eb26eb919627",
+  "resolveFearDirections": "f9b0b13730694acb8ee38cae2d4770fe2566e691eb571a6d7c24d22651380b2e",
+  "resolveThrownAdmission": "f173d105934cdc3e6e8cb810e3710876a3f49e4dba71f3b1dce703739d3382ef",
+  "resolveWallOfFire": "f83a637fd9bdaa60c9abde7aa175614339ca246587cb4f4a5874f8dc46ff8170",
+  "resolveOpeningOrder": "b3e64353504c18583630b460c3810aab80d317584fdc3aefa4c8a4ec8d56579a",
+  "resolveGazeBeforeStrength": "c02e26cedc9c52c8408e87fd4da068e746713bc82e49998139cd68e040fe3426",
+  "resolveImmolation": "4ab50cb1c20945e09ac911ffcf56179e2585d73bb70cf8830dac4aed5120d2ef",
+  "resolveMeleeAdmission": "fb6d1e19f9e1d5d1a561acab38c6b6931683083fd4ec04741d43e0d58d84d356",
+  "resolveFearFigureBounds": "091e587b3a1e9bcae60fb31acd10e3296c48216ff744be1c3cb4b41f2823d1bb",
+  "resolveDamageRecordCeiling": "27d0585295df550599fa0ae6a11c17ab13d313595efdb85e8a256770f7ebd88c",
+  "resolveGazeDefense": "e6119d8a0e09f6f895f94e44ea4a598d35d8fc4e6397fa93295ec13df86f324b",
+  "resolveFirstStrikeFear": "79b150206faecde94cf31ceaf87e17135e4825175adc94b1bd8d329782527839",
+  "resolveFirstStrikeFearReuse": "58e2ed4380caf27dc582edd3cd5fc5380d71a16e7f76e6454fc7a3c88dd6080f",
+  "resolveMeleeDoomChain": "2d97c67cf50aa98b3d19a76472cb26c6c703ea9f4f338d7b16120e321f961d29",
+  "resolveRangedDispatch": "c9cae5764b6d104742897ab2fdfd713032029b469800b27419ad6ff9e4762182",
+  "resolveRangedTouchAdmission": "ed958d01107e79bbfb794560cb41508245ef7672b440542930b024065c127b2b",
+  "resolveRangedImmolation": "4ab50cb1c20945e09ac911ffcf56179e2585d73bb70cf8830dac4aed5120d2ef",
+  "resolveRangedHaste": "b924ac7791f968644952ccbb720331d9ced64bfc87f768f621a7c76e9c4feaa4"
+}

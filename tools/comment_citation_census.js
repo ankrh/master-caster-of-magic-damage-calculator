@@ -2,9 +2,9 @@
 'use strict';
 
 // Census of comment blocks that state engine behavior with nothing to check them against — the
-// measurement behind T8. `npm run provenance` sees a claim only through an adjacent
-// `PROVENANCE[id]`/`STAT-FORMULA[id]` anchor, so prose out of anchor range is unchecked by
-// construction, and prose that names no source at all cannot even be checked by hand.
+// measurement behind T8. `node tools/provenance_audit.js` sees a claim only through an adjacent
+// `PROVENANCE[id]`/`STAT-FORMULA[id]`/`ENGINE-CLAIM[id]` anchor. Prose out of anchor range is
+// unchecked by construction, and prose that names no source at all cannot even be checked by hand.
 //
 // T6 measured the same gap on 2026-08-17 but committed no script, so its block definition is
 // unrecoverable and its counts are not reproducible. This file fixes one:
@@ -12,8 +12,8 @@
 //   * A **block** is a run of consecutive whole-line comments, broken by any non-comment line.
 //     Trailing comments after code are not blocks.
 //   * A **citation line** is one the provenance audit itself would read: a comment whose text
-//     begins `PROVENANCE[id]:` or `STAT-FORMULA[id]`. A prose sentence that merely mentions an
-//     anchor by name is not one — it is a pointer, counted below.
+//     begins `PROVENANCE[id]:`, `STAT-FORMULA[id]` or `ENGINE-CLAIM[id]`. A prose sentence
+//     that merely mentions an anchor by name is not one — it is a pointer, counted below.
 //   * A **prose line** is any other comment line. A block with none is a bare citation and is
 //     not counted.
 //   * **Multi-line** means two or more prose lines. One-line notes are excluded: a single line
@@ -22,7 +22,7 @@
 // Each multi-line block is then one of three:
 //
 //   * **anchored** — a citation line falls within `WINDOW` lines of it, above its first line or
-//     below its last. `npm run provenance` hashes that citation, so the claim is checked.
+//     below its last. `node tools/provenance_audit.js` hashes that citation, so the claim is checked.
 //   * **pointer** — no anchor in range, but the prose names where the claim lives: a
 //     `Reference docs/` path, an anchor id, or an executable
 //     address the root `CLAUDE.md` ranks above prose. A reader can check it; the audit still
@@ -44,7 +44,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const WINDOW = 8;
 
 // A citation the provenance audit reads: the token opens the comment.
-const CITATION_LINE = /^\s*(?:\/\/|\*)?\s*(?:PROVENANCE\[[^\]]+\]:|STAT-FORMULA\[[^\]]+\])/;
+const CITATION_LINE = /^\s*(?:\/\/|\*)?\s*(?:PROVENANCE\[[^\]]+\]:|STAT-FORMULA\[[^\]]+\]|ENGINE-CLAIM\[[^\]]+\])/;
 // A prose pointer: names the home of the claim without being an audited anchor — an evidence
 // path, an anchor id, a project document, or a source file the routing table in the root
 // `CLAUDE.md` covers (the DOS reconstruction's `.c`, the Caster `.pas`, a `.CAS` script, an

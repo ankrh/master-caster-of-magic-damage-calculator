@@ -18,7 +18,6 @@ is resolved within or after. Within each group rows keep their relative order.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
 | 3 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
 | 4 | **T8.4** | The unsourced engine claims in `combat_phases.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
 | 5 | **T8.5** | The unsourced engine claims in the remaining current sources get a citation or an evidence home. MoM 1.31 and shared-code part only until the user starts the other versions. |
@@ -1016,10 +1015,11 @@ that makes no engine claim. Read each block to distinguish those cases. A source
 a claim inspectable; an adjacent provenance anchor is needed for the provenance audit to see it.
 Use `tools/comment_quotation_check.js` on the sources triaged and inspect every missing quote.
 
-Subtasks: **T8.1** `Calculator/combat.js`; **T8.2**
+Subtasks: **T8.2**
 `Calculator/combat_special_attacks.js`; **T8.4** `Calculator/combat_phases.js`;
 **T8.5** the remaining current sources. For version-specific claims, only the MoM 1.31 path
 is active until the user starts the other versions; shared code documentation is in scope.
+Deferred: **T8.1** `Calculator/combat.js`, other versions only.
 Re-measure the population rather than carrying counts or file lists from the deleted derivation
 system. Missing binary evidence is filed through the project's reconstruction procedure,
 not supplied by an inferred formula.

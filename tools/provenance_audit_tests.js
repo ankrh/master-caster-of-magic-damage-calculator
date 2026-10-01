@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   computeVerifiedBinding, discoverFormulaSites, hasImplementationWrite,
-  makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments,
+  makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments, validateBindings,
 } = require('./provenance_audit');
 
 const sample = [
@@ -142,7 +142,16 @@ fs.rmSync(temporaryRoot, { recursive: true, force: true });
 
 const result = runAudit();
 assert(result.formulas > 0, 'repository audit must find formulas');
-assert.strictEqual(result.formulas, result.verified + result.unverified);
+assert.strictEqual(result.sites, result.verified + result.unverified);
+assert.strictEqual(result.sites, result.formulas + result.claims);
+
+const generatedManifest = JSON.parse(require('child_process').execFileSync(process.execPath,
+  [path.join(__dirname, 'generate_provenance_manifest.js')], {
+    cwd: path.join(__dirname, '..'), encoding: 'utf8',
+  }));
+assert.deepStrictEqual(generatedManifest,
+  JSON.parse(fs.readFileSync(path.join(__dirname, 'provenance_verified_anchors.json'), 'utf8')),
+  'the manifest generator must reproduce reviewed bindings, including stable-span citations');
 
 // The binding a reviewer recorded for this citation when `destinyEligibility` was VERIFIED.
 const reviewedDestinyBinding = '7ca0f389d25a8c1aae80fe2a6a10754dea3de0ffc58f077b9e6d2c3acefcf768';
@@ -158,7 +167,41 @@ const unrelatedBinding = computeVerifiedBinding(
 assert.notStrictEqual(unrelatedBinding, reviewedDestinyBinding,
   'wrong-but-code-shaped source range must fail the formula-specific binding');
 
+// Explicit prose claims bind the same reviewed source metadata as a numeric formula.
+const claimSource = 'Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87';
+const claimLines = [
+  '// The engine applies this gated transform.',
+  `// PROVENANCE[exampleClaim]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=${claimSource}`,
+  '// ENGINE-CLAIM[exampleClaim]',
+  'const result = readEngineRecord();',
+];
+const claimSites = discoverFormulaSites('claim.js', claimLines.join('\n'));
+const claimComments = readProvenanceComments('claim.js', claimLines);
+assert.deepStrictEqual(claimSites.map(site => site.kind), ['engine claim']);
+const claimAudit = validateBindings(claimSites, claimComments, { exampleClaim: reviewedDestinyBinding });
+assert.strictEqual(claimAudit.claims, 1);
+assert.strictEqual(claimAudit.formulas, 0);
+assert.strictEqual(claimAudit.verified, 1);
+assert.throws(() => validateBindings(claimSites, claimComments, {}),
+  /lacks a formula-specific anchor manifest entry/,
+  'an engine claim needs its own reviewed source binding');
+assert.throws(() => validateBindings(claimSites, claimComments, { exampleClaim: unrelatedBinding }),
+  /differs from its reviewed formula-specific anchor/,
+  'a wrong-but-resolvable source binding cannot verify a prose claim');
+assert.throws(() => validateBindings(claimSites, [], {}), /has no PROVENANCE comment/,
+  'a claim marker without its binding must fail');
+assert.throws(() => validateBindings([], claimComments, {}), /has no formula\/claim site/,
+  'a binding without its claim marker must fail');
+assert.throws(() => validateBindings(
+  discoverFormulaSites('claim.js', `${claimLines.join('\n')}\n// ENGINE-CLAIM[exampleClaim]`),
+  claimComments, {}), /duplicate engine claim site/,
+  'two independently editable claims cannot share one binding');
+assert.throws(() => validateBindings(claimSites, [...claimComments, ...claimComments], {}),
+  /duplicate PROVENANCE/, 'duplicate claim bindings must fail');
+assert.throws(() => validateBindings(claimSites, [{ ...claimComments[0], line: 25 }], {}),
+  /is not adjacent/, 'a distant binding must not cover an unrelated claim');
+
 assert.throws(() => discoverFormulaSites('synthetic.js', "case 'elite': return { atk: 2 };"),
   /stat-table case needs an adjacent STAT-FORMULA id/);
 
-console.log(`Provenance tooling checks passed: 40 assertions; ${result.formulas} repository formulas.`);
+console.log(`Provenance tooling checks passed; ${result.formulas} formulas and ${result.claims} engine claims.`);
