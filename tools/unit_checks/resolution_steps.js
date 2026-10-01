@@ -140,6 +140,31 @@ function runResolutionStepChecks(ctx) {
   assert(shipDefender.run.g.grid.square === 0 && shipDefender.a.dos.refusal
     && shipDefender.run.g.BATTLE_UNIT[shipDefender.run.click.units.a].status === 3,
   'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
+  // The native builder supplies the path's buffers before the loader; redraw precedes fill.
+  // These structural claims cannot be observed in a damage-only fixture.
+  const filled = portClick131(ctx,
+    { hp: 10, rtb: 1, rtbType: 'magic_c', cityPosition: 'inner', abilities: { ccFlight: true } },
+    { hp: 10, cityPosition: 'wall' },
+    { cityWalls: 'intact', rangedCheck: true, rangedDist: '2' });
+  const gridState = filled.run.g;
+  const gridWrites = filled.run.log.filter(row => row.family === 'combat_grid');
+  assert(gridState.combat_grid.every(row => row.cell.every(Number.isInteger))
+    && gridWrites.length >= gridState.combat_grid.flatMap(row => row.cell).length
+    && gridWrites.every(row => row.stack.includes('FUN_6D3EE')
+      && row.site.startsWith('FUN_6D3EE@mom131:')),
+  'MoM 1.31: every click-grid cell comes from the native fill, with recorder provenance');
+  const firstProducer = filled.run.log.findIndex(row => row.stack.includes('FUN_DB3C8'));
+  const firstLoader = filled.run.log.findIndex(row => row.stack.includes('FUN_75D93'));
+  const firstRedraw = filled.run.log.findIndex(row => row.stack.includes('FUN_774FB'));
+  const firstFill = filled.run.log.findIndex(row => row.stack.includes('FUN_6D3EE'));
+  assert(firstProducer >= 0 && firstLoader > firstProducer && firstRedraw > firstLoader
+    && firstFill > firstRedraw,
+  'MoM 1.31: native cost producer precedes loader, and redraw precedes grid fill');
+  assert(gridState.move_cost_map.value !== gridState.path_cost.value
+    && gridState.path_cost.value !== gridState.g_D144.value
+    && filled.run.log.some(row => row.stack.includes('FUN_DC12F') && row.family === 'path_cost')
+    && filled.run.log.some(row => row.stack.includes('FUN_DC12F') && row.family === 'g_D144'),
+  'MoM 1.31: the click runs the native path routine on distinct cost and parent buffers');
 }
 
 module.exports = { runResolutionStepChecks };

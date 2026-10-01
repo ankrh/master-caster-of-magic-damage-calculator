@@ -93,37 +93,14 @@ function dosRunClick(translation, options = {}) {
       }
     }
   }
-  // The handler reads the square's grid byte, which the fill `FUN_6D3EE` writes (`combat.c`,
-  // section F544). The port does not run the fill; it states the defender's cell as the fill
-  // leaves it (F544, *Answer*): an active unit's square is never a move target, and it holds the
-  // unit's index when its `Image_Effect` is not 5 (131:0x6D61B, write 0x6D653); otherwise the
-  // background 0xFE (131:0x6D56C), or 0x63 where the wall-cell pass writes it (131:0x6D582..
-  // 0x6D5DF): a walled city, the clicking unit on `_combat_attacker_player`'s side with Wall
-  // Crusher, and a wall cell. A defender whose `status` is not 0 gets no index and no obstacle
-  // mark, so whether the path grid makes its square a move target (131:0x6D6FD) decides its
-  // cell, and the path grid is not ported.
-  //
-  // The `Image_Effect` the fill reads is the last redraw's (F509, *What the click reads*): the
-  // redraw at 131:0x6B428 before the fill at 0x6B432, or a later one. Its per-unit pass
-  // (`FUN_774FB`) reads the units' squares, so the port runs it where it states them, at the
-  // click, on the records as they stand there, as it states the fill's cell: the grid is stated
-  // once, from the records at the click.
+  // The redraw and native fill run from the records at the click (CLAUDE.md, Rulings).
   const clickable = !click.positionRefusal && !unsupported.length;
   if (clickable && defender.status !== bus_Active) {
     unsupported.push(`Click: a defender with status ${defender.status} gets no index on its grid `
       + 'square from the fill FUN_6D3EE (131:0x6D606), and whether its path grid makes the square '
       + 'a move target (131:0x6D6FD) is not ported (F544)');
   }
-  const defenderCell = () => {
-    if (defender.Image_Effect !== F509_IE_INVISIBLE_HIDDEN) return click.units.b; // 131:0x6D653
-    if (g.battlefield.walled === ST_TRUE                                       // 131:0x6D588
-        && attacker.controller_idx === g.DGROUP._combat_attacker_player       // 131:0x6D5A1
-        && (attacker.Abilities & UA_WALL_CRUSHER)                             // 131:0x6D5B7
-        && Combat_Grid_Cell_Has_City_Wall(g, defender.cgx, defender.cgy) === ST_TRUE) { // 0x6D5D2
-      return CMB_GRID_WALL_CELL;                                              // 131:0x6D5DF
-    }
-    return CMB_GRID_BACKGROUND;                                               // 131:0x6D56C
-  };
+  const defenderCell = () => g.combat_grid[defender.cgy].cell[defender.cgx];
   // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
   const place = pair => {
     for (const side of ['a', 'b']) {
@@ -133,11 +110,7 @@ function dosRunClick(translation, options = {}) {
       putStated(bu, 'cgy', cgy, 'cards:city positions and attack distance');
     }
   };
-  const clickOn = cell => {
-    putStated(g.combat_grid[defender.cgy], 'cell', cell,
-      'convention:the defender\'s cell as FUN_6D3EE leaves it (F544)', defender.cgx);
-    return Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
-  };
+  const clickOn = () => Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
 // ENGINE-CLAIM[runWallCellArm]
 // PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:91c04bbba38f8eb1ea8226d9
 // A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
@@ -153,9 +126,10 @@ function dosRunClick(translation, options = {}) {
       const reached = portDryRun(() => {
         place(pair);
         FUN_774FB(g);
+        FUN_6D3EE(g);
         const cell = defenderCell();
         if (cell === CMB_GRID_WALL_CELL) return false;
-        const trial = clickOn(cell);
+        const trial = clickOn();
         return !!trial.attack && !trial.attack.refused;
       });
       if (reached) {
@@ -168,6 +142,7 @@ function dosRunClick(translation, options = {}) {
   let cell = null;
   if (clickable && !unsupported.length) {
     FUN_774FB(g);
+    FUN_6D3EE(g);
     cell = defenderCell();
     if (cell === CMB_GRID_WALL_CELL) {
       unsupported.push('Click: the defender is hidden from the grid (Image_Effect 5, '
@@ -177,7 +152,7 @@ function dosRunClick(translation, options = {}) {
     }
   }
   let attack = null;
-  if (clickable && !unsupported.length) attack = clickOn(cell);
+  if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
   return { g, click, squares, attack, requests: [...overland, ...requests], log,

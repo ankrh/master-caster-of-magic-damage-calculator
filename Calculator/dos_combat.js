@@ -222,6 +222,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, list[si], bu);                         // 131:0x75DD2..0x75DF0
     if (g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75DF8..0x75E23
+      put(D, 'g_D382', 1, S + '0x75E25');
       put(bu, 'status', 3, S + '0x75E39');
     }
     // 131:0x75E3E..0x75E72: `bufpi = Combat_Figure_Load(type, si)`, the figure picture; not modelled.
@@ -246,6 +247,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, si, bu);                               // 131:0x75F98..0x75FAC
     if (g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75FB4..0x75FDF
+      put(D, 'g_D380', 1, S + '0x75FE1');
       put(bu, 'status', 3, S + '0x75FF5');
     }
     put(bu, 'controller_idx', D._combat_defender_player, S + '0x7603D');
@@ -416,20 +418,353 @@ const FUN_7A80A = portRoutine('FUN_7A80A', (g, side) => {
   }
 });
 
+// --- Movement-grid selectors -- combat.c, section F544 ---
+const FUN_75B58 = portRoutine('FUN_75B58', (g, battle_unit_idx) => {
+  const flags = g.BATTLE_UNIT[battle_unit_idx].Move_Flags;
+  if (flags & 0x08) return 2;                                  // 131:0x75B72
+  if (flags & 0x04) return 5;                                  // 131:0x75B8D
+  if (flags & 0x20) { /* 131:0x75BA1: empty arm */ }
+  else if (flags & 0x40) { /* 131:0x75BB9: empty arm */ }
+  else if (flags & 0x02) return 4;                             // 131:0x75BD8
+  return 1;                                                   // 131:0x75BDD
+});
+
+const FUN_6D8B4 = portRoutine('FUN_6D8B4', (g, battle_unit_idx) => {
+  const flags = g.BATTLE_UNIT[battle_unit_idx].Move_Flags;
+  if (flags & 0x10) return 6;                                  // 131:0x6D8CE
+  if (flags & 0x80) return 7;                                  // 131:0x6D8E7
+  return 0;                                                   // 131:0x6D8EC
+});
+
+const Set_Movement_Cost_Map = portRoutine('Set_Movement_Cost_Map', (g, battle_unit_idx) => {
+  const bf = g.battlefield;
+  let move_kind = FUN_75B58(g, battle_unit_idx);                // 131:0x6CB75
+  let row = FUN_6D8B4(g, battle_unit_idx);                     // 131:0x6CB81
+  if (row > 0) move_kind = row;                               // 131:0x6CB85
+  let source;
+  switch (move_kind) {
+    case 0: case 1: source = bf.grid_0738; break;               // 131:0x6CBB0
+    case 2: case 6: case 7: source = bf.grid_0906; break;       // 131:0x6CC5F
+    case 3: source = bf.grid_0AD4; break;                      // 131:0x6CBC8
+    case 4: source = bf.grid_0CA2; break;                      // 131:0x6CBD4
+    case 5:
+      for (row = 0; row < COMBAT_GRID_ROWS; row++) {
+        for (let col = 0; col < COMBAT_GRID_WIDTH; col++) {
+          const k = row * COMBAT_GRID_WIDTH + col;
+          put(g.move_cost_map, 'value', bf.grid_0CA2[k] > bf.grid_0738[k]
+            ? bf.grid_0738[k] : bf.grid_0CA2[k], 'Set_Movement_Cost_Map@mom131:0x6CC45', k);
+        }
+      }
+      return;
+    default: return;                                          // 131:0x6CC62
+  }
+  for (let k = 0; k < COMBAT_GRID_ROWS * COMBAT_GRID_WIDTH; k++) {
+    put(g.move_cost_map, 'value', source[k], 'Set_Movement_Cost_Map@mom131:0x6CBB0', k);
+  }
+});
+
+const Update_Move_Map_City_Area_Restrictions = portRoutine('Update_Move_Map_City_Area_Restrictions',
+  (g, battle_unit_idx) => {
+    const bf = g.battlefield;
+    const bu = g.BATTLE_UNIT[battle_unit_idx];
+    const S = 'Update_Move_Map_City_Area_Restrictions@mom131:';
+    if (bf.walled === 1) {
+      if (bf.walls[0] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E565', 215);
+      if (bf.walls[3] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E57A', 218);
+      if (bf.walls[12] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E58F', 278);
+      if (bf.walls[15] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E5A4', 281);
+    }
+    if (bf.unknown_14F2 !== 2) put(g.move_cost_map, 'value', 255, S + '0x9E5B9', 237);
+    if ((bu.Move_Flags & 0x08) || (bu.Move_Flags & 0x10) || (bu.Move_Flags & 0x80)
+        || (bu.Abilities & 0x0800) || (bf.walled !== 1 && bf.city_enchantments[8] === 0)) {
+      // 131:0x9E5CC..0x9E637: jump to the tail.
+    } else if (Battle_Unit_In_City_Wall_Box(g, battle_unit_idx)) { // 131:0x9E63F
+      for (let x = 0; x < 4; x++) {
+        for (let y = 0; y < 4; y++) {
+          if (x === 3 && y === 2 && bf.city_enchantments[8] === 0) continue; // 131:0x9E66A
+          if (bf.walls[y * 4 + x] !== 1 && bf.city_enchantments[8] <= 0) continue; // 131:0x9E693
+          if (x === 0) {
+            put(g.move_cost_map, 'value', 255, S + '0x9E6AA', (10 + y) * 21 + 4);
+            if (y === 0) put(g.move_cost_map, 'value', 255, S + '0x9E6B6', 193);
+            if (y === 3) put(g.move_cost_map, 'value', 255, S + '0x9E6C4', 298);
+          }
+          if (y === 0) put(g.move_cost_map, 'value', 255, S + '0x9E6D1', 194 + x);
+          if (x === 3) {
+            put(g.move_cost_map, 'value', 255, S + '0x9E6EB', (10 + y) * 21 + 9);
+            if (y === 0) put(g.move_cost_map, 'value', 255, S + '0x9E6F7', 198);
+            if (y === 3) put(g.move_cost_map, 'value', 255, S + '0x9E705', 303);
+          }
+          if (y === 3) put(g.move_cost_map, 'value', 255, S + '0x9E713', 299 + x);
+        }
+      }
+    } else {
+      for (let x = 0; x < 4; x++) {
+        for (let y = 0; y < 4; y++) {
+          if (x === 3 && y === 2 && bf.city_enchantments[8] === 0) continue; // 131:0x9E74A
+          if (bf.walls[y * 4 + x] === 1 || bf.city_enchantments[8] > 0) {
+            put(g.move_cost_map, 'value', 255, S + '0x9E784', (10 + y) * 21 + 5 + x);
+          }
+        }
+      }
+    }
+    // 131:0x9E7A2 tests Abilities with immediate0: the tail's body is unreachable.
+  });
+
+// --- Path grid -- combat.c, section F544 ---
+// DGROUP's three signed-word neighbour tables at0x70C8,0x70D8,0x70E8.
+const DOS_PATH_NEIGHBOURS = Object.freeze({
+  inner: Object.freeze([-20, 20, 22, -22, -21, 21, -1, 1]),
+  left: Object.freeze([-20, -1000, 22, -1000, -21, 21, -1000, 1]),
+  right: Object.freeze([-1000, 20, -1000, -22, -21, 21, -1, -1000]),
+});
+
+const FUN_DC12F = portRoutine('FUN_DC12F', (g, start_cgx, start_cgy, budget) => {
+  const S = 'FUN_DC12F@mom131:';
+  const costs = g.path_cost.value;
+  const parents = g.g_D144.value;
+  const move = g.move_cost_map.value;
+  put(g.DGROUP, 'path_length', 0, S + '0xDC137');
+  for (let k = 0; k < 462; k++) put(g.g_D144, 'value', k, S + '0xDC152', k);
+  for (let k = 0; k < 462; k++) put(g.path_cost, 'value', 255, S + '0xDC16C', k);
+  put(g.path_cost, 'value', 0, S + '0xDC18A', start_cgy * 21 + start_cgx);
+  let changed = 1;
+  while (changed === 1) {                                     // 131:0xDC3A3
+    changed = 0;                                              // 131:0xDC195
+    for (let cell = 0, row = 0; row < 20; cell++, row++) {
+      let cell_cost = move[cell];
+      if (cell_cost !== 255) {
+        const prev_parent = parents[cell];
+        for (let d = 0; d < 8; d++) {
+          const n = cell + DOS_PATH_NEIGHBOURS.left[d];        // 131:0xDC1D5
+          if (n >= 0 && n < 462) {
+            const nbr_cost = costs[n];
+            if (nbr_cost !== 255) {
+              const new_cost = (nbr_cost + cell_cost) & 255;   // 131:0xDC202
+              if (costs[cell] > new_cost) {
+                put(g.g_D144, 'value', n, S + '0xDC21F', cell);
+                put(g.path_cost, 'value', new_cost, S + '0xDC22A', cell);
+                if (parents[cell] !== prev_parent) changed = 1; // 131:0xDC23D
+              }
+            }
+          }
+        }
+      }
+      cell++;                                                 // 131:0xDC248
+      for (let col = 0; col < 19; cell++, col++) {
+        cell_cost = move[cell];
+        if (cell_cost !== 255) {
+          const prev_parent = parents[cell];
+          for (let d = 0; d < 8; d++) {
+            const n = cell + DOS_PATH_NEIGHBOURS.inner[d];     // 131:0xDC278
+            if (n >= 0 && n < 462) {
+              const nbr_cost = costs[n];
+              if (nbr_cost !== 255) {
+                const new_cost = (nbr_cost + cell_cost) & 255; // 131:0xDC2A5
+                if (costs[cell] > new_cost) {
+                  put(g.g_D144, 'value', n, S + '0xDC2C2', cell);
+                  put(g.path_cost, 'value', new_cost, S + '0xDC2CD', cell);
+                  if (parents[cell] !== prev_parent) changed = 1; // 131:0xDC2E0
+                }
+              }
+            }
+          }
+        }
+      }
+      cell_cost = move[cell];
+      if (cell_cost !== 255) {
+        const prev_parent = parents[cell];
+        for (let d = 0; d < 8; d++) {
+          const n = cell + DOS_PATH_NEIGHBOURS.right[d];       // 131:0xDC321
+          if (n >= 0 && n < 462) {
+            const nbr_cost = costs[n];
+            if (nbr_cost !== 255) {
+              const new_cost = (nbr_cost + cell_cost) & 255;   // 131:0xDC34E
+              if (costs[cell] > new_cost) {
+                put(g.g_D144, 'value', n, S + '0xDC36B', cell);
+                put(g.path_cost, 'value', new_cost, S + '0xDC376', cell);
+                if (parents[cell] !== prev_parent) changed = 1; // 131:0xDC389
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  for (let y = 0; y < 22; y++) {
+    for (let x = 0; x < 21; x++) {
+      const cell = y * 21 + x;
+      put(g.g_D144, 'value', 0, S + '0xDC3D1', cell);
+      if (costs[cell] !== 255) {
+        const cost_before = costs[cell] - move[cell];          // 131:0xDC3FC
+        if (budget > cost_before) put(g.g_D144, 'value', 1, S + '0xDC411', cell);
+      }
+    }
+  }
+});
+
+// --- Battlefield cost grids -- combat.c, section F571 ---
+const FUN_DB3C8 = portRoutine('FUN_DB3C8', (g) => {
+  const bf = g.battlefield;
+  const S = 'FUN_DB3C8@mom131:';
+  for (let r = 0; r < 22; r++) {
+    for (let c = 0; c < 21; c++) {
+      const k = r * 21 + c;
+      const v = bf.unknown_039C[k];
+      if (v > 4) continue;                                    // 131:0xDB3F4
+      switch (v) {
+        case 0: case 2:
+          put(bf, 'grid_0738', 2, S + '0xDB40F', k);
+          put(bf, 'grid_0906', 2, S + '0xDB424', k);
+          put(bf, 'grid_0AD4', 2, S + '0xDB439', k);
+          put(bf, 'grid_0CA2', 255, S + '0xDB44E', k);
+          break;
+        case 1:
+          put(bf, 'grid_0738', 4, S + '0xDB466', k);
+          put(bf, 'grid_0906', 2, S + '0xDB47B', k);
+          put(bf, 'grid_0AD4', 4, S + '0xDB490', k);
+          put(bf, 'grid_0CA2', 255, S + '0xDB44E', k);
+          break;
+        case 3:
+          put(bf, 'grid_0738', 4, S + '0xDB4AA', k);
+          put(bf, 'grid_0906', 2, S + '0xDB4BF', k);
+          put(bf, 'grid_0AD4', 4, S + '0xDB4D4', k);
+          put(bf, 'grid_0CA2', 2, S + '0xDB52A', k);
+          break;
+        case 4:
+          put(bf, 'grid_0738', 255, S + '0xDB4EB', k);
+          put(bf, 'grid_0906', 2, S + '0xDB500', k);
+          put(bf, 'grid_0AD4', 255, S + '0xDB515', k);
+          put(bf, 'grid_0CA2', 2, S + '0xDB52A', k);
+          break;
+      }
+    }
+  }
+  for (let r = 0; r < 22; r++) {
+    for (let c = 0; c < 21; c++) {
+      const k = r * 21 + c;
+      const v = bf.unknown_056A[k];
+      if (v !== 0 && v !== 129) {
+        put(bf, 'grid_0738', 1, S + '0xDB57E', k);
+        put(bf, 'grid_0906', 2, S + '0xDB593', k);
+        put(bf, 'grid_0AD4', 1, S + '0xDB5A8', k);
+        put(bf, 'grid_0CA2', 255, S + '0xDB5BD', k);
+      }
+    }
+  }
+  for (let r = 0; r < 11; r++) {
+    for (let c = 0; 11 - r > c; c++) {
+      const k = r * 21 + c;
+      put(bf, 'grid_0738', 255, S + '0xDB5E9', k);
+      put(bf, 'grid_0906', 255, S + '0xDB5FE', k);
+      put(bf, 'grid_0AD4', 255, S + '0xDB613', k);
+      put(bf, 'grid_0CA2', 255, S + '0xDB628', k);
+    }
+  }
+  for (let r = 10; r < 22; r++) {
+    for (let c = 0; r - 9 > c; c++) {
+      const k = r * 21 + c;
+      put(bf, 'grid_0738', 255, S + '0xDB656', k);
+      put(bf, 'grid_0906', 255, S + '0xDB66B', k);
+      put(bf, 'grid_0AD4', 255, S + '0xDB680', k);
+      put(bf, 'grid_0CA2', 255, S + '0xDB695', k);
+    }
+  }
+  for (let r = 0; r < 12; r++) {
+    for (let c = r + 10; c < 21; c++) {
+      const k = r * 21 + c;
+      put(bf, 'grid_0738', 255, S + '0xDB6C7', k);
+      put(bf, 'grid_0906', 255, S + '0xDB6DC', k);
+      put(bf, 'grid_0AD4', 255, S + '0xDB6F1', k);
+      put(bf, 'grid_0CA2', 255, S + '0xDB706', k);
+    }
+  }
+  for (let r = 10; r < 22; r++) {
+    for (let c = 32 - r; c < 21; c++) {
+      const k = r * 21 + c;
+      put(bf, 'grid_0738', 255, S + '0xDB735', k);
+      put(bf, 'grid_0906', 255, S + '0xDB74A', k);
+      put(bf, 'grid_0AD4', 255, S + '0xDB75F', k);
+      put(bf, 'grid_0CA2', 255, S + '0xDB774', k);
+    }
+  }
+  if (bf.unknown_14F2 !== 0) {
+    if (bf.unknown_14F2 !== 2) {
+      put(bf, 'grid_0738', 255, S + '0xDB7A2', 237);
+      put(bf, 'grid_0906', 255, S + '0xDB7AC', 237);
+      put(bf, 'grid_0AD4', 255, S + '0xDB7B6', 237);
+      put(bf, 'grid_0CA2', 255, S + '0xDB7C0', 237);
+    }
+  }
+});
+
+// --- The combat grid fill -- combat.c, section F544 ---
+const FUN_6D3EE = portRoutine('FUN_6D3EE', (g) => {
+  const D = g.DGROUP;
+  const bf = g.battlefield;
+  const bu = g.BATTLE_UNIT[D.g_C582];
+  const S = 'FUN_6D3EE@mom131:';
+  Set_Movement_Cost_Map(g, D.g_C582);                         // 131:0x6D3FB
+  for (let i = 0; i < D._combat_total_unit_count; i++) {
+    const unit = g.BATTLE_UNIT[i];
+    if (unit.status === bus_Active) {
+      put(g.move_cost_map, 'value', 255, S + '0x6D44C', unit.cgy * 21 + unit.cgx);
+    }
+  }
+  for (let i = 0; i < D.g_D152; i++) {
+    const vortex = g.vortices[i];
+    put(g.move_cost_map, 'value', 255, S + '0x6D492', vortex.cgy * 21 + vortex.cgx);
+  }
+  if (bf.unknown_14F2 !== 0) put(g.move_cost_map, 'value', 255, S + '0x6D4B1', 237);
+  if (bf.walled === 1 || bf.city_enchantments[8] > 0) {
+    Update_Move_Map_City_Area_Restrictions(g, D.g_C582);        // 131:0x6D4D2
+  }
+  let budget_fixed = 0;
+  const move_kind = FUN_6D8B4(g, D.g_C582);                    // 131:0x6D4E7
+  if (move_kind === 6 || move_kind === 7) budget_fixed = 1;
+  // 131:0x6D509..0x6D553: dead local reads and Unit_Moves2's discarded return.
+  // Unit_Moves2 (unitcalc.c, R6.5c) only reads records and locals; it has no stores or calls.
+  dosOpaqueCall('Unit_Moves2');                               // 131:0x6D529
+  for (let row = 0; row < 22; row++) {
+    for (let i = 0; i < 21; i++) put(g.combat_grid[row], 'cell', 254, S + '0x6D56C', i);
+  }
+  if (bf.walled === 1 && bu.controller_idx === D._combat_attacker_player
+      && (bu.Abilities & UA_WALL_CRUSHER)) {
+    for (let row = 0; row < 22; row++) {
+      for (let i = 0; i < 21; i++) {
+        if (Combat_Grid_Cell_Has_City_Wall(g, i, row) === 1) {
+          put(g.combat_grid[row], 'cell', 99, S + '0x6D5DF', i);
+        }
+      }
+    }
+  }
+  for (let i = 0; i < D._combat_total_unit_count; i++) {
+    const unit = g.BATTLE_UNIT[i];
+    if (unit.status === bus_Active && unit.Image_Effect !== 5) {
+      put(g.combat_grid[unit.cgy], 'cell', i, S + '0x6D653', unit.cgx);
+    }
+  }
+  let budget = 0;
+  if (budget_fixed === 0) budget = bu.movement_points;
+  else if (bu.movement_points > 0) budget = 20;
+  FUN_DC12F(g, bu.cgx, bu.cgy, budget);                       // 131:0x6D6C2
+  for (let row = 0; row < 22; row++) {
+    const row_base = row * 21;
+    for (let i = 0; i < 21; i++) {
+      if (g.g_D144.value[row_base + i] === 1) {
+        put(g.combat_grid[row], 'cell', 255, S + '0x6D6FD', i);
+      }
+    }
+  }
+  put(g.combat_grid[bu.cgy], 'cell', D.g_C582, S + '0x6D744', bu.cgx);
+});
+
 // --- The battlefield builder: combat.c, sections F425 and F426 ---
 //
-// `FUN_D89F0` and `FUN_D8FC8` are ported with their control flow. The writes they make
-// to battlefield `walls[]`, `walled`, `wall_of_fire`, `wall_of_darkness` and
-// `city_enchantments[]` go through `put`. Their other stores are not made, because no ported
-// routine reads those fields: DGROUP `g_9272`, `g_706E`, `g_D152`, `g_CFA0`, and battlefield
-// `+0x157C`, `+0x14F2` (read by the terrain callees and at 131:0x87A24 by `0x87823`'s unit
-// placement, which is not ported: positions are stated by the click), the slot list
-// `+0x14F4..+0x1555`, the three 22x21 grids `+0x39C`, `+0x56A` and `+0x1324`, and `+0xE70`,
-// `+0x10CA`. F426's callee census (*Callee battlefield writes*) finds
-// that no callee writes a battlefield byte above `+0x127A`. A closure write census of `0xD89F0`
-// (`scan_mom_binary.py writes`, every DGROUP-layout word added as a global) finds no store to a
-// `BATTLE_UNIT`, `_UNITS`, combat-enchantment or DGROUP-layout field. So the callees are opaque:
-// `FUN_F2710` and `0xF2840`, and `0xD8FC8`'s terrain callees.
+// The builder writes the wall state and the source grids consumed by FUN_DB3C8. Current
+// translated squares give arg0E0; other terrain branches require their producer routines.
+// Omitted stores feed graphics, the slot list or unit placement, whose squares are stated
+// at the click. FUN_DAC50 writes only the battlefield's graphics prefix below+0x39C
+// (F426 callee census), so it does not supply the cost-grid inputs.
 //
 // The generator state (`g_7846:g_7848`) is not modelled; the port weighs each die it resolves
 // exactly instead. `0xD89F0` saves the state, seeds it from the square and restores it
@@ -444,8 +779,7 @@ const DOS_UNASSIGNED = Object.freeze({ unassigned: true });
 // `combat.c`, section F425: a value the routine assigns but the port does not compute, because
 // only stores it does not
 // make read it: `l_10` (the DS:0x1D9C word by race, read only by the slot list), `l_12` (the
-// `[0x9CB4]` grid's bit 0x10, read only as `g_CFA0`), and `g_D380` and `g_D382` (read only by
-// the `+0x56A` grid's blocks).
+// `[0x9CB4]` grid's bit 0x10, read only as `g_CFA0`).
 const DOS_VALUE_NOT_MODELLED = Object.freeze({ notModelled: true });
 
 function dosAssertAssigned(value, what) {
@@ -660,9 +994,10 @@ const FUN_D89F0 = portRoutine('FUN_D89F0', (g, x, y, layer) => {
   dosOpaqueCall('FUN_F2710');                                  // 131:0xD8F66, 0xD8F6C
   if (D.g_709C === 0) {                                        // 131:0xD8F73, 0xD8F78
     FUN_D8FC8(g, l_0C, l_10, l_36, l_12, l_14, l_48, l_16, // 131:0xD8F7A, 0xD8FA4
-      DOS_VALUE_NOT_MODELLED, DOS_VALUE_NOT_MODELLED, l_1A, l_0E, l_1C); // g_D382, g_D380
+      D.g_D382, D.g_D380, l_1A, l_0E, l_1C);
   }
-  // 131:0xD8FAA: `g_D152 = 0`; not made. 131:0xD8FB0..0xD8FB6: the generator state is restored.
+  put(D, 'g_D152', 0, S + '0xD8FAA');
+  // 131:0xD8FB0..0xD8FB6: the generator state is restored.
   dosOpaqueCall('FUN_F2840');                                  // 131:0xD8FBD
 });
 
@@ -680,9 +1015,10 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
   }
   // 131:0xD9008: the generator state is saved; not modelled.
   // The switch is unsigned (131:0xD9013, 0xD9016): a negative index or one above 14 takes no
-  // case. Each case stores a code to `+0x14F2`, which is not made.
+  // case. Each case stores a code to `+0x14F2`.
   switch (arg06) {
     case 2:                                                    // 131:0xD9041
+      put(bf, 'unknown_14F2', 2, S + '0xD9041');
       // The slot list `+0x14F4..+0x1555` (131:0xD904C..0xD9242) is not made: its cells come from
       // generator draws, and `arg08` and `arg1A` are read only by it.
       dosAssertAssigned(arg1A, `FUN_D8FC8 case 2's arg1A (0xD89F0's l_0E)`);
@@ -702,6 +1038,7 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
       }
       break;                                                   // 131:0xD92BE
     case 3:                                                    // 131:0xD92C1
+      put(bf, 'unknown_14F2', 3, S + '0xD92C1');
       // The slot list (131:0xD92CC..0xD94DD) is not made, as in case 2.
       dosAssertAssigned(arg1A, `FUN_D8FC8 case 3's arg1A (0xD89F0's l_0E)`);
       dosAssertAssigned(arg08, `FUN_D8FC8 case 3's arg08 (0xD89F0's l_10)`);
@@ -720,8 +1057,8 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
       }
       break;                                                   // 131:0xD9559
     default:
-      // Cases 0, 1 and 4..14 store only `+0x14F2` (131:0xD9025..0xD95C7); any other index takes
-      // none (131:0xD901B).
+      if (arg06 === 0) put(bf, 'unknown_14F2', 0, S + '0xD9025');
+      else return portNotPorted(`FUN_D8FC8 battlefield kind ${arg06}: its grid stores are not ported`);
       break;
   }
   // 131:0xD95D4..0xD95DA: the generator state is restored.
@@ -736,21 +1073,57 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
   } else {
     put(bf, 'wall_of_darkness', 0, S + '0xD963D');
   }
-  // 131:0xD9648: `g_CFA0 = arg0C`; not made. 131:0xD964E..0xD9675: the `+0x56A` grid is cleared.
+  // 131:0xD9648: `g_CFA0 = arg0C`; not made.
+  for (let row = 0; row < 22; row++) {
+    for (let col = 0; col < 21; col++) put(bf, 'unknown_056A', 0, S + '0xD9665', row * 21 + col);
+  }
   if (arg0E === 0) {                                           // 131:0xD9677
-    // 131:0xD9680..0xD97F0: the `+0x39C` grid is filled with 4 and the `+0x56A` grid's blocks
-    // A, B and C are set as `arg16` and `arg14` say; not made.
+    for (let row = 0; row < 22; row++) {
+      for (let col = 0; col < 21; col++) put(bf, 'unknown_039C', 4, S + '0xD9697', row * 21 + col);
+    }
+    if (arg16 === 1) {
+      put(bf, 'unknown_056A', 128, S + '0xD96B3', 257);
+      put(bf, 'unknown_056A', 128, S + '0xD96BD', 258);
+      put(bf, 'unknown_056A', 128, S + '0xD96C7', 259);
+      put(bf, 'unknown_056A', 128, S + '0xD96D1', 236);
+      put(bf, 'unknown_056A', 128, S + '0xD96DB', 237);
+      put(bf, 'unknown_056A', 128, S + '0xD96E5', 238);
+      put(bf, 'unknown_056A', 128, S + '0xD96EF', 278);
+      put(bf, 'unknown_056A', 128, S + '0xD96F9', 279);
+      put(bf, 'unknown_056A', 128, S + '0xD9703', 280);
+      put(bf, 'unknown_056A', 129, S + '0xD970D', 281);
+    }
+    if (arg14 === 1) {
+      if (arg16 === 1) {
+      put(bf, 'unknown_056A', 128, S + '0xD9726', 260);
+      put(bf, 'unknown_056A', 128, S + '0xD9730', 261);
+      put(bf, 'unknown_056A', 128, S + '0xD973A', 262);
+      put(bf, 'unknown_056A', 128, S + '0xD9744', 263);
+      put(bf, 'unknown_056A', 128, S + '0xD974E', 240);
+      put(bf, 'unknown_056A', 128, S + '0xD9758', 241);
+      put(bf, 'unknown_056A', 128, S + '0xD9762', 242);
+      put(bf, 'unknown_056A', 128, S + '0xD976C', 282);
+      put(bf, 'unknown_056A', 128, S + '0xD9776', 283);
+      put(bf, 'unknown_056A', 128, S + '0xD9780', 284);
+      put(bf, 'unknown_056A', 129, S + '0xD978A', 285);
+      } else {
+      put(bf, 'unknown_056A', 128, S + '0xD9796', 247);
+      put(bf, 'unknown_056A', 128, S + '0xD97A0', 248);
+      put(bf, 'unknown_056A', 128, S + '0xD97AA', 249);
+      put(bf, 'unknown_056A', 128, S + '0xD97B4', 226);
+      put(bf, 'unknown_056A', 128, S + '0xD97BE', 227);
+      put(bf, 'unknown_056A', 128, S + '0xD97C8', 228);
+      put(bf, 'unknown_056A', 128, S + '0xD97D2', 268);
+      put(bf, 'unknown_056A', 128, S + '0xD97DC', 269);
+      put(bf, 'unknown_056A', 128, S + '0xD97E6', 270);
+      put(bf, 'unknown_056A', 129, S + '0xD97F0', 271);
+      }
+    }
   } else {
-    // 131:0xD97F9..0xD9869: the `+0x39C` grid is cleared and the cluster counts are chosen.
-    dosOpaqueCall('FUN_DB7D5');                                // 131:0xD986E, 0xD987F
-    dosOpaqueCall('FUN_DB7D5');                                // 131:0xD9885, 0xD9895
-    if (arg0E === 1) dosOpaqueCall('FUN_DA7F3');               // 131:0xD989B, 0xD98A6
-    dosOpaqueCall('FUN_DA0AE');                                // 131:0xD98B2
-    dosOpaqueCall('FUN_DAAB6');                                // 131:0xD98BC
-    dosOpaqueCall('FUN_DA9E1');                                // 131:0xD98C2
+    return portNotPorted(`FUN_D8FC8 terrain kind ${arg0E}: its source-grid producers`);
   }
   dosOpaqueCall('FUN_DAC50');                                  // 131:0xD98CA
-  dosOpaqueCall('FUN_DB3C8');                                  // 131:0xD98D6
+  FUN_DB3C8(g);                                               // 131:0xD98D6
   // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made.
   if (arg0E !== 0) {
     dosOpaqueCall('FUN_D994E');                                // 131:0xD990F, 0xD9917

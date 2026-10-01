@@ -44,23 +44,20 @@ loop leaves). The battle-unit table has four slots, and slot 3, past the spec's 
 with `ranged_type` RAT_NONE: not magic, the project CLAUDE.md's Ruling on that read.
 
 The click's conventions: the handler reads the combat grid through the near row pointers at
-DS:0xC524. Its filler 0x6D3EE is not run; the grid is stated as it leaves the units' cells (F544
-evidence, *Answer*): 0xFE everywhere; 0x63 on every cell the game's 0x9F046 reports a wall
-cell, when the battlefield is walled and the clicking unit is on _combat_attacker_player's side
-with Wall Crusher (0x6D582..0x6D5DF); and each unit's index on its square where its status is 0
-and its Image_Effect is not 5. The Image_Effect is the last redraw's (F509,
-*What the click reads*), computed on the units' squares by the game's own routines on every
-placement a click is tried on: g_C436 is stated as the loader stores it (0x76086..0x760A3, from
-g_BD8C as the file holds it), then the redraw's per-unit pass 0x774FB is run without its draw
-calls, which write no +0x60: `Update_Sees_Illusions` (0x7BDA0), then for each unit with status 0
-Image_Effect 0 (0x775A0), 0x7BFC0 and 0x7BE3B. Its writes stand for the attack, as the game's
-redraw's do. The move targets (0xFF, from the path grid) are not stated: they never fall on an
-active unit's square other than the clicking unit's own (F544), so they are wrong only on cells
-no unit stands on, which the click does not read. The rows sit at DS:0xE000, below the stack.
+DS:0xC524. Its native filler0x6D3EE runs after the redraw's Image_Effect pass on every
+candidate placement. The cost grids come from0xD8FC8's current non-terrain branch and
+0xDB3C8. Incoming block flags are zero (CLAUDE.md Rulings). Other builder arguments that
+feed only graphics/slot-list fields are zero; those fields are not attack inputs. Its
+0xDAC50 callee is omitted under F426's census: it writes the graphics prefix below+0x39C,
+which supplies no cost-grid input. The stated city-wall words are restored after this
+builder pass, including the damaged segments stated at the click. The redraw runs as the
+existing per-unit native routines: Update_Sees_Illusions, then Image_Effect0,0x7BFC0 and
+0x7BE3B for every active unit. Grid/path buffers use F544's native DGROUP allocations.
 g_C432 is 1,
 which suppresses only the two ranged-refusal messages `Battle_Unit_Attack` would load from
-MESSAGE.LBX (0x9AD99..0x9AE19). The attacker's movement points are what `BU_Construct` stores
-(0x8F2B2, `Unit_Moves2`); the preparation pass's `Battle_Unit_Moves2` store is not run.
+MESSAGE.LBX (0x9AD99..0x9AE19). For the click, positive movement points are stated as1,
+the port's convention for the unreconstructed preparation-pass movement store under the
+movement Ruling; a ported store leaving none, including Black Sleep, retains its0.
 
 Every die is `Random(faces)` (resident, file 0xFFA8; `lcall 00B0:00D8` in the overlays). It
 returns (9-bit LFSR output mod faces) + 1 (0xFFC7..0x10029), so the game's own dice are not
@@ -140,7 +137,13 @@ BU_ATTACK_TARGET = 0x99292
 COMBAT_CLICK_GRID_SQUARE = 0x6D1AB
 GRID_ROW_POINTERS = 0xC524     # DGROUP near pointers to the combat grid's rows (F442)
 GRID_ROWS, GRID_WIDTH = 22, 21
-GRID_BASE = 0xE000             # the stated rows, below the stack
+GRID_BASE = 0xDDFE             # native row0 allocation (F544)
+GRID_FILL = 0x6D3EE
+BATTLEFIELD_LAYOUT = 0xD8FC8
+BATTLEFIELD_GRAPHICS = 0xDAC50
+MOVE_COST_POINTER, MOVE_COST_BASE = 0xD148, 0xD59A
+PATH_COST_POINTER, PATH_COST_BASE = 0xD146, 0xD792
+PATH_PARENT_POINTER, PATH_PARENT_BASE = 0xD144, 0xD98A
 GRID_EMPTY = 0xFE              # 0x6D3EE's first write to every cell (0x6D56C)
 GRID_WALL_CELL = 0x63          # its wall-cell pass (0x6D5DF; F544)
 COMBAT_GRID_CELL_HAS_CITY_WALL = 0x9F046               # F413; the pass's test (0x6D5CF)
@@ -417,19 +420,23 @@ class AttackMachine(oracle.Machine):
         for r in range(GRID_ROWS):
             row = GRID_BASE + GRID_WIDTH * r
             self.w16(self.ds(GRID_ROW_POINTERS + 2 * r), row)
-            self.mu.mem_write(self.ds(row), bytes([GRID_EMPTY]) * GRID_WIDTH)
-        a = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * att)
-        walled = self.r16(far_pointer(self, oracle.DS_BATTLEFIELD) + oracle.BF_WORDS['walled'][0])
-        if (walled == 1 and a['controller_idx'] == self.r16(self.ds(oracle.DS_ATTACKER))
-                and a['Abilities'] & UA_WALL_CRUSHER):                   # 0x6D582..0x6D5B7
-            for r in range(GRID_ROWS):
-                for c in range(GRID_WIDTH):
-                    if self.call(COMBAT_GRID_CELL_HAS_CITY_WALL, c, r) == 1:  # 0x6D5CF
-                        self.w8(self.ds(GRID_BASE + GRID_WIDTH * r + c), GRID_WALL_CELL)
-        for i in range(n_units):
-            u = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * i)
-            if u['status'] == 0 and u['Image_Effect'] != 5:          # 0x6D606, 0x6D61B
-                self.w8(self.ds(GRID_BASE + GRID_WIDTH * u['cgy'] + u['cgx']), i)
+        for pointer, base in ((MOVE_COST_POINTER, MOVE_COST_BASE),
+                              (PATH_COST_POINTER, PATH_COST_BASE),
+                              (PATH_PARENT_POINTER, PATH_PARENT_BASE)):
+            self.w16(self.ds(pointer), base)
+        self.w16(self.ds(oracle.DS_BU_COUNT), n_units)
+        self.w16(self.ds(0xC582), att)
+        self.call(GRID_FILL)
+        bf = far_pointer(self, oracle.DS_BATTLEFIELD)
+        self.grid_fill = {
+            'combat_grid': list(struct.unpack('<462b', self.mu.mem_read(self.ds(GRID_BASE), 462))),
+            'move_cost_map': list(self.mu.mem_read(self.ds(MOVE_COST_BASE), 462)),
+            'path_cost': list(self.mu.mem_read(self.ds(PATH_COST_BASE), 462)),
+            'g_D144': list(struct.unpack('<462h', self.mu.mem_read(self.ds(PATH_PARENT_BASE), 924))),
+        }
+        for name in ('unknown_039C', 'unknown_056A', 'grid_0738', 'grid_0906', 'grid_0AD4', 'grid_0CA2'):
+            off = oracle.LAYOUTS['battlefield']['fields'][name][0]
+            self.grid_fill[name] = list(self.mu.mem_read(bf + off, 462))
         self.w16(self.ds(G_C432), 1)
         d = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * dfn)
         self.hook_at(self.lin(BU_ATTACK_TARGET), self._attack_target_entry)
@@ -506,8 +513,29 @@ def setup(spec, exe):
             m.w8(lin, m.mu.mem_read(lin, 1)[0] + oracle.num(delta))
 
     click = oracle.num(a.get('click', 0))
+    if click:
+        bf = far_pointer(m, oracle.DS_BATTLEFIELD)
+        saved_walls = {name: bytes(m.mu.mem_read(bf + off, width * count))
+                       for name, (off, width, _sign, count) in oracle.BF_WORDS.items()}
+        graphics = m.hook_at(m.lin(BATTLEFIELD_GRAPHICS), lambda: m.far_return(0))
+        try:
+            # Frame args06..1C. Current translated terrain gives arg0E0; arg14/16
+            # are the incoming retained words before loader stores (the Ruling).
+            m.call(BATTLEFIELD_LAYOUT, 2 if 'battlefield' in spec else 0,
+                   0, 0, 0, 0, 0, 0, 0, 0,
+                   oracle.num(spec.get('battlefield', {}).get('walled', 0)), 0, 0)
+        finally:
+            m.mu.hook_del(graphics)
+        for name, data in saved_walls.items():
+            m.mu.mem_write(bf + oracle.BF_WORDS[name][0], data)
+        m.w16(m.ds(0xD152), 0)                 #0xD89F0's reset0xD8FAA
+        trace.append('FUN_D8FC8 terrain0; FUN_DB3C8; native click gridfill')
     n_units = len(spec['units'])
     if click:
+        for i in range(n_units):
+            unit = oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
+            if unit['movement_points'] > 0:
+                m.w8(bu_base + oracle.BU_STRIDE * i + oracle.BU_FIELDS['movement_points'][0], 1)
         # The loader's g_C436 (0x76086..0x760A3), which 0x7BE3B reads (0x7BF20).
         attacker = m.r16(m.ds(oracle.DS_ATTACKER))
         m.w16(m.ds(DS_G_C436), attacker if attacker == m.r16(m.ds(DS_G_BD8C))
@@ -717,7 +745,8 @@ def census(m, bu_base, n_units):
 def run_log(spec, exe, seed):
     m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
     if ranged is None:
-        return {'protocol': trace, 'units': units, 'cells': cells, 'click': 'no BU_AttackTarget call'}
+        return {'protocol': trace, 'units': units, 'cells': cells,
+                'grid_fill': getattr(m, 'grid_fill', None), 'click': 'no BU_AttackTarget call'}
     m.w32(m.ds(SEED), seed)
     m.watch_draws(values=True)
     seen, hooks = census(m, bu_base, len(spec['units']))
@@ -730,7 +759,8 @@ def run_log(spec, exe, seed):
     for p in r['phases']:
         p['site'] = f"{p['site']:#x}"
     sort = lambda s: sorted(s, key=lambda x: (len(x), x))  # noqa: E731
-    return {'protocol': trace, 'units': units, 'cells': cells, 'defender': r['defender'],
+    return {'protocol': trace, 'units': units, 'cells': cells,
+            'grid_fill': getattr(m, 'grid_fill', None), 'defender': r['defender'],
             'attacker': r['attacker'], 'wall_of_fire': r['wall_of_fire'], 'healed': r['healed'],
             'refused': refused(r['defender'], bool(r['phases'])),
             'phases': r['phases'], 'draws': r['draws'],

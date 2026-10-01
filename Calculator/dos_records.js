@@ -15,7 +15,7 @@
 // The city table `_CITIES` and the DGROUP word `num_cities` are collated in the same document,
 // section *City record*, and the DGROUP word `g_C8B0` in its section *`g_C8B0`*.
 //
-// Five record families F398 does not collate carry the provenance of their own rows:
+// Record families F398 does not collate carry the provenance of their own rows:
 // `DGROUP` (the words the combat-start path reads, from F399, F424 and F425, the target
 // screen's target-type word `g_C8A6`, from F322 and F313.D, and the two illusion-reveal words
 // `Update_Sees_Illusions` writes, from R6.5a), the
@@ -26,7 +26,10 @@
 // table's `+0x00` and `+0x01`, which the battlefield builder compares with the square, F425),
 // and the combat grid the click handler reads (`combat_grid`: one record per row, each reached
 // through its near row pointer at DS:0xC524, its byte read sign-extended; F442, *The click
-// handler*).
+// handler*). The battlefield source grids and cost grids are byte arrays at the offsets in
+// combat.c F426 and F571; the unsigned reads, path buffers and path_length are in F544.
+// g_D152 is reset at0xD8FAA (F425). The loader's g_D380/g_D382 stores are0x75FE1/0x75E25
+// (F399), and their incoming values follow CLAUDE.md Rulings.
 
 const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   "binary": "mom131",
@@ -202,6 +205,13 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   "battlefield": {
     "pointer": "0x9274",
     "fields": [
+      {"name": "unknown_039C", "offset": "0x039C", "width": 1, "sign": "u", "count": 462},
+      {"name": "unknown_056A", "offset": "0x056A", "width": 1, "sign": "u", "count": 462},
+      {"name": "grid_0738", "offset": "0x0738", "width": 1, "sign": "u", "count": 462},
+      {"name": "grid_0906", "offset": "0x0906", "width": 1, "sign": "u", "count": 462},
+      {"name": "grid_0AD4", "offset": "0x0AD4", "width": 1, "sign": "u", "count": 462},
+      {"name": "grid_0CA2", "offset": "0x0CA2", "width": 1, "sign": "u", "count": 462},
+      {"name": "unknown_14F2", "offset": "0x14F2", "width": 2, "sign": null},
       {"name": "walled", "offset": "0x1556", "width": 2, "sign": "s"},
       {"name": "walls", "offset": "0x1558", "width": 2, "sign": null, "count": 16},
       {"name": "wall_of_fire", "offset": "0x1578", "width": 2, "sign": "s"},
@@ -229,6 +239,10 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   },
   "DGROUP": {
     "fields": [
+      {"name": "path_length", "offset": "0xD142", "width": 2, "sign": "s"},
+      {"name": "g_D152", "offset": "0xD152", "width": 2, "sign": "s"},
+      {"name": "g_D380", "offset": "0xD380", "width": 2, "sign": null},
+      {"name": "g_D382", "offset": "0xD382", "width": 2, "sign": null},
       {"name": "g_9284", "offset": "0x9284", "width": 2, "sign": null},
       {"name": "g_9286", "offset": "0x9286", "width": 2, "sign": null},
       {"name": "g_709C", "offset": "0x709C", "width": 2, "sign": null},
@@ -265,6 +279,18 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   "combat_grid": {
     "rows": 22,
     "fields": [{"name": "cell", "offset": "0x00", "width": 1, "sign": "s", "count": 21}]
+  },
+  "move_cost_map": {
+    "pointer": "0xD148",
+    "fields": [{"name": "value", "offset": "0x00", "width": 1, "sign": "u", "count": 462}]
+  },
+  "path_cost": {
+    "pointer": "0xD146",
+    "fields": [{"name": "value", "offset": "0x00", "width": 1, "sign": "u", "count": 462}]
+  },
+  "g_D144": {
+    "pointer": "0xD144",
+    "fields": [{"name": "value", "offset": "0x00", "width": 2, "sign": "s", "count": 462}]
   },
   "nodes": {
     "pointer": "0x9CCC", "stride": "0x30",

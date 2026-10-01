@@ -991,9 +991,7 @@ function dosUnitTypeTable(version) {
   return DOS_UNIT_TYPE_TABLES[version];
 }
 
-// The combat grid begins unstated. The port states the defender's cell from the reconstructed
-// fill's result (`combat.c`, section F544); it does not execute the fill or its path grids
-// (`dosRunClick`, `dos_run.js`).
+// The combat grid begins unstated; FUN_6D3EE overwrites every cell before the handler reads it.
 function dosNewCombatGrid() {
   return Array.from({ length: COMBAT_GRID_ROWS }, () => {
     const row = dosNewRecord('combat_grid');
@@ -1030,6 +1028,10 @@ function dosNewEngineState(build, version, cards) {
     receivedBattlefieldBonuses: [],
     grid: dosNewRecord('grid'),
     combat_grid: dosNewCombatGrid(),
+    move_cost_map: dosNewRecord('move_cost_map'),
+    path_cost: dosNewRecord('path_cost'),
+    g_D144: dosNewRecord('g_D144'),
+    vortices: [],
     nodes: [],
     _CITIES: [],
     table_9CC0: [],
@@ -1041,6 +1043,8 @@ function dosNewEngineState(build, version, cards) {
   putStated(g.DGROUP, 'num_players', 2, 'convention:two players');
   putStated(g.DGROUP, 'g_BD92', 2, 'convention:two units');
   putStated(g.DGROUP, 'g_709C', 0, 'convention:g_709C holds its file-image 0');
+  putStated(g.DGROUP, 'g_D380', 0, 'ruling:incoming battlefield-builder word holds file-image0');
+  putStated(g.DGROUP, 'g_D382', 0, 'ruling:incoming battlefield-builder word holds file-image0');
   putStated(g.battlefield, 'walled', 0, 'convention:walled is 0 before the battlefield builder');
   return g;
 }
