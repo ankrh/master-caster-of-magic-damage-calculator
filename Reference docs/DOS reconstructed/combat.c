@@ -198,15 +198,16 @@
                                           unit scan */
 #define TARGET_TYPE_UNKNOWN_05   0x05  /* 0x86775: no-unit arm, *[bp+8] < 11 -> DI = 1 before the
                                           unit scan */
-#define TARGET_TYPE_ENEMY_EFFECT 0x0A  /* 0x85F19: sets DI = 1 on the controller_idx != 0 arm,
+#define TARGET_TYPE_ENEMY_UNIT   0x0A  /* 0x85F19: sets DI = 1 on the controller_idx != 0 arm,
                                           subject to the later SI and class tests */
 #define TARGET_TYPE_ENEMY_NORMAL 0x0B  /* 0x85F31: controller_idx != 0 arm, race < 0x0F -> DI = 1 */
 #define TARGET_TYPE_OWN_UNIT     0x14  /* 0x862F9: sets DI = 1 on the controller_idx == 0 arm,
                                           subject to later tests;
                                           131:0x85C67  160/com1:0x85C60; 0x862F9 */
-#define TARGET_TYPE_UNKNOWN_15   0x15  /* 0x86311: controller_idx == 0 arm, race < 0x0F -> DI = 1;
-                                          160/com1 0x85C64; 0x86311 / com1 0x8632D */
-#define TARGET_TYPE_UNKNOWN_17   0x17  /* 0x86330: controller_idx == 0 arm, _UNITS +6 > -1 -> DI = 1;
+#define TARGET_TYPE_OWN_NORMAL   0x15  /* 0x86311: controller_idx == 0 arm, race < 0x0F -> DI = 1;
+                                          160/com1 0x85C64; 0x86311 / com1 0x8632D;
+                                          com1: unit type < 0x97 at 0x86334 instead of race */
+#define TARGET_TYPE_OWN_HERO     0x17  /* 0x86330: controller_idx == 0 arm, Hero_Slot (_UNITS +6) > -1 -> DI = 1;
                                           0x86330 / com1 0x86345 */
 #define TARGET_TYPE_UNKNOWN_1E   0x1E  /* 0x85E34 square scan; 0x85F27 / 0x86307 set DI = 1 */
 #define BUE_WEAKNESS                0x0020
@@ -1889,7 +1890,7 @@ static int16_t F322_F323_class13_target_type(int16_t spell_idx)
                                                        131:0x85C29..0x85C4C
                                                        160:0x85C29..0x85C4C
                                                        com1:0x85C29..0x85C4C */
-    return TARGET_TYPE_ENEMY_EFFECT;               /* 131:0x85C4C..0x85C52
+    return TARGET_TYPE_ENEMY_UNIT;               /* 131:0x85C4C..0x85C52
                                                        160:0x85C4C..0x85C4E,0x85C66..0x85C68
                                                        com1:0x85C4C..0x85C4E,0x85C66..0x85C68 */
 }
@@ -1908,7 +1909,7 @@ static int16_t F322_player_weakness_admission_fragment(int16_t battle_unit_idx)
         return F322_ADMISSION_OUTSIDE_FRAGMENT;    /* 131:0x85F0F..0x85F16
                                                        160:0x85F0F..0x85F16
                                                        com1:0x85F0F..0x85F16 */
-    if (F322_F323_class13_target_type(SPELL_WEAKNESS) != TARGET_TYPE_ENEMY_EFFECT)
+    if (F322_F323_class13_target_type(SPELL_WEAKNESS) != TARGET_TYPE_ENEMY_UNIT)
         return ST_FALSE;
                                                     /* type-10 sets DI=1:
                                                        131:0x85F19..0x85F2E
@@ -1984,7 +1985,7 @@ static int16_t F323_player_black_sleep_admission_fragment(int16_t battle_unit_id
                                                        160:0x85F0F..0x85F16
                                                        com1:0x85F0F..0x85F16 */
     if (F322_F323_class13_target_type(SPELL_BLACK_SLEEP)
-        != TARGET_TYPE_ENEMY_EFFECT)
+        != TARGET_TYPE_ENEMY_UNIT)
         return ST_FALSE;                           /* class dispatch/store:
                                                        131:0x85C29..0x85C52
                                                        160:0x85C29..0x85C4E,0x85C66..0x85C68
@@ -2044,7 +2045,7 @@ static int16_t F324_player_vertigo_admission(int16_t battle_unit_idx)
                                                        160:0x85F0F..0x85F2E,0x862F9..0x86337
                                                        com1:0x85F0F..0x85F2E,0x862F9..0x8634C */
     if (F322_F323_class13_target_type(SPELL_VERTIGO)
-        != TARGET_TYPE_ENEMY_EFFECT)
+        != TARGET_TYPE_ENEMY_UNIT)
         return ST_FALSE;                           /* 131:0x85C29..0x85C52
                                                        160:0x85C29..0x85C4E,0x85C66..0x85C68
                                                        com1:0x85C29..0x85C4E,0x85C66..0x85C68 */
@@ -2091,7 +2092,7 @@ static int16_t F325_class14_target_type(int16_t spell_class)
         return -1;                              /* 131:0x85C3D..0x85C42
                                                    160:0x85C3D..0x85C42
                                                    com1:0x85C3D..0x85C42 */
-    return TARGET_TYPE_ENEMY_EFFECT;            /* 131:0x85C47..0x85C52
+    return TARGET_TYPE_ENEMY_UNIT;            /* 131:0x85C47..0x85C52
                                                    160:0x85C47..0x85C4E,0x85C66..0x85C68
                                                    com1:0x85C47..0x85C4E,0x85C66..0x85C68 */
 }
@@ -2103,7 +2104,7 @@ static int16_t F325_player_mind_storm_target_screen(int16_t battle_unit_idx)
     /* The class-table word at file 0x86975 is 0x039C; relative to the
      * target-screen body base 0x858B0 it selects the target-type-10 body. */
     if (F325_class14_target_type(A32_spell_class(F325_SPELL_MIND_STORM))
-        != TARGET_TYPE_ENEMY_EFFECT)
+        != TARGET_TYPE_ENEMY_UNIT)
         return ST_FALSE;                       /* 131:0x85C29..0x85C52
                                                    160:0x85C29..0x85C68
                                                    com1:0x85C29..0x85C68 */
@@ -7185,7 +7186,7 @@ L86953:
 
 #if (BUILD == MOM131)
 L85C70:
-    W16(DS, P1_3_G_C8A6, TARGET_TYPE_UNKNOWN_15); /*131:0x85C70 160:— com1:—*/
+    W16(DS, P1_3_G_C8A6, TARGET_TYPE_OWN_NORMAL); /*131:0x85C70 160:— com1:—*/
     EXIT_TO(0x85D0E);  /*131:0x85C76 160:— com1:—*/
 #endif
 
@@ -7275,9 +7276,9 @@ L85F19:
     if (ZF) goto L85F2E;  /*131:— 160:0x85F22 com1:—*/
     CMP8(AL, TARGET_TYPE_OWN_UNIT);  /*131:— 160:0x85F24 com1:—*/
     if ((SF == OF)) goto L868C9; /* signed AL */  /*131:— 160:0x85F26 com1:—*/
-    CMP8(AL, TARGET_TYPE_ENEMY_EFFECT); /*131:— 160:0x85F2A com1:—*/
+    CMP8(AL, TARGET_TYPE_ENEMY_UNIT); /*131:— 160:0x85F2A com1:—*/
 #else
-    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_ENEMY_EFFECT); /*131:0x85F19 160:— com1:0x85F19*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_ENEMY_UNIT); /*131:0x85F19 160:— com1:0x85F19*/
     if (ZF) goto L85F2E;  /*131:0x85F1E 160:— com1:0x85F1E*/
     CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_02); /*131:0x85F20 160:— com1:0x85F20*/
     if (ZF) goto L85F2E;  /*131:0x85F25 160:— com1:0x85F25*/
@@ -7356,25 +7357,25 @@ L86311:
 #if (BUILD == COM1)
     F250_4_TARGET_VIA_DX();  /*131:— 160:— com1:[0x86311,0x8631F)*/
     P1_3_SELECT_UNIT();  /*131:— 160:— com1:[0x8631F,0x8632D)*/
-    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_15); /*131:— 160:— com1:0x8632D*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_OWN_NORMAL); /*131:— 160:— com1:0x8632D*/
     if (!ZF) goto L8633E;  /*131:— 160:— com1:0x86332*/
     CMP8(R8(ES, BX + P1_3_UNIT_TYPE), COM1_UNITTYPE_NORMAL_CEILING);  /*131:— 160:— com1:0x86334*/
     if (!CF) goto L8633E; /* unsigned byte */  /*131:— 160:— com1:0x86339*/
     DI = 1;  /*131:— 160:— com1:0x8633B*/
 L8633E:
     NOP_BYTES(7);  /*131:— 160:— com1:[0x8633E,0x86345)*/
-    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_17); /*131:— 160:— com1:0x86345*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_OWN_HERO); /*131:— 160:— com1:0x86345*/
     if (!ZF) goto L86356;  /*131:— 160:— com1:0x8634A*/
     EXIT_TO(0x8634C);
 #else
-    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_15); /*131:0x86311 160:= com1:—*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_OWN_NORMAL); /*131:0x86311 160:= com1:—*/
     if (!ZF) goto L86330;  /*131:0x86316 160:= com1:—*/
     F250_4_TARGET_VIA_DX();  /*131:[0x86318,0x86326) 160:= com1:—*/
     CMP8(R8(ES, BX + P1_3_BU_RACE), RACE_FIRST_FANTASTIC);  /*131:0x86326 160:= com1:—*/
     if ((SF == OF)) goto L86330; /* signed byte */  /*131:0x8632B 160:= com1:—*/
     DI = 1;  /*131:0x8632D 160:= com1:—*/
 L86330:
-    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_17); /*131:0x86330 160:= com1:—*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_OWN_HERO); /*131:0x86330 160:= com1:—*/
     if (!ZF) goto L8635D;  /*131:0x86335 160:= com1:—*/
     EXIT_TO(0x86337);
 #endif
@@ -8160,7 +8161,7 @@ static int16_t F313_player_selector_fragments(int16_t spell_idx /* SI */)
     al = TARGET_TYPE_OWN_UNIT;                                /* 131:—  160:0x85C60  com1:0x85C60 */
     goto Producer_Store;                                      /* 131:—  160:0x85C62  com1:0x85C62 */
 Producer_Entry_85C64:   /* not Haste; which table word targets it is unresolved */
-    al = TARGET_TYPE_UNKNOWN_15;                              /* 131:—  160:0x85C64  com1:0x85C64 */
+    al = TARGET_TYPE_OWN_NORMAL;                              /* 131:—  160:0x85C64  com1:0x85C64 */
 Producer_Store:
     g_C8A6 = (uint8_t)al;                                     /* 131:—  160:0x85C66  com1:0x85C66 */
                                                               /* word store 0x85C68; NOPs 0x85C6B */
@@ -8176,12 +8177,12 @@ Producer_Store:
     }
 
 #if BUILD == MOM131 || BUILD == CP160
-    if (g_C8A6 == TARGET_TYPE_UNKNOWN_15                                    /* 131:0x86311  160:=  com1:— */
+    if (g_C8A6 == TARGET_TYPE_OWN_NORMAL                                    /* 131:0x86311  160:=  com1:— */
      && ((F313_BATTLE_UNIT far *)_battle_units)[sel_target_idx].UNKNOWN_0B < BU_UNKNOWN_0B_LIMIT_0F)   /* 131:0x86326  160:=  com1:— */
     {
         sel_ok = ST_TRUE;                                     /* 131:0x8632D  160:=  com1:— */
     }
-    if (g_C8A6 == TARGET_TYPE_UNKNOWN_17                      /* 131:0x86330  160:=  com1:— */
+    if (g_C8A6 == TARGET_TYPE_OWN_HERO                      /* 131:0x86330  160:=  com1:— */
      && ((F313_UNIT far *)_UNITS)[((F313_BATTLE_UNIT far *)_battle_units)[sel_target_idx].UNKNOWN_30].UNKNOWN_06
             > UNIT_UNKNOWN_06_LIMIT_FF)                       /* 131:0x86353  160:=  com1:— */
     {
@@ -8203,12 +8204,12 @@ Producer_Store:
 #endif
 #if BUILD == COM1
     unit = &((F313_UNIT far *)_UNITS)[((F313_BATTLE_UNIT far *)_battle_units)[sel_target_idx].UNKNOWN_30];  /* 131:—  160:—  com1:0x86311 */
-    if (g_C8A6 == TARGET_TYPE_UNKNOWN_15                      /* 131:—  160:—  com1:0x8632D */
+    if (g_C8A6 == TARGET_TYPE_OWN_NORMAL                      /* 131:—  160:—  com1:0x8632D */
      && unit->UNKNOWN_05 < UNIT_UNKNOWN_05_LIMIT_97)          /* 131:—  160:—  com1:0x86334 */
     {
         sel_ok = ST_TRUE;                                     /* 131:—  160:—  com1:0x8633B */
     }
-    if (g_C8A6 == TARGET_TYPE_UNKNOWN_17                      /* 131:—  160:—  com1:0x86345 */
+    if (g_C8A6 == TARGET_TYPE_OWN_HERO                      /* 131:—  160:—  com1:0x86345 */
      && unit->UNKNOWN_06 > UNIT_UNKNOWN_06_LIMIT_FF)          /* 131:—  160:—  com1:0x8634C */
     {
         sel_ok = ST_TRUE;                                     /* 131:—  160:—  com1:0x86353 */
@@ -10570,7 +10571,7 @@ static void F471_screen_class_bodies(int16_t spell_idx)
         if (spell_idx == SPL_WARP_CREATURE                         /* 131:0x85CBA */
          || spell_idx == SPL_CREATURE_BINDING                      /* 131:0x85CBF  (record is class 13) */
          || spell_idx == SPL_WARP_WOOD)                            /* 131:0x85CC4 */
-            g_C8A6 = TARGET_TYPE_ENEMY_EFFECT;                     /* 131:0x85CC9 */
+            g_C8A6 = TARGET_TYPE_ENEMY_UNIT;                     /* 131:0x85CC9 */
 
         if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:0x85CCF */
          || spell_idx == SPL_CRACKS_CALL)                          /* 131:0x85CD4 */
@@ -10583,7 +10584,7 @@ static void F471_screen_class_bodies(int16_t spell_idx)
             g_C8A6 = TARGET_TYPE_UNKNOWN_03;                       /* 131:0x85CEF */
 
         if (spell_idx == SPL_RECALL_HERO)                          /* 131:0x85CF5 */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_17;                       /* 131:0x85CFB */
+            g_C8A6 = TARGET_TYPE_OWN_HERO;                       /* 131:0x85CFB */
 
         if (spell_idx == SPL_WORD_OF_RECALL)                       /* 131:0x85D01 */
             g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85D06 */

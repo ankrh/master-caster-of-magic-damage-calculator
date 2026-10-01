@@ -1352,9 +1352,11 @@ const FUN_774FB = portRoutine('FUN_774FB', (g) => {
 const DOS_CASTER_WIZARD_BASE = 0x14;
 
 // The target types the class table's bodies store, named as at the top of `combat.c`.
-const TARGET_TYPE_ENEMY_EFFECT = 0x0A;
+const TARGET_TYPE_ENEMY_UNIT = 0x0A;
 const TARGET_TYPE_ENEMY_NORMAL = 0x0B;
 const TARGET_TYPE_OWN_UNIT = 0x14;
+const TARGET_TYPE_OWN_NORMAL = 0x15;
+const TARGET_TYPE_OWN_HERO = 0x17;
 
 // `Battle_Unit_Moves2(idx)` (03E0:003E, 131:0x9F12D) is not reconstructed. Movement is out of
 // scope, so what it returns is taken to be some movement left (CLAUDE.md, *Rulings*: the
@@ -1382,11 +1384,11 @@ const F272_3_supplied_class1_producer = portRoutine('F272_3_supplied_class1_prod
   put(g.DGROUP, 'g_C8A6', TARGET_TYPE_OWN_UNIT, 'F272_3_supplied_class1_producer@mom131:0x85C67');
 });
 const F325_class14_target_type = portRoutine('F325_class14_target_type', (g) => {
-  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_EFFECT, 'F325_class14_target_type@mom131:0x85C4C');
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_UNIT, 'F325_class14_target_type@mom131:0x85C4C');
 });
 // Class 13's table word enters the same body as class 14's (F322, *Player target dispatch*).
 const F322_F323_class13_target_type = portRoutine('F322_F323_class13_target_type', (g) => {
-  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_EFFECT, 'F322_F323_class13_target_type@mom131:0x85C4C');
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_UNIT, 'F322_F323_class13_target_type@mom131:0x85C4C');
 });
 const A32_class16_target_type = portRoutine('A32_class16_target_type', (g) => {
   put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_NORMAL, 'A32_class16_target_type@mom131:0x85C55');
@@ -1399,7 +1401,7 @@ const F471_screen_class_bodies = portRoutine('F471_screen_class_bodies', (g, spe
     portNotPorted(`the target screen's class-5 body for record ${spell_idx} (131:0x85C8E..0x85D0C)`);
   }
   // Records 125, 137 and 195 fail their tests (131:0x85C8E, 0x85C99, 0x85C9F).
-  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_EFFECT, 'F471_screen_class_bodies@mom131:0x85CC9');
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_UNIT, 'F471_screen_class_bodies@mom131:0x85CC9');
   // Records 1, 11, 105, 82, 205 and 47 fail theirs (131:0x85CCF..0x85D01).
 });
 
@@ -1442,7 +1444,7 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
       | bu.enchantments) >>> 0;
     const T = D.g_C8A6;
     if (bu.controller_idx !== screen_player) {                   // 131:0x85F0F..0x85F14
-      if (T === TARGET_TYPE_ENEMY_EFFECT || T === 0x02 || T === 0x1E) DI = ST_TRUE; // 0x85F2E
+      if (T === TARGET_TYPE_ENEMY_UNIT || T === 0x02 || T === 0x1E) DI = ST_TRUE; // 0x85F2E
       if (T === TARGET_TYPE_ENEMY_NORMAL && bu.race < RACE_FIRST_FANTASTIC) {      // 0x85F46
         DI = ST_TRUE;                                            // 131:0x85F4D
       }
@@ -1470,8 +1472,8 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
       }
     } else {
       if (T === TARGET_TYPE_OWN_UNIT || T === 0x02 || T === 0x1E) DI = ST_TRUE;  // 131:0x8630E
-      if (T === 0x15 && bu.race < RACE_FIRST_FANTASTIC) DI = ST_TRUE;          // 131:0x8632D
-      if (T === 0x17 && g._UNITS[bu.unit_idx].Hero_Slot > HERO_SLOT_NONE) DI = ST_TRUE; // 0x8635A
+      if (T === TARGET_TYPE_OWN_NORMAL && bu.race < RACE_FIRST_FANTASTIC) DI = ST_TRUE;          // 131:0x8632D
+      if (T === TARGET_TYPE_OWN_HERO && g._UNITS[bu.unit_idx].Hero_Slot > HERO_SLOT_NONE) DI = ST_TRUE; // 0x8635A
       if (spell_idx === 0x7D) {                                  // 131:0x8635D
         portNotPorted('the target screen\'s spell 0x7D body (131:0x86362..0x863C5)');
       }
