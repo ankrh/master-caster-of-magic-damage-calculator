@@ -35,6 +35,10 @@ The engine state is crafted, so a result is only as good as the state stated:
   returns unchanged for a type at or above Magic Spirit's row.
 * Predefined heroes state native template talents plus extra talent steps. Equipment is empty.
 * With "requests", SPELLDAT.LBX's records are the spell table (*Cast requests*).
+* combat.received_bonuses states {owner, holy_bonus, resistance_to_all} for each original
+  side, as integer card values -50..50. At 0x9A96E, after every native side-array clear,
+  the inputs join those maxima before the native provider scan and Holy Bonus fold
+  (CLAUDE.md, Rulings). They add no participants or other state.
 
 Protocol. The calls the MoM 1.31 combat-start schedule makes on the stat path
 before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`):
@@ -748,6 +752,31 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
     m.alloc(0x32 * 4, DS_ITEMS)
     for p in (DS_LEADERSHIP, DS_RESIST_PRAYER, DS_HOLY_BONUS):
         m.alloc(0x20, p)
+
+    # CLAUDE.md, Rulings: original-side off-card maxima, supplied after each native clear,
+    # before the participating provider scan and the final Holy Bonus fold. No extra units.
+    received = combat.get('received_bonuses', [])
+    for entry in received:
+        if type(entry['owner']) is not int or not 0 <= entry['owner'] < len(players):
+            raise ValueError('received_bonuses names no original player')
+        for field in ('holy_bonus', 'resistance_to_all'):
+            if type(entry[field]) is not int or not -50 <= entry[field] <= 50:
+                raise ValueError('received_bonuses is outside the card integer range')
+
+    def apply_received_bonuses():
+        for entry in received:
+            for field, pointer in (('holy_bonus', DS_HOLY_BONUS),
+                                   ('resistance_to_all', DS_RESIST_PRAYER)):
+                slot = m.r16(m.ds(pointer)) + 16 * m.r16(m.ds(pointer + 2)) + 2 * num(entry['owner'])
+                candidate = num(entry[field])
+                current = m.r16(slot)
+                if current >= 0x8000:
+                    current -= 0x10000
+                if candidate > current:
+                    m.w16(slot, candidate)
+
+    if received:
+        Machine.hook_at(m, m.lin(0x9A96E), apply_received_bonuses)
 
     m.w16(m.ds(DS_NUM_PLAYERS), len(players))
     m.w16(m.ds(DS_ATTACKER), num(combat.get('attacker', 0)))

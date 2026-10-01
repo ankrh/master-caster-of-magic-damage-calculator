@@ -48,6 +48,7 @@ const Calc_Battlefield_Bonuses = portRoutine('Calc_Battlefield_Bonuses', (g, com
     put(g.resistance_to_all, 'value', 0, S + '0x9A94A', side);
     put(g.leadership_bonus, 'value', 0, S + '0x9A959', side);
   }
+  dosApplyReceivedBattlefieldBonuses(g);
   for (let unit_i = 0; unit_i < D._combat_total_unit_count; ++unit_i) { // 131:0x9A96E,0x9ACCF
     const bu = g.BATTLE_UNIT[unit_i];
     if (bu.status !== bus_Active) continue;                    // 131:0x9A978..0x9A98C

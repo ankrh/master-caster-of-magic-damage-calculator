@@ -232,11 +232,12 @@ function runHeroConsumerChecks(ctx) {
       'probe:controller abilities');
     putStated(otherType, 'abilities', HA_AGILITY, 'probe:other type');
     const g = { build: 'mom131', _UNITS: [unit], BATTLE_UNIT: [target],
+      unit_types: dosUnitTypeTable('mom_1.31').rows,
       _HEROES2: [[], []], players: [dosNewRecord('players'), dosNewRecord('players')],
       DGROUP: dosNewRecord('DGROUP'), battlefield: dosNewRecord('battlefield'),
       combat_enchantments: dosNewRecord('combat_enchantments'),
       holy_bonus: dosNewRecord('holy_bonus'), resistance_to_all: dosNewRecord('resistance_to_all'),
-      leadership_bonus: dosNewRecord('leadership_bonus') };
+      leadership_bonus: dosNewRecord('leadership_bonus'), receivedBattlefieldBonuses: [] };
     g._HEROES2[0][2] = ownerHero;
     g._HEROES2[1][2] = controllerHero;
     g._HEROES2[0][3] = otherType;
@@ -263,8 +264,25 @@ function runHeroConsumerChecks(ctx) {
     delete g._HEROES2[1][2];
     try { Calc_Battlefield_Bonuses(g, 0); }
     catch (error) { missingSide = /no stated hero record/.test(error.message); }
+    // A transferred controller is stated independently of its original owner; no supported
+    // card request currently expresses that state. The original sides retain their off-card inputs.
+    putStated(unit, 'Hero_Slot', HERO_SLOT_NONE, 'probe:ordinary unit for side reader');
+    g.receivedBattlefieldBonuses = [
+      { side: 'a', owner: 0, values: { holy_bonus: 5, resistance_to_all: 7 } },
+      { side: 'b', owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
+    ];
+    Calc_Battlefield_Bonuses(g, 0);
+    const receivedSites = portTraceLog().filter(entry => entry.site.startsWith('stated:card '))
+      .map(entry => ({ site: entry.site, index: entry.index }));
+    putStated(target, 'resist', 0, 'probe:base resistance');
+    putStated(target, 'defense', 0, 'probe:base defense');
+    BU_Apply_Battlefield_Effects(g, target);
+    const followsController = target.resist === g.resistance_to_all.value[target.controller_idx]
+      && target.resist !== g.resistance_to_all.value[unit.owner_idx]
+      && target.defense === g.holy_bonus.value[target.controller_idx];
     portTraceBegin(false);
-    return { helperSites, sideWrites, charmed, plain, base, unmodified, missingHelper, missingSide };
+    return { helperSites, sideWrites, charmed, plain, base, unmodified, missingHelper, missingSide,
+      receivedSites, followsController };
   })()`);
   assert(result.helperSites.includes('BU_Apply_Hero_Abilities@mom131:0x8FD28'),
     'the hero helper reads the permanent owner and unit type template');
@@ -278,6 +296,11 @@ function runHeroConsumerChecks(ctx) {
     'native owner Charmed changes the resistance roll value without changing the battle record');
   assert(result.missingHelper && result.missingSide,
     'neither hero consumer can replace an absent retained template with defaults');
+  assert(result.followsController,
+    'received contributions remain on original sides while native bonus readers follow battle controller');
+  assert(result.receivedSites.some(entry => entry.index === 0 && entry.site.startsWith('stated:card a:'))
+    && result.receivedSites.some(entry => entry.index === 1 && entry.site.startsWith('stated:card b:')),
+    'received maxima carry their original card controls in indexed write provenance');
 }
 
 function runEngineRecordChecks(ctx) {

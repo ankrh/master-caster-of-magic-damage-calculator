@@ -195,6 +195,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   the globals' Strategic defender control, and a city on the combat square belongs to the
   strategic defender.
 
+In MoM 1.31, each Received holy bonus and Received res. to all control states the strongest contribution supplied by off-card units of that card’s original side. Received res. to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
+
 ## Deliberate deviations
 
 At a fork between a binary-faithful implementation and one that is not, the faithful one is

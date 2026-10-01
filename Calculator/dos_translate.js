@@ -241,10 +241,10 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
       charmed: 'Charmed is a fixed or stated random hero talent; an arbitrary unit toggle states no native hero record',
       supernatural: 'Supernatural is offered by CoM 1 and the modern versions, not MoM 1.31',
-      enchantment_holyBonus: "a side maximum over the side's other units; the click loads "
-        + 'one unit per side',
-      enchantment_resistanceToAll: "a side maximum over the side's other units; the click "
-        + 'loads one unit per side',
+    }),
+    receivedBonuses: Object.freeze({
+      enchantment_holyBonus: 'holy_bonus',
+      enchantment_resistanceToAll: 'resistance_to_all',
     }),
     // Marked requests the port executes, by card control: the SPELLDAT record cast (dos_records.js)
     // and whether the spell addresses its caster's own side (a beneficial spell) or the enemy's
@@ -405,6 +405,20 @@ function dosOpenSquarePair(distance) {
   return null;
 }
 
+// The off-card contributions stated by each original side (CLAUDE.md, Rulings).
+// Called after the native clear and before its provider scan; the native final fold follows.
+function dosApplyReceivedBattlefieldBonuses(g) {
+  for (const input of g.receivedBattlefieldBonuses) {
+    for (const [field, value] of Object.entries(input.values)) {
+      if (value > g[field].value[input.owner]) {
+        putStated(g[field], 'value', value,
+          `card ${input.side}:Received ${field === 'holy_bonus' ? 'holy bonus' : 'res. to all'}; ruling:off-card side maximum`,
+          input.owner);
+      }
+    }
+  }
+}
+
 function dosSupportTable(version) {
   return DOS_SUPPORT_TABLES[version] || null;
 }
@@ -527,8 +541,18 @@ function dosTranslateCard(state, table, version, side) {
   const wizardGlobals = [];
   const wizardRetorts = [];
   const requests = [];
+  const receivedBonuses = {};
+  for (const [uiKey, field] of Object.entries(table.receivedBonuses)) {
+    const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === uiKey);
+    const value = numberControlEntry(abilityNumberRange(def), state.abilities[uiKey]);
+    if (value === null) {
+      throw new Error(`dosTranslateClick: side ${side} ${def.label} is outside its integer range.`);
+    }
+    receivedBonuses[field] = value;
+  }
   for (const control of dosMarkedControls(state)) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
+    else if (control.uiKey in table.receivedBonuses) continue;
     else if (control.uiKey in table.requests) requests.push(control);
     else if (control.uiKey === 'caster') caster = true;
     else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
@@ -690,6 +714,7 @@ function dosTranslateCard(state, table, version, side) {
     },
     wizardGlobals,
     wizardRetorts,
+    receivedBonuses,
     requests,
   };
 }
@@ -815,6 +840,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(unit, 'wy', square.wy, 'convention:combat square');
     putStated(unit, 'wp', square.wp, 'convention:combat square');
     putStated(unit, 'owner_idx', i, 'convention:card side');
+    g.receivedBattlefieldBonuses.push({ side, owner: i, values: card.receivedBonuses });
     putStated(unit, 'type', card.type, side === 'a' ? 'card a:unit' : 'card b:unit');
     // ENGINE-CLAIM[heroStartingRecords]
     // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:63eb8b20ff754ea52b5d541b
@@ -1001,6 +1027,7 @@ function dosNewEngineState(build, version, cards) {
     holy_bonus: dosNewRecord('holy_bonus'),
     resistance_to_all: dosNewRecord('resistance_to_all'),
     leadership_bonus: dosNewRecord('leadership_bonus'),
+    receivedBattlefieldBonuses: [],
     grid: dosNewRecord('grid'),
     combat_grid: dosNewCombatGrid(),
     nodes: [],

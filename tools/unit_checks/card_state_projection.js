@@ -22,7 +22,7 @@ const { calculatorSources, repoRoot } = require('../calculator_sources');
 function handBuiltCardState(prefix, modernSpecialKeys) {
   return {
     prefix,
-    abilities: {},
+    abilities: { enchantment_holyBonus: 0, enchantment_resistanceToAll: 0 },
     modernSpecial: Object.fromEntries(
       modernSpecialKeys.map(key => [key, { on: false, value: 0 }])),
     dosSpecial: { magnitude: 0, flags: {

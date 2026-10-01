@@ -84,6 +84,9 @@
 //     protocol reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
 //     6 on Ocean and 0 otherwise (0x9E8C0, F443). The walls, Wall of Fire, Wall of Darkness and the
 //     cards' squares are stated by `tools/mom131_attack_compare.js` for the attack.
+//   - Received Holy Bonus and Received Resistance to All state original-side off-card maxima
+//     after every native clear, before its provider scan and Holy Bonus fold (CLAUDE.md,
+//     Rulings). The packet supplies those integers without another combat participant.
 //
 // Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json] [--oracle-only]
 //   default prints disagreements and a skip census; --all prints every compared fixture.
@@ -244,7 +247,8 @@ function specFor(state) {
   const defenderIsA = (g.strategicDefender || 'b') === 'a';
   const spec = { combat: { attacker: defenderIsA ? 1 : 0, defender: defenderIsA ? 0 : 1,
     structure: water ? 6 : 0, square: water ? 0 : 1,
-    node_type: -1, combat_enchantments: {}, passes: defenderIsA ? 1 : 2 },
+    node_type: -1, combat_enchantments: {}, passes: defenderIsA ? 1 : 2,
+    received_bonuses: [] },
     players: [{ globals: {}, warlord: 0 }, { globals: {}, warlord: 0 }], units: [] };
   if (g.nodeAura && g.nodeAura !== 'none') {
     if (!(g.nodeAura in NODES)) return skip(`nodeAura ${g.nodeAura}`);
@@ -283,7 +287,11 @@ function specFor(state) {
       return skip(`${side}: level ${c.level} / weapon ${c.weapon}`);
     }
     const innate = markedKeys(c, 'ability');
-    const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k));
+    spec.combat.received_bonuses.push({ owner: OWNER[side],
+      holy_bonus: int(c.abilities.enchantment_holyBonus, `${side}:Received holy bonus`),
+      resistance_to_all: int(c.abilities.enchantment_resistanceToAll, `${side}:Received res. to all`) });
+    const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k)
+      && k !== 'holyBonus' && k !== 'resistanceToAll');
     // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one.
     for (const k of innate) if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
     if (id.templateId !== null && id.templateId !== undefined) {
