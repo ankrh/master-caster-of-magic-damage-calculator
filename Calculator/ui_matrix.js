@@ -180,6 +180,7 @@ function matrixRosterCardState(prefix, unit, enchantmentRows, version) {
     ...state,
     abilities,
     level: matrixSideSetting(prefix, 'level'),
+    hero: matrixHeroState(prefix, state.hero),
     weapon: matrixSideSetting(prefix, 'weapon'),
     armor: matrixSideSetting(prefix, 'armor'),
     cityPosition: String(matrixSideSetting(prefix, 'cityPosition')),
@@ -203,6 +204,7 @@ function readMatrixCustomCardState(prefix) {
     ...state,
     abilities,
     level: matrixSideSetting(prefix, 'level'),
+    hero: matrixHeroState(prefix, state.hero),
     weapon: matrixSideSetting(prefix, 'weapon'),
     armor: matrixSideSetting(prefix, 'armor'),
     cityPosition: String(matrixSideSetting(prefix, 'cityPosition')),
@@ -563,6 +565,7 @@ function applyMatrixCellToMain(attackerIndex, defenderIndex) {
     if (levelEl  && !levelEl.disabled)  levelEl.value  = level;
     if (weaponEl) weaponEl.value = weapon;
     if (armorEl)  armorEl.value  = armor;
+    refreshHeroControls(prefix, matrixHeroState(prefix, readCardHeroState(prefix)));
     // A roster cell has already stated the card through `updateUnitLock` → `applyUnit` above,
     // and the selected-unit row (`unitId == null`) is the card as it stands, which must not be
     // reset to the roster record it was edited away from (F136).

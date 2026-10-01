@@ -13,6 +13,179 @@ function abilityDisplayLabel(abil) {
   return abil.label;
 }
 
+// Stable control vocabulary; per-hero choices come from the native initializer's profile.
+// Casting increments use the union of the native roster's offered outcomes, not a UI limit.
+let _heroExtraControlDefs = null;
+function heroExtraControlDefs() {
+  if (_heroExtraControlDefs) return _heroExtraControlDefs;
+  const casting = new Set([0]);
+  for (const unit of rosterRecordsForVersion(V_MOM_131)) {
+    const identity = rosterCardIdentity(unit, V_MOM_131);
+    if (!identity.isHero) continue;
+    const option = dosHeroTalentOptions(identity.heroTypeId).find(def => def.id === 'casting');
+    if (option) for (const [value] of option.options) casting.add(value);
+  }
+  _heroExtraControlDefs = [
+    ...DOS_HERO_TALENTS.map(def => ({ ...def, options: [
+      [0, 'None'], [1, '+1 talent step'], ...(def.superLabel ? [[2, '+2 talent steps']] : []),
+    ] })),
+    { id: 'casting', label: 'Casting skill', tooltip: DOS_HERO_CASTING_TOOLTIP,
+      options: [...casting].sort((a, b) => a - b)
+      .map(value => [value, value ? `+${value}` : 'None']) },
+  ];
+  return _heroExtraControlDefs;
+}
+
+function heroExtraControlId(prefix, id) { return prefix + 'HeroExtra_' + id; }
+
+function heroTalentTooltip(def) {
+  const tooltip = def.tooltip || (abilityUiDefs().find(ability =>
+    ability.source === 'ability' && ability.key === def.id) || {}).tooltip;
+  if (!tooltip) throw new Error(`Hero talent '${def.id}' states no modeled-effect tooltip.`);
+  return tooltip;
+}
+
+function heroStateFromControlValues(prefix, ids) {
+  const defaults = defaultCardHeroState();
+  const extraTalents = {};
+  for (const def of heroExtraControlDefs()) {
+    const text = ids[heroExtraControlId(prefix, def.id)] ?? '0';
+    const value = Number(text);
+    if (text === '' || !Number.isInteger(value)
+        || !def.options.some(([option]) => option === value)) {
+      throw new TypeError(`Hero extra '${def.id}'=${JSON.stringify(text)} names no control value.`);
+    }
+    if (value) extraTalents[def.id] = value;
+  }
+  return { rank: ids[prefix + 'HeroRank'] ?? defaults.rank, extraTalents };
+}
+
+function readCardHeroState(prefix) {
+  const ids = {};
+  for (const id of [prefix + 'HeroRank',
+    ...heroExtraControlDefs().map(def => heroExtraControlId(prefix, def.id))]) {
+    const control = document.getElementById(id);
+    if (!control) throw new Error(`readCardHeroState: missing #${id}.`);
+    ids[id] = control.value;
+  }
+  return heroStateFromControlValues(prefix, ids);
+}
+
+function buildHeroControls(prefix) {
+  const rank = document.getElementById(prefix + 'HeroRank');
+  for (const def of DOS_HERO_RANKS) {
+    const option = document.createElement('option');
+    option.value = def.id;
+    option.textContent = def.label;
+    rank.appendChild(option);
+  }
+  const section = document.createElement('div');
+  section.id = prefix + 'HeroTalents';
+  section.className = 'hero-talents';
+  section.hidden = true;
+  const heading = document.createElement('div');
+  heading.className = 'abil-group-header';
+  heading.textContent = 'Hero talents';
+  const fixed = document.createElement('div');
+  fixed.id = prefix + 'HeroFixed';
+  fixed.className = 'hero-fixed';
+  const hint = document.createElement('p');
+  hint.className = 'hero-talents-hint';
+  hint.textContent = 'Fixed talents are locked. Choose the additional talents for this hero; '
+    + 'a combination unavailable in the game cannot be calculated.';
+  const extras = document.createElement('div');
+  extras.className = 'hero-extras';
+  for (const def of heroExtraControlDefs()) {
+    const label = document.createElement('label');
+    label.htmlFor = heroExtraControlId(prefix, def.id);
+    label.textContent = 'Extra ' + def.label;
+    label.dataset.tooltip = heroTalentTooltip(def) + '\n\nAdded above this hero’s fixed talent. '
+      + 'The choices offered for one talent still require a complete native combination.';
+    const select = document.createElement('select');
+    select.id = label.htmlFor;
+    select.dataset.tooltip = label.dataset.tooltip;
+    extras.append(label, select);
+  }
+  section.append(heading, fixed, hint, extras);
+  document.getElementById(prefix + 'Abilities').prepend(section);
+  refreshHeroControls(prefix, defaultCardHeroState());
+}
+
+function refreshHeroControls(prefix, heroState) {
+  const version = document.getElementById('gameVersion').value;
+  const identity = cardIdentity(prefix);
+  const hero = heroState || readCardHeroState(prefix);
+  const visible = isMoM131Version(version) && identity.isHero;
+  const known = visible && Number.isInteger(identity.heroTypeId);
+  const profile = known ? dosHeroProfile(identity.heroTypeId) : null;
+  const offered = known ? dosHeroTalentOptions(identity.heroTypeId) : heroExtraControlDefs();
+  const rank = document.getElementById(prefix + 'HeroRank');
+  if (!DOS_HERO_RANKS.some(def => def.id === hero.rank)) {
+    throw new TypeError(`Hero rank '${hero.rank}' is not offered.`);
+  }
+  rank.value = hero.rank;
+  rank.disabled = !visible;
+  rank.classList.toggle('version-hidden', !visible);
+  document.querySelector(`label[for="${prefix}HeroRank"]`).classList.toggle('version-hidden', !visible);
+  for (const suffix of ['Level']) {
+    document.getElementById(prefix + suffix).classList.toggle('version-hidden', visible);
+    document.querySelector(`label[for="${prefix}${suffix}"]`).classList.toggle('version-hidden', visible);
+  }
+  const section = document.getElementById(prefix + 'HeroTalents');
+  section.hidden = !known;
+  const fixed = document.getElementById(prefix + 'HeroFixed');
+  fixed.textContent = '';
+  if (profile) {
+    for (const def of DOS_HERO_TALENTS) {
+      const tier = profile.talents[def.id] || 0;
+      if (!tier) continue;
+      const input = document.createElement('input');
+      input.value = tier === 2 ? def.superLabel : def.label;
+      input.size = input.value.length;
+      input.disabled = true;
+      input.setAttribute('aria-label', 'Fixed hero talent');
+      input.dataset.tooltip = 'Fixed starting talent, locked.\n\n' + heroTalentTooltip(def);
+      fixed.appendChild(input);
+    }
+    if (profile.casting) {
+      const input = document.createElement('input');
+      input.value = `Casting skill ${profile.casting}`;
+      input.size = input.value.length;
+      input.disabled = true;
+      input.setAttribute('aria-label', 'Fixed hero casting skill');
+      input.dataset.tooltip = 'Fixed starting casting skill, locked.\n\n' + DOS_HERO_CASTING_TOOLTIP;
+      fixed.appendChild(input);
+    }
+  }
+  for (const def of heroExtraControlDefs()) {
+    const select = document.getElementById(heroExtraControlId(prefix, def.id));
+    const choices = offered.find(option => option.id === def.id);
+    const options = choices ? [...choices.options] : [[0, 'None']];
+    const value = hero.extraTalents[def.id] || 0;
+    if (!options.some(([option]) => option === value)) {
+      const universal = def.options.find(([option]) => option === value);
+      if (!universal) {
+        throw new TypeError(`Hero extra '${def.id}'=${value} is outside the control vocabulary.`);
+      }
+      // A mixed matrix can state a native-impossible combination for this particular hero.
+      // Keep it visible and let the core publish its reason, rather than clear the state.
+      options.push([value, universal[1] + ' (unavailable)']);
+    }
+    select.textContent = '';
+    for (const [value, label] of options) {
+      const option = document.createElement('option');
+      option.value = String(value);
+      option.textContent = label;
+      select.appendChild(option);
+    }
+    select.value = String(value);
+    select.disabled = !known || options.length === 1;
+    const label = document.querySelector(`label[for="${select.id}"]`);
+    label.classList.toggle('disabled-field', select.disabled);
+    select.hidden = label.hidden = known && !choices && value === 0;
+  }
+}
+
 // Card sections are titled by what the engine lets you change, not by def group. The
 // `group` string stays the internal key (dataset.abilGroup drives version gating and
 // group hiding); only the visible heading differs. "Enchantments" also heads the level,
@@ -354,6 +527,7 @@ function updateLoadoutLocks(prefix) {
   armorSel.classList.toggle('version-hidden', noArmor);
   if (armorLabel) armorLabel.classList.toggle('version-hidden', noArmor);
   if (noArmor) armorSel.value = 'normal';
+  refreshHeroControls(prefix);
 }
 
 function updateTypeVisibility() {

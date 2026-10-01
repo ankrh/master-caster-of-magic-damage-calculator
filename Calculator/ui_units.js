@@ -61,7 +61,8 @@ function populateUnitDropdown(selectId, units) {
   for (const u of units) {
     if (u.abilities && u.abilities.includes('CreateOutpost')) continue;
     if (u.name === 'Floating Island') continue;
-    if (u.category === 'Heroes') continue;
+    if (u.category === 'Heroes'
+        && !isMoM131Version(document.getElementById('gameVersion').value)) continue;
     const cat = CAT_NORMALIZE[u.category] || u.category;
     if (!groups[cat]) groups[cat] = [];
     groups[cat].push(u);

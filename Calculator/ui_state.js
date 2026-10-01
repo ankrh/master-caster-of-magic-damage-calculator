@@ -62,7 +62,8 @@ function buildDefaultCalculatorState(version) {
   // Otherwise its derived attacker decides the same withdrawal updateTypeVisibility applies.
   const click = portResolveCards(states.a, states.b, globals);
   if (click.supported && !hasConventionalRangedAttack(click.a)) globals.rangedCheck = false;
-  return { version, ...states, selections, globals };
+  return { version, ...states, selections, globals,
+    matrix: { a: [], b: [], global: [], _seeded: false } };
 }
 
 function resetAbilityPanelVisibility() {
@@ -75,6 +76,7 @@ function resetAbilityPanelVisibility() {
 function resetCalculatorState(version) {
   const initialVersion = version || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;
   const state = buildDefaultCalculatorState(initialVersion);
+  matrixPropertyState = state.matrix;
   document.getElementById('gameVersion').value = initialVersion;
   _activeVersion = initialVersion;
   const units = loadUnitDatabase(initialVersion);
@@ -129,7 +131,8 @@ function swapAttackerDefender() {
 
 function findMatchingUnit(units, oldUnit) {
   if (!oldUnit) return null;
-  const nonHeroes = units.filter(u => u.category !== 'Heroes');
+  const nonHeroes = units.filter(u => u.category !== 'Heroes'
+    || isMoM131Version(document.getElementById('gameVersion').value));
   const oldName = oldUnit.name;
   let match = nonHeroes.find(u => u.name === oldName);
   if (match) return match;
@@ -344,6 +347,7 @@ function validatePersistedIdentity(blob) {
 // gameVersion lives in .version-bar, outside #calcMain, so it's appended explicitly.
 // collectState() derives a smaller default-diffed blob from this for storage/sharing.
 function collectFullState() {
+  ensureMatrixPropertyStateLoaded();
   const ids = {};
   for (const el of calculatorStateControls(document.getElementById('gameVersion').value)) {
     ids[el.id] = (el.type === 'checkbox') ? el.checked : el.value;
@@ -356,6 +360,7 @@ function collectFullState() {
       a: !!(unitBaseStats['a'] && unitBaseStats['a'].generic),
       b: !!(unitBaseStats['b'] && unitBaseStats['b'].generic),
     },
+    matrix: collectMatrixPropertyState(),
   };
 }
 
@@ -404,6 +409,9 @@ function assertRestoredValuesAreOffered(ids) {
     const value = String(val);
     const offered = (id === 'aSpecialUnit' || id === 'bSpecialUnit')
       ? ['none', ...SPECIAL_UNIT_DEFS.map(def => def.key)]
+      : /^[ab]HeroExtra_/.test(id)
+        ? heroExtraControlDefs().find(def => heroExtraControlId(id[0], def.id) === id)
+          .options.map(([value]) => String(value))
       : Array.from(el.options).map(opt => opt.value);
     if (offered.includes(value)) continue;
     offenders.push(`#${id}='${value}' (offered: ${offered.join(', ')})`);
@@ -459,6 +467,7 @@ function applyFullState(blob) {
       }
       const wantGeneric = !!(blob.generic && blob.generic[prefix]);
       unitBaseStats[prefix] = { ...(unitBaseStats[prefix] || {}), generic: wantGeneric };
+      refreshHeroControls(prefix, heroStateFromControlValues(prefix, blob.ids || {}));
     }
     if (blob.ids) {
       assertRestoredValuesAreOffered(blob.ids);
@@ -499,6 +508,12 @@ function applyFullState(blob) {
     updateUnitLock('a', false);
     updateUnitLock('b', false);
     refreshAbilityFieldVisibility();
+    if (Object.prototype.hasOwnProperty.call(blob, 'matrix')) {
+      matrixPropertyState = restoreMatrixPropertyState(blob.matrix);
+      saveMatrixPropertyState();
+      renderAllMatrixPropLists();
+      if (matrixCache) void renderMatrixSnapshot();
+    }
   } finally {
     _restoring = prevRestoring;
   }
@@ -541,7 +556,8 @@ function collectState() {
   for (const [id, val] of Object.entries(full.ids)) {
     if (id === 'gameVersion' || defaults[id] !== val) ids[id] = val;
   }
-  return { v: full.v, ids, identity: full.identity, generic: full.generic };
+  return { v: full.v, ids, identity: full.identity, generic: full.generic,
+    matrix: full.matrix };
 }
 
 // M6 replaced the one-choice Lava Smelter selector with five independent flags. Saved states and
@@ -881,6 +897,7 @@ function applyState(blob) {
     ids: merged,
     identity: migratedIdentity,
     generic: blob.generic,
+    ...(Object.prototype.hasOwnProperty.call(blob, 'matrix') ? { matrix: blob.matrix } : {}),
     identityControlsPresent: {
       a: !!(blob.ids && Object.prototype.hasOwnProperty.call(blob.ids, 'aBaseHero')),
       b: !!(blob.ids && Object.prototype.hasOwnProperty.call(blob.ids, 'bBaseHero')),

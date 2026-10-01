@@ -21,7 +21,7 @@ is resolved within or after. Within each group rows keep their relative order.
 | 12 | **F270** | Finish source verification of control descriptions for the deferred versions, including modern Wall of Darkness's missing targeting evidence. Low priority, deliberately late. |
 | 14 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. Deferred until the user starts those versions. |
 | 15 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. Deferred until the user starts those versions. |
-| 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
+| 16 | **F41.4** | Hero progression controls for the deferred versions, after their own ladders and the user starts them. |
 | 18 | **M3** | CP 1.60 and CoM 1 Destruction distributions. Deferred until their hero progression and the user starts those versions. |
 | 21 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. |
 | 22 | **F547** | The published cumulative damage total is capped at the HP its target had at the start of the attack. Category: other. |
@@ -1018,11 +1018,10 @@ Use the build-specific coverage in `Reference docs/DOS reconstructed/unitcalc.c`
 **F41.3**: reconcile the modern nine-step hero table with existing level-bonus evidence
 before implementation, identifying any missing extent. Deferred with modern-version work.
 
-**F41.4**: decide how the card and matrix expose hero progression. MoM 1.31 currently offers
-Normal through Elite as four base-experience choices; the other versions offer six level
-choices, and heroes' level controls are locked. Use the evidenced hero progression and the
-existing stored-level Ruling. The MoM 1.31 part needs F41.1 and F41.2; other versions also need
-their own implemented ladders, including F41.3 for modern builds.
+**F41.4**: expose CP 1.60, CoM 1 and modern hero progression in the card and matrix
+when those versions start, using their own implemented ladders and the stored-level Ruling.
+The modern builds also need F41.3. Use unit-specific rank dropdowns; predefined talents
+are locked, and the user specifies additional talents.
 
 Hero equipment remains deferred by CLAUDE.md's scope. Retain this accepted pointer for that
 later work (user, 2026-09-29): an item with the Chaos power grants Doom in all DOS builds

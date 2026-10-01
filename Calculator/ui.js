@@ -659,6 +659,8 @@ function recalculate() {
 // Build ability UI
 buildAbilitiesUI('a');
 buildAbilitiesUI('b');
+buildHeroControls('a');
+buildHeroControls('b');
 buildModernSpecialCard('a');
 buildModernSpecialCard('b');
 buildDosSpecialCard('a');
@@ -693,12 +695,15 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     localStorage.removeItem(LEGACY_PAGE_STATE_KEY);
     localStorage.removeItem(GAME_VERSION_STORAGE_KEY);
     localStorage.removeItem(MATRIX_FILTER_STORAGE_KEY);
+    localStorage.removeItem(MATRIX_STATE_KEY);
   } catch (err) { /* ignore */ }
   const attackerFilter = document.getElementById('matrixAttackerNameFilter');
   const defenderFilter = document.getElementById('matrixDefenderNameFilter');
   if (attackerFilter) attackerFilter.value = '';
   if (defenderFilter) defenderFilter.value = '';
   resetCalculatorState();
+  renderAllMatrixPropLists();
+  if (matrixCache) void renderMatrixSnapshot();
 });
 document.getElementById('copyLinkBtn').addEventListener('click', () => {
   const btn = document.getElementById('copyLinkBtn');

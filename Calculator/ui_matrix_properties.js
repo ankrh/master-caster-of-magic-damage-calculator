@@ -51,141 +51,157 @@ function loadMatrixPropertyStateFromStorage() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
-    const a = Array.isArray(parsed.a) ? parsed.a : [];
-    const b = Array.isArray(parsed.b) ? parsed.b : [];
-    const global = Array.isArray(parsed.global) ? parsed.global : [];
-    // F429 moved the city's facts to the global box: a side `cityWalls` row (`none`, `1`, `3`,
-    // and before it a global row of those values that meant card B's) becomes a side
-    // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward, Spell Ward or
-    // Heavenly Light row becomes that global's row, as the card state's migrations do
-    // (`migrateRetiredCityWalls`, `migrateRetiredCityEnchantmentMarks`, `ui_state.js`).
-    const oldValues = ['none', '1', '3'];
-    const retiredGlobalWalls = global.find(row => row.key === 'cityWalls' && oldValues.includes(row.value));
-    if (retiredGlobalWalls) {
-      if (!b.some(row => row.key === 'cityWalls')) b.push({ ...retiredGlobalWalls });
-      global.splice(global.indexOf(retiredGlobalWalls), 1);
-    }
-    const retiredWalls = new Set();
-    for (const [side, rows] of [['a', a], ['b', b]]) {
-      for (const old of rows.filter(row => row.key === 'cityWalls')) {
-        if (!oldValues.includes(old.value)) {
-          throw new TypeError(`Saved matrix ${side}: cityWalls='${old.value}'; expected none, 1, 3`);
-        }
-        if (old.enabled && old.value !== 'none') retiredWalls.add(old.value === '3' ? 'intact' : 'damaged');
-        if (!rows.some(row => row.key === 'cityPosition')) {
-          rows.push({ key: 'cityPosition', enabled: old.enabled,
-            value: old.value === 'none' ? 'outside' : 'wall' });
-        }
-      }
-      rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'cityWalls'));
-    }
-    if (retiredWalls.size && !global.some(row => row.key === 'cityWalls')) {
-      global.push({ key: 'cityWalls', enabled: true,
-        value: retiredWalls.has('intact') ? 'intact' : 'damaged' });
-    }
-    for (const key of ['realmWard', 'spellWard', 'heavenlyLight']) {
-      const olds = [...b, ...a].filter(row => row.key === key);
-      if (olds.length && !global.some(row => row.key === key)) global.push({ ...olds[0] });
-      for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== key));
-    }
-    // Migrate F24's retired global army controls to card-owned army context. The old turn
-    // selector said which persistent army contained tactical attacker Card A; Card B was
-    // necessarily the other army. Only active Blur rows need representation because an
-    // absent card row is the false/default value.
-    const retiredBlurKeys = new Set([
-      'combatTurnSide', 'combatAttackerBlur', 'combatDefenderBlur',
-    ]);
-    const hasRetiredBlurRows = global.some(row => retiredBlurKeys.has(row.key));
-    const globalValue = (key, fallback) => {
-      const row = global.find(candidate => candidate.key === key);
-      return row && row.enabled ? row.value : fallback;
-    };
-    const initiatingSide = globalValue('combatTurnSide', 'attacker') === 'defender'
-      ? 'defender' : 'attacker';
-    const attackerArmyBlur = !!globalValue('combatAttackerBlur', false);
-    const defenderArmyBlur = !!globalValue('combatDefenderBlur', false);
-    const migratedCardBlur = initiatingSide === 'attacker'
-      ? { a: attackerArmyBlur, b: defenderArmyBlur }
-      : { a: defenderArmyBlur, b: attackerArmyBlur };
-    if (hasRetiredBlurRows) {
-      for (const prefix of ['a', 'b']) {
-        const rows = prefix === 'a' ? a : b;
-        const withoutOldBlur = rows.filter(row => row.key !== 'blur');
-        rows.splice(0, rows.length, ...withoutOldBlur);
-        if (migratedCardBlur[prefix]) {
-          rows.push({ key: 'blur', enabled: true, value: true });
-        }
-      }
-    }
-    for (const [side, rows] of [['a', a], ['b', b]]) {
-      const retired = rows.filter(row => row.key === 'elemArmor');
-      for (const old of retired) {
-        const values = retiredElementalSelection(old.value, `Saved matrix ${side}`);
-        for (const [key, value] of Object.entries(values)) {
-          const def = abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key);
-          if (!rows.some(row => row.key === def.uiKey)) {
-            rows.push({ key: def.uiKey, enabled: old.enabled, value });
-          }
-        }
-      }
-      rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
-    }
-    // F339 moved Blazing Eyes / Chaos Embrace from the side boxes to the global count
-    // `blazingEyes`, with the card state's migration (`migrateRetiredBlazingEyesMarks`,
-    // `ui_state.js`): any saved side row states one holder. The new row keeps the old row's
-    // enabled flag (enabled if any old row was), and a saved global row is kept as it is.
-    const retiredBlazingEyesRows = [...a, ...b]
-      .filter(row => row.key === 'blazingEyes' || row.key === 'chaosEmbrace');
-    if (retiredBlazingEyesRows.length && !global.some(row => row.key === 'blazingEyes')) {
-      global.push({ key: 'blazingEyes',
-        enabled: retiredBlazingEyesRows.some(row => row.enabled && row.value === true),
-        value: 1 });
-    }
-    // F410 stated MoM 1.31's Chaos Surge as whether player 0 holds it (`chaosSurgeHeld`), with
-    // the card state's migration (`migrateRetiredDosChanceControls`, `ui_state.js`): a saved
-    // count above 0 states that player 0 holds it. A global row is version-independent (see
-    // `matrixGlobalValue`), so the count row is kept for the versions that count, and a saved
-    // `chaosSurgeHeld` row is kept as it is.
-    const surgeRow = global.find(row => row.key === 'chaosSurge');
-    if (surgeRow && Number(surgeRow.value) > 0 && !global.some(row => row.key === 'chaosSurgeHeld')) {
-      global.push({ key: 'chaosSurgeHeld', enabled: surgeRow.enabled, value: true });
-    }
-    // MoM 1.31 offers no side Eternal Night row: the Darkness global states whether Darkness
-    // holds, with the card state's migration (`migrateRetiredMoM131EternalNight`, `ui_state.js`).
-    // The side rows are version-independent and the other versions keep the control, so this runs
-    // only when the state loads under MoM 1.31: an active side row there states Darkness unless
-    // the Heavenly Light global stopped it (131:0x9A8F1), and the side rows are dropped.
-    if (isMoM131Version(document.getElementById('gameVersion').value)) {
-      const active = row => !!row && row.enabled && row.value === true;
-      const night = [...a, ...b].some(row => row.key === 'eternalNight' && active(row));
-      if (night && !active(global.find(row => row.key === 'heavenlyLight'))) {
-        const darkness = global.find(row => row.key === 'darkness');
-        if (darkness) Object.assign(darkness, { enabled: true, value: true });
-        else global.push({ key: 'darkness', enabled: true, value: true });
-      }
-      for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'eternalNight'));
-    }
-    // A level MoM 1.31 does not offer, when the state loads under it.
-    migrateRetiredMoM131MatrixLevel({ a, b }, document.getElementById('gameVersion').value);
-    // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
-    // innate abilities (the roster record and the card do), so a saved row is dropped.
-    const retiredSideRows = new Set([
-      'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
-      'blazingEyes', 'chaosEmbrace',
-    ]);
-    const known = box => row => !!matrixPropertyDef(box, row.key);
-    const restored = {
-      a: a.filter(row => !retiredSideRows.has(row.key)).filter(known('a')),
-      b: b.filter(row => !retiredSideRows.has(row.key)).filter(known('b')),
-      global: global.filter(row => !retiredBlurKeys.has(row.key)).filter(known('global')),
-      _seeded: true,
-    };
-    assertMatrixValuesOffered(restored, 'Saved matrix state');
-    return restored;
+    return restoreMatrixPropertyState(parsed);
   } catch (err) {
     try { localStorage.removeItem(MATRIX_STATE_KEY); } catch (_) { /* Preserve the original error. */ }
     throw err;
   }
+}
+
+// Separate matrix storage and a full-page/share payload use the same migrations and
+// offered-value validation. Copy rows first so restoring never changes the supplied payload.
+function restoreMatrixPropertyState(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new TypeError('Saved matrix state must be a property-row object.');
+  }
+  const copyRows = box => Array.isArray(parsed[box])
+    ? parsed[box].map(row => {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        throw new TypeError(`Saved matrix ${box} must contain property-row objects.`);
+      }
+      return { ...row };
+    }) : [];
+  const a = copyRows('a');
+  const b = copyRows('b');
+  const global = copyRows('global');
+  // F429 moved the city's facts to the global box: a side `cityWalls` row (`none`, `1`, `3`,
+  // and before it a global row of those values that meant card B's) becomes a side
+  // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward, Spell Ward or
+  // Heavenly Light row becomes that global's row, as the card state's migrations do
+  // (`migrateRetiredCityWalls`, `migrateRetiredCityEnchantmentMarks`, `ui_state.js`).
+  const oldValues = ['none', '1', '3'];
+  const retiredGlobalWalls = global.find(row => row.key === 'cityWalls' && oldValues.includes(row.value));
+  if (retiredGlobalWalls) {
+    if (!b.some(row => row.key === 'cityWalls')) b.push({ ...retiredGlobalWalls });
+    global.splice(global.indexOf(retiredGlobalWalls), 1);
+  }
+  const retiredWalls = new Set();
+  for (const [side, rows] of [['a', a], ['b', b]]) {
+    for (const old of rows.filter(row => row.key === 'cityWalls')) {
+      if (!oldValues.includes(old.value)) {
+        throw new TypeError(`Saved matrix ${side}: cityWalls='${old.value}'; expected none, 1, 3`);
+      }
+      if (old.enabled && old.value !== 'none') retiredWalls.add(old.value === '3' ? 'intact' : 'damaged');
+      if (!rows.some(row => row.key === 'cityPosition')) {
+        rows.push({ key: 'cityPosition', enabled: old.enabled,
+          value: old.value === 'none' ? 'outside' : 'wall' });
+      }
+    }
+    rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'cityWalls'));
+  }
+  if (retiredWalls.size && !global.some(row => row.key === 'cityWalls')) {
+    global.push({ key: 'cityWalls', enabled: true,
+      value: retiredWalls.has('intact') ? 'intact' : 'damaged' });
+  }
+  for (const key of ['realmWard', 'spellWard', 'heavenlyLight']) {
+    const olds = [...b, ...a].filter(row => row.key === key);
+    if (olds.length && !global.some(row => row.key === key)) global.push({ ...olds[0] });
+    for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== key));
+  }
+  // Migrate F24's retired global army controls to card-owned army context. The old turn
+  // selector said which persistent army contained tactical attacker Card A; Card B was
+  // necessarily the other army. Only active Blur rows need representation because an
+  // absent card row is the false/default value.
+  const retiredBlurKeys = new Set([
+    'combatTurnSide', 'combatAttackerBlur', 'combatDefenderBlur',
+  ]);
+  const hasRetiredBlurRows = global.some(row => retiredBlurKeys.has(row.key));
+  const globalValue = (key, fallback) => {
+    const row = global.find(candidate => candidate.key === key);
+    return row && row.enabled ? row.value : fallback;
+  };
+  const initiatingSide = globalValue('combatTurnSide', 'attacker') === 'defender'
+    ? 'defender' : 'attacker';
+  const attackerArmyBlur = !!globalValue('combatAttackerBlur', false);
+  const defenderArmyBlur = !!globalValue('combatDefenderBlur', false);
+  const migratedCardBlur = initiatingSide === 'attacker'
+    ? { a: attackerArmyBlur, b: defenderArmyBlur }
+    : { a: defenderArmyBlur, b: attackerArmyBlur };
+  if (hasRetiredBlurRows) {
+    for (const prefix of ['a', 'b']) {
+      const rows = prefix === 'a' ? a : b;
+      const withoutOldBlur = rows.filter(row => row.key !== 'blur');
+      rows.splice(0, rows.length, ...withoutOldBlur);
+      if (migratedCardBlur[prefix]) {
+        rows.push({ key: 'blur', enabled: true, value: true });
+      }
+    }
+  }
+  for (const [side, rows] of [['a', a], ['b', b]]) {
+    const retired = rows.filter(row => row.key === 'elemArmor');
+    for (const old of retired) {
+      const values = retiredElementalSelection(old.value, `Saved matrix ${side}`);
+      for (const [key, value] of Object.entries(values)) {
+        const def = abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key);
+        if (!rows.some(row => row.key === def.uiKey)) {
+          rows.push({ key: def.uiKey, enabled: old.enabled, value });
+        }
+      }
+    }
+    rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
+  }
+  // F339 moved Blazing Eyes / Chaos Embrace from the side boxes to the global count
+  // `blazingEyes`, with the card state's migration (`migrateRetiredBlazingEyesMarks`,
+  // `ui_state.js`): any saved side row states one holder. The new row keeps the old row's
+  // enabled flag (enabled if any old row was), and a saved global row is kept as it is.
+  const retiredBlazingEyesRows = [...a, ...b]
+    .filter(row => row.key === 'blazingEyes' || row.key === 'chaosEmbrace');
+  if (retiredBlazingEyesRows.length && !global.some(row => row.key === 'blazingEyes')) {
+    global.push({ key: 'blazingEyes',
+      enabled: retiredBlazingEyesRows.some(row => row.enabled && row.value === true),
+      value: 1 });
+  }
+  // F410 stated MoM 1.31's Chaos Surge as whether player 0 holds it (`chaosSurgeHeld`), with
+  // the card state's migration (`migrateRetiredDosChanceControls`, `ui_state.js`): a saved
+  // count above 0 states that player 0 holds it. A global row is version-independent (see
+  // `matrixGlobalValue`), so the count row is kept for the versions that count, and a saved
+  // `chaosSurgeHeld` row is kept as it is.
+  const surgeRow = global.find(row => row.key === 'chaosSurge');
+  if (surgeRow && Number(surgeRow.value) > 0 && !global.some(row => row.key === 'chaosSurgeHeld')) {
+    global.push({ key: 'chaosSurgeHeld', enabled: surgeRow.enabled, value: true });
+  }
+  // MoM 1.31 offers no side Eternal Night row: the Darkness global states whether Darkness
+  // holds, with the card state's migration (`migrateRetiredMoM131EternalNight`, `ui_state.js`).
+  // The side rows are version-independent and the other versions keep the control, so this runs
+  // only when the state loads under MoM 1.31: an active side row there states Darkness unless
+  // the Heavenly Light global stopped it (131:0x9A8F1), and the side rows are dropped.
+  if (isMoM131Version(document.getElementById('gameVersion').value)) {
+    const active = row => !!row && row.enabled && row.value === true;
+    const night = [...a, ...b].some(row => row.key === 'eternalNight' && active(row));
+    if (night && !active(global.find(row => row.key === 'heavenlyLight'))) {
+      const darkness = global.find(row => row.key === 'darkness');
+      if (darkness) Object.assign(darkness, { enabled: true, value: true });
+      else global.push({ key: 'darkness', enabled: true, value: true });
+    }
+    for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'eternalNight'));
+  }
+  // A level MoM 1.31 does not offer, when the state loads under it.
+  migrateRetiredMoM131MatrixLevel({ a, b }, document.getElementById('gameVersion').value);
+  // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
+  // innate abilities (the roster record and the card do), so a saved row is dropped.
+  const retiredSideRows = new Set([
+    'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
+    'blazingEyes', 'chaosEmbrace',
+  ]);
+  const known = box => row => !!matrixPropertyDef(box, row.key);
+  const restored = {
+    a: a.filter(row => !retiredSideRows.has(row.key)).filter(known('a')),
+    b: b.filter(row => !retiredSideRows.has(row.key)).filter(known('b')),
+    global: global.filter(row => !retiredBlurKeys.has(row.key)).filter(known('global')),
+    _seeded: true,
+  };
+  assertMatrixValuesOffered(restored, 'Saved matrix state');
+  return restored;
 }
 
 // MoM 1.31's Level control states the base experience (`cardLevelOptions`, `card_state.js`). A
@@ -218,19 +234,27 @@ function migrateRetiredMoM131MatrixLevel(state, version) {
 // Every edit of the matrix state saves through here, so the dependent rows are brought in line
 // with the edit before it is stored, and no value its control does not offer is stored: the seed
 // copies the card's fields, which do not check their range.
-function saveMatrixPropertyState() {
+function collectMatrixPropertyState() {
   syncMatrixDependentRows();
   assertMatrixValuesOffered(matrixPropertyState, 'The matrix state');
+  return {
+    a: matrixPropertyState.a.map(row => ({ ...row })),
+    b: matrixPropertyState.b.map(row => ({ ...row })),
+    global: matrixPropertyState.global.map(row => ({ ...row })),
+    _seeded: true,
+  };
+}
+
+function saveMatrixPropertyState() {
+  const state = collectMatrixPropertyState();
   try {
-    localStorage.setItem(MATRIX_STATE_KEY, JSON.stringify({
-      a: matrixPropertyState.a,
-      b: matrixPropertyState.b,
-      global: matrixPropertyState.global,
-      _seeded: true,
-    }));
+    localStorage.setItem(MATRIX_STATE_KEY, JSON.stringify(state));
   } catch (err) {
     // Storage may be full or disabled; ignore.
   }
+  // The full-page snapshot carries these same rows. Queue it for matrix edits too so a
+  // newer separate matrix key cannot be overwritten by an older page payload on reload.
+  if (!_restoring) scheduleSaveState();
 }
 
 // Returns the descriptor for a property key in a given box.
@@ -242,6 +266,12 @@ function matrixPropertyDef(box, key) {
   }
   if (key === 'level')  return { key: 'level',  label: 'Unit level',  type: 'select',
     options: cardLevelOptions(document.getElementById('gameVersion').value) };
+  if (key === 'heroRank') return { key, label: 'Hero rank', type: 'select', hero: true,
+    options: DOS_HERO_RANKS.map(def => [def.id, def.label]) };
+  const heroExtra = heroExtraControlDefs().find(def => key === 'heroExtra_' + def.id);
+  if (heroExtra) return { key, label: 'Extra hero ' + heroExtra.label, type: 'select',
+    hero: true, heroExtra: heroExtra.id, tooltip: heroTalentTooltip(heroExtra),
+    options: heroExtra.options.map(([value, label]) => [String(value), label]) };
   if (key === 'weapon') return { key: 'weapon', label: 'Weapon type', type: 'select', options: MATRIX_WEAPON_OPTIONS };
   if (key === 'armor')  return { key: 'armor',  label: 'Armor type',  type: 'select', options: MATRIX_ARMOR_OPTIONS };
   if (key === 'cityPosition') return { key: 'cityPosition', label: 'City position', type: 'select', options: MATRIX_CITY_POSITION_OPTIONS };
@@ -336,6 +366,12 @@ function matrixPropertyCandidates(box) {
   // Armor quality doesn't exist in MoM: `versionHasArmorQuality` (`ability_gating.js`) is the
   // rule's one home, shared with the card's row hiding and `applyVersionGating`.
   if (versionHasArmorQuality(version)) list.push({ key: 'armor', label: 'Armor type' });
+  if (isMoM131Version(version)) {
+    list.push({ key: 'heroRank', label: 'Hero rank' });
+    for (const def of heroExtraControlDefs()) {
+      list.push({ key: 'heroExtra_' + def.id, label: 'Extra hero ' + def.label });
+    }
+  }
   for (const abil of abilityUiDefs()) {
     if (abil.source !== 'enchantment') continue;
     // `abilityVersionGated` (`ability_gating.js`) is the gating test — the card's, and since
@@ -369,6 +405,13 @@ function seedMatrixPropertyStateFromDOM() {
     const armorEl  = document.getElementById(prefix + 'Armor');
     const cityPositionEl = document.getElementById(prefix + 'CityPosition');
     if (levelEl  && levelEl.value  !== 'normal') rows[prefix].push({ key: 'level',  enabled: true, value: levelEl.value });
+    const hero = readCardHeroState(prefix);
+    if (hero.rank !== DOS_HERO_RANKS[0].id) {
+      rows[prefix].push({ key: 'heroRank', enabled: true, value: hero.rank });
+    }
+    for (const [id, value] of Object.entries(hero.extraTalents)) {
+      rows[prefix].push({ key: 'heroExtra_' + id, enabled: true, value: String(value) });
+    }
     if (weaponEl && weaponEl.value !== 'normal') rows[prefix].push({ key: 'weapon', enabled: true, value: weaponEl.value });
     if (armorEl  && armorEl.value  !== 'normal') rows[prefix].push({ key: 'armor',  enabled: true, value: armorEl.value });
     if (cityPositionEl && cityPositionEl.value !== 'outside') rows[prefix].push({ key: 'cityPosition', enabled: true, value: cityPositionEl.value });
@@ -451,6 +494,28 @@ function matrixSideSetting(prefix, key) {
     ? def.options[0][0] : (def && def.type === 'bool' ? false : 0);
   if (!row || !row.enabled) return defaultValue;
   return row.value ?? defaultValue;
+}
+
+// The custom axis keeps its card's native additions unless a matrix row overrides them.
+// Roster axes start from the same empty additions as a fresh roster card. Mixed axes use
+// universal increment choices; native legality belongs to dosHeroResolve for each hero.
+function matrixHeroState(prefix, base) {
+  const hero = base || defaultCardHeroState();
+  const extraTalents = { ...hero.extraTalents };
+  if (!isMoM131Version(document.getElementById('gameVersion').value)) {
+    return { rank: hero.rank, extraTalents };
+  }
+  for (const def of heroExtraControlDefs()) {
+    const row = matrixPropertyRow(prefix, 'heroExtra_' + def.id);
+    if (!row) continue;
+    const value = Number(matrixSideSetting(prefix, row.key));
+    if (!Number.isInteger(value) || !def.options.some(([option]) => option === value)) {
+      throw new TypeError(`Matrix hero extra '${def.id}'=${JSON.stringify(row.value)} names no control value.`);
+    }
+    if (value) extraTalents[def.id] = value;
+    else delete extraTalents[def.id];
+  }
+  return { rank: matrixSideSetting(prefix, 'heroRank'), extraTalents };
 }
 
 // The value a global property states when it has no enabled row.
@@ -583,6 +648,7 @@ function matrixPropertyRowShown(box, row, version) {
     return globalEnchantmentAllowedForVersion(def.key, version);
   }
   if (def.abil && abilityVersionGated(def.abil, version)) return false;
+  if (def.hero && !isMoM131Version(version)) return false;
   if (row.key === 'armor' && !versionHasArmorQuality(version)) return false; // no armor in MoM
   return true;
 }
@@ -632,11 +698,17 @@ function renderMatrixPropList(box) {
     const labelSpan = document.createElement('span');
     labelSpan.className = 'matrix-prop-label';
     labelSpan.textContent = def.label;
+    if (def.heroExtra) labelSpan.dataset.tooltip = def.tooltip + '\n\n' + (def.heroExtra === 'casting'
+      ? 'Extra casting skill above each hero’s fixed casting skill.'
+      : 'Extra talent steps above each hero’s fixed talent: one adds the normal talent or '
+        + 'upgrades a fixed normal talent to Super; two add a new Super talent. '
+        + 'Combinations unavailable for a hero cannot be calculated.');
     if (!row.enabled) labelSpan.classList.add('disabled');
     li.appendChild(labelSpan);
 
     if (def.type === 'select') {
       const sel = document.createElement('select');
+      if (def.heroExtra) sel.dataset.tooltip = labelSpan.dataset.tooltip;
       for (const [val, lbl] of def.options || []) {
         const opt = document.createElement('option');
         opt.value = val;

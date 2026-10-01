@@ -57,6 +57,7 @@ function collectCardState(prefix) {
       flags: dosFlags,
     },
     level: required('Level'),
+    hero: readCardHeroState(prefix),
     weapon: required('Weapon'),
     armor: required('Armor'),
     figs: required('Figs'),
@@ -184,6 +185,17 @@ function cardControlSuffix(field) {
 function cardStateControlValues(prefix, state, version, source) {
   const ids = {};
   const set = (suffix, value) => { ids[prefix + suffix] = String(value); };
+  const hero = state.hero === undefined ? defaultCardHeroState() : copyCardHeroState(state.hero, source);
+  for (const [id, value] of Object.entries(hero.extraTalents)) {
+    const def = heroExtraControlDefs().find(def => def.id === id);
+    if (!def || !Number.isInteger(value) || !def.options.some(([option]) => option === value)) {
+      throw new TypeError(`${source}: hero extra '${id}'=${JSON.stringify(value)} names no control value.`);
+    }
+  }
+  set('HeroRank', hero.rank);
+  for (const def of heroExtraControlDefs()) {
+    ids[heroExtraControlId(prefix, def.id)] = String(hero.extraTalents[def.id] || 0);
+  }
   for (const field of [...REQUIRED_CARD_STATE_FIELDS,
     ...DOS_TO_HIT_FIELDS, ...MODERN_TO_HIT_FIELDS]) set(cardControlSuffix(field), state[field]);
   set('RtbType', sharedSlotTypeForToken(state.rtbType, version, source));
@@ -254,6 +266,7 @@ function writeCardStateToControls(prefix, state, source) {
   unitBaseStats[prefix] = { generic: !!state.generic };
   // The Level select's option list is version-scoped too.
   populateLevelOptions(prefix, version, state.level);
+  refreshHeroControls(prefix, state.hero || defaultCardHeroState());
 
   setSharedSlotRangedType(prefix, state.rtbType, source);
   const attacks = state.modernAttacks || {};

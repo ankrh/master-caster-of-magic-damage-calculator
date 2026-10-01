@@ -1387,6 +1387,31 @@ select:disabled[data-tooltip] {
 .abil-item.abil-unit-locked {
   pointer-events: none;
 }
+.hero-talents[hidden] { display: none; }
+.hero-fixed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.hero-fixed input:disabled { opacity: 0.4; }
+.hero-fixed input, .hero-extras select {
+  padding: 0.3rem;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.75rem;
+}
+.hero-talents-hint { font-size: 0.72rem; color: var(--muted); }
+.hero-extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3rem 0.5rem;
+  align-items: center;
+  font-size: 0.75rem;
+}
+.hero-extras select { min-width: 0; }
 .abil-group-header {
   display: flex;
   align-items: center;

@@ -83,6 +83,8 @@ function matrixReaderContext() {
       querySelectorAll: () => [],
     },
     localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    // Page save scheduling is outside these card-state projection claims.
+    _restoring: false, scheduleSaveState: () => {},
   };
   vm.createContext(context);
   const run = file => vm.runInContext(
@@ -166,6 +168,36 @@ function runMatrixRosterParityChecks() {
       { version, aUnitName: unitName }, {}).a;
   })`);
   const versionData = read('VERSION_DATA');
+
+  // Matrix rank/addition settings cannot enter through a fixture: they are a second author of
+  // card state. Ordinary and hero ranks have separate namespaces, and the selected custom
+  // axis retains card-owned additions that no matrix row overrides.
+  state.version = 'mom_1.31';
+  vm.runInContext('matrixPropertyState = ' + JSON.stringify({
+    a: [{ key: 'level', enabled: true, value: 'veteran' },
+      { key: 'heroRank', enabled: true, value: 'commander' },
+      { key: 'heroExtra_might', enabled: true, value: '2' }],
+    b: [], global: [], _seeded: true,
+  }) + ';', context);
+  const cardHero = { rank: 'captain', extraTalents: { casting: 1 } };
+  const projectedHero = read('matrixHeroState')('a', cardHero);
+  assertEqual(read("matrixSideSetting('a', 'level')"), 'veteran',
+    'a mixed matrix hero rank does not replace its ordinary rank');
+  assertEqual(JSON.stringify(projectedHero),
+    JSON.stringify({ rank: 'commander', extraTalents: { casting: 1, might: 2 } }),
+    'matrix settings override hero rank/additions while preserving custom card additions');
+  assertEqual(JSON.stringify(cardHero), JSON.stringify({ rank: 'captain', extraTalents: { casting: 1 } }),
+    'matrix projection does not mutate the card-owned additions');
+  state.version = 'mom_cp_1.60.00';
+  assertEqual(JSON.stringify(read('matrixHeroState')('a', cardHero)), JSON.stringify(cardHero),
+    'a deferred version does not read stored MoM 1.31 hero settings');
+  assertEqual(read("matrixPropertyRowShown('a', {key:'heroRank'}, 'mom_cp_1.60.00')"), false,
+    'a deferred version hides its stored hero-rank matrix row');
+  assertEqual(JSON.stringify(read('heroStateFromControlValues')('a',
+    { aHeroRank: 'commander', aHeroExtra_might: '2' })),
+    JSON.stringify({ rank: 'commander', extraTalents: { might: 2 } }),
+    'saved hero controls retain a globally offered addition for native per-hero validation');
+  vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
 
   let compared = 0;
   for (const version of read('ENGINE_VERSIONS')) {
