@@ -190,14 +190,15 @@ write-chain provenance and representative card/matrix matchups against native ev
 ## F567 — Life Steal wrap outcomes
 
 Approved 2026-10-01 by the user. Category: **faithfulness**. Needs F547 and F561.
-`dosHealUnsupported` refuses an otherwise supported click when `Battle_Unit_Heal`'s
-front-figure byte wraps into a loss, or its record cannot be published. Establish the
-reachable cases from the current heal port and attack instrument; carry the native
-record transition through the joint distribution and subsequent attacks without
-clamping away the loss. Resolve how the existing source-HP healing output represents
-it; propose any required contract change rather than silently changing that output.
-Add source-derived fixtures for reachable wrap outcomes and check their damage-category
-and healing quantities against the instrument.
+Signed source-HP publication, native wrapped records and executable Haste continuations
+are implemented; two native-enumerated fixtures cover a certain 99-HP source loss.
+Remaining: replace the reached nonpositive-target-hit support gaps with the native
+per-attacker-figure kernel, preserving fresh rider draws and local-damage flushes, and
+an exact signed-word figure-coverage solver. Negative hits can create cyclic transitions
+through fresh defense rolls; zero hits can make a reached loop nonterminating. Do not
+truncate a probability tail or invent damage for a nonterminating native click.
+Check remaining wrapped continuations and their category/healing quantities against
+the attack instrument. Keep this row open until that coverage is faithful.
 
 ## F569 — 1.31 readiness check
 

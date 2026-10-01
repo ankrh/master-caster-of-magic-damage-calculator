@@ -277,9 +277,14 @@ const MATRIX_WORKER_HANDLER = `
 self.onmessage = function(e) {
   const { pairs, opts, rowIndex } = e.data;
   const isRanged = opts.isRanged;
-  const ratios = pairs.map(pair => {
+  const reasons = pairs.map(() => null);
+  const ratios = pairs.map((pair, index) => {
     if (!pair.a) return null;
     const result = resolveCombat(pair.a, pair.b, opts);
+    if (result.unsupported) {
+      reasons[index] = result.unsupported;
+      return null;
+    }
     if (isRanged) {
       return result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
     }
@@ -288,7 +293,7 @@ self.onmessage = function(e) {
     if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
     return pctToDefender / pctToAttacker;
   });
-  self.postMessage({ rowIndex, ratios });
+  self.postMessage({ rowIndex, ratios, reasons });
 };
 `;
 
@@ -431,6 +436,9 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       workers.push(worker);
       worker.onmessage = (e) => {
         rowRatios[e.data.rowIndex] = e.data.ratios;
+        e.data.reasons.forEach((reason, index) => {
+          if (reason) rowReasons[e.data.rowIndex][index] = reason;
+        });
         if (++completedRows === attackers.length) {
           workers.forEach(w => w.terminate());
           resolve();

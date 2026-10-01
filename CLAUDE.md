@@ -248,10 +248,7 @@ separately and summed.
 
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
-combat-healing state all carry the engine's uncapped figures. What a phase publishes is capped at
-the HP its target had entering it. The cumulative total built from those is capped at the HP its
-target had at the start of the attack, which a heal during the attack can leave below the sum of
-the phase totals. A rider histogram is not capped, so in an overkill cell the riders bound their
+combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total instead reads the engine’s final accumulated damage for the click, floored at zero and capped at the target’s non-negative remaining HP at the start of the attack. Wrapped nonpositive hits remain on the native record; they do not imply that its Cur_Figures is zero. A rider histogram is not capped, so in an overkill cell the riders bound their
 phase total rather than summing to it.
 
 Fail-loud on out-of-range values. This is a code-design principle, verified by
@@ -357,6 +354,8 @@ plotted in HP on one shared axis. Figures killed is a derived label, not a separ
 Fear plots figures removed and Life Steal's healing plots source HP; those two are the only riders
 off the shared axis. A rider whose gate is false for the matchup is omitted; a rider that is gated
 on but lands with probability zero is drawn with all mass at 0.
+
+Life Steal’s source-HP histogram shows the signed sum of each heal’s change in the source’s remaining HP, measured with pending attack damage applied and remaining HP floored at zero. Positive values are HP gained; negative values are HP lost through the engine’s byte wrap. The native record transition is retained for later calls.
 
 ## Invariants
 

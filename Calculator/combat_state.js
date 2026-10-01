@@ -72,16 +72,17 @@ function emptyJointLike(joint) {
 
 function outcomePaths(out, sourceState) {
   if (out.outcomes) return out.outcomes;
-  return out.dist.map((probability, damage) => ({
+  const offset = distributionOffset(out.dist);
+  return out.dist.map((probability, index) => ({
     probability,
-    damage,
+    damage: index + offset,
     state: sourceState,
     rawDrain: 0,
     healedDamage: 0,
     bonusHpGain: 0,
     irrecoverableDamage: 0,
     undeadDamage: 0,
-    normalDamage: damage,
+    normalDamage: index + offset,
   }));
 }
 
@@ -96,8 +97,7 @@ function applyOutcomeToHealingPath(path, side, outcome) {
 }
 
 function applyOutcomeDamageToState(state, outcome) {
-  const damage = Math.max(0, outcome.damage || 0);
-  if (damage <= 0) return state;
+  const damage = outcome.damage || 0;
   if (!isMoM131CellState(state)) {
     throw new Error('applyOutcomeDamageToState: only a MoM 1.31 cell carries the record the '
       + 'damage is booked beside.');
@@ -113,8 +113,24 @@ function applyOutcomeDamageToState(state, outcome) {
     throw new Error(`applyOutcomeDamageToState: an outcome of ${damage} damage books `
       + `${kinds.join('/')} by kind, and a MoM 1.31 record takes it by kind.`);
   }
+  if (kinds.every(value => value === 0)) return state;
   return mom131CellState(state.record,
-    state.pending.map((value, i) => value + kinds[i]), state.heals);
+    state.pending.map((value, i) => mom131AttackWord(value + kinds[i])), state.heals);
+}
+
+// The final click output reads its three signed per-kind words. A caller's += narrows each
+// kind separately (131:0x99455..0x99469, 0x994D4..0x994E8, 0x9954A..0x9955E); publication
+// sums those words without another native store. Wall of Fire is applied immediately and is
+// added separately, as the attack instrument reads it (`outcome_keys`).
+function applyOutcomeToTargetPath(path, side, outcome, immediate = false) {
+  const before = path[side + 'State'];
+  const after = (immediate ? applyOutcomeDamageToRecord : applyOutcomeDamageToState)(before, outcome);
+  const pendingTotal = state => state.pending.reduce((sum, kind) => sum + kind, 0);
+  return { ...path,
+    [side + 'State']: after,
+    [side + 'DamageTaken']: path[side + 'DamageTaken'] + (immediate ? outcome.damage
+      : pendingTotal(after) - pendingTotal(before)),
+  };
 }
 
 // ENGINE-CLAIM[stateImmediateWallDamage]
@@ -128,7 +144,7 @@ function applyOutcomeDamageToRecord(state, outcome) {
   }
   const kinds = [outcome.normalDamage || 0, outcome.undeadDamage || 0,
     outcome.irrecoverableDamage || 0];
-  if (kinds[0] + kinds[1] + kinds[2] !== Math.max(0, outcome.damage || 0)) {
+  if (kinds[0] + kinds[1] + kinds[2] !== (outcome.damage || 0)) {
     throw new Error(`applyOutcomeDamageToRecord: an outcome of ${outcome.damage} damage books `
       + `${kinds.join('/')} by kind.`);
   }
@@ -191,15 +207,15 @@ function jointCombatHealingStateMeans(joint, side) {
 const COMBAT_CATEGORY_KEYS = ['regularDamage', 'undeadDamage', 'irreversibleDamage',
   'extraHits', 'healedDamage'];
 
-// Read accumulated healing as whole, non-negative hit points. Only a missing value defaults
-// to zero; a present fractional, negative or non-numeric value halts.
+// Read accumulated healing as signed whole hit points (CLAUDE.md, Input/output contract).
+// Only a missing value defaults to zero; a fractional or non-numeric value halts.
 function healedDamageOf(carrier, key, where) {
   const value = carrier[key];
   if (value === undefined || value === null) return 0;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
     throw new Error(`healedDamageOf: ${where} carries ${key} = ${String(value)}, which is not a `
-      + 'whole number of hit points at or above zero. Healing is accumulated in whole points, so '
-      + 'a fractional, negative or non-numeric one is an upstream arithmetic fault and is not '
+      + 'whole number of hit points. Healing is accumulated in signed whole points, so '
+      + 'a fractional or non-numeric one is an upstream arithmetic fault and is not '
       + 'quietly read as "healed nothing".');
   }
   return value;
@@ -213,13 +229,14 @@ function deterministicCombatCategoryDists(values, where) {
   const dists = {};
   for (const key of COMBAT_CATEGORY_KEYS) {
     const value = values[key] === undefined ? 0 : values[key];
-    if (!Number.isInteger(value) || value < 0) {
+    if (!Number.isInteger(value) || (value < 0 && key !== 'healedDamage' && key !== 'extraHits')) {
       throw new Error(`deterministicCombatCategoryDists: ${where} states ${key} = ${String(value)}`
-        + ', which is not a whole number at or above zero. A combat-healing record holds whole '
+        + ', which is not an admissible whole number. Stored damage is nonnegative; healing and '
+        + 'Extra Hits may be signed. A combat-healing record holds whole '
         + 'points, so a fractional one is a mean that has been mistaken for a certainty.');
     }
-    const dist = new Array(value + 1).fill(0);
-    dist[value] = 1;
+    const dist = [0];
+    addDistProbability(dist, value, 1);
     dists[key] = dist;
   }
   return dists;
@@ -229,16 +246,15 @@ function combatCategoryDistsFromWeights(weights, where) {
   const dists = {};
   for (const key of COMBAT_CATEGORY_KEYS) {
     const buckets = weights[key];
-    let max = 0;
     for (const value of buckets.keys()) {
-      if (!Number.isInteger(value) || value < 0) {
+      if (!Number.isInteger(value) || (value < 0 && key !== 'healedDamage' && key !== 'extraHits')) {
         throw new Error(`combatCategoryDistsFromWeights: ${where} reached ${key} = `
-          + `${String(value)}, which is not a whole number at or above zero.`);
+          + `${String(value)}, which is not an admissible whole number; stored damage is `
+          + 'nonnegative, while healing and Extra Hits may be signed.');
       }
-      if (value > max) max = value;
     }
-    const dist = new Array(max + 1).fill(0);
-    for (const [value, probability] of buckets) dist[value] += probability;
+    const dist = [0];
+    for (const [value, probability] of buckets) addDistProbability(dist, value, probability);
     dists[key] = dist;
   }
   return dists;
@@ -326,17 +342,13 @@ function rangedCombatHealingStateMeans(outcomes, sourceUnit, targetUnit) {
   return { sourceMeans, targetMeans };
 }
 
-function jointMetricDist(joint, key) {
-  let max = 0;
+function jointMetricDist(joint, key, transform = value => value) {
+  const dist = [0];
   for (const row of joint) {
     for (const cell of row) {
-      for (const path of cell.values()) max = Math.max(max, path[key] || 0);
-    }
-  }
-  const dist = new Array(max + 1).fill(0);
-  for (const row of joint) {
-    for (const cell of row) {
-      for (const path of cell.values()) dist[path[key] || 0] += path.probability;
+      for (const path of cell.values()) {
+        addDistProbability(dist, transform(path[key] || 0), path.probability);
+      }
     }
   }
   return dist;
@@ -355,8 +367,9 @@ function jointDestroyedProbability(joint, side) {
 }
 
 // Cap a phase's published damage at the target's HP entering that phase. The outcome's rider,
-// category and healing accumulators stay uncapped; each traversal caps the cumulative display
-// coordinate separately at the target's HP entering the click (CLAUDE.md, *Architecture*).
+// category and healing accumulators stay uncapped. The joint coordinate sums phase displays;
+// the separate DamageTaken accumulator keeps the native click damage for the final start-HP cap
+// (CLAUDE.md, Architecture).
 function shownDamage(damage, cap) {
   return Math.min(Math.max(0, damage || 0), Math.max(0, cap || 0));
 }
@@ -377,16 +390,14 @@ function callTargetFigures(targetState) {
 // Fold every bin past `remHP` into `remHP` itself. Used where a total is published without
 // having passed through the joint traversal that would already have clipped it.
 function clipDistAtRemainingHp(dist, remHP) {
-  if (!dist || dist.length - 1 <= remHP) return dist;
-  const clipped = dist.slice(0, remHP + 1);
-  for (let d = remHP + 1; d < dist.length; d++) clipped[remHP] += dist[d];
+  if (!dist) return dist;
+  const offset = distributionOffset(dist);
+  if (offset === 0 && dist.length - 1 <= remHP) return dist;
+  const clipped = [0];
+  for (let index = 0; index < dist.length; index++) {
+    addDistProbability(clipped, shownDamage(index + offset, remHP), dist[index] || 0);
+  }
   return clipped;
-}
-
-function addDistProbability(dist, value, probability) {
-  const index = Math.max(0, Math.trunc(Number(value) || 0));
-  while (dist.length <= index) dist.push(0);
-  dist[index] += probability;
 }
 
 // --- Per-rider phase marginals ---
@@ -507,11 +518,8 @@ function applyDamagePhase(joint, phase, targetTotalRemHP) {
           tallyRiderOutcome(riderTally, outcome, probability);
           const shown = shownDamage(outcome.damage, cap);
           let nextPath = applyOutcomeToHealingPath(path, phase.source, outcome);
-          nextPath = { ...nextPath, probability,
-            [phase.target + 'DamageTaken']:
-              Math.min(nextPath[phase.target + 'DamageTaken'] + shown, targetTotalRemHP),
-            [phase.target + 'State']: (phase.appliesToRecord ? applyOutcomeDamageToRecord
-              : applyOutcomeDamageToState)(nextPath[phase.target + 'State'], outcome) };
+          nextPath = { ...applyOutcomeToTargetPath(nextPath, phase.target, outcome,
+            phase.appliesToRecord), probability };
           const newTargetCum = Math.min(targetCum + shown, targetTotalRemHP);
           const newCumA = phase.target === 'a' ? newTargetCum : cumA;
           const newCumB = phase.target === 'b' ? newTargetCum : cumB;
@@ -567,14 +575,8 @@ function applySimultaneousPair(joint, subA, subB, aTotalRemHP, bTotalRemHP) {
             const shownB = shownDamage(outcomeB.damage, capBAfterCounter);
             let nextPath = applyOutcomeToHealingPath(path, 'b', outcomeA);
             nextPath = applyOutcomeToHealingPath(nextPath, 'a', outcomeB);
-            nextPath = {
-              ...nextPath,
-              probability,
-              aDamageTaken: Math.min(nextPath.aDamageTaken + shownA, aTotalRemHP),
-              bDamageTaken: Math.min(nextPath.bDamageTaken + shownB, bTotalRemHP),
-              aState: applyOutcomeDamageToState(nextPath.aState, outcomeA),
-              bState: applyOutcomeDamageToState(nextPath.bState, outcomeB),
-            };
+            nextPath = applyOutcomeToTargetPath(nextPath, 'a', outcomeA);
+            nextPath = { ...applyOutcomeToTargetPath(nextPath, 'b', outcomeB), probability };
             addHealingPath(newJoint[Math.min(cumA + shownA, aTotalRemHP)]
               [Math.min(cumB + shownB, bTotalRemHP)], nextPath);
             addDistProbability(marginalA, shownA, probability);
@@ -652,10 +654,7 @@ function applyFsBlockHaste(joint, computes, ctx) {
             if (pFs < 1e-15) continue;
             tallyRiderOutcome(fsTally, fsOutcome, pFs);
             let postFsPath = applyOutcomeToHealingPath(path, 'a', fsOutcome);
-            postFsPath = { ...postFsPath, probability: pFs,
-              bDamageTaken: Math.min(postFsPath.bDamageTaken
-                + shownDamage(fsOutcome.damage, capB), ctx.bRemHP),
-              bState: applyOutcomeDamageToState(postFsPath.bState, fsOutcome) };
+            postFsPath = { ...applyOutcomeToTargetPath(postFsPath, 'b', fsOutcome), probability: pFs };
             const newCumB = Math.min(cumB + shownDamage(fsOutcome.damage, capB), ctx.bRemHP);
             addHealingPath(postFsJoint[cumA][newCumB], postFsPath);
             addDistProbability(fsMarginal, shownDamage(fsOutcome.damage, capB), pFs);
@@ -693,16 +692,8 @@ function applyFsBlockHaste(joint, computes, ctx) {
                 tallyRiderOutcome(secondTally, secondOutcome, probability);
                 let finalPath = applyOutcomeToHealingPath(postFsPath, 'b', counterOutcome);
                 finalPath = applyOutcomeToHealingPath(finalPath, 'a', secondOutcome);
-                finalPath = {
-                  ...finalPath,
-                  probability,
-                  aDamageTaken: Math.min(finalPath.aDamageTaken
-                    + shownDamage(counterOutcome.damage, capAAfterFs), ctx.aRemHP),
-                  bDamageTaken: Math.min(finalPath.bDamageTaken
-                    + shownDamage(secondOutcome.damage, capBAfterCounter), ctx.bRemHP),
-                  aState: applyOutcomeDamageToState(finalPath.aState, counterOutcome),
-                  bState: applyOutcomeDamageToState(finalPath.bState, secondOutcome),
-                };
+                finalPath = applyOutcomeToTargetPath(finalPath, 'a', counterOutcome);
+                finalPath = { ...applyOutcomeToTargetPath(finalPath, 'b', secondOutcome), probability };
                 const newCumA = Math.min(
                   cumA + shownDamage(counterOutcome.damage, capAAfterFs), ctx.aRemHP);
                 const finalCumB = Math.min(

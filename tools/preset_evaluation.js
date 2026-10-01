@@ -27,7 +27,7 @@ const REALM_BINDINGS = [
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/engine.js`).
-  'distributionStdDev',
+  'distributionStdDev', 'distributionOffset', 'distributionProbabilityAt', 'addDistProbability',
   // The per-category and healing quantities (F268.7): the key list the fixture fields follow,
   // and the mean the page's own panel is rendered from.
   'COMBAT_CATEGORY_KEYS', 'expectedDamage',
@@ -151,6 +151,7 @@ function resolvePreset(realm, name, preset, options) {
     chaosConjunction: state.globals.chaosConjunction,
     riderChains: true,
   });
+  if (result.unsupported) return { state, pending: result.unsupported };
   return { state, result };
 }
 

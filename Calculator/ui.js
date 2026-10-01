@@ -17,6 +17,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
   // firstFigRem: HP remaining on the lead figure (accounts for pre-existing damage)
   const firstFigRem = (opts && opts.firstFigRem) || hp;
 
+  const offset = distributionOffset(dist);
   let maxD = dist.length - 1;
   while (maxD > 0 && dist[maxD] < 1e-10) maxD--;
 
@@ -56,7 +57,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
   } else if (numFigs > 0 && hp > 0) {
     const totalRemHP = firstFigRem + (numFigs - 1) * hp;
     let pDestroy = 0;
-    for (let d = totalRemHP; d < dist.length; d++) pDestroy += dist[d] || 0;
+    for (let d = Math.max(0, totalRemHP - offset); d < dist.length; d++) pDestroy += dist[d] || 0;
     destroyPct = `<br>${formatPct(pDestroy)} destroyed`;
   }
 
@@ -77,8 +78,9 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
     const barWidth = peakProb > 0 ? (p / peakProb) * 100 : 0;
     const isPeak = peakProb > 0 && Math.abs(p - peakProb) < 1e-15;
 
-    let dmgLabel = '' + d;
-    if (showSkulls && killThresholds.has(d)) {
+    const value = d + offset;
+    let dmgLabel = '' + value;
+    if (showSkulls && killThresholds.has(value)) {
       dmgLabel += ' ☠';
     }
 
@@ -96,7 +98,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
   // Scroll so the mean damage row is vertically centred in the visible scroll area.
   const scrollEl = container.querySelector('.dist-scroll');
   const rows = scrollEl ? scrollEl.querySelectorAll('tbody tr') : [];
-  const meanRow = rows[Math.round(expected)];
+  const meanRow = rows[Math.round(expected) - offset];
   if (scrollEl && meanRow) {
     const scrollRect = scrollEl.getBoundingClientRect();
     const rowRect = meanRow.getBoundingClientRect();
@@ -293,10 +295,10 @@ function renderRiderPanels(container, row, riders) {
       text: riderChainTooltip(`${name} → ${target}`, rider.chains, chainSubject) });
 
     if (rider.quantity === 'sourceHp') {
-      // Off the shared target-HP axis: this is HP restored on the unit that dealt the rider,
-      // not damage, so it carries no figure-kill ticks and no target HP denominator.
+      // Off the shared target-HP axis: this is the signed HP change on the unit that dealt
+      // the rider, so it carries no figure-kill ticks and no target HP denominator.
       renderDistPanel(panel, title, rider.dist, 0, 0,
-        { barColor: '#4fd18b', colHeader: 'Healed' });
+        { barColor: '#4fd18b', colHeader: 'HP change' });
       continue;
     }
     if (rider.quantity !== 'targetHp') {
@@ -632,6 +634,11 @@ function recalculate() {
     // their numbers. The matrix draws none and does not ask.
     riderChains: true,
   });
+  if (result.unsupported) {
+    renderUnsupportedClick(result.unsupported);
+    if (!_restoring) scheduleSaveState();
+    return;
+  }
 
   const aFirstFigRem = a.hp > 0 && a.dmg % a.hp !== 0 ? a.hp - (a.dmg % a.hp) : a.hp;
   const bFirstFigRem = b.hp > 0 && b.dmg % b.hp !== 0 ? b.hp - (b.dmg % b.hp) : b.hp;

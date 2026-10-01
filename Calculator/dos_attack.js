@@ -639,21 +639,22 @@ const BU_ApplyDamage = portRoutine('BU_ApplyDamage', (g, idx, damage_types) => {
   const S = 'BU_ApplyDamage@mom131:';
   const bu = g.BATTLE_UNIT[idx];
   let total = 0;
-  for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) total += damage_types[i]; // 131:0x873AF
+  for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) {
+    total = mom131AttackWord(total + damage_types[i]);             // 131:0x873AF
+  }
   if (total <= 0) return;                                          // 131:0x873B7
   if (bu.status !== bus_Active) return;                            // 131:0x873CE
   for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) {             // 131:0x87447
-    if ((bu.damage[i] & 0xFF) + damage_types[i] > BU_DAMAGE_CEILING) { // 131:0x873F8
+    if (mom131AttackWord((bu.damage[i] & 0xFF) + damage_types[i]) > BU_DAMAGE_CEILING) { // 131:0x873F8
       put(bu, 'damage', BU_DAMAGE_CEILING, S + '0x87409', i);
     } else {
       put(bu, 'damage', ((bu.damage[i] & 0xFF) + (damage_types[i] & 0xFF)) & 0xFF, S + '0x8743F', i);
     }
   }
-  total += bu.front_figure_damage;
+  total = mom131AttackWord(total + bu.front_figure_damage);
   if (total > 0) {                                                 // 131:0x87464
-    if (bu.hits <= 0) {
-      throw new Error(`BU_ApplyDamage: the record's hits is ${bu.hits}, and the engine divides by `
-        + 'it (131:0x8747E).');
+    if (bu.hits === 0) {
+      combatSupportGap('BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.');
     }
     // Two signed divide idioms, `cwd / idiv`: C's truncating `/` and `%`.
     let figures_lost = Math.trunc(total / bu.hits);                // 131:0x8747E

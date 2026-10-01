@@ -520,7 +520,17 @@ function dosHealRecordOf(bu) {
 }
 
 function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
-  const scratch = dosNewRecord('BATTLE_UNIT');
+  const template = dosNewRecord('BATTLE_UNIT');
+  const scratch = { ...template };
+  const fields = { ...template.__layout.fields };
+  // The heal's byte writes to unread fields have established bits, but no signed numeric
+  // meaning is chosen for them. Keep those bits through the recorder on this scratch record;
+  // dosHealRecordOf retains none of these fields in a combat cell.
+  for (const name of DOS_HEAL_UNREAD_FIELDS) {
+    if (fields[name].sign === null) fields[name] = { ...fields[name], sign: 'bits' };
+  }
+  Object.defineProperty(scratch, '__layout', {
+    value: { ...template.__layout, fields }, enumerable: false });
   for (const field of Object.values(scratch.__layout.fields)) {
     const source = field.name in from ? from : clickRecord;
     const value = source[field.name];
@@ -552,12 +562,10 @@ function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
 
 // The side's table of heals, or null when none of its calls heals: `records` by key
 // (`mom131RecordKey`), and `next[key][amount]` the key a heal of `amount` leads to. A record
-// reached by the last heal the calls can make has no `next` entry. `loss` is the first heal that
-// takes hit points or Extra Hits away, or null: the heal subtracts the amount from the front
-// figure's damage as a byte and tests the stored byte as signed (131:0x7FD99..0x7FDC0), so a
-// drain above 127 can wrap it into more damage. `halt` is the first heal the port refuses to
-// store, or null: a record store `put` halts on (`portWrapToField`), such as Extra Hits of 128 or
-// more reaching `Gold_Hits`, whose signedness F398 leaves open.
+// reached by the last heal the calls can make has no `next` entry. Signed byte fields retain
+// their wraps, including the front damage (131:0x7FD99..0x7FDC0), Extra Hits and rebuilt hits
+// (131:0x8EA9A..0x8EAAB). `halt` is the first heal whose required record store the port refuses,
+// or null; unread fields retain raw bits in the scratch record (`dosRunLifeStealHeal`).
 //
 // `wallOfFire` is the Fireball call `Check_Wall_Of_Fire_Attack` makes on the side, or null. Its
 // `BU_ApplyDamage` moves the record between the side's heals (131:0x9EE79), so the table also
@@ -579,7 +587,6 @@ function dosLifeStealHealTable(g, idx, calls, haste, wallOfFire) {
   const records = { [mom131RecordKey(start)]: start };
   const next = {};
   const remaining = record => record.Cur_Figures * record.hits - record.front_figure_damage;
-  let loss = null;
   let halt = null;
   let count = 1;
   const add = (key, record, into) => {
@@ -614,10 +621,6 @@ function dosLifeStealHealTable(g, idx, calls, haste, wallOfFire) {
               + `${afterKey}.`);
           }
           next[key][amount] = afterKey;
-          if (!loss && (remaining(after) < remaining(records[key])
-              || after.Extra_Hits < records[key].Extra_Hits)) {
-            loss = { amount, from: key, to: afterKey };
-          }
           add(afterKey, after, following);
         }
       }
@@ -629,13 +632,21 @@ function dosLifeStealHealTable(g, idx, calls, haste, wallOfFire) {
     const burnt = [];
     for (const record of Object.values(records)) {
       for (let amount = 1; amount < remaining(record); amount++) {
-        const after = mom131CellApplyDamage(record, [amount, 0, 0]);
+        let after;
+        try {
+          after = mom131CellApplyDamage(record, [amount, 0, 0]);
+        } catch (error) {
+          // This table includes burns no reached path may draw. Resolution applies each
+          // actual burn itself and reports a support gap if that burn reaches it.
+          if (!error.combatSupportGap) throw error;
+          continue;
+        }
         add(mom131RecordKey(after), after, burnt);
       }
     }
     expand(burnt);
   }
-  return { amounts, depth, records, next, loss, halt };
+  return { amounts, depth, records, next, halt };
 }
 
 // Why `Check_Attack_Ranged` (131:0x876C0) does not report the defender visible.
@@ -860,20 +871,14 @@ function dosCombatUnitViews(run) {
   return { a: view('a'), b: view('b') };
 }
 
-// A heal that takes hit points or Extra Hits away (`dosLifeStealHealTable`) is the engine's, and
-// the healing combat resolution publishes is a gain; a heal the port halts on has no record to
-// publish. Either way the click is not published.
+// A heal the port halts on has no record to publish. Signed HP changes and wrapped records
+// are retained; unsupported continuations are detected when resolution actually reaches them.
 function dosHealUnsupported(views) {
   const reasons = [];
   for (const side of ['a', 'b']) {
     const table = views[side].dos.lifeStealHeal;
     if (!table) continue;
     const who = side === 'a' ? 'Attacker' : 'Defender';
-    if (table.loss) {
-      reasons.push(`${who}: Life Steal: a drain of ${table.loss.amount} wraps the front-figure `
-        + 'byte of Battle_Unit_Heal (131:0x7FD99..0x7FDC0) and takes the record from '
-        + `${table.loss.from} to ${table.loss.to}, a loss the healing histogram cannot show`);
-    }
     if (table.halt) {
       reasons.push(`${who}: Life Steal: a heal of ${table.halt.amount} from the record `
         + `${table.halt.from} halts the port: ${table.halt.message}`);
@@ -888,7 +893,13 @@ function dosHealUnsupported(views) {
 function portResolveCards(stateA, stateB, globals, options = {}) {
   const translation = dosTranslateClick(stateA, stateB, globals);
   if (!translation.supported) return translation;
-  const run = dosRunClick(translation, options);
+  let run;
+  try {
+    run = dosRunClick(translation, options);
+  } catch (error) {
+    if (!error.combatSupportGap) throw error;
+    return { supported: false, unsupported: [error.message] };
+  }
   if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
   const views = dosCombatUnitViews(run);
   const unreached = dosHealUnsupported(views);

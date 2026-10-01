@@ -129,13 +129,22 @@ function option(args, name, fallback) {
 
 function capped(pmf, cap) {
   const out = new Array(cap + 1).fill(0);
-  for (const [v, p] of Object.entries(pmf)) out[Math.min(Number(v), cap)] += Array.isArray(p) ? p[0] : p;
+  for (const [v, p] of Object.entries(pmf)) {
+    out[Math.max(0, Math.min(Number(v), cap))] += Array.isArray(p) ? p[0] : p;
+  }
   return out;
 }
 
-const asArray = (pmf) => capped(pmf, Math.max(...Object.keys(pmf).map(Number)));
+function asArray(pmf) {
+  const { realm } = prepareRealm(VERSION);
+  const dist = [0];
+  for (const [value, weight] of Object.entries(pmf)) {
+    realm.addDistProbability(dist, Number(value), Array.isArray(weight) ? weight[0] : weight);
+  }
+  return dist;
+}
 
-const mean = (dist) => dist.reduce((s, p, v) => s + v * p, 0);
+const mean = dist => prepareRealm(VERSION).realm.expectedDamage(dist);
 
 const Z_LIMIT = 4;
 const P_LIMIT = 6.334e-5;                 // two-sided p of |z| = 4
@@ -169,13 +178,16 @@ function poissonTwoSided(k, lambda) {
 
 // `fail` is whether the side disagrees; `worst` is the largest |dp| (enumerate) or |z| (sample).
 function compareSide(calc, engine, mode, samples) {
-  const n = Math.max(calc.length, engine.length);
+  const { realm } = prepareRealm(VERSION);
+  const low = Math.min(realm.distributionOffset(calc), realm.distributionOffset(engine));
+  const high = Math.max(realm.distributionOffset(calc) + calc.length,
+    realm.distributionOffset(engine) + engine.length);
   const rows = [];
   let worst = 0;
   let fail = false;
-  for (let v = 0; v < n; v++) {
-    const c = calc[v] || 0;
-    const e = engine[v] || 0;
+  for (let v = low; v < high; v++) {
+    const c = realm.distributionProbabilityAt(calc, v);
+    const e = realm.distributionProbabilityAt(engine, v);
     const row = { dmg: v, calc: +c.toFixed(6), engine: +e.toFixed(6) };
     if (mode === 'sample') {
       if (c * samples < RARE_COUNT) {
@@ -193,7 +205,7 @@ function compareSide(calc, engine, mode, samples) {
   }
   const out = { rows, worst, calcMean: mean(calc), engineMean: mean(engine) };
   if (mode === 'sample') {
-    const variance = calc.reduce((s, p, v) => s + p * (v - out.calcMean) ** 2, 0);
+    const variance = realm.distributionStdDev(calc) ** 2;
     const se = Math.sqrt(variance / samples);
     out.meanZ = se > 0 ? (out.engineMean - out.calcMean) / se
       : (out.engineMean === out.calcMean ? 0 : Infinity);

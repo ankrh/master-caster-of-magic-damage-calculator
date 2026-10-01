@@ -9,11 +9,13 @@
 //   a, b: each side as the engine port publishes it: its figures and the attack calls it makes
 //     (`dosCombatUnitViews`, `dos_run.js`), read through `dosClickContext` (`combat_phases.js`).
 //     Only a version the engine port executes reaches here; a click it does not execute is
-//     unsupported before combat resolution (`portResolveCards`, `dos_run.js`).
+//     unsupported by translation (`portResolveCards`, `dos_run.js`) or by a reached
+//     continuation of resolution whose exact distribution is not implemented.
 //   opts: { version, riderChains }. The click's exchange is the engine's, not the card's
 //     (`dosClickIsRanged`, `combat_phases.js`).
 //
 // Returns:
+//   { unsupported } for a reached resolution support gap, otherwise
 //   { phases, totalDmgToA, totalDmgToB,
 //     aRemHP, aHP, aAlive, bRemHP, bHP, bAlive }
 //   phases: array of { label, atkDist, defDist, atkHP, defHP, atkHPper, defHPper, atkFigs, defFigs } or null
@@ -37,6 +39,15 @@ function dosCombatSummonPredicateMatches(version, unittype) {
 }
 
 function resolveCombat(a, b, opts) {
+  try {
+    return resolveSupportedCombat(a, b, opts);
+  } catch (error) {
+    if (!error.combatSupportGap) throw error;
+    return { unsupported: [error.message] };
+  }
+}
+
+function resolveSupportedCombat(a, b, opts) {
   const ver = opts.version;
   if (!isMoM131Version(ver)) {
     throw new Error(`resolveCombat: ${JSON.stringify(ver)} has no engine port; its click is `
@@ -659,8 +670,8 @@ function resolveCombat(a, b, opts) {
       }
     }
 
-    const totalDmgToA = jointMetricDist(joint, 'aDamageTaken');
-    const totalDmgToB = jointMetricDist(joint, 'bDamageTaken');
+    const totalDmgToA = jointMetricDist(joint, 'aDamageTaken', value => shownDamage(value, aRemHP));
+    const totalDmgToB = jointMetricDist(joint, 'bDamageTaken', value => shownDamage(value, bRemHP));
     const exactARawDist = jointMetricDist(joint, 'aRawDrain');
     const exactBRawDist = jointMetricDist(joint, 'bRawDrain');
     const exactAHealedDist = jointMetricDist(joint, 'aHealedDamage');

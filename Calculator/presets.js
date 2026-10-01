@@ -149,10 +149,11 @@ function presetExpectation(name, preset) {
     }
     for (const [key, value] of [[entry.mean, mean], [entry.sd, sd]]) {
       if (value == null) continue;
-      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      if (typeof value !== 'number' || !Number.isFinite(value)
+          || (value < 0 && !(key === entry.mean && entry.metric === 'healedDamage'))) {
         throw new Error(`presetExpectation: fixture '${name}' states ${key}: ${String(value)}, `
-          + 'which is not a finite number at or above zero. Damage in a category and healing '
-          + 'are non-negative.');
+          + 'which is not an admitted finite moment. Standard deviations and damage categories '
+          + 'are non-negative; Life Steal healing may be signed.');
       }
     }
     const fallback = presetCategoryDefault(entry, read);

@@ -2111,4 +2111,24 @@ definePresets({
     expected: { dmgToA:4.000, sdDmgToA:0.000, dmgToB:15.156, sdDmgToB:4.966, healToA:8.367, sdHealToA:4.684, regDmgToB:4.000, sdRegDmgToB:0.000, undDmgToB:11.156, sdUndDmgToB:4.966 },
   },
 
+  lifeStealHitsWrapLossMoM131: {
+    desc: 'A native Life Steal magnitude of 50 drains 51..60 against zero resistance. Rebuilding a 99-hit figure with the resulting Extra Hits wraps its signed hits byte below zero (combat.c 131:0x8EA9A..0x8EAAB). Its source-HP histogram shows a loss of 99; the record and uncapped regular/Undeath damage are retained. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { race:'Barbarian', atk:3, hp:99,
+      dosSpecial: { magnitude:50, flags: { stoningTouch:false, deathTouch:false, lifeSteal:true, poison:false, holyBonus:false, resistanceToAll:false } } },
+    b: { race:'Barbarian', figs:9, hp:99 },
+    expected: { dmgToA:0.000, sdDmgToA:0.000, dmgToB:56.381, sdDmgToB:2.985,
+      healToA:-99.000, sdHealToA:0.000, regDmgToB:0.896, sdRegDmgToB:0.793,
+      undDmgToB:55.484, sdUndDmgToB:2.878 },
+  },
+  lifeStealHitsWrapHasteMoM131: {
+    desc: 'Haste repeats the Life Steal call from its wrapped record: the source keeps its figure despite nonpositive hits, receives another 51..60 Extra Hits, and strikes again (combat.c 131:0x99991..0x9999D). Its signed source-HP change stays at -99. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { race:'Barbarian', atk:3, hp:99, abilities:{ haste:true },
+      dosSpecial: { magnitude:50, flags: { stoningTouch:false, deathTouch:false, lifeSteal:true, poison:false, holyBonus:false, resistanceToAll:false } } },
+    b: { race:'Barbarian', figs:9, hp:99 },
+    expected: { dmgToA:0.000, sdDmgToA:0.000, dmgToB:112.762, sdDmgToB:4.221,
+      healToA:-99.000, sdHealToA:0.000, regDmgToB:1.793, sdRegDmgToB:1.121,
+      undDmgToB:110.969, sdUndDmgToB:4.070 },
+  },
 });

@@ -61,6 +61,7 @@ const TEST_TREE = [
       { name: 'Hero starting state', keys: ['heroFixedConstitution131', 'heroConstitutionDemigod131', 'heroRandomConstitution131', 'heroRandomCaster131', 'heroismPredefinedHero131', 'heroEmptyEquipmentMagicWeapon131'] },
       { name: 'Level & Weapon bonuses', keys: ['levelWeaponBonus'] },
       { name: 'Life steal', keys: ['lifeStealBasic', 'lifeStealDeathImmune', 'lifeStealMagicImmune', 'lifeStealHighRes', 'lifeStealNoMod', 'lifeStealNegativeRes',
+        'lifeStealHitsWrapLossMoM131', 'lifeStealHitsWrapHasteMoM131',
         'lifeStealFirstStrikeExtraHitsMoM131', 'lifeStealCounterExtraHitsMoM131', 'lifeStealRestoresFigureMoM131',
         'lifeStealHasteRestoresFigureMoM131', 'lifeStealHasteGazeCounterFiguresMoM131', 'lifeStealFirstStrikeHasteGazeFiguresMoM131', 'lifeStealFirstStrikeHasteFearFiguresMoM131',
         'lifeStealCounterHealsHasteRepeatTargetMoM131', 'lifeStealCounterHasteFiguresMoM131',

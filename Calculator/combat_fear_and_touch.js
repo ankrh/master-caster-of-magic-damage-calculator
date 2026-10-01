@@ -129,9 +129,10 @@ function convolveTouchAttacks(dist, atkFigs, p) {
   if (present.lifeSteal) zeroSourceRiders.lifeStealHeal = 0;
   let outcomes = [];
   // The attack call supplies the conventional damage's bucket.
-  for (let damage = 0; damage < dist.length; damage++) {
-    if (dist[damage] < 1e-15) continue;
-    outcomes.push({ probability: dist[damage], damage,
+  for (let index = 0; index < dist.length; index++) {
+    if (dist[index] < 1e-15) continue;
+    const damage = index + distributionOffset(dist);
+    outcomes.push({ probability: dist[index], damage,
       state: p.sourceState,
       rawDrain: 0, healedDamage: 0, bonusHpGain: 0,
       irrecoverableDamage: 0,
@@ -145,8 +146,9 @@ function convolveTouchAttacks(dist, atkFigs, p) {
     if (!riderDist) return;
     const next = [];
     for (const outcome of outcomes) {
-      for (let damage = 0; damage < riderDist.length; damage++) {
-        const probability = outcome.probability * riderDist[damage];
+      for (let index = 0; index < riderDist.length; index++) {
+        const damage = index + distributionOffset(riderDist);
+        const probability = outcome.probability * riderDist[index];
         if (probability < 1e-15) continue;
         next.push({ ...outcome, probability, damage: outcome.damage + damage,
           [category]: outcome[category] + damage,
@@ -272,10 +274,7 @@ function mergeRiderMaps(first, second) {
 
 // The damage axis is sized from the outcomes themselves: overkill is displayed, not clipped.
 function collapseTouchOutcomes(outcomes, hasLifeSteal, present) {
-  let maxDamage = 0;
-  for (const outcome of outcomes) maxDamage = Math.max(maxDamage, outcome.damage || 0);
-  const dist = new Array(maxDamage + 1).fill(0);
-  for (const outcome of outcomes) dist[outcome.damage] += outcome.probability;
+  const dist = outcomeMetricDist(outcomes, 'damage');
   const lifeStealDist = hasLifeSteal ? outcomeMetricDist(outcomes, 'rawDrain') : null;
   return {
     dist, outcomes,
@@ -358,6 +357,11 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
   const lo = fearDist ? 0 : maxFigs;
   const strikeDist = k => {
     if (k <= 0 || atk <= 0) return [1];
+    if (touchSpec.targetHP <= 0) {
+      combatSupportGap(touchSpec.targetHP === 0
+        ? 'BU_ProcessAttack (MoM 1.31 0x9A3B4..0x9A4EA) reaches the unresolved zero-hit figure-coverage loop.'
+        : 'BU_ProcessAttack (MoM 1.31 0x9A3B4..0x9A4EA) reaches the unresolved signed-word figure-coverage loop with negative hits.');
+    }
     if (isDoom) return calcDoomDist(k, atk);
     return calcTotalDamageDist(k, atk, toHit, def, toBlock, touchSpec.targetHP, defInvulnBonus,
       blurChance);

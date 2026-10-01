@@ -142,6 +142,8 @@ function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, bl
 // (`CLAUDE.md`, *Architecture*), so the result runs to the natural maximum both inputs allow.
 function convolveDists(a, b) {
   const result = new Array(a.length + b.length - 1).fill(0);
+  const offset = distributionOffset(a) + distributionOffset(b);
+  if (offset) result.offset = offset;
   for (let i = 0; i < a.length; i++) {
     if (a[i] < 1e-15) continue;
     for (let j = 0; j < b.length; j++) {
@@ -240,6 +242,21 @@ function calcResistDmgDist(numRolls, pFail) {
 const MOM131_CELL_RECORD_FIELDS = Object.freeze(['damage', 'front_figure_damage', 'Cur_Figures',
   'Extra_Hits', 'hits']);
 
+// The attack arrays and arithmetic locals are signed words (`combat.c`: int16_t;
+// BU_ApplyDamage 131:0x8739D..0x873A8 and BU_ProcessAttack 131:0x9A3B4..0x9A3C6).
+const MOM131_ATTACK_WORD = Object.freeze({ width: 2, sign: 's' });
+function mom131AttackWord(value) {
+  return portWrapToField(value, MOM131_ATTACK_WORD, 'a MoM 1.31 attack word');
+}
+
+// A support gap reached by a positive-probability resolution path. Only this tagged
+// error is converted to an unsupported result; arithmetic and programming faults remain loud.
+function combatSupportGap(reason) {
+  const error = new Error(reason);
+  error.combatSupportGap = true;
+  throw error;
+}
+
 function isMoM131CellState(state) {
   return !!(state && state.engine === 'mom131');
 }
@@ -253,10 +270,9 @@ function mom131RecordKey(record) {
 function mom131CellState(record, pending, heals) {
   const ints = [...record.damage, record.front_figure_damage, record.Cur_Figures,
     record.Extra_Hits, record.hits, ...pending];
-  if (record.damage.length !== 3 || pending.length !== 3 || !ints.every(Number.isInteger)
-      || pending.some(value => value < 0) || !(record.hits > 0)) {
+  if (record.damage.length !== 3 || pending.length !== 3 || !ints.every(Number.isInteger)) {
     throw new Error(`mom131CellState: the record ${JSON.stringify(record)} with pending damage `
-      + `${JSON.stringify(pending)} is not a battle record the combat readers can divide by.`);
+      + `${JSON.stringify(pending)} does not carry whole-number native record fields.`);
   }
   return { engine: 'mom131', record, pending, heals };
 }
@@ -270,20 +286,27 @@ function mom131CellStateKey(state) {
 // 0x8747E, 0x874D3, 0x87500).
 function mom131CellApplied(state) {
   const { record, pending } = state;
-  // A record left with no figure standing was set aside by an earlier application's elimination
-  // tail (`mom131CellApplyDamage`), and `BU_ApplyDamage` returns for a unit whose `status` is not
-  // active (131:0x873CE): the pending damage never reaches it.
-  if (record.Cur_Figures <= 0) return { ...record, damage: record.damage.slice() };
-  const damage = record.damage.map((kind, i) => (kind + pending[i] > 200 ? 200
-    : kind + pending[i]));
+  let total = pending.reduce((sum, kind) => mom131AttackWord(sum + kind), 0);
+  // BU_ApplyDamage returns before the category stores for a nonpositive sum or inactive unit.
+  if (total <= 0 || record.Cur_Figures <= 0) {
+    return { ...record, damage: record.damage.slice() };
+  }
+  const fields = DOS_LAYOUTS.BATTLE_UNIT.fields;
+  const stored = (name, value) => portWrapToField(value, fields[name], `a damage cell's ${name}`);
+  const damage = record.damage.map((kind, i) => (mom131AttackWord(kind + pending[i]) > 200 ? 200
+    : stored('damage', kind + pending[i])));
   let Cur_Figures = record.Cur_Figures;
   let front_figure_damage = record.front_figure_damage;
-  let total = pending[0] + pending[1] + pending[2];
+  total = mom131AttackWord(total + front_figure_damage);
   if (total > 0) {
-    total += front_figure_damage;
-    Cur_Figures -= Math.min(Cur_Figures, Math.trunc(total / record.hits));
-    front_figure_damage = total % record.hits;
+    if (record.hits === 0) {
+      combatSupportGap('BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.');
+    }
+    Cur_Figures = stored('Cur_Figures', Cur_Figures
+      - Math.min(Cur_Figures, Math.trunc(total / record.hits)));
+    front_figure_damage = stored('front_figure_damage', total % record.hits);
   }
+  if (Cur_Figures <= 0) Cur_Figures = 0;
   return { damage, Cur_Figures, front_figure_damage, Extra_Hits: record.Extra_Hits,
     hits: record.hits };
 }
@@ -304,9 +327,12 @@ function mom131CellApplyDamage(record, kinds) {
 // less, which `BU_ProcessAttack` returns on without an attack (131:0x99A89).
 function mom131FirstStrikeFigures(state) {
   const { record, pending } = state;
+  if (record.hits === 0) {
+    combatSupportGap('First Strike (MoM 1.31 0x996F6) reaches a signed division by zero hits.');
+  }
   let lost = 0;
-  for (const kind of pending) lost += Math.trunc(kind / record.hits);
-  return record.Cur_Figures - lost;
+  for (const kind of pending) lost = mom131AttackWord(lost + Math.trunc(kind / record.hits));
+  return mom131AttackWord(record.Cur_Figures - lost);
 }
 
 function mom131CellAlive(state) {
@@ -319,7 +345,7 @@ function mom131CellRemainingHp(state) {
 }
 
 // One `Battle_Unit_Heal(attacker, amount, 1)` on the cell's record, read from the side's table
-// of the port's heals. The healed damage is the hit points the cell gains, and the Extra Hits
+// of the port's heals. The healed damage is the signed change in the cell's remaining HP, and Extra Hits
 // gain is the record's; the pending damage is untouched.
 function mom131CellLifeStealHeal(state, amount) {
   const table = state.heals;
@@ -337,10 +363,6 @@ function mom131CellLifeStealHeal(state, amount) {
   const healed = mom131CellState(table.records[key], state.pending, table);
   const healedDamage = mom131CellRemainingHp(healed) - mom131CellRemainingHp(state);
   const bonusHpGain = healed.record.Extra_Hits - state.record.Extra_Hits;
-  if (healedDamage < 0 || bonusHpGain < 0) {
-    throw new Error(`mom131CellLifeStealHeal: a heal of ${amount} takes the record from `
-      + `${mom131RecordKey(state.record)} to ${key}, which loses hit points or Extra Hits.`);
-  }
   return { state: healed, healedDamage, bonusHpGain };
 }
 
@@ -378,11 +400,38 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
 }
 
 function outcomeMetricDist(outcomes, key) {
-  let max = 0;
-  for (const outcome of outcomes) max = Math.max(max, outcome[key] || 0);
-  const dist = new Array(max + 1).fill(0);
-  for (const outcome of outcomes) dist[outcome[key] || 0] += outcome.probability;
+  const dist = [0];
+  for (const outcome of outcomes) addDistProbability(dist, outcome[key] || 0, outcome.probability);
   return dist;
+}
+
+// Array bin i represents i + offset; an absent offset keeps ordinary damage's zero origin.
+function distributionOffset(dist) {
+  const offset = dist.offset === undefined ? 0 : dist.offset;
+  if (!Number.isInteger(offset)) throw new Error(`distributionOffset: ${String(offset)} is not an integer.`);
+  return offset;
+}
+
+function distributionProbabilityAt(dist, value) {
+  return dist[value - distributionOffset(dist)] || 0;
+}
+
+function addDistProbability(dist, value, probability) {
+  if (!Number.isInteger(value)) {
+    throw new Error(`addDistProbability: ${String(value)} is not a whole-number bin.`);
+  }
+  let offset = distributionOffset(dist);
+  if (value < offset) {
+    const shift = offset - value;
+    const length = dist.length;
+    dist.length += shift;
+    for (let i = length - 1; i >= 0; i--) dist[i + shift] = dist[i];
+    dist.fill(0, 0, shift);
+    dist.offset = offset = value;
+  }
+  const index = value - offset;
+  while (dist.length <= index) dist.push(0);
+  dist[index] += probability;
 }
 
 // Compute figure-kill damage distribution (for Stoning Touch, etc.).
@@ -395,8 +444,8 @@ function outcomeMetricDist(outcomes, key) {
 function calcFigureKillDmgDist(numRolls, pFail, defHP) {
   if (numRolls <= 0 || pFail <= 0) return [1];
   const pmf = binomialPMF(numRolls, Math.min(pFail, 1));
-  const dist = new Array(numRolls * defHP + 1).fill(0);
-  for (let k = 0; k <= numRolls; k++) dist[k * defHP] += pmf[k];
+  const dist = [0];
+  for (let k = 0; k <= numRolls; k++) addDistProbability(dist, k * defHP, pmf[k]);
   return dist;
 }
 
@@ -406,7 +455,8 @@ function calcFigureKillDmgDist(numRolls, pFail, defHP) {
 function expectedDamage(dist) {
   if (!dist) return 0;
   let ev = 0;
-  for (let d = 0; d < dist.length; d++) ev += d * dist[d];
+  const offset = distributionOffset(dist);
+  for (let d = 0; d < dist.length; d++) ev += (d + offset) * dist[d];
   return ev;
 }
 
@@ -431,6 +481,7 @@ function distributionStdDev(dist) {
     throw new Error('distributionStdDev: the distribution is ' + JSON.stringify(dist)
       + ', which is not the array a combat result publishes.');
   }
+  const offset = distributionOffset(dist);
   let mass = 0;
   let mean = 0;
   for (let d = 0; d < dist.length; d++) {
@@ -452,7 +503,7 @@ function distributionStdDev(dist) {
         + 'requires every cell in [0,1].');
     }
     mass += p;
-    mean += d * p;
+    mean += (d + offset) * p;
   }
   // INV-1. A distribution whose mass is not 1 has a mean and a spread that mean nothing, and the
   // caller is the one place that still knows which distribution it is.
@@ -462,7 +513,7 @@ function distributionStdDev(dist) {
   }
   let variance = 0;
   for (let d = 0; d < dist.length; d++) {
-    const deviation = d - mean;
+    const deviation = d + offset - mean;
     variance += (dist[d] || 0) * deviation * deviation;
   }
   // Squares of reals, so a negative sum is rounding and nothing else — but only just below zero.
