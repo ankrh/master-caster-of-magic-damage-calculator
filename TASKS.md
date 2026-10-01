@@ -147,19 +147,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | 142 | **F540** | The Warlord Blood Sucker fixture notes cite code that no longer exists. Low priority. Category: documentation. |
 | 143 | **F560** | The CoM 1 and CP 1.60 halves of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
-## F562 — Restate MoM 1.31 fixtures on legal card inputs
-
-Approved 2026-10-01 by the user in conversation. Category: **other**. High priority
-once the prerequisite rows land.
-
-The DOS card has no editable To Block and no separate ranged To Hit. Do not restore those
-controls or widen the support table to accept retired inputs. Restate each fixture so it
-still discriminates its named claim using legal engine state, then check its expectations
-against the game as AGENT_WORKFLOW.md specifies. Refresh descriptions, spreads, category
-expectations and vacuity declarations together. If the claimed rule is wrong, correct or
-replace the claim using evidence; do not merely delete a rejected field and keep the old number.
-No new suite.
-
 ## F547 — published total cap
 
 Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **other**. The user decided 2026-10-01 to cap at the start-of-attack HP. From F530: after a mid-click Life Steal heal a later phase's target can have more HP than at the start of the attack, so the sum of per-phase-capped damage can exceed the target's HP at the start of the attack (F530's example: a 3-figure, 5-HP B with total-damage mass at 16-27). The attack instrument caps the total at the start-of-attack HP. Cap the published cumulative total there, in `applySimultaneousPair` and the coupled First Strike block alike, and check every fixture whose total moves against the instrument. CLAUDE.md, *Architecture*, states the rule (user, 2026-10-01).
