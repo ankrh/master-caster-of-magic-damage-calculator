@@ -652,8 +652,8 @@ test('runTests can fail on either spread, not only on the means', async ({ page 
 
 // F268.7's twin of the test above, over the eight category pairs. The corpus cannot demonstrate
 // this claim either, and it has one failure mode the total-damage fields do not: an **absent pair
-// is an expectation of zero**, not an absent expectation, and 9,204 of the corpus's 9,288 pairs are
-// absent. If the browser stopped comparing an absent pair, 99% of the category coverage would
+// is an expectation of its default**, not an absent expectation. Most pairs are absent.
+// If the browser stopped comparing an absent pair, most of the category coverage would
 // vanish and every suite would stay green — so a deleted pair is probed by name, and it is the case
 // this test exists for.
 //
@@ -687,7 +687,7 @@ test('runTests compares the category pairs a fixture states and the ones it omit
       }
     };
     out.statedPairs = Object.keys(PRESETS[source].expected)
-      .filter(field => /^(reg|und|irr)Dmg|^bonusHp|^heal/.test(field)).length;
+      .filter(field => /^(reg|und|irr)Dmg|^heal/.test(field)).length;
     probe('unmoved', () => {});
     probe('mean', expected => { expected.irrDmgToB += 0.5; });
     probe('spread', expected => { expected.sdIrrDmgToB += 0.5; });
@@ -710,10 +710,10 @@ test('runTests compares the category pairs a fixture states and the ones it omit
 
   expect(verdicts.unmoved.allPassed,
     `the unmodified fixture '${verdicts.source}' and its clone did not pass`).toBe(true);
-  // Twenty per fixture whatever the fixture states, because an absent pair is still compared
-  // against its default. Five quantities on each of two sides, each a mean and a spread.
+  // Sixteen per fixture whatever the fixture states, because an absent pair is still compared
+  // against its default. Four quantities on each of two sides, each a mean and a spread.
   expect(verdicts.unmoved.categoryComparisons,
-    'two fixtures did not make forty category comparisons').toBe(40);
+    'two fixtures did not make thirty-two category comparisons').toBe(32);
   expect(verdicts.unmoved.categoryStated,
     `'${verdicts.source}' and its clone state ${verdicts.statedPairs} pairs each`)
     .toBe(verdicts.statedPairs * 2);
@@ -721,7 +721,7 @@ test('runTests compares the category pairs a fixture states and the ones it omit
     'deleting the clone\'s irrecoverable pair left the stated count unchanged')
     .toBe(verdicts.statedPairs * 2 - 1);
   expect(verdicts.deleted.categoryComparisons,
-    'deleting a pair changed the number of comparisons made').toBe(40);
+    'deleting a pair changed the number of comparisons made').toBe(32);
 
   // Each of the three, on its own, fails — and fails on the clone, never on the shipped fixture.
   for (const label of ['mean', 'spread', 'deleted', 'regularAsserted']) {

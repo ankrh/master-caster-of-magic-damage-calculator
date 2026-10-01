@@ -41,36 +41,29 @@ const PRESET_EXPECTATION_SIDES = [
 
 // --- The per-category and healing quantities (F268.7) ------------------------------------------
 //
-// Four more pairs per side, over quantities a *total* cannot see: misfile irrecoverable damage as
-// normal, or drop a healing amount from its category, and the total damage to each side does not
-// move — so neither `dmgToB` nor `sdDmgToB` moves either, and the corpus is silent. These four are
-// what breaks that silence. `metric` names the key `resolveCombat` publishes them under
-// (`COMBAT_CATEGORY_KEYS`, `Calculator/combat_state.js`), which is also why `regularDamage` is not
-// one of them; that file states the reason.
+// Category and healing pairs per side, over quantities a *total* cannot see: misfile irrecoverable
+// damage as normal, or drop a healing amount from its category, and the total damage does not
+// move — so neither `dmgToB` nor `sdDmgToB` moves either, and the corpus is silent. These pairs
+// break that silence. `metric` names the internal distribution key (`COMBAT_CATEGORY_KEYS`,
+// `Calculator/combat_state.js`); the list below selects the quantities the panel publishes.
 //
-// **A zero pair is written as an absence, and an absence is an assertion.** Every one of these
-// quantities is zero unless a rider in the exchange writes it, and the corpus is overwhelmingly
-// exchanges where none does: 84 of the 9,288 possible pairs are non-zero. Stating the other 9,204
-// as literal `0` in the fixture text would be ~18,000 characters of noise that also reads as a
-// measurement rather than an absence. So the convention is the other way round: a pair is written
-// only where it is non-zero, and where it is not written **both moments are compared against zero
-// anyway**. Absence is therefore never "not checked" — a rider that started booking undead damage
+// **A default pair is written as an absence, and an absence is an assertion.** Stating every default
+// in the fixture text adds noise. A pair is written only where it differs from its default, and
+// where it is not written **both moments are compared against that default anyway**.
+// Absence is therefore never "not checked" — a rider that started booking undead damage
 // in an exchange that should have none fails in every fixture that exchange appears in, not only
 // in the ones someone remembered to annotate. `presetExpectation` refuses a pair stated as two
-// zeros, because that would be a third spelling of the same claim.
+// moments equal to its default, because that would state the same claim twice.
 //
-// **Two defaults, because the quantities have two shapes — not two spellings of one claim.** Four of
-// the five are booked only by a rider that writes them, so their default is zero. `regularDamage` is
-// the bucket everything else falls into, so its default is *that side's own published total*: it
-// equals `dmgToA`/`sdDmgToA` (or the B pair) in 2,245 of the corpus's 2,322 sides and differs in 77.
-// Giving it the zero default instead would write it out 1,113 times to say what `dmgTo…` already
-// says. A side that states no total has no total to default to, so its regular pair falls back to
+// **Two defaults, because the quantities have two shapes — not two spellings of one claim.** Three
+// are booked only by a rider that writes them, so their default is zero. `regularDamage` is
+// the bucket everything else falls into, so its default is *that side's own published total*.
+// A side that states no total has no total to default to, so its regular pair falls back to
 // zero like the rest. Either way a stated pair that merely restates its own default halts.
 const PRESET_CATEGORY_QUANTITIES = [
   { field: 'regDmg', metric: 'regularDamage', default: 'total' },
   { field: 'undDmg', metric: 'undeadDamage', default: 'zero' },
   { field: 'irrDmg', metric: 'irreversibleDamage', default: 'zero' },
-  { field: 'bonusHp', metric: 'extraHits', default: 'zero' },
   { field: 'heal', metric: 'healedDamage', default: 'zero' },
 ];
 
@@ -85,7 +78,7 @@ const PRESET_CATEGORY_FIELDS = PRESET_EXPECTATION_SIDES.flatMap(entry =>
     sd: `sd${quantity.field.charAt(0).toUpperCase()}${quantity.field.slice(1)}To${entry.side}`,
   })));
 
-// What an *unwritten* pair asserts, which is the whole of what the corpus's 9,000-odd absences buy.
+// What an *unwritten* pair asserts.
 // `read` is the partially built expectation, so the two totals are already validated when this runs.
 function presetCategoryDefault(entry, read) {
   if (entry.fallback === 'total' && read[entry.sideMean] != null) {
@@ -158,8 +151,8 @@ function presetExpectation(name, preset) {
       if (value == null) continue;
       if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
         throw new Error(`presetExpectation: fixture '${name}' states ${key}: ${String(value)}, `
-          + 'which is not a finite number at or above zero. Damage in a category, healing and '
-          + 'bonus HP are all non-negative.');
+          + 'which is not a finite number at or above zero. Damage in a category and healing '
+          + 'are non-negative.');
       }
     }
     const fallback = presetCategoryDefault(entry, read);

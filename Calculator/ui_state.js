@@ -1084,9 +1084,8 @@ function runTests(tolerance, names) {
   // returned so a caller can see the difference, and a run that compares nothing halts below.
   let comparisons = 0;
   // The category quantities are counted apart from the two totals and never folded into them
-  // (F268.7). Sixteen of the two counts' numbers are compared per fixture and all but 168 of
-  // them across the whole corpus are `0 == 0`, so adding them to `comparisons` would take one
-  // honest figure and turn it into a much larger misleading one. `categoryStated` is the count
+  // (F268.7). Sixteen category numbers are compared per fixture, mostly against their defaults,
+  // so adding them to `comparisons` would inflate that count. `categoryStated` is the count
   // that says what the category claims actually pin: the pairs a fixture writes out because
   // they are not zero.
   let categoryComparisons = 0;

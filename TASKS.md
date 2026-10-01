@@ -21,7 +21,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | 5 | **T8.5** | The unsourced engine claims in the remaining current sources get a citation or an evidence home. MoM 1.31 and shared-code part only until the user starts the other versions. |
 | 6 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
 | 7 | **F151** | A version's default-state map is built without resetting the live page. |
-| 11 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
 | 12 | **F270** | The authored descriptions and port write-log tooltips are overhauled. Low priority, deliberately late; includes optional absent-value formatter cleanup. |
 | 13 | **F278** | The matrix worker subset is measured against all current core sources, and the choice is put to the user with the numbers. |
 | 14 | **F41.1** | The DOS hero record and ladder integration, reusing the already ported 1.31 XP and stat ladders. MoM 1.31 part only until the user starts the other versions. |
@@ -988,22 +987,6 @@ import all core sources and remove `data-worker`, or retain the subset with its 
 The user's 2026-09-09 ruling removed the separate Node worker-dependency check because the
 permanent matrix suite covers that class. Do not reintroduce it; that suite remains subject
 to TESTS.md's pause.
-
-### F269 — The post-combat panel shows Bonus HP / figure, which is out of scope
-
-*Category: decision.* The user has ruled this quantity out of the output; retain it internally.
-
-`renderCombatStateSummary` (`Calculator/ui.js`) still appends `Bonus HP / figure`, labelled
-`Extra Hits / figure` for DOS. Remove that visible row. The port's battle-record
-`Extra_Hits` and its combat-healing calculations stay: they change hits during the attack.
-
-Review the `extraHits` entry in `COMBAT_CATEGORY_PANEL_ATTRIBUTES`, its `data-bonus` and
-`data-sdBonus` attributes, the `bonusHpTo`/`sdBonusHpTo` expectations read by
-`tools/preset_checks.js`, and the corresponding generator row in
-`tools/generate_preset_stdev.js`. Decide whether these publication channels go with the row
-or remain as headless regression coverage. Recommend removing the publication channels while
-retaining coverage of internal healing state through the permanent suites or fixtures they
-already run. No new suite.
 
 ### T8 — Give the code's unsourced engine claims a citation or an evidence home
 

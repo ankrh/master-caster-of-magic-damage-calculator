@@ -62,15 +62,13 @@ function renderedStdDev(realm, dist) {
 
 // --- The per-category and healing moments (F268.7) --------------------------------------------
 //
-// Four quantities per side, each read the way the page's post-combat panel is read: a mean and a
-// spread off one distribution, each rounded to three decimals exactly as `renderCombatStateSummary`
-// writes them into the panel's data attributes. The fixture field names are `presets.js`'; this
-// module only supplies the numbers.
+// Each internal category distribution supplies a mean and a spread rounded to three decimals.
+// The page writes the published subset into panel data attributes; `presets.js` selects which
+// quantities have fixture expectations. Extra Hits remains internal.
 //
 // The published *mean* (`aPostCombatStateMean`) and these distributions are two separate walks of
-// one joint (`combat_state.js`). Three of the four quantities appear in both, so they are compared
-// here on every fixture in both runners: two computations of one number that were never checked
-// against each other are two chances to be wrong, and this is the cheapest place to spend one.
+// one joint (`combat_state.js`). The damage categories and Extra Hits appear in both, so they
+// are compared here on every headless fixture evaluation.
 const CATEGORY_CROSS_CHECKED = ['regularDamage', 'undeadDamage', 'irreversibleDamage',
   'extraHits'];
 const CATEGORY_CROSS_CHECK_SLACK = 1e-9;
@@ -83,7 +81,7 @@ function renderedCategoryMoments(realm, result, name) {
       throw new Error(`renderedCategoryMoments: fixture '${name}' resolved to a combat result `
         + `carrying no \`${prefix}PostCombatCategoryDists\`. Every \`resolveCombat\` return `
         + 'publishes it (`Calculator/combat.js`), so a missing one is a return path that was '
-        + 'added without it, and its four category expectations would silently read as absent.');
+        + 'added without it, and its category expectations would silently read as absent.');
     }
     const published = result[prefix + 'PostCombatStateMean'] || {};
     const side_moments = {};

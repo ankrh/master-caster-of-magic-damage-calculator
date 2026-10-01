@@ -207,7 +207,7 @@ definePresets({
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { lifeSteal: -3 } },
     b: { atk:0, def:1, toBlkMod:70, res:4, hp:30, race:'Gnoll', abilities: { altarOfTheMoon: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, bonusHpToA: 3.600, sdBonusHpToA: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
   },
   altarOfTheMoonNonGnollWarlord: {
     desc: 'Altar of the Moon (Warlord): a non-Gnoll unit gets no bonus. Ranged rtb 1 (100% hit) vs def 0 → 1 dmg (a Gnoll would gain +2 Ranged → 3)',
@@ -252,7 +252,7 @@ definePresets({
     version: V_WARLORD, aUnitName: 'Witchdoctors',
     a: { abilities: { altarOfTheMoon: true } },
     b: { race: 'Barbarian', atk:0, def:100, toBlkMod:70, res:5, hp:30 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 4.331, bonusHpToA: 1.200, sdBonusHpToA: 0.917, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 8.400, sdUndDmgToB: 4.331 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 4.331, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 8.400, sdUndDmgToB: 4.331 },
   },
   altarOfTheMoonAfterMilitaryWorkshopHunterPoisonWarlord: {
     desc: 'Altar of the Moon after Military Workshop (Warlord), roster Gnoll Hunters (template 210). The `<>100` increment of the Workshop block stands earlier in `CreateUnit.CAS` than the STypeID 210 arm of the Altar, which *assigns* `SETSTAT(U,AFPoison,1,2,1)`, so the unit ends at Poison 2, not 3. Six figures fire boulder 3+2 with Armor Piercing at def 100 halved to 50 (100% block) → 0 physical, so only the poison shows: each figure 2 × (11−5)/10 = 1.2, six figures 7.2, sd sqrt(6 × 0.48). Increment after the assignment, Poison 3 → 10.8',

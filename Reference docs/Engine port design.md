@@ -243,16 +243,6 @@ D5 fixes when this happens.
   matrix shows a dash in an unsupported cell, with the reason on hover, and computes the rest.
   All five versions stay selectable.
 
-## 6. Open TASKS rows
-
-These are recommendations; the user decides. They were applied to `TASKS.md` on 2026-09-26.
-
-| Disposition | Rows |
-|---|---|
-| **Replaced** (they serve the abandoned mechanism): delete at cutover | F279.5a, F279.5b1–b22, F279.5c1–c29, F279.5d, E01, E02.c, B01.Dh, B01.Mh, B02.Dh, B02.Mh, B03.Dh, B04.Dh, B04.Mh, T07.Dh, T07.Mh, H01.a–e, F257.3, F389, F356, F305, F240, F182, F297, F298, F336 (its origin-form half), F159.1–4, F129, F284.1, F284.2 |
-| **Absorbed** (their finding becomes acceptance for the port row of that version) | DOS: C01.a.D, C01.b.D, C01.c.D, C04.c.D, C07.c.D, C07.d.D, F330, F331, F384. CoM 1: F230, F300, F301. Modern: C13.a–c, C05.c.M, C05.d.M, F372, F375, F376, F352–F355, F357, F358–F367, F373, F280, F283, F285, F286, F295, F296, F299, F362, F386 |
-| **Standing** | evidence rows F307, F344, F349, F363, F387, F290–F292, F345, F385; combat rows F226.2, F229, F233, F215.1, F153, T8.1–T8.5; UI rows F334, F335, F269, F270, F278, F140, F151, F378–F383; F41.1–F41.4, M3; Q1, Q2, Q6, Q8, Q12, Q19, Q21, Q26; H1, H2; T15, F115, F238 |
-
 ## 7. Controls mapped to engine state, MoM 1.31
 
 The offered set is 84 definition rows (37 ability, 47 enchantment), plus the card base rows and

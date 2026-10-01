@@ -487,7 +487,6 @@ const COMBAT_CATEGORY_PANEL_ATTRIBUTES = [
   { metric: 'regularDamage', mean: 'reg', sd: 'sdReg' },
   { metric: 'undeadDamage', mean: 'und', sd: 'sdUnd' },
   { metric: 'irreversibleDamage', mean: 'irr', sd: 'sdIrr' },
-  { metric: 'extraHits', mean: 'bonus', sd: 'sdBonus' },
   { metric: 'healedDamage', mean: 'heal', sd: 'sdHeal' },
 ];
 
@@ -506,11 +505,10 @@ function writeCombatCategoryAttributes(summary, prefix, dists) {
 }
 
 function renderCombatStateSummary(container, prefix, mean, dists, version) {
-  const values = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0, extraHits: 0,
+  const values = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0,
     ...(mean || {}) };
   const modern = isModernVersion(version);
   const categoryLabel = modern ? 'Irrecoverable' : 'Irreversible';
-  const bonusLabel = modern ? 'Bonus HP / figure' : 'Extra Hits / figure';
   const previous = container.querySelector('#' + prefix + 'CombatStateSummary');
   if (previous) previous.remove();
   const summary = document.createElement('div');
@@ -530,8 +528,7 @@ function renderCombatStateSummary(container, prefix, mean, dists, version) {
     // away, and "damage taken: none" beside a positive damage figure would contradict it.
     : '<div><span>Damage remaining</span><strong data-metric="none">none</strong></div>';
   summary.innerHTML = `
-    <div class="combat-state-heading">Post-combat damage by type</div>${rows}
-    <div><span>${bonusLabel}</span><strong data-metric="extraHits">${values.extraHits.toFixed(3)}</strong></div>`;
+    <div class="combat-state-heading">Post-combat damage by type</div>${rows}`;
   writeCombatCategoryAttributes(summary, prefix, dists);
   container.appendChild(summary);
 }

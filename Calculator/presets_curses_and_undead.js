@@ -104,14 +104,14 @@ definePresets({
     desc: 'Righteousness vs Life Steal −30: the +30 is inside the resistance the drain is a margin over, so Res 5 → 35 − 30 = 5 drains 1.500 beside the melee 1 (100% hit vs def 0), 2.500 in all; an unbonused −25 would drain 30.500',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:60, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, bonusHpToA: 1.494, sdBonusHpToA: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   righteousnessLifeStealDrain160: {
     desc: 'MoM 1.60 makes the same Righteousness write as 1.31: Life Steal −30 vs Res 5 drains 1.500',
     version: V_MOM_CP,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:60, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, bonusHpToA: 1.500, sdBonusHpToA: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
   },
   righteousnessDeathGaze: {
     desc: 'Righteousness vs Death Gaze −3: kill roll blocked by +30 res, AND the hidden physical component blocked too — Righteousness sets defence 50 against a Chaos/Death-realm gaze in MoM. Total 0 (would be ~8 without it)',
@@ -1518,7 +1518,7 @@ definePresets({
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, res:5, hp:10, abilities: { outlanderWizard: true, pneumaReactor: true } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 2.482, bonusHpToA: 2.800, sdBonusHpToA: 2.482, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 2.800, sdUndDmgToB: 2.482 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 2.482, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 2.800, sdUndDmgToB: 2.482 },
     vacuity: {
       'name-binds-nothing':
         'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'pneuma reactor\' and the key says \'pneuma field warlord\'. Both features are live at delta 2.8.',
@@ -1529,7 +1529,7 @@ definePresets({
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, res:5, hp:10, abilities: { lifeSteal: -1, outlanderWizard: true, pneumaReactor: true } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, bonusHpToA: 3.600, sdBonusHpToA: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
   },
   magitekEngineeringWarlord: {
     desc: 'Heat Power Engine + Magitek Engineering gives a mechanical defender +20% To-Defend: atk 10 at 100% hit vs 50% block deals 5.0.',

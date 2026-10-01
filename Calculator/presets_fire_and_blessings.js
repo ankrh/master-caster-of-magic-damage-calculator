@@ -598,7 +598,7 @@ definePresets({
     b: { cityPosition: 'wall', race: 'Barbarian', atk: 0, def: 0, res: 0, hp: 10 },
     wallOfFire: true,
     expected: { dmgToA: 2.923, sdDmgToA: 1.349, dmgToB: 8.005, sdDmgToB: 2.669,
-      regDmgToA: 0.310, sdRegDmgToA: 1.058, bonusHpToA: 2.829, sdBonusHpToA: 2.479, healToA: 8.270, sdHealToA: 4.480, regDmgToB: 1.360, sdRegDmgToB: 0.532, undDmgToB: 8.818, sdUndDmgToB: 4.810 },
+      regDmgToA: 0.310, sdRegDmgToA: 1.058, healToA: 8.270, sdHealToA: 4.480, regDmgToB: 1.360, sdRegDmgToB: 0.532, undDmgToB: 8.818, sdUndDmgToB: 4.810 },
   },
   immolationEnchantmentCastMoM131: {
     desc: 'MoM 1.31 Immolation is an overland cast onto the permanent record (SPELLDAT eligibility 0), admitted by the overland target screen for a unit without the Immolation bit (131:0xB32A4), and BU_Apply_Specials sets it (131:0x8F66C): melee 1 at 100% + imm(4)@30% vs 0def 20HP → 2.2. The attack instrument agrees.',
@@ -1155,7 +1155,7 @@ definePresets({
     desc: 'Bless +3 res vs Life Steal −3: melee 1 (100% hit vs 0 def) + effRes=5+3−3=5, sum(1..5)/10=1.5 → 2.5',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:20, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, bonusHpToA: 1.494, sdBonusHpToA: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   blessDeathGaze: {
     desc: 'Bless vs Death Gaze −3 (hidden ranged 1 so gaze fires in v1.31): +3 res → effRes=5+3−3=5, fail=0.5 → 5.0 death. Bless also grants +3 def against the gaze itself, since a Death Gaze is Death-realm regardless of the attacker\'s unit type, so the hidden 1 adds 0.5×0.3×0.7³=0.051',

@@ -133,9 +133,9 @@ function judge(name, preset, evaluated, error, readExpectation) {
   const errSdA = comparedA ? Math.abs(evaluated.sdToA - expected.sdDmgToA) : 0;
   const errSdB = comparedB ? Math.abs(evaluated.sdToB - expected.sdDmgToB) : 0;
   // The category and healing claims (F268.7). Sixteen numbers per fixture, and an *absent* pair is
-  // an expectation of zero rather than an absent expectation — `presetExpectation` is what turns
+  // an expectation of its default rather than an absent expectation — `presetExpectation` turns
   // one into the other, so the browser and this runner cannot disagree about which pairs a fixture
-  // asserts. They are counted apart from `comparisons` because all but 168 of them are `0 == 0`
+  // asserts. They are counted apart from `comparisons` because most compare default values
   // across the whole corpus, and folding them in would replace one honest count with a much larger
   // flattering one.
   const categoryFailures = [];
@@ -407,9 +407,9 @@ function runSelfChecks(context) {
   // 3b. The category claims (F268.7), pinned the same way and for the same reason: the corpus has
   // no fixture that fails one, so every part of the comparison could be deleted without a red run.
   // Each case moves exactly one of the sixteen numbers and holds the other fifteen.
-  if (bothSides.categoryComparisons !== 20) {
+  if (bothSides.categoryComparisons !== 16) {
     throw new Error('preset_checks self-check: a fixture reported '
-      + `${bothSides.categoryComparisons} category comparisons and it makes twenty — five `
+      + `${bothSides.categoryComparisons} category comparisons and it makes sixteen — four `
       + 'quantities on each of two sides, each a mean and a spread. An absent pair is compared '
       + 'against its default, so the count does not depend on what the fixture states.');
   }
@@ -418,7 +418,7 @@ function runSelfChecks(context) {
       + `evaluation whose categories are all zero was judged ${JSON.stringify(bothSides)}.`);
   }
   // (a) An absent pair is an expectation of **zero**, not an absent expectation. This is the whole
-  // of what the 9,204 unwritten pairs buy, and without it they buy nothing.
+  // of what the unwritten pairs buy, and without it they buy nothing.
   const silent = judge('__selfCheckCategorySilence', { expected: zero },
     { dmgToA: 0, dmgToB: 0, sdToA: 0, sdToB: 0,
       categories: evaluatedCategories({ 'B.undeadDamage': { mean: 0.5, sd: 0 } }) },
@@ -435,7 +435,6 @@ function runSelfChecks(context) {
       ['regDmgTo', 'sdRegDmgTo', 'regularDamage'],
       ['undDmgTo', 'sdUndDmgTo', 'undeadDamage'],
       ['irrDmgTo', 'sdIrrDmgTo', 'irreversibleDamage'],
-      ['bonusHpTo', 'sdBonusHpTo', 'extraHits'],
       ['healTo', 'sdHealTo', 'healedDamage'],
     ]) {
       const expectation = { ...zero, [field + side]: 3, [sdField + side]: 1 };
@@ -694,20 +693,19 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
   // The same lesson applied to the category fields (F268.7). Their comparison count cannot be a
   // guard either: sixteen numbers are compared per fixture whether or not a fixture states any of
   // them, so deleting every category pair in the corpus leaves the count at exactly what it was and
-  // turns 168 real assertions into 168 assertions that zero is zero. What is pinned instead is how
+  // replaces the non-default assertions with default comparisons. What is pinned instead is how
   // many fixtures *state* each field, as literals — the shipped counts, measured 2026-09-06 over
   // the whole corpus. A pair deleted from a fixture drops one of these below its floor and halts;
   // a pair that legitimately disappears because the implementation changed is a decision to lower a
   // number here, not something that happens quietly.
   //
-  // A floor of 0 is not a guard and does not pretend to be one: those four quantities are zero in
-  // every shipped fixture, so there is nothing for a floor to hold. It is written out rather than
+  // A floor of 0 supplies no guard. It is written out rather than
   // omitted so that a field whose floor becomes reachable is a line to change, not a line to add.
   const CATEGORY_STATED_FLOOR = {
-    regDmgToA: 6, undDmgToA: 0, irrDmgToA: 1, bonusHpToA: 9, healToA: 6,
-    regDmgToB: 73, undDmgToB: 9, irrDmgToB: 59, bonusHpToB: 0, healToB: 0,
+    regDmgToA: 6, undDmgToA: 0, irrDmgToA: 1, healToA: 6,
+    regDmgToB: 73, undDmgToB: 9, irrDmgToB: 59, healToB: 0,
   };
-  const CATEGORY_STATED_TOTAL_FLOOR = 163;
+  const CATEGORY_STATED_TOTAL_FLOOR = 154;
   const statedByField = new Map(Object.keys(CATEGORY_STATED_FLOOR).map(field => [field, 0]));
   for (const result of withBlock) {
     for (const field of result.categoryStatedFields || []) {

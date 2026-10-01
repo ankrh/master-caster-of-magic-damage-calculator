@@ -61,10 +61,9 @@ const SIDES = [
 
 // The per-category and healing pairs (F268.7). Same shape, same generator, same caveat — a
 // generated moment detects change and never correctness — and one rule of its own: **a pair whose
-// two moments are both 0.000 is written as an absence**, because the readers compare an absent pair
-// against zero anyway (`presetExpectation`, `Calculator/presets.js`, which halts on a pair stated as
-// two zeros so that the two spellings cannot both exist). 84 of the corpus's 9,288 pairs survive
-// that rule, which is what this row actually bought and is reported as such.
+// moments equal its default is written as an absence**, because the readers compare an absent pair
+// against that default anyway (`presetExpectation`, `Calculator/presets.js`, which halts on a pair
+// stated at its default so that the two spellings cannot both exist).
 //
 // The field names are duplicated from `presets.js` on purpose: this tool rewrites fixture *text*
 // and never loads a fixture to decide what to write, so it cannot import the reader's list without
@@ -75,7 +74,6 @@ const CATEGORIES = [
   { field: 'regDmg', sd: 'sdRegDmg', metric: 'regularDamage', fallback: 'total' },
   { field: 'undDmg', sd: 'sdUndDmg', metric: 'undeadDamage', fallback: 'zero' },
   { field: 'irrDmg', sd: 'sdIrrDmg', metric: 'irreversibleDamage', fallback: 'zero' },
-  { field: 'bonusHp', sd: 'sdBonusHp', metric: 'extraHits', fallback: 'zero' },
   { field: 'heal', sd: 'sdHeal', metric: 'healedDamage', fallback: 'zero' },
 ];
 const CATEGORY_FIELDS = ['A', 'B'].flatMap(side => CATEGORIES.map(category => ({
@@ -96,7 +94,7 @@ const EXPECTED_KEYS = new Set([
 const EXPECTED_FIELD = new RegExp(`\\b(?:${[...EXPECTED_KEYS].join('|')})\\s*:`, 'g');
 
 // The pair a fixture should state for one category field, or `null` where it equals that field's
-// default and is therefore written as an absence. Four of the five default to zero; `regularDamage`
+// default and is therefore written as an absence. Three of the four default to zero; `regularDamage`
 // defaults to its own side's published total, and falls back to zero on a side stating no total.
 // `presets.js` owns the rule and states why; this restates it because the tool rewrites fixture
 // *text* and never loads a fixture to decide what to write. `verifyWritten` reloads the files and
