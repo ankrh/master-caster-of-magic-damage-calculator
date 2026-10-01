@@ -268,7 +268,7 @@ const DOS_STAT_CHAINS = Object.freeze({
     base: row => !!(row.Abilities & UA_FANTASTIC) },
 });
 
-function dosStatChain(log, bu, row, spec) {
+function dosStatChain(log, bu, row, spec, afterLoad) {
   const writes = log.filter(entry => entry.record === bu && spec.fields.includes(entry.field));
   // The fields as they stood before the first logged write to each, which is where the stat's
   // running value starts.
@@ -279,6 +279,7 @@ function dosStatChain(log, bu, row, spec) {
   }
   let running = spec.read(held);
   const entries = [];
+  let modified = false;
   for (const entry of writes) {
     if (entry.index !== undefined) {
       throw new Error(`dosStatChain: ${entry.family}.${entry.field} is an array field.`);
@@ -286,6 +287,7 @@ function dosStatChain(log, bu, row, spec) {
     held[entry.field] = entry.after;
     const value = spec.read(held);
     if (value === running) continue;
+    if (afterLoad.has(entry)) modified = true;
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
       to: value });
     running = value;
@@ -296,16 +298,27 @@ function dosStatChain(log, bu, row, spec) {
       + `${running}, and the record holds ${result}: a write reached the record outside put.`);
   }
   return { fields: spec.fields, ...(spec.unit ? { unit: spec.unit } : {}), base: spec.base(row),
-    entries, result };
+    entries, result, modified };
 }
 
 // Every displayed stat's chain for one battle record, or none when the click ran untraced.
 function dosStatChains(run, bu, row) {
   if (!run.traced) return {};
+  // The first complete loader call establishes the baseline, including its nested
+  // constructor. Preserve those writes in each chain, but only later changes to the
+  // displayed value make the result a modified stat. A later reset/reapply counts even
+  // when the final value equals the loaded value.
+  const firstLoad = run.log.find(entry => entry.record === bu
+    && entry.stack.includes('Load_Battle_Unit'));
+  if (!firstLoad) throw new Error('dosStatChains: the battle record has no traced loading call.');
+  const loadCall = firstLoad.calls[firstLoad.stack.indexOf('Load_Battle_Unit')];
+  const loadEnd = run.log.findLastIndex(entry => entry.record === bu
+    && entry.calls.includes(loadCall));
+  const afterLoad = new Set(run.log.slice(loadEnd + 1));
   const chains = {};
   for (const [key, spec] of Object.entries(DOS_STAT_CHAINS)) {
     if (spec.shown && !spec.shown(bu)) continue;
-    chains[key] = dosStatChain(run.log, bu, row, spec);
+    chains[key] = dosStatChain(run.log, bu, row, spec, afterLoad);
   }
   return chains;
 }

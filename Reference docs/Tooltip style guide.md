@@ -59,6 +59,9 @@ A different kind of tooltip, and not an authored string: the chain a calculated 
 hover is built from the ordered transform path that computed it, and only its wording is decided
 here. A card stat's chain lies between an `Editable base:` line and a `Displayed result:` line; a
 rider chain between a `Record value:` line and a `Figure the roll used:` line.
+The card shows a red result only when the displayed stat changes after its complete initial
+unit-loading call, including that call’s nested constructor. Later changes that cancel still
+show the result; initialization alone does not. Its complete write chain remains intact.
 
 A card stat's chain is the engine port's write log. Its writes stand under a heading naming the
 routines that made them, from the outermost call the chain's writes do not all share, as

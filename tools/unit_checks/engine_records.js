@@ -182,6 +182,37 @@ function runWriteLogChecks(ctx) {
     'resistance', 'toBlock', 'toHitMelee', 'toHitShared'].join(),
     'a unit with no ranged type has a chain for every displayed stat but the shared attack');
   assertEqual(chains.untraced, 0, 'an untraced click publishes no chains');
+  // Visibility is a property of post-load execution, not final/base inequality.
+  ctx.__probeCards.a = slicedCard(ctx, 'a', { atk: '4', hp: '4', level: 'normal',
+    toHitMod: '20' });
+  const visibility = run(`(() => {
+    const resolve = (a, globals = __probeCards.globals) => portResolveCards(a,
+      __probeCards.b, globals, { trace: true });
+    const plain = resolve(__probeCards.a);
+    const elite = resolve({ ...__probeCards.a, level: 'elite' });
+    const cancel = resolve({ ...__probeCards.a,
+      identity: { ...__probeCards.a.identity, baseRace: 'Life', baseFantastic: true } },
+      { ...__probeCards.globals, trueLight: true, darkness: true });
+    const flags = resolve({ ...__probeCards.a,
+      abilities: { ...__probeCards.a.abilities, wraithForm: true } });
+    return { plain: plain.a.modifierTraces, elite: elite.a.modifierTraces,
+      cancel: cancel.a.modifierTraces.melee, flags: flags.a.modifierTraces.fantastic };
+  })()`);
+  assertIs(visibility.plain.melee.modified, false, 'loading a plain melee 4 does not mark it');
+  assertIs(visibility.plain.melee.entries.length, 1, 'the plain loading write remains in the chain');
+  assertIs(visibility.plain.toHitMelee.modified, false,
+    'innate To Hit initialized by the nested loading constructor is baseline');
+  assertIs(visibility.elite.hits.modified, false,
+    'Elite HP established entirely during loading does not mark the result');
+  assertIs(visibility.elite.melee.modified, true,
+    'preparation resetting and reapplying the loaded Elite melee marks the result');
+  assertIs(visibility.cancel.result, 4, 'opposing battlefield light effects restore melee 4');
+  assertIs(visibility.cancel.modified, true, 'post-load changes that cancel still mark melee');
+  assert(visibility.cancel.entries.some(entry => entry.from === 4 && entry.to === 5)
+    && visibility.cancel.entries.some(entry => entry.from === 5 && entry.to === 4),
+  'the complete cancelling transform chain remains available');
+  assertIs(visibility.flags.modified, false,
+    'changing other Abilities bits does not mark the unchanged Fantastic projection');
   delete ctx.__probeCards;
 }
 

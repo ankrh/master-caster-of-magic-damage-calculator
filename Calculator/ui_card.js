@@ -604,14 +604,15 @@ function formatWriteChainTooltip(chain) {
 
 // Show one final calculated value next to each editable base stat, with its chain. The value and
 // the chain both come from the engine port's write log; the UI only formats them. A click the
-// port does not execute has no chains, and shows no value.
+// port does not execute has no chains, and shows no value. Loading alone does not
+// mark a stat: the chain records whether its displayed value changed after loading.
 function updateModifiedDisplay(prefix, stats) {
   const traces = (stats && stats.modifierTraces) || {};
 
   function showTrace(id, trace) {
     const el = document.getElementById(id);
     if (!el) return;
-    if (trace) {
+    if (trace && trace.modified) {
       el.textContent = formatTraceValue(trace.result, trace);
       el.dataset.tooltip = formatWriteChainTooltip(trace);
       el.classList.add('visible');
