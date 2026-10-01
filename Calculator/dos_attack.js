@@ -106,8 +106,11 @@ const Combat_Effective_Resistance = portRoutine('Combat_Effective_Resistance',
     const enchantments = dosMergedEnchantments(g, target);       // 131:0x99015..0x99039
     let resistance = portValue('resistance', target.resist, S + '0x9903C');
     const unit = g._UNITS[target.unit_idx];
-    if (unit.Hero_Slot > HERO_SLOT_NONE) {                         // 131:0x9905A
-      portNotPorted('Combat_Effective_Resistance\'s hero Charmed test (131:0x9905A..0x990A6)');
+    // ENGINE-CLAIM[heroCharmedResistance]
+    // PROVENANCE[heroCharmedResistance]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
+    if (unit.Hero_Slot > HERO_SLOT_NONE                        // 131:0x9905A
+        && (dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_CHARMED)) { // 131:0x9905C..0x990A4
+      resistance = portValue('resistance', resistance + 30, S + '0x990A6');
     }
     if ((target.Attribs_1 & USA_IMMUNITY_MAGIC) && magic_realm >= sbr_Nature) { // 131:0x990AE, 0x990B4
       resistance = portValue('resistance', resistance + 30, S + '0x990B6');

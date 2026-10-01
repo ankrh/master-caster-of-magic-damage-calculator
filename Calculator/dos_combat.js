@@ -65,8 +65,32 @@ const Calc_Battlefield_Bonuses = portRoutine('Calc_Battlefield_Bonuses', (g, com
       put(g.resistance_to_all, 'value', bu.Spec_Att_Attrib, S + '0x9AA70', controller);
     }
     if (g._UNITS[bu.unit_idx].Hero_Slot < 0) continue;         // 131:0x9AA8F..0x9AAB1
-    portNotPorted('Calc_Battlefield_Bonuses\'s hero Prayermaster and Leadership block '
-      + '(131:0x9AAB4..0x9ACBF)');
+    const unit = g._UNITS[bu.unit_idx];
+    // This build indexes the hero table by battle controller; the constructor uses owner.
+    // ENGINE-CLAIM[heroBattlefieldTemplateAbilities]
+    // PROVENANCE[heroBattlefieldTemplateAbilities]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:36:f894a96e350dcc2a23cba5e3 | Reference docs/DOS reconstructed/combat.c@span:10:02d283b80305b6ea93d014a3 | Reference docs/DOS reconstructed/combat.c@span:12:301fb2a357f43bdd14a845ea
+    const hero = dosHeroRecord(g, controller, unit.type);      // 131:0x9AAB4..0x9AAF6
+    const levelPlusOne = unit.Level + 1;
+    if ((hero.abilities & HA_PRAYERMASTER)                    // 131:0x9AAF6
+        && levelPlusOne > g.resistance_to_all.value[controller]) { // 131:0x9AB1C
+      put(g.resistance_to_all, 'value', levelPlusOne, S + '0x9AB2E', controller);
+    }
+    if (hero.abilities & HA_SUPER_PRAYERMASTER) {             // 131:0x9AB70..0x9AB80
+      const v = Math.trunc((levelPlusOne * 3) / 2);           // 131:0x9AB82..0x9ABAD
+      if (v > g.resistance_to_all.value[controller]) {        // 131:0x9ABB0
+        put(g.resistance_to_all, 'value', v, S + '0x9ABC2', controller);
+      }
+    }
+    let leadershipCandidate = 0;                            // 131:0x9A973
+    if (hero.abilities & HA_LEADERSHIP) {                    // 131:0x9AC04..0x9AC14
+      leadershipCandidate = Math.trunc(levelPlusOne / 3);   // 131:0x9AC16..0x9AC3D
+    }
+    if (hero.abilities & HA_SUPER_LEADERSHIP) {              // 131:0x9AC72..0x9AC82
+      leadershipCandidate = Math.trunc(levelPlusOne / 2);   // 131:0x9AC84..0x9ACAA
+    }
+    if (leadershipCandidate > g.leadership_bonus.value[controller]) { // 131:0x9ACAD
+      put(g.leadership_bonus, 'value', leadershipCandidate, S + '0x9ACBF', controller);
+    }
   }
   for (let side = 0; side < D.num_players; ++side) {           // 131:0x9ACD9,0x9ACF7,0x9ACF8
     put(g.resistance_to_all, 'value',

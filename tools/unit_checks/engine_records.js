@@ -213,11 +213,79 @@ function runHeroRecordChecks(ctx) {
     /no stated slot/, 'an absent owned slot cannot become empty equipment');
 }
 
+function runHeroConsumerChecks(ctx) {
+  const run = expression => evalInContext(ctx, expression);
+  const result = run(`(() => {
+    const unit = dosNewRecord('_UNITS');
+    const target = dosNewRecord('BATTLE_UNIT');
+    putStated(unit, 'owner_idx', 0, 'probe:permanent owner');
+    putStated(unit, 'type', 2, 'probe:hero type');
+    putStated(unit, 'Hero_Slot', 0, 'probe:owned slot');
+    putStated(unit, 'Level', 5, 'probe:stored level');
+    putStated(target, 'controller_idx', 1, 'probe:battle controller');
+    putStated(target, 'resist', 2, 'probe:resistance');
+    const ownerHero = dosNewRecord('s_HERO');
+    const controllerHero = dosNewRecord('s_HERO');
+    const otherType = dosNewRecord('s_HERO');
+    putStated(ownerHero, 'abilities', HA_MIGHT | HA_CHARMED, 'probe:owner abilities');
+    putStated(controllerHero, 'abilities', HA_SUPER_PRAYERMASTER | HA_SUPER_LEADERSHIP,
+      'probe:controller abilities');
+    putStated(otherType, 'abilities', HA_AGILITY, 'probe:other type');
+    const g = { build: 'mom131', _UNITS: [unit], BATTLE_UNIT: [target],
+      _HEROES2: [[], []], players: [dosNewRecord('players'), dosNewRecord('players')],
+      DGROUP: dosNewRecord('DGROUP'), battlefield: dosNewRecord('battlefield'),
+      combat_enchantments: dosNewRecord('combat_enchantments'),
+      holy_bonus: dosNewRecord('holy_bonus'), resistance_to_all: dosNewRecord('resistance_to_all'),
+      leadership_bonus: dosNewRecord('leadership_bonus') };
+    g._HEROES2[0][2] = ownerHero;
+    g._HEROES2[1][2] = controllerHero;
+    g._HEROES2[0][3] = otherType;
+    putStated(g.DGROUP, 'num_players', 2, 'probe:players');
+    putStated(g.DGROUP, '_combat_total_unit_count', 1, 'probe:unit count');
+    portTraceBegin(true);
+    BU_Apply_Hero_Abilities(g, 0, target);
+    const helperSites = portTraceLog().map(entry => entry.site);
+    portTraceBegin(true);
+    Calc_Battlefield_Bonuses(g, 0);
+    const sideWrites = portTraceLog().filter(entry => entry.site.endsWith('0x9ABC2')
+      || entry.site.endsWith('0x9ACBF')).map(entry => ({ field: entry.field, index: entry.index,
+        site: entry.site, top: entry.stack[entry.stack.length - 1] }));
+    const base = target.resist;
+    const charmed = Combat_Effective_Resistance(g, target, sbr_NONE);
+    const unmodified = target.resist === base;
+    putStated(ownerHero, 'abilities', HA_MIGHT, 'probe:remove owner Charmed');
+    const plain = Combat_Effective_Resistance(g, target, sbr_NONE);
+    let missingHelper = false;
+    let missingSide = false;
+    delete g._HEROES2[0][2];
+    try { BU_Apply_Hero_Abilities(g, 0, target); }
+    catch (error) { missingHelper = /no stated hero record/.test(error.message); }
+    delete g._HEROES2[1][2];
+    try { Calc_Battlefield_Bonuses(g, 0); }
+    catch (error) { missingSide = /no stated hero record/.test(error.message); }
+    portTraceBegin(false);
+    return { helperSites, sideWrites, charmed, plain, base, unmodified, missingHelper, missingSide };
+  })()`);
+  assert(result.helperSites.includes('BU_Apply_Hero_Abilities@mom131:0x8FD28'),
+    'the hero helper reads the permanent owner and unit type template');
+  assert(!result.helperSites.includes('BU_Apply_Hero_Abilities@mom131:0x8FBEF'),
+    'the hero helper does not read another unit type template');
+  assertEqual(result.sideWrites.length, 2, 'the hero side-bonus consumers read the battle controller');
+  assert(result.sideWrites.every(entry => entry.index === 1
+    && entry.top === 'Calc_Battlefield_Bonuses'),
+  'the controller maxima carry indexed native writes and their routine provenance');
+  assert(result.charmed > result.plain && result.plain === result.base && result.unmodified,
+    'native owner Charmed changes the resistance roll value without changing the battle record');
+  assert(result.missingHelper && result.missingSide,
+    'neither hero consumer can replace an absent retained template with defaults');
+}
+
 function runEngineRecordChecks(ctx) {
   runLayoutChecks(ctx);
   runRecorderChecks(ctx);
   runWriteLogChecks(ctx);
   runHeroRecordChecks(ctx);
+  runHeroConsumerChecks(ctx);
 }
 
 module.exports = { runEngineRecordChecks };

@@ -495,6 +495,23 @@ const HERO_ITEM_SLOTS = 3;
 const ITEM_SLOT_EMPTY = -1;
 const HA_CONSTITUTION = 0x00001000;
 const HA_SUPER_CONSTITUTION = 0x00002000;
+// Hero-template masks read by BU_Apply_Hero_Abilities (R6.1f),
+// Calc_Battlefield_Bonuses (R6.5d), and Combat_Effective_Resistance (R6.2d).
+const HA_LEADERSHIP = 0x00000001;
+const HA_SUPER_LEADERSHIP = 0x00000002;
+const HA_BLADEMASTER = 0x00000040;
+const HA_SUPER_BLADEMASTER = 0x00000080;
+const HA_MIGHT = 0x00008000;
+const HA_SUPER_MIGHT = 0x00010000;
+const HA_ARCANE_POWER = 0x00040000;
+const HA_SUPER_ARCANE_POWER = 0x00080000;
+const HA_PRAYERMASTER = 0x01000000;
+const HA_SUPER_PRAYERMASTER = 0x02000000;
+const HA_SUPER_AGILITY = 0x04000000;
+const HA_LUCKY = 0x08000000;
+const HA_CHARMED = 0x10000000;
+const HA_NOBLE = 0x20000000;
+const HA_AGILITY = 0x80000000;
 // `unitcalc.c`, section F486 (`Calc_Unit_Level`, F486.calc-unit-level.evidence.md): the
 // experience thresholds at DS 0x1D74 (`TBL_Experience`, the file image's words; no instruction
 // writes them), the end of a normal unit's and of a hero's threshold loop, the level Heroism

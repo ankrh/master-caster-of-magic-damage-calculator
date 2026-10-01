@@ -69,5 +69,8 @@
   "runRecordChances": "304ed8b918282759a8f4605f3136ca541cea53364839f8c6326ba682a8bb8600",
   "runResistanceMargin": "d3cce38436689490ed5da36b691dfe01bf96f400c7918cbafb2202bbfe5d5f8f",
   "runRangedHasteGate": "67bac0867187ea9ac5a809ce99907345bf014474c8017ef54d18dcc1439ea92b",
-  "runRangedVisibilityQuery": "a6befcc039e56d3c7594e3c28af6bfb5c3cbf61d14d810d8ce7697999384cd14"
+  "runRangedVisibilityQuery": "a6befcc039e56d3c7594e3c28af6bfb5c3cbf61d14d810d8ce7697999384cd14",
+  "heroTemplateAbilities": "248757853cf3d7c9cde8768742d89636c9a6bf941f7282189469c328dad27892",
+  "heroBattlefieldTemplateAbilities": "2d261a035ed1db3fa3befadc6b424dd77682095f2147de21bea85950343aae43",
+  "heroCharmedResistance": "e7c2f85057f029b2b4371fab48cd168bd86f162205708835752232a0c5dd9ce3"
 }

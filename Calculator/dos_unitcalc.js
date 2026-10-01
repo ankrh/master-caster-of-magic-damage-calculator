@@ -459,9 +459,56 @@ const BU_Apply_Specials = portRoutine('BU_Apply_Specials', (g, bu, ench, mut) =>
 });
 
 // --- BU_Apply_Hero_Abilities(unit_idx, bu) -- unitcalc.c [R6.1f] ---
+// ENGINE-CLAIM[heroTemplateAbilities]
+// PROVENANCE[heroTemplateAbilities]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:19:a83a69595e12e8ead794af5f | Reference docs/DOS reconstructed/unitcalc.c@span:29:d668ec3b5679aa3975f5a496 | Reference docs/DOS reconstructed/unitcalc.c@span:16:051c05a8b71da49f707a6702 | Reference docs/DOS reconstructed/unitcalc.c@span:21:28e86a1fcb3997ce6456fea4 | Reference docs/DOS reconstructed/unitcalc.c@span:26:bdd5381b7eb0e71abd8e68ca | Reference docs/DOS reconstructed/unitcalc.c@span:36:97f80c7d68f359ed5a8d030d | Reference docs/DOS reconstructed/unitcalc.c@span:22:c19db6c807806a57198a556d | Reference docs/DOS reconstructed/unitcalc.c@span:27:bbf75e252540096b897ea713
 const BU_Apply_Hero_Abilities = portRoutine('BU_Apply_Hero_Abilities', (g, unit_idx, bu) => {
   dosAssertBuild(g, 'BU_Apply_Hero_Abilities');
-  portNotPorted('BU_Apply_Hero_Abilities (131:0x8FB42..0x8FF09; TASKS F41.2)');
+  const unit = g._UNITS[unit_idx];                             // 131:0x8FB47..0x8FB6E
+  const hero = dosHeroRecord(g, unit.owner_idx, unit.type);
+  const S = 'BU_Apply_Hero_Abilities@mom131:';
+  const add = (field, amount, address) => put(bu, field, bu[field] + amount, S + address);
+  if ((hero.abilities & HA_NOBLE) || g.players[unit.owner_idx].famous > 0) { // 131:0x8FB83..0x8FBA3
+    put(bu, 'upkeep', 0, S + '0x8FBA8');
+  }
+  if (hero.abilities & HA_AGILITY) {                           // 131:0x8FBC0..0x8FBD0
+    add('defense', (unit.Level & 0xFF) + 1, '0x8FBEF');
+  }
+  if (hero.abilities & HA_SUPER_AGILITY) {                     // 131:0x8FC06..0x8FC16
+    add('defense', Math.trunc(((unit.Level + 1) * 3) / 2), '0x8FC41');
+  }
+  if (hero.abilities & HA_BLADEMASTER) {                       // 131:0x8FC58..0x8FC68
+    add('tohit', Math.trunc((unit.Level + 1) / 2), '0x8FC8E');
+  }
+  if (hero.abilities & HA_SUPER_BLADEMASTER) {                 // 131:0x8FCA5..0x8FCB6
+    add('tohit', Math.trunc(((unit.Level + 1) * 3) / 4), '0x8FCE2');
+  }
+  if (hero.abilities & HA_MIGHT) {                            // 131:0x8FCF9..0x8FD0A
+    add('melee', (unit.Level & 0xFF) + 1, '0x8FD28');
+  }
+  if (hero.abilities & HA_SUPER_MIGHT) {                      // 131:0x8FD3E..0x8FD4E
+    add('melee', Math.trunc(((unit.Level + 1) * 3) / 2), '0x8FD78');
+  }
+  if ((hero.abilities & HA_ARCANE_POWER)                      // 131:0x8FD8E..0x8FD9E
+      && RAT_CLASS(bu.ranged_type) === RAT_CLASS_MAGIC) {     // 131:0x8FDA3..0x8FDB1
+    add('ranged', (unit.Level & 0xFF) + 1, '0x8FDD0');
+  }
+  if ((hero.abilities & HA_SUPER_ARCANE_POWER)                // 131:0x8FDE7..0x8FDF7
+      && RAT_CLASS(bu.ranged_type) === RAT_CLASS_MAGIC) {     // 131:0x8FDFC..0x8FE0A
+    add('ranged', Math.trunc(((unit.Level + 1) * 3) / 2), '0x8FE35');
+  }
+  if (hero.CastingSkill > 0) {                               // 131:0x8FE4C..0x8FE51
+    let v = (hero.CastingSkill + 1) * (unit.Level + 1);       // 131:0x8FE66..0x8FE83
+    v = (v * 5 << 16) >> 16;                                // 131:0x8FE85..0x8FE88, AX of IMUL
+    put(bu, 'mana_max', Math.trunc(v / 2), S + '0x8FE92');    // 131:0x8FE8A..0x8FE8D
+  } else {
+    put(bu, 'mana_max', 0, S + '0x8FE9B');
+  }
+  if (hero.abilities & HA_LUCKY) {                           // 131:0x8FEB3..0x8FEC3
+    add('tohit', 1, '0x8FED1');
+    add('toblock', 1, '0x8FEE1');
+    add('resist', 1, '0x8FEF1');
+    add('Gold_Resist', 1, '0x8FF01');
+  }
 });
 
 // --- BU_Apply_Hero_Items(si, bu) -- unitcalc.c [R6.1e]; empty equipment only ---
