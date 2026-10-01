@@ -1,4 +1,4 @@
-// INSTRUMENT: presets where a configured feature can be removed without moving a number. Read by TASKS T2, which exists to adjudicate its output.
+// INSTRUMENT: feature-ablation measurements and pending inputs. Read by fixture authors adjudicating vacuity findings.
 'use strict';
 
 // Preset vacuity sweep — the feature-ablation harness (F61).
@@ -17,6 +17,7 @@
 //
 // Usage:
 //   node tools/preset_vacuity_sweep.js [--out report.json] [--only <substring>] [--limit N]
+//                                      [--keys key1,key2] [--interactions]
 //                                      [--structural-only] [--no-cap-lift]
 //
 // The exit code is 0 for a completed sweep; findings are reported, not asserted. This is a
@@ -24,12 +25,12 @@
 
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
-const { chromium } = require('@playwright/test');
-const playwrightConfig = require('../playwright.config.js');
 const { loadPresetContext } = require('./calculator_sources');
 const { evalInContext } = require('./unit_checks/assertions');
 
-const BASE_URL = playwrightConfig.use.baseURL;
+// Browser dependencies are loaded only for the numerical sweep.
+let playwrightConfig;
+let BASE_URL;
 
 // --- Shared vocabulary -------------------------------------------------------------------
 // camelCase preset keys are the only machine-readable statement of what a preset claims to test,
@@ -98,17 +99,15 @@ function readVacuityDeclaration(key, preset) {
 // The finding a declaration key would have to name to clear this bucket. Preset-level buckets are
 // their own name.
 //
-// `named-feature-inert` and `version-dead` are cleared by the bare candidate id. Both say the same
-// thing about this preset -- the named feature moves no number -- and which of the two the sweep
-// picks depends on the rest of the version's presets rather than on this one, so one adjudicated
-// reason covers either.
+// `named-feature-inert` is cleared by the bare candidate id: the named feature moves no number
+// at this measured operating point. Pending comparisons cannot settle or stale a declaration.
 //
 // `roster-shadowed` and `hp-cap-hides` are not that claim. The first says the ability is written
-// and then overwritten before the calculation ever sees it; the second says the cap-lift control
-// moved the number once the pool was deep enough to hold the difference. Both are defects rather
-// than deliberate absences, so each is cleared only by a declaration naming it in full, and a
-// reason written about arithmetic inertness cannot silence one that appears later.
-const INERTNESS_BUCKETS = ['named-feature-inert', 'version-dead'];
+// and then overwritten before the calculation ever sees it; the second says the HP-lift control
+// moved the number. They require separate adjudication, so each is cleared only by a declaration
+// naming it in full, and a reason written about arithmetic inertness cannot silence one that
+// appears later.
+const INERTNESS_BUCKETS = ['named-feature-inert'];
 
 function declarationKeyFor(bucket) {
   if (PRESET_LEVEL_BUCKETS.has(bucket)) return bucket;
@@ -164,17 +163,18 @@ function rosterShadowedAbilities(presets, enchantmentKeys) {
 
 // Mode 2's structural symptom: an expectation that has reached the defender's whole hit-point
 // pool cannot distinguish the true total from any larger one. This is a filter for reading, not a
-// verdict — the cap-lift pass below is what measures whether the clip hides the rule.
-function expectationsAtHpCap(presets) {
+// verdict — the cap-lift pass below measures sensitivity to a larger HP pool.
+function expectationsAtHpCap(presets, presetDefaults) {
   const findings = [];
   for (const [key, preset] of Object.entries(presets)) {
     if (!preset.expected) continue;
     for (const [side, other] of [['b', 'dmgToB'], ['a', 'dmgToA']]) {
-      const unit = preset[side];
-      if (!unit || preset[`${side}UnitName`]) continue;      // roster HP is not in the fixture
-      const figs = unit.figs == null ? 1 : Number(unit.figs);
-      const hp = unit.hp == null ? 1 : Number(unit.hp);
-      const pool = figs * hp;
+      const unit = preset[side] || {};
+      if (preset[`${side}UnitName`]) continue;      // roster HP is not in the fixture
+      const figs = unit.figs == null ? Number(presetDefaults.figs) : Number(unit.figs);
+      const hp = unit.hp == null ? Number(presetDefaults.hp) : Number(unit.hp);
+      const damage = unit.dmg == null ? Number(presetDefaults.dmg) : Number(unit.dmg);
+      const pool = figs * hp - damage;
       const expected = preset.expected[other];
       if (expected != null && pool > 0 && expected >= pool - 1e-9) {
         findings.push({ key, side, expected, pool });
@@ -199,12 +199,13 @@ function installSweep() {
     chaosSurge: 0, chaosSurgeHeld: false, nodeAura: 'none', enchLightDark: 'none',
     cityWalls: 'none',
     wallOfDarkness: false, strategicDefender: 'b', realmWard: 'none', spellWard: 'none',
-    heavenlyLight: false,
+    heavenlyLight: false, cloudOfShadow: false, blazingEyes: 0,
     eternalNight: undefined,
   };
   const UNIT_FIELD_DEFAULTS = {
-    weapon: 'normal', armor: 'normal', level: 'normal', cityPosition: 'outside',
-    unitType: 'normal', specialUnit: 'none', race: DEFAULT_BASE_RACE,
+    weapon: UNIT_DEFAULTS.weapon, armor: UNIT_DEFAULTS.armor,
+    level: UNIT_DEFAULTS.level, cityPosition: UNIT_DEFAULTS.cityPosition,
+    unitType: UNIT_DEFAULTS.unitType, specialUnit: 'none', race: DEFAULT_BASE_RACE,
   };
   // Both race defaults, because a card states its race in either place: the flat `race` field a
   // legacy fixture uses, and the `identity.baseRace` an R8 one does. F308 retired `''` from both
@@ -217,7 +218,11 @@ function installSweep() {
   const enchantmentKeys = new Set();
   for (const def of uiDefs) {
     if (!abilityLabels[def.key]) abilityLabels[def.key] = def.label || '';
-    if (def.source === 'enchantment') enchantmentKeys.add(def.key);
+    if (def.uiKey) abilityLabels[def.uiKey] = def.label || '';
+    if (def.source === 'enchantment') {
+      enchantmentKeys.add(def.key);
+      enchantmentKeys.add(cardStateAbilityUiKey(def));
+    }
   }
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -226,16 +231,28 @@ function installSweep() {
     return PRESETS[key].version || PRESET_VERSIONS[key] || document.getElementById('gameVersion').value;
   }
 
-  function readAverages() {
-    const panels = document.querySelectorAll('.dist-header .avg');
-    if (panels.length < 2) throw new Error('vacuity sweep: the result panels are missing');
-    return [parseFloat(panels[0].textContent), parseFloat(panels[1].textContent)];
+  function readMeasurement() {
+    const panels = ['distA', 'distB'].map(id =>
+      document.querySelector(`#${id} .dist-header .avg`));
+    if (panels.every(Boolean)) {
+      const averages = panels.map(panel => Number(panel.textContent));
+      if (!averages.every(Number.isFinite)) {
+        throw new Error('vacuity sweep: result panels contain non-numerical averages');
+      }
+      return { status: 'measured', averages };
+    }
+    const reasons = [...document.querySelectorAll('#breakdownGrid .unsupported-click li')]
+      .map(item => item.textContent.trim());
+    if (panels.every(panel => !panel) && reasons.length) {
+      return { status: 'pending', reasons };
+    }
+    throw new Error('vacuity sweep: neither total averages nor pending reasons are rendered');
   }
 
   // Every measurement goes through applyPreset, the same entry point runTests uses.
   function measureKey(key) {
     applyPreset(key);
-    return readAverages();
+    return readMeasurement();
   }
 
   function measureFixture(fixture) {
@@ -249,14 +266,18 @@ function installSweep() {
     PRESETS[PROBE_KEY] = fixture;
     try {
       applyPreset(PROBE_KEY, { origin: 'ablation-probe' });
-      return readAverages();
+      return readMeasurement();
     } finally {
       delete PRESETS[PROBE_KEY];
     }
   }
 
   function moved(before, after) {
-    const delta = Math.max(Math.abs(before[0] - after[0]), Math.abs(before[1] - after[1]));
+    if (before.status !== 'measured' || after.status !== 'measured') {
+      return { moved: null, delta: null };
+    }
+    const delta = Math.max(...before.averages.map((value, side) =>
+      Math.abs(value - after.averages[side])));
     return { moved: delta > 0.0005, delta: +delta.toFixed(4) };
   }
 
@@ -269,6 +290,10 @@ function installSweep() {
       if (!unit) continue;
       const roster = !!preset[`${side}UnitName`];
       for (const name of Object.keys(unit.abilities || {})) {
+        const defs = uiDefs.filter(def => def.key === name || cardStateAbilityUiKey(def) === name);
+        if (!roster && defs.length && defs.every(def =>
+          abilityControlValueRoundTrip(def, unit.abilities[name], 'vacuity sweep')
+          === abilityControlValueRoundTrip(def, undefined, 'vacuity sweep'))) continue;
         list.push({
           id: `${side}.ability.${name}`, kind: 'ability', side, name,
           terms: [name, abilityLabels[name] || ''].filter(Boolean),
@@ -290,14 +315,21 @@ function installSweep() {
         gaze_death: ['deathGaze'],
         gaze_multiple: ['stoningGaze', 'deathGaze', 'doomGaze'],
       }[unit.rtbType];
-      if (unit.dosSpecial?.magnitude && gazeTerms) {
+      const specialTerms = [
+        ...(gazeTerms || []),
+        ...Object.entries(unit.dosSpecial?.flags || {}).filter(([, enabled]) => enabled)
+          .map(([name]) => name),
+      ];
+      if (unit.dosSpecial?.magnitude && specialTerms.length) {
         list.push({
           id: `${side}.dosSpecial.magnitude`, kind: 'dosSpecialMagnitude', side,
-          terms: gazeTerms,
+          terms: specialTerms,
           rosterShadowed: false,
         });
       }
       for (const field of Object.keys(UNIT_FIELD_DEFAULTS)) {
+        // Explicit identity owns these fields; legacy spellings cannot ablate it.
+        if (unit.identity && ['unitType', 'specialUnit', 'race'].includes(field)) continue;
         const value = unit[field];
         if (value === undefined || value === UNIT_FIELD_DEFAULTS[field]) continue;
         list.push({
@@ -344,27 +376,34 @@ function installSweep() {
     return fixture;
   }
 
-  // Mode 2's control. Raising both hit-point pools removes the clip without touching any rule; if
-  // an inert ablation moves the number once the pool is deep enough to hold the difference, the
-  // cap — not the rule — was what made the preset look settled.
-  const CAP_LIFT_HP = 900;
+  // Raise custom HP within each card's offered range. HP also changes figure survival and
+  // HP-based riders, so a freed ablation suggests a cap-sensitive operating point; it does not
+  // prove that clipping alone hid the feature. Roster stats remain the roster's own.
   function liftCap(preset) {
     const fixture = clone(preset);
+    const changes = [];
     for (const side of ['a', 'b']) {
-      if (!fixture[side] || preset[`${side}UnitName`]) continue;
-      fixture[side].hp = CAP_LIFT_HP;
+      if (preset[`${side}UnitName`]) continue;
+      fixture[side] ||= {};
+      const input = document.getElementById(`${side}HP`);
+      const maximum = Number(input.max);
+      if (!input.max || !Number.isInteger(maximum) || maximum < 1) {
+        throw new Error(`vacuity sweep: ${side}HP offers no positive integer maximum`);
+      }
+      const before = Number(fixture[side].hp ?? UNIT_DEFAULTS.hp);
+      if (before >= maximum) continue;
+      fixture[side].hp = maximum;
+      changes.push({ side, before, after: maximum });
     }
-    return fixture;
-  }
-  function capLiftable(preset) {
-    return ['a', 'b'].some(side => preset[side] && !preset[`${side}UnitName`]);
+    return { fixture, changes };
   }
 
   function sweepPreset(key, options) {
     const preset = PRESETS[key];
     const fixture = clone(preset);
     fixture.version = resolveVersion(key);
-    const baseline = measureFixture(fixture);
+    // The authored fixture retains the ranged-mode assertion; only variants are probes.
+    const baseline = measureKey(key);
     const list = candidates(key);
     const results = [];
     for (const candidate of list) {
@@ -379,12 +418,9 @@ function installSweep() {
     // ordering, but it can measure whether one could ever be observed: with both effects on, each
     // alone, and neither, the interaction term is
     //   both - onlyA - onlyB + neither.
-    // Zero means the two effects compose additively at this measurement point, so no ordering
-    // between them changes the number and the preset's claim has no arithmetic consequence — the
-    // disjoint-write-set argument the backlog makes for `trueLightSkipsExplosiveChannelsWarlord`,
-    // measured instead of read. Non-zero means they interact and the ordering is observable.
-    // This is a finding generator, not a proof: a zero interaction at one operating point does not
-    // prove the write sets are disjoint everywhere.
+    // Zero means the effects compose additively at this measurement point. A non-zero term
+    // measures interaction, not order dependence: neither result by itself proves whether
+    // reversing the effects would change the output.
     let interactions = null;
     if (options && options.interactions && list.length >= 2 && list.length <= 4) {
       interactions = [];
@@ -393,30 +429,38 @@ function installSweep() {
           const neither = measureFixture(ablate(ablate(fixture, list[i]), list[j]));
           const onlyB = results[i].after;   // list[i] removed
           const onlyA = results[j].after;   // list[j] removed
-          const term = [0, 1].map(side =>
-            +(baseline[side] - onlyA[side] - onlyB[side] + neither[side]).toFixed(4));
+          const measured = [baseline, onlyA, onlyB, neither]
+            .every(value => value.status === 'measured');
+          const term = measured ? [0, 1].map(side =>
+            +(baseline.averages[side] - onlyA.averages[side] - onlyB.averages[side]
+              + neither.averages[side]).toFixed(4)) : null;
           interactions.push({
             pair: [list[i].id, list[j].id], both: baseline, onlyA, onlyB, neither, term,
-            additive: Math.max(Math.abs(term[0]), Math.abs(term[1])) < 0.0005,
+            additive: measured ? Math.max(Math.abs(term[0]), Math.abs(term[1])) < 0.0005 : null,
           });
         }
       }
     }
 
     let capLift = null;
-    const inert = results.filter(r => !r.live);
-    if (options && options.capLift && inert.length && capLiftable(preset)) {
+    const inert = results.filter(r => r.live === false);
+    if (options && options.capLift && inert.length) {
       const lifted = liftCap(fixture);
-      const liftedBaseline = measureFixture(lifted);
-      capLift = { baseline: liftedBaseline, freed: [] };
-      for (const candidate of inert) {
-        const after = measureFixture(ablate(lifted, candidate));
-        if (moved(liftedBaseline, after).moved) {
-          capLift.freed.push({ id: candidate.id, before: liftedBaseline, after });
+      capLift = { changes: lifted.changes, baseline: null, freed: [], candidates: [] };
+      if (lifted.changes.length) {
+        const liftedBaseline = measureFixture(lifted.fixture);
+        capLift.baseline = liftedBaseline;
+        for (const candidate of inert) {
+          const after = measureFixture(ablate(lifted.fixture, candidate));
+          const verdict = moved(liftedBaseline, after);
+          const entry = { id: candidate.id, before: liftedBaseline, after,
+            live: verdict.moved, delta: verdict.delta };
+          capLift.candidates.push(entry);
+          if (verdict.moved === true) capLift.freed.push(entry);
         }
       }
     }
-    return { key, baseline, candidates: results, capLift, interactions };
+    return { key, version: fixture.version, baseline, candidates: results, capLift, interactions };
   }
 
   // Pass 1 reproduces runTests exactly: applyPreset(key) in PRESETS order, no probe fixtures in
@@ -514,7 +558,11 @@ function releaseServer(child) {
 }
 
 // --- Reporting ---------------------------------------------------------------------------
-function classify(key, preset, sweep, liveByVersionFeature, version) {
+function classify(key, preset, sweep, version) {
+  if (sweep.baseline.status === 'pending') {
+    return { key, version, buckets: [], cleared: [], named: [],
+      candidates: sweep.candidates.length, pending: true };
+  }
   const keyTokens = camelTokens(key);
   const named = [];
   for (const candidate of sweep.candidates) {
@@ -522,22 +570,17 @@ function classify(key, preset, sweep, liveByVersionFeature, version) {
     if (isNamed) named.push(candidate);
   }
   const freed = new Set((sweep.capLift ? sweep.capLift.freed : []).map(entry => entry.id));
-  const anyLive = sweep.candidates.some(candidate => candidate.live);
-  const namedInert = named.filter(candidate => !candidate.live);
+  const allInert = sweep.candidates.every(candidate => candidate.live === false);
+  const namedInert = named.filter(candidate => candidate.live === false);
   const buckets = [];
 
   if (!sweep.candidates.length) buckets.push('no-ablatable-feature');
-  else if (!anyLive) buckets.push('every-feature-inert');
+  else if (allInert) buckets.push('every-feature-inert');
   if (named.length === 0 && sweep.candidates.length) buckets.push('name-binds-nothing');
 
   for (const candidate of namedInert) {
-    // A feature that never moves a number in *any* preset of this version is not this preset's
-    // accident: the version does not implement it, or hides the control that drives it. That is
-    // mode 1, and it holds whether the preset's claim is positive or negative.
-    const versionDead = !liveByVersionFeature.get(`${version} ${candidate.kind}:${candidate.name || candidate.field}`);
     if (candidate.rosterShadowed) buckets.push(`roster-shadowed:${candidate.id}`);
     else if (freed.has(candidate.id)) buckets.push(`hp-cap-hides:${candidate.id}`);
-    else if (versionDead) buckets.push(`version-dead:${candidate.id}`);
     else buckets.push(`named-feature-inert:${candidate.id}`);
   }
 
@@ -551,14 +594,42 @@ function classify(key, preset, sweep, liveByVersionFeature, version) {
     if (Object.prototype.hasOwnProperty.call(declared, declarationKey)) matched.add(declarationKey);
     else open.push(bucket);
   }
+  const complete = sweep.candidates.every(candidate => candidate.live !== null)
+    && sweep.capLift?.baseline?.status !== 'pending'
+    && (sweep.capLift?.candidates || []).every(candidate => candidate.live !== null);
   for (const finding of Object.keys(declared)) {
-    if (!matched.has(finding)) open.push(`stale-declaration:${finding}`);
+    if (finding.startsWith('hp-cap-hides:') && !sweep.capLift?.baseline) continue;
+    if (complete && !matched.has(finding)) open.push(`stale-declaration:${finding}`);
   }
 
   return {
     key, version, buckets: open, cleared: [...matched],
     named: named.map(c => c.id), candidates: sweep.candidates.length,
+    incomplete: sweep.candidates.some(candidate => candidate.live === null),
   };
+}
+
+function pendingMeasurements(baselines, sweeps) {
+  const pending = [];
+  const add = (key, stage, measurement, candidate) => {
+    if (measurement?.status === 'pending') {
+      pending.push({ key, stage, ...(candidate ? { candidate } : {}), reasons: measurement.reasons });
+    }
+  };
+  for (const entry of baselines) add(entry.key, 'baseline', entry.measured);
+  for (const sweep of sweeps) {
+    for (const candidate of sweep.candidates) add(sweep.key, 'ablation', candidate.after, candidate.id);
+    for (const interaction of sweep.interactions || []) {
+      add(sweep.key, 'interaction-neither', interaction.neither, interaction.pair.join(' + '));
+    }
+    if (sweep.capLift) {
+      add(sweep.key, 'cap-lift-baseline', sweep.capLift.baseline);
+      for (const candidate of sweep.capLift.candidates) {
+        add(sweep.key, 'cap-lift-ablation', candidate.after, candidate.id);
+      }
+    }
+  }
+  return pending;
 }
 
 function parseArgs(argv) {
@@ -587,19 +658,13 @@ async function main() {
   const presets = evalInContext(context, 'PRESETS');
   const tree = evalInContext(context, 'TEST_TREE');
   const enchantmentDefs = evalInContext(context, 'ENCHANTMENT_DEFS');
-  const enchantmentKeys = new Set(enchantmentDefs.map(def => def.key));
-
-  const groupVersion = {};
-  for (const group of tree) {
-    for (const sub of group.subs || []) {
-      for (const key of sub.keys || []) if (group.version) groupVersion[key] = group.version;
-    }
-  }
+  const enchantmentKeys = new Set(enchantmentDefs.flatMap(def => [def.key, def.uiKey || def.key]));
+  const presetDefaults = evalInContext(context, 'UNIT_DEFAULTS');
 
   const structural = {
     versionDifferenceGroupsWithOneExpectation: versionDifferenceGroups(presets, tree),
     rosterShadowedAbilities: rosterShadowedAbilities(presets, enchantmentKeys),
-    expectationsAtHpCap: expectationsAtHpCap(presets),
+    expectationsAtHpCap: expectationsAtHpCap(presets, presetDefaults),
   };
 
   console.log('--- structural detectors ---');
@@ -627,6 +692,9 @@ async function main() {
   if (options.only) keys = keys.filter(key => key.includes(options.only));
   if (options.limit) keys = keys.slice(0, options.limit);
 
+  const { chromium } = require('@playwright/test');
+  playwrightConfig = require('../playwright.config.js');
+  BASE_URL = playwrightConfig.use.baseURL;
   const server = await startServer();
   const consoleErrors = [];
   let report;
@@ -649,9 +717,10 @@ async function main() {
     const baselines = await page.evaluate(list => window.__vacuitySweep.measureBaselines(list), keys);
     const baselineMismatches = [];
     for (const entry of baselines) {
+      if (entry.measured.status === 'pending') continue;
       const expected = presets[entry.key].expected || {};
-      const errA = expected.dmgToA == null ? 0 : Math.abs(entry.measured[0] - expected.dmgToA);
-      const errB = expected.dmgToB == null ? 0 : Math.abs(entry.measured[1] - expected.dmgToB);
+      const errA = expected.dmgToA == null ? 0 : Math.abs(entry.measured.averages[0] - expected.dmgToA);
+      const errB = expected.dmgToB == null ? 0 : Math.abs(entry.measured.averages[1] - expected.dmgToB);
       if (!(errA < 0.002 && errB < 0.002)) {
         baselineMismatches.push({ key: entry.key, measured: entry.measured, expected });
       }
@@ -668,22 +737,15 @@ async function main() {
       if (++done % 100 === 0) process.stderr.write(`  swept ${done}/${keys.length}\n`);
     }
 
-    // A feature is dead in a version when no preset of that version can make it move a number.
-    const liveByVersionFeature = new Map();
-    for (const sweep of sweeps) {
-      const version = presets[sweep.key].version || groupVersion[sweep.key];
-      for (const candidate of sweep.candidates) {
-        if (!candidate.live) continue;
-        liveByVersionFeature.set(`${version} ${candidate.kind}:${candidate.name || candidate.field}`, true);
-      }
-    }
-
+    // Inertness is observed at a measured operating point. No absence of a live
+    // sample establishes that a version has not implemented the feature.
     const classified = sweeps.map(sweep => classify(
-      sweep.key, presets[sweep.key], sweep, liveByVersionFeature,
-      presets[sweep.key].version || groupVersion[sweep.key]));
+      sweep.key, presets[sweep.key], sweep,
+      sweep.version));
 
     report = {
-      swept: keys.length, totalPresets: total, structural, baselineMismatches,
+      swept: keys.length, totalPresets: total, structural, baselineMismatches, baselines,
+      pending: pendingMeasurements(baselines, sweeps),
       findings: classified.filter(entry => entry.buckets.length),
       sweeps,
     };
@@ -698,9 +760,17 @@ async function main() {
     }
     console.log('\n--- ablation sweep ---');
     console.log(`presets swept: ${keys.length} of ${total}`);
+    console.log(`measured baselines: ${baselines.filter(entry => entry.measured.status === 'measured').length}`);
+    console.log(`pending measurements: ${report.pending.length}`);
+    for (const entry of report.pending) {
+      console.log(`  ${entry.key} [${entry.stage}${entry.candidate ? `: ${entry.candidate}` : ''}]: ${entry.reasons.join('; ')}`);
+    }
+    if (options.capLift) {
+      console.log('HP-lift findings are diagnostic: HP also changes figure survival and HP-based riders.');
+    }
     console.log(`baseline disagreements with the stored expectation: ${baselineMismatches.length}`);
     for (const mismatch of baselineMismatches) {
-      console.log(`  ${mismatch.key}: measured ${mismatch.measured.join('/')} expected ${mismatch.expected.dmgToA}/${mismatch.expected.dmgToB}`);
+      console.log(`  ${mismatch.key}: measured ${mismatch.measured.averages.join('/')} expected ${mismatch.expected.dmgToA}/${mismatch.expected.dmgToB}`);
     }
     for (const [bucket, entries] of [...byBucket].sort((x, y) => y[1].length - x[1].length)) {
       console.log(`\n${bucket}: ${entries.length}`);
@@ -713,7 +783,7 @@ async function main() {
           if (pair.additive) additive.push(`${sweep.key}: ${pair.pair.join(' + ')} compose additively (interaction 0)`);
         }
       }
-      console.log(`\nadditive feature pairs (no ordering between them can move the number): ${additive.length}`);
+      console.log(`\nadditive feature pairs at the measured operating point: ${additive.length}`);
       for (const entry of additive) console.log(`  ${entry}`);
     }
     if (consoleErrors.length) {

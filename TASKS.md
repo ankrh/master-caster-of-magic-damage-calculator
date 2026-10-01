@@ -24,7 +24,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | 5 | **T8.5** | The unsourced engine claims in the remaining current sources get a citation or an evidence home. MoM 1.31 and shared-code part only until the user starts the other versions. |
 | 6 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
 | 7 | **F151** | A version's default-state map is built without resetting the live page. |
-| 10 | **F336** | The vacuity instrument loads with its declared dependencies and reports pending fixtures and ablations separately from inert features. Category: other. |
 | 11 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
 | 12 | **F270** | The authored descriptions and port write-log tooltips are overhauled. Low priority, deliberately late; includes optional absent-value formatter cleanup. |
 | 13 | **F278** | The matrix worker subset is measured against all current core sources, and the choice is put to the user with the numbers. |
@@ -418,18 +417,6 @@ C12.M agent); make the Warlord labels use the Warlord name. The Rust tooltip
 (`Calculator/enchantments.js`, key `rust`) says "Not modeled: loss of permanent enchantments",
 which is false on the native path since T01 (Rust clears a Lava Smelter Fiery Blade) and the Rust
 pilot's nine permanent clears. Re-derive what the native path now models before rewording.
-
-## F336 — Make the vacuity instrument work with the engine port
-
-*Category: other.* `tools/preset_vacuity_sweep.js`'s local imports exist. The reproduced
-load failure is missing installed `@playwright/test`, already declared in `package.json`;
-restore the declared dependency before diagnosing an import defect.
-
-The browser sweep's `readAverages` requires result panels for every fixture, but the port
-publishes none for a pending fixture or ablation. Make the instrument distinguish pending
-cases from numerical measurements, report their reasons, and avoid classifying unsupported
-features as inert. Re-check its ablation and cap-lift conventions against the current card
-inputs. The structural-only mode should remain usable without starting a browser.
 
 ## F342 — unique building plus Lava Smelter GOTO
 
