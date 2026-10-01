@@ -404,7 +404,6 @@ function meleeStrikeCompute(params, fearFor, doubleStrike) {
     const o = calcMeleeTouchOutcome(fearFor(sAlive, tFigs), sAlive, aDoomsB, a.atk,
       a.toHitMelee, bDefVsA, bToBlockVsAMelee,
       { ...dosTouchSpec(aTouch), targetHP: tgt.hp, immDist: aImmMDist,
-        targetFront: context.targetState.record.front_figure_damage,
         sourceState: context.sourceState },
       bInvulnBonus, bBlurChance, doubleStrike);
     return { ...o, dist: o.damageDist };
@@ -455,7 +454,6 @@ function buildCounterPhase(params) {
       const o = calcMeleeTouchOutcome(bFear, sAlive, bDoomsA,
         bBlackSleep ? 0 : b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
         { ...dosTouchSpec(bTouch), targetHP: tgt.hp, immDist: bImmMDist,
-          targetFront: context.targetState.record.front_figure_damage,
           sourceState: context.sourceState },
         aInvulnBonus, aBlurChance, bCounterHaste ? 'sameFigures' : false);
       return { ...o, dist: o.damageDist };
@@ -498,17 +496,12 @@ function gazeCallCompute(gazer, target, params) {
   } = params;
   return (sAlive, tAlive, cap, context) => {
     const tgt = cellTarget(target, context);
-    if (sAlive <= 0 || (cap <= 0 && tgt.hp > 0)) return { dist: [1] };
-    const wrappedTarget = tgt.hp <= 0;
+    if (sAlive <= 0 || cap <= 0) return { dist: [1] };
     const stoningReaches = !!gazeKill.stoningActive && gazeKill.stoningReaches;
     const stoningKillDist = stoningReaches
-      ? (wrappedTarget
-        ? calcFigureKillDmgDist(callTargetFigures(context.targetState), gazeKill.stoningFail, tgt.hp)
-        : buildGazeKillDist(tgt, tAlive, cap, gazeKill.stoningFail)) : null;
+      ? buildGazeKillDist(tgt, tAlive, cap, gazeKill.stoningFail) : null;
     const deathKillDist = gazeKill.deathFail > 0
-      ? (wrappedTarget
-        ? calcFigureKillDmgDist(callTargetFigures(context.targetState), gazeKill.deathFail, tgt.hp)
-        : buildGazeKillDist(tgt, tAlive, cap, gazeKill.deathFail)) : null;
+      ? buildGazeKillDist(tgt, tAlive, cap, gazeKill.deathFail) : null;
     const immDist = !(immSpell && callTargetFigures(context.targetState) > 0) ? null
       : dosSpellDamageDist(immSpell, context.targetState);
     const spec = {
@@ -520,7 +513,6 @@ function gazeCallCompute(gazer, target, params) {
       dispelEvilFail: touch.dispelEvilWith ? touch.dispelEvilFail : 0,
       destructionFail: touch.destructionWith ? touch.destructionFail : 0,
       targetHP: tgt.hp,
-      targetFront: context.targetState.record.front_figure_damage,
       lifeStealMod: touch.lifeStealWith ? touch.lifeStealMod : null,
       lifeStealRes: touch.lifeStealRes,
       stoningGazeDist: stoningKillDist,
@@ -529,17 +521,9 @@ function gazeCallCompute(gazer, target, params) {
       immDist,
       sourceState: context.sourceState,
     };
-    if (wrappedTarget && touch.iterates) {
-      return dosNonpositiveTouchAttack(sAlive, spec, {
-        atk: touch.automatic ? doomStr : gazer.effectiveGazeRanged,
-        toHit: gazer.toHitRtb, def: targetDefense, toBlock: targetToBlock,
-        inv: targetInvulnBonus, blur: targetBlurChance, automatic: touch.automatic,
-      });
-    }
-    const dist = wrappedTarget ? [1]
-      : buildGazeDist(gazer, tgt, sAlive, tAlive, cap, 0, doomStr,
-        targetDefense, targetInvulnBonus, targetBlurChance, targetBlackSleep, targetToBlock,
-        sAlive);
+    const dist = buildGazeDist(gazer, tgt, sAlive, tAlive, cap, 0, doomStr,
+      targetDefense, targetInvulnBonus, targetBlurChance, targetBlackSleep, targetToBlock,
+      sAlive);
     return convolveTouchAttacks(dist, sAlive, spec);
   };
 }

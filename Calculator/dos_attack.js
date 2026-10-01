@@ -600,7 +600,8 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
   top_figure_damage = Math.abs(top_figure_damage);                 // 131:0x7FE7D..0x7FE89
   if (bu.Max_Figures <= top_figure_damage) {                       // 131:0x7FE89..0x7FEA0
     const extra_per_figure = Math.trunc(top_figure_damage / bu.Max_Figures); // 131:0x7FEA0..0x7FEC8
-    put(bu, 'Extra_Hits', byte(bu.Extra_Hits + extra_per_figure), S + '0x7FEC8');
+    // CLAUDE.md, Deliberate deviations: accumulated Extra_Hits retains its integer sum.
+    put(bu, 'Extra_Hits', bu.Extra_Hits + extra_per_figure, S + '0x7FEC8');
   }
   // 131:0x7FEE2..0x7FEF7 and 0x7FF29..0x7FF3D save and restore `movement_points` around the
   // rebuild. Movement is out of scope and the ported rebuild does not store it.

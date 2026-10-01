@@ -532,9 +532,9 @@ function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
 
 // The side's table of heals, or null when none of its calls heals: `records` by key
 // (`mom131RecordKey`), and `next[key][amount]` the key a heal of `amount` leads to. A record
-// reached by the last heal the calls can make has no `next` entry. Signed byte fields retain
-// their wraps, including the front damage (131:0x7FD99..0x7FDC0), Extra Hits and rebuilt hits
-// (131:0x8EA9A..0x8EAAB). `halt` is the first heal whose required record store the port refuses,
+// reached by the last heal the calls can make has no `next` entry. Front damage retains its
+// signed-byte wrap (131:0x7FD99..0x7FDC0); Extra Hits and rebuilt hits follow the integer-HP
+// deviation (CLAUDE.md). `halt` is the first heal whose required record store the port refuses,
 // or null; unread fields retain raw bits in the scratch record (`dosRunLifeStealHeal`).
 //
 // `wallOfFire` is the Fireball call `Check_Wall_Of_Fire_Attack` makes on the side, or null. Its
@@ -841,8 +841,8 @@ function dosCombatUnitViews(run) {
   return { a: view('a'), b: view('b') };
 }
 
-// A heal the port halts on has no record to publish. Signed HP changes and wrapped records
-// are retained; unsupported continuations are detected when resolution actually reaches them.
+// A heal the port halts on has no record to publish. Unsupported continuations are detected
+// when resolution actually reaches them.
 function dosHealUnsupported(views) {
   const reasons = [];
   for (const side of ['a', 'b']) {

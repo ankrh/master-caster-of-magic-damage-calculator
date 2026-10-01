@@ -839,7 +839,7 @@ const BU_Recompute_Hit_Points = portRoutine('BU_Recompute_Hit_Points', (g, bu) =
     hits += charm;                                             // 131:0x8EA94
   }
   hits += bu.Extra_Hits;                                       // 131:0x8EA97..0x8EA9F
-  put(bu, 'Gold_Hits', bu.Gold_Hits + (bu.Extra_Hits & 0xFF), S + '0x8EAA1');
+  put(bu, 'Gold_Hits', bu.Gold_Hits + bu.Extra_Hits, S + '0x8EAA1');
   return hits;                                                 // 131:0x8EAAF
 });
 

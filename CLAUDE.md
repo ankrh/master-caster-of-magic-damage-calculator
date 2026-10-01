@@ -205,6 +205,7 @@ At a fork between a binary-faithful implementation and one that is not, the fait
 preferred, even when it is the more expensive of the two. A choice made against it is a deviation,
 named as one when it is proposed, and listed here.
 
+- **MoM 1.31 per-figure HP does not wrap.** The calculator retains the calculated `hits` and accumulated `Extra_Hits` fields as integers, without eight-bit wrapping or signed-byte reinterpretation. Life Steal follows the native healing, figure restoration and surplus-healing calculation, but these two fields retain their integer results through subsequent recalculations and attacks. Other record fields retain their native widths. This intentionally avoids negative HP and damage-loop cycles caused by these fields overflowing in the game.
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**

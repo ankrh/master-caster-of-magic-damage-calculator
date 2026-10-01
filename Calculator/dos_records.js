@@ -9,7 +9,8 @@
 //
 // A field states its offset, its width in bytes, its signedness and, for an array, its count.
 // Signedness is F398's column: `s` signed, `u` unsigned, `bits` a flag set (unsigned), and `null`
-// where the census leaves it unresolved. `put` wraps a value to the stated width, and for an
+// where the census leaves it unresolved. Except for the integer-HP deviation in CLAUDE.md,
+// `put` wraps a value to the stated width; for an
 // unresolved signedness it halts on any value the two readings would disagree about.
 //
 // The city table `_CITIES` and the DGROUP word `num_cities` are collated in the same document,

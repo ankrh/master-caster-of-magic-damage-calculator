@@ -51,7 +51,7 @@ function runLayoutChecks(ctx) {
       }
     }
   }
-  // F398's signedness, as the port stores it: hits signed, mana_max unsigned.
+  // Binary signedness stays intact for decoding instrument evidence.
   const bu = evalInContext(ctx, 'DOS_LAYOUTS.BATTLE_UNIT.fields');
   assertEqual(bu.hits.sign, 's', 'BATTLE_UNIT.hits is signed (F398)');
   assertEqual(bu.mana_max.sign, 'u', 'BATTLE_UNIT.mana_max is unsigned (F398)');
@@ -64,6 +64,8 @@ function runRecorderChecks(ctx) {
     const bu = dosNewRecord('BATTLE_UNIT');
     const out = {};
     const probe = portRoutine('BU_Construct', () => {
+      out.hits = put(bu, 'hits', 300, 'BU_Construct@mom131:0x8F306');
+      out.extraHits = putStated(bu, 'Extra_Hits', 260, 'integer HP deviation');
       out.melee = put(bu, 'melee', 130, 'BU_Construct@mom131:0x8EEF0');
       out.damage = put(bu, 'damage', -1, 'BU_Construct@mom131:0x8EEF0', 2);
       out.ench = put(bu, 'enchantments', -1, 'BU_Construct@mom131:0x8EEF0');
@@ -71,6 +73,8 @@ function runRecorderChecks(ctx) {
     probe();
     return out;
   })()`);
+  assertIs(wrapped.hits, 300, 'calculated HP retains its integer value');
+  assertIs(wrapped.extraHits, 260, 'Extra Hits retains its integer value');
   assertIs(wrapped.melee, -126, 'a signed byte store of 130 holds -126');
   assertIs(wrapped.damage, 255, 'an unsigned byte store of -1 holds 255');
   assertIs(wrapped.ench, 0xFFFFFFFF, 'a 32-bit flag store of -1 holds 0xFFFFFFFF');

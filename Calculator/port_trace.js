@@ -2,8 +2,8 @@
 //
 // Every write the ported routines make to an engine record goes through `put`. It checks the
 // field against the record's layout (`dos_records.js`), wraps the value to the field's width the
-// way the engine's store does, and, while tracing is on, logs the write: the routine stack, the
-// record, the field, the value before and after, and the site. The site is
+// way the engine's store does (except the integer-HP deviation), and, while tracing is on, logs
+// the write: the routine stack, record, field, values before and after, and site. The site is
 // `<routine>@<build>:<address>`, the reconstruction's annotation for the statement that writes.
 //
 // The routine stack is kept by `portRoutine`, which every ported routine is defined through, so a
@@ -180,7 +180,14 @@ function portStore(rec, fieldName, value, site, index) {
   }
   const where = `${layout.family}.${fieldName}${index === undefined ? '' : `[${index}]`} (${site})`;
   let before;
-  const after = portWrapToField(value, field, where);
+  // CLAUDE.md, Deliberate deviations: the MoM 1.31 calculated HP fields retain
+  // integers. The binary layout remains unchanged for decoding game evidence.
+  const integerHP = DOS_RECORD_LAYOUTS.binary === 'mom131' && layout.family === 'BATTLE_UNIT'
+    && (fieldName === 'hits' || fieldName === 'Extra_Hits');
+  if (integerHP && !Number.isSafeInteger(value)) {
+    throw new Error(`put: ${where} would store ${value}, which is not a safe integer.`);
+  }
+  const after = integerHP ? value : portWrapToField(value, field, where);
   if (field.count) {
     if (!Number.isInteger(index) || index < 0 || index >= field.count) {
       throw new Error(`put: ${where} indexes an array of ${field.count} with ${index}.`);
