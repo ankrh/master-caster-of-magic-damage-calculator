@@ -96,13 +96,15 @@ definePresets({
     },
   },
   weaponImmunityHero: {
-    desc: 'Weapon Immunity bypassed by hero: 10 hits vs 0 def → full damage',
-    a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, unitType: 'hero' },
-    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+    desc: 'The native unequipped Dwarf at Myrmidon rank bypasses Weapon Immunity through the constructor\'s hero magic weapon (unitcalc.c, 131:0x8EFC3..0x8EFD7). Its six melee dice meet zero defense, rather than the immunity floor of ten. Native expectations checked with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    aUnitName: 'Dwarf',
+    a: { hero:{rank:'myrmidon',extraTalents:{}} },
+    b: { race: 'Barbarian', def:0, hp:50, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: `BU_Construct`\'s hero block raises a hero\'s `Weapon_Plus1` to 1 (131:0x8EFD7, `Reference docs/DOS reconstructed/unitcalc.c`), so `Battle_Unit_Attack_Immunities` sets no Weapon Immunity bit and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. This custom hero remains pending because it identifies no predefined native starting record; heroEmptyEquipmentMagicWeapon131 exercises the admitted predefined hero constructor. a.unitType=hero is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep: the native hero constructor raises Weapon_Plus1 to 1 (131:0x8EFD7, Reference docs/DOS reconstructed/unitcalc.c), so Battle_Unit_Attack_Immunities sets no Weapon Immunity bit. Removing the attempted immunity leaves the same moments. This Myrmidon case uses a different native rank and melee strength from heroEmptyEquipmentMagicWeapon131.',
     },
   },
   weaponImmunityCounter: {

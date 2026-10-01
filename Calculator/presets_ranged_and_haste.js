@@ -1412,19 +1412,20 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.992, sdDmgToB: 1.000 },
   },
   hasteMagicRangedHeroNoRepeatMoM131: {
-    desc: 'MoM 1.31: a hero\'s mana-pool magical ranged attack is not repeated by Haste (1.31\'s repeat gate recognises only the Caster 20/40 unit flags, so the hero falls to the ammunition branch and has none) → 1.0 damage',
+    desc: 'MoM 1.31: the native Sage at Hero rank, with its fixed talents and no random selections, fires one magical volley under Haste. Its initialized hero mana does not set the Caster 20/40 unit flags, so the repeat gate takes the empty-ammunition branch (combat.c, 131:0x99389..0x9941A). Native expectations checked with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
-    a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:1, hp:10, unitType:'hero', abilities: { haste: true, caster: true } },
-    b: { race: 'Barbarian', hp:10 },
+    aUnitName: 'Sage',
+    a: { hero:{rank:'hero',extraTalents:{}}, abilities:{haste:true} },
+    b: { race:'Barbarian', hp:50, def:0 },
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
     vacuity: {
       'a.ability.haste':
-        'Keep, and the absence is the rule under test: the claim is that Haste does not repeat this attack, so ablating Haste is expected to leave the single 1.0 standing. The live half is a.unitType=hero: a hero row carries no Caster bit and 0 ammunition, so the engine repeat gate (dosHasteRangedRepeat) takes the ammunition branch and fails; and hasteMagicRangedHeroRepeatsMoM160 runs the same card in CP 1.60 to 2.0.',
+        'Keep: Haste cannot repeat this native hero volley. Removing Haste leaves the same single-volley moments; the hero constructor supplies mana but neither Caster unit flags nor ammunition, so dosHasteRangedRepeat refuses the repeat.',
     },
   },
   hasteMagicRangedHeroRepeatsMoM160: {
-    desc: 'MoM CP 1.60 added the missing hero test, so the same hero\'s magical ranged attack is repeated → 2.0 damage',
+    desc: 'MoM CP 1.60 added the missing hero test, so this custom hero\'s magical ranged attack is repeated → 2.0 damage',
     version: V_MOM_CP,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:1, hp:10, unitType:'hero', abilities: { haste: true, caster: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1432,7 +1433,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.unitType=hero':
-        'Keep. Inert as a consequence of the assertion: CP 1.60 added the missing hero test, so a hero is repeated exactly like a non-hero and removing the hero-ness cannot move the number - that sameness is the claim. Haste is the live half at delta 1, and hasteMagicRangedHeroNoRepeatMoM131 is the 1.31 arm at 1.0.',
+        'Keep. Inert as a consequence of the assertion: CP 1.60 added the missing hero test, so a hero is repeated exactly like a non-hero and removing the hero-ness cannot move the number - that sameness is the claim. Haste is the live half at delta 1; hasteMagicRangedHeroNoRepeatMoM131 covers the missing repeat on a native 1.31 hero.',
     },
   },
   hasteThrownDoubles: {
