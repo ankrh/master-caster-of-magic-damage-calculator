@@ -32,9 +32,9 @@
  * SPELLDAT.LBX record 0xAF is literally named "Black Channels" in both builds, with mask
  * word +0x20 = 0x0010 = UE_BLACK_CHANNELS -- a direct data witness, dumped in
  * F250.3.overland.evidence.md, "Spell record 0xAF, read directly". CoM1 renumbers the table
- * and puts Syphon Life at this index, which is why combat.c:6089 names the same value
- * F250_4_SPELL_SPECIAL_AF for its CoM1-only compare. Both names are correct in their own
- * build; do not unify them. */
+ * and puts Syphon Life at this index, which is why combat.c names the same value
+ * F250_4_SPELL_SPECIAL_AF in F250_4_supplied_player_target_slices for its CoM1-only
+ * compare. Both names are correct in their own build; do not unify them. */
 #define F250_OL_SPELL_BLACK_CHANNELS 0x00AF
 #define F250_OL_WIZARD_STRIDE 0x04C8
 #define F250_OL_SPELL_STRIDE 0x0024

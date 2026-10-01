@@ -72,7 +72,7 @@ migration from the old per-card ticks.
 
 ### EN — Eternal Night
 
-- **131, 160: both.** `DOS reconstructed/combat.c:3692-3716`: for every player holding the
+- **131, 160: both.** `DOS reconstructed/combat.c`, `Calc_Battlefield_Bonuses` (Eternal Night import): for every player holding the
   global, provided `combat_enchantments[CE_TRUE_LIGHT_DEFENDER] != COMBAT_ENCHANTMENT_FROM_CITY`,
   the Darkness slot of that player's combat side (or both, for a third party) is set. Every
   Darkness reader ORs both slots (`unitcalc.c:3490-3491`, `unitcalc.c:3505-3506`). The effect is the
@@ -86,8 +86,8 @@ migration from the old per-card ticks.
 ### BLUR — Blur
 
 - **131, 160, C1: none.** The Blur slot is chosen by the damaged unit's own side:
-  `combat.c:5340-5370` (131/160) pairs `_battle_units[defender_battle_unit_idx].controller_idx`
-  with `BLUR_ATTKR`/`BLUR_DFNDR`, and `combat.c:5305-5314` (C1) does the same through
+  `combat.c`, `BU_ProcessAttack` (131/160 Blur branch) pairs `_battle_units[defender_battle_unit_idx].controller_idx`
+  with `BLUR_ATTKR`/`BLUR_DFNDR`, and the same routine's C1 Blur branch does the same through
   `blur_defender->controller_idx`.
 - **C2, W: tactical defender.** `Caster binary/Combat.ApplyAttack.pas:565-569` reads
   `inferred_CombatGlobals[CGADEnemy][CGBlur]`. `Combat.ApplyAttack.R5.2c.evidence.md:222-237`:
@@ -109,7 +109,7 @@ unit.
 | UE-M | IN-M plus the unit's own `U.EnchantmentFlags[…]` tests, e.g. `Units.RecalculateUnits.pas:2261` `if U.EnchantmentFlags[EncHaste] then` |
 | SC-W | Warlord `UnitCalc.CAS~"INPUT - U, the unit being calculated."`, `UnitCalcPre.CAS~"INPUT - U, the unit being calculated."`; the effect is `U`'s own flag (`GETENCHANTMENTFLAG(U,…)`) |
 | CU-W | Warlord `CreateUnit.CAS!NOTLINK!-25..-24 ": INPUT C - The city that produced the unit" "U - The unit being produced."` `INPUT C - The city that produced the unit` / `U - The unit being produced.` |
-| AURA | received auras: `combat.c:3779-3781` (131/160) and `combat.c:3917-3919` (C1) maxima per `controller`; `Units.RecalculateUnits.pas:2515` `if Units[i].owner <> A.owner then Continue;` |
+| AURA | received auras: `combat.c`, `Calc_Battlefield_Bonuses` (all builds), maxima per `controller`; `Units.RecalculateUnits.pas:2515` `if Units[i].owner <> A.owner then Continue;` |
 
 Paths are under `Reference docs/`: `.c` files in `DOS reconstructed/`, `.pas` files in `Caster
 binary/`, `.CAS` files in `Script source/Warlord 1.5.12.9/`.
@@ -191,7 +191,7 @@ Class and one source per row. Codes as above; "D:"/"M:"/"C1:" split a row by eng
 | ability:sapiens | W | none | IN-M |
 | ability:mechanical | W | none | IN-M |
 | ability:waterWalking | W | none | IN-M |
-| enchantment:combatSummoned | 131,160,C1,C2,W | none | D: `combat.c:4188` `Battle_Unit_Is_Summoned_Creature(int16_t battle_unit_idx)`; M: `Units.RecalculateUnits.pas`:2093 `(not U.combatsummoned)` |
+| enchantment:combatSummoned | 131,160,C1,C2,W | none | D: `combat.c`, `Battle_Unit_Is_Summoned_Creature`; M: `Units.RecalculateUnits.pas`:2093 `(not U.combatsummoned)` |
 | enchantment:resistanceToAll | 131,160,C1,C2,W | none | AURA |
 | enchantment:holyBonus | 131,160,C1,C2,W | none | AURA |
 | enchantment:holyArms | 131,160,C1,C2,W | none | D: `unitcalc.c:2606` (131) `players[_UNITS[si].owner_idx].holy_arms`, `:926` (160) and `:1170` (C1) `players[bu->controller_idx].holy_arms`; M: `Units.RecalculateUnits.pas`:1796-1797 `Wizards[U.owner].GlobalEnchantments[GEHolyArms]` |
@@ -393,7 +393,7 @@ Class and one source per row. Codes as above; "D:"/"M:"/"C1:" split a row by eng
 | card:Def | 131,160,C1,C2,W | none | IN-D; IN-M |
 | card:Res | 131,160,C1,C2,W | none | IN-D; IN-M |
 | card:HP | 131,160,C1,C2,W | none | IN-D; IN-M |
-| card:CityWalls | 131,160,C1,C2,W | none | D: `combat.c:3753-3769` city defense for `bu->controller_idx == _combat_defender_player`; M: `Combat.ApplyAttack.pas:434` `if HasWall and Insidewalls(du) and not Insidewalls(au)` |
+| card:CityWalls | 131,160,C1,C2,W | none | D: `combat.c`, `Calc_Battlefield_Bonuses`, city defense for `bu->controller_idx == _combat_defender_player`; M: `Combat.ApplyAttack.pas:434` `if HasWall and Insidewalls(du) and not Insidewalls(au)` |
 | card:Level | 131,160,C1,C2,W | none | IN-D; IN-M |
 | card:Weapon | 131,160,C1,C2,W | none | D: `unitcalc.c:646` `_UNITS[_units].mutations = (uint8_t)best_weapon`; M: IN-M |
 | card:Armor | C1,C2,W | none | IN-D; IN-M |
