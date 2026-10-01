@@ -25,7 +25,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
 | 17 | **F562.2** | Restate charmedPoisonMoM on a supported hero without the retired To Block input. High priority once F41.1, F41.2 and F41.4 land. Category: other. |
 | 18 | **M3** | The DOS Destruction damage distribution, using the ported rider admission. MoM 1.31 needs F41.1, F41.2 and F41.4; other versions wait for the user to start them. |
-| 20 | **F562.3** | Restate missileImmunityGenericKeepsMI131 without the retired To Block input on an admitted water-combat setup. High priority once F443 lands. Category: other. |
 | 21 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. |
 | 22 | **F547** | The published cumulative damage total is capped at the HP its target had at the start of the attack. Category: other. |
 | 23 | **F561** | Every 1.31 First Strike + Haste block runs through one path, so the Haste repeat strikes with the engine's figures. Category: faithfulness. |
@@ -166,10 +165,6 @@ No new suite.
 **F562.2** — `charmedPoisonMoM`: remove the retired To Block setup while preserving the
 hero Charmed-versus-Poison claim. Needs F41.1, F41.2 and F41.4; hero support remains those
 tasks' work.
-
-**F562.3** — `missileImmunityGenericKeepsMI131`: remove the retired To Block setup while
-preserving the 1.31 generic-hull Weapon/Missile Immunity interaction. Use an admitted
-water-combat setup.
 
 The thirteenth fixture's restatement is already owned by M3, which also implements its
 missing Destruction path. Do not duplicate that work here.

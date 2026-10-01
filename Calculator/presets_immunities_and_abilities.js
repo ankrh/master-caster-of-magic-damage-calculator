@@ -262,10 +262,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.012, sdDmgToB: 1.448 },
   },
   missileImmunityGenericKeepsMI131: {
-    desc: 'WI+MI vs Generic missile (MoM 1.31): Generic bypasses WI, so MI remains def=50 and blocks the shot',
+    desc: 'WI+MI vs Generic missile (MoM 1.31): a NonCorporeal defender enters the Galley\'s water battle. The generic hull has Weapon_Plus1=1 (BU_Construct, 131:0x8F270), so Weapon Immunity cannot overwrite Missile Immunity\'s defense 50. The shot\'s damage mean and spread round to zero; removing Missile Immunity gives 0.598 damage with spread 0.647 (WIZARDS.EXE, tools/mom131_attack_compare.js).',
     version: V_MOM_131,
     aUnitName: 'Galley',
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:20,
+      abilities: { weaponImmunity: true, missileImmunity: true, nonCorporeal: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
