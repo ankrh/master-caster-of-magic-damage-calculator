@@ -30,6 +30,18 @@ function abilityUiDefs() {
   return [...abilityDefs, ...enchantmentDefs];
 }
 
+// Authored version content, never a filter over the prose of another build. The
+// deferred descriptions keep their existing wording until their own ports (F270).
+function controlTooltip(def, version) {
+  if (!def) return '';
+  if (isMoM131Version(version) && def.tooltip131 != null) return def.tooltip131;
+  if (isMoM131Version(version) && def.tooltipAbility) {
+    return 'Grants ' + abilityDefByKey(def.tooltipAbility).label + '.\n'
+      + controlTooltip(abilityDefByKey(def.tooltipAbility), version);
+  }
+  return def.tooltip || '';
+}
+
 // True if an ability/enchantment whose def carries `subgroup` is available in the
 // given game-version string. Shared by the main panels and the matrix candidate list
 // so both gate enchantments identically.

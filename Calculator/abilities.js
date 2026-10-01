@@ -88,3 +88,51 @@ const ABILITY_DEFS = [
 function abilityDefByKey(key) {
   return ABILITY_DEFS.find(a => a.key === key);
 }
+
+// Selected MoM 1.31 control descriptions. The mechanics follow dos_attack.js's
+// Combat_Effective_Resistance, Battle_Unit_Defense_Special and BU_ProcessAttack,
+// dos_unitcalc.js's Load_Battle_Unit/BU_Construct, and dos_combat.js's target screen.
+// X is the shared Special value, after the native Poison load-time copy and clear.
+// The original descriptions above remain the deferred builds' presentation.
+const MOM131_ABILITY_TOOLTIPS = {
+  stoningGaze: 'Opponents with Stoning Immunity or Magic Immunity are unaffected.\nEach opposing figure resists at −X or dies.\nGazes fire before melee on attack and defense.\nThe shared gaze strength also deals conventional attack damage.',
+  deathGaze: 'Opponents with Death Immunity or Magic Immunity are unaffected.\nEach opposing figure resists at −X or dies.\nRighteousness adds +30 Resistance to this Death-realm roll.\nGazes fire before melee on attack and defense.\nThe shared gaze strength also deals conventional attack damage.',
+  stoningTouch: 'Opponents with Stoning Immunity or Magic Immunity are unaffected.\nEach attacking figure rolls: resist at −X or lose one figure.\nUses Nature-realm resistance.\nFires on each attack call, including ranged and gaze,\nwhen that call has positive attack strength.',
+  deathTouch: 'Opponents with Death Immunity or Magic Immunity are unaffected.\nEach attacking figure rolls: resist at −X or lose one figure.\nUses Death-realm resistance; Righteousness adds +30.\nFires on each attack call, including ranged and gaze,\nwhen that call has positive attack strength.',
+  doomGaze: 'Multiple Gaze uses the shared gaze strength as automatic damage.\nIt skips hit and defense rolls and also makes Stoning and Death\ngaze rolls. State it with the Multiple Gaze attack type.',
+  createUndead: 'Opponents with Magic Immunity are unaffected.\nConventional attack and Poison damage become Undeath damage.\nStoning, Death Touch, Life Steal and spell damage keep their kind.\nNot modeled: post-combat raising.',
+  lifeSteal: 'Opponents with Death Immunity or Magic Immunity are unaffected.\nEach attacking figure rolls d10 against Death resistance −X.\nA positive margin deals Undeath damage and heals the source\nbefore later attack calls. Righteousness adds +30 Resistance.\nFires on each positive-strength attack call, including gaze.\nHealing restores Regular damage, then Undeath damage;\nIrrecoverable damage remains. Figures may return and excess\nhealing may become temporary HP. Native byte wrap can lose HP:\nnegative source-HP histogram values show that loss.',
+  poison: 'Opponents with Poison Immunity are unaffected.\nX rolls per attacking figure: resist or take 1 damage.\nUses realm-less resistance with no save modifier.\nFires on each positive-strength attack call, including gaze.\nMoM 1.31 bug: combat loading copies Special value into Poison,\nthen clears Special value unless the attack is Multiple Gaze.\nOther special-value abilities read that cleared value.',
+  holyBonus: 'Supplies X to this side’s strongest Holy Bonus.\nAdds the side maximum to positive melee, defense and resistance.\nDoes not raise ranged, thrown, breath or gaze strength.\nPoison can clear its shared Special value when combat loads.',
+  resistanceToAll: 'Supplies X to this side’s strongest resistance contribution.\nTakes the maximum with Prayermaster; Holy Bonus is added once.\nPoison can clear its shared Special value when combat loads.',
+  destruction: 'Opponents with Magic Immunity are unaffected.\nEach attacking figure makes a Chaos-realm resistance roll\nwith modifier 0; failure deals one figure’s full HP\nas Irrecoverable damage. The Special value is unused.\nFires on each positive-strength attack call, including gaze.',
+  armorPiercing: 'Halves effective defense, truncating toward zero.\nWeapon Immunity then raises defense to at least 10.\nThe city-wall defense bonus is added afterward.',
+  caster: 'Uses mana for magical ranged attacks.\nThe click’s mana test and Haste repeat test still run.\nNot modeled: spellcasting, mana spent across clicks.',
+  fear: 'Opponents with Death Immunity are unaffected.\nEach opposing figure resists with no save modifier or is\nremoved from the melee exchange. Uses Death-realm resistance.\nMagic Immunity and Righteousness each add +30 Resistance.\nMoM 1.31 bug: only the attacker’s Cause Fear fires.\nEvery failed defender roll also fears one attacker figure,\nbypassing the attacker’s immunity.',
+  charmed: 'Hero talent: adds +30 Resistance to every resistance roll.\nConditional realm bonuses are added afterward.\nDoes not change displayed Resistance.',
+  coldImmunity: 'Grants Cold Immunity.\nNot modeled: cold spell attacks, freezing prevention.',
+  deathImmunity: 'Blocks Death Gaze and Death Touch kills and Life Steal.\nSkips Cause Fear rolls.\nDeath-realm curse requests are refused by the target screen.',
+  dispelEvil: 'Chaos and Death targets only.\nOpponents with Magic Immunity are unaffected.\nEach attacking figure rolls: resist at −4 or lose one figure.\nUndead mutation adds another −5, making the modifier −9.\nUses Life-realm resistance.\nFires on each positive-strength attack call, including gaze.',
+  fireImmunity: 'Sets effective defense to 50 against Fire Breath, Immolation\nand Wall of Fire. Defense dice still roll, so damage can survive.\nAn unopposed Illusion attack bypasses this defense.',
+  firstStrike: 'Opponents with Negate First Strike are unaffected.\nThe attacking unit makes its melee and touch attack before\nthe defender retaliates. Does not apply when counterattacking.',
+  illusion: 'Opponents with Illusion Immunity or True Sight are unaffected.\nEffective defense becomes 0 before other defense bonuses.\nThe city-wall bonus remains. Invulnerability still reduces damage.',
+  illusionImmunity: 'Sees invisible units and ignores their To Hit penalty.\nNegates the opposing unit’s Illusion attack.\nRefuses Sorcery curses including Vertigo and Mind Storm.\nMoM 1.31 bug: the defender’s own immunity disables its Blur;\nthe attacker’s immunity does not.\nWall of Darkness still requires True Sight.',
+  immolation: 'Opponents with Magic Immunity or Righteousness are unaffected.\nFire Immunity sets effective defense to 50; dice still roll.\nStrength-4 fire area attack against all opposing figures.\nMoM 1.31 bug: runs alongside ranged attacks too, and includes\nfigures killed earlier in the same attack call.\nA call with zero attack strength discards its damage.\nNot modeled: web burning, freeze prevention.',
+  invisibility: 'Opponents with Illusion Immunity or True Sight are unaffected.\nThey can target this unit with ranged attacks. Other ranged\nattackers are refused and suffer −10% To Hit on all attacks.',
+  largeShield: '+2 effective defense against non-melee attacks, including\nranged, thrown, breath, rolled gaze, Immolation and Wall of Fire.\nDoes not modify figure-killing resistance rolls.',
+  longRange: 'Caps missile and boulder distance penalties at −10% To Hit.',
+  lucky: '+10% To Hit, +10% To Block, +1 Resistance.\nThe increased To Block also reduces the opponent’s melee\nTo Hit by 10%, including counterattacks.',
+  magicImmunity: 'Sets effective defense to 50 against non-melee attacks with\na magic realm, including magical ranged, breath and gaze.\nDefense dice still roll; unopposed Illusion bypasses this defense.\nBlocks Immolation and Wall of Fire before their damage rolls.\nBlocks Stoning/Death gaze kills, Stoning/Death Touch, Life Steal,\nDispel Evil and Destruction.\nAdds +30 Resistance to magic-realm rolls; Cause Fear still rolls.\nRefuses unit curses including Weakness, Black Sleep, Shatter,\nVertigo, Warp Creature and Mind Storm.\nPoison Touch uses realm-less resistance and can still damage it.',
+  missileImmunity: 'Sets effective defense to 50 against missile ranged attacks.\nDefense dice still roll, so damage can survive. Boulders are\nunchanged; unopposed Illusion bypasses this defense.\nMoM 1.31 bug: against nonmagical missiles, Weapon Immunity\nreplaces this with its minimum-defense-10 rule.',
+  negateFirstStrike: 'Prevents the opposing attacker’s First Strike.',
+  nonCorporeal: 'Allows water combat and melee across an intact city wall.\nThe city-wall defense bonus remains.\nNot modeled: movement, post-combat undead conversion.',
+  poisonImmunity: 'Blocks Poison Touch damage.',
+  stoningImmunity: 'Blocks Stoning Gaze and Stoning Touch figure kills.',
+  undead: 'The unit becomes a Fantastic Death creature.\nGrants Death Immunity. Dispel Evil’s modifier becomes −9.\nMoM 1.31 bug: no Cold, Poison or Illusion Immunity is granted.\nNot modeled: natural healing and regeneration prevention.',
+  weaponImmunity: 'Against nonmagical weapons, raises effective defense to at\nleast 10 after Armor Piercing. City-wall defense is added later.\nMoM 1.31 bug: Thrown bypasses it. Generic units and Fantastic\ncreatures carry magical weapons and also bypass it.',
+};
+for (const def of ABILITY_DEFS) {
+  if (Object.hasOwn(MOM131_ABILITY_TOOLTIPS, def.key)) {
+    def.tooltip131 = MOM131_ABILITY_TOOLTIPS[def.key];
+  }
+}
