@@ -18,7 +18,7 @@ is resolved within or after. Within each group rows keep their relative order.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 12 | **F270** | Review the authored control descriptions against the current execution path and sources. Low priority, deliberately late. |
+| 12 | **F270** | Finish source verification of control descriptions for the deferred versions, including modern Wall of Darkness's missing targeting evidence. Low priority, deliberately late. |
 | 14 | **F41.1** | The DOS hero record and ladder integration, reusing the already ported 1.31 XP and stat ladders. MoM 1.31 part only until the user starts the other versions. |
 | 15 | **F41.2** | The DOS template-ability formulas through BU_Apply_Hero_Abilities. MoM 1.31 part only until the user starts the other versions. |
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
@@ -951,8 +951,12 @@ not supplied by an inferred formula.
 *Category: other.* Low priority and deliberately late, on the user's 2026-09-07 ruling.
 Nothing depends on this rewrite.
 
-Review the remaining authored control descriptions in `ABILITY_DEFS`, `ENCHANTMENT_DEFS`
-and the page against the current execution path and sources. Keep calculated-output and rider
+Finish source verification of the authored control descriptions for CP 1.60, CoM 1, CoM2
+and Warlord in `ABILITY_DEFS`, `ENCHANTMENT_DEFS` and the page against each version's sources.
+The modern Wall of Darkness description remains unsupported: the retained reconstructions
+do not establish its targeting/visibility tests or which abilities see through it. Establish
+that source before replacing the unsupported description with a precise mechanic.
+Keep calculated-output and rider
 chains sourced from the port's write logs through `formatWriteChainTooltip` (`Calculator/ui_card.js`).
 Use `Reference docs/Tooltip style guide.md` as the wording reference, re-checking claims
 against the current execution path and its sources.

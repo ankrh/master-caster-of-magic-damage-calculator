@@ -416,10 +416,12 @@ function buildDosSpecialCard(prefix) {
   const anchor = document.getElementById(prefix + 'RtbMod');
   fields.insertBefore(grid, anchor ? anchor.nextSibling : null);
 
-  const magTip = 'The DOS record\'s single special-value byte.\n'
-    + 'Every ticked effect below reads this same number, as do the gazes.\n'
-    + 'Touch riders take it as a save modifier, Poison Touch as a repeat count,\n'
-    + 'Holy bonus and Res. to all as a magnitude.';
+  const magTip = 'The DOS unit type\'s shared special-value byte.\n'
+    + 'Touch riders and gazes use its negative magnitude as a save modifier;\n'
+    + 'Holy bonus and Res. to all use it as their bonus.\n'
+    + 'MoM 1.31: Poison copies it to its repeat count when combat loads,\n'
+    + 'then clears the byte the other effects read, except on Multiple Gaze.\n'
+    + 'Dispel Evil and Destruction use fixed modifiers instead.';
   const magLabelCell = document.createElement('span');
   magLabelCell.className = 'dos-special-label dos-special-magnitude';
   magLabelCell.dataset.tooltip = magTip;

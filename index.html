@@ -51,25 +51,25 @@
 </div>
 <div class="combat-enchantments">
   <div class="enchant-row">
-    <label class="check-label" data-tooltip="Versions: MoM 1.31 &amp; 1.60, Warlord (removed in CoM 1 &amp; 2).&#10;Life units: +1 to all attack strengths, defense, and resistance.&#10;Death units: &#8722;1 to all attack strengths, defense, and resistance.&#10;Warlord: illusion attacks suffer &#8722;10% To Hit (all units).&#10;MoM 1.31: True Light holds in this combat, however it was reached:&#10;the True Light combat spell, or the city's Heavenly Light.&#10;MoM 1.31: Heavenly Light also stops Eternal Night's Darkness; tick&#10;Darkness too only if Darkness holds anyway.">
+    <label class="check-label" data-tooltip="Versions: MoM 1.31 &amp; 1.60, Warlord (removed in CoM 1 &amp; 2).&#10;MoM 1.31 &amp; 1.60: Life units gain +1 to positive melee and shared&#10;ranged/thrown/breath/gaze strengths, defense, and resistance.&#10;Warlord: Life units gain +1 melee, conventional ranged, defense,&#10;and resistance; other attack channels are unchanged.&#10;MoM 1.31 &amp; 1.60: Death units lose 1 from melee and shared&#10;ranged/thrown/breath/gaze strength, defense, and resistance.&#10;Warlord: Death or Undead units lose 1 melee, conventional ranged,&#10;defense, and resistance; other attack channels are unchanged.&#10;Warlord: enemy True Light gives a unit with an illusion attack&#10;&#8722;10% common To Hit, affecting all of that unit&#39;s attacks.&#10;MoM 1.31: True Light holds in this combat, however it was reached:&#10;the True Light combat spell, or the city's Heavenly Light.&#10;MoM 1.31: Heavenly Light also stops Eternal Night's Darkness; tick&#10;Darkness too only if Darkness holds anyway.">
       <input type="checkbox" id="trueLight"> <span class="realm-life">True Light</span>
     </label>
     <label class="check-label" data-tooltip="Death units: +1 to positive attacks, defense, and resistance.&#10;Life units: &#8722;1 to attacks, defense, and resistance.&#10;CoM 2 &amp; Warlord: Life penalties affect only positive channels.&#10;CoM 2 &amp; Warlord: Gaze attacks are separate and unchanged.&#10;MoM 1.31: Darkness holds in this combat, however it was reached:&#10;the Darkness combat spell, either wizard's Eternal Night, or the&#10;city's Cloud of Shadow. The city's Heavenly Light stops Eternal&#10;Night's Darkness. True Light and Darkness may both hold.">
       <input type="checkbox" id="darkness"> <span class="realm-death">Darkness</span>
     </label>
-    <label class="check-label" data-tooltip="The city on the combat square has Wall of Fire.&#10;It hits an attacker that stands outside the city and attacks a unit&#10;inside, before the melee. Only in melee combat (not ranged).&#10;Magical fire. Opponents with Fire Immunity, Magic Immunity, or&#10;Righteousness are unaffected.&#10;MoM 1.31 &amp; 1.60, CoM 1: Flying, Teleporting, Merging attackers unaffected.&#10;CoM 2 &amp; Warlord: Teleporting or Merging attackers are unaffected.&#10;MoM 1.31 &amp; 1.60: strength 5, 30% To Hit, hits every figure.&#10;CoM 1 &amp; 2: strength 10, 30% To Hit, hits every figure.&#10;Warlord: one strength-12, 60%-To-Hit non-Area attack; damage&#10;spills across figures with fresh defense and Invulnerability rolls.">
+    <label class="check-label" data-tooltip="The city on the combat square has Wall of Fire.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;It hits an attacker that stands outside the city and attacks a unit&#10;inside, before the melee. Only in melee combat (not ranged).&#10;Magical fire. Opponents with Fire Immunity, Magic Immunity, or&#10;Righteousness are unaffected.&#10;MoM 1.31 &amp; 1.60, CoM 1: Flying, Teleporting, Merging attackers unaffected.&#10;CoM 2 &amp; Warlord: Teleporting or Merging attackers are unaffected.&#10;MoM 1.31 &amp; 1.60: strength 5, 30% To Hit, hits every figure.&#10;CoM 1 &amp; 2: strength 10, 30% To Hit, hits every figure.&#10;Warlord: one strength-12, 60%-To-Hit non-Area attack; damage&#10;spills across figures with fresh defense and Invulnerability rolls.">
       <input type="checkbox" id="wallOfFire"> <span class="realm-chaos">Wall of Fire</span>
     </label>
-    <label class="check-label" data-tooltip="The city on the combat square has Wall of Darkness.&#10;A ranged attack from outside the city on a unit inside it is refused.&#10;MoM 1.31: an attacker with True Sight sees through it.&#10;MoM 1.60 &amp; CoM 1: an attacker with Illusion Immunity sees through it.&#10;CoM 2 &amp; Warlord: not calculated yet.">
+    <label class="check-label" data-tooltip="The city on the combat square has Wall of Darkness.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A ranged attack from outside the city on a unit inside it is refused.&#10;MoM 1.31: an attacker with True Sight sees through it.&#10;MoM 1.60 &amp; CoM 1: an attacker with Illusion Immunity sees through it.&#10;CoM 2 &amp; Warlord: not calculated yet.">
       <input type="checkbox" id="wallOfDarkness"> <span class="realm-death">Wall of Darkness</span>
     </label>
-    <label class="check-label" data-tooltip="Versions: MoM 1.31, CoM 1 &amp; 2, Warlord&#10;The city on the combat square has Heavenly Light.&#10;MoM 1.31: True Light for the whole battle, and a wizard's Eternal&#10;Night brings no Darkness to it; Darkness states whether it holds.&#10;CoM 1 &amp; 2 &amp; Warlord: it applies to the units of the defending army&#10;(Strategic defender).&#10;CoM 1: city combat only, and only for the defending side.&#10;+1 Defense and Resistance; +1 to a positive melee attack and to a&#10;positive shared ranged/thrown/breath/gaze attack.&#10;Grants Magic Weapon. A unit carrying no weapon material also gains&#10;+10% To Hit on melee, and on a positive missile, boulder or Thrown&#10;attack when its persistent template type is below 151. Custom units&#10;use the Fantastic flag because they have no template id.&#10;CoM 2 &amp; Warlord: +1 Defense and Resistance; +1 existing base melee&#10;and current conventional ranged. Grants Magic Weapon. Eligible&#10;normal units also gain +10% To Hit on melee, physical ranged, and&#10;Thrown.&#10;Not modeled: the Guardian Spirit node path.">
+    <label class="check-label" data-tooltip="Versions: MoM 1.31, CoM 1 &amp; 2, Warlord&#10;The city on the combat square has Heavenly Light.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;MoM 1.31: True Light for the whole battle, and a wizard's Eternal&#10;Night brings no Darkness to it; Darkness states whether it holds.&#10;CoM 1 &amp; 2 &amp; Warlord: it applies to the units of the defending army&#10;(Strategic defender).&#10;CoM 1: city combat only, and only for the defending side.&#10;+1 Defense and Resistance; +1 to a positive melee attack and to a&#10;positive shared ranged/thrown/breath/gaze attack.&#10;Grants Magic Weapon. A unit carrying no weapon material also gains&#10;+10% To Hit on melee, and on a positive missile, boulder or Thrown&#10;attack when its persistent template type is below 151. Custom units&#10;use the Fantastic flag because they have no template id.&#10;CoM 2 &amp; Warlord: +1 Defense and Resistance; +1 existing base melee&#10;and current conventional ranged. Grants Magic Weapon. Eligible&#10;normal units also gain +10% To Hit on melee, physical ranged, and&#10;Thrown.&#10;Not modeled: the Guardian Spirit node path.">
       <input type="checkbox" id="heavenlyLight"> <span class="realm-life">Heavenly Light</span>
     </label>
-    <label class="check-label" data-tooltip="Versions: MoM 1.31&#10;The city on the combat square has Cloud of Shadow.&#10;Darkness for the whole battle, as the Darkness combat enchantment.">
+    <label class="check-label" data-tooltip="Versions: MoM 1.31&#10;The city on the combat square has Cloud of Shadow.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;Darkness for the whole battle, as the Darkness combat enchantment.">
       <input type="checkbox" id="cloudOfShadow"> <span class="realm-death">Cloud of Shadow</span>
     </label>
-    <label class="check-label" data-tooltip="Non-Chaos units: &#8722;20% To Hit (melee, ranged, thrown, breath).&#10;Chaos units (including via Chaos Channels) are unaffected.">
+    <label class="check-label" data-tooltip="Non-Chaos units: &#8722;20% To Hit (melee, ranged, thrown, breath).&#10;DOS: also affects the shared gaze attack.&#10;Chaos units (including via Chaos Channels) are unaffected.">
       <input type="checkbox" id="warpReality"> <span class="realm-chaos">Warp Reality</span>
     </label>
     <label class="check-label" data-tooltip="Versions: CoM 2 1.05.11 &amp; Warlord 1.5.12.9&#10;Combat-global state affecting both sides.&#10;Immolation only: &times;1.34, then truncation (strength 10&#8594;13).&#10;Does not affect Wall of Fire.">
@@ -87,16 +87,16 @@
     </label>
   </div>
   <div class="enchant-row" style="justify-content: center; gap: 1.5rem;">
-    <label id="rangedCheckLabel" class="check-label" data-tooltip="Sets combat mode to ranged. Only available if the attacker has a ranged attack.">
+    <label id="rangedCheckLabel" class="check-label" data-tooltip="Requests a ranged attack. Available when the attacker has a ranged attack.&#10;MoM 1.31: the engine decides whether the click is ranged, melee, or refused.">
       <input type="checkbox" id="rangedCheck" checked> Ranged attack
     </label>
     <span class="field-group" id="rangedDistLabel">
-      <label for="rangedDist" data-tooltip="Missile and boulder only. Magic ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%.">Ranged attack distance:</label>
-      <input type="number" id="rangedDist" min="1" max="99" value="1" data-tooltip="Missile and boulder only. Magic ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%.">
+      <label for="rangedDist" data-tooltip="Missile and boulder only. Magical ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%.">Ranged attack distance:</label>
+      <input type="number" id="rangedDist" min="1" max="99" value="1" data-tooltip="Missile and boulder only. Magical ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%.">
     </span>
     <span class="field-group">
-      <label for="cityWalls" data-tooltip="The walls of the city on the combat square.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher.">City walls:</label>
-      <select id="cityWalls" class="enchant-row-select" data-tooltip="The walls of the city on the combat square.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher.">
+      <label for="cityWalls" data-tooltip="The walls of the city on the combat square.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher.">City walls:</label>
+      <select id="cityWalls" class="enchant-row-select" data-tooltip="The walls of the city on the combat square.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher.">
         <option value="none" selected>None</option>
         <option value="damaged">Damaged</option>
         <option value="intact">Intact</option>
@@ -110,8 +110,8 @@
       </select>
     </span>
     <span class="field-group">
-      <label for="realmWard" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance.">Realm Ward:</label>
-      <select id="realmWard" class="enchant-row-select" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance.">
+      <label for="realmWard" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance.">Realm Ward:</label>
+      <select id="realmWard" class="enchant-row-select" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance.">
         <option value="none" selected>None</option>
         <option value="nature">Nature</option>
         <option value="sorcery">Sorcery</option>
@@ -121,8 +121,8 @@
       </select>
     </span>
     <span class="field-group">
-      <label for="spellWard" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance.">Spell Ward:</label>
-      <select id="spellWard" class="enchant-row-select" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance.">
+      <label for="spellWard" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance.">Spell Ward:</label>
+      <select id="spellWard" class="enchant-row-select" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance.">
         <option value="none" selected>None</option>
         <option value="nature">Nature</option>
         <option value="sorcery">Sorcery</option>
@@ -157,14 +157,14 @@
     </div>
     <div class="panel-section-header">Base stats and abilities</div>
     <div class="panel-fields">
-      <label for="aBaseHero" data-tooltip="Base identity predicate. Heroes remain separate from Fantastic and from the base race/realm.">Hero</label>
+      <label for="aBaseHero" data-tooltip="States that the base unit is a hero.&#10;Hero, Fantastic, and race/realm are tested separately.">Hero</label>
       <input class="identity-checkbox" type="checkbox" id="aBaseHero">
 
-      <label for="aBaseFantastic" data-tooltip="Base identity predicate. This is independent of Hero and of the base race/realm.">Fantastic</label>
+      <label for="aBaseFantastic" data-tooltip="States that the base unit is Fantastic.&#10;Hero, Fantastic, and race/realm are tested separately.">Fantastic</label>
       <input class="identity-checkbox" type="checkbox" id="aBaseFantastic">
       <span class="mod-val" id="aFantasticMod"></span>
 
-      <label for="aBaseRace" data-tooltip="Editable base race or realm used by identity-gated calculations. The live race/realm can still be rewritten by later effects.">Base race / realm</label>
+      <label for="aBaseRace" data-tooltip="The unit&#39;s race or magical realm before enchantments.&#10;Some effects change it; eligibility follows the race or realm&#10;present when that effect is attempted.">Base race / realm</label>
       <select id="aBaseRace" class="identity-control calculated-base-select">
         <option value="Barbarian">Barbarian</option>
         <option value="Beastmen">Beastmen</option>
@@ -196,7 +196,7 @@
       </select>
       <span class="mod-val" id="aRaceMod"></span>
 
-      <label for="aSpecialUnit" data-tooltip="Version-specific template exception. This is a compact named selector; numeric template and hero IDs remain internal.">Special unit</label>
+      <label for="aSpecialUnit" data-tooltip="Selects a named unit whose special rules apply to this custom card.">Special unit</label>
       <select id="aSpecialUnit" class="identity-control">
         <option value="none">Other / no exception</option>
       </select>
@@ -210,7 +210,7 @@
       <input type="number" id="aAtk" min="0" max="50" value="3">
       <span class="mod-val" id="aAtkMod"></span>
 
-      <label class="dos-special-attack" for="aRtbType" data-tooltip="The DOS engines store ranged, thrown, breath, and gaze strength in one shared special-value field.">Rng/Thr/Breath/Gaze</label>
+      <label class="dos-special-attack" for="aRtbType" data-tooltip="The DOS engines share this attack-strength field between ranged,&#10;thrown, breath, and gaze.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Rng/Thr/Breath/Gaze</label>
       <select class="mid dos-special-attack" id="aRtbType">
         <option value="none" selected>None</option>
         <option value="missile">Missile</option>
@@ -292,7 +292,7 @@
       <input type="number" id="aDef" min="0" max="50" value="2">
       <span class="mod-val" id="aDefMod"></span>
 
-      <label for="aRes" data-tooltip="Resist score used in resistance rolls. Each point = 10% chance to resist.">Resistance</label>
+      <label for="aRes" data-tooltip="Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.">Resistance</label>
       <input type="number" id="aRes" min="0" max="50" value="5">
       <span class="mod-val" id="aResMod"></span>
 
@@ -300,8 +300,8 @@
       <input type="number" id="aHP" min="1" max="99" value="1">
       <span class="mod-val" id="aHPMod"></span>
 
-      <label for="aCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">City position</label>
-      <select id="aCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">
+      <label for="aCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">City position</label>
+      <select id="aCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">
         <option value="outside" selected>Outside the city</option>
         <option value="wall">Inside, wall square</option>
         <option value="inner">Inside, inner square</option>
@@ -315,7 +315,7 @@
         <!-- Options per version: `populateLevelOptions` (ui_units.js), from `cardLevelOptions`. -->
         <select id="aLevel" disabled></select>
 
-        <label for="aWeapon" data-tooltip="Disregarded for fantastic units (except Zombies) and heroes.&#10;&#10;Magic:      +10% To Hit&#10;Mithril:    +10% To Hit, +1 atk, +1 def&#10;Adamantium: +10% To Hit, +2 atk, +2 def&#10;All three bypass Weapon Immunity.&#10;To Hit: melee, missile, boulder only.&#10;Atk:    melee, missile, boulder, thrown only.">Weapon Type</label>
+        <label for="aWeapon" data-tooltip="Disregarded for fantastic units (except Zombies) and heroes.&#10;&#10;Magic:      +10% To Hit&#10;Mithril:    +10% To Hit, +1 atk, +1 def&#10;Adamantium: +10% To Hit, +2 atk, +2 def&#10;All three bypass Weapon Immunity.&#10;To Hit: melee, missile, boulder; MoM 1.31 &amp; 1.60 also Thrown.&#10;Atk:    melee, missile, boulder, thrown only.">Weapon Type</label>
         <select id="aWeapon">
           <option value="normal" selected>Normal</option>
           <option value="magic">Magic</option>
@@ -329,7 +329,7 @@
           <option value="orihalcon">Orihalcon</option>
         </select>
 
-        <label for="aDmg" data-tooltip="Damage already taken.">Damage Taken</label>
+        <label for="aDmg" data-tooltip="Regular damage already taken when the click is made.&#10;Healing before the click does not reduce this stated damage.">Damage Taken</label>
         <input type="number" id="aDmg" min="0" max="999" value="0">
         <span class="mod-val"></span>
       </div>
@@ -352,14 +352,14 @@
     </div>
     <div class="panel-section-header">Base stats and abilities</div>
     <div class="panel-fields">
-      <label for="bBaseHero" data-tooltip="Base identity predicate. Heroes remain separate from Fantastic and from the base race/realm.">Hero</label>
+      <label for="bBaseHero" data-tooltip="States that the base unit is a hero.&#10;Hero, Fantastic, and race/realm are tested separately.">Hero</label>
       <input class="identity-checkbox" type="checkbox" id="bBaseHero">
 
-      <label for="bBaseFantastic" data-tooltip="Base identity predicate. This is independent of Hero and of the base race/realm.">Fantastic</label>
+      <label for="bBaseFantastic" data-tooltip="States that the base unit is Fantastic.&#10;Hero, Fantastic, and race/realm are tested separately.">Fantastic</label>
       <input class="identity-checkbox" type="checkbox" id="bBaseFantastic">
       <span class="mod-val" id="bFantasticMod"></span>
 
-      <label for="bBaseRace" data-tooltip="Editable base race or realm used by identity-gated calculations. The live race/realm can still be rewritten by later effects.">Base race / realm</label>
+      <label for="bBaseRace" data-tooltip="The unit&#39;s race or magical realm before enchantments.&#10;Some effects change it; eligibility follows the race or realm&#10;present when that effect is attempted.">Base race / realm</label>
       <select id="bBaseRace" class="identity-control calculated-base-select">
         <option value="Barbarian">Barbarian</option>
         <option value="Beastmen">Beastmen</option>
@@ -391,7 +391,7 @@
       </select>
       <span class="mod-val" id="bRaceMod"></span>
 
-      <label for="bSpecialUnit" data-tooltip="Version-specific template exception. This is a compact named selector; numeric template and hero IDs remain internal.">Special unit</label>
+      <label for="bSpecialUnit" data-tooltip="Selects a named unit whose special rules apply to this custom card.">Special unit</label>
       <select id="bSpecialUnit" class="identity-control">
         <option value="none">Other / no exception</option>
       </select>
@@ -405,7 +405,7 @@
       <input type="number" id="bAtk" min="0" max="50" value="3">
       <span class="mod-val" id="bAtkMod"></span>
 
-      <label class="dos-special-attack" for="bRtbType" data-tooltip="The DOS engines store ranged, thrown, breath, and gaze strength in one shared special-value field.">Rng/Thr/Breath/Gaze</label>
+      <label class="dos-special-attack" for="bRtbType" data-tooltip="The DOS engines share this attack-strength field between ranged,&#10;thrown, breath, and gaze.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Rng/Thr/Breath/Gaze</label>
       <select class="mid dos-special-attack" id="bRtbType">
         <option value="none" selected>None</option>
         <option value="missile">Missile</option>
@@ -487,7 +487,7 @@
       <input type="number" id="bDef" min="0" max="50" value="2">
       <span class="mod-val" id="bDefMod"></span>
 
-      <label for="bRes" data-tooltip="Resist score used in resistance rolls. Each point = 10% chance to resist.">Resistance</label>
+      <label for="bRes" data-tooltip="Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.">Resistance</label>
       <input type="number" id="bRes" min="0" max="50" value="5">
       <span class="mod-val" id="bResMod"></span>
 
@@ -495,8 +495,8 @@
       <input type="number" id="bHP" min="1" max="99" value="1">
       <span class="mod-val" id="bHPMod"></span>
 
-      <label for="bCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">City position</label>
-      <select id="bCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">
+      <label for="bCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">City position</label>
+      <select id="bCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">
         <option value="outside" selected>Outside the city</option>
         <option value="wall">Inside, wall square</option>
         <option value="inner">Inside, inner square</option>
@@ -510,7 +510,7 @@
         <!-- Options per version: `populateLevelOptions` (ui_units.js), from `cardLevelOptions`. -->
         <select id="bLevel" disabled></select>
 
-        <label for="bWeapon" data-tooltip="Disregarded for fantastic units (except Zombies) and heroes.&#10;&#10;Magic:      +10% To Hit&#10;Mithril:    +10% To Hit, +1 atk, +1 def&#10;Adamantium: +10% To Hit, +2 atk, +2 def&#10;All three bypass Weapon Immunity.&#10;To Hit: melee, missile, boulder only.&#10;Atk:    melee, missile, boulder, thrown only.">Weapon Type</label>
+        <label for="bWeapon" data-tooltip="Disregarded for fantastic units (except Zombies) and heroes.&#10;&#10;Magic:      +10% To Hit&#10;Mithril:    +10% To Hit, +1 atk, +1 def&#10;Adamantium: +10% To Hit, +2 atk, +2 def&#10;All three bypass Weapon Immunity.&#10;To Hit: melee, missile, boulder; MoM 1.31 &amp; 1.60 also Thrown.&#10;Atk:    melee, missile, boulder, thrown only.">Weapon Type</label>
         <select id="bWeapon">
           <option value="normal" selected>Normal</option>
           <option value="magic">Magic</option>
@@ -524,7 +524,7 @@
           <option value="orihalcon">Orihalcon</option>
         </select>
 
-        <label for="bDmg" data-tooltip="Damage already taken.">Damage Taken</label>
+        <label for="bDmg" data-tooltip="Regular damage already taken when the click is made.&#10;Healing before the click does not reduce this stated damage.">Damage Taken</label>
         <input type="number" id="bDmg" min="0" max="999" value="0">
         <span class="mod-val"></span>
       </div>
