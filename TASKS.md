@@ -20,7 +20,7 @@ is resolved within or after. Within each group rows keep their relative order.
 |---|---|---|
 | 12 | **F270** | Finish source verification of control descriptions for the deferred versions, including modern Wall of Darkness's missing targeting evidence. Low priority, deliberately late. |
 | 14 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. Deferred until the user starts those versions. |
-| 15 | **F41.2** | The DOS template-ability formulas through BU_Apply_Hero_Abilities. MoM 1.31 part only until the user starts the other versions. |
+| 15 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. Deferred until the user starts those versions. |
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
 | 17 | **F562.2** | Restate charmedPoisonMoM on a supported hero without the retired To Block input. High priority once F41.1, F41.2 and F41.4 land. Category: other. |
 | 18 | **M3** | The DOS Destruction damage distribution, using the ported rider admission. MoM 1.31 needs F41.1, F41.2 and F41.4; other versions wait for the user to start them. |
@@ -1018,11 +1018,10 @@ source. Use Method B only for a specific necessary fact missing from its coverag
 **F41.1**: integrate CP 1.60 and CoM 1 hero records, starting-state translation, XP and stat
 ladders, hero hit points and constructor prerequisites when those versions start.
 
-**F41.2**: port DOS template-ability formulas through `BU_Apply_Hero_Abilities`, which the
-calculator does not yet implement. Its constructor hero block currently halts. Use the
-three-build coverage in `Reference docs/DOS reconstructed/unitcalc.c` and
-[R6.1f](Reference%20docs/DOS%20reconstructed/R6.1f.evidence.md), including the build-specific
-formulas; do not rederive the whole routine.
+**F41.2**: port CP 1.60 and CoM 1 template-ability formulas through
+`BU_Apply_Hero_Abilities` and their constructor integration when those versions start.
+Use the build-specific coverage in `Reference docs/DOS reconstructed/unitcalc.c` and
+[R6.1f](Reference%20docs/DOS%20reconstructed/R6.1f.evidence.md).
 
 **F41.3**: reconcile the modern nine-step hero table with existing level-bonus evidence
 before implementation, identifying any missing extent. Deferred with modern-version work.
