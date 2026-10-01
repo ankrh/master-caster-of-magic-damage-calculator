@@ -48,14 +48,9 @@ function populateUnitDropdown(selectId, units) {
     'Beastmen', 'Dark Elf', 'Draconian', 'Dwarven', 'Troll',
     'Xuanyuan', 'Rakhshasa', 'Hawkmen', 'Goblin',
   ];
-  // `Special` is race id 14 in the engine's own race table (`UNITS.INI`, `Race=`), sitting
-  // between the named races and the realm ids the realm categories come from, and both roster
-  // generators read it through that table rather than through the realm one. It is therefore a
-  // non-race, non-realm bucket and belongs beside `Other`, after the races and before `Generic`.
   const categoryOrder = [
     'Heroes',
     ...raceOrder,
-    'Other',
     'Special',
     'Generic',
     'Life', 'Death', 'Chaos',

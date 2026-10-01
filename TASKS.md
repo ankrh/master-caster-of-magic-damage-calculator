@@ -25,7 +25,6 @@ later UI work while TESTS.md entries 5-12 remain paused; its placement does not 
 | 5 | **T8.5** | The unsourced engine claims in the remaining current sources get a citation or an evidence home. MoM 1.31 and shared-code part only until the user starts the other versions. |
 | 6 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
 | 7 | **F151** | A version's default-state map is built without resetting the live page. |
-| 8 | **F128** | The `Other` unit category no roster can fill goes. |
 | 9 | **F318** | The layout and modifier-trace specs use current port traces and support boundaries. Validation waits for the user to lift the UI-suite pause. |
 | 10 | **F336** | The vacuity instrument loads with its declared dependencies and reports pending fixtures and ablations separately from inert features. Category: other. |
 | 11 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
@@ -999,17 +998,6 @@ the user sees, although observers can see the temporary state.
 Derive defaults from the same definitions and roster statement the reset path uses, or in
 a detached document. Account for dropdown population, version visibility and default-unit
 selection; remove the reset/restore dance without introducing a second set of defaults.
-
-### F128 — Delete the `Other` unit category no roster can fill
-
-*Category: other.* `populateUnitDropdown`'s `categoryOrder` (`Calculator/ui_units.js`)
-names `Other`, but none of the versioned rosters supplies it. The modern generators'
-`get_category` emits Heroes, General, race or realm-creature categories and throws on an
-unknown race; it has no Other fallback.
-
-Remove the empty category and its accompanying ordering comment, or establish a current
-producer before retaining it. Re-read the roster categories rather than relying on an old
-count or vocabulary; the existing unnamed-bucket refusal must remain.
 
 ### F278 — Measure what the matrix worker's source subset buys
 
