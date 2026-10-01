@@ -173,6 +173,20 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "Globals", "offset": "0x482", "width": 1, "sign": "s", "count": 24}
     ]
   },
+  "s_HERO": {
+    "stride": "0x0C", "pointer": "0x9232",
+    "fields": [
+      {"name": "abilities", "offset": "0x02", "width": 4, "sign": "bits"},
+      {"name": "CastingSkill", "offset": "0x06", "width": 1, "sign": "s"}
+    ]
+  },
+  "hero_slots": {
+    "stride": "0x1C", "base": "0x9F40",
+    "fields": [
+      {"name": "unit_idx", "offset": "0x00", "width": 2, "sign": "s"},
+      {"name": "Items", "offset": "0x10", "width": 2, "sign": "s", "count": 3}
+    ]
+  },
   "_CITIES": {
     "stride": "0x72", "pointer": "0x9CBC", "rows": 100,
     "fields": [
@@ -472,6 +486,15 @@ const RAT_RANGED_FLOOR = 0;
 function RAT_CLASS(value) { return Math.trunc(value / 10); }
 
 const HERO_SLOT_NONE = -1;
+// Hero records: R6.1f's BU_Apply_Hero_Abilities reads owner*4 through DS:0x9232,
+// type*12, abilities at +0x02/+0x04 and signed CastingSkill at +0x06
+// (131:0x8FB70..0x8FB8E, 0x8FE39..0x8FE6A). Owned slots are player+0x76,
+// stride 0x1C; HeroSlot_Create_Unit_AC2B6 stores unit_idx at DS:0x9F40 and
+// clears the three Items at DS:0x9F50 (131:0xAC354..0xAC3B9, F505 evidence).
+const HERO_ITEM_SLOTS = 3;
+const ITEM_SLOT_EMPTY = -1;
+const HA_CONSTITUTION = 0x00001000;
+const HA_SUPER_CONSTITUTION = 0x00002000;
 // `unitcalc.c`, section F486 (`Calc_Unit_Level`, F486.calc-unit-level.evidence.md): the
 // experience thresholds at DS 0x1D74 (`TBL_Experience`, the file image's words; no instruction
 // writes them), the end of a normal unit's and of a hero's threshold loop, the level Heroism

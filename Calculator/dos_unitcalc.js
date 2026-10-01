@@ -8,9 +8,10 @@
 //
 // Only the MoM 1.31 arm of each routine is ported so far. `dosAssertBuild` halts on any other
 // build rather than running 1.31's arm for it; a site where the reconstruction's `#if BUILD`
-// selects between builds carries the 1.31 statement. Hero rows are not ported: a branch that
-// only a hero reaches calls `portNotPorted`, and the translation's support table refuses hero
-// cards before that point. Movement is out of scope (CLAUDE.md, *Purpose and scope*): the
+// selects between builds carries the 1.31 statement. The translation refuses hero cards until
+// their remaining routines and starting-state inputs are executable. Hero equipment remains
+// deferred, and an equipped slot halts where its unported item path would run.
+// Movement is out of scope (CLAUDE.md, *Purpose and scope*): the
 // movement stores these routines make are named at their sites and not made.
 
 function dosAssertBuild(g, routine) {
@@ -25,6 +26,29 @@ function dosUnitType(g, type) {
   const row = g.unit_types[type];
   if (!row) throw new Error(`unit_types: no row ${type} in the stated table.`);
   return row;
+}
+
+// The per-owner template and the owned slot are distinct native records. A missing retained
+// template or slot is never replaced with zero abilities, zero CastingSkill, or empty items.
+// ENGINE-CLAIM[heroRecordOwnerType]
+// PROVENANCE[heroRecordOwnerType]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:12:03ef08e5916a2ba160656134
+function dosHeroRecord(g, owner, type) {
+  const hero = g._HEROES2 && g._HEROES2[owner] && g._HEROES2[owner][type];
+  if (!hero || hero.__layout !== DOS_LAYOUTS.s_HERO) {
+    throw new Error(`_HEROES2: no stated hero record for player ${owner}, type ${type}.`);
+  }
+  return hero;
+}
+
+// ENGINE-CLAIM[heroOwnedSlotSelection]
+// PROVENANCE[heroOwnedSlotSelection]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:26fec5d68950e111203f9328
+function dosHeroSlot(g, unit) {
+  const player = g.players[unit.owner_idx];
+  const slot = player && player.Heroes && player.Heroes[unit.Hero_Slot];
+  if (!slot || slot.__layout !== DOS_LAYOUTS.hero_slots) {
+    throw new Error(`players[].Heroes: no stated slot ${unit.Hero_Slot} for player ${unit.owner_idx}.`);
+  }
+  return slot;
 }
 
 // --- Load_Battle_Unit(unit_idx, bu) -- unitcalc.c:1995 [D41] ---
@@ -101,8 +125,14 @@ const Load_Battle_Unit = portRoutine('Load_Battle_Unit', (g, unit_idx, bu) => {
   put(bu, 'Always_Animate', 0, 'Load_Battle_Unit@mom131:0x8ED34');
   put(bu, 'Image_Effect', 0, 'Load_Battle_Unit@mom131:0x8ED3D');
   put(bu, 'Move_Bob', 0, 'Load_Battle_Unit@mom131:0x8ED46');
+  // ENGINE-CLAIM[heroEmptyItemCharges]
+  // PROVENANCE[heroEmptyItemCharges]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:2dd56ea47e0b7e9184477867
   if (unit.Hero_Slot > HERO_SLOT_NONE) {                       // 131:0x8ED5D
-    portNotPorted('Load_Battle_Unit\'s hero item-charge block (131:0x8ED62..0x8EDF3)');
+    // D41: the first equipped item supplies charges only for a signed item index > -1.
+    // HeroSlot_Create_Unit_AC2B6 initializes each empty slot to -1 (F505, 131:0xAC396).
+    if (dosHeroSlot(g, unit).Items[0] > ITEM_SLOT_EMPTY) {      // 131:0x8ED92..0x8ED97
+      portNotPorted('Load_Battle_Unit\'s equipped-item charge read (131:0x8ED99..0x8EDF3)');
+    }
   }
 });
 
@@ -139,8 +169,12 @@ const BU_Construct = portRoutine('BU_Construct', (g, bu) => {
     put(bu, 'resist', bu.resist + 1, 'BU_Construct@mom131:0x8EF9A');
     put(bu, 'Gold_Resist', bu.Gold_Resist + 1, 'BU_Construct@mom131:0x8EFAA');
   }
+  // ENGINE-CLAIM[heroConstructorPrerequisites]
+  // PROVENANCE[heroConstructorPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:7e3e0ac26de010a212e0acb5
   if (unit.Hero_Slot > HERO_SLOT_NONE) {                       // 131:0x8EFC3
-    portNotPorted('BU_Construct\'s hero block (131:0x8EFCD..0x8EFF3)');
+    if (bu.Weapon_Plus1 === 0) put(bu, 'Weapon_Plus1', 1, 'BU_Construct@mom131:0x8EFD7');
+    BU_Apply_Hero_Abilities(g, si, bu);                        // 131:0x8EFE5
+    BU_Apply_Hero_Items(g, si, bu);                            // 131:0x8EFF3
   }
   let ench = (unit.enchantments | bu.item_enchantments) >>> 0; // 131:0x8F005
   const quality = unit.mutations & UM_WEAPON_QUALITY_MASK;     // 131:0x8F02A, re-read
@@ -424,6 +458,29 @@ const BU_Apply_Specials = portRoutine('BU_Apply_Specials', (g, bu, ench, mut) =>
   }
 });
 
+// --- BU_Apply_Hero_Abilities(unit_idx, bu) -- unitcalc.c [R6.1f] ---
+const BU_Apply_Hero_Abilities = portRoutine('BU_Apply_Hero_Abilities', (g, unit_idx, bu) => {
+  dosAssertBuild(g, 'BU_Apply_Hero_Abilities');
+  portNotPorted('BU_Apply_Hero_Abilities (131:0x8FB42..0x8FF09; TASKS F41.2)');
+});
+
+// --- BU_Apply_Hero_Items(si, bu) -- unitcalc.c [R6.1e]; empty equipment only ---
+// ENGINE-CLAIM[heroEmptyEquipment]
+// PROVENANCE[heroEmptyEquipment]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:fea173071e26e5a795688488
+const BU_Apply_Hero_Items = portRoutine('BU_Apply_Hero_Items', (g, si, bu) => {
+  dosAssertBuild(g, 'BU_Apply_Hero_Items');
+  put(bu, 'item_enchantments', 0, 'BU_Apply_Hero_Items@mom131:0x8DBDB');
+  put(bu, 'melee_attack_attributes', 0, 'BU_Apply_Hero_Items@mom131:0x8DBEA');
+  put(bu, 'ranged_attack_attributes', 0, 'BU_Apply_Hero_Items@mom131:0x8DBF3');
+  const unit = g._UNITS[si];
+  if (unit.Hero_Slot === HERO_SLOT_NONE) return 0;            // 131:0x8DC23..0x8DC2D
+  for (let i = 0; i < HERO_ITEM_SLOTS; i++) {                 // 131:0x8DC3A..0x8E013
+    if (dosHeroSlot(g, unit).Items[i] === ITEM_SLOT_EMPTY) continue; // 131:0x8DC59..0x8DC60
+    portNotPorted('BU_Apply_Hero_Items\'s equipped-item path (131:0x8DC63..0x8E00A)');
+  }
+  return bu.item_enchantments;                                // 131:0x8E013..0x8E030
+});
+
 // --- BU_HitPoints(si) -- unitcalc.c:1518 [R6.1e]; 1.31 returns hits in AX alone ---
 const BU_HitPoints = portRoutine('BU_HitPoints', (g, si) => {
   dosAssertBuild(g, 'BU_HitPoints');
@@ -433,8 +490,18 @@ const BU_HitPoints = portRoutine('BU_HitPoints', (g, si) => {
   let hits = dosUnitType(g, unit.type).Hits;                   // 131:0x8E6BC..0x8E6CE
   if (unit.enchantments & UE_BLACK_CHANNELS) hits++;           // 0x8E6ED, 0x8E6EF
   if (unit.enchantments & UE_LION_HEART) hits += 3;            // 0x8E70D, 0x8E70F
+  // ENGINE-CLAIM[heroHitPointPrerequisites]
+  // PROVENANCE[heroHitPointPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:32:ebcd29d76ec0b293688684af
   if (unit.Hero_Slot > HERO_SLOT_NONE) {                       // 0x8E724
-    portNotPorted('BU_HitPoints\'s hero arm (131:0x8E729..0x8E7E3)');
+    if (level > 0) hits++;                                    // 131:0x8E729..0x8E72F
+    if (dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_CONSTITUTION) {
+      hits += level + 1;                                      // 131:0x8E730..0x8E77F
+    }
+    if (dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_SUPER_CONSTITUTION) {
+      hits += Math.trunc(((level + 1) * 3) / 2);              // 131:0x8E781..0x8E7DA
+    }
+    if (level > 1) hits++;                                    // 131:0x8E7DC..0x8E7E2
+    if (level > 3) hits++;                                    // 131:0x8E7E3..0x8E7E9
   }
   if (level > 2) hits++;                                       // 0x8E7EE
   if (level > 4) hits++;                                       // 0x8E7F5
@@ -497,8 +564,14 @@ const BU_Apply_Battlefield_Effects = portRoutine('BU_Apply_Battlefield_Effects',
   add('Gold_Resist', lowByte(g.resistance_to_all.value[controller]), '0x90135');
   add('defense', lowByte(g.holy_bonus.value[controller]), '0x90158');
   add('Gold_Defense', lowByte(g.holy_bonus.value[controller]), '0x9017B');
+  // ENGINE-CLAIM[heroEmptyItemHaste]
+  // PROVENANCE[heroEmptyItemHaste]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:82b9be13eb9bd65c6d25e9d2
   if (g._UNITS[si].Hero_Slot > HERO_SLOT_NONE) {               // 131:0x9019E
-    portNotPorted('BU_Apply_Battlefield_Effects\'s hero item Haste loop (131:0x901B5..0x90230)');
+    for (let i = 0; i < HERO_ITEM_SLOTS; i++) {                // 131:0x901B5..0x90234
+      if (dosHeroSlot(g, g._UNITS[si]).Items[i] > ITEM_SLOT_EMPTY) { // 131:0x901B9..0x901F8
+        portNotPorted('BU_Apply_Battlefield_Effects\'s equipped-item Haste read (131:0x9020C..0x90230)');
+      }
+    }
   }
   const mutations = g._UNITS[bu.unit_idx].mutations;           // 131:0x90236
   const isAttacker = controller === D._combat_attacker_player;
@@ -695,8 +768,18 @@ const BU_Recompute_Hit_Points = portRoutine('BU_Recompute_Hit_Points', (g, bu) =
     hits += 3;                                                 // 131:0x8E950
     put(bu, 'Gold_Hits', bu.Gold_Hits + 3, S + '0x8E953');
   }
+  // ENGINE-CLAIM[heroRecomputedHitPoints]
+  // PROVENANCE[heroRecomputedHitPoints]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:2d77a81f2a45c3e25b57e432
   if (unit.Hero_Slot > HERO_SLOT_NONE) {                       // 131:0x8E970
-    portNotPorted('BU_Recompute_Hit_Points\'s hero arm (131:0x8E97A..0x8EA3A)');
+    if (level > 0) hits++;                                    // 131:0x8E97A..0x8E980
+    if (dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_CONSTITUTION) {
+      hits += level + 1;                                      // 131:0x8E981..0x8E9D0
+    }
+    if (dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_SUPER_CONSTITUTION) {
+      hits += Math.trunc(((level + 1) * 3) / 2);              // 131:0x8E9D2..0x8EA2B
+    }
+    if (level > 1) hits++;                                    // 131:0x8EA2D..0x8EA33
+    if (level > 3) hits++;                                    // 131:0x8EA34..0x8EA3A
   }
   if (level > 2) hits++;                                       // 131:0x8EA3B
   if (level > 4) hits++;                                       // 131:0x8EA42

@@ -181,10 +181,43 @@ function runWriteLogChecks(ctx) {
   delete ctx.__probeCards;
 }
 
+function runHeroRecordChecks(ctx) {
+  const run = expression => evalInContext(ctx, expression);
+  const state = run(`(() => {
+    const hero = dosNewRecord('s_HERO');
+    const slot = dosNewRecord('hero_slots');
+    putStated(hero, 'abilities', 0xFFFFFFFF, 'probe:hero abilities');
+    putStated(hero, 'CastingSkill', 0xFF, 'probe:hero casting skill');
+    for (let i = 0; i < HERO_ITEM_SLOTS; i++) {
+      putStated(slot, 'Items', ITEM_SLOT_EMPTY, 'probe:empty equipment', i);
+    }
+    const unit = dosNewRecord('_UNITS');
+    putStated(unit, 'owner_idx', 1, 'probe:owner');
+    putStated(unit, 'type', 2, 'probe:hero type');
+    putStated(unit, 'Hero_Slot', 0, 'probe:owned slot');
+    const g = { _HEROES2: [[], []], players: [{ Heroes: [] }, { Heroes: [slot] }] };
+    g._HEROES2[1][2] = hero;
+    return { bits: hero.abilities, skill: hero.CastingSkill, items: slot.Items.slice(),
+      selectedTemplate: dosHeroRecord(g, unit.owner_idx, unit.type) === hero,
+      selectedSlot: dosHeroSlot(g, unit) === slot };
+  })()`);
+  assertEqual(state.bits, 0xFFFFFFFF, 'the hero ability dword preserves its high flag bits');
+  assertEqual(state.skill, -1, 'the hero CastingSkill byte is signed');
+  assert(state.items.every(item => item === -1) && state.items.length === 3,
+    'the owned slot carries three signed empty-item words');
+  assert(state.selectedTemplate && state.selectedSlot,
+    'the template uses owner and type while the owned slot uses owner and Hero_Slot');
+  assertHalts(() => run(`dosHeroRecord({ _HEROES2: [[]] }, 0, 0)`), /no stated hero record/,
+    'an absent retained hero record cannot become zero abilities and casting skill');
+  assertHalts(() => run(`dosHeroSlot({ players: [{ Heroes: [] }] }, { owner_idx: 0, Hero_Slot: 0 })`),
+    /no stated slot/, 'an absent owned slot cannot become empty equipment');
+}
+
 function runEngineRecordChecks(ctx) {
   runLayoutChecks(ctx);
   runRecorderChecks(ctx);
   runWriteLogChecks(ctx);
+  runHeroRecordChecks(ctx);
 }
 
 module.exports = { runEngineRecordChecks };

@@ -294,8 +294,9 @@ def process_unit_file(input_file: Path):
 
             # Nr is the source `_UNITS[]` template index. Picker ids are intentionally
             # independent because excluded rows (Settlers) make the generated sequence
-            # diverge from that index. In the DOS roster the first 35 templates are the
-            # persistent hero slots, so their source index is also the Hero_Slot value.
+            # diverge from that index. The DOS roster's first 35 templates are hero types;
+            # Hero_Slot is a separate owned-slot index, not this source template index
+            # (unitcalc.c, HeroSlot_Create_Unit_AC2B6, 131:0xAC33F/0xAC354).
             template_id = parse_int(row.get('Nr', ''), -1, 'Nr')
             if template_id < 0:
                 raise ValueError(f"Unit {row.get('UnitName', '')!r} has no valid Nr template id")
