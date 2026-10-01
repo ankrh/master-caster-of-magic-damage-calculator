@@ -7,7 +7,8 @@ the same executable.
 
 ## The binaries
 
-The single home for these paths and hashes — nothing else in the repo restates them. All of them
+The index of installed binaries and their identities. Method B evidence also records the identity
+of the binary it reconstructs, as `AGENT_WORKFLOW.md` requires. All of them
 ship in the Steam *Master of Magic Classic* depot, which on this machine is installed at
 `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic`. Verify the hash before
 trusting any offset below.
@@ -17,12 +18,13 @@ trusting any offset below.
 | MoM 1.31 | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Official Release\WIZARDS.EXE` | `4123a5e17b7829dcb4457bd3c83cce3d` | 1,001,232 |
 | MoM CP 1.60 | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Community Patch\WIZARDS.EXE` | `7700b989590cd71f0535d62c5079e230` | 1,001,232 |
 | CoM 1 | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Caster of Magic DLC\WIZARDS.EXE` | `d92830af2c18fd57e82f26d6c690af82` | 1,006,232 |
+| MoM 1.31 new-game initialization | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Official Release\MAGIC.EXE` | `aabf5c934234a70885dea7a0c8b3b5de` | 303,264 |
 | MoM 1.31 spell table | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Official Release\SPELLDAT.LBX` | `16e1e3ded5074a67578ab2d6b0935725` | 8,288 |
 | MoM CP 1.60 spell table | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Community Patch\SPELLDAT.LBX` | `e1e051f736efb62c8b469a85770cfa83` | 8,288 |
 | CoM 1 spell table | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Caster of Magic DLC\SPELLDAT.LBX` | `b57bfafec2566306b25ac74bce1bd770` | 8,288 |
 
-All three are patched builds of the same 1991 Borland executable, but they differ in how far
-they drift from 1.31's addresses:
+The three `WIZARDS.EXE` builds are patched builds of the same 1991 Borland executable, but they
+differ in how far they drift from 1.31's addresses:
 
 - **CP 1.60 is a same-size, in-place patch.** Identical file length, and `BU_ProcessAttack`
   begins at the same `0x999C9` with the same `sub sp,0x2E` frame. 103,208 bytes differ across
