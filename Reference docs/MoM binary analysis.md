@@ -232,6 +232,31 @@ ordinary level, weapon and effect modifiers in `DOS reconstructed/unitcalc.c`; i
 no separate Troll +1 melee. The unmodified Shaman base is 4, not 5. Claims about the
 other supported builds require their own roster reads.
 
+### MoM 1.31 Draconian resistance
+
+Draconian common-unit Resistance is stored directly in `unit_types[].Resist` (`+0x08`),
+not added by a racial branch. Reading the binary identity above with
+`tools/generate_mom131_unit_types.py`'s layout gives:
+
+| Types | Unit | Record file address | Base Resistance |
+|---|---|---|---|
+| 66–69 | Spearmen, Swordsmen, Halberdiers, Bowmen | `0x29F84`–`0x29FF0`, stride `0x24` | 6 |
+| 70 | Shaman | `0x2A014` | 8 |
+| 71 | Magicians | `0x2A038` | 10 |
+| 72–73 | Engineers, Settlers | `0x2A05C`–`0x2A080`, stride `0x24` | 6 |
+
+The apparent +1 is a comparison of roster entries: Barbarian Spearmen/Swordsmen/Bowmen
+have 5, Barbarian Shaman has 7, and Beastmen Magicians has 9. High Men and Orc bases
+are lower again, so +1 is not a universal difference from every other race. The Draconian
+hero (type 17), Doom Drakes (74) and Air Ship (75) have their own bases, 6/9/8.
+
+`BU_Construct` at `131:0x8EEA8`–`0x8EECB` reads the persistent type byte, multiplies it by
+`0x24`, loads `[type*0x24 + 0x01A4]` (`unit_types` base `0x019C` plus `0x08`) at
+`0x8EEC1` and stores it to `BATTLE_UNIT.resist` at `0x8EEC8`. Its reconstructed body
+adds no separate Draconian resistance. The versioned Tweaker roster and both generated
+rosters agree with these bytes; adding a racial +1 would double-count the observed base
+difference. Other builds require independent reads.
+
 ### CoM 1 Zombies type-table binding
 
 R9-G1a-R3 locates the full CoM 1 `unit_types` record base at `DS:0x019C` / raw `0x2963C`, with a
