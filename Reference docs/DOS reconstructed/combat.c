@@ -8116,41 +8116,41 @@ L_AAE46:  /* NOP filler 0xAAE46..0xAAE4C; ES:BX still the record */
 #else
     /* 131:—  160:0xAAE73  com1:0xAAE73   jmp 0xAAE7E; 0xAAE79 unreachable */
 #endif
-    FUN_9ED16(spell_idx);                             /* 131:0xAAE7E  160:=  com1:= */
+    FUN_9ED16(spell_idx);                             /* 131:0xAAE7E,0xAAE7F  160:=  com1:= */
     if (spell_idx == SPELL_IDX_UNKNOWN_60             /* 131:0xAAE85  160:=  com1:= */
      || spell_idx == SPELL_IDX_UNKNOWN_53             /* 131:0xAAE8A  160:=  com1:= */
      || spell_idx == SPELL_IDX_UNKNOWN_0D             /* 131:0xAAE8F  160:=  com1:= */
      || spell_idx == SPELL_IDX_UNKNOWN_68)            /* 131:0xAAE94  160:=  com1:= */
     {
-        FUN_AEB40(a0, a1, spell_idx, a5);             /* 131:0xAAE99  160:=  com1:= */
+        FUN_AEB40(a0, a1, spell_idx, a5);             /* 131:0xAAE99,0xAAEA3  160:=  com1:= */
     }
     else if (spell_idx == SPELL_IDX_UNKNOWN_5B)       /* 131:0xAAEAD  160:=  com1:= */
     {
-        FUN_B1A03(ARG_0430_004D_UNKNOWN_23);          /* 131:0xAAEB2  160:=  com1:= */
-        FUN_AF5D2(a0, a1, a5);                        /* 131:0xAAEBC  160:=  com1:= */
+        FUN_B1A03(ARG_0430_004D_UNKNOWN_23);          /* 131:0xAAEB2,0xAAEB6  160:=  com1:= */
+        FUN_AF5D2(a0, a1, a5);                        /* 131:0xAAEBC,0xAAEC5  160:=  com1:= */
     }
     else
     {
 #if BUILD == COM1
         goto L_AAE35;                                 /* 131:—  160:—  com1:0xAAECF */
 #else
-        Mark_Block(UNKNOWN_998E);                     /* 131:0xAAECF  160:=  com1:— */
-        local_2 = FUN_B1A03(spell_idx);               /* 131:0xAAED9  160:=  com1:— */
+        Mark_Block(UNKNOWN_998E);                     /* 131:0xAAECF,0xAAED3  160:=  com1:— */
+        local_2 = FUN_B1A03(spell_idx);               /* 131:0xAAED9,0xAAEDA  160:=  com1:— */
 #endif
 L_AAEE3:
-        Release_Block(UNKNOWN_998E);                  /* 131:0xAAEE3  160:=  com1:= */
+        Release_Block(UNKNOWN_998E);                  /* 131:0xAAEE3,0xAAEE7  160:=  com1:= */
         /* 131:0xAAEED  160:=  com1:= */
         if (spell_idx == SPELL_IDX_UNKNOWN_0B)
         {
-            FUN_AEAD6(a0, a1, a5);                    /* 131:0xAAEF2  160:=  com1:= */
+            FUN_AEAD6(a0, a1, a5);                    /* 131:0xAAEF2,0xAAEFB  160:=  com1:= */
         }
         else
         {
-            FUN_AED48(a0, a1, local_2, a5, spell_idx); /* 131:0xAAF05  160:=  com1:= */
+            FUN_AED48(a0, a1, local_2, a5, spell_idx); /* 131:0xAAF05,0xAAF12  160:=  com1:= */
         }
     }
     /* AX as left by the opaque callee; the resolver discards it */
-    return Release_Block(UNKNOWN_998E);               /* 131:0xAAF1A  160:=  com1:= */
+    return Release_Block(UNKNOWN_998E);               /* 131:0xAAF1A,0xAAF1E  160:=  com1:= */
 
 L_AAF27:
     /* [0xAAF27,0xAB03A), reconstructed in section F402; it joins the epilogue at 0xAB03A */
@@ -8216,8 +8216,8 @@ Producer_Store:
         {
             sel_ok = ST_FALSE;                                /* 131:0x8639A  160:=  com1:— */
             LBX_Load_Data_Static(STR_UNKNOWN_5B40, 0, DS_UNKNOWN_C7FC,
-                          ARG_09FF_3, ARG_09FF_4, ARG_09FF_5); /* 131:0x8639C  160:=  com1:— */
-            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:0x863BB  160:=  com1:— */
+                          ARG_09FF_3, ARG_09FF_4, ARG_09FF_5); /* 131:0x8639C,0x863B3  160:=  com1:— */
+            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:0x863BB,0x863BF  160:=  com1:— */
         }
     }
 #endif
@@ -8245,8 +8245,8 @@ Producer_Store:
         {
             sel_ok = ST_FALSE;                                /* 131:—  160:—  com1:0x863A0 */
             LBX_Load_Data_Static(STR_UNKNOWN_5B40, 0, DS_UNKNOWN_C7FC,
-                          ARG_09FF_3, ARG_09FF_4, ARG_09FF_5); /* 131:—  160:—  com1:0x863A2 */
-            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:—  160:—  com1:0x863BB */
+                          ARG_09FF_3, ARG_09FF_4, ARG_09FF_5); /* 131:—  160:—  com1:0x863A2,0x863B3 */
+            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:—  160:—  com1:0x863BB,0x863BF */
         }
     }
 #endif
@@ -8265,11 +8265,11 @@ Producer_Store:
         {
             sel_ok = ST_FALSE;                                /* 131:0x8640B  160:=  com1:= */
             FUN_08211((int)name_buf, 0,
-                          &F313_spell_data_table[spell_idx]);      /* 131:0x8640D  160:=  com1:= */
-            strcpy(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B48);        /* 131:0x8642E  160:=  com1:= */
-            FUN_065FE(DS_UNKNOWN_C7FC, (int)name_buf);        /* 131:0x8643D  160:=  com1:= */
-            FUN_065FE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B5F); /* 131:0x8644C  160:=  com1:= */
-            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:0x8645B  160:=  com1:= */
+                          &F313_spell_data_table[spell_idx]);      /* 131:0x8640D,0x86426  160:=  com1:= */
+            strcpy(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B48);        /* 131:0x8642E,0x86436  160:=  com1:= */
+            FUN_065FE(DS_UNKNOWN_C7FC, (int)name_buf);        /* 131:0x8643D,0x86445  160:=  com1:= */
+            FUN_065FE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B5F); /* 131:0x8644C,0x86454  160:=  com1:= */
+            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:0x8645B,0x8645F  160:=  com1:= */
         }
         goto Target_Validity;                                 /* 131:0x86465  160:=  com1:= */
     }
