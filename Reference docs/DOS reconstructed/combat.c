@@ -8417,7 +8417,7 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     /* shared argument pop */                                    /* 131:0x6B427 */
     Combat_Screen_Draw();                                        /* 131:0x6B428 */
     PageFlip_FX();                                               /* 131:0x6B42D */
-    ovl91_0x6D3EE();                                             /* 131:0x6B432 */
+    FUN_6D3EE();                                                 /* 131:0x6B432 */
     f_0x1FC82(3);                                                /* 131:0x6B437..0x6B43B */
     ovl98_0x744A0();                                             /* 131:0x6B441 */
     f_0x1A147();                                                 /* 131:0x6B446 */
@@ -11880,7 +11880,7 @@ long    far res_0x02FFE_lmul(long a, long b);        /* low 32 bits of a*b (far 
 long    far res_0x03034_ldiv(long a, long b);        /* signed a/b (far 0000:0634); b==0 faults
                                                         at 0x30D2                                 */
 int16_t far Random(int16_t range);                   /* 1..range for range 20                     */
-void    far far02D8_003E_0x6D3EE(void);
+void    far FUN_6D3EE(void);
 int16_t far ovl111_0x81353(int16_t s);
 int16_t far ovl111_0x82FA1(int16_t p);
 int16_t far ovl121_0x98189(int16_t p, int16_t s);
@@ -12069,7 +12069,7 @@ int16_t far ovl139_0xB9C1D(int16_t p, int16_t s, int16_t x /* [bp+0xA]: not read
     int16_t t[5][6];                    /* bp-0x4C .. bp-0x12; t[j][c] at bp-0x4C+0xC*j+2*c */
     int16_t l10, r, n_35ne_34z, l0A, l08, l06, score, i; /* bp-0x10,-0xE,-0xC,-0xA,-8,-6,-2, si */
 
-    far02D8_003E_0x6D3EE();                                            /* 131:0xB9C25 */
+    FUN_6D3EE();                                                        /* 131:0xB9C25 */
     n_35ne_34z = 0;                                                    /* 131:0xB9C2A */
     for (i = 0; i < _combat_total_unit_count; i++)                     /* 131:0xB9C2F 131:0xB9C61 131:0xB9C62 131:0xB9C66 */
         if (F423B_R922A_B35(i) != p                                    /* 131:0xB9C45 131:0xB9C48 */
@@ -13000,7 +13000,7 @@ void ovl90_0x6B110_click(void)
     for (si = 0; si < _combat_total_unit_count; si++)             /* 131:0x6BA54..0x6BA56, 0x6BA5F..0x6BA64 */
         ovl105_0x7BE3B(si);        /* every index: no status test, no reset, no
                                       Update_Sees_Illusions */    /* 131:0x6BA58, call 0x6BA59 lcall 0348:0043, 0x6BA5E */
-    ovl91_0x6D3EE();                                              /* 131:0x6BA66 */
+    FUN_6D3EE();                                                  /* 131:0x6BA66 */
     g_C79C = 1;                                                   /* 131:0x6BA6B */
     l_2E = ovl105_0x7B750();                                      /* 131:0x6BA71..0x6BA76 */
     if (l_2E != -1) {                                             /* 131:0x6BA79..0x6BA7D */
@@ -13019,4 +13019,451 @@ void ovl90_0x6B110_idle(void)
     }
     l_6 = 0;                                                      /* 131:0x6C2F1 */
     /* 0x6C2F6: the loop test, section F399 */
+}
+
+/* ===========================================================================
+ * F544 -- MoM 1.31 the combat grid fill FUN_6D3EE (overlay 91 slot 6, far 02D8:003E) and the
+ * routines it calls before writing the move targets: Set_Movement_Cost_Map 0x6CB64 (near; D28's
+ * name) with its callee FUN_75B58 (far 0310:005C), FUN_6D8B4 (near),
+ * Update_Move_Map_City_Area_Restrictions 0x9E544 (far 03E0:006B; D28's name), and the path grid
+ * FUN_DC12F (far 04D8:0025). Read as evidence and not re-derived: Unit_Moves2 0x98494 (R6.5c,
+ * unitcalc.c), Battle_Unit_In_City_Wall_Box 0x9EFE3 and Combat_Grid_Cell_Has_City_Wall 0x9F046
+ * (F413), _fmemcpy 0x10336 (D41). Only MoM 1.31 was derived, so each annotation carries only its
+ * 131 field. Globals keep the names D28 and F535 gave them: move_cost_map (near pointer at
+ * DS:0xD148), path_cost (DS:0xD146), path_length (DS:0xD142), vortices (far pointer at
+ * DS:0xD14E, struct s_D28_VORTEX), g_D152; g_D144 is the near pointer at DS:0xD144. Not
+ * standalone compilable C. Findings, premises, open questions and ledgers:
+ * F544.grid-fill.evidence.md.
+ * ======================================================================== */
+
+/* ---- grid geometry ---- */
+#define F544_GRID_W                 21      /* 0x15: 131:0x6D42D, 0xDC17C */
+#define F544_GRID_H                 22      /* 0x16: 131:0x6D579, 0xDC421 */
+#define F544_GRID_CELLS             462     /* 0x1CE: 131:0x6CB9C, 0xDC157, 0xDC172, 0xDC1E5 */
+#define F544_CELL(x, y)             ((y) * F544_GRID_W + (x))
+
+/* ---- the city wall box, cgx 5..8 by cgy 10..13 (F413) ---- */
+#define F544_BOX_LEFT               5       /* raw +5 at 131:0x9E784 */
+#define F544_BOX_TOP                10      /* raw add 0xA at 131:0x9E69C, 0x9E774 */
+#define F544_BOX_SIZE               4       /* 131:0x9E719, 0x9E722, 0x9E789, 0x9E78F */
+#define F544_BOX_LAST               3       /* 131:0x9E654, 0x9E6BB, 0x9E6D6, 0x9E70A */
+#define F544_BOX_SKIP_ROW           2       /* 131:0x9E659, 0x9E739 */
+
+/* ---- byte values ---- */
+#define F544_COST_BLOCKED           0xFF    /* move_cost_map; D28's MOVE_COST_IMPASSABLE */
+#define F544_PATH_COST_UNREACHED    0xFF    /* path_cost: 131:0xDC16C; tested 0xDC1F8, 0xDC3DB */
+#define F544_PATH_COST_START        0x00    /* 131:0xDC18A */
+#define F544_PATH_NOT_REACHABLE     0       /* g_D144 after 0xDC3AC: 131:0xDC3D1 */
+#define F544_PATH_REACHABLE         1       /* 131:0xDC411; read by the fill at 0x6D6ED */
+#define F544_PATH_LENGTH_NONE       0       /* 131:0xDC137; path_length is counted by 0xDBC80 */
+#define F544_CG_UNKNOWN_FE          0xFE    /* _combat_grid_rows background, 131:0x6D56C; meaning open */
+#define F544_CG_WALL_CELL           0x63    /* 131:0x6D5DF; F442's CMB_GRID_WALL_CELL */
+#define F544_CG_MOVE_TARGET         0xFF    /* 131:0x6D6FD; F442's CMB_GRID_MOVE_TARGET (-1) */
+
+/* ---- 0xDC12F's sweep ---- */
+#define F544_NEIGHBOURS             8       /* 131:0xDC243, 0xDC2E6, 0xDC38F */
+#define F544_SWEEP_ROWS             20      /* 0x14 at 131:0xDC19F: rows 0..19 only */
+#define F544_SWEEP_INNER_COLS       19      /* 0x13 at 131:0xDC19A */
+#define F544_PATH_CHANGED           1       /* 131:0xDC18D, 0xDC23D */
+#define F544_PATH_UNCHANGED         0       /* 131:0xDC195 */
+extern const int16_t g_70C8[8];  /* DS:0x70C8 {-20,20,22,-22,-21,21,-1,1}: columns 1..19 */
+extern const int16_t g_70D8[8];  /* DS:0x70D8 {-20,-1000,22,-1000,-21,21,-1000,1}: column 0 */
+extern const int16_t g_70E8[8];  /* DS:0x70E8 {-1000,20,-1000,-22,-21,21,-1,-1000}: column 20 */
+
+/* ---- BATTLE_UNIT ---- */
+#define F544_IMAGE_EFFECT_UNKNOWN_5 5       /* +0x60; F509: written only at 0x7BF54 */
+#define F544_MV_UNKNOWN_02          0x02    /* Move_Flags +0x16; 131:0x75BD1 */
+#define F544_MV_UNKNOWN_04          0x04    /* 131:0x75B86; unitcalc.c names it MV_SWIMMING */
+#define F544_MV_UNKNOWN_08          0x08    /* 131:0x75B6B, 0x9E5CC; unitcalc.c MV_FLYING */
+#define F544_MV_UNKNOWN_10          0x10    /* 131:0x6D8C7, 0x9E5E4; unitcalc.c MV_TELEPORT */
+#define F544_MV_UNKNOWN_20          0x20    /* 131:0x75BA1 */
+#define F544_MV_UNKNOWN_40          0x40    /* 131:0x75BB9 */
+#define F544_MV_UNKNOWN_80          0x80    /* 131:0x6D8E0, 0x9E5FC; unitcalc.c MV_MERGING */
+#define F544_UA_WALL_CRUSHER        0x0008  /* Abilities; exe name->mask record 0x2CFB8 */
+#define F544_UA_NON_CORPOREAL       0x0800  /* Abilities; exe name->mask record 0x2CFF8 */
+#define F544_UA_MASK_0              0x0000  /* test word ...,0 at 131:0x9E7A2: always zero */
+
+/* ---- move kinds: FUN_75B58 / FUN_6D8B4 returns, Set_Movement_Cost_Map's switch ---- */
+#define F544_MOVE_KIND_NONE         0       /* 131:0x6D8EC; "no override" at 0x6CB85 */
+#define F544_MOVE_KIND_DEFAULT      1       /* 131:0x75BDD */
+#define F544_MOVE_KIND_UNKNOWN_2    2       /* 131:0x75B72 */
+#define F544_MOVE_KIND_UNKNOWN_3    3       /* table case only; no producer */
+#define F544_MOVE_KIND_UNKNOWN_4    4       /* 131:0x75BD8 */
+#define F544_MOVE_KIND_UNKNOWN_5    5       /* 131:0x75B8D */
+#define F544_MOVE_KIND_UNKNOWN_6    6       /* 131:0x6D8CE */
+#define F544_MOVE_KIND_UNKNOWN_7    7       /* 131:0x6D8E7 */
+#define F544_MOVE_BUDGET_KIND_6_7   20      /* 0x14 at 131:0x6D695 */
+
+/* ---- battlefield (far [0x9274]) ---- */
+#define F544_BF_GRID_0738           0x0738  /* byte grid [22][21]: kinds 0, 1 */
+#define F544_BF_GRID_0906           0x0906  /* kinds 2, 6, 7 */
+#define F544_BF_GRID_0AD4           0x0AD4  /* kind 3 */
+#define F544_BF_GRID_0CA2           0x0CA2  /* kind 4; kind 5 takes min(+0xCA2, +0x738) */
+#define F544_BF_UNKNOWN_14F2        0x14F2  /* word; F426's BF_UNKNOWN_14F2 */
+#define F544_BF14F2_UNKNOWN_0       0       /* 131:0x6D4A5 */
+#define F544_BF14F2_UNKNOWN_2       2       /* 131:0x9E5AD */
+#define F544_CITY_ENCH_IDX_UNKNOWN_8 8      /* +0x1586 = city_enchantments (+0x157E) + 8 */
+#define F544_WALL_UNKNOWN_1         1       /* walls[] == 1; meaning open */
+#define F544_WALL_CELL_TEST_TRUE    1       /* 131:0x6D5CF */
+#define F544_BF_B(off)              (*(uint8_t far *)((char far *)battlefield + (off)))
+#define F544_BF_W(off)              (*(int16_t far *)((char far *)battlefield + (off)))
+#define F544_BF_GRID(off, r, c)     F544_BF_B((off) + (r) * F544_GRID_W + (c))
+#define F544_CE8                    ((int8_t)battlefield->city_enchantments[F544_CITY_ENCH_IDX_UNKNOWN_8])
+
+extern int16_t g_C582;            /* the unit the fill is made for (F509, 131:0x6BA48) */
+extern int16_t *g_D144;           /* near pointer at DS:0xD144 -> 0xD98A (0x7AF70, 0xF2B08) */
+/* move_cost_map -> DS 0xD59A, path_cost -> 0xD792, _combat_grid_rows[i] -> 0xDDFE + 21*i;
+   the blocks are disjoint (evidence, Premises) */
+
+extern void far *_fmemcpy(void far *dst, const void far *src, uint16_t n);   /* 0x10336 (D41) */
+extern int16_t __far Unit_Moves2(int16_t unit_idx);                          /* 0x98494 (R6.5c) */
+
+/* far 0310:005C */
+int16_t __far FUN_75B58(int16_t battle_unit_idx)
+{
+    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)    /* 131:0x75B6B 131:0x75B70 */
+        return F544_MOVE_KIND_UNKNOWN_2;                                    /* 131:0x75B72 */
+    else if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_04) /* 131:0x75B86 131:0x75B8B */
+        return F544_MOVE_KIND_UNKNOWN_5;                                    /* 131:0x75B8D */
+    else if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_20) /* 131:0x75BA1 131:0x75BA6 */
+        ;                                       /* empty: 131:0x75BA8 jumps to the default return */
+    else if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_40) /* 131:0x75BB9 131:0x75BBE */
+        ;                                                                   /* empty: 131:0x75BC0 */
+    else if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_02) /* 131:0x75BD1 131:0x75BD6 */
+        return F544_MOVE_KIND_UNKNOWN_4;                                    /* 131:0x75BD8 */
+    return F544_MOVE_KIND_DEFAULT;                                          /* 131:0x75BDD */
+}
+
+/* near; called at 0x6CB7D, 0x6CD66, 0x6D4E3 */
+int16_t FUN_6D8B4(int16_t battle_unit_idx)
+{
+    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_10)    /* 131:0x6D8C7 131:0x6D8CC */
+        return F544_MOVE_KIND_UNKNOWN_6;                                    /* 131:0x6D8CE */
+    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_80)    /* 131:0x6D8E0 131:0x6D8E5 */
+        return F544_MOVE_KIND_UNKNOWN_7;                                    /* 131:0x6D8E7 */
+    return F544_MOVE_KIND_NONE;                                             /* 131:0x6D8EC */
+}
+
+/* near (far 02D8:002A from D28's 0x8A92C); called at 0x6CC99, 0x6D3FB */
+void Set_Movement_Cost_Map(int16_t battle_unit_idx)
+{
+    int16_t move_kind;   /* [bp-2] */
+    int16_t row;         /* si; first holds FUN_6D8B4's result */
+    int16_t col;         /* di */
+
+    move_kind = FUN_75B58(battle_unit_idx);                                 /* 131:0x6CB6F 131:0x6CB75 */
+    row = FUN_6D8B4(battle_unit_idx);                                       /* 131:0x6CB7D 131:0x6CB81 */
+    if (row > F544_MOVE_KIND_NONE)                                          /* 131:0x6CB83 131:0x6CB85 */
+        move_kind = row;                                                    /* 131:0x6CB87 */
+
+    switch (move_kind) {   /* unsigned > 7 -> 0x6CC62; table cs:0x6E8 = file 0x6CC68;
+                              131:0x6CB8D 131:0x6CB90 131:0x6CB92 131:0x6CB97 */
+    case F544_MOVE_KIND_NONE:
+    case F544_MOVE_KIND_DEFAULT:
+        _fmemcpy(move_cost_map, &F544_BF_B(F544_BF_GRID_0738), F544_GRID_CELLS); /* 131:0x6CB9C 131:0x6CBB0 */
+        break;                                                              /* 131:0x6CBB8 */
+    case F544_MOVE_KIND_UNKNOWN_2:          /* stub jump to the case-6/7 body */
+        _fmemcpy(move_cost_map, &F544_BF_B(F544_BF_GRID_0906), F544_GRID_CELLS); /* 131:0x6CBBB 131:0x6CC55 131:0x6CBB0 */
+        break;                                                              /* 131:0x6CBB8 */
+    case F544_MOVE_KIND_UNKNOWN_3:
+        _fmemcpy(move_cost_map, &F544_BF_B(F544_BF_GRID_0AD4), F544_GRID_CELLS); /* 131:0x6CBBE 131:0x6CBC8 131:0x6CBB0 */
+        break;                                                              /* 131:0x6CBB8 */
+    case F544_MOVE_KIND_UNKNOWN_4:
+        _fmemcpy(move_cost_map, &F544_BF_B(F544_BF_GRID_0CA2), F544_GRID_CELLS); /* 131:0x6CBCA 131:0x6CBD4 131:0x6CBB0 */
+        break;                                                              /* 131:0x6CBB8 */
+    case F544_MOVE_KIND_UNKNOWN_5:
+        for (row = 0; row < F544_GRID_H; row++)                             /* 131:0x6CBD6 131:0x6CC4E 131:0x6CC51 */
+            for (col = 0; col < F544_GRID_W; col++)                         /* 131:0x6CBDA 131:0x6CC48 131:0x6CC4B */
+                move_cost_map[row * F544_GRID_W + col] =                    /* 131:0x6CC34 131:0x6CC45 */
+                    (F544_BF_GRID(F544_BF_GRID_0CA2, row, col)
+                     > F544_BF_GRID(F544_BF_GRID_0738, row, col))           /* unsigned; 131:0x6CC03 131:0x6CC08 */
+                    ? F544_BF_GRID(F544_BF_GRID_0738, row, col)             /* 131:0x6CC19 */
+                    : F544_BF_GRID(F544_BF_GRID_0CA2, row, col);            /* 131:0x6CC2F */
+        break;                                                              /* 131:0x6CC53 */
+    case F544_MOVE_KIND_UNKNOWN_6:
+    case F544_MOVE_KIND_UNKNOWN_7:
+        _fmemcpy(move_cost_map, &F544_BF_B(F544_BF_GRID_0906), F544_GRID_CELLS); /* 131:0x6CC55 131:0x6CC5F 131:0x6CBB0 */
+        break;                                                              /* 131:0x6CBB8 */
+    }
+}
+
+/* far 03E0:006B; called at 0x6CD58, 0x6D4D2, 0x8A75F, 0x8A997 */
+void __far Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
+{
+    int16_t x;   /* di */
+    int16_t y;   /* si */
+
+    if (battlefield->walled == BF_WALLED_TRUE) {                                       /* 131:0x9E54D 131:0x9E553 */
+        if (battlefield->walls[0] == F544_WALL_UNKNOWN_1)                              /* 131:0x9E559 131:0x9E55F */
+            move_cost_map[F544_CELL(5, 10)] = F544_COST_BLOCKED;      /* raw +0xD7 */  /* 131:0x9E565 */
+        if (battlefield->walls[3] == F544_WALL_UNKNOWN_1)                              /* 131:0x9E56E 131:0x9E574 */
+            move_cost_map[F544_CELL(8, 10)] = F544_COST_BLOCKED;      /* raw +0xDA */  /* 131:0x9E57A */
+        if (battlefield->walls[12] == F544_WALL_UNKNOWN_1)                             /* 131:0x9E583 131:0x9E589 */
+            move_cost_map[F544_CELL(5, 13)] = F544_COST_BLOCKED;      /* raw +0x116 */ /* 131:0x9E58F */
+        if (battlefield->walls[15] == F544_WALL_UNKNOWN_1)                             /* 131:0x9E598 131:0x9E59E */
+            move_cost_map[F544_CELL(8, 13)] = F544_COST_BLOCKED;      /* raw +0x119 */ /* 131:0x9E5A4 */
+    }
+    if (F544_BF_W(F544_BF_UNKNOWN_14F2) != F544_BF14F2_UNKNOWN_2)                     /* 131:0x9E5AD 131:0x9E5B3 */
+        move_cost_map[F544_CELL(6, 11)] = F544_COST_BLOCKED;          /* raw +0xED */  /* 131:0x9E5B9 */
+
+    if ((_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)              /* 131:0x9E5CC 131:0x9E5D1 131:0x9E5D3 */
+        || (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_10)           /* 131:0x9E5E4 131:0x9E5E9 131:0x9E5EB */
+        || (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_80)           /* 131:0x9E5FC 131:0x9E601 131:0x9E603 */
+        || (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)         /* 131:0x9E614 131:0x9E61A 131:0x9E61C */
+        || (battlefield->walled != BF_WALLED_TRUE                                     /* 131:0x9E623 131:0x9E629 */
+            && F544_CE8 == 0)) {                                                      /* 131:0x9E62F 131:0x9E635 131:0x9E637 */
+        /* nothing: every exit jumps to the tail at 0x9E794 */
+    } else if (Battle_Unit_In_City_Wall_Box(battle_unit_idx)) {                       /* 131:0x9E63F 131:0x9E643 131:0x9E645 */
+        for (x = 0; x < F544_BOX_SIZE; x++) {                                         /* 131:0x9E64A 131:0x9E722 131:0x9E725 */
+            for (y = 0; y < F544_BOX_SIZE; y++) {                                     /* 131:0x9E64F 131:0x9E719 131:0x9E71C */
+                if (x == F544_BOX_LAST && y == F544_BOX_SKIP_ROW                      /* 131:0x9E654 131:0x9E657 131:0x9E659 131:0x9E65C */
+                    && F544_CE8 == 0)                                                 /* 131:0x9E662 131:0x9E668 */
+                    continue;                                                         /* 131:0x9E66A */
+                if (battlefield->walls[y * F544_BOX_SIZE + x] != F544_WALL_UNKNOWN_1  /* 131:0x9E67F 131:0x9E685 */
+                    && F544_CE8 <= 0)                                                 /* 131:0x9E68B 131:0x9E691 */
+                    continue;                                                         /* 131:0x9E693 */
+                if (x == 0) {                                                         /* 131:0x9E696 131:0x9E698 */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT - 1, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* 131:0x9E6AA */
+                    if (y == 0)                                                       /* 131:0x9E6AE 131:0x9E6B0 */
+                        move_cost_map[F544_CELL(4, 9)] = F544_COST_BLOCKED;   /* raw +0xC1 */  /* 131:0x9E6B6 */
+                    if (y == F544_BOX_LAST)                                           /* 131:0x9E6BB 131:0x9E6BE */
+                        move_cost_map[F544_CELL(4, 14)] = F544_COST_BLOCKED;  /* raw +0x12A */ /* 131:0x9E6C4 */
+                }
+                if (y == 0)                                                           /* 131:0x9E6C9 131:0x9E6CB */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT, 9) + x] = F544_COST_BLOCKED; /* raw +0xC2+x */ /* 131:0x9E6D1 */
+                if (x == F544_BOX_LAST) {                                             /* 131:0x9E6D6 131:0x9E6D9 */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT + 4, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* 131:0x9E6EB */
+                    if (y == 0)                                                       /* 131:0x9E6EF 131:0x9E6F1 */
+                        move_cost_map[F544_CELL(9, 9)] = F544_COST_BLOCKED;   /* raw +0xC6 */  /* 131:0x9E6F7 */
+                    if (y == F544_BOX_LAST)                                           /* 131:0x9E6FC 131:0x9E6FF */
+                        move_cost_map[F544_CELL(9, 14)] = F544_COST_BLOCKED;  /* raw +0x12F */ /* 131:0x9E705 */
+                }
+                if (y == F544_BOX_LAST)                                               /* 131:0x9E70A 131:0x9E70D */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT, 14) + x] = F544_COST_BLOCKED; /* raw +0x12B+x */ /* 131:0x9E713 */
+            }
+        }
+    } else {                                                                          /* 131:0x9E647 */
+        for (x = 0; x < F544_BOX_SIZE; x++) {                                         /* 131:0x9E72C 131:0x9E78F 131:0x9E792 */
+            for (y = 0; y < F544_BOX_SIZE; y++) {                                     /* 131:0x9E730 131:0x9E789 131:0x9E78C */
+                if (x == F544_BOX_LAST && y == F544_BOX_SKIP_ROW                      /* 131:0x9E734 131:0x9E737 131:0x9E739 131:0x9E73C */
+                    && F544_CE8 == 0)                                                 /* 131:0x9E742 131:0x9E748 */
+                    continue;                                                         /* 131:0x9E74A */
+                if (battlefield->walls[y * F544_BOX_SIZE + x] == F544_WALL_UNKNOWN_1  /* 131:0x9E75E 131:0x9E764 */
+                    || F544_CE8 > 0)                                                  /* 131:0x9E76A 131:0x9E770 */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT + x, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* 131:0x9E772 131:0x9E784 */
+            }
+        }
+    }
+
+    /* Unreachable: the test immediate is 0, so ZF is always set (131:0x9E7A2, je 0x9E817). */
+    if ((_battle_units[battle_unit_idx].Abilities & F544_UA_MASK_0)                   /* 131:0x9E7A2 131:0x9E7A8 */
+        && F544_CE8 != 0                                                              /* 131:0x9E7AE 131:0x9E7B4 */
+        && !(_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)          /* 131:0x9E7C4 131:0x9E7C9 */
+        && !(_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_10)          /* 131:0x9E7D9 131:0x9E7DE */
+        && !Battle_Unit_In_City_Wall_Box(battle_unit_idx)) {                          /* 131:0x9E7E5 131:0x9E7E9 131:0x9E7EB */
+        for (x = 0; x < F544_BOX_SIZE; x++)                                           /* 131:0x9E7ED 131:0x9E812 131:0x9E815 */
+            for (y = 0; y < F544_BOX_SIZE; y++)                                       /* 131:0x9E7F1 131:0x9E80C 131:0x9E80F */
+                move_cost_map[F544_CELL(F544_BOX_LEFT + x, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* 131:0x9E7F5 131:0x9E807 */
+    }
+}
+
+/* far 04D8:0025; called by the fill at 0x6D6C2. The relaxation body appears three times in the
+ * binary, once per neighbour table; each copy is written out. */
+void __far FUN_DC12F(int16_t start_cgx, int16_t start_cgy, int16_t budget)
+{
+    uint8_t cell_cost;      /* [bp-0x18] */
+    uint8_t new_cost;       /* [bp-0x17] */
+    int16_t cost_before;    /* [bp-0x16] */
+    int16_t sweep_rows;     /* [bp-0x14] */
+    int16_t nbr_cost;       /* [bp-0x12] */
+    int16_t inner_cols;     /* [bp-0x10] */
+    int16_t col;            /* [bp-0x0E] */
+    int16_t row;            /* [bp-0x0C] */
+    int16_t prev_parent;    /* [bp-0x0A] */
+    int16_t changed;        /* [bp-0x08] */
+    int16_t k;              /* [bp-0x06] */
+    int16_t y;              /* [bp-0x04] */
+    int16_t x;              /* [bp-0x02] */
+    int16_t cell;           /* cx */
+    int16_t n;              /* si */
+    int16_t d;              /* di */
+
+    path_length = F544_PATH_LENGTH_NONE;                                    /* 131:0xDC137 */
+    for (k = 0; k < F544_GRID_CELLS; k++)                                   /* 131:0xDC13D 131:0xDC157 131:0xDC15C */
+        g_D144[k] = k;                                                      /* 131:0xDC144 131:0xDC152 */
+    for (k = 0; k < F544_GRID_CELLS; k++)                                   /* 131:0xDC15E 131:0xDC172 131:0xDC177 */
+        path_cost[k] = F544_PATH_COST_UNREACHED;                            /* 131:0xDC165 131:0xDC16C */
+    path_cost[start_cgy * F544_GRID_W + start_cgx] = F544_PATH_COST_START;  /* 131:0xDC179 131:0xDC18A */
+
+    changed = F544_PATH_CHANGED;                                            /* 131:0xDC18D */
+    while (changed == F544_PATH_CHANGED) {                                  /* 131:0xDC3A3 131:0xDC3A7 */
+        changed = F544_PATH_UNCHANGED;                                      /* 131:0xDC195 */
+        inner_cols = F544_SWEEP_INNER_COLS;                                 /* 131:0xDC19A */
+        sweep_rows = F544_SWEEP_ROWS;                                       /* 131:0xDC19F */
+        for (cell = 0, row = 0; row < sweep_rows; cell++, row++) {          /* 131:0xDC1A4 131:0xDC394 131:0xDC39E */
+            /* column 0: table 0x70D8 */
+            cell_cost = move_cost_map[cell];                                /* 131:0xDC1AE */
+            if (cell_cost != F544_COST_BLOCKED) {                           /* 131:0xDC1B9 131:0xDC1BD */
+                prev_parent = g_D144[cell];                                 /* 131:0xDC1C2 */
+                for (d = 0; d < F544_NEIGHBOURS; d++) {                     /* 131:0xDC1D1 131:0xDC243 131:0xDC246 */
+                    n = cell + g_70D8[d];                                   /* 131:0xDC1D5 */
+                    if (n >= 0 && n < F544_GRID_CELLS) {                    /* 131:0xDC1E1 131:0xDC1E3 131:0xDC1E5 131:0xDC1E9 */
+                        nbr_cost = path_cost[n];                            /* 131:0xDC1EB */
+                        if (nbr_cost != F544_PATH_COST_UNREACHED) {         /* 131:0xDC1F8 131:0xDC1FD */
+                            new_cost = (uint8_t)nbr_cost + cell_cost;       /* 8-bit, carry dropped; 131:0xDC202 */
+                            if (path_cost[cell] > new_cost) {               /* unsigned; 131:0xDC210 131:0xDC213 */
+                                g_D144[cell] = n;                           /* 131:0xDC21F */
+                                path_cost[cell] = new_cost;                 /* 131:0xDC22A */
+                                if (g_D144[cell] != prev_parent)            /* 131:0xDC238 131:0xDC23B */
+                                    changed = F544_PATH_CHANGED;            /* 131:0xDC23D */
+                            }
+                        }
+                    }
+                }
+            }
+            cell++;                                                         /* 131:0xDC248 */
+            /* columns 1..19: table 0x70C8 */
+            for (col = 0; col < inner_cols; cell++, col++) {                /* 131:0xDC249 131:0xDC2EB 131:0xDC2F5 */
+                cell_cost = move_cost_map[cell];                            /* 131:0xDC251 */
+                if (cell_cost != F544_COST_BLOCKED) {                       /* 131:0xDC25C 131:0xDC260 */
+                    prev_parent = g_D144[cell];                             /* 131:0xDC265 */
+                    for (d = 0; d < F544_NEIGHBOURS; d++) {                 /* 131:0xDC274 131:0xDC2E6 131:0xDC2E9 */
+                        n = cell + g_70C8[d];                               /* 131:0xDC278 */
+                        if (n >= 0 && n < F544_GRID_CELLS) {                /* 131:0xDC284 131:0xDC286 131:0xDC288 131:0xDC28C */
+                            nbr_cost = path_cost[n];                        /* 131:0xDC28E */
+                            if (nbr_cost != F544_PATH_COST_UNREACHED) {     /* 131:0xDC29B 131:0xDC2A0 */
+                                new_cost = (uint8_t)nbr_cost + cell_cost;   /* 131:0xDC2A5 */
+                                if (path_cost[cell] > new_cost) {           /* 131:0xDC2B3 131:0xDC2B6 */
+                                    g_D144[cell] = n;                       /* 131:0xDC2C2 */
+                                    path_cost[cell] = new_cost;             /* 131:0xDC2CD */
+                                    if (g_D144[cell] != prev_parent)        /* 131:0xDC2DB 131:0xDC2DE */
+                                        changed = F544_PATH_CHANGED;        /* 131:0xDC2E0 */
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            /* column 20: table 0x70E8 */
+            cell_cost = move_cost_map[cell];                                /* 131:0xDC2FA */
+            if (cell_cost != F544_COST_BLOCKED) {                           /* 131:0xDC305 131:0xDC309 */
+                prev_parent = g_D144[cell];                                 /* 131:0xDC30E */
+                for (d = 0; d < F544_NEIGHBOURS; d++) {                     /* 131:0xDC31D 131:0xDC38F 131:0xDC392 */
+                    n = cell + g_70E8[d];                                   /* 131:0xDC321 */
+                    if (n >= 0 && n < F544_GRID_CELLS) {                    /* 131:0xDC32D 131:0xDC32F 131:0xDC331 131:0xDC335 */
+                        nbr_cost = path_cost[n];                            /* 131:0xDC337 */
+                        if (nbr_cost != F544_PATH_COST_UNREACHED) {         /* 131:0xDC344 131:0xDC349 */
+                            new_cost = (uint8_t)nbr_cost + cell_cost;       /* 131:0xDC34E */
+                            if (path_cost[cell] > new_cost) {               /* 131:0xDC35C 131:0xDC35F */
+                                g_D144[cell] = n;                           /* 131:0xDC36B */
+                                path_cost[cell] = new_cost;                 /* 131:0xDC376 */
+                                if (g_D144[cell] != prev_parent)            /* 131:0xDC384 131:0xDC387 */
+                                    changed = F544_PATH_CHANGED;            /* 131:0xDC389 */
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    for (y = 0; y < F544_GRID_H; y++) {                                     /* 131:0xDC3AC 131:0xDC421 131:0xDC425 */
+        for (x = 0; x < F544_GRID_W; x++) {                                 /* 131:0xDC3B3 131:0xDC418 131:0xDC41C */
+            cell = y * F544_GRID_W + x;                                     /* 131:0xDC3BA 131:0xDC3C5 */
+            g_D144[cell] = F544_PATH_NOT_REACHABLE;                         /* 131:0xDC3D1 */
+            if (path_cost[cell] != F544_PATH_COST_UNREACHED) {              /* 131:0xDC3DB 131:0xDC3DE */
+                cell_cost = move_cost_map[cell];                            /* 131:0xDC3E0 */
+                cost_before = (int16_t)path_cost[cell] - (int16_t)cell_cost; /* word; 131:0xDC3FA 131:0xDC3FC */
+                if (budget > cost_before)                                   /* signed; 131:0xDC402 131:0xDC405 */
+                    g_D144[cell] = F544_PATH_REACHABLE;                     /* 131:0xDC411 */
+            }
+        }
+    }
+}
+
+/* overlay 91 slot 6, far 02D8:003E; 18 far call sites (evidence) */
+void __far FUN_6D3EE(void)
+{
+    int16_t i;              /* [bp-0x02] */
+    int16_t row_base;       /* [bp-0x04] */
+    int16_t start_cgx;      /* [bp-0x06] dead store */
+    int16_t start_cgy;      /* [bp-0x08] dead store */
+    int16_t target_count;   /* [bp-0x0A] dead counter */
+    int16_t moves2;         /* [bp-0x0C] dead store */
+    int16_t movement;       /* [bp-0x0E] dead store */
+    int16_t move_kind;      /* [bp-0x10] */
+    int16_t budget_fixed;   /* [bp-0x12] */
+    int16_t row;            /* si */
+    int16_t budget;         /* di */
+
+    Set_Movement_Cost_Map(g_C582);                                          /* 131:0x6D3F6 131:0x6D3FB */
+
+    for (i = 0; i < _combat_total_unit_count; i++)                          /* 131:0x6D3FF 131:0x6D455 131:0x6D459 */
+        if (_battle_units[i].status == BUS_ACTIVE)                          /* 131:0x6D414 131:0x6D419 */
+            move_cost_map[_battle_units[i].cgy * F544_GRID_W
+                          + _battle_units[i].cgx] = F544_COST_BLOCKED;      /* 131:0x6D41B 131:0x6D44C */
+
+    for (i = 0; i < g_D152; i++)                                            /* 131:0x6D45B 131:0x6D49B 131:0x6D49F */
+        move_cost_map[vortices[i].cgy * F544_GRID_W
+                      + vortices[i].cgx] = F544_COST_BLOCKED;               /* 131:0x6D462 131:0x6D492 */
+
+    if (F544_BF_W(F544_BF_UNKNOWN_14F2) != F544_BF14F2_UNKNOWN_0)           /* 131:0x6D4A5 131:0x6D4AB */
+        move_cost_map[F544_CELL(6, 11)] = F544_COST_BLOCKED;    /* raw +0xED */ /* 131:0x6D4B1 */
+
+    if (battlefield->walled == BF_WALLED_TRUE                               /* 131:0x6D4BA 131:0x6D4C0 */
+        || F544_CE8 > 0)                                                    /* 131:0x6D4C6 131:0x6D4CC */
+        Update_Move_Map_City_Area_Restrictions(g_C582);                     /* 131:0x6D4CE 131:0x6D4D2 */
+
+    budget_fixed = ST_FALSE;                                                /* 131:0x6D4D8 */
+    move_kind = FUN_6D8B4(g_C582);                                          /* 131:0x6D4E3 131:0x6D4E7 */
+    if (move_kind == F544_MOVE_KIND_UNKNOWN_6                               /* 131:0x6D4EA 131:0x6D4EE */
+        || move_kind == F544_MOVE_KIND_UNKNOWN_7)                           /* 131:0x6D4F0 131:0x6D4F4 */
+        budget_fixed = ST_TRUE;                                             /* 131:0x6D4F6 */
+    movement  = _battle_units[g_C582].movement_points;                      /* 131:0x6D509 131:0x6D50E  dead */
+    moves2    = Unit_Moves2(_battle_units[g_C582].unit_idx);                /* 131:0x6D523 131:0x6D529  dead */
+    start_cgx = _battle_units[g_C582].cgx;                                  /* 131:0x6D53A 131:0x6D53E  dead */
+    start_cgy = _battle_units[g_C582].cgy;                                  /* 131:0x6D54F 131:0x6D553  dead */
+
+    for (row = 0; row < F544_GRID_H; row++)                                 /* 131:0x6D556 131:0x6D579 131:0x6D57C */
+        for (i = 0; i < F544_GRID_W; i++)                                   /* 131:0x6D55A 131:0x6D572 131:0x6D576 */
+            _combat_grid_rows[row][i] = F544_CG_UNKNOWN_FE;                 /* 131:0x6D561 131:0x6D56C */
+
+    if (battlefield->walled == BF_WALLED_TRUE                                       /* 131:0x6D582 131:0x6D588 */
+        && _battle_units[g_C582].controller_idx == _combat_attacker_player          /* 131:0x6D59D 131:0x6D5A1 */
+        && (_battle_units[g_C582].Abilities & F544_UA_WALL_CRUSHER)) {              /* 131:0x6D5B1 131:0x6D5B7 */
+        for (row = 0; row < F544_GRID_H; row++)                             /* 131:0x6D5B9 131:0x6D5EC 131:0x6D5EF */
+            for (i = 0; i < F544_GRID_W; i++)                               /* 131:0x6D5BD 131:0x6D5E5 131:0x6D5E9 */
+                if (Combat_Grid_Cell_Has_City_Wall(i, row)
+                        == F544_WALL_CELL_TEST_TRUE)                        /* 131:0x6D5C8 131:0x6D5CF 131:0x6D5D2 */
+                    _combat_grid_rows[row][i] = F544_CG_WALL_CELL;          /* 131:0x6D5D4 131:0x6D5DF */
+    }
+
+    for (i = 0; i < _combat_total_unit_count; i++)                          /* 131:0x6D5F1 131:0x6D65B 131:0x6D65F */
+        if (_battle_units[i].status == BUS_ACTIVE                           /* 131:0x6D606 131:0x6D60B */
+            && _battle_units[i].Image_Effect != F544_IMAGE_EFFECT_UNKNOWN_5) /* 131:0x6D61B 131:0x6D620 */
+            _combat_grid_rows[_battle_units[i].cgy][_battle_units[i].cgx]
+                = (int8_t)i;                                 /* low byte */ /* 131:0x6D64E 131:0x6D653 */
+
+    budget = 0;                                                             /* 131:0x6D661 */
+    if (budget_fixed == ST_FALSE)                                           /* 131:0x6D663 131:0x6D667 */
+        budget = _battle_units[g_C582].movement_points;     /* int8, cbw */ /* 131:0x6D677 131:0x6D67C */
+    else if (_battle_units[g_C582].movement_points > 0)                     /* 131:0x6D68E 131:0x6D693 */
+        budget = F544_MOVE_BUDGET_KIND_6_7;                                 /* 131:0x6D695 */
+
+    target_count = 0;                                                       /* 131:0x6D698  dead */
+    FUN_DC12F(_battle_units[g_C582].cgx,
+              _battle_units[g_C582].cgy, budget);                           /* 131:0x6D69D 131:0x6D6C2 */
+
+    for (row = 0; row < F544_GRID_H; row++) {                               /* 131:0x6D6CA 131:0x6D70D 131:0x6D710 */
+        row_base = row * F544_GRID_W;                                       /* 131:0x6D6CE 131:0x6D6D5 */
+        for (i = 0; i < F544_GRID_W; i++) {                                 /* 131:0x6D6D8 131:0x6D706 131:0x6D70A */
+            if (g_D144[row_base + i] == F544_PATH_REACHABLE) {              /* 131:0x6D6ED 131:0x6D6F0 */
+                _combat_grid_rows[row][i] = F544_CG_MOVE_TARGET;            /* 131:0x6D6F2 131:0x6D6FD */
+                target_count++;                                             /* 131:0x6D700  dead */
+            }
+        }
+    }
+
+    _combat_grid_rows[_battle_units[g_C582].cgy][_battle_units[g_C582].cgx]
+        = (int8_t)g_C582;                                    /* low byte */ /* 131:0x6D73E 131:0x6D744 */
 }
