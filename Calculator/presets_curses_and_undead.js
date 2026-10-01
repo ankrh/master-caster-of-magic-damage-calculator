@@ -2084,4 +2084,21 @@ definePresets({
     bUnitName:'Golem', b: { abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.600, sdDmgToB: 2.298 },
   },
+  totalCapAfterCounterHealMoM131: {
+    desc: 'The counter\'s Life Steal adds Extra Hits to B before A\'s melee. B starts the click with 5 HP; A\'s 20 certain hits are booked uncapped as regular damage, while the published cumulative total stays at 5 (CLAUDE.md, Architecture). Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:20, toHitMod:70, hp:20, res:10 },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, hp:5,
+      dosSpecial: { magnitude:10, flags: { stoningTouch:false, deathTouch:false, lifeSteal:true, poison:false, holyBonus:false, resistanceToAll:false } } },
+    expected: { dmgToA: 6.484, sdDmgToA: 2.878, dmgToB: 5.000, sdDmgToB: 0.000, regDmgToA: 1.000, sdRegDmgToA: 0.000, undDmgToA: 5.484, sdUndDmgToA: 2.878, regDmgToB: 20.000, sdRegDmgToB: 0.000, healToB: 5.484, sdHealToB: 2.878 },
+  },
+  totalCapFirstStrikeHasteHealMoM131: {
+    desc: 'When A\'s Cause Fear leaves its figure attacking, First Strike and Haste book 8 uncapped regular damage to B. B\'s counter heals itself before the repeat, but published cumulative damage is capped at its initial 5 HP (CLAUDE.md, Architecture). The feared count is reused across both strikes. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:4, toHitMod:70, hp:20, res:10,
+      abilities: { firstStrike:true, haste:true, fear:true } },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, hp:5, res:9,
+      dosSpecial: { magnitude:10, flags: { stoningTouch:false, deathTouch:false, lifeSteal:true, poison:false, holyBonus:false, resistanceToAll:false } } },
+    expected: { dmgToA: 5.838, sdDmgToA: 3.351, dmgToB: 4.502, sdDmgToB: 1.497, regDmgToA: 0.900, sdRegDmgToA: 0.299, undDmgToA: 4.938, sdUndDmgToA: 3.187, regDmgToB: 7.203, sdRegDmgToB: 2.396, healToB: 4.938, sdHealToB: 3.187 },
+  },
 });

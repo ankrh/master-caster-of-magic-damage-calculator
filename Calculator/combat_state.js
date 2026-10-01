@@ -509,7 +509,7 @@ function applyDamagePhase(joint, phase, targetTotalRemHP) {
           let nextPath = applyOutcomeToHealingPath(path, phase.source, outcome);
           nextPath = { ...nextPath, probability,
             [phase.target + 'DamageTaken']:
-              nextPath[phase.target + 'DamageTaken'] + shown,
+              Math.min(nextPath[phase.target + 'DamageTaken'] + shown, targetTotalRemHP),
             [phase.target + 'State']: (phase.appliesToRecord ? applyOutcomeDamageToRecord
               : applyOutcomeDamageToState)(nextPath[phase.target + 'State'], outcome) };
           const newTargetCum = Math.min(targetCum + shown, targetTotalRemHP);
@@ -570,8 +570,8 @@ function applySimultaneousPair(joint, subA, subB, aTotalRemHP, bTotalRemHP) {
             nextPath = {
               ...nextPath,
               probability,
-              aDamageTaken: nextPath.aDamageTaken + shownA,
-              bDamageTaken: nextPath.bDamageTaken + shownB,
+              aDamageTaken: Math.min(nextPath.aDamageTaken + shownA, aTotalRemHP),
+              bDamageTaken: Math.min(nextPath.bDamageTaken + shownB, bTotalRemHP),
               aState: applyOutcomeDamageToState(nextPath.aState, outcomeA),
               bState: applyOutcomeDamageToState(nextPath.bState, outcomeB),
             };
@@ -651,7 +651,8 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
             tallyRiderOutcome(fsTally, fsOutcome, pFs);
             let postFsPath = applyOutcomeToHealingPath(path, 'a', fsOutcome);
             postFsPath = { ...postFsPath, probability: pFs,
-              bDamageTaken: postFsPath.bDamageTaken + shownDamage(fsOutcome.damage, capB),
+              bDamageTaken: Math.min(postFsPath.bDamageTaken
+                + shownDamage(fsOutcome.damage, capB), ctx.bRemHP),
               bState: applyOutcomeDamageToState(postFsPath.bState, fsOutcome) };
             const newCumB = Math.min(cumB + shownDamage(fsOutcome.damage, capB), ctx.bRemHP);
             addHealingPath(postFsJoint[cumA][newCumB], postFsPath);
@@ -693,10 +694,10 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
                 finalPath = {
                   ...finalPath,
                   probability,
-                  aDamageTaken: finalPath.aDamageTaken
-                    + shownDamage(counterOutcome.damage, capAAfterFs),
-                  bDamageTaken: finalPath.bDamageTaken
-                    + shownDamage(secondOutcome.damage, capBAfterCounter),
+                  aDamageTaken: Math.min(finalPath.aDamageTaken
+                    + shownDamage(counterOutcome.damage, capAAfterFs), ctx.aRemHP),
+                  bDamageTaken: Math.min(finalPath.bDamageTaken
+                    + shownDamage(secondOutcome.damage, capBAfterCounter), ctx.bRemHP),
                   aState: applyOutcomeDamageToState(finalPath.aState, counterOutcome),
                   bState: applyOutcomeDamageToState(finalPath.bState, secondOutcome),
                 };
