@@ -13895,3 +13895,192 @@ done:
     FUN_07795();                                               /* 131:0x8C2F..0x8C34 call 0x8C2F */
     return result;                                            /* 131:0x8C34..0x8C39 */
 }
+
+/* ========================================================================
+ * F571 -- MoM 1.31 FUN_DB3C8, producer of four battlefield cost grids.
+ * Code [0xDB3C8,0xDB7CA), overlay 154; switch data [0xDB7CB,0xDB7D5).
+ * F571.cost-grid-producer.evidence.md owns the ledger and binary provenance.
+ *
+ * Uses F544's raw battlefield/grid notation. Each access independently reloads
+ * far DS:0x9274, with 16-bit effective-offset wrapping; no cached pointer or
+ * flat-object allocation size is implied. These are memory-access notation,
+ * not additional engine calls. All row/column arithmetic is in signed range.
+ *
+ * Caller-shaped signature: 0xD98CE..0xD98DA supplies and removes two word
+ * arguments, neither read here. Their signedness/meaning and original C return
+ * type are unknown. Displayed void is memory-effect pseudocode: machine AX
+ * retains 441, DX 0 and CX 22, not an inferred return-value contract.
+ * ======================================================================== */
+void __far FUN_DB3C8(uint16_t unused_0, uint16_t unused_1)
+{
+    int16_t r;       /* CX */
+    int16_t c;       /* SI; incoming SI saved/restored */
+    uint16_t v;      /* zero-extended byte; DI saved/restored */
+
+    /*
+     * Pass 1: complete 22 x 21 traversal.
+     * Signed row test: 131:0xDB53F JGE exits at r >= 22.
+     * Signed column test: 131:0xDB536 JGE exits at c >= 21.
+     */
+    for (r = 0; r < (int16_t)22; ++r) {
+        for (c = 0; c < (int16_t)21; ++c) {
+            v = (uint16_t)F544_BF_GRID(0x039C, r, c);
+            /* 131:0xDB3E6 byte load; 131:0xDB3EB clears AH. */
+
+            /*
+             * 131:0xDB3F4 unsigned JBE admits 0..4.
+             * 131:0xDB3F6 otherwise jumps to 131:0xDB532.
+             * Values 5..255 perform no store in this pass.
+             */
+            if ((uint32_t)v > UINT32_C(4))
+                goto pass1_next;
+
+            switch (v) { /* 131:0xDB3FB indirect dispatch */
+            case 0:      /* destination 131:0xDB400 */
+case0_body:
+                F544_BF_GRID(0x0738, r, c) = 0x02; /* 131:0xDB40F */
+                F544_BF_GRID(0x0906, r, c) = 0x02; /* 131:0xDB424 */
+                F544_BF_GRID(0x0AD4, r, c) = 0x02; /* 131:0xDB439 */
+tail_ff:
+                F544_BF_GRID(0x0CA2, r, c) = 0xFF; /* 131:0xDB44E */
+                goto pass1_next;         /* 131:0xDB454 */
+
+            case 1:      /* destination 131:0xDB457 */
+                F544_BF_GRID(0x0738, r, c) = 0x04; /* 131:0xDB466 */
+                F544_BF_GRID(0x0906, r, c) = 0x02; /* 131:0xDB47B */
+                F544_BF_GRID(0x0AD4, r, c) = 0x04; /* 131:0xDB490 */
+                goto tail_ff;
+                /* 131:0xDB496 -> 131:0xDB43F */
+
+            case 2:      /* destination 131:0xDB498 */
+                goto case0_body;
+                /* 131:0xDB498 -> 131:0xDB400 */
+
+            case 3:      /* destination 131:0xDB49B */
+                F544_BF_GRID(0x0738, r, c) = 0x04; /* 131:0xDB4AA */
+                F544_BF_GRID(0x0906, r, c) = 0x02; /* 131:0xDB4BF */
+                F544_BF_GRID(0x0AD4, r, c) = 0x04; /* 131:0xDB4D4 */
+                goto tail_02;
+                /* 131:0xDB4DA -> 131:0xDB51B */
+
+            case 4:      /* destination 131:0xDB4DC */
+                F544_BF_GRID(0x0738, r, c) = 0xFF; /* 131:0xDB4EB */
+                F544_BF_GRID(0x0906, r, c) = 0x02; /* 131:0xDB500 */
+                F544_BF_GRID(0x0AD4, r, c) = 0xFF; /* 131:0xDB515 */
+tail_02:
+                F544_BF_GRID(0x0CA2, r, c) = 0x02; /* 131:0xDB52A */
+                goto pass1_next;         /* 131:0xDB530 */
+            }
+
+pass1_next:
+            ; /* 131:0xDB532 increments c before its signed test. */
+        }
+        /* 131:0xDB53B increments r before its signed test. */
+    }
+
+    /*
+     * Pass 2: begins only after all of pass 1.
+     * Signed column JL: 131:0xDB5C7, c < 21.
+     * Signed row JGE: 131:0xDB5CD, exit at r >= 22.
+     */
+    for (r = 0; r < (int16_t)22; ++r) {
+        for (c = 0; c < (int16_t)21; ++c) {
+            v = (uint16_t)F544_BF_GRID(0x056A, r, c);
+            /* 131:0xDB55C byte load; 131:0xDB561 clears AH. */
+
+            /*
+             * 131:0xDB567 skips on v == 0.
+             * 131:0xDB56D skips on v == 0x0081.
+             * Equality comparisons have no signed-order distinction.
+             */
+            if (v != (uint16_t)0 && v != (uint16_t)0x0081) {
+                F544_BF_GRID(0x0738, r, c) = 0x01; /* 131:0xDB57E */
+                F544_BF_GRID(0x0906, r, c) = 0x02; /* 131:0xDB593 */
+                F544_BF_GRID(0x0AD4, r, c) = 0x01; /* 131:0xDB5A8 */
+                F544_BF_GRID(0x0CA2, r, c) = 0xFF; /* 131:0xDB5BD */
+            }
+            /* 131:0xDB5C3 increments c. */
+        }
+        /* 131:0xDB5C9 increments r. */
+    }
+
+    /*
+     * Pass 3.
+     * 131:0xDB636 JG tests signed (int16_t)(11-r) > c.
+     * 131:0xDB63C JL tests signed r < 11.
+     * SUB is 16-bit; these actual values do not overflow.
+     */
+    for (r = 0; r < (int16_t)11; ++r) {
+        for (c = 0; (int16_t)(11 - r) > c; ++c) {
+            F544_BF_GRID(0x0738, r, c) = 0xFF; /* 131:0xDB5E9 */
+            F544_BF_GRID(0x0906, r, c) = 0xFF; /* 131:0xDB5FE */
+            F544_BF_GRID(0x0AD4, r, c) = 0xFF; /* 131:0xDB613 */
+            F544_BF_GRID(0x0CA2, r, c) = 0xFF; /* 131:0xDB628 */
+        }
+    }
+
+    /*
+     * Pass 4.
+     * 131:0xDB69E adds 0xFFF7 modulo 65536: low-word r-9.
+     * 131:0xDB6A3 JG tests signed (int16_t)(r-9) > c.
+     * 131:0xDB6A9 JL tests signed r < 22.
+     */
+    for (r = 10; r < (int16_t)22; ++r) {
+        for (c = 0; (int16_t)(r - 9) > c; ++c) {
+            F544_BF_GRID(0x0738, r, c) = 0xFF; /* 131:0xDB656 */
+            F544_BF_GRID(0x0906, r, c) = 0xFF; /* 131:0xDB66B */
+            F544_BF_GRID(0x0AD4, r, c) = 0xFF; /* 131:0xDB680 */
+            F544_BF_GRID(0x0CA2, r, c) = 0xFF; /* 131:0xDB695 */
+        }
+    }
+
+    /*
+     * Pass 5.
+     * 131:0xDB6B1 forms low-word r+10.
+     * 131:0xDB710 JL tests signed c < 21.
+     * 131:0xDB716 JL tests signed r < 12.
+     * r == 11 starts at c == 21 and performs no stores.
+     */
+    for (r = 0; r < (int16_t)12; ++r) {
+        for (c = (int16_t)(r + 10); c < (int16_t)21; ++c) {
+            F544_BF_GRID(0x0738, r, c) = 0xFF; /* 131:0xDB6C7 */
+            F544_BF_GRID(0x0906, r, c) = 0xFF; /* 131:0xDB6DC */
+            F544_BF_GRID(0x0AD4, r, c) = 0xFF; /* 131:0xDB6F1 */
+            F544_BF_GRID(0x0CA2, r, c) = 0xFF; /* 131:0xDB706 */
+        }
+    }
+
+    /*
+     * Pass 6.
+     * 131:0xDB720 forms low-word 32-r.
+     * 131:0xDB77E JL tests signed c < 21.
+     * 131:0xDB784 JL tests signed r < 22.
+     * r == 10 starts at c == 22; r == 11 starts at c == 21.
+     * Both iterations perform no stores.
+     */
+    for (r = 10; r < (int16_t)22; ++r) {
+        for (c = (int16_t)(32 - r); c < (int16_t)21; ++c) {
+            F544_BF_GRID(0x0738, r, c) = 0xFF; /* 131:0xDB735 */
+            F544_BF_GRID(0x0906, r, c) = 0xFF; /* 131:0xDB74A */
+            F544_BF_GRID(0x0AD4, r, c) = 0xFF; /* 131:0xDB75F */
+            F544_BF_GRID(0x0CA2, r, c) = 0xFF; /* 131:0xDB774 */
+        }
+    }
+
+    /*
+     * Separate pointer reloads and 16-bit word reads.
+     * The second read occurs only if the first is nonzero.
+     * 131:0xDB790 and 131:0xDB79C are equality exits.
+     */
+    if (F544_BF_W(0x14F2) != (uint16_t)0) {
+        if (F544_BF_W(0x14F2) != (uint16_t)2) {
+            F544_BF_B(0x0825) = 0xFF; /* 131:0xDB7A2 */
+            F544_BF_B(0x09F3) = 0xFF; /* 131:0xDB7AC */
+            F544_BF_B(0x0BC1) = 0xFF; /* 131:0xDB7B6 */
+            F544_BF_B(0x0D8F) = 0xFF; /* 131:0xDB7C0 */
+        }
+    }
+
+    /* 131:0xDB7C6..0xDB7C8 restore DI, SI, BP. */
+    return; /* 131:0xDB7C9 RETF; no inferred C return-value contract. */
+}
