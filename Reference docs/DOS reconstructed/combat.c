@@ -14838,3 +14838,241 @@ pass1_next:
     /* 131:0xDB7C6..0xDB7C8 restore DI, SI, BP. */
     return; /* 131:0xDB7C9 RETF; no inferred C return-value contract. */
 }
+
+/* ========================================================================
+ * F576: MoM 1.31 redraw per-unit outline selector, [0x7B9EA,0x7BD5E).
+ * Evidence: F576.redraw-unit.evidence.md. Other builds are not derived here.
+ * Machine-state C notation: W16(seg,off) is a little-endian word lvalue;
+ * its effective offset wraps to 16 bits. PUSH16/POP16 use SS:SP and wrap SP.
+ * LOAD_FAR_ES_BX reads offset then segment from the named DS slot.
+ * IMUL16_AX(x) assigns signed AX*x to DX:AX. These are notation primitives,
+ * not executable callees. AX/BX/CX/DX/SI/DI/BP/SP/DS/ES/SS are registers.
+ * The memory-resident locals and pointer reloads deliberately retain aliases.
+ * Field names join the existing record layout; category meanings are not
+ * derived here. No allocation separation or downstream noninterference claim.
+ * ======================================================================== */
+#define F576_BU_STRIDE 0x6E
+#define F576_BU_enchantments_lo 0x3A
+#define F576_BU_enchantments_hi 0x3C
+#define F576_BU_Combat_Effects 0x22
+#define F576_BU_Abilities 0x1C
+#define F576_UNIT_enchantments_lo 0x18
+#define F576_UNIT_enchantments_hi 0x1A
+#define F576_OUTLINE_UNKNOWN_FFFF 0xFFFF
+#define F576_OUTLINE_UNKNOWN_0 0x0000
+#define F576_OUTLINE_UNKNOWN_1 0x0001
+#define F576_OUTLINE_UNKNOWN_2 0x0002
+#define F576_OUTLINE_UNKNOWN_3 0x0003
+#define F576_OUTLINE_UNKNOWN_4 0x0004
+#define F576_COMBAT_EFFECTS_UNKNOWN_0800 0x0800
+#define F576_ENCHANTMENTS_LO_UNKNOWN_8000 0x8000
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0001 0x0001
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0002 0x0002
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0004 0x0004
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0008 0x0008
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0010 0x0010
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0020 0x0020
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0040 0x0040
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0080 0x0080
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0100 0x0100
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0200 0x0200
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0400 0x0400
+#define F576_ENCHANTMENTS_LO_UNKNOWN_0800 0x0800
+#define F576_ENCHANTMENTS_LO_UNKNOWN_1000 0x1000
+#define F576_ENCHANTMENTS_LO_UNKNOWN_2000 0x2000
+#define F576_ENCHANTMENTS_LO_UNKNOWN_4000 0x4000
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0001 0x0001
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0002 0x0002
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0004 0x0004
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0008 0x0008
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0010 0x0010
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0020 0x0020
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0040 0x0040
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0080 0x0080
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0100 0x0100
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0200 0x0200
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0400 0x0400
+#define F576_ENCHANTMENTS_HI_UNKNOWN_0800 0x0800
+#define F576_ENCHANTMENTS_HI_UNKNOWN_1000 0x1000
+#define F576_ENCHANTMENTS_HI_UNKNOWN_2000 0x2000
+#define F576_ENCHANTMENTS_HI_UNKNOWN_4000 0x4000
+#define F576_ENCHANTMENTS_HI_UNKNOWN_8000 0x8000
+#define F576_HI W16(SS,(uint16_t)(BP-2))
+#define F576_LO W16(SS,(uint16_t)(BP-4))
+#define F576_FX W16(SS,(uint16_t)(BP-6))
+/* Preserve both local reads and register masks even for a one-half test. */
+#define F576_TEST(h,l) (AX=F576_HI, DX=F576_LO, DX&=(l), AX&=(h), DX|=AX)
+
+void __far FUN_7B9EA(uint16_t battle_unit_idx)
+{
+    PUSH16(BP); BP=SP; SP=(uint16_t)(SP-6); /* 131:0x7B9EA, 131:0x7B9EB, 131:0x7B9ED */
+    PUSH16(SI); PUSH16(DI); /* 131:0x7B9F0, 131:0x7B9F1 */
+    DI=W16(SS,(uint16_t)(BP+6)); /* 131:0x7B9F2: battle_unit_idx */
+    SI=F576_OUTLINE_UNKNOWN_FFFF; /* 131:0x7B9F5 */
+    AX=DI; DX=F576_BU_STRIDE; IMUL16_AX(DX); /* 131:0x7B9F8, 131:0x7B9FA, 131:0x7B9FD */
+    LOAD_FAR_ES_BX(DS_BATTLE_UNITS); BX=(uint16_t)(BX+AX); /* 131:0x7B9FF, 131:0x7BA03 */
+    AX=W16(ES,(uint16_t)(BX+F576_BU_enchantments_hi)); /* 131:0x7BA05 */
+    DX=W16(ES,(uint16_t)(BX+F576_BU_enchantments_lo)); /* 131:0x7BA09 */
+    PUSH16(AX); AX=DI; BX=F576_BU_STRIDE; PUSH16(DX); /* 131:0x7BA0D, 131:0x7BA0E, 131:0x7BA10, 131:0x7BA13 */
+    IMUL16_AX(BX); LOAD_FAR_ES_BX(DS_BATTLE_UNITS); BX=(uint16_t)(BX+AX); /* 131:0x7BA14, 131:0x7BA16, 131:0x7BA1A */
+    AX=W16(ES,(uint16_t)(BX+F572_BU_FIELD_unit_idx)); /* 131:0x7BA1C */
+    CL=5; AX=(uint16_t)(AX<<CL); /* 131:0x7BA20, 131:0x7BA22: _UNITS stride 0x20 */
+    LOAD_FAR_ES_BX(DS_UNITS); BX=(uint16_t)(BX+AX); /* 131:0x7BA24, 131:0x7BA28 */
+    AX=POP16(); AX|=W16(ES,(uint16_t)(BX+F576_UNIT_enchantments_lo)); /* 131:0x7BA2A, 131:0x7BA2B */
+    DX=POP16(); DX|=W16(ES,(uint16_t)(BX+F576_UNIT_enchantments_hi)); /* 131:0x7BA2F, 131:0x7BA30 */
+    F576_HI=DX; F576_LO=AX; /* 131:0x7BA34, 131:0x7BA37 */
+    AX=DI; DX=F576_BU_STRIDE; IMUL16_AX(DX); /* 131:0x7BA3A, 131:0x7BA3C, 131:0x7BA3F */
+    LOAD_FAR_ES_BX(DS_BATTLE_UNITS); BX=(uint16_t)(BX+AX); /* 131:0x7BA41, 131:0x7BA45 */
+    AX=W16(ES,(uint16_t)(BX+F576_BU_Combat_Effects)); F576_FX=AX; /* 131:0x7BA47, 131:0x7BA4B */
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_8000)!=0) goto SUPPRESS; /* 131:0x7BA4E, 131:0x7BA54, 131:0x7BA5D */
+    AX=DI; DX=F576_BU_STRIDE; IMUL16_AX(DX); /* 131:0x7BA5F, 131:0x7BA61, 131:0x7BA64 */
+    LOAD_FAR_ES_BX(DS_BATTLE_UNITS); BX=(uint16_t)(BX+AX); /* 131:0x7BA66, 131:0x7BA6A */
+    if ((W16(ES,(uint16_t)(BX+F576_BU_Abilities))&UA_INVISIBILITY)==0) goto TEST_ANY; /* 131:0x7BA6C, 131:0x7BA72 */
+SUPPRESS:
+    F576_HI=0; F576_LO=0; F576_FX=0; /* 131:0x7BA74, 131:0x7BA79, 131:0x7BA7E */
+TEST_ANY:
+    AX=F576_LO; AX|=F576_HI; /* 131:0x7BA83, 131:0x7BA86 */
+    if (AX!=0) goto SELECT; /* 131:0x7BA89 */
+    if (F576_FX!=0) goto SELECT; /* 131:0x7BA8B, 131:0x7BA8F */
+    goto STORE; /* 131:0x7BA91 */
+SELECT:
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0040)!=0) { /* 131:0x7BAA2 */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BAA4 */
+        goto STORE; /* 131:0x7BAA7 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0004,0)!=0) { /* 131:0x7BAB8 */
+        SI=F576_OUTLINE_UNKNOWN_4; /* 131:0x7BABA */
+        goto STORE; /* 131:0x7BABD */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_4000,0)!=0) { /* 131:0x7BACE */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BAD0 */
+        goto STORE; /* 131:0x7BAD3 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_1000,0)!=0) { /* 131:0x7BAE4 */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BAE6 */
+        goto STORE; /* 131:0x7BAE9 */
+    }
+    if ((F576_FX&F576_COMBAT_EFFECTS_UNKNOWN_0800)!=0) { /* 131:0x7BAF1 */
+        SI=F576_OUTLINE_UNKNOWN_4; /* 131:0x7BAF3 */
+        goto STORE; /* 131:0x7BAF6 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0010)!=0) { /* 131:0x7BB07 */
+        SI=F576_OUTLINE_UNKNOWN_1; /* 131:0x7BB09 */
+        goto STORE; /* 131:0x7BB0C */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0400,0)!=0) { /* 131:0x7BB1D */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BB1F */
+        goto STORE; /* 131:0x7BB22 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_1000)!=0) { /* 131:0x7BB34 */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BB36 */
+        goto STORE; /* 131:0x7BB39 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0008,0)!=0) { /* 131:0x7BB4A */
+        SI=F576_OUTLINE_UNKNOWN_4; /* 131:0x7BB4C */
+        goto STORE; /* 131:0x7BB4F */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0001,0)!=0) { /* 131:0x7BB60 */
+        SI=F576_OUTLINE_UNKNOWN_4; /* 131:0x7BB62 */
+        goto STORE; /* 131:0x7BB65 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0400)!=0) { /* 131:0x7BB77 */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BB79 */
+        goto STORE; /* 131:0x7BB7C */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0040,0)!=0) { /* 131:0x7BB8D */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BB8F */
+        goto STORE; /* 131:0x7BB92 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_8000,0)!=0) { /* 131:0x7BBA3 */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BBA5 */
+        goto STORE; /* 131:0x7BBA8 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0080)!=0) { /* 131:0x7BBBA */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BBBC */
+        goto STORE; /* 131:0x7BBBF */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0002,0)!=0) { /* 131:0x7BBD0 */
+        SI=F576_OUTLINE_UNKNOWN_4; /* 131:0x7BBD2 */
+        goto STORE; /* 131:0x7BBD5 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0020,0)!=0) { /* 131:0x7BBE6 */
+        SI=F576_OUTLINE_UNKNOWN_0; /* 131:0x7BBE8 */
+        goto STORE; /* 131:0x7BBEA */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0020)!=0) { /* 131:0x7BBFB */
+        SI=F576_OUTLINE_UNKNOWN_1; /* 131:0x7BBFD */
+        goto STORE; /* 131:0x7BC00 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0800,0)!=0) { /* 131:0x7BC11 */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BC13 */
+        goto STORE; /* 131:0x7BC16 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0001)!=0) { /* 131:0x7BC27 */
+        SI=F576_OUTLINE_UNKNOWN_0; /* 131:0x7BC29 */
+        goto STORE; /* 131:0x7BC2B */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0002)!=0) { /* 131:0x7BC3C */
+        SI=F576_OUTLINE_UNKNOWN_4; /* 131:0x7BC3E */
+        goto STORE; /* 131:0x7BC41 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_4000)!=0) { /* 131:0x7BC53 */
+        SI=F576_OUTLINE_UNKNOWN_4; /* 131:0x7BC55 */
+        goto STORE; /* 131:0x7BC58 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0100,0)!=0) { /* 131:0x7BC69 */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BC6B */
+        goto STORE; /* 131:0x7BC6E */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0004)!=0) { /* 131:0x7BC7F */
+        SI=F576_OUTLINE_UNKNOWN_1; /* 131:0x7BC81 */
+        goto STORE; /* 131:0x7BC84 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_2000,0)!=0) { /* 131:0x7BC95 */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BC97 */
+        goto STORE; /* 131:0x7BC9A */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0100)!=0) { /* 131:0x7BCAC */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BCAE */
+        goto STORE; /* 131:0x7BCB1 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_2000)!=0) { /* 131:0x7BCC3 */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BCC5 */
+        goto STORE; /* 131:0x7BCC8 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0008)!=0) { /* 131:0x7BCD8 */
+        SI=F576_OUTLINE_UNKNOWN_1; /* 131:0x7BCDA */
+        goto STORE; /* 131:0x7BCDD */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0800)!=0) { /* 131:0x7BCEE */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BCF0 */
+        goto STORE; /* 131:0x7BCF3 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0010,0)!=0) { /* 131:0x7BD03 */
+        SI=F576_OUTLINE_UNKNOWN_0; /* 131:0x7BD05 */
+        goto STORE; /* 131:0x7BD07 */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0200,0)!=0) { /* 131:0x7BD17 */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BD19 */
+        goto STORE; /* 131:0x7BD1C */
+    }
+    if (F576_TEST(F576_ENCHANTMENTS_HI_UNKNOWN_0080,0)!=0) { /* 131:0x7BD2C */
+        SI=F576_OUTLINE_UNKNOWN_2; /* 131:0x7BD2E */
+        goto STORE; /* 131:0x7BD31 */
+    }
+    if (F576_TEST(0,F576_ENCHANTMENTS_LO_UNKNOWN_0200)!=0) { /* 131:0x7BD42 */
+        SI=F576_OUTLINE_UNKNOWN_3; /* 131:0x7BD44 */
+    }
+STORE:
+    AX=DI; DX=F576_BU_STRIDE; IMUL16_AX(DX); /* 131:0x7BD47, 131:0x7BD49, 131:0x7BD4C */
+    LOAD_FAR_ES_BX(DS_BATTLE_UNITS); BX=(uint16_t)(BX+AX); /* 131:0x7BD4E, 131:0x7BD52 */
+    W16(ES,(uint16_t)(BX+F572_BU_FIELD_outline_magic_realm))=SI; /* 131:0x7BD54 */
+    DI=POP16(); SI=POP16(); SP=BP; BP=POP16(); /* 131:0x7BD58, 131:0x7BD59, 131:0x7BD5A, 131:0x7BD5C */
+    RETF(); /* 131:0x7BD5D: consumes IP/CS, leaves argument. AX/DX retain product,
+               ES/BX retain final pointer, CL=5, CH unchanged; arithmetic flags from
+               131:0x7BD52. Saved-register restoration requires an intact frame. */
+}
+#undef F576_TEST
+#undef F576_HI
+#undef F576_LO
+#undef F576_FX
