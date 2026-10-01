@@ -19,7 +19,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 5 | **T8.5** | The unsourced engine claims in the remaining current sources get a citation or an evidence home. MoM 1.31 and shared-code part only until the user starts the other versions. |
-| 6 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
 | 7 | **F151** | A version's default-state map is built without resetting the live page. |
 | 12 | **F270** | The authored descriptions and port write-log tooltips are overhauled. Low priority, deliberately late; includes optional absent-value formatter cleanup. |
 | 13 | **F278** | The matrix worker subset is measured against all current core sources, and the choice is put to the user with the numbers. |
@@ -945,18 +944,6 @@ Subtasks: **F215.1** the two CoM2 keys.
 0 and `lifeStealMod` to null in their `isCoM2` `commonSpec`. Ablating either copy alone moves
 nothing; only both together do. The phase builder is the site that binds. CoM2 and Warlord, no
 number moves.
-
-### F140 — The matrix computes a row and column for the card that nothing renders
-
-*Category: other.* `buildMatrixCache` (`Calculator/ui_matrix.js`) appends
-`selectedMatrixUnitRow('a')` and `('b')` to the computed attacker and defender lists, but
-publishes `allAttackerIndexes` and `allDefenderIndexes` from the roster-only lists. The
-renderer and CSV use those indexes, so the custom row and column's cell work is discarded,
-and the `info.unitId != null` guard in `applyMatrixCellToMain` has no visible custom caller.
-
-Settle whether to render the selected cards as their own row and column or remove their
-hidden cell work and the unused guard branch. Preserve the ranged-attacker filter's separate
-use of the selected defender when changing construction.
 
 ### F151 — Build a version's default-state map without resetting the live page
 

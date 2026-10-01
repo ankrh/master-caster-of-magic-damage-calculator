@@ -45,7 +45,8 @@ let matrixLoadingCount = 0;
 function selectedUnitLabel(prefix) {
   const searchEl = document.getElementById(prefix + 'UnitSearch');
   const name = searchEl ? searchEl.value.trim() : '';
-  return name || (prefix === 'a' ? 'Custom attacker' : 'Custom defender');
+  const role = prefix === 'a' ? 'Custom attacker' : 'Custom defender';
+  return name ? `${role}: ${name}` : role;
 }
 
 function formatMatrixRatioValue(value, matrixMode) {
@@ -393,32 +394,20 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const selectedAttacker = selectedMatrixUnitRow('a');
   const selectedDefender = selectedMatrixUnitRow('b');
   const defenders = [...allDefenders, selectedDefender];
-  // A ranged matrix fires only from an attacker whose published record carries a conventional
-  // ranged attack, read off its click against the page's own defender. A click the port does not
-  // execute keeps the row, whose cells then carry the reasons.
+  // Roster attackers in a ranged matrix need a conventional ranged attack, read off their
+  // click against the page's defender. Custom cards always remain visible; their cells carry
+  // any refusal or unsupported reason returned by the port.
   const shoots = info => {
     if (!isRangedMatrix) return true;
     const click = matrixCellClick(info, selectedDefender, globals);
     return !click.a || hasConventionalRangedAttack(click.a);
   };
   const allAttackers = predefinedMatrixUnitRows('a', attackerEnchantments).filter(shoots);
-  const attackers = shoots(selectedAttacker) ? [...allAttackers, selectedAttacker] : [...allAttackers];
+  const attackers = [...allAttackers, selectedAttacker];
 
   const rowRatios = new Array(attackers.length);
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
   const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
-
-  // No attackers (e.g. a ranged matrix where nothing has a ranged attack): with zero
-  // workers the completion promise below would never settle, hanging the modal.
-  if (!attackers.length) {
-    return {
-      allAttackerIndexes: [],
-      allDefenderIndexes: allDefenders.map((_, i) => i),
-      rows: [],
-      defenders,
-      mode: matrixMode,
-    };
-  }
 
   if (!matrixWorkerBlobUrl) {
     matrixWorkerBlobUrl = URL.createObjectURL(
@@ -477,8 +466,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   }));
 
   return {
-    allAttackerIndexes: allAttackers.map((_, i) => i),
-    allDefenderIndexes: allDefenders.map((_, i) => i),
+    allAttackerIndexes: attackers.map((_, i) => i),
+    allDefenderIndexes: defenders.map((_, i) => i),
     rows,
     defenders,
     mode: matrixMode,
@@ -496,6 +485,7 @@ function matrixNameFilterTerms(id) {
 function filterMeleeMatrixIndexes(indexes, infos, terms) {
   if (!terms.length) return indexes;
   return indexes.filter(index => {
+    if (infos[index]?.unitId === null) return true;
     const matchText = String(infos[index]?.matchText || infos[index]?.label || '').toLowerCase();
     return terms.some(term => matchText.includes(term));
   });

@@ -143,6 +143,29 @@ async function openMeleeMatrix(page) {
   expect(overflows, 'trimmed matrix must still overflow for the scroll assertions to mean anything').toBe(true);
 }
 
+test('custom cards remain in both matrices and CSV when roster filters exclude everything', async ({ page }) => {
+  const errors = await openCalculator(page);
+  await useSmallRoster(page);
+  // The default attacker has no conventional ranged attack. It must still have a custom row.
+  for (const mode of ['melee', 'ranged']) {
+    await page.click(`#${mode}MatrixBtn`);
+    await page.waitForSelector('#matrixTableWrap table');
+    await page.fill('#matrixAttackerNameFilter', 'no roster name matches this');
+    await page.fill('#matrixDefenderNameFilter', 'no roster name matches this');
+    await expect(page.locator('#matrixTableWrap tbody tr')).toHaveCount(1);
+    await expect(page.locator('#matrixTableWrap tbody td')).toHaveCount(1);
+    await expect(page.locator('#matrixTableWrap tbody th')).toContainText('Custom attacker:');
+    await expect(page.locator('#matrixTableWrap thead th').last()).toContainText('Custom defender:');
+    const csv = await page.evaluate(() => buildMatrixCsv());
+    const lines = csv.split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('Custom defender:');
+    expect(lines[1]).toContain('Custom attacker:');
+    await page.click('#matrixClose');
+  }
+  expectNoConsoleErrors(errors);
+});
+
 // Ratio of the matrix table wrap width to the whole modal panel width.
 function wrapRatio(page) {
   return page.evaluate(() => {
