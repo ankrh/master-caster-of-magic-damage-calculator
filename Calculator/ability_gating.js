@@ -30,6 +30,22 @@ function abilityUiDefs() {
   return [...abilityDefs, ...enchantmentDefs];
 }
 
+// Selected-version wording is authored explicitly. The original `tooltip` prose
+// stays with its definition as source material for the deferred ports (F270).
+const UNPORTED_CONTROL_TOOLTIP = 'Combat calculation is not implemented for this version.\n'
+  + 'This control cannot produce a calculated result yet.';
+function controlTooltip(def, version) {
+  if (!def) return '';
+  if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
+  if (def.tooltip131 != null) return def.tooltip131;
+  if (def.tooltipAbility) {
+    const granted = abilityDefByKey(def.tooltipAbility);
+    return 'Grants ' + granted.label + '.\n' + controlTooltip(granted, version);
+  }
+  if (abilityVersionGated(def, version)) return '';
+  throw new Error(`Control '${def.key}' has no tooltip for ${version}.`);
+}
+
 // True if an ability/enchantment whose def carries `subgroup` is available in the
 // given game-version string. Shared by the main panels and the matrix candidate list
 // so both gate enchantments identically.

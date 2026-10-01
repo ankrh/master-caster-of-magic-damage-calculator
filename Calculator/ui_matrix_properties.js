@@ -706,11 +706,18 @@ function renderMatrixPropList(box) {
     const labelSpan = document.createElement('span');
     labelSpan.className = 'matrix-prop-label';
     labelSpan.textContent = def.label;
+    const tooltip = def.abil ? controlTooltip(def.abil, version)
+      : box === 'global' ? globalControlTooltip(def.key, version)
+        : def.heroExtra ? def.tooltip : conditionControlTooltip(
+          ({ level: 'Level', heroRank: 'HeroRank', weapon: 'Weapon',
+            cityPosition: 'CityPosition', damageTaken: 'Dmg' })[def.key], version);
+    if (tooltip) labelSpan.dataset.tooltip = tooltip;
     if (def.heroExtra) labelSpan.dataset.tooltip = def.tooltip + '\n\n' + (def.heroExtra === 'casting'
       ? 'Extra casting skill above each hero’s fixed casting skill.'
       : 'Extra talent steps above each hero’s fixed talent: one adds the normal talent or '
         + 'upgrades a fixed normal talent to Super; two add a new Super talent. '
         + 'Combinations unavailable for a hero cannot be calculated.');
+    if (labelSpan.dataset.tooltip) li.dataset.tooltip = labelSpan.dataset.tooltip;
     if (!row.enabled) labelSpan.classList.add('disabled');
     li.appendChild(labelSpan);
 
