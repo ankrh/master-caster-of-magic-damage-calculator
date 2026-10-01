@@ -46,4 +46,14 @@ function runF23Checks(ctx) {
   }
 }
 
-module.exports = { runF23Checks };
+function runBacklogChecks(ctx) {
+  runF23Checks(ctx);
+  for (const name of ['ABILITY_DEFS', 'ENCHANTMENT_DEFS']) {
+    for (const def of evalInContext(ctx, name)) {
+      assert(typeof def.tooltip === 'string' && def.tooltip.trim().length > 0,
+        `${name}.${def.key} describes its control with a nonempty tooltip string`);
+    }
+  }
+}
+
+module.exports = { runBacklogChecks };

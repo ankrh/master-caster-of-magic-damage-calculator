@@ -192,8 +192,8 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   await page.locator(target).scrollIntoViewIfNeeded();
   const expected = await page.locator(target).getAttribute('data-tooltip');
   expect(expected).toContain('Effective Resistance (defender) vs Nature');
-  expect(expected).toContain('Editable base:');
-  expect(expected).toContain('Displayed result:');
+  expect(expected).toContain('Record value:');
+  expect(expected).toContain('Figure the roll used:');
 
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);
@@ -206,5 +206,33 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   await touch(page, 'h1', 'touchstart');
   await touch(page, 'h1', 'touchend');
   await expect(page.locator('#tt')).toBeHidden();
+  expectNoConsoleErrors(errors);
+});
+
+test('a long tooltip fits the viewport and stays open while its text is scrolled', async ({ page }) => {
+  const errors = await openCalculator(page);
+  const target = '#aAtkMod';
+  const text = Array.from({ length: 100 }, (_, i) => `Write ${i}: 3 → 4`).join('\n');
+  await page.locator(target).evaluate((el, text) => { el.dataset.tooltip = text; }, text);
+  await page.locator(target).scrollIntoViewIfNeeded();
+  await touch(page, target, 'touchstart');
+  await page.waitForTimeout(700);
+  await touch(page, target, 'touchend');
+  const tip = page.locator('#tt');
+  await expect(tip).toHaveText(text);
+  const box = await tip.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  expect(box.y + box.height).toBeLessThanOrEqual(844);
+  await touch(page, '#tt', 'touchstart');
+  const scrolled = await tip.evaluate(el => {
+    el.scrollTop = 50;
+    el.dispatchEvent(new Event('scroll'));
+    return el.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+  await touch(page, '#tt', 'touchend');
+  await expect(tip).toBeVisible();
   expectNoConsoleErrors(errors);
 });

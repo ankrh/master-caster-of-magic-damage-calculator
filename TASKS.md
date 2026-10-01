@@ -18,7 +18,7 @@ is resolved within or after. Within each group rows keep their relative order.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 12 | **F270** | The authored descriptions and port write-log tooltips are overhauled. Low priority, deliberately late; includes optional absent-value formatter cleanup. |
+| 12 | **F270** | Review the authored control descriptions against the current execution path and sources. Low priority, deliberately late. |
 | 13 | **F278** | The matrix worker subset is measured against all current core sources, and the choice is put to the user with the numbers. |
 | 14 | **F41.1** | The DOS hero record and ladder integration, reusing the already ported 1.31 XP and stat ladders. MoM 1.31 part only until the user starts the other versions. |
 | 15 | **F41.2** | The DOS template-ability formulas through BU_Apply_Hero_Abilities. MoM 1.31 part only until the user starts the other versions. |
@@ -982,19 +982,13 @@ not supplied by an inferred formula.
 *Category: other.* Low priority and deliberately late, on the user's 2026-09-07 ruling.
 Nothing depends on this rewrite.
 
-Control descriptions are authored in `ABILITY_DEFS`, `ENCHANTMENT_DEFS` and the page;
-calculated-output and rider chains are generated from the port's write logs and presented by
-`formatWriteChainTooltip` (`Calculator/ui_card.js`). Review their wording and presentation
-as one tooltip system while keeping the chain sourced from the calculations that produced it.
+Review the remaining authored control descriptions in `ABILITY_DEFS`, `ENCHANTMENT_DEFS`
+and the page against the current execution path and sources. Keep calculated-output and rider
+chains sourced from the port's write logs through `formatWriteChainTooltip` (`Calculator/ui_card.js`).
 Use `Reference docs/Tooltip style guide.md` as the wording reference, re-checking claims
 against the current execution path and its sources.
 
-Most authored descriptions have no content assertions. The permanent backlog checks retain
-Cause Fear, Cloak of Fear and Death Immunity wording checks; UI presentation suites are paused.
-Absorb or supersede the proposed shared presence-and-type check over all ability and enchantment
-definitions within an existing suite. Review `formatTraceValue`'s unused absent-value label
-`None / unaligned` as optional formatter cleanup, rather than assuming a current trace reaches
-it. Do not recreate per-control wording snapshots.
+Do not recreate per-control wording snapshots. UI presentation suites remain paused.
 
 ## Roster and documents
 

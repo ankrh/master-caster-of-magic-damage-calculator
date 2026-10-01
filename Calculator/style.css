@@ -11,7 +11,7 @@
 .tt {
   position: fixed;
   z-index: 9999;
-  pointer-events: none;
+  pointer-events: auto;
   display: none;
   background: #161b30;
   border: 1px solid var(--border);
@@ -20,9 +20,17 @@
   font-family: 'Consolas', 'Cascadia Code', monospace;
   font-size: 0.78rem;
   color: var(--text);
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: min(calc(100vw - 12px), 48rem);
+  max-height: calc(100vh - 12px);
+  overflow: auto;
   line-height: 1.45;
   box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+}
+.mod-val:focus-visible, .rider-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 *::-webkit-scrollbar { width: 6px; }
 *::-webkit-scrollbar-track { background: transparent; }
@@ -1695,7 +1703,7 @@ select:disabled[data-tooltip] {
   }
 }
 
-/* Touch devices: tooltips are shown via long-press (see initTooltips), so
+/* Touch devices: tooltips are shown via long-press (see initTooltip), so
    suppress the OS long-press callout/selection on tooltip-bearing controls,
    and let the tooltip wrap instead of overflowing narrow screens. */
 @media (hover: none) {

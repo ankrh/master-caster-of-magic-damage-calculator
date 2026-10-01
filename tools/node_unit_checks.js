@@ -23,7 +23,7 @@ const {
   runPhaseChecks, runRiderHistogramChecks, runRiderChainChecks, runLifeStealHealingChecks,
 } = require('./unit_checks/phases');
 const { runResolutionStepChecks } = require('./unit_checks/resolution_steps');
-const { runF23Checks } = require('./unit_checks/backlog_checks');
+const { runBacklogChecks } = require('./unit_checks/backlog_checks');
 const { runHiddenControlGatingChecks } = require('./unit_checks/hidden_control_gating');
 const { runCardStateProjectionChecks } = require('./unit_checks/card_state_projection');
 const { runEngineRecordChecks } = require('./unit_checks/engine_records');
@@ -143,7 +143,7 @@ function main() {
   runPhaseChecks(ctx);
   runRiderHistogramChecks(ctx);
   runRiderChainChecks(ctx);
-  runF23Checks(ctx);
+  runBacklogChecks(ctx);
   runHiddenControlGatingChecks(ctx);
   runCardStateProjectionChecks(ctx);
   runVersionGateDivergenceChecks(ctx);

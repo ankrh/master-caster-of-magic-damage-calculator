@@ -467,9 +467,9 @@ let refreshVisibleTooltipForElement = () => {};
 // resistance or defense, read back from the attack routine that computed it (`dosAttackCall`,
 // `dos_run.js`; `renderRiderPanels`, `ui.js`).
 function formatTraceValue(value, trace) {
+  if (value === '' || value === null || value === undefined) return 'Not set';
   if (trace && trace.unit === 'percent') return String(value) + '%';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (value === '' || value === null || value === undefined) return 'None / unaligned';
   return String(value);
 }
 
@@ -530,10 +530,12 @@ function updateModifiedDisplay(prefix, stats) {
       el.textContent = formatTraceValue(trace.result, trace);
       el.dataset.tooltip = formatWriteChainTooltip(trace);
       el.classList.add('visible');
+      el.tabIndex = 0;
     } else {
       el.textContent = '';
       delete el.dataset.tooltip;
       el.classList.remove('visible');
+      el.removeAttribute('tabindex');
     }
     refreshVisibleTooltipForElement(el);
   }

@@ -55,6 +55,10 @@ test('the chain formatter groups writes under their calls and numbers repeated o
         entries: [write('0x30', [1, 2], 30, 40)] }),
       labelled: formatWriteChainTooltip({ baseLabel: 'Record value', resultLabel: 'Figure the roll used',
         base: 8, result: 8, entries: [] }),
+      absentPercent: formatTraceValue(null, { unit: 'percent' }),
+      absentPlain: formatTraceValue(undefined),
+      zero: formatTraceValue(0, { unit: 'percent' }),
+      boolean: formatTraceValue(false),
     };
   });
   // The path the writes share is dropped; the routine called twice is numbered per call.
@@ -68,6 +72,39 @@ test('the chain formatter groups writes under their calls and numbers repeated o
   expect(result.single).not.toContain('(call ');
   expect(result.percent).toBe('Editable base: 30%\nInner:\n  0x30: 30% → 40%\nDisplayed result: 40%');
   expect(result.labelled).toBe('Record value: 8\nFigure the roll used: 8');
+  expect(result.absentPercent).toBe('Not set');
+  expect(result.absentPlain).toBe('Not set');
+  expect(result.zero).toBe('0%');
+  expect(result.boolean).toBe('No');
+  expectNoConsoleErrors(errors);
+});
+
+test('keyboard focus shows and refreshes the same chain; Escape dismisses it', async ({ page }) => {
+  const errors = await openCalculator(page);
+  await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);
+  const output = page.locator('#aAtkMod');
+  const tip = page.locator('#tt');
+  await expect(output).toHaveAttribute('tabindex', '0');
+  await output.focus();
+  await expect(output).toBeFocused();
+  await expect(output).toHaveAttribute('aria-describedby', 'tt');
+  await expect(tip).toHaveAttribute('role', 'tooltip');
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip'));
+
+  // Update through the existing driver without moving keyboard focus off the output.
+  await setValue(page, 'aLevel', 'veteran');
+  await expect(output).toBeFocused();
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip'));
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+  await expect(output).not.toHaveAttribute('aria-describedby', /\btt\b/);
+
+  // Moving focus to an authored control uses the same overlay, with its own description.
+  const input = page.locator('#aAtk');
+  await input.focus();
+  await expect(tip).toHaveText(await input.getAttribute('data-tooltip'));
+  await expect(input).toHaveAttribute('aria-describedby', 'tt');
   expectNoConsoleErrors(errors);
 });
 
@@ -165,6 +202,7 @@ test('a click the port does not execute shows no chain, and a visible chain foll
     for (const side of ['a', 'b']) {
       await expect(page.locator(`#${side}${id}`)).not.toHaveClass(/\bvisible\b/);
       await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('data-tooltip', /.+/);
+      await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('tabindex', /.+/);
     }
   }
   await expect(tip).toBeHidden();

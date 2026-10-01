@@ -324,6 +324,7 @@ function renderRiderPanels(container, row, riders) {
         + 'hang its chain on. renderDistPanel is expected to render the supplied title markup.');
     }
     nameSpan.dataset.tooltip = text;
+    nameSpan.tabIndex = 0;
   }
 }
 
@@ -907,9 +908,10 @@ document.querySelectorAll('.abil-item').forEach(item => {
 // Initial load
 initStateFromSources();
 
-// --- Cursor-following tooltip ---
+// --- Shared tooltip presentation ---
 (function initTooltip() {
   const tip = document.getElementById('tt');
+  tip.setAttribute('role', 'tooltip');
   let activeTooltip = null;
 
   // Propagate data-tooltip from each label to the input/select siblings that follow it
@@ -933,17 +935,22 @@ initStateFromSources();
     return el && el.dataset && el.dataset.tooltip;
   }
 
+  function tooltipElementFrom(el) {
+    while (el && el !== document.documentElement) {
+      if (tooltipTextOf(el)) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
   function rectContainsPoint(rect, x, y) {
     return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
   }
 
   function tooltipElementAtPoint(x, y) {
     const direct = document.elementFromPoint(x, y);
-    let el = direct;
-    while (el && el !== document.documentElement) {
-      if (tooltipTextOf(el)) return el;
-      el = el.parentElement;
-    }
+    const el = tooltipElementFrom(direct);
+    if (el) return el;
     if (direct && direct.closest && direct.closest('.modal-overlay.is-open')) return null;
 
     // Disabled or pointer-locked form controls may not become the event target.
@@ -982,9 +989,20 @@ initStateFromSources();
   // tooltip there while real mice keep hover behavior on hybrid devices.
   let lastTouchAt = 0;
 
-  // Dismiss: the pointer no longer owns a tooltip-bearing element, so drop the owner too.
+  // Remove only this controller's description; a control may have other accessible help.
+  function describeAnchor(anchor, described) {
+    const ids = new Set((anchor.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+    if (described) ids.add(tip.id);
+    else ids.delete(tip.id);
+    if (ids.size) anchor.setAttribute('aria-describedby', Array.from(ids).join(' '));
+    else anchor.removeAttribute('aria-describedby');
+  }
+
+  // Dismiss drops ownership. Conceal keeps it during a calculated output's temporary rewrite,
+  // so the same output can refresh its open chain without another pointer or focus event.
   function hideTooltip() {
     tip.style.display = 'none';
+    if (activeTooltip) describeAnchor(activeTooltip.anchor, false);
     activeTooltip = null;
   }
 
@@ -995,6 +1013,12 @@ initStateFromSources();
   // arrives, so no later refresh can re-show the overlay.
   function concealTooltip() {
     tip.style.display = 'none';
+    if (activeTooltip) describeAnchor(activeTooltip.anchor, false);
+  }
+
+  function placeTooltip(left, top) {
+    tip.style.left = Math.max(6, Math.min(left, window.innerWidth - tip.offsetWidth - 6)) + 'px';
+    tip.style.top = Math.max(6, Math.min(top, window.innerHeight - tip.offsetHeight - 6)) + 'px';
   }
 
   function positionTooltipAtPointer(x, y) {
@@ -1003,8 +1027,7 @@ initStateFromSources();
     let top = y + offY;
     if (left + tip.offsetWidth > window.innerWidth) left = x - tip.offsetWidth - 6;
     if (top + tip.offsetHeight > window.innerHeight) top = y - tip.offsetHeight - 6;
-    tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
+    placeTooltip(left, top);
   }
 
   function positionTooltipAtElement(el) {
@@ -1012,16 +1035,17 @@ initStateFromSources();
     let x = Math.min(r.left, window.innerWidth - tip.offsetWidth - 6);
     let y = r.bottom + 8;
     if (y + tip.offsetHeight > window.innerHeight) y = Math.max(6, r.top - tip.offsetHeight - 8);
-    tip.style.left = Math.max(6, x) + 'px';
-    tip.style.top = y + 'px';
+    placeTooltip(x, y);
   }
 
   function renderActiveTooltip() {
     const el = activeTooltip && activeTooltip.el;
+    if (el && !el.isConnected) { hideTooltip(); return; }
     const text = tooltipTextOf(el);
     if (!text) { concealTooltip(); return; }
     tip.textContent = text;
     tip.style.display = 'block';
+    describeAnchor(activeTooltip.anchor, true);
     if (activeTooltip.mode === 'pointer') {
       positionTooltipAtPointer(activeTooltip.x, activeTooltip.y);
     } else {
@@ -1033,60 +1057,94 @@ initStateFromSources();
     if (activeTooltip && activeTooltip.el === el) renderActiveTooltip();
   };
 
+  function showTooltip(el, mode, point, anchor = el) {
+    if (activeTooltip && activeTooltip.anchor !== anchor) {
+      describeAnchor(activeTooltip.anchor, false);
+    }
+    activeTooltip = { el, anchor, mode, ...point };
+    renderActiveTooltip();
+  }
+
   document.addEventListener('mousemove', e => {
     if (Date.now() - lastTouchAt < 800) return;
+    // Keep a long chain in place while the reader moves into it to scroll.
+    if (tip.contains(e.target)) return;
     if (isComboboxOpen(e.clientX, e.clientY)) { hideTooltip(); return; }
     const el = tooltipElementAtPoint(e.clientX, e.clientY);
     const text = tooltipTextOf(el);
     if (text) {
-      activeTooltip = { el, mode: 'pointer', x: e.clientX, y: e.clientY };
-      renderActiveTooltip();
+      showTooltip(el, 'pointer', { x: e.clientX, y: e.clientY });
     } else {
       hideTooltip();
     }
   });
-  document.addEventListener('mouseleave', hideTooltip);
+  document.addEventListener('mouseleave', () => {
+    if (!activeTooltip || activeTooltip.mode !== 'focus') hideTooltip();
+  });
+
+  document.addEventListener('focusin', e => {
+    if (Date.now() - lastTouchAt < 800 || isComboboxOpen()) return;
+    const el = tooltipElementFrom(e.target);
+    if (el) showTooltip(el, 'focus', {}, e.target);
+    else hideTooltip();
+  });
+  document.addEventListener('focusout', e => {
+    if (activeTooltip && activeTooltip.mode === 'focus' && activeTooltip.anchor === e.target) {
+      hideTooltip();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      clearTimeout(pressTimer);
+      hideTooltip();
+    }
+  });
 
   // Touch: long-press (500ms, without moving) on a tooltip-bearing control
   // shows its tooltip anchored to the control; a plain tap keeps its normal
   // meaning (toggle/focus) and dismisses any visible tooltip, as does scrolling.
-  function showTipForElement(el) {
-    activeTooltip = { el, mode: 'element' };
-    renderActiveTooltip();
-  }
-
   let pressTimer = null;
   let pressShown = false;
+  let touchInTooltip = false;
   document.addEventListener('touchstart', e => {
     lastTouchAt = Date.now();
     clearTimeout(pressTimer);
     pressShown = false;
+    touchInTooltip = tip.contains(e.target);
+    if (touchInTooltip) return;
+    hideTooltip();
     if (e.touches.length !== 1) return;
     const t = e.touches[0];
     if (isComboboxOpen(t.clientX, t.clientY)) { hideTooltip(); return; }
     const el = tooltipElementAtPoint(t.clientX, t.clientY);
     if (el) {
-      pressTimer = setTimeout(() => { pressShown = true; showTipForElement(el); }, 500);
-    } else {
-      hideTooltip();
+      pressTimer = setTimeout(() => { pressShown = true; showTooltip(el, 'touch', {}); }, 500);
     }
   }, { passive: true });
   document.addEventListener('touchmove', () => {
     lastTouchAt = Date.now();
     clearTimeout(pressTimer);
+    if (!touchInTooltip) hideTooltip();
   }, { passive: true });
   document.addEventListener('touchend', e => {
     lastTouchAt = Date.now();
     clearTimeout(pressTimer);
     // After a long-press, suppress the synthetic click so the control isn't
     // toggled, and leave the tooltip up until the next tap or scroll.
+    if (touchInTooltip) return;
     if (pressShown && e.cancelable) e.preventDefault();
     else if (!pressShown) hideTooltip();
   }, { passive: false });
-  document.addEventListener('touchcancel', () => { clearTimeout(pressTimer); }, { passive: true });
-  document.addEventListener('scroll', () => {
-    if (Date.now() - lastTouchAt < 1500) hideTooltip();
+  document.addEventListener('touchcancel', () => {
+    clearTimeout(pressTimer);
+    if (!touchInTooltip) hideTooltip();
+  }, { passive: true });
+  document.addEventListener('scroll', e => {
+    if (tip.contains(e.target)) return;
+    if (activeTooltip && activeTooltip.mode === 'focus') renderActiveTooltip();
+    else hideTooltip();
   }, true);
+  window.addEventListener('resize', renderActiveTooltip);
 })();
 
 // --- Presets Drawer ---
