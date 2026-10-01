@@ -36,19 +36,31 @@ function runResolutionStepChecks(ctx) {
     'MoM 1.31: the defender\'s melee call is its counterattack');
 
   // `Battle_Unit_Attack` refuses a shot `Check_Attack_Ranged` does not report visible
-  // (131:0x9ADD0) before any attack call, and the refusal names the test; the attacker's Illusion
-  // Immunity lets the shot through (131:0x877AC).
+  // (131:0x9ADD0) before any attack call, and the refusal names the test: here Wall of Darkness
+  // hides a defender inside the city from an attacker outside it (131:0x877EA..0x87809).
   const unseen = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
-    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
+    { hp: 4, cityPosition: 'wall' },
+    { rangedCheck: true, rangedDist: '3', wallOfDarkness: true });
   assert(!unseen.a.dos.calls.ranged && unseen.a.dos.refusal
     && unseen.a.dos.refusal.test === 'Battle_Unit_Attack'
     && /Check_Attack_Ranged/.test(unseen.a.dos.refusal.message),
-  'MoM 1.31: a shot at an invisible defender is refused on Check_Attack_Ranged, with no call');
+  'MoM 1.31: a shot Wall of Darkness hides is refused on Check_Attack_Ranged, with no call');
   const refused = ctx.resolveCombat(unseen.a, unseen.b,
     { version: 'mom_1.31', isRanged: true, wallOfFire: false });
   assert(refused.refusal === unseen.a.dos.refusal
     && refused.totalDmgToA.length === 1 && refused.totalDmgToB.length === 1,
   'MoM 1.31: the refused click publishes its refusal and no damage to either side');
+  // An invisible defender two squares off, with no Illusion Immunity on the other side, is
+  // hidden from the click's grid by the redraw (131:0x7BF54, 0x6D61B): its square keeps the
+  // fill's 0xFE (131:0x6D56C), and the click handler stops before `Battle_Unit_Attack`.
+  const hidden = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
+    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
+  assert(!hidden.a.dos.calls.ranged && hidden.a.dos.refusal
+    && hidden.a.dos.refusal.site === 'Combat_Click_Grid_Square@mom131:0x6D3C1'
+    && /Image_Effect 5/.test(hidden.a.dos.refusal.message),
+  'MoM 1.31: a click on a defender the redraw hides is refused at the grid, with no call');
+  // The attacker's Illusion Immunity reveals the defender to the grid (131:0x7BEF2, 0x7BF1A)
+  // and lets the shot through `Check_Attack_Ranged` (131:0x877AC).
   const seeing = portClick131(ctx,
     { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, abilities: { illusionImmunity: true } },
     { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });

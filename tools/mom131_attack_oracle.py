@@ -44,11 +44,20 @@ loop leaves). The battle-unit table has four slots, and slot 3, past the spec's 
 with `ranged_type` RAT_NONE: not magic, the project CLAUDE.md's Ruling on that read.
 
 The click's conventions: the handler reads the combat grid through the near row pointers at
-DS:0xC524. Its filler 0x6D3EE is not run; the grid is stated as it leaves the cells the click
-reads (F442 evidence, *The click handler*): 0xFE everywhere, and each unit's index on its square
-where its status is 0 and its Image_Effect is not 5. The wall cells (0x63, written only for a
-Wall Crusher, which a unit's index overwrites anyway) and the move targets (0xFF, from a word
-grid not established) are not stated. The rows sit at DS:0xE000, below the stack. g_C432 is 1,
+DS:0xC524. Its filler 0x6D3EE is not run; the grid is stated as it leaves the units' cells (F544
+evidence, *Answer*): 0xFE everywhere; 0x63 on every cell the game's 0x9F046 reports a wall
+cell, when the battlefield is walled and the clicking unit is on _combat_attacker_player's side
+with Wall Crusher (0x6D582..0x6D5DF); and each unit's index on its square where its status is 0
+and its Image_Effect is not 5. The Image_Effect is the last redraw's (F509,
+*What the click reads*), computed on the units' squares by the game's own routines on every
+placement a click is tried on: g_C436 is stated as the loader stores it (0x76086..0x760A3, from
+g_BD8C as the file holds it), then the redraw's per-unit pass 0x774FB is run without its draw
+calls, which write no +0x60: `Update_Sees_Illusions` (0x7BDA0), then for each unit with status 0
+Image_Effect 0 (0x775A0), 0x7BFC0 and 0x7BE3B. Its writes stand for the attack, as the game's
+redraw's do. The move targets (0xFF, from the path grid) are not stated: they never fall on an
+active unit's square other than the clicking unit's own (F544), so they are wrong only on cells
+no unit stands on, which the click does not read. The rows sit at DS:0xE000, below the stack.
+g_C432 is 1,
 which suppresses only the two ranged-refusal messages `Battle_Unit_Attack` would load from
 MESSAGE.LBX (0x9AD99..0x9AE19). The attacker's movement points are what `BU_Construct` stores
 (0x8F2B2, `Unit_Moves2`); the preparation pass's `Battle_Unit_Moves2` store is not run.
@@ -133,7 +142,16 @@ GRID_ROW_POINTERS = 0xC524     # DGROUP near pointers to the combat grid's rows 
 GRID_ROWS, GRID_WIDTH = 22, 21
 GRID_BASE = 0xE000             # the stated rows, below the stack
 GRID_EMPTY = 0xFE              # 0x6D3EE's first write to every cell (0x6D56C)
+GRID_WALL_CELL = 0x63          # its wall-cell pass (0x6D5DF; F544)
+COMBAT_GRID_CELL_HAS_CITY_WALL = 0x9F046               # F413; the pass's test (0x6D5CF)
+UA_WALL_CRUSHER = 0x0008                               # Abilities; the pass's test (0x6D5B1)
 G_C432 = 0xC432                # 1 suppresses Battle_Unit_Attack's two messages (F442)
+# The redraw's Image_Effect (F509): the per-unit pass 0x774FB's callees, and the loader's g_C436.
+UPDATE_SEES_ILLUSIONS = 0x7BDA0                        # far 0348:003E, called at 0x77512
+IMAGE_EFFECT_OVERLAY = 0x7BFC0                         # far 0348:0048, called at 0x775B5
+IMAGE_EFFECT_INVISIBLE = 0x7BE3B                       # far 0348:0043, called at 0x775BF
+DS_G_BD8C = oracle.LAYOUTS['DGROUP']['fields']['g_BD8C'][0]
+DS_G_C436 = oracle.LAYOUTS['DGROUP']['fields']['g_C436'][0]
 BU_PROCESS_ATTACK = 0x999C9
 RANDOM = 0xFFA8
 RANDOM_EXIT = 0x10032          # the epilogue, which the `jmp` at 0x10030 enters with the result in AX
@@ -379,6 +397,18 @@ class AttackMachine(oracle.Machine):
         self.paused = True
         self.mu.emu_stop()
 
+    def redraw(self, bu_base, n_units):
+        """The redraw's Image_Effect on the units as they stand (the module docstring): the pass
+        0x774FB's calls that write +0x60, in its order, run by the game's own routines."""
+        self.call(UPDATE_SEES_ILLUSIONS)                               # 0x77512
+        for i in range(n_units):
+            bu = bu_base + oracle.BU_STRIDE * i
+            if oracle.read_battle_unit(self, bu)['status'] != BUS_ACTIVE:   # 0x7751C..0x77530
+                continue
+            self.w16(bu + oracle.BU_FIELDS['Image_Effect'][0], 0)         # 0x775A0
+            self.call(IMAGE_EFFECT_OVERLAY, i)                         # 0x775B5
+            self.call(IMAGE_EFFECT_INVISIBLE, i)                       # 0x775BF
+
     def click(self, att, dfn, bu_base, n_units):
         """Run the click handler for unit `att` on unit `dfn`'s square, to the entry of the
         BU_AttackTarget call it makes; return that call's ranged flag, or None when it makes
@@ -388,6 +418,14 @@ class AttackMachine(oracle.Machine):
             row = GRID_BASE + GRID_WIDTH * r
             self.w16(self.ds(GRID_ROW_POINTERS + 2 * r), row)
             self.mu.mem_write(self.ds(row), bytes([GRID_EMPTY]) * GRID_WIDTH)
+        a = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * att)
+        walled = self.r16(far_pointer(self, oracle.DS_BATTLEFIELD) + oracle.BF_WORDS['walled'][0])
+        if (walled == 1 and a['controller_idx'] == self.r16(self.ds(oracle.DS_ATTACKER))
+                and a['Abilities'] & UA_WALL_CRUSHER):                   # 0x6D582..0x6D5B7
+            for r in range(GRID_ROWS):
+                for c in range(GRID_WIDTH):
+                    if self.call(COMBAT_GRID_CELL_HAS_CITY_WALL, c, r) == 1:  # 0x6D5CF
+                        self.w8(self.ds(GRID_BASE + GRID_WIDTH * r + c), GRID_WALL_CELL)
         for i in range(n_units):
             u = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * i)
             if u['status'] == 0 and u['Image_Effect'] != 5:          # 0x6D606, 0x6D61B
@@ -458,6 +496,14 @@ def setup(spec, exe):
             lin = bu_base + oracle.BU_STRIDE * i + off
             m.w8(lin, m.mu.mem_read(lin, 1)[0] + oracle.num(delta))
 
+    click = oracle.num(a.get('click', 0))
+    n_units = len(spec['units'])
+    if click:
+        # The loader's g_C436 (0x76086..0x760A3), which 0x7BE3B reads (0x7BF20).
+        attacker = m.r16(m.ds(oracle.DS_ATTACKER))
+        m.w16(m.ds(DS_G_C436), attacker if attacker == m.r16(m.ds(DS_G_BD8C))
+              else m.r16(m.ds(oracle.DS_DEFENDER)))
+
     def place(cells):
         for i, cell in enumerate(cells):
             bu = bu_base + oracle.BU_STRIDE * i
@@ -465,7 +511,8 @@ def setup(spec, exe):
             m.w16(bu + 0x46, oracle.num(cell[1]))
         m.w16(bu_att + 0x48, m.r16(bu_def + 0x44))   # 0x9AEE6..0x9AF2A
         m.w16(bu_att + 0x4A, m.r16(bu_def + 0x46))
-    click = oracle.num(a.get('click', 0))
+        if click:
+            m.redraw(bu_base, n_units)
     candidates = a.get('cell_candidates')
     if candidates is None:
         candidates = [a.get('cells', [])]

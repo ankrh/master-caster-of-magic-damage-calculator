@@ -722,13 +722,13 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
       'b.ability.invisibility':
-        'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity sees the defender whatever it has (`Check_Attack_Ranged`), so `Battle_Unit_Attack` does not refuse the shot and the MoM To Hit penalty is not applied (`BU_ProcessAttack`, all dos_attack.js). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity and pins 0 against this 1.500.',
+        'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity sees the defender whatever it has (`Check_Attack_Ranged`), so `Battle_Unit_Attack` does not refuse the shot and the MoM To Hit penalty is not applied (`BU_ProcessAttack`, all dos_attack.js). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity, and pins 0 against this 1.500: there the defender is hidden from the click\'s grid (invisibleRangedRefusedMoM131).',
     },
   },
-  // MoM 1.31's ranged click on an invisible defender: `Battle_Unit_Attack` asks
-  // `Check_Attack_Ranged` (131:0x9AD5E) and returns on its answer (131:0x9ADD0).
+  // MoM 1.31's ranged click on an invisible defender: the redraw hides it from the click's grid
+  // (`FUN_7BE3B`, 131:0x7BF54; the fill 0x6D3EE, 131:0x6D61B).
   invisibleRangedRefusedMoM131: {
-    desc: 'Longbowmen shoot at Nightblades two squares off. Nightblades carry innate Invisibility and the Longbowmen neither True Sight nor Illusion Immunity, so Check_Attack_Ranged (131:0x876C0) returns CHECK_RANGED_INVISIBLE, and Battle_Unit_Attack returns before its BU_AttackTarget call (131:0x9ADD0). A refused attack deals no damage to either side (CLAUDE.md, Rulings), so both sides take 0; the attack instrument, which runs the click handler, agrees.',
+    desc: 'Longbowmen click Nightblades two squares off. Nightblades carry innate Invisibility, the Longbowmen neither True Sight nor Illusion Immunity, and no unit of the Longbowmen\'s side stands within one square, so the redraw gives the Nightblades Image_Effect 5 (131:0x7BF54) and the grid fill writes no index on their square (131:0x6D61B): the click never targets them and never reaches Battle_Unit_Attack. The fill leaves the square 0xFE (131:0x6D56C; no city, and an occupied square is never a move target), so the click handler stops at 131:0x6D3C1. A refused click deals no damage to either side (CLAUDE.md, Rulings), so both sides take 0; the attack instrument, which runs the game\'s own redraw and click handler, agrees.',
     version: V_MOM_131,
     aUnitName: 'Longbowmen',
     bUnitName: 'Nightblades',
@@ -736,7 +736,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   invisibleRangedIllusionImmuneMoM131: {
-    desc: 'The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so Battle_Unit_Attack calls BU_AttackTarget with the ranged flag and it makes the ranged call; the attack instrument (tools/mom131_attack_compare.js) gives 0.653 to the Nightblades. Without the immunity the shot is refused and both sides take 0 (invisibleRangedRefusedMoM131).',
+    desc: 'The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so Battle_Unit_Attack calls BU_AttackTarget with the ranged flag and it makes the ranged call; the attack instrument (tools/mom131_attack_compare.js) gives 0.653 to the Nightblades. The immunity also reveals them to the click: the redraw gives them Image_Effect 4, not 5 (131:0x7BEF2, 0x7BF1A), so the grid fill writes their index on their square. Without it the click does not target them (invisibleRangedRefusedMoM131).',
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType: 'missile', rtb: 5, hp: 10, abilities: { illusionImmunity: true } },
     bUnitName: 'Nightblades',

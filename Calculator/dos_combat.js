@@ -2,7 +2,8 @@
 //
 // `Calc_Battlefield_Bonuses` and the MoM 1.31 combat-start path: the combat routine's entry to
 // its loop (F399), the unit loader, the all-unit preparation pass, the non-input side turn, the
-// combat-entry writers F424 reconstructed, and the battlefield builder (F425, F426). Conventions
+// combat-entry writers F424 reconstructed, the battlefield builder (F425, F426), and the redraw's
+// `Image_Effect` pass (F509). Conventions
 // are `dos_unitcalc.js`'s: `g` is the engine's global data, every record write goes through `put`
 // with the reconstruction's address, and only the MoM 1.31 arm is ported.
 //
@@ -777,9 +778,139 @@ const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => 
   } else {
     FUN_6D18C(g, D._combat_total_unit_count - l_32);           // 131:0x6B41B..0x6B422
   }
-  // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617.
+  // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617. The redraw's
+  // `Image_Effect` and the fill are run at the click, on its squares (`dosRunClick`, `dos_run.js`).
   dosOpaqueCall('screen setup');
   return { ended: -1 };
+});
+
+// --- The redraw's Image_Effect -- combat.c, sections R6.5a and F509 ---
+//
+// Every call of the redraw `0x767A0` near-calls the per-unit pass `0x774FB` at 131:0x767AF
+// (F509, *The pass `0x774FB`*), which writes each active unit's `Image_Effect` (`+0x60`). The
+// click's grid fill reads it (`0x6D3EE`, 131:0x6D61B): a unit whose value is 5 gets no index on
+// its square. The pass's draw calls, `0x7B9EA` (writes `+0x50` only) and `0x7C12F` (writes
+// `Always_Animate` and `Move_Bob`) write nothing a ported routine reads (F509, *Writers of
+// `+0x60`*; F399, *Census of the path's callees*), and are no-ops.
+
+// 0x7BE3B's reveal range: an enemy active unit at `Range_To_Battle_Unit` below it sees the unit
+// (131:0x7BF95..0x7BF99, signed).
+const F509_SEEN_RANGE = 2;
+// The values `Image_Effect` is written (`combat.c`, section F509).
+const F509_IE_NONE = 0;
+const F509_IE_BLACK_SLEEP = 1;
+const F509_IE_WARPED = 3;
+const F509_IE_INVISIBLE_SEEN = 4;
+const F509_IE_INVISIBLE_HIDDEN = 5;
+// 0x7BFC0's effect overlay masks the records above do not name (`combat.c`'s `BUE_CONFUSION`,
+// and the exe name->mask records 0x2D292 and 0x2D2E2), and its no-overlay return (131:0x7C127).
+const F509_BUE_CONFUSION = 0x0002;
+const F509_BUE_WHIRLWIND = 0x0004;
+const F509_BUE_MIND_TWIST = 0x0400;
+const F509_FX_NONE = -1;
+
+// --- Update_Sees_Illusions() -- combat.c, section R6.5a ---
+// Whether each side has an active unit with Illusions Immunity: `_attacker_sees_illusions` from
+// the `_combat_attacker_player` side's units, `_defender_sees_illusions` from the defender's.
+const Update_Sees_Illusions = portRoutine('Update_Sees_Illusions', (g) => {
+  const D = g.DGROUP;
+  const S = 'Update_Sees_Illusions@mom131:';
+  put(D, '_attacker_sees_illusions', ST_FALSE, S + '0x7BDA3');
+  put(D, '_defender_sees_illusions', ST_FALSE, S + '0x7BDA9');
+  for (let i = 0; i < D._combat_total_unit_count; i++) {       // 131:0x7BDAF, 0x7BE2F..0x7BE34
+    const bu = g.BATTLE_UNIT[i];
+    if (bu.status !== bus_Active) continue;                    // 131:0x7BDC0
+    if (bu.controller_idx === D._combat_attacker_player) {     // 131:0x7BDD4
+      if (bu.Attribs_1 & USA_IMMUNITY_ILLUSION) {              // 131:0x7BDEC
+        put(D, '_attacker_sees_illusions', ST_TRUE, S + '0x7BDF4');
+      }
+    } else if (bu.controller_idx === D._combat_defender_player) { // 131:0x7BE09
+      if (bu.Attribs_1 & USA_IMMUNITY_ILLUSION) {              // 131:0x7BE21
+        put(D, '_defender_sees_illusions', ST_TRUE, S + '0x7BE29');
+      }
+    }
+  }
+});
+
+// --- FUN_7BE3B(bu_idx) -- combat.c, section F509: an invisible unit, seen or hidden ---
+const FUN_7BE3B = portRoutine('FUN_7BE3B', (g, bu_idx) => {
+  const D = g.DGROUP;
+  const S = 'FUN_7BE3B@mom131:';
+  const bu = g.BATTLE_UNIT[bu_idx];
+  const ctrl = bu.controller_idx;                              // 131:0x7BE46..0x7BE58
+  const ench = (bu.enchantments | g._UNITS[bu.unit_idx].enchantments) >>> 0; // 131:0x7BE5B..0x7BE9A
+  if (!(ench & UE_INVISIBILITY)                                // 131:0x7BEA2..0x7BEB1
+      && !(bu.Abilities & UA_INVISIBILITY)) {                  // 131:0x7BEB3..0x7BEC6
+    return;                                                    // 131:0x7BEC8
+  }
+  let seen = 0;                                                // 131:0x7BECB
+  if (ctrl === D._combat_defender_player                       // 131:0x7BED0..0x7BED7
+      && D._attacker_sees_illusions === ST_TRUE) {             // 131:0x7BED9..0x7BEDE
+    seen = 1;                                                  // 131:0x7BEE0
+    put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BEF2');
+  }
+  if (ctrl === D._combat_attacker_player                       // 131:0x7BEF8..0x7BEFF
+      && D._defender_sees_illusions === ST_TRUE) {             // 131:0x7BF01..0x7BF06
+    seen = 1;                                                  // 131:0x7BF08
+    put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BF1A');
+  }
+  if (ctrl === D.g_C436) {                                     // 131:0x7BF20..0x7BF27
+    seen = 1;                                                  // 131:0x7BF29
+    put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BF3B');
+  }
+  if (seen !== 0) return;                                      // 131:0x7BF41..0x7BF45
+  put(bu, 'Image_Effect', F509_IE_INVISIBLE_HIDDEN, S + '0x7BF54');
+  for (let di = 0; di < D._combat_total_unit_count; di++) {    // 131:0x7BF5A, 0x7BFB3..0x7BFB8
+    const other = g.BATTLE_UNIT[di];
+    if (other.status !== bus_Active) continue;                 // 131:0x7BF5E..0x7BF70
+    if (other.controller_idx === ctrl) continue;               // 131:0x7BF72..0x7BF87
+    if (Range_To_Battle_Unit(g, bu_idx, di) < F509_SEEN_RANGE) { // 131:0x7BF89..0x7BF99
+      put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BFAD');
+    }
+  }
+});
+
+// --- FUN_7BFC0(bu_idx) -- combat.c, section F509: the effect overlay ---
+// Returns the overlay the pass draws; it is never stored in `Image_Effect`.
+const FUN_7BFC0 = portRoutine('FUN_7BFC0', (g, bu_idx) => {
+  const S = 'FUN_7BFC0@mom131:';
+  const bu = g.BATTLE_UNIT[bu_idx];
+  const effects = bu.Combat_Effects;
+  if (effects & BUE_BLACK_SLEEP) {                             // 131:0x7BFC6..0x7BFD9
+    put(bu, 'Image_Effect', F509_IE_BLACK_SLEEP, S + '0x7BFE8');
+  }
+  if ((effects & BUE_WARPED_ATTACK) || (effects & BUE_WARPED_DEFENSE)
+      || (effects & BUE_WARPED_RESIST)) {                      // 131:0x7BFEE..0x7C02B
+    put(bu, 'Image_Effect', F509_IE_WARPED, S + '0x7C03A');
+  }
+  if (effects & BUE_VERTIGO) return 0;                         // 131:0x7C040..0x7C057
+  if (effects & F509_BUE_CONFUSION) return 1;                  // 131:0x7C05A..0x7C072
+  if (effects & F509_BUE_WHIRLWIND) return 2;                  // 131:0x7C074..0x7C08C
+  if (effects & BUE_MIND_STORM) return 3;                      // 131:0x7C08E..0x7C0A6
+  if (effects & BUE_SHATTER) return 4;                         // 131:0x7C0A8..0x7C0C0
+  if (effects & BUE_WEAKNESS) return 5;                        // 131:0x7C0C2..0x7C0DA
+  if (effects & F509_BUE_MIND_TWIST) return 6;                 // 131:0x7C0DD..0x7C0F5
+  if ((effects & BUE_WEB) && bu.Web_HP > 0) return 7;          // 131:0x7C0F8..0x7C124
+  return F509_FX_NONE;                                         // 131:0x7C127..0x7C12A
+});
+
+// --- FUN_774FB() -- combat.c, section F509: the redraw's per-unit pass ---
+const FUN_774FB = portRoutine('FUN_774FB', (g) => {
+  const D = g.DGROUP;
+  dosOpaqueCall('FUN_D7E27, FUN_D65CA, FUN_D663D');           // 131:0x77503..0x7750D, draws
+  Update_Sees_Illusions(g);                                    // 131:0x77512
+  for (let si = 0; si < D._combat_total_unit_count; si++) {    // 131:0x77517, 0x77705..0x7770C
+    const bu = g.BATTLE_UNIT[si];
+    if (bu.status !== bus_Active) continue;                    // 131:0x7751C..0x77530
+    // 131:0x77533..0x7758E: the figure counts the draw loop reads.
+    put(bu, 'Image_Effect', F509_IE_NONE, 'FUN_774FB@mom131:0x775A0');
+    dosOpaqueCall('FUN_7B9EA');                           // 131:0x775A6
+    dosOpaqueCall('FUN_7C12F');                           // 131:0x775AD
+    FUN_7BFC0(g, si);                                     // 131:0x775B4; the overlay is drawn
+    FUN_7BE3B(g, si);                                     // 131:0x775BE
+    // 131:0x775C5..0x77702: the figures and the effect overlay are drawn.
+  }
+  dosOpaqueCall('FUN_D7ED5, FUN_D78AA, FUN_D66B0, FUN_49897'); // 131:0x7770F..0x7771E, draws
 });
 
 // --- A player's combat cast on one battle unit: the target screen and the resolver ---
@@ -801,8 +932,11 @@ const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => 
 // (F322.evidence.md, *Census of the cast paths' calls*) finds that the three calls every
 // continuation makes (00E0:001A 0x1278A, 0318:0020 0x767A0, 0008:0503 0x6DC3), the cast exit's
 // two (131:0x82F61, 0x82F66), the resolver prefix's callees and the screen's calls write no
-// field a ported routine reads except the redraw's `Image_Effect`, which the combat start's
-// redraws write as well (F399, *Census of the path's callees*), and that
+// field a ported routine reads except the redraw's: `Image_Effect`, and the two reveal words its
+// `Update_Sees_Illusions` writes. The redraw the port runs at the click rewrites both words and
+// every active unit's `Image_Effect` (`FUN_774FB`, `dosRunClick`), and a defender that is
+// not active is not clicked, so an earlier redraw's writes reach nothing (F399, *Census of the
+// path's callees*; F509, *The pass `0x774FB`*). The census also finds that
 // `Spell_Resistance_Modifier` (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E,
 // 131:0x9F12D) write nothing.
 // The helper `0000:0787` (0x3187) the resistance calls go through copies the battle record onto

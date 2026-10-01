@@ -800,8 +800,8 @@ const Combat_Click_Grid_Square = portRoutine('Combat_Click_Grid_Square',
     const A = g.BATTLE_UNIT[battle_unit_idx];
     const target_idx = g.combat_grid[cgy].cell[cgx];                // 131:0x6D1B6
     if (!Number.isInteger(target_idx)) {
-      throw new Error(`Combat_Click_Grid_Square: the grid cell (${cgx},${cgy}) is not stated, and `
-        + '0x6D3EE, which fills the grid, is not reconstructed.');
+      throw new Error(`Combat_Click_Grid_Square: the grid cell (${cgx},${cgy}) is not stated: `
+        + 'the port states only the clicked cell, and does not run the fill FUN_6D3EE.');
     }
     const rangedClassFires = () => {
       const ranged_class = RAT_CLASS(A.ranged_type);

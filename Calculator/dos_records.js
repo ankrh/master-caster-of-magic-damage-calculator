@@ -16,8 +16,9 @@
 // section *City record*, and the DGROUP word `g_C8B0` in its section *`g_C8B0`*.
 //
 // Five record families F398 does not collate carry the provenance of their own rows:
-// `DGROUP` (the words the combat-start path reads, from F399, F424 and F425, and the target
-// screen's target-type word `g_C8A6`, from F322 and F313.D), the
+// `DGROUP` (the words the combat-start path reads, from F399, F424 and F425, the target
+// screen's target-type word `g_C8A6`, from F322 and F313.D, and the two illusion-reveal words
+// `Update_Sees_Illusions` writes, from R6.5a), the
 // combat-enchantment byte block and the three per-side arrays (`combat_enchantments`,
 // `holy_bonus`, `resistance_to_all`, `leadership_bonus`: allocations and clears in F424, element
 // width from `Calc_Battlefield_Bonuses`, `combat.c` 131:0x9A93B..0x9A959), and the two stated
@@ -222,6 +223,8 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "g_BD92", "offset": "0xBD92", "width": 2, "sign": "s"},
       {"name": "num_cities", "offset": "0xBD94", "width": 2, "sign": "s"},
       {"name": "g_C408", "offset": "0xC408", "width": 2, "sign": null},
+      {"name": "_defender_sees_illusions", "offset": "0xC41E", "width": 2, "sign": null},
+      {"name": "_attacker_sees_illusions", "offset": "0xC420", "width": 2, "sign": null},
       {"name": "g_C430", "offset": "0xC430", "width": 2, "sign": null},
       {"name": "g_C432", "offset": "0xC432", "width": 2, "sign": null},
       {"name": "g_C434", "offset": "0xC434", "width": 2, "sign": "s"},
@@ -574,6 +577,10 @@ const CHECK_RANGED_DARKNESS = 2;
 const CMB_GRID_WALL_CELL = 0x63;
 const CMB_GRID_MOVE_TARGET = -1;
 const HUMAN_PLAYER_IDX = 0;
+// `combat.c`, section F544: the fill's background byte 0xFE (131:0x6D56C), as the handler reads
+// it sign-extended, and the Abilities bit its wall-cell pass tests (Wall Crusher, 131:0x6D5B1).
+const CMB_GRID_BACKGROUND = -2;
+const UA_WALL_CRUSHER = 0x0008;
 const CITY_GATE_CGX = 8;
 const CITY_GATE_CGY = 12;
 
