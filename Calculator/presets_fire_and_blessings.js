@@ -325,7 +325,7 @@ definePresets({
     },
   },
   immolationAtkZeroNoFire: {
-    desc: 'MoM 1.31: a melee call with attack 0 makes its Immolation call (131:0x99D5F) and then returns at its strength abort (0x99ED4), before the per-figure loop that adds `local_damage` to the damage of the call (0x9A544..0x9A566), so the Immolation lands nothing. The attack instrument agrees.',
+    desc: 'MoM 1.31: a melee call with attack 0 makes its Immolation call (131:0x99D6B) and then returns at its strength abort (0x99ED4), before the per-figure loop that adds `local_damage` to the damage of the call (0x9A544..0x9A566), so the Immolation lands nothing. The attack instrument agrees.',
     a: { race: 'Barbarian', atk:0, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     expected: { dmgToB: 0, sdDmgToB: 0.000 },

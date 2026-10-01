@@ -11,37 +11,40 @@
 // resistance roll with its rider, save modifier, realm and the target's effective resistance.
 // What the helpers below add is only the distribution of each roll.
 
-// Each die is a d10 weighed as 1.31's `Random` weighs it (`mom131RandomFaceChance`, `engine.js`).
-//
-// `CMB_AttackRoll` counts a die of at least `8 - to_hit`, and a 10 always (`combat.c`
-// 131:0x98F84, 0x98F8A). The chance one d10 hits.
+// The helpers sum the faces accepted by each roll using `mom131RandomChance` (engine.js).
+// MoM 1.31 CMB_AttackRoll counts a d10 at least 8 - to_hit, and always counts 10.
+// PROVENANCE[phaseHitRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:881150149b6fcaddd2698f7b
+// ENGINE-CLAIM[phaseHitRoll]
 function dosHitChance(to_hit) {
   return mom131RandomChance(10, die => die >= 8 - to_hit || die === 10);
 }
 
-// `CMB_DefenseRoll` counts a die of at least `8 - to_block` (`combat.c` 131:0x98FB5..0x98FBA).
+// MoM 1.31 CMB_DefenseRoll rolls defense dice and counts each d10 at least 8 - to_block;
+// defense below 1 rolls no dice (131:0x98FA6..0x98FC1).
+// PROVENANCE[phaseBlockRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:7cfe6bf43ec5e2a8156d7fa8
+// ENGINE-CLAIM[phaseBlockRoll]
 function dosBlockChance(to_block) {
   return mom131RandomChance(10, die => die >= 8 - to_block);
 }
 
-// `Combat_Resistance_Check` fails a d10 above the effective resistance plus the modifier
-// (`combat.c` 131:0x98FE8, 0x98FFB). The chance one roll fails.
+// MoM 1.31 Combat_Resistance_Check fails when the d10 exceeds effective resistance
+// plus the save modifier (131:0x98FE8..0x98FFB). This helper returns that chance.
+// PROVENANCE[phaseResistanceRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:15:0156ae3b61d6f7c5b6a5f25f
+// ENGINE-CLAIM[phaseResistanceRoll]
 function dosResistanceFailChance(roll) {
   const threshold = roll.resistance + roll.save_modifier;
   return mom131RandomChance(10, die => die > threshold);
 }
 
-// The damage one `Apply_Battle_Unit_Damage_From_Spell` call books (`dos_attack.js`), on the
-// target record the joint cell carries when the call is made: `BU_AttackTarget` applies none of
-// the click's damage before its calls end, so an Immolation reads the defender's figures as the
-// record holds them, figures the click has already killed included. The Area arm, the only one
-// the calls the port makes reach (Fireball's record, `spelldat.c`), runs once per `Cur_Figures`
-// (131:0x871CB): a figure's damage is its attack roll (`CMB_AttackRoll(strength, 0)`, To Hit 0)
-// less its defense roll and Invulnerability's 2, floored at 0 (131:0x87239..0x87264), or the
-// strength when the attack is automatic (131:0x8722C); the first figure's also carries the front
-// figure's damage (131:0x8726A..0x87274), and each is capped at `hits` (131:0x8729E..0x872BB).
-// The front figure's damage comes off the total again (131:0x87356..0x8736D), so the first
-// figure takes at most its remaining hit points.
+// MoM 1.31 Apply_Battle_Unit_Damage_From_Spell makes one Area iteration per Cur_Figures.
+// Automatic damage uses strength; otherwise it rolls CMB_AttackRoll(strength, 0),
+// subtracts defense and Invulnerability's 2, and floors at 0. The first iteration adds
+// nonnegative front_figure_damage; the Area limit caps each iteration at hits, and the
+// final total subtracts the record's front_figure_damage (131:0x871C6..0x87381).
+// PROVENANCE[phaseAreaSpell]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:8:c7eba2818c8a1ec2a8b280d8 | Reference docs/DOS reconstructed/combat.c@span:24:8fec43b9d83cadd1f8a05340 | Reference docs/DOS reconstructed/combat.c@span:31:b8b4d3ab896a5f0cf6cfa31d | Reference docs/DOS reconstructed/combat.c@span:7:a37415c9bc80b9f2af4a709d
+// ENGINE-CLAIM[phaseAreaSpell]
+// The port's spell calls expose this Area arm. targetState supplies the joint cell's
+// record; its separately pending click damage is not applied to that record here.
 function dosSpellDamageDist(spell, targetState) {
   if (spell.exit) return [1];
   if (!isMoM131CellState(targetState)) {
@@ -69,8 +72,8 @@ function dosSpellDamageDist(spell, targetState) {
     dosBlockChance(spell.to_block), hits, spell.invulnerability ? 2 : 0, hits - front);
 }
 
-// Whether a call reaches its per-figure loop, and the damage each figure's attack carries there:
-// the automatic damage when the call's flags make it automatic, else the attack strength.
+// A published call delivers when it has no exit. Its non-null automatic_damage overrides
+// attack_strength when projecting the per-figure damage.
 function dosCallDelivers(call) {
   return !!call && !call.exit;
 }
@@ -82,20 +85,16 @@ function dosCallAutomatic(call) {
   return dosCallDelivers(call) && call.automatic_damage !== null;
 }
 
-// The target a call reads: the unit with its cell's battle record's `hits`, which a Life Steal
-// heal's rebuild raises with Extra_Hits (`mom131CellState`, `engine.js`). `BU_ProcessAttack`
-// reads the defender's `hits` live: for each figure-kill rider's damage (131:0x99DEF, 0x99E8E,
-// 0x9A091, 0x9A11A) and for each figure boundary its damage crosses (131:0x9A3B4, 0x9A4CE).
+// Use the target cell's current record hits as the PMF's per-figure HP. Life Steal's
+// published heal table can rebuild that field (`dosRunLifeStealHeal`, dos_run.js).
 function cellTarget(unit, context) {
   const hits = context.targetState.record.hits;
   return hits === unit.hp ? unit : { ...unit, hp: hits };
 }
 
-// The rider group of one call. The call lists only the rider
-// blocks its per-figure loop reaches — the defender's Magic Immunity gate and each block's own
-// immunity test already applied — so a listed rider is placed, and one that cannot fail still
-// draws at 0. Destruction's DOS damage is not modelled, and no 1.31 unit the translation admits
-// carries its flag, so a call that lists it halts.
+// Project the published call's rider list, poison rolls and chains into the touch helpers'
+// input shape. A listed rider is placed even when its failure chance is zero. A listed
+// Destruction rider halts because this projection has no damage distribution for it.
 function dosTouchParams(call, wantChains) {
   const delivers = dosCallDelivers(call);
   const riders = delivers ? call.riders : [];
@@ -131,8 +130,8 @@ function dosTouchParams(call, wantChains) {
     stoningFail: failOf(rider('stoningTouch')),
     deathTouchFail: failOf(rider('deathTouch')),
     dispelEvilFail: failOf(rider('dispelEvil')),
-    // A Life Steal roll that cannot fail drains nothing; the machinery reads that as no rider
-    // value while the placement below still draws it.
+    // Null selects no drain distribution when failure chance is zero; placement still
+    // records the rider for its histogram.
     lifeStealMod: lifeSteal && lifeSteal.resistance + lifeSteal.save_modifier < 10
       ? lifeSteal.save_modifier : null,
     lifeStealRes: lifeSteal ? lifeSteal.resistance : null,
@@ -147,11 +146,14 @@ function dosTouchParams(call, wantChains) {
   };
 }
 
-// The gaze kill loops of one call (`BU_ProcessAttack`, 131:0x99D73..0x99EAE): whether the call's
-// type runs each, whether it reaches its rolls, and the chance a roll's kill is booked. The
-// loops add their kills to `local_damage`, which the routine adds to the damage of the call only
-// inside its per-figure loop (131:0x9A544..0x9A566): a call that returns at its strength abort
-// (131:0x99ED4) makes the rolls and books none of them.
+// MoM 1.31 BU_ProcessAttack runs Stoning/Death Gaze loops over the target's unchanged
+// Cur_Figures; failed saves add hits to local_damage[2]/[0]. Magic Immunity skips both
+// loops; each loop also tests its own immunity. The strength <= 0 exit follows them,
+// before the per-Figs loop can flush local_damage (131:0x99D3F..0x99ED4, 0x9A544).
+// PROVENANCE[phaseGazeBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:23:2b170fa08a32c36d1dd53439 | Reference docs/DOS reconstructed/combat.c@span:24:54c7896836675be6b5a5f1cc | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
+// ENGINE-CLAIM[phaseGazeBooking]
+// Keep placement separate from booked failure chance: a reached roll draws at zero
+// when its call exits without booking damage. The stoning chain names its own rider.
 function dosGazeKillParams(call, wantChains) {
   const type = call ? call.attack_ranged_type : null;
   const kill = key => (call && call.gazeKills.find(entry => entry.key === key)) || null;
@@ -172,8 +174,7 @@ function dosGazeKillParams(call, wantChains) {
     stoningReaches: !!stoning,
     stoningFail: booked(stoning),
     deathFail: booked(death),
-    // The stoning loop's `hits` go to their own bucket and draw their own row (F225.2), so its
-    // chain heads that row; the death loop's stays on the base-roll slot.
+    // Stoning has its own histogram; Death stays in the base-roll slot.
     chains: {
       stoningGaze: stoning && chainOf(stoning) ? { ...chainOf(stoning), riderKey: 'stoningGaze' }
         : null,
@@ -196,20 +197,13 @@ function dosTouchSpec(touch) {
   };
 }
 
-// One breakdown row's rider id -> chain records map, for one direction of the exchange. The
-// touch queries' chains are already keyed by rider id; what this adds is the base-roll slot's
-// own effective-defense chain, Immolation's, and — on a gaze row — the two kill rolls, which
-// belong to the gaze call itself rather than to any rider of it (F223). `melee` is the
-// base-roll slot in every phase, so the defense its attack was scored against is what that
-// histogram explains. Every record here was built by the call that computed the figure; this
-// only says which histogram each one belongs under.
+// Assign the chains collected by the attack queries to this row's rider histograms.
+// `melee` is the base-roll slot in every phase. A record's riderKey instead selects
+// its named histogram; Immolation receives its separate effective-defense chain.
 function rowRiderChains(touchChains, baseDefenseChain, immolationChain, baseResistanceChains) {
   const chains = { ...(touchChains || {}) };
   const base = [];
-  // A kill-roll record that names a rider id belongs to that histogram instead of to the
-  // base-roll slot: the DOS stoning loop draws its own row because its `hits` go to a bucket of
-  // their own (F225.2), so the roll it made must head that row rather than the slot that no
-  // longer carries its damage. `dosGazeKillParams` is what marks a record.
+  // dosGazeKillParams marks Stoning with a riderKey so its chain follows its histogram.
   for (const record of baseResistanceChains || []) {
     if (!record) continue;
     if (record.riderKey) {
@@ -224,10 +218,11 @@ function rowRiderChains(touchChains, baseDefenseChain, immolationChain, baseResi
   return chains;
 }
 
-// Touch-attack parameters for a gaze call, in the shape the gaze phases read: the call's rider
-// group, and `*With` booleans gated on the gaze actually being dealt. A DOS gaze carries the touch
-// group: `BU_ProcessAttack` merges its ranged flag record into every non-melee call, read off the
-// gaze call (`dosTouchParams`).
+// MoM 1.31 BU_ProcessAttack merges ranged_attack_attributes into attack_flags for
+// every non-melee call, including a gaze (131:0x99ACA..0x99AE7).
+// PROVENANCE[phaseGazeRangedFlags]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:15:07ba7e21f174e7e6ad95ee8b
+// ENGINE-CLAIM[phaseGazeRangedFlags]
+// Project that call's touch parameters; `*With` and placement share the active gate.
 function gazeTouchParams(dosCall, gazeActive, selfSleep, wantChains) {
   const active = !selfSleep && gazeActive;
   const touch = dosTouchParams(active ? dosCall : null, wantChains);
@@ -271,9 +266,11 @@ function remainingUnitState(unit) {
   };
 }
 
-// The Wall of Fire burn is `Check_Wall_Of_Fire_Attack`'s Fireball call, ported up to its rolls,
-// on the attacker's record as the cell carries it, and its `BU_ApplyDamage` applies the damage to
-// that record at once (131:0x9EE79; `mom131CellApplyDamage`, `engine.js`).
+// MoM 1.31 Check_Wall_Of_Fire_Attack calls Fireball on the attacker, then immediately
+// calls BU_ApplyDamage on its record (131:0x9EE6C, 0x9EE79).
+// PROVENANCE[phaseWallOfFireApply]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:34:bdab6d9787f362772e5e8190
+// ENGINE-CLAIM[phaseWallOfFireApply]
+// appliesToRecord asks the joint pipeline to apply the burn to the cell at this phase.
 function buildWallOfFirePhase(wofSpell) {
   return {
     kind: 'damage',
@@ -300,7 +297,7 @@ function buildThrownPhase(active, params) {
     aHaste,
   } = params;
 
-  // Thrown / breath: A->B, fires before melee. Touch attacks fold in. Haste self-convolves.
+  // This A->B phase folds the touch distributions into the shared attack and repeats for Haste.
   return {
     kind: 'damage',
     source: 'a',
@@ -396,8 +393,10 @@ function buildCounterPhase(params) {
       const bImmMDist = !(bImmSpell && callTargetFigures(context.targetState) > 0)
         ? null
         : dosSpellDamageDist(bImmSpell, context.targetState);
-      // A's fear on the counter rolls over B's record figures and comes off B's living ones:
-      // `BU_CauseFear(attacker, defender)`, 131:0x997FB. B is the fear call's target.
+      // MoM 1.31's counterattack subtracts BU_CauseFear(attacker, defender) from
+      // the defender's remaining Figs (131:0x997FB..0x99800).
+      // PROVENANCE[phaseCounterFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:8d850c29e94dcf12a2986840
+      // ENGINE-CLAIM[phaseCounterFear]
       const bFear = bFearForCell(sAlive, callTargetFigures(context.sourceState));
       const o = calcMeleeTouchOutcome(bFear, sAlive, bDoomsA,
         bBlackSleep ? 0 : b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
@@ -415,12 +414,12 @@ function buildFirstStrikeComputes(params) {
   // (no doubleStrike — the FS block sequences strikes itself); they differ only
   // in which fear distribution applies.
   return {
-    // FS strike: the full A-side fear. MoM 1.31's First Strike block takes its feared count
-    // from `BU_CauseFear(attacker, defender)` before the strike (131:0x996CA), so the self-fear
-    // bug (aFearBug) reaches it as it reaches the ordinary melee.
-    // Used for both no-Haste FS and FS+Haste FS strike.
+    // MoM 1.31's First Strike block stores BU_CauseFear(attacker, defender) in
+    // Feared_Figures before computing the strike's figure count (131:0x996CA).
+    // PROVENANCE[phaseFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:e1390492fcea3ecd3481da5e
+    // ENGINE-CLAIM[phaseFirstStrikeFear]
     fsStrikeCompute: meleeStrikeCompute(params, aFearForCell, false),
-    // Hasted 2nd strike: full A-side fear (aFearForCell, includes aFearBug).
+    // The second strike uses the same fear callback.
     secondStrikeCompute: meleeStrikeCompute(params, aFearForCell, false),
     // No-fear strike: caller passes in k_a as sAlive (fear pre-sampled). Used when
     // FS+Haste shares one pre-sampled fear count across both strikes.
@@ -428,18 +427,10 @@ function buildFirstStrikeComputes(params) {
   };
 }
 
-// A gaze call's phase. The doom assignment sits inside the per-figure loop, so doom damage scales
-// with the gazer's figure count: `Reference docs/MoM binary analysis.md`, *Gaze attacks: one
-// slot, two figure bounds, and a realm*.
-// The stoning kill leaves the base distribution: it is the one part of a DOS gaze that writes
-// `local_damage[2]` (`combat.c:4419`), so it rides the touch channel with its own bucket and its
-// own histogram while the physical component, the doom damage and the death kill stay on the
-// base as regular damage. The two loops are counted over the same unreduced `tAlive` — nothing
-// between them reduces `Cur_Figures` (`combat.c`, `BU_ProcessAttack`).
-// Placement, not landing: the stoning loop is skipped outright when the target carries Stoning
-// Immunity (`0x99D8F`) or Magic Immunity, whose gate at `0x99D3F` jumps past both kill loops. The
-// gaze call lists the loop only where it reaches its rolls (`dosGazeKillParams`). A skipped block
-// emits no histogram; a roll that is made and cannot succeed still emits one, at 0.
+// A gaze phase combines the base distribution with the touch channels.
+// buildGazeDist supplies the base damage; dosGazeKillParams owns the kill-loop gates. Route
+// Stoning through its separate irreversible-damage histogram; keep Death on the base.
+// A gated-off Stoning loop supplies no histogram; a placed zero-chance roll draws at 0.
 function gazeCallCompute(gazer, target, params) {
   const {
     gazeKill,
@@ -521,14 +512,7 @@ function buildDefenderGazePhase(active, params) {
   };
 }
 
-// Everything a DOS click's resolution reads of its two sides, from the attack calls each makes
-// and the record tests `BU_AttackTarget` makes (`dosCombatUnitViews`, `Calculator/dos_run.js`).
-// `a` and `b` come back with the fields the phase builders read set from those calls: the melee
-// and shared-slot strengths and To Hit, and a gaze's conventional and Doom components. The rest
-// are the per-call defenses, To Blocks, rider groups, gaze kill loops and fear checks, under the
-// names `resolveCombat` gives them.
-// The exchange a MoM 1.31 click makes: the engine's (`dosClickExchange`, `dos_run.js`), not the
-// card's, since at distance 1 `Battle_Unit_Attack` chooses it. A refused click makes none.
+// Read the exchange selected by the published click (`dosClickExchange`, dos_run.js).
 function dosClickIsRanged(a) {
   if (!a.dos) {
     throw new Error('dosClickIsRanged: a DOS unit reaches combat resolution without the click '
@@ -549,7 +533,7 @@ function dosClickContext(a, b, isRanged, wantChains) {
   const gazeOf = call => (call && call.attack_ranged_type >= 103 ? call : null);
   const aGaze = isRanged ? null : gazeOf(aShared);
   const bGaze = gazeOf(bShared);
-  // `CMB_DefenseRoll` rolls `defense` dice, none for a defense below 1 (131:0x98FA6).
+  // dosBlockChance documents the defense-roll bound; PMF inputs use zero for negative defense.
   const defense = call => (dosCallDelivers(call) ? Math.max(0, call.defense_special) : 0);
   const block = call => (dosCallDelivers(call) ? dosBlockChance(call.defender_to_block) : 0);
   const hit = call => (dosCallDelivers(call) ? dosHitChance(call.to_hit) : 0);
@@ -584,12 +568,13 @@ function dosClickContext(a, b, isRanged, wantChains) {
     }
   }
   const fearChance = fear => (fear && fear.roll ? dosResistanceFailChance(fear.roll) : 0);
-  // The Immolation spell call each attack call makes on its target (`BU_ProcessAttack`,
-  // 131:0x99D5F), by the phase the call is dealt in. Its damage waits in `local_damage` with the
-  // gaze kills', which the routine adds to the call's damage only inside its per-figure loop
-  // (131:0x9A544..0x9A566): a call that returns at its strength abort (131:0x99ED4) books none of
-  // it, so the spell call is made and lands nothing. Every call on one target reads that target's
-  // records alike, so one call's defense chain serves them all.
+  // MoM 1.31 BU_ProcessAttack's Immolation Fireball call writes local_damage before
+  // the strength <= 0 exit. The per-Figs loop flushes those buckets into damage_types,
+  // so that early exit books none of the spell damage (131:0x99D6B, 0x99ED4, 0x9A544).
+  // PROVENANCE[phaseImmolationBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
+  // ENGINE-CLAIM[phaseImmolationBooking]
+  // Mark a published spell with its enclosing call's exit. One target's published spell
+  // queries use the same defense inputs, so the first live chain serves its phases.
   const immolationOf = call => {
     if (!call || !call.immolation) return null;
     return dosCallDelivers(call) ? call.immolation : { ...call.immolation, exit: call.exit };
@@ -603,7 +588,7 @@ function dosClickContext(a, b, isRanged, wantChains) {
       throw new Error('dosClickContext: rider chains were asked of a click the port ran '
         + 'untraced.');
     }
-    // An automatic call rolls no defense (131:0x8722C).
+    // phaseAreaSpell documents the automatic arm; that arm exposes no defense chain.
     return spell.automatic ? null : spell.defenseChain;
   };
   const aImm = { thrown: immolationOf(aThrown), gaze: immolationOf(aGaze),
@@ -613,7 +598,7 @@ function dosClickContext(a, b, isRanged, wantChains) {
     aImm, bImm,
     bImmChain: immChain(...Object.values(aImm)),
     aImmChain: immChain(...Object.values(bImm)),
-    // The Fireball call `Check_Wall_Of_Fire_Attack` makes on the attacker, or null.
+    // The published Wall of Fire query, or null (buildWallOfFirePhase).
     wallOfFire: a.dos.wallOfFire,
     a: unit(a, aMelee, aShared, aGaze),
     b: unit(b, bMelee, bShared, bGaze),
@@ -627,11 +612,16 @@ function dosClickContext(a, b, isRanged, wantChains) {
     aMeleeDoomsB: dosCallAutomatic(aMelee),
     bMeleeDoomsA: dosCallAutomatic(bMelee),
     aSharedDoomsB: dosCallAutomatic(aShared),
-    // The -2 after each defense roll, and the Blur test, are the target's: every call on one
-    // target reads them alike.
+    // MoM 1.31 BU_ProcessAttack subtracts 2 for the target's Invulnerability after
+    // a defense roll (131:0x9A2C9; repeated at a figure boundary, 0x9A4BF).
+    // PROVENANCE[phaseInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:10:7a62d6a6df99730726b1d29b
+    // ENGINE-CLAIM[phaseInvulnerability]
     aInvulnBonus: callsOnA && callsOnA.invulnerability ? 2 : 0,
     bInvulnBonus: callsOnB && callsOnB.invulnerability ? 2 : 0,
-    // 1.31's Blur loop removes a hit on `Random(10) == 10` (131:0x9A28D..0x9A29C).
+    // MoM 1.31's Blur loop decrements attack_damage when Random(10) == 10,
+    // incrementing its index against that shrinking bound (131:0x9A28D..0x9A2A8).
+    // PROVENANCE[phaseBlurRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b
+    // ENGINE-CLAIM[phaseBlurRoll]
     aBlurChance: callsOnA && callsOnA.blur ? mom131RandomFaceChance(10, 10) : 0,
     bBlurChance: callsOnB && callsOnB.blur ? mom131RandomFaceChance(10, 10) : 0,
     bToBlockVsAMelee: block(aMelee),
@@ -650,7 +640,7 @@ function dosClickContext(a, b, isRanged, wantChains) {
     bGazeKill: dosGazeKillParams(bGaze, wantChains),
     aFear: !isRanged && !!a.dos.fear && a.dos.fear.fears,
     bFear: !isRanged && !!b.dos.fear && b.dos.fear.fears,
-    // A's fear on B's figures, and B's on A's: `BU_CauseFear(source, target)`'s per-figure roll.
+    // Failure chance of each side's published fear roll; the phase supplies its figure count.
     bPFear: fearChance(a.dos.fear),
     aPFear: fearChance(b.dos.fear),
     // The attacker's refused click: the test that refused it, and no attack call made.

@@ -29,5 +29,17 @@
   "specialGazeDefense": "c1a4912b368fd985257554305a3eb49318be0cf40254993deedd25f8cde22548",
   "specialIndependentGazeKills": "6e572a6c3ed643e4f9eaae2396487e9db40abe98cc9b21573d9a09f617c5c106",
   "specialGazeKillDamage": "5b71c54d12590dedb991f9314dc060ec76acbeb57b38bf6c76a9fdf55f5ff4ef",
-  "specialDoomDamage": "86854f254735c77b9adc5aa7898767c105c215697916860b8f9bd9eacdb759d0"
+  "specialDoomDamage": "86854f254735c77b9adc5aa7898767c105c215697916860b8f9bd9eacdb759d0",
+  "phaseHitRoll": "aad13ca88690f7fc7e41b10a4a7387abcb59ea03ca890ca82a660a3d004c71a5",
+  "phaseBlockRoll": "b7f301adf7231b340c0ab1153aa5a6c8a7c5a28852726dddfde729a2ca751989",
+  "phaseResistanceRoll": "4c973d7d58fc46536141f29bf72946e5cd729c72e866b3e9c6da03703d6f2c55",
+  "phaseAreaSpell": "7dac310d1daaf1c40f54b0b8026001be6ee29c0beef6a368f366ec5e33fbb448",
+  "phaseGazeBooking": "876c0fb242ebec01d674d7d0b56955475278a4f5212b5804c24ee25189724573",
+  "phaseGazeRangedFlags": "4df071a3ca1f9b3deb02ce14d3361724df0befab20c950fab6c065f5a6c30884",
+  "phaseWallOfFireApply": "cad23c3d96ab639d09d237b1fc8a4d8485bb880e95d0c2c5bba384e6be333693",
+  "phaseCounterFear": "bcf78a38fc17e970e90796acd095ca49897da49048d5ff682a2c683ceffcabb1",
+  "phaseFirstStrikeFear": "8fd7a7e7a14859f5f3af3684265dc1ef3fa52cb8f9effadbe86e19e35a7f8e90",
+  "phaseImmolationBooking": "045170fa1b791bae0a4d5d1f99f9be197a393088f606bf27c763b758a45a24bb",
+  "phaseInvulnerability": "5d0aec275a11da33c248959239ae2542a8742c6013d6c5bd4e145c76dd6bec0c",
+  "phaseBlurRoll": "a4e86069a094158148e91a730f5101ef5e7e4601671426d159efc181fea1a879"
 }

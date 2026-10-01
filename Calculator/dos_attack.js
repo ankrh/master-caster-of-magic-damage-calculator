@@ -361,7 +361,7 @@ const Apply_Battle_Unit_Damage_From_Spell = portRoutine('Apply_Battle_Unit_Damag
 // return the routine takes, if it takes one, and the call deals nothing but what it made before
 // returning; otherwise the frame's figures and, per rider block the per-figure loop reaches, the
 // roll it makes. `immolation` is the Immolation spell call it makes on the defender ahead of the
-// gaze kill loops (131:0x99D5F), or null.
+// gaze kill loops (131:0x99D6B), or null.
 const BU_PA_EXIT_FLYING_DEFENDER = 'a flying defender out of reach (131:0x99D2F)';
 const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
   (g, attacker_idx, Figs, defender_idx, attack_mode, counterattack_flag, SpFx) => {
