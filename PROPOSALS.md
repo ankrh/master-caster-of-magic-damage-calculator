@@ -42,9 +42,3 @@ Text:
   then holds a city exactly when a control states one: a card standing inside the city,
   city walls other than None, or a city enchantment. A city combat is the one the strategic
   attacker's overland move into the city starts (MoM 1.31: `g_9284` 1, `g_9286` the city's index).
-
-Document: CLAUDE.md
-Section: Sources and authority
-Change: deletion
-Text:
-| The engine port | `Reference docs/Engine port design.md` |

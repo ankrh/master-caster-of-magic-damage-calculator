@@ -68,7 +68,6 @@ repository. It never outranks the executable.
 | CoM2 / Warlord constants | `Reference docs/CoM2 data tables.md`; `UNITS.INI` separately owns roster data |
 | DOS rosters | the versioned text sources under `Unit rosters/` |
 | Manuals and helptext | the version-matched files under `Reference docs/` |
-| The engine port | `Reference docs/Engine port design.md` |
 | Unresolved evidence | `Reference docs/Engine verification evidence.md` |
 | Script-versus-prose conflicts | `Reference docs/Source discrepancies.md` |
 | Tooltip wording | `Reference docs/Tooltip style guide.md` |
