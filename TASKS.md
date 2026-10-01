@@ -16,10 +16,10 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F562** | Audit all 1.31 roster units, offered controls and runtime support gates; identify the remaining completion blockers. Category: other. |
-| 2 | **F547** | The published cumulative damage total is capped at the HP its target had at the start of the attack. Category: other. |
-| 3 | **F561** | Every 1.31 First Strike + Haste block runs through one path, so the Haste repeat strikes with the engine's figures. Category: faithfulness. |
-| 4 | **F550** | The card's number fields refuse out-of-range entries and the card restore halts on them. Category: other. |
+| 1 | **F547** | The published cumulative damage total is capped at the HP its target had at the start of the attack. Category: other. |
+| 2 | **F561** | Every 1.31 First Strike + Haste block runs through one path, so the Haste repeat strikes with the engine's figures. Category: faithfulness. |
+| 3 | **F550** | The card's number fields refuse out-of-range entries and the card restore halts on them. Category: other. |
+| 4 | **F570** | State valid no-city squares for 1.31 ranged distance 21; refuse distances no grid pair can realize. Needs F562. Category: faithfulness. |
 | 5 | **F568** | Replace the two pending 1.31 hero fixtures with native hero cases that preserve their claims. Category: other. |
 | 6 | **F548** | The port executes 1.31's grid fill `0x6D3EE` with its cost and path grids instead of stating the defender's cell. Category: faithfulness. |
 | 7 | **F564** | Finish clicks on non-active defenders using the filled grid and the click handler's own result. Needs F548. Category: faithfulness. |
@@ -153,14 +153,17 @@ functioning 1.31 calculator.
 | 135 | **F540** | The Warlord Blood Sucker fixture notes cite code that no longer exists. Low priority. Category: documentation. |
 | 136 | **F560** | The CoM 1 and CP 1.60 halves of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
-## F562 — 1.31 completion coverage audit
+## F570 — ranged-distance geometry on 1.31
 
-Approved 2026-10-01 by the user. Category: **other**. Inventory the current 1.31 roster,
-visible card/matrix controls, support table and runtime unsupported paths from the code.
-Exercise every roster selection and each offered input through the shared translation;
-distinguish an impossible engine state, an unavailable-version control and an unimplemented
-in-scope case. Include combinations that reach a support gate, not just the existing presets.
-Report untracked blockers in chat for filing; do not invent support or change expectations.
+Approved 2026-10-01 by the user, from F562. Category: **faithfulness**. The card and ranged
+matrix offer distances 1..99. No-city translation places the defender at x=distance on a
+21-column, 22-row grid, so 21 and above currently throw. State squares that realize the
+requested native distance where possible, including 21 on the vertical axis. A distance
+no pair of grid squares can realize returns zero damage with a sourced refusal reason,
+as the city-position path already does. Keep card and matrix behavior aligned, including
+restored states; do not silently clamp a distance. Verify native distance and click readers,
+add discriminating fixtures and compare executable cases with the attack instrument.
+Needs F562; coordinate edits to dos_translate.js/dos_run.js with F548/F564/F566.
 
 ## F563 — port the 1.31 wall attack
 
@@ -227,7 +230,7 @@ with the attack instrument. Do not add generic custom-hero initialization for th
 ## F569 — 1.31 readiness check
 
 Approved 2026-10-01 by the user. Category: **other**. Needs F562, F547, F561, F550,
-F568, F548, F564, F549, F563, F565, F566 and F567, plus any 1.31 functional blocker
+F568, F570, F548, F564, F549, F563, F565, F566 and F567, plus any 1.31 functional blocker
 those rows identify. Recheck Q1/Q2/Q8/Q12 and the 1.31 scope of F226.2/F229 before
 calling the coverage complete. Run the permitted permanent core checks and compare
 representative native attack cases with the instrument. Manually exercise roster and
