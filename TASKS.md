@@ -14,8 +14,7 @@ to start (user, 2026-09-30), unless it blocks or makes awkward something in the 
 code; such a row is named to the user before it is started. A row with both halves carries only
 its 1.31 half in the first group. The ports of CP 1.60 and CoM 1 (F448-F457) and of CoM2 and
 Warlord (F458-F467) are each followed by the rows they absorb; each body names the port row it
-is resolved within or after. Within each group rows keep their relative order. F318 sits with
-later UI work while TESTS.md entries 5-12 remain paused; its placement does not lift that pause.
+is resolved within or after. Within each group rows keep their relative order.
 
 | # | Subtask | Next outcome |
 |---|---|---|
@@ -25,7 +24,6 @@ later UI work while TESTS.md entries 5-12 remain paused; its placement does not 
 | 5 | **T8.5** | The unsourced engine claims in the remaining current sources get a citation or an evidence home. MoM 1.31 and shared-code part only until the user starts the other versions. |
 | 6 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
 | 7 | **F151** | A version's default-state map is built without resetting the live page. |
-| 9 | **F318** | The layout and modifier-trace specs use current port traces and support boundaries. Validation waits for the user to lift the UI-suite pause. |
 | 10 | **F336** | The vacuity instrument loads with its declared dependencies and reports pending fixtures and ablations separately from inert features. Category: other. |
 | 11 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
 | 12 | **F270** | The authored descriptions and port write-log tooltips are overhauled. Low priority, deliberately late; includes optional absent-value formatter cleanup. |
@@ -378,17 +376,6 @@ Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on Warlord 
 ## F467 — Warlord combat readers
 
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F463 for Warlord. Needs F466. Re-scoped 2026-09-30 by the user: the step runner is already gone (F501).
-
-## F318 — Update the two UI specs for the engine port
-
-*Category: other.* Validation remains subject to the UI-suite pause in TESTS.md.
-
-`tests/layout.spec.js`'s calculated-output long-press case expects the retired phase-based
-trace format. `tests/modifier-traces.spec.js`'s unsupported-input case uses High Prayer,
-which the MoM 1.31 port now executes. Update those cases to the write-log presentation and
-an input the current support table actually refuses; inspect both files for related stale
-expectations. The earlier clean-main failure locations do not establish the current failures.
-Run their permanent suites only after the user lifts the pause.
 
 ## F330 — DOS Vertigo admission, resistance and continuation fidelity
 

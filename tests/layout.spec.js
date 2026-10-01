@@ -164,9 +164,18 @@ test('long-press exposes the same modifier chain from a calculated output', asyn
   const target = '#aAtkMod';
   await page.locator(target).scrollIntoViewIfNeeded();
   const expected = await page.locator(target).getAttribute('data-tooltip');
-  expect(expected).toBe('Editable base: 3'
-    + '\n— Calculated record seeded from the permanent record (phase a) —'
-    + '\nHigh Prayer (phase c): 3 → 5\nDisplayed result: 5');
+  const chain = await page.evaluate(() => {
+    const click = readCardClick();
+    if (!click.supported) return { unsupported: click.unsupported };
+    const melee = click.a.modifierTraces.melee;
+    return { tooltip: formatWriteChainTooltip(melee), base: melee.base, result: melee.result };
+  });
+  expect(chain.unsupported, 'the port executes High Prayer').toBeUndefined();
+  expect(chain.base).toBe(3);
+  expect(chain.result).toBe(5);
+  expect(expected).toBe(chain.tooltip);
+  expect(expected).toContain('BU_Apply_Battlefield_Effects:');
+  expect(expected).toContain('0x902CF: 3 → 5');
 
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);

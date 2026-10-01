@@ -163,7 +163,7 @@ test('a click the port does not execute shows no chain, and a visible chain foll
 
   // A marked request the port does not execute yet: no calculated value, no chain, the open
   // tooltip closes, and the results area names the input that kept the click out.
-  await setValue(page, 'aAbil_highPrayer', true);
+  await setValue(page, 'aAbil_supernatural', true);
   for (const id of Object.values(STAT_OUTPUTS).map(([suffix]) => suffix)) {
     for (const side of ['a', 'b']) {
       await expect(page.locator(`#${side}${id}`)).not.toHaveClass(/\bvisible\b/);
@@ -172,12 +172,12 @@ test('a click the port does not execute shows no chain, and a visible chain foll
   }
   await expect(tip).toBeHidden();
   await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('Not computed yet.');
-  await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('High Prayer');
+  await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('Supernatural');
   await expect(page.locator('#distA')).toBeEmpty();
   await expect(page.locator('#distB')).toBeEmpty();
 
   // Unmarking it restores the chain.
-  await setValue(page, 'aAbil_highPrayer', false);
+  await setValue(page, 'aAbil_supernatural', false);
   await expect(output).toHaveAttribute('data-tooltip', updated);
 
   // A version the port has no support table for is pending whole.
