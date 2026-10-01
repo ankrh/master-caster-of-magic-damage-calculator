@@ -217,19 +217,27 @@ function buildAbilitiesUI(prefix) {
   }
 }
 
+// One ability's control projection, shared by direct edits and the complete card writer.
+// Presence is independent of magnitude: an enabled numcheck with value zero stays enabled.
+function abilityControlValues(prefix, abil, val, source) {
+  const id = abilityControlId(prefix, abil);
+  const value = abilityControlValueRoundTrip(abil, val, source);
+  if (abil.type === 'bool') return { [id]: value };
+  return {
+    [id]: String(value == null ? 0 : value),
+    ...(abil.type === 'numcheck' ? { [id + '_on']: value != null } : {}),
+  };
+}
+
 function setAbilityControlValue(prefix, abil, val) {
-  const el = document.getElementById(abilityControlId(prefix, abil));
-  if (!el) return;
-  if (abil.type === 'bool') {
-    el.checked = !!val;
-  } else if (abil.type === 'select') {
-    el.value = val || abil.options[0][0];
-  } else if (abil.type === 'numcheck') {
-    const chk = document.getElementById(abilityControlId(prefix, abil) + '_on');
-    if (chk) chk.checked = val != null;
-    el.value = val != null ? val : 0;
-  } else {
-    el.value = val === true ? 1 : (val || 0);
+  const id = abilityControlId(prefix, abil);
+  if (!document.getElementById(id)) return;
+  for (const [controlId, value] of Object.entries(abilityControlValues(prefix, abil, val,
+    `Ability control '${id}'`))) {
+    const el = document.getElementById(controlId);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!value;
+    else el.value = value;
   }
 }
 

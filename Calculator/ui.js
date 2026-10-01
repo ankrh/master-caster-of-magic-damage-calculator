@@ -990,7 +990,7 @@ initStateFromSources();
 
   // Conceal: the owner is still under the pointer but currently has nothing to say. Keep it,
   // because a calculated output loses its trace transiently whenever the page is rewritten
-  // against foreign state and restored (getDefaultIds' default-state snapshot, applyState).
+  // by a state restore (applyState).
   // Dropping the owner there is permanent: with the pointer stationary no further mousemove
   // arrives, so no later refresh can re-show the overlay.
   function concealTooltip() {

@@ -40,65 +40,29 @@ const DEFAULT_UNITS = {
   b: 'War Bears',
 };
 
-function resetUnitFields(prefix) {
-  const s = UNIT_DEFAULTS;
-  document.getElementById(prefix + 'Unit').value = 'custom';
-  syncUnitDisplay(prefix);
-  document.getElementById(prefix + 'Figs').value = s.figs;
-  document.getElementById(prefix + 'Atk').value = s.atk;
-  document.getElementById(prefix + 'RtbType').value = s.rtbType;
-  document.getElementById(prefix + 'Rtb').value = s.rtb;
-  applyModernAttackFields(prefix, null, 'Default card state');
-  document.getElementById(prefix + 'Def').value = s.def;
-  document.getElementById(prefix + 'Res').value = s.res;
-  document.getElementById(prefix + 'ToHitMod').value = s.toHitMod;
-  document.getElementById(prefix + 'HitChance').value = s.hitChance;
-  document.getElementById(prefix + 'HitMelee').value = s.hitMelee;
-  document.getElementById(prefix + 'HitRanged').value = s.hitRanged;
-  document.getElementById(prefix + 'HitThrown').value = s.hitThrown;
-  document.getElementById(prefix + 'HitBreath').value = s.hitBreath;
-  document.getElementById(prefix + 'ToBlkMod').value = s.toBlkMod;
-  document.getElementById(prefix + 'HP').value = s.hp;
-  document.getElementById(prefix + 'CityPosition').value = s.cityPosition;
-  document.getElementById(prefix + 'Dmg').value = s.dmg;
-  document.getElementById(prefix + 'Weapon').value = s.weapon;
-  document.getElementById(prefix + 'Armor').value = s.armor;
-  populateLevelOptions(prefix, document.getElementById('gameVersion').value, s.level);
-  // No race argument: the legacy translator takes the realm its token names, or
-  // `DEFAULT_BASE_RACE` where it names none. Passing `''` would have asked for the retired
-  // `None / unaligned` value (F308); passing the default outright would overrule a realm token.
-  setIdentityControlsFromLegacy(prefix, s.unitType, undefined);
-  populateSpecialUnitOptions(prefix, document.getElementById('gameVersion').value, 'none');
-  syncLegacyUnitTypeControl(prefix, s.unitType);
-  clearAbilities(prefix);
-  delete unitBaseStats[prefix];
-  delete unitIdentity[prefix];
-
-  clearUnitInnateLocks(prefix);
-  updateUnitLock(prefix);
-}
-
-function resetGlobalOptions() {
-  document.getElementById('rangedCheck').checked = true;
-  document.getElementById('rangedDist').value = 1;
-  document.getElementById('nodeAura').value = 'none';
-  document.getElementById('trueLight').checked = false;
-  document.getElementById('darkness').checked = false;
-  document.getElementById('chaosSurge').value = 0;
-  document.getElementById('chaosSurgeHeld').checked = false;
-  document.getElementById('wallOfFire').checked = false;
-  document.getElementById('wallOfDarkness').checked = false;
-  document.getElementById('cityWalls').value = 'none';
-  document.getElementById('strategicDefender').value = 'b';
-  document.getElementById('realmWard').value = 'none';
-  document.getElementById('spellWard').value = 'none';
-  document.getElementById('heavenlyLight').checked = false;
-  document.getElementById('cloudOfShadow').checked = false;
-  document.getElementById('warpReality').checked = false;
-  document.getElementById('chaosConjunction').checked = false;
-  document.getElementById('hurricane').checked = false;
-  document.getElementById('poxHost').checked = false;
-  document.getElementById('blazingEyes').value = 0;
+// The fresh page's state, decided without rendering it. Card defaults, roster statements,
+// loadout locks and version gating are the same transforms the preset and selection paths use.
+// This builder supplies both Reset and the default map saved-state diffs expand against.
+function buildDefaultCalculatorState(version) {
+  const units = rosterRecordsForVersion(version);
+  const states = {};
+  const selections = {};
+  for (const prefix of ['a', 'b']) {
+    const unit = units.find(record => record.name === DEFAULT_UNITS[prefix]);
+    let state = presetDefaultCardState(prefix, version);
+    if (unit) state = applyRosterUnit(state, unit, version);
+    const locks = cardStateLoadoutLocks(state.identity, state.abilities.spiritLink, version);
+    if (locks.level) state.level = 'normal';
+    if (locks.weapon) state.weapon = 'normal';
+    states[prefix] = applyVersionGating(state, version);
+    selections[prefix] = unit ? String(unit.id) : 'custom';
+  }
+  const globals = applyGlobalVersionGating(presetGlobals({ rangedCheck: true }, version, states));
+  // An unsupported click publishes no attacker record, so the page keeps the ranged tick.
+  // Otherwise its derived attacker decides the same withdrawal updateTypeVisibility applies.
+  const click = portResolveCards(states.a, states.b, globals);
+  if (click.supported && !hasConventionalRangedAttack(click.a)) globals.rangedCheck = false;
+  return { version, ...states, selections, globals };
 }
 
 function resetAbilityPanelVisibility() {
@@ -108,29 +72,22 @@ function resetAbilityPanelVisibility() {
   updateAbilityVisibility();
 }
 
-function selectDefaultUnit(prefix, units) {
-  const match = units.find(u => u.name === DEFAULT_UNITS[prefix]);
-  if (!match) return;
-  document.getElementById(prefix + 'Unit').value = String(match.id);
-  syncUnitDisplay(prefix);
-  updateUnitLock(prefix);
-}
-
 function resetCalculatorState(version) {
-  // Explicit version is used by getDefaultIds to snapshot a specific version's defaults; the
-  // no-arg call (init, Reset button) keeps the original persisted-or-default behavior.
   const initialVersion = version || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;
+  const state = buildDefaultCalculatorState(initialVersion);
   document.getElementById('gameVersion').value = initialVersion;
   _activeVersion = initialVersion;
   const units = loadUnitDatabase(initialVersion);
   populateUnitDropdown('aUnit', units);
   populateUnitDropdown('bUnit', units);
-  resetGlobalOptions();
+  writeGlobalsToControls(state.globals);
+  for (const prefix of ['a', 'b']) {
+    document.getElementById(prefix + 'Unit').value = state.selections[prefix];
+    writeCardStateToControls(prefix, state[prefix], `Default card state for side ${prefix}`);
+    refreshUnitLockDom(prefix);
+    syncUnitDisplay(prefix);
+  }
   resetAbilityPanelVisibility();
-  resetUnitFields('a');
-  resetUnitFields('b');
-  selectDefaultUnit('a', units);
-  selectDefaultUnit('b', units);
   updateTypeVisibility();
   updateAbilityVisibility();
   recalculate();
@@ -388,15 +345,8 @@ function validatePersistedIdentity(blob) {
 // collectState() derives a smaller default-diffed blob from this for storage/sharing.
 function collectFullState() {
   const ids = {};
-  const els = Array.from(document.querySelectorAll('#calcMain input, #calcMain select'));
-  const gv = document.getElementById('gameVersion');
-  if (gv) els.push(gv);
-  const dos = gv && dosSpecialIsActive(gv.value);
-  for (const el of els) {
-    const id = el.id;
-    if (!id || STATE_EXCLUDE.has(id) || id.startsWith('matrix')) continue;
-    if (dos && isRetiredDosAbilityControlId(id)) continue;
-    ids[id] = (el.type === 'checkbox') ? el.checked : el.value;
+  for (const el of calculatorStateControls(document.getElementById('gameVersion').value)) {
+    ids[el.id] = (el.type === 'checkbox') ? el.checked : el.value;
   }
   return {
     v: PAGE_STATE_VERSION,
@@ -407,6 +357,16 @@ function collectFullState() {
       b: !!(unitBaseStats['b'] && unitBaseStats['b'].generic),
     },
   };
+}
+
+// The persistence boundary is shared by live snapshots and default projections. Reading the
+// control inventory does not read its values or change its version-scoped option lists.
+function calculatorStateControls(version) {
+  const els = Array.from(document.querySelectorAll('#calcMain input, #calcMain select'));
+  const gv = document.getElementById('gameVersion');
+  if (gv) els.push(gv);
+  return els.filter(el => el.id && !STATE_EXCLUDE.has(el.id) && !el.id.startsWith('matrix')
+    && !(dosSpecialIsActive(version) && isRetiredDosAbilityControlId(el.id)));
 }
 
 // A restored value its control no longer offers halts the restore. `el.value = x` with no
@@ -464,7 +424,7 @@ function applyFullState(blob) {
     throw new TypeError('Unsupported page-state version');
   }
   validatePersistedIdentity(blob);
-  const prevRestoring = _restoring; // preserve an outer guard (getDefaultIds' dance)
+  const prevRestoring = _restoring;
   _restoring = true;
   try {
     const versionSel = document.getElementById('gameVersion');
@@ -545,25 +505,28 @@ function applyFullState(blob) {
   recalculate();
 }
 
-// Per-version cache of the default id->value map (what a fresh load of that version yields).
-// Computed lazily by snapshotting the live state, resetting to the version's defaults,
-// capturing them, then restoring — so it never disturbs what the user sees. The dance runs
-// at most once per version; thereafter it's a map lookup. Underpins the default-diff in
-// collectState/applyState. Reset to defaults is version-correct (per-version controls and
-// default units differ), so the diff is always lossless.
+// Per-version default projection, built without writing any live control, record or render.
 const _defaultIdsCache = {};
 function getDefaultIds(version) {
   if (_defaultIdsCache[version]) return _defaultIdsCache[version];
-  const prevRestoring = _restoring;
-  _restoring = true;                 // suppress the recalc save hook during the dance
-  const saved = collectFullState();  // exact live state, restored below
-  try {
-    resetCalculatorState(version);   // mutate the DOM to this version's clean defaults
-    _defaultIdsCache[version] = collectFullState().ids;
-  } finally {
-    applyFullState(saved);           // put the user's state back, untouched
-    _restoring = prevRestoring;
+  const state = buildDefaultCalculatorState(version);
+  const projected = {
+    gameVersion: version,
+    ...globalsControlValues(state.globals),
+  };
+  for (const prefix of ['a', 'b']) {
+    projected[prefix + 'Unit'] = state.selections[prefix];
+    Object.assign(projected, cardStateControlValues(prefix, state[prefix], version,
+      `Default card state for side ${prefix}`));
   }
+  const ids = {};
+  for (const el of calculatorStateControls(version)) {
+    if (!Object.prototype.hasOwnProperty.call(projected, el.id)) {
+      throw new Error(`getDefaultIds: persisted control '${el.id}' has no default-state projection.`);
+    }
+    ids[el.id] = el.type === 'checkbox' ? !!projected[el.id] : String(projected[el.id]);
+  }
+  _defaultIdsCache[version] = ids;
   return _defaultIdsCache[version];
 }
 
@@ -1087,7 +1050,7 @@ function runTests(tolerance, names) {
   // (F268.7). Sixteen category numbers are compared per fixture, mostly against their defaults,
   // so adding them to `comparisons` would inflate that count. `categoryStated` is the count
   // that says what the category claims actually pin: the pairs a fixture writes out because
-  // they are not zero.
+  // they differ from their defaults.
   let categoryComparisons = 0;
   let categoryStated = 0;
   // A fixture whose click the engine port does not execute is pending: listed, neither passed

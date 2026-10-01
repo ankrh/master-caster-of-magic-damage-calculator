@@ -2,18 +2,15 @@
 // port (`dosStatChains`, `dos_run.js`) and formatted by `formatWriteChainTooltip` (`ui_card.js`),
 // and the same presentation on the per-rider histograms.
 const { test, expect } = require('@playwright/test');
-const { expectNoConsoleErrors, openCalculator, setValue, warmDefaultStateCache } = require('./helpers');
+const { expectNoConsoleErrors, openCalculator, setValue } = require('./helpers');
 
 // A fixture installed through the harness door `applyPreset` documents and applied by the app's
-// own driver, so a renamed or version-gated control fails here rather than being bypassed. The
-// deferred default-state rebuild is taken afterwards, before any node is resolved out of the
-// result (`warmDefaultStateCache`, F241).
+// own driver, so a renamed or version-gated control fails here rather than being bypassed.
 async function applySyntheticPreset(page, name, fixture) {
   await page.evaluate(([name, fixture]) => {
     PRESETS[name] = fixture;
     applyPreset(name);
   }, [name, fixture]);
-  await warmDefaultStateCache(page);
 }
 
 const NO_SPECIAL = { magnitude: 0, flags: { stoningTouch: false, deathTouch: false,

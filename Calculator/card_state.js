@@ -931,11 +931,11 @@ function applyRosterUnit(state, unit, version) {
 // The remaining residue is the base state: the page applies a preset over whatever the card
 // already holds, and the few fields a preset never writes keep their previous values.
 // `options.base` is where a caller states that starting point; without one the applier starts from
-// the card `resetUnitFields` writes, which is **not** the card a fresh page holds — see
+// a custom default card, which is **not** the card a fresh page holds — see
 // `presetDefaultCardState`. The fields this can differ on are named there too.
 //
 // The fixture's own vocabulary check for the modern Ranged projectile, stated the way
-// `applyModernAttackFields` (`ui_units.js`) states it against the control's option list. The
+// `writeCardStateToControls` (`ui_card.js`) states it against the control's option list. The
 // option list is built from `MODERN_RANGED_TYPES` plus the empty `none`, so the rule reads those
 // rather than a second spelling of them.
 function presetModernRangedToken(token, source) {
@@ -1204,16 +1204,16 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
   return next;
 }
 
-// The card a preset is applied over when the caller states no base. `resetUnitFields`
-// (`ui_state.js`) writes exactly this: `UNIT_DEFAULTS` for the scalars, an empty modern attack
-// record, no abilities and a custom identity.
+// The custom default card: `UNIT_DEFAULTS` for the scalars, an empty modern attack record,
+// no abilities and a custom identity. A preset caller stating no base starts here; the page's
+// default-state builder starts here before applying its default roster selections.
 //
-// It is **not** the state a fresh page has, though this comment said so until F260.9.
-// `resetCalculatorState` writes these defaults and then runs `selectDefaultUnit`, so a fresh load
-// and the Reset button both finish with `DEFAULT_UNITS` selected — Hell Hounds and War Bears
-// (`ui_state.js`). Every page caller passes its own `base`, so nothing on the page reaches this;
-// what does reach it is a control-free caller that states none, and `tools/preset_checks.js` is
-// one. That the corpus is insensitive to which of the two cards it starts from is measured rather
+// It is **not** the state a fresh page has.
+// `buildDefaultCalculatorState` applies `DEFAULT_UNITS`, so a fresh load
+// and the Reset button both finish with Hell Hounds and War Bears
+// (`ui_state.js`). Every page preset caller passes its own `base`; control-free preset callers
+// such as `tools/preset_checks.js` can omit one. That the corpus is insensitive to which of the
+// two cards it starts from is measured rather
 // than assumed, and by a comparison that contrasts exactly those two cards:
 // `node tools/preset_checks.js --compare-base` walks the corpus from this card and then from the
 // page's own (Hell Hounds and War Bears), and reports any fixture whose two damage averages
@@ -1435,8 +1435,8 @@ function presetVersionsFromTestTree(tree) {
 //  - `presetVersions` — the TEST_TREE group-version map (`PRESET_VERSIONS`, `ui_state.js`), whose
 //                   entry stands for a fixture that names no `version` of its own. Optional,
 //                   because a caller reading the corpus directly has no tree to read it from.
-//  - `base`       — `{ a, b }` card states the preset is applied over. Defaults to the card
-//                   `resetUnitFields` writes, which is not the one a fresh page holds; see
+//  - `base`       — `{ a, b }` card states the preset is applied over. Defaults to
+//                   the custom default card, which is not the one a fresh page holds; see
 //                   `presetDefaultCardState` for that and for the four fields `base` can change.
 function presetToCardState(name, preset, options = {}) {
   if (typeof name !== 'string' || !name) {

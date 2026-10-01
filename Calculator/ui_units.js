@@ -438,36 +438,6 @@ function modernCardAttacks(prefix) {
   });
 }
 
-// The writer counterpart to `modernCardAttacks`, and the modern card's half of the boundary
-// `setSharedSlotRangedType` (`ui_card.js`) already holds for the DOS shared slot. The projectile
-// is assigned to a `<select>`, so a token the control does not offer left it holding `''` and
-// `modernAttackRecord` read that back as `'none'` — the caller's statement erased. That put the
-// halt F181 added out of reach of the producer the item was filed about: a fixture typo in a preset's
-// `modernAttacks`. So the token is checked here, against the control's own option list, with the
-// caller's source named (F181).
-function applyModernAttackFields(prefix, attacks, source) {
-  const channels = attacks || {};
-  const set = (suffix, channel) => {
-    const el = document.getElementById(prefix + suffix);
-    if (el) el.value = channel && channel.strength || 0;
-  };
-  set('ModernRanged', channels.ranged);
-  set('ModernThrown', channels.thrown);
-  set('ModernFireBreath', channels.fireBreath);
-  set('ModernLightningBreath', channels.lightningBreath);
-  const type = document.getElementById(prefix + 'ModernRangedType');
-  if (!type) return;
-  const token = channels.ranged ? channels.ranged.type : 'none';
-  const offered = Array.from(type.options).map(opt => opt.value);
-  if (!offered.includes(token)) {
-    throw new TypeError(
-      `${source || 'applyModernAttackFields'}: the modern Ranged channel states projectile type `
-      + `${JSON.stringify(token)}, which names no type the control offers `
-      + `(${offered.join(', ')}). A channel with no projectile states 'none'.`);
-  }
-  type.value = token;
-}
-
 function clearUnitInnateLocks(prefix) {
   const abilCont = document.getElementById(prefix + 'Abilities');
   abilCont.querySelectorAll('.abil-unit-locked').forEach(item => {

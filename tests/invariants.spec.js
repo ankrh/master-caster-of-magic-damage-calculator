@@ -6,7 +6,7 @@
 // cannot see is a gap here, to be widened here.
 const { test, expect } = require('@playwright/test');
 const {
-  expectClickExecuted, expectNoConsoleErrors, openCalculator, setValue,
+  expectClickExecuted, expectNoConsoleErrors, gameVersions, openCalculator, setValue,
 } = require('./helpers');
 
 // --- Result invariants ---
@@ -110,6 +110,64 @@ test('swap button is involutive and exchanges the two sides', async ({ page }) =
 });
 
 // --- Persistence ---
+test('saved-state default collection preserves the live page and transient interaction', async ({ page }) => {
+  const errors = await openCalculator(page);
+  const observed = await page.evaluate((versions) => {
+    const search = document.getElementById('aUnitSearch');
+    search.value = 'unfinished search';
+    search.focus();
+    const section = document.querySelector('.abilities-section');
+    ABIL_TOGGLE_GROUPS.forEach(group => section.classList.remove(groupHidingClass(group)));
+    const before = collectFullState();
+    const records = JSON.stringify({ unitIdentity, unitBaseStats });
+    const className = section.className;
+    const result = document.getElementById('breakdownGrid').firstElementChild;
+    const activeVersion = _activeVersion;
+    const restoring = _restoring;
+    const saveTimer = _saveTimer;
+    const observer = new MutationObserver(() => {});
+    observer.observe(document.getElementById('calcMain'), {
+      subtree: true, childList: true, attributes: true, characterData: true,
+    });
+    for (const version of versions) {
+      delete _defaultIdsCache[version];
+      getDefaultIds(version);
+    }
+    collectState();
+    const changes = observer.takeRecords().length;
+    observer.disconnect();
+    return {
+      before, after: collectFullState(), changes,
+      recordsUnchanged: records === JSON.stringify({ unitIdentity, unitBaseStats }),
+      resultUnchanged: result === document.getElementById('breakdownGrid').firstElementChild,
+      transientUnchanged: document.activeElement === search && search.value === 'unfinished search'
+        && section.className === className,
+      executionUnchanged: _activeVersion === activeVersion && _restoring === restoring
+        && _saveTimer === saveTimer,
+    };
+  }, gameVersions());
+  expect(observed.after).toEqual(observed.before);
+  expect(observed.changes).toBe(0);
+  expect(observed.recordsUnchanged).toBe(true);
+  expect(observed.resultUnchanged).toBe(true);
+  expect(observed.transientUnchanged).toBe(true);
+  expect(observed.executionUnchanged).toBe(true);
+  expectNoConsoleErrors(errors);
+});
+
+for (const version of gameVersions()) {
+  test(`saved defaults equal Reset's actual controls for ${version}`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    const observed = await page.evaluate((version) => {
+      resetCalculatorState(version);
+      delete _defaultIdsCache[version];
+      return { projected: getDefaultIds(version), rendered: collectFullState().ids };
+    }, version);
+    expect(observed.projected).toEqual(observed.rendered);
+    expectNoConsoleErrors(errors);
+  });
+}
+
 async function openPersistent(page, path = '/') {
   const errors = [];
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });

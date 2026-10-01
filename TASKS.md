@@ -18,7 +18,6 @@ is resolved within or after. Within each group rows keep their relative order.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F151** | A version's default-state map is built without resetting the live page. |
 | 12 | **F270** | The authored descriptions and port write-log tooltips are overhauled. Low priority, deliberately late; includes optional absent-value formatter cleanup. |
 | 13 | **F278** | The matrix worker subset is measured against all current core sources, and the choice is put to the user with the numbers. |
 | 14 | **F41.1** | The DOS hero record and ladder integration, reusing the already ported 1.31 XP and stat ladders. MoM 1.31 part only until the user starts the other versions. |
@@ -354,7 +353,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F464 — CoM2 requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CoM2 requests through `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all under `Reference docs/Caster binary/`. Resolves the absorbed modern rows (`Reference docs/Engine port design.md` §6) that concern CoM2, applying F457's Guardian Spirit decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F463.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CoM2 requests through `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all under `Reference docs/Caster binary/`. Resolves the absorbed modern rows that concern CoM2, applying F457's Guardian Spirit decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F463.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
 
 ## F465 — Warlord stat side
@@ -943,17 +942,6 @@ Subtasks: **F215.1** the two CoM2 keys.
 0 and `lifeStealMod` to null in their `isCoM2` `commonSpec`. Ablating either copy alone moves
 nothing; only both together do. The phase builder is the site that binds. CoM2 and Warlord, no
 number moves.
-
-### F151 — Build a version's default-state map without resetting the live page
-
-*Category: other.* `getDefaultIds` (`Calculator/ui_state.js`) sets `_restoring`, calls
-`resetCalculatorState(version)`, which recalculates the live page, snapshots the defaults,
-then restores through `applyFullState(saved)`. Its comment claims this never disturbs what
-the user sees, although observers can see the temporary state.
-
-Derive defaults from the same definitions and roster statement the reset path uses, or in
-a detached document. Account for dropdown population, version visibility and default-unit
-selection; remove the reset/restore dance without introducing a second set of defaults.
 
 ### F278 — Measure what the matrix worker's source subset buys
 

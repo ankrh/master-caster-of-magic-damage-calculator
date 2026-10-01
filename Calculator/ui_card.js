@@ -179,6 +179,45 @@ function cardControlSuffix(field) {
   return suffix;
 }
 
+// The values a card writes, without touching controls. Reset and the saved-state default diff
+// consume this same projection; neither needs to render a temporary card to discover its values.
+function cardStateControlValues(prefix, state, version, source) {
+  const ids = {};
+  const set = (suffix, value) => { ids[prefix + suffix] = String(value); };
+  for (const field of [...REQUIRED_CARD_STATE_FIELDS,
+    ...DOS_TO_HIT_FIELDS, ...MODERN_TO_HIT_FIELDS]) set(cardControlSuffix(field), state[field]);
+  set('RtbType', sharedSlotTypeForToken(state.rtbType, version, source));
+  const attacks = state.modernAttacks || {};
+  for (const [field, suffix] of [['ranged', 'ModernRanged'], ['rangedType', 'ModernRangedType'],
+    ['thrown', 'ModernThrown'], ['fireBreath', 'ModernFireBreath'],
+    ['lightningBreath', 'ModernLightningBreath']]) set(suffix, attacks[field]);
+  const identity = state.identity;
+  ids[prefix + 'BaseHero'] = !!identity.isHero;
+  ids[prefix + 'BaseFantastic'] = !!identity.baseFantastic;
+  set('BaseRace', identity.baseRace == null ? DEFAULT_BASE_RACE : identity.baseRace);
+  set('SpecialUnit', specialUnitAllowed(version, identity.specialUnit, source)
+    ? (identity.specialUnit || 'none') : 'none');
+  for (const abil of abilityUiDefs()) {
+    Object.assign(ids, abilityControlValues(prefix, abil,
+      state.abilities[cardStateAbilityUiKey(abil)], source));
+  }
+  for (const [key] of MODERN_SPECIAL_FIELDS) {
+    const entry = (state.modernSpecial || {})[key];
+    if (!entry) continue;
+    set('Modern_' + key, entry.value);
+    if (entry.on !== null) ids[prefix + 'Modern_' + key + '_on'] = !!entry.on;
+  }
+  if (state.dosSpecial) {
+    set('DosSpecial', state.dosSpecial.magnitude);
+    for (const [key] of DOS_SPECIAL_CONSUMERS) {
+      if (state.dosSpecial.flags[key] !== undefined) {
+        ids[prefix + 'DosFlag_' + key] = !!state.dosSpecial.flags[key];
+      }
+    }
+  }
+  return ids;
+}
+
 // The card's writer: the deliberate inverse of `collectCardState` above. Every control that read
 // states one field, and this writes that field back to it — so `collectCardState` after this is a
 // fixpoint over any state whose scalars are strings, which is what `applyRosterUnit` and
@@ -204,20 +243,7 @@ function cardControlSuffix(field) {
 //    `presetAbilityValues` normalises fixture booleans, so no stated card state carries one.
 function writeCardStateToControls(prefix, state, source) {
   const version = document.getElementById('gameVersion').value;
-  const set = (suffix, value) => {
-    const el = document.getElementById(prefix + suffix);
-    if (!el) {
-      throw new Error(`writeCardStateToControls: the card for side '${prefix}' has no control `
-        + `'${prefix + suffix}' (${source}).`);
-    }
-    el.value = value;
-  };
-  // A control the card may not carry at all — the reader reads it with `optional`, so the writer
-  // skips it rather than halting.
-  const setOptional = (suffix, value) => {
-    const el = document.getElementById(prefix + suffix);
-    if (el) el.value = value;
-  };
+  const ids = cardStateControlValues(prefix, state, version, source);
 
   // Identity first: the option list the special-unit selector offers is version-scoped and has to
   // exist before the value is written, and the legacy compact token is derived from the record.
@@ -229,20 +255,8 @@ function writeCardStateToControls(prefix, state, source) {
   // The Level select's option list is version-scoped too.
   populateLevelOptions(prefix, version, state.level);
 
-  // Driven by the reader's own field lists (`card_state.js`) rather than by a second list of the
-  // same fields: a field added to `REQUIRED_CARD_STATE_FIELDS` that this writer has no control for
-  // halts here, instead of round-tripping to whatever the control happened to hold.
-  for (const field of REQUIRED_CARD_STATE_FIELDS) set(cardControlSuffix(field), state[field]);
-  for (const field of [...DOS_TO_HIT_FIELDS, ...MODERN_TO_HIT_FIELDS]) {
-    setOptional(cardControlSuffix(field), state[field]);
-  }
-
   setSharedSlotRangedType(prefix, state.rtbType, source);
   const attacks = state.modernAttacks || {};
-  set('ModernRanged', attacks.ranged);
-  set('ModernThrown', attacks.thrown);
-  set('ModernFireBreath', attacks.fireBreath);
-  set('ModernLightningBreath', attacks.lightningBreath);
   const type = document.getElementById(prefix + 'ModernRangedType');
   const offered = Array.from(type.options).map(opt => opt.value);
   if (!offered.includes(attacks.rangedType)) {
@@ -251,18 +265,23 @@ function writeCardStateToControls(prefix, state, source) {
       + `${JSON.stringify(attacks.rangedType)}, which names no type #${prefix}ModernRangedType `
       + `offers (${offered.join(', ')}).`);
   }
-  type.value = attacks.rangedType;
-
-  // Every ability row the state carries, innate and enchantment alike. `applyRosterUnit` carries
-  // the enchantment rows through from the state it was given, so a roster statement writes them
-  // back unchanged; a preset states them itself.
-  for (const abil of abilityUiDefs()) {
-    setAbilityControlValue(prefix, abil, state.abilities[cardStateAbilityUiKey(abil)]);
+  // The reader's required fields halt on a missing control; optional ability/special rows are
+  // skipped just as the reader skips them. Every present control receives the common projection.
+  const required = new Set(REQUIRED_CARD_STATE_FIELDS.map(field => prefix + cardControlSuffix(field)));
+  for (const suffix of ['ModernRanged', 'ModernThrown', 'ModernFireBreath',
+    'ModernLightningBreath']) required.add(prefix + suffix);
+  for (const [id, value] of Object.entries(ids)) {
+    const el = document.getElementById(id);
+    if (!el) {
+      if (required.has(id)) {
+        throw new Error(`writeCardStateToControls: the card for side '${prefix}' has no control `
+          + `'${id}' (${source}).`);
+      }
+      continue;
+    }
+    if (el.type === 'checkbox') el.checked = !!value;
+    else el.value = value;
   }
-  // Both blocks are written from the state. The DOS block is authoritative for its shared byte
-  // and flags; hidden ability rows do not re-create or overwrite it.
-  writeModernSpecialCard(prefix, state.modernSpecial);
-  writeDosSpecialCard(prefix, state.dosSpecial);
 }
 
 // The battlefield-wide writer: the inverse of `collectGlobals`, minus the two fields no control of
@@ -270,17 +289,16 @@ function writeCardStateToControls(prefix, state, source) {
 // because the whole page is rebuilt around it; `perSide` is Eternal Night and Eye of Heaven, which
 // are ability rows on the owning side's panel and are therefore written by
 // `writeCardStateToControls`.
+function globalsControlValues(globals) {
+  return Object.fromEntries(REQUIRED_GLOBAL_FIELDS.filter(field => field !== 'version')
+    .map(field => [field, globals[field]]));
+}
+
 function writeGlobalsToControls(globals) {
-  const set = (id, value) => {
+  for (const [id, value] of Object.entries(globalsControlValues(globals))) {
     const el = document.getElementById(id);
     if (!el) throw new Error(`writeGlobalsToControls: the page has no control '${id}'.`);
     if (el.type === 'checkbox') el.checked = !!value; else el.value = value;
-  };
-  // The reader's own list, so a global added to `REQUIRED_GLOBAL_FIELDS` reaches its control
-  // without a second list being updated in step. Every id there is the control's id.
-  for (const field of REQUIRED_GLOBAL_FIELDS) {
-    if (field === 'version') continue;
-    set(field, globals[field]);
   }
 }
 
@@ -296,20 +314,6 @@ function readCardClick(overrides) {
 
 // `hasConventionalRangedAttack` moved to `card_state.js` (`data-scope="core"`) with the preset
 // applier, which is a fourth asker and may not reach a page symbol.
-
-// The writer for a modern block a caller already decided — the roster path's, computed by
-// `applyRosterUnit`. `syncModernSpecialCard` below is the same write with the block taken off the
-// ability rows instead.
-function writeModernSpecialCard(prefix, block) {
-  for (const [key] of MODERN_SPECIAL_FIELDS) {
-    const entry = (block || {})[key];
-    if (!entry) continue;
-    const target = document.getElementById(prefix + 'Modern_' + key);
-    if (target) target.value = entry.value;
-    const targetChk = document.getElementById(prefix + 'Modern_' + key + '_on');
-    if (targetChk && entry.on !== null) targetChk.checked = entry.on;
-  }
-}
 
 // The ability control stays the stored state (unit rosters, presets and state restore all
 // write it), so the two copies mirror each other in both directions.
@@ -389,17 +393,6 @@ function buildModernSpecialCard(prefix) {
 // byte, with what sign, and how `ranged_type` selects the gazes — lives in
 // `combat_special_attacks.js` beside the effects it governs, with its citations. This file
 // builds the controls and marshals their state into it.
-
-// The writer for a DOS block a caller already decided, from a roster, preset or restored state.
-function writeDosSpecialCard(prefix, block) {
-  const magEl = document.getElementById(prefix + 'DosSpecial');
-  if (!magEl || !block) return;
-  for (const [key] of DOS_SPECIAL_CONSUMERS) {
-    const chk = document.getElementById(prefix + 'DosFlag_' + key);
-    if (chk && block.flags[key] !== undefined) chk.checked = block.flags[key];
-  }
-  magEl.value = block.magnitude;
-}
 
 // Mirror of updateModernSpecialDuplicates: in the DOS versions these values are on the card,
 // so their ability rows would be a second control for the same state.
