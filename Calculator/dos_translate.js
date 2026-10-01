@@ -240,9 +240,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
       doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
       charmed: 'Charmed is a fixed or stated random hero talent; an arbitrary unit toggle states no native hero record',
-      // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
-      supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
-        + 'ATT_DAMAGE_LIMIT) and its 1.31 reading is not settled',
+      supernatural: 'Supernatural is offered by CoM 1 and the modern versions, not MoM 1.31',
       enchantment_holyBonus: "a side maximum over the side's other units; the click loads "
         + 'one unit per side',
       enchantment_resistanceToAll: "a side maximum over the side's other units; the click "

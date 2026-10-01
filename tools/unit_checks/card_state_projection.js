@@ -337,6 +337,17 @@ function runMatrixValueRestoreChecks(context, state) {
     JSON.stringify([['level', 'godsPlayDices'], ['nodeAura', 'blazingEyes']]),
     'the matrix restore drops a row whose key no def names and keeps the others');
   state.version = 'mom_1.31';
+  for (const [key, value, label] of [['doomGaze', 4, 'Doom Gaze'], ['charmed', true, 'Charmed']]) {
+    haltsOn({ a: [{ key, enabled: true, value }] }, new RegExp('separate ' + label + ' control'),
+      `an active obsolete ${label} control`);
+    const inactive = restore({ a: [{ key, enabled: false, value }] });
+    assertEqual(inactive.a.length, 0, `a disabled obsolete ${label} row is dropped`);
+  }
+  const emptyObsolete = restore({ b: [{ key: 'doomGaze', enabled: true, value: 0 },
+    { key: 'charmed', enabled: true, value: false }],
+    a: [{ key: 'heroExtra_charmed', enabled: true, value: '1' }] });
+  assertEqual(emptyObsolete.b.length, 0, 'inactive obsolete matrix controls are dropped');
+  assertEqual(emptyObsolete.a[0].key, 'heroExtra_charmed', 'the native Charmed talent row survives restore');
   const migrated = restore({ a: [{ key: 'level', enabled: true, value: 'champion' }] });
   assertEqual(migrated.a.find(row => row.key === 'level').value, 'elite',
     'a MoM 1.31 restore checks the level after its retired-level migration');
@@ -606,6 +617,23 @@ function runCardStateProjectionChecks(ctx) {
   const read = expression => evalInContext(ctx, expression);
   const portResolveCards = read('portResolveCards');
   const dosTranslateClick = read('dosTranslateClick');
+
+  const migrateSpecial = read('migrateRetiredDosSpecialIds');
+  for (const [id, value, label] of [['aAbil_doomGaze', '4', 'Doom Gaze'],
+    ['bAbil_charmed', true, 'Charmed']]) {
+    assert(haltsWith(() => migrateSpecial({ [id]: value, aDosSpecial: '0' }, 'mom_1.31'),
+      new RegExp('separate ' + label + ' control')),
+    `an obsolete active saved ${label} halts even beside an explicit native special block`);
+  }
+  const inactiveSpecial = migrateSpecial({ aAbil_doomGaze: '0', bAbil_charmed: false,
+    bHeroExtra_charmed: '1', aRtbType: 'gaze_multiple', aRtb: '4' }, 'mom_1.31');
+  assert(!('aAbil_doomGaze' in inactiveSpecial) && !('bAbil_charmed' in inactiveSpecial),
+    'inactive obsolete saved card controls are dropped');
+  assertEqual(inactiveSpecial.bHeroExtra_charmed, '1', 'the native saved Charmed talent is retained');
+  assertEqual(`${inactiveSpecial.aRtbType}/${inactiveSpecial.aRtb}`, 'gaze_multiple/4',
+    'the native saved Multiple Gaze attack is retained');
+  assertEqual(migrateSpecial({ bAbil_charmed: true }, 'mom_cp_1.60.00').bAbil_charmed, true,
+    'the 1.31 Charmed retirement preserves the other MoM build');
 
   // The symbols the translation reads, named individually so a partial regression says which.
   for (const symbol of ['abilityUiDefs', 'modernAttackRecord', 'abilityVersionGated',

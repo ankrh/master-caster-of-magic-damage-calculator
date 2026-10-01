@@ -167,7 +167,7 @@ function runPresetApplierChecks() {
     const explicit = migrateRetiredDosSpecialIds({
       aDosSpecial: '7', aDosFlag_deathTouch: true, aAbil_poison: '2' }, version);
     const doom = migrateRetiredDosSpecialIds({
-      aRtbType: 'gaze_multiple', aRtb: '2', aAbil_doomGaze: '2' }, version);
+      aRtbType: 'gaze_multiple', aRtb: '2', aAbil_doomGaze: '0' }, version);
     const modern = migrateRetiredDosSpecialIds({ aAbil_doomGaze: '2' }, 'com2_1.05.11');
     return { poison, zeroTouch, gaze, explicit, doom, modern };
   })()`);
@@ -186,7 +186,10 @@ function runPresetApplierChecks() {
     'A stale hidden ability id is removed beside an explicit block');
   assertEqual(restoredDos.doom.aRtb, '2', 'Doom Gaze strength stays in the shared slot');
   assert(!Object.hasOwn(restoredDos.doom, 'aAbil_doomGaze'),
-    'A redundant DOS Doom Gaze ability id is retired');
+    'An inactive DOS Doom Gaze ability id is retired');
+  assert((halts(context, `migrateRetiredDosSpecialIds({ aRtbType: 'gaze_multiple',
+    aRtb: '2', aAbil_doomGaze: '2' }, 'mom_1.31')`) || '').includes('separate Doom Gaze control'),
+    'An active obsolete Doom Gaze halts even when its number matches the shared slot');
   assertEqual(restoredDos.modern.aAbil_doomGaze, '2',
     'Modern independent ability values are unchanged');
   assert((halts(context, `migrateRetiredDosSpecialIds({ aAbil_poison: '4',

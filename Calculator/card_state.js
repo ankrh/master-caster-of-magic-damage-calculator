@@ -689,6 +689,31 @@ function isRetiredDosAbilityControlId(id) {
   return ['a', 'b'].some(prefix => retiredDosAbilityControlIds(prefix).includes(id));
 }
 
+// An active obsolete 1.31 control cannot be restored by inventing a shared attack or hero
+// record. Both saved cards and matrix rows use this boundary before dropping inactive values.
+function assertObsoleteMoM131AbilityInactive(key, value, source, enabled = true) {
+  let active;
+  let replacement;
+  if (key === 'doomGaze') {
+    const number = numberControlEntry(abilityNumberRange(abilityDefByKey(key)), value);
+    if (number === null) throw new TypeError(`${source}: obsolete Doom Gaze has an invalid number.`);
+    active = number !== 0;
+    replacement = 'Use Multiple Gaze and its strength in the shared attack slot.';
+  } else if (key === 'charmed') {
+    if (typeof value !== 'boolean') {
+      throw new TypeError(`${source}: obsolete Charmed must be a checkbox boolean.`);
+    }
+    active = value;
+    replacement = 'Choose Charmed through a native hero\'s fixed or extra talents.';
+  } else {
+    throw new Error(`Unknown obsolete MoM 1.31 ability '${key}'.`);
+  }
+  if (enabled && active) {
+    throw new TypeError(`${source}: MoM 1.31 no longer accepts the separate ${abilityDefByKey(key).label}`
+      + ` control. ${replacement} This saved state cannot be restored without changing its meaning.`);
+  }
+}
+
 // Saved DOS cards predating the dedicated block put the byte in one or more ability controls.
 // Translate only when no dedicated byte/flag was saved; once present, that block owns the value.
 // Conflicting old magnitudes cannot describe one DOS record and halt rather than taking key order.
@@ -696,6 +721,15 @@ function migrateRetiredDosSpecialIds(ids, version) {
   const migrated = { ...(ids || {}) };
   if (!dosSpecialIsActive(version)) return migrated;
   for (const prefix of ['a', 'b']) {
+    if (isMoM131Version(version)) {
+      for (const key of ['doomGaze', 'charmed']) {
+        const id = prefix + 'Abil_' + key;
+        if (Object.prototype.hasOwnProperty.call(migrated, id)) {
+          assertObsoleteMoM131AbilityInactive(key, migrated[id], `Saved card ${prefix}`);
+          delete migrated[id];
+        }
+      }
+    }
     const explicit = Object.prototype.hasOwnProperty.call(migrated, prefix + 'DosSpecial')
       || DOS_SPECIAL_CONSUMERS.some(([key]) =>
         Object.prototype.hasOwnProperty.call(migrated, prefix + 'DosFlag_' + key));

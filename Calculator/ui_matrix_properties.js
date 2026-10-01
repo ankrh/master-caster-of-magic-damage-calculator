@@ -74,6 +74,19 @@ function restoreMatrixPropertyState(parsed) {
   const a = copyRows('a');
   const b = copyRows('b');
   const global = copyRows('global');
+  if (isMoM131Version(document.getElementById('gameVersion').value)) {
+    for (const [side, rows] of [['a', a], ['b', b]]) {
+      for (const row of rows) {
+        if (row.key === 'doomGaze' || row.key === 'charmed') {
+          if (typeof row.enabled !== 'boolean') {
+            throw new TypeError(`Saved matrix ${side} ${row.key}: enabled must be a checkbox boolean.`);
+          }
+          assertObsoleteMoM131AbilityInactive(row.key, row.value, `Saved matrix ${side}`, row.enabled);
+        }
+      }
+      rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'doomGaze' && row.key !== 'charmed'));
+    }
+  }
   // F429 moved the city's facts to the global box: a side `cityWalls` row (`none`, `1`, `3`,
   // and before it a global row of those values that meant card B's) becomes a side
   // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward, Spell Ward or
