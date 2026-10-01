@@ -1113,6 +1113,23 @@ Steal, and subtracts two in live AX (`0x9A154`–`0x9A15B`). Destruction is insi
 per-attacking-figure loop in every build (`0x9A19E`–`0x9A1E5`). Full evidence:
 `DOS reconstructed/R6.2c.evidence.md`.
 
+### MoM 1.31 Wraith Life Steal magnitude
+
+Wraiths is `unit_types` type 170 (`0xAA`), record file `0x2AE24`. A raw read using
+`tools/generate_mom131_unit_types.py`'s layout, checked against the binary identity above,
+gives `Spec_Att_Attrib` (`+0x17`) = `0xFD` (signed −3) and `attack_attributes`
+(`+0x20`) = `0x0008` (Life Steal). The battle loader's table copy at
+`131:0x8EAC4`–`0x8EAEA` carries that byte to `BATTLE_UNIT.Spec_Att_Attrib` (`+0x15`);
+the poison-only clearing block at `0x8EC27`–`0x8EC4A` does not apply to this row.
+
+The Life Steal consumer in `BU_ProcessAttack` loads it at `131:0x9A146`, sign-extends it,
+takes its absolute value at `0x9A14C`, negates at `0x9A152`, and passes the resulting
+**−3** with Death realm 4 to `Combat_Resistance_Check` at `0x9A179`. There is no extra
+MoM 1.31 channel correction on this arm. The versioned Tweaker roster states −3, the
+raw generated row preserves `0xFD`, and the calculator roster states magnitude 3,
+which the port consumes as `-Math.abs(A.Spec_Att_Attrib)`. Thus the unmodified 1.31
+Wraith value is −3, not −4; the other builds remain independent questions.
+
 ### Life Steal's healing and temporary-Hits target
 
 The exported `0370:002A` target called at `0x9A196` is `Battle_Unit_Heal`, reconstructed across
