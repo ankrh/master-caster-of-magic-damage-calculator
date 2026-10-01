@@ -477,18 +477,20 @@ extern int16_t g_C41A, g_C8B2, g_C8B4, g_BD9E, g_9D20, g_D152;
                                   * 0xD152 the vortex-record count; vocabulary oriented by
                                   * ReMoM (D28.evidence.md) */
 
-/* Far-pointer slots and the near path-length word consumed by Auto_Move_Unit. */
+/* DS pointer slots consumed by Auto_Move_Unit (131/160): path_x/path_y are near
+ * word arrays (0x8B1A3/0x8B1B5); path_cost/move_cost_map are near byte arrays
+ * (0x8B15F..0x8B165 / 0x8A981..0x8A987). Only vortices loads ES via LES (0x8A9F4). */
 struct s_D28_VORTEX {
     int16_t cgx;
     int16_t cgy;
     uint8_t opaque[8];                  /* record stride 0x0C */
 };
-#define path_y       (*(int16_t __far **)0xD13E)
-#define path_x       (*(int16_t __far **)0xD140)
-#define path_length  (*(int16_t *)0xD142)
-#define path_cost    (*(uint8_t __far **)0xD146)
-#define move_cost_map (*(uint8_t __far **)0xD148)
-#define vortices     (*(struct s_D28_VORTEX __far **)0xD14E)
+#define path_y       (*(int16_t __near * __near *)0xD13E)
+#define path_x       (*(int16_t __near * __near *)0xD140)
+#define path_length  (*(int16_t __near *)0xD142)
+#define path_cost    (*(uint8_t __near * __near *)0xD146)
+#define move_cost_map (*(uint8_t __near * __near *)0xD148)
+#define vortices     (*(struct s_D28_VORTEX __far * __near *)0xD14E)
 
 extern void __far Set_Movement_Cost_Map(int16_t battle_unit_idx);
 extern void __far Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx);
