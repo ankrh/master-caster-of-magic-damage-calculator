@@ -19,7 +19,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 12 | **F270** | Review the authored control descriptions against the current execution path and sources. Low priority, deliberately late. |
-| 13 | **F278** | The matrix worker subset is measured against all current core sources, and the choice is put to the user with the numbers. |
 | 14 | **F41.1** | The DOS hero record and ladder integration, reusing the already ported 1.31 XP and stat ladders. MoM 1.31 part only until the user starts the other versions. |
 | 15 | **F41.2** | The DOS template-ability formulas through BU_Apply_Hero_Abilities. MoM 1.31 part only until the user starts the other versions. |
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
@@ -931,25 +930,6 @@ Subtasks: **F215.1** the two CoM2 keys.
 0 and `lifeStealMod` to null in their `isCoM2` `commonSpec`. Ablating either copy alone moves
 nothing; only both together do. The phase builder is the site that binds. CoM2 and Warlord, no
 number moves.
-
-### F278 — Measure what the matrix worker's source subset buys
-
-*Category: other.* Low priority.
-
-`matrixWorkerSource` (`Calculator/ui_matrix.js`) imports the `data-worker` script tags
-from `index.html`: currently seven of the 25 core sources. Moving a worker dependency to a
-core source outside that subset can leave the page and Node checks working while the worker
-throws. Read the manifest again when measuring; neither count is a fixed requirement.
-
-Measure blob size, per-worker parse/startup time, worker count and total time for a
-representative supported MoM 1.31 matrix, comparing the subset with all core sources. Include
-main-thread `matrixCellClick` port execution and worker `resolveCombat` separately; the old
-pre-port per-cell timing is not the baseline. Then put the choice to the user with the numbers:
-import all core sources and remove `data-worker`, or retain the subset with its measured cost.
-
-The user's 2026-09-09 ruling removed the separate Node worker-dependency check because the
-permanent matrix suite covers that class. Do not reintroduce it; that suite remains subject
-to TESTS.md's pause.
 
 ### T8 — Give the code's unsourced engine claims a citation or an evidence home
 

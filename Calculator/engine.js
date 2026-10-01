@@ -401,11 +401,8 @@ function calcFigureKillDmgDist(numRolls, pFail, defHP) {
 }
 
 // The mean of a distribution, in the units the distribution is indexed in — the first moment of
-// the arrays every combat phase publishes. This is the one home for it in the page's scope
-// (F269.3): the combat layer, the page's panels and the matrix's main thread all call this rather
-// than restating the loop. The one restatement that remains is inside `MATRIX_WORKER_HANDLER`
-// (`ui_matrix.js`). The worker does import this file, so that copy is not technically forced; it
-// stands because F269.3 drew its boundary at page scope and left the blob's own text alone.
+// the arrays every combat phase publishes. The combat layer, page panels and matrix workers
+// share this function.
 function expectedDamage(dist) {
   if (!dist) return 0;
   let ev = 0;

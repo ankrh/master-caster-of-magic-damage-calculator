@@ -269,18 +269,9 @@ let activeMatrixMode = 'melee';
 let matrixWorkerBlobUrl = null;
 let closeMatrixModal = null;
 
-// The handler is source text for a worker blob rather than page scope, so its `distExpectedValue`
-// is the one restatement of `expectedDamage` (`engine.js`) that F269.3 leaves standing. The blob
-// importScripts the same `data-worker` sources, so it could call `expectedDamage` instead —
-// the copy stands because the subtask's boundary was page scope, not because the worker lacks the
-// function. The main thread keeps no copy of its own: it calls `expectedDamage`.
+// The handler runs after the core imports, so it uses the same resolution and moment helpers
+// as the main thread.
 const MATRIX_WORKER_HANDLER = `
-function distExpectedValue(dist) {
-  if (!dist) return 0;
-  let ev = 0;
-  for (let d = 0; d < dist.length; d++) ev += d * dist[d];
-  return ev;
-}
 self.onmessage = function(e) {
   const { pairs, opts, rowIndex } = e.data;
   const isRanged = opts.isRanged;
@@ -288,10 +279,10 @@ self.onmessage = function(e) {
     if (!pair.a) return null;
     const result = resolveCombat(pair.a, pair.b, opts);
     if (isRanged) {
-      return result.bRemHP > 0 ? distExpectedValue(result.totalDmgToB) / result.bRemHP : 0;
+      return result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
     }
-    const pctToDefender = result.bRemHP > 0 ? distExpectedValue(result.totalDmgToB) / result.bRemHP : 0;
-    const pctToAttacker = result.aRemHP > 0 ? distExpectedValue(result.totalDmgToA) / result.aRemHP : 0;
+    const pctToDefender = result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
+    const pctToAttacker = result.aRemHP > 0 ? expectedDamage(result.totalDmgToA) / result.aRemHP : 0;
     if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
     return pctToDefender / pctToAttacker;
   });
@@ -299,13 +290,13 @@ self.onmessage = function(e) {
 };
 `;
 
-// The worker imports the sources the page already loaded, read from index.html's data-worker
+// The worker imports the core sources the page already loaded, read from index.html's data-scope
 // tags — the same manifest tools/calculator_sources.js reads from Node. The file list is not
 // restated here, nor in the specs that build a worker to check main-thread/worker parity, so
 // splitting a source is one edit in index.html.
 function matrixWorkerSource() {
-  const urls = [...document.querySelectorAll('script[data-worker]')].map(script => script.src);
-  if (!urls.length) throw new Error('matrixWorkerSource: no data-worker <script> tags in index.html');
+  const urls = [...document.querySelectorAll('script[data-scope="core"]')].map(script => script.src);
+  if (!urls.length) throw new Error('matrixWorkerSource: no core <script> tags in index.html');
   return `importScripts(${urls.map(url => JSON.stringify(url)).join(', ')});\n${MATRIX_WORKER_HANDLER}`;
 }
 

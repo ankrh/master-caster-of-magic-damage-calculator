@@ -624,9 +624,8 @@
      tools/calculator_sources.js and the matrix worker reads them from the DOM, so adding or
      splitting a source file is one edit here. The ui_*.js sources declare only; ui.js carries
      every top-level statement in the UI layer and so must stay last.
-       data-scope="core"   computation layer; runs in a bare JS context, loaded by the Node suites
+       data-scope="core"   computation layer; loaded by the Node suites and matrix workers
        data-scope="page"   only the browser page loads it
-       data-worker         additionally imported by the matrix worker (core only)
      Both readers reject a Calculator script tag with no data-scope, and reject a Calculator/*.js
      file that appears on disk but in no tag, so a new source cannot be silently left out of one
      consumer while the others still report green. -->
@@ -639,13 +638,13 @@
 <script src="Calculator/abilities.js" data-scope="core"></script>
 <script src="Calculator/enchantments.js" data-scope="core"></script>
 <script src="Calculator/ability_gating.js" data-scope="core"></script>
-<script src="Calculator/engine.js" data-scope="core" data-worker></script>
-<script src="Calculator/steps.js" data-scope="core" data-worker></script>
-<script src="Calculator/combat_special_attacks.js" data-scope="core" data-worker></script>
-<script src="Calculator/combat_fear_and_touch.js" data-scope="core" data-worker></script>
-<script src="Calculator/combat_state.js" data-scope="core" data-worker></script>
-<script src="Calculator/combat_phases.js" data-scope="core" data-worker></script>
-<script src="Calculator/combat.js" data-scope="core" data-worker></script>
+<script src="Calculator/engine.js" data-scope="core"></script>
+<script src="Calculator/steps.js" data-scope="core"></script>
+<script src="Calculator/combat_special_attacks.js" data-scope="core"></script>
+<script src="Calculator/combat_fear_and_touch.js" data-scope="core"></script>
+<script src="Calculator/combat_state.js" data-scope="core"></script>
+<script src="Calculator/combat_phases.js" data-scope="core"></script>
+<script src="Calculator/combat.js" data-scope="core"></script>
 <script src="Calculator/dos_records.js" data-scope="core"></script>
 <script src="Calculator/port_trace.js" data-scope="core"></script>
 <script src="Calculator/dos_unitcalc.js" data-scope="core"></script>

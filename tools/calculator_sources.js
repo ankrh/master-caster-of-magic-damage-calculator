@@ -46,11 +46,7 @@ function readManifest() {
     if (!scope || (scope[1] !== 'core' && scope[1] !== 'page')) {
       throw new Error(`calculatorSources: ${file} needs data-scope="core" or data-scope="page" in index.html`);
     }
-    const worker = /\bdata-worker\b/.test(attributes);
-    if (worker && scope[1] !== 'core') {
-      throw new Error(`calculatorSources: ${file} is data-worker but not data-scope="core"; the matrix worker has no DOM`);
-    }
-    entries.push({ file, scope: scope[1], worker });
+    entries.push({ file, scope: scope[1] });
   }
   if (!entries.length) {
     throw new Error('calculatorSources: no <script src="Calculator/..."> tags in index.html');
@@ -72,7 +68,6 @@ function readManifest() {
     all: entries.map(entry => entry.file),
     core: select(entry => entry.scope === 'core'),
     page: select(entry => entry.scope === 'page'),
-    worker: select(entry => entry.worker),
   };
 }
 

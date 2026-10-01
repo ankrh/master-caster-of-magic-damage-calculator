@@ -44,25 +44,20 @@ const MIGRATED_SUITES = {
 };
 
 // index.html's <script> tags are the single home for the calculator's file list and load order.
-// Reading the manifest already throws on an unclassified tag, a data-worker script the worker
-// could not run, and a Calculator/*.js file no tag mentions (tools/calculator_sources.js). These
+// Reading the manifest already throws on an unclassified tag and a Calculator/*.js file no tag
+// mentions (tools/calculator_sources.js). These
 // assertions cover what parsing alone cannot: that the derived lists stay consistent with each
 // other, so no consumer can select a set the page never loads.
 function runSourceManifestChecks() {
   const sources = calculatorSources();
   assert(sources.core.length > 0, 'The manifest lists at least one data-scope="core" source');
   assert(sources.page.length > 0, 'The manifest lists at least one data-scope="page" source');
-  assert(sources.worker.length > 0, 'The manifest lists at least one data-worker source');
   assertEqual(new Set(sources.all).size, sources.all.length, 'No source is listed twice in index.html');
   assertSameKeyList([...sources.all].sort(), [...sources.core, ...sources.page].sort(),
     'Every listed source is either core or page');
   for (const file of sources.all) {
     assert(fs.existsSync(path.join(repoRoot, ...file.split('/'))), `Manifest source ${file} exists on disk`);
   }
-  // Subset and relative order both matter: the worker importScripts in manifest order.
-  const workerInCoreOrder = sources.core.filter(file => sources.worker.includes(file));
-  assertSameKeyList(sources.worker, workerInCoreOrder,
-    'The data-worker sources are core sources, in manifest order');
 }
 
 // Every preset has to appear in TEST_TREE. The two files are
