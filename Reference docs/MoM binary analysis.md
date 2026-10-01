@@ -172,6 +172,38 @@ ReMoM's `MoM/src/UNITTYPE.h`, confirmed by the branches that consume them:
 `0x99B46`–`0x99B63` corroborates the top end: type `102` ORs Armor Piercing into
 `attack_attributes` (Lightning Breath) and type `104` ORs Automatic Damage (Doom Gaze).
 
+**MoM 1.31 terminology.** “Ranged” can name the shared record field or a conventional
+distance attack; those are different sets. `BATTLE_UNIT.ranged` (`+0x01`) and
+`ranged_type` (`+0x02`) also hold Thrown, breath and gaze. The native
+`Battle_Unit_Has_Ranged_Attack` predicate (`0x9BB03`–`0x9BB3D`) accepts only
+`0 < ranged_type < 100`: boulder, missile and magical attacks among the defined types.
+`BU_AttackTarget` dispatches types ≥100 as melee-click riders (`0x99499`–`0x994C5`),
+and types ≥103 as the defender's gaze retaliation (`0x99574`–`0x9962A`). Thus a write
+to `.ranged` need not modify the conventional ranged phase.
+
+The following is an attack-class index for 1.31's current native readers; eligibility,
+positive-strength gates, amounts and ordering remain with the detailed findings and
+`DOS reconstructed/unitcalc.c`/`combat.c`. No common “ranged effects” predicate replaces
+these distinct tests.
+
+| Reader or modifier | Attack classes its ranged-strength/attribute branch admits | 1.31 sites |
+|---|---|---|
+| Weapon quality, Holy Weapon, Lionheart | boulder, missile, Thrown | `0x8F089`–`0x8F0A4`; `0x8F1FF`–`0x8F227`; `0x8F77A`–`0x8F7A0` |
+| Flame Blade, Eldritch Weapon, Metal Fires | missile, Thrown | `0x8F5A8`–`0x8F5B2`; `0x8F699`–`0x8F6AC`; `0x906DC`–`0x906FC` |
+| Giant Strength | Thrown | `0x8F62E`–`0x8F63C` |
+| Arcane Power / Super Arcane Power | magical | `0x8FDA3`–`0x8FDB1`; `0x8FDFC`–`0x8FE0A` |
+| Leadership | all except magical, subject to positive strength and mundane race | `0x9004E`–`0x90075` |
+| Black Channels | every type other than none, including breath and gaze | `0x8F437`–`0x8F445` |
+| Level bonuses, Chaos Surge | no attack-class filter; positive `.ranged` | `0x8F8F4`–`0x8FB3E`; `0x8F142`–`0x8F155` |
+| Mind Storm, Black Prayer | no attack-class filter on the field write | `0x9095E`; `0x907F0` |
+| Weakness | missile only; the divided-type Thrown comparison is unreachable | `0x908FF`–`0x90925` |
+| Prayer, High Prayer, Holy Bonus | no ranged-strength write (Prayer effects still change common To Hit) | `0x9025C`–`0x9039D`; `0x900C5`–`0x9017B` |
+
+The combat consumer independently tests type for immunities, attack realm, defence bonuses
+and range penalties: see *Weapon Immunity*, *Bless*, *Defence specials* and *Gaze attacks*
+below. The field name alone decides none of those classifications. Other builds'
+terminology and modifier gates require their own readers.
+
 ### Known anchors
 
 | Thing | Value |
