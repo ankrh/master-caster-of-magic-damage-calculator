@@ -13467,3 +13467,325 @@ void __far FUN_6D3EE(void)
     _combat_grid_rows[_battle_units[g_C582].cgy][_battle_units[g_C582].cgx]
         = (int8_t)g_C582;                                    /* low byte */ /* 131:0x6D73E 131:0x6D744 */
 }
+
+/* ===========================================================================
+ * F516 -- MoM 1.31 the two writers of _SPELL_DATA (DS 0x912C/0x912E) and the loader
+ * behind the live one. main (0x68C7) calls overlay 152's single entry 0xD5540 (resident
+ * lcall 263E:0020 at 131:0x6B98), which stores an arena block at 0xD58D3/0xD58D7, then
+ * 0x38388, then overlay 52's entry 0x38AB0 (lcall 23E2:0020 at 131:0x6BA8), whose near
+ * call at 131:0x38B87 reaches F322_load_spell_data (0x395EF, section F322). That routine
+ * calls 0x82A0 and 0x7F20 (FUN_082A0 and FUN_07F20 there too),
+ * reconstructed below with the LBX loader 0x8777. Only MoM 1.31 was derived. Annotation
+ * ranges are 131:0xSTART..0xEND with END exclusive; "call" lists the call instructions
+ * inside. g_XXXX is the DGROUP object at 0xXXXX. Medium memory model (near data, far
+ * code). Not standalone compilable C. Findings, scope, open questions and ledgers:
+ * F516.spell-data-writer.evidence.md.
+ * ======================================================================== */
+#define F516_SPELL_DATA_OFF_1C64      0x1C64  /* SPELLDAT record 201 +0x20 under the 0x8777 layout: 131:0x38BE5 */
+#define F516_LBX_SIGNATURE            0xFEAD  /* LBX header word +2: 131:0x8914 */
+#define F516_LBX_RECORDS_HEADER_SIZE  4       /* record-count and record-size words before an entry's records: 131:0x8A2F */
+#define F516_LBX_MODE_0               0       /* allocate with 0x7C78: 131:0x8A90 */
+#define F516_LBX_MODE_1               1       /* into dest's arena from its start: 131:0x8A94 */
+#define F516_LBX_MODE_2               2       /* into dest's arena after its used paragraphs: 131:0x8A99 */
+/* Codes 0x8777 passes to 0x919A, named after the check that passes each. */
+#define F516_LBX_ERR_OPEN             1       /* negative entry, or open failed: 131:0x878B, 0x885F, 0x88A2, 0x88B7 */
+#define F516_LBX_ERR_IO               2       /* seek or read failed, or dest is not an arena: 131:0x88E5 */
+#define F516_LBX_ERR_ALLOC            3       /* 131:0x8AB7 */
+#define F516_LBX_ERR_ARENA_ROOM_1     4       /* 131:0x8B0C */
+#define F516_LBX_ERR_ARENA_ROOM_2     5       /* 131:0x8B6F */
+#define F516_LBX_ERR_SIGNATURE        7       /* 131:0x891A */
+#define F516_LBX_ERR_ENTRY_RANGE      8       /* 131:0x893F */
+#define F516_LBX_ERR_RECORD_SIZE      9       /* 131:0x89F4 */
+#define F516_LBX_ERR_RECORD_RANGE     10      /* 131:0x8A10 */
+
+/* externs: signatures as the call sites show */
+extern unsigned FUN_0AA8A(int pages, char *name, int mode); /* EMS alloc + register */
+extern unsigned FUN_07B8F(unsigned paras);           /* block alloc, returns header seg */
+extern unsigned FUN_07D1E(unsigned blk, unsigned n);
+extern unsigned FUN_07E1C(unsigned blk, unsigned n);
+extern unsigned FUN_07EED(unsigned blk);             /* word[8] - word[0xA] */
+extern unsigned FUN_0AD74(unsigned n);
+extern unsigned FUN_0AE1E(unsigned n);
+extern void FUN_A06B7(void);
+extern void FUN_0991C(char *s);                      /* load LBX into EMS */
+extern void FUN_38BEE(void), FUN_38F16(void), FUN_38F1B(void), FUN_395A4(void),
+            FUN_395AE(void), FUN_3959F(void), FUN_395B3(void), FUN_3964E(void),
+            FUN_395B8(void), FUN_395E5(void), FUN_395EA(void), FUN_3961C(void),
+            FUN_39649(void), FUN_395BD(void);
+void far FUN_38BA0(void);
+unsigned far FUN_08777(char *name, int entry, unsigned dest, int mode,
+                      unsigned first, unsigned count, unsigned recsize);
+void far *far FUN_07F20(unsigned seg);
+extern void FUN_0919A(char *name, int code, int entry, ...);
+extern void FUN_09359(char *name);                   /* uppercase, cut at '.' */
+extern unsigned FUN_0A46A(char *name, int entry, unsigned dest, int mode,
+                         unsigned first, unsigned count, unsigned recsize);
+extern unsigned FUN_07C2E(unsigned paras);
+extern unsigned FUN_07C78(unsigned paras);
+extern int  FUN_06659(char *a, char *b);             /* case-insensitive compare */
+extern void FUN_06637(char *dst, char *src);
+extern void FUN_065FE(char *dst, char *src);
+extern int  FUN_08136(char *path);                   /* DOS open, 0 = fail */
+extern void FUN_08156(int h);                        /* DOS close */
+extern int  FUN_0816A(long off, int h);              /* DOS seek, 0 = fail */
+extern int  FUN_081BC(unsigned seg, unsigned n, int h); /* read to seg:0, 0 = fail */
+extern int  FUN_081E9(void *buf, unsigned n, int h);
+extern unsigned FUN_07A3D(unsigned seg, unsigned off);
+extern long FUN_07A4F(unsigned seg, unsigned off);
+extern void FUN_07A7D(unsigned seg, unsigned off, unsigned val);
+extern int  FUN_07A02(unsigned seg);                 /* -1 if 12FA/4ECF header */
+extern void FUN_07795(void);
+
+extern unsigned g_CF9C, g_CF9A, g_9D1A, g_998E, g_998C, g_9D1E, g_9D20, g_9D1C,
+                g_9648, g_9390, g_9EC0;
+extern void far *g_9CBC, *g_9CDC, *g_9CD8, *g_9CD4, *g_9CD0, *g_9CB8, *g_9CB4,
+                *g_9CB0, *g_9396, *g_9392, *g_9CA4, *g_9CAC, *g_9CA0, *g_9C9C,
+                *g_9C90, *g_9232, *g_9236, *g_923A, *g_923E, *g_9242, *g_9246,
+                *g_9EC2, *g_9226, *g_9CCC, *g_9CC8, *g_9CC4, *g_9CC0, *g_9998,
+                *g_9EC6, *g_9136, *g_913A;
+extern unsigned g_8F98, g_8F9A, g_8F9C, g_8F9E, g_8FA0, g_8FA2, g_8FA4, g_8FA6,
+                g_8FA8, g_8FAA, g_8FAC, g_8FAE, g_8FB0, g_8FB2;
+extern char g_7056[], g_705E[], g_7066[];           /* "FIGUREX", "TILEXXX", "CONTXXX" */
+extern char g_291E[], g_2927[], g_2934[], g_293F[], g_294A[], g_2957[], g_2963[],
+            g_2970[], g_297A[], g_2986[], g_2992[], g_299F[], g_29AB[], g_29B8[],
+            g_29C5[];                               /* "MAIN.LBX" .. "CITYWALL.LBX" */
+extern char g_2A05[];                               /* "SPELLDAT.LBX" */
+extern struct s_01A6 { int w0; unsigned char b2; char pad[0x21]; } g_01A6[]; /* DS 0x1A6, stride 0x24 */
+extern int g_738E, g_7390;
+extern char g_7394[], g_73C6[], g_E5D6[];           /* g_73C6 = ".LBX" */
+extern int g_E5D0, g_E5D2;
+extern unsigned g_E5D4;
+
+/* ---- overlay 152 body ---- */
+void far FUN_D5540(int extra)
+{
+    unsigned si;
+    g_CF9C = FUN_0AA8A(0x1C, g_7056, 1);                       /* 131:0xD5544..0xD555B call 0xD5550 */
+    g_CF9A = FUN_0AA8A(3, g_705E, 1);                          /* 131:0xD555B..0xD5572 call 0xD5567 */
+    g_9D1A = 0xDBF;                                           /* 131:0xD5572..0xD5578 */
+    g_998E = FUN_07B8F(extra + 0x203);                         /* 131:0xD5578..0xD5588 call 0xD557F */
+    g_998C = FUN_07B8F(0x96);                                  /* 131:0xD5588..0xD5595 call 0xD558C */
+    g_9D1E = FUN_07B8F(0x27B);                                 /* 131:0xD5595..0xD55A2 call 0xD5599 */
+    g_9D20 = si = FUN_07B8F(g_9D1A);                           /* 131:0xD55A2..0xD55B2 call 0xD55A6 */
+    g_9CBC = FUN_07F20(FUN_07D1E(si, 0x2CA));                   /* 131:0xD55B2..0xD55CC call 0xD55B7 0xD55BF */
+    g_9CDC = FUN_07F20(FUN_07E1C(si, 0x25A));                   /* 131:0xD55CC..0xD55E6 call 0xD55D1 0xD55D9 */
+    g_9CD8 = FUN_07F20(FUN_07E1C(si, 0x0E));                    /* 131:0xD55E6..0xD5600 call 0xD55EB 0xD55F3 */
+    g_9CD4 = FUN_07F20(FUN_07E1C(si, 0x0E));                    /* 131:0xD5600..0xD561A call 0xD5605 0xD560D */
+    g_9CD0 = FUN_07F20(FUN_07E1C(si, 0x12E));                   /* 131:0xD561A..0xD5634 call 0xD561F 0xD5627 */
+    g_9CB8 = FUN_07F20(FUN_07E1C(si, 0x12E));                   /* 131:0xD5634..0xD564E call 0xD5639 0xD5641 */
+    g_9CB4 = FUN_07F20(FUN_07E1C(si, 0x12E));                   /* 131:0xD564E..0xD5668 call 0xD5653 0xD565B */
+    g_9CB0 = FUN_07F20(FUN_07E1C(si, 0x12E));                   /* 131:0xD5668..0xD5682 call 0xD566D 0xD5675 */
+    g_9396 = FUN_07F20(FUN_07E1C(si, 0x13));                    /* 131:0xD5682..0xD569C call 0xD5687 0xD568F */
+    g_9392 = FUN_07F20(FUN_07E1C(si, 0x13));                    /* 131:0xD569C..0xD56B6 call 0xD56A1 0xD56A9 */
+    g_9D1C = FUN_07E1C(si, FUN_07EED(si) - 1);                  /* 131:0xD56B6..0xD56CA call 0xD56B7 0xD56C0 */
+    g_9CA4 = FUN_07F20(FUN_0AD74(0x278));                       /* 131:0xD56CA..0xD56E2 call 0xD56CE 0xD56D5 */
+    g_9CAC = FUN_07F20(FUN_0AE1E(0x70A));                       /* 131:0xD56E2..0xD56FA call 0xD56E6 0xD56ED */
+    g_9CA0 = FUN_07F20(FUN_0AE1E(0x12D));                       /* 131:0xD56FA..0xD5712 call 0xD56FE 0xD5705 */
+    g_9C9C = FUN_07F20(FUN_0AE1E(0x12D));                       /* 131:0xD5712..0xD572A call 0xD5716 0xD571D */
+    g_9C90 = FUN_07F20(FUN_0AE1E(0x409));                       /* 131:0xD572A..0xD5742 call 0xD572E 0xD5735 */
+    g_9232 = FUN_07F20(FUN_07B8F(0x1C));                        /* 131:0xD5742..0xD575A call 0xD5746 0xD574D */
+    g_9236 = FUN_07F20(FUN_07B8F(0x1B));                        /* 131:0xD575A..0xD5772 call 0xD575E 0xD5765 */
+    g_923A = FUN_07F20(FUN_07B8F(0x1B));                        /* 131:0xD5772..0xD578A call 0xD5776 0xD577D */
+    g_923E = FUN_07F20(FUN_07B8F(0x1B));                        /* 131:0xD578A..0xD57A2 call 0xD578E 0xD5795 */
+    g_9242 = FUN_07F20(FUN_07B8F(0x1B));                        /* 131:0xD57A2..0xD57BA call 0xD57A6 0xD57AD */
+    g_9246 = FUN_07F20(FUN_07B8F(0x1B));                        /* 131:0xD57BA..0xD57D2 call 0xD57BE 0xD57C5 */
+    g_9EC2 = FUN_07F20(FUN_07B8F(0x7EC));                       /* 131:0xD57D2..0xD57EA call 0xD57D6 0xD57DD */
+    g_9226 = FUN_07F20(FUN_07B8F(8));                           /* 131:0xD57EA..0xD5802 call 0xD57EE 0xD57F5 */
+    g_9CCC = FUN_07F20(FUN_07B8F(0x5C));                        /* 131:0xD5802..0xD581A call 0xD5806 0xD580D */
+    g_9CC8 = FUN_07F20(FUN_07B8F(3));                           /* 131:0xD581A..0xD5832 call 0xD581E 0xD5825 */
+    g_9CC4 = FUN_07F20(FUN_07B8F(3));                           /* 131:0xD5832..0xD584A call 0xD5836 0xD583D */
+    g_9CC0 = FUN_07F20(FUN_07B8F(0x15F));                       /* 131:0xD584A..0xD5862 call 0xD584E 0xD5855 */
+    g_9998 = FUN_07F20(FUN_07B8F(7));                           /* 131:0xD5862..0xD587A call 0xD5866 0xD586D */
+    g_9EC6 = FUN_07F20(FUN_07B8F(0x25));                        /* 131:0xD587A..0xD5892 call 0xD587E 0xD5885 */
+    g_9136 = FUN_07F20(FUN_07B8F(0x1B1));                       /* 131:0xD5892..0xD58AA call 0xD5896 0xD589D */
+    g_913A = FUN_07F20(FUN_07B8F(0x11));                        /* 131:0xD58AA..0xD58C2 call 0xD58AE 0xD58B5 */
+    _SPELL_DATA = FUN_07F20(FUN_07B8F(0x1E5));                  /* 131:0xD58C2..0xD58DA call 0xD58C6 0xD58CD */
+    g_9648 = FUN_07B8F(0x3C);                                  /* 131:0xD58DA..0xD58E7 call 0xD58DE */
+    g_9390 = FUN_07B8F(0x15E);                                 /* 131:0xD58E7..0xD58F4 call 0xD58EB */
+    g_8FB0 = 0xB916;                                          /* 131:0xD58F4..0xD58FA */
+    g_8FB2 = 0xB922;                                          /* 131:0xD58FA..0xD5900 */
+    g_8FAA = 0xB92E;                                          /* 131:0xD5900..0xD5906 */
+    g_8FA6 = 0xB93E;                                          /* 131:0xD5906..0xD590C */
+    g_8FA8 = 0xB952;                                          /* 131:0xD590C..0xD5912 */
+    g_8FA2 = 0xB966;                                          /* 131:0xD5912..0xD5918 */
+    g_8FA4 = 0xB97A;                                          /* 131:0xD5918..0xD591E */
+    g_8FAC = 0xB98E;                                          /* 131:0xD591E..0xD5924 */
+    g_8FAE = 0xB9A2;                                          /* 131:0xD5924..0xD592A */
+    g_8F9E = 0xB9B6;                                          /* 131:0xD592A..0xD5930 */
+    g_8FA0 = 0xB9CA;                                          /* 131:0xD5930..0xD5936 */
+    g_8F9A = 0xB9DE;                                          /* 131:0xD5936..0xD593C */
+    g_8F9C = 0xB9EA;                                          /* 131:0xD593C..0xD5942 */
+    g_8F98 = 0xB9F6;                                          /* 131:0xD5942..0xD5948 */
+    g_9EC0 = FUN_0AA8A(4, g_7066, 1);                          /* 131:0xD5948..0xD595F call 0xD5954 */
+}
+
+/* ---- overlay 52 body +0x0000 ---- */
+void far FUN_38AB0(void)
+{
+    FUN_A06B7();                                              /* 131:0x38AB3..0x38AB8 call 0x38AB3 */
+    FUN_0991C(g_291E);                                         /* 131:0x38AB8..0x38AC2 call 0x38ABC */
+    FUN_0991C(g_2927);                                         /* 131:0x38AC2..0x38ACC call 0x38AC6 */
+    FUN_0991C(g_2934);                                         /* 131:0x38ACC..0x38AD6 call 0x38AD0 */
+    FUN_0991C(g_293F);                                         /* 131:0x38AD6..0x38AE0 call 0x38ADA */
+    FUN_0991C(g_294A);                                         /* 131:0x38AE0..0x38AEA call 0x38AE4 */
+    FUN_0991C(g_2957);                                         /* 131:0x38AEA..0x38AF4 call 0x38AEE */
+    FUN_0991C(g_2963);                                         /* 131:0x38AF4..0x38AFE call 0x38AF8 */
+    FUN_0991C(g_2970);                                         /* 131:0x38AFE..0x38B08 call 0x38B02 */
+    FUN_0991C(g_297A);                                         /* 131:0x38B08..0x38B12 call 0x38B0C */
+    FUN_0991C(g_2986);                                         /* 131:0x38B12..0x38B1C call 0x38B16 */
+    FUN_0991C(g_2992);                                         /* 131:0x38B1C..0x38B26 call 0x38B20 */
+    FUN_0991C(g_299F);                                         /* 131:0x38B26..0x38B30 call 0x38B2A */
+    FUN_0991C(g_29AB);                                         /* 131:0x38B30..0x38B3A call 0x38B34 */
+    FUN_0991C(g_29B8);                                         /* 131:0x38B3A..0x38B44 call 0x38B3E */
+    FUN_0991C(g_29C5);                                         /* 131:0x38B44..0x38B4E call 0x38B48 */
+    FUN_38BEE();                                              /* 131:0x38B4E..0x38B53 call 0x38B50 */
+    FUN_38F16();                                              /* 131:0x38B53..0x38B58 call 0x38B55 */
+    FUN_38F1B();                                              /* 131:0x38B58..0x38B5D call 0x38B5A */
+    FUN_395A4();                                              /* 131:0x38B5D..0x38B62 call 0x38B5F */
+    FUN_395AE();                                              /* 131:0x38B62..0x38B67 call 0x38B64 */
+    FUN_3959F();                                              /* 131:0x38B67..0x38B6C call 0x38B69 */
+    FUN_395B3();                                              /* 131:0x38B6C..0x38B71 call 0x38B6E */
+    FUN_3964E();                                              /* 131:0x38B71..0x38B76 call 0x38B73 */
+    FUN_395B8();                                              /* 131:0x38B76..0x38B7B call 0x38B78 */
+    FUN_395E5();                                              /* 131:0x38B7B..0x38B80 call 0x38B7D */
+    FUN_395EA();                                              /* 131:0x38B80..0x38B85 call 0x38B82 */
+    F322_load_spell_data();      /* FUN_395EF, section F322 */  /* 131:0x38B85..0x38B8A call 0x38B87 */
+    FUN_3961C();                                              /* 131:0x38B8A..0x38B8F call 0x38B8C */
+    FUN_39649();                                              /* 131:0x38B8F..0x38B94 call 0x38B91 */
+    FUN_395BD();                                              /* 131:0x38B94..0x38B99 call 0x38B96 */
+    FUN_38BA0();                                              /* 131:0x38B99..0x38B9E call 0x38B9B */
+}
+
+void far FUN_38BA0(void)
+{
+    int i;
+    for (i = 0;                                               /* 131:0x38BA3..0x38BA7 */
+         i < *(int16_t __far *)((uint8_t __far *)_SPELL_DATA + F516_SPELL_DATA_OFF_1C64);           /* 131:0x38BE1..0x38BEC */
+         i++)                                                 /* 131:0x38BE0..0x38BE1 */
+        g_01A6[i].b2 = g_01A6[i].w0 / (i < 0x23 ? 100 : 50);  /* 131:0x38BA7..0x38BE0 */
+}
+
+unsigned far FUN_082A0(char *name, int entry, unsigned first,
+                      unsigned count, unsigned recsize)
+{
+    return FUN_08777(name, entry, 0, 0, first, count, recsize); /* 131:0x82A3..0x82C0 call 0x82BA */
+}
+
+void far *far FUN_07F20(unsigned seg)
+{
+    unsigned s;
+    void far *p;
+    s = seg;                                                  /* 131:0x7F26..0x7F2C */
+    p = MK_FP(s, 0);                                          /* 131:0x7F2C..0x7F37 */
+    return p;                                                 /* 131:0x7F37..0x7F3D */
+}
+
+unsigned far FUN_08777(char *name, int entry, unsigned dest, int mode,
+                      unsigned first, unsigned count, unsigned recsize)
+{
+    char alt[0x50];                 /* bp-0x84 */
+    char path[0x14];                /* bp-0x34 */
+    long remaining, end, start, origin;
+    unsigned rsize, chunk, seg, paras, nrecs, hdroff, result;
+    int zero;
+
+    if (entry < 0)                                            /* 131:0x8780..0x878A */
+        FUN_0919A(name, F516_LBX_ERR_OPEN, entry);                             /* 131:0x878A..0x8798 call 0x8792 */
+    if (g_738E == 0) {                                        /* 131:0x8798..0x879F */
+        g_738E = 1;                                           /* 131:0x879F..0x87A5 */
+        g_E5D4 = FUN_07C2E(0x20);                              /* 131:0x87A5..0x87B2 call 0x87A9 */
+    }
+    FUN_09359(name);                                           /* 131:0x87B2..0x87B9 call 0x87B5 */
+    result = FUN_0A46A(name, entry, dest, mode, first, count, recsize); /* 131:0x87B9..0x87D5 call 0x87CA */
+    zero = 0;                                                 /* 131:0x87D5..0x87DA */
+    if (result != 0)                                          /* 131:0x87DA..0x87E0 */
+        goto done;                                            /* 131:0x87E0..0x87E3 */
+    if (g_7390 != -1 && FUN_06659(name, g_E5D6) == 0
+        && g_E5D2 == zero)                                    /* 131:0x87E3..0x8802 call 0x87EF */
+        goto have_header;                                     /* 131:0x8802..0x8805 */
+    g_E5D2 = zero;                                            /* 131:0x8805..0x880B */
+    if (g_7390 != -1)                                         /* 131:0x880B..0x8812 */
+        FUN_08156(g_7390);                                     /* 131:0x8812..0x881C call 0x8816 */
+    FUN_06637(g_E5D6, name);                                   /* 131:0x881C..0x8828 call 0x8821 */
+    FUN_06637(path, name);                                     /* 131:0x8828..0x8834 call 0x882D */
+    FUN_065FE(path, g_73C6);                                   /* 131:0x8834..0x8843 call 0x883C */
+    g_7390 = FUN_08136(path);                                  /* 131:0x8843..0x8850 call 0x8847 */
+    if (g_7390 == 0) {                                        /* 131:0x8850..0x8857 */
+        if (g_7394[0] == 0)                                   /* 131:0x8857..0x885E */
+            FUN_0919A(name, F516_LBX_ERR_OPEN, entry);                         /* 131:0x885E..0x886C call 0x8866 */
+        FUN_06637(alt, g_7394);                                /* 131:0x886C..0x887C call 0x8875 */
+        FUN_065FE(alt, path);                                  /* 131:0x887C..0x888C call 0x8885 */
+        g_7390 = FUN_08136(alt);                               /* 131:0x888C..0x889A call 0x8891 */
+        if (g_7390 == 0)                                      /* 131:0x889A..0x88A1 */
+            FUN_0919A(name, F516_LBX_ERR_OPEN, entry);                         /* 131:0x88A1..0x88AF call 0x88A9 */
+    }
+    if (g_7390 == 0)                                          /* 131:0x88AF..0x88B6 */
+        FUN_0919A(name, F516_LBX_ERR_OPEN, entry);                             /* 131:0x88B6..0x88C4 call 0x88BE */
+    origin = 0;                                               /* 131:0x88C4..0x88CE */
+    if (FUN_0816A(origin, g_7390) == 0)                        /* 131:0x88CE..0x88E4 call 0x88D8 */
+        FUN_0919A(name, F516_LBX_ERR_IO, entry);                             /* 131:0x88E4..0x88F1 call 0x88EC */
+    else
+        FUN_081BC(g_E5D4, 0x200, g_7390);                      /* 131:0x88F1..0x8902 call 0x88FD */
+    if (FUN_07A3D(g_E5D4, 2) != F516_LBX_SIGNATURE)                        /* 131:0x8902..0x8919 call 0x890D */
+        FUN_0919A(name, F516_LBX_ERR_SIGNATURE, entry);                             /* 131:0x8919..0x8927 call 0x8921 */
+    g_E5D0 = FUN_07A3D(g_E5D4, 0);                             /* 131:0x8927..0x8938 call 0x892E */
+have_header:
+    if (entry >= g_E5D0)                                      /* 131:0x8938..0x893E */
+        FUN_0919A(name, F516_LBX_ERR_ENTRY_RANGE, entry);                             /* 131:0x893E..0x894C call 0x8946 */
+    hdroff = (entry << 2) + 8;                                /* 131:0x894C..0x8958 */
+    start = FUN_07A4F(g_E5D4, hdroff);                         /* 131:0x8958..0x896C call 0x895F */
+    end = FUN_07A4F(g_E5D4, hdroff + 4);                       /* 131:0x896C..0x8984 call 0x8977 */
+    remaining = end - start;                                  /* 131:0x8984..0x8996 */
+    if (FUN_0816A(start, g_7390) == 0)                         /* 131:0x8996..0x89AC call 0x89A0 */
+        FUN_0919A(g_E5D6, F516_LBX_ERR_IO, entry);                           /* 131:0x89AC..0x89BD call 0x89B7 */
+    FUN_081E9(&nrecs, 2, g_7390);                              /* 131:0x89BD..0x89D1 call 0x89C9 */
+    FUN_081E9(&rsize, 2, g_7390);                              /* 131:0x89D1..0x89E5 call 0x89DD */
+    if (rsize == 0 || recsize != rsize)                       /* 131:0x89E5..0x89F3 */
+        FUN_0919A(g_E5D6, F516_LBX_ERR_RECORD_SIZE, entry);                           /* 131:0x89F3..0x8A04 call 0x89FE */
+    if (first + count > nrecs)                                /* 131:0x8A04..0x8A0F */
+        FUN_0919A(g_E5D6, F516_LBX_ERR_RECORD_RANGE, entry);                          /* 131:0x8A0F..0x8A20 call 0x8A1A */
+    start += (unsigned long)first * rsize + F516_LBX_RECORDS_HEADER_SIZE;                /* 131:0x8A20..0x8A3B call 0x8A2A */
+    if (FUN_0816A(start, g_7390) == 0)                         /* 131:0x8A3B..0x8A51 call 0x8A45 */
+        FUN_0919A(g_E5D6, F516_LBX_ERR_IO, entry);                           /* 131:0x8A51..0x8A62 call 0x8A5C */
+    remaining = (unsigned long)count * rsize;                 /* 131:0x8A62..0x8A77 call 0x8A6C */
+    paras = (unsigned)(remaining / 16) + 1;                   /* 131:0x8A77..0x8A8D call 0x8A84 */
+    switch (mode) {                                           /* 131:0x8A8D..0x8AA4 */
+    case F516_LBX_MODE_0:
+        result = FUN_07C78(paras);                             /* 131:0x8AA4..0x8AB0 call 0x8AA7 */
+        if (result == 0)                                      /* 131:0x8AB0..0x8AB6 */
+            FUN_0919A(name, F516_LBX_ERR_ALLOC, entry);                         /* 131:0x8AB6..0x8AC4 call 0x8ABE */
+        break;                                                /* 131:0x8AC4..0x8AC7 */
+    case F516_LBX_MODE_1:
+        if (FUN_07A02(dest) == 0)                              /* 131:0x8AC7..0x8AD4 call 0x8ACA */
+            FUN_0919A(name, F516_LBX_ERR_IO, entry);                         /* 131:0x8AD4..0x8AE2 call 0x8ADC */
+        if (FUN_07A3D(dest, 8) - 1 < paras)                    /* 131:0x8AE2..0x8AF6 call 0x8AE9 */
+            FUN_0919A(name, F516_LBX_ERR_ARENA_ROOM_1, entry, paras - FUN_07A3D(dest, 8) + 1); /* 131:0x8AF6..0x8B19 call 0x8AFD 0x8B13 */
+        result = dest + 1;                                    /* 131:0x8B19..0x8B20 */
+        FUN_07A7D(dest, 10, paras + 1);                        /* 131:0x8B20..0x8B25, 0x8B25..0x8B36 call 0x8B2C */
+        break;
+    case F516_LBX_MODE_2:
+        if (FUN_07A02(dest) == 0)                              /* 131:0x8B36..0x8B43 call 0x8B39 */
+            FUN_0919A(name, F516_LBX_ERR_IO, entry);                         /* 131:0x8B43..0x8B51 call 0x8B4B */
+        if (FUN_07EED(dest) < paras)                           /* 131:0x8B51..0x8B5F call 0x8B54 */
+            FUN_0919A(name, F516_LBX_ERR_ARENA_ROOM_2, entry, paras - FUN_07EED(dest)); /* 131:0x8B5F..0x8B7C call 0x8B62 0x8B76 */
+        result = dest + FUN_07A3D(dest, 10);                   /* 131:0x8B7C..0x8B92 call 0x8B83 */
+        FUN_07A7D(dest, 10, paras + FUN_07A3D(dest, 10));       /* 131:0x8B92..0x8BA9, 0x8B25..0x8B36 call 0x8B2C 0x8B99 */
+        break;
+    }
+    seg = result;                                             /* 131:0x8BA9..0x8BAF */
+    chunk = 0x8000;                                           /* 131:0x8BAF..0x8BB6 */
+    while (remaining >= 0x8000L) {                            /* 131:0x8BE8..0x8BF7 */
+        remaining -= 0x8000;                                  /* 131:0x8BB6..0x8BBF */
+        if (FUN_081BC(seg, chunk, g_7390) == 0)                /* 131:0x8BBF..0x8BD5 call 0x8BC9 */
+            FUN_0919A(name, F516_LBX_ERR_IO, entry);                         /* 131:0x8BD5..0x8BE3 call 0x8BDD */
+        seg += 0x800;                                         /* 131:0x8BE3..0x8BE8 */
+    }
+    if (remaining > 0) {                                      /* 131:0x8BF7..0x8C05 */
+        chunk = (unsigned)remaining;                          /* 131:0x8C05..0x8C0B */
+        if (FUN_081BC(seg, chunk, g_7390) == 0)                /* 131:0x8C0B..0x8C21 call 0x8C15 */
+            FUN_0919A(name, F516_LBX_ERR_IO, entry);                         /* 131:0x8C21..0x8C2F call 0x8C29 */
+    }
+done:
+    FUN_07795();                                               /* 131:0x8C2F..0x8C34 call 0x8C2F */
+    return result;                                            /* 131:0x8C34..0x8C39 */
+}
