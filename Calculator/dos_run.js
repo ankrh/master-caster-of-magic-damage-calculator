@@ -95,11 +95,6 @@ function dosRunClick(translation, options = {}) {
   }
   // The redraw and native fill run from the records at the click (CLAUDE.md, Rulings).
   const clickable = !click.positionRefusal && !unsupported.length;
-  if (clickable && defender.status !== bus_Active) {
-    unsupported.push(`Click: a defender with status ${defender.status} gets no index on its grid `
-      + 'square from the fill FUN_6D3EE (131:0x6D606), and whether its path grid makes the square '
-      + 'a move target (131:0x6D6FD) is not ported (F544)');
-  }
   const defenderCell = () => g.combat_grid[defender.cgy].cell[defender.cgx];
   // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
   const place = pair => {
