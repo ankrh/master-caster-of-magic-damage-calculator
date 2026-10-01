@@ -211,6 +211,27 @@ item, so read flags only where a dedicated binding exists.
 
 ## Verified findings
 
+### MoM 1.31 Troll roster
+
+The 198 raw `unit_types` records, read with `tools/generate_mom131_unit_types.py`'s table
+layout and checked against the binary identity above, contain seven Troll (`race = 0x0D`)
+rows, types 147–153: Spearmen, Swordsmen, Halberdiers, Shaman, Settlers, War Trolls and
+War Mammoths. **There is no Troll Magician in MoM 1.31.** The CoM 1 manual's “New unit :
+Troll Magicians” entry belongs to that mod, not this roster.
+
+Troll Shaman is type 150 (`0x96`), record at file `0x2AB54`. Its bytes give melee 4
+(`+0x02`), ranged 2 (`+0x03`), ranged type 35 (`+0x04`, Nature Priest), ammunition 4
+(`+0x05`), To Hit 0 (`+0x06`), Defense 3 (`+0x07`), Resistance 8 (`+0x08`), movement 2
+half-points (`+0x09`), HP per figure 4 (`+0x12`) and 4 figures (`+0x15`). These agree with
+the versioned Tweaker roster and the generated calculator roster.
+
+The racial melee difference is already in the table: Troll Spearmen/Swordsmen/Halberdiers
+have 3/5/6, compared with High Men 1/3 and Orc 1/3/4; Troll Shaman has 4 against Orc
+Shaman's 2. `BU_Construct` reads `unit_types[].Melee` at `131:0x8EEF0` and applies the
+ordinary level, weapon and effect modifiers in `DOS reconstructed/unitcalc.c`; it adds
+no separate Troll +1 melee. The unmodified Shaman base is 4, not 5. Claims about the
+other supported builds require their own roster reads.
+
 ### CoM 1 Zombies type-table binding
 
 R9-G1a-R3 locates the full CoM 1 `unit_types` record base at `DS:0x019C` / raw `0x2963C`, with a
