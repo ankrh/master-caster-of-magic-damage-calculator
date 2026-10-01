@@ -134,7 +134,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
     const damage = index + distributionOffset(dist);
     outcomes.push({ probability: dist[index], damage,
       state: p.sourceState,
-      rawDrain: 0, healedDamage: 0, bonusHpGain: 0,
+      rawDrain: 0, healedDamage: 0,
       irrecoverableDamage: 0,
       undeadDamage: 0,
       normalDamage: 0,
@@ -196,7 +196,6 @@ function convolveTouchAttacks(dist, atkFigs, p) {
           undeadDamage: outcome.undeadDamage + heal.rawDrain,
           rawDrain: outcome.rawDrain + heal.rawDrain,
           healedDamage: outcome.healedDamage + heal.healedDamage,
-          bonusHpGain: outcome.bonusHpGain + heal.bonusHpGain,
           riders: addRiderValue(outcome.riders, 'lifeSteal', heal.rawDrain),
           sourceRiders: addRiderValue(outcome.sourceRiders, 'lifeStealHeal',
             heal.healedDamage) });
@@ -316,7 +315,6 @@ function combineRepeatedTouchOutcome(prior, after, probability) {
     normalDamage: prior.normalDamage + after.normalDamage,
     rawDrain: prior.rawDrain + after.rawDrain,
     healedDamage: prior.healedDamage + after.healedDamage,
-    bonusHpGain: prior.bonusHpGain + after.bonusHpGain,
     riders: mergeRiderMaps(prior.riders, after.riders),
     sourceRiders: mergeRiderMaps(prior.sourceRiders, after.sourceRiders),
   };

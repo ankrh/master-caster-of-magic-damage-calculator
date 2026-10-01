@@ -27,8 +27,7 @@ function healingPathKey(path) {
   return [mom131CellStateKey(path.aState), mom131CellStateKey(path.bState),
     path.aDamageTaken, path.bDamageTaken,
     path.aRawDrain, path.bRawDrain,
-    path.aHealedDamage, path.bHealedDamage,
-    path.aBonusHpGain, path.bBonusHpGain].join('|');
+    path.aHealedDamage, path.bHealedDamage].join('|');
 }
 
 function addHealingPath(cell, path) {
@@ -46,7 +45,6 @@ function initialHealingPath(units) {
     aDamageTaken: 0, bDamageTaken: 0,
     aRawDrain: 0, bRawDrain: 0,
     aHealedDamage: 0, bHealedDamage: 0,
-    aBonusHpGain: 0, bBonusHpGain: 0,
   };
 }
 
@@ -79,7 +77,6 @@ function outcomePaths(out, sourceState) {
     state: sourceState,
     rawDrain: 0,
     healedDamage: 0,
-    bonusHpGain: 0,
     irrecoverableDamage: 0,
     undeadDamage: 0,
     normalDamage: index + offset,
@@ -92,7 +89,6 @@ function applyOutcomeToHealingPath(path, side, outcome) {
     [side + 'State']: outcome.state || path[side + 'State'],
     [side + 'RawDrain']: path[side + 'RawDrain'] + (outcome.rawDrain || 0),
     [side + 'HealedDamage']: path[side + 'HealedDamage'] + (outcome.healedDamage || 0),
-    [side + 'BonusHpGain']: path[side + 'BonusHpGain'] + (outcome.bonusHpGain || 0),
   };
 }
 
