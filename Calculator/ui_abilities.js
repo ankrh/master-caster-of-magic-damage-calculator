@@ -39,8 +39,8 @@ function heroExtraControlDefs() {
 function heroExtraControlId(prefix, id) { return prefix + 'HeroExtra_' + id; }
 
 function heroTalentTooltip(def) {
-  const version = document.getElementById('gameVersion').value;
-  const tooltip = def.tooltip || controlTooltip(abilityDefByKey(def.id), version);
+  const tooltip = def.tooltip || (abilityUiDefs().find(ability =>
+    ability.source === 'ability' && ability.key === def.id) || {}).tooltip;
   if (!tooltip) throw new Error(`Hero talent '${def.id}' states no modeled-effect tooltip.`);
   return tooltip;
 }
@@ -325,7 +325,7 @@ function buildAbilitiesUI(prefix) {
       if (abil.alwaysVisible) lbl.dataset.alwaysVisible = 'true';
       if (currentSubgroup) lbl.dataset.abilSubgroup = currentSubgroup;
       if (abil.realm) lbl.dataset.realm = abil.realm;
-      if (abil.tooltip) lbl.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) lbl.dataset.tooltip = abil.tooltip;
       lbl.innerHTML = `<input type="checkbox" id="${id}"> ${labelHtml}`;
       itemParent.appendChild(lbl);
     } else if (abil.type === 'select') {
@@ -338,7 +338,7 @@ function buildAbilitiesUI(prefix) {
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
       if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
       row.dataset.abilDefault = abil.options[0][0];
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) row.dataset.tooltip = abil.tooltip;
       const opts = abil.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
       row.innerHTML = `<label for="${id}">${labelHtml}</label><select id="${id}">${opts}</select>`;
       itemParent.appendChild(row);
@@ -351,7 +351,7 @@ function buildAbilitiesUI(prefix) {
       row.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
       if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) row.dataset.tooltip = abil.tooltip;
       const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<input type="checkbox" id="${id}_on"><label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);
@@ -365,7 +365,7 @@ function buildAbilitiesUI(prefix) {
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
       if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
       if (abil.realm) row.dataset.realm = abil.realm;
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) row.dataset.tooltip = abil.tooltip;
       const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);
@@ -625,75 +625,6 @@ function updateTypeVisibility() {
 function refreshAbilityFieldVisibility() {
   updateTypeVisibility();
   updateAbilityVisibility();
-  refreshControlTooltips();
-}
-
-// Global descriptions use the same resolver as matrix rows. Other builds retain
-// their HTML descriptions until their selected-version wording is verified.
-const MOM131_GLOBAL_TOOLTIPS = {
-  trueLight: 'Life units: +1 positive melee and shared ranged/thrown/breath/gaze,\n+1 defense and +1 Resistance. Death units lose 1 from those stats.\nStates True Light for the whole battle, from any source.\nTrue Light and Darkness may both hold.',
-  darkness: 'Death units: +1 positive melee and shared ranged/thrown/breath/gaze,\n+1 defense and +1 Resistance. Life units lose 1 from those stats.\nStates Darkness for the whole battle, from any source.\nTrue Light and Darkness may both hold.',
-  wallOfFire: 'The city has Wall of Fire; ignored in water combat.\nA ground attacker crossing the fire line receives a strength-5\nfire area attack at 30% To Hit before melee. Flying, Teleporting\nand Merging units avoid it. Magic Immunity and Righteousness\nprevent its damage; Fire Immunity supplies 50 defense dice.',
-  wallOfDarkness: 'The city has Wall of Darkness; ignored in water combat.\nRanged attacks from outside against units inside are refused,\nunless the attacker has True Sight. Illusion Immunity alone\ndoes not see through it.',
-  heavenlyLight: 'The city has Heavenly Light; ignored in water combat.\nProvides True Light for the whole battle. Stops Eternal Night\nfrom supplying Darkness; the Darkness control states whether\nDarkness holds anyway.',
-  cloudOfShadow: 'The city has Cloud of Shadow; ignored in water combat.\nProvides Darkness for the whole battle.',
-  warpReality: 'Non-Chaos units: −20% common To Hit, affecting melee and the\nshared ranged/thrown/breath/gaze attack. Chaos units are exempt.',
-  chaosSurgeHeld: 'Card A’s wizard, player 0, holds Chaos Surge.\nMoM 1.31 bug: that wizard’s flag affects Chaos units on both sides.\n+2 positive melee and shared ranged/thrown/breath/gaze strength.\nNo Resistance bonus. Chaos Channels assigns Fire Breath 2\nafterward, replacing that slot’s bonus.',
-  nodeAura: 'Units of the node’s realm: +2 melee, +2 positive shared\nranged/thrown/breath/gaze, +2 defense and +2 Resistance.\nFantastic status is not required.',
-  rangedCheck: 'Requests a ranged click at the stated distance.\nThe engine decides whether it is ranged, melee or refused.',
-  rangedDist: 'Distance between the units’ squares. Missile and boulder attacks\nlose 10% To Hit per full 3 tiles; magical ranged has no penalty.\nLong Range caps the penalty at 10%. Heroes still pay it.\nIf no valid pair of squares can realize the distance and\npositions, the click is refused with zero damage.',
-  cityWalls: 'The city’s walls; ignored in water combat.\nA unit inside gets extra defense against an attacker outside:\n+3 on an intact wall square; +1 on a damaged wall or inner square.\nDamaged means every segment was damaged by Wall Crusher.',
-  strategicDefender: 'The side defending the combat square owns its city.\nThe other side is the strategic attacker.\nCard A always makes the click being calculated.',
-};
-const originalGlobalTooltips = new Map();
-function globalControlTooltip(key, version) {
-  const control = document.getElementById(key);
-  const anchor = document.querySelector(`label[for="${key}"]`)
-    || (control && control.closest('label'));
-  if (!originalGlobalTooltips.has(key)) {
-    originalGlobalTooltips.set(key, (anchor && anchor.dataset.tooltip)
-      || (control && control.dataset.tooltip) || '');
-  }
-  return isMoM131Version(version) && Object.hasOwn(MOM131_GLOBAL_TOOLTIPS, key)
-    ? MOM131_GLOBAL_TOOLTIPS[key] : originalGlobalTooltips.get(key);
-}
-
-function refreshControlTooltips() {
-  const version = document.getElementById('gameVersion').value;
-  const write = (element, text) => {
-    if (!element) return;
-    if (text) element.dataset.tooltip = text;
-    else delete element.dataset.tooltip;
-    refreshVisibleTooltipForElement(element);
-  };
-  for (const def of abilityUiDefs()) {
-    const text = controlTooltip(def, version);
-    for (const prefix of ['a', 'b']) {
-      const control = document.getElementById(abilityControlId(prefix, def));
-      if (control) {
-        const row = control.closest('.abil-item');
-        write(row, text);
-        if (row) for (const child of row.querySelectorAll('input, select, label')) write(child, text);
-      }
-      if (def.source === 'ability') {
-        const flag = document.getElementById(prefix + 'DosFlag_' + def.key);
-        write(flag && flag.closest('.dos-special-label'), text);
-      }
-    }
-  }
-  for (const element of document.querySelectorAll('[data-tooltip-ability-key]')) {
-    write(element, controlTooltip(abilityDefByKey(element.dataset.tooltipAbilityKey), version));
-  }
-  for (const element of document.querySelectorAll('.dos-special-magnitude')) {
-    write(element, dosSpecialControlTooltip(version));
-  }
-  for (const key of Object.keys(MOM131_GLOBAL_TOOLTIPS)) {
-    const text = globalControlTooltip(key, version);
-    const control = document.getElementById(key);
-    write(control, text);
-    write(document.querySelector(`label[for="${key}"]`)
-      || (control && control.closest('label')), text);
-  }
 }
 
 // --- Ability Visibility ---

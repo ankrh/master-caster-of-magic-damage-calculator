@@ -437,8 +437,7 @@ function buildModernSpecialCard(prefix) {
     // matching the ability row this replaces.
     const cell = document.createElement('span');
     cell.className = 'modern-special-label';
-    if (def && def.tooltip) cell.dataset.tooltip = controlTooltip(def, document.getElementById('gameVersion').value);
-    cell.dataset.tooltipAbilityKey = key;
+    if (def && def.tooltip) cell.dataset.tooltip = def.tooltip;
     if (def && def.type === 'numcheck') {
       const chk = document.createElement('input');
       chk.type = 'checkbox';
@@ -453,8 +452,7 @@ function buildModernSpecialCard(prefix) {
     const input = document.createElement('input');
     input.id = id;
     input.type = 'number'; input.min = '-50'; input.max = '50'; input.value = '0';
-    if (def && def.tooltip) input.dataset.tooltip = controlTooltip(def, document.getElementById('gameVersion').value);
-    input.dataset.tooltipAbilityKey = key;
+    if (def && def.tooltip) input.dataset.tooltip = def.tooltip;
     input.addEventListener('input', () => syncModernSpecialAbility(prefix, key));
     input.addEventListener('change', () => syncModernSpecialAbility(prefix, key));
     grid.append(cell, input);
@@ -483,17 +481,6 @@ function updateDosSpecialDuplicates(dos) {
   });
 }
 
-function dosSpecialControlTooltip(version) {
-  const common = 'The unit type’s shared special-value byte.\n'
-    + 'Touch riders and gazes use its negative magnitude as a save modifier;\n'
-    + 'Holy Bonus and Res. to all use it as their bonus.\n';
-  return common + (isMoM131Version(version)
-    ? 'MoM 1.31 bug: Poison copies it to its repeat count at combat load,\n'
-      + 'then clears the value other effects read, except on Multiple Gaze.\n'
-      + 'Dispel Evil and Destruction use fixed modifiers instead.'
-    : 'Dispel Evil and Destruction use fixed modifiers instead.');
-}
-
 function buildDosSpecialCard(prefix) {
   const fields = document.querySelector('#panel' + (prefix === 'a' ? 'A' : 'B') + ' .panel-fields');
   const grid = document.createElement('div');
@@ -504,7 +491,12 @@ function buildDosSpecialCard(prefix) {
   const anchor = document.getElementById(prefix + 'RtbMod');
   fields.insertBefore(grid, anchor ? anchor.nextSibling : null);
 
-  const magTip = dosSpecialControlTooltip(document.getElementById('gameVersion').value);
+  const magTip = 'The DOS unit type\'s shared special-value byte.\n'
+    + 'Touch riders and gazes use its negative magnitude as a save modifier;\n'
+    + 'Holy bonus and Res. to all use it as their bonus.\n'
+    + 'MoM 1.31: Poison copies it to its repeat count when combat loads,\n'
+    + 'then clears the byte the other effects read, except on Multiple Gaze.\n'
+    + 'Dispel Evil and Destruction use fixed modifiers instead.';
   const magLabelCell = document.createElement('span');
   magLabelCell.className = 'dos-special-label dos-special-magnitude';
   magLabelCell.dataset.tooltip = magTip;
@@ -529,8 +521,7 @@ function buildDosFlagCell(prefix, key, label) {
   const def = abilityDefByKey(key);
   const cell = document.createElement('span');
   cell.className = 'dos-special-label';
-  if (def && def.tooltip) cell.dataset.tooltip = controlTooltip(def, document.getElementById('gameVersion').value);
-  cell.dataset.tooltipAbilityKey = key;
+  if (def && def.tooltip) cell.dataset.tooltip = def.tooltip;
   const chk = document.createElement('input');
   chk.type = 'checkbox';
   chk.id = prefix + 'DosFlag_' + key;
