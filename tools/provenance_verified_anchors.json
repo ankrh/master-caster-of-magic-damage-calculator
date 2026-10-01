@@ -22,5 +22,12 @@
   "resolveRangedDispatch": "c9cae5764b6d104742897ab2fdfd713032029b469800b27419ad6ff9e4762182",
   "resolveRangedTouchAdmission": "ed958d01107e79bbfb794560cb41508245ef7672b440542930b024065c127b2b",
   "resolveRangedImmolation": "4ab50cb1c20945e09ac911ffcf56179e2585d73bb70cf8830dac4aed5120d2ef",
-  "resolveRangedHaste": "b924ac7791f968644952ccbb720331d9ced64bfc87f768f621a7c76e9c4feaa4"
+  "resolveRangedHaste": "b924ac7791f968644952ccbb720331d9ced64bfc87f768f621a7c76e9c4feaa4",
+  "specialSharedByte": "d865bc5c642ad86963e4ecefa0d7ae28c3210236cb59647b8cbac08854f8c9fe",
+  "specialLiteralModifiers": "b96730253b3573865c17d280bf2c1cf8d50760853ffc564bf76f05bbb3343a67",
+  "specialGazeTypes": "b09c81a2f6d7a5e0c274142e01649b34ca60a64599d72894575bbcf216109136",
+  "specialGazeDefense": "c1a4912b368fd985257554305a3eb49318be0cf40254993deedd25f8cde22548",
+  "specialIndependentGazeKills": "6e572a6c3ed643e4f9eaae2396487e9db40abe98cc9b21573d9a09f617c5c106",
+  "specialGazeKillDamage": "5b71c54d12590dedb991f9314dc060ec76acbeb57b38bf6c76a9fdf55f5ff4ef",
+  "specialDoomDamage": "86854f254735c77b9adc5aa7898767c105c215697916860b8f9bd9eacdb759d0"
 }
