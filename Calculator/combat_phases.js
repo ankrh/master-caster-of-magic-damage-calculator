@@ -419,8 +419,6 @@ function buildFirstStrikeComputes(params) {
     // PROVENANCE[phaseFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:e1390492fcea3ecd3481da5e
     // ENGINE-CLAIM[phaseFirstStrikeFear]
     fsStrikeCompute: meleeStrikeCompute(params, aFearForCell, false),
-    // The second strike uses the same fear callback.
-    secondStrikeCompute: meleeStrikeCompute(params, aFearForCell, false),
     // No-fear strike: caller passes in k_a as sAlive (fear pre-sampled). Used when
     // FS+Haste shares one pre-sampled fear count across both strikes.
     aStrikeNoFear: meleeStrikeCompute(params, () => null, false),

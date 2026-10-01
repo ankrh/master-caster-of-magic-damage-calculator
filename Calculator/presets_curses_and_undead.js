@@ -2101,4 +2101,14 @@ definePresets({
       dosSpecial: { magnitude:10, flags: { stoningTouch:false, deathTouch:false, lifeSteal:true, poison:false, holyBonus:false, resistanceToAll:false } } },
     expected: { dmgToA: 5.838, sdDmgToA: 3.351, dmgToB: 4.502, sdDmgToB: 1.497, regDmgToA: 0.900, sdRegDmgToA: 0.299, undDmgToA: 4.938, sdUndDmgToA: 3.187, regDmgToB: 7.203, sdRegDmgToB: 2.396, healToB: 4.938, sdHealToB: 3.187 },
   },
+  lifeStealFirstStrikeHasteGazeFiguresMoM131: {
+    desc: 'Doom Gaze leaves 4 damage pending on three 4-hit attacker figures. First Strike subtracts one figure from that damage before its melee (combat.c 131:0x996D2..0x9972A). Life Steal heals the record, but Haste reads Cur_Figures minus the same Feared_Figures local (131:0x99991..0x9999D), so two figures strike again. B receives 4 regular damage and 11.156 expected Undeath damage. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs:3, atk:1, toHitMod:70, def:10, res:10, hp:4,
+      abilities: { haste:true, firstStrike:true },
+      dosSpecial: { magnitude:2, flags: { stoningTouch:false, deathTouch:false, lifeSteal:true, poison:false, holyBonus:false, resistanceToAll:false } } },
+    b: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, atk:0, def:0, res:5, hp:40 },
+    expected: { dmgToA:4.000, sdDmgToA:0.000, dmgToB:15.156, sdDmgToB:4.966, healToA:8.367, sdHealToA:4.684, regDmgToB:4.000, sdRegDmgToB:0.000, undDmgToB:11.156, sdUndDmgToB:4.966 },
+  },
+
 });

@@ -614,16 +614,17 @@ function applyFsBlockNoHaste(joint, computes, ctx) {
 // ENGINE-CLAIM[stateFirstStrikeFearReuse]
 // PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Apply a First-Strike-with-Haste block: FS strike → (counter + 2nd strike simultaneous).
-//   computes:   { fsStrike, secondStrike, aStrikeNoFear, counter }
-//   ctx:        { aRemHP, bRemHP, coupleKa, aFearForCell }
-// coupleKa: sample k_a once for both FS strike and 2nd strike: MoM 1.31's Haste repeat reads
+//   computes:   { aStrikeNoFear, counter }
+//   ctx:        { aRemHP, bRemHP, aFearForCell }
+// Sample k_a once for both FS strike and 2nd strike: MoM 1.31's Haste repeat reads
 // `Cur_Figures` again and takes off the First Strike's `Feared_Figures` (131:0x9996C..0x9999D),
 // so it strikes with k_a plus the figures the FS strike's heals restored to A's record.
-// `aFearForCell(aAlive, bAlive)` is the distribution of k_a; the block is coupled only where
-// fear reaches A.
+// `aFearForCell(aAlive, bAlive)` is the distribution of k_a; when fear does not reach A,
+// all mass is at its pre-First-Strike figure count. That count stays with each path until the
+// Haste repeat, including where the First Strike healed the record.
 // Returns { joint, postFsJoint, fsMarginal, secondMarginal, counterMarginal, and each strike's
 // riders }.
-function applyFsBlockHasteCoupled(joint, computes, ctx) {
+function applyFsBlockHaste(joint, computes, ctx) {
   const newJoint = emptyJointLike(joint);
   const postFsJoint = emptyJointLike(joint);
   const fsMarginal = [0];
@@ -638,7 +639,8 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
         const aAlive = firstStrikeFigures(path.aState);
         const bAlive = healingStateAlive(path.bState);
         const capB = healingStateRemainingHp(path.bState);
-        const fearKDist = ctx.aFearForCell(aAlive, callTargetFigures(path.bState));
+        const fearKDist = ctx.aFearForCell(aAlive, callTargetFigures(path.bState))
+          || Array.from({ length: aAlive + 1 }, (_, k) => k === aAlive ? 1 : 0);
         for (let k = 0; k <= aAlive; k++) {
           const pK = fearKDist[k];
           if (pK < 1e-15) continue;
@@ -721,26 +723,4 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
     fsRiders: finishRiderTally(fsTally),
     secondRiders: finishRiderTally(secondTally),
     counterRiders: finishRiderTally(counterTally) };
-}
-
-function applyFsBlockHaste(joint, computes, ctx) {
-  if (ctx.coupleKa) return applyFsBlockHasteCoupled(joint, computes, ctx);
-  const fsPhase = { source: 'a', target: 'b',
-    compute: computes.fsStrike, sourceFigures: firstStrikeFigures };
-  const counterPhase = { source: 'b', target: 'a', compute: computes.counter };
-  const secondPhase = { source: 'a', target: 'b',
-    compute: computes.secondStrike, sourceFigures: firstStrikeFigures };
-  const fs = applyDamagePhase(joint, fsPhase, ctx.bRemHP);
-  const pair = applySimultaneousPair(fs.joint, counterPhase, secondPhase,
-    ctx.aRemHP, ctx.bRemHP);
-  return {
-    joint: pair.joint,
-    postFsJoint: fs.joint,
-    fsMarginal: fs.marginal,
-    secondMarginal: pair.marginalB,
-    counterMarginal: pair.marginalA,
-    fsRiders: { targetRiders: fs.targetRiders, sourceRiders: fs.sourceRiders },
-    secondRiders: pair.ridersB,
-    counterRiders: pair.ridersA,
-  };
 }

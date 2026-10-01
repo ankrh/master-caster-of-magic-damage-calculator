@@ -61,7 +61,7 @@ const TEST_TREE = [
       { name: 'Level & Weapon bonuses', keys: ['levelWeaponBonus'] },
       { name: 'Life steal', keys: ['lifeStealBasic', 'lifeStealDeathImmune', 'lifeStealMagicImmune', 'lifeStealHighRes', 'lifeStealNoMod', 'lifeStealNegativeRes',
         'lifeStealFirstStrikeExtraHitsMoM131', 'lifeStealCounterExtraHitsMoM131', 'lifeStealRestoresFigureMoM131',
-        'lifeStealHasteRestoresFigureMoM131', 'lifeStealHasteGazeCounterFiguresMoM131', 'lifeStealFirstStrikeHasteFearFiguresMoM131',
+        'lifeStealHasteRestoresFigureMoM131', 'lifeStealHasteGazeCounterFiguresMoM131', 'lifeStealFirstStrikeHasteGazeFiguresMoM131', 'lifeStealFirstStrikeHasteFearFiguresMoM131',
         'lifeStealCounterHealsHasteRepeatTargetMoM131', 'lifeStealCounterHasteFiguresMoM131',
         'totalCapAfterCounterHealMoM131', 'totalCapFirstStrikeHasteHealMoM131'] },
       { name: 'Lionheart', keys: ['lionheartMeleeAtk', 'lionheartRes', 'lionheartMissileBonus', 'lionheartBoulderBonus', 'lionheartNoMagicRangedBonus', 'lionheartThrownBonus'] },

@@ -531,21 +531,19 @@ function resolveCombat(a, b, opts) {
           atkDist: beforeFear.atkFearedDist, defDist: beforeFear.defFearedDist });
       }
 
-      const { fsStrikeCompute, secondStrikeCompute, aStrikeNoFear } =
+      const { fsStrikeCompute, aStrikeNoFear } =
         buildFirstStrikeComputes(meleeStrike);
 
       let fsResult;
       if (aHaste) {
         // The First Strike and Haste strike reuse Feared_Figures: the repeat subtracts
         // the same local without another BU_CauseFear call (131:0x99996). Share that
-        // sample across these computes when self-fear is active.
+        // sample across these computes; without self-fear its count is deterministic.
         // PROVENANCE[resolveFirstStrikeFearReuse]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:e1390492fcea3ecd3481da5e | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
         // ENGINE-CLAIM[resolveFirstStrikeFearReuse]
-        const coupleKa = aFearBug && aHaste;
         fsResult = applyFsBlockHaste(joint,
-          { fsStrike: fsStrikeCompute, secondStrike: secondStrikeCompute,
-            aStrikeNoFear, counter: counterPhase.compute },
-          { aRemHP, bRemHP, coupleKa, aFearForCell });
+          { aStrikeNoFear, counter: counterPhase.compute },
+          { aRemHP, bRemHP, aFearForCell });
       } else {
         fsResult = applyFsBlockNoHaste(joint,
           { fsStrike: fsStrikeCompute, counter: counterPhase.compute },
