@@ -11,6 +11,7 @@
  * complete CoM 6.08 post-combat result-materialization routine, F399's MoM 1.31 combat start,
  * F424's MoM 1.31 combat-entry writers, F425's battlefield builder, F426's battlefield wall
  * and layout writer, F442's click handler and Battle_Unit_Attack up to BU_AttackTarget,
+ * F549's MoM 1.31 Battle_Unit_Attack wall arm,
  * F470's routine 0x84DF8, F471's Warp Creature target-screen bodies and resolver
  * class-5 case, F402's resolver class-0x0A/0x15 case (the combat-enchantment store) and
  * its prefix tail, F468's MoM 1.31 Raise Dead, Animate Dead and their arrival animation, and
@@ -23,6 +24,7 @@
  * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md,
  * F424.combat-entry.evidence.md, F425.battlefield-builder.evidence.md,
  * F426.battlefield-walls.evidence.md, F442.click-handler.evidence.md,
+ * F549.wall-arm.evidence.md,
  * F470.spell-adjustment.evidence.md, F471.warp-target-type.evidence.md,
  * F402.combat-enchantment-store.evidence.md, F468.raise-animate-dead.evidence.md, and
  * F423.first-action.evidence.md. Overlay operands
@@ -9931,7 +9933,7 @@ void FUN_D8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
  * and the tests 0x7645F (far 0310:007A) and 0x87D2D (far 0388:0052), and
  * Battle_Unit_Attack 0x9AD04 (far 03D0:0052) from its entry to its BU_AttackTarget call
  * (0x9AF40, cleanup 0x9AF43) plus its epilogue [0x9B506,0x9B50C). [0x9AF46,0x9B506),
- * including the wall arm at 0x9B1F4, is not reconstructed. Only MoM 1.31 was examined, so
+ * excluding F549's wall arm [0x9B1F4,0x9B506), is not reconstructed. Only MoM 1.31 was examined, so
  * each annotation carries only its 131 field. Not standalone compilable C. Findings, the
  * callee evidence, open questions and ledgers: F442.click-handler.evidence.md.
  * ======================================================================== */
@@ -9972,7 +9974,18 @@ extern void __far LBX_Load_Data_Static(int16_t name, int16_t entry, int16_t buff
 extern void __far Message_Box_CF622(int16_t text);                   /* 04A8:002A -> 0xCF622 */
 extern void Battle_Unit_Move_6CC78(int16_t battle_unit_idx, int16_t cgx, int16_t cgy);
                                                                      /* near, overlay 91 */
-extern int16_t Battle_Unit_Attack_Wall_Arm_9B1F4();  /* named continuation, not reconstructed */
+/* F549: these visual/common callees remain opaque. Their nested effects are not assumed to be no-ops.
+   F549_SS_WORD(d) denotes the live SS:[BP+d] word in Battle_Unit_Attack's existing
+   engine frame, not a new helper frame, zero, or a freshly chosen arbitrary value. */
+extern int16_t F549_SS_WORD(int16_t displacement); /* machine-frame notation, not C ABI */
+extern void __far FUN_86989(int16_t attacker, int16_t defender, int16_t payload,
+                            int16_t cgx, int16_t cgy); /* 0388:002F */
+extern void __far FUN_86E69(int16_t attacker, int16_t defender,
+                            int16_t source_payload, int16_t target_payload,
+                            int16_t cgx, int16_t cgy); /* 0388:0034 */
+extern void __far FUN_1278A(void);                    /* 00E0:001A; opaque */
+extern void __far FUN_767A0(void);                    /* 0318:0020; opaque */
+extern int16_t __far FUN_06DC3(void);                 /* 0008:0503; opaque AX */
 extern int16_t Battle_Unit_Attack_Tail_9AF46();      /* named continuation, not reconstructed */
 
 /* near-called from 0x76472 and 0x76482 */
@@ -10122,8 +10135,9 @@ void __far Combat_Click_Grid_Square(int16_t battle_unit_idx, int16_t cgx, int16_
         Battle_Unit_Move_6CC78(battle_unit_idx, cgx, cgy);        /* push cs; call; 131:0x6D3E2 */
 }
 
-/* far 03D0:0052. Reconstructed to its BU_AttackTarget call; AX is meaningful only on the two
-   refusals, and the click handler ignores it. */
+/* far 03D0:0052. Entry through BU_AttackTarget plus F549's wall arm; the ordinary
+   post-attack continuation remains opaque. AX is zero on the two targeting refusals;
+   the wall arm preserves the final opaque call's AX. The click handler ignores it. */
 int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
                                  int16_t cgx, int16_t cgy)
 {
@@ -10136,8 +10150,7 @@ int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
         g_C8B0 = G_C8B0_UNKNOWN_FFFF;                             /* 131:0x9AD26 */
 
     if (defender_idx == CMB_GRID_WALL_CELL)                       /* 131:0x9AD2C */
-        return Battle_Unit_Attack_Wall_Arm_9B1F4(attacker_idx, defender_idx, cgx, cgy);
-                                     /* jmp 0x9B1F4 at 131:0x9AD31; excluded, no 0x99292 call */
+        goto wall_arm;              /* jmp 131:0x9AD31 -> 0x9B1F4; bypasses 0x99292 */
 
     cgx = _battle_units[defender_idx].cgx;                        /* 131:0x9AD41 */
     cgy = _battle_units[defender_idx].cgy;                        /* 131:0x9AD55 */
@@ -10192,7 +10205,100 @@ int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
 
     return Battle_Unit_Attack_Tail_9AF46(attacker_idx, defender_idx, cgx, cgy,
                                          from_attacker, from_defender, ranged_attack);
-                                     /* falls into excluded 0x9AF46; epilogue 131:0x9B506 */
+                                     /* [0x9AF46,0x9B1F4) remains an opaque continuation;
+                                        its machine path falls through to the shared wall arm. */
+
+wall_arm:
+    /* F549 -- continuation [0x9B1F4,0x9B50C), not a separate engine function.
+       Direct wall entry leaves frame words [BP-4] and [BP-6] uninitialized.
+       cgx/cgy denote the live argument slots. SI/DI retain attacker/defender indices
+       through the supplied callees; overlay linkage and opaque descendants remain
+       explicit evidence boundaries. See F549.wall-arm.evidence.md. */
+    {
+        int16_t wall_success = 0;                              /* [BP-0x18]; 131:0x9B1F4 */
+        int16_t movement_word, movement_cost;
+
+        if (!(_battle_units[attacker_idx].Abilities & 0x0008)) /* 131:0x9B206,0x9B20C,0x9B20E */
+            goto wall_common;
+        if ((int8_t)_battle_units[attacker_idx].controller_idx
+            == _combat_defender_player)                      /* 131:0x9B21E,0x9B223,0x9B227 */
+            goto wall_common;                                /* 131:0x9B229 */
+        if (Combat_Grid_Cell_Has_City_Wall(cgx, cgy) == 0)    /* 131:0x9B232,0x9B239,0x9B23B */
+            goto wall_common;
+
+        if (defender_idx == CMB_GRID_WALL_CELL) {              /* 131:0x9B240,0x9B243 */
+            if (abs((int16_t)(_battle_units[attacker_idx].cgx - cgx)) > 1
+                                                               /* 131:0x9B25D,0x9B263,0x9B266 */
+                || abs((int16_t)(_battle_units[attacker_idx].cgy - cgy)) > 1) {
+                                                               /* 131:0x9B27D,0x9B283,0x9B286 */
+                if (Random(100) <= 25)                        /* signed; 131:0x9B28F,0x9B295,0x9B298 */
+                    wall_success = 1;                        /* 131:0x9B29A */
+                FUN_86989(attacker_idx, defender_idx, F549_SS_WORD(-6), cgx, cgy);
+                                                               /* 131:0x9B2A5,0x9B2AA; payload unread in wall mode */
+                _battle_units[attacker_idx].movement_points =
+                    (int8_t)(uint8_t)(_battle_units[attacker_idx].movement_points - 20);
+                                                               /* 131:0x9B2C3,0x9B2D4; byte wrap, no clamp */
+                if ((int8_t)_UNITS[_battle_units[attacker_idx].unit_idx].Hero_Slot > -1
+                                                               /* 131:0x9B2F3,0x9B2F8 */
+                    && (int8_t)_battle_units[attacker_idx].ranged_type / 10 == 3) {
+                                                               /* 131:0x9B315,0x9B318 */
+                    if ((uint8_t)_battle_units[attacker_idx].mana > 3)
+                                                               /* unsigned; 131:0x9B32A,0x9B32F */
+                        _battle_units[attacker_idx].mana =
+                            (uint8_t)(_battle_units[attacker_idx].mana - 3);
+                                                               /* 131:0x9B342,0x9B353 */
+                    else
+                        _battle_units[attacker_idx].mana = 0; /* 131:0x9B366 */
+                    if ((uint8_t)_battle_units[attacker_idx].mana < 5) {
+                                                               /* unsigned; 131:0x9B378,0x9B37D */
+                        _battle_units[attacker_idx].ranged_type = -1; /* 131:0x9B38C */
+                        _battle_units[attacker_idx].ranged = 0; /* 131:0x9B39E */
+                    }
+                } else {
+                    _battle_units[attacker_idx].ammo =
+                        (int8_t)(uint8_t)(_battle_units[attacker_idx].ammo - 1);
+                                                               /* 131:0x9B3B6,0x9B3C7 */
+                    if ((int8_t)_battle_units[attacker_idx].ammo <= 0) {
+                                                               /* signed; 131:0x9B3D8,0x9B3DD */
+                        _battle_units[attacker_idx].ranged_type = -1; /* 131:0x9B3EC */
+                        _battle_units[attacker_idx].ranged = 0; /* 131:0x9B3FE */
+                    }
+                }
+            } else {
+                if (Random(100) <= 50)                        /* 131:0x9B409,0x9B40F,0x9B412 */
+                    wall_success = 1;                        /* 131:0x9B414 */
+                FUN_86E69(attacker_idx, defender_idx, F549_SS_WORD(-4),
+                            F549_SS_WORD(-6), cgx, cgy);       /* 131:0x9B41F,0x9B422,0x9B427 */
+                movement_word = (int16_t)(Battle_Unit_Moves2(attacker_idx) + 1);
+                                                               /* 131:0x9B430,0x9B436; 16-bit INC wraps first */
+                movement_cost = movement_word / 2;           /* signed truncation; 131:0x9B437,0x9B438,0x9B43A */
+                _battle_units[attacker_idx].movement_points =
+                    (int8_t)(uint8_t)(_battle_units[attacker_idx].movement_points
+                                      - (uint8_t)movement_cost);
+                                                               /* 131:0x9B44F,0x9B460; no clamp */
+            }
+        } else {
+            /* The non-wall predecessor reaches this branch by falling through 0x9B1F3. */
+            if (abs((int16_t)(_battle_units[attacker_idx].cgx - cgx)) > 1
+                                                               /* 131:0x9B47B,0x9B481,0x9B484 */
+                || abs((int16_t)(_battle_units[attacker_idx].cgy - cgy)) > 1) {
+                                                               /* 131:0x9B49B,0x9B4A1,0x9B4A4 */
+                if (Random(100) <= 25)                        /* 131:0x9B4AA,0x9B4B0,0x9B4B3 */
+                    wall_success = 1;                        /* 131:0x9B4B5 */
+            } else {
+                if (Random(100) <= 50)                        /* 131:0x9B4C0,0x9B4C6,0x9B4C9 */
+                    wall_success = 1;                        /* 131:0x9B4CB */
+            }
+        }
+        if (wall_success != 0)                               /* 131:0x9B4D0,0x9B4D4 */
+            battlefield->walls[cgy - 10][cgx - 5] = 2;        /* 131:0x9B4D6..0x9B4F0; reload far pointer;
+                                                                offset arithmetic wraps, no second admission */
+wall_common:
+        FUN_1278A();                                         /* 131:0x9B4F7 */
+        FUN_767A0();                                         /* 131:0x9B4FC */
+        return FUN_06DC3();                                  /* 131:0x9B501; live AX survives
+                                                                131:0x9B506..0x9B50B epilogue */
+    }
 }
 
 /* ===========================================================================
