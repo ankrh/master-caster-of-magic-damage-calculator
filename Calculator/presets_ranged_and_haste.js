@@ -593,15 +593,26 @@ definePresets({
     },
   },
   charmedPoisonMoM: {
-    desc: 'DOS Charmed gives a hero +30 Resistance for rolls, including realm-less Poison.',
-    version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:0, hp:10, unitType:'hero', abilities: { charmed: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    desc: 'Orc Warrior states Charmed as its one extra talent. Its native +30 roll Resistance prevents Poison; the weak missile still has its ordinary minimum hit chance.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', rtbType:'missile', rtb:1, toHitMod:-30, hp:10,
+      dosSpecial:{magnitude:4,flags:{stoningTouch:false,deathTouch:false,lifeSteal:false,poison:true,holyBonus:false,resistanceToAll:false}} },
+    bUnitName: 'Orc Warrior',
+    b: { hero:{rank:'hero',extraTalents:{charmed:1}} },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.024, sdDmgToB: 0.153 },
     vacuity: {
       'a.dosSpecial.poison':
-        'Keep. Inert as a consequence of the assertion: DOS Charmed\'s +30 Resistance for rolls closes every poison save, so the poison strength cannot move a zero. Both live halves carry the claim - ablating b.abilities.charmed or b.unitType=hero returns 4.0.',
+        'Keep. Charmed closes every Poison save, so removing Poison leaves the ordinary missile damage unchanged. The same hero with the legal extra Noble instead of Charmed is heroPoisonWithoutCharmed131.',
     },
+  },
+  heroPoisonWithoutCharmed131: {
+    desc: 'The same Orc Warrior states Noble instead of Charmed as its one extra talent. Poison now reaches the ordinary native Resistance roll.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    a: { race:'Barbarian', rtbType:'missile', rtb:1, toHitMod:-30, hp:10,
+      dosSpecial:{magnitude:4,flags:{stoningTouch:false,deathTouch:false,lifeSteal:false,poison:true,holyBonus:false,resistanceToAll:false}} },
+    bUnitName: 'Orc Warrior',
+    b: { hero:{rank:'hero',extraTalents:{noble:1}} },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.618, sdDmgToB: 0.991 },
   },
   poisonRanged: {
     desc: 'Poison + Ranged: 1 missile 100% hit + Poison 2 vs 0 def Res 5 — 1.0 ranged + 1.0 poison',

@@ -22,7 +22,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | 14 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. Deferred until the user starts those versions. |
 | 15 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. Deferred until the user starts those versions. |
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
-| 17 | **F562.2** | Restate charmedPoisonMoM on a supported hero without the retired To Block input. High priority once F41.1, F41.2 and F41.4 land. Category: other. |
 | 18 | **M3** | The DOS Destruction damage distribution, using the ported rider admission. MoM 1.31 needs F41.1, F41.2 and F41.4; other versions wait for the user to start them. |
 | 21 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. |
 | 22 | **F547** | The published cumulative damage total is capped at the HP its target had at the start of the attack. Category: other. |
@@ -160,10 +159,6 @@ against the game as AGENT_WORKFLOW.md specifies. Refresh descriptions, spreads, 
 expectations and vacuity declarations together. If the claimed rule is wrong, correct or
 replace the claim using evidence; do not merely delete a rejected field and keep the old number.
 No new suite.
-
-**F562.2** — `charmedPoisonMoM`: remove the retired To Block setup while preserving the
-hero Charmed-versus-Poison claim. Needs F41.1, F41.2 and F41.4; hero support remains those
-tasks' work.
 
 The thirteenth fixture's restatement is already owned by M3, which also implements its
 missing Destruction path. Do not duplicate that work here.
