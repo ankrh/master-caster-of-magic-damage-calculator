@@ -439,13 +439,13 @@ extern void __far Combat_Spell_Animation(int16_t target_cgx, int16_t target_cgy,
 extern void __far Calc_Battlefield_Bonuses(int16_t combat_structure);
 extern int16_t _combat_structure;     /* absolute word DS:0xC520 */
 extern int16_t __far Calc_Unit_Level(int16_t unit_idx); /* 03C0:008E -> 0x9761F */
-extern void __far overlay_0518_0025(void);             /* -> 0xF2840 */
-extern void __far FUN_00E0_001A(void);                 /* -> 0x1278A */
+extern void __far FUN_F2840(void);                     /* -> 0xF2840 */
+extern void __far FUN_1278A(void);                     /* -> 0x1278A */
 extern void __far Combat_Screen_Draw(void);            /* -> 0x767A0 */
 extern void __far PageFlip_FX(void);                   /* -> 0x06DC3 */
-extern void __far overlay_00E0_0073(void);             /* -> 0x127E3 */
+extern void __far FUN_127E3(void);                     /* -> 0x127E3 */
 extern char *__far strcpy(char *dst, const char *src); /* -> 0x06637 */
-extern int16_t __far overlay_04A8_003E(int16_t arg0, int16_t *arg1,
+extern int16_t __far FUN_CF89D(int16_t arg0, int16_t *arg1,
                                        int16_t arg2, char *arg3); /* -> 0xCF89D */
 extern void __far F468_Post_Raise(int16_t arg0, int16_t arg1, int16_t arg2,
                                     int16_t arg3, int16_t arg4); /* -> 0xAF380 */
@@ -1592,7 +1592,7 @@ reprocess_overflow:
                 /* 131:—  160:—  com1:0x9D4DE */ strcat(GUI_NEAR_MSG, DS_5F07);
             }
             /* 131:—  160:—  com1:0x9D509 */
-            Undead_Animation(excluded_next_routine_at_0x9D535(winner));
+            Undead_Animation(FUN_9D535(winner));
         }
     }
     /* 131:—  160:—  com1:0x9D519 */
@@ -1852,11 +1852,11 @@ static int16_t A32_apply_class_16_effect(int16_t spell_idx, int16_t battle_unit_
  * own the larger player-target predicate; this section projects spell 0xA2 only.
  * ======================================================================== */
 
-extern int16_t __far F322_opaque_0050_0060(uint16_t name_offset, int16_t arg1,
+extern int16_t __far FUN_082A0(uint16_t name_offset, int16_t arg1,
                                             int16_t arg2, int16_t record_count,
                                             int16_t record_size);
-extern struct s_SPELL_DATA __far *F322_opaque_0040_0480(int16_t opaque_result);
-extern void __far F322_opaque_00E0_001A(void);
+extern struct s_SPELL_DATA __far *FUN_07F20(int16_t opaque_result);
+extern void __far FUN_1278A(void);
 extern void __far Combat_Screen_Draw(void);
 extern void __far PageFlip_FX(void);
 extern int16_t __far Battle_Unit_Moves2(int16_t battle_unit_idx);
@@ -1865,11 +1865,11 @@ static void F322_load_spell_data(void)
 {
     int16_t opaque_result;
 
-    opaque_result = F322_opaque_0050_0060(0x2A05, 0, 0, 0x00D7, 0x0024);
+    opaque_result = FUN_082A0(0x2A05, 0, 0, 0x00D7, 0x0024);
                                                     /* 131:0x395F2..0x39609
                                                        160:0x395F2..0x39609
                                                        com1:0x395F2..0x39609 */
-    _SPELL_DATA = F322_opaque_0040_0480(opaque_result);
+    _SPELL_DATA = FUN_07F20(opaque_result);
                                                     /* 131:0x3960C..0x39617
                                                        160:0x3960C..0x39617
                                                        com1:0x3960C..0x39617 */
@@ -1938,7 +1938,7 @@ static void F322_F323_after_successful_class13_common_tail(int16_t battle_unit_i
 #endif
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
 
-    F322_opaque_00E0_001A();                    /* 131:0x82384 160:0x82384 com1:0x82384 */
+    FUN_1278A();                                /* 131:0x82384 160:0x82384 com1:0x82384 */
     Combat_Screen_Draw();                       /* 131:0x82389 160:0x82389 com1:0x82389 */
     PageFlip_FX();                              /* 131:0x8238E 160:0x8238E com1:0x8238E */
 
@@ -6001,11 +6001,11 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
     int16_t candidate_scan_idx;
     int16_t raised_battle_unit_idx;
 
-    overlay_0518_0025();                         /* 131:—  160:—  com1:0xAB055 */
-    FUN_00E0_001A();                             /* 131:—  160:—  com1:0xAB05A */
+    FUN_F2840();                                 /* 131:—  160:—  com1:0xAB055 */
+    FUN_1278A();                                 /* 131:—  160:—  com1:0xAB05A */
     Combat_Screen_Draw();                        /* 131:—  160:—  com1:0xAB05F */
     PageFlip_FX();                               /* 131:—  160:—  com1:0xAB064 */
-    overlay_00E0_0073();                         /* 131:—  160:—  com1:0xAB069 */
+    FUN_127E3();                                 /* 131:—  160:—  com1:0xAB069 */
     /* JMP ->0xAB073 at 131:—  160:—  com1:0xAB06E; jump-skipped [0xAB070,0xAB073). */
 
     for (candidate_scan_idx = 0;
@@ -6052,7 +6052,7 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
         } else {
             /* CMP candidate_count,7 at 0xAB178 is followed by two NOPs, not a branch.
              * Live pushes are count, names, 0, and the 0x686F prompt. */
-            selected = overlay_04A8_003E(candidate_count, candidate_names, 0,
+            selected = FUN_CF89D(candidate_count, candidate_names, 0,
                                          (char *)COM1_RAISE_DEAD_PROMPT);
                                                  /* JMP ->0xAB19E at 131:—  160:—  com1:0xAB18C;
                                                     call 131:—  160:—  com1:0xAB19E */
@@ -6061,7 +6061,7 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
 
     /* Dormant [0xAB18E,0xAB19E) pushes 6, names, 1, and the same prompt, then
      * falls into the call. No direct branch/call enters that argument builder. */
-    FUN_00E0_001A();                             /* 131:—  160:—  com1:0xAB1A9 */
+    FUN_1278A();                                 /* 131:—  160:—  com1:0xAB1A9 */
     Combat_Screen_Draw();                        /* 131:—  160:—  com1:0xAB1AE */
     PageFlip_FX();                               /* 131:—  160:—  com1:0xAB1B3 */
     if (selected == RAISE_DEAD_NO_SELECTION)
@@ -6138,7 +6138,7 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
     }
 
 cleanup:
-    FUN_00E0_001A();                             /* 131:—  160:—  com1:0xAB45F */
+    FUN_1278A();                                 /* 131:—  160:—  com1:0xAB45F */
     Combat_Screen_Draw();                        /* 131:—  160:—  com1:0xAB464 */
     PageFlip_FX();                               /* 131:—  160:—  com1:0xAB469 */
     return;                                      /* sole RETF at 131:—  160:—  com1:0xAB473 */
@@ -7834,25 +7834,25 @@ extern uint8_t  UNKNOWN_9282;
 
 /* ---- opaque callees: parameters are the pushed words only ---- */
 int  far Spell_Resistance_Modifier(int w0);             /* AX -> [bp-0xA] */
-void far FUN_0048_00E1(int w0, int w1, void far *p2);  /* 0x08211 */
+void far FUN_08211(int w0, int w1, void far *p2);      /* 0x08211 */
 char *far strcpy(char *dst, const char *src);         /* 0000:3C37 -> 0x06637; AX not read */
-void far FUN_0000_3BFE(int w0, int w1);
+void far FUN_065FE(int w0, int w1);
 void far Message_Box_CF622(int w0);                    /* 0xCF622 */
 void far LBX_Load_Data_Static(int w0, int w1, int w2, int w3, int w4, int w5);
 void far FUN_85B59(void);                              /* push cs; call near 0x85B59 */
 void far PageFlip_FX(void);                            /* 0x06DC3 */
-void far FUN_0010_002C(int w0);
-void far FUN_0120_5973(void);
-void far FUN_0120_9459(int w0, int w1, int w2);
-void far FUN_03E0_0039(int w0);
-void far FUN_0428_0052(int w0, int w1, int w2, int w3);
-void far FUN_0428_006B(int w0, int w1, int w2);
-void far FUN_0428_004D(int w0, int w1, int w2);
-void far FUN_0428_0057(int w0, int w1, int w2, int w3, int w4);
-int  far FUN_0430_004D(int w0);                        /* AX -> [bp-2] at 0xAAEE0 */
+void far FUN_0726C(int w0);
+void far FUN_1E9D3(void);
+void far FUN_224B9(int w0, int w1, int w2);
+void far FUN_9ED16(int w0);
+void far FUN_AEB40(int w0, int w1, int w2, int w3);
+void far FUN_AF5D2(int w0, int w1, int w2);
+void far FUN_AEAD6(int w0, int w1, int w2);
+void far FUN_AED48(int w0, int w1, int w2, int w3, int w4);
+int  far FUN_B1A03(int w0);                            /* AX -> [bp-2] at 0xAAEE0 */
 void far Mark_Block(int w0);
 int  far Release_Block(int w0);
-void far FUN_00E0_001A(void);                          /* 0x1278A */
+void far FUN_1278A(void);                              /* 0x1278A */
 void far Combat_Screen_Draw(void);                     /* 0x767A0 */
 int  far Battle_Unit_Moves2(int w0);                   /* 03E0:003E -> 0x9F12D */
 void far BU_Construct(F313_BATTLE_UNIT far *bu);            /* 03A0:003E -> 0x8EDFD */
@@ -8013,7 +8013,7 @@ void far Spell_Resolve(int spell_idx, int target_idx, int arg_0A,
         F313_battle_units[target_idx].enchantments_hi |= F313_spell_data_table[spell_idx].effect_hi;
                                                                 /* 131:0x82673  160:=  com1:0x82680 */
 Class1_Join:
-        FUN_00E0_001A();                                        /* 131:0x826BA  160:=  com1:= */
+        FUN_1278A();                                            /* 131:0x826BA  160:=  com1:= */
         Combat_Screen_Draw();                                   /* 131:0x826BF  160:=  com1:= */
         PageFlip_FX();                                          /* 131:0x826C4  160:=  com1:= */
 
@@ -8083,7 +8083,7 @@ L_AAE35:  /* island, entered only by jmp 0xAAE35 at 0xAAECF */
     arg_0430 = (spell_idx == SPELL_IDX_UNKNOWN_44) ? SPELL_IDX_UNKNOWN_45 : spell_idx;
     Mark_Block(UNKNOWN_998E);                         /* 131:—  160:—  com1:0xAAE3F */
                                                       /* push 0xAAE3F; jmp 0xAAE43 -> call 0xAAED3 */
-    local_2 = FUN_0430_004D(arg_0430);                /* 131:—  160:—  com1:0xAAEDA */
+    local_2 = FUN_B1A03(arg_0430);                    /* 131:—  160:—  com1:0xAAEDA */
     goto L_AAEE3;
 L_AAE46:  /* NOP filler 0xAAE46..0xAAE4C; ES:BX still the record */
 #endif
@@ -8116,18 +8116,18 @@ L_AAE46:  /* NOP filler 0xAAE46..0xAAE4C; ES:BX still the record */
 #else
     /* 131:—  160:0xAAE73  com1:0xAAE73   jmp 0xAAE7E; 0xAAE79 unreachable */
 #endif
-    FUN_03E0_0039(spell_idx);                         /* 131:0xAAE7E  160:=  com1:= */
+    FUN_9ED16(spell_idx);                             /* 131:0xAAE7E  160:=  com1:= */
     if (spell_idx == SPELL_IDX_UNKNOWN_60             /* 131:0xAAE85  160:=  com1:= */
      || spell_idx == SPELL_IDX_UNKNOWN_53             /* 131:0xAAE8A  160:=  com1:= */
      || spell_idx == SPELL_IDX_UNKNOWN_0D             /* 131:0xAAE8F  160:=  com1:= */
      || spell_idx == SPELL_IDX_UNKNOWN_68)            /* 131:0xAAE94  160:=  com1:= */
     {
-        FUN_0428_0052(a0, a1, spell_idx, a5);         /* 131:0xAAE99  160:=  com1:= */
+        FUN_AEB40(a0, a1, spell_idx, a5);             /* 131:0xAAE99  160:=  com1:= */
     }
     else if (spell_idx == SPELL_IDX_UNKNOWN_5B)       /* 131:0xAAEAD  160:=  com1:= */
     {
-        FUN_0430_004D(ARG_0430_004D_UNKNOWN_23);      /* 131:0xAAEB2  160:=  com1:= */
-        FUN_0428_006B(a0, a1, a5);                    /* 131:0xAAEBC  160:=  com1:= */
+        FUN_B1A03(ARG_0430_004D_UNKNOWN_23);          /* 131:0xAAEB2  160:=  com1:= */
+        FUN_AF5D2(a0, a1, a5);                        /* 131:0xAAEBC  160:=  com1:= */
     }
     else
     {
@@ -8135,18 +8135,18 @@ L_AAE46:  /* NOP filler 0xAAE46..0xAAE4C; ES:BX still the record */
         goto L_AAE35;                                 /* 131:—  160:—  com1:0xAAECF */
 #else
         Mark_Block(UNKNOWN_998E);                     /* 131:0xAAECF  160:=  com1:— */
-        local_2 = FUN_0430_004D(spell_idx);           /* 131:0xAAED9  160:=  com1:— */
+        local_2 = FUN_B1A03(spell_idx);               /* 131:0xAAED9  160:=  com1:— */
 #endif
 L_AAEE3:
         Release_Block(UNKNOWN_998E);                  /* 131:0xAAEE3  160:=  com1:= */
         /* 131:0xAAEED  160:=  com1:= */
         if (spell_idx == SPELL_IDX_UNKNOWN_0B)
         {
-            FUN_0428_004D(a0, a1, a5);                /* 131:0xAAEF2  160:=  com1:= */
+            FUN_AEAD6(a0, a1, a5);                    /* 131:0xAAEF2  160:=  com1:= */
         }
         else
         {
-            FUN_0428_0057(a0, a1, local_2, a5, spell_idx); /* 131:0xAAF05  160:=  com1:= */
+            FUN_AED48(a0, a1, local_2, a5, spell_idx); /* 131:0xAAF05  160:=  com1:= */
         }
     }
     /* AX as left by the opaque callee; the resolver discards it */
@@ -8264,11 +8264,11 @@ Producer_Store:
         if ((F313_battle_units[sel_target_idx].Combat_Effects & CE_HASTE) != 0)
         {
             sel_ok = ST_FALSE;                                /* 131:0x8640B  160:=  com1:= */
-            FUN_0048_00E1((int)name_buf, 0,
+            FUN_08211((int)name_buf, 0,
                           &F313_spell_data_table[spell_idx]);      /* 131:0x8640D  160:=  com1:= */
             strcpy(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B48);        /* 131:0x8642E  160:=  com1:= */
-            FUN_0000_3BFE(DS_UNKNOWN_C7FC, (int)name_buf);    /* 131:0x8643D  160:=  com1:= */
-            FUN_0000_3BFE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B5F); /* 131:0x8644C  160:=  com1:= */
+            FUN_065FE(DS_UNKNOWN_C7FC, (int)name_buf);        /* 131:0x8643D  160:=  com1:= */
+            FUN_065FE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B5F); /* 131:0x8644C  160:=  com1:= */
             Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:0x8645B  160:=  com1:= */
         }
         goto Target_Validity;                                 /* 131:0x86465  160:=  com1:= */
@@ -8283,24 +8283,24 @@ L_868C9:
     if (sel_ok == ST_FALSE)
     {
         strcpy(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B21);            /* 131:0x868CD  160:=  com1:= */
-        FUN_0048_00E1((int)name_buf, 0,
+        FUN_08211((int)name_buf, 0,
                       &F313_spell_data_table[spell_idx]);          /* 131:0x868DC  160:=  com1:= */
-        FUN_0000_3BFE(DS_UNKNOWN_C7FC, (int)name_buf);        /* 131:0x868FD  160:=  com1:= */
-        FUN_0000_3BFE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B38);     /* 131:0x8690C  160:=  com1:= */
+        FUN_065FE(DS_UNKNOWN_C7FC, (int)name_buf);            /* 131:0x868FD  160:=  com1:= */
+        FUN_065FE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B38);         /* 131:0x8690C  160:=  com1:= */
         FUN_85B59();                                          /* 131:0x8691B  160:=  com1:= */
         PageFlip_FX();                                        /* 131:0x8691F  160:=  com1:= */
-        FUN_0010_002C(ARG_0010_002C);                         /* 131:0x86924  160:=  com1:= */
+        FUN_0726C(ARG_0010_002C);                             /* 131:0x86924  160:=  com1:= */
     }
     /* 131:0x8692E  160:=  com1:= */
     if (sel_ok == ST_FALSE)
     {
         goto Selector_85D68;                                  /* 131:0x86932  160:=  com1:= */
     }
-    FUN_0120_5973();                                          /* 131:0x86935  160:=  com1:= */
+    FUN_1E9D3();                                              /* 131:0x86935  160:=  com1:= */
 #if BUILD == CP160 || BUILD == COM1
     UNKNOWN_9282 = 0;                                         /* 131:—  160:0x8693A  com1:0x8693A */
 #endif
-    FUN_0120_9459(ARG_9459_0, ARG_9459_1, ARG_9459_2);        /* 131:0x8693A  160:0x8693F  com1:0x8693F */
+    FUN_224B9(ARG_9459_0, ARG_9459_1, ARG_9459_2);            /* 131:0x8693A  160:0x8693F  com1:0x8693F */
     return sel_target_idx;                                    /* 131:0x8694E  160:=  com1:= */
 }
 
@@ -8310,12 +8310,12 @@ L_868C9:
  * Only MoM 1.31 was examined, so each annotation carries only its 131 field. Notation:
  * BU[] is the battle-unit array and g_XXXX the DGROUP word at 0xXXXX (ReMoM's names
  * _combat_defender_player, _combat_attacker_player and _combat_total_unit_count for 0xC584,
- * 0xC586 and 0xC588), with the F398 layouts' field names as labels; ovlNN_0xADDR names the routine by overlay and file
- * offset. Not standalone compilable C. Schedule, terms, census, open questions and
+ * 0xC586 and 0xC588), with the F398 layouts' field names as labels; FUN_ADDR names an unnamed
+ * routine by file offset. Not standalone compilable C. Schedule, terms, census, open questions and
  * ledgers: F399.combat-start.evidence.md.
  * ======================================================================== */
 /* ovl90 slot 0; far-called from 0x73154 */
-int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int p14, int p16)  /* 131:0x6B110 */
+int FUN_6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int p14, int p16)      /* 131:0x6B110 */
 {
     int l_2, l_4, l_6, l_2E, l_30, l_32, a;
     int si;
@@ -8327,58 +8327,58 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
         g_C408 = 1;                                              /* 131:0x6B131 */
     g_924A = 0;                                                  /* 131:0x6B137 */
     l_30 = 0;                                                    /* 131:0x6B13D */
-    f_0x22515();                                                 /* 131:0x6B142 */
-    f_0x1E9D3();                                                 /* 131:0x6B147 */
-    f_0x6E38();                                                  /* 131:0x6B14C */
-    f_0x1278A();                                                 /* 131:0x6B151 */
-    f_0xB9E0(0, 0, 0x13F, 0xC7, 0);                              /* 131:0x6B156..0x6B167 */
-    f_0x225C1();                                                 /* 131:0x6B16F */
+    FUN_22515();                                                 /* 131:0x6B142 */
+    FUN_1E9D3();                                                 /* 131:0x6B147 */
+    FUN_06E38();                                                 /* 131:0x6B14C */
+    FUN_1278A();                                                 /* 131:0x6B151 */
+    FUN_0B9E0(0, 0, 0x13F, 0xC7, 0);                             /* 131:0x6B156..0x6B167 */
+    FUN_225C1();                                                 /* 131:0x6B16F */
     g_9C8E = 0;                                                  /* 131:0x6B174 */
     if (g_9284 == 1)                                             /* 131:0x6B17A..0x6B17F */
-        f_0x8211(0xC40A, 0, g_9CBC + g_9286 * 0x72, g_9CBE);     /* 131:0x6B181..0x6B19B */
-    f_0xF2B08();                                                 /* 131:0x6B1A3 */
-    ovl103_0x7AB77();                                            /* 131:0x6B1A8 */
+        FUN_08211(0xC40A, 0, g_9CBC + g_9286 * 0x72, g_9CBE);    /* 131:0x6B181..0x6B19B */
+    FUN_F2B08();                                                 /* 131:0x6B1A3 */
+    FUN_7AB77();                                                 /* 131:0x6B1A8 */
     g_C480 = pE;                                                 /* 131:0x6B1AD..0x6B1B0 */
     g_C47E = p10;                                                /* 131:0x6B1B3..0x6B1B6 */
     g_C47C = p12;                                                /* 131:0x6B1B9..0x6B1BC */
     _combat_attacker_player = p6;                                /* 131:0x6B1BF..0x6B1C2 */
     _combat_defender_player = p8;                                /* 131:0x6B1C5..0x6B1C8 */
-    f_0x3A681();                                                 /* 131:0x6B1CB */
-    ovl154_0xD89F0(pE, p10, p12);                                /* 131:0x6B1D0..0x6B1D9 */
-    l_32 = ovl98_0x75D93(pC, pA);                                /* 131:0x6B1E1..0x6B1E7, 131:0x6B1EE */
-    f_0x1E9D3();                                                 /* 131:0x6B1F1 */
-    f_0x22515();                                                 /* 131:0x6B1F6 */
-    f_0x224B9(0x20, 0x318, 1);                                   /* 131:0x6B1FB..0x6B207 */
+    FUN_3A681();                                                 /* 131:0x6B1CB */
+    FUN_D89F0(pE, p10, p12);                                     /* 131:0x6B1D0..0x6B1D9 */
+    l_32 = FUN_75D93(pC, pA);                                    /* 131:0x6B1E1..0x6B1E7, 131:0x6B1EE */
+    FUN_1E9D3();                                                 /* 131:0x6B1F1 */
+    FUN_22515();                                                 /* 131:0x6B1F6 */
+    FUN_224B9(0x20, 0x318, 1);                                   /* 131:0x6B1FB..0x6B207 */
     g_C43C = 0;                                                  /* 131:0x6B20F */
     g_C43A = 0;                                                  /* 131:0x6B215 */
-    g_C520 = ovl124_0x9E8C0(pE, p10, p12, 0);                    /* 131:0x6B21B..0x6B227, 131:0x6B22F */
-    ovl98_0x744A0();                                             /* 131:0x6B232 */
-    ovl103_0x7A46B();                                            /* 131:0x6B237 */
+    g_C520 = FUN_9E8C0(pE, p10, p12, 0);                         /* 131:0x6B21B..0x6B227, 131:0x6B22F */
+    FUN_744A0();                                                 /* 131:0x6B232 */
+    FUN_7A46B();                                                 /* 131:0x6B237 */
     g_C51E = 0;                                                  /* 131:0x6B23C */
     g_C51C = 0;                                                  /* 131:0x6B242 */
     g_C438 = 1;                                                  /* 131:0x6B248 */
-    g_C7C6 = ovl103_0x7A36B();                                   /* 131:0x6B24E, 131:0x6B253 */
+    g_C7C6 = FUN_7A36B();                                        /* 131:0x6B24E, 131:0x6B253 */
     Calc_Battlefield_Bonuses(g_C520);                            /* 131:0x6B256..0x6B25A */
-    f_0xDBB1E();                                                 /* 131:0x6B260 */
-    g_C41A = f_0x8266(0x50E8, 0x6A, g_9D20);                     /* 131:0x6B265..0x6B271, 131:0x6B279 */
+    FUN_DBB1E();                                                 /* 131:0x6B260 */
+    g_C41A = FUN_08266(0x50E8, 0x6A, g_9D20);                    /* 131:0x6B265..0x6B271, 131:0x6B279 */
     if (g_C43E != 5)                                             /* 131:0x6B27C..0x6B281 */
         a = Random(2)                                            /* 131:0x6B299..0x6B29D */
             + *(signed char *)(0x9ECA + g_C43E * 0x4C8) * 2 + 0x46;  /* 131:0x6B283..0x6B298, 131:0x6B2A2..0x6B2AA */
     else
         a = si = Random(2) + 0x65;                               /* 131:0x6B2AC..0x6B2B0, 131:0x6B2B5..0x6B2BF */
-    g_C41C = f_0x8283(0x50F0, a, g_9D20);                        /* 131:0x6B2C0..0x6B2C4, 131:0x6B2CC */
+    g_C41C = FUN_08283(0x50F0, a, g_9D20);                       /* 131:0x6B2C0..0x6B2C4, 131:0x6B2CC */
     if (g_BDA0 == 1)                                             /* 131:0x6B2CF..0x6B2D4 */
         Play_Sound(g_C41C);                                      /* 131:0x6B2D6..0x6B2DA */
     g_C406 = 0;                                                  /* 131:0x6B2E0 */
     g_C8B2 = 1;                                                  /* 131:0x6B2E6 */
     g_C58A = -1;                                                 /* 131:0x6B2EC */
-    f_0xF4C8();                                                  /* 131:0x6B2F2 */
-    f_0x138DC(g_973C);                                           /* 131:0x6B2F7..0x6B2FB */
-    f_0xF818();                                                  /* 131:0x6B301 */
-    f_0xF4D3(0xC6, 0, 0, 0, 0x37, 0, 0, 8);                      /* 131:0x6B306..0x6B321 */
-    f_0xF3BB(0, 0xF3);                                           /* 131:0x6B329..0x6B330 */
-    f_0xF29D();                                                  /* 131:0x6B337 */
-    ovl91_0x6D18C((_combat_attacker_player == g_BD8C)            /* 131:0x6B33C..0x6B343 */
+    FUN_0F4C8();                                                 /* 131:0x6B2F2 */
+    FUN_138DC(g_973C);                                           /* 131:0x6B2F7..0x6B2FB */
+    FUN_0F818();                                                 /* 131:0x6B301 */
+    FUN_0F4D3(0xC6, 0, 0, 0, 0x37, 0, 0, 8);                     /* 131:0x6B306..0x6B321 */
+    FUN_0F3BB(0, 0xF3);                                          /* 131:0x6B329..0x6B330 */
+    FUN_0F29D();                                                 /* 131:0x6B337 */
+    FUN_6D18C((_combat_attacker_player == g_BD8C)                /* 131:0x6B33C..0x6B343 */
                   ? 0                                            /* 131:0x6B345..0x6B347 */
                   : _combat_total_unit_count - l_32);            /* 131:0x6B349..0x6B34C, 131:0x6B34F..0x6B350 */
     g_927C = 0;                                                  /* 131:0x6B356 */
@@ -8390,9 +8390,9 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     l_4 = 0;                                                     /* 131:0x6B378 */
     g_C79A = 1;                                                  /* 131:0x6B37D */
     g_C432 = 0;                                                  /* 131:0x6B383 */
-    ovl91_0x6C5C7();                                             /* 131:0x6B389 */
+    FUN_6C5C7();                                                 /* 131:0x6B389 */
     g_C406 = 0;                                                  /* 131:0x6B38E */
-    ovl91_0x6D18C((_combat_attacker_player == g_BD8C)            /* 131:0x6B394..0x6B39B */
+    FUN_6D18C((_combat_attacker_player == g_BD8C)                /* 131:0x6B394..0x6B39B */
                   ? 0                                            /* 131:0x6B39D..0x6B39F */
                   : _combat_total_unit_count - l_32);            /* 131:0x6B3A1..0x6B3A4, 131:0x6B3A7..0x6B3A8 */
     g_927C = 0;                                                  /* 131:0x6B3AE */
@@ -8402,26 +8402,26 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     PageFlip_FX();                                               /* 131:0x6B3C5 */
     g_C430 = 0;                                                  /* 131:0x6B3CA */
     if (_combat_defender_player == g_C434) {                     /* 131:0x6B3D0..0x6B3D7 */
-        ovl98_0x7464F(_combat_defender_player);                  /* 131:0x6B3D9..0x6B3DD */
-        ovl91_0x6C5C7();                                         /* 131:0x6B3E3 */
+        FUN_7464F(_combat_defender_player);                      /* 131:0x6B3D9..0x6B3DD */
+        FUN_6C5C7();                                             /* 131:0x6B3E3 */
         g_C430 = 1;                                              /* 131:0x6B3E8 */
     }
-    l_2E = ovl105_0x7B750();                                     /* 131:0x6B3EE, 131:0x6B3F3 */
+    l_2E = FUN_7B750();                                          /* 131:0x6B3EE, 131:0x6B3F3 */
     if (l_2E != -1)                                              /* 131:0x6B3F6..0x6B3FA */
         l_4 = -1;                                                /* 131:0x6B3FC */
     g_C51E = 0;                                                  /* 131:0x6B401 */
     if (_combat_attacker_player == g_BD8C)                       /* 131:0x6B407..0x6B40E */
-        ovl103_0x7A80A(g_BD8C);                                  /* 131:0x6B410..0x6B414, 131:0x6B419 */
+        FUN_7A80A(g_BD8C);                                       /* 131:0x6B410..0x6B414, 131:0x6B419 */
     else
-        ovl91_0x6D18C(_combat_total_unit_count - l_32);          /* 131:0x6B41B..0x6B422 */
+        FUN_6D18C(_combat_total_unit_count - l_32);              /* 131:0x6B41B..0x6B422 */
     /* shared argument pop */                                    /* 131:0x6B427 */
     Combat_Screen_Draw();                                        /* 131:0x6B428 */
     PageFlip_FX();                                               /* 131:0x6B42D */
     FUN_6D3EE();                                                 /* 131:0x6B432 */
-    f_0x1FC82(3);                                                /* 131:0x6B437..0x6B43B */
-    ovl98_0x744A0();                                             /* 131:0x6B441 */
-    f_0x1A147();                                                 /* 131:0x6B446 */
-    ovl104_0x7B617();                                            /* 131:0x6B44B */
+    FUN_1FC82(3);                                                /* 131:0x6B437..0x6B43B */
+    FUN_744A0();                                                 /* 131:0x6B441 */
+    FUN_1A147();                                                 /* 131:0x6B446 */
+    FUN_7B617();                                                 /* 131:0x6B44B */
     g_C79C = 1;                                                  /* 131:0x6B450 */
     goto loop_test;                                              /* 131:0x6B456 */
     do {
@@ -8432,7 +8432,7 @@ loop_test: ;
 }
 
 /* ovl91 slot 1: preparation pass over all units */
-void ovl91_0x6C5C7(void)                                         /* 131:0x6C5C7 */
+void FUN_6C5C7(void)                                             /* 131:0x6C5C7 */
 {
     int saved;  /* [bp-4] */
     int r;      /* [bp-2] */
@@ -8444,20 +8444,20 @@ void ovl91_0x6C5C7(void)                                         /* 131:0x6C5C7 
     g_C438 = 1;                                                  /* 131:0x6C5DC */
     g_C58A = -1;                                                 /* 131:0x6C5E2 */
     g_C430 = 0;                                                  /* 131:0x6C5E8 */
-    ovl113_0x87E1D();                                            /* 131:0x6C5EE */
+    FUN_87E1D();                                                 /* 131:0x6C5EE */
     if (CE[0x12] != 0)                                           /* 131:0x6C5F3..0x6C5FC */
-        ovl133_0xAE3E9(_combat_attacker_player);                 /* 131:0x6C5FE..0x6C602 */
+        FUN_AE3E9(_combat_attacker_player);                      /* 131:0x6C5FE..0x6C602 */
     if (CE[0x13] != 0)                                           /* 131:0x6C608..0x6C611 */
-        ovl133_0xAE3E9(_combat_defender_player);                 /* 131:0x6C613..0x6C617 */
+        FUN_AE3E9(_combat_defender_player);                      /* 131:0x6C613..0x6C617 */
     if (CE[0x08] != 0)                                           /* 131:0x6C61D..0x6C626 */
-        ovl133_0xAE126(_combat_attacker_player);                 /* 131:0x6C628..0x6C62C */
+        FUN_AE126(_combat_attacker_player);                      /* 131:0x6C628..0x6C62C */
     if (CE[0x09] != 0)                                           /* 131:0x6C632..0x6C63B */
-        ovl133_0xAE126(_combat_defender_player);                 /* 131:0x6C63D..0x6C641 */
+        FUN_AE126(_combat_defender_player);                      /* 131:0x6C63D..0x6C641 */
     saved = g_C582;                                              /* 131:0x6C647..0x6C64A */
-    ovl133_0xAFA31();                                            /* 131:0x6C64D */
+    FUN_AFA31();                                                 /* 131:0x6C64D */
     g_C582 = saved;                                              /* 131:0x6C652..0x6C655 */
     Calc_Battlefield_Bonuses(g_C520);                            /* 131:0x6C658..0x6C65C */
-    ovl91_0x6D85B();                                             /* 131:0x6C662..0x6C664 */
+    FUN_6D85B();                                                 /* 131:0x6C662..0x6C664 */
     for (si = 0; si < _combat_total_unit_count; si++) {          /* 131:0x6C667..0x6C669, 131:0x6CB55..0x6CB5A, 131:0x6CB5C */
         BU[si].Suppression /*+3E*/ = 0;                          /* 131:0x6C66C..0x6C679 */
         if (BU[si].status /*+34*/ != 0)                          /* 131:0x6C67E..0x6C690 */
@@ -8539,7 +8539,7 @@ void ovl91_0x6C5C7(void)                                         /* 131:0x6C5C7 
 }                                                                /* 131:0x6CB5F..0x6CB63 */
 
 /* ovl98 slot 0 */
-void ovl98_0x744A0(void)                                         /* 131:0x744A0 */
+void FUN_744A0(void)                                             /* 131:0x744A0 */
 {
     int flag;  /* [bp-2] */
     int si, di;
@@ -8573,56 +8573,56 @@ void ovl98_0x744A0(void)                                         /* 131:0x744A0 
 }                                                                /* 131:0x74586..0x7458B */
 
 /* ovl98 slot 3: one side's non-input turn */
-void ovl98_0x7464F(int side)                                     /* 131:0x7464F */
+void FUN_7464F(int side)                                         /* 131:0x7464F */
 {
     int r;  /* [bp-2] */
 
     if (side != g_C436)                                          /* 131:0x74656..0x7465D, 131:0x7465F */
-        ovl112_0x831CB(side + 0x14, g_C480, g_C47E, g_C47C);     /* 131:0x74661..0x74673, 131:0x74678 */
-    r = ovl105_0x7B750();                                        /* 131:0x7467B, 131:0x74680 */
+        FUN_831CB(side + 0x14, g_C480, g_C47E, g_C47C);          /* 131:0x74661..0x74673, 131:0x74678 */
+    r = FUN_7B750();                                             /* 131:0x7467B, 131:0x74680 */
     if (r == -1) {                                               /* 131:0x74683..0x74687 */
-        ovl98_0x744A0();                                         /* 131:0x74689..0x7468A */
-        ovl114_0x8972C(side);                                    /* 131:0x7468D..0x7468E, 131:0x74693 */
+        FUN_744A0();                                             /* 131:0x74689..0x7468A */
+        FUN_8972C(side);                                         /* 131:0x7468D..0x7468E, 131:0x74693 */
     }
 }                                                                /* 131:0x74694..0x74698 */
 
 /* ovl98 slot 4 */
-void ovl98_0x74699(void)                                         /* 131:0x74699 */
+void FUN_74699(void)                                             /* 131:0x74699 */
 {
     int r;  /* [bp-2] */
 
     g_C58A = -1;                                                 /* 131:0x7469F */
     g_927C = 0;                                                  /* 131:0x746A5 */
     g_9282 = 0;                                                  /* 131:0x746AB */
-    f_0x181FC(1, 0xEE);                                          /* 131:0x746B1..0x746B9 */
+    FUN_181FC(1, 0xEE);                                          /* 131:0x746B1..0x746B9 */
     g_C79A = 0;                                                  /* 131:0x746C0 */
     if (g_C430 == 0) {                                           /* 131:0x746C6..0x746CB */
         g_927C = 0;                                              /* 131:0x746CD */
         g_9282 = 0;                                              /* 131:0x746D3 */
-        ovl98_0x7464F(g_C434);                                   /* 131:0x746D9..0x746DE */
+        FUN_7464F(g_C434);                                       /* 131:0x746D9..0x746DE */
     }
-    r = ovl105_0x7B750();                                        /* 131:0x746E2, 131:0x746E7 */
+    r = FUN_7B750();                                             /* 131:0x746E2, 131:0x746E7 */
     if (r == -1) {                                               /* 131:0x746EA..0x746EE */
-        ovl91_0x6C5C7();                                         /* 131:0x746F0 */
+        FUN_6C5C7();                                             /* 131:0x746F0 */
         if (_combat_defender_player == g_C434) {                 /* 131:0x746F5..0x746FC */
-            ovl98_0x7464F(_combat_defender_player);              /* 131:0x746FE..0x74703 */
+            FUN_7464F(_combat_defender_player);                  /* 131:0x746FE..0x74703 */
             g_C430 = 1;                                          /* 131:0x74707 */
         }
         g_C79A = 1;                                              /* 131:0x7470D */
         if (g_C432 == 1)                                         /* 131:0x74713..0x74718 */
-            ovl98_0x7464F(g_C436);                               /* 131:0x7471A..0x7471F */
+            FUN_7464F(g_C436);                                   /* 131:0x7471A..0x7471F */
     }
 }                                                                /* 131:0x74723..0x74726 */
 
 /* ovl91 slot 4 */
-void ovl91_0x6D18C(int idx)                                      /* 131:0x6D18C */
+void FUN_6D18C(int idx)                                          /* 131:0x6D18C */
 {
     BU[g_C582].Moving /*+52*/ = 0;                               /* 131:0x6D18F..0x6D19D */
     g_C582 = idx;                                                /* 131:0x6D1A3..0x6D1A6 */
 }                                                                /* 131:0x6D1A9..0x6D1AA */
 
 /* ovl91 slot 8 */
-int ovl91_0x6D85B(void)                                          /* 131:0x6D85B */
+int FUN_6D85B(void)                                              /* 131:0x6D85B */
 {
     int si;
 
@@ -8637,7 +8637,7 @@ int ovl91_0x6D85B(void)                                          /* 131:0x6D85B 
 }                                                                /* 131:0x6D8B1..0x6D8B3 */
 
 /* ovl98 slot 15: combat unit loader */
-int ovl98_0x75D93(int count, int *list)                          /* 131:0x75D93 */
+int FUN_75D93(int count, int *list)                              /* 131:0x75D93 */
 {
     int si, di;
 
@@ -8717,8 +8717,8 @@ int ovl98_0x75D93(int count, int *list)                          /* 131:0x75D93 
          && !(BU[si].b_16 & 8))                                  /* 131:0x76212..0x76224 */
             BU[si].status = 3;                                   /* 131:0x76226..0x76233 */
     }
-    ovl113_0x87823(_combat_attacker_player);                     /* 131:0x76242..0x76246 */
-    ovl113_0x87823(_combat_defender_player);                     /* 131:0x7624B..0x76250 */
+    FUN_87823(_combat_attacker_player);                          /* 131:0x76242..0x76246 */
+    FUN_87823(_combat_defender_player);                          /* 131:0x7624B..0x76250 */
     if (W(0x9F1C + _combat_attacker_player * 0x4C8) == 0xD6)     /* 131:0x76256..0x76266 */
         W(0x9F16 + _combat_attacker_player * 0x4C8) = 0;         /* 131:0x76268..0x76272, 131:0x76278 */
     else
@@ -8735,7 +8735,7 @@ int ovl98_0x75D93(int count, int *list)                          /* 131:0x75D93 
 }                                                                /* 131:0x762F7..0x762FA */
 
 /* ovl105 slot 0 */
-int ovl105_0x7B750(void)                                         /* 131:0x7B750 */
+int FUN_7B750(void)                                              /* 131:0x7B750 */
 {
     int l_2;  /* [bp-2] */
     int si, di;
@@ -8770,7 +8770,7 @@ int ovl105_0x7B750(void)                                         /* 131:0x7B750 
         return -1;
     if (g_C51C <= 1)                                             /* 131:0x7B816..0x7B81B */
         return -1;
-    if (ovl124_0x9F7B8(g_C434) != 1)                             /* 131:0x7B81D..0x7B821, 131:0x7B826..0x7B82A */
+    if (FUN_9F7B8(g_C434) != 1)                                  /* 131:0x7B81D..0x7B821, 131:0x7B826..0x7B82A */
         return -1;
     for (si = 0; si < _combat_total_unit_count; si++) {          /* 131:0x7B82C..0x7B82E, 131:0x7B881..0x7B886 */
         if (BU[si].controller_idx == g_C434) {                   /* 131:0x7B830..0x7B846 */
@@ -8785,14 +8785,14 @@ int ovl105_0x7B750(void)                                         /* 131:0x7B750 
 }                                                                /* 131:0x7B89A..0x7B89F */
 
 /* ovl103 slot 7 */
-void ovl103_0x7A80A(int side)                                    /* 131:0x7A80A */
+void FUN_7A80A(int side)                                         /* 131:0x7A80A */
 {
     int r;  /* [bp-2] */
     int si, di;
 
     r = 0;                                                       /* 131:0x7A812 */
     for (di = 0; di == 0; ) {                                    /* 131:0x7A817..0x7A819, 131:0x7A83E..0x7A840 */
-        r = ovl103_0x7A8C7(side);                                /* 131:0x7A81B..0x7A820, 131:0x7A824 */
+        r = FUN_7A8C7(side);                                     /* 131:0x7A81B..0x7A820, 131:0x7A824 */
         if (r == 1)                                              /* 131:0x7A827..0x7A82B */
             g_C51E = 1;                                          /* 131:0x7A82D, 131:0x7A833 */
         else
@@ -8881,7 +8881,7 @@ void ovl103_0x7A80A(int side)                                    /* 131:0x7A80A 
 #define AB77_PARAS_CE                 3       /* 131:0x7AC79 */
 #define AB77_PARAS_C550               0x37    /* 131:0x7AF41 */
 #define DS_5852_COMPIX                0x5852  /* DS:0x5852 = "COMPIX\0" (file 0x2ECF2) */
-/* second argument of f_0x08283; meaning not established */
+/* second argument of FUN_08283; meaning not established */
 #define F8283_ID_UNKNOWN_01 0x01
 #define F8283_ID_UNKNOWN_02 0x02
 #define F8283_ID_UNKNOWN_03 0x03
@@ -8925,7 +8925,7 @@ void ovl103_0x7A80A(int side)                                    /* 131:0x7A80A 
 #define g_C550  ((unsigned near *)0xC550)     /* [bx-0x3AB0] */
 
 /* ovl161 slot 0: classifies the grid word of square (a, b, c); returns 0 or 1 */
-int ovl161_0xED6A5(int a, int b, int c)                          /* 131:0xED6A5 */
+int FUN_ED6A5(int a, int b, int c)                               /* 131:0xED6A5 */
 {
     int t;  /* cx */
 
@@ -8950,13 +8950,13 @@ int ovl161_0xED6A5(int a, int b, int c)                          /* 131:0xED6A5 
 }                                                                /* 131:0xED719..0xED71A */
 
 /* ovl124 slot 0: far-called from 0x6B227 with d = 0 and from 0x7EA52 with d = 1 */
-int ovl124_0x9E8C0(int a, int b, int c, int d)                   /* 131:0x9E8C0 */
+int FUN_9E8C0(int a, int b, int c, int d)                        /* 131:0x9E8C0 */
 {
     int r;  /* si */
     int t;  /* di */
 
     r = 0;                                                       /* 131:0x9E8C5 */
-    if (ovl161_0xED6A5(a, b, c) != 0)                            /* 131:0x9E8C7..0x9E8DA, 131:0x9E8D0 */
+    if (FUN_ED6A5(a, b, c) != 0)                                 /* 131:0x9E8C7..0x9E8DA, 131:0x9E8D0 */
         r = E8C0_RET_UNKNOWN_6;                                  /* 131:0x9E8DC */
     if (g_9284 == G9284_UNKNOWN_1) {                             /* 131:0x9E8DF..0x9E8E4 */
         if (((signed char far *)g_9CBC)[g_9286 * T9CBC_STRIDE + T9CBC_OFF_UNKNOWN_58] > 0)  /* 131:0x9E8E6..0x9E8F9 */
@@ -8977,13 +8977,13 @@ int ovl124_0x9E8C0(int a, int b, int c, int d)                   /* 131:0x9E8C0 
 }                                                                /* 131:0x9E975..0x9E978 */
 
 /* ovl124 slot 1: far-called from 0x87823 (at 0x8782E), 0x7EBC2 and 0x7EBCF */
-int ovl124_0x9E979(int p)                                        /* 131:0x9E979 */
+int FUN_9E979(int p)                                             /* 131:0x9E979 */
 {
     int si;
     int n;  /* di */
 
     n = 0;                                                       /* 131:0x9E97E */
-    if (ovl161_0xED6A5(g_C480, g_C47E, g_C47C) == 1) {           /* 131:0x9E980..0x9E997, 131:0x9E999, 131:0x9E98C */
+    if (FUN_ED6A5(g_C480, g_C47E, g_C47C) == 1) {                /* 131:0x9E980..0x9E997, 131:0x9E999, 131:0x9E98C */
         for (si = 0; si < _combat_total_unit_count; si++) {      /* 131:0x9E99C, 131:0x9E99E, 131:0x9EA2B..0x9EA30, 131:0x9EA32 */
             if (BU[si].controller_idx /*+35*/ != p)              /* 131:0x9E9A1..0x9E9B6 */
                 continue;
@@ -9008,7 +9008,7 @@ int ovl124_0x9E979(int p)                                        /* 131:0x9E979 
 }                                                                /* 131:0x9EAAB..0x9EAAE */
 
 /* ovl103 entry 0x7A46B: far-called from 0x6B237 */
-void ovl103_0x7A46B(void)                                        /* 131:0x7A46B */
+void FUN_7A46B(void)                                             /* 131:0x7A46B */
 {
     int cx, si;
     int found;  /* di */
@@ -9034,60 +9034,60 @@ void ovl103_0x7A46B(void)                                        /* 131:0x7A46B 
 }                                                                /* 131:0x7A50A..0x7A50D */
 
 /* ovl103 entry 0x7AB77: far-called from 0x6B1A8 */
-void ovl103_0x7AB77(void)                                        /* 131:0x7AB77 */
+void FUN_7AB77(void)                                             /* 131:0x7AB77 */
 {
     int si;
 
-    BU     = f_0x07F20(f_0x07E1C(g_998E, AB77_PARAS_BU));         /* 131:0x7AB7B..0x7AB95, 131:0x7AB83, 131:0x7AB8B */
-    g_C89E = f_0x07F20(f_0x07E1C(g_998E, AB77_PARAS_SIDE_ARRAY)); /* 131:0x7AB98..0x7ABB2, 131:0x7ABA0, 131:0x7ABA8 */
-    g_C89A = f_0x07F20(f_0x07E1C(g_998E, AB77_PARAS_SIDE_ARRAY)); /* 131:0x7ABB5..0x7ABCF, 131:0x7ABBD, 131:0x7ABC5 */
-    g_C896 = f_0x07F20(f_0x07E1C(g_998E, AB77_PARAS_SIDE_ARRAY)); /* 131:0x7ABD2..0x7ABEC, 131:0x7ABDA, 131:0x7ABE2 */
-    g_C580 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_01, g_998E);  /* 131:0x7ABEF..0x7AC03, 131:0x7ABFB */
-    g_C57E = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_02, g_998E);  /* 131:0x7AC06..0x7AC1A, 131:0x7AC12 */
-    g_C57C = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_03, g_998E);  /* 131:0x7AC1D..0x7AC31, 131:0x7AC29 */
-    g_C57A = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_04, g_998E);  /* 131:0x7AC34..0x7AC48, 131:0x7AC40 */
-    g_C576 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_14, g_998E);  /* 131:0x7AC4B..0x7AC5F, 131:0x7AC57 */
-    g_C578 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_15, g_998E);  /* 131:0x7AC62..0x7AC76, 131:0x7AC6E */
-    CE     = f_0x07F20(f_0x07E1C(g_998E, AB77_PARAS_CE));         /* 131:0x7AC79..0x7AC93, 131:0x7AC81, 131:0x7AC89 */
+    BU     = FUN_07F20(FUN_07E1C(g_998E, AB77_PARAS_BU));         /* 131:0x7AB7B..0x7AB95, 131:0x7AB83, 131:0x7AB8B */
+    g_C89E = FUN_07F20(FUN_07E1C(g_998E, AB77_PARAS_SIDE_ARRAY)); /* 131:0x7AB98..0x7ABB2, 131:0x7ABA0, 131:0x7ABA8 */
+    g_C89A = FUN_07F20(FUN_07E1C(g_998E, AB77_PARAS_SIDE_ARRAY)); /* 131:0x7ABB5..0x7ABCF, 131:0x7ABBD, 131:0x7ABC5 */
+    g_C896 = FUN_07F20(FUN_07E1C(g_998E, AB77_PARAS_SIDE_ARRAY)); /* 131:0x7ABD2..0x7ABEC, 131:0x7ABDA, 131:0x7ABE2 */
+    g_C580 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_01, g_998E);  /* 131:0x7ABEF..0x7AC03, 131:0x7ABFB */
+    g_C57E = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_02, g_998E);  /* 131:0x7AC06..0x7AC1A, 131:0x7AC12 */
+    g_C57C = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_03, g_998E);  /* 131:0x7AC1D..0x7AC31, 131:0x7AC29 */
+    g_C57A = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_04, g_998E);  /* 131:0x7AC34..0x7AC48, 131:0x7AC40 */
+    g_C576 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_14, g_998E);  /* 131:0x7AC4B..0x7AC5F, 131:0x7AC57 */
+    g_C578 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_15, g_998E);  /* 131:0x7AC62..0x7AC76, 131:0x7AC6E */
+    CE     = FUN_07F20(FUN_07E1C(g_998E, AB77_PARAS_CE));         /* 131:0x7AC79..0x7AC93, 131:0x7AC81, 131:0x7AC89 */
     for (si = 0; si < CE_CLEARED_BYTES; si++)                    /* 131:0x7AC96, 131:0x7AC98, 131:0x7ACA4..0x7ACA8 */
         CE[si] = 0;                                              /* 131:0x7AC9A..0x7ACA0 */
-    g_C4FE = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_05, g_998E);  /* 131:0x7ACAA..0x7ACBE, 131:0x7ACB6 */
-    g_C500 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_06, g_998E);  /* 131:0x7ACC1..0x7ACD5, 131:0x7ACCD */
-    g_C502 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_07, g_998E);  /* 131:0x7ACD8..0x7ACEC, 131:0x7ACE4 */
-    g_C504 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_08, g_998E);  /* 131:0x7ACEF..0x7AD03, 131:0x7ACFB */
-    g_C506 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_09, g_998E);  /* 131:0x7AD06..0x7AD1A, 131:0x7AD12 */
-    g_C508 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0A, g_998E);  /* 131:0x7AD1D..0x7AD31, 131:0x7AD29 */
-    g_C50A = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0B, g_998E);  /* 131:0x7AD34..0x7AD48, 131:0x7AD40 */
-    g_C50C = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0C, g_998E);  /* 131:0x7AD4B..0x7AD5F, 131:0x7AD57 */
-    g_C50E = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0D, g_998E);  /* 131:0x7AD62..0x7AD76, 131:0x7AD6E */
-    g_C510 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0E, g_998E);  /* 131:0x7AD79..0x7AD8D, 131:0x7AD85 */
-    g_C512 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0F, g_998E);  /* 131:0x7AD90..0x7ADA4, 131:0x7AD9C */
-    g_C514 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_29, g_998E);  /* 131:0x7ADA7..0x7ADBB, 131:0x7ADB3 */
-    g_C516 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_3C, g_998E);  /* 131:0x7ADBE..0x7ADD2, 131:0x7ADCA */
-    g_C518 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_4F, g_998E);  /* 131:0x7ADD5..0x7ADE9, 131:0x7ADE1 */
-    g_C51A = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_50, g_998E);  /* 131:0x7ADEC..0x7AE00, 131:0x7ADF8 */
-    g_C422 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_16, g_998E);  /* 131:0x7AE03..0x7AE17, 131:0x7AE0F */
-    g_C42E = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_17, g_998E);  /* 131:0x7AE1A..0x7AE2E, 131:0x7AE26 */
-    g_C42C = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_18, g_998E);  /* 131:0x7AE31..0x7AE45, 131:0x7AE3D */
-    g_C42A = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_1C, g_998E);  /* 131:0x7AE48..0x7AE5C, 131:0x7AE54 */
-    g_C428 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_1A, g_998E);  /* 131:0x7AE5F..0x7AE73, 131:0x7AE6B */
-    g_C424 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_19, g_998E);  /* 131:0x7AE76..0x7AE8A, 131:0x7AE82 */
-    g_C426 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_1B, g_998E);  /* 131:0x7AE8D..0x7AEA1, 131:0x7AE99 */
+    g_C4FE = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_05, g_998E);  /* 131:0x7ACAA..0x7ACBE, 131:0x7ACB6 */
+    g_C500 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_06, g_998E);  /* 131:0x7ACC1..0x7ACD5, 131:0x7ACCD */
+    g_C502 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_07, g_998E);  /* 131:0x7ACD8..0x7ACEC, 131:0x7ACE4 */
+    g_C504 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_08, g_998E);  /* 131:0x7ACEF..0x7AD03, 131:0x7ACFB */
+    g_C506 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_09, g_998E);  /* 131:0x7AD06..0x7AD1A, 131:0x7AD12 */
+    g_C508 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0A, g_998E);  /* 131:0x7AD1D..0x7AD31, 131:0x7AD29 */
+    g_C50A = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0B, g_998E);  /* 131:0x7AD34..0x7AD48, 131:0x7AD40 */
+    g_C50C = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0C, g_998E);  /* 131:0x7AD4B..0x7AD5F, 131:0x7AD57 */
+    g_C50E = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0D, g_998E);  /* 131:0x7AD62..0x7AD76, 131:0x7AD6E */
+    g_C510 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0E, g_998E);  /* 131:0x7AD79..0x7AD8D, 131:0x7AD85 */
+    g_C512 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_0F, g_998E);  /* 131:0x7AD90..0x7ADA4, 131:0x7AD9C */
+    g_C514 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_29, g_998E);  /* 131:0x7ADA7..0x7ADBB, 131:0x7ADB3 */
+    g_C516 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_3C, g_998E);  /* 131:0x7ADBE..0x7ADD2, 131:0x7ADCA */
+    g_C518 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_4F, g_998E);  /* 131:0x7ADD5..0x7ADE9, 131:0x7ADE1 */
+    g_C51A = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_50, g_998E);  /* 131:0x7ADEC..0x7AE00, 131:0x7ADF8 */
+    g_C422 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_16, g_998E);  /* 131:0x7AE03..0x7AE17, 131:0x7AE0F */
+    g_C42E = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_17, g_998E);  /* 131:0x7AE1A..0x7AE2E, 131:0x7AE26 */
+    g_C42C = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_18, g_998E);  /* 131:0x7AE31..0x7AE45, 131:0x7AE3D */
+    g_C42A = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_1C, g_998E);  /* 131:0x7AE48..0x7AE5C, 131:0x7AE54 */
+    g_C428 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_1A, g_998E);  /* 131:0x7AE5F..0x7AE73, 131:0x7AE6B */
+    g_C424 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_19, g_998E);  /* 131:0x7AE76..0x7AE8A, 131:0x7AE82 */
+    g_C426 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_1B, g_998E);  /* 131:0x7AE8D..0x7AEA1, 131:0x7AE99 */
     for (si = 0; si < AB77_COUNT_C5A8; si++)                     /* 131:0x7AEA4, 131:0x7AEA6, 131:0x7AEC6..0x7AECA */
-        g_C5A8[si] = f_0x08283(DS_5852_COMPIX,
+        g_C5A8[si] = FUN_08283(DS_5852_COMPIX,
                                si + F8283_ID_BASE_UNKNOWN_1D, g_998E);  /* 131:0x7AEA8..0x7AEC2, 131:0x7AEB6 */
     for (si = 0; si < AB77_COUNT_C7AA; si++)                     /* 131:0x7AECC, 131:0x7AECE, 131:0x7AEEE..0x7AEF2 */
-        g_C7AA[si] = f_0x08283(DS_5852_COMPIX,
+        g_C7AA[si] = FUN_08283(DS_5852_COMPIX,
                                si + F8283_ID_BASE_UNKNOWN_26, g_998E);  /* 131:0x7AED0..0x7AEEA, 131:0x7AEDE */
     for (si = 0; si < AB77_COUNT_924C; si++)                     /* 131:0x7AEF4, 131:0x7AEF6, 131:0x7AF16..0x7AF1A */
-        g_924C[si] = f_0x08283(DS_5852_COMPIX,
+        g_924C[si] = FUN_08283(DS_5852_COMPIX,
                                si + F8283_ID_BASE_UNKNOWN_3D, g_998E);  /* 131:0x7AEF8..0x7AF12, 131:0x7AF06 */
-    g_C7B0 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_12, g_998E);  /* 131:0x7AF1C..0x7AF30, 131:0x7AF28 */
+    g_C7B0 = FUN_08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_12, g_998E);  /* 131:0x7AF1C..0x7AF30, 131:0x7AF28 */
     Mark_Block(g_998E);                                          /* 131:0x7AF33..0x7AF37 */
     for (si = 0; si < AB77_COUNT_C550; si++)                     /* 131:0x7AF3D, 131:0x7AF3F, 131:0x7AF58..0x7AF5C */
-        g_C550[si] = f_0x07E1C(g_998E, AB77_PARAS_C550);         /* 131:0x7AF41..0x7AF54, 131:0x7AF49 */
+        g_C550[si] = FUN_07E1C(g_998E, AB77_PARAS_C550);         /* 131:0x7AF41..0x7AF54, 131:0x7AF49 */
     Release_Block(g_998E);                                       /* 131:0x7AF5E..0x7AF62 */
-    ovl103_0x7AF70();                                            /* 131:0x7AF69..0x7AF6A */
+    FUN_7AF70();                                                 /* 131:0x7AF69..0x7AF6A */
 }                                                                /* 131:0x7AF6D..0x7AF6F */
 
 /* ===========================================================================
@@ -9243,7 +9243,7 @@ void ovl103_0x7AB77(void)                                        /* 131:0x7AB77 
 #define SQUARE_SEED_ADDEND            0x2737L /* add ax,0x2737; adc dx,0: 131:0xD8F57 */
 
 /* ovl154 slot 0: far-called from 0x6B1D9 (combat start) and 0xD5A11 */
-void ovl154_0xD89F0(int x, int y, int layer)                     /* 131:0xD89F0 */
+void FUN_D89F0(int x, int y, int layer)                          /* 131:0xD89F0 */
 {
     int  si;                          /* SI */
     int  l_02, l_04, l_06;            /* [bp-2], [bp-4], [bp-6] */
@@ -9359,22 +9359,22 @@ void ovl154_0xD89F0(int x, int y, int layer)                     /* 131:0xD89F0 
         l_12 = F425_FALSE;                                     /* 131:0xD8E26 */
 
     l_14 = L14_UNKNOWN_0;                                      /* 131:0xD8E2B */
-    if (ovl161_0xED62B(x, y, layer) == F425_PRED_TRUE) {       /* 131:0xD8E30  131:0xD8E37  131:0xD8E42 */
+    if (FUN_ED62B(x, y, layer) == F425_PRED_TRUE) {            /* 131:0xD8E30  131:0xD8E37  131:0xD8E42 */
         l_14 = L14_UNKNOWN_6;                                  /* 131:0xD8E44 */
-    } else if (ovl161_0xED8B7(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E4C  131:0xD8E53  131:0xD8E5E */
+    } else if (FUN_ED8B7(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E4C  131:0xD8E53  131:0xD8E5E */
         l_14 = L14_UNKNOWN_2;                                  /* 131:0xD8E60 */
-    } else if (ovl161_0xED904(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E68  131:0xD8E6F  131:0xD8E7A */
+    } else if (FUN_ED904(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E68  131:0xD8E6F  131:0xD8E7A */
         l_14 = L14_UNKNOWN_4;                                  /* 131:0xD8E7C */
         g_706E = G706E_UNKNOWN_0;                              /* 131:0xD8E81 */
-    } else if (ovl161_0xED95D(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E8A  131:0xD8E91  131:0xD8E9C */
+    } else if (FUN_ED95D(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E8A  131:0xD8E91  131:0xD8E9C */
         l_14 = L14_UNKNOWN_3;                                  /* 131:0xD8E9E */
         g_706E = G706E_UNKNOWN_0;                              /* 131:0xD8EA3 */
-    } else if (ovl161_0xEDA0F(x, y, layer) == F425_PRED_TRUE   /* 131:0xD8EAB  131:0xD8EB2  131:0xD8EBD */
-               || ovl161_0xEDA5A(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EBF  131:0xD8EC6  131:0xD8ED1 */
+    } else if (FUN_EDA0F(x, y, layer) == F425_PRED_TRUE        /* 131:0xD8EAB  131:0xD8EB2  131:0xD8EBD */
+               || FUN_EDA5A(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EBF  131:0xD8EC6  131:0xD8ED1 */
         l_14 = L14_UNKNOWN_1;                                  /* 131:0xD8ED3 */
-    } else if (ovl161_0xECC94(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EDA  131:0xD8EE1  131:0xD8EEC */
+    } else if (FUN_ECC94(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EDA  131:0xD8EE1  131:0xD8EEC */
         l_14 = L14_UNKNOWN_1;                                  /* 131:0xD8EEE */
-    } else if (ovl161_0xED9BC(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EF5  131:0xD8EFC  131:0xD8F07 */
+    } else if (FUN_ED9BC(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EF5  131:0xD8EFC  131:0xD8F07 */
         l_14 = L14_UNKNOWN_5;                                  /* 131:0xD8F09 */
     } else {
         l_14 = L14_UNKNOWN_0;                                  /* 131:0xD8F10 */
@@ -9387,23 +9387,23 @@ void ovl154_0xD89F0(int x, int y, int layer)                     /* 131:0xD89F0 
         g_706E = G706E_UNKNOWN_1;                              /* 131:0xD8F26 */
 
     /* save the generator state g_7846:g_7848 and install a square-derived one */
-    l_0A = f_0x0FF59();                                        /* 131:0xD8F2C */
-    f_0x0FF48((long)x * y * (layer + SQUARE_SEED_LAYER_ADDEND) /* 131:0xD8F37  131:0xD8F42  131:0xD8F52 */
+    l_0A = FUN_0FF59();                                        /* 131:0xD8F2C */
+    FUN_0FF48((long)x * y * (layer + SQUARE_SEED_LAYER_ADDEND) /* 131:0xD8F37  131:0xD8F42  131:0xD8F52 */
               + SQUARE_SEED_ADDEND);                           /* 131:0xD8F57  131:0xD8F5F */
 
-    ovl163_0xF2710(l_14, layer);                               /* 131:0xD8F66  131:0xD8F6C */
+    FUN_F2710(l_14, layer);                                    /* 131:0xD8F66  131:0xD8F6C */
 
     if (g_709C == G709C_UNKNOWN_0)                             /* 131:0xD8F73  131:0xD8F78 */
-        ovl154_0xD8FC8(l_0C, l_10, l_36, l_12, l_14, l_48,     /* 131:0xD8F7A  131:0xD8FA4 */
+        FUN_D8FC8(l_0C, l_10, l_36, l_12, l_14, l_48,          /* 131:0xD8F7A  131:0xD8FA4 */
                        l_16, g_D382, g_D380, l_1A, l_0E, l_1C); /* l_36/l_48: near SS offsets */
 
     g_D152 = GD152_UNKNOWN_0;                                  /* 131:0xD8FAA */
-    f_0x0FF48(l_0A);                                           /* 131:0xD8FB0  131:0xD8FB6 (restore) */
-    ovl163_0xF2840();                                          /* 131:0xD8FBD */
+    FUN_0FF48(l_0A);                                           /* 131:0xD8FB0  131:0xD8FB6 (restore) */
+    FUN_F2840();                                               /* 131:0xD8FBD */
 }
 
 /* ovl161 slot 2 */
-int ovl161_0xECC94(int x, int y, int layer)                      /* 131:0xECC94 */
+int FUN_ECC94(int x, int y, int layer)                           /* 131:0xECC94 */
 {
     int t;                                                     /* SI; x in CX, y in DI */
 
@@ -9428,7 +9428,7 @@ int ovl161_0xECC94(int x, int y, int layer)                      /* 131:0xECC94 
 }
 
 /* ovl161 slot 9 */
-int ovl161_0xED62B(int x, int y, int layer)                      /* 131:0xED62B */
+int FUN_ED62B(int x, int y, int layer)                           /* 131:0xED62B */
 {
     int t;                                                     /* CX; x in SI, y in DI */
 
@@ -9444,7 +9444,7 @@ int ovl161_0xED62B(int x, int y, int layer)                      /* 131:0xED62B 
 }
 
 /* ovl161 slot 4 */
-int ovl161_0xED8B7(int x, int y, int layer)                      /* 131:0xED8B7 */
+int FUN_ED8B7(int x, int y, int layer)                           /* 131:0xED8B7 */
 {
     int t;                                                     /* CX */
 
@@ -9458,7 +9458,7 @@ int ovl161_0xED8B7(int x, int y, int layer)                      /* 131:0xED8B7 
 }
 
 /* ovl161 slot 32 */
-int ovl161_0xED904(int x, int y, int layer)                      /* 131:0xED904 */
+int FUN_ED904(int x, int y, int layer)                           /* 131:0xED904 */
 {
     int t;                                                     /* CX */
 
@@ -9474,7 +9474,7 @@ int ovl161_0xED904(int x, int y, int layer)                      /* 131:0xED904 
 }
 
 /* ovl161 slot 6 */
-int ovl161_0xED95D(int x, int y, int layer)                      /* 131:0xED95D */
+int FUN_ED95D(int x, int y, int layer)                           /* 131:0xED95D */
 {
     int t;                                                     /* CX */
 
@@ -9491,7 +9491,7 @@ int ovl161_0xED95D(int x, int y, int layer)                      /* 131:0xED95D 
 }
 
 /* ovl161 slot 33 */
-int ovl161_0xED9BC(int x, int y, int layer)                      /* 131:0xED9BC */
+int FUN_ED9BC(int x, int y, int layer)                           /* 131:0xED9BC */
 {
     int t;                                                     /* CX */
 
@@ -9506,7 +9506,7 @@ int ovl161_0xED9BC(int x, int y, int layer)                      /* 131:0xED9BC 
 }
 
 /* ovl161 slot 5 */
-int ovl161_0xEDA0F(int x, int y, int layer)                      /* 131:0xEDA0F */
+int FUN_EDA0F(int x, int y, int layer)                           /* 131:0xEDA0F */
 {
     int t;                                                     /* CX */
 
@@ -9519,7 +9519,7 @@ int ovl161_0xEDA0F(int x, int y, int layer)                      /* 131:0xEDA0F 
 }
 
 /* ovl161 slot 7 */
-int ovl161_0xEDA5A(int x, int y, int layer)                      /* 131:0xEDA5A */
+int FUN_EDA5A(int x, int y, int layer)                           /* 131:0xEDA5A */
 {
     int t;                                                     /* CX */
 
@@ -9535,7 +9535,7 @@ int ovl161_0xEDA5A(int x, int y, int layer)                      /* 131:0xEDA5A 
 
 /* ===========================================================================
  * F426 -- MoM 1.31 0xD8FC8 (overlay 154 slot 1, far 0x4D0:0x25; its one call site is
- * the near call at 131:0xD8FA4 in ovl154_0xD89F0). It writes battlefield (far [0x9274])
+ * the near call at 131:0xD8FA4 in FUN_D89F0). It writes battlefield (far [0x9274])
  * +0x14F2..+0x157A and three 22x21 byte grids, and calls nine overlay-154 routines that
  * are read here only for their battlefield writes. Only MoM 1.31 was examined, so each
  * annotation carries only its 131 field. Parameters are named by frame offset; the
@@ -9639,7 +9639,7 @@ extern int  UNKNOWN_CMBTCITY_RETURN[];   /* DS:0xD11A; [i], i=1..15 = return wor
 #define GRID1324_UNKNOWN_0     0
 
 
-void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
+void FUN_D8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
                     int *arg10, int arg12, int arg14, int arg16, int arg18,
                     int arg1A, int arg1C)
 {
@@ -9655,7 +9655,7 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
         for (col = 0; col <= 3; col++)                            /* 131:0xD8FDF */ /* 131:0xD8FFD */
             BF_WALL(row, col) = WALL_CELL_UNKNOWN_0;              /* 131:0xD8FE3 */
 
-    seed = f_0x0FF59();                                     /* 131:0xD9008 */
+    seed = FUN_0FF59();                                     /* 131:0xD9008 */
 
     switch (arg06) {                                              /* 131:0xD9013 */
     default:                                                      /* 131:0xD901B: unsigned > 14, no store */
@@ -9823,7 +9823,7 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
         break;
     }
 
-    f_0x0FF48(seed);                                        /* 131:0xD95D4 */ /* 131:0xD95DA */
+    FUN_0FF48(seed);                                        /* 131:0xD95D4 */ /* 131:0xD95DA */
 
     for (row = 0; row < BF_GRID_ROWS; row++)                      /* 131:0xD95E1 */ /* 131:0xD9605 */
         for (col = 0; col < BF_GRID_COLS; col++)                  /* 131:0xD95E5 */ /* 131:0xD95FF */
@@ -9902,17 +9902,17 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
         if (arg0E == SQCLASS_UNKNOWN_6) clusters_1 = 5;           /* 131:0xD9863 */
 
         /* (cell value, clusters, Random bound for cells per cluster, cells added) */
-        ovl154_0xDB7D5(GRID039C_UNKNOWN_1, clusters_1, 8, 3);      /* 131:0xD986E */ /* 131:0xD987F */
-        ovl154_0xDB7D5(GRID039C_UNKNOWN_2, clusters_2, 4, 0);      /* 131:0xD9885 */ /* 131:0xD9895 */
+        FUN_DB7D5(GRID039C_UNKNOWN_1, clusters_1, 8, 3);           /* 131:0xD986E */ /* 131:0xD987F */
+        FUN_DB7D5(GRID039C_UNKNOWN_2, clusters_2, 4, 0);           /* 131:0xD9885 */ /* 131:0xD9895 */
         if (arg0E == SQCLASS_UNKNOWN_1)                           /* 131:0xD989B */
-            ovl154_0xDA7F3(arg10);                                 /* 131:0xD98A6 */
-        ovl154_0xDA0AE(arg06, arg0A);                              /* 131:0xD98B2 */
-        ovl154_0xDAAB6(arg06);                                     /* 131:0xD98BC */
-        ovl154_0xDA9E1();                                          /* 131:0xD98C2 */
+            FUN_DA7F3(arg10);                                      /* 131:0xD98A6 */
+        FUN_DA0AE(arg06, arg0A);                                   /* 131:0xD98B2 */
+        FUN_DAAB6(arg06);                                          /* 131:0xD98BC */
+        FUN_DA9E1();                                               /* 131:0xD98C2 */
     }
 
-    ovl154_0xDAC50(arg0E);                                         /* 131:0xD98CA */
-    ovl154_0xDB3C8(arg06, arg18);                                  /* 131:0xD98D6 */
+    FUN_DAC50(arg0E);                                              /* 131:0xD98CA */
+    FUN_DB3C8(arg06, arg18);                                       /* 131:0xD98D6 */
 
     if (arg0E == SQCLASS_UNKNOWN_0) {                             /* 131:0xD98DB */
         BF_W(BF_UNKNOWN_0E70) = 0;                                /* 131:0xD98E1 */
@@ -9920,8 +9920,8 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
     } else {
         BF_W(BF_UNKNOWN_0E70) = 0;                                /* 131:0xD98F9 */
         BF_W(BF_UNKNOWN_10CA) = 0;                                /* 131:0xD9904 */
-        ovl154_0xD994E(arg0E, arg06);                              /* 131:0xD990F */ /* 131:0xD9917 */
-        ovl154_0xD9D83(arg0E, arg06);                              /* 131:0xD991C */ /* 131:0xD9924 */
+        FUN_D994E(arg0E, arg06);                                   /* 131:0xD990F */ /* 131:0xD9917 */
+        FUN_D9D83(arg0E, arg06);                                   /* 131:0xD991C */ /* 131:0xD9924 */
     }
 }
 
@@ -10561,7 +10561,7 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
             { /* com1 body at 0x82BD5 not reconstructed */ }
 #else
         if (spell_idx == SPL_WALL_OF_STONE)                             /* 131:0x82BAD 160:= com1:— */
-            OVL133_AE656(UNKNOWN_0428_003E_ARG1, arg_0A);               /* 131:0x82BB2,0x82BB9 */
+            FUN_AE656(UNKNOWN_0428_003E_ARG1, arg_0A);                  /* 131:0x82BB2,0x82BB9 */
 
         if (spell_idx == SPL_WARP_WOOD)                                 /* 131:0x82BC0 160:= com1:— */
         {
@@ -10645,13 +10645,13 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
             battle_units[target_idx].status = BU_STATUS_UNKNOWN_01;     /* 131:0x82E5E */
 
         if (spell_idx == SPL_MAGIC_VORTEX)                              /* 131:0x82E70 */
-            FAR_0428_0070(l_06, cgx, cgy);                              /* 131:0x82E75,0x82E7E */
+            FUN_AF6CA(l_06, cgx, cgy);                                  /* 131:0x82E75,0x82E7E */
 
         if (spell_idx == SPL_EARTH_TO_MUD)                              /* 131:0x82E86 */
-            FAR_04D0_0057(cgx, cgy);                                    /* 131:0x82E8B,0x82E91 */
+            FUN_DB912(cgx, cgy);                                        /* 131:0x82E8B,0x82E91 */
 
         if (spell_idx == SPL_CRACKS_CALL)                               /* 131:0x82E98 */
-            FAR_0418_002A(cgx, cgy);                                    /* 131:0x82E9D,0x82EA3 */
+            FUN_AA5F3(cgx, cgy);                                        /* 131:0x82E9D,0x82EA3 */
 
         if (spell_idx == SPL_DISRUPT)                                   /* 131:0x82EAA */
             battlefield->walls[cgy - BF_WALLS_CGY_BASE]
@@ -10915,12 +10915,12 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
     char   *names[8];            /* [bp-0x24]; copy destinations, never written here */
     int16_t di, si;
     /* prologue, sub sp, 0x24: 131:0xAB04D..0xAB054 */
-    f_0xF2840();                                                    /* 131:0xAB055 */
-    f_0x1278A();                                                    /* 131:0xAB05A */
+    FUN_F2840();                                                    /* 131:0xAB055 */
+    FUN_1278A();                                                    /* 131:0xAB05A */
     Combat_Screen_Draw();                                           /* 131:0xAB05F */
     PageFlip_FX();                                                  /* 131:0xAB064 */
-    f_0x127E3();                                                    /* 131:0xAB069 */
-    f_0x1291A();                                                    /* 131:0xAB06E */
+    FUN_127E3();                                                    /* 131:0xAB069 */
+    FUN_1291A();                                                    /* 131:0xAB06E */
     count = 0;                                                      /* 131:0xAB073 */
     for (di = 0; di < _combat_total_unit_count; di++) {             /* 131:0xAB078; 0xAB149..0xAB150 */
         if (!((int8_t)battle_units[di].status > F468_BUS_ACTIVE)) continue;       /* signed, 131:0xAB08A..0xAB091 */
@@ -10940,13 +10940,13 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
         else if (count == 1)                                        /* 131:0xAB16B..0xAB16F */
             pick = 0;                                               /* 131:0xAB171 */
         else if (count < F468_PICK_LIST_ROW_LIMIT)                  /* 131:0xAB178..0xAB17C */
-            pick = f_0xCF89D(count, names, F468_PICK_ARG3_UNKNOWN_0, F468_DS_UNKNOWN_686F);
+            pick = FUN_CF89D(count, names, F468_PICK_ARG3_UNKNOWN_0, F468_DS_UNKNOWN_686F);
                                                                     /* 131:0xAB17E..0xAB18C, 0xAB19E..0xAB1A6 */
         else
-            pick = f_0xCF89D(F468_PICK_LIST_ROWS, names, F468_PICK_ARG3_UNKNOWN_1, F468_DS_UNKNOWN_686F);
+            pick = FUN_CF89D(F468_PICK_LIST_ROWS, names, F468_PICK_ARG3_UNKNOWN_1, F468_DS_UNKNOWN_686F);
                                                                     /* 131:0xAB18E..0xAB1A6 */
     }
-    f_0x1278A();                                                    /* 131:0xAB1A9 */
+    FUN_1278A();                                                    /* 131:0xAB1A9 */
     Combat_Screen_Draw();                                           /* 131:0xAB1AE */
     PageFlip_FX();                                                  /* 131:0xAB1B3 */
     if (pick == F468_PICK_NONE) goto done;                          /* 131:0xAB1B8..0xAB1BE */
@@ -10987,7 +10987,7 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
     BU_Apply_Battlefield_Effects(&battle_units[si]);                /* 03A0:0052, 131:0xAB430..0xAB448, call 0xAB442 */
     F468_Post_Raise(si, cgx, cgy, F468_SPELL_RAISE_DEAD, caster);   /* 0428:0066, 131:0xAB449..0xAB45C, call 0xAB457 */
 done:
-    f_0x1278A();                                                    /* 131:0xAB45F */
+    FUN_1278A();                                                    /* 131:0xAB45F */
     Combat_Screen_Draw();                                           /* 131:0xAB464 */
     PageFlip_FX();                                                  /* 131:0xAB469 */
     /* epilogue 131:0xAB46E..0xAB473 */
@@ -11003,12 +11003,12 @@ void __far F468_Animate_Dead(int16_t player, int16_t caster)
     int16_t di, si;
     /* prologue, sub sp, 0x4C: 131:0xAB474..0xAB47B */
     count = 0;                                                      /* 131:0xAB47C */
-    f_0xF2840();                                                    /* 131:0xAB481 */
-    f_0x1278A();                                                    /* 131:0xAB486 */
+    FUN_F2840();                                                    /* 131:0xAB481 */
+    FUN_1278A();                                                    /* 131:0xAB486 */
     Combat_Screen_Draw();                                           /* 131:0xAB48B */
     PageFlip_FX();                                                  /* 131:0xAB490 */
-    f_0x127E3();                                                    /* 131:0xAB495 */
-    f_0x1291A();                                                    /* 131:0xAB49A */
+    FUN_127E3();                                                    /* 131:0xAB495 */
+    FUN_1291A();                                                    /* 131:0xAB49A */
     for (di = 0; di < _combat_total_unit_count; di++) {             /* 131:0xAB49F; 0xAB5AA..0xAB5B1 */
         if (!((int8_t)battle_units[di].status > F468_BUS_ACTIVE)) continue;       /* 131:0xAB4B1..0xAB4B8 */
         if (battle_units[di].status == F468_BUS_UNRETURNABLE) continue;           /* 131:0xAB4C8..0xAB4CF */
@@ -11024,10 +11024,10 @@ void __far F468_Animate_Dead(int16_t player, int16_t caster)
     }
     /* The list is opened whatever the count and whoever casts. */
     if (count < F468_PICK_LIST_ROW_LIMIT)                           /* 131:0xAB5B4..0xAB5B8 */
-        pick = f_0xCF89D(count, names, F468_PICK_ARG3_UNKNOWN_0, F468_DS_UNKNOWN_6886);
+        pick = FUN_CF89D(count, names, F468_PICK_ARG3_UNKNOWN_0, F468_DS_UNKNOWN_6886);
                                                                     /* 131:0xAB5BA..0xAB5C8, 0xAB5DA..0xAB5E2 */
     else
-        pick = f_0xCF89D(F468_PICK_LIST_ROWS, names, F468_PICK_ARG3_UNKNOWN_1, F468_DS_UNKNOWN_6886);
+        pick = FUN_CF89D(F468_PICK_LIST_ROWS, names, F468_PICK_ARG3_UNKNOWN_1, F468_DS_UNKNOWN_6886);
                                                                     /* 131:0xAB5CA..0xAB5E2 */
     if (pick == F468_PICK_NONE) return;                             /* 131:0xAB5E5..0xAB5EB -> 0xAB84A */
     do {
@@ -11069,19 +11069,19 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
     /* prologue 131:0xAF380..0xAF387; SI = bu_idx */
     g_D14C = battle_units[bu_idx].cgx;                              /* 131:0xAF388..0xAF39C */
     g_D14A = battle_units[bu_idx].cgy;                              /* 131:0xAF39F..0xAF3B0 */
-    f_0xDB8CE(cgx, cgy, F468_DB8CE_ARG_UNKNOWN_4, F468_DB8CE_ARG_UNKNOWN_4, &l_2, &l_4); /* 131:0xAF3B3..0xAF3CE, call 0xAF3C9 */
+    FUN_DB8CE(cgx, cgy, F468_DB8CE_ARG_UNKNOWN_4, F468_DB8CE_ARG_UNKNOWN_4, &l_2, &l_4); /* 131:0xAF3B3..0xAF3CE, call 0xAF3C9 */
     l_6 = l_2 - 14;                                                 /* dead store; 131:0xAF3D1..0xAF3D7 */
     l_8 = l_4 - 25;                                                 /* dead store; 131:0xAF3DA..0xAF3E0 */
     l_2 -= 13;                                                      /* 131:0xAF3E3 */
     l_4 -= 27;                                                      /* 131:0xAF3E7 */
     Mark_Block(g_998E);                                             /* 131:0xAF3EB..0xAF3F4, call 0xAF3EF */
-    f_0xB1A03(F468_B1A03_ARG_UNKNOWN_5A);                           /* 131:0xAF3F5..0xAF3FE, call 0xAF3F9 */
+    FUN_B1A03(F468_B1A03_ARG_UNKNOWN_5A);                           /* 131:0xAF3F5..0xAF3FE, call 0xAF3F9 */
     g_D13A = g_9130;                                                /* 131:0xAF3FF..0xAF402 */
     g_708E = F468_G708E_UNKNOWN_1;                                  /* 131:0xAF405 */
     Mark_Block(g_9D20);                                             /* 131:0xAF40B..0xAF414, call 0xAF40F */
     if (g_BD9E == ST_TRUE) {                                        /* 131:0xAF415..0xAF41A */
         Play_Sound(g_C41A);                                         /* 131:0xAF41C..0xAF425, call 0xAF420 */
-        g_9132 = f_0x08283(F468_DS_UNKNOWN_6975, F468_LBX_ENTRY_UNKNOWN_6B, g_9D20); /* 131:0xAF426..0xAF43D, call 0xAF432 */
+        g_9132 = FUN_08283(F468_DS_UNKNOWN_6975, F468_LBX_ENTRY_UNKNOWN_6B, g_9D20); /* 131:0xAF426..0xAF43D, call 0xAF432 */
     } else
         g_9132 = F468_G9132_NONE;                                   /* 131:0xAF43F */
     if ((int8_t)battle_units[bu_idx].controller_idx == _combat_attacker_player)  /* 131:0xAF445..0xAF45B */
@@ -11089,31 +11089,31 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
     else
         battle_units[bu_idx].target_cgx = F468_POST_TARGET_CGX_OTHER;   /* 131:0xAF472..0xAF47F */
     battle_units[bu_idx].target_cgy = F468_POST_TARGET_CGY;         /* 131:0xAF485..0xAF492 */
-    f_0x7A50E(bu_idx);                                              /* 0338:003E, 131:0xAF498..0xAF49E, call 0xAF499 */
+    FUN_7A50E(bu_idx);                                              /* 0338:003E, 131:0xAF498..0xAF49E, call 0xAF499 */
     battle_units[bu_idx].status = F468_BUS_RAISE_ANIMATION;         /* 131:0xAF49F..0xAF4AC */
     if (g_9132 != F468_G9132_NONE)                                  /* 131:0xAF4B1..0xAF4B6 */
         Play_Sound(g_9132);                                         /* 131:0xAF4B8..0xAF4C1, call 0xAF4BC */
     for (frame = 0; frame < F468_POST_FRAMES; frame++) {            /* 131:0xAF4C2; 0xAF59A..0xAF5A0 */
         g_708A = frame;                                             /* 131:0xAF4C7 */
-        f_0x07246();                                                /* 131:0xAF4CB */
+        FUN_07246();                                                /* 131:0xAF4CB */
         if (frame == F468_POST_ACTIVE_FRAME)                        /* 131:0xAF4D0..0xAF4D3 */
             battle_units[bu_idx].status = F468_BUS_ACTIVE;          /* 131:0xAF4D5..0xAF4E2 */
-        f_0x1278A();                                                /* 131:0xAF4E7 */
+        FUN_1278A();                                                /* 131:0xAF4E7 */
         Combat_Screen_Draw();                                       /* 131:0xAF4EC */
-        f_0x88174(caster, spell_idx);                               /* 131:0xAF4F1..0xAF4FD, call 0xAF4F7 */
-        f_0x13176(F468_DISPLAY_UNKNOWN_2D, F468_DISPLAY_UNKNOWN_2A, g_998C); /* 131:0xAF4FE..0xAF50F, call 0xAF50A */
-        f_0x1312F(g_998C, g_C7B2);                                  /* 131:0xAF512..0xAF520, call 0xAF51A */
+        FUN_88174(caster, spell_idx);                               /* 131:0xAF4F1..0xAF4FD, call 0xAF4F7 */
+        FUN_13176(F468_DISPLAY_UNKNOWN_2D, F468_DISPLAY_UNKNOWN_2A, g_998C); /* 131:0xAF4FE..0xAF50F, call 0xAF50A */
+        FUN_1312F(g_998C, g_C7B2);                                  /* 131:0xAF512..0xAF520, call 0xAF51A */
         if (frame > F468_POST_FADE_AFTER && frame < F468_POST_ACTIVE_FRAME) { /* 131:0xAF521..0xAF529 */
-            f_0x17775(g_998C, (frame - F468_POST_FADE_AFTER) * 14); /* 131:0xAF52B..0xAF540, call 0xAF53A */
-            f_0x0B250(0, 0, F468_DISPLAY_UNKNOWN_13F, l_4 + 0x1E);  /* 131:0xAF541..0xAF557, call 0xAF552 */
-            f_0x15FD4(g_998C);                                      /* 131:0xAF55A..0xAF563, call 0xAF55E */
-            f_0x1530B(l_2, l_4 + 0x15 - (frame - F468_POST_FADE_AFTER) * 3, g_998C); /* 131:0xAF564..0xAF583, call 0xAF57E */
-            f_0x0B2A7();                                            /* 131:0xAF586 */
+            FUN_17775(g_998C, (frame - F468_POST_FADE_AFTER) * 14); /* 131:0xAF52B..0xAF540, call 0xAF53A */
+            FUN_0B250(0, 0, F468_DISPLAY_UNKNOWN_13F, l_4 + 0x1E);  /* 131:0xAF541..0xAF557, call 0xAF552 */
+            FUN_15FD4(g_998C);                                      /* 131:0xAF55A..0xAF563, call 0xAF55E */
+            FUN_1530B(l_2, l_4 + 0x15 - (frame - F468_POST_FADE_AFTER) * 3, g_998C); /* 131:0xAF564..0xAF583, call 0xAF57E */
+            FUN_0B2A7();                                            /* 131:0xAF586 */
         }
         PageFlip_FX();                                              /* 131:0xAF58B */
-        f_0x0726C(F468_DISPLAY_UNKNOWN_2);                          /* 131:0xAF590..0xAF599, call 0xAF594 */
+        FUN_0726C(F468_DISPLAY_UNKNOWN_2);                          /* 131:0xAF590..0xAF599, call 0xAF594 */
     }
-    f_0x1278A();                                                    /* 131:0xAF5A3 */
+    FUN_1278A();                                                    /* 131:0xAF5A3 */
     Combat_Screen_Draw();                                           /* 131:0xAF5A8 */
     PageFlip_FX();                                                  /* 131:0xAF5AD */
     g_708E = F468_G708E_UNKNOWN_0;                                  /* 131:0xAF5B2 */
@@ -11229,7 +11229,7 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
 #define F423_W(ptr)     (*(int far *)(ptr))
 
 /* 131:0x831CB  overlay 112, far 0380:004D. Args 2..4 are never read in [0x831CB,0x83F12). */
-int far ovl112_0x831CB(int a, int arg2, int arg3, int arg4)
+int far FUN_831CB(int a, int arg2, int arg3, int arg4)
 {
     int si, di;
     int l_2, l_4, l_6, l_8, l_10, l_12, l_14, l_18, l_1A, l_1C;              /* 131:0x831CB..0x831D2 */
@@ -11259,7 +11259,7 @@ int far ovl112_0x831CB(int a, int arg2, int arg3, int arg4)
         if (F423_W(F423_BU(a) + F423_BU_WORD_UNKNOWN_18) & F423_BU18_UNKNOWN_1800) {             /* 131:0x832C4..0x832D8 */
             if (F423_G(F423_DSADDR_UNKNOWN_BD92) >= F423_BD92_UNKNOWN_3E8)                  /* 131:0x832DA..0x832E0 */
                 return F423_RET_UNKNOWN_0;                                        /* 131:0x83306, 0x83321..0x83323 */
-            ovl113_0x87BAA(a);                                               /* 131:0x832E2..0x832EA, call 0x832E5 */
+            FUN_87BAA(a);                                                    /* 131:0x832E2..0x832EA, call 0x832E5 */
             F423_BU(a)[F423_BU_UNKNOWN_07] = 0;                                        /* 131:0x832EB..0x832F9 */
             return F423_RET_UNKNOWN_1;                                            /* 131:0x832FE..0x83301 */
             /* 131:0x83304 jmp 0x83308: unreachable */
@@ -11270,17 +11270,17 @@ int far ovl112_0x831CB(int a, int arg2, int arg3, int arg4)
         if (l_2 == 0)                                                        /* 131:0x8331B..0x8331F */
             return F423_RET_UNKNOWN_0;                                            /* 131:0x83321..0x83323 */
         do {
-            ovl112_0x83180();                                                /* 131:0x83326..0x83327 */
-            si = ovl112_0x83F12(a, &l_8);                                    /* 131:0x8332A..0x83338, call 0x83333 */
+            FUN_83180();                                                     /* 131:0x83326..0x83327 */
+            si = FUN_83F12(a, &l_8);                                         /* 131:0x8332A..0x83338, call 0x83333 */
             if (si <= 0 || (signed char)F423_SP(si)[F423_SP_UNKNOWN_15] < F423_SP15_UNKNOWN_11) { /* 131:0x8333A..0x83350 */
                 F423_G(F423_DSADDR_UNKNOWN_9C8E) = F423_V9C8E_UNKNOWN_3;                    /* 131:0x83352 */
-                ovl112_0x83180();                                            /* 131:0x83358..0x83359 */
+                FUN_83180();                                                 /* 131:0x83358..0x83359 */
             }
-        } while (ovl112_0x846C8(si) != 0);                                   /* 131:0x8335C..0x83365, call 0x8335F */
+        } while (FUN_846C8(si) != 0);                                        /* 131:0x8335C..0x83365, call 0x8335F */
         if ((signed char)F423_SP(si)[F423_SP_UNKNOWN_15] < F423_SP15_UNKNOWN_11             /* 131:0x83367..0x83379 */
          || l_1A == F423_L1A_UNKNOWN_1) {                                         /* 131:0x8337B..0x8337F */
-            ovl163_0xF2840();                                                /* 131:0x83381 */
-            res_0x1278A();                                                   /* 131:0x83386 */
+            FUN_F2840();                                                     /* 131:0x83381 */
+            FUN_1278A();                                                     /* 131:0x83386 */
             Combat_Screen_Draw();                                            /* 131:0x8338B */
             PageFlip_FX();                                                   /* 131:0x83390 */
         }
@@ -11288,7 +11288,7 @@ int far ovl112_0x831CB(int a, int arg2, int arg3, int arg4)
     goto L_8345D;                                                            /* 131:0x8330C, 0x83395 */
 
 L_83398:
-    ovl139_0xBBB4E();                                                        /* 131:0x83398 */
+    FUN_BBB4E();                                                             /* 131:0x83398 */
     if (a < F423_ARG_PLAYER_BASE_14                                               /* 131:0x8339D..0x833A1 */
      && (signed char)F423_BU(a)[F423_BU_UNKNOWN_41] > 0                                /* 131:0x833A3..0x833B6 */
      && F423_W(F423_BU(a) + F423_BU_WORD_UNKNOWN_54) == F423_BU54_UNKNOWN_6B) {                  /* 131:0x833B8..0x833CB */
@@ -11296,7 +11296,7 @@ L_83398:
                  + F423_PW9F50_STRIDE_1C * (signed char)F423_UN(F423_W(F423_BU(a) + F423_BU_UNIT_IDX_30))[F423_UN_UNKNOWN_06]))
                  [F423_R9136_UNKNOWN_2B];                                         /* 131:0x833CD..0x83416, 0x83421 */
     } else {
-        si = ovl139_0xB9B60(a);                                              /* 131:0x83418..0x83421, call 0x8341B */
+        si = FUN_B9B60(a);                                                   /* 131:0x83418..0x83421, call 0x8341B */
     }
     if (si > 0 && a < F423_ARG_PLAYER_BASE_14) {                                  /* 131:0x83423..0x8342B */
         F423_BU(a)[F423_BU_UNKNOWN_43] = (char)a;                                      /* 131:0x8342D..0x8343E */
@@ -11315,19 +11315,19 @@ L_8345D:
         l_4 = F423_G(F423_DSADDR_UNKNOWN_9F1C);                                        /* 131:0x8349D..0x834A0 */
         F423_G(F423_DSADDR_UNKNOWN_9F1C) = si;                                         /* 131:0x834A3 */
         if (a > F423_ARG_LAST_UNIT_13)                                            /* 131:0x834A7..0x834AB */
-            F423_G(F423_DSADDR_UNKNOWN_9F18) = ovl121_0x9807C(F423_A9807C_UNKNOWN_0, si, F423_A9807C_UNKNOWN_1); /* 131:0x834AD..0x834BD, 0x834D0, call 0x834B5 */
+            F423_G(F423_DSADDR_UNKNOWN_9F18) = FUN_9807C(F423_A9807C_UNKNOWN_0, si, F423_A9807C_UNKNOWN_1); /* 131:0x834AD..0x834BD, 0x834D0, call 0x834B5 */
         else
             F423_G(F423_DSADDR_UNKNOWN_9F18) = F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A);         /* 131:0x834BF..0x834D0 */
-        di = ovl136_0xB54BD(si, l_8, a);                                     /* 131:0x834D3..0x834E2, call 0x834DA */
+        di = FUN_B54BD(si, l_8, a);                                          /* 131:0x834D3..0x834E2, call 0x834DA */
         if (a > F423_ARG_LAST_UNIT_13)                                            /* 131:0x834E4..0x834E8 */
-            l_6 = di - (int)((long)ovl121_0x98189(l_10, si) * (long)di / 100L);
-                          /* 131:0x834EA..0x83514; call 0x834FA; res_0x02FFE at 0x83504, res_0x03034 at 0x8350B */
+            l_6 = di - (int)((long)FUN_98189(l_10, si) * (long)di / 100L);
+                          /* 131:0x834EA..0x83514; call 0x834FA; res_0x02FFE_lmul at 0x83504, res_0x03034_ldiv at 0x8350B */
         else
             l_6 = di;                                                        /* 131:0x83519 */
         F423_G(F423_DSADDR_UNKNOWN_9F18) = l_2;                                        /* 131:0x8351C..0x8351F */
         F423_G(F423_DSADDR_UNKNOWN_9F1C) = l_4;                                        /* 131:0x83522..0x83525 */
-        ovl163_0xF2840();                                                    /* 131:0x83528 */
-        res_0x1278A();                                                       /* 131:0x8352D */
+        FUN_F2840();                                                         /* 131:0x83528 */
+        FUN_1278A();                                                         /* 131:0x8352D */
         Combat_Screen_Draw();                                                /* 131:0x83532 */
         PageFlip_FX();                                                       /* 131:0x83537 */
         goto L_8372E;                                                        /* 131:0x8353C, 0x836FE */
@@ -11337,13 +11337,13 @@ L_8345D:
         di = F423_PW(l_10, F423_DSADDR_PW_UNKNOWN_9F16);                               /* 131:0x83548..0x83552 */
         if ((F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A) << 2) < di)                      /* 131:0x83556..0x8356D */
             di = F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A) << 2;                        /* 131:0x8356F..0x83584 */
-        l_12 = ovl112_0x84EAD(l_10);                                         /* 131:0x83586..0x8358F, call 0x8358B */
+        l_12 = FUN_84EAD(l_10);                                              /* 131:0x83586..0x8358F, call 0x8358B */
         if ((int)(10L * (long)F423_PW(l_10, F423_DSADDR_PW_UNKNOWN_A126) / (long)l_12)
                 < di + F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A))
-                          /* 131:0x83592..0x835D3; res_0x02FFE at 0x835B0, res_0x03034 at 0x835B7 */
+                          /* 131:0x83592..0x835D3; res_0x02FFE_lmul at 0x835B0, res_0x03034_ldiv at 0x835B7 */
             di = (int)(10L * (long)F423_PW(l_10, F423_DSADDR_PW_UNKNOWN_A126) / (long)l_12)
                  - F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A);
-                          /* 131:0x835D5..0x83612; res_0x02FFE at 0x835F3, res_0x03034 at 0x835FA */
+                          /* 131:0x835D5..0x83612; res_0x02FFE_lmul at 0x835F3, res_0x03034_ldiv at 0x835FA */
     } else {                                                                 /* 131:0x83614 jmp 0x8365C */
         di = l_1C - F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A);                          /* 131:0x83616..0x8362A */
         if ((F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A) << 2) < di)                      /* 131:0x8362C..0x83643 */
@@ -11359,15 +11359,15 @@ L_8345D:
         l_12 = di;                                                           /* 131:0x836BB */
     di = l_14 + l_12;                                                        /* 131:0x836BE..0x836C4 */
     if (a > F423_ARG_LAST_UNIT_13)                                                /* 131:0x836C6..0x836CA */
-        l_6 = di - (int)((long)ovl121_0x98189(l_10, si) * (long)di / 100L);
-                          /* 131:0x836CC..0x836F6; call 0x836DC; res_0x02FFE at 0x836E6, res_0x03034 at 0x836ED */
+        l_6 = di - (int)((long)FUN_98189(l_10, si) * (long)di / 100L);
+                          /* 131:0x836CC..0x836F6; call 0x836DC; res_0x02FFE_lmul at 0x836E6, res_0x03034_ldiv at 0x836ED */
     else
         l_6 = di;                                                            /* 131:0x836FB */
     goto L_8372E;                                                            /* 131:0x836F9, 0x836FE */
 
 L_83700:
     if (a > F423_ARG_LAST_UNIT_13)                                                /* 131:0x83700..0x83704 */
-        di = ovl121_0x9807C(l_10, si, F423_A9807C_UNKNOWN_1);                     /* 131:0x83706..0x83718, call 0x8370E */
+        di = FUN_9807C(l_10, si, F423_A9807C_UNKNOWN_1);                          /* 131:0x83706..0x83718, call 0x8370E */
     else
         di = F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A);                                 /* 131:0x8371A..0x83727 */
     l_6 = di;                                                                /* 131:0x8372B */
@@ -11392,7 +11392,7 @@ L_83BED:
 }
 
 /* 131:0xB9B60  overlay 139 slot 0, far 0458:0020 */
-int far ovl139_0xB9B60(int a)
+int far FUN_B9B60(int a)
 {
     int si, di, l_2, l_4, l_6, l_8, l_A;
     int list[92];                                /* bp-0xC2..bp-0xB */         /* 131:0xB9B60..0xB9B68 */
@@ -11402,12 +11402,12 @@ int far ovl139_0xB9B60(int a)
     else l_8 = (signed char)F423_BU(si)[F423_BU_PLAYER_IDX_35];                        /* 131:0xB9B78..0xB9B8A */
     l_2 = 0;                                                                 /* 131:0xB9B8D */
     l_4 = 0;                                                                 /* 131:0xB9B92 */
-    if (si > F423_ARG_LAST_UNIT_13) di = ovl112_0x84EAD(si - F423_ARG_PLAYER_BASE_14); /* 131:0xB9B97..0xB9BAA, call 0xB9BA2 */
+    if (si > F423_ARG_LAST_UNIT_13) di = FUN_84EAD(si - F423_ARG_PLAYER_BASE_14); /* 131:0xB9B97..0xB9BAA, call 0xB9BA2 */
     else di = F423_ABC1C9_UNKNOWN_1;                                              /* 131:0xB9BAC */
-    ovl139_0xBC1C9(si, list, di);                                            /* 131:0xB9BAF..0xB9BBB, call 0xB9BB8 */
-    l_A = ovl124_0x9EAAF(l_8);                                               /* 131:0xB9BBE..0xB9BC7, call 0xB9BC1 */
+    FUN_BC1C9(si, list, di);                                                 /* 131:0xB9BAF..0xB9BBB, call 0xB9BB8 */
+    l_A = FUN_9EAAF(l_8);                                                    /* 131:0xB9BBE..0xB9BC7, call 0xB9BC1 */
     for (l_6 = 0; l_6 < F423_G(F423_DSADDR_UNKNOWN_C926); l_6++) {                     /* 131:0xB9BCA..0xB9BCF, 0xB9C06..0xB9C10 */
-        di = ovl139_0xB9C1D(l_8, list[l_6], l_A);                            /* 131:0xB9BD1..0xB9BEC, call 0xB9BE6 */
+        di = FUN_B9C1D(l_8, list[l_6], l_A);                                 /* 131:0xB9BD1..0xB9BEC, call 0xB9BE6 */
         if (di > l_2) {                                                      /* 131:0xB9BEE..0xB9BF1 */
             l_2 = di;                                                        /* 131:0xB9BF3 */
             l_4 = list[l_6];                                                 /* 131:0xB9BF6..0xB9C03 */
@@ -11417,13 +11417,13 @@ int far ovl139_0xB9B60(int a)
 }
 
 /* 131:0xBBB4E  overlay 139 slot 3, far 0458:002F */
-void far ovl139_0xBBB4E(void)
+void far FUN_BBB4E(void)
 {
     int si, di, l_2;
     int list[92];                                /* bp-0xBA..bp-0x3 */         /* 131:0xBBB4E..0xBBB56 */
 
-    l_2 = ovl112_0x84EAD(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER));                  /* 131:0xBBB57..0xBBB61, call 0xBBB5B */
-    ovl139_0xBC1C9(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER) + F423_ARG_PLAYER_BASE_14, list, l_2);  /* 131:0xBBB64..0xBBB78, call 0xBBB75 */
+    l_2 = FUN_84EAD(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER));                       /* 131:0xBBB57..0xBBB61, call 0xBBB5B */
+    FUN_BC1C9(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER) + F423_ARG_PLAYER_BASE_14, list, l_2);       /* 131:0xBBB64..0xBBB78, call 0xBBB75 */
     for (si = 0; si < F423_G(F423_DSADDR_UNKNOWN_C926); si++) {                        /* 131:0xBBB7B..0xBBB7D, 0xBBBEF, 0xBBBF0..0xBBBF4 */
         di = (signed char)F423_SP(list[si])[F423_SP_UNKNOWN_15];                       /* 131:0xBBB7F..0xBBB9B */
         if (di == F423_SP15_UNKNOWN_04 || di == F423_SP15_UNKNOWN_16 || di == F423_SP15_UNKNOWN_0C
@@ -11431,8 +11431,8 @@ void far ovl139_0xBBB4E(void)
          || list[si] == F423_SPELL_ID_49)                                         /* 131:0xBBB9D..0xBBBC3 */
             F423_G(F423_DSADDR_UNKNOWN_92AE) |= 1U << F423_SP(list[si])[F423_SP_UNKNOWN_17];     /* 131:0xBBBC5..0xBBBEB */
     }
-    l_2 = ovl112_0x84EAD(F423_G(F423_DSADDR_COMBAT_DEFENDER_PLAYER));                  /* 131:0xBBBF6..0xBBC00, call 0xBBBFA */
-    ovl139_0xBC1C9(F423_G(F423_DSADDR_COMBAT_DEFENDER_PLAYER) + F423_ARG_PLAYER_BASE_14, list, l_2);  /* 131:0xBBC03..0xBBC17, call 0xBBC14 */
+    l_2 = FUN_84EAD(F423_G(F423_DSADDR_COMBAT_DEFENDER_PLAYER));                       /* 131:0xBBBF6..0xBBC00, call 0xBBBFA */
+    FUN_BC1C9(F423_G(F423_DSADDR_COMBAT_DEFENDER_PLAYER) + F423_ARG_PLAYER_BASE_14, list, l_2);       /* 131:0xBBC03..0xBBC17, call 0xBBC14 */
     for (si = 0; si < F423_G(F423_DSADDR_UNKNOWN_C926); si++) {                        /* 131:0xBBC1A..0xBBC1C, 0xBBC9E, 0xBBC9F..0xBBCA5 */
         di = (signed char)F423_SP(list[si])[F423_SP_UNKNOWN_15];                       /* 131:0xBBC1F..0xBBC3B */
         if (di == F423_SP15_UNKNOWN_04 || di == F423_SP15_UNKNOWN_0C || di == F423_SP15_UNKNOWN_16
@@ -11440,8 +11440,8 @@ void far ovl139_0xBBB4E(void)
          || list[si] == F423_SPELL_ID_49 || list[si] == F423_SPELL_ID_5D)              /* 131:0xBBC3D..0xBBC72 */
             F423_G(F423_DSADDR_UNKNOWN_92AC) |= 1U << F423_SP(list[si])[F423_SP_UNKNOWN_17];     /* 131:0xBBC74..0xBBC9A */
     }
-    ovl139_0xBBCCC(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER), (int near *)F423_DSADDR_UNKNOWN_92A2); /* 131:0xBBCA8..0xBBCB6, call 0xBBCB2 */
-    ovl139_0xBBCCC(F423_G(F423_DSADDR_COMBAT_DEFENDER_PLAYER), (int near *)F423_DSADDR_UNKNOWN_9298); /* 131:0xBBCB7..0xBBCC5, call 0xBBCC1 */
+    FUN_BBCCC(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER), (int near *)F423_DSADDR_UNKNOWN_92A2); /* 131:0xBBCA8..0xBBCB6, call 0xBBCB2 */
+    FUN_BBCCC(F423_G(F423_DSADDR_COMBAT_DEFENDER_PLAYER), (int near *)F423_DSADDR_UNKNOWN_9298); /* 131:0xBBCB7..0xBBCC5, call 0xBBCC1 */
 }                                                                            /* 131:0xBBCC6..0xBBCCB */
 
 /* ===========================================================================
@@ -11489,7 +11489,7 @@ void far ovl139_0xBBB4E(void)
 #define F430_9EAAF_RET_UNKNOWN_5        5
 
 /* 0x9F7B8(side): 1 when 0x9EAAF(side) == 0 and side has a hero or only flagged units */
-int16_t ovl124_0x9F7B8(int16_t side)                                  /* 131:0x9F7B8 */
+int16_t FUN_9F7B8(int16_t side)                                       /* 131:0x9F7B8 */
 {
     int16_t ratio_class;                        /* [bp-2] */
     int16_t hero_count = 0;                     /* di      131:0x9F7C0 */
@@ -11497,7 +11497,7 @@ int16_t ovl124_0x9F7B8(int16_t side)                                  /* 131:0x9
     int16_t count      = 0;                     /* [bp-6]  131:0x9F7C7 */
     int16_t i;                                  /* si */
 
-    ratio_class = ovl124_0x9EAAF(side);                               /* 131:0x9F7CC..0x9F7D4, push cs; call 0x9F7D0 */
+    ratio_class = FUN_9EAAF(side);                                    /* 131:0x9F7CC..0x9F7D4, push cs; call 0x9F7D0 */
     if (ratio_class != F430_9EAAF_RET_UNKNOWN_0)                      /* 131:0x9F7D7 */
         return 0;                                                     /* 131:0x9F7DD -> 0x9F891 */
     for (i = 0; i < _combat_total_unit_count; i++) {                  /* 131:0x9F7E0, 0x9F876, 0x9F877 */
@@ -11520,7 +11520,7 @@ int16_t ovl124_0x9F7B8(int16_t side)                                  /* 131:0x9
 }
 
 /* 0x9EAAF(side): compares side's counted strength with every other controller's */
-int16_t ovl124_0x9EAAF(int16_t side)                                  /* 131:0x9EAAF */
+int16_t FUN_9EAAF(int16_t side)                                       /* 131:0x9EAAF */
 {
     int16_t own_strength   = 0;                 /* di      131:0x9EAB7 */
     int16_t enemy_strength = 0;                 /* [bp-2]  131:0x9EAB9 */
@@ -11537,7 +11537,7 @@ int16_t ovl124_0x9EAAF(int16_t side)                                  /* 131:0x9
          && battle_units[i].target_battle_unit_idx == F430_TARGET_BU_UNKNOWN_FF   /* 131:0x9EAF8 */
          && battle_units[i].controller_idx != F430_CONTROLLER_IDX_UNKNOWN_0)      /* 131:0x9EB0C */
             continue;                                                 /* 131:0x9EB13 */
-        strength = f_0xBB9DF(i);                                      /* 131:0x9EB16..0x9EB1D, lcall 0x9EB17 */
+        strength = FUN_BB9DF(i);                                      /* 131:0x9EB16..0x9EB1D, lcall 0x9EB17 */
         if (battle_units[i].controller_idx == side) {                 /* 131:0x9EB2D..0x9EB35 */
             own_strength += strength;                                 /* 131:0x9EB37 */
             own_attack += battle_units[i].melee + battle_units[i].ranged;     /* 131:0x9EB47..0x9EB61 */
@@ -11566,7 +11566,7 @@ int16_t ovl124_0x9EAAF(int16_t side)                                  /* 131:0x9
 }
 
 /* 0xBB9DF(bu_idx): a battle unit's strength score */
-int16_t f_0xBB9DF(int16_t bu_idx)                                     /* 131:0xBB9DF */
+int16_t FUN_BB9DF(int16_t bu_idx)                                     /* 131:0xBB9DF */
 {
     int16_t magic_ranged;                       /* [bp-2] */
     int16_t rt_arg;                             /* ax at 131:0xBBA2F */
@@ -11579,17 +11579,17 @@ int16_t f_0xBB9DF(int16_t bu_idx)                                     /* 131:0xB
         magic_ranged = 0;                                             /* 131:0xBBA27 */
         rt_arg = F430_RAT_NONE;                                       /* 131:0xBBA2C */
     }
-    strength = f_0x800CA(battle_units[bu_idx].melee,                  /* 131:0xBBA78 */
+    strength = FUN_800CA(battle_units[bu_idx].melee,                  /* 131:0xBBA78 */
                          magic_ranged,                                /* 131:0xBBA68 */
                          battle_units[bu_idx].Cur_Figures,            /* 131:0xBBA62 */
                          battle_units[bu_idx].attack_attributes
                        | battle_units[bu_idx].melee_attack_attributes,          /* 131:0xBBA3D..0xBBA50 */
                          rt_arg);                                     /* 131:0xBBA2F; lcall 0xBBA7D; di=ax 0xBBA85 */
-    strength += f_0x7FF43(battle_units[bu_idx].hits * battle_units[bu_idx].Cur_Figures
+    strength += FUN_7FF43(battle_units[bu_idx].hits * battle_units[bu_idx].Cur_Figures
                           - battle_units[bu_idx].front_figure_damage,           /* 131:0xBBAA7..0xBBAD8 */
                           battle_units[bu_idx].defense);              /* 131:0xBBA94; lcall 0xBBADB; add 0xBBAE2 */
     if (Battle_Unit_Has_Ranged_Attack(bu_idx) != 0)                   /* 131:0xBBAE4..0xBBAED, lcall 0xBBAE5 */
-        strength += f_0x7FFC2(battle_units[bu_idx].ranged,            /* 131:0xBBB34 */
+        strength += FUN_7FFC2(battle_units[bu_idx].ranged,            /* 131:0xBBB34 */
                               battle_units[bu_idx].Cur_Figures,       /* 131:0xBBB21 */
                               battle_units[bu_idx].attack_attributes
                             | battle_units[bu_idx].ranged_attack_attributes);   /* 131:0xBBAFC..0xBBB0F; lcall 0xBBB3A; add 0xBBB42 */
@@ -11597,7 +11597,7 @@ int16_t f_0xBB9DF(int16_t bu_idx)                                     /* 131:0xB
 }
 
 /* 0x7FF43(hp_total, defense): the hit-point term; switch table at 0x7FFBA (evidence) */
-int16_t f_0x7FF43(int16_t hp_total, int16_t defense)                  /* 131:0x7FF43 */
+int16_t FUN_7FF43(int16_t hp_total, int16_t defense)                  /* 131:0x7FF43 */
 {
     int16_t v = hp_total * 3;                                         /* 131:0x7FF4B..0x7FF53 */
     if (defense > 3)                                                  /* 131:0x7FF55 */
@@ -11612,7 +11612,7 @@ int16_t f_0x7FF43(int16_t hp_total, int16_t defense)                  /* 131:0x7
 }
 
 /* 0x7FFC2(ranged, figures, attack_flags): the conventional-ranged term */
-int16_t f_0x7FFC2(int16_t ranged, int16_t figures, int16_t attack_flags)   /* 131:0x7FFC2 */
+int16_t FUN_7FFC2(int16_t ranged, int16_t figures, int16_t attack_flags)   /* 131:0x7FFC2 */
 {
     int16_t total = 0;                                                /* cx 131:0x7FFCD */
     if (ranged == 0)                                                  /* 131:0x7FFCF */
@@ -11643,7 +11643,7 @@ int16_t f_0x7FFC2(int16_t ranged, int16_t figures, int16_t attack_flags)   /* 13
 
 /* 0x800CA(melee, magic_ranged, figures, attack_flags, rt): the attack term;
  * switch tables at 0x8025D (melee) and 0x80255 (magic_ranged) (evidence) */
-int16_t f_0x800CA(int16_t melee, int16_t magic_ranged, int16_t figures,
+int16_t FUN_800CA(int16_t melee, int16_t magic_ranged, int16_t figures,
                   int16_t attack_flags, int16_t rt)                   /* 131:0x800CA */
 {
     int16_t total;                              /* cx */
@@ -11881,10 +11881,10 @@ long    far res_0x03034_ldiv(long a, long b);        /* signed a/b (far 0000:063
                                                         at 0x30D2                                 */
 int16_t far Random(int16_t range);                   /* 1..range for range 20                     */
 void    far FUN_6D3EE(void);
-int16_t far ovl111_0x81353(int16_t s);
-int16_t far ovl111_0x82FA1(int16_t p);
-int16_t far ovl121_0x98189(int16_t p, int16_t s);
-int16_t far ovl121_0x9807C(int16_t p, int16_t s, int16_t mode);
+int16_t far FUN_81353(int16_t s);
+int16_t far FUN_82FA1(int16_t p);
+int16_t far FUN_98189(int16_t p, int16_t s);
+int16_t far FUN_9807C(int16_t p, int16_t s, int16_t mode);
 /* placeholders for unreconstructed code: each returns what the routine returns on that path */
 int16_t far unreconstructed_B9C1D_cases_0xB9DCF_0xBB816(int16_t p, int16_t s, int16_t x,
             int16_t *score, uint16_t jt_word);       /* may add to *score and re-enter 0xBB816   */
@@ -11892,7 +11892,7 @@ int16_t far unreconstructed_80330_arm(int16_t s, int16_t p, int16_t *out1, int16
             int16_t *l02, int16_t *ret, uint16_t jt_word);
 
 /* ================= 0xBC1C9 (overlay 139), whole ================= */
-void far ovl139_0xBC1C9(int16_t who, int16_t *list, int16_t n)
+void far FUN_BC1C9(int16_t who, int16_t *list, int16_t n)
 {
     int16_t p, g, i, c, k, limit, s;    /* bp-2, bp-4, bp-6, bp-8, bp-0xA, bp-0xC, si */
 
@@ -11939,7 +11939,7 @@ void far ovl139_0xBC1C9(int16_t who, int16_t *list, int16_t n)
             if (F423B_SPL_B18(s) == F423B_SPL18_UNKNOWN_1)             /* 131:0xBC35A 131:0xBC35F */
                 continue;
             if (who > F423B_BC1C9_WHO_SPLIT_13)                        /* 131:0xBC361 131:0xBC364 */
-                c = ovl121_0x9807C(p, s, F423B_9807C_MODE_UNKNOWN_1);  /* 131:0xBC366 131:0xBC36E */
+                c = FUN_9807C(p, s, F423B_9807C_MODE_UNKNOWN_1);       /* 131:0xBC366 131:0xBC36E */
             else
                 c = F423B_SPL_W1A(s);                                  /* 131:0xBC378 131:0xBC385 */
                                                                        /* c stored: 131:0xBC389 */
@@ -11968,11 +11968,11 @@ void far ovl139_0xBC1C9(int16_t who, int16_t *list, int16_t n)
 }
 
 /* ================= 0x9807C (overlay 121 slot 2, far 03C8:002A), whole ================= */
-int16_t far ovl121_0x9807C(int16_t p, int16_t s, int16_t mode)
+int16_t far FUN_9807C(int16_t p, int16_t s, int16_t mode)
 {
     int16_t r, any, q, c;               /* bp-6, bp-4, bp-2, si */
 
-    r = ovl121_0x98189(p, s);                                          /* 131:0x98084 131:0x9808D 131:0x98092 */
+    r = FUN_98189(p, s);                                               /* 131:0x98084 131:0x9808D 131:0x98092 */
     c = F423B_SPL_W1A(s);                                              /* 131:0x980A2 */
     if (F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_0                      /* 131:0x980B3 131:0x980B8 */
         || F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_3) {                /* 131:0x980C7 131:0x980CC */
@@ -11995,7 +11995,7 @@ int16_t far ovl121_0x9807C(int16_t p, int16_t s, int16_t mode)
 }
 
 /* ================= 0x98189 (overlay 121 slot 3, far 03C8:002F), whole ================= */
-int16_t far ovl121_0x98189(int16_t p, int16_t s)
+int16_t far FUN_98189(int16_t p, int16_t s)
 {
     int16_t w, d, acc;                  /* bp-4, bp-2, cx */
 
@@ -12030,7 +12030,7 @@ int16_t far ovl121_0x98189(int16_t p, int16_t s)
 }
 
 /* ================= 0x84EAD (overlay 112 slot 1, far 0380:0025), whole ================= */
-int16_t far ovl112_0x84EAD(int16_t p)
+int16_t far FUN_84EAD(int16_t p)
 {
     int16_t a1, a0, d;                  /* bp-2, si, di */
 
@@ -12064,12 +12064,12 @@ int16_t far ovl112_0x84EAD(int16_t p)
  * Table words other than 0x1CB6 go to the unreconstructed cases [0xB9DCF,0xBB816) via the
  * placeholder; its return stands for the scorer's return on that path, including any of the
  * 46 "jmp 0xBB816" re-entries into the tail (addendum §3). ===== */
-int16_t far ovl139_0xB9C1D(int16_t p, int16_t s, int16_t x /* [bp+0xA]: not read in the extent */)
+int16_t far FUN_B9C1D(int16_t p, int16_t s, int16_t x /* [bp+0xA]: not read in the extent */)
 {
     int16_t t[5][6];                    /* bp-0x4C .. bp-0x12; t[j][c] at bp-0x4C+0xC*j+2*c */
     int16_t l10, r, n_35ne_34z, l0A, l08, l06, score, i; /* bp-0x10,-0xE,-0xC,-0xA,-8,-6,-2, si */
 
-    FUN_6D3EE();                                                        /* 131:0xB9C25 */
+    FUN_6D3EE();                                                       /* 131:0xB9C25 */
     n_35ne_34z = 0;                                                    /* 131:0xB9C2A */
     for (i = 0; i < _combat_total_unit_count; i++)                     /* 131:0xB9C2F 131:0xB9C61 131:0xB9C62 131:0xB9C66 */
         if (F423B_R922A_B35(i) != p                                    /* 131:0xB9C45 131:0xB9C48 */
@@ -12117,7 +12117,7 @@ int16_t far ovl139_0xB9C1D(int16_t p, int16_t s, int16_t x /* [bp+0xA]: not read
             l10 = 0;                                                   /* 131:0xB9D8C */
     }
 
-    r = ovl111_0x80330(s, p, &score, &score);                          /* 131:0xB9D91 131:0xB9D9F 131:0xB9DA7 */
+    r = FUN_80330(s, p, &score, &score);                               /* 131:0xB9D91 131:0xB9D9F 131:0xB9DA7 */
     if (r < 0)                                                         /* 131:0xB9DAA 131:0xB9DAE */
         return F423B_B9C1D_RET_UNKNOWN_M1;                             /* 131:0xB9DB0 */
     score = 0;                                                         /* 131:0xB9DB6 */
@@ -12128,7 +12128,7 @@ int16_t far ovl139_0xB9C1D(int16_t p, int16_t s, int16_t x /* [bp+0xA]: not read
         return unreconstructed_B9C1D_cases_0xB9DCF_0xBB816(
                    p, s, x, &score, F423B_B9C1D_JT[s - 1]);            /* 131:0xB9DCA */
 tail:                                  /* default target and common tail */
-    score = (int16_t)(score + ovl121_0x98189(p, s) / 2);  /* toward zero */ /* 131:0xBB816 131:0xBB81C 131:0xBB828 */
+    score = (int16_t)(score + FUN_98189(p, s) / 2);       /* toward zero */ /* 131:0xBB816 131:0xBB81C 131:0xBB828 */
     score = (int16_t)(score + Random(F423B_B9C1D_RAND_RANGE));         /* 131:0xBB82B 131:0xBB82F 131:0xBB835 */
     return score;                                                      /* 131:0xBB838 */
 }
@@ -12137,7 +12137,7 @@ tail:                                  /* default target and common tail */
  * (0x810EF), 0x13 (0x8130D) and default (0x81314). Every other table word (arms 0x81247,
  * 0x807B5, 0x80366, 0x81166, 0x805B9, 0x80AED, 0x80F1F, 0x809AB, 0x80D3E, 0x81238) goes to
  * the placeholder. ===== */
-int16_t far ovl111_0x80330(int16_t s, int16_t p, int16_t *out1, int16_t *out2)
+int16_t far FUN_80330(int16_t s, int16_t p, int16_t *out1, int16_t *out2)
 {
     int16_t l02, ret, side, cls;        /* bp-2, bp-6, bp-8, bx */
 
@@ -12156,9 +12156,9 @@ int16_t far ovl111_0x80330(int16_t s, int16_t p, int16_t *out1, int16_t *out2)
             return F423B_80330_RET_UNKNOWN_M1;                         /* 131:0x81127 */
         if (s == F423B_SPELLDAT_80_TRUE_LIGHT                          /* 131:0x8112D 131:0x81132 */
             || s == F423B_SPELLDAT_A9_DARKNESS)                        /* 131:0x81134 131:0x81139 */
-            ret = ovl111_0x81353(s);                                   /* 131:0x8113B 131:0x81140 131:0x81144 */
+            ret = FUN_81353(s);                                        /* 131:0x8113B 131:0x81140 131:0x81144 */
         else if (s == F423B_SPELLDAT_96_HOLY_WORD)                     /* 131:0x81149 131:0x8114E */
-            ret = ovl111_0x82FA1(p);                                   /* 131:0x81150 131:0x81155 131:0x81159 */
+            ret = FUN_82FA1(p);                                        /* 131:0x81150 131:0x81155 131:0x81159 */
         else
             ret = F423B_80330_RET_UNKNOWN_63;                          /* 131:0x8115E */
         break;                                                         /* 131:0x81163 */
@@ -12254,7 +12254,7 @@ extern int16_t _combat_defender_player, _combat_attacker_player, _combat_total_u
 #define F511_BU_STRIDE                 0x6E
 
 /* ---------------------------------------------------------------- 0x89AED */
-int16_t ovl114_0x89AED(int16_t i, int16_t mode)
+int16_t FUN_89AED(int16_t i, int16_t mode)
 {
     int16_t t, a, r, l_8, j;
 
@@ -12267,7 +12267,7 @@ int16_t ovl114_0x89AED(int16_t i, int16_t mode)
     l_8 = battle_units[i].controller_idx;            /* never read */          /* 131:0x89B36 */
     t = F511_TARGET_UNSET;                                           /* 131:0x89B39 */
     r = Battle_Unit_Has_Ranged_Attack(i);                          /* 131:0x89B3F 131:0x89B45 */
-    t = ovl114_0x89ED6(i, &a, r);                                    /* 131:0x89B52 131:0x89B58 */
+    t = FUN_89ED6(i, &a, r);                                         /* 131:0x89B52 131:0x89B58 */
 
     if (t > F511_TARGET_UNSET && r == F507_MODE_RANGED               /* 131:0x89B5B 131:0x89B61 */
         && battle_units[i].ranged_type / F511_RANGED_TYPE_DECADE_DIV == F511_RANGED_TYPE_DECADE_2 /* 131:0x89B7F */
@@ -12279,7 +12279,7 @@ int16_t ovl114_0x89AED(int16_t i, int16_t mode)
         && (a == F511_ACTION_UNKNOWN_0 || a == F511_ACTION_UNKNOWN_14D   /* 131:0x89BDB 131:0x89BE1 */
             || a == F511_ACTION_UNKNOWN_65 || a == F511_ACTION_UNKNOWN_66)) { /* 131:0x89BE8 131:0x89BEE */
         r = F507_MODE_MELEE;                                         /* 131:0x89BF4 */
-        t = ovl114_0x89ED6(i, &a, r);                                /* 131:0x89C03 131:0x89C09 */
+        t = FUN_89ED6(i, &a, r);                                     /* 131:0x89C03 131:0x89C09 */
         if (a == F511_ACTION_UNKNOWN_65 || a == F511_ACTION_UNKNOWN_66) /* 131:0x89C0C 131:0x89C12 */
             a = F511_ACTION_UNKNOWN_64;                              /* 131:0x89C18 */
     }
@@ -12327,7 +12327,7 @@ int16_t ovl114_0x89AED(int16_t i, int16_t mode)
  * 0x9B590, which it calls. */
 
 /* ---------------------------------------------------------------- 0x6D74C */
-int16_t ovl91_0x6D74C(int16_t u)
+int16_t FUN_6D74C(int16_t u)
 {
     int16_t ctrl, res, k, d;
     uint32_t ench;
@@ -12561,7 +12561,7 @@ extern int16_t g_BD92;                 /* compared with 1000, 0x89F19 */
 extern void far *g_9136;               /* far ptr; 0x32-byte records, byte +0x2B read at 0x8A1B3 */
 
 /* ---- 0x89ED6(i, pa, mode): the target a unit's turn picks ---- */
-int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE */
+int16_t __far FUN_89ED6(int16_t i,                    /* [bp+6] -> di, 0x89EDE */
                              int16_t *pa,             /* [bp+8], near: the caller's action word */
                              int16_t mode)            /* [bp+0xA] */
 {
@@ -12602,7 +12602,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
        call overwrites an earlier success while *pa and best keep the earlier values. */
     if ((BU[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_04) && done == F511_DONE_NO) { /* 131:0x89F92 131:0x89F99 */
         spell = F511_SPELLDAT_68_DOOM_BOLT;                             /* 131:0x89F9F */
-        pick = ovl111_0x80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x89FC2 131:0x89FCA */
+        pick = FUN_80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x89FC2 131:0x89FCA */
         if (pick > F511_TARGET_UNSET) {                                 /* 131:0x89FCD */
             best = F511_SCORE_UNKNOWN_1E;                               /* 131:0x89FD3 */
             *pa = F511_ACTION_UNKNOWN_68;                               /* 131:0x89FDB */
@@ -12610,7 +12610,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
     }
     if ((BU[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_02) && done == F511_DONE_NO) { /* 131:0x89FEC 131:0x89FF3 */
         spell = SPELL_FIREBALL;                                         /* 131:0x89FF9 */
-        pick = ovl111_0x80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A01C 131:0x8A024 */
+        pick = FUN_80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A01C 131:0x8A024 */
         if (pick > F511_TARGET_UNSET) {                                 /* 131:0x8A027 */
             best = F511_SCORE_BASE_10 - Battle_Unit_Defense_Special(pick, F511_DEFARG_1F, F511_DEFARG_21,
                                                        F511_DEFARG_0, F511_DEFARG_2); /* 131:0x8A03F 131:0x8A04C */
@@ -12619,7 +12619,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
     }
     if ((BU[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_01) && done == F511_DONE_NO) { /* 131:0x8A063 131:0x8A06A */
         spell = F511_SPELLDAT_7D_HEALING;                               /* 131:0x8A070 */
-        pick = ovl111_0x80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A093 131:0x8A09B */
+        pick = FUN_80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A093 131:0x8A09B */
         if (pick > F511_TARGET_UNSET) {                                 /* 131:0x8A09E */
             done = F511_DONE_YES;                                       /* 131:0x8A0A4 */
             BU[i].Attribs_2 = BU[i].Attribs_2 ^ F511_ATTRIBS_2_UNKNOWN_01; /* 131:0x8A0B6 131:0x8A0CB */
@@ -12628,7 +12628,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
     }
     if ((BU[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_10) && done == F511_DONE_NO) { /* 131:0x8A0E3 131:0x8A0EA */
         spell = F511_SPELLDAT_05_WEB;                                   /* 131:0x8A0F0 */
-        pick = ovl111_0x80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A113 131:0x8A11B */
+        pick = FUN_80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A113 131:0x8A11B */
         if (pick > F511_TARGET_UNSET) {                                 /* 131:0x8A11E */
             done = F511_DONE_YES;                                       /* 131:0x8A124 */
             *pa = F511_ACTION_UNKNOWN_6E;                               /* 131:0x8A12C */
@@ -12644,7 +12644,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
                     + F511_ITEM_OFF_UNKNOWN_2B);                        /* 131:0x8A1A4 131:0x8A1B9 */
             if (item_spell > 0 && (int8_t)BU[i].Item_Charges > 0) {     /* 131:0x8A1BC 131:0x8A1CF */
                 spell = item_spell;                                     /* 131:0x8A1D9 */
-                pick = ovl111_0x80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A1FA 131:0x8A202 */
+                pick = FUN_80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A1FA 131:0x8A202 */
                 if (pick > F511_TARGET_UNSET) {                         /* 131:0x8A205 */
                     done = F511_DONE_YES;                               /* 131:0x8A20B */
                     *pa = F511_ACTION_UNKNOWN_6B;                       /* 131:0x8A213 */
@@ -12682,7 +12682,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
          && Battle_Unit_In_City_Wall_Box(i) == F511_9EFE3_RESULT_0      /* 131:0x8A36F..0x8A378, lcall 0x8A370 */
          && Battle_Unit_In_City_Wall_Box(k) == F511_9EFE3_RESULT_1)     /* 131:0x8A37A..0x8A384, lcall 0x8A37B */
             continue;                                                   /* 131:0x8A386 */
-        if (ovl91_0x6D74C(k) == F511_6D74C_RESULT_0                     /* 131:0x8A389..0x8A392, lcall 0x8A38A */
+        if (FUN_6D74C(k) == F511_6D74C_RESULT_0                         /* 131:0x8A389..0x8A392, lcall 0x8A38A */
          && !(BU[k].cgx == F507_CGX_UNKNOWN_8                           /* 131:0x8A394..0x8A3A6 */
               && BU[k].cgy == F507_CGY_UNKNOWN_12))                     /* 131:0x8A3A8..0x8A3BA */
             continue;                                                   /* 131:0x8A3BC */
@@ -12798,19 +12798,19 @@ extern int16_t g_824A;                      /* nonzero: 0x2252B calls the callba
 extern int16_t g_825A;                      /* the setter's third argument, 1..9, else 2; its
                                                reader is not read */
 
-void __far ovl105_0x7BE3B(int16_t bu_idx);
-int16_t __far ovl105_0x7BFC0(int16_t bu_idx);
-void __far ovl105_0x7C12F(int16_t bu_idx);
+void __far FUN_7BE3B(int16_t bu_idx);
+int16_t __far FUN_7BFC0(int16_t bu_idx);
+void __far FUN_7C12F(int16_t bu_idx);
 
 /* ---------------------------------------------------------------- 0x774FB (overlay 99) */
-void __far ovl99_0x774FB(void)
+void __far FUN_774FB(void)
 {
     int16_t figs, max_figs, fx;    /* bp-2, bp-4, bp-6 */
     int16_t si, di;
 
-    f_0xD7E27();                                                  /* 131:0x77503 lcall 04C8:0061 */
-    f_0xD65CA();                                                  /* 131:0x77508 lcall 04C8:0034 */
-    f_0xD663D();                                                  /* 131:0x7750D lcall 04C8:0039 */
+    FUN_D7E27();                                                  /* 131:0x77503 lcall 04C8:0061 */
+    FUN_D65CA();                                                  /* 131:0x77508 lcall 04C8:0034 */
+    FUN_D663D();                                                  /* 131:0x7750D lcall 04C8:0039 */
     Update_Sees_Illusions();                                      /* 131:0x77512 lcall 0348:003E */
     for (si = 0; si < _combat_total_unit_count; si++) {           /* 131:0x77517, 0x77705..0x7770C */
         if (BU[si].status != BUS_ACTIVE)                          /* 131:0x7751C..0x7752E */
@@ -12823,29 +12823,29 @@ void __far ovl99_0x774FB(void)
             max_figs = 1;                                         /* 131:0x7758E */
         }
         BU[si].Image_Effect /*+60*/ = F509_IE_NONE;               /* 131:0x77593..0x775A0 */
-        ovl105_0x7B9EA(si);                                       /* 131:0x775A6, call 0x775A7 lcall 0348:0034 */
-        ovl105_0x7C12F(si);                                       /* 131:0x775AD, call 0x775AE */
-        fx = ovl105_0x7BFC0(si);                                  /* 131:0x775B4, call 0x775B5, 0x775BB */
-        ovl105_0x7BE3B(si);                                       /* 131:0x775BE, call 0x775BF */
+        FUN_7B9EA(si);                                            /* 131:0x775A6, call 0x775A7 lcall 0348:0034 */
+        FUN_7C12F(si);                                            /* 131:0x775AD, call 0x775AE */
+        fx = FUN_7BFC0(si);                                       /* 131:0x775B4, call 0x775B5, 0x775BB */
+        FUN_7BE3B(si);                                            /* 131:0x775BE, call 0x775BF */
         for (di = 0; di < figs; di++)                             /* 131:0x775C5, 0x77696..0x7769C */
-            f_0xD79CA(BU[si].bufpi, BU[si].cgx, BU[si].cgy,       /* 131:0x775CA..0x77693, call 0x7768E lcall 04C8:0057 */
+            FUN_D79CA(BU[si].bufpi, BU[si].cgx, BU[si].cgy,       /* 131:0x775CA..0x77693, call 0x7768E lcall 04C8:0057 */
                       BU[si].target_cgx, BU[si].target_cgy, BU[si].move_anim_ctr,
                       di, max_figs, (int8_t)BU[si].controller_idx,
                       BU[si].outline_magic_realm, BU[si].gibs, BU[si].Moving,
                       BU[si].Atk_FigLoss, 0);
         if (fx != F509_FX_NONE)                                   /* 131:0x7769F..0x776A3 */
-            f_0xD7D7F(BU[si].cgx, BU[si].cgy, BU[si].target_cgx,  /* 131:0x776A5..0x77702, call 0x776FD lcall 04C8:005C */
+            FUN_D7D7F(BU[si].cgx, BU[si].cgy, BU[si].target_cgx,  /* 131:0x776A5..0x77702, call 0x776FD lcall 04C8:005C */
                       BU[si].target_cgy, BU[si].move_anim_ctr, fx);
     }
-    f_0xD7ED5();                                                  /* 131:0x7770F lcall 04C8:006B */
-    f_0xD78AA();                                                  /* 131:0x77714 lcall 04C8:0052 */
-    f_0xD66B0();                                                  /* 131:0x77719 lcall 04C8:003E */
-    f_0x49897();                                                  /* 131:0x7771E lcall 01F8:002F */
+    FUN_D7ED5();                                                  /* 131:0x7770F lcall 04C8:006B */
+    FUN_D78AA();                                                  /* 131:0x77714 lcall 04C8:0052 */
+    FUN_D66B0();                                                  /* 131:0x77719 lcall 04C8:003E */
+    FUN_49897();                                                  /* 131:0x7771E lcall 01F8:002F */
 }
 
 /* ---------------------------------------------------------------- 0x7BE3B (overlay 105 slot 7) */
 /* AX is not set on any path. */
-void __far ovl105_0x7BE3B(int16_t bu_idx)                         /* si = [bp+6], 131:0x7BE43 */
+void __far FUN_7BE3B(int16_t bu_idx)                              /* si = [bp+6], 131:0x7BE43 */
 {
     int16_t ctrl, seen, dist, di;  /* bp-6, bp-0xA, bp-8 */
     uint32_t ench;                 /* bp-4 low, bp-2 high */
@@ -12890,7 +12890,7 @@ void __far ovl105_0x7BE3B(int16_t bu_idx)                         /* si = [bp+6]
 
 /* ---------------------------------------------------------------- 0x7BFC0 (overlay 105 slot 8) */
 /* The result is the effect overlay 0x774FB passes to 0xD7D7F; it is never stored in +0x60. */
-int16_t __far ovl105_0x7BFC0(int16_t bu_idx)                      /* cx = [bp+6], 131:0x7BFC3 */
+int16_t __far FUN_7BFC0(int16_t bu_idx)                           /* cx = [bp+6], 131:0x7BFC3 */
 {
     if (BU[bu_idx].Combat_Effects & BUE_BLACK_SLEEP)              /* 131:0x7BFC6..0x7BFD9 */
         BU[bu_idx].Image_Effect = F509_IE_BLACK_SLEEP;            /* 131:0x7BFDB..0x7BFE8 */
@@ -12919,7 +12919,7 @@ int16_t __far ovl105_0x7BFC0(int16_t bu_idx)                      /* cx = [bp+6]
 }
 
 /* ---------------------------------------------------------------- 0x7C12F (overlay 105 slot 9) */
-void __far ovl105_0x7C12F(int16_t bu_idx)                         /* si = [bp+6], 131:0x7C137 */
+void __far FUN_7C12F(int16_t bu_idx)                              /* si = [bp+6], 131:0x7C137 */
 {
     int16_t bob, anim;             /* bp-2, di */
 
@@ -12927,7 +12927,7 @@ void __far ovl105_0x7C12F(int16_t bu_idx)                         /* si = [bp+6]
     anim = 0;                                                     /* 131:0x7C13F */
     if (BU[bu_idx].Attribs_1 & USA_UNKNOWN_0200) {                /* 131:0x7C141..0x7C154 */
         bob = 1;                                                  /* 131:0x7C156 */
-        anim = ovl98_0x762FB(bu_idx, 0);                          /* 131:0x7C15B, call 0x7C15F lcall 0310:0070, 0x7C166 */
+        anim = FUN_762FB(bu_idx, 0);                              /* 131:0x7C15B, call 0x7C15F lcall 0310:0070, 0x7C166 */
     }
     if ((uint8_t)_UNITS[BU[bu_idx].unit_idx].type
             == *(int16_t __far *)(g_912C + 0x59C)                 /* 131:0x7C168..0x7C192 */
@@ -12941,8 +12941,8 @@ void __far ovl105_0x7C12F(int16_t bu_idx)                         /* si = [bp+6]
 /* ---------------------------------------------------------------- [0x224B9,0x2253B), resident */
 /* The redraw callback. The combat routine installs 0318:0020 (0x767A0) at 0x6B207, 0x6B465 (loop
  * head), 0x6BC9B, 0x6BE50, 0x6BF57, 0x6C000 and 0x6C22F; 0xEBDF8 installs 04F8:0025, the empty
- * routine 0xEBE7B, between f_0x224E9 (0xEBDE7) and f_0x224FC (0xEBE05). */
-void __far f_0x224B9(uint16_t cb_off, uint16_t cb_seg, int16_t rate)   /* 0120:9459 */
+ * routine 0xEBE7B, between FUN_224E9 (0xEBDE7) and FUN_224FC (0xEBE05). */
+void __far FUN_224B9(uint16_t cb_off, uint16_t cb_seg, int16_t rate)   /* 0120:9459 */
 {
     g_E8AA = cb_seg;                                              /* 131:0x224BC..0x224C5 */
     g_E8A8 = cb_off;                                              /* 131:0x224C8 */
@@ -12953,69 +12953,69 @@ void __far f_0x224B9(uint16_t cb_off, uint16_t cb_seg, int16_t rate)   /* 0120:9
         g_825A = F509_CALLBACK_RATE_DEFAULT;                      /* 131:0x224E1 */
 }
 
-void __far f_0x224E9(void)                                        /* 0120:9489 */
+void __far FUN_224E9(void)                                        /* 0120:9489 */
 {
     g_E8A6 = g_E8AA;                                              /* 131:0x224EC..0x224F3 */
     g_E8A4 = g_E8A8;                                              /* 131:0x224EF..0x224F6 */
 }
 
-void __far f_0x224FC(void)                                        /* 0120:949C */
+void __far FUN_224FC(void)                                        /* 0120:949C */
 {
     g_E8AA = g_E8A6;                                              /* 131:0x224FF..0x22506 */
     g_E8A8 = g_E8A4;                                              /* 131:0x22502..0x22509 */
     g_824A = 1;                                                   /* 131:0x2250D */
 }
 
-void __far f_0x22515(void)                                        /* 0120:94B5 */
+void __far FUN_22515(void)                                        /* 0120:94B5 */
 {
     g_824A = 0;                                                   /* 131:0x22518 */
 }
 
-void __far f_0x22520(void)                                        /* 0120:94C0; no far caller */
+void __far FUN_22520(void)                                        /* 0120:94C0; no far caller */
 {
     g_824A = 1;                                                   /* 131:0x22523 */
 }
 
-void __far f_0x2252B(void)                                        /* 0120:94CB; no far caller */
+void __far FUN_2252B(void)                                        /* 0120:94CB; no far caller */
 {
     if (g_824A != 0)                                              /* 131:0x2252E..0x22533 */
         ((void (__far *)(void))MK_FP(g_E8AA, g_E8A8))();          /* 131:0x22535 lcall [0xE8A8] */
 }
 
 /* ---------------------------------------------------------------- combat loop fragments */
-/* Two stretches of the loop body of ovl90_0x6B110 (section F399), shown as functions for
+/* Two stretches of the loop body of FUN_6B110 (section F399), shown as functions for
  * readability. Locals as in the loop: l_2 [bp-2] the poll result, l_4 [bp-4] the exit flag,
  * l_6 [bp-6] the event flag, l_A / l_C [bp-0xA] / [bp-0xC] the pointer position, l_E [bp-0xE]
  * the grid field (from 0x1E187 at 0x6B6A9), l_2E [bp-0x2E]. */
-void ovl90_0x6B110_click(void)
+void FUN_6B110_click(void)
 {
     int16_t si;
 
     if (l_2 != l_E)                                               /* 131:0x6B9FF..0x6BA05 */
         return;                                                   /* 131:0x6BA07 jmp 0x6BA89 */
     g_C406 = 0;                                                   /* 131:0x6BA0A */
-    g_9280 = f_0xDB9DC(l_A + 4, l_C + 4);                         /* 131:0x6BA10, call 0x6BA1E lcall 04D0:005C, 0x6BA25 */
-    g_927E = f_0xDBA05(l_A + 4, l_C + 4);                         /* 131:0x6BA28, call 0x6BA36 lcall 04D0:0061, 0x6BA3D */
+    g_9280 = FUN_DB9DC(l_A + 4, l_C + 4);                         /* 131:0x6BA10, call 0x6BA1E lcall 04D0:005C, 0x6BA25 */
+    g_927E = FUN_DBA05(l_A + 4, l_C + 4);                         /* 131:0x6BA28, call 0x6BA36 lcall 04D0:0061, 0x6BA3D */
     Combat_Click_Grid_Square(g_C582, g_9280, g_927E);             /* 131:0x6BA40, call 0x6BA4C lcall 02D8:0039, 0x6BA51 */
     for (si = 0; si < _combat_total_unit_count; si++)             /* 131:0x6BA54..0x6BA56, 0x6BA5F..0x6BA64 */
-        ovl105_0x7BE3B(si);        /* every index: no status test, no reset, no
+        FUN_7BE3B(si);             /* every index: no status test, no reset, no
                                       Update_Sees_Illusions */    /* 131:0x6BA58, call 0x6BA59 lcall 0348:0043, 0x6BA5E */
     FUN_6D3EE();                                                  /* 131:0x6BA66 */
     g_C79C = 1;                                                   /* 131:0x6BA6B */
-    l_2E = ovl105_0x7B750();                                      /* 131:0x6BA71..0x6BA76 */
+    l_2E = FUN_7B750();                                           /* 131:0x6BA71..0x6BA76 */
     if (l_2E != -1) {                                             /* 131:0x6BA79..0x6BA7D */
         l_4 = -1;                                                 /* 131:0x6BA7F */
         l_2 = 0;                                                  /* 131:0x6BA84 */
     }
 }
 
-void ovl90_0x6B110_idle(void)
+void FUN_6B110_idle(void)
 {
     if (l_4 == 0 && l_6 == 0) {                                   /* 131:0x6C2CC..0x6C2D6 */
         Combat_Screen_Draw();                                     /* 131:0x6C2D8 lcall 0318:0020 */
-        ovl98_0x755BB();                                          /* 131:0x6C2DD lcall 0310:004D */
+        FUN_755BB();                                              /* 131:0x6C2DD lcall 0310:004D */
         PageFlip_FX();                                            /* 131:0x6C2E2 lcall 0008:0503 */
-        f_0x726C(1);                                              /* 131:0x6C2E7, call 0x6C2EB lcall 0010:002C, 0x6C2F0 */
+        FUN_0726C(1);                                             /* 131:0x6C2E7, call 0x6C2EB lcall 0010:002C, 0x6C2F0 */
     }
     l_6 = 0;                                                      /* 131:0x6C2F1 */
     /* 0x6C2F6: the loop test, section F399 */

@@ -72,10 +72,10 @@ const Calc_Battlefield_Bonuses = portRoutine('Calc_Battlefield_Bonuses', (g, com
   }
 });
 
-// --- ovl161_0xED6A5(a, b, c) -- combat.c, section F424: classifies a square's grid word ---
+// --- FUN_ED6A5(a, b, c) -- combat.c, section F424: classifies a square's grid word ---
 // The grid word is the one the translation states for the combat square; the routine is only
 // ever asked about that square on the ported path.
-const ovl161_0xED6A5 = portRoutine('ovl161_0xED6A5', (g, a, b, c) => {
+const FUN_ED6A5 = portRoutine('FUN_ED6A5', (g, a, b, c) => {
   const t = dosCombatSquareWord(g, a, b, c) % 0x2FA;           // 131:0xED6A8..0xED6D1
   if (t >= 0x25A) return 0;                                    // 131:0xED6D3..0xED6DB
   if (t > 0x1D8) return 1;                                     // 131:0xED6DD..0xED6E3
@@ -97,20 +97,20 @@ function dosCombatSquareWord(g, a, b, c) {
   return g.grid.square;
 }
 
-// --- ovl124_0x9E8C0(a, b, c, d) -- combat.c, section F424: the combat-start classifier ---
-const ovl124_0x9E8C0 = portRoutine('ovl124_0x9E8C0', (g, a, b, c, d) => {
+// --- FUN_9E8C0(a, b, c, d) -- combat.c, section F424: the combat-start classifier ---
+const FUN_9E8C0 = portRoutine('FUN_9E8C0', (g, a, b, c, d) => {
   const D = g.DGROUP;
   let r = 0;                                                   // 131:0x9E8C5
-  if (ovl161_0xED6A5(g, a, b, c) !== 0) r = 6;                 // 131:0x9E8C7..0x9E8DC
+  if (FUN_ED6A5(g, a, b, c) !== 0) r = 6;                      // 131:0x9E8C7..0x9E8DC
   if (D.g_9284 === 1) {                                        // 131:0x9E8DF..0x9E8E4
     const city = dosCity(g, D.g_9286);
     if (city.city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT] > 0) { // 131:0x9E8E6..0x9E8F9
       put(g.combat_enchantments, 'CE', COMBAT_ENCHANTMENT_FROM_CITY,
-        'ovl124_0x9E8C0@mom131:0x9E8FF', CE_TRUE_LIGHT_DEFENDER);
+        'FUN_9E8C0@mom131:0x9E8FF', CE_TRUE_LIGHT_DEFENDER);
     }
     if (city.city_enchantments[CITY_ENCHANT_CLOUD_OF_SHADOW] > 0) { // 131:0x9E904..0x9E917
       put(g.combat_enchantments, 'CE', COMBAT_ENCHANTMENT_FROM_CITY,
-        'ovl124_0x9E8C0@mom131:0x9E91D', CE_DARKNESS_DEFENDER);
+        'FUN_9E8C0@mom131:0x9E91D', CE_DARKNESS_DEFENDER);
     }
     if (d === 1) r = 1;                                        // 131:0x9E922..0x9E928
   }
@@ -121,11 +121,11 @@ const ovl124_0x9E8C0 = portRoutine('ovl124_0x9E8C0', (g, a, b, c, d) => {
   return r;                                                    // 131:0x9E971
 });
 
-// --- ovl124_0x9E979(p) -- combat.c, section F424: the per-side status pass ---
-const ovl124_0x9E979 = portRoutine('ovl124_0x9E979', (g, p) => {
+// --- FUN_9E979(p) -- combat.c, section F424: the per-side status pass ---
+const FUN_9E979 = portRoutine('FUN_9E979', (g, p) => {
   const D = g.DGROUP;
   let n = 0;                                                   // 131:0x9E97E
-  if (ovl161_0xED6A5(g, D.g_C480, D.g_C47E, D.g_C47C) === 1) { // 131:0x9E980..0x9E999
+  if (FUN_ED6A5(g, D.g_C480, D.g_C47E, D.g_C47C) === 1) { // 131:0x9E980..0x9E999
     for (let si = 0; si < D._combat_total_unit_count; si++) {  // 131:0x9E99C..0x9EA32
       const bu = g.BATTLE_UNIT[si];
       if (bu.controller_idx !== p) continue;                   // 131:0x9E9A1..0x9E9B6
@@ -140,7 +140,7 @@ const ovl124_0x9E979 = portRoutine('ovl124_0x9E979', (g, p) => {
       const bu = g.BATTLE_UNIT[si];
       if (bu.controller_idx === p && bu.UNKNOWN_12 === 0       // 131:0x9EA39..0x9EA62
           && !(bu.Move_Flags & 0x08) && !(bu.Move_Flags & 0x04)) { // 131:0x9EA64..0x9EA8A
-        put(bu, 'status', 3, 'ovl124_0x9E979@mom131:0x9EA99');
+        put(bu, 'status', 3, 'FUN_9E979@mom131:0x9EA99');
         n++;                                                   // 131:0x9EA9E
       }
     }
@@ -148,16 +148,16 @@ const ovl124_0x9E979 = portRoutine('ovl124_0x9E979', (g, p) => {
   return n;                                                    // 131:0x9EAA6
 });
 
-// --- ovl113_0x87823(side): read only in F399; its one call on the ported path is 0x9E979 ---
+// --- FUN_87823(side): read only in F399; its one call on the ported path is 0x9E979 ---
 // Its direct writes are the positions +0x44..+0x4A (F399, schedule row 2). Positions are not
 // modelled on the combat-start path: the click states them (`dos_run.js`) from the cards' City
 // walls, Wall of Fire and the click's distance (`dos_translate.js`, conventions).
-const ovl113_0x87823 = portRoutine('ovl113_0x87823', (g, side) => {
-  ovl124_0x9E979(g, side);                                     // 131:0x8782E
+const FUN_87823 = portRoutine('FUN_87823', (g, side) => {
+  FUN_9E979(g, side);                                          // 131:0x8782E
 });
 
-// --- ovl103_0x7A46B() -- combat.c, section F424: the node lookup that sets _combat_node_type ---
-const ovl103_0x7A46B = portRoutine('ovl103_0x7A46B', (g) => {
+// --- FUN_7A46B() -- combat.c, section F424: the node lookup that sets _combat_node_type ---
+const FUN_7A46B = portRoutine('FUN_7A46B', (g) => {
   const D = g.DGROUP;
   let found = -1;                                              // 131:0x7A470
   for (let cx = 0; cx < 0x1E && found === -1; cx++) {         // 131:0x7A473..0x7A503
@@ -170,22 +170,22 @@ const ovl103_0x7A46B = portRoutine('ovl103_0x7A46B', (g) => {
       }
     }
   }
-  put(D, '_combat_node_type', found, 'ovl103_0x7A46B@mom131:0x7A506');
+  put(D, '_combat_node_type', found, 'FUN_7A46B@mom131:0x7A506');
 });
 
-// --- ovl103_0x7AB77() -- combat.c, section F424: battle memory setup ---
+// --- FUN_7AB77() -- combat.c, section F424: battle memory setup ---
 // The allocations are the records the translation already built; the graphics loads
-// (f_0x08283, 131:0x7ABEF..0x7AF30) and 0x7AF70 write picture handles and nothing modelled.
-const ovl103_0x7AB77 = portRoutine('ovl103_0x7AB77', (g) => {
+// (FUN_08283, 131:0x7ABEF..0x7AF30) and 0x7AF70 write picture handles and nothing modelled.
+const FUN_7AB77 = portRoutine('FUN_7AB77', (g) => {
   for (let si = 0; si < CE_CLEARED_BYTES; si++) {              // 131:0x7AC96..0x7ACA8
-    put(g.combat_enchantments, 'CE', 0, 'ovl103_0x7AB77@mom131:0x7ACA0', si);
+    put(g.combat_enchantments, 'CE', 0, 'FUN_7AB77@mom131:0x7ACA0', si);
   }
 });
 
-// --- ovl98_0x75D93(count, list) -- combat.c, section F399: the combat unit loader ---
-const ovl98_0x75D93 = portRoutine('ovl98_0x75D93', (g, count, list) => {
+// --- FUN_75D93(count, list) -- combat.c, section F399: the combat unit loader ---
+const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
   const D = g.DGROUP;
-  const S = 'ovl98_0x75D93@mom131:';
+  const S = 'FUN_75D93@mom131:';
   for (let si = 0; si < DOS_BATTLE_UNIT_SLOTS; si++) {         // 131:0x75D98..0x75DC5
     put(g.BATTLE_UNIT[si], 'status', 6, S + '0x75DA9');
     put(g.BATTLE_UNIT[si], 'bufpi', -1, S + '0x75DBB');
@@ -262,18 +262,18 @@ const ovl98_0x75D93 = portRoutine('ovl98_0x75D93', (g, count, list) => {
       put(bu, 'status', 3, S + '0x76233');
     }
   }
-  ovl113_0x87823(g, D._combat_attacker_player);                // 131:0x76242..0x76246
-  ovl113_0x87823(g, D._combat_defender_player);                // 131:0x7624B..0x76250
+  FUN_87823(g, D._combat_attacker_player);                     // 131:0x76242..0x76246
+  FUN_87823(g, D._combat_defender_player);                     // 131:0x7624B..0x76250
   // 131:0x76256..0x762ED: player words +0x4C / +0x52 / +0x56 copied or cleared; nothing
   // modelled reads them.
   return di;                                                   // 131:0x762F3
 });
 
-// --- ovl91_0x6D18C(idx) -- combat.c, section F399: active-unit select ---
-const ovl91_0x6D18C = portRoutine('ovl91_0x6D18C', (g, idx) => {
+// --- FUN_6D18C(idx) -- combat.c, section F399: active-unit select ---
+const FUN_6D18C = portRoutine('FUN_6D18C', (g, idx) => {
   const D = g.DGROUP;
-  put(g.BATTLE_UNIT[D.g_C582], 'Moving', 0, 'ovl91_0x6D18C@mom131:0x6D19D');
-  put(D, 'g_C582', idx, 'ovl91_0x6D18C@mom131:0x6D1A6');
+  put(g.BATTLE_UNIT[D.g_C582], 'Moving', 0, 'FUN_6D18C@mom131:0x6D19D');
+  put(D, 'g_C582', idx, 'FUN_6D18C@mom131:0x6D1A6');
 });
 
 // The movement points the preparation pass states for `Battle_Unit_Moves2`'s store, and a custom
@@ -281,22 +281,22 @@ const ovl91_0x6D18C = portRoutine('ovl91_0x6D18C', (g, idx) => {
 // which only the sign is read.
 const DOS_MOVEMENT_LEFT = 1;
 
-// --- ovl91_0x6C5C7() -- combat.c, section F399: the all-unit preparation pass ---
-const ovl91_0x6C5C7 = portRoutine('ovl91_0x6C5C7', (g) => {
+// --- FUN_6C5C7() -- combat.c, section F399: the all-unit preparation pass ---
+const FUN_6C5C7 = portRoutine('FUN_6C5C7', (g) => {
   const D = g.DGROUP;
   const CE = g.combat_enchantments.CE;
-  const S = 'ovl91_0x6C5C7@mom131:';
+  const S = 'FUN_6C5C7@mom131:';
   put(D, 'g_C8B0', D.g_C8B0 + 1, S + '0x6C5D4');
   put(D, 'g_C51C', D.g_C51C + 1, S + '0x6C5D8');
   put(D, 'g_C430', 0, S + '0x6C5E8');
   // 131:0x6C5EE: 0x87E1D acts only when CE[0x1A] or CE[0x1B] is positive (F399, *One pass*).
-  if (CE[0x1A] > 0 || CE[0x1B] > 0) portNotPorted('ovl113_0x87E1D (131:0x6C5EE)');
-  if (CE[0x12] !== 0) portNotPorted('ovl133_0xAE3E9 (131:0x6C602)');
-  if (CE[0x13] !== 0) portNotPorted('ovl133_0xAE3E9 (131:0x6C617)');
-  if (CE[0x08] !== 0) portNotPorted('ovl133_0xAE126 (131:0x6C62C)');
-  if (CE[0x09] !== 0) portNotPorted('ovl133_0xAE126 (131:0x6C641)');
+  if (CE[0x1A] > 0 || CE[0x1B] > 0) portNotPorted('FUN_87E1D (131:0x6C5EE)');
+  if (CE[0x12] !== 0) portNotPorted('FUN_AE3E9 (131:0x6C602)');
+  if (CE[0x13] !== 0) portNotPorted('FUN_AE3E9 (131:0x6C617)');
+  if (CE[0x08] !== 0) portNotPorted('FUN_AE126 (131:0x6C62C)');
+  if (CE[0x09] !== 0) portNotPorted('FUN_AE126 (131:0x6C641)');
   // 131:0x6C647..0x6C655: 0xAFA31 with g_C582 saved and restored; no direct battle-unit write.
-  dosOpaqueCall('ovl133_0xAFA31');
+  dosOpaqueCall('FUN_AFA31');
   Calc_Battlefield_Bonuses(g, D.g_C520);                       // 131:0x6C658..0x6C65C
   // 131:0x6C664: 0x6D85B counts into g_C418 only.
   for (let si = 0; si < D._combat_total_unit_count; si++) {    // 131:0x6C667..0x6CB5C
@@ -335,8 +335,8 @@ const ovl91_0x6C5C7 = portRoutine('ovl91_0x6C5C7', (g) => {
   }
 });
 
-// --- ovl105_0x7B750() -- combat.c, section F399: the end-of-combat test ---
-const ovl105_0x7B750 = portRoutine('ovl105_0x7B750', (g) => {
+// --- FUN_7B750() -- combat.c, section F399: the end-of-combat test ---
+const FUN_7B750 = portRoutine('FUN_7B750', (g) => {
   const D = g.DGROUP;
   let di = 0;                                                  // 131:0x7B758
   let l_2 = 0;                                                 // 131:0x7B75A
@@ -361,28 +361,28 @@ const ovl105_0x7B750 = portRoutine('ovl105_0x7B750', (g) => {
   return -1;                                                   // 131:0x7B894
 });
 
-// --- ovl98_0x7464F(side) -- combat.c, section F399: one side's non-input turn ---
+// --- FUN_7464F(side) -- combat.c, section F399: one side's non-input turn ---
 // The turn's actions are the first actions F399 leaves open (open question 1). None is modelled:
 // the click is the first action of the combat (CLAUDE.md, *Purpose and scope*).
-const ovl98_0x7464F = portRoutine('ovl98_0x7464F', (g, side) => {
+const FUN_7464F = portRoutine('FUN_7464F', (g, side) => {
   const D = g.DGROUP;
-  if (side !== D.g_C436) dosOpaqueCall('ovl112_0x831CB');      // 131:0x74656..0x74673
-  const r = ovl105_0x7B750(g);                                 // 131:0x7467B
+  if (side !== D.g_C436) dosOpaqueCall('FUN_831CB');           // 131:0x74656..0x74673
+  const r = FUN_7B750(g);                                      // 131:0x7467B
   if (r === -1) {                                              // 131:0x74683..0x74687
-    dosOpaqueCall('ovl98_0x744A0');                            // 131:0x7468A; DGROUP lists only
-    dosOpaqueCall('ovl114_0x8972C');                           // 131:0x7468E; the side's turn
+    dosOpaqueCall('FUN_744A0');                                // 131:0x7468A; DGROUP lists only
+    dosOpaqueCall('FUN_8972C');                                // 131:0x7468E; the side's turn
   }
 });
 
-// --- ovl103_0x7A80A(side) -- combat.c, section F399 ---
+// --- FUN_7A80A(side) -- combat.c, section F399 ---
 // Its loop calls 0x7A8C7, which writes `action` only where it is 5 (F399 census); the path's
 // earlier stores are 0, 4 and 0x96, so the call is a no-op here.
-const ovl103_0x7A80A = portRoutine('ovl103_0x7A80A', (g, side) => {
+const FUN_7A80A = portRoutine('FUN_7A80A', (g, side) => {
   const D = g.DGROUP;
   if (g.BATTLE_UNIT[D.g_C582].controller_idx !== D.g_C436) {  // 131:0x7A87F..0x7A896
     for (let si = 0; si < D._combat_total_unit_count; si++) {  // 131:0x7A898..0x7A8BF
       if (g.BATTLE_UNIT[si].controller_idx === D._combat_attacker_player) { // 131:0x7A89C..0x7A8B2
-        put(D, 'g_C582', si, 'ovl103_0x7A80A@mom131:0x7A8B4');
+        put(D, 'g_C582', si, 'FUN_7A80A@mom131:0x7A8B4');
         break;
       }
     }
@@ -391,7 +391,7 @@ const ovl103_0x7A80A = portRoutine('ovl103_0x7A80A', (g, side) => {
 
 // --- The battlefield builder: combat.c, sections F425 and F426 ---
 //
-// `ovl154_0xD89F0` and `ovl154_0xD8FC8` are ported with their control flow. The writes they make
+// `FUN_D89F0` and `FUN_D8FC8` are ported with their control flow. The writes they make
 // to battlefield `walls[]`, `walled`, `wall_of_fire`, `wall_of_darkness` and
 // `city_enchantments[]` go through `put`. Their other stores are not made, because no ported
 // routine reads those fields: DGROUP `g_9272`, `g_706E`, `g_D152`, `g_CFA0`, and battlefield
@@ -402,7 +402,7 @@ const ovl103_0x7A80A = portRoutine('ovl103_0x7A80A', (g, side) => {
 // that no callee writes a battlefield byte above `+0x127A`. A closure write census of `0xD89F0`
 // (`scan_mom_binary.py writes`, every DGROUP-layout word added as a global) finds no store to a
 // `BATTLE_UNIT`, `_UNITS`, combat-enchantment or DGROUP-layout field. So the callees are opaque:
-// `ovl163_0xF2710` and `0xF2840`, and `0xD8FC8`'s terrain callees.
+// `FUN_F2710` and `0xF2840`, and `0xD8FC8`'s terrain callees.
 //
 // The generator state (`g_7846:g_7848`) is not modelled; the port weighs each die it resolves
 // exactly instead. `0xD89F0` saves the state, seeds it from the square and restores it
@@ -454,7 +454,7 @@ function dosWallIndex(row, col) { return row * 4 + col; }
 
 // --- ovl161 square predicates (x, y, layer) -- combat.c, section F425 ---
 // Each reads the grid word of the square, which the translation states for the combat square.
-const ovl161_0xECC94 = portRoutine('ovl161_0xECC94', (g, x, y, layer) => {
+const FUN_ECC94 = portRoutine('FUN_ECC94', (g, x, y, layer) => {
   if (x < 0) x += 60;                                          // 131:0xECC9F, 0xECCA3
   if (x >= 60) x -= 60;                                        // 131:0xECCA6, 0xECCAB
   if (y < 0) return 0;                                         // 131:0xECCAE, 0xECCB2
@@ -472,62 +472,62 @@ const ovl161_0xECC94 = portRoutine('ovl161_0xECC94', (g, x, y, layer) => {
 // The routine tests the `[0x9CB0]` byte before the residue. Both tests only read, so testing the
 // residue first returns the same answer. The port tests it first because the translation does not
 // state the `[0x9CB0]` grid. For a residue outside the four, the byte is then never read.
-const ovl161_0xED62B = portRoutine('ovl161_0xED62B', (g, x, y, layer) => {
+const FUN_ED62B = portRoutine('FUN_ED62B', (g, x, y, layer) => {
   const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED636
   if (t !== 0xA3 && t !== 0xB7 && t !== 0xB8 && t !== 0xA9) {  // 131:0xED682..0xED694
     return 0;                                                  // 131:0xED69F
   }
-  return portNotPorted('ovl161_0xED62B\'s [0x9CB0] grid byte (131:0xED65F..0xED67C), which the '
+  return portNotPorted('FUN_ED62B\'s [0x9CB0] grid byte (131:0xED65F..0xED67C), which the '
     + 'translation does not state');
 });
 
-const ovl161_0xED8B7 = portRoutine('ovl161_0xED8B7', (g, x, y, layer) => {
+const FUN_ED8B7 = portRoutine('FUN_ED8B7', (g, x, y, layer) => {
   const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED8BA
   if (t === 0xAB) return 1;                                    // 131:0xED8E5, 0xED8EB
   if (t > 0x112 && t < 0x124) return 1;                        // 131:0xED8F0, 0xED8F6, 0xED8FC
   return 0;                                                    // 131:0xED8FE
 });
 
-const ovl161_0xED904 = portRoutine('ovl161_0xED904', (g, x, y, layer) => {
+const FUN_ED904 = portRoutine('FUN_ED904', (g, x, y, layer) => {
   const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED907
   if (t === 0xA4 || t === 0xAA || t === 0xB3) return 1;        // 131:0xED932..0xED944
   if (t > 0x102 && t < 0x113) return 1;                        // 131:0xED949, 0xED94F, 0xED955
   return 0;                                                    // 131:0xED957
 });
 
-const ovl161_0xED95D = portRoutine('ovl161_0xED95D', (g, x, y, layer) => {
+const FUN_ED95D = portRoutine('FUN_ED95D', (g, x, y, layer) => {
   const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED960
   if (t > 0x123 && t < 0x1C4) return 1;                        // 131:0xED98B, 0xED991, 0xED997
   if (t === 0xA5 || t === 0xAE || t === 0xAF || t === 0xB0) return 1; // 131:0xED99C..0xED9B4
   return 0;                                                    // 131:0xED9B6
 });
 
-const ovl161_0xED9BC = portRoutine('ovl161_0xED9BC', (g, x, y, layer) => {
+const FUN_ED9BC = portRoutine('FUN_ED9BC', (g, x, y, layer) => {
   const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED9BF
   if (t === 0xA7 || t === 0xB5 || t === 0xB6) return 1;        // 131:0xED9EA..0xED9FC
   if (t > 0x25A) return 1;                                     // 131:0xEDA01, 0xEDA07
   return 0;                                                    // 131:0xEDA09
 });
 
-const ovl161_0xEDA0F = portRoutine('ovl161_0xEDA0F', (g, x, y, layer) => {
+const FUN_EDA0F = portRoutine('FUN_EDA0F', (g, x, y, layer) => {
   const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xEDA12
   if (t === 0xA6 || t === 0xB1 || t === 0xB2) return 1;        // 131:0xEDA3D..0xEDA4F
   return 0;                                                    // 131:0xEDA54
 });
 
-const ovl161_0xEDA5A = portRoutine('ovl161_0xEDA5A', (g, x, y, layer) => {
+const FUN_EDA5A = portRoutine('FUN_EDA5A', (g, x, y, layer) => {
   const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xEDA5D
   if (t === 0xA2 || t === 0xAC || t === 0xAD                   // 131:0xEDA88..0xEDA94
       || t === 0xB4 || t === 0xA8) return 1;                   // 131:0xEDA9A..0xEDAA6
   return 0;                                                    // 131:0xEDAAB
 });
 
-// --- ovl154_0xD89F0(x, y, layer) -- combat.c, section F425: the battlefield builder ---
-const ovl154_0xD89F0 = portRoutine('ovl154_0xD89F0', (g, x, y, layer) => {
-  dosAssertBuild(g, 'ovl154_0xD89F0');
+// --- FUN_D89F0(x, y, layer) -- combat.c, section F425: the battlefield builder ---
+const FUN_D89F0 = portRoutine('FUN_D89F0', (g, x, y, layer) => {
+  dosAssertBuild(g, 'FUN_D89F0');
   const D = g.DGROUP;
   const bf = g.battlefield;
-  const S = 'ovl154_0xD89F0@mom131:';
+  const S = 'FUN_D89F0@mom131:';
   // 131:0xD89FB: `g_9272 = 0`; not made.
   let l_1C = 0;                                                // 131:0xD8A01
   for (let si = 0; si < 0x1E; si++) {                          // 131:0xD8A17, 0xD8A24, 0xD8A28
@@ -581,7 +581,7 @@ const ovl154_0xD89F0 = portRoutine('ovl154_0xD89F0', (g, x, y, layer) => {
   }
   for (let si = 0; si < 0x1E; si++) {                          // 131:0xD8C6E, 0xD8CCF, 0xD8CD3
     // The node table holds the rows the translation states; a later row is not stated
-    // (`ovl103_0x7A46B` reads the table the same way).
+    // (`FUN_7A46B` reads the table the same way).
     const row = g.nodes[si];
     if (!row) continue;
     if (row.unknown_00 === x && row.unknown_01 === y           // 131:0xD8C72, 0xD8C87
@@ -604,20 +604,20 @@ const ovl154_0xD89F0 = portRoutine('ovl154_0xD89F0', (g, x, y, layer) => {
   const l_48 = new Array(9).fill(0);                           // 131:0xD8D69
   const l_12 = DOS_VALUE_NOT_MODELLED;
   let l_14 = 0;                                                // 131:0xD8E2B
-  if (ovl161_0xED62B(g, x, y, layer) === 1) {                  // 131:0xD8E30, 0xD8E42
+  if (FUN_ED62B(g, x, y, layer) === 1) {                       // 131:0xD8E30, 0xD8E42
     l_14 = 6;                                                  // 131:0xD8E44
-  } else if (ovl161_0xED8B7(g, x, y, layer) === 1) {           // 131:0xD8E4C, 0xD8E5E
+  } else if (FUN_ED8B7(g, x, y, layer) === 1) {                // 131:0xD8E4C, 0xD8E5E
     l_14 = 2;                                                  // 131:0xD8E60
-  } else if (ovl161_0xED904(g, x, y, layer) === 1) {           // 131:0xD8E68, 0xD8E7A
+  } else if (FUN_ED904(g, x, y, layer) === 1) {                // 131:0xD8E68, 0xD8E7A
     l_14 = 4;                                                  // 131:0xD8E7C; g_706E = 0 not made
-  } else if (ovl161_0xED95D(g, x, y, layer) === 1) {           // 131:0xD8E8A, 0xD8E9C
+  } else if (FUN_ED95D(g, x, y, layer) === 1) {                // 131:0xD8E8A, 0xD8E9C
     l_14 = 3;                                                  // 131:0xD8E9E; g_706E = 0 not made
-  } else if (ovl161_0xEDA0F(g, x, y, layer) === 1              // 131:0xD8EAB, 0xD8EBD
-             || ovl161_0xEDA5A(g, x, y, layer) === 1) {        // 131:0xD8EBF, 0xD8ED1
+  } else if (FUN_EDA0F(g, x, y, layer) === 1                   // 131:0xD8EAB, 0xD8EBD
+             || FUN_EDA5A(g, x, y, layer) === 1) {             // 131:0xD8EBF, 0xD8ED1
     l_14 = 1;                                                  // 131:0xD8ED3
-  } else if (ovl161_0xECC94(g, x, y, layer) === 1) {           // 131:0xD8EDA, 0xD8EEC
+  } else if (FUN_ECC94(g, x, y, layer) === 1) {                // 131:0xD8EDA, 0xD8EEC
     l_14 = 1;                                                  // 131:0xD8EEE
-  } else if (ovl161_0xED9BC(g, x, y, layer) === 1) {           // 131:0xD8EF5, 0xD8F07
+  } else if (FUN_ED9BC(g, x, y, layer) === 1) {                // 131:0xD8EF5, 0xD8F07
     l_14 = 5;                                                  // 131:0xD8F09
   } else {
     l_14 = 0;                                                  // 131:0xD8F10
@@ -625,21 +625,21 @@ const ovl154_0xD89F0 = portRoutine('ovl154_0xD89F0', (g, x, y, layer) => {
   if (l_0C === 6) l_14 = 6;                                    // 131:0xD8F15, 0xD8F1B
   // 131:0xD8F20..0xD8F26: `g_706E = 1` on layer 1; not made.
   // 131:0xD8F2C..0xD8F5F: the generator state is saved and seeded from the square; not modelled.
-  dosOpaqueCall('ovl163_0xF2710');                             // 131:0xD8F66, 0xD8F6C
+  dosOpaqueCall('FUN_F2710');                                  // 131:0xD8F66, 0xD8F6C
   if (D.g_709C === 0) {                                        // 131:0xD8F73, 0xD8F78
-    ovl154_0xD8FC8(g, l_0C, l_10, l_36, l_12, l_14, l_48, l_16, // 131:0xD8F7A, 0xD8FA4
+    FUN_D8FC8(g, l_0C, l_10, l_36, l_12, l_14, l_48, l_16, // 131:0xD8F7A, 0xD8FA4
       DOS_VALUE_NOT_MODELLED, DOS_VALUE_NOT_MODELLED, l_1A, l_0E, l_1C); // g_D382, g_D380
   }
   // 131:0xD8FAA: `g_D152 = 0`; not made. 131:0xD8FB0..0xD8FB6: the generator state is restored.
-  dosOpaqueCall('ovl163_0xF2840');                             // 131:0xD8FBD
+  dosOpaqueCall('FUN_F2840');                                  // 131:0xD8FBD
 });
 
-// --- ovl154_0xD8FC8(arg06 .. arg1C) -- combat.c, section F426: the walls and the layout ---
+// --- FUN_D8FC8(arg06 .. arg1C) -- combat.c, section F426: the walls and the layout ---
 // Parameters are named by frame offset, as the reconstruction names them.
-const ovl154_0xD8FC8 = portRoutine('ovl154_0xD8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E,
+const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E,
   arg10, arg12, arg14, arg16, arg18, arg1A, arg1C) => {
   const bf = g.battlefield;
-  const S = 'ovl154_0xD8FC8@mom131:';
+  const S = 'FUN_D8FC8@mom131:';
   // 131:0xD8FD0: the slot count `+0x14F4 = 0`; not made.
   for (let row = 0; row <= 3; row++) {                         // 131:0xD8FDB, 0xD9003
     for (let col = 0; col <= 3; col++) {                       // 131:0xD8FDF, 0xD8FFD
@@ -653,9 +653,9 @@ const ovl154_0xD8FC8 = portRoutine('ovl154_0xD8FC8', (g, arg06, arg08, arg0A, ar
     case 2:                                                    // 131:0xD9041
       // The slot list `+0x14F4..+0x1555` (131:0xD904C..0xD9242) is not made: its cells come from
       // generator draws, and `arg08` and `arg1A` are read only by it.
-      dosAssertAssigned(arg1A, `ovl154_0xD8FC8 case 2's arg1A (0xD89F0's l_0E)`);
-      dosAssertAssigned(arg08, `ovl154_0xD8FC8 case 2's arg08 (0xD89F0's l_10)`);
-      dosAssertAssigned(arg18, `ovl154_0xD8FC8 case 2's arg18 (0xD89F0's l_1A)`);
+      dosAssertAssigned(arg1A, `FUN_D8FC8 case 2's arg1A (0xD89F0's l_0E)`);
+      dosAssertAssigned(arg08, `FUN_D8FC8 case 2's arg08 (0xD89F0's l_10)`);
+      dosAssertAssigned(arg18, `FUN_D8FC8 case 2's arg18 (0xD89F0's l_1A)`);
       put(bf, 'walled', arg18, S + '0xD9253');
       if (arg18 === 1) {                                       // 131:0xD925F
         for (let row = 0; row <= 3; row++) {                   // 131:0xD9265, 0xD928D
@@ -671,9 +671,9 @@ const ovl154_0xD8FC8 = portRoutine('ovl154_0xD8FC8', (g, arg06, arg08, arg0A, ar
       break;                                                   // 131:0xD92BE
     case 3:                                                    // 131:0xD92C1
       // The slot list (131:0xD92CC..0xD94DD) is not made, as in case 2.
-      dosAssertAssigned(arg1A, `ovl154_0xD8FC8 case 3's arg1A (0xD89F0's l_0E)`);
-      dosAssertAssigned(arg08, `ovl154_0xD8FC8 case 3's arg08 (0xD89F0's l_10)`);
-      dosAssertAssigned(arg18, `ovl154_0xD8FC8 case 3's arg18 (0xD89F0's l_1A)`);
+      dosAssertAssigned(arg1A, `FUN_D8FC8 case 3's arg1A (0xD89F0's l_0E)`);
+      dosAssertAssigned(arg08, `FUN_D8FC8 case 3's arg08 (0xD89F0's l_10)`);
+      dosAssertAssigned(arg18, `FUN_D8FC8 case 3's arg18 (0xD89F0's l_1A)`);
       put(bf, 'walled', arg18, S + '0xD94EE');
       if (arg18 === 1) {                                       // 131:0xD94FA
         for (let row = 0; row <= 3; row++) {                   // 131:0xD9500, 0xD9528
@@ -710,72 +710,72 @@ const ovl154_0xD8FC8 = portRoutine('ovl154_0xD8FC8', (g, arg06, arg08, arg0A, ar
     // A, B and C are set as `arg16` and `arg14` say; not made.
   } else {
     // 131:0xD97F9..0xD9869: the `+0x39C` grid is cleared and the cluster counts are chosen.
-    dosOpaqueCall('ovl154_0xDB7D5');                           // 131:0xD986E, 0xD987F
-    dosOpaqueCall('ovl154_0xDB7D5');                           // 131:0xD9885, 0xD9895
-    if (arg0E === 1) dosOpaqueCall('ovl154_0xDA7F3');          // 131:0xD989B, 0xD98A6
-    dosOpaqueCall('ovl154_0xDA0AE');                           // 131:0xD98B2
-    dosOpaqueCall('ovl154_0xDAAB6');                           // 131:0xD98BC
-    dosOpaqueCall('ovl154_0xDA9E1');                           // 131:0xD98C2
+    dosOpaqueCall('FUN_DB7D5');                                // 131:0xD986E, 0xD987F
+    dosOpaqueCall('FUN_DB7D5');                                // 131:0xD9885, 0xD9895
+    if (arg0E === 1) dosOpaqueCall('FUN_DA7F3');               // 131:0xD989B, 0xD98A6
+    dosOpaqueCall('FUN_DA0AE');                                // 131:0xD98B2
+    dosOpaqueCall('FUN_DAAB6');                                // 131:0xD98BC
+    dosOpaqueCall('FUN_DA9E1');                                // 131:0xD98C2
   }
-  dosOpaqueCall('ovl154_0xDAC50');                             // 131:0xD98CA
-  dosOpaqueCall('ovl154_0xDB3C8');                             // 131:0xD98D6
+  dosOpaqueCall('FUN_DAC50');                                  // 131:0xD98CA
+  dosOpaqueCall('FUN_DB3C8');                                  // 131:0xD98D6
   // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made.
   if (arg0E !== 0) {
-    dosOpaqueCall('ovl154_0xD994E');                           // 131:0xD990F, 0xD9917
-    dosOpaqueCall('ovl154_0xD9D83');                           // 131:0xD991C, 0xD9924
+    dosOpaqueCall('FUN_D994E');                                // 131:0xD990F, 0xD9917
+    dosOpaqueCall('FUN_D9D83');                                // 131:0xD991C, 0xD9924
   }
 });
 
-// --- ovl90_0x6B110(p6, p8, pA, pC, pE, p10, p12) -- combat.c, section F399 ---
+// --- FUN_6B110(p6, p8, pA, pC, pE, p10, p12) -- combat.c, section F399 ---
 // The combat routine from its entry to the first iteration of its loop. The loop body is read
 // only in F399 and is not ported: the click happens in its first iteration, after this returns.
-const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, p12) => {
+const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => {
   const D = g.DGROUP;
-  const S = 'ovl90_0x6B110@mom131:';
+  const S = 'FUN_6B110@mom131:';
   put(D, 'g_C8B0', 0, S + '0x6B118');
   put(D, 'g_C408', 0, S + '0x6B11E');
   if (D.g_9284 === 1 && p8 !== 5) put(D, 'g_C408', 1, S + '0x6B131');
   // 131:0x6B142..0x6B19B: screen, palette and sound setup (0x22515, 0x1E9D3, 0x6E38, 0x1278A,
   // 0xB9E0, 0x225C1; 0x8211 when g_9284 == 1).
   dosOpaqueCall('screen setup');
-  dosOpaqueCall('f_0xF2B08');                                  // 131:0x6B1A3, battlefield alloc
-  ovl103_0x7AB77(g);                                           // 131:0x6B1A8
+  dosOpaqueCall('FUN_F2B08');                                  // 131:0x6B1A3, battlefield alloc
+  FUN_7AB77(g);                                                // 131:0x6B1A8
   put(D, 'g_C480', pE, S + '0x6B1B0');
   put(D, 'g_C47E', p10, S + '0x6B1B6');
   put(D, 'g_C47C', p12, S + '0x6B1BC');
   put(D, '_combat_attacker_player', p6, S + '0x6B1C2');
   put(D, '_combat_defender_player', p8, S + '0x6B1C8');
-  dosOpaqueCall('f_0x3A681');                                  // 131:0x6B1CB
-  ovl154_0xD89F0(g, pE, p10, p12);                             // 131:0x6B1D0..0x6B1D9
-  const l_32 = ovl98_0x75D93(g, pC, pA);                       // 131:0x6B1E1..0x6B1EE
-  put(D, 'g_C520', ovl124_0x9E8C0(g, pE, p10, p12, 0), S + '0x6B22F');
-  dosOpaqueCall('ovl98_0x744A0');                              // 131:0x6B232
-  ovl103_0x7A46B(g);                                           // 131:0x6B237
+  dosOpaqueCall('FUN_3A681');                                  // 131:0x6B1CB
+  FUN_D89F0(g, pE, p10, p12);                                  // 131:0x6B1D0..0x6B1D9
+  const l_32 = FUN_75D93(g, pC, pA);                           // 131:0x6B1E1..0x6B1EE
+  put(D, 'g_C520', FUN_9E8C0(g, pE, p10, p12, 0), S + '0x6B22F');
+  dosOpaqueCall('FUN_744A0');                                  // 131:0x6B232
+  FUN_7A46B(g);                                                // 131:0x6B237
   put(D, 'g_C51C', 0, S + '0x6B242');
   Calc_Battlefield_Bonuses(g, D.g_C520);                       // 131:0x6B256..0x6B25A
   // 131:0x6B260..0x6B337: music, screen and figure setup.
   dosOpaqueCall('screen setup');
-  ovl91_0x6D18C(g, D._combat_attacker_player === D.g_BD8C
+  FUN_6D18C(g, D._combat_attacker_player === D.g_BD8C
     ? 0 : D._combat_total_unit_count - l_32);                  // 131:0x6B33C..0x6B350
   put(D, 'g_C432', 0, S + '0x6B383');
-  ovl91_0x6C5C7(g);                                            // 131:0x6B389
-  ovl91_0x6D18C(g, D._combat_attacker_player === D.g_BD8C
+  FUN_6C5C7(g);                                                // 131:0x6B389
+  FUN_6D18C(g, D._combat_attacker_player === D.g_BD8C
     ? 0 : D._combat_total_unit_count - l_32);                  // 131:0x6B394..0x6B3A8
   put(D, 'g_C430', 0, S + '0x6B3CA');
   if (D._combat_defender_player === D.g_C434) {                // 131:0x6B3D0..0x6B3D7
-    ovl98_0x7464F(g, D._combat_defender_player);               // 131:0x6B3D9..0x6B3DD
-    ovl91_0x6C5C7(g);                                          // 131:0x6B3E3
+    FUN_7464F(g, D._combat_defender_player);                   // 131:0x6B3D9..0x6B3DD
+    FUN_6C5C7(g);                                              // 131:0x6B3E3
     put(D, 'g_C430', 1, S + '0x6B3E8');
   }
-  const l_2E = ovl105_0x7B750(g);                              // 131:0x6B3EE
+  const l_2E = FUN_7B750(g);                                   // 131:0x6B3EE
   // When the test names a side, `l_4 = -1` (131:0x6B3FC) and the loop the click happens in
   // (`while (l_4 == 0)`, 131:0x6C2F6..0x6C2FC) never runs: there is no click. The port stops here
   // and returns that side.
   if (l_2E !== -1) return { ended: l_2E };
   if (D._combat_attacker_player === D.g_BD8C) {                // 131:0x6B407..0x6B40E
-    ovl103_0x7A80A(g, D.g_BD8C);                               // 131:0x6B410..0x6B419
+    FUN_7A80A(g, D.g_BD8C);                                    // 131:0x6B410..0x6B419
   } else {
-    ovl91_0x6D18C(g, D._combat_total_unit_count - l_32);       // 131:0x6B41B..0x6B422
+    FUN_6D18C(g, D._combat_total_unit_count - l_32);           // 131:0x6B41B..0x6B422
   }
   // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617.
   dosOpaqueCall('screen setup');
@@ -820,7 +820,7 @@ const TARGET_TYPE_OWN_UNIT = 0x14;
 
 // `Battle_Unit_Moves2(idx)` (03E0:003E, 131:0x9F12D) is not reconstructed. Movement is out of
 // scope, so what it returns is taken to be some movement left (CLAUDE.md, *Rulings*: the
-// attacker has movement left), as the preparation pass's store of it is (`ovl91_0x6C5C7`).
+// attacker has movement left), as the preparation pass's store of it is (`FUN_6C5C7`).
 function dosBattleUnitMoves2() {
   return DOS_MOVEMENT_LEFT;
 }

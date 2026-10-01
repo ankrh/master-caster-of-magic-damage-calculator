@@ -628,15 +628,15 @@ extern char g_68A8[];           /* DS:0x68A8, LBX_Load_Data_Static's first argum
 /* The by-value battle record: resident 0x03187 reserves cx = 0x6E stack bytes and copies the
  * record from dx:ax (131:0xBF1BA..0xBF1C3); 0xBF1CD pops 0x72. */
 int16_t far Combat_Resistance_Check(struct s_BATTLE_UNIT bu, int16_t a, int16_t b);
-void    far f_78920(int16_t unit_idx);                               /* stores Level+1 unless Level > 7 */
-void    far f_96E87(int16_t u00, int16_t u01, int16_t u02, int16_t *count, int16_t *list);
-void    far f_B79D0(int16_t player, int16_t spell);
-void    far f_A8ECE(int16_t player);
-void    far f_A8C53(int16_t player);
-void    far f_5C048(int16_t player);
-void    far f_A34FB(int16_t player, int16_t spell, int16_t c);
-void    far f_A66D0(int16_t type, uint8_t *p);
-void    far f_08211(char *dst, int16_t w, char far *src);
+void    far FUN_78920(int16_t unit_idx);                             /* stores Level+1 unless Level > 7 */
+void    far FUN_96E87(int16_t u00, int16_t u01, int16_t u02, int16_t *count, int16_t *list);
+void    far FUN_B79D0(int16_t player, int16_t spell);
+void    far FUN_A8ECE(int16_t player);
+void    far FUN_A8C53(int16_t player);
+void    far FUN_5C048(int16_t player);
+void    far FUN_A34FB(int16_t player, int16_t spell, int16_t c);
+void    far FUN_A66D0(int16_t type, uint8_t *p);
+void    far FUN_08211(char *dst, int16_t w, char far *src);
 
 /* 0xBF11F, called from 0x957C0 at 0x959CB (after 0xCAB1F at 0x957ED, which runs R2 and R5).
  * The first loop increments every eligible unit's XP and stores Calc_Unit_Level; the second gives
@@ -689,7 +689,7 @@ void far Units_XP_Level_Pass_BF11F(void)                                  /* 131
         if (_UNITS[idx].Hero_Slot > HERO_SLOT_NONE                        /* 131:0xBF2CE */
          && _UNITS[idx].owner_idx == HUMAN_PLAYER_IDX                     /* 131:0xBF2E1 */
          && _UNITS[idx].Level < calc_level)                               /* 131:0xBF2F9 */
-            f_78920(idx);                                                 /* 131:0xBF2FF */
+            FUN_78920(idx);                                               /* 131:0xBF2FF */
         _UNITS[idx].Level = (int8_t)Calc_Unit_Level(idx);                 /* 131:0xBF306 131:0xBF318 */
     }
 
@@ -710,7 +710,7 @@ void far Units_XP_Level_Pass_BF11F(void)                                  /* 131
 
             hero_unit  = players[idx].Heroes[slot].unit_idx;              /* 131:0xBF392 */
             best_bonus = 0;                                               /* 131:0xBF3AC */
-            f_96E87(_UNITS[hero_unit].wx, _UNITS[hero_unit].wy,
+            FUN_96E87(_UNITS[hero_unit].wx, _UNITS[hero_unit].wy,
                     _UNITS[hero_unit].wp, &stack_count, stack_units);     /* bytes +0x00..+0x02; 131:0xBF3B1 131:0xBF3F1 */
             slot_seen[slot] = 1;                                          /* 131:0xBF3F9 */
 
@@ -751,7 +751,7 @@ void far Units_XP_Level_Pass_BF11F(void)                                  /* 131
  * test cleared it (0xB2ABB, 0xB2B7F, 0xB2C43); the switch runs only while it is 1 (0xB2C5D). */
     case SPL_CLASS_UNKNOWN_9:                                             /* 131:0xB3E87 */
         g_C9F0 = 1;                                                       /* 131:0xB3E87 */
-        f_B79D0(player, spell);                                           /* 131:0xB3E8D 131:0xB3E91 */
+        FUN_B79D0(player, spell);                                         /* 131:0xB3E8D 131:0xB3E91 */
         var_14 = 1;                                                       /* 131:0xB3E98 */
         players[player].Globals[SPELLDAT_WORD(spell, SPELLDAT_OFF_PARAMETER_0)]
             = (int8_t)(player + 1);                                       /* 131:0xB3E9D 131:0xB3EAE 131:0xB3EC2 */
@@ -759,9 +759,9 @@ void far Units_XP_Level_Pass_BF11F(void)                                  /* 131
         if (spell == SPL_TIME_STOP)                                       /* 131:0xB3ED0 */
             g_912A = player + 1;                                          /* 131:0xB3ED5 */
         if (spell == SPL_NATURE_AWARENESS)                                /* 131:0xB3EDC */
-            f_A8ECE(player);                                              /* 131:0xB3EE4 */
+            FUN_A8ECE(player);                                            /* 131:0xB3EE4 */
         if (spell == SPL_HOLY_ARMS)                                       /* 131:0xB3EEA */
-            f_A8C53(player);                                              /* 131:0xB3EF3 */
+            FUN_A8C53(player);                                            /* 131:0xB3EF3 */
         if (spell == SPL_CRUSADE)                                         /* 131:0xB3EF9 */
         {
             for (unit = 0; unit < _units; unit++)                         /* 131:0xB3EFF 131:0xB3F37 131:0xB3F3D */
@@ -769,8 +769,8 @@ void far Units_XP_Level_Pass_BF11F(void)                                  /* 131
                     _UNITS[unit].Level = (int8_t)Calc_Unit_Level(unit);   /* 131:0xB3F1D 131:0xB3F20 131:0xB3F33 */
         }
         if (spell == SPL_AWARENESS)                                       /* 131:0xB3F43 */
-            f_5C048(player);                                              /* 131:0xB3F4C */
-        f_A34FB(player, spell, 1);                                        /* 131:0xB3F52 131:0xB3F5A */
+            FUN_5C048(player);                                            /* 131:0xB3F4C */
+        FUN_A34FB(player, spell, 1);                                      /* 131:0xB3F52 131:0xB3F5A */
         break;                                                            /* jmp 0xB480C: 131:0xB3F62 */
 
 /* 0xAC2B6: creates a unit for a player's hero slot. Create_Unit's return is discarded, so every
@@ -788,7 +788,7 @@ int16_t far HeroSlot_Create_Unit_AC2B6(int16_t player, int16_t unit_type,
     _UNITS[_units - 1].moves2 = _UNITS[_units - 1].moves2_max;            /* +0x08 = +0x04; 131:0xAC31A */
     _UNITS[_units - 1].Hero_Slot = (int8_t)slot;                          /* 131:0xAC33F */
     players[player].Heroes[slot].unit_idx = _units - 1;                   /* 131:0xAC354 */
-    f_A66D0(unit_type, players[player].Heroes[slot].UNKNOWN_16);          /* 131:0xAC36F 131:0xAC388 */
+    FUN_A66D0(unit_type, players[player].Heroes[slot].UNKNOWN_16);        /* 131:0xAC36F 131:0xAC388 */
     for (k = 0; k < 3; k++)                                               /* 131:0xAC38F 131:0xAC3B6 131:0xAC3B9 */
         players[player].Heroes[slot].Items[k] = ITEM_SLOT_EMPTY;          /* 131:0xAC396 */
 
@@ -796,7 +796,7 @@ int16_t far HeroSlot_Create_Unit_AC2B6(int16_t player, int16_t unit_type,
     {
         if (player == HUMAN_PLAYER_IDX)                                   /* 131:0xAC3C8 */
         {
-            f_08211(players[HUMAN_PLAYER_IDX].Heroes[slot].UNKNOWN_02, 0,
+            FUN_08211(players[HUMAN_PLAYER_IDX].Heroes[slot].UNKNOWN_02, 0,
                     g_9EC6[unit_type].UNKNOWN_00);                        /* 131:0xAC3CC 131:0xAC3EC */
             _UNITS[_units - 1].XP = g_9EC6[unit_type].UNKNOWN_0E;         /* 131:0xAC3F4 */
             _UNITS[_units - 1].Level = (int8_t)Calc_Unit_Level(_units - 1); /* 131:0xAC417 131:0xAC41C 131:0xAC431 */
@@ -907,7 +907,7 @@ void far Player_Globals_Clear_E0CC8(int16_t player)                       /* 131
 #if BUILD == COM1
 /* Relocated overlay-121 fragments physically inside the extent but unreachable from Create_Unit.
  * Their sole callers are in other routines at 0x98133 and 0x98458. */
-static uint8_t near Overlay121_Near_0x97B88(void)
+static uint8_t near FUN_97B88(void)
 {
     if (di == 0xBF || di == 0xB2 || di == 0x57)     /* com1:0x97B88..0x97B99 */
         al = 3;
@@ -921,7 +921,7 @@ static const uint8_t Overlay121_Table_0x97C0B[35] = {
 };                                                  /* com1:0x97C0B..0x97C2E */
 
 /* This caller-frame fragment returns its predicate in ZF, not AX; caller 0x9845C consumes it. */
-static void near Overlay121_Near_0x97BDF(void)
+static void near FUN_97BDF(void)
 {
     if (si == 0x14 && *(int16_t *)dseg(0xBD90) < 0x64) /* com1:0x97BDF..0x97BEB */
         goto clear;

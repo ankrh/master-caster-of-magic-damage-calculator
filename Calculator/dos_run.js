@@ -37,7 +37,7 @@ function dosRunClick(translation, options = {}) {
   const overland = dosRunOverlandRequests(g,
     translation.requests.filter(request => dosRequestIsOverland(g, request.spell)),
     translation.unitRecords);
-  const start = ovl90_0x6B110(g, args.L, args.S, args.list, args.list.length,
+  const start = FUN_6B110(g, args.L, args.S, args.list, args.list.length,
     args.square.wx, args.square.wy, args.square.wp);
   if (start.ended !== -1) {
     portTraceBegin(false);
