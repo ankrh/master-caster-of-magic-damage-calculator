@@ -1030,10 +1030,10 @@ definePresets({
     },
   },
   lifeStealNoMod: {
-    desc: 'Life Steal 0 modifier vs Res 5: E[dmg] = sum(1..5)/10 = 1.5',
+    desc: 'Life Steal at modifier 0 against Resistance 5 (MoM 1.31): the game-weighted drain mean is 1.494, plus 1 certain melee damage against Defense 0 gives 2.494. The drain is undeath damage and heals the undamaged attacker into Extra Hits; without Life Steal the total is 1.000. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, bonusHpToA: 1.500, sdBonusHpToA: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
+    b: { race: 'Barbarian', def:0, res:5, hp:20 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, bonusHpToA: 1.494, sdBonusHpToA: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   lifeStealNegativeRes: {
     desc: 'Life Steal -3 vs Res 0: 1 atk (100% hit vs 0 def) + effective res -3, so every roll drains 4..13 equally; E[dmg] = 1 + 8.5 = 9.5',

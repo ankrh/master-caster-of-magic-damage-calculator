@@ -19,7 +19,6 @@ later UI work while TESTS.md entries 5-12 remain paused; its placement does not 
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F562.1** | Restate the ten MoM 1.31 fixtures blocked only by retired or out-of-range inputs, with game-checked expectations. High priority. Category: other. |
 | 2 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
 | 3 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
 | 4 | **T8.4** | The unsourced engine claims in `combat_phases.js` get a citation or an evidence home. MoM 1.31 part only until the user starts the other versions: the claims on code 1.31 runs. |
@@ -165,8 +164,8 @@ later UI work while TESTS.md entries 5-12 remain paused; its placement does not 
 
 ## F562 — Restate MoM 1.31 fixtures on legal card inputs
 
-Approved 2026-10-01 by the user in conversation. Category: **other**. High priority;
-the ready part is first in the queue, and dependent parts follow their prerequisites.
+Approved 2026-10-01 by the user in conversation. Category: **other**. High priority
+once the prerequisite rows land.
 
 The DOS card has no editable To Block and no separate ranged To Hit. Do not restore those
 controls or widen the support table to accept retired inputs. Restate each fixture so it
@@ -175,23 +174,6 @@ against the game as AGENT_WORKFLOW.md specifies. Refresh descriptions, spreads, 
 expectations and vacuity declarations together. If the claimed rule is wrong, correct or
 replace the claim using evidence; do not merely delete a rejected field and keep the old number.
 No new suite.
-
-**F562.1** — the ten fixtures blocked only by their inputs, with no feature prerequisite:
-
-- `lifeStealNoMod`
-- `fireImmunityAfterArmorPiercing` (also replace 200 HP per figure with an in-range setup)
-- `illusionDoesNotOverrideImmolationDefense`
-- `immolationArmorPiercingIgnored`
-- `ccDefenseOverridesBlackChannelsMoM`
-- `blessImmolationDefMoM`
-- `blackSleepAttackerCannotInitiateRanged` (retired separate ranged To Hit)
-- `warpResistSetsToZero`
-- `warpResistMagicSurvives`
-- `vertigoWallOfFireDefenseMoM` (retired To Block on both sides)
-
-Every entry except the Black Sleep fixture carries an explicit To Block modifier.
-The fixtures live in the versioned preset sources under `Calculator/`; use their keys to
-locate them and their current unsupported reasons to verify the scope.
 
 **F562.2** — `charmedPoisonMoM`: remove the retired To Block setup while preserving the
 hero Charmed-versus-Poison claim. Needs F41.1, F41.2 and F41.4; hero support remains those

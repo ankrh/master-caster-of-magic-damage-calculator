@@ -315,13 +315,13 @@ definePresets({
     },
   },
   fireImmunityAfterArmorPiercing: {
-    desc: 'Fire Immunity after Armor Piercing: AP halves def 6→3, then Fire Immunity assigns 50, so breath 70 deals 20. The assignment is absolute, not a raise — measured, a defender at def 6, 60 or 100 all end at 50 — so removing Armor Piercing leaves 20 as well, and no fixture can make its presence move this number. What the size does prove is the order: Armor Piercing applied *after* Fire Immunity would halve the 50 and the same breath would deal 45, which is what the same shot deals against a plain def 25. The earlier 5-strength breath against a 10 HP defender printed 0 under both orders and could not fail. Armor Piercing is live in the same setup without Fire Immunity: 67 against 64.',
-    a: { toHitMod: 70, race: 'Barbarian', atk:0, rtbType:'fire', rtb:70, hp:10, abilities: { armorPiercing: true } },
-    b: { race: 'Barbarian', atk:0, def:6, toBlkMod:70, hp:200, abilities: { fireImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 0.000 },
+    desc: 'Fire Immunity after Armor Piercing (MoM 1.31): AP halves Defense 6 to 3, then the immunity overrides it with 50. A 50-strength certain-hit breath against the game\'s base block chance deals mean 35.059; removing AP leaves the same mean. Halving the immunity\'s 50 instead would give the plain-Defense-25 control\'s 42.529. The defender has 99 HP, so neither result is capped. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    a: { toHitMod: 70, race: 'Barbarian', atk:0, rtbType:'fire', rtb:50, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:6, hp:99, abilities: { fireImmunity: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 35.059, sdDmgToB: 3.237 },
     vacuity: {
       'a.ability.armorPiercing':
-        'Keep, and the absence is the rule under test: the Fire Immunity marker is cashed in by an outright return of `MOM_DEFENSE_SPECIAL_VALUE`, and `Battle_Unit_Defense_Special` (dos_attack.js) makes that return after its Armor Piercing halving. Whatever Armor Piercing wrote is discarded, so on any card where the marker is set its presence cannot move the number. The size is what pins that order: halving the assigned 50 instead would leave 25 and let the 70-strength breath deal 45.',
+        'Keep: Battle_Unit_Defense_Special applies its immunity override after Armor Piercing, discarding the halved base defense. Game enumeration gives 35.059 with or without AP; the plain-Defense-25 control gives 42.529 and distinguishes the reversed order.',
     },
   },
   fireImmunityIllusionOverrides: {
@@ -690,14 +690,10 @@ definePresets({
     },
   },
   illusionDoesNotOverrideImmolationDefense: {
-    desc: 'Illusion does not affect Immolation defense: melee ignores def for 1 dmg, but Immolation 4 vs def 4 at 100% block is fully blocked',
+    desc: 'Illusion does not affect Immolation defense (MoM 1.31): Illusion makes the 1-strength melee ignore Defense 4, while Immolation still rolls its own four hits against four defense dice. Total mean 1.494; without Immolation it is 1.000, and without Illusion it is 0.735. Zeroing the spell defense as well would give 2.195. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { illusion: true, immolation: true } },
-    b: { race: 'Barbarian', def:4, toBlkMod:70, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.immolation':
-        'Keep, and the absence is the rule under test: the spell path hands `Battle_Unit_Defense_Special` the spell\'s own immunity mask, which has no Illusion bit (`Apply_Battle_Unit_Damage_From_Spell`, dos_attack.js), so the zeroing return is skipped for the Immolation defense; Immolation\'s strength 4 in this build (`MOM_IMMOLATION_STRENGTH`, passed by `BU_ProcessAttack`) then meets the defender\'s own Defense 4 at 100% To Block and none of it lands. Contributing zero is the claim, so ablating it cannot move a number - the 1.000 is the melee that Illusion does reach, and an Illusion that reached the spell path would make it 5.000.',
-    },
+    b: { race: 'Barbarian', def:4, hp:10 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 0.771 },
   },
 
   // --- Invisibility ---

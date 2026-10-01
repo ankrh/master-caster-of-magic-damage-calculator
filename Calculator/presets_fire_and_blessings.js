@@ -253,14 +253,13 @@ definePresets({
     },
   },
   immolationArmorPiercingIgnored: {
-    desc: 'Armor Piercing does NOT halve immolation defense: LS gives imm def 2 (not 1). '
-        + 'Melee 1@100% (melee def 0) + imm(4)@30% vs def 2 (LS), 100% block → 1 + 0.0918 = 1.0918',
+    desc: 'Armor Piercing does not halve Immolation defense (MoM 1.31): Large Shield supplies two defense dice against the spell, while melee meets Defense 0 for 1 certain damage. The total mean is 1.779 with or without AP; removing Large Shield gives 2.195. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { immolation: true, armorPiercing: true } },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { largeShield: true } },
-    expected: { dmgToB: 1.0918, sdDmgToB: 0.316 },
+    b: { race: 'Barbarian', def:0, hp:20, abilities: { largeShield: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.779, sdDmgToB: 0.885 },
     vacuity: {
       'a.ability.armorPiercing':
-        'Keep, and the absence is the rule under test: Armor Piercing does not reach the Defense the immolation is scored against, so Large Shield\'s 2 stays 2 rather than halving to 1. Both other features are live - immolation at delta 0.092 and largeShield at delta 1.108.',
+        'Keep: the spell path supplies its own attack flags, so Armor Piercing does not halve Large Shield\'s two defense dice. Game enumeration gives 1.779 with or without AP; Immolation and Large Shield both change the total when removed.',
     },
   },
   immolationBothSides: {
@@ -886,12 +885,16 @@ definePresets({
     },
   },
   ccDefenseOverridesBlackChannelsMoM: {
-    desc: 'Type precedence (MoM 1.31): BU_Apply_Specials writes Black Channels\' Death realm at 0x8F4A1 and demon-skin armor\'s Chaos realm at 0x8F6FE, so the later Chaos write wins and Darkness gives the defender nothing. Defence 2 + Black Channels 1 + armor 3 twice = 9; 12 certain hits against 9 certain blocks deal 3 (Death would take Darkness\' +1 and leave 2).',
+    desc: 'Type precedence (MoM 1.31): BU_Apply_Specials writes Black Channels\' Death realm at 0x8F4A1 before demon-skin armor\'s Chaos realm at 0x8F6FE, so Chaos wins and Darkness gives nothing. Defense 2 + Black Channels 1 + armor 3 twice = 9; 12 certain melee hits against the base block chance deal mean 9.311, unchanged without Darkness. A Death realm would add one defense die and give 9.012. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     darkness: true,
     a: { race: 'Barbarian', atk:12, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:2, res:5, toBlkMod:70, hp:10, abilities: { blackChannels: true, ccDefense: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', atk:0, def:2, res:5, hp:20, abilities: { blackChannels: true, ccDefense: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 9.311, sdDmgToB: 1.373 },
+    vacuity: {
+      'combat.darkness':
+        'Keep: Chaos Channels overwrites Black Channels\' Death realm with Chaos, so Darkness is inert. Game enumeration gives 9.311 with or without Darkness; removing Chaos Channels restores the Death realm and changes the mean to 10.805.',
+    },
   },
   ccDefenseOverridesUndeadCoM1: {
     desc: 'Type precedence (CoM 1): the same two blocks are reordered — Undead\'s Death realm at com1:0x8F4BC, demon-skin armor\'s Chaos realm at com1:0x8F757 — so Chaos still wins and Darkness gives nothing. Defence 2 + armor 3 = 5; 12 certain hits against 5 certain blocks deal 7 (Death would take Darkness\' +1 and leave 6).',
@@ -1239,15 +1242,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blessImmolationDefMoM: {
-    desc: 'MoM Bless +3 def vs Immolation: the spell path enters the defense routine as ranged_type 38 and MoM puts no type gate on the Bless arm, so immolation def 1+3=4 blocks all 4 strength at 100% block. Melee 3 − 1 = 2 → 2 dmg (2.440 without Bless)',
+    desc: 'Bless adds three defense dice against Immolation (MoM 1.31): the spell path uses ranged_type 38 and the Chaos realm, with no type gate on Bless. Immolation meets Defense 1 + 3 = 4; the 3-strength certain-hit melee still meets Defense 1. Total mean 3.195, versus 3.670 without Bless or 2.701 without Immolation. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { immolation: true } },
-    b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:20, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.immolation':
-        'Keep. Inert as a consequence of the assertion: Bless takes the immolation Defense to 1 + 3 = 4, which blocks all four points of strength at a 100% To Block, so the immolation\'s own presence cannot move the melee 2 that is left. Bless is the live half at delta 0.44, and blessImmolationDefCoM is the CoM 1 arm where the bonus is not made at all.',
-    },
+    b: { race: 'Barbarian', atk:0, def:1, hp:20, abilities: { bless: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.195, sdDmgToB: 0.897 },
   },
   blessImmolationDefCoM: {
     desc: 'CoM 1 Bless gives NO def bonus vs Immolation — a channel exclusion, not an inert fixture: CoM 1 gates the Bless arm on ranged_type > 39 and the spell-damage helper passes exactly 39. Immolation def stays 1 vs strength 10 at 100% block → 2.028, plus melee 3 − 1 = 2 → 4.028 (a +5 here would leave 2.012)',
@@ -1257,7 +1256,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.028, sdDmgToB: 1.399 },
     vacuity: {
       'b.ability.bless':
-        'Keep, and the absence is the rule under test - a channel exclusion, not an inert fixture: CoM 1 gates the Bless arm on ranged_type > 39 and the spell-damage helper passes exactly 39. Immolation is the live half at delta 2.028, and blessImmolationDefMoM is the MoM arm where the +3 does land, at 2.000 against this 4.028.',
+        'Keep, and the absence is the rule under test - a channel exclusion, not an inert fixture: CoM 1 gates the Bless arm on ranged_type > 39 and the spell-damage helper passes exactly 39. Immolation is the live half at delta 2.028, and blessImmolationDefMoM carries the MoM arm where the +3 does land.',
     },
   },
   blessResistBonusWarlord: {
