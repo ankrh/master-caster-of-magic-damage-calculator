@@ -273,7 +273,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F452 — CP 1.60 stat side
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. `Reference docs/Engine port design.md` §3. Give the ported routines their `CP160` branches on the modelled path (D3), add the 1.60 constant aliases to `dos_records.js`, and add a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight its dice to match. Needs F448, F449, F450.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Give the ported routines their `CP160` branches on the modelled path, following `Reference docs/DOS reconstructed/unitcalc.c` and `combat.c`. Include the relocated Holy Weapon tail in `BU_Apply_Specials`. Add the per-build constant aliases to `dos_records.js` from those reconstructions' constant tables, and a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight its dice to match. Needs F448, F449, F450.
 Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
 
 ## F453 — CP 1.60 combat readers
@@ -290,7 +290,7 @@ Also (user, 2026-09-30, from F468): CoM 1's `CMB_Raise_Dead` (D35) and `F468_Rai
 
 ## F455 — CoM 1 stat side
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F452 for CoM 1, plus the CoM-only pieces `Reference docs/Engine port design.md` §3 lists (the level and mana tables, `Set_Mana_Max_From_Table`, `Eternal_Night_Penalty_0x90B11`, the all-slot rebuild, the summon conversions in `BU_UnitLoadToBattle`, the relocated Holy Weapon tail). Needs F452.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F452 for CoM 1, including that build's constant aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit). In `Reference docs/DOS reconstructed/unitcalc.c`, include `com1_level_bonus_table`, `com1_hero_mana_table`, `Set_Mana_Max_From_Table`, `Eternal_Night_Penalty_0x90B11` and the CoM 1 Holy Weapon tail in `BU_Apply_Specials`. In `combat.c`, include the all-slot rebuild (the cast-exit bridge in `P1.1.evidence.md`) and the summon conversions in `BU_UnitLoadToBattle`. Needs F452.
 
 ## F456 — CoM 1 combat readers
 
@@ -317,12 +317,12 @@ Approved 2026-09-28 by the user in conversation. Category: **binary reconstructi
 
 ## F460 — modern records and translator
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. `Reference docs/Engine port design.md` §3. The modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables, a modern translator and a CoM2 support table admitting a plain-unit click. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight the modern dice to match. Needs F459.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Implement the modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables (`Reference docs/CoM2 data tables.md`), a modern translator and a CoM2 support table admitting a plain-unit click. Use `modern_*.js` files for the compiled routines shared by CoM2 and Warlord, whose common executable is identified in `Reference docs/Caster binary/README.md`; their INI data and scripts remain version-specific as CLAUDE.md's *Architecture* requires. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight the modern dice to match. Needs F459.
 
 ## F415 — modern city-build rule
 
 Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
-`Reference docs/Engine port design.md` §3. Load `races.ini` (`DisallowedBuildingN`),
+Load `races.ini` (`DisallowedBuildingN`),
 `buildings.ini` (`Requirement1/2`) and `UNITS.INI` (`Race`, `Building1/2`) for both modern builds,
 and enforce CLAUDE.md's city-build ruling in the modern translator. The DOS versions need nothing:
 they have no race-specific training grants, and the card states outcomes, not buildings. Needs

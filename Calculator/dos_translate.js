@@ -170,8 +170,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       realmWard: ['none', 'not a 1.31 city enchantment'],
       spellWard: ['none', 'not a 1.31 city enchantment'],
     }),
-    // Innate ability controls, each the `unit_types` row bit it states (Engine port design §7;
-    // `unitcalc.c`:68-94, `combat.c`:93-133). A custom card's row carries the marked ones; a
+    // Innate ability controls, each the `unit_types` row bit it states
+    // (`unitcalc.c`:68-94, `combat.c`:93-133). A custom card's row carries the marked ones; a
     // roster card's controls must agree with its row.
     innate: Object.freeze({
       fireImmunity: ['Attribs_1', USA_IMMUNITY_FIRE],

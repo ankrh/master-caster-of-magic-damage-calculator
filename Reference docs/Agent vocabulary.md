@@ -1,12 +1,10 @@
 <!-- Tier: reference. Not binding. A glossary of how TASKS.md and agent reports talk about the engine
-port; the authoritative definitions of any mechanism are CLAUDE.md, the Engine port design and the
-code itself. -->
+port. CLAUDE.md owns the specification; the binaries and scripts establish engine behavior. -->
 
 # Agent vocabulary
 
-Recurring terms in `TASKS.md` and agent reports about the engine port
-([Engine port design](Engine%20port%20design.md)). Where `CLAUDE.md` states the rule a term
-names, the entry points there instead of restating it. Terms fall into three registers: engine
+Recurring terms in `TASKS.md` and agent reports about the engine port. Where `CLAUDE.md` states
+the rule a term names, the entry points there instead of restating it. Terms fall into three registers: engine
 words (what the port is made of), work words (how `TASKS.md` schedules it) and evidence words (what
 is known and how well). A dense sentence usually crosses between them.
 
@@ -23,8 +21,9 @@ for an opaque callee nothing modelled depends on, so the call sequence stays vis
 
 An engine record under its reconstruction's field names: `unit_types`, `_UNITS`, `BATTLE_UNIT`,
 the player and battlefield records, the combat globals (DOS); `unitT`, `CombatdataT` and the others
-for the modern builds. *P*, *I* and *B* are the permanent, item and battle enchantment words; the
-design's header defines them. A **field** outside a record's schema halts.
+for the modern builds. *P*, *I* and *B* abbreviate `_UNITS[].enchantments`,
+`BATTLE_UNIT.item_enchantments` and `BATTLE_UNIT.enchantments`, respectively. The record layouts
+are in `Reference docs/DOS reconstructed/F398.records.evidence.md`.
 
 ### write, site, write log
 
@@ -36,14 +35,14 @@ chain is that log filtered to one field.
 ### branch
 
 One arm of a conditional **in the game binary or script**, not in JavaScript. A **build branch**
-is a reconstruction's `#if BUILD` arm, ported as `if (BUILD === …)` at the same site (decision D3).
+is a reconstruction's `#if BUILD` arm, ported at the same site (`CLAUDE.md`, *Architecture*).
 "Implement both branches" means writing both arms as the source has them, even where only one is
 currently reachable.
 
 ### translation, translator
 
 Turning the card and the globals frame into engine state: records, globals and the request list.
-The design places it in `dos_translate.js`, with the support table. `CLAUDE.md`,
+The DOS implementation is in `dos_translate.js`, with the support table. `CLAUDE.md`,
 *Architecture*, limits what such code may contain.
 
 ### request
@@ -62,9 +61,6 @@ The three stages a request passes through, named after the engine's own split:
   ruling.
 - **Store** — the write that records the effect (`Combat_Effects |= 0x10` for Shatter).
 - **Continuation** — what the engine runs after the store, typically a rebuild of the target.
-
-"Admission" means only this. The old derivation's second sense, a whole run being accepted into
-the cast path, retires with that code.
 
 ### rebuild, recalculation
 
@@ -125,11 +121,6 @@ given a name and one home.
 Effects the engine handles together, e.g. fear and immolation, or the blade/wind group. It says
 the members move together, not which grouping is meant.
 
-### old derivation
-
-The code the cutover deletes (design §4): `stats.js`, `cast_execution.js` and their siblings.
-Its two modes are the **flat path** and the **cast path**.
-
 ## Work words
 
 ### row
@@ -142,28 +133,25 @@ row deletes it, so *closed* and *absent from `TASKS.md`* mean the same.
 "Needs F400" names a row that must close first. A **consumer** is the later row: it reads what the
 earlier row's code writes.
 
-### cutover, slice
+### slice
 
-The **cutover** (F400) is the one commit that deletes the old derivation and wires the port
-(decision D5). A **slice** is the first set of inputs the port supports end to end and checks
-against the oracle.
+A set of inputs the port supports end to end and checks against the oracle.
 
 ### absorbed, replaced, standing
 
-The design's §6 dispositions of rows filed before the port. An **absorbed** row's finding becomes
-acceptance for the port row of its version, and its body names that row. A **replaced** row served
-the old derivation and is deleted at the cutover. A **standing** row is unaffected.
+An **absorbed** row's finding becomes acceptance for another row, which its body names.
+A **replaced** row is superseded by other work. A **standing** row is unaffected.
 
 ### gap, decision
 
-**G1**–**G7** are the design's source gaps, each a Method B row. **D1**–**D5** are its open
-decisions. **C1**–**C5** are its control changes (§7, *Control changes*).
+A **gap** is engine behavior whose source is not yet established. A **decision** is a choice
+for the user that the contract does not already settle (`CLAUDE.md`, *Working on tasks*).
 
 ### ruling, deviation, interim
 
 A **ruling** decides what the calculator cannot know about before the click; a **deviation** is a
-named departure from the binary. Both are listed in `CLAUDE.md`. **Interim** marks a stand-in until
-a gap closes (D2's combat-start schedule), which the design names as a deviation.
+named departure from the binary. Both are listed in `CLAUDE.md`. **Interim** describes a temporary
+implementation; it does not change what the contract permits.
 
 ### spike
 
@@ -218,6 +206,5 @@ Standalone item prefixes:
 subclaims, and `.D`/`.M` for DOS or modern. Their bodies still use the old path's words; read them
 for the finding, which the named port row takes over.
 
-**Collisions.** `T8`/`T15` are items, and `M3` is an item where `.M` is a suffix. The design's
-`G1`–`G7`, `D1`–`D5` and `C1`–`C5` are unrelated to the legacy group ids that share their letters,
-and so are `Engine verification evidence.md`'s section-numbered ids (`A32`, `D37`).
+**Collisions.** `T8`/`T15` are items, and `M3` is an item where `.M` is a suffix.
+`Engine verification evidence.md`'s section-numbered ids (`A32`, `D37`) are separate from task ids.
