@@ -488,6 +488,15 @@ def setup(spec, exe):
     att, dfn = oracle.num(a.get('attacker', 0)), oracle.num(a.get('defender', 1))
     bu_att, bu_def = (bu_base + oracle.BU_STRIDE * i for i in (att, dfn))
 
+    if m.entry_ended != -1:
+        # No click or redraw is reached after the first-input end test ends combat.
+        m.watch_attack(bu_base, att, dfn)
+        units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
+                 for i in range(len(spec['units']))]
+        for u in units:
+            u.pop('_raw')
+        return m, (att, dfn, None), units, trace, bu_base, []
+
     for i, u in enumerate(spec['units']):
         for name, delta in u.get('adjust', {}).items():
             off, size, _ = oracle.BU_FIELDS[name]

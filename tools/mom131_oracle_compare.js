@@ -11,7 +11,7 @@
 // is built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
 // `USA_*`, `UM_*`, `ATT_*`) and SPELLDAT.LBX's record names, and never from calculator tables,
 // so a disagreement can come from the port, from the fixture, or from this mapping. Read each one
-// before believing it. The one binding it takes from the calculator is the request order
+// before believing it. Besides the raw roster table, the binding it takes from the calculator is the request order
 // (`DOS_REQUEST_ORDER`, `Calculator/dos_translate.js`), an assumed cast order the project
 // CLAUDE.md makes a ruling, whose single home that is. A card using anything the mapping does not
 // state is skipped, and the skip reason is printed. A fixture the port does not execute (its
@@ -44,7 +44,8 @@
 //     save Move_Halves, which is `CUSTOM_MOVE_HALVES`. On the paths the oracles emulate, an
 //     unstated byte is read only by the loader's row copy (`Load_Battle_Unit`, 131:0x8EAC1..
 //     0x8EAEA), whose copies of them only the battle-record copy helper (0x3187) reads, and by
-//     three routines: `Unit_Moves2` and `Battle_Unit_Moves2` read Move_Halves and Transport
+//     the water-entry pass (0x9E979, F424), which excludes a unit with zero Transport and
+//     neither Flying nor Swimming, and three routines: `Unit_Moves2` and `Battle_Unit_Moves2` read Move_Halves and Transport
 //     (131:0x985B2, 0x9864B; 0x9F2B8, 0x9F2EA), and the upkeep routine the upkeep byte +0x0C
 //     (0x96264) into the record's upkeep, which only that helper reads. `BU_Construct` stores
 //     `Unit_Moves2`'s return in movement_points (0x8F2B2), which the click handler tests `> 0`
@@ -72,13 +73,15 @@
 //   - a marked True Light, Darkness or Warp Reality global is cast by player 0 (the project
 //     CLAUDE.md's Ruling on the globals frame's combat enchantments);
 //   - where both cards mark one spell, card a's request comes first;
-//   - the square holds a city exactly when a control states one (the project CLAUDE.md's Ruling
+//   - either roster's Sailing bit states an Ocean square (word 0, F443 terrain evidence)
+//     with no city settings applied; otherwise square word 1 selects no terrain predicate;
+//   - otherwise the square holds a city exactly when a control states one (the project CLAUDE.md's Ruling
 //     on the combat square: a card inside the city, city walls other than None, or a city
 //     enchantment; `cityOnSquare`), and then the battlefield's `city_enchantments[]` are stated:
 //     Cloud of Shadow's byte 0x06 and Heavenly Light's 0x15, 1 when marked, which the builder
 //     copies from the city record (F425). Those two bytes are the only battlefield words the stat
 //     protocol reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
-//     0, which the F399 path passes (F424). The walls, Wall of Fire, Wall of Darkness and the
+//     6 on Ocean and 0 otherwise (0x9E8C0, F443). The walls, Wall of Fire, Wall of Darkness and the
 //     cards' squares are stated by `tools/mom131_attack_compare.js` for the attack.
 //
 // Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json] [--oracle-only]
@@ -193,11 +196,11 @@ function int(v, what) {
 
 let realmRef = null;
 // The prepared realm, the three card-state readers the mapping needs beside its bindings, and the
-// request order (the one binding the mapping takes from the calculator; see the header).
+// request order and the raw roster table (the mapping does not take translated engine state).
 function useRealm(realm) {
   const vm = require('vm');
   realmRef = { ...realm, ...vm.runInThisContext(
-    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue, DOS_REQUEST_ORDER })') };
+    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue, DOS_REQUEST_ORDER, dosUnitTypeTable, MV_SAILING })') };
 }
 
 // The card's ability controls that are on, by source, as calc keys.
@@ -214,7 +217,16 @@ function markedKeys(card, source) {
 }
 
 // Whether a control states a city on the combat square (see the header).
+function waterOnSquare(state) {
+  return ['a', 'b'].some(side => {
+    const type = state[side].identity.templateId;
+    return type !== null && type !== undefined
+      && !!(realmRef.dosUnitTypeTable(VERSION).rows[type].Move_Flags & realmRef.MV_SAILING);
+  });
+}
+
 function cityOnSquare(state) {
+  if (waterOnSquare(state)) return false;
   const g = state.globals;
   return state.a.cityPosition !== 'outside' || state.b.cityPosition !== 'outside'
     || (g.cityWalls || 'none') !== 'none' || !!(g.wallOfFire || g.wallOfDarkness
@@ -224,10 +236,12 @@ function cityOnSquare(state) {
 // Returns { spec } or { skip: reason }.
 function specFor(state) {
   const g = state.globals;
+  const water = waterOnSquare(state);
   const skip = (why) => ({ skip: why });
   const defenderIsA = (g.strategicDefender || 'b') === 'a';
   const spec = { combat: { attacker: defenderIsA ? 1 : 0, defender: defenderIsA ? 0 : 1,
-    structure: 0, node_type: -1, combat_enchantments: {}, passes: defenderIsA ? 1 : 2 },
+    structure: water ? 6 : 0, square: water ? 0 : 1,
+    node_type: -1, combat_enchantments: {}, passes: defenderIsA ? 1 : 2 },
     players: [{ globals: {}, warlord: 0 }, { globals: {}, warlord: 0 }], units: [] };
   if (g.nodeAura && g.nodeAura !== 'none') {
     if (!(g.nodeAura in NODES)) return skip(`nodeAura ${g.nodeAura}`);
@@ -381,6 +395,11 @@ function compareCasts(portRequests, requests, casts) {
   return requests.map((request, k) => {
     const port = portRequests.find(r => r.key === request.key && r.side === request.side);
     const cast = casts[k];
+    if (!port || !cast) {
+      return { what: request.side === null ? `${request.key} (global)`
+        : `${request.key} on ${request.side}`, port: port ? 'reached' : 'not reached',
+      engine: cast ? 'reached' : 'not reached', ok: !port && !cast };
+    }
     const portText = port.refused ? `refused at ${port.refused}`
       : (port.stored === false ? 'stored nothing' : 'stored');
     const engineRefused = !!cast.refused && (cast.overland || cast.refused !== 'reroll');

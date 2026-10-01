@@ -117,17 +117,33 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 27.100, sdDmgToB: 4.419 },
   },
   weaponImmunityGeneric131: {
-    desc: 'Weapon Immunity vs Generic unit (MoM 1.31): bug — WI bypassed, def stays 0, 6 atk 30% hit → 1.8 dmg',
+    desc: 'Weapon Immunity vs Generic unit (MoM 1.31): a NonCorporeal defender enters the water battle; the hull bypasses WI and leaves defense 0.',
     version: V_MOM_131,
     aUnitName: 'Trireme',
-    b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10,
+      abilities: { weaponImmunity: true, nonCorporeal: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
     vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that a generic hull bypasses Weapon Immunity in 1.31, so the only feature the fixture adds cannot move the number. The discriminator is aUnitName, which candidates() does not reach.',
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: 1.31 marks generic hulls as carrying a magical weapon - `BU_Construct` (dos_unitcalc.js) raises `Weapon_Plus1` to 1 for a race at or above Generic - so `Battle_Unit_Attack_Immunities` refuses the marker and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. weaponImmunityGenericPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 1.800.',
+        'Keep, and the absence is the rule under test: 1.31 marks generic hulls as carrying a magical weapon - `BU_Construct` (dos_unitcalc.js) raises `Weapon_Plus1` to 1 for a race at or above Generic - so `Battle_Unit_Attack_Immunities` refuses the marker and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. NonCorporeal admits the defender to water combat; removing it ends combat before the click.',
     },
+  },
+  waterWalkingRefused131: {
+    desc: 'A Trireme states water combat. An unescorted walking defender has no transport, Flying or Swimming; the entry pass excludes it and combat ends before the click, with zero damage to both sides.',
+    version: V_MOM_131,
+    aUnitName: 'Trireme',
+    b: { race: 'Barbarian', atk:10, def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  navalCitySuppressed131: {
+    desc: 'A Galley shoots a Trireme two squares off. Sailing states water combat, so the marked city positions, walls, enchantments and wards do not apply.',
+    version: V_MOM_131,
+    aUnitName: 'Galley', bUnitName: 'Trireme',
+    a: { cityPosition: 'inner' }, b: { cityPosition: 'wall' },
+    rangedCheck: true, rangedDist: 2,
+    cityWalls: 'intact', wallOfFire: true, wallOfDarkness: true,
+    cloudOfShadow: true, heavenlyLight: true, realmWard: 'life', spellWard: 'death',
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.181, sdDmgToB: 0.438 },
   },
   weaponImmunityGenericPatched: {
     desc: 'Weapon Immunity vs Generic unit (MoM CP 1.60): fix — WI applies, def 0→10, 100% block → 0 dmg',

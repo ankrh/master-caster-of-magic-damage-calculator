@@ -72,6 +72,60 @@ function runResolutionStepChecks(ctx) {
   assert(!adjacent.a.dos.exchange.ranged && adjacent.a.dos.calls.melee
     && adjacent.a.dos.exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',
   'MoM 1.31: a ranged click at adjacency is the melee exchange Battle_Unit_Attack chooses');
+
+  // Water admission and the no-city statement must follow either roster's raw Sailing bit,
+  // although the DOS page offers no editable Sailing control. Preserve the caller's globals
+  // so another matchup in a matrix can still state a city.
+  const navalState = ctx.presetToCardState('naval admission unit check', {
+    version: 'mom_1.31', aUnitName: 'Galley', bUnitName: 'Trireme',
+    a: { cityPosition: 'inner' }, b: { cityPosition: 'wall' },
+    rangedCheck: true, rangedDist: 2, cityWalls: 'intact', wallOfFire: true,
+    wallOfDarkness: true, heavenlyLight: true, cloudOfShadow: true,
+    realmWard: 'life', spellWard: 'death',
+  });
+  const statedGlobals = JSON.stringify(navalState.globals);
+  const naval = ctx.portResolveCards(navalState.a, navalState.b, navalState.globals, { trace: true });
+  assert(naval.supported && naval.a.dos.calls.ranged && !naval.a.dos.refusal,
+    'MoM 1.31: roster transport admits both naval sides and their shot');
+  assert(naval.run.g.grid.square === 0 && naval.run.g.DGROUP.g_9284 === 0
+    && naval.run.g.DGROUP.num_cities === 0 && naval.run.click.positions === null
+    && naval.run.g.battlefield.wall_of_fire === 0 && naval.run.g.battlefield.wall_of_darkness === 0
+    && naval.run.g.battlefield.city_enchantments.every(value => value === 0),
+  'MoM 1.31: Sailing states Ocean and suppresses city records, positions and enchantments');
+  assertEqual(JSON.stringify(navalState.globals), statedGlobals,
+    'MoM 1.31: suppressing a water matchup\'s city leaves caller globals intact');
+  let badWalls = null;
+  try {
+    ctx.portResolveCards(navalState.a, navalState.b,
+      { ...navalState.globals, cityWalls: 'broken' });
+  } catch (error) { badWalls = error; }
+  assert(badWalls && /city walls/.test(badWalls.message),
+    'MoM 1.31: water ignores valid city settings but still rejects malformed city walls');
+
+  const walkingState = ctx.presetToCardState('water refusal unit check', {
+    version: 'mom_1.31', aUnitName: 'Trireme', b: { atk: 10, hp: 10, dmg: 1 },
+    trueLight: true,
+  });
+  const walking = ctx.portResolveCards(walkingState.a, walkingState.b, walkingState.globals,
+    { trace: true });
+  assert(walking.supported && walking.run.entryRefusal && walking.a.dos.refusal
+    && walking.a.dos.refusal.test === 'Combat_Ended' && walking.run.attack === undefined
+    && walking.run.g.BATTLE_UNIT[walking.run.click.units.b].status === 3
+    && Object.keys(walking.a.dos.calls).length === 0 && Object.keys(walking.b.dos.calls).length === 0
+    && walking.run.requests.length === 0 && walking.b.dmg === 0,
+  'MoM 1.31: the water-excluded walker ends combat before casts, stated damage or attack calls');
+  const zero = ctx.resolveCombat(walking.a, walking.b,
+    { version: 'mom_1.31', isRanged: false, wallOfFire: false });
+  assert(zero.refusal === walking.a.dos.refusal
+    && zero.totalDmgToA.length === 1 && zero.totalDmgToA[0] === 1
+    && zero.totalDmgToB.length === 1 && zero.totalDmgToB[0] === 1,
+  'MoM 1.31: the already-ended matchup publishes certain zero damage on both sides');
+
+  const shipDefender = portClick131(ctx, { atk: 1, hp: 4 },
+    { identity: { templateId: 35, baseRace: 'Generic' }, atk: 6, def: 4, res: 4, hp: 10 });
+  assert(shipDefender.run.g.grid.square === 0 && shipDefender.a.dos.refusal
+    && shipDefender.run.g.BATTLE_UNIT[shipDefender.run.click.units.a].status === 3,
+  'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
 }
 
 module.exports = { runResolutionStepChecks };

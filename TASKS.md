@@ -25,7 +25,6 @@ is resolved within or after. Within each group rows keep their relative order.
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
 | 17 | **F562.2** | Restate charmedPoisonMoM on a supported hero without the retired To Block input. High priority once F41.1, F41.2 and F41.4 land. Category: other. |
 | 18 | **M3** | The DOS Destruction damage distribution, using the ported rider admission. MoM 1.31 needs F41.1, F41.2 and F41.4; other versions wait for the user to start them. |
-| 19 | **F443** | How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Low priority. Category: decision. |
 | 20 | **F562.3** | Restate missileImmunityGenericKeepsMI131 without the retired To Block input on an admitted water-combat setup. High priority once F443 lands. Category: other. |
 | 21 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. |
 | 22 | **F547** | The published cumulative damage total is capped at the HP its target had at the start of the attack. Category: other. |
@@ -169,8 +168,8 @@ hero Charmed-versus-Poison claim. Needs F41.1, F41.2 and F41.4; hero support rem
 tasks' work.
 
 **F562.3** — `missileImmunityGenericKeepsMI131`: remove the retired To Block setup while
-preserving the 1.31 generic-hull Weapon/Missile Immunity interaction. Needs F443 to admit a
-water-combat setup; naval support remains F443's work.
+preserving the 1.31 generic-hull Weapon/Missile Immunity interaction. Use an admitted
+water-combat setup.
 
 The thirteenth fixture's restatement is already owned by M3, which also implements its
 missing Destruction path. Do not duplicate that work here.
@@ -255,11 +254,6 @@ Approved 2026-09-30 by the user in conversation, from the parallel-sequence clos
 ## F523 — lightningResistKeepsAbilityAPBreathCoM2
 
 Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **faithfulness**. From F490: the fixture expects the ability's Armor Piercing to survive Lightning Resist (1), but the modern path (`computeCasterDefenseForAttack`'s thrown descriptor and the gate on `effectiveDefense:armorPiercing`) would give 0. It is pending; settle it against `Caster.exe` when CoM2 is ported.
-
-## F443 — water combat
-
-Approved 2026-09-28 by the user in conversation, from the F429 review. Category: **decision**. Low priority; moved near the bottom of the list by the user on 2026-09-28, to be investigated and decided later. How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Sailing units can only fight in water battles, where many other units cannot take part (user, 2026-09-28). Until this row lands, every sailing unit is unsupported, naming F443.
-Also (user, 2026-09-29): decide here whether a click after a combat that has already ended (the 1.31 loader's city ship rule can empty a side) stays unsupported or becomes a refused click.
 
 ## F495 — Ranged fixtures at distance 1 move to distance 2 unless the ranged/melee switch is their claim
 

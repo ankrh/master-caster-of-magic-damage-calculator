@@ -40,11 +40,13 @@ function dosRunClick(translation, options = {}) {
   const start = FUN_6B110(g, args.L, args.S, args.list, args.list.length,
     args.square.wx, args.square.wy, args.square.wp);
   if (start.ended !== -1) {
+    const log = portTraceLog();
     portTraceBegin(false);
-    const winner = start.ended === args.L ? 'the attacker\'s' : 'the defender\'s';
-    return { g, click, log: [], traced: false, unsupported: [`Click: the end-of-combat test `
-      + `(0x7B750, called at 131:0x6B3EE) ends the combat, won by ${winner} side, before the first `
-      + 'action, so no click is made'] };
+    return { g, click, log, traced: !!options.trace, requests: overland, unsupported: [],
+      entryRefusal: { test: 'Combat_Ended', site: 'FUN_7B750@mom131:0x7B750',
+        message: 'Attack refused: the end-of-combat test (131:0x7B750, called at '
+          + '131:0x6B3EE) ends the combat before the first action, so this matchup makes no '
+          + 'attack and deals no damage to either side.' } };
   }
   const requests = dosRunRequests(g,
     translation.requests.filter(request => !dosRequestIsOverland(g, request.spell)), click);
@@ -762,10 +764,10 @@ function dosCombatUnitViews(run) {
   const B = click.units.b;
   const calls = { a: {}, b: {} };
   const fear = { a: null, b: null };
-  let refusal = click.positionRefusal
+  let refusal = run.entryRefusal || (click.positionRefusal
     ? { test: 'city positions', site: null,
       message: `Attack refused: ${click.positionRefusal} (CLAUDE.md, *Rulings*: positions).` }
-    : dosClickRefusal(run.attack);
+    : dosClickRefusal(run.attack));
   let exchange = null;
   let wallOfFire = null;
   if (!refusal) {

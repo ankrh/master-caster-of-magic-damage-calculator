@@ -60,10 +60,11 @@
 //     The card has one control where the engine has two bits. Which bit a unit carries moves only
 //     its `mana_max` (UC:2387-2392) and the `mana` copied from it, which the one ported read,
 //     the Haste ranged repeat's `mana > 6` (`dosHasteRangedRepeat`), passes at either;
-//   - the combat square's grid word is 1: `0xED6A5` answers 0 for it and `0x9E8C0`'s residue
-//     tests match none of 0xA8..0xAA (F424), so the per-side status pass does not run (CLAUDE.md,
-//     *Rulings*). The residue classes' meaning is not established;
-//   - a city is on the combat square when a control states one (CLAUDE.md, *Rulings*): a card's
+//   - either card's roster Sailing bit states a water combat, with no city conditions or city
+//     enchantments (user decision, F443). Its grid word is 0, labelled Ocean by the game's
+//     description; otherwise it is 1, which selects none of the terrain tests. The two values
+//     give opposite answers in `0xED6A5` (`Reference docs/DOS reconstructed/F443.terrain-source.evidence.md`);
+//   - otherwise a city is on the combat square when a control states one (CLAUDE.md, *Rulings*): a card's
 //     City position inside, the City walls global other than None, or a city enchantment global
 //     (in 1.31: Wall of Fire, Wall of Darkness, Cloud of Shadow, Heavenly Light). Otherwise `num_cities` and `g_9284` are 0: the
 //     battlefield builder `0xD89F0` matches no city record (F425), and `0x9E8C0`'s city arm does
@@ -649,12 +650,6 @@ function dosTranslateCard(state, table, version, side) {
     if (values.Hits < 1) unsupported(`Hit Points ${values.Hits}`);
     if (values.Figures < 1) unsupported(`Figures ${values.Figures}`);
   }
-  // A unit whose row carries the sailing bit fights only in water battles, which the port does
-  // not model (TASKS F443). The rows carrying it are the ships (Trireme, Galley, Warship,
-  // Floating Island); the loader tests the same bit on a city combat (131:0x761FE).
-  if (dosDecodeUnitTypeRow(row).Move_Flags & MV_SAILING) {
-    unsupported('a sailing unit fights only in water battles (TASKS F443)');
-  }
   // `BU_ApplyDamage` saturates the regular-damage byte at 200 and still takes the figures off the
   // whole amount (131:0x873F8, 0x8747E), and the combat readers take the unit's damage from the
   // one total.
@@ -722,6 +717,22 @@ function dosTranslateClick(stateA, stateB, globals) {
   if (!table) {
     return { supported: false, unsupported: [`${version} is not ported yet`] };
   }
+  if (!(globals.cityWalls in table.cityWalls)) {
+    throw new Error(`dosTranslateClick: city walls ${JSON.stringify(globals.cityWalls)} is none `
+      + `of ${Object.keys(table.cityWalls).join(', ')}.`);
+  }
+  const cards = {
+    a: dosTranslateCard(stateA, table, version, 'a'),
+    b: dosTranslateCard(stateB, table, version, 'b'),
+  };
+  const water = Object.values(cards).some(card => card.row
+    && (dosDecodeUnitTypeRow(card.row).Move_Flags & MV_SAILING));
+  // Sailing states water; stale city controls do not state a city or a city effect there.
+  // Keep the caller's globals intact, including for the matrix's other matchups.
+  if (water) {
+    globals = { ...globals, cityWalls: 'none', wallOfFire: false, wallOfDarkness: false,
+      cloudOfShadow: false, heavenlyLight: false, realmWard: 'none', spellWard: 'none' };
+  }
   const reasons = [];
   for (const [field, [off, why]] of Object.entries(table.offGlobals)) {
     const value = globals[field];
@@ -743,21 +754,13 @@ function dosTranslateClick(stateA, stateB, globals) {
     const cross = (globals.perSide || {})[side] || {};
     if (cross.eyeOfHeaven) reasons.push(`Globals: side ${side} Eye of Heaven: no 1.31 engine field`);
   }
-  if (!(globals.cityWalls in table.cityWalls)) {
-    throw new Error(`dosTranslateClick: city walls ${JSON.stringify(globals.cityWalls)} is none `
-      + `of ${Object.keys(table.cityWalls).join(', ')}.`);
-  }
   if (!table.strategicDefender.includes(globals.strategicDefender)) {
     throw new Error(`dosTranslateClick: strategic defender ${JSON.stringify(globals.strategicDefender)} `
       + `is none of ${table.strategicDefender.join(', ')}.`);
   }
   // The city, inferred from the controls that state one (conventions above).
   const wallsWord = table.cityWalls[globals.cityWalls];
-  const inCity = globalsStateCity(globals, stateA.cityPosition, stateB.cityPosition);
-  const cards = {
-    a: dosTranslateCard(stateA, table, version, 'a'),
-    b: dosTranslateCard(stateB, table, version, 'b'),
-  };
+  const inCity = !water && globalsStateCity(globals, stateA.cityPosition, stateB.cityPosition);
   reasons.push(...cards.a.reasons, ...cards.b.reasons);
   dosCustomUnitTypes(version, cards);
   // The card's ranged tick states the click's distance, and a melee click is at distance 1. Which
@@ -781,7 +784,7 @@ function dosTranslateClick(stateA, stateB, globals) {
 // (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
   const square = { wx: 10, wy: 10, wp: 0 };
   g.combat_square = square;
-  putStated(g.grid, 'square', 1, 'convention:combat square');
+  putStated(g.grid, 'square', water ? 0 : 1, 'convention:combat square');
   for (const [side, i] of Object.entries(DOS_CARD_UNIT)) {
     const unit = g._UNITS[i];
     const card = cards[side];

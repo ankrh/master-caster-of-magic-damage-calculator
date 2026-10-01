@@ -41,6 +41,7 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
   0. the overland requests, each through the overland cast routine;
   1. the unit loader's `Load_Battle_Unit(i, &bu[i])` (0x8EAB9) for every unit;
      it calls `BU_Construct` itself;
+     when combat.square is stated, the loader's per-side water-entry pass (0x9E979);
   2. the stated battle-time state is OR-ed in (bu enchantments, Combat_Effects)
      and the combat enchantments are written. This step is the oracle's own
      convention for stating state no request makes: the combat-start path writes
@@ -48,12 +49,14 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
   3. `Calc_Battlefield_Bonuses(structure)` (0x9A8AB), the call at 0x6B25A;
   4. the preparation pass, `passes` times (default 2: F399's case A, where the
      attacker is the player in `g_BD8C` and its first action follows two passes):
-     `Calc_Battlefield_Bonuses(structure)` (0x6C65C), then for every unit
+     `Calc_Battlefield_Bonuses(structure)` (0x6C65C), then each active unit's
      `BU_Construct` (0x8EDFD, called at 0x6C6A7) and `BU_Apply_Battlefield_Effects`
      (0x8FF09, called at 0x6C6C0). The pass's other calls are gated on combat
      enchantments that are zero there (F399, *Census*) or write movement and
      action state the stat routines do not read;
-  5. the combat requests, each through the target screen and the resolver.
+  5. when combat.square is stated, the end test (0x7B750, at 0x6B3EE), with the
+     out-of-scope retreat answered no; only a continuing combat runs the combat
+     requests, each through the target screen and the resolver.
 Combat-time rules outside these routines (to-hit assembly, the defender To
 Block penalty, damage) are not run; `to_hit_*` below are only the stored
 fields.
@@ -65,7 +68,7 @@ A JSON list of specs runs as a batch and prints a list of results.
 
 Spec (JSON; integers may be given as "0x.." strings):
     {"combat": {"attacker": 0, "defender": 1, "structure": 0, "node_type": -1,
-                "combat_enchantments": {"0x0E": 1}, "passes": 2},
+                "combat_enchantments": {"0x0E": 1}, "passes": 2, "square": 1},
      "players": [{"globals": {"10": 1}, "warlord": 1}, {}],
      "battlefield": {"walled": 1, "walls": [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1],
                      "wall_of_fire": 0, "wall_of_darkness": 0},
@@ -130,6 +133,8 @@ BU_CONSTRUCT = 0x8EDFD
 BU_APPLY_BATTLEFIELD_EFFECTS = 0x8FF09
 CALC_BATTLEFIELD_BONUSES = 0x9A8AB
 CALC_UNIT_LEVEL = 0x9761F
+WATER_SIDE_STATUS = 0x9E979
+COMBAT_ENDED = 0x7B750
 
 LAYOUTS = dos_record_layouts.load()
 _BU, _UNITS_L, _UT = LAYOUTS['BATTLE_UNIT'], LAYOUTS['_UNITS'], LAYOUTS['unit_types']
@@ -763,6 +768,38 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
     for i in range(len(units)):
         m.call(LOAD_BATTLE_UNIT, i, *far(bu_base + BU_STRIDE * i))
     trace.append('Load_Battle_Unit x%d' % len(units))
+    # The loader's two per-side calls (0x76242, 0x7624B), through 0x87823's call
+    # at 0x8782E. The grid is sampled at (0,0,0): the stated word is Ocean (0)
+    # or the non-terrain representative (1), F443.terrain-source.evidence.md.
+    # 0x9E979 reads SPELLDAT's Floating Island type word, so bind its actual data.
+    if 'square' in combat:
+        load_spell_table(m)
+        # The outer loader's special-type status test is outside Load_Battle_Unit.
+        # Execute each native block through its join, with the loop's current BU
+        # index in C588; stop before its graphics call (F399, loader census).
+        for i, u in enumerate(units):
+            entry, join = ((0x75DF8, 0x75E3E)
+                           if num(u.get('owner', 0)) == m.r16(m.ds(DS_ATTACKER))
+                           else (0x75FB4, 0x75FFA))
+            m.w16(m.ds(DS_BU_COUNT), i)
+            # A matching branch falls through into this join: it need not start a
+            # translation block, so use Machine's instruction hook even when an
+            # attack machine overrides hook_at with a block hook.
+            stop = Machine.hook_at(m, m.lin(join), lambda: m.far_return(0))
+            try:
+                m.call(entry)
+            finally:
+                m.mu.hook_del(stop)
+        m.w16(m.ds(DS_BU_COUNT), len(units))
+        trace.append('outer loader special-type status tests x%d' % len(units))
+        grid = m.alloc(2 * 2 * 0x12C0, LAYOUTS['grid']['pointer'])
+        m.w16(grid, num(combat['square']))
+        for name in ('g_C480', 'g_C47E', 'g_C47C'):
+            m.w16(m.ds(_DG['fields'][name][0]), 0)
+        for name in (DS_ATTACKER, DS_DEFENDER):
+            side = m.r16(m.ds(name))
+            excluded = m.call(WATER_SIDE_STATUS, side)
+            trace.append('FUN_9E979(%d): %d excluded' % (side, excluded))
     ench_off = _BU['fields']['enchantments'][0]
     effects_off = _BU['fields']['Combat_Effects'][0]
     for i, u in enumerate(units):
@@ -779,13 +816,33 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
     trace.append('Calc_Battlefield_Bonuses')
     for _ in range(num(combat.get('passes', 2))):
         m.call(CALC_BATTLEFIELD_BONUSES, structure)
+        active = 0
         for i in range(len(units)):
+            if m.mu.mem_read(bu_base + BU_STRIDE * i + BU_FIELDS['status'][0], 1)[0] != 0:
+                continue                         # preparation's status gate, 0x6C67E..0x6C692
             m.call(BU_CONSTRUCT, *far(bu_base + BU_STRIDE * i))
             m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu_base + BU_STRIDE * i))
+            active += 1
         trace.append('pass: Calc_Battlefield_Bonuses, then BU_Construct and '
-                     'BU_Apply_Battlefield_Effects x%d' % len(units))
-    if casts:
+                     'BU_Apply_Battlefield_Effects x%d' % active)
+    m.entry_ended = -1
+    if 'square' in combat:
+        # The first-input end test (0x6B3EE). State the pass count and the active
+        # strategic side; as in the port, the out-of-scope retreat call answers no.
+        for name, value in (('g_C51C', num(combat.get('passes', 2))),
+                            ('g_C434', num(combat.get('attacker', 0))),
+                            ('g_C408', 1 if combat.get('city_enchantments') else 0)):
+            m.w16(m.ds(_DG['fields'][name][0]), value)
+        retreat = m.hook_at(m.lin(0x9F7B8), lambda: m.far_return(0))
+        try:
+            ended = m.call(COMBAT_ENDED)
+        finally:
+            m.mu.hook_del(retreat)
+        m.entry_ended = ended if ended < 0x8000 else ended - 0x10000
+        trace.append('FUN_7B750: %d' % m.entry_ended)
+    if casts and m.entry_ended == -1:
         trace.extend(casts.run(overland=False))
+    if casts:
         m.casts = casts.outcomes
     return m, bu_base, trace
 

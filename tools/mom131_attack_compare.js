@@ -89,11 +89,11 @@ function attackState(state, spec) {
   const dist = ranged ? Number(state.globals.rangedDist) : 1;
   if (!Number.isInteger(dist)) return `rangedDist ${state.globals.rangedDist}`;
   const gl = state.globals;
-  const word = { none: null, damaged: 2, intact: 1 }[gl.cityWalls || 'none'];
-  if (word === undefined) return `cityWalls ${gl.cityWalls}`;
   const cells = [[0, 0], [dist, 0]];
   let candidates = null;
   if (cityOnSquare(state)) {
+    const word = { none: null, damaged: 2, intact: 1 }[gl.cityWalls || 'none'];
+    if (word === undefined) return `cityWalls ${gl.cityWalls}`;
     const kind = (x, y) => {
       if (x < 5 || x > 8 || y < 10 || y > 13) return 'outside';
       return (x === 6 || x === 7) && (y === 11 || y === 12) ? 'inner' : 'wall';
@@ -368,7 +368,7 @@ function main() {
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
       + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${r.method}`
       + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`
-      + `; squares a (${r.cells[0]}), b (${r.cells[1]})`);
+      + (r.cells.length ? `; squares a (${r.cells[0]}), b (${r.cells[1]})` : '; combat ended before click'));
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
         + (s.meanZ !== undefined ? ` (z ${s.meanZ.toFixed(2)})` : '')
