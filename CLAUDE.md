@@ -153,6 +153,9 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A custom card's unit that has a ranged attack and no Caster flag is stated with 4 ammunition, the
   number the roster's shot-using units carry; a roster unit keeps its own. The engine's ammunition
   tests then run as written.
+- A custom card's `unit_types` row is zero in every byte the card does not state, except
+  `Move_Halves`, which is 1, so that the attacker has movement left (MoM 1.31 `Unit_Moves2`
+  reads it at `0x985B2`).
 - The MoM 1.31 Haste repeat's stale read of battle unit 3's ranged type (`131:0x9936C`) is taken
   as not magic, so the attacker's own Caster flag decides between the mana and ammunition branches.
 - The combat square's terrain selects no special rule: an engine test of the square's terrain
@@ -244,9 +247,10 @@ separately and summed.
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
 combat-healing state all carry the engine's uncapped figures. What a phase publishes is capped at
-the HP its target had entering it, and so is the cumulative total built from those. A rider
-histogram is not capped, so in an overkill cell the riders bound their phase total rather than
-summing to it.
+the HP its target had entering it. The cumulative total built from those is capped at the HP its
+target had at the start of the attack, which a heal during the attack can leave below the sum of
+the phase totals. A rider histogram is not capped, so in an overkill cell the riders bound their
+phase total rather than summing to it.
 
 Fail-loud on out-of-range values. This is a code-design principle, verified by
 inspection; individual halt sites are not each a test. What it prevents is unjustified clamping or
