@@ -60,11 +60,11 @@ function blurSurvivingDist(h, blurChance) {
   for (let i = 2; i <= h; i++) {
     const newF = new Array(i + 1).fill(0);
     for (let n = 0; n < prev2.length; n++) {
-      if (prev2[n] < 1e-15) continue;
+      if (prev2[n] <= 0) continue;
       newF[n + 1] += blurChance * prev2[n];
     }
     for (let n = 0; n < prev1.length; n++) {
-      if (prev1[n] < 1e-15) continue;
+      if (prev1[n] <= 0) continue;
       newF[n] += (1 - blurChance) * prev1[n];
     }
     prev2 = prev1;
@@ -73,7 +73,7 @@ function blurSurvivingDist(h, blurChance) {
   // prev1 = negated distribution for h hits; convert to surviving
   const survivingDist = new Array(h + 1).fill(0);
   for (let neg = 0; neg < prev1.length; neg++) {
-    if (prev1[neg] < 1e-15) continue;
+    if (prev1[neg] <= 0) continue;
     survivingDist[h - neg] += prev1[neg];
   }
   return survivingDist;
@@ -104,7 +104,7 @@ function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, bl
         const excess = net - hp;
         const sub = chainDmg[excess];
         for (let d = 0; d < sub.length; d++) {
-          if (sub[d] < 1e-15) continue;
+          if (sub[d] <= 0) continue;
           chainDmg[e][hp + d] += blocksPMF[b] * sub[d];
         }
       }
@@ -114,22 +114,22 @@ function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, bl
   const dist = new Array(atkStr + 1).fill(0);
   if (!blurChance) {
     for (let h = 0; h <= atkStr; h++) {
-      if (hitsPMF[h] < 1e-15) continue;
+      if (hitsPMF[h] <= 0) continue;
       const sub = chainDmg[h];
       for (let d = 0; d < sub.length; d++) {
-        if (sub[d] < 1e-15) continue;
+        if (sub[d] <= 0) continue;
         dist[d] += hitsPMF[h] * sub[d];
       }
     }
   } else {
     for (let h = 0; h <= atkStr; h++) {
-      if (hitsPMF[h] < 1e-15) continue;
+      if (hitsPMF[h] <= 0) continue;
       const bFilter = blurSurvivingDist(h, blurChance);
       for (let s = 0; s < bFilter.length; s++) {
-        if (bFilter[s] < 1e-15) continue;
+        if (bFilter[s] <= 0) continue;
         const sub = chainDmg[s];
         for (let d = 0; d < sub.length; d++) {
-          if (sub[d] < 1e-15) continue;
+          if (sub[d] <= 0) continue;
           dist[d] += hitsPMF[h] * bFilter[s] * sub[d];
         }
       }
@@ -145,9 +145,9 @@ function convolveDists(a, b) {
   const offset = distributionOffset(a) + distributionOffset(b);
   if (offset) result.offset = offset;
   for (let i = 0; i < a.length; i++) {
-    if (a[i] < 1e-15) continue;
+    if (a[i] <= 0) continue;
     for (let j = 0; j < b.length; j++) {
-      if (b[j] < 1e-15) continue;
+      if (b[j] <= 0) continue;
       result[i + j] += a[i] * b[j];
     }
   }
@@ -181,9 +181,9 @@ function areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus) {
   const maxDmg = Math.min(atkStr, hp);
   const dist = new Array(maxDmg + 1).fill(0);
   for (let h = 0; h <= atkStr; h++) {
-    if (hitsPMF[h] < 1e-15) continue;
+    if (hitsPMF[h] <= 0) continue;
     for (let b = 0; b <= defStr; b++) {
-      if (blocksPMF[b] < 1e-15) continue;
+      if (blocksPMF[b] <= 0) continue;
       dist[Math.min(hp, Math.max(0, h - b - inv))] += hitsPMF[h] * blocksPMF[b];
     }
   }

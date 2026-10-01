@@ -439,7 +439,7 @@ function finishRiderTally(tally) {
       const dist = map.get(key) || [0];
       let total = 0;
       for (const value of dist) total += value;
-      if (1 - total > 1e-12) dist[0] += 1 - total;
+      if (1 - total > 1e-12) addDistProbability(dist, 0, 1 - total);
       dists[key] = dist;
     }
     return { present, dists };
@@ -510,7 +510,7 @@ function applyDamagePhase(joint, phase, targetTotalRemHP) {
         tallyRiderPresence(riderTally, out);
         for (const outcome of outcomePaths(out, sourceState)) {
           const probability = path.probability * outcome.probability;
-          if (probability < 1e-15) continue;
+          if (probability <= 0) continue;
           tallyRiderOutcome(riderTally, outcome, probability);
           const shown = shownDamage(outcome.damage, cap);
           let nextPath = applyOutcomeToHealingPath(path, phase.source, outcome);
@@ -554,7 +554,7 @@ function applySimultaneousPair(joint, subA, subB, aTotalRemHP, bTotalRemHP) {
           { sourceState: path.bState, targetState: path.aState });
         tallyRiderPresence(riderTallyA, outA);
         for (const outcomeA of outcomePaths(outA, path.bState)) {
-          if (outcomeA.probability < 1e-15) continue;
+          if (outcomeA.probability <= 0) continue;
           tallyRiderOutcome(riderTallyA, outcomeA, path.probability * outcomeA.probability);
           const meleeTarget = outcomeA.state || path.bState;
           const capBAfterCounter = healingStateRemainingHp(meleeTarget);
@@ -565,7 +565,7 @@ function applySimultaneousPair(joint, subA, subB, aTotalRemHP, bTotalRemHP) {
           for (const outcomeB of outcomePaths(outB, path.aState)) {
             const probability = path.probability
               * outcomeA.probability * outcomeB.probability;
-            if (probability < 1e-15) continue;
+            if (probability <= 0) continue;
             tallyRiderOutcome(riderTallyB, outcomeB, probability);
             const shownA = shownDamage(outcomeA.damage, capA);
             const shownB = shownDamage(outcomeB.damage, capBAfterCounter);
@@ -641,13 +641,13 @@ function applyFsBlockHaste(joint, computes, ctx) {
           || Array.from({ length: aAlive + 1 }, (_, k) => k === aAlive ? 1 : 0);
         for (let k = 0; k <= aAlive; k++) {
           const pK = fearKDist[k];
-          if (pK < 1e-15) continue;
+          if (pK <= 0) continue;
           const fsOut = computes.aStrikeNoFear(k, bAlive, capB,
             { sourceState: path.aState, targetState: path.bState });
           tallyRiderPresence(fsTally, fsOut);
           for (const fsOutcome of outcomePaths(fsOut, path.aState)) {
             const pFs = path.probability * pK * fsOutcome.probability;
-            if (pFs < 1e-15) continue;
+            if (pFs <= 0) continue;
             tallyRiderOutcome(fsTally, fsOutcome, pFs);
             let postFsPath = applyOutcomeToHealingPath(path, 'a', fsOutcome);
             postFsPath = { ...applyOutcomeToTargetPath(postFsPath, 'b', fsOutcome), probability: pFs };
@@ -667,7 +667,7 @@ function applyFsBlockHaste(joint, computes, ctx) {
               - path.aState.record.Cur_Figures);
             tallyRiderPresence(counterTally, counterOut);
             for (const counterOutcome of outcomePaths(counterOut, postFsPath.bState)) {
-              if (counterOutcome.probability < 1e-15) continue;
+              if (counterOutcome.probability <= 0) continue;
               tallyRiderOutcome(counterTally, counterOutcome,
                 pFs * counterOutcome.probability);
               // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
@@ -684,7 +684,7 @@ function applyFsBlockHaste(joint, computes, ctx) {
               for (const secondOutcome of outcomePaths(secondOut, postFsPath.aState)) {
                 const probability = pFs * counterOutcome.probability
                   * secondOutcome.probability;
-                if (probability < 1e-15) continue;
+                if (probability <= 0) continue;
                 tallyRiderOutcome(secondTally, secondOutcome, probability);
                 let finalPath = applyOutcomeToHealingPath(postFsPath, 'b', counterOutcome);
                 finalPath = applyOutcomeToHealingPath(finalPath, 'a', secondOutcome);

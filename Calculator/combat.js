@@ -505,7 +505,7 @@ function resolveSupportedCombat(a, b, opts) {
         const bRow = j[cumA];
         for (let cumB = 0; cumB < bRow.length; cumB++) {
           for (const path of bRow[cumB].values()) {
-            if (path.probability < 1e-15) continue;
+            if (path.probability <= 0) continue;
             const figs = healingStateAlive(path.bState);
             const rolledFigs = callTargetFigures(path.bState);
             const key = `${figs}/${rolledFigs}`;

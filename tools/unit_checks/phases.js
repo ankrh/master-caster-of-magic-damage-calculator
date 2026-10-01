@@ -20,6 +20,56 @@ function runPhaseChecks(ctx) {
       dosSpecial: { magnitude: 10, flags: { stoningTouch: true } } },
     { figs: 2, hp: 10, abilities: { deathImmunity: true } }).totalDmgToB[11], 1,
   'B7 MoM 1.31 zero-strength melee abort leaves only the gaze-carried common touch');
+
+  // A nonterminating native call has no numeric fixture expectation. Resolution
+  // must return its tagged support result, rather than publishing invented mass.
+  for (const args of ['0, 0, 0, [1], 0, false', '0, 0, -1, [0.5, 0.5], 2, false']) {
+    const refused = evalInContext(ctx, `(() => {
+      try { dosSignedFigureCoverage(${args}); return null; }
+      catch (error) { return { tagged: error.combatSupportGap, reason: error.message }; }
+    })()`);
+    assert(refused && refused.tagged && /native click does not terminate/.test(refused.reason),
+      'native closed figure-coverage loop is a tagged nontermination result');
+  }
+  const geometric = evalInContext(ctx, 'dosSignedFigureCoverage(1, -1, 0, [0.5, 0.5], 0, false)');
+  assert(geometric.every(outcome => Number.isFinite(outcome.probability)
+    && outcome.probability >= 0 && outcome.probability <= 1),
+  'zero-hit self-loop elimination publishes finite nonnegative probability mass');
+  assertClose(geometric.reduce((sum, outcome) => sum + outcome.probability, 0), 1,
+    'zero-hit geometric absorption preserves all probability mass');
+  // Synthetic transition weights keep the wrap tail numerically visible. No card
+  // can state this helper's supplied defense PMF; this checks its finite-word
+  // state representation rather than authoring a new game damage expectation.
+  const wordCycle = evalInContext(ctx,
+    'dosSignedFigureCoverage(2, -4, -2, [1 - 1/65536, 1/65536], 2, false)');
+  assert(wordCycle.every(outcome => Number.isInteger(outcome.damage)
+    && outcome.damage >= -32768 && outcome.damage <= 32767),
+  'cyclic absorption retains the native signed-word damage range');
+  assert(wordCycle.some(outcome => outcome.damage > 0 && outcome.probability > 0)
+    && wordCycle.some(outcome => outcome.damage < 0 && outcome.probability > 0),
+  'cyclic absorption retains both sides of damage-word wrap without a tail cutoff');
+  assertClose(wordCycle.reduce((sum, outcome) => sum + outcome.probability, 0), 1,
+    'full damage-word cycle preserves all probability mass');
+  assert(evalInContext(ctx, 'dosCoverageAbsorbs(0, -4, -1, [0.5, 0.5], 0, false)'),
+    'a reachable coverage cycle with exits is classified as absorbing');
+  assert(!evalInContext(ctx, 'dosCoverageAbsorbs(0, 0, -1, [0.5, 0.5], 2, false)'),
+    'coverage states with no reachable exit identify a closed class');
+  const tiny = evalInContext(ctx, 'convolveDists([1 - 1e-20, 1e-20], [1])');
+  assert(tiny[1] > 0,
+    'distribution convolution retains nonzero support below the old cutoff');
+  // Signed synthetic input checks the helper's marginal against its own paths,
+  // without assigning a new card damage expectation.
+  const signedMarginal = evalInContext(ctx, `(() => {
+    const sourceState = mom131CellState({ damage: [0, 0, 0], front_figure_damage: 0,
+      Cur_Figures: 1, Extra_Hits: 0, hits: 1 }, [0, 0, 0], []);
+    const immDist = [1]; immDist.offset = -3;
+    const out = calcMeleeTouchOutcome(null, 1, false, 0, 1, 0, 0,
+      { sourceState, targetHP: 1, lifeStealMod: null, immDist,
+        conventionalKind: DMG_REGULAR, poisonKind: DMG_REGULAR }, 0, 0, false);
+    return out.outcomes.every(path =>
+      out.damageDist[path.damage - distributionOffset(out.damageDist)] === path.probability);
+  })()`);
+  assert(signedMarginal, 'melee marginal preserves the signed values of its retained paths');
 }
 
 // F222.2 / F222.3: the per-rider histograms each combat phase emits. One key per rider that

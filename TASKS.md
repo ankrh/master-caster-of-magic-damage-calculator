@@ -169,12 +169,15 @@ and deviations; propose a contract change if the source requires a new one.
 
 Approved 2026-10-01 by the user. Category: **faithfulness**. Needs F547 and F561.
 Signed source-HP publication, native wrapped records and executable Haste continuations
-are implemented; two native-enumerated fixtures cover a certain 99-HP source loss.
-Remaining: replace the reached nonpositive-target-hit support gaps with the native
-per-attacker-figure kernel, preserving fresh rider draws and local-damage flushes, and
-an exact signed-word figure-coverage solver. Negative hits can create cyclic transitions
-through fresh defense rolls; zero hits can make a reached loop nonterminating. Do not
-truncate a probability tail or invent damage for a nonterminating native click.
+are implemented. The per-attacker-figure kernel preserves fresh rider draws and local
+damage flushes; six additional native-enumerated fixtures cover wrapped counterattacks,
+Death Touch, fresh touch draws, Haste, gaze and Immolation. Signed damage axes and small
+positive probabilities are retained throughout publication and continuation.
+Remaining: finish exact signed-word figure coverage for absorbing negative-hit cycles
+outside the implemented decreasing-word subcase. Acyclic coverage and terminating
+zero-hit self-loops are implemented. Distinguish absorbing cycles that need a solver from
+reached nonterminating native loops. Do not truncate a probability tail or invent damage
+for a nonterminating native click.
 Check remaining wrapped continuations and their category/healing quantities against
 the attack instrument. Keep this row open until that coverage is faithful.
 

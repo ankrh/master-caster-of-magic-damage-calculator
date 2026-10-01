@@ -56,12 +56,58 @@ function dosSpellDamageDist(spell, targetState) {
       + 'combat resolution does not model.');
   }
   const { Cur_Figures: figures, front_figure_damage: front, hits } = targetState.record;
-  if (front < 0) {
-    throw new Error(`dosSpellDamageDist: the record's front figure damage is ${front}; the `
-      + 'negative arm (131:0x87282..0x87297) is not modelled.');
-  }
   if (figures <= 0) return [1];
   const strength = spell.attack_strength;
+  if (front < 0 || hits <= 0) {
+    // The Area arm's signed limit and final floor, 131:0x8726A..0x872B9,
+    // 0x8731B..0x87381. Carry a negative front figure's debt between iterations.
+    const rolled = spell.automatic ? calcDoomDist(1, strength) : (() => {
+      const result = [0];
+      const attacks = binomialPMF(strength, dosHitChance(0));
+      const blocks = defenseBlockPMF(Math.max(0, spell.defense), dosBlockChance(spell.to_block));
+      for (let attack = 0; attack < attacks.length; attack++) {
+        for (let block = 0; block < blocks.length; block++) {
+          const probability = attacks[attack] * blocks[block];
+          if (!(probability > 0)) continue;
+          addDistProbability(result, Math.max(0, attack - block - (spell.invulnerability ? 2 : 0)),
+            probability);
+        }
+      }
+      return result;
+    })();
+    let paths = [{ figureDamage: front, total: 0, probability: 1 }];
+    for (let figure = 0; figure < figures; figure++) {
+      const next = new Map();
+      for (const path of paths) {
+        for (let roll = 0; roll < rolled.length; roll++) {
+          if (!(rolled[roll] > 0)) continue;
+          let carry = roll;
+          let figureDamage = path.figureDamage;
+          if (figure === 0 && figureDamage >= 0) {
+            carry = mom131AttackWord(carry + figureDamage);
+            figureDamage = 0;
+          }
+          if (figureDamage < 0) {
+            figureDamage = mom131AttackWord(figureDamage + carry);
+            carry = figureDamage > 0 ? figureDamage : 0;
+            if (figureDamage > 0) figureDamage = 0;
+          }
+          const total = mom131AttackWord(path.total + (hits < carry ? hits : carry));
+          const probability = path.probability * rolled[roll];
+          const key = `${figureDamage}|${total}`;
+          const prior = next.get(key);
+          if (prior) prior.probability += probability;
+          else next.set(key, { figureDamage, total, probability });
+        }
+      }
+      paths = Array.from(next.values());
+    }
+    const dist = [0];
+    for (const path of paths) {
+      addDistProbability(dist, Math.max(0, mom131AttackWord(path.total - front)), path.probability);
+    }
+    return dist;
+  }
   if (spell.automatic) {
     const total = Math.min(strength, hits - front) + (figures - 1) * Math.min(strength, hits);
     const dist = new Array(total + 1).fill(0);
@@ -121,6 +167,8 @@ function dosTouchParams(call, wantChains) {
   }
   const poisonStr = poison ? poison.rolls : 0;
   return {
+    iterates: delivers,
+    automatic: delivers && call.automatic_damage !== null,
     conventionalKind: delivers ? call.conventional_kind : DMG_REGULAR,
     poisonKind: poison ? poison.damage_kind : DMG_REGULAR,
     poisonStr,
@@ -186,6 +234,7 @@ function dosGazeKillParams(call, wantChains) {
 // The touch spec `convolveTouchAttacks` reads, from one call's rider group (`dosTouchParams`).
 function dosTouchSpec(touch) {
   return {
+    iterates: touch.iterates,
     conventionalKind: touch.conventionalKind,
     poisonKind: touch.poisonKind,
     poisonStr: touch.poisonStr,
@@ -355,6 +404,7 @@ function meleeStrikeCompute(params, fearFor, doubleStrike) {
     const o = calcMeleeTouchOutcome(fearFor(sAlive, tFigs), sAlive, aDoomsB, a.atk,
       a.toHitMelee, bDefVsA, bToBlockVsAMelee,
       { ...dosTouchSpec(aTouch), targetHP: tgt.hp, immDist: aImmMDist,
+        targetFront: context.targetState.record.front_figure_damage,
         sourceState: context.sourceState },
       bInvulnBonus, bBlurChance, doubleStrike);
     return { ...o, dist: o.damageDist };
@@ -405,6 +455,7 @@ function buildCounterPhase(params) {
       const o = calcMeleeTouchOutcome(bFear, sAlive, bDoomsA,
         bBlackSleep ? 0 : b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
         { ...dosTouchSpec(bTouch), targetHP: tgt.hp, immDist: bImmMDist,
+          targetFront: context.targetState.record.front_figure_damage,
           sourceState: context.sourceState },
         aInvulnBonus, aBlurChance, bCounterHaste ? 'sameFigures' : false);
       return { ...o, dist: o.damageDist };
@@ -447,18 +498,20 @@ function gazeCallCompute(gazer, target, params) {
   } = params;
   return (sAlive, tAlive, cap, context) => {
     const tgt = cellTarget(target, context);
-    if (sAlive <= 0 || cap <= 0) return { dist: [1] };
-    const dist = buildGazeDist(gazer, tgt, sAlive, tAlive, cap, 0, doomStr,
-      targetDefense, targetInvulnBonus, targetBlurChance, targetBlackSleep, targetToBlock,
-      sAlive);
+    if (sAlive <= 0 || (cap <= 0 && tgt.hp > 0)) return { dist: [1] };
+    const wrappedTarget = tgt.hp <= 0;
     const stoningReaches = !!gazeKill.stoningActive && gazeKill.stoningReaches;
     const stoningKillDist = stoningReaches
-      ? buildGazeKillDist(tgt, tAlive, cap, gazeKill.stoningFail) : null;
+      ? (wrappedTarget
+        ? calcFigureKillDmgDist(callTargetFigures(context.targetState), gazeKill.stoningFail, tgt.hp)
+        : buildGazeKillDist(tgt, tAlive, cap, gazeKill.stoningFail)) : null;
     const deathKillDist = gazeKill.deathFail > 0
-      ? buildGazeKillDist(tgt, tAlive, cap, gazeKill.deathFail) : null;
-    const immDist = !(immSpell && tAlive > 0) ? null
+      ? (wrappedTarget
+        ? calcFigureKillDmgDist(callTargetFigures(context.targetState), gazeKill.deathFail, tgt.hp)
+        : buildGazeKillDist(tgt, tAlive, cap, gazeKill.deathFail)) : null;
+    const immDist = !(immSpell && callTargetFigures(context.targetState) > 0) ? null
       : dosSpellDamageDist(immSpell, context.targetState);
-    return convolveTouchAttacks(dist, sAlive, {
+    const spec = {
       conventionalKind: touch.conventionalKind,
       poisonKind: touch.poisonKind,
       poisonStr: touch.poisonWith ? touch.poisonStr : 0, poisonFail: touch.poisonFail,
@@ -467,6 +520,7 @@ function gazeCallCompute(gazer, target, params) {
       dispelEvilFail: touch.dispelEvilWith ? touch.dispelEvilFail : 0,
       destructionFail: touch.destructionWith ? touch.destructionFail : 0,
       targetHP: tgt.hp,
+      targetFront: context.targetState.record.front_figure_damage,
       lifeStealMod: touch.lifeStealWith ? touch.lifeStealMod : null,
       lifeStealRes: touch.lifeStealRes,
       stoningGazeDist: stoningKillDist,
@@ -474,7 +528,19 @@ function gazeCallCompute(gazer, target, params) {
       placed: { ...touch.placed, stoningGaze: stoningReaches },
       immDist,
       sourceState: context.sourceState,
-    });
+    };
+    if (wrappedTarget && touch.iterates) {
+      return dosNonpositiveTouchAttack(sAlive, spec, {
+        atk: touch.automatic ? doomStr : gazer.effectiveGazeRanged,
+        toHit: gazer.toHitRtb, def: targetDefense, toBlock: targetToBlock,
+        inv: targetInvulnBonus, blur: targetBlurChance, automatic: touch.automatic,
+      });
+    }
+    const dist = wrappedTarget ? [1]
+      : buildGazeDist(gazer, tgt, sAlive, tAlive, cap, 0, doomStr,
+        targetDefense, targetInvulnBonus, targetBlurChance, targetBlackSleep, targetToBlock,
+        sAlive);
+    return convolveTouchAttacks(dist, sAlive, spec);
   };
 }
 
