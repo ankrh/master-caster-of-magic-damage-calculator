@@ -121,6 +121,8 @@ function dosTouchParams(call, wantChains) {
   }
   const poisonStr = poison ? poison.rolls : 0;
   return {
+    conventionalKind: delivers ? call.conventional_kind : DMG_REGULAR,
+    poisonKind: poison ? poison.damage_kind : DMG_REGULAR,
     poisonStr,
     poisonFail: poison ? dosResistanceFailChance(poison) : 0,
     stoningFail: failOf(rider('stoningTouch')),
@@ -184,6 +186,8 @@ function dosGazeKillParams(call, wantChains) {
 // The touch spec `convolveTouchAttacks` reads, from one call's rider group (`dosTouchParams`).
 function dosTouchSpec(touch) {
   return {
+    conventionalKind: touch.conventionalKind,
+    poisonKind: touch.poisonKind,
     poisonStr: touch.poisonStr,
     poisonFail: touch.poisonFail,
     stoningFail: touch.stoningFail,
@@ -444,15 +448,19 @@ function gazeCallCompute(gazer, target, params) {
   return (sAlive, tAlive, cap, context) => {
     const tgt = cellTarget(target, context);
     if (sAlive <= 0 || cap <= 0) return { dist: [1] };
-    const dist = buildGazeDist(gazer, tgt, sAlive, tAlive, cap, gazeKill.deathFail, doomStr,
+    const dist = buildGazeDist(gazer, tgt, sAlive, tAlive, cap, 0, doomStr,
       targetDefense, targetInvulnBonus, targetBlurChance, targetBlackSleep, targetToBlock,
       sAlive);
     const stoningReaches = !!gazeKill.stoningActive && gazeKill.stoningReaches;
     const stoningKillDist = stoningReaches
       ? buildGazeKillDist(tgt, tAlive, cap, gazeKill.stoningFail) : null;
+    const deathKillDist = gazeKill.deathFail > 0
+      ? buildGazeKillDist(tgt, tAlive, cap, gazeKill.deathFail) : null;
     const immDist = !(immSpell && tAlive > 0) ? null
       : dosSpellDamageDist(immSpell, context.targetState);
     return convolveTouchAttacks(dist, sAlive, {
+      conventionalKind: touch.conventionalKind,
+      poisonKind: touch.poisonKind,
       poisonStr: touch.poisonWith ? touch.poisonStr : 0, poisonFail: touch.poisonFail,
       stoningFail: touch.stoningWith ? touch.stoningFail : 0,
       deathTouchFail: touch.deathTouchWith ? touch.deathTouchFail : 0,
@@ -462,6 +470,7 @@ function gazeCallCompute(gazer, target, params) {
       lifeStealMod: touch.lifeStealWith ? touch.lifeStealMod : null,
       lifeStealRes: touch.lifeStealRes,
       stoningGazeDist: stoningKillDist,
+      deathGazeDist: deathKillDist,
       placed: { ...touch.placed, stoningGaze: stoningReaches },
       immDist,
       sourceState: context.sourceState,

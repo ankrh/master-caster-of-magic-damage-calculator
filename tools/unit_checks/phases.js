@@ -98,6 +98,7 @@ function runRiderHistogramChecks(ctx) {
   // 0x9A185).
   const portAttackerBase = { figs: 2, atk: 2, def: 1, hp: 10, toHitMod: 10 };
   const dosNonNormalRiders = [
+    ['createUndead', { abilities: { createUndead: true } }, 'undead'],
     ['stoningTouch', portSpecial(3, 'stoningTouch'), 'irrec'],
     ['lifeSteal', portSpecial(3, 'lifeSteal'), 'undead'],
     ['stoningGaze', { rtbType: 'gaze_stoning', rtb: 1 }, 'irrec'],

@@ -116,12 +116,19 @@ function convolveTouchAttacks(dist, atkFigs, p) {
       + '(`mom131CellState`, `engine.js`).');
   }
   const present = touchRidersPresent(p);
+  const categoryFor = kind => {
+    if (kind === DMG_REGULAR) return 'normalDamage';
+    if (kind === DMG_UNDEATH) return 'undeadDamage';
+    throw new Error(`convolveTouchAttacks: the native call supplied damage kind ${kind}.`);
+  };
+  const conventionalCategory = categoryFor(p.conventionalKind);
+  const poisonCategory = categoryFor(p.poisonKind);
   const zeroRiders = {};
   for (const key of TOUCH_RIDER_KEYS) if (present[key]) zeroRiders[key] = 0;
   const zeroSourceRiders = {};
   if (present.lifeSteal) zeroSourceRiders.lifeStealHeal = 0;
   let outcomes = [];
-  // The attack roll's own damage is normal damage.
+  // The attack call supplies the conventional damage's bucket.
   for (let damage = 0; damage < dist.length; damage++) {
     if (dist[damage] < 1e-15) continue;
     outcomes.push({ probability: dist[damage], damage,
@@ -129,7 +136,8 @@ function convolveTouchAttacks(dist, atkFigs, p) {
       rawDrain: 0, healedDamage: 0, bonusHpGain: 0,
       irrecoverableDamage: 0,
       undeadDamage: 0,
-      normalDamage: damage,
+      normalDamage: 0,
+      [conventionalCategory]: damage,
       riders: { ...zeroRiders, melee: damage },
       sourceRiders: zeroSourceRiders });
   }
@@ -153,12 +161,13 @@ function convolveTouchAttacks(dist, atkFigs, p) {
   // its hits to `local_damage[2]`, before the per-attacker-figure loop. `p.stoningGazeDist`
   // already carries those rolls; `atkFigs` does not count them.
   addDamage(p.stoningGazeDist, 'irrecoverableDamage', 'stoningGaze');
+  addDamage(p.deathGazeDist, 'normalDamage', 'melee');
   if (atkFigs <= 0) {
     return collapseTouchOutcomes(outcomes, false, present);
   }
   if (p.poisonStr > 0 && p.poisonFail > 0) {
     addDamage(calcResistDmgDist(atkFigs * p.poisonStr, p.poisonFail),
-      'normalDamage', 'poison');
+      poisonCategory, 'poison');
   }
   if (p.stoningFail > 0) {
     addDamage(calcFigureKillDmgDist(atkFigs, p.stoningFail, p.targetHP),

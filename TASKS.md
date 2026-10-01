@@ -18,10 +18,10 @@ functioning 1.31 calculator.
 |---|---|---|
 | 1 | **F548** | The port executes 1.31's grid fill `0x6D3EE` with its cost and path grids instead of stating the defender's cell. Needs F571 and any required input-grid producers. Category: faithfulness. |
 | 2 | **F564** | Finish clicks on non-active defenders using the filled grid and the click handler's own result. Needs F548. Category: faithfulness. |
-| 3 | **F563** | Port Battle_Unit_Attack's wall arm and publish its click result. Needs F549. Category: faithfulness. |
-| 4 | **F566** | Execute Received Holy Bonus and Received Resistance to All as external side inputs through the native side-bonus readers. Needs F562. Category: faithfulness. |
-| 5 | **F567** | Resolve unsupported Life Steal byte-wrap outcomes in the joint state and published healing. Needs F547, F561. Category: faithfulness. |
-| 6 | **F226.2** | Verify the 1.31 port covers Create Undead damage routing and healing; retain the other builds for their ports. Category: faithfulness. |
+| 3 | **F572** | Reconstruct the wall arm's common redraw/page-flip exit and inventory descendant dependencies. Source only; needed by F563. Category: binary reconstruction. |
+| 4 | **F563** | Port Battle_Unit_Attack's wall arm and publish its click result. Needs F549 and F572. Category: faithfulness. |
+| 5 | **F566** | Execute Received Holy Bonus and Received Resistance to All as external side inputs through the native side-bonus readers. Needs F562. Category: faithfulness. |
+| 6 | **F567** | Resolve unsupported Life Steal byte-wrap outcomes in the joint state and published healing. Needs F547, F561. Category: faithfulness. |
 | 7 | **F569** | Check 1.31 readiness across the corpus, card, both matrices, write-chain hovers and saved state; respect the UI-suite pause. Needs the functional rows above. Category: other. |
 | 8 | **F551** | Confirm and remove the `bonusHpGain` accumulators if the cell state's `Extra_Hits` makes them redundant. Low priority. Category: other. |
 | 9 | **F552** | One name each for the remaining doubly named DS words, value constants, `abs`/`rt_abs` and the `0x82F61` label. Category: documentation. |
@@ -145,10 +145,21 @@ functioning 1.31 calculator.
 | 127 | **Q8** | Deferred versions: Wraith Life Steal magnitude; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 128 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 129 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
+| 130 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## F572 — wall-exit dependency closure
+
+Source-only prerequisite filed under the reconstruction exception. Category: **binary reconstruction**.
+Method B on MoM 1.31's common redraw `0x767A0..0x76D57`, video-page pointer writer
+`0x1278A..0x127A0` and page-flip dispatch `0x06DC3..0x06E2E`. Inventory each descendant's
+dependencies on published results, persistent records or later admission; visual reads alone
+do not establish required retained state. Keep the initial packet within 1,200 instructions
+and any evidence extensions within 1,800. Reconstruct only source and evidence; F563 owns
+the calculator port and fixture changes.
 
 ## F563 — port the 1.31 wall attack
 
-Approved 2026-10-01 by the user. Category: **faithfulness**. Needs F549. Port the reconstructed
+Approved 2026-10-01 by the user. Category: **faithfulness**. Needs F549 and F572. Port the reconstructed
 `Battle_Unit_Attack` wall arm at `0x9B1F4`, its relevant continuation and result projection.
 Remove the hidden-defender/Wall Crusher unsupported gate only for paths actually executed.
 Carry the source sites into the write/click trace and verify fixtures against the attack
@@ -646,12 +657,16 @@ Category: **faithfulness**.
 The flag model is implemented: all-version
 control/roster import, staged record projection, Warlord grants and the shared immunity gate.
 
-**F226.2 — route the damage.** Uses completed F226.1. Send the damage Create Undead colours into the undead
-bucket in both families, to the extent each engine does it: the whole conventional roll on Caster,
-and each DOS site that tests the flag. Add the `createUndead` row to `nonNormalRiders` in
-`runRiderHistogramChecks`. Expect preset movement wherever an affected unit already appears, and
-expect DOS combat healing to move with it, since undead damage is healed after regular damage
-rather than alongside it.
+**F226.2 — route the damage in the remaining versions.** MoM 1.31 routes conventional and
+Poison damage through its native category gates and retains Death Gaze's regular category.
+Five native-enumerated fixtures cover the gates, and `runRiderHistogramChecks` includes
+Create Undead in its DOS non-normal composition family. Native healing consumes these
+categories in its existing regular-then-undeath order.
+
+For CP 1.60, CoM 1 and both modern ports, send the damage Create Undead colours into the
+undead bucket to the extent each engine does it: the whole conventional roll on Caster,
+and each DOS site that tests the flag. Add the corresponding composition rows and check
+affected fixtures and combat healing against each build's source.
 
 ### F229 — Exorcise's created-undead penalty carries a realm term no version tests
 
