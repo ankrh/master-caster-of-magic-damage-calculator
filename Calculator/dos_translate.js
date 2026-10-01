@@ -90,7 +90,8 @@
 //     Crusher's damage (CLAUDE.md, *Rulings*), which `dosRunClick` states after the combat start
 //     leaves them 1;
 //   - positions (CLAUDE.md, *Rulings*): with no city, the attacker stands at (0, 0) and the
-//     defender `distance` squares along x, outside the city's 4x4 (cgx 5..8, cgy 10..13). In a
+//     defender `distance` squares along x where it fits, or y for distance 21, outside the city's
+//     4x4 (cgx 5..8, cgy 10..13). A distance beyond the grid's extent is refused. In a
 //     city each unit stands on a square of the kind its card's City position names: outside the
 //     4x4, one of its twelve outer squares, or one of its inner four. The pairs of such squares
 //     at the click's distance are taken in row order over the combat grid, the defender's square
@@ -395,6 +396,15 @@ function* dosCitySquarePairs(attackerPosition, defenderPosition, distance) {
       if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === distance) yield { a, b };
     }
   }
+}
+
+// State a no-city pair at the native Chebyshev distance (`Range_To_Battle_Unit`, combat.c,
+// 131:0x9B53F..0x9B585). The grid's coordinates are 0..20 by 0..21 (F426, battlefield grid
+// writer 131:0xDB876..0xDB890); larger distances have no pair to state.
+function dosOpenSquarePair(distance) {
+  if (distance < COMBAT_GRID_WIDTH) return { a: [0, 0], b: [distance, 0] };
+  if (distance < COMBAT_GRID_ROWS) return { a: [0, 0], b: [0, distance] };
+  return null;
 }
 
 function dosSupportTable(version) {
@@ -774,14 +784,21 @@ function dosTranslateClick(stateA, stateB, globals) {
   // The card's ranged tick states the click's distance, and a melee click is at distance 1. Which
   // exchange the click makes is the engine's (`Battle_Unit_Attack`, `dos_attack.js`).
   const distance = globals.rangedCheck
-    ? Math.max(1, dosInteger(globals.rangedDist, 'Ranged attack distance')) : 1;
+    ? dosInteger(globals.rangedDist, 'Ranged attack distance') : 1;
+  if (distance < 1) throw new Error(`dosTranslateClick: Ranged attack distance ${distance} is below 1.`);
   const positions = inCity ? { a: stateA.cityPosition, b: stateB.cityPosition } : null;
+  const openSquares = positions ? null : dosOpenSquarePair(distance);
   // No pair of squares of the stated kinds lies at the click's distance: the click is refused.
   const positionRefusal = positions
     && dosCitySquarePairs(positions.a, positions.b, distance).next().done
     ? `no square ${DOS_CITY_POSITION_NAMES[stateA.cityPosition]} lies ${distance} `
       + `square${distance === 1 ? '' : 's'} from one ${DOS_CITY_POSITION_NAMES[stateB.cityPosition]}`
-    : null;
+    : !positions && !openSquares
+      ? `no pair of combat grid squares realizes distance ${distance}: columns 0..${COMBAT_GRID_WIDTH - 1} `
+        + `and rows 0..${COMBAT_GRID_ROWS - 1} allow at most distance `
+        + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)} `
+        + '(Range_To_Battle_Unit, 131:0x9B53F..0x9B585; grid bounds, 131:0xDB876..0xDB890)'
+      : null;
   if (reasons.length) return { supported: false, unsupported: reasons };
 
   const g = dosNewEngineState(table.build, version, [cards.a, cards.b]);
@@ -894,7 +911,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     supported: true,
     g,
     args: { L: attackerPlayer, S: defenderPlayer, list: [attackerPlayer], square },
-    click: { attacker: 'a', distance, positions, positionRefusal, wallsWord,
+    click: { attacker: 'a', distance, positions, openSquares, positionRefusal, wallsWord,
       // The loader places the strategic attacker's unit first (F399).
       units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
     unitRecords: DOS_CARD_UNIT,

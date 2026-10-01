@@ -17,9 +17,9 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F561** | Every 1.31 First Strike + Haste block runs through one path, so the Haste repeat strikes with the engine's figures. Category: faithfulness. |
-| 2 | **F570** | State valid no-city squares for 1.31 ranged distance 21; refuse distances no grid pair can realize. Needs F562. Category: faithfulness. |
-| 3 | **F568** | Replace the two pending 1.31 hero fixtures with native hero cases that preserve their claims. Category: other. |
-| 4 | **F548** | The port executes 1.31's grid fill `0x6D3EE` with its cost and path grids instead of stating the defender's cell. Category: faithfulness. |
+| 2 | **F568** | Replace the two pending 1.31 hero fixtures with native hero cases that preserve their claims. Category: other. |
+| 3 | **F571** | Method B on FUN_DB3C8, the 1.31 battlefield cost-grid producer required by F548. Category: binary reconstruction. |
+| 4 | **F548** | The port executes 1.31's grid fill `0x6D3EE` with its cost and path grids instead of stating the defender's cell. Needs F571 and any required input-grid producers. Category: faithfulness. |
 | 5 | **F564** | Finish clicks on non-active defenders using the filled grid and the click handler's own result. Needs F548. Category: faithfulness. |
 | 6 | **F563** | Port Battle_Unit_Attack's wall arm and publish its click result. Needs F549. Category: faithfulness. |
 | 7 | **F565** | Settle native representations and version scope for the offered Doom Gaze, Charmed and Supernatural controls. Needs F562. Category: decision. |
@@ -151,18 +151,6 @@ functioning 1.31 calculator.
 | 133 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 
 
-## F570 — ranged-distance geometry on 1.31
-
-Approved 2026-10-01 by the user, from F562. Category: **faithfulness**. The card and ranged
-matrix offer distances 1..99. No-city translation places the defender at x=distance on a
-21-column, 22-row grid, so 21 and above currently throw. State squares that realize the
-requested native distance where possible, including 21 on the vertical axis. A distance
-no pair of grid squares can realize returns zero damage with a sourced refusal reason,
-as the city-position path already does. Keep card and matrix behavior aligned, including
-restored states; do not silently clamp a distance. Verify native distance and click readers,
-add discriminating fixtures and compare executable cases with the attack instrument.
-Needs F562; coordinate edits to dos_translate.js/dos_run.js with F548/F564/F566.
-
 ## F563 — port the 1.31 wall attack
 
 Approved 2026-10-01 by the user. Category: **faithfulness**. Needs F549. Port the reconstructed
@@ -242,6 +230,16 @@ filing; optional cleanup and evidence follow-ups do not hold this row open.
 ## F561 — one First Strike + Haste path
 
 Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **faithfulness**. The user chose 2026-10-01 to remove the second path rather than patch it. From F530: `applyFsBlockHaste` (`Calculator/combat_state.js`) runs `applyFsBlockHasteCoupled` only where fear reaches A (`coupleKa`); otherwise it applies the First Strike to the whole joint and `applySimultaneousPair` merges paths, losing the pre-First-Strike figure count that the engine's Haste repeat reads (`Cur_Figures` less the First Strike's `Feared_Figures`, 131:0x998F3, 0x9999D). F530's probe: A with 3 figures of 4 HP, First Strike, Haste and Life Steal, B's Doom Gaze 4 leaving 4 damage pending; calculator 17.991, engine 15.156. Delete the uncoupled path and run every First Strike + Haste block through the coupled one with a point-mass fear distribution where fear does not reach A; add F530's probe as a fixture with the attack instrument's values, and state the run-time cost on the heaviest fixtures.
+
+## F571 — battlefield cost-grid producer
+
+Filed under the source-task exception during F548. Category: **binary reconstruction**.
+Method B on MoM 1.31 `FUN_DB3C8`, raw `[0xDB3C8,0xDB7CA)` plus the five-word
+CS switch table `[0xDB7CB,0xDB7D5)`: 364 code instructions under binary MD5
+`4123a5e17b7829dcb4457bd3c83cce3d`. Its four cost grids feed
+`Set_Movement_Cost_Map`; its input-grid producers remain separate source scope.
+Reconstruct source and evidence only, before F548; no calculator, runtime data or
+fixture changes belong to this row.
 
 ## F548 — port the grid fill
 

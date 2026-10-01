@@ -66,6 +66,8 @@ const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_co
 // The attack-time state `specFor` does not state. Each line is a convention of this instrument:
 //   - a is the attacker (unit 0), b the defender (unit 1); b stands `rangedDist` cells away on a
 //     ranged attack (Range_To_Battle_Unit is the larger coordinate difference) and 1 otherwise;
+//     with no city a stands at (0,0), b along x through distance 20 or y at distance 21. A
+//     greater distance has no native 21-column, 22-row grid pair, so is not run;
 //   - the attack is the click: the game's own click handler decides whether it is made and which
 //     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
 //     attack deals no damage to either side;
@@ -89,7 +91,7 @@ function attackState(state, spec) {
   const dist = ranged ? Number(state.globals.rangedDist) : 1;
   if (!Number.isInteger(dist)) return `rangedDist ${state.globals.rangedDist}`;
   const gl = state.globals;
-  const cells = [[0, 0], [dist, 0]];
+  const cells = [[0, 0], dist < 21 ? [dist, 0] : [0, dist]];
   let candidates = null;
   if (cityOnSquare(state)) {
     const word = { none: null, damaged: 2, intact: 1 }[gl.cityWalls || 'none'];
@@ -111,6 +113,8 @@ function attackState(state, spec) {
     spec.battlefield = { walled: word === null ? 0 : 1,
       walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
       wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
+  } else if (dist > 21) {
+    return `no native grid pair realizes distance ${dist}: a refused click`;
   }
   spec.attack = { attacker: 0, defender: 1, click: 1 };
   if (candidates) spec.attack.cell_candidates = candidates;

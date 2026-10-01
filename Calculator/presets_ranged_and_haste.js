@@ -1,6 +1,46 @@
 // Numeric presets. Ranged distance penalties and their version differences, Warlord
 // experience bonuses, the Warlord source-record placement for Stoning and Death Touch, and Haste.
 definePresets({
+  mom131Distance20Missile: {
+    desc: 'MoM 1.31 missile at distance 20: a valid horizontal pair, six distance-penalty steps. Native expectations checked with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { toHitMod: 70, race: 'Barbarian', rtbType: 'missile', rtb: 1, hp: 10 },
+    b: { race: 'Barbarian', hp: 10 },
+    rangedCheck: true, rangedDist: 20,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
+  },
+  mom131Distance21Missile: {
+    desc: 'MoM 1.31 missile at distance 21: a valid vertical pair, seven distance-penalty steps. Native expectations checked with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { toHitMod: 70, race: 'Barbarian', rtbType: 'missile', rtb: 1, hp: 10 },
+    b: { race: 'Barbarian', hp: 10 },
+    rangedCheck: true, rangedDist: 21,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
+  },
+  mom131Distance21Magic: {
+    desc: 'MoM 1.31 magic at distance 21: the vertical pair admits the shot and magic pays no distance penalty. Native expectations checked with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { toHitMod: 70, race: 'Barbarian', rtbType: 'magic_c', rtb: 1, hp: 10 },
+    b: { race: 'Barbarian', hp: 10 },
+    rangedCheck: true, rangedDist: 21,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  mom131Distance22Refused: {
+    desc: 'MoM 1.31 distance 22 has no pair on the 21-column, 22-row grid: refuse the click before any damage. Range_To_Battle_Unit uses the greater coordinate difference (combat.c, 131:0x9B53F..0x9B585); grid bounds are 0..20 by 0..21 (F426, 131:0xDB876..0xDB890).',
+    version: V_MOM_131,
+    a: { toHitMod: 70, race: 'Barbarian', rtbType: 'magic_c', rtb: 1, hp: 10 },
+    b: { race: 'Barbarian', hp: 10 },
+    rangedCheck: true, rangedDist: 22,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  mom131Distance99Refused: {
+    desc: 'MoM 1.31 offered distance 99 remains stated and returns a zero-damage geometry refusal: no native grid pair realizes it (combat.c, Range_To_Battle_Unit 131:0x9B53F..0x9B585; F426 grid bounds 131:0xDB876..0xDB890).',
+    version: V_MOM_131,
+    a: { toHitMod: 70, race: 'Barbarian', rtbType: 'magic_c', rtb: 1, hp: 10 },
+    b: { race: 'Barbarian', hp: 10 },
+    rangedCheck: true, rangedDist: 99,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   rangedMissileBasic: {
     desc: 'Ranged Missile: 100% base to hit, range 9 → 70% effective (−30% penalty)',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10 },

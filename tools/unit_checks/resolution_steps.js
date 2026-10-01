@@ -50,6 +50,20 @@ function runResolutionStepChecks(ctx) {
   assert(refused.refusal === unseen.a.dos.refusal
     && refused.totalDmgToA.length === 1 && refused.totalDmgToB.length === 1,
   'MoM 1.31: the refused click publishes its refusal and no damage to either side');
+  // A saved/offered distance remains stated even when native squares cannot realize it.
+  // Numeric fixtures cannot see whether the refusal carries its geometry sources.
+  const impossible = portClick131(ctx, { hp: 10, rtbType: 'magic_c', rtb: 1 }, { hp: 10 },
+    { rangedCheck: true, rangedDist: '99' });
+  const impossibleResult = ctx.resolveCombat(impossible.a, impossible.b,
+    { version: 'mom_1.31', isRanged: true, wallOfFire: false });
+  assert(impossible.run.click.distance === 99 && impossible.a.dos.refusal
+    && /distance 99/.test(impossible.a.dos.refusal.message)
+    && /Range_To_Battle_Unit.*0x9B53F.*0x9B585/.test(impossible.a.dos.refusal.message)
+    && /grid bounds.*0xDB876.*0xDB890/.test(impossible.a.dos.refusal.message)
+    && impossibleResult.refusal === impossible.a.dos.refusal
+    && impossibleResult.totalDmgToA.length === 1 && impossibleResult.totalDmgToA[0] === 1
+    && impossibleResult.totalDmgToB.length === 1 && impossibleResult.totalDmgToB[0] === 1,
+  'MoM 1.31: impossible offered distance remains stated and publishes a sourced zero-damage refusal');
   // An invisible defender two squares off, with no Illusion Immunity on the other side, is
   // hidden from the click's grid by the redraw (131:0x7BF54, 0x6D61B): its square keeps the
   // fill's 0xFE (131:0x6D56C), and the click handler stops before `Battle_Unit_Attack`.

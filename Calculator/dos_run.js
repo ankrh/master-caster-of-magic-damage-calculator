@@ -75,7 +75,8 @@ function dosRunClick(translation, options = {}) {
   }
   // The squares. Movement is out of scope, so the two units stand where the translation's
   // conventions put them (`dos_translate.js`): with no city, the attacker at the origin and the
-  // defender `distance` squares along x; in a city, on the first pair of squares of the kinds the
+  // defender `distance` squares along an axis that fits the grid; in a city, on the first pair
+  // of squares of the kinds the
   // cards' City positions name on which the click handler reaches its `BU_AttackTarget` call, each
   // pair tried on the records as they stand and then taken back (`portDryRun`), or on the first
   // pair when none does. Where no pair exists the click is refused (`dosCombatUnitViews`) and
@@ -142,9 +143,9 @@ function dosRunClick(translation, options = {}) {
 // A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
 // F442), which is not ported; a trial on such a pair is taken as not reaching the attack call.
   let squares = null;
-  if (!click.positions) {
-    putStated(attacker, 'cgx', 0, 'card:ranged attack distance');
-    putStated(defender, 'cgx', click.distance, 'card:ranged attack distance');
+  if (!click.positions && !click.positionRefusal) {
+    squares = click.openSquares;
+    place(squares);
   } else if (!click.positionRefusal) {
     for (const pair of dosCitySquarePairs(click.positions.a, click.positions.b, click.distance)) {
       if (!squares) squares = pair;
@@ -765,7 +766,7 @@ function dosCombatUnitViews(run) {
   const calls = { a: {}, b: {} };
   const fear = { a: null, b: null };
   let refusal = run.entryRefusal || (click.positionRefusal
-    ? { test: 'city positions', site: null,
+    ? { test: click.positions ? 'city positions' : 'combat grid distance', site: null,
       message: `Attack refused: ${click.positionRefusal} (CLAUDE.md, *Rulings*: positions).` }
     : dosClickRefusal(run.attack));
   let exchange = null;
