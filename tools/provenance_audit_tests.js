@@ -5,7 +5,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const {
-  computeVerifiedBinding, discoverFormulaSites, hasImplementationWrite,
+  commentSources, computeVerifiedBinding, discoverEngineClaimSites, discoverFormulaSites, hasImplementationWrite,
   makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments, validateBindings,
 } = require('./provenance_audit');
 
@@ -177,6 +177,21 @@ const claimLines = [
 ];
 const claimSites = discoverFormulaSites('claim.js', claimLines.join('\n'));
 const claimComments = readProvenanceComments('claim.js', claimLines);
+assert.deepStrictEqual(discoverEngineClaimSites('port.js', [
+  "case 'elite': return 2;",
+  '// ENGINE-CLAIM[portReadOnlyClaim]',
+  "const label = 'ENGINE-CLAIM[stringContent]';",
+  '// See ENGINE-CLAIM[prosePointer].',
+].join('\n')), [{ id: 'portReadOnlyClaim', kind: 'engine claim', line: 2, file: 'port.js' }],
+'port prose discovers only explicit claim markers, without applying formula rules to switches');
+assert.deepStrictEqual(require('./comment_citation_census').SOURCES,
+  commentSources.map(file => file.replace(/^Calculator\//, '')),
+  'provenance, census and quotation checks share the source population');
+const bareClaim = '// PROVENANCE[x]: UNVERIFIED versions=mom131; gap="unknown source"; pointer=Reference docs/x';
+assert.deepStrictEqual(require('./comment_citation_census').parseCommentBlocks('synthetic.js', [
+  '// A source quote "split', '// across lines".', 'const n = 1;', bareClaim,
+]).map(block => block.text), [['// A source quote "split', '// across lines".'], [bareClaim]],
+'the shared comment parser retains wrapped quotations and bare citation blocks');
 assert.deepStrictEqual(claimSites.map(site => site.kind), ['engine claim']);
 const claimAudit = validateBindings(claimSites, claimComments, { exampleClaim: reviewedDestinyBinding });
 assert.strictEqual(claimAudit.claims, 1);

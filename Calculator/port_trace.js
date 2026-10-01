@@ -94,7 +94,8 @@ function portWrapToField(value, field, where) {
   if (field.sign === 's') {
     if (wrapped >= span / 2) wrapped -= span;
   } else if (field.sign === null) {
-    // The census leaves this field's signedness unresolved (F398). Both readings agree on
+// The record collation leaves this field's signedness unresolved
+// (`Reference docs/DOS reconstructed/F398.records.evidence.md`). Both readings agree on
     // [0, span/2), and a value outside it would be the port choosing one.
     if (value < 0 || value >= span / 2) {
       throw new Error(`put: ${where} would store ${value}, and the field's signedness is `

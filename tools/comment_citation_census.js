@@ -64,17 +64,11 @@ const POINTER = new RegExp(
   [/Reference docs\/|Unit rosters\/|PROVENANCE\[|STAT-FORMULA\[|\.(?:pas|CAS|INI|c)\b/.source,
     ADDRESS.source].join('|'));
 
-// The censused sources: `provenance_audit.js`'s `calculatorFiles`, which owns "which sources
-// carry source-authored stat formulas", plus `steps.js` (the version scopes and the attack-specific
-// step runner) and the engine port's routine and translation sources, which carry no PROVENANCE
-// formula but state engine behavior in prose, which is what this census is about.
-const SOURCES = require('./provenance_audit.js').calculatorFiles
-  .map((p) => p.replace(/^Calculator\//, ''))
-  .concat(['steps.js', 'dos_records.js', 'port_trace.js', 'dos_unitcalc.js', 'dos_combat.js',
-    'dos_overland.js', 'dos_attack.js', 'dos_translate.js', 'dos_run.js']);
+// The provenance audit owns the population; quotation checks use this same census and parser.
+const SOURCES = require('./provenance_audit.js').commentSources
+  .map((p) => p.replace(/^Calculator\//, ''));
 
-function scan(file) {
-  const lines = fs.readFileSync(path.join(repoRoot, 'Calculator', file), 'utf8').split(/\r?\n/);
+function parseCommentBlocks(file, lines) {
   const blocks = [];
   let cur = null;
   let inBlockComment = false;
@@ -93,6 +87,12 @@ function scan(file) {
     if (!CITATION_LINE.test(t)) cur.prose++;
   }
   close();
+  return blocks;
+}
+
+function scan(file) {
+  const lines = fs.readFileSync(path.join(repoRoot, 'Calculator', file), 'utf8').split(/\r?\n/);
+  const blocks = parseCommentBlocks(file, lines);
   const kept = blocks.filter((b) => b.prose > 0);
   for (const b of kept) {
     const lo = Math.max(0, b.start - 1 - WINDOW);
@@ -142,4 +142,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { scan, SOURCES, WINDOW };
+module.exports = { parseCommentBlocks, scan, SOURCES, WINDOW };

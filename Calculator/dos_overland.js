@@ -56,7 +56,8 @@ const Overland_Target_Picker = portRoutine('Overland_Target_Picker',
     return { status: F404_STATUS_CHOSEN, unit: selected };       // 131:0x50430
   });
 
-// The class-1/15 screen's tests after the own-mask test, in the routine's order (F404, *Tests
+// The class-1/15 screen's tests after the own-mask test, in the routine's order
+// (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *Tests
 // per record*): the record, what is read, and the refusing site.
 const F404_SCREEN_TESTS = Object.freeze([
   [SPELL_STONE_SKIN, (g, u) => g._UNITS[u].enchantments & UE_IRON_SKIN, '131:0xB311D'],

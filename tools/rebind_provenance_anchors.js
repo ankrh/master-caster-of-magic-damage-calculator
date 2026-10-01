@@ -14,31 +14,20 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  calculatorFiles, computeVerifiedBinding, readProvenanceComments,
+  commentSources, computeVerifiedBinding, readProvenanceComments, validateVerifiedComment,
 } = require('./provenance_audit');
 
 const repoRoot = path.resolve(__dirname, '..');
 const manifestPath = path.join(__dirname, 'provenance_verified_anchors.json');
 
-// The audit's own parser is not exported, so the VERIFIED header is re-read here in the same
-// shape it validates: `VERIFIED versions=<csv>; sources=<citation> | <citation> ...`.
-function parseVerified(body) {
-  const match = /^VERIFIED\s+versions=([^;]+);\s*sources=(.+)$/s.exec(body);
-  if (!match) return null;
-  return {
-    versions: match[1].split(',').map(part => part.trim()).filter(Boolean),
-    citations: match[2].split('|').map(part => part.trim()).filter(Boolean),
-  };
-}
-
 const next = {};
-for (const file of calculatorFiles) {
+for (const file of commentSources) {
   const absolute = path.join(repoRoot, ...file.split('/'));
   const lines = fs.readFileSync(absolute, 'utf8').split(/\r?\n/);
   for (const comment of readProvenanceComments(file, lines)) {
     if (!comment.body.startsWith('VERIFIED ')) continue;
-    const parsed = parseVerified(comment.body);
-    if (!parsed) throw new Error(`${comment.file}:${comment.line} VERIFIED ${comment.id} header did not parse`);
+    const parsed = validateVerifiedComment(comment);
+    if (Object.hasOwn(next, comment.id)) throw new Error(`duplicate PROVENANCE[${comment.id}]`);
     next[comment.id] = computeVerifiedBinding(parsed.versions, parsed.citations);
   }
 }

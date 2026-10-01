@@ -162,7 +162,8 @@ const BU_Construct = portRoutine('BU_Construct', (g, bu) => {
     put(bu, 'Weapon_Plus1', quality + 1, 'BU_Construct@mom131:0x8F10F');
   }
   // Chaos Surge. The loop's read carries no player term: every iteration reads player 0's byte
-  // (DS:0xA356), so any positive count of players leaves the flag at that one byte's answer.
+// (DS:0xA356, `unitcalc.c`, `BU_Construct`, 131:0x8F11C), so any positive count of players
+// leaves the flag at that one byte's answer.
   let chaos_flag = 0;                                          // 131:0x8F113
   for (let di = 0; di < g.DGROUP.num_players; di++) {          // 131:0x8F118..0x8F12D
     if (g.players[PLAYER0_CHAOS_SURGE_PLAYER].Globals[OE_CHAOS_SURGE] > 0) {  // 131:0x8F11C
@@ -180,7 +181,7 @@ const BU_Construct = portRoutine('BU_Construct', (g, bu) => {
     }
   }
   // Holy Arms / Holy Weapon, inline in 1.31. `players[].holy_arms` is `Globals[0x13]`
-  // (DS 0x9ECA + 0x495, F398 *Player record*).
+// (DS 0x9ECA + 0x495, `Reference docs/DOS reconstructed/F398.records.evidence.md`, *Player record*).
   let grant = false;
   if (g.players[unit.owner_idx].Globals[OE_HOLY_ARMS] > 0      // 131:0x8F1A8
       && !(bu.Abilities & UA_FANTASTIC)                        // 131:0x8F1B2

@@ -13,7 +13,7 @@
 // --- Combat Phase Pipeline ---
 // A phase is { kind, source, target, active, label, compute } where compute is
 // (sourceAlive, targetAlive, cap, context) -> { dist, outcomes? }.
-// The engine maintains a 2D joint distribution P(cumDmgA, cumDmgB) and walks the
+// Combat resolution maintains a 2D joint distribution P(cumDmgA, cumDmgB) and walks the
 // phase list, calling each phase's compute for every path of the joint and folding
 // the resulting damage into the appropriate dimension. Per-phase 1D damage marginals
 // are accumulated for the breakdown UI. Each path carries both sides' battle records
@@ -21,7 +21,6 @@
 //
 // In First Strike configurations, a first-strike block (`applyFsBlockHaste` or
 // `applyFsBlockNoHaste`, below) replaces the melee and counterattack phases.
-// MoM 1.31 shares one fear sample across the First Strike and the Haste strike.
 
 // Initialise joint state with all probability at (0, 0).
 function healingPathKey(path) {
@@ -103,6 +102,8 @@ function applyOutcomeDamageToState(state, outcome) {
     throw new Error('applyOutcomeDamageToState: only a MoM 1.31 cell carries the record the '
       + 'damage is booked beside.');
   }
+  // ENGINE-CLAIM[statePendingDamage]
+  // PROVENANCE[statePendingDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
   // The click's damage stays pending beside the record (`mom131CellState`, `engine.js`), by
   // the kind each outcome booked it as: normal to regular, undead to undeath, irrecoverable to
   // irreversible (`combat.c` DMG_*).
@@ -116,6 +117,8 @@ function applyOutcomeDamageToState(state, outcome) {
     state.pending.map((value, i) => value + kinds[i]), state.heals);
 }
 
+// ENGINE-CLAIM[stateImmediateWallDamage]
+// PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
 // A MoM 1.31 phase whose damage `BU_ApplyDamage` applies to the record at once rather than
 // leaving it pending beside it (`mom131CellApplyDamage`, `engine.js`): the Wall of Fire burn.
 function applyOutcomeDamageToRecord(state, outcome) {
@@ -136,6 +139,8 @@ function healingStateAlive(state) {
   return mom131CellAlive(state);
 }
 
+// ENGINE-CLAIM[stateFirstStrikeFigures]
+// PROVENANCE[stateFirstStrikeFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:42ce4cfbf613ff3af9e2513b | Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b
 // The attacker's figures a First Strike block's strikes are made with: in MoM 1.31 the block's
 // own count (`mom131FirstStrikeFigures`, `engine.js`), where a count of zero or less makes no
 // attack (131:0x99A89).
@@ -163,8 +168,7 @@ function initialCombatHealingStateMeans(unit) {
   return combatHealingStateMetrics(combatHealStateFromUnit(unit));
 }
 
-// F226.2 still owns Create Undead damage routing and joint-state activation. The derived
-// flag is present, but conventional damage is not yet reclassified into its undead bucket.
+// Read each side's final damage categories and Extra Hits over the joint paths.
 function jointCombatHealingStateMeans(joint, side) {
   const means = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0, extraHits: 0 };
   for (const row of joint) {
@@ -182,22 +186,13 @@ function jointCombatHealingStateMeans(joint, side) {
 
 // --- The categories as distributions ----------------------------------------------------------
 //
-// `jointCombatHealingStateMeans` above publishes the *means* the card's composition panel renders.
-// The preset corpus asserts four of those quantities as well (F268.7), and an assertion wants a
-// second moment, which a mean cannot supply — so the same per-path record is also read here as a
-// distribution. The two readings are separate walks of one joint, and the preset runners pin them
-// equal on every fixture (`tools/preset_evaluation.js`) rather than trusting that they agree.
-//
-// `regularDamage` is one of them: the DOS record **stores** its regular byte rather than deriving
-// it from the other two, so it is a quantity of its own.
+// The category distributions and `jointCombatHealingStateMeans` read the same per-path record.
+// `tools/preset_evaluation.js` compares each distribution's mean with the published mean.
 const COMBAT_CATEGORY_KEYS = ['regularDamage', 'undeadDamage', 'irreversibleDamage',
   'extraHits', 'healedDamage'];
 
-// Healing accumulated along a path or an outcome, validated *before* anything defaults or clamps
-// it. `Math.max(0, value || 0)` was the first version and it is not a read, it is a repair: a
-// negative healing amount, a `NaN` from an arithmetic slip upstream, or a string all became a
-// clean 0, which the corpus then compared against an absent pair and passed (F268.7 GPT review,
-// finding 3). Only a genuinely missing value defaults; anything else present and wrong halts.
+// Read accumulated healing as whole, non-negative hit points. Only a missing value defaults
+// to zero; a present fractional, negative or non-numeric value halts.
 function healedDamageOf(carrier, key, where) {
   const value = carrier[key];
   if (value === undefined || value === null) return 0;
@@ -359,32 +354,19 @@ function jointDestroyedProbability(joint, side) {
   return probability;
 }
 
-// Damage is not truncated *inside* a phase — the rider accumulators, the three category
-// accumulators and the healing state all carry the engine's uncapped figures, which is what makes
-// per-rider attribution order-independent (`CLAUDE.md`, *Architecture*). What a phase publishes is
-// capped: a phase-total histogram, and the cumulative total built from it, must not run past the
-// HP the target had entering the phase, because no reader can act on damage the unit cannot take.
-// So the clip lands here, on the way out, and nowhere earlier.
+// Cap a phase's published damage at the target's HP entering that phase. The outcome's rider,
+// category and healing accumulators stay uncapped; each traversal caps the cumulative display
+// coordinate separately at the target's HP entering the click (CLAUDE.md, *Architecture*).
 function shownDamage(damage, cap) {
   return Math.min(Math.max(0, damage || 0), Math.max(0, cap || 0));
 }
 
-// A MoM 1.31 call is made whatever the target's damage: `BU_AttackTarget` tests no target's
-// damage before any call it makes — the melee call at 131:0x99939 has no gate at all, and the
-// counterattack is gated on the counterattacker's own living figures (131:0x99803) — and
-// `BU_ProcessAttack` returns early only on its own figures (131:0x99A89). The call reads the
-// target's record, which the click's damage, pending in `BU_AttackTarget`'s arrays, has not
-// reached, so its damage and riders are booked uncapped (`BU_ApplyDamage` saturates each kind at
-// 200, 131:0x873F8; `mom131CellApplied`, `engine.js`) and a rider such as Life Steal's heal of the
-// attacker (131:0x9A196) lands. What the phase publishes stays capped (`shownDamage`). The same
-// holds of Wall of Fire's burn, which is applied to the record at once (`buildWallOfFirePhase`,
-// `combat_phases.js`).
-//
-// The target figures a call reads are therefore the target's record's, the click's pending damage
-// not taken off: `BU_ProcessAttack`'s gaze kill loops (131:0x99D97, 0x99E35) and its Immolation
-// call count `Cur_Figures`, and so does `BU_CauseFear`'s loop over its target
-// (131:0x9BBE5..0x9BC33), which is the defender in all three of 1.31's calls: the two self-fear
-// calls (131:0x996CA, 0x998D6) and the counterattack's (131:0x997FB).
+// ENGINE-CLAIM[stateTargetRecordFigures]
+// PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:6237b53fd93264a40839cdea | Reference docs/DOS reconstructed/combat.c@span:21:09f28750c772342e43927ff8 | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
+// MoM 1.31's gaze kill loops and Cause Fear count the target's record `Cur_Figures`.
+// `BU_AttackTarget` keeps the attack calls' damage pending in its arrays, so that pending
+// damage has not reduced the target record when these loops read it. The call's own figure
+// gate and damage booking are read by the phase builders; `shownDamage` caps only publication.
 function callTargetFigures(targetState) {
   if (!isMoM131CellState(targetState)) {
     throw new Error('callTargetFigures: the call reads no MoM 1.31 target record.');
@@ -461,7 +443,7 @@ function finishRiderTally(tally) {
   };
 }
 
-// One breakdown row's rider records, in engine order. `side` names the panel column the
+// One breakdown row's rider records, in `TOUCH_RIDER_KEYS` display order. `side` names the panel column the
 // histogram belongs under and `quantity` its axis: `targetHp` is the shared HP axis every
 // damage rider plots on, `sourceHp` is the separate axis Life Steal's healing needs
 // (`CLAUDE.md`, *Input/output contract*). Figures killed is derived from `targetHp`, not
@@ -542,6 +524,8 @@ function applyDamagePhase(joint, phase, targetTotalRemHP) {
   return { joint: newJoint, marginal, ...finishRiderTally(riderTally) };
 }
 
+// ENGINE-CLAIM[stateCounterBeforeMelee]
+// PROVENANCE[stateCounterBeforeMelee]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:27:4e9d30b247207a03ac463531 | Reference docs/DOS reconstructed/combat.c@span:27:d4a7e975b6bfd718bb6073e3 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Apply a simultaneous pair of damage phases (counter B→A, melee A→B), neither of which sees the
 // other's damage. MoM 1.31 makes the counter (subA, B on A) before the melee (subB, A on B):
 // `BU_AttackTarget` 131:0x99823, then 0x99939. Neither call sees the other's damage, which stays
@@ -627,6 +611,8 @@ function applyFsBlockNoHaste(joint, computes, ctx) {
   };
 }
 
+// ENGINE-CLAIM[stateFirstStrikeFearReuse]
+// PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Apply a First-Strike-with-Haste block: FS strike → (counter + 2nd strike simultaneous).
 //   computes:   { fsStrike, secondStrike, aStrikeNoFear, counter }
 //   ctx:        { aRemHP, bRemHP, coupleKa, aFearForCell }
@@ -672,8 +658,7 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
             addDistProbability(fsMarginal, shownDamage(fsOutcome.damage, capB), pFs);
 
             const bAliveAfterFs = healingStateAlive(postFsPath.bState);
-            // The strike's own heal lands before the counter, so A's capacity here is the
-            // revised one, not the one it entered the block with.
+            // Use the source record carried by the first-strike outcome for the counter's target.
             const capAAfterFs = healingStateRemainingHp(postFsPath.aState);
             const aAliveAfterFs = healingStateAlive(postFsPath.aState);
             const counterOut = bAliveAfterFs > 0
@@ -687,6 +672,8 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
               if (counterOutcome.probability < 1e-15) continue;
               tallyRiderOutcome(counterTally, counterOutcome,
                 pFs * counterOutcome.probability);
+              // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
+              // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
               // The counter's Life Steal heals B's record (131:0x9A196) before the repeat
               // (131:0x9999D) strikes it, so the repeat's target is B as the counter left it.
               const secondTarget = counterOutcome.state || postFsPath.bState;

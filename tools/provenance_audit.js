@@ -41,6 +41,13 @@ const calculatorFiles = [
   'Calculator/combat_phases.js',
   'Calculator/combat.js',
 ];
+// One population for source-claim comments, the citation census and quotation checks. Port
+// record writes keep their existing site audit; explicit prose claims use ENGINE-CLAIM here.
+const commentSources = calculatorFiles.concat([
+  'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/port_trace.js',
+  'Calculator/dos_unitcalc.js', 'Calculator/dos_combat.js', 'Calculator/dos_overland.js',
+  'Calculator/dos_attack.js', 'Calculator/dos_translate.js', 'Calculator/dos_run.js',
+]);
 const excludedJavaScript = new Map([
   ['Calculator/data.js', 'declarative UI/version metadata'],
   ['Calculator/abilities.js', 'declarative UI ability metadata'],
@@ -213,8 +220,15 @@ function lineNumberAt(text, offset) {
   return text.slice(0, offset).split(/\r?\n/).length;
 }
 
+function discoverEngineClaimSites(file, text) {
+  return text.split(/\r?\n/).flatMap((line, index) => {
+    const claim = /^\s*\/\/\s*ENGINE-CLAIM\[([^\]]+)\]\s*$/.exec(line);
+    return claim ? [{ id: claim[1], kind: 'engine claim', line: index + 1, file }] : [];
+  });
+}
+
 function discoverFormulaSites(file, text) {
-  const sites = [];
+  const sites = discoverEngineClaimSites(file, text);
   const patterns = [
     { kind: 'statStep', regex: /statStep\(\{\s*id:\s*'([^']+)'/g },
     { kind: 'attackSpecificStep', regex: /attackSpecificStep\(\s*'([^']+)'/g },
@@ -236,8 +250,6 @@ function discoverFormulaSites(file, text) {
     return null;
   }
   lines.forEach((line, index) => {
-    const claim = /^\s*\/\/\s*ENGINE-CLAIM\[([^\]]+)\]\s*$/.exec(line);
-    if (claim) sites.push({ id: claim[1], kind: 'engine claim', line: index + 1, file });
     const functionMatch = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
     if (functionMatch && directFunctionIds.has(functionMatch[1])) {
       sites.push({ id: directFunctionIds.get(functionMatch[1]), kind: 'direct function', line: index + 1, file });
@@ -367,11 +379,12 @@ function runAudit() {
   }
   const sites = [];
   const comments = [];
-  for (const file of calculatorFiles) {
+  for (const file of commentSources) {
     const absolute = path.join(repoRoot, ...file.split('/'));
     const text = fs.readFileSync(absolute, 'utf8');
     const lines = text.split(/\r?\n/);
-    sites.push(...discoverFormulaSites(file, text));
+    sites.push(...(calculatorFiles.includes(file)
+      ? discoverFormulaSites(file, text) : discoverEngineClaimSites(file, text)));
     comments.push(...readProvenanceComments(file, lines));
   }
 
@@ -443,6 +456,8 @@ if (require.main === module) {
 }
 
 module.exports = {
-  calculatorFiles, computeVerifiedBinding, discoverFormulaSites, hasImplementationWrite, isReconstructedCodeFence,
-  makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments, validateBindings,
+  calculatorFiles, commentSources, computeVerifiedBinding, discoverEngineClaimSites,
+  discoverFormulaSites, hasImplementationWrite, isReconstructedCodeFence,
+  makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments,
+  validateBindings, validateVerifiedComment,
 };

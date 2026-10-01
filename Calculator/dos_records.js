@@ -467,8 +467,8 @@ const RAT_MULTIPLE_GAZE = 104;
 const RAT_DEATH_GAZE = 105;
 // `combat.c`:69, the floor `Battle_Unit_Has_Ranged_Attack` compares against.
 const RAT_RANGED_FLOOR = 0;
-// Borland's signed `idiv` truncates toward zero, which is what `RAT_CLASS(value) ((value) / 10)`
-// computes on the signed byte.
+// Match the signed division in `combat.c`, `Battle_Unit_Attack_Immunities`
+// (131:0x99218, 0x99235): integer division of the signed byte truncates toward zero.
 function RAT_CLASS(value) { return Math.trunc(value / 10); }
 
 const HERO_SLOT_NONE = -1;
@@ -543,10 +543,9 @@ const COMBAT_GRID_ROWS = 22;
 
 const OE_ETERNAL_NIGHT = 0x00;
 // The byte the overland cast's common exit scans, DS 0xA354 in the player stride
-// (F404.target-screen.evidence.md, *Context*), is `Globals[8]` of the `players` layout above. Its
-// name is inferred, not established: bytes 5, 15 and 16 are the ones F404's pre-screen loops
-// test beside the strings Suppress Magic, Tranquility and Life Force, and 8 in that order is
-// Nature's Wrath.
+// (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *Context*), is
+// `Globals[8]` of the `players` layout above. The constant's Nature's Wrath label is inferred;
+// that evidence does not establish the enchantment's identity.
 const OE_NATURES_WRATH = 0x08;
 const OE_CHAOS_SURGE = 0x0A;
 const OE_CRUSADE = 0x11;

@@ -66,7 +66,8 @@ const Combat_Grid_Cell_Has_City_Wall = portRoutine('Combat_Grid_Cell_Has_City_Wa
   });
 
 // The merged 32-bit enchantment set the attack routines test: the persistent unit record's,
-// the battle unit's own and its item enchantments.
+// the battle unit's own and its item enchantments (`combat.c`, `BU_ProcessAttack`,
+// its `enchantments` local).
 function dosMergedEnchantments(g, bu) {
   return (g._UNITS[bu.unit_idx].enchantments | bu.enchantments | bu.item_enchantments) >>> 0;
 }
@@ -454,7 +455,8 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
       attack_ranged_type, attack_immunities, attack_flags, attack_magic_realm), S + '0x99EEC');
     if (attack_flags & ATT_ELDRITCH_WEAPON) --defender_to_block;   // 131:0x99EEF, 0x99EF6
     // The city-wall bonus: each point is one more defence draw, added after the helper's floors
-    // (F413, *The call site in `BU_ProcessAttack`*).
+// (`Reference docs/DOS reconstructed/F413.city-wall-tests.evidence.md`,
+// *The call site in `BU_ProcessAttack`*).
     if (Battle_Unit_In_City_Wall_Box(g, defender_idx) === 1        // 131:0x99EFA, 0x99F03
         && Battle_Unit_In_City_Wall_Box(g, attacker_idx) === 0     // 131:0x99F06, 0x99F0E
         && g.battlefield.walled !== 0) {                           // 131:0x99F14..0x99F1A

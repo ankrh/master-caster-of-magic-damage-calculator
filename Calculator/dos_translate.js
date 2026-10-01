@@ -133,7 +133,8 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
     build: 'mom131',
-    // `_UNITS[].Level` (UC:2772) and weapon quality `_UNITS[].mutations & 3` (UC:2467).
+// `_UNITS[].Level` and weapon quality `_UNITS[].mutations & 3` (`unitcalc.c`,
+// `Calc_Unit_Level` and `BU_Construct`).
     // The card's Level control on 1.31 states the base experience (`cardLevelOptions`).
     level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
     weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
@@ -145,7 +146,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       lightning: RAT_LIGHTNING_BREATH, gaze_stoning: RAT_STONING_GAZE,
       gaze_multiple: RAT_MULTIPLE_GAZE, gaze_death: RAT_DEATH_GAZE }),
     // The globals' City walls: `null` for none, else the word every outer `walls[]` square holds
-    // at the click, 1 intact or 2 damaged by Wall Crusher (conventions above; F413). A card's
+// at the click, 1 intact or 2 damaged by Wall Crusher (conventions above;
+// `Reference docs/DOS reconstructed/F413.city-wall-tests.evidence.md`). A card's
     // City position: outside the city's 4x4, one of its twelve outer squares, one of its inner
     // four. The Strategic defender: the card whose side it is.
     cityWalls: Object.freeze({ none: null, damaged: 2, intact: WALLS_CELL_UNKNOWN_1 }),
@@ -195,7 +197,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       dispelEvil: ['attack_attributes', ATT_DISPEL_EVIL],
     }),
     // The DOS special block's consumers: each flag's bit beside the shared `Spec_Att_Attrib`
-    // byte the block's magnitude states (CB:4958-4984, CB:3775-3790; UC:2140-2147 for Poison).
+// byte the block's magnitude states (`combat.c`, `BU_ProcessAttack` and
+// `Calc_Battlefield_Bonuses`; `unitcalc.c`, `Load_Battle_Unit`, for Poison).
     specialFlags: Object.freeze({
       stoningTouch: ['attack_attributes', ATT_STONING_TOUCH],
       deathTouch: ['attack_attributes', ATT_DEATH_TOUCH],
@@ -215,7 +218,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     specialFlagsPositiveOnly: Object.freeze(['poison', 'holyBonus', 'resistanceToAll']),
     // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763).
     mutations: Object.freeze({ undead: UM_UNDEAD }),
-    // The Caster control: a roster card marking it names a row carrying either bit (UC:78-79),
+// The Caster control: a roster card marking it names a row carrying either bit
+// (`unitcalc.c`, `USA_CASTER_20` / `USA_CASTER_40`),
     // and a custom card's row carries `custom` (conventions above).
     caster: Object.freeze({ bits: USA_CASTER_20 | USA_CASTER_40, custom: USA_CASTER_20 }),
     // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
@@ -350,8 +354,10 @@ function dosRangedTypeToken(rangedType) {
   if (cls === RAT_CLASS_BOULDER) return 'boulder';
   if (cls === RAT_CLASS_MISSILE) return 'missile';
   if (cls === RAT_CLASS_MAGIC) {
-    // 30 Lightning, 31 Fireball, 33 Death Bolt, 36 Drow: Chaos; 32 Sorcery: Sorcery;
-    // 34 Ice Bolt, 35 Priest/Shaman, 37 Sprite, 38 Nature Bolt: Nature (1.31).
+// ENGINE-CLAIM[translateRangedRealms]
+// PROVENANCE[translateRangedRealms]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:35:cf4ab0cdb857e3fc2fb98537 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1
+// `Battle_Unit_Attack_Magic_Realm` maps 1.31 types 30, 31, 33 and 36 to Chaos, 32 to Sorcery,
+// and 34, 35, 37 and 38 to Nature.
     if ([30, 31, 33, 36].includes(rangedType)) return 'magic_c';
     if (rangedType === 32) return 'magic_s';
     if ([34, 35, 37, 38].includes(rangedType)) return 'magic_n';
@@ -521,7 +527,9 @@ function dosTranslateCard(state, table, version, side) {
   }
   const stated = dosStatedRowBits(state, table, innateKeys);
 
-  // A DOS unit type has no To block: the gating pass states the modern control 0 here
+// The DOS unit-type layout has no To Block field
+// (`Reference docs/DOS reconstructed/F398.records.evidence.md`, *`unit_types`*).
+// The gating pass states the modern control 0 here
   // (`applyVersionGating`, `card_state.js`).
   if (dosInteger(state.toBlkMod, `side ${side} To block`) !== 0) {
     throw new Error(`dosTranslateClick: side ${side} states To block ${state.toBlkMod}, which no `
@@ -584,10 +592,12 @@ function dosTranslateCard(state, table, version, side) {
     if (!caster && (decoded.Attribs_1 & table.caster.bits)) {
       unsupported(`Caster is not marked and the ${shipped.name} row carries a Caster bit`);
     }
-    // The special byte, as its readers read it. The touch riders and the gazes read
-    // `-abs((int8_t)Spec_Att_Attrib)` (CB:4958-4984, CB:5160-5215), so only its magnitude
-    // matters to them; Poison copies it and the side maxima compare it signed (UC:2140-2147,
-    // CB:3789-3803).
+    // ENGINE-CLAIM[translateSpecialModifierReaders]
+// PROVENANCE[translateSpecialModifierReaders]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:6237b53fd93264a40839cdea | Reference docs/DOS reconstructed/combat.c@span:23:9c3ae99ac0880891d0ef323d | Reference docs/DOS reconstructed/combat.c@span:21:a0b0d5d9a84bb893b2200abf | Reference docs/DOS reconstructed/combat.c@span:21:aefb67ee23d3dff6389ef494 | Reference docs/DOS reconstructed/combat.c@span:26:472a7ca2a700a9e31375faed | Reference docs/DOS reconstructed/combat.c@span:21:f98fd2edc030ad88655affef | Reference docs/DOS reconstructed/unitcalc.c@span:11:a5f993085ab58a75681a528b
+// The special byte, as its readers read it. The touch riders and the gazes read
+// `-abs((int8_t)Spec_Att_Attrib)` (`combat.c`, `BU_ProcessAttack`), so only its magnitude
+// matters to them; Poison copies it (`unitcalc.c`, `Load_Battle_Unit`) and the side maxima
+// compare it signed (`combat.c`, `Calc_Battlefield_Bonuses`).
     const signedReaders = (stated.bits.attack_attributes & ATT_POISON)
       || (stated.bits.Attribs_2 & (BU_ATTRIBS2_HOLY_BONUS | BU_ATTRIBS2_RESIST_ALL));
     const magnitudeReaders = (stated.bits.attack_attributes
@@ -767,7 +777,8 @@ function dosTranslateClick(stateA, stateB, globals) {
   const defenderPlayer = globals.strategicDefender === 'a' ? 0 : 1;
   const attackerPlayer = 1 - defenderPlayer;
   // The combat square and the two units standing on it. The attacker's unit is the combat
-  // routine's list; the defender's is found by the loader on the square (F399, terms L and S).
+// routine's list; the defender's is found by the loader on the square
+// (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
   const square = { wx: 10, wy: 10, wp: 0 };
   g.combat_square = square;
   putStated(g.grid, 'square', 1, 'convention:combat square');
@@ -867,7 +878,7 @@ function dosTranslateClick(stateA, stateB, globals) {
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:
 // side a's, then side b's. MoM 1.31: two Settlers rows (44, 87) below Magic Spirit's row, which
 // the 1.31 roster (`units_mom.js`) does not offer; Skeletons (165) and Ghouls (166) at or above
-// it, where the roster offers every row.
+// it, where the roster offers every row (`Unit rosters/MoM 1.31 unit data.txt`).
 const DOS_CUSTOM_UNIT_TYPES = Object.freeze({
   'mom_1.31': Object.freeze({ normal: Object.freeze([44, 87]), fantastic: Object.freeze([165, 166]) }),
 });
@@ -892,7 +903,8 @@ function dosCustomUnitTypes(version, cards) {
 // A fresh engine state for one click: the records the combat-entry routines allocate, zeroed,
 // the `unit_types` table the click reads, and the DGROUP words the path reads before writing.
 // The shipped table, as bytes and as decoded read-only rows, built once per version, with one zero
-// row after it for the load's two-byte over-copy.
+// row after it for the load's two-byte over-copy (`unitcalc.c`, `Load_Battle_Unit`,
+// 131:0x8EAC1..0x8EAEA).
 const DOS_UNIT_TYPE_TABLES = {};
 function dosUnitTypeTable(version) {
   if (!DOS_UNIT_TYPE_TABLES[version]) {
@@ -910,9 +922,9 @@ function dosUnitTypeTable(version) {
   return DOS_UNIT_TYPE_TABLES[version];
 }
 
-// The combat grid the click handler reads, with every cell unstated: `0x6D3EE` fills it (F442,
-// *The click handler*) and is not reconstructed, so a cell holds a value only where the click
-// states one (`dosRunClick`, `dos_run.js`).
+// The combat grid begins unstated. The port states the defender's cell from the reconstructed
+// fill's result (`combat.c`, section F544); it does not execute the fill or its path grids
+// (`dosRunClick`, `dos_run.js`).
 function dosNewCombatGrid() {
   return Array.from({ length: COMBAT_GRID_ROWS }, () => {
     const row = dosNewRecord('combat_grid');

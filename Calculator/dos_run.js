@@ -29,7 +29,7 @@ function dosRunClick(translation, options = {}) {
   portTraceBegin(!!options.trace);
   // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
   // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*). A Heroism
-  // request's writer recomputes it with Heroism (`overland_writer_splice`, `dos_overland.js`).
+// request's writer recomputes it with Heroism (`overland.c`, `overland_writer_splice`).
   for (const idx of Object.values(translation.unitRecords)) {
     putStated(g._UNITS[idx], 'Level', Calc_Unit_Level(g, idx),
       'ruling:the stored level is Calc_Unit_Level of the stated experience');
@@ -51,7 +51,7 @@ function dosRunClick(translation, options = {}) {
   // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
   // received the card's damage during the combat, after the combat-start passes and before the
   // click (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own
-  // `BU_ApplyDamage`. Damage that leaves no figure standing would take the routine into its
+// `BU_ApplyDamage` (`combat.c`, section R6.2f). Damage that leaves no figure standing would take the routine into its
   // elimination tail, which is not ported: the unit could not make or receive the click.
   const unsupported = [];
   for (const side of ['a', 'b']) {
@@ -77,8 +77,8 @@ function dosRunClick(translation, options = {}) {
   // cards' City positions name on which the click handler reaches its `BU_AttackTarget` call, each
   // pair tried on the records as they stand and then taken back (`portDryRun`), or on the first
   // pair when none does. Where no pair exists the click is refused (`dosCombatUnitViews`) and
-  // nothing reads a square. Damaged walls are the outer `walls[]` words 2, Wall Crusher's damage
-  // (CLAUDE.md, *Rulings*), which the combat start leaves 1.
+// nothing reads a square. Damaged walls use the outer `walls[]` words 2, as the translation's
+// City walls convention states (`dos_translate.js`).
   const attacker = g.BATTLE_UNIT[click.units.a];
   const defender = g.BATTLE_UNIT[click.units.b];
   if (click.wallsWord === 2) {
@@ -135,8 +135,10 @@ function dosRunClick(translation, options = {}) {
       'convention:the defender\'s cell as FUN_6D3EE leaves it (F544)', defender.cgx);
     return Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
   };
-  // A hidden defender's square under the wall-cell pass sends the click to `Battle_Unit_Attack`'s
-  // wall arm, which is not ported; a trial on such a pair is taken as not reaching the call.
+// ENGINE-CLAIM[runWallCellArm]
+// PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:fa136b5ee166b1b400c05f94
+// A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
+// F442), which is not ported; a trial on such a pair is taken as not reaching the attack call.
   let squares = null;
   if (!click.positions) {
     putStated(attacker, 'cgx', 0, 'card:ranged attack distance');
@@ -183,7 +185,8 @@ function dosRunClick(translation, options = {}) {
 //
 // A spell that can also be cast overland is an overland cast, stored on the persistent unit
 // record before the combat loads (CLAUDE.md, *Rulings*): a request is one when its record is in
-// the overland spellbook, eligibility 0..4 and not 5 (F405.spell-eligibility.evidence.md, *The
+// the overland spellbook: its signed eligibility is non-negative and not 5
+// (`Reference docs/DOS reconstructed/F405.spell-eligibility.evidence.md`, *The
 // spellbook builder*). The caster is the target's own side for a beneficial spell and the other
 // side for a curse, and the screen's player is the caster's (`OverlandCast_B29D4`,
 // `dos_overland.js`). A refused request writes nothing, and its outcome names the refusing site.
@@ -247,9 +250,8 @@ function dosRunRequests(g, requests, click) {
   return outcomes;
 }
 
-// The page's realm token for a battle record: `race` and the Fantastic bit (`applyPanelRealmClass`,
-// `ui.js`). A race byte of 15 and above is a realm (`RACE_FIRST_FANTASTIC`); a Fantastic unit of a
-// mundane race reads as Arcane.
+// Build the page's realm token from the battle record's race and Fantastic bit, using
+// `RACE_FIRST_FANTASTIC` and `RACE_REALM_BIAS` (`dos_records.js`).
 function dosUnitTypeToken(bu) {
   const realm = { 15: 'arcane', 16: 'nature', 17: 'sorcery', 18: 'chaos', 19: 'life',
     20: 'death', 21: 'unaligned' }[bu.race];
@@ -267,7 +269,8 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // every logged write to those fields of that record, in execution order, each with the value the
 // stat held before and after it; a write that leaves the stat where it was is not a transform and
 // is left out. It ends on the value the record holds at the click, which is the displayed result.
-// The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is not established.
+// The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is unresolved
+// (`Reference docs/DOS reconstructed/F398.records.evidence.md`).
 const DOS_STAT_CHAINS = Object.freeze({
   figures: { fields: ['Max_Figures'], read: r => r.Max_Figures, base: row => row.Figures },
   melee: { fields: ['melee'], read: r => r.melee, base: row => row.Melee },
@@ -277,7 +280,9 @@ const DOS_STAT_CHAINS = Object.freeze({
   defense: { fields: ['defense'], read: r => r.defense, base: row => row.Defense },
   resistance: { fields: ['resist'], read: r => r.resist, base: row => row.Resist },
   hits: { fields: ['hits'], read: r => r.hits, base: row => row.Hits },
-  // The chances as the view publishes them before an attack: 30% plus 10% per stored step
+  // ENGINE-CLAIM[runRecordChances]
+// PROVENANCE[runRecordChances]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:21:340f6a1d0b01887de1987e3a | Reference docs/DOS reconstructed/combat.c@span:22:f1bd863bb2e19d690ca89983
+// The chances as the view publishes them before an attack: 30% plus 10% per stored step
   // (`CMB_AttackRoll`, `combat.c` 131:0x98F84; `CMB_DefenseRoll`, 131:0x98FB5..0x98FBA). The
   // ranged distance penalty is the attack's, not the record's, and is not in the chain.
   toHitMelee: { fields: ['tohit', 'melee_tohit'], unit: 'percent',
@@ -418,7 +423,8 @@ function dosSpellDefenseChain(spell, values) {
 
 // One `BU_ProcessAttack` call, with its chains when `trace`: the defense chain on the call, and
 // each roll's resistance chain on the roll. The rolls are listed in the order the routine makes
-// their resistance queries: the gaze kills, the rider blocks, then Poison. The Immolation call's
+// their resistance queries (`combat.c`, `BU_ProcessAttack`): the gaze kills, the rider blocks,
+// then Poison. The Immolation call's
 // own defense chain is on it.
 function dosAttackCall(g, trace, attacker, defender, attack_mode, counterattack) {
   const { value: call, values: collected } = portCollectValues(trace, () => BU_ProcessAttack(g,
@@ -559,7 +565,9 @@ function dosLifeStealHealTable(g, idx, calls, haste, wallOfFire) {
     && call.riders.find(rider => rider.key === 'lifeSteal' && rider.heals)).filter(Boolean);
   if (!healing.length) return null;
   const clickRecord = g.BATTLE_UNIT[idx];
-  // `Combat_Resistance_Check` returns the roll's margin over the resistance, 0 when it holds
+  // ENGINE-CLAIM[runResistanceMargin]
+// PROVENANCE[runResistanceMargin]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:15:0156ae3b61d6f7c5b6a5f25f
+// `Combat_Resistance_Check` returns the roll's margin over the resistance, 0 when it holds
   // (131:0x98FFB..0x99005), so a roll drains 0 .. D10_SIDES - (resistance + save_modifier).
   const amounts = Math.max(0, ...healing.map(rider =>
     D10_SIDES - (rider.resistance + rider.save_modifier)));
@@ -596,9 +604,8 @@ function dosLifeStealHealTable(g, idx, calls, haste, wallOfFire) {
             continue;
           }
           const afterKey = mom131RecordKey(after);
-          // A heal of 0 leaves the record as it stands, which is what lets combat resolution
-          // make no heal for a Life Steal roll that cannot drain (`dosTouchParams`,
-          // `combat_phases.js`).
+          // Require a zero drain to preserve the table's combat-record key. This is checked
+          // after the ported heal and rebuild, before recording the transition.
           if (amount === 0 && afterKey !== key) {
             throw new Error(`dosLifeStealHealTable: a heal of 0 takes the record from ${key} to `
               + `${afterKey}.`);
@@ -729,6 +736,8 @@ function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
       + `131:0x992F9): ${why}.` };
 }
 
+// ENGINE-CLAIM[runRangedHasteGate]
+// PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:33:039780905bb80368399a0230 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
 // `BU_AttackTarget`'s 1.31 Haste repeat gate on a ranged exchange (`combat.c`:4309-4333): whether
 // the second `BU_ProcessAttack` call (131:0x9944B) is made. The magic test reads battle unit 3's
 // `ranged_type`, the index the damage loop leaves (131:0x9936C), which is taken as not magic
@@ -761,7 +770,9 @@ function dosCombatUnitViews(run) {
   let wallOfFire = null;
   if (!refusal) {
     exchange = dosClickExchange(run.attack);
-    // `BU_AttackTarget` asks `Check_Attack_Ranged` on every call (131:0x992CF), and tests it on a
+    // ENGINE-CLAIM[runRangedVisibilityQuery]
+// PROVENANCE[runRangedVisibilityQuery]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:72717cca0c3846faba62d5b3
+// `BU_AttackTarget` asks `Check_Attack_Ranged` on every call (131:0x992CF), and tests it on a
     // ranged exchange alone.
     const ranged_attack_check = Check_Attack_Ranged(g, A, B);
     if (exchange.ranged) refusal = dosAttackTargetRangedGate(g.BATTLE_UNIT[A], ranged_attack_check);
@@ -833,8 +844,7 @@ function dosCombatUnitViews(run) {
         // `dosAttackTargetRangedGate`), or the exchange the engine makes of it (`dosClickExchange`).
         refusal: side === 'a' ? refusal : null,
         exchange: side === 'a' ? exchange : null,
-        // The Fireball call `Check_Wall_Of_Fire_Attack` makes on the attacker, ported up to its
-        // rolls, or null.
+// The published spell call from `Check_Wall_Of_Fire_Attack` (`dos_attack.js`), or null.
         wallOfFire: side === 'a' ? wallOfFire : null,
         // The record combat resolution carries per joint cell, and the port's heals of it.
         record: dosHealRecordOf(bu),

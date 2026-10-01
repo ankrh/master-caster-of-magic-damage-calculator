@@ -36,7 +36,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const ROOTS = ['Reference docs', 'Unit rosters'];
 const CONTRACT = 'CLAUDE.md';
 const MIN = 12;
-const SOURCES = require('./comment_citation_census.js').SOURCES;
+const { SOURCES, parseCommentBlocks } = require('./comment_citation_census.js');
 const NON_SOURCE_QUOTES = require('./comment_quotation_prose.json');
 const nonSource = new Set(NON_SOURCE_QUOTES.map(({ file, quote }) => `${file}\0${quote}`));
 
@@ -83,22 +83,8 @@ function loadCorpus() {
 // The census's block definition, flattened: consecutive whole-line comments, `//` stripped.
 function commentBlocks(file) {
   const lines = fs.readFileSync(path.join(repoRoot, 'Calculator', file), 'utf8').split(/\r?\n/);
-  const blocks = [];
-  let cur = null;
-  let inBlockComment = false;
-  const close = () => { if (cur) { blocks.push(cur); cur = null; } };
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim();
-    let isComment = false;
-    if (inBlockComment) { isComment = true; if (t.includes('*/')) inBlockComment = false; }
-    else if (t.startsWith('//')) isComment = true;
-    else if (t.startsWith('/*')) { isComment = true; if (!t.includes('*/')) inBlockComment = true; }
-    if (!isComment) { close(); continue; }
-    if (!cur) cur = { start: i + 1, parts: [] };
-    cur.parts.push(t.replace(/^(?:\/\/|\/\*|\*)\s?/, ''));
-  }
-  close();
-  return blocks.map((b) => ({ start: b.start, text: b.parts.join(' ') }));
+  return parseCommentBlocks(file, lines).map(b => ({ start: b.start,
+    text: b.text.map(line => line.replace(/^(?:\/\/|\/\*|\*)\s?/, '')).join(' ') }));
 }
 
 // Straight and typographic pairs alike; a lone apostrophe is not a quotation.

@@ -13,8 +13,9 @@
 // `portNotPorted` at a site the support table keeps unreachable, or, where they are the first
 // actions of a turn (F399 open question 1), are not modelled: no action precedes the click.
 
-// A callee whose census (F399's, or the builder's below) shows it writes nothing the stat and
-// attack routines read.
+// Opaque callees on the combat-start path. Their write census is in
+// `Reference docs/DOS reconstructed/F399.combat-start.evidence.md`; the builder's
+// callees are covered by its F425/F426 evidence below.
 function dosOpaqueCall() {}
 
 // --- Calc_Battlefield_Bonuses(combat_structure) -- combat.c:3678 [R6.5d] ---
@@ -278,8 +279,8 @@ const FUN_6D18C = portRoutine('FUN_6D18C', (g, idx) => {
 });
 
 // The movement points the preparation pass states for `Battle_Unit_Moves2`'s store, and a custom
-// card's row states as its Move_Halves (`dosTranslateCard`): a positive half-point count, of
-// which only the sign is read.
+// card's row states as its Move_Halves (`dosTranslateCard`): a positive half-point count
+// satisfying the click handler's movement test (`combat.c`, section F442, 131:0x6D299).
 const DOS_MOVEMENT_LEFT = 1;
 
 // --- FUN_6C5C7() -- combat.c, section F399: the all-unit preparation pass ---
@@ -415,7 +416,8 @@ const FUN_7A80A = portRoutine('FUN_7A80A', (g, side) => {
 // A frame word the routine has not assigned when it is read: `0xD89F0`'s `l_0E`, `l_10`, `l_16`
 // and `l_1A` are assigned only by a matching city record (F425, *Unassigned locals*).
 const DOS_UNASSIGNED = Object.freeze({ unassigned: true });
-// A value the routine assigns but the port does not compute, because only stores it does not
+// `combat.c`, section F425: a value the routine assigns but the port does not compute, because
+// only stores it does not
 // make read it: `l_10` (the DS:0x1D9C word by race, read only by the slot list), `l_12` (the
 // `[0x9CB4]` grid's bit 0x10, read only as `g_CFA0`), and `g_D380` and `g_D382` (read only by
 // the `+0x56A` grid's blocks).
@@ -441,7 +443,8 @@ function dosCity(g, i) {
 
 // A record of one of the builder's location tables at far [0x9CC0], [0x9CC4] or [0x9CC8]. The
 // translation states no record in them (`dos_translate.js`, conventions). Their layouts are not
-// collated (F425 open question 6), so a stated record halts: it could not be read.
+// collated (`Reference docs/DOS reconstructed/F425.battlefield-builder.evidence.md`, open
+// question 6), so a stated record halts: it could not be read.
 function dosLocationRecord(g, table, i) {
   const rows = g[table];
   if (!Array.isArray(rows)) throw new Error(`The engine state has no table ${table}.`);
@@ -470,7 +473,10 @@ const FUN_ECC94 = portRoutine('FUN_ECC94', (g, x, y, layer) => {
   return 0;                                                    // 131:0xECD19
 });
 
-// The routine tests the `[0x9CB0]` byte before the residue. Both tests only read, so testing the
+// ENGINE-CLAIM[portSquarePredicateReadOrder]
+// PROVENANCE[portSquarePredicateReadOrder]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:13:fc826e7f635f9180733916fa
+// `combat.c`, F425 square predicate `FUN_ED62B`: the routine tests the `[0x9CB0]` byte before
+// the residue. Both tests only read, so testing the
 // residue first returns the same answer. The port tests it first because the translation does not
 // state the `[0x9CB0]` grid. For a residue outside the four, the byte is then never read.
 const FUN_ED62B = portRoutine('FUN_ED62B', (g, x, y, layer) => {
@@ -567,7 +573,7 @@ const FUN_D89F0 = portRoutine('FUN_D89F0', (g, x, y, layer) => {
       l_1A = rec.city_walls >= 0 ? 1 : 0;                      // 131:0xD8BAB, 0xD8BBF, 0xD8BC6
     }
     // Both arms: record bytes +0x43..+0x5C to battlefield +0x157E... The loop compares 16-bit
-    // offsets only (F425 open question 7); the records here have no offsets, so its 26 bytes are
+// offsets only (`combat.c`, section F425); the records here have no offsets, so its 26 bytes are
     // copied.
     for (let k = 0; k <= 0x5C - 0x43; k++) {                   // 131:0xD8BCB, 0xD8C0A
       put(bf, 'city_enchantments', rec.city_enchantments[k], S + '0xD8BF8', k);
@@ -582,7 +588,7 @@ const FUN_D89F0 = portRoutine('FUN_D89F0', (g, x, y, layer) => {
   }
   for (let si = 0; si < 0x1E; si++) {                          // 131:0xD8C6E, 0xD8CCF, 0xD8CD3
     // The node table holds the rows the translation states; a later row is not stated
-    // (`FUN_7A46B` reads the table the same way).
+// (`combat.c`, `FUN_7A46B`, section F424, reads the table the same way).
     const row = g.nodes[si];
     if (!row) continue;
     if (row.unknown_00 === x && row.unknown_01 === y           // 131:0xD8C72, 0xD8C87
@@ -1299,7 +1305,7 @@ const F322_F323_after_successful_class13_common_tail = portRoutine(
   });
 
 // Black Sleep's stores before the common tail. The reconstruction names word +0x54 `status`; the
-// record layout (F398) names it `action`, and `status` is byte +0x34 (F323.evidence.md, *Result*,
+// record layout (F398) names it `action`, and `status` is byte +0x34 (`Reference docs/DOS reconstructed/F323.evidence.md`, *Result*,
 // gives the raw offsets).
 const F323_after_successful_black_sleep_store = portRoutine(
   'F323_after_successful_black_sleep_store', (g, target_idx) => {

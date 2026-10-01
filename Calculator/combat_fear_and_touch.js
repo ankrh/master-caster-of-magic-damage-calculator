@@ -2,6 +2,8 @@
 // Fear distributions, and the convolution machinery that turns repeated touch attacks into
 // outcome distributions.
 
+// ENGINE-CLAIM[touchFearDirection]
+// PROVENANCE[touchFearDirection]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6 | Reference docs/DOS reconstructed/combat.c@span:34:fcc50c00fd36d0aa28eb44ec
 // --- Cause Fear ---
 // `BU_CauseFear` rolls once per figure of its target's record (`Cur_Figures`, 131:0x9BBE5..
 // 0x9BC33), the click's pending damage not taken off, and its caller subtracts the failures from
@@ -9,6 +11,8 @@
 // argument order, the attacker's (131:0x996CA, 0x998D6; `Reference docs/MoM binary
 // analysis.md`, *Cause Fear direction and resistance modifier*).
 
+// ENGINE-CLAIM[touchFearFigureFloor]
+// PROVENANCE[touchFearFigureFloor]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6
 // dist[k] = P(k of `figs` attack) after `rolledFigs` fear rolls, each failed with probability
 // `pFear`. Failures beyond `figs` leave none: the counterattack's `Figs > 0` (131:0x99803), and
 // `BU_ProcessAttack`'s return on its own figures (131:0x99A89).
@@ -42,12 +46,10 @@ function marginalFearRemovedDist(counts, pFear) {
   return result;
 }
 
-// Convolve a unit's active touch attacks into `dist`. Nothing is truncated: `BU_ProcessAttack`
-// accumulates three unbounded buckets (`CLAUDE.md`, *Architecture*).
-// The target's remaining HP is not an argument: every place this call reads it — the living-figure
-// count — is resolved by the caller that builds `dist`.
-// Touch attacks (Poison, Stoning, Dispel Evil, Death Touch, Life Steal, Immolation) all scale
-// with `atkFigs`. Each touch is active iff its trigger params are set:
+// Convolve the supplied rider distributions into `dist`, retaining their uncapped damage.
+// Poison, Stoning Touch, Dispel Evil, Death Touch and Life Steal use `atkFigs`; Immolation and
+// Stoning Gaze arrive as distributions already counted over the target's record figures.
+// The caller supplies the ordinary attack distribution and each rider's parameters:
 //   poisonStr > 0 && poisonFail > 0  → Poison Touch
 //   stoningFail > 0                   → Stoning Touch (kills figures, damage = targetHP)
 //   deathTouchFail > 0                → Death Touch   (kills figures, damage = targetHP)
@@ -60,19 +62,15 @@ function marginalFearRemovedDist(counts, pFear) {
 // shared axis. `melee` is the ordinary attack roll, and in a gaze phase the gaze's own damage,
 // which occupies the same slot.
 //
-// This is the list's *display* order, not an execution order, and it is not the order
-// `convolveTouchAttacks` computes them in either: Immolation, which is dealt before the
-// per-figure loop (`combat.c:4353`), and the gaze's stoning kill loop, which runs before that
-// loop too; then the riders; then the ordinary roll's slot. Nothing reads the order as a
-// computation order: the buckets are additive.
-//
-// `stoningGaze` is the gaze call's own stoning kill loop, the one part of a DOS gaze that writes
-// `local_damage[2]` (`combat.c:4419`; F225.2).
+// This list supplies display order. `convolveTouchAttacks` sums the rider buckets independently
+// of that order; the port's attack call supplies their eligibility and roll parameters.
 const TOUCH_RIDER_KEYS = Object.freeze([
   'immolation', 'stoningGaze', 'dispelEvil', 'stoningTouch', 'deathTouch',
   'lifeSteal', 'poison', 'melee',
 ]);
 
+// ENGINE-CLAIM[touchSourceHealing]
+// PROVENANCE[touchSourceHealing]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Source-side rider quantities. Life Steal's healing is not a second view of its drain — the
 // engine heals the attacker's record with it (`Battle_Unit_Heal`) — so it is its own histogram on
 // a source-HP axis.
@@ -96,10 +94,8 @@ function touchRidersPresent(p) {
   return {
     melee: true,
     immolation: !!p.immDist,
-    // The DOS gaze's stoning kill arrives as a prebuilt distribution rather than as a failure
-    // probability, because its rolls are counted over the *defender's* figures and not over
-    // `atkFigs` (0x99E07 re-reads `es:[bx+0xd]`). Supplying it is the placement: a gaze that
-    // runs the loop but can never fail a roll supplies `[1]` and draws all its mass at 0.
+    // Supplying the Stoning Gaze distribution states its placement. `[1]` places it with
+    // all mass at zero when no kill roll can fail.
     stoningGaze: isPlaced('stoningGaze', !!p.stoningGazeDist),
     dispelEvil: isPlaced('dispelEvil', p.dispelEvilFail > 0),
     stoningTouch: isPlaced('stoningTouch', p.stoningFail > 0),
@@ -149,11 +145,11 @@ function convolveTouchAttacks(dist, atkFigs, p) {
     }
     outcomes = next;
   };
-  // The DOS gaze's stoning kill loop, ahead of the `atkFigs` gate because it is not bounded by
-  // the attacker's figures at all: it runs `0 .. Cur_Figures-1` over the *defender's* count
-  // before `BU_ProcessAttack` opens its per-attacker-figure loop. Its `hits` go to
-  // `local_damage[2]` (`combat.c:4419`), which is why it is a rider with its own bucket rather
-  // than part of the base distribution the death loop and the doom component share (F225.2).
+  // ENGINE-CLAIM[touchStoningGazeBucket]
+  // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:6237b53fd93264a40839cdea
+  // A call reaching the Stoning Gaze loop rolls over the defender's record figures and adds
+  // its hits to `local_damage[2]`, before the per-attacker-figure loop. `p.stoningGazeDist`
+  // already carries those rolls; `atkFigs` does not count them.
   addDamage(p.stoningGazeDist, 'irrecoverableDamage', 'stoningGaze');
   if (atkFigs <= 0) {
     return collapseTouchOutcomes(outcomes, false, present);
@@ -271,8 +267,7 @@ function collapseTouchOutcomes(outcomes, hasLifeSteal, present) {
   };
 }
 
-// A call's Haste repeat: the second call reads the attacker's record as the first call's heal
-// left it.
+// Resolve a repeat from each prior outcome's source record, accumulating both calls' riders.
 function repeatTouchAttack(first, baseDist, atkFigs, spec) {
   const outcomes = [];
   let ridersPresent = first.ridersPresent || [];
@@ -309,6 +304,8 @@ function combineRepeatedTouchOutcome(prior, after, probability) {
   };
 }
 
+// ENGINE-CLAIM[touchRepeatFigures]
+// PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Compute melee + touch-attack damage distribution, weighted over possible
 // unfeared figure counts (Cause Fear).
 // fearDist: array where fearDist[k] = P(k figures attack), or null if no fear active.
@@ -397,12 +394,9 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
     ridersPresent, sourceRidersPresent };
 }
 
-// Build feared-count display distributions for the phase breakdown.
-// Returns { atkFearedDist, defFearedDist } or null if no fear is active.
-// defFearCounts: per cell, B's living figures at the counterattack's fear call and the record
-// figures it rolls over ({ figs, rolledFigs, probability }, `marginalFearRemovedDist`).
-// B's Cause Fear on A never reaches A in 1.31 (bug #1, `resolveCombat`); A's feared figures are
-// the self-fear bug's.
+// Build { atkFearedDist, defFearedDist }, or null when no fear is active.
+// `defFearCounts` supplies each cell's { figs, rolledFigs, probability } to
+// `marginalFearRemovedDist`; the caller supplies each direction's fear query.
 function buildFearPhaseDists(aFigs, bFigs, bPFear, aFearBug, bFearedByA, showNoop,
                               defFearCounts) {
   if (!aFearBug && !bFearedByA) return showNoop ? { atkFearedDist: [1], defFearedDist: [1] } : null;
