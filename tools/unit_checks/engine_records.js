@@ -151,17 +151,16 @@ function runWriteLogChecks(ctx) {
       atk: click.a.atk, toHitMelee: 30 + 10 * (bu.tohit + bu.melee_tohit),
       melee: strip(melee), toHit: strip(toHit),
       keys: Object.keys(click.a.modifierTraces).sort(),
-      // Every melee write remains in the chain, including unchanged intermediate values.
-      writes: log.filter(entry => entry.record === bu && entry.field === 'melee')
-        .map(entry => ({ site: entry.site, from: entry.before, to: entry.after,
-          stack: entry.stack.slice(), calls: entry.calls.slice() })),
+      // The log's melee writes that move the value, in order: the chain has to be exactly these.
+      moved: log.filter(entry => entry.record === bu && entry.field === 'melee'
+        && entry.before !== entry.after).map(entry => entry.site),
       untraced: Object.keys(plain.a.modifierTraces).length,
     };
   })()`);
   assertIs(chains.melee.base, 5, 'the melee chain starts from the unit_types Melee the card states');
   assertIs(chains.melee.result, chains.atk, 'the melee chain ends on the published melee');
-  assertEqual(JSON.stringify(chains.melee.entries), JSON.stringify(chains.writes),
-    'the melee chain retains every logged melee write and call in execution order');
+  assertEqual(chains.melee.entries.map(entry => entry.site).join(), chains.moved.join(),
+    'the melee chain is the log\'s melee writes that move the value, in execution order');
   for (let k = 1; k < chains.melee.entries.length; k++) {
     assertIs(chains.melee.entries[k].from, chains.melee.entries[k - 1].to,
       `melee chain entry ${k} starts from the value entry ${k - 1} left`);

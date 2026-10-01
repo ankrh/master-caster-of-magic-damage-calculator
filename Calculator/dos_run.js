@@ -240,8 +240,8 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // Each chain is one displayed stat of one side's battle record: the fields it is read from, how
 // it is read, and the `unit_types` value the card states for it (the editable base). The chain is
 // every logged write to those fields of that record, in execution order, each with the value the
-// stat held before and after it, including writes that leave that value unchanged. It ends on
-// the value the record holds at the click, which is the displayed result.
+// stat held before and after it; a write that leaves the stat where it was is not a transform and
+// is left out. It ends on the value the record holds at the click, which is the displayed result.
 // The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is unresolved
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`).
 const DOS_STAT_CHAINS = Object.freeze({
@@ -285,6 +285,7 @@ function dosStatChain(log, bu, row, spec) {
     }
     held[entry.field] = entry.after;
     const value = spec.read(held);
+    if (value === running) continue;
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
       to: value });
     running = value;
@@ -336,13 +337,14 @@ const DOS_REALM_NAMES = Object.freeze({ [sbr_NONE]: null, [sbr_Nature]: 'nature'
   [sbr_Arcane]: 'arcane' });
 
 // A chain of one returned figure, read back from the values the routine that computed it logged
-// (`portValue`): the first is the record field it starts from, and each later value is a step
-// with its site, including unchanged values. The shape is the stat chains' (`dosStatChain`).
+// (`portValue`): the first is the record field it starts from, and each later value that moves
+// the figure is a transform with its site. The shape is the stat chains' (`dosStatChain`).
 function dosValueChain(values) {
   if (!values.length) throw new Error('dosValueChain: the routine logged no value.');
   const entries = [];
   let running = values[0].value;
   for (const entry of values.slice(1)) {
+    if (entry.value === running) continue;
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
       to: entry.value });
     running = entry.value;

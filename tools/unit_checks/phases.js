@@ -440,11 +440,11 @@ function runRiderChainChecks(ctx) {
       assertEqual(rider.key === 'destruction', false, `${label} is not Destruction in a DOS build`);
       assert(rider.chains && rider.chains.length > 0, `${label} carries a chain`);
       for (const record of rider.chains) {
-        const routines = record.quantity === 'resistance'
-          ? ['Combat_Effective_Resistance'] : ['Battle_Unit_Defense_Special', 'BU_ProcessAttack'];
+        const routine = record.quantity === 'resistance'
+          ? 'Combat_Effective_Resistance' : 'Battle_Unit_Defense_Special';
         for (const entry of record.chain.entries) {
-          assert(routines.includes(entry.stack[entry.stack.length - 1]),
-            `${label} ${record.quantity} chain names its helper or consuming call (${entry.site})`);
+          assertEqual(entry.stack[entry.stack.length - 1], routine,
+            `${label} ${record.quantity} chain names only ${routine}'s writes (${entry.site})`);
         }
         assertDosChain(record.chain, `${label} ${record.quantity} chain`);
         if (record.quantity !== 'resistance') continue;
@@ -537,10 +537,8 @@ function runRiderChainChecks(ctx) {
   assertEqual(shieldedChain.chain.base, 5, 'F222.5 it starts at the record Defense');
   assertEqual(shieldedChain.chain.result, 7, 'F222.5 and ends on 5 + the Large Shield 2');
   assertEqual(shieldedChain.chain.entries.map(entry => entry.site).join(),
-    'Battle_Unit_Defense_Special@mom131:0x9A64F,BU_ProcessAttack@mom131:0x99EEC',
-    'the Defense chain keeps both the Large Shield write and the caller receiving its result');
-  assertEqual(shieldedChain.chain.entries[1].from, shieldedChain.chain.entries[1].to,
-    'the caller receiving unchanged Defense remains a distinct execution step');
+    'Battle_Unit_Defense_Special@mom131:0x9A64F',
+    'F222.5 the Large Shield bonus is one entry at its site, not none and not two');
   assertDosChain(shieldedChain.chain, 'F222.5 1.31 Defense chain');
 }
 
