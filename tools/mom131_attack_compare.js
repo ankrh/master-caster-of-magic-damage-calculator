@@ -40,7 +40,7 @@
 // ~/.cache/mom131-attack-oracle; --no-cache neither reads nor writes it. The key is the sha256 of
 // the spec JSON, the oracle's arguments as passed (mode, --seconds, --max-runs, --samples, --seed,
 // and for a sample the --jobs its parts are split by), and the oracle's --fingerprint (its
-// Python sources, the record layouts, the WIZARDS.EXE and SPELLDAT.LBX md5s, unicorn's version).
+// Python sources, the record layouts, the WIZARDS.EXE, MAGIC.EXE and SPELLDAT.LBX md5s, unicorn's version).
 // Calculator sources are not in it: the calculator side is recomputed on every run. An
 // enumeration and a sample of one spec are different keys and coexist, and a sample is reused
 // only for the same samples, seed and jobs. An enumeration that exceeds --seconds is cached as

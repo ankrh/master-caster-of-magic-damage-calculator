@@ -174,7 +174,7 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
     ]
   },
   "s_HERO": {
-    "stride": "0x0C", "pointer": "0x9232",
+    "stride": "0x0C", "pointer": "0x9232", "rows": 35,
     "fields": [
       {"name": "abilities", "offset": "0x02", "width": 4, "sign": "bits"},
       {"name": "CastingSkill", "offset": "0x06", "width": 1, "sign": "s"}

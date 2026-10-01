@@ -8,8 +8,8 @@
 //
 // Only the MoM 1.31 arm of each routine is ported so far. `dosAssertBuild` halts on any other
 // build rather than running 1.31's arm for it; a site where the reconstruction's `#if BUILD`
-// selects between builds carries the 1.31 statement. The translation refuses hero cards until
-// their remaining routines and starting-state inputs are executable. Hero equipment remains
+// selects between builds carries the 1.31 statement. Predefined heroes require a complete
+// native starting-talent outcome, stated by dos_heroes.js. Hero equipment remains
 // deferred, and an equipped slot halts where its unported item path would run.
 // Movement is out of scope (CLAUDE.md, *Purpose and scope*): the
 // movement stores these routines make are named at their sites and not made.

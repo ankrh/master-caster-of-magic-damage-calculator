@@ -1075,6 +1075,7 @@ def fingerprint():
     return {'sources': dict(sorted(sources.items())),
             'record layouts': sha(json.dumps(oracle.LAYOUTS, sort_keys=True).encode()),
             'WIZARDS.EXE md5': md5(oracle.mom131_binary()[0]),
+            'MAGIC.EXE md5': md5(oracle.binaries_row('MoM 1.31 new-game initialization')[0]),
             'SPELLDAT.LBX md5': md5(oracle.binaries_row('MoM 1.31 spell table')[0]),
             'unicorn': sys.modules['unicorn'].__version__}
 

@@ -1,6 +1,58 @@
 // Numeric presets. Weapon, Missile and Fire Immunity, Cause Fear, Illusion and Invisibility,
 // and the modern unit abilities from Doom Damage through Fortification.
 definePresets({
+  heroFixedConstitution131: {
+    desc: 'Dwarf at Hero rank keeps native fixed Constitution and empty equipment. Incoming overkill exposes its initialized hero hit points; the regular-damage record remains uncapped.',
+    version: V_MOM_131,
+    a: { atk:30, toHitMod:70, hp:100 },
+    bUnitName: 'Dwarf',
+    b: { hero: { rank:'hero', extraTalents:{} } },
+    expected: { dmgToA: 1.494, sdDmgToA: 1.024, dmgToB: 11, sdDmgToB: 0.000,
+      regDmgToB: 26.416, sdRegDmgToB: 1.580 },
+  },
+  heroConstitutionDemigod131: {
+    desc: 'Dwarf at Demi-God base experience uses the native hero XP and stat ladders, fixed Constitution and empty items. Incoming damage distinguishes its rank-scaled HP from both its base row and a normal unit ladder.',
+    version: V_MOM_131,
+    a: { atk:30, toHitMod:70, hp:100 },
+    bUnitName: 'Dwarf',
+    b: { hero: { rank:'demigod', extraTalents:{} } },
+    expected: { dmgToA: 7.770, sdDmgToA: 1.768, dmgToB: 26.739, sdDmgToB: 0.600,
+      regDmgToB: 26.870, sdRegDmgToB: 0.780 },
+  },
+  heroRandomConstitution131: {
+    desc: 'War Monk keeps fixed Super Agility and states Constitution as its one native random selection. Captain rank reaches the native hero ability and HP consumers with the complete generated record.',
+    version: V_MOM_131,
+    a: { atk:30, toHitMod:70, hp:100 },
+    bUnitName: 'War Monk',
+    b: { hero: { rank:'captain', extraTalents:{constitution:1} } },
+    expected: { dmgToA: 3.187, sdDmgToA: 1.385, dmgToB: 11, sdDmgToB: 0.000,
+      regDmgToB: 22.390, sdRegDmgToB: 1.316 },
+  },
+  heroRandomCaster131: {
+    desc: 'Warlock states extra Caster as its one native random selection and makes a magic ranged click with the native initialized mana pool.',
+    version: V_MOM_131, rangedCheck:true, rangedDist:2,
+    aUnitName: 'Warlock',
+    a: { hero: { rank:'hero', extraTalents:{casting:1} } },
+    b: { hp:50, def:0 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.391, sdDmgToB: 1.295 },
+  },
+  heroismPredefinedHero131: {
+    desc: 'Heroism is admitted on the non-Fantastic, non-Undead Dwarf hero. The stored native level reaches Commander before combat entry, and the hero ability and HP consumers read that level.',
+    version: V_MOM_131,
+    aUnitName: 'Dwarf',
+    a: { abilities:{heroism:true}, hero:{rank:'hero',extraTalents:{}} },
+    b: { atk:30, toHitMod:70, hp:100 },
+    expected: { dmgToA: 17, sdDmgToA: 0.000, dmgToB: 3.187, sdDmgToB: 1.385,
+      regDmgToA: 26.414, sdRegDmgToA: 1.586 },
+  },
+  heroEmptyEquipmentMagicWeapon131: {
+    desc: 'The native constructor gives an unequipped Dwarf hero a magic weapon, bypassing the defender\'s Weapon Immunity without adding an attack-strength bonus.',
+    version: V_MOM_131,
+    aUnitName: 'Dwarf',
+    a: { hero:{rank:'hero',extraTalents:{}} },
+    b: { def:0, hp:50, abilities:{weaponImmunity:true} },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
+  },
   dualSourceFearCoM2: {
     desc: 'Modern innate plus Cloak of Fear triggers one -3 save: Resistance 5 leaves 20% active, 1 die at 30% gives defender mean 0.06.',
     version: 'com2_1.05.11',
@@ -50,7 +102,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: `BU_Construct`\'s hero block raises a hero\'s `Weapon_Plus1` to 1 (131:0x8EFD7, `Reference docs/DOS reconstructed/unitcalc.c`), so `Battle_Unit_Attack_Immunities` sets no Weapon Immunity bit and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. The port does not execute that block yet - `BU_Construct` (dos_unitcalc.js) halts on it - nor any hero card (hero rows, TASKS F41). a.unitType=hero is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: `BU_Construct`\'s hero block raises a hero\'s `Weapon_Plus1` to 1 (131:0x8EFD7, `Reference docs/DOS reconstructed/unitcalc.c`), so `Battle_Unit_Attack_Immunities` sets no Weapon Immunity bit and the floor of 10 in `Battle_Unit_Defense_Special` (both dos_attack.js) never runs. This custom hero remains pending because it identifies no predefined native starting record; heroEmptyEquipmentMagicWeapon131 exercises the admitted predefined hero constructor. a.unitType=hero is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
   weaponImmunityCounter: {

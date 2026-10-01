@@ -9,7 +9,8 @@
 //
 // The mapping below is this instrument's own reading of the card, not the port's translation: it
 // is built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
-// `USA_*`, `UM_*`, `ATT_*`) and SPELLDAT.LBX's record names, and never from calculator tables,
+// `USA_*`, `UM_*`, `ATT_*`) and SPELLDAT.LBX's record names. Hero starting bytes are mapped
+// independently from MAGIC.EXE's immutable table by the Python oracle, not the calculator schema,
 // so a disagreement can come from the port, from the fixture, or from this mapping. Read each one
 // before believing it. Besides the raw roster table, the binding it takes from the calculator is the request order
 // (`DOS_REQUEST_ORDER`, `Calculator/dos_translate.js`), an assumed cast order the project
@@ -108,8 +109,10 @@ const RANGED_TYPES = { none: 0xFF, boulder: 10, missile: 20, magic_c: 31, magic_
   magic_n: 37, thrown: 100, fire: 101, lightning: 102, gaze_stoning: 103, gaze_multiple: 104,
   gaze_death: 105 };
 const LEVELS = { normal: 0, regular: 1, veteran: 2, elite: 3 };
-// `TBL_Experience[0..3]`, DS 0x1D74 (F486.calc-unit-level.evidence.md, *Data*).
-const TBL_EXPERIENCE = [0, 20, 60, 120];
+const HERO_LEVELS = { hero: 0, myrmidon: 1, captain: 2, commander: 3, champion: 4,
+  lord: 5, grand_lord: 6, super_hero: 7, demigod: 8 };
+// `TBL_Experience[0..8]`, DS 0x1D74 (F486.calc-unit-level.evidence.md, *Data*).
+const TBL_EXPERIENCE = [0, 20, 60, 120, 200, 300, 450, 600, 1000];
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 
 // Innate (template) abilities: [row field, bit].
@@ -263,12 +266,19 @@ function specFor(state) {
   for (const side of ['a', 'b']) {
     const c = state[side];
     const id = c.identity;
-    if (id.isHero) return skip(`${side}: hero`);
+    if (id.isHero && (!Number.isInteger(id.heroTypeId) || id.heroTypeId !== id.templateId)) {
+      return skip(`${side}: no predefined native hero type`);
+    }
     if (c.armor !== 'normal') return skip(`${side}: armor ${c.armor}`);
     const unit = { owner: OWNER[side], level: LEVELS[c.level],
       xp: TBL_EXPERIENCE[LEVELS[c.level]], weapon: WEAPONS[c.weapon],
       mutations: 0, enchantments: 0, damage: int(c.dmg, 'dmg'),
       battle: { enchantments: 0, combat_effects: 0 } };
+    if (id.isHero) {
+      unit.level = HERO_LEVELS[c.hero.rank];
+      unit.xp = TBL_EXPERIENCE[unit.level];
+      unit.hero = { extraTalents: { ...c.hero.extraTalents } };
+    }
     if (unit.level === undefined || unit.weapon === undefined) {
       return skip(`${side}: level ${c.level} / weapon ${c.weapon}`);
     }
@@ -358,6 +368,12 @@ function specFor(state) {
     }
   }
   if (requests.length) spec.requests = requests;
+  // The instrument temporarily restates owner/controller for the whole player-1 cast. A hero
+  // helper within it would then read another wizard's generated bank, which this card does not
+  // state. The calculator's target-screen player argument has no such instrument limitation.
+  if (spec.units.some(u => u.hero) && requests.some(r => r.caster === 1)) {
+    return skip('a hero with a player-1 cast: the oracle temporarily changes its record bank');
+  }
   // A cast by player 1 reads the other player's Warlord and Crusade (see the header).
   const [p0, p1] = spec.players;
   if (requests.some(r => r.caster === 1)

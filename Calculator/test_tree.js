@@ -57,6 +57,7 @@ const TEST_TREE = [
         'magicImmunityRefusesWeaknessCastCoM2'] },
       { name: 'Invulnerability', keys: ['invulnerabilityMelee', 'invulnerabilityFloorsAtZero', 'invulnerabilityGrantsWeaponImmunity', 'invulnerabilityRanged', 'invulnerabilityImmolation', 'invulnerabilityNotDoom', 'invulnerabilityMultiFigOverflow'] },
       { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldMeleeNoEffect', 'largeShieldThrown', 'largeShieldArmorPiercing', 'largeShieldFireBreath'] },
+      { name: 'Hero starting state', keys: ['heroFixedConstitution131', 'heroConstitutionDemigod131', 'heroRandomConstitution131', 'heroRandomCaster131', 'heroismPredefinedHero131', 'heroEmptyEquipmentMagicWeapon131'] },
       { name: 'Level & Weapon bonuses', keys: ['levelWeaponBonus'] },
       { name: 'Life steal', keys: ['lifeStealBasic', 'lifeStealDeathImmune', 'lifeStealMagicImmune', 'lifeStealHighRes', 'lifeStealNoMod', 'lifeStealNegativeRes',
         'lifeStealFirstStrikeExtraHitsMoM131', 'lifeStealCounterExtraHitsMoM131', 'lifeStealRestoresFigureMoM131',

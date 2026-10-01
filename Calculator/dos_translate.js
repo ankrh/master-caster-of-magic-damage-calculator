@@ -239,7 +239,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       // `BU_ProcessAttack` (`dos_attack.js`) lists the Destruction rider, and `dosTouchParams`
       // (`combat_phases.js`) halts on it: its DOS damage is not modelled.
       destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
-      charmed: 'a hero template ability (hero rows, TASKS F41)',
+      charmed: 'Charmed is a fixed or stated random hero talent; an arbitrary unit toggle states no native hero record',
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
       supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
         + 'ATT_DAMAGE_LIMIT) and its 1.31 reading is not settled',
@@ -483,7 +483,15 @@ function dosTranslateCard(state, table, version, side) {
   const label = side === 'a' ? 'Attacker' : 'Defender';
   const unsupported = text => reasons.push(`${label}: ${text}`);
   const identity = state.identity || {};
-  if (identity.isHero) unsupported('heroes (hero rows, TASKS F41)');
+  let hero = null;
+  if (identity.isHero) {
+    if (!Number.isInteger(identity.heroTypeId) || identity.heroTypeId !== identity.templateId) {
+      unsupported('hero: no predefined native hero type states its initialization');
+    } else {
+      hero = dosHeroResolve(identity.heroTypeId, state.hero);
+      if (!hero.supported) unsupported(hero.reason);
+    }
+  }
   if (identity.specialUnit && identity.specialUnit !== 'none') {
     unsupported(`special unit '${identity.specialUnit}'`);
   }
@@ -658,14 +666,15 @@ function dosTranslateCard(state, table, version, side) {
       + 'damage byte holds (BU_ApplyDamage, 131:0x873F8)');
   }
   // The XP the card's base experience states (conventions above).
-  const level = table.level[state.level];
-  const xp = TBL_EXPERIENCE[level];
+  const level = hero && hero.supported ? hero.rank.level : table.level[state.level];
+  const xp = hero && hero.supported ? hero.rank.xp : TBL_EXPERIENCE[level];
   return {
     reasons,
     roster,
     fantastic: !!identity.baseFantastic,
     type,
     row,
+    hero,
     unit: {
       level,
       xp,
@@ -793,9 +802,26 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(unit, 'wp', square.wp, 'convention:combat square');
     putStated(unit, 'owner_idx', i, 'convention:card side');
     putStated(unit, 'type', card.type, side === 'a' ? 'card a:unit' : 'card b:unit');
-    putStated(unit, 'Hero_Slot', HERO_SLOT_NONE, 'card:hero');
-    putStated(unit, 'Level', card.unit.level, `card ${side}:level`);
-    putStated(unit, 'XP', card.unit.xp, `card ${side}:level`);
+    // ENGINE-CLAIM[heroStartingRecords]
+    // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:63eb8b20ff754ea52b5d541b
+    putStated(unit, 'Hero_Slot', card.hero ? 0 : HERO_SLOT_NONE, `card ${side}:hero identity`);
+    if (card.hero) {
+      const heroRecord = dosNewRecord('s_HERO');
+      putStated(heroRecord, 'abilities', card.hero.abilities,
+        `card ${side}:fixed hero talents and stated random outcome`);
+      putStated(heroRecord, 'CastingSkill', card.hero.CastingSkill,
+        `card ${side}:fixed hero casting skill and stated random outcome`);
+      g._HEROES2[i][card.type] = heroRecord;
+      const slot = dosNewRecord('hero_slots');
+      putStated(slot, 'unit_idx', i, `card ${side}:owned hero slot`);
+      for (let item = 0; item < HERO_ITEM_SLOTS; item++) {
+        putStated(slot, 'Items', ITEM_SLOT_EMPTY, 'convention:hero equipment is empty', item);
+      }
+      g.players[i].Heroes[0] = slot;
+    }
+    const experienceControl = card.hero ? 'hero rank' : 'level';
+    putStated(unit, 'Level', card.unit.level, `card ${side}:${experienceControl}`);
+    putStated(unit, 'XP', card.unit.xp, `card ${side}:${experienceControl}`);
     putStated(g.players[i], 'warlord', card.wizardRetorts.includes('warlord') ? 1 : 0,
       `card ${side}:owning wizard's Warlord retort`);
     putStated(unit, 'mutations', card.unit.mutations, `card ${side}:weapon and undead`);
@@ -955,6 +981,7 @@ function dosNewEngineState(build, version, cards) {
     _UNITS: [dosNewRecord('_UNITS'), dosNewRecord('_UNITS')],
     BATTLE_UNIT: Array.from({ length: DOS_BATTLE_UNIT_SLOTS }, () => dosNewRecord('BATTLE_UNIT')),
     players: Array.from({ length: 6 }, () => dosNewRecord('players')),
+    _HEROES2: Array.from({ length: 6 }, () => []),
     battlefield: dosNewRecord('battlefield'),
     combat_enchantments: dosNewRecord('combat_enchantments'),
     holy_bonus: dosNewRecord('holy_bonus'),
@@ -969,6 +996,7 @@ function dosNewEngineState(build, version, cards) {
     table_9CC8: [],
     special_type_word: 0x00BE,
   };
+  for (const player of g.players) player.Heroes = [];
   putStated(g.DGROUP, 'num_players', 2, 'convention:two players');
   putStated(g.DGROUP, 'g_BD92', 2, 'convention:two units');
   putStated(g.DGROUP, 'g_709C', 0, 'convention:g_709C holds its file-image 0');

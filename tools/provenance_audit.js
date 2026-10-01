@@ -47,6 +47,7 @@ const commentSources = calculatorFiles.concat([
   'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/port_trace.js',
   'Calculator/dos_unitcalc.js', 'Calculator/dos_combat.js', 'Calculator/dos_overland.js',
   'Calculator/dos_attack.js', 'Calculator/dos_translate.js', 'Calculator/dos_run.js',
+  'Calculator/dos_heroes.js',
 ]);
 const excludedJavaScript = new Map([
   ['Calculator/data.js', 'declarative UI/version metadata'],
@@ -72,6 +73,7 @@ const excludedJavaScript = new Map([
   ['Calculator/dos_attack.js', 'engine port: combat.c attack helpers'],
   ['Calculator/dos_translate.js', 'engine port: card state into engine state, the support table'],
   ['Calculator/dos_run.js', 'engine port: one click, and the published view'],
+  ['Calculator/dos_heroes.js', 'native hero starting-state data and stated outcome translation'],
   ['Calculator/ui.js', 'UI rendering, formatting, and page wiring'],
   ['Calculator/ui_abilities.js', 'UI ability controls and version gating'],
   ['Calculator/ui_units.js', 'UI unit selection and identity controls'],

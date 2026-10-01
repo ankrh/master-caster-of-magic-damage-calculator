@@ -662,7 +662,8 @@ function runCardStateProjectionChecks(ctx) {
   refused({ abilities: { ...cardState('a').abilities, destruction: true } }, {},
     /Destruction: the DOS Destruction path is not modelled/,
     'an ability control the port does not execute');
-  refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
+  refused({ identity: { ...cardState('a').identity, isHero: true } }, {},
+    /hero: no predefined native hero type/, 'a custom hero without a native template');
   refused({}, { hurricane: true }, /Globals: hurricane/, 'a global the port does not execute');
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
   // *Rulings*): the store takes the odd byte when that player is not the attacker (131:0x827DB).

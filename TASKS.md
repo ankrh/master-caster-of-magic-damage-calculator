@@ -19,7 +19,7 @@ is resolved within or after. Within each group rows keep their relative order.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 12 | **F270** | Finish source verification of control descriptions for the deferred versions, including modern Wall of Darkness's missing targeting evidence. Low priority, deliberately late. |
-| 14 | **F41.1** | The DOS hero record and ladder integration, reusing the already ported 1.31 XP and stat ladders. MoM 1.31 part only until the user starts the other versions. |
+| 14 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. Deferred until the user starts those versions. |
 | 15 | **F41.2** | The DOS template-ability formulas through BU_Apply_Hero_Abilities. MoM 1.31 part only until the user starts the other versions. |
 | 16 | **F41.4** | How the card and matrix expose hero progression. MoM 1.31 needs F41.1 and F41.2; other versions wait for their own ladders and the user to start them. |
 | 17 | **F562.2** | Restate charmedPoisonMoM on a supported hero without the retired To Block input. High priority once F41.1, F41.2 and F41.4 land. Category: other. |
@@ -1015,13 +1015,8 @@ not a citation swap.
 *Categories: faithfulness (F41.1–F41.3), decision (F41.4).* Start from existing reconstructed
 source. Use Method B only for a specific necessary fact missing from its coverage.
 
-**F41.1**: integrate the DOS hero ladders. The MoM 1.31 port already contains the hero XP
-arm of `Calc_Unit_Level` and the eight-threshold hero arm of `BU_Apply_Level_Bonus`
-(`Calculator/dos_unitcalc.js`); do not implement them again. Establish the hero record and
-starting-state translation and port the required hero hit-point and constructor prerequisites
-from existing evidence. Do not admit hero cards until their remaining required branches and
-inputs are executable. CP 1.60 and CoM 1 retain their own ladder implementation scope when
-those versions start.
+**F41.1**: integrate CP 1.60 and CoM 1 hero records, starting-state translation, XP and stat
+ladders, hero hit points and constructor prerequisites when those versions start.
 
 **F41.2**: port DOS template-ability formulas through `BU_Apply_Hero_Abilities`, which the
 calculator does not yet implement. Its constructor hero block currently halts. Use the

@@ -865,6 +865,8 @@ function applyRosterUnit(state, unit, version) {
   // DOS unit type's To hit and, in the modern engines, the record's one common `hitchance`; the
   // four modern channel modifiers have no roster source and reset to 0.
   const toHit = String(rosterOptionalNumber(unit, 'to_hit', unit.to_hit, 0) || 0);
+  const hero = state.hero === undefined ? defaultCardHeroState()
+    : copyCardHeroState(state.hero, source);
 
   return {
     ...state,
@@ -872,6 +874,12 @@ function applyRosterUnit(state, unit, version) {
     modernSpecial,
     dosSpecial,
     identity,
+    hero: {
+      rank: hero.rank,
+      extraTalents: identity.isHero && state.identity && state.identity.isHero
+        && identity.heroTypeId === state.identity.heroTypeId
+        ? { ...hero.extraTalents } : {},
+    },
     generic: unit.category === 'Generic',
     atk: rosterCardNumber(unit, 'melee', unit.melee),
     def: rosterCardNumber(unit, 'defense', unit.defense),
@@ -985,7 +993,7 @@ function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
 }
 
 // The Level control's options, as `[value, label]`, under a version. MoM 1.31's control states
-// the base experience the XP bands give a normal unit, Normal to Elite: the stored level is
+// the base experience the XP bands give a normal unit, Recruit to Elite: the stored level is
 // `Calc_Unit_Level` of it, Heroism, Crusade and the owner's Warlord retort (CLAUDE.md, *Rulings*),
 // and the last two are their own controls there. The other versions' control states the level.
 const CARD_LEVEL_OPTIONS = Object.freeze([['normal', 'Normal'], ['regular', 'Regular'],
@@ -994,6 +1002,9 @@ const CARD_LEVEL_OPTIONS = Object.freeze([['normal', 'Normal'], ['regular', 'Reg
 const MOM131_BASE_EXPERIENCE_OPTIONS = 4;
 function cardLevelOptions(version) {
   return isMoM131Version(version) ? CARD_LEVEL_OPTIONS.slice(0, MOM131_BASE_EXPERIENCE_OPTIONS)
+    // WIZARDS.EXE DS:3F46's first pointer names Recruit at file 0x2D973
+    // (F41.1-labels.evidence.md); the saved-state key remains `normal`.
+    .map(([value, label], index) => [value, index === 0 ? 'Recruit' : label])
     : CARD_LEVEL_OPTIONS.slice();
 }
 
@@ -1240,6 +1251,26 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 // compares the page's finished card against this applier's for the whole corpus, base included,
 // with no exemption for them. They are named here as the surface a caller's `base` can reach, not
 // as a known disagreement.
+function defaultCardHeroState() {
+  return { rank: DOS_HERO_RANKS[0].id, extraTalents: {} };
+}
+
+function copyCardHeroState(hero, source) {
+  if (!hero || typeof hero !== 'object' || Array.isArray(hero)
+      || !DOS_HERO_RANKS.some(rank => rank.id === hero.rank)
+      || !hero.extraTalents || typeof hero.extraTalents !== 'object'
+      || Array.isArray(hero.extraTalents)) {
+    throw new TypeError(`${source}: a hero state must name an offered rank and an extra-talents map.`);
+  }
+  for (const [id, value] of Object.entries(hero.extraTalents)) {
+    if ((id !== 'casting' && !DOS_HERO_TALENTS.some(talent => talent.id === id))
+        || !Number.isInteger(value) || value < 0) {
+      throw new TypeError(`${source}: hero extra '${id}'=${JSON.stringify(value)} is not a stated talent increment.`);
+    }
+  }
+  return { rank: hero.rank, extraTalents: { ...hero.extraTalents } };
+}
+
 function presetDefaultCardState(prefix, version) {
   const s = UNIT_DEFAULTS;
   const source = `Default card state for side ${prefix}`;
@@ -1250,6 +1281,7 @@ function presetDefaultCardState(prefix, version) {
     modernSpecial: cardStateModernSpecialMirror(abilities),
     dosSpecial: emptyDosSpecialBlock(),
     level: String(s.level),
+    hero: defaultCardHeroState(),
     weapon: String(s.weapon),
     armor: String(s.armor),
     figs: String(s.figs),
@@ -1302,6 +1334,7 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   const unstatable = isDOSVersion(version) ? presetUnstatableDosInputs(fixture) : [];
   return {
     ...state,
+    hero: defaultCardHeroState(),
     ...(unstatable.length ? { unstatableInputs: unstatable } : {}),
     abilities,
     // The DOS block is stated separately below; ability values cannot seed its byte.
@@ -1536,6 +1569,9 @@ function presetToCardState(name, preset, options = {}) {
   // level, or a wounded roster unit.
   for (const prefix of ['a', 'b']) {
     const fixture = preset[prefix];
+    states[prefix].hero = fixture && Object.prototype.hasOwnProperty.call(fixture, 'hero')
+      ? copyCardHeroState(fixture.hero, `Preset '${name}' side ${prefix}`)
+      : defaultCardHeroState();
     if (fixture && fixture.level) states[prefix].level = String(fixture.level);
     if (fixture && fixture.weapon) states[prefix].weapon = String(fixture.weapon);
     if (fixture && fixture.dmg !== undefined) states[prefix].dmg = String(fixture.dmg);

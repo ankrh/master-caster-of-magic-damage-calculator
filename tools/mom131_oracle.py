@@ -33,7 +33,7 @@ The engine state is crafted, so a result is only as good as the state stated:
   game's recompute stores it (the low byte, 131:0xBF318): the project CLAUDE.md's
   Ruling on the stored level. "level" is the Level the call starts from, which it
   returns unchanged for a type at or above Magic Spirit's row.
-* Heroes and items are not supported (Hero_Slot is always -1).
+* Predefined heroes state native template talents plus extra talent steps. Equipment is empty.
 * With "requests", SPELLDAT.LBX's records are the spell table (*Cast requests*).
 
 Protocol. The calls the MoM 1.31 combat-start schedule makes on the stat path
@@ -139,10 +139,11 @@ COMBAT_ENDED = 0x7B750
 LAYOUTS = dos_record_layouts.load()
 _BU, _UNITS_L, _UT = LAYOUTS['BATTLE_UNIT'], LAYOUTS['_UNITS'], LAYOUTS['unit_types']
 _PL, _BF, _DG = LAYOUTS['players'], LAYOUTS['battlefield'], LAYOUTS['DGROUP']
+_HERO, _HERO_SLOT = LAYOUTS['s_HERO'], LAYOUTS['hero_slots']
 
 # DGROUP offsets: the far-pointer words and scalar words the layouts state, and the two tables
-# F398 does not collate (items, heroes).
-DS_ITEMS, DS_HEROES = 0x9136, 0x9232
+# F398 does not collate (items).
+DS_ITEMS, DS_HEROES = 0x9136, _HERO['pointer']
 DS_BATTLE_UNITS, DS_COMBAT_ENCH = _BU['pointer'], LAYOUTS['combat_enchantments']['pointer']
 DS_BATTLEFIELD, DS_UNITS = _BF['pointer'], _UNITS_L['pointer']
 DS_PLAYER_GLOBALS = _PL['base'] + _PL['fields']['Globals'][0]
@@ -685,6 +686,49 @@ class Casts:
         return None
 
 
+def hero_starting_record(hero_type, extra):
+    """Independent card mapping: immutable MAGIC bytes, physical talent words, empty equipment.
+    Native draw legality is the translator's admission; this mapping states the selected result.
+    The masks are hero_init.c's physical pairs, reconciled with the native label renderer.
+    Unused record bytes, including the untouched +0B, are not asserted as native defaults."""
+    path, md5 = binaries_row('MoM 1.31 new-game initialization')
+    raw = open(path, 'rb').read()
+    if hashlib.md5(raw).hexdigest() != md5:
+        raise SystemExit(f'{path}: MAGIC.EXE identity mismatch')
+    if not 0 <= hero_type < _HERO['rows']:
+        raise SystemExit(f'hero type {hero_type} outside native hero table')
+    row = struct.unpack_from('<9H', raw, 0x27AE0 + 18 * hero_type)
+    bits, skill = row[2] | row[3] << 16, row[4]
+    # Conventional little-endian dword at native +2, not concatenated DX:AX.
+    talents = {
+        'leadership': (0x1, 0x2), 'legendary': (0x8, 0x10),
+        'armsmaster': (0x200, 0x400), 'blademaster': (0x40, 0x80),
+        'might': (0x8000, 0x10000), 'constitution': (0x1000, 0x2000),
+        'arcanePower': (0x40000, 0x80000), 'prayerMaster': (0x1000000, 0x2000000),
+        'noble': (0x20000000, 0), 'charmed': (0x10000000, 0),
+        'lucky': (0x8000000, 0), 'agility': (0x80000000, 0x4000000),
+        'sage': (0x200000, 0x400000),
+    }
+    for name, increment in extra.items():
+        increment = num(increment)
+        if increment < 0:
+            raise SystemExit(f'hero extra {name}: negative talent increment')
+        if name == 'casting':
+            skill += increment
+            continue
+        if name not in talents:
+            raise SystemExit(f'hero extra {name}: unknown native talent')
+        normal, upper = talents[name]
+        fixed = 2 if upper and bits & upper else 1 if bits & normal else 0
+        tier = fixed + increment
+        if tier > (2 if upper else 1):
+            raise SystemExit(f'hero extra {name}: tier {tier} cannot be represented')
+        bits = bits & ~(normal | upper) | (upper if tier == 2 else normal if tier == 1 else 0)
+    if not 0 <= skill <= 127:
+        raise SystemExit(f'hero CastingSkill {skill} does not fit its positive signed byte')
+    return bits, skill
+
+
 def prepare(spec, exe, machine=Machine, bu_slots=1):
     """Build the stated engine state and run the stat protocol; returns (machine, bu_base, trace).
     The battle-unit table has room for at least `bu_slots` records; the ones past the spec's
@@ -697,7 +741,8 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
 
     bu_base = m.alloc(BU_STRIDE * max(len(units), bu_slots), DS_BATTLE_UNITS)
     ce = m.alloc(0x40, DS_COMBAT_ENCH)
-    m.alloc(0x100, DS_HEROES)
+    hero_banks = [m.alloc(_HERO['stride'] * _HERO['rows'], DS_HEROES + 4 * p)
+                  for p in range(len(players))]
     bf = m.alloc(0x1600, DS_BATTLEFIELD)
     unit_base = m.alloc(UNIT_STRIDE * max(len(units), 1), DS_UNITS)
     m.alloc(0x32 * 4, DS_ITEMS)
@@ -743,9 +788,20 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
                 off, size = ROW_FIELDS[name]
                 (m.w8 if size == 1 else m.w16)(row + off, num(v))
         rec = unit_base + UNIT_STRIDE * i
-        m.w8(rec + UNIT_FIELD['owner_idx'][0], num(u.get('owner', 0)))
+        owner = num(u.get('owner', 0))
+        m.w8(rec + UNIT_FIELD['owner_idx'][0], owner)
         m.w8(rec + UNIT_FIELD['type'][0], t)
-        m.w8(rec + UNIT_FIELD['Hero_Slot'][0], 0xFF)   # Hero_Slot -1
+        m.w8(rec + UNIT_FIELD['Hero_Slot'][0], 0 if 'hero' in u else 0xFF)
+        if 'hero' in u:
+            bits, skill = hero_starting_record(t, u['hero'].get('extraTalents', {}))
+            hero = hero_banks[owner] + _HERO['stride'] * t
+            m.w32(hero + _HERO['fields']['abilities'][0], bits)
+            m.w8(hero + _HERO['fields']['CastingSkill'][0], skill)
+            slot = m.ds(_HERO_SLOT['base'] + PLAYER_STRIDE * owner)
+            m.w16(slot + _HERO_SLOT['fields']['unit_idx'][0], i)
+            item_offset, item_width, _sign, item_count = _HERO_SLOT['fields']['Items']
+            for item in range(item_count):
+                m.w16(slot + item_offset + item_width * item, 0xFFFF)
         m.w8(rec + UNIT_FIELD['Level'][0], num(u.get('level', 0)))
         m.w8(rec + UNIT_FIELD['Damage'][0], num(u.get('damage', 0)))
         m.w8(rec + UNIT_FIELD['mutations'][0], num(u.get('mutations', 0)) | num(u.get('weapon', 0)))

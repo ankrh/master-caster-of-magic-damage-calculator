@@ -72,5 +72,11 @@
   "runRangedVisibilityQuery": "a6befcc039e56d3c7594e3c28af6bfb5c3cbf61d14d810d8ce7697999384cd14",
   "heroTemplateAbilities": "248757853cf3d7c9cde8768742d89636c9a6bf941f7282189469c328dad27892",
   "heroBattlefieldTemplateAbilities": "2d261a035ed1db3fa3befadc6b424dd77682095f2147de21bea85950343aae43",
-  "heroCharmedResistance": "e7c2f85057f029b2b4371fab48cd168bd86f162205708835752232a0c5dd9ce3"
+  "heroCharmedResistance": "e7c2f85057f029b2b4371fab48cd168bd86f162205708835752232a0c5dd9ce3",
+  "heroRankStartingState": "41d144c635dc4f48b364c16d31d049a182cd5c0c69f7f05620dbdb1fa92718a9",
+  "heroTalentTooltips": "870236a69057123a521470f1dd48fb315a8d3b6709cc959d7ea5cc75169690c0",
+  "heroTalentVocabulary": "548cb98a2493babaa3ce8dc833b29d9ac558eab762d9ad5664b094b5a22a7f17",
+  "heroNativeTemplates": "7b6b5f20b9bb6db634b3233210bcf597061fe5723f64912718ff6cd64ff6d5ee",
+  "heroNativeDrawOutcome": "84d02a01d5d1cf463320494a0eccdaf79276488cdf970e6cd05800f8d5da7d50",
+  "heroStartingRecords": "3e3cd456fa328f7998412acec3e299aac801b3adfb9eb8dd2b4aa535885ae2f2"
 }
