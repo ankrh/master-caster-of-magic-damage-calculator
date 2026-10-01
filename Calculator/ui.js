@@ -585,6 +585,7 @@ function renderEngineExchangeNote(exchange, isRanged) {
 }
 
 function recalculate() {
+  rememberCardNumbers();
   const click = readCardClick();
   if (!click.supported) {
     updateModifiedDisplay('a', null);
@@ -665,6 +666,7 @@ buildModernSpecialCard('a');
 buildModernSpecialCard('b');
 buildDosSpecialCard('a');
 buildDosSpecialCard('b');
+initCardNumberEntries();
 initMatrixModal();
 initMatrixPropCombobox('a');
 initMatrixPropCombobox('b');

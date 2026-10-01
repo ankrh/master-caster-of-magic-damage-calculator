@@ -350,7 +350,8 @@ function collectFullState() {
   ensureMatrixPropertyStateLoaded();
   const ids = {};
   for (const el of calculatorStateControls(document.getElementById('gameVersion').value)) {
-    ids[el.id] = (el.type === 'checkbox') ? el.checked : el.value;
+    ids[el.id] = (el.type === 'checkbox') ? el.checked
+      : el.type === 'number' ? cardNumberSnapshot(el) : el.value;
   }
   return {
     v: PAGE_STATE_VERSION,
@@ -374,7 +375,8 @@ function calculatorStateControls(version) {
     && !(dosSpecialIsActive(version) && isRetiredDosAbilityControlId(el.id)));
 }
 
-// A restored value its control no longer offers halts the restore. `el.value = x` with no
+// A restored value its control does not offer halts the restore, including number fields'
+// integer ranges. `el.value = x` with no
 // matching `<option>` clears the selection instead of failing, so the page came back with a
 // blank control the user never chose and re-persisted the blank on the next save; readers keyed
 // on the control carried on with it — `modernCardAttacks` (`ui_units.js`) asks the ranged select
@@ -405,7 +407,22 @@ function assertRestoredValuesAreOffered(ids) {
   for (const [id, val] of Object.entries(ids || {})) {
     if (restoredBeforeTheIdLoop(id)) continue;
     const el = document.getElementById(id);
-    if (!el || el.tagName !== 'SELECT') continue;
+    if (!el) continue;
+    if (el.type === 'number') {
+      const range = cardNumberRange(el);
+      const value = (id === 'aAbil_nightshade' || id === 'bAbil_nightshade')
+        && typeof val === 'boolean' ? Number(val) : val;
+      // A number input sanitizes text it cannot represent (for example, hexadecimal) to
+      // empty. Check that boundary without assigning to the live control during validation.
+      const offeredInput = el.cloneNode(false);
+      offeredInput.value = value;
+      if (numberControlEntry(range, value) === null
+        || numberControlEntry(range, offeredInput.value) === null) {
+        offenders.push(`#${id}=${JSON.stringify(val)} (offered: integers ${range.min} to ${range.max})`);
+      }
+      continue;
+    }
+    if (el.tagName !== 'SELECT') continue;
     const value = String(val);
     const offered = (id === 'aSpecialUnit' || id === 'bSpecialUnit')
       ? ['none', ...SPECIAL_UNIT_DEFS.map(def => def.key)]
@@ -419,8 +436,7 @@ function assertRestoredValuesAreOffered(ids) {
   if (offenders.length) {
     throw new TypeError(
       `Saved page state names ${offenders.length} control value${offenders.length === 1 ? '' : 's'} `
-      + `this build no longer offers: ${offenders.join('; ')}. `
-      + `The option was removed without a migration for states that still carry it.`);
+      + `this build does not offer: ${offenders.join('; ')}.`);
   }
 }
 

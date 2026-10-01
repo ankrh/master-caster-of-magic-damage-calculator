@@ -1,3 +1,15 @@
+// Card and matrix number controls offer the same integer-range rule. Empty text, fractions
+// and values outside the stated range are refused, never rounded or clamped.
+function numberControlEntry(range, text) {
+  if (!Number.isInteger(range.min) || !Number.isInteger(range.max)) {
+    throw new Error('Number control states no integer min and max.');
+  }
+  if (typeof text !== 'string' && typeof text !== 'number') return null;
+  const trimmed = String(text).trim();
+  const value = trimmed === '' ? NaN : Number(trimmed);
+  return Number.isInteger(value) && value >= range.min && value <= range.max ? value : null;
+}
+
 // --- Card state ---
 //
 // The card state is a plain object holding **what the controls hold**: one entry per control,

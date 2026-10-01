@@ -291,16 +291,13 @@ function matrixPropertyDef(box, key) {
 
 // Whether a row's control offers `value`: a boolean for a bool row (the checkbox's two states;
 // the elemental migration writes both), one of a select's options, and an integer from `min` to
-// `max` for a number field. The restore, every save and the number field's entry ask this one
-// predicate, so a value one of them refuses cannot reach the state through another.
+// `max` for a number field. Numeric restore, save and entry share `numberControlEntry` with
+// the card, so a value one of them refuses cannot reach the state through another.
 function matrixValueOffered(def, value) {
   if (def.type === 'bool') return typeof value === 'boolean';
   if (def.type === 'select') return (def.options || []).some(([option]) => option === value);
   if (def.type === 'num' || def.type === 'numcheck') {
-    if (!Number.isInteger(def.min) || !Number.isInteger(def.max)) {
-      throw new Error(`matrixValueOffered: number row '${def.key}' states no integer min and max.`);
-    }
-    return Number.isInteger(value) && value >= def.min && value <= def.max;
+    return typeof value === 'number' && numberControlEntry(def, value) !== null;
   }
   throw new Error(`matrixValueOffered: row '${def.key}' has control type '${def.type}'.`);
 }
@@ -314,9 +311,7 @@ function matrixOfferedValuesText(def) {
 // The value a number field's entry states, or null where the entry is not one the field offers
 // (empty, not an integer, or outside its range). Nothing is rounded or clamped into the range.
 function matrixNumberEntry(def, text) {
-  const trimmed = String(text).trim();
-  const value = trimmed === '' ? NaN : Number(trimmed);
-  return matrixValueOffered(def, value) ? value : null;
+  return numberControlEntry(def, text);
 }
 
 // Halts on a row whose value its control does not offer, or whose enabled flag is not a checkbox

@@ -3,6 +3,68 @@
 // beside them, and writes the derived stats back onto the card. Turning a card state into
 // engine state is `dosTranslateClick` (`dos_translate.js`), which touches no DOM.
 
+function cardNumberRange(el) {
+  if (el.min === '' || el.max === '') {
+    throw new Error(`Number control #${el.id} states no min and max.`);
+  }
+  return { min: Number(el.min), max: Number(el.max) };
+}
+
+const acceptedCardNumbers = new WeakMap();
+
+// Programmatic writers (roster, preset, restore and Reset) finish by recalculating. Remember
+// their current values too, so refusing the next entry cannot resurrect a previous unit's stat.
+function rememberCardNumbers() {
+  for (const el of document.querySelectorAll('#calcMain input[type="number"]')) {
+    if (numberControlEntry(cardNumberRange(el), el.value) !== null) {
+      acceptedCardNumbers.set(el, el.value);
+      el.setCustomValidity('');
+    }
+  }
+}
+
+function cardNumberSnapshot(el) {
+  if (numberControlEntry(cardNumberRange(el), el.value) !== null) return el.value;
+  if (!acceptedCardNumbers.has(el)) {
+    throw new Error(`Number control #${el.id} has no accepted value.`);
+  }
+  return acceptedCardNumbers.get(el);
+}
+
+function initCardNumberEntries() {
+  const root = document.getElementById('calcMain');
+  const isNumber = el => el.tagName === 'INPUT' && el.type === 'number';
+  root.addEventListener('focusin', event => {
+    const el = event.target;
+    if (isNumber(el) && numberControlEntry(cardNumberRange(el), el.value) !== null) {
+      acceptedCardNumbers.set(el, el.value);
+      el.setCustomValidity('');
+    }
+  });
+  // Capture runs before the special-value synchronizers and the calculation handlers. A
+  // partial edit may remain in the field, but cannot reach them or the persisted snapshot.
+  for (const type of ['input', 'change']) {
+    root.addEventListener(type, event => {
+      const el = event.target;
+      if (!isNumber(el)) return;
+      const range = cardNumberRange(el);
+      if (numberControlEntry(range, el.value) !== null) {
+        acceptedCardNumbers.set(el, el.value);
+        el.setCustomValidity('');
+        return;
+      }
+      event.stopImmediatePropagation();
+      if (type === 'input') {
+        el.setCustomValidity('');
+        return;
+      }
+      el.value = cardNumberSnapshot(el);
+      el.setCustomValidity(`Enter a whole number from ${range.min} to ${range.max}.`);
+      el.reportValidity();
+    }, true);
+  }
+}
+
 
 // --- The card's DOM read ---
 // Everything below reads controls and nothing else: what the projection then does with the
