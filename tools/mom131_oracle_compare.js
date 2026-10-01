@@ -134,7 +134,7 @@ const POSITIVE_ONLY = new Set(['poison', 'holyBonus', 'resistanceToAll']);
 const RAT_THROWN = 100;                    // combat.c RAT_THROWN
 const USA_CASTER_MASK = 0x2000 | 0x4000;  // combat.c USA_CASTER_20 | USA_CASTER_40
 const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
-const CUSTOM_MOVE_HALVES = 1;             // some movement left (see the header)
+const CUSTOM_MOVE_HALVES = 1;             // project CLAUDE.md, *Rulings*
 // The battlefield's city_enchantments[] bytes the globals' city enchantments state (see the header).
 const CITY_ENCHANTMENTS = { cloudOfShadow: '0x06', heavenlyLight: '0x15' };
 // Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it

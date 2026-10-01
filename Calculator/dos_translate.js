@@ -27,8 +27,9 @@
 //     defender's on the square (F399, terms L and S), so the battle units are in that order;
 //   - a custom card is a shipped `unit_types` row replaced by the card's row
 //     (`DOS_CUSTOM_UNIT_TYPES`), so the engine's tests of the type byte read a real row index.
-//     The row's bytes the card does not state are 0, save Move_Halves, which states that the
-//     unit has movement left (CLAUDE.md, *Rulings*): `Unit_Moves2` reads it (131:0x985B2) for
+//     The row's bytes the card does not state are 0, save Move_Halves, which is 1 so that the
+//     unit has movement left (CLAUDE.md, *Rulings*, the custom card's `unit_types` row):
+//     `Unit_Moves2` reads it (131:0x985B2) for
 //     `BU_Construct`'s movement store (0x8F2B2), which the click handler tests (0x6D299). Past
 //     `Load_Battle_Unit`'s row copy, the ported routines read no other unstated byte but
 //     Transport (the loader, 131:0x761CF), and the engine's beyond them only Transport
