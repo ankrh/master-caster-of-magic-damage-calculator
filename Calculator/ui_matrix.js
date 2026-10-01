@@ -195,9 +195,11 @@ function readMatrixCustomCardState(prefix) {
   const state = collectCardState(prefix);
   const abilities = { ...state.abilities };
   // The card supplies innate controls and special-value blocks; only the matrix supplies
-  // enchantments. Remove even active card spells before overlaying the matrix's uiKey rows.
+  // enchantments. Reset every enchantment control before overlaying the matrix's uiKey rows.
   for (const def of abilityUiDefs()) {
-    if (def.source === 'enchantment') delete abilities[cardStateAbilityUiKey(def)];
+    if (def.source === 'enchantment') {
+      abilities[cardStateAbilityUiKey(def)] = versionGatedClearedValue(def);
+    }
   }
   Object.assign(abilities, matrixEnchantmentRows(prefix));
   return applyVersionGating({

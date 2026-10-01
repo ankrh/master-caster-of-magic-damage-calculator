@@ -169,6 +169,39 @@ function runMatrixRosterParityChecks() {
   })`);
   const versionData = read('VERSION_DATA');
 
+  // The custom axis keeps card-owned innate fields, while the matrix supplies a complete
+  // enchantment statement even with no property rows. Active card enchantments do not leak in.
+  state.version = 'mom_1.31';
+  context.collectCardState = prefix => read(`presetToCardState('matrix custom projection', {
+    version: 'mom_1.31', ${prefix}: { abilities: { createUndead: true,
+      enchantment_holyBonus: 11, enchantment_resistanceToAll: 12 } }
+  }, {}).${prefix}`);
+  const customInput = read('readMatrixCustomCardState');
+  for (const prefix of ['a', 'b']) {
+    const empty = customInput(prefix);
+    assertEqual(empty.abilities.enchantment_holyBonus, 0,
+      `custom matrix ${prefix} explicitly clears received Holy Bonus with no row`);
+    assertEqual(empty.abilities.enchantment_resistanceToAll, 0,
+      `custom matrix ${prefix} explicitly clears received Resistance to All with no row`);
+    assertEqual(empty.abilities.createUndead, true,
+      `custom matrix ${prefix} retains its card-owned innate ability`);
+  }
+  vm.runInContext('matrixPropertyState = ' + JSON.stringify({
+    a: [{ key: 'enchantment_holyBonus', enabled: true, value: '7' },
+      { key: 'enchantment_resistanceToAll', enabled: true, value: '8' }],
+    b: [{ key: 'enchantment_holyBonus', enabled: true, value: '2' },
+      { key: 'enchantment_resistanceToAll', enabled: true, value: '3' }],
+    global: [], _seeded: true,
+  }) + ';', context);
+  const customTranslation = read('dosTranslateClick')(customInput('a'), customInput('b'),
+    handBuiltGlobals('mom_1.31'));
+  assert(customTranslation.supported, 'configured custom matrix received bonuses translate');
+  assertEqual(JSON.stringify(customTranslation.g.receivedBattlefieldBonuses), JSON.stringify([
+    { side: 'a', owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
+    { side: 'b', owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
+  ]), 'custom matrix received values retain each card original side');
+  vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
+
   // Matrix rank/addition settings cannot enter through a fixture: they are a second author of
   // card state. Ordinary and hero ranks have separate namespaces, and the selected custom
   // axis retains card-owned additions that no matrix row overrides.
