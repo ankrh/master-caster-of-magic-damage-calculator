@@ -314,11 +314,22 @@ function combineRepeatedTouchOutcome(prior, after, probability) {
 // fearDist: array where fearDist[k] = P(k figures attack), or null if no fear active.
 // blurChance: Blur pre-defense hit negation (0 = no blur; not applied to doom attacks).
 // touchSpec: the call's `convolveTouchAttacks` spec, its `targetHP` the figure's hit points.
-// doubleStrike: the Haste repeat. With Life Steal it is stateful: the second strike reads the
-// attacker's record as the first strike's heal left it, with the figures the first strike's
-// fear sample left it (`Feared_Figures`, 131:0x9996C..0x9999D).
+// doubleStrike: the Haste repeat, false for none. With Life Steal it is stateful: the second
+// strike heals the striker's record as the first strike's heals left it. Its figures are the
+// call's own:
+//   'rereadsFigures': the attacker's repeat reads `Cur_Figures` again and takes off the first
+//     strike's `Feared_Figures` (131:0x9996C..0x9999D), which counted the fear failures and the
+//     pending damage's figures before the heals. It strikes with the first strike's figures
+//     plus those the heals restored to the record.
+//   'sameFigures': the counterattacker's repeat passes the first strike's `Figs` again
+//     (131:0x99876), so a heal that restores a figure does not add it.
 function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlock,
                                touchSpec, defInvulnBonus, blurChance, doubleStrike) {
+  if (doubleStrike !== false && doubleStrike !== 'rereadsFigures'
+      && doubleStrike !== 'sameFigures') {
+    throw new Error(`calcMeleeTouchOutcome: ${JSON.stringify(doubleStrike)} is not a Haste `
+      + 'repeat (false, "rereadsFigures" or "sameFigures").');
+  }
   if (maxFigs <= 0) {
     return { damageDist: [1] };
   }
@@ -327,7 +338,7 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
   let sourceRidersPresent = [];
   const outcomes = [];
   const firstOutcomes = [];
-  const statefulDoubleStrike = doubleStrike && touchSpec.lifeStealMod !== null;
+  const statefulDoubleStrike = doubleStrike !== false && touchSpec.lifeStealMod !== null;
   const lo = fearDist ? 0 : maxFigs;
   const strikeDist = k => {
     if (k <= 0 || atk <= 0) return [1];
@@ -349,7 +360,7 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
     if (statefulDoubleStrike) {
       for (const outcome of tOut.outcomes) {
         firstOutcomes.push({ ...outcome, probability: pK * outcome.probability,
-          fearFailures: maxFigs - k });
+          figures: k });
       }
       continue;
     }
@@ -363,7 +374,9 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
   if (statefulDoubleStrike) {
     const repeatedOutcomes = [];
     for (const prior of firstOutcomes) {
-      const k = Math.max(0, healingStateAlive(prior.state) - prior.fearFailures);
+      const k = doubleStrike === 'sameFigures' ? prior.figures
+        : Math.max(0, prior.figures + prior.state.record.Cur_Figures
+          - touchSpec.sourceState.record.Cur_Figures);
       const second = convolveTouchAttacks(strikeDist(k), k,
         { ...touchSpec, sourceState: prior.state });
       ridersPresent = unionRidersPresent(ridersPresent, second.ridersPresent);

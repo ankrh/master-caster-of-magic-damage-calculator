@@ -365,7 +365,8 @@ function buildMeleePhase(params) {
     kind: 'damage',
     source: 'a',
     target: 'b',
-    compute: meleeStrikeCompute(params, params.aFearForCell, params.aHaste),
+    compute: meleeStrikeCompute(params, params.aFearForCell,
+      params.aHaste ? 'rereadsFigures' : false),
   };
 }
 
@@ -402,7 +403,7 @@ function buildCounterPhase(params) {
         bBlackSleep ? 0 : b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
         { ...dosTouchSpec(bTouch), targetHP: tgt.hp, immDist: bImmMDist,
           sourceState: context.sourceState },
-        aInvulnBonus, aBlurChance, bCounterHaste);
+        aInvulnBonus, aBlurChance, bCounterHaste ? 'sameFigures' : false);
       return { ...o, dist: o.damageDist };
     },
   };

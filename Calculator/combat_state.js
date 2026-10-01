@@ -630,8 +630,9 @@ function applyFsBlockNoHaste(joint, computes, ctx) {
 // Apply a First-Strike-with-Haste block: FS strike → (counter + 2nd strike simultaneous).
 //   computes:   { fsStrike, secondStrike, aStrikeNoFear, counter }
 //   ctx:        { aRemHP, bRemHP, coupleKa, aFearForCell }
-// coupleKa: sample k_a once and use the SAME k_a for both FS strike and 2nd strike: MoM 1.31's
-// Haste repeat reuses the First Strike's `Feared_Figures` (131:0x9996C..0x9999D).
+// coupleKa: sample k_a once for both FS strike and 2nd strike: MoM 1.31's Haste repeat reads
+// `Cur_Figures` again and takes off the First Strike's `Feared_Figures` (131:0x9996C..0x9999D),
+// so it strikes with k_a plus the figures the FS strike's heals restored to A's record.
 // `aFearForCell(aAlive, bAlive)` is the distribution of k_a; the block is coupled only where
 // fear reaches A.
 // Returns { joint, postFsJoint, fsMarginal, secondMarginal, counterMarginal, and each strike's
@@ -671,7 +672,6 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
             addDistProbability(fsMarginal, shownDamage(fsOutcome.damage, capB), pFs);
 
             const bAliveAfterFs = healingStateAlive(postFsPath.bState);
-            const capBAfterFs = healingStateRemainingHp(postFsPath.bState);
             // The strike's own heal lands before the counter, so A's capacity here is the
             // revised one, not the one it entered the block with.
             const capAAfterFs = healingStateRemainingHp(postFsPath.aState);
@@ -680,16 +680,22 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
               ? computes.counter(bAliveAfterFs, aAliveAfterFs, capAAfterFs,
                 { sourceState: postFsPath.bState, targetState: postFsPath.aState })
               : { dist: [1] };
-            const secondOut = k > 0
-              ? computes.aStrikeNoFear(k, bAliveAfterFs, capBAfterFs,
-                { sourceState: postFsPath.aState, targetState: postFsPath.bState })
-              : { dist: [1] };
+            const kRepeat = Math.max(0, k + postFsPath.aState.record.Cur_Figures
+              - path.aState.record.Cur_Figures);
             tallyRiderPresence(counterTally, counterOut);
-            tallyRiderPresence(secondTally, secondOut);
             for (const counterOutcome of outcomePaths(counterOut, postFsPath.bState)) {
               if (counterOutcome.probability < 1e-15) continue;
               tallyRiderOutcome(counterTally, counterOutcome,
                 pFs * counterOutcome.probability);
+              // The counter's Life Steal heals B's record (131:0x9A196) before the repeat
+              // (131:0x9999D) strikes it, so the repeat's target is B as the counter left it.
+              const secondTarget = counterOutcome.state || postFsPath.bState;
+              const capBAfterCounter = healingStateRemainingHp(secondTarget);
+              const secondOut = kRepeat > 0
+                ? computes.aStrikeNoFear(kRepeat, healingStateAlive(secondTarget),
+                  capBAfterCounter, { sourceState: postFsPath.aState, targetState: secondTarget })
+                : { dist: [1] };
+              tallyRiderPresence(secondTally, secondOut);
               for (const secondOutcome of outcomePaths(secondOut, postFsPath.aState)) {
                 const probability = pFs * counterOutcome.probability
                   * secondOutcome.probability;
@@ -703,18 +709,19 @@ function applyFsBlockHasteCoupled(joint, computes, ctx) {
                   aDamageTaken: finalPath.aDamageTaken
                     + shownDamage(counterOutcome.damage, capAAfterFs),
                   bDamageTaken: finalPath.bDamageTaken
-                    + shownDamage(secondOutcome.damage, capBAfterFs),
+                    + shownDamage(secondOutcome.damage, capBAfterCounter),
                   aState: applyOutcomeDamageToState(finalPath.aState, counterOutcome),
                   bState: applyOutcomeDamageToState(finalPath.bState, secondOutcome),
                 };
                 const newCumA = Math.min(
                   cumA + shownDamage(counterOutcome.damage, capAAfterFs), ctx.aRemHP);
                 const finalCumB = Math.min(
-                  newCumB + shownDamage(secondOutcome.damage, capBAfterFs), ctx.bRemHP);
+                  newCumB + shownDamage(secondOutcome.damage, capBAfterCounter), ctx.bRemHP);
                 addHealingPath(newJoint[newCumA][finalCumB], finalPath);
                 addDistProbability(counterMarginal,
                   shownDamage(counterOutcome.damage, capAAfterFs), probability);
-                addDistProbability(secondMarginal, shownDamage(secondOutcome.damage, capBAfterFs), probability);
+                addDistProbability(secondMarginal,
+                  shownDamage(secondOutcome.damage, capBAfterCounter), probability);
               }
             }
           }
