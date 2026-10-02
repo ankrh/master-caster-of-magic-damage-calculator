@@ -64,8 +64,9 @@ function resolveSupportedCombat(a, b, opts) {
   // them. The matrix draws no histogram and does not ask (`Calculator/ui_matrix.js`).
   const wantChains = !meansOnly && !!opts.riderChains;
 
-  a = normalizeCombatUnit(a, ver);
-  b = normalizeCombatUnit(b, ver);
+  const kernels = createCombatKernels(meansOnly);
+  a = normalizeCombatUnit(a, ver, kernels);
+  b = normalizeCombatUnit(b, ver, kernels);
   // The click is read from the attack calls the engine port publishes for it (`dosClickContext`,
   // `combat_phases.js`).
   const D = dosClickContext(a, b, isRanged, wantChains);
@@ -735,6 +736,7 @@ function resolveSupportedCombat(a, b, opts) {
     targetHP: b.hp,
     immDist: aImmDistR,
     sourceState: combatHealStateFromUnit(a),
+    kernels,
   };
   let tR = convolveTouchAttacks(dmgToB, aAlive, rangedTouchSpec);
 

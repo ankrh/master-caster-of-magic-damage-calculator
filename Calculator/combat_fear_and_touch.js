@@ -83,15 +83,88 @@ function addRiderValue(riders, key, amount) {
   return next;
 }
 
+// A resolution owns its attack caches and output requirements. Healing sources are
+// identified separately from their mutable combat records; equal records from two
+// preparations need not have the same native healing continuation.
+function createCombatKernels(meansOnly) {
+  return { meansOnly, attacks: new Map(), sources: new WeakMap(), nextSource: 0 };
+}
+
+function cachedCombatAttack(spec, name, args, compute) {
+  const kernels = spec.kernels;
+  if (!kernels) return compute();
+  const key = JSON.stringify([name, ...args], (field, value) => {
+    if (field === 'kernels') return undefined;
+    if (isMoM131CellState(value)) {
+      if (value.heals && !kernels.sources.has(value.heals)) {
+        kernels.sources.set(value.heals, ++kernels.nextSource);
+      }
+      return ['state', value.heals ? kernels.sources.get(value.heals) : 0, mom131CellStateKey(value)];
+    }
+    if (Array.isArray(value) && distributionOffset(value) !== 0) {
+      return { probabilities: value.slice(), offset: distributionOffset(value) };
+    }
+    return value === undefined ? ['undefined'] : value;
+  });
+  if (!kernels.attacks.has(key)) kernels.attacks.set(key, compute());
+  return kernels.attacks.get(key);
+}
+
+// Both output modes consume the same independent rolls. Only the full result needs
+// their separate rider histories; means retain the native categories and healed record.
+function assembleTouchOutcomes(components, heals, sourceState, present, meansOnly) {
+  const zeroRiders = {};
+  if (!meansOnly) for (const key of TOUCH_RIDER_KEYS) if (present[key]) zeroRiders[key] = 0;
+  if (meansOnly) {
+    const buckets = new Map();
+    for (const {dist, category} of components) {
+      buckets.set(category, convolveDists(buckets.get(category) || [1], dist));
+    }
+    components = [...buckets].map(([category, dist]) => ({category, dist}));
+  }
+  let outcomes = [{probability: 1, damage: 0, state: sourceState,
+    normalDamage: 0, undeadDamage: 0, irrecoverableDamage: 0,
+    rawDrain: 0, healedDamage: 0, riders: zeroRiders,
+    sourceRiders: !meansOnly && present.lifeSteal ? {lifeStealHeal: 0} : {}}];
+  for (const {dist, category, rider} of components) {
+    const next = [];
+    const merged = !meansOnly && outcomes.some(outcome => outcome.riders[rider] !== 0)
+      ? new Map() : null;
+    for (const prior of outcomes) for (let i = 0; i < dist.length; i++) {
+      const probability = prior.probability * dist[i];
+      if (!(probability > 0)) continue;
+      const damage = i + distributionOffset(dist);
+      const outcome = {...prior, probability, damage: prior.damage + damage,
+        [category]: prior[category] + damage,
+        riders: meansOnly ? zeroRiders : addRiderValue(prior.riders, rider, damage)};
+      if (merged) addTouchOutcome(merged, outcome);
+      else next.push(outcome);
+    }
+    outcomes = merged ? [...merged.values()] : next;
+  }
+  if (!heals) return outcomes;
+  const next = new Map();
+  for (const prior of outcomes) for (const heal of heals) {
+    addTouchOutcome(next, {...prior, probability: prior.probability * heal.probability,
+      state: heal.state, damage: prior.damage + heal.rawDrain,
+      undeadDamage: prior.undeadDamage + heal.rawDrain,
+      rawDrain: meansOnly ? 0 : heal.rawDrain,
+      healedDamage: meansOnly ? 0 : heal.healedDamage,
+      riders: meansOnly ? zeroRiders : addRiderValue(prior.riders, 'lifeSteal', heal.rawDrain),
+      sourceRiders: meansOnly ? {} : {lifeStealHeal: heal.healedDamage}}, meansOnly);
+  }
+  return [...next.values()];
+}
+
 // Merge only outcomes that every later native read and displayed rider treats alike.
 // Keep raw per-category sums here: their signed-word stores happen at the call boundary.
-function addTouchOutcome(outcomes, outcome) {
+function addTouchOutcome(outcomes, outcome, meansOnly = false) {
   if (!(outcome.probability > 0)) return;
   const key = [mom131CellStateKey(outcome.state), outcome.damage,
     outcome.normalDamage, outcome.undeadDamage, outcome.irrecoverableDamage,
-    outcome.rawDrain, outcome.healedDamage,
-    ...TOUCH_RIDER_KEYS.map(name => outcome.riders[name] || 0),
-    ...SOURCE_RIDER_KEYS.map(name => outcome.sourceRiders[name] || 0)].join('|');
+    ...(meansOnly ? [] : [outcome.rawDrain, outcome.healedDamage,
+      ...TOUCH_RIDER_KEYS.map(name => outcome.riders[name] || 0),
+      ...SOURCE_RIDER_KEYS.map(name => outcome.sourceRiders[name] || 0)])].join('|');
   const previous = outcomes.get(key);
   if (previous) previous.probability += outcome.probability;
   else outcomes.set(key, outcome);
@@ -121,16 +194,19 @@ function touchRidersPresent(p) {
   };
 }
 
-// Returns uncapped damage plus the Life Steal marginals. `outcomes` retain uncapped raw drain,
-// the attacker's record each heal leaves, which a repeated call such as Haste reads, and one
-// uncapped HP accumulator per placed rider.
+// Exact native categories and the source record each heal leaves for a repeated call.
+// Full output also retains the uncapped rider and healing histories.
 function convolveTouchAttacks(dist, atkFigs, p) {
+  return cachedCombatAttack(p, 'touch', [dist, atkFigs, p],
+    () => buildTouchAttack(dist, atkFigs, p));
+}
+
+function buildTouchAttack(dist, atkFigs, p) {
   if (!isMoM131CellState(p.sourceState)) {
     throw new Error('convolveTouchAttacks: the attacking side carries no MoM 1.31 battle record '
       + '(`mom131CellState`, `engine.js`).');
   }
   const present = touchRidersPresent(p);
-  const retained = probability => probability > 0;
   const categoryFor = kind => {
     if (kind === DMG_REGULAR) return 'normalDamage';
     if (kind === DMG_UNDEATH) return 'undeadDamage';
@@ -138,45 +214,13 @@ function convolveTouchAttacks(dist, atkFigs, p) {
   };
   const conventionalCategory = categoryFor(p.conventionalKind);
   const poisonCategory = categoryFor(p.poisonKind);
-  const zeroRiders = {};
-  for (const key of TOUCH_RIDER_KEYS) if (present[key]) zeroRiders[key] = 0;
-  const zeroSourceRiders = {};
-  if (present.lifeSteal) zeroSourceRiders.lifeStealHeal = 0;
-  let outcomes = [];
-  // The attack call supplies the conventional damage's bucket.
-  for (let index = 0; index < dist.length; index++) {
-    if (!retained(dist[index])) continue;
-    const damage = index + distributionOffset(dist);
-    outcomes.push({ probability: dist[index], damage,
-      state: p.sourceState,
-      rawDrain: 0, healedDamage: 0,
-      irrecoverableDamage: 0,
-      undeadDamage: 0,
-      normalDamage: 0,
-      [conventionalCategory]: damage,
-      riders: { ...zeroRiders, melee: damage },
-      sourceRiders: zeroSourceRiders });
-  }
-  const addDamage = (riderDist, category, riderKey) => {
-    if (!riderDist) return;
-    const next = [];
-    // A newly introduced rider distinguishes every Cartesian pair. An existing rider
-    // can reach the same category/rider sums by several paths (ordinary + Death Gaze).
-    const merged = outcomes.some(outcome => outcome.riders[riderKey] !== 0) ? new Map() : null;
-    for (const outcome of outcomes) {
-      for (let index = 0; index < riderDist.length; index++) {
-        const damage = index + distributionOffset(riderDist);
-        const probability = outcome.probability * riderDist[index];
-        if (!retained(probability)) continue;
-        const value = { ...outcome, probability, damage: outcome.damage + damage,
-          [category]: outcome[category] + damage,
-          riders: addRiderValue(outcome.riders, riderKey, damage) };
-        if (merged) addTouchOutcome(merged, value);
-        else next.push(value);
-      }
-    }
-    outcomes = merged ? [...merged.values()] : next;
+  const components = [{dist, category: conventionalCategory, rider: 'melee'}];
+  const addDamage = (dist, category, rider) => {
+    if (dist) components.push({dist, category, rider});
   };
+  let heals = null;
+  const finish = () => collapseTouchOutcomes(assembleTouchOutcomes(components, heals,
+    p.sourceState, present, !!p.kernels?.meansOnly), !!heals, present);
   // ENGINE-CLAIM[touchStoningGazeBucket]
   // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
   // A call reaching the Stoning Gaze loop rolls over the defender's record figures and adds
@@ -185,7 +229,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
   addDamage(p.stoningGazeDist, 'irrecoverableDamage', 'stoningGaze');
   addDamage(p.deathGazeDist, 'normalDamage', 'melee');
   if (atkFigs <= 0) {
-    return collapseTouchOutcomes(outcomes, false, present);
+    return finish();
   }
   if (p.poisonStr > 0 && p.poisonFail > 0) {
     addDamage(calcResistDmgDist(atkFigs * p.poisonStr, p.poisonFail),
@@ -204,24 +248,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
       'normalDamage', 'deathTouch');
   }
   if (p.lifeStealMod != null) {
-    const next = [];
-    const healPaths = calcDosLifeStealHealOutcomes(atkFigs, p.lifeStealRes, p.lifeStealMod,
-      p.sourceState);
-    for (const outcome of outcomes) {
-      for (const heal of healPaths) {
-        const probability = outcome.probability * heal.probability;
-        if (!retained(probability)) continue;
-        next.push({ ...outcome, probability, state: heal.state,
-          damage: outcome.damage + heal.rawDrain,
-          undeadDamage: outcome.undeadDamage + heal.rawDrain,
-          rawDrain: outcome.rawDrain + heal.rawDrain,
-          healedDamage: outcome.healedDamage + heal.healedDamage,
-          riders: addRiderValue(outcome.riders, 'lifeSteal', heal.rawDrain),
-          sourceRiders: addRiderValue(outcome.sourceRiders, 'lifeStealHeal',
-            heal.healedDamage) });
-      }
-    }
-    outcomes = next;
+    heals = calcDosLifeStealHealOutcomes(atkFigs, p.lifeStealRes, p.lifeStealMod, p.sourceState);
   }
   // ENGINE-CLAIM[touchDestructionBucket]
   // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
@@ -232,7 +259,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
       'irrecoverableDamage', 'destruction');
   }
   addDamage(p.immDist, 'normalDamage', 'immolation');
-  return collapseTouchOutcomes(outcomes, p.lifeStealMod != null, present);
+  return finish();
 }
 
 // The keys a phase row draws, in display order, from the presence map `convolveTouchAttacks`
@@ -307,21 +334,18 @@ function collapseTouchOutcomes(outcomes, hasLifeSteal, present) {
 // Resolve a repeat from each prior outcome's source record, accumulating both calls' riders.
 function repeatTouchAttack(first, baseDist, atkFigs, spec) {
   const outcomes = new Map();
-  const strikes = new Map();
   let ridersPresent = first.ridersPresent || [];
   let sourceRidersPresent = first.sourceRidersPresent || [];
   for (const prior of first.outcomes) {
-    const key = mom131CellStateKey(prior.state);
-    if (!strikes.has(key)) strikes.set(key, convolveTouchAttacks(baseDist, atkFigs,
-      { ...spec, sourceState: prior.state }));
-    const next = strikes.get(key);
+    const next = convolveTouchAttacks(baseDist, atkFigs, {...spec, sourceState: prior.state});
     ridersPresent = unionRidersPresent(ridersPresent, next.ridersPresent);
     sourceRidersPresent = unionSourceRidersPresent(sourceRidersPresent,
       next.sourceRidersPresent);
     for (const after of next.outcomes) {
       const probability = prior.probability * after.probability;
       if (probability <= 0) continue;
-      addTouchOutcome(outcomes, combineRepeatedTouchOutcome(prior, after, probability));
+      addTouchOutcome(outcomes, combineRepeatedTouchOutcome(prior, after, probability),
+        !!spec.kernels?.meansOnly);
     }
   }
   const collapsed = collapseTouchOutcomes([...outcomes.values()], spec.lifeStealMod != null, null);
@@ -361,6 +385,14 @@ function combineRepeatedTouchOutcome(prior, after, probability) {
 //     (131:0x99876), so a heal that restores a figure does not add it.
 function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlock,
                                touchSpec, defInvulnBonus, blurChance, doubleStrike) {
+  return cachedCombatAttack(touchSpec, 'melee', [fearDist, maxFigs, isDoom, atk, toHit,
+    def, toBlock, touchSpec, defInvulnBonus, blurChance, doubleStrike],
+    () => buildMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlock,
+      touchSpec, defInvulnBonus, blurChance, doubleStrike));
+}
+
+function buildMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlock,
+                               touchSpec, defInvulnBonus, blurChance, doubleStrike) {
   if (doubleStrike !== false && doubleStrike !== 'rereadsFigures'
       && doubleStrike !== 'sameFigures') {
     throw new Error(`calcMeleeTouchOutcome: ${JSON.stringify(doubleStrike)} is not a Haste `
@@ -376,12 +408,7 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
   const firstOutcomes = [];
   const statefulDoubleStrike = doubleStrike !== false && touchSpec.lifeStealMod !== null;
   const lo = fearDist ? 0 : maxFigs;
-  const strikes = new Map();
-  const resolveStrike = (k, spec) => {
-    const key = `${k}|${mom131CellStateKey(spec.sourceState)}`;
-    if (!strikes.has(key)) strikes.set(key, convolveTouchAttacks(strikeDist(k), k, spec));
-    return strikes.get(key);
-  };
+  const resolveStrike = (k, spec) => convolveTouchAttacks(strikeDist(k), k, spec);
   const strikeDist = k => {
     if (k <= 0 || atk <= 0) return [1];
     if (isDoom) return calcDoomDist(k, atk);
@@ -399,7 +426,7 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
         const next = resolveStrike(k, { ...touchSpec, sourceState: prior.state });
         for (const after of next.outcomes) {
           addTouchOutcome(repeated, combineRepeatedTouchOutcome(prior, after,
-            prior.probability * after.probability));
+            prior.probability * after.probability), !!touchSpec.kernels?.meansOnly);
         }
       }
       tOut = { ...collapseTouchOutcomes([...repeated.values()], false, null),
@@ -435,7 +462,8 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
       for (const after of second.outcomes) {
         const probability = prior.probability * after.probability;
         if (probability <= 0) continue;
-        addTouchOutcome(repeatedOutcomes, combineRepeatedTouchOutcome(prior, after, probability));
+        addTouchOutcome(repeatedOutcomes, combineRepeatedTouchOutcome(prior, after, probability),
+          !!touchSpec.kernels?.meansOnly);
       }
     }
     const collapsed = collapseTouchOutcomes([...repeatedOutcomes.values()],

@@ -293,10 +293,9 @@ function gazeTouchParams(dosCall, gazeActive, selfSleep, wantChains) {
   };
 }
 
-// The combat-time field `resolveCombat` adds to each unit before its phases run: the version it
-// resolves under. Calculator orchestration, not an engine routine.
-function normalizeCombatUnit(unit, version) {
-  return Object.assign({}, unit, { combatVersion: version });
+// Resolution-local settings and caches; the prepared unit remains unchanged.
+function normalizeCombatUnit(unit, version, kernels) {
+  return Object.assign({}, unit, { combatVersion: version, kernels });
 }
 
 // The battle record the port published for this side at the click (`dosCombatUnitViews`), with
@@ -367,7 +366,7 @@ function buildThrownPhase(active, params) {
       const aImmTDist = !(aImmSpell && tFigs > 0) ? null
         : dosSpellDamageDist(aImmSpell, context.targetState);
       const touchSpec = {
-        ...dosTouchSpec(aTouch),
+        ...dosTouchSpec(aTouch), kernels: a.kernels,
         targetHP: tgt.hp,
         immDist: aImmTDist,
         sourceState: context.sourceState,
@@ -403,7 +402,7 @@ function meleeStrikeCompute(params, fearFor, doubleStrike) {
       : dosSpellDamageDist(aImmSpell, context.targetState);
     const o = calcMeleeTouchOutcome(fearFor(sAlive, tFigs), sAlive, aDoomsB, a.atk,
       a.toHitMelee, bDefVsA, bToBlockVsAMelee,
-      { ...dosTouchSpec(aTouch), targetHP: tgt.hp, immDist: aImmMDist,
+      { ...dosTouchSpec(aTouch), kernels: a.kernels, targetHP: tgt.hp, immDist: aImmMDist,
         sourceState: context.sourceState },
       bInvulnBonus, bBlurChance, doubleStrike);
     return { ...o, dist: o.damageDist };
@@ -453,7 +452,7 @@ function buildCounterPhase(params) {
       const bFear = bFearForCell(sAlive, callTargetFigures(context.sourceState));
       const o = calcMeleeTouchOutcome(bFear, sAlive, bDoomsA,
         bBlackSleep ? 0 : b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
-        { ...dosTouchSpec(bTouch), targetHP: tgt.hp, immDist: bImmMDist,
+        { ...dosTouchSpec(bTouch), kernels: b.kernels, targetHP: tgt.hp, immDist: bImmMDist,
           sourceState: context.sourceState },
         aInvulnBonus, aBlurChance, bCounterHaste ? 'sameFigures' : false);
       return { ...o, dist: o.damageDist };
@@ -505,6 +504,7 @@ function gazeCallCompute(gazer, target, params) {
     const immDist = !(immSpell && callTargetFigures(context.targetState) > 0) ? null
       : dosSpellDamageDist(immSpell, context.targetState);
     const spec = {
+      kernels: gazer.kernels,
       conventionalKind: touch.conventionalKind,
       poisonKind: touch.poisonKind,
       poisonStr: touch.poisonWith ? touch.poisonStr : 0, poisonFail: touch.poisonFail,

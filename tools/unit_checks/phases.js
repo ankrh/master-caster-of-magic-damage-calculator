@@ -38,6 +38,51 @@ function runPhaseChecks(ctx) {
   })()`);
   assert(signedMarginal, 'melee marginal preserves the signed values of its retained paths');
 
+  const attackModes = evalInContext(ctx, `(() => {
+    const record = { damage: [0, 0, 0], front_figure_damage: 0,
+      Cur_Figures: 2, Extra_Hits: 0, hits: 4 };
+    const sourceState = mom131CellState(record, [0, 0, 0], {});
+    const spec = { sourceState, targetHP: 4, lifeStealMod: null,
+      conventionalKind: DMG_REGULAR, poisonKind: DMG_UNDEATH,
+      poisonStr: 1, poisonFail: 0.5, stoningFail: 0.5, deathTouchFail: 0.5,
+      immDist: Object.assign([0.5, 0.5], {offset: -2}) };
+    const full = convolveTouchAttacks([0.5, 0.5], 2,
+      {...spec, kernels: createCombatKernels(false)});
+    const kernels = createCombatKernels(true);
+    const compact = convolveTouchAttacks([0.5, 0.5], 2, {...spec, kernels});
+    const categories = result => {
+      const map = new Map();
+      for (const o of result.outcomes) {
+        const key = [o.normalDamage, o.undeadDamage, o.irrecoverableDamage].join();
+        map.set(key, (map.get(key) || 0) + o.probability);
+      }
+      return map;
+    };
+    const expected = categories(full), actual = categories(compact);
+    const otherSource = mom131CellState(record, [0, 0, 0], {});
+    const sourceResult = convolveTouchAttacks([0.5, 0.5], 2,
+      {...spec, kernels, sourceState: otherSource});
+    const pending = mom131CellState(record, [1, 0, 0], sourceState.heals);
+    const pendingResult = convolveTouchAttacks([0.5, 0.5], 2,
+      {...spec, kernels, sourceState: pending});
+    const shifted = convolveTouchAttacks(Object.assign([0.5, 0.5], {offset: -3}),
+      2, {...spec, kernels});
+    return {
+      same: expected.size === actual.size && [...expected].every(([k,p]) => actual.get(k) === p),
+      smaller: compact.outcomes.length < full.outcomes.length,
+      source: sourceResult.outcomes.every(o => o.state.heals === otherSource.heals),
+      pending: pendingResult.outcomes.every(o => o.state.pending[0] === 1),
+      offset: expectedDamage(shifted.dist) - expectedDamage(compact.dist),
+      riders: full.outcomes.some(o => o.riders.poison > 0 && o.riders.immolation < 0),
+    };
+  })()`);
+  assert(attackModes.same && attackModes.smaller,
+    'category aggregation preserves the joint native damage buckets while eliminating rider histories');
+  assert(attackModes.source && attackModes.pending,
+    'attack reuse distinguishes healing preparations and pending damage');
+  assertClose(attackModes.offset, -3, 'attack reuse distinguishes signed PMF offsets', 1e-12);
+  assert(attackModes.riders, 'full attacks retain separate signed rider histories');
+
   // Output-mode equivalence is a solver property: synthetic kernels isolate history
   // weighting, native signed category stores, caps and terminal variable elimination.
   const terminalModes = evalInContext(ctx, `(() => {
