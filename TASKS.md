@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F583** | Investigate MoM 1.31 melee/ranged matrix computation time and responsiveness; measure bottlenecks and recommend remedies. Category: other. |
-| 4 | **F559** | F544's open questions. Optional, low priority. Category: binary reconstruction. |
 | 5 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 6 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 7 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -149,10 +148,6 @@ Report reproducible measurements and recommend remedies with their tradeoffs, in
 whether filtering earlier, caching, dividing work, progress or cancellation would help.
 Preserve exact distributions and version semantics. This task investigates and recommends;
 implementation is scoped from the findings.
-
-## F559 — F544 open questions
-
-Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **binary reconstruction**. Optional, low priority. F580 supplies both grid setup bodies and their wrapper; F424/F426 establish the normal setup path, initial `+0x39C` coverage and direct `+0x56A = 0x81` producers. Remaining questions in `F544.grid-fill.evidence.md`: alternate-wrapper reachability before row-pointer setup, far allocation extents, later class writers, Earth to Mud's reachable 8-bit wrap and edge centres, and unresolved names. None changes F544's answer.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
