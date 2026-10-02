@@ -16,10 +16,9 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F585** | Settle fixed preparation context, Sailing/city zero rules and predetermined positioning impossibilities; draft required contract changes. Category: decision. |
-| 2 | **F586** | Audit all external reads in MoM 1.31 preparation and establish the own-unit/matchup boundary. Needs F585. Category: other. |
+| 2 | **F586** | Audit all external reads in MoM 1.31 preparation and establish the own-unit/matchup boundary. Category: other. |
 | 3 | **F587** | Standalone opponent-independent unit preparation, native requests/traces and stable custom identities. Needs F586. Category: other. |
-| 4 | **F588** | Separate targeting, water participation and abstract wall/distance geometry from preparation. Needs F585 and F587. Category: other; approved deviations are workaround. |
+| 4 | **F588** | Separate targeting, water participation and abstract wall/distance geometry from preparation. Needs F587. Category: other; approved deviations are workaround. |
 | 5 | **F589** | Derive effective attack parameters from immutable prepared units in the matchup stage. Needs F587 and F588. Category: other. |
 | 6 | **F590** | Move existing Life Steal transition generation out of preparation without changing numerical results. Needs F589. Category: other. |
 | 7 | **F591** | Migrate calculator/matrices to prepare once and resolve matchups separately; remove the interim cache/interface. Needs F587-F590. Category: other. |
@@ -150,24 +149,12 @@ Other builds wait for their ports; Warlord's larger roster informs scaling analy
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
 
-### F585 — Fix preparation context and zero-result semantics
-
-Category: **decision**. Specify the accepted per-cell rule: either unit Sailing plus
-selected city enchantments returns zero with a reason rather than preparing alternative city
-stat states. City-wall positioning may also return zero for predetermined impossibilities.
-Define the exact treatment of walls, city positions, distance and impossible combinations,
-including whether they trigger the Sailing refusal. Establish city context from fixed settings,
-and define preparation for a unit whose eventual matchup cannot proceed. Draft exact changes
-to conflicting Rulings/deviations in `CLAUDE.md` through `PROPOSALS.md`; approval of this task
-does not authorize editing the contract. Completion: concrete semantics and required contract
-changes settled before dependent behavior changes.
-
 ### F586 — Audit the unit preparation boundary
 
-Category: **other**. Needs F585. Trace every external read in the supported MoM 1.31 preparation
+Category: **other**. Trace every external read in the supported MoM 1.31 preparation
 chain, including spell admission/continuations, wizard globals, side bonuses, combat-start
 passes and water entry. Classify reads as own-card inputs, fixed context or matchup queries.
-Verify whether water changes numerical stats beyond the city effects covered by F585; do not
+Verify whether water changes numerical stats beyond the city effects covered by the Sailing/city deviation; do not
 assume it only affects participation. Establish how native order and traces survive isolation.
 Completion: an explicit input/output boundary and all residual opponent dependencies resolved
 or named. Necessary missing binary evidence is scoped as separate reconstruction work under
@@ -180,14 +167,14 @@ using the existing ported native routines, admission and request order. Preserve
 abilities, healing record and modifier traces. Make custom type identities stable independently
 of the opponent. Neither an opponent roster entry nor its profile is an input or cache key.
 Completion: changing the opponent leaves the prepared object identical under fixed settings;
-preserve results except for the explicitly approved F585 changes.
+preserve results except for the approved Rulings and deviations.
 
 ### F588 — Matchup targeting and abstract geometry
 
-Category: **other**; a deliberate behavioral deviation is **workaround**. Needs F585 and F587.
+Category: **other**; a deliberate behavioral deviation is **workaround**. Needs F587.
 Represent distance, each side's city-position category and wall condition explicitly. Move
 water participation, visibility, click eligibility, exchange selection and wall-crossing queries
-out of preparation. Replace literal XY-pair searching according to F585's agreed semantics,
+out of preparation. Replace literal XY-pair searching according to CLAUDE.md's Rulings and deviations,
 preserving the native attack-specific modifiers and reporting zero-result reasons.
 Completion: these queries read prepared units without rerunning or mutating their stat chain.
 
@@ -213,7 +200,7 @@ results and no return to per-matchup unit preparation.
 
 Category: **other**. Needs F587-F590. Migrate the single calculator and both matrices to the
 two-stage interface. Prepare each distinct attacker and defender once per run; evaluate cells
-from those immutable objects and apply F585's zero rules per cell. Remove the interim
+from those immutable objects and apply the contracted zero-result rules per cell. Remove the interim
 pair-context preparation cache and retired combined interface rather than retaining a second
 calculation path. Verify preparation counts, opponent independence, no mutation across cells,
 modifier traces and result equivalence outside approved deviations. Use existing suites and

@@ -159,13 +159,6 @@ Where the calculator cannot know what happened before the click, these rulings d
   reads it at `0x985B2`).
 - The MoM 1.31 Haste repeat's stale read of battle unit 3's ranged type (`131:0x9936C`) is taken
   as not magic, so the attacker's own Caster flag decides between the mana and ammunition branches.
-- If either card's unit has Sailing, the combat square is water. No city, city enchantment or
-  city condition applies to that matchup. Otherwise the combat square's terrain selects no
-  special rule: an engine test of the square's terrain class (MoM 1.31 `0xED6A5`, and
-  `0x9E8C0`'s tests of the square's grid word) takes the answer that selects none. The square
-  then holds a city exactly when a control states one: a card standing inside the city,
-  city walls other than None, or a city enchantment. A city combat is the one the strategic
-  attacker's overland move into the city starts (MoM 1.31: `g_9284` 1, `g_9286` the city's index).
 - Damage Taken is the damage the unit has when the click is made. Healing the engine applies
   before the click, such as MoM 1.31's preparation-pass Regeneration (`Battle_Unit_Heal` at
   `0x6CB4D`), does not reduce it. The unit is taken to enter the combat undamaged and to have
@@ -182,12 +175,6 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A click the game would not let the player make is still modelled: the engine's own targeting
   tests decide whether the attack can be made, and a refused attack deals no damage to either
   side and names the test that refused it.
-- Each card states where its unit stands: outside the city, on one of the twelve wall squares of
-  the city's 4x4, or on one of its four inner squares. The two units stand on squares of those
-  kinds at the click's distance, on a pair on which the engine lets the click be made wherever
-  such a pair exists; which pair beyond that is not in scope. A combination no two such
-  squares allow, such as a melee attack between a square outside and an inner square, is a
-  refused click: it deals no damage to either side and names why.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher. Damaged city walls are walls whose every segment is damaged.
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
@@ -198,6 +185,26 @@ Where the calculator cannot know what happened before the click, these rulings d
 In MoM 1.31, each Received holy bonus and Received res. to all control states the strongest contribution supplied by off-card units of that card’s original side. Received res. to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 
 In MoM 1.31, the battlefield builder’s incoming g_D380 and g_D382 words are their executable file-image values, both zero. Values retained from earlier combats are not stated. The current combat’s ported stores then run in native order.
+
+- In every version, city context is fixed before preparing units. A city is present exactly
+  when City walls is not None or a city enchantment is selected. City positions alone do not
+  state a city. Fixed settings include both sides' City positions, distance, wall condition,
+  city enchantments and Strategic defender; changing either roster selection does not change
+  them. Sailing does not remove the stated city context; the Sailing/city deviation below
+  decides the matchup. With no stated city, either unit's Sailing states water. Without
+  Sailing, the combat square's terrain selects no special rule: an engine test of its terrain
+  class (MoM 1.31 `0xED6A5`, and `0x9E8C0`'s grid-word tests) takes the answer that selects
+  none. A city combat is the strategic attacker's overland move into the city
+  (MoM 1.31: `g_9284` 1, `g_9286` the city's index).
+
+- In every version, City positions describe placement within an independently stated city;
+  they do not establish city combat. With no city, position selections are ignored. With a
+  city, each card states Outside, Wall or Inner, and each engine routine decides whether
+  that position matters to its effect. The units stand at the click's distance on a pair
+  of squares of those kinds on which the engine allows the attack wherever such a pair
+  exists, including native gate and ability exceptions. If no compatible pair exists,
+  both sides deal zero damage with a reason. In MoM 1.31, Wall names the twelve boundary
+  squares of the city's 4x4 and Inner its four inner squares, whether walls are present or not.
 
 ## Deliberate deviations
 
@@ -218,6 +225,12 @@ named as one when it is proposed, and listed here.
   deterministic `SpellMysticSurge.CAS` tail. The script's random draw loop writes nothing, so the
   modelled outcome is the one where every draw was a no-op. Effects marked beside Mystic Surge are
   ordinary requests, not draws.
+- **Sailing with a stated city refuses the matchup in every version.** If either unit has
+  Sailing and the fixed settings state a city, both sides deal zero damage, with a reason
+  naming Sailing and the city settings. The calculator does not suppress city effects or
+  prepare an alternative stat state for that cell. With no stated city, the version's native
+  water-participation tests decide admission. Unsupported inputs remain unsupported, with
+  no calculated result; this deviation cannot turn them into supported zero results.
 
 ## Architecture
 
@@ -314,6 +327,13 @@ three groups: immunities, then buffs, then debuffs. That way a marked immunity o
 identity-changing buff is in place when a debuff's own admission runs. The calculator has no
 cast history, so the order within each group is an assumed cast order. It is declared once in
 the request list and treated as a ruling rather than a derivation.
+
+Prepare each unit from its own card and the fixed settings independently of its opponent.
+Preparation retains its native request order and modifier traces even when the eventual
+matchup is refused; refusal does not suppress preparation or substitute zero stats.
+Source gaps remain unsupported. Matchup queries decide participation, visibility, targeting,
+attack selection and wall crossing without mutating or rerunning preparation. Abstract
+geometry preserves the City positions Ruling and each version's native attack modifiers.
 
 ## Input/output contract
 
