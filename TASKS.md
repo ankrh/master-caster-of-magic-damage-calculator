@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 2 | **F597** | Use conditional convolutions for repeated attacks, including every applicable Haste path. Needs F596. Category: other. |
 | 3 | **F598** | Extend conditional convolution and elimination across all applicable combat-phase boundaries. Needs F597. Category: other. |
-| 4 | **F599** | Move matrix matchup queries into workers using preparations sent once per worker. Category: other. |
 | 5 | **F600** | Schedule bounded cell batches across workers and measure complete matrices. Needs F598 and F599. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -165,18 +164,6 @@ Completion: all applicable multiphase paths benefit in both output modes where p
 validation covers joint-state correlations as well as published moments and phase/rider outputs.
 Measure representative combinations, including cases without Haste, and report which boundaries
 benefit, which cannot, and why. Remove superseded expansion paths.
-
-### F599 — Worker-side matrix matchup queries
-
-Category: **other**. Move matchup queries as well as combat resolution off the main thread in
-`Calculator/ui_matrix.js`. Send each required immutable preparation and fixed context once per
-worker, preserving the native record layouts and shared context identity needed by the query
-API. Reconstruct transport metadata without rerunning unit preparation. Reuse the same matchup
-API as the calculator and return cell ratios, unsupported reasons and refusal notes to the page.
-Keep rendering and UI state on the main thread.
-Completion: cell results and annotations match the existing path; preparations remain unchanged;
-measure preparation, startup/transport, worker queries, resolution and main-thread responsiveness
-separately. Retire the main-thread per-cell query/transport path.
 
 ### F600 — Bounded worker batches and end-to-end measurements
 

@@ -254,42 +254,36 @@ function predefinedMatrixUnitRows(prefix, enchantmentRows) {
     });
 }
 
-// One cell: the click of the attacker row's card on the defender column's card, through the
-// engine port. A click the port does not execute is a cell with no number and the reasons; a
-// click the engine refuses keeps its number, and the test that refused it is the cell's tooltip.
-// So is the engine's choice of exchange where it is not the matrix's mode (`dosClickExchange`,
-// `dos_run.js`): at distance 1 a MoM 1.31 click shoots or strikes as `Battle_Unit_Attack` decides.
-function matrixCellClick(attacker, defender, globals) {
-  const click = portResolvePrepared({ a: attacker.prepared, b: defender.prepared });
-  if (!click.supported) return { unsupported: click.unsupported };
-  const { refusal, exchange } = click.a.dos;
-  const note = refusal ? refusal.message
-    : exchange && exchange.ranged !== !!globals.rangedCheck ? exchange.message : null;
-  return { a: click.a, b: click.b, note };
-}
-
 let matrixCache = null;
 let activeMatrixMode = 'melee';
 let matrixWorkerBlobUrl = null;
 let closeMatrixModal = null;
 
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
-// as the main thread.
+// as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
+// their numbers and return the engine's explanation for the cell tooltip.
 const MATRIX_WORKER_HANDLER = `
-const healingSources = [];
+let preparations, opts;
 self.onmessage = function(e) {
-  const { pairs, opts, rowIndex, sources } = e.data;
-  healingSources.push(...sources);
+  if (e.data.type === 'initialize') {
+    preparations = dosRestorePreparedTransport(e.data.preparations);
+    opts = e.data.opts;
+    self.postMessage({ type: 'ready' });
+    return;
+  }
+  const { rowIndex } = e.data;
   const isRanged = opts.isRanged;
-  const reasons = pairs.map(() => null);
-  const ratios = pairs.map((pair, index) => {
-    if (!pair.a) return null;
-    for (const view of [pair.a, pair.b]) {
-      if (view.dos.healingSourceIndex !== undefined) {
-        view.dos.healingSource = healingSources[view.dos.healingSourceIndex];
-        delete view.dos.healingSourceIndex;
-      }
+  const reasons = preparations.defenders.map(() => null);
+  const notes = preparations.defenders.map(() => null);
+  const ratios = preparations.defenders.map((defender, index) => {
+    const pair = portResolvePrepared({ a: preparations.attackers[rowIndex], b: defender });
+    if (!pair.supported) {
+      reasons[index] = pair.unsupported;
+      return null;
     }
+    const { refusal, exchange } = pair.a.dos;
+    notes[index] = refusal ? refusal.message
+      : exchange && exchange.ranged !== isRanged ? exchange.message : null;
     const result = resolveCombat(pair.a, pair.b, { ...opts, outputMode: 'means' });
     if (result.unsupported) {
       reasons[index] = result.unsupported;
@@ -303,7 +297,7 @@ self.onmessage = function(e) {
     if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
     return pctToDefender / pctToAttacker;
   });
-  self.postMessage({ rowIndex, ratios, reasons });
+  self.postMessage({ rowIndex, ratios, reasons, notes });
 };
 `;
 
@@ -424,6 +418,9 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const rowRatios = new Array(attackers.length);
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
   const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
+  const preparations = dosPreparedTransport({
+    attackers: attackers.map(row => row.prepared), defenders: defenders.map(row => row.prepared),
+  });
 
   if (!matrixWorkerBlobUrl) {
     matrixWorkerBlobUrl = URL.createObjectURL(
@@ -435,55 +432,43 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     let nextRow = 0;
     let completedRows = 0;
     const workers = [];
-    const sourceRegistries = new WeakMap();
-
+    function fail(error) {
+      workers.forEach(worker => worker.terminate());
+      reject(error);
+    }
     function dispatchNext(worker) {
       if (nextRow >= attackers.length) return false;
       const rowIndex = nextRow++;
-      const registry = sourceRegistries.get(worker);
-      const sources = [];
-      const transportView = view => {
-        if (!view || !view.dos.healingSource) return view;
-        const { healingSource, ...dos } = view.dos;
-        if (!registry.has(healingSource)) {
-          registry.set(healingSource, registry.size);
-          sources.push(healingSource);
-        }
-        return { ...view, dos: { ...dos, healingSourceIndex: registry.get(healingSource) } };
-      };
-      const pairs = defenders.map((defender, defenderIndex) => {
-        const click = matrixCellClick(attackers[rowIndex], defender, globals);
-        if (click.unsupported) rowReasons[rowIndex][defenderIndex] = click.unsupported;
-        if (click.note) rowNotes[rowIndex][defenderIndex] = click.note;
-        return { a: transportView(click.a), b: transportView(click.b) };
-      });
-      worker.postMessage({ pairs, opts, rowIndex, sources });
+      worker.postMessage({ rowIndex });
       return true;
     }
 
-    for (let i = 0; i < numWorkers; i++) {
-      const worker = new Worker(matrixWorkerBlobUrl);
-      workers.push(worker);
-      sourceRegistries.set(worker, new Map());
-      worker.onmessage = (e) => {
-        rowRatios[e.data.rowIndex] = e.data.ratios;
-        e.data.reasons.forEach((reason, index) => {
-          if (reason) rowReasons[e.data.rowIndex][index] = reason;
-        });
-        if (++completedRows === attackers.length) {
-          workers.forEach(w => w.terminate());
-          resolve();
-        } else {
-          dispatchNext(worker);
-        }
-      };
-      worker.onerror = (err) => {
-        console.error('Matrix worker error:', err);
-        workers.forEach(w => w.terminate());
-        reject(err);
-      };
-      dispatchNext(worker);
-    }
+    try {
+      for (let i = 0; i < numWorkers; i++) {
+        const worker = new Worker(matrixWorkerBlobUrl);
+        workers.push(worker);
+        worker.onmessage = (e) => {
+          try {
+            if (e.data.type === 'ready') { dispatchNext(worker); return; }
+            rowRatios[e.data.rowIndex] = e.data.ratios;
+            rowReasons[e.data.rowIndex] = e.data.reasons;
+            rowNotes[e.data.rowIndex] = e.data.notes;
+            if (++completedRows === attackers.length) {
+              workers.forEach(w => w.terminate());
+              resolve();
+            } else {
+              dispatchNext(worker);
+            }
+          } catch (error) { fail(error); }
+        };
+        worker.onerror = (err) => {
+          console.error('Matrix worker error:', err);
+          fail(err);
+        };
+        worker.onmessageerror = () => fail(new Error('Matrix worker result could not be deserialized.'));
+        worker.postMessage({ type: 'initialize', preparations, opts });
+      }
+    } catch (error) { fail(error); }
   });
 
   const rows = attackers.map((attackerInfo, attackerIndex) => ({

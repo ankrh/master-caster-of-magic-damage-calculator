@@ -68,7 +68,7 @@ async function main() {
           return filterMeleeMatrixIndexes(rows.map((_,i)=>i), rows, [prefilter.toLowerCase()]).map(i=>rows[i]);
         };
       }
-      for (const name of ['dosTranslatePreparation', 'dosPrepareUnit', 'dosMatchPreparedUnits', 'dosCombatUnitViews', 'dosLifeStealTransition', 'dosRunLifeStealHeal']) {
+      for (const name of ['dosTranslatePreparation', 'dosPrepareUnit', 'dosPreparedTransport', 'dosMatchPreparedUnits', 'dosCombatUnitViews', 'dosLifeStealTransition', 'dosRunLifeStealHeal']) {
         const original = window[name];
         window[name] = function(...args) {
           const start = performance.now();
@@ -80,45 +80,51 @@ async function main() {
         };
       }
       const keepTop = (list, entry) => { list.push(entry); list.sort((a, b) => b.ms - a.ms); list.length = Math.min(list.length, 12); };
-      const originalCell = matrixCellClick;
-      matrixCellClick = function(a, b, globals, ...rest) {
-        const start = performance.now();
-        const result = originalCell(a, b, globals, ...rest);
-        const p = window.profile;
-        if (p) { const ms = performance.now() - start; p.pairMs += ms; p.pairs++;
-          keepTop(p.slowPairs, { a: a.label, b: b.label, ms }); }
-        return result;
-      };
       const originalSource = matrixWorkerSource;
       matrixWorkerSource = function() {
-        return originalSource() + `\n
+        return 'const profileImportStart = performance.now();\n' + originalSource() + `\n
+          const profileImportMs = performance.now() - profileImportStart;
           let stats;
+          const originalQuery = portResolvePrepared;
+          portResolvePrepared = function(pair) {
+            const t = performance.now();
+            try { return originalQuery(pair); }
+            finally { stats.queryMs += performance.now()-t; stats.queries++; }
+          };
           const originalResolve = resolveCombat;
           resolveCombat = function(a,b,opts) {
             const t = performance.now(); const result = originalResolve(a,b,opts);
             const ms = performance.now()-t; stats.resolveMs += ms; stats.cells++;
-            if(ms>1000) console.log('PROFILE slow cell '+JSON.stringify({row:stats.row,index:stats.indexes.get(a),ms}));
-            stats.top.push({index:stats.indexes.get(a),ms}); stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
+            if(ms>1000) console.log('PROFILE slow cell '+JSON.stringify({row:stats.row,index:stats.queries-1,ms}));
+            stats.top.push({index:stats.queries-1,ms}); stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
             return result;
           };
           const originalHandler = self.onmessage;
-          self.onmessage = function(e) { stats={start:performance.now(),row:e.data.rowIndex,resolveMs:0,cells:0,top:[],indexes:new Map(e.data.pairs.map((p,i)=>[p.a,i]))}; originalHandler(e); };
+          self.onmessage = function(e) { stats={start:performance.now(),row:e.data.rowIndex,queryMs:0,queries:0,resolveMs:0,cells:0,top:[]}; originalHandler(e); };
           const originalPost = self.postMessage.bind(self);
-          self.postMessage = function(message) { const {indexes,start,...timings}=stats; originalPost({...message,profile:{...timings,handlerMs:performance.now()-start}}); };
+          self.postMessage = function(message) { const {start,...timings}=stats; originalPost({...message,profile:{...timings,importMs:profileImportMs,handlerMs:performance.now()-start}}); };
         `;
       };
       const OriginalWorker = Worker;
       window.Worker = class extends OriginalWorker {
         constructor(...args) {
           super(...args);
+          this.createdAt = performance.now();
           this.addEventListener('message', e => {
             const p = window.profile; if (!p || !e.data.profile) return;
-            const s = e.data.profile; p.workerResolveMs += s.resolveMs; p.workerCells += s.cells; p.rowsDone++;
+            const s = e.data.profile;
+            if (e.data.type === 'ready') {
+              p.workerStartupMs.push(performance.now()-this.createdAt);
+              p.workerImportMs += s.importMs; p.workerRestoreMs += s.handlerMs;
+              return;
+            }
+            p.workerQueryMs += s.queryMs; p.workerQueries += s.queries;
+            p.workerResolveMs += s.resolveMs; p.workerCells += s.cells; p.rowsDone++;
             p.workerHandlerMs += s.handlerMs;
             p.workerRoundTripMs += performance.now() - this.sentAt;
             for (const entry of s.top) keepTop(p.slowResolution, { row: e.data.rowIndex, ...entry });
             if (performance.now() - p.lastLog > 15000) {
-              console.log('PROFILE ' + JSON.stringify({ seconds:(performance.now()-p.start)/1000, rows:p.rowsDone, pairs:p.pairs, pairSeconds:p.pairMs/1000 }));
+              console.log('PROFILE ' + JSON.stringify({ seconds:(performance.now()-p.start)/1000, rows:p.rowsDone, queries:p.workerQueries, querySeconds:p.workerQueryMs/1000 }));
               p.lastLog = performance.now();
             }
           });
@@ -138,9 +144,10 @@ async function main() {
       });
       observer.observe({ entryTypes: ['longtask'] });
       window.profileRun = async mode => {
-        const p = window.profile = { start:performance.now(), lastLog:performance.now(), pairMs:0, pairs:0,
+        const p = window.profile = { start:performance.now(), lastLog:performance.now(),
           postMs:0, renderMs:0, workerResolveMs:0, workerHandlerMs:0, workerRoundTripMs:0, workerCells:0, rowsDone:0,
-          slowPairs:[], slowResolution:[], longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null };
+          workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0, workerStartupMs:[],
+          slowResolution:[], longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null };
         let lastBeat = performance.now();
         const timer = setInterval(() => { const t = performance.now(); p.heartbeatMaxMs = Math.max(p.heartbeatMaxMs,t-lastBeat); lastBeat=t; }, 50);
         const snapshot = renderMatrixSnapshot;
@@ -209,7 +216,7 @@ async function main() {
     await new Promise(resolve => server.close(resolve));
   }
 }
-// The deployed build derives rows independently and has no matrixCellClick entry point.
+// The deployed build derives rows independently.
 // Measure its own functions rather than imposing the current port's call structure on it.
 async function measurePublic() {
   const browser = await chromium.launch({ channel:'chrome', headless:true });

@@ -7,7 +7,7 @@ const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = 
 // --- Matrix drawers ---
 const MATRIX_ROSTER_LIMIT = 40;
 
-// The custom row's card state is what the matrix hands the engine port (`matrixCellClick`,
+// The custom row's card state is what the matrix hands the engine port (`buildMatrixCache`,
 // `ui_matrix.js`), so it is read here directly: the card supplies the innate controls and the
 // special-value blocks, the matrix supplies the enchantments, the level, weapon, armor, position
 // and damage, and the click's globals come from the matrix's global box.
@@ -219,16 +219,43 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     card.dosSpecial.flags.lifeSteal = true;
     writeCardStateToControls('b', card, 'matrix healing transport');
     const NativeWorker = Worker;
-    const sources = [];
+    const preparations = [];
+    const dispatchKeys = [];
+    const source = matrixWorkerSource;
+    matrixWorkerBlobUrl = null;
+    matrixWorkerSource = () => source() + `
+      dosPrepareUnit = () => { throw new Error('Worker must not prepare units'); };
+      const query = portResolvePrepared;
+      portResolvePrepared = function(pair) {
+        if (!Object.isFrozen(pair.a) || !Object.isFrozen(pair.b)) throw new Error('Mutable preparation');
+        const before = JSON.stringify(pair);
+        const result = query(pair);
+        if (before !== JSON.stringify(pair)) throw new Error('Query changed preparations');
+        return result;
+      };
+    `;
     window.Worker = class extends NativeWorker {
-      postMessage(message) { sources.push(...message.sources); super.postMessage(message); }
+      postMessage(message) {
+        if (message.type === 'initialize') preparations.push(message.preparations);
+        else dispatchKeys.push(Object.keys(message));
+        super.postMessage(message);
+      }
     };
     const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), 'melee');
     window.Worker = NativeWorker;
+    matrixWorkerSource = source;
+    matrixWorkerBlobUrl = null;
     let maxDifference = 0;
+    let annotationsMatch = true;
     for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
-      const click = matrixCellClick(row.info, defender, matrixGlobalsForSide('a', 'melee', version));
-      if (!click.a) continue;
+      const click = portResolvePrepared({ a: row.info.prepared, b: defender.prepared });
+      if (!click.supported) {
+        annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(click.unsupported);
+        continue;
+      }
+      const { refusal, exchange } = click.a.dos;
+      const note = refusal ? refusal.message : exchange && exchange.ranged ? exchange.message : null;
+      annotationsMatch &&= row.cells[index].note === note;
       const result = resolveCombat(click.a, click.b, matrixCombatOptions('melee'));
       const a = result.aRemHP > 0 ? expectedDamage(result.totalDmgToA) / result.aRemHP : 0;
       const b = result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
@@ -236,11 +263,47 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
       const actual = row.cells[index].ratio;
       if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
     }
-    return { maxDifference, sources: sources.length, distinct: new Set(sources).size };
+    return { maxDifference, annotationsMatch, initializations: preparations.length, dispatchKeys,
+      sharedContext: preparations[0].value.attackers.every(a =>
+        preparations[0].value.defenders.every(b => a.context === b.context)) };
   });
-  expect(healingTransport.sources).toBeGreaterThan(0);
-  expect(healingTransport.distinct).toBe(healingTransport.sources);
+  expect(healingTransport.initializations).toBe(1);
+  expect(healingTransport.sharedContext).toBe(true);
+  expect(healingTransport.annotationsMatch).toBe(true);
+  expect(healingTransport.dispatchKeys.every(keys => keys.length === 1 && keys[0] === 'rowIndex')).toBe(true);
   expect(healingTransport.maxDifference).toBeLessThan(1e-9);
+  const annotations = await page.evaluate(async () => {
+    const version = document.getElementById('gameVersion').value;
+    unitDatabases[version] = [];
+    for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', []);
+    const reports = [];
+    for (const mode of ['melee', 'ranged']) for (const kind of ['unsupported', 'refusal']) {
+      const a = presetDefaultCardState('a', version);
+      const b = presetDefaultCardState('b', version);
+      writeCardStateToControls('a', a, 'matrix annotations');
+      writeCardStateToControls('b', b, 'matrix annotations');
+      matrixPropertyState = { a: kind === 'unsupported'
+        ? [{ key: 'damageTaken', enabled: true, value: 100 }]
+        : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] };
+      const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
+      const cell = cache.rows[0].cells[0];
+      const click = portResolvePrepared({ a: cache.rows[0].info.prepared, b: cache.defenders[0].prepared });
+      reports.push({ mode, kind, cell, expectedReasons: click.unsupported || null,
+        expectedNote: click.supported ? click.a.dos.refusal.message : null });
+    }
+    return reports;
+  });
+  for (const { kind, cell, expectedReasons, expectedNote } of annotations) {
+    expect(cell.unsupported).toEqual(expectedReasons);
+    expect(cell.note).toEqual(expectedNote);
+    if (kind === 'unsupported') {
+      expect(cell.ratio).toBeNull();
+      expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
+    } else {
+      expect(cell.ratio).not.toBeNull();
+      expect(cell.note).toContain('Attack refused');
+    }
+  }
   expectNoConsoleErrors(errors);
 });
 
