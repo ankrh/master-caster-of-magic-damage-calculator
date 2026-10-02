@@ -2612,3 +2612,536 @@ void Book_Build_Pages(int16_t per_page)
         g_book_page_count++;                                             /* 131:0x93103 */
     }
 }
+
+/* ================= F578: MoM 1.31 wizard retort reader and writer =================
+ * Source-shaped C, not a host program. Evidence: F578.retort-writers.evidence.md.
+ * u8/u16 truncate to the named width; s8/s16 reinterpret that width as signed.
+ * D8/D16(a) are live DS:u16(a) byte/little-endian-word lvalues;
+ * S8/S16(a) are the corresponding SS lvalues; F8(segment,a) is a far byte.
+ * Lxx = S16(BP-0xxx), Bxx = S8(BP-0xxx), Axx = S16(BP+0xxx).
+ * near(xx) = u16(BP-0xxx), without an implied SS segment.
+ * M16(a,b) is the low word of signed 16-bit multiplication.
+ * P() = M16(D16(F578_DS_UNKNOWN_C254),0x04C8);
+ * AP() = M16(A06,0x04C8); X(k) = u16(D16(F578_DS_UNKNOWN_C25A)+k);
+ * Y(k) = u16(D16(F578_DS_UNKNOWN_C258)+k); Q() = D16(0xBFBC).
+ * These are textual access expressions, not cached values or additional calls.
+ * n/d/cp carry SI/DI values; UNKNOWN temporaries carry expression intermediates.
+ * Calls use ordinary argument order, evaluated right-to-left as pushed. Callee
+ * effects and AX results are opaque. The source carries SI/DI across calls under
+ * their preservation convention; this packet does not verify each callee's ABI.
+ * Argument slots remain addressable SS memory, including after aliased writes.
+ * Return convention is unknown; void below makes no assertion about AX residue.
+ * DS and SS accesses are distinct. No pointer nonaliasing or capacity is assumed.
+ * Only 1.31 is reconstructed here; no other-build equivalence is claimed.
+ */
+
+#define F578_TEXT_SPACE 0x3646
+#define F578_DISPLAY_UNKNOWN_2B5 0x02B5
+#define F578_DISPLAY_UNKNOWN_2B6 0x02B6
+#define F578_DISPLAY_UNKNOWN_2C1 0x02C1
+#define F578_DISPLAY_UNKNOWN_2C2 0x02C2
+#define F578_DISPLAY_UNKNOWN_2C3 0x02C3
+#define F578_DISPLAY_UNKNOWN_2C4 0x02C4
+#define F578_DISPLAY_UNKNOWN_2BD 0x02BD
+#define F578_DISPLAY_UNKNOWN_2BB 0x02BB
+#define F578_DISPLAY_UNKNOWN_2B7 0x02B7
+#define F578_DISPLAY_UNKNOWN_2BC 0x02BC
+#define F578_DISPLAY_UNKNOWN_2B8 0x02B8
+#define F578_DISPLAY_UNKNOWN_2C5 0x02C5
+#define F578_DISPLAY_UNKNOWN_2C6 0x02C6
+#define F578_DISPLAY_UNKNOWN_2BE 0x02BE
+#define F578_DISPLAY_UNKNOWN_2BF 0x02BF
+#define F578_DISPLAY_UNKNOWN_2BA 0x02BA
+#define F578_DISPLAY_UNKNOWN_2C0 0x02C0
+#define F578_DISPLAY_UNKNOWN_2B9 0x02B9
+#define F578_DS_UNKNOWN_C254 0xC254
+#define F578_DS_UNKNOWN_BD8C 0xBD8C
+#define F578_DS_UNKNOWN_956E 0x956E
+#define F578_DS_UNKNOWN_958E 0x958E
+#define F578_DS_UNKNOWN_9ECB 0x9ECB
+#define F578_DS_UNKNOWN_BC06 0xBC06
+#define F578_DS_UNKNOWN_BC10 0xBC10
+#define F578_DS_UNKNOWN_BC1A 0xBC1A
+#define F578_DS_UNKNOWN_BC24 0xBC24
+#define F578_DS_UNKNOWN_A01C 0xA01C
+#define F578_TEXT_RELATIONS 0x3648
+#define F578_DS_UNKNOWN_35A4 0x35A4
+#define F578_DISPLAY_UNKNOWN_10F 0x010F
+#define F578_DS_UNKNOWN_BC08 0xBC08
+#define F578_DS_UNKNOWN_BC0A 0xBC0A
+#define F578_DS_UNKNOWN_BC0C 0xBC0C
+#define F578_DS_UNKNOWN_BC0E 0xBC0E
+#define F578_TEXT_TREATIES 0x3653
+#define F578_DS_UNKNOWN_35BA 0x35BA
+#define F578_DS_UNKNOWN_A022 0xA022
+#define F578_DISPLAY_UNKNOWN_319 0x0319
+#define F578_DISPLAY_UNKNOWN_31A 0x031A
+#define F578_DS_UNKNOWN_BC12 0xBC12
+#define F578_DS_UNKNOWN_BC14 0xBC14
+#define F578_DS_UNKNOWN_BC16 0xBC16
+#define F578_DS_UNKNOWN_BC18 0xBC18
+#define F578_TEXT_PERSONALITY 0x365D
+#define F578_DS_UNKNOWN_1FBC 0x1FBC
+#define F578_DS_UNKNOWN_9EE2 0x9EE2
+#define F578_DISPLAY_UNKNOWN_30E 0x030E
+#define F578_DS_UNKNOWN_BC1C 0xBC1C
+#define F578_DS_UNKNOWN_BC1E 0xBC1E
+#define F578_DS_UNKNOWN_BC20 0xBC20
+#define F578_DS_UNKNOWN_BC22 0xBC22
+#define F578_TEXT_OBJECTIVE 0x366A
+#define F578_DS_UNKNOWN_1FD4 0x1FD4
+#define F578_DS_UNKNOWN_9EE4 0x9EE4
+#define F578_DISPLAY_UNKNOWN_314 0x0314
+#define F578_DS_UNKNOWN_BC26 0xBC26
+#define F578_DS_UNKNOWN_BC28 0xBC28
+#define F578_DS_UNKNOWN_BC2A 0xBC2A
+#define F578_DS_UNKNOWN_BC2C 0xBC2C
+#define F578_DS_UNKNOWN_A220 0xA220
+#define F578_DS_UNKNOWN_A126 0xA126
+#define F578_TEXT_GP 0x3675
+#define F578_TEXT_MP 0x3678
+#define F578_DS_UNKNOWN_C25C 0xC25C
+#define F578_DS_UNKNOWN_C25A 0xC25A
+#define F578_DS_UNKNOWN_C256 0xC256
+#define F578_DS_UNKNOWN_BBC0 0xBBC0
+#define F578_DISPLAY_UNKNOWN_2FD 0x02FD
+#define F578_TEXT_FAME 0x367B
+#define F578_DS_UNKNOWN_BBCA 0xBBCA
+#define F578_DS_UNKNOWN_BBD4 0xBBD4
+#define F578_DS_UNKNOWN_BBDE 0xBBDE
+#define F578_DS_UNKNOWN_BBE8 0xBBE8
+#define F578_DS_UNKNOWN_BBF2 0xBBF2
+#define F578_DS_UNKNOWN_BBFC 0xBBFC
+#define F578_TEXT_EMPTY 0x35C8
+#define F578_DS_UNKNOWN_9F2E 0x9F2E
+#define F578_DS_UNKNOWN_130 0x0130
+#define F578_TEXT_AND 0x3680
+#define F578_TEXT_COMMA 0x3684
+#define F578_DS_UNKNOWN_BBCC 0xBBCC
+#define F578_DS_UNKNOWN_BBCE 0xBBCE
+#define F578_DS_UNKNOWN_BBD0 0xBBD0
+#define F578_DS_UNKNOWN_BBD2 0xBBD2
+#define F578_TEXT_PERIOD 0x3686
+#define F578_TEXT_HEROES 0x3688
+#define F578_DS_UNKNOWN_9F40 0x9F40
+#define F578_DS_UNKNOWN_9F42 0x9F42
+#define F578_TEXT_THE 0x368F
+#define F578_DS_UNKNOWN_19C 0x019C
+#define F578_DS_UNKNOWN_C258 0xC258
+#define F578_DS_UNKNOWN_9F24 0x9F24
+#define F578_DS_UNKNOWN_9F2C 0x9F2C
+#define F578_DS_UNKNOWN_9F2A 0x9F2A
+#define F578_DS_UNKNOWN_9EEE 0x9EEE
+
+/* 131:0x56E4C Compiler-only frame/register setup: [131:0x56E4C,131:0x56E54). UNKNOWN result convention; no explicit result assignment. */
+void UNKNOWN_56E4C(void)
+{
+    UNKNOWN_6637(near(0x1E), F578_TEXT_SPACE);                 /* 131:0x56E5C */
+
+    L54 = F578_DISPLAY_UNKNOWN_2B5;                                    /* 131:0x56E63 */
+    L52 = F578_DISPLAY_UNKNOWN_2B6;                                    /* 131:0x56E68 */
+    L50 = F578_DISPLAY_UNKNOWN_2C1;                                    /* 131:0x56E6D */
+    L4E = F578_DISPLAY_UNKNOWN_2C2;                                    /* 131:0x56E72 */
+    L4C = F578_DISPLAY_UNKNOWN_2C3;                                    /* 131:0x56E77 */
+    L4A = F578_DISPLAY_UNKNOWN_2C4;                                    /* 131:0x56E7C */
+    L48 = F578_DISPLAY_UNKNOWN_2BD;                                    /* 131:0x56E81 */
+    L46 = F578_DISPLAY_UNKNOWN_2BB;                                    /* 131:0x56E86 */
+    L44 = F578_DISPLAY_UNKNOWN_2B7;                                    /* 131:0x56E8B */
+    L42 = F578_DISPLAY_UNKNOWN_2BC;                                    /* 131:0x56E90 */
+    L40 = F578_DISPLAY_UNKNOWN_2B8;                                    /* 131:0x56E95 */
+    L3E = F578_DISPLAY_UNKNOWN_2C5;                                    /* 131:0x56E9A */
+    L3C = F578_DISPLAY_UNKNOWN_2C6;                                    /* 131:0x56E9F */
+    L3A = F578_DISPLAY_UNKNOWN_2BE;                                    /* 131:0x56EA4 */
+    L38 = F578_DISPLAY_UNKNOWN_2BF;                                    /* 131:0x56EA9 */
+    L36 = F578_DISPLAY_UNKNOWN_2BA;                                    /* 131:0x56EAE */
+    L34 = F578_DISPLAY_UNKNOWN_2C0;                                    /* 131:0x56EB3 */
+    L32 = F578_DISPLAY_UNKNOWN_2B9;                                    /* 131:0x56EB8 */
+
+    if (D16(F578_DS_UNKNOWN_C254) != D16(F578_DS_UNKNOWN_BD8C))                  /* 131:0x56EBD; CMP 131:0x56EC0; JE skip 131:0x56EC4 */
+        UNKNOWN_D1503();                             /* 131:0x56EC6 */
+
+    UNKNOWN_1278A();                                 /* 131:0x56ECB */
+    UNKNOWN_13913(X(0), Y(0), D16(F578_DS_UNKNOWN_956E));           /* 131:0x56EDC */
+    UNKNOWN_13913(X(0x0B), Y(0x0B), D16(F578_DS_UNKNOWN_958E));     /* 131:0x56EF6 */
+    UNKNOWN_C62F(0xEA);                              /* 131:0x56F02 */
+
+    B12 = 0x96;                                     /* 131:0x56F08 */
+    for (L02 = 1;                                   /* 131:0x56F0C; initial JMP 131:0x56F11 */
+         s16(L02) < 6;                              /* CMP 131:0x56F25; JL 131:0x56F29 */
+         L02 = u16(L02 + 1))                         /* 131:0x56F22 */
+    {
+        D8(near(0x12) + L02) = u8(B02 + 0xB1);        /* read 131:0x56F13; ADD8 131:0x56F16; write 131:0x56F20 */
+    }
+
+    UNKNOWN_C6BD(4, near(0x12));                     /* 131:0x56F33 */
+    UNKNOWN_C54E(4, 0x0F, 0, 0);                     /* 131:0x56F48 */
+    UNKNOWN_CA11(X(0x72), Y(0x0B), u16(P()+F578_DS_UNKNOWN_9ECB));  /* 131:0x56F6A */
+
+    D16(F578_DS_UNKNOWN_BC06) = 0xFFFF;                            /* 131:0x56F72 */
+    D16(F578_DS_UNKNOWN_BC10) = 0xFFFF;                            /* 131:0x56F78 */
+    D16(F578_DS_UNKNOWN_BC1A) = 0xFFFF;                            /* 131:0x56F7E */
+    D16(F578_DS_UNKNOWN_BC24) = 0xFFFF;                            /* 131:0x56F84 */
+
+    if (D16(F578_DS_UNKNOWN_C254) != D16(F578_DS_UNKNOWN_BD8C))                  /* CMP 131:0x56F8D; JNE enter 131:0x56F91; JMP skip 131:0x56F93 */
+    {
+        L14 = u16((s8(D8(P()+D16(F578_DS_UNKNOWN_BD8C)+F578_DS_UNKNOWN_A01C))
+                     + 0x64) / 0x14);               /* read 131:0x56FA4; CBW 131:0x56FA8; ADD 131:0x56FA9; signed IDIV 131:0x56FB0; store 131:0x56FB2 */
+        /* Division truncates toward zero. Its numerator is -28..227. */
+
+        UNKNOWN_C54E(1, 0x0F, 0, 0);                 /* 131:0x56FC3 */
+        UNKNOWN_6637(Q(), F578_TEXT_RELATIONS);                   /* 131:0x56FD3 */
+        UNKNOWN_65FE(Q(), near(0x1E));               /* 131:0x56FE2 */
+        UNKNOWN_65FE(Q(), D16(F578_DS_UNKNOWN_35A4+u16(L14<<1)));  /* 131:0x56FF6 */
+        UNKNOWN_CC63(X(0x3B), Y(0x19), Q());         /* 131:0x5700F */
+
+        D16(F578_DS_UNKNOWN_BC06) = F578_DISPLAY_UNKNOWN_10F;                        /* 131:0x57017 */
+        D16(F578_DS_UNKNOWN_BC08) = X(0x3B);                       /* 131:0x57023 */
+        D16(F578_DS_UNKNOWN_BC0A) = Y(0x19);                       /* 131:0x5702C */
+        D16(F578_DS_UNKNOWN_BC0C) = X(0x9F);                       /* 131:0x57035 */
+        D16(F578_DS_UNKNOWN_BC0E) = Y(0x20);                       /* 131:0x5703E */
+
+        UNKNOWN_6637(Q(), F578_TEXT_TREATIES);                   /* 131:0x57049 */
+        UNKNOWN_65FE(Q(), near(0x1E));               /* 131:0x57058 */
+        UNKNOWN_65FE(
+            Q(),
+            D16(F578_DS_UNKNOWN_35BA +
+                u16(u16(s8(D8(P()+D16(F578_DS_UNKNOWN_BD8C)+F578_DS_UNKNOWN_A022))) << 1)));
+                                                     /* byte read 131:0x5706D; CBW 131:0x57071; SHL 131:0x57072; call 131:0x5707E */
+        UNKNOWN_CC63(X(0x3B), Y(0x21), Q());         /* 131:0x57097 */
+
+        D16(F578_DS_UNKNOWN_BC10) = 0xFFFF;                        /* 131:0x5709F */
+        if (D8(P()+D16(F578_DS_UNKNOWN_BD8C)+F578_DS_UNKNOWN_A022) == 1)         /* CMP 131:0x570B3; JNE 131:0x570B8 */
+            D16(F578_DS_UNKNOWN_BC10) = F578_DISPLAY_UNKNOWN_319;                    /* 131:0x570BA */
+        if (D8(P()+D16(F578_DS_UNKNOWN_BD8C)+F578_DS_UNKNOWN_A022) == 2)         /* CMP 131:0x570CE; JNE 131:0x570D3 */
+            D16(F578_DS_UNKNOWN_BC10) = F578_DISPLAY_UNKNOWN_31A;                    /* 131:0x570D5 */
+
+        D16(F578_DS_UNKNOWN_BC12) = X(0x3B);                       /* 131:0x570E1 */
+        D16(F578_DS_UNKNOWN_BC14) = Y(0x21);                       /* 131:0x570EA */
+        D16(F578_DS_UNKNOWN_BC16) = X(0x9F);                       /* 131:0x570F3 */
+        D16(F578_DS_UNKNOWN_BC18) = Y(0x28);                       /* 131:0x570FC */
+
+        UNKNOWN_6637(Q(), F578_TEXT_PERSONALITY);                   /* 131:0x57107 */
+        UNKNOWN_65FE(Q(), near(0x1E));               /* 131:0x57116 */
+        UNKNOWN_65FE(Q(), D16(F578_DS_UNKNOWN_1FBC +
+                               u16(D16(P()+F578_DS_UNKNOWN_9EE2)<<1)));
+                                                     /* reads 131:0x57127, 131:0x5712D; call 131:0x57135 */
+        UNKNOWN_CC63(X(0x3B), Y(0x29), Q());         /* 131:0x5714E */
+
+        D16(F578_DS_UNKNOWN_BC1A) = u16(D16(P()+F578_DS_UNKNOWN_9EE2)+F578_DISPLAY_UNKNOWN_30E);  /* read 131:0x57160; write 131:0x57167 */
+        D16(F578_DS_UNKNOWN_BC1C) = X(0x3B);                       /* 131:0x57170 */
+        D16(F578_DS_UNKNOWN_BC1E) = Y(0x29);                       /* 131:0x57179 */
+        D16(F578_DS_UNKNOWN_BC20) = X(0x9F);                       /* 131:0x57182 */
+        D16(F578_DS_UNKNOWN_BC22) = Y(0x30);                       /* 131:0x5718B */
+
+        UNKNOWN_6637(Q(), F578_TEXT_OBJECTIVE);                   /* 131:0x57196 */
+        UNKNOWN_65FE(Q(), near(0x1E));               /* 131:0x571A5 */
+        UNKNOWN_65FE(Q(), D16(F578_DS_UNKNOWN_1FD4 +
+                               u16(D16(P()+F578_DS_UNKNOWN_9EE4)<<1)));
+                                                     /* reads 131:0x571B6, 131:0x571BC; call 131:0x571C4 */
+        UNKNOWN_CC63(X(0x3B), Y(0x31), Q());         /* 131:0x571DD */
+
+        D16(F578_DS_UNKNOWN_BC24) = u16(D16(P()+F578_DS_UNKNOWN_9EE4)+F578_DISPLAY_UNKNOWN_314);  /* read 131:0x571EF; write 131:0x571F6 */
+        D16(F578_DS_UNKNOWN_BC26) = X(0x3B);                       /* 131:0x571FF */
+        D16(F578_DS_UNKNOWN_BC28) = Y(0x31);                       /* 131:0x57208 */
+        D16(F578_DS_UNKNOWN_BC2A) = X(0x9F);                       /* 131:0x57211 */
+        D16(F578_DS_UNKNOWN_BC2C) = Y(0x38);                       /* 131:0x5721A */
+    }
+
+    UNKNOWN_C54E(1, 0x0F, 0, 0);                     /* 131:0x5722B */
+    UNKNOWN_CA4C(X(0x1F), Y(0x4B), D16(P()+F578_DS_UNKNOWN_A220)); /* 131:0x5724F */
+    UNKNOWN_CA4C(X(0x9F), Y(0x4B), D16(P()+F578_DS_UNKNOWN_A126)); /* 131:0x57273 */
+    UNKNOWN_C54E(0, 0x0F, 0, 0);                     /* 131:0x57288 */
+    UNKNOWN_CC63(X(0x22), Y(0x4B), F578_TEXT_GP);          /* 131:0x572A2 */
+    UNKNOWN_CC63(X(0xA2), Y(0x4B), F578_TEXT_MP);          /* 131:0x572BC */
+
+    L02 = u16(s16(u16(D16(F578_DS_UNKNOWN_C25C)<<3)) / 2);         /* read 131:0x572C4; SHL16 131:0x572C9; CWD/SUB/SAR 131:0x572CB, 131:0x572CC, 131:0x572CE; store 131:0x572D0 */
+    /* The wrapped shifted word is even; signed /2 exactly preserves this native CWD/SUB/SAR sequence, including negative values. */
+    L06 = u16(D16(F578_DS_UNKNOWN_C25A) + u16(0x5A-L02));          /* 131:0x572D3, 131:0x572D6, 131:0x572D9, 131:0x572DD; store 131:0x572DF */
+
+    for (L02 = 0;                                   /* 131:0x572E2; JMP 131:0x572E7 */
+         s16(L02) < s16(D16(F578_DS_UNKNOWN_C25C));               /* CMP 131:0x57318; JL 131:0x5731C */
+         L02 = u16(L02+1))                           /* 131:0x57312 */
+    {
+        UNKNOWN_13913(u16(L06+u16(L02<<3)),
+                      Y(0x42),
+                      D16(D16(F578_DS_UNKNOWN_C256)+u16(L02<<1)));
+                                                     /* read 131:0x572F4; call 131:0x5730A */
+    }
+
+    D16(F578_DS_UNKNOWN_BBC0) = 0xFFFF;                            /* 131:0x5731E */
+    L0C = UNKNOWN_9744E(D16(F578_DS_UNKNOWN_C254));                /* call 131:0x57328; store 131:0x5732E */
+    if (s16(L0C) > 0)                               /* CMP 131:0x57331; JLE 131:0x57335 */
+    {
+        D16(F578_DS_UNKNOWN_BBC0) = F578_DISPLAY_UNKNOWN_2FD;                        /* 131:0x57337 */
+        UNKNOWN_C54E(2, 0x0F, 0, 0);                 /* 131:0x5734B */
+        UNKNOWN_CA4C(X(0x4F), Y(0x60), L0C);        /* 131:0x57364 */
+        UNKNOWN_CC63(X(0x55), Y(0x60), F578_TEXT_FAME);     /* 131:0x5737E */
+    }
+
+    D16(F578_DS_UNKNOWN_BBCA) = 0xFFFF;                            /* 131:0x57386 */
+    D16(F578_DS_UNKNOWN_BBD4) = 0xFFFF;                            /* 131:0x5738C */
+    D16(F578_DS_UNKNOWN_BBDE) = 0xFFFF;                            /* 131:0x57392 */
+    D16(F578_DS_UNKNOWN_BBE8) = 0xFFFF;                            /* 131:0x57398 */
+    D16(F578_DS_UNKNOWN_BBF2) = 0xFFFF;                            /* 131:0x5739E */
+    D16(F578_DS_UNKNOWN_BBFC) = 0xFFFF;                            /* 131:0x573A4 */
+    UNKNOWN_6637(Q(), F578_TEXT_EMPTY);                      /* 131:0x573B2 */
+
+    n = 0;                                          /* SI, 131:0x573B9 */
+    L0A = u16(P()+F578_DS_UNKNOWN_9F2E);                          /* 131:0x573BB, 131:0x573C1, 131:0x573C3; store 131:0x573C6 */
+    for (L02 = 0;                                   /* 131:0x573C9; JMP 131:0x573CE */
+         s16(L02) < 0x12;                            /* CMP 131:0x573E5; JL 131:0x573E9 */
+         L02 = u16(L02+1))                           /* 131:0x573E2 */
+    {
+        if (D8(L0A+L02) == 1)                       /* CMP 131:0x573D6; JNE 131:0x573D9 */
+        {
+            S8(BP+n-0x30) = B02;                    /* read 131:0x573DB; write 131:0x573DE */
+            n = u16(n+1);                           /* 131:0x573E1 */
+        }
+    }
+
+    if (s16(n) > 0)                                 /* OR 131:0x573EB; JG 131:0x573ED; JMP skip 131:0x573EF */
+    {
+        UNKNOWN_C62F(0xEA);                          /* 131:0x573F6 */
+        UNKNOWN_C54E(1, 0x0F, 0, 0);                 /* 131:0x5740A */
+        UNKNOWN_C662(1);                            /* 131:0x57416 */
+        UNKNOWN_6637(Q(), F578_TEXT_EMPTY);                  /* 131:0x57424 */
+
+        L1A = X(0x0D);                              /* 131:0x57431 */
+        d = L1A;                                    /* DI, 131:0x57434 */
+        L16 = Y(0x6F);                              /* 131:0x5743D */
+        if (s16(n) > 5)                             /* CMP 131:0x57440; JLE 131:0x57443 */
+            L16 = u16(L16+0xFFFE);                  /* 131:0x57445, 131:0x57448; store 131:0x5744B */
+        L04 = 0;                                    /* 131:0x5744E */
+
+        for (L02 = 0;                               /* 131:0x57453; JMP 131:0x57458 */
+             s16(L02) < s16(n);                     /* CMP 131:0x57577; JGE exit 131:0x5757A; JMP body 131:0x5757C */
+             L02 = u16(L02+1))                       /* 131:0x57574 */
+        {
+            UNKNOWN_6637(
+                Q(),
+                D16(F578_DS_UNKNOWN_130 +
+                    u16(u16(s8(D8(near(0x30)+L02)))<<1)));
+                                                     /* DS byte 131:0x57463; CBW 131:0x57465; SHL 131:0x57466; call 131:0x57472 */
+
+            if (u16(L02+1) != n)                    /* 131:0x57479, 131:0x5747C; CMP 131:0x5747D; JE 131:0x5747F */
+            {
+                if (u16(L02+2) == n)                /* 131:0x57481, 131:0x57484; CMP 131:0x57487; JNE 131:0x57489 */
+                {
+                    UNKNOWN_65FE(Q(), near(0x1E));  /* 131:0x57493 */
+                    UNKNOWN_sep = F578_TEXT_AND;            /* 131:0x5749A; JMP join 131:0x5749D */
+                }
+                else
+                    UNKNOWN_sep = F578_TEXT_COMMA;            /* 131:0x5749F */
+
+                UNKNOWN_65FE(Q(), UNKNOWN_sep);      /* 131:0x574A7 */
+                UNKNOWN_65FE(Q(), near(0x1E));       /* 131:0x574B6 */
+            }
+
+            L18 = UNKNOWN_E26A(Q());                /* call 131:0x574C1; store 131:0x574C7 */
+            if (s16(u16(d+L18)) > s16(u16(L1A+0x9B)))
+                                                     /* 131:0x574CA, 131:0x574CC, 131:0x574CF, 131:0x574D2; CMP 131:0x574D6; JLE 131:0x574D8 */
+            {
+                d = L1A;                            /* 131:0x574DA */
+                L16 = u16(L16+7);                   /* 131:0x574DD */
+            }
+
+            UNKNOWN_CC63(d, L16, Q());              /* 131:0x574E9 */
+
+            D16(F578_DS_UNKNOWN_BBCC+M16(L02,10)) = d;             /* 131:0x574FB */
+            D16(F578_DS_UNKNOWN_BBCE+M16(L02,10)) = L16;           /* 131:0x5750C */
+            D16(F578_DS_UNKNOWN_BBD0+M16(L02,10)) = u16(d+L18);   /* 131:0x5751F */
+            D16(F578_DS_UNKNOWN_BBD2+M16(L02,10)) = u16(L16+5);   /* 131:0x57533 */
+            D16(F578_DS_UNKNOWN_BBCA+M16(L02,10)) =
+                D16(near(0x54) +
+                    u16(u16(s8(D8(near(0x30)+L02)))<<1));
+                                                     /* DS byte 131:0x5753F; CBW 131:0x57541; SHL 131:0x57542; DS word 131:0x5754B; write 131:0x57559 */
+            d = u16(d+L18+1);                       /* 131:0x5755D, 131:0x5755F, 131:0x57562, 131:0x57563 */
+            UNKNOWN_6637(Q(), F578_TEXT_EMPTY);              /* 131:0x5756D */
+        }
+
+        UNKNOWN_CC63(d, L16, F578_TEXT_PERIOD);                /* 131:0x57587 */
+    }
+
+    UNKNOWN_C54E(2, 0x0F, 0, 0);                     /* 131:0x5759D */
+    UNKNOWN_CC63(X(0x4A), Y(0x83), F578_TEXT_HEROES);          /* 131:0x575B7 */
+    UNKNOWN_C54E(1, 0x0F, 0, 0);                     /* 131:0x575CD */
+
+    n = 0;                                          /* SI, 131:0x575D5 */
+    for (L02 = 0;                                   /* 131:0x575D7; JMP 131:0x575DC */
+         s16(L02) < 6;                              /* CMP 131:0x576BC; JGE exit 131:0x576C0; JMP body 131:0x576C2 */
+         L02 = u16(L02+1))                           /* 131:0x576B9 */
+    {
+        L08 = D16(P()+M16(L02,0x1C)+F578_DS_UNKNOWN_9F40);        /* read 131:0x575F3; store 131:0x575F7 */
+        if (s16(L08) <= -1)                         /* CMP 131:0x575FA; JG pass 131:0x575FE */
+            continue;                               /* JMP 131:0x57600 */
+
+        if (F8(D16((DS_UNITS + 2)),
+               D16(DS_UNITS)+u16(L08<<5)+3) == 0xFF) /* LES 131:0x5760A; CMP 131:0x57610; JNE pass 131:0x57615 */
+            continue;                               /* JMP 131:0x57617 */
+
+        UNKNOWN_6637(Q(), u16(P()+M16(L02,0x1C)+F578_DS_UNKNOWN_9F42));
+                                                     /* 131:0x57637 */
+        UNKNOWN_65FE(Q(), near(0x1E));               /* 131:0x57646 */
+        UNKNOWN_65FE(Q(), F578_TEXT_THE);                   /* 131:0x57655 */
+        UNKNOWN_65FE(Q(), near(0x1E));               /* 131:0x57664 */
+
+        UNKNOWN_65FE(
+            Q(),
+            D16(F578_DS_UNKNOWN_19C +
+                M16(F8(D16((DS_UNITS + 2)),
+                       D16(DS_UNITS)+u16(L08<<5)+5), 0x24)));
+                                                     /* LES 131:0x57672; byte 131:0x57678; zero-extend 131:0x5767C; IMUL 131:0x57681; call 131:0x5768D */
+        UNKNOWN_CC63(X(0x0D),
+                     u16(D16(F578_DS_UNKNOWN_C258)+u16(n<<3)+0x8E),
+                     Q());                           /* 131:0x576B0 */
+        n = u16(n+1);                               /* 131:0x576B8 */
+    }
+    /* Compiler-only epilogue [131:0x576C5,131:0x576CB); RETF 131:0x576CA. */
+}
+
+
+/* 131:0x6334B Arguments: UNKNOWN_A06, UNKNOWN_A08, UNKNOWN_A0A, UNKNOWN_A0C, UNKNOWN_A0E. Compiler-only prologue [131:0x6334B,131:0x63353). UNKNOWN result convention. */
+void UNKNOWN_6334B(/* five raw 16-bit stack argument slots */)
+{
+    cp = A0C;                                       /* SI, 131:0x63353 */
+    L16 = 1;                                        /* 131:0x63356 */
+    L14 = 8;                                        /* 131:0x6335B */
+    L12 = 6;                                        /* 131:0x63360 */
+    L10 = 0x0D;                                     /* 131:0x63365 */
+    L0E = 5;                                        /* 131:0x6336A */
+    D16(cp) = 0;                                    /* 131:0x6336F */
+    L18 = 0;                                        /* 131:0x63373 */
+
+    for (L04 = 0;                                   /* 131:0x63378; JMP 131:0x6337D */
+         s16(L04) < s16(A0A) && L18 == 0;            /* CMP 131:0x635B4; JGE 131:0x635B7; CMP 131:0x635B9; JNE 131:0x635BD; JMP body 131:0x635BF */
+         L04 = u16(L04+1))                           /* 131:0x635AE */
+    {
+        L08 = 0;                                    /* 131:0x63380 */
+        L06 = u16(AP()+F578_DS_UNKNOWN_9F2E);                     /* 131:0x63385, 131:0x6338B, 131:0x6338D; store 131:0x63390 */
+
+        for (d = 0;                                 /* DI, 131:0x63393; JMP 131:0x63395 */
+             s16(d) < 0x12;                         /* CMP 131:0x633A5; JL 131:0x633A8 */
+             d = u16(d+1))                           /* 131:0x633A4 */
+        {
+            if (D8(L06+d) == 1)                     /* CMP 131:0x6339C; JNE 131:0x6339F */
+                L08 = u16(L08+1);                   /* 131:0x633A1 */
+        }
+
+        L0A = UNKNOWN_FFA8(0x64);                   /* call 131:0x633AE; store 131:0x633B4 */
+        L0C = 0;                                    /* 131:0x633B7 */
+        for (d = 0;                                 /* DI, 131:0x633BC; JMP 131:0x633BE */
+             s16(d) < 5;                            /* CMP 131:0x633D8; JL 131:0x633DB */
+             d = u16(d+1))                           /* 131:0x633D7 */
+        {
+            L0C = u16(L0C+D16(AP()+u16(d<<1)+F578_DS_UNKNOWN_9F24));
+                                                     /* read 131:0x633D0; RMW 131:0x633D4 */
+        }
+
+        if (s16(L08) > 5                            /* CMP 131:0x633DD; JLE 131:0x633E1 */
+            && s16(L0C) > 0x0C)                     /* CMP 131:0x633E3; JLE 131:0x633E7 */
+            L18 = 0xFFFF;                            /* 131:0x633E9 */
+
+        if (L18 != 0)                               /* CMP 131:0x633EE; JE pass 131:0x633F2 */
+            continue;                               /* JMP 131:0x633F4; still executes L04++ */
+
+        if (s16(L08) > 5)                           /* CMP 131:0x633F7; JLE 131:0x633FB */
+            L0A = 0;                                /* 131:0x633FD */
+        if (s16(L0C) > 0x0C)                        /* CMP 131:0x63402; JLE 131:0x63406 */
+            L0A = 0x64;                             /* 131:0x63408 */
+
+        if (s16(L0A) < 0x4B)                        /* CMP 131:0x6340D; JGE else 131:0x63411 */
+        {
+            L1E = UNKNOWN_635C8(A08);               /* arg 131:0x63413; PUSH CS 131:0x63417; near CALL 131:0x63418; far-call frame; store 131:0x6341C */
+            L1A = 1;                                /* 131:0x6341F */
+
+            if (L1E == 3                            /* CMP 131:0x63424; JNE 131:0x63428 */
+                && s16(D16(AP()+F578_DS_UNKNOWN_9F2C)) > 0)       /* CMP 131:0x63434; JLE 131:0x63439 */
+                L1A = 0;                            /* 131:0x6343B */
+            if (L1E == 4                            /* CMP 131:0x63440; JNE 131:0x63444 */
+                && s16(D16(AP()+F578_DS_UNKNOWN_9F2A)) > 0)       /* CMP 131:0x63450; JLE 131:0x63455 */
+                L1A = 0;                            /* 131:0x63457 */
+
+            if (L1A == 1)                           /* CMP 131:0x6345C; JNE 131:0x63460 */
+            {
+                UNKNOWN_A3B11(A06, L1E);            /* 131:0x63468 */
+                D16(A0E+u16(D16(cp)<<1)) = L1E;     /* count 131:0x6346F; base 131:0x63473; value 131:0x63478; write 131:0x6347B */
+                D16(cp) = u16(D16(cp)+1);            /* reread 131:0x6347D; write 131:0x63480 */
+            }
+            /* JMP to outer increment: 131:0x63482. */
+        }
+        else
+        {
+            for (L1C = 0;                           /* 131:0x63485; JMP 131:0x6348A */
+                 s16(L1C) < 0x64;                   /* CMP 131:0x635A5; JGE exit 131:0x635A9; JMP body 131:0x635AB */
+                 L1C = u16(L1C+1))                  /* 131:0x635A2 */
+            {
+                L02 = u16(UNKNOWN_FFA8(0x12)-1);    /* call 131:0x63491; DEC16 131:0x63497; store 131:0x63498 */
+
+                if (D8(L06+L02) != 0)              /* CMP 131:0x634A1; JE pass 131:0x634A4 */
+                    continue;                       /* JMP 131:0x634A6 */
+
+                L1A = 0;                            /* 131:0x634A9 */
+                for (d = 0;                         /* DI, 131:0x634AE; JMP 131:0x634B0 */
+                     s16(d) < 5 && L1A == 0;        /* CMP 131:0x634C8; JGE 131:0x634CB; CMP 131:0x634CD; JE body 131:0x634D1 */
+                     d = u16(d+1))                   /* 131:0x634C7 */
+                {
+                    if (D16(near(0x16)+u16(d<<1)) == L02)
+                                                     /* DS read 131:0x634BB; CMP 131:0x634BD; JNE 131:0x634C0 */
+                        L1A = 1;                    /* 131:0x634C2 */
+                }
+
+                if (L02 == 9)                       /* CMP 131:0x634D3; JNE 131:0x634D7 */
+                    L1A = 0;                        /* 131:0x634D9 */
+
+                if (L1A == 1)                       /* CMP 131:0x634DE; JNE else 131:0x634E2 */
+                {
+                    if (L04 == 0                    /* CMP 131:0x634E4; JNE 131:0x634E8 */
+                        && A0A == 2)                /* CMP 131:0x634EA; JNE 131:0x634EE */
+                    {
+                        D8(L06+L02) = 1;            /* 131:0x634F6 */
+                        L1C = 0x03E8;                /* 131:0x634F9 */
+                        D16(A0E+u16(D16(cp)<<1)) = u16(L02+0x64);
+                                                     /* count 131:0x634FE; base 131:0x63502; value 131:0x63507; ADD 131:0x6350A; write 131:0x6350D */
+                        D16(cp) = 1;                /* 131:0x6350F */
+                        L18 = 0xFFFF;                /* 131:0x63513 */
+                    }
+                    /* JMP attempt increment: 131:0x63518. */
+                }
+                else
+                {
+                    L1A = 1;                        /* 131:0x6351B */
+                    if (L02 == 9)                   /* CMP 131:0x63520; JNE 131:0x63524 */
+                        L1A = 0;                    /* 131:0x63526 */
+
+                    if (L02 == 5                    /* CMP 131:0x6352B; JNE 131:0x6352F */
+                        && s16(D16(AP()+F578_DS_UNKNOWN_9F2A)) > 0)
+                                                     /* CMP 131:0x6353B; JLE 131:0x63540 */
+                        L1A = 0;                    /* 131:0x63542 */
+
+                    if (L02 == 6                    /* CMP 131:0x63547; JNE 131:0x6354B */
+                        && s16(D16(AP()+F578_DS_UNKNOWN_9F2C)) > 0)
+                                                     /* CMP 131:0x63557; JLE 131:0x6355C */
+                        L1A = 0;                    /* 131:0x6355E */
+
+                    if (L1A == 1)                   /* CMP 131:0x63563; JNE 131:0x63567 */
+                    {
+                        D8(L06+L02) = 1;            /* 131:0x6356F */
+                        D16(A0E+u16(D16(cp)<<1)) = u16(L02+0x64);
+                                                     /* count 131:0x63572; base 131:0x63576; value 131:0x6357B; ADD 131:0x6357E; write 131:0x63581 */
+                        D16(cp) = u16(D16(cp)+1);    /* reread 131:0x63583; write 131:0x63586 */
+
+                        if (L02 == 0x0D)            /* CMP 131:0x63588; JNE 131:0x6358C */
+                        {
+                            UNKNOWN_a = u16(AP()+F578_DS_UNKNOWN_9EEE);
+                                                     /* 131:0x6358E, 131:0x63594, 131:0x63596 */
+                            D16(UNKNOWN_a) = u16(D16(UNKNOWN_a)+0x0A);
+                                                     /* RMW 131:0x63598 */
+                        }
+                        L1C = 0x03E8;                /* 131:0x6359D */
+                    }
+                }
+            }
+        }
+    }
+    /* Compiler-only epilogue [131:0x635C2,131:0x635C8); RETF 131:0x635C7. */
+}
