@@ -145,12 +145,11 @@ do not establish required retained state. Keep the initial packet within 1,200 i
 and any evidence extensions within 1,800. Reconstruct only source and evidence; F563 owns
 the calculator port and fixture changes.
 
-Partial source landed: ten complete bodies and caller fragments, 1,776 instructions,
-with explicit widths, pointer reloads, escaped frame aliases and AX. Six existing
-callee bodies are composed; 51 packet target entry bodies and the `0x762FB` descendant
-remain uncomposed. This inventory does not establish that every body is required.
-F576 takes the complete `0x7B9EA` helper next; prove relevant effects or noninterference
-before lifting the wall support gate. `F572.wall-exit.evidence.md` owns the scope ledger.
+Source landed: the common entry bodies and caller fragments, plus F576's selector
+and F577's record-facing predicate, HP reader and drawing leaf. Remaining renderer
+bodies are an effect inventory, not demonstrated required retained-state inputs.
+F563 must establish the wall arm's relevant continuation before lifting its support
+gate. `F572.wall-exit.evidence.md` owns the composition and remaining boundaries.
 
 ## F563 — port the 1.31 wall attack
 

@@ -15034,3 +15034,384 @@ STORE:
 #undef F576_HI
 #undef F576_LO
 #undef F576_FX
+
+
+/* F577: complete MoM 1.31 record-facing redraw bodies. See
+ * F577.redraw-records.evidence.md for binary hashes and conditional composition.
+ * This is architectural C-shaped reference source, not host-executable C.
+ * F577_B/W are byte/word lvalues at segment:wrap16(offset), with real aliases.
+ * Arithmetic macros set native flags and return their native-width result;
+ * CMP/TEST only set flags, INC/DEC preserve CF. Plain MOV assignments preserve
+ * flags. Byte registers alias word halves. IMUL uses signed AX*operand -> DX:AX;
+ * DIV/IDIV use DX:AX -> AX quotient, DX remainder, with native divide errors.
+ * CBW/CWD sign-extend without changing flags. LES reloads both pointer words.
+ * PUSH writes SS:SP after decrement; POP reads then advances SP. No abstract
+ * local is substituted for memory, including saved words and outgoing arguments.
+ * OUT is an inline port operation. CALL_FAR alone emits the displayed native
+ * call and its CS/IP return-frame writes; RETF consumes that frame. Other macros
+ * are inline semantics. The raw return-site argument identifies the continuation,
+ * not the numeric IP pushed. Native IP is relative to the actual caller CS.
+ * There are no hidden calls. Input values and saved-register
+ * restoration remain subject to the actual memory accesses, not assumed aliasing.
+ */
+#define F577_BU_Movement_Flags 0x16
+#define F577_BU_Combat_Effects 0x22
+#define F577_BU_hits 0x10
+#define F577_BU_Max_Figures 0x13
+#define F577_BU_Cur_Figures 0x0D
+#define F577_BU_front_figure_damage 0x39
+#define F577_DS_DRAW_SEGMENT 0x76EC
+#define F577_X_LOW_BITS 0x0003
+#define F577_MASK_WRAP_THRESHOLD 0x09
+
+/* F577 whole-body coverage ledger: MoM 1.31.
+| N | build | Start | End | Within | Disposition | Title |
+|---|---|---|---|---|---|---|
+| 0 | mom131 | `0x762FB` | `0x76350` | — | reconstructed | F577 complete body |
+| 0 | mom131 | `0x77729` | `0x7782A` | — | reconstructed | F577 complete body |
+| 0 | mom131 | `0xBB1E` | `0xBC27` | — | reconstructed | F577 complete body |
+*/
+enum {
+    F577_BU_STRIDE       = 0x006E,
+
+    F577_EXTENT_SCALE       = 0x0014,
+    F577_EXTENT_HIGH_THRESHOLD   = 0x000D,
+    F577_EXTENT_MIDDLE_THRESHOLD   = 0x0006,
+    F577_OUTPUT_UNKNOWN_HIGH       = 0x00D9,
+    F577_OUTPUT_UNKNOWN_MIDDLE     = 0x00D3,
+    F577_OUTPUT_UNKNOWN_LOW        = 0x00CA,
+
+    F577_SEGMENT_STEP_FORWARD    = 0x0005,
+    F577_SEGMENT_STEP_REVERSE    = 0xFFFB,
+    F577_ACCUMULATOR_UNIT        = 0x0100,
+    F577_ACCUMULATOR_INITIAL     = 0x0080,
+
+    F577_PORT_INDEX            = 0x03C4,
+    F577_PORT_DATA             = 0x03C5,
+    F577_PORT_INDEX_VALUE        = 0x02
+};
+
+void FUN_762FB(void)
+{
+    F577_PUSH16(BP);                              /* 131:0x762FB */
+    BP = SP;                                /* 131:0x762FC */
+    F577_PUSH16(SI);                              /* 131:0x762FE */
+    SI = F577_W(SS, BP + 6);                      /* 131:0x762FF */
+    CX = F577_XOR16(CX, CX);                      /* 131:0x76302 */
+
+    AX = SI;                                /* 131:0x76304 */
+    DX = F577_BU_STRIDE;                            /* 131:0x76306 */
+    F577_IMUL16(DX);                             /* 131:0x76309 */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x7630B */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x7630F */
+    F577_TEST8(F577_B(ES, BX + F577_BU_Movement_Flags), MV_FLYING);           /* 131:0x76311 */
+    if (ZF) goto L7631B;                     /* 131:0x76316: JE */
+    CX = 1;                                 /* 131:0x76318 */
+
+L7631B:
+    AX = SI;                                /* 131:0x7631B */
+    DX = F577_BU_STRIDE;                            /* 131:0x7631D */
+    F577_IMUL16(DX);                             /* 131:0x76320 */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x76322 */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x76326 */
+    F577_TEST16(F577_W(ES, BX + F577_BU_Combat_Effects), BUE_WEB);        /* 131:0x76328 */
+    if (ZF) goto L76332;                     /* 131:0x7632E: JE */
+    CX = F577_XOR16(CX, CX);                      /* 131:0x76330 */
+
+L76332:
+    AX = SI;                                /* 131:0x76332 */
+    DX = F577_BU_STRIDE;                            /* 131:0x76334 */
+    F577_IMUL16(DX);                             /* 131:0x76337 */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x76339 */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x7633D */
+    F577_TEST16(F577_W(ES, BX + F577_BU_Combat_Effects), BUE_BLACK_SLEEP);        /* 131:0x7633F */
+    if (ZF) goto L76349;                     /* 131:0x76345: JE */
+    CX = F577_XOR16(CX, CX);                      /* 131:0x76347 */
+
+L76349:
+    AX = CX;                                /* 131:0x76349 */
+    goto L7634D;                            /* 131:0x7634B */
+
+L7634D:
+    F577_POP16(SI);                              /* 131:0x7634D */
+    F577_POP16(BP);                              /* 131:0x7634E */
+    F577_RETF();                                   /* 131:0x7634F */
+}
+
+void FUN_77729(void)
+{
+    F577_PUSH16(BP);                              /* 131:0x77729 */
+    BP = SP;                                /* 131:0x7772A */
+    SP = F577_SUB16(SP, 8);                       /* 131:0x7772C */
+    F577_PUSH16(SI);                              /* 131:0x7772F */
+    F577_PUSH16(DI);                              /* 131:0x77730 */
+    SI = F577_W(SS, BP + 6);                      /* 131:0x77731 */
+
+    AX = SI;                                /* 131:0x77734 */
+    DX = F577_BU_STRIDE;                            /* 131:0x77736 */
+    F577_IMUL16(DX);                             /* 131:0x77739 */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x7773B */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x7773F */
+    AL = F577_B(ES, BX + F577_BU_hits);                   /* 131:0x77741 */
+    F577_CBW();                                    /* 131:0x77745 */
+    F577_PUSH16(AX);                              /* 131:0x77746 */
+
+    AX = SI;                                /* 131:0x77747 */
+    DX = F577_BU_STRIDE;                            /* 131:0x77749 */
+    F577_IMUL16(DX);                             /* 131:0x7774C */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x7774E */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x77752 */
+    AL = F577_B(ES, BX + F577_BU_Max_Figures);                   /* 131:0x77754 */
+    F577_CBW();                                    /* 131:0x77758 */
+    DX = AX;                                /* 131:0x77759 */
+    F577_POP16(AX);                              /* 131:0x7775B */
+    F577_IMUL16(DX);                             /* 131:0x7775C */
+    F577_W(SS, BP - 2) = AX;                      /* 131:0x7775E */
+
+    AX = SI;                                /* 131:0x77761 */
+    DX = F577_BU_STRIDE;                            /* 131:0x77763 */
+    F577_IMUL16(DX);                             /* 131:0x77766 */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x77768 */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x7776C */
+    AL = F577_B(ES, BX + F577_BU_Max_Figures);                   /* 131:0x7776E */
+    F577_CBW();                                    /* 131:0x77772 */
+    F577_PUSH16(AX);                              /* 131:0x77773 */
+
+    AX = SI;                                /* 131:0x77774 */
+    DX = F577_BU_STRIDE;                            /* 131:0x77776 */
+    F577_IMUL16(DX);                             /* 131:0x77779 */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x7777B */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x7777F */
+    AL = F577_B(ES, BX + F577_BU_Cur_Figures);                   /* 131:0x77781 */
+    F577_CBW();                                    /* 131:0x77785 */
+    DX = AX;                                /* 131:0x77786 */
+    F577_POP16(AX);                              /* 131:0x77788 */
+    AX = F577_SUB16(AX, DX);                      /* 131:0x77789 */
+    F577_PUSH16(AX);                              /* 131:0x7778B */
+
+    AX = SI;                                /* 131:0x7778C */
+    DX = F577_BU_STRIDE;                            /* 131:0x7778E */
+    F577_IMUL16(DX);                             /* 131:0x77791 */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x77793 */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x77797 */
+    AL = F577_B(ES, BX + F577_BU_hits);                   /* 131:0x77799 */
+    F577_CBW();                                    /* 131:0x7779D */
+    DX = AX;                                /* 131:0x7779E */
+    F577_POP16(AX);                              /* 131:0x777A0 */
+    F577_IMUL16(DX);                             /* 131:0x777A1 */
+    F577_W(SS, BP - 6) = AX;                      /* 131:0x777A3 */
+
+    AX = SI;                                /* 131:0x777A6 */
+    DX = F577_BU_STRIDE;                            /* 131:0x777A8 */
+    F577_IMUL16(DX);                             /* 131:0x777AB */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x777AD */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x777B1 */
+    F577_CMP8(F577_B(ES, BX + F577_BU_front_figure_damage), 0);               /* 131:0x777B3 */
+    if (ZF || (SF != OF)) goto L777CF;       /* 131:0x777B8: JLE */
+
+    AX = SI;                                /* 131:0x777BA */
+    DX = F577_BU_STRIDE;                            /* 131:0x777BC */
+    F577_IMUL16(DX);                             /* 131:0x777BF */
+    F577_LES_BX(DS_BATTLE_UNITS);                          /* 131:0x777C1 */
+    BX = F577_ADD16(BX, AX);                      /* 131:0x777C5 */
+    AL = F577_B(ES, BX + F577_BU_front_figure_damage);                   /* 131:0x777C7 */
+    F577_CBW();                                    /* 131:0x777CB */
+    F577_W(SS, BP - 6) =
+        F577_ADD16(F577_W(SS, BP - 6), AX);            /* 131:0x777CC */
+
+L777CF:
+    AX = F577_W(SS, BP - 2);                      /* 131:0x777CF */
+    AX = F577_SUB16(AX, F577_W(SS, BP - 6));            /* 131:0x777D2 */
+    F577_W(SS, BP - 4) = AX;                      /* 131:0x777D5 */
+    F577_CMP16(F577_W(SS, BP - 4), 0);                 /* 131:0x777D8 */
+    if (ZF || (SF != OF)) goto L77824;       /* 131:0x777DC: JLE */
+
+    AX = F577_W(SS, BP - 4);                      /* 131:0x777DE */
+    DX = F577_EXTENT_SCALE;                            /* 131:0x777E1 */
+    F577_IMUL16(DX);                             /* 131:0x777E4 */
+    F577_CWD();                                    /* 131:0x777E6 */
+    F577_IDIV16(F577_W(SS, BP - 2));                   /* 131:0x777E7 */
+    AX = F577_DEC16(AX);                         /* 131:0x777EA */
+    DI = AX;                                /* 131:0x777EB */
+    F577_CMP16(DI, F577_EXTENT_HIGH_THRESHOLD);                      /* 131:0x777ED */
+    if (SF != OF) goto L777F9;               /* 131:0x777F0: JL */
+    F577_W(SS, BP - 8) = F577_OUTPUT_UNKNOWN_HIGH;                  /* 131:0x777F2 */
+    goto L7780A;                            /* 131:0x777F7 */
+
+L777F9:
+    F577_CMP16(DI, F577_EXTENT_MIDDLE_THRESHOLD);                           /* 131:0x777F9 */
+    if (SF != OF) goto L77805;               /* 131:0x777FC: JL */
+    F577_W(SS, BP - 8) = F577_OUTPUT_UNKNOWN_MIDDLE;                  /* 131:0x777FE */
+    goto L7780A;                            /* 131:0x77803 */
+
+L77805:
+    F577_W(SS, BP - 8) = F577_OUTPUT_UNKNOWN_LOW;                  /* 131:0x77805 */
+
+L7780A:
+    F577_PUSH16(F577_W(SS, BP - 8));                   /* 131:0x7780A */
+    F577_PUSH16(F577_W(SS, BP + 0x0A));                /* 131:0x7780D */
+    AX = F577_W(SS, BP + 8);                      /* 131:0x77810 */
+    AX = F577_ADD16(AX, DI);                      /* 131:0x77813 */
+    F577_PUSH16(AX);                              /* 131:0x77815 */
+    F577_PUSH16(F577_W(SS, BP + 0x0A));                /* 131:0x77816 */
+    F577_PUSH16(F577_W(SS, BP + 8));                   /* 131:0x77819 */
+
+    F577_CALL_FAR(0x0080, 0x015E,
+             /* resolved body */ FUN_BB1E,
+             /* return site */ 0x77821);    /* 131:0x7781C */
+
+    SP = F577_ADD16(SP, 0x000A);                  /* 131:0x77821 */
+
+L77824:
+    F577_POP16(DI);                              /* 131:0x77824 */
+    F577_POP16(SI);                              /* 131:0x77825 */
+    SP = BP;                                /* 131:0x77826 */
+    F577_POP16(BP);                              /* 131:0x77828 */
+    F577_RETF();                                   /* 131:0x77829 */
+}
+
+void FUN_BB1E(void)
+{
+    F577_PUSH16(BP);                              /* 131:0xBB1E */
+    BP = SP;                                /* 131:0xBB1F */
+    SP = F577_SUB16(SP, 0x000A);                  /* 131:0xBB21 */
+    F577_PUSH16(ES);                              /* 131:0xBB24 */
+    F577_PUSH16(DS);                              /* 131:0xBB25 */
+    F577_PUSH16(SI);                              /* 131:0xBB26 */
+    F577_PUSH16(DI);                              /* 131:0xBB27 */
+
+    DX = F577_PORT_INDEX;                            /* 131:0xBB28 */
+    AL = F577_PORT_INDEX_VALUE;                                 /* 131:0xBB2B */
+    F577_OUT8(DX, AL);                            /* 131:0xBB2D */
+
+    AX = F577_W(SS, BP + 0x0A);                   /* 131:0xBB2E */
+    F577_CMP16(AX, F577_W(SS, BP + 6));                /* 131:0xBB31 */
+    if (!SF) goto LBB4D;                     /* 131:0xBB34: JNS */
+    SI = AX;                                /* 131:0xBB36 */
+    AX = F577_W(SS, BP + 6);                      /* 131:0xBB38 */
+    F577_W(SS, BP + 0x0A) = AX;                   /* 131:0xBB3B */
+    F577_W(SS, BP + 6) = SI;                      /* 131:0xBB3E */
+    SI = F577_W(SS, BP + 0x0C);                   /* 131:0xBB41 */
+    AX = F577_W(SS, BP + 8);                      /* 131:0xBB44 */
+    F577_W(SS, BP + 0x0C) = AX;                   /* 131:0xBB47 */
+    F577_W(SS, BP + 8) = SI;                      /* 131:0xBB4A */
+
+LBB4D:
+    AX = F577_W(SS, BP + 6);                      /* 131:0xBB4D */
+    BX = F577_W(SS, BP + 8);                      /* 131:0xBB50 */
+    CX = F577_W(SS, BP + 0x0A);                   /* 131:0xBB53 */
+    DX = F577_W(SS, BP + 0x0C);                   /* 131:0xBB56 */
+    CX = F577_SUB16(CX, AX);                      /* 131:0xBB59 */
+    DX = F577_SUB16(DX, BX);                      /* 131:0xBB5B */
+    F577_W(SS, BP - 8) = F577_SEGMENT_STEP_FORWARD;                  /* 131:0xBB5D */
+    if (!SF) goto LBB6B;                     /* 131:0xBB62: SF from BB5B */
+    DX = F577_NEG16(DX);                         /* 131:0xBB64 */
+    F577_W(SS, BP - 8) = F577_SEGMENT_STEP_REVERSE;                  /* 131:0xBB66 */
+
+LBB6B:
+    F577_CMP16(CX, DX);                           /* 131:0xBB6B */
+    if (!SF) goto LBB8F;                     /* 131:0xBB6D: JNS */
+
+    DX = F577_INC16(DX);                         /* 131:0xBB6F */
+    F577_W(SS, BP - 4) = DX;                      /* 131:0xBB70 */
+    F577_W(SS, BP - 2) = F577_ACCUMULATOR_UNIT;                  /* 131:0xBB73 */
+    DX = F577_DEC16(DX);                         /* 131:0xBB78 */
+    if (ZF) goto LBBA8;                      /* 131:0xBB79: JE */
+    BX = DX;                                /* 131:0xBB7B */
+    AH = CL;                                /* 131:0xBB7D */
+    AL = F577_XOR8(AL, AL);                       /* 131:0xBB7F */
+    DL = CH;                                /* 131:0xBB81 */
+    DH = F577_XOR8(DH, DH);                       /* 131:0xBB83 */
+    CX = BX;                                /* 131:0xBB85 */
+    F577_DIV16(CX);                              /* 131:0xBB87 */
+    F577_W(SS, BP - 6) = AX;                      /* 131:0xBB89 */
+    goto LBBA8;                            /* 131:0xBB8C */
+    /* NOP at BB8E; not reached by displayed flow. */
+
+LBB8F:
+    CX = F577_INC16(CX);                         /* 131:0xBB8F */
+    F577_W(SS, BP - 4) = CX;                      /* 131:0xBB90 */
+    CX = F577_DEC16(CX);                         /* 131:0xBB93 */
+    if (ZF) goto LBBA8;                      /* 131:0xBB94: JE */
+    F577_W(SS, BP - 6) = F577_ACCUMULATOR_UNIT;                  /* 131:0xBB96 */
+    AH = DL;                                /* 131:0xBB9B */
+    AL = F577_XOR8(AL, AL);                       /* 131:0xBB9D */
+    DL = DH;                                /* 131:0xBB9F */
+    DH = F577_XOR8(DH, DH);                       /* 131:0xBBA1 */
+    F577_DIV16(CX);                              /* 131:0xBBA3 */
+    F577_W(SS, BP - 2) = AX;                      /* 131:0xBBA5 */
+
+LBBA8:
+    BX = F577_W(SS, BP + 8);                      /* 131:0xBBA8 */
+    AX = BX;                                /* 131:0xBBAB */
+    AX = F577_SHL16(AX, 1);                      /* 131:0xBBAD */
+    AX = F577_SHL16(AX, 1);                      /* 131:0xBBAF */
+    AX = F577_ADD16(AX, BX);                      /* 131:0xBBB1 */
+    AX = F577_ADD16(AX, F577_W(DS, F577_DS_DRAW_SEGMENT));            /* 131:0xBBB3 */
+    ES = AX;                                /* 131:0xBBB7 */
+
+    CX = F577_W(SS, BP + 6);                      /* 131:0xBBB9 */
+    AX = CX;                                /* 131:0xBBBC */
+    AX = F577_SHR16(AX, 1);                      /* 131:0xBBBE */
+    AX = F577_SHR16(AX, 1);                      /* 131:0xBBC0 */
+    DI = AX;                                /* 131:0xBBC2 */
+    CX = F577_AND16(CX, F577_X_LOW_BITS);                       /* 131:0xBBC4 */
+    AX = 1;                                 /* 131:0xBBC7 */
+    AX = F577_SHL16(AX, CL);                     /* 131:0xBBCA */
+    AH = AL;                                /* 131:0xBBCC */
+    AL = F577_B(SS, BP + 0x0E);                   /* 131:0xBBCE */
+
+    BX = F577_ACCUMULATOR_INITIAL;                            /* 131:0xBBD1 */
+    CX = F577_ACCUMULATOR_INITIAL;                            /* 131:0xBBD4 */
+    SI = AX;                                /* 131:0xBBD7 */
+    DX = F577_PORT_INDEX;                            /* 131:0xBBD9 */
+    AL = F577_PORT_INDEX_VALUE;                                 /* 131:0xBBDC */
+    F577_OUT8(DX, AL);                            /* 131:0xBBDE */
+    DX = F577_INC16(DX);                         /* 131:0xBBDF */
+    AL = AH;                                /* 131:0xBBE0 */
+    F577_OUT8(DX, AL);                            /* 131:0xBBE2 */
+    AX = SI;                                /* 131:0xBBE3 */
+    goto LBC17;                            /* 131:0xBBE5 */
+    /* NOP at BBE7; not reached by displayed flow. */
+
+LBBE8:
+    BX = F577_ADD16(BX, F577_W(SS, BP - 6));            /* 131:0xBBE8 */
+    F577_CMP8(BH, 0);                             /* 131:0xBBEB */
+    if (ZF) goto LBC06;                      /* 131:0xBBEE: JE */
+    BH = F577_XOR8(BH, BH);                       /* 131:0xBBF0 */
+    AH = F577_SHL8(AH, 1);                       /* 131:0xBBF2 */
+    F577_CMP8(AH, F577_MASK_WRAP_THRESHOLD);                             /* 131:0xBBF4 */
+    if (SF) goto LBBFC;                      /* 131:0xBBF7: JS */
+    AH = 1;                                 /* 131:0xBBF9 */
+    DI = F577_INC16(DI);                         /* 131:0xBBFB */
+
+LBBFC:
+    SI = AX;                                /* 131:0xBBFC */
+    DX = F577_PORT_DATA;                            /* 131:0xBBFE */
+    AL = AH;                                /* 131:0xBC01 */
+    F577_OUT8(DX, AL);                            /* 131:0xBC03 */
+    AX = SI;                                /* 131:0xBC04 */
+
+LBC06:
+    CX = F577_ADD16(CX, F577_W(SS, BP - 2));            /* 131:0xBC06 */
+    F577_CMP8(CH, 0);                             /* 131:0xBC09 */
+    if (ZF) goto LBC17;                      /* 131:0xBC0C: JE */
+    CH = F577_XOR8(CH, CH);                       /* 131:0xBC0E */
+    DX = ES;                                /* 131:0xBC10 */
+    DX = F577_ADD16(DX, F577_W(SS, BP - 8));            /* 131:0xBC12 */
+    ES = DX;                                /* 131:0xBC15 */
+
+LBC17:
+    F577_B(ES, DI) = AL;                          /* 131:0xBC17 */
+    F577_W(SS, BP - 4) =
+        F577_DEC16(F577_W(SS, BP - 4));                /* 131:0xBC1A */
+    if (!ZF) goto LBBE8;                     /* 131:0xBC1D: JNE */
+
+    F577_POP16(DI);                              /* 131:0xBC1F */
+    F577_POP16(SI);                              /* 131:0xBC20 */
+    F577_POP16(DS);                              /* 131:0xBC21 */
+    F577_POP16(ES);                              /* 131:0xBC22 */
+    SP = BP;                                /* 131:0xBC23 */
+    F577_POP16(BP);                              /* 131:0xBC25 */
+    F577_RETF();                                   /* 131:0xBC26 */
+}
