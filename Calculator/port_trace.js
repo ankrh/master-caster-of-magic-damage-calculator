@@ -183,6 +183,7 @@ function putStated(rec, fieldName, value, source, index) {
 }
 
 function portStore(rec, fieldName, value, site, index) {
+  'use strict'; // A store into a shared read-only preparation record must halt.
   const layout = rec && rec.__layout;
   if (!layout) {
     throw new Error(`put: the target of '${fieldName}' at ${site} is not an engine record.`);

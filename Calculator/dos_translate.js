@@ -749,7 +749,7 @@ function dosOrderedRequests(version, table, cards, globalKeys) {
 
 // The click's translation: `{ supported: false, unsupported: [...] }`, or the engine state and
 // the combat routine's arguments.
-function dosTranslateClick(stateA, stateB, globals) {
+function dosTranslateClick(stateA, stateB, globals, projectionCache) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('dosTranslateClick: globals state no version.');
   }
@@ -763,8 +763,10 @@ function dosTranslateClick(stateA, stateB, globals) {
       + `of ${Object.keys(table.cityWalls).join(', ')}.`);
   }
   const cards = {
-    a: dosTranslateCard(stateA, table, version, 'a'),
-    b: dosTranslateCard(stateB, table, version, 'b'),
+    a: projectionCache ? projectionCache.card(stateA, table, version, 'a')
+      : dosTranslateCard(stateA, table, version, 'a'),
+    b: projectionCache ? projectionCache.card(stateB, table, version, 'b')
+      : dosTranslateCard(stateB, table, version, 'b'),
   };
   const water = Object.values(cards).some(card => card.row
     && (dosDecodeUnitTypeRow(card.row).Move_Flags & MV_SAILING));
@@ -933,6 +935,8 @@ function dosTranslateClick(stateA, stateB, globals) {
   }
   return {
     supported: true,
+    cards,
+    states: { a: stateA, b: stateB },
     g,
     args: { L: attackerPlayer, S: defenderPlayer, list: [attackerPlayer], square },
     click: { attacker: 'a', distance, positions, openSquares, positionRefusal, wallsWord,

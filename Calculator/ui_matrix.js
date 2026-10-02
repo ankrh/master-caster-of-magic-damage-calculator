@@ -259,8 +259,8 @@ function predefinedMatrixUnitRows(prefix, enchantmentRows) {
 // click the engine refuses keeps its number, and the test that refused it is the cell's tooltip.
 // So is the engine's choice of exchange where it is not the matrix's mode (`dosClickExchange`,
 // `dos_run.js`): at distance 1 a MoM 1.31 click shoots or strikes as `Battle_Unit_Attack` decides.
-function matrixCellClick(attacker, defender, globals) {
-  const click = portResolveCards(attacker.state, defender.state, globals);
+function matrixCellClick(attacker, defender, globals, preparationCache) {
+  const click = portResolveCards(attacker.state, defender.state, globals, { preparationCache });
   if (!click.supported) return { unsupported: click.unsupported };
   const { refusal, exchange } = click.a.dos;
   const note = refusal ? refusal.message
@@ -390,6 +390,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const { version } = opts;
   const isRangedMatrix = matrixMode === 'ranged';
   const globals = matrixGlobalsForSide('a', matrixMode, version);
+  const preparationCache = dosCreatePreparationCache();
   const allDefenders = predefinedMatrixUnitRows('b', defenderEnchantments);
   const selectedAttacker = selectedMatrixUnitRow('a');
   const selectedDefender = selectedMatrixUnitRow('b');
@@ -399,7 +400,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   // any refusal or unsupported reason returned by the port.
   const shoots = info => {
     if (!isRangedMatrix) return true;
-    const click = matrixCellClick(info, selectedDefender, globals);
+    const click = matrixCellClick(info, selectedDefender, globals, preparationCache);
     return !click.a || hasConventionalRangedAttack(click.a);
   };
   const allAttackers = predefinedMatrixUnitRows('a', attackerEnchantments).filter(shoots);
@@ -424,7 +425,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       if (nextRow >= attackers.length) return false;
       const rowIndex = nextRow++;
       const pairs = defenders.map((defender, defenderIndex) => {
-        const click = matrixCellClick(attackers[rowIndex], defender, globals);
+        const click = matrixCellClick(attackers[rowIndex], defender, globals, preparationCache);
         if (click.unsupported) rowReasons[rowIndex][defenderIndex] = click.unsupported;
         if (click.note) rowNotes[rowIndex][defenderIndex] = click.note;
         return { a: click.a, b: click.b };

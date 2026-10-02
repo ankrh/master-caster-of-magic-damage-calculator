@@ -59,7 +59,7 @@ async function main() {
           return filterMeleeMatrixIndexes(rows.map((_,i)=>i), rows, [prefilter.toLowerCase()]).map(i=>rows[i]);
         };
       }
-      for (const name of ['dosTranslateClick', 'dosRunClick', 'dosCombatUnitViews', 'dosLifeStealHealTable', 'dosRunLifeStealHeal']) {
+      for (const name of ['dosTranslateClick', 'dosRunClick', 'dosPrepareClick', 'dosCombatUnitViews', 'dosLifeStealHealTable', 'dosRunLifeStealHeal']) {
         const original = window[name];
         window[name] = function(...args) {
           const start = performance.now();
@@ -72,9 +72,9 @@ async function main() {
       }
       const keepTop = (list, entry) => { list.push(entry); list.sort((a, b) => b.ms - a.ms); list.length = Math.min(list.length, 12); };
       const originalCell = matrixCellClick;
-      matrixCellClick = function(a, b, globals) {
+      matrixCellClick = function(a, b, globals, ...rest) {
         const start = performance.now();
-        const result = originalCell(a, b, globals);
+        const result = originalCell(a, b, globals, ...rest);
         const p = window.profile;
         if (p) { const ms = performance.now() - start; p.pairMs += ms; p.pairs++;
           keepTop(p.slowPairs, { a: a.label, b: b.label, ms }); }

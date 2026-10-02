@@ -25,8 +25,15 @@ function dosRunClick(translation, options = {}) {
   if (!translation || !translation.supported) {
     throw new Error('dosRunClick: the translation is unsupported; the caller shows its reasons.');
   }
-  const { g, args, click } = translation;
   portTraceBegin(!!options.trace);
+  const prepared = options.preparationCache && !options.trace
+    ? options.preparationCache.prepare(translation) : dosPrepareClick(translation);
+  return dosFinishClick(prepared, options);
+}
+
+// The engine's entry and stated damage, before the pair's positions and targeting queries.
+function dosPrepareClick(translation) {
+  const { g, args, click } = translation;
   // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
   // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*). A Heroism
 // request's writer recomputes it with Heroism (`overland.c`, `overland_writer_splice`).
@@ -39,10 +46,11 @@ function dosRunClick(translation, options = {}) {
     translation.unitRecords);
   const start = FUN_6B110(g, args.L, args.S, args.list, args.list.length,
     args.square.wx, args.square.wy, args.square.wp);
+  const entryUnits = Object.fromEntries(['a', 'b'].map(side =>
+    [side, dosCopyPreparedValue(g.BATTLE_UNIT[click.units[side]])]));
   if (start.ended !== -1) {
-    const log = portTraceLog();
-    portTraceBegin(false);
-    return { g, click, log, traced: !!options.trace, requests: overland, unsupported: [],
+    return { g, click, entryUnits, requests: overland, unsupported: [],
+      unsupportedBySide: { a: [], b: [] },
       entryRefusal: { test: 'Combat_Ended', site: 'FUN_7B750@mom131:0x7B750',
         message: 'Attack refused: the end-of-combat test (131:0x7B750, called at '
           + '131:0x6B3EE) ends the combat before the first action, so this matchup makes no '
@@ -56,13 +64,16 @@ function dosRunClick(translation, options = {}) {
 // `BU_ApplyDamage` (`combat.c`, section R6.2f). Damage that leaves no figure standing would take the routine into its
   // elimination tail, which is not ported: the unit could not make or receive the click.
   const unsupported = [];
+  const unsupportedBySide = { a: [], b: [] };
   for (const side of ['a', 'b']) {
     const idx = click.units[side];
     const bu = g.BATTLE_UNIT[idx];
     const damage = translation.clickDamage[side];
     if (damage >= bu.Cur_Figures * bu.hits - bu.front_figure_damage) {       // 131:0x8747E, 0x87518
-      unsupported.push(`${side === 'a' ? 'Attacker' : 'Defender'}: Damage Taken ${damage} `
-        + 'leaves no figure standing');
+      const reason = `${side === 'a' ? 'Attacker' : 'Defender'}: Damage Taken ${damage} `
+        + 'leaves no figure standing';
+      unsupported.push(reason);
+      unsupportedBySide[side].push(reason);
       continue;
     }
     const damage_types = [0, 0, 0];
@@ -72,6 +83,17 @@ function dosRunClick(translation, options = {}) {
       throw new Error(`dosRunClick: BU_ApplyDamage left side ${side}'s record holding `
         + `${dosBattleDamage(bu)} damage, and its card states ${damage}.`);
     }
+  }
+  return { g, click, entryUnits, requests: [...overland, ...requests], unsupported,
+    unsupportedBySide };
+}
+
+function dosFinishClick(prepared, options = {}) {
+  const { g, click, unsupported } = prepared;
+  if (prepared.entryRefusal) {
+    const log = portTraceLog();
+    portTraceBegin(false);
+    return { ...prepared, log, traced: !!options.trace };
   }
   // The squares. Movement is out of scope, so the two units stand where the translation's
   // conventions put them (`dos_translate.js`): with no city, the attacker at the origin and the
@@ -139,8 +161,7 @@ function dosRunClick(translation, options = {}) {
   if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, squares, attack, requests: [...overland, ...requests], log,
-    traced: !!options.trace, unsupported };
+  return { ...prepared, squares, attack, log, traced: !!options.trace };
 }
 
 // --- The overland requests: each marked cast through the overland target screen and writer ---
@@ -469,7 +490,7 @@ function dosBattleDamage(bu) {
 // `BU_Construct` and `BU_Apply_Battlefield_Effects` (131:0x7FEF7, 0x7FF10), so a later read of
 // the record in the same click sees the heal. Combat resolution carries each side's record per
 // joint cell (`mom131CellState`, `engine.js`) and cannot run the port: the matrix resolves in a
-// worker that loads only the combat sources. So the port's heals are run here, at the click, from
+// worker through structured cloning. So the port's heals are run here, at the click, from
 // the record the click stands on, for every amount a roll of the side's calls can drain, over as
 // many heals as its calls can make (one per attacking figure per call, and a Haste repeat of
 // each); the cells read the result.
@@ -877,7 +898,8 @@ function dosHealUnsupported(views) {
 // `{ supported: true, a, b, run }`. Every version enters here; a version with no support table
 // is unsupported whole (`dosTranslateClick`).
 function portResolveCards(stateA, stateB, globals, options = {}) {
-  const translation = dosTranslateClick(stateA, stateB, globals);
+  if (options.preparationCache) options.preparationCache.checkGlobals(globals);
+  const translation = dosTranslateClick(stateA, stateB, globals, options.preparationCache);
   if (!translation.supported) return translation;
   let run;
   try {
@@ -891,4 +913,140 @@ function portResolveCards(stateA, stateB, globals, options = {}) {
   const unreached = dosHealUnsupported(views);
   if (unreached.length) return { supported: false, unsupported: unreached };
   return { supported: true, run, ...views };
+}
+
+// Matrix inputs are immutable for one build. Cache the native entry/request results per card,
+// with separate terrain/city, custom-row, wizard and opposing combat-enchantment contexts.
+// Combat enchantments rebuild both sides. The full ordered request profile also preserves
+// the shared target-screen fields, so it belongs in both keys. An entry that ends combat skips the combat requests
+// and stated damage and therefore has its own cached state.
+function dosCreatePreparationCache() {
+  const projections = { a: new WeakMap(), b: new WeakMap() };
+  const entries = { a: new WeakMap(), b: new WeakMap() };
+  let globalsKey = null;
+  const counts = { preparations: 0, hits: 0 };
+  function card(state, table, version, side) {
+    let projection = projections[side].get(state);
+    if (!projection) {
+      projection = dosTranslateCard(state, table, version, side);
+      projections[side].set(state, projection);
+    }
+    // Custom slot assignment is pair-dependent; it must not mutate the cached projection.
+    return { ...projection };
+  }
+  function contexts(translation) {
+    const { g, cards } = translation;
+    const common = [g.grid.square, g._CITIES, cards.a.wizardGlobals, cards.b.wizardGlobals,
+      translation.requests];
+    return Object.fromEntries(['a', 'b'].map(side =>
+      [side, JSON.stringify([...common, cards[side].type])]));
+  }
+  function mapFor(translation, side) {
+    const state = translation.states[side];
+    let map = entries[side].get(state);
+    if (!map) { map = new Map(); entries[side].set(state, map); }
+    return map;
+  }
+  function save(translation, prepared, keys) {
+    prepared = { ...prepared, g: dosCopyPreparedValue(prepared.g) };
+    // The loader's unused slots are never written by the click/query suffix. Share them
+    // read-only; a future store outside the two participants must fail rather than leak.
+    for (let i = prepared.g.DGROUP._combat_total_unit_count; i < DOS_BATTLE_UNIT_SLOTS; i++) {
+      const record = prepared.g.BATTLE_UNIT[i];
+      for (const value of Object.values(record)) if (Array.isArray(value)) Object.freeze(value);
+      Object.freeze(record);
+    }
+    const ended = !!prepared.entryRefusal;
+    for (const side of ['a', 'b']) {
+      const map = mapFor(translation, side);
+      let entry = map.get(keys[side]);
+      if (!entry) {
+        entry = { unit: prepared.entryUnits[side], states: new Map() };
+        map.set(keys[side], entry);
+      }
+      if (!entry.states.has(ended)) entry.states.set(ended, prepared);
+    }
+  }
+  function prepare(translation) {
+    const keys = contexts(translation);
+    const a = mapFor(translation, 'a').get(keys.a);
+    const b = mapFor(translation, 'b').get(keys.b);
+    let ended = false;
+    if (a && b) {
+      const prior = a.states.values().next().value;
+      const entry = { ...prior.g, BATTLE_UNIT: prior.g.BATTLE_UNIT.slice() };
+      entry.BATTLE_UNIT[translation.click.units.a] = a.unit;
+      entry.BATTLE_UNIT[translation.click.units.b] = b.unit;
+      ended = FUN_7B750(entry) !== -1;
+    }
+    const pa = a && a.states.get(!!ended);
+    const pb = b && b.states.get(!!ended);
+    if (!pa || !pb) {
+      counts.preparations++;
+      const prepared = dosPrepareClick(translation);
+      save(translation, prepared, keys);
+      return prepared;
+    }
+    counts.hits++;
+    return dosCopyPreparedClick(translation, pa, pb);
+  }
+  return { card, prepare, counts, checkGlobals(globals) {
+    const key = JSON.stringify(globals);
+    if (globalsKey === null) globalsKey = key;
+    else if (globalsKey !== key) throw new Error('Preparation cache: globals changed within a matrix build.');
+  } };
+}
+
+// Copy existing engine records, retaining their layouts and integer HP values. These are
+// snapshots of the native writes, not new stat calculations. The click mutates only its copy.
+function dosCopyPreparedValue(value) {
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(dosCopyPreparedValue);
+  if (ArrayBuffer.isView(value)) return value.slice();
+  const copy = { ...value };
+  for (const key of Object.keys(copy)) {
+    if (copy[key] && typeof copy[key] === 'object') copy[key] = dosCopyPreparedValue(copy[key]);
+  }
+  if (value.__layout) Object.defineProperty(copy, '__layout', { value: value.__layout });
+  return copy;
+}
+
+function dosCopyPreparedClick(translation, pa, pb) {
+  const { g, click } = translation;
+  // The shared frame is determined by the cached contexts. The grids are fresh translation
+  // records; the native redraw/fill below runs for the actual pair and positions.
+  for (const family of ['DGROUP', 'battlefield', 'combat_enchantments', 'g_D144']) {
+    g[family] = dosCopyPreparedValue(pa.g[family]);
+  }
+  g.BATTLE_UNIT = pa.g.BATTLE_UNIT.slice();
+  for (const [side, prepared] of [['a', pa], ['b', pb]]) {
+    const owner = DOS_CARD_UNIT[side];
+    const idx = click.units[side];
+    g.BATTLE_UNIT[idx] = dosCopyPreparedValue(prepared.g.BATTLE_UNIT[idx]);
+    g._UNITS[owner] = dosCopyPreparedValue(prepared.g._UNITS[owner]);
+    g.players[owner] = dosCopyPreparedValue(prepared.g.players[owner]);
+    g._HEROES2[owner] = dosCopyPreparedValue(prepared.g._HEROES2[owner]);
+  }
+  for (const family of ['holy_bonus', 'resistance_to_all', 'leadership_bonus']) {
+    g[family] = dosCopyPreparedValue(pa.g[family]);
+    putStated(g[family], 'value', pb.g[family].value[DOS_CARD_UNIT.b],
+      'translation:restore the defender side of the prepared native frame', DOS_CARD_UNIT.b);
+  }
+  const defenderSide = g.DGROUP._combat_defender_player === DOS_CARD_UNIT.a ? pa : pb;
+  const attackerSide = g.DGROUP._combat_attacker_player === DOS_CARD_UNIT.a ? pa : pb;
+  putStated(g.DGROUP, 'g_D380', defenderSide.g.DGROUP.g_D380,
+    'translation:restore the strategic defender of the prepared native frame');
+  putStated(g.DGROUP, 'g_D382', attackerSide.g.DGROUP.g_D382,
+    'translation:restore the strategic attacker of the prepared native frame');
+  const outcomes = [...pa.requests.filter(request => request.side !== 'b'),
+    ...pb.requests.filter(request => request.side === 'b')];
+  const requests = [true, false].flatMap(overland => translation.requests
+    .filter(request => dosRequestIsOverland(g, request.spell) === overland)
+    .map(request => outcomes.find(outcome =>
+      outcome.side === request.side && outcome.key === request.key)).filter(Boolean));
+  const unsupportedBySide = { a: pa.unsupportedBySide.a, b: pb.unsupportedBySide.b };
+  return { g, click, requests, unsupportedBySide,
+    unsupported: [...unsupportedBySide.a, ...unsupportedBySide.b],
+    entryUnits: { a: pa.entryUnits.a, b: pb.entryUnits.b },
+    ...(pa.entryRefusal ? { entryRefusal: pa.entryRefusal } : {}) };
 }

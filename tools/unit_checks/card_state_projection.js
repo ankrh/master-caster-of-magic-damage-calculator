@@ -644,6 +644,93 @@ function haltsWith(run, pattern) {
   return false;
 }
 
+// Prepared matrix records must compose like fresh native entries, without leaking writes
+// from a previous click. Comparing full views also reaches attack queries and healing tables.
+function runPreparedMatrixChecks(ctx) {
+  const read = expression => evalInContext(ctx, expression);
+  const resolve = read('portResolveCards');
+  const makeCache = read('dosCreatePreparationCache');
+  const makeStates = read(`(function(side) {
+    const version = 'mom_1.31';
+    const names = ['High Men Spearmen', 'War Bears', 'Galley', 'Sprites', 'Skeletons',
+      'Ghouls', 'High Men Magicians', 'Hydra'];
+    const roster = rosterRecordsForVersion(version);
+    const states = names.map(name => applyVersionGating(applyRosterUnit(
+      presetDefaultCardState(side, version), roster.find(row => row.name === name), version), version));
+    const custom = presetDefaultCardState(side, version);
+    custom.identity = { ...custom.identity, baseFantastic: true, baseRace: 'Death' };
+    states.push(applyVersionGating(custom, version));
+    return states;
+  })`);
+  const signature = result => JSON.stringify({ supported: result.supported,
+    unsupported: result.unsupported, a: result.a, b: result.b,
+    requests: result.run && result.run.requests });
+  for (const changes of [{}, { strategicDefender: 'a' }, { heavenlyLight: true },
+    { cityWalls: 'damaged', wallOfFire: true, rangedCheck: true, rangedDist: 3 }]) {
+    const globals = { ...handBuiltGlobals('mom_1.31'), ...changes };
+    const cache = makeCache();
+    cache.checkGlobals(globals);
+    const attackers = makeStates('a');
+    const defenders = makeStates('b');
+    // Unequal off-card bonuses and wizard grants exercise restoring each side's own records.
+    attackers[0].abilities.enchantment_holyBonus = 2;
+    defenders[0].abilities.enchantment_resistanceToAll = 3;
+    attackers[0].abilities.wraithForm = true;
+    defenders[3].abilities.bless = true;
+    attackers[1].abilities.crusade = true;
+    defenders[1].abilities.holyArms = true;
+    attackers[4].abilities.prayer = true;
+    defenders[4].abilities.blackPrayer = true;
+    for (const attacker of attackers) {
+      for (const defender of defenders) {
+        if (changes.heavenlyLight || changes.wallOfFire) {
+          // City placement can enumerate many refused squares; compare the preparation frame
+          // directly here, since this check owns cache composition rather than placement.
+          const fresh = read('dosPrepareClick')(read('dosTranslateClick')(attacker, defender, globals));
+          const prepared = cache.prepare(read('dosTranslateClick')(attacker, defender, globals, cache));
+          const frame = run => JSON.stringify({ bu: run.g.BATTLE_UNIT, units: run.g._UNITS,
+            globals: run.g.DGROUP, enchantments: run.g.combat_enchantments,
+            holy: run.g.holy_bonus, resistance: run.g.resistance_to_all,
+            leadership: run.g.leadership_bonus, unsupported: run.unsupported, requests: run.requests,
+            entryRefusal: run.entryRefusal });
+          assertEqual(frame(prepared), frame(fresh), 'prepared city/water frame equals native entry');
+          assertEqual(frame(cache.prepare(read('dosTranslateClick')(attacker, defender, globals, cache))),
+            frame(fresh), 'a repeated prepared city/water frame preserves every native field');
+        } else {
+          const fresh = resolve(attacker, defender, globals);
+          const prepared = resolve(attacker, defender, globals, { preparationCache: cache });
+          assertEqual(signature(prepared), signature(fresh), 'prepared views/requests equal the fresh click');
+          assertEqual(signature(resolve(attacker, defender, globals, { preparationCache: cache })),
+            signature(fresh), 'a repeated click cannot mutate its prepared records');
+        }
+      }
+    }
+    assert(cache.counts.hits > cache.counts.preparations,
+      'matrix preparation is reused across opposing roster units');
+    assert(haltsWith(() => resolve(attackers[0], defenders[0],
+      { ...globals, rangedDist: 4 }, { preparationCache: cache }), /globals changed/),
+    'a preparation cache cannot cross changed matrix globals');
+  }
+  const wraith = read("rosterRecordsForVersion('mom_1.31').find(row => row.name === 'Wraiths')");
+  const attacker = read('applyVersionGating')(read('applyRosterUnit')(
+    read('presetDefaultCardState')('a', 'mom_1.31'), wraith, 'mom_1.31'), 'mom_1.31');
+  const defenders = makeStates('b').slice(0, 3);
+  const globals = handBuiltGlobals('mom_1.31');
+  const cache = makeCache();
+  for (const defender of defenders) {
+    const fresh = signature(resolve(attacker, defender, globals));
+    resolve(attacker, defender, globals, { preparationCache: cache });
+    assertEqual(signature(resolve(attacker, defender, globals, { preparationCache: cache })), fresh,
+      'Life Steal heal tables use the actual defender resistance after prepared-record reuse');
+  }
+  const a = makeStates('a')[1], b = makeStates('b')[1];
+  resolve(a, b, globals, { preparationCache: cache });
+  const inactive = resolve(a, b, globals, { preparationCache: cache }).run.g.BATTLE_UNIT[2];
+  assert(Object.isFrozen(inactive), 'cached unused battle slots are shared read-only');
+  assert(haltsWith(() => read('putStated')(inactive, 'status', 0, 'probe'), /read only|read-only/),
+    'the recorder refuses a write to a shared unused preparation slot');
+}
+
 function runCardStateProjectionChecks(ctx) {
   // `const` declarations in a vm script live in the context's lexical scope, not on the context
   // object, so every symbol below is read by evaluating its name.
@@ -818,6 +905,7 @@ function runCardStateProjectionChecks(ctx) {
     'globals stating no version halt');
 
   runMatrixRosterParityChecks();
+  runPreparedMatrixChecks(ctx);
 }
 
 module.exports = { runCardStateProjectionChecks };
