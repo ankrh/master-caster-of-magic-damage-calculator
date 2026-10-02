@@ -378,22 +378,67 @@ function dosCitySquareKind(cgx, cgy) {
   return 'wall';
 }
 
-function* dosCitySquarePairs(attackerPosition, defenderPosition, distance) {
-  const squares = kind => {
-    const out = [];
-    for (let cgy = 0; cgy < COMBAT_GRID_ROWS; cgy++) {
-      for (let cgx = 0; cgx < COMBAT_GRID_WIDTH; cgx++) {
-        if (dosCitySquareKind(cgx, cgy) === kind) out.push([cgx, cgy]);
+// Rectangles partition the categories read by the native wall-box, wall-cell and gate
+// tests (combat.c, F413/F442). A Chebyshev-distance shell has four axis-aligned faces;
+// intersecting each face with two rectangles supplies its first row-ordered witness.
+// No combat-grid square pairs are enumerated.
+function dosCityPositionRegions(kind) {
+  const x0 = CITY_WALL_BOX_CGX_FIRST, x1 = CITY_WALL_BOX_CGX_LAST;
+  const y0 = CITY_WALL_BOX_CGY_FIRST, y1 = CITY_WALL_BOX_CGY_LAST;
+  if (kind === 'outside') return [[0, 0, COMBAT_GRID_WIDTH - 1, y0 - 1],
+    [0, y0, x0 - 1, y1], [x1 + 1, y0, COMBAT_GRID_WIDTH - 1, y1],
+    [0, y1 + 1, COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1]];
+  if (kind === 'inner') return [[x0 + 1, y0 + 1, x1 - 1, y1 - 1]];
+  if (kind !== 'wall') throw new Error(`Unknown city position ${kind}.`);
+  const regions = [];
+  const gx = CITY_GATE_CGX, gy = CITY_GATE_CGY;
+  for (const r of [[x0, y0, x1, y0], [x0, y1, x1, y1],
+    [x0, y0 + 1, x0, y1 - 1], [x1, y0 + 1, x1, y1 - 1]]) {
+    if (gx < r[0] || gx > r[2] || gy < r[1] || gy > r[3]) regions.push(r);
+    else {
+      regions.push([gx, gy, gx, gy]);
+      for (const part of [[r[0], r[1], r[2], gy - 1], [r[0], gy + 1, r[2], r[3]],
+        [r[0], gy, gx - 1, gy], [gx + 1, gy, r[2], gy]]) {
+        if (part[0] <= part[2] && part[1] <= part[3]) regions.push(part);
       }
     }
-    return out;
+  }
+  return regions;
+}
+
+function dosPositionPairOrder(p, q) {
+  return p.b[1] - q.b[1] || p.b[0] - q.b[0] || p.a[1] - q.a[1] || p.a[0] - q.a[0];
+}
+
+function dosRectangleDistancePair(a, b, distance) {
+  const axis = (amin, amax, bmin, bmax, delta) => {
+    if (delta !== null) {
+      const bv = Math.max(bmin, amin - delta);
+      return bv <= Math.min(bmax, amax - delta) ? [bv + delta, bv] : null;
+    }
+    const bv = Math.max(bmin, amin - distance);
+    if (bv > Math.min(bmax, amax + distance)) return null;
+    return [Math.max(amin, bv - distance), bv];
   };
-  const attackerSquares = squares(attackerPosition);
-  for (const b of squares(defenderPosition)) {
-    for (const a of attackerSquares) {
-      if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === distance) yield { a, b };
+  const pairs = [];
+  for (const [dx, dy] of [[distance, null], [-distance, null],
+    [null, distance], [null, -distance]]) {
+    const x = axis(a[0], a[2], b[0], b[2], dx);
+    const y = axis(a[1], a[3], b[1], b[3], dy);
+    if (x && y) pairs.push({ a: [x[0], y[0]], b: [x[1], y[1]] });
+  }
+  return pairs.sort(dosPositionPairOrder)[0] || null;
+}
+
+function* dosCitySquarePairs(attackerPosition, defenderPosition, distance) {
+  const pairs = [];
+  for (const a of dosCityPositionRegions(attackerPosition)) {
+    for (const b of dosCityPositionRegions(defenderPosition)) {
+      const pair = dosRectangleDistancePair(a, b, distance);
+      if (pair) pairs.push(pair);
     }
   }
+  yield* pairs.sort(dosPositionPairOrder);
 }
 
 // State a no-city pair at the native Chebyshev distance (`Range_To_Battle_Unit`, combat.c,

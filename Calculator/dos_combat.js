@@ -209,6 +209,12 @@ const FUN_7AB77 = portRoutine('FUN_7AB77', (g) => {
   }
 });
 
+// The loader excludes this SPELL_DATA-selected type on both sides before placement
+// (combat.c, F399, 131:0x75DF8..0x75E39 and 0x75FB4..0x75FF5).
+function dosLoaderSpecialUnit(g, bu) {
+  return g._UNITS[bu.unit_idx].type === g.special_type_word;
+}
+
 // --- FUN_75D93(count, list) -- combat.c, section F399: the combat unit loader ---
 const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
   const D = g.DGROUP;
@@ -221,7 +227,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
   for (let si = 0; si < count; si++) {                         // 131:0x75DCD..0x75EF0
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, list[si], bu);                         // 131:0x75DD2..0x75DF0
-    if (!g.unitPreparation && g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75DF8..0x75E23
+    if (!g.unitPreparation && dosLoaderSpecialUnit(g, bu)) {  // 131:0x75DF8..0x75E23
       put(D, 'g_D382', 1, S + '0x75E25');
       put(bu, 'status', 3, S + '0x75E39');
     }
@@ -246,7 +252,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
     if (unit.owner_idx !== D.g_BD8C) put(unit, 'Status', 0, S + '0x75F93');
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, si, bu);                               // 131:0x75F98..0x75FAC
-    if (!g.unitPreparation && g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75FB4..0x75FDF
+    if (!g.unitPreparation && dosLoaderSpecialUnit(g, bu)) {  // 131:0x75FB4..0x75FDF
       put(D, 'g_D380', 1, S + '0x75FE1');
       put(bu, 'status', 3, S + '0x75FF5');
     }

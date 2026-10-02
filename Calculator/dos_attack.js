@@ -686,7 +686,7 @@ const Battle_Unit_Is_Flying = portRoutine('Battle_Unit_Is_Flying', (g, idx, unus
   const enchantments = dosMergedEnchantments(g, bu);                 // 131:0x7636A..0x763B5
   if (enchantments & UE_WIND_WALKING) flying = ST_TRUE;              // 131:0x763BE, 0x763C8
   if (enchantments & UE_FLIGHT) flying = ST_TRUE;                    // 131:0x763D1, 0x763DB
-  if (g.unit_types[g._UNITS[bu.unit_idx].type].Move_Flags & MV_FLYING) { // 131:0x76406
+  if (dosUnitTypeFor(g, bu.unit_idx).Move_Flags & MV_FLYING) { // 131:0x76406
     flying = ST_TRUE;                                                // 131:0x7640D
   }
   if (bu.Move_Flags & MV_FLYING) flying = ST_TRUE;                   // 131:0x7641D, 0x76424

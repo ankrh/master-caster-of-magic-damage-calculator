@@ -3,11 +3,62 @@
 
 'use strict';
 
-const { assert, assertEqual, portClick131 } = require('./assertions');
+const { assert, assertEqual, portClick131, portCard131, portGlobals131, evalInContext } = require('./assertions');
 
 // MoM 1.31's attack calls, as the engine port publishes them (`dosCombatUnitViews`,
 // `Calculator/dos_run.js`): the figures `BU_ProcessAttack` rolls with, from the ported routine.
 function runResolutionStepChecks(ctx) {
+  const makeMatch = (af, bf, gf = {}) => {
+    const a = portCard131(ctx, 'a', { hp: 10, ...af });
+    const b = portCard131(ctx, 'b', { hp: 10, ...bf });
+    const fixed = ctx.dosCreatePreparationContext(a, b, portGlobals131(gf));
+    const pa = ctx.dosPrepareUnit(a, 'a', fixed, { trace: true });
+    const pb = ctx.dosPrepareUnit(b, 'b', fixed, { trace: true });
+    const before = JSON.stringify([pa, pb]);
+    const run = ctx.dosMatchPreparedUnits(pa, pb, { trace: true });
+    assertEqual(JSON.stringify([pa, pb]), before, 'matchup queries never mutate preparation');
+    assert(run.supported, 'prepared matchup query is supported');
+    assert(run.log.every(e => !e.stack.includes('BU_Construct') && !e.stack.includes('FUN_6C5C7')),
+      'targeting queries never rerun the stat chain');
+    return run;
+  };
+  const gateMatch = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'wall' },
+    { cityWalls: 'intact' });
+  assert(gateMatch.attack.attack && !gateMatch.attack.attack.refused,
+    'abstract city geometry retains native gate admission');
+  const impossibleMatch = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'inner' },
+    { heavenlyLight: true });
+  assert(impossibleMatch.click.positionRefusal && !impossibleMatch.attack,
+    'independently stated city retains impossible category-distance refusal');
+  const ignoredPositions = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'inner' });
+  assert(!ignoredPositions.click.positions && ignoredPositions.attack.attack,
+    'positions alone do not establish a city');
+
+  const rosterState = (name, side) => evalInContext(ctx, `(name, side) =>
+    applyVersionGating(applyRosterUnit(presetDefaultCardState(side, 'mom_1.31'),
+      rosterRecordsForVersion('mom_1.31').find(r => r.name === name), 'mom_1.31'), 'mom_1.31')`)(name, side);
+  const ship = rosterState('Galley', 'a');
+  const land = rosterState('High Men Spearmen', 'b');
+  for (const city of [false, true]) {
+    const fixed = ctx.dosCreatePreparationContext(ship, land,
+      portGlobals131({ heavenlyLight: city }));
+    const pa = ctx.dosPrepareUnit(ship, 'a', fixed, { trace: true });
+    const pb = ctx.dosPrepareUnit(land, 'b', fixed, { trace: true });
+    const run = ctx.dosMatchPreparedUnits(pa, pb, { trace: true });
+    assert(run.entryRefusal && (city ? run.entryRefusal.test === 'Sailing with a stated city'
+      : run.entryRefusal.test === 'FUN_9E979'), 'city and water participation name their actual refusal');
+    const views = ctx.dosCombatUnitViews(run);
+    assertEqual(views.a.atk, pa.battle.melee, 'refused matchups retain the prepared stats');
+    assert(views.a.modifierTraces === pa.modifierTraces,
+      'refused matchups retain the prepared modifier chain');
+  }
+  const island = rosterState('Floating Island', 'a');
+  const fixedIsland = ctx.dosCreatePreparationContext(island, land, portGlobals131());
+  const islandMatch = ctx.dosMatchPreparedUnits(ctx.dosPrepareUnit(island, 'a', fixedIsland),
+    ctx.dosPrepareUnit(land, 'b', fixedIsland));
+  assert(islandMatch.entryRefusal && islandMatch.entryRefusal.test === 'FUN_75D93',
+    'the loader special transport exclusion survives standalone preparation');
+
   const ranged = (aFields, bFields) => portClick131(ctx,
     { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, ...aFields }, { hp: 4, ...bFields },
     { rangedCheck: true, rangedDist: '2' }).a.dos.calls.ranged;

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4 | **F588** | Separate targeting, water participation and abstract wall/distance geometry from preparation. Needs F587. Category: other; approved deviations are workaround. |
 | 5 | **F589** | Derive effective attack parameters from immutable prepared units in the matchup stage. Needs F587 and F588. Category: other. |
 | 6 | **F590** | Move existing Life Steal transition generation out of preparation without changing numerical results. Needs F589. Category: other. |
 | 7 | **F591** | Migrate calculator/matrices to prepare once and resolve matchups separately; remove the interim cache/interface. Needs F587-F590. Category: other. |
@@ -146,15 +145,6 @@ before F592's final benchmarking. Implementation starts with MoM 1.31 and shared
 Other builds wait for their ports; Warlord's larger roster informs scaling analysis, but its runtime
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
-
-### F588 — Matchup targeting and abstract geometry
-
-Category: **other**; a deliberate behavioral deviation is **workaround**. Needs F587.
-Represent distance, each side's city-position category and wall condition explicitly. Move
-water participation, visibility, click eligibility, exchange selection and wall-crossing queries
-out of preparation. Replace literal XY-pair searching according to CLAUDE.md's Rulings and deviations,
-preserving the native attack-specific modifiers and reporting zero-result reasons.
-Completion: these queries read prepared units without rerunning or mutating their stat chain.
 
 ### F589 — Matchup effective attack parameters
 

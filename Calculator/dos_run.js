@@ -831,7 +831,7 @@ function dosCombatUnitViews(run) {
     const idx = click.units[side];
     const bu = g.BATTLE_UNIT[idx];
     const unit = g._UNITS[bu.unit_idx];
-    const row = g.unit_types[unit.type];
+    const row = dosUnitTypeFor(g, bu.unit_idx);
     const token = dosRangedTypeToken(bu.ranged_type);
     const cls = RAT_CLASS(bu.ranged_type);
     const damage = dosBattleDamage(bu);
@@ -877,7 +877,7 @@ function dosCombatUnitViews(run) {
         lifeStealHeal: dosLifeStealHealTable(g, idx, calls[side], !!(bu.Combat_Effects & BUE_HASTE),
           side === 'a' ? wallOfFire : null),
       },
-      modifierTraces: dosStatChains(run, bu, row),
+      modifierTraces: run.preparedUnits ? run.preparedUnits[side].modifierTraces : dosStatChains(run, bu, row),
     };
   };
   return { a: view('a'), b: view('b') };
@@ -1092,4 +1092,88 @@ function dosFreezePrepared(value, seen = new Set()) {
   if (ArrayBuffer.isView(value)) return value;
   for (const child of Object.values(value)) dosFreezePrepared(child, seen);
   return Object.freeze(value);
+}
+
+// A matchup owns only working copies. The prepared records and their stat write chains
+// remain untouched, including when admission refuses the click.
+function dosMatchPreparedUnits(a, b, options = {}) {
+  const unsupported = [a, b].flatMap(p => p.supported ? [] : p.unsupported);
+  if (unsupported.length) return { supported: false, unsupported };
+  if (a.side !== 'a' || b.side !== 'b' || a.context !== b.context) {
+    throw new Error('Matchup requires opposite sides of the same fixed preparation context.');
+  }
+  portTraceBegin(!!options.trace);
+  try {
+    const context = a.context;
+    const globals = context.globals;
+    const g = dosCopyPreparedValue(a.g);
+    delete g.unitPreparation;
+    delete g.preparationEntry;
+    const units = { a: 0, b: 1 };
+    g.BATTLE_UNIT = [dosCopyPreparedValue(a.battle), dosCopyPreparedValue(b.battle)];
+    g._UNITS = [dosCopyPreparedValue(a.unit), dosCopyPreparedValue(b.unit)];
+    g.unitTypeByUnit = [a.row, b.row];
+    for (const [side, p] of [['a', a], ['b', b]]) {
+      const idx = units[side];
+      putStated(g.BATTLE_UNIT[idx], 'unit_idx', idx, 'translation:prepared matchup unit index');
+      g.players[idx] = dosCopyPreparedValue(p.g.players[idx]);
+      g._HEROES2[idx] = dosCopyPreparedValue(p.g._HEROES2[idx]);
+    }
+    putStated(g.DGROUP, '_combat_total_unit_count', 2, 'translation:two prepared units');
+    putStated(g.DGROUP, 'g_C582', units.a, 'ruling:card A makes the click');
+    const city = globalsStateCity(globals, 'outside', 'outside');
+    const water = !!((a.row.Move_Flags | b.row.Move_Flags) & MV_SAILING);
+    const distance = globals.rangedCheck ? dosInteger(globals.rangedDist, 'Ranged attack distance') : 1;
+    const positions = city ? { a: context.sides.a.cityPosition, b: context.sides.b.cityPosition } : null;
+    const openSquares = positions ? null : dosOpenSquarePair(distance);
+    const positionRefusal = positions
+      ? (dosCitySquarePairs(positions.a, positions.b, distance).next().done
+        ? `no square ${DOS_CITY_POSITION_NAMES[positions.a]} lies ${distance} squares from one ${DOS_CITY_POSITION_NAMES[positions.b]}` : null)
+      : !openSquares ? `no pair of combat grid squares realizes distance ${distance}` : null;
+    const click = { attacker: 'a', distance, positions, openSquares, positionRefusal,
+      wallsWord: dosSupportTable(globals.version).cityWalls[globals.cityWalls], units };
+    let entryRefusal = null;
+    const specialUnit = g.BATTLE_UNIT.find(bu => dosLoaderSpecialUnit(g, bu));
+    if (city && water) {
+      entryRefusal = { test: 'Sailing with a stated city', site: null,
+        message: 'Attack refused: Sailing cannot participate with the stated city walls or city enchantments (CLAUDE.md, deliberate deviations).' };
+    } else if (specialUnit) {
+      entryRefusal = { test: 'FUN_75D93', site: specialUnit.controller_idx === g.DGROUP._combat_attacker_player
+        ? 'FUN_75D93@mom131:0x75E39' : 'FUN_75D93@mom131:0x75FF5',
+        message: 'Attack refused: the combat loader excludes the special transport unit (131:0x75E39 or 0x75FF5), leaving a side without a combat participant.' };
+    } else if (water) {
+      // FUN_75D93 calls FUN_9E979 before the combat-start passes and combat requests
+      // (combat.c, F399/F424, 131:0x76242..0x76250). Query those loaded snapshots.
+      const finalBattle = g.BATTLE_UNIT, finalUnits = g._UNITS;
+      g.BATTLE_UNIT = [dosCopyPreparedValue(a.entry.battle), dosCopyPreparedValue(b.entry.battle)];
+      g._UNITS = [dosCopyPreparedValue(a.entry.unit), dosCopyPreparedValue(b.entry.unit)];
+      g.BATTLE_UNIT.forEach((bu, i) => putStated(bu, 'unit_idx', i, 'translation:loaded matchup unit index'));
+      putStated(g.grid, 'square', 0, 'ruling:Sailing without a city states water');
+      FUN_9E979(g, g.DGROUP._combat_attacker_player);
+      FUN_9E979(g, g.DGROUP._combat_defender_player);
+      if (g.BATTLE_UNIT.some(bu => bu.status !== bus_Active)) {
+        entryRefusal = { test: 'FUN_9E979', site: 'FUN_9E979@mom131:0x9EA99',
+          message: 'Attack refused: the loaded unit fails the native water-participation test (131:0x9E979), leaving a side without a combat participant.' };
+      }
+      g.BATTLE_UNIT = finalBattle;
+      g._UNITS = finalUnits;
+    }
+    if (!entryRefusal && FUN_7B750(g) !== -1) {
+      entryRefusal = { test: 'Combat_Ended', site: 'FUN_7B750@mom131:0x7B750',
+        message: 'Attack refused: the native end-of-combat test leaves no opposing participants before the click (131:0x7B750).' };
+    }
+    const prepared = { g, click, unsupported: [], entryRefusal,
+      preparedUnits: { a, b }, requests: [...a.requests, ...b.requests] };
+    return { supported: true, ...dosFinishClick(prepared, options) };
+  } catch (error) {
+    if (!error.combatSupportGap) throw error;
+    return { supported: false, unsupported: [error.message] };
+  } finally {
+    portTraceBegin(false);
+  }
+}
+
+// Custom rows retain their native category identity independently of the opposing row.
+function dosUnitTypeFor(g, unitIndex) {
+  return g.unitTypeByUnit ? g.unitTypeByUnit[unitIndex] : g.unit_types[g._UNITS[unitIndex].type];
 }
