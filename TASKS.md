@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 5 | **F589** | Derive effective attack parameters from immutable prepared units in the matchup stage. Needs F587 and F588. Category: other. |
 | 6 | **F590** | Move existing Life Steal transition generation out of preparation without changing numerical results. Needs F589. Category: other. |
 | 7 | **F591** | Migrate calculator/matrices to prepare once and resolve matchups separately; remove the interim cache/interface. Needs F587-F590. Category: other. |
 | 8 | **F593** | Aggregate exact damage transitions and reuse probability/healing kernels. Needs F591. Category: other. |
@@ -145,14 +144,6 @@ before F592's final benchmarking. Implementation starts with MoM 1.31 and shared
 Other builds wait for their ports; Warlord's larger roster informs scaling analysis, but its runtime
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
-
-### F589 — Matchup effective attack parameters
-
-Category: **other**. Needs F587 and F588. Build attack calls from the prepared records:
-effective defense/resistance, hit/block chances, distance penalties, rider eligibility, fear
-and phase selection. Keep intrinsic abilities/flags on the prepared unit and conditional
-behavior on the matchup. Completion: immutable prepared inputs produce the existing exact
-attack parameters outside approved deviations, including their explanatory traces.
 
 ### F590 — Life Steal transitions outside preparation
 

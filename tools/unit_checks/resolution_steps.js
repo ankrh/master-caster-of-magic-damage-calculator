@@ -59,6 +59,60 @@ function runResolutionStepChecks(ctx) {
   assert(islandMatch.entryRefusal && islandMatch.entryRefusal.test === 'FUN_75D93',
     'the loader special transport exclusion survives standalone preparation');
 
+  // Independently prepared records feed the same attack queries, including their native
+  // value chains, without sharing a custom row or rebuilding either unit.
+  const parameterCases = [
+    [{ abilities: { eldritchWeapon: true } }, { abilities: { lucky: true, invisibility: true } }],
+    [{ rtbType: 'missile', rtb: 4, abilities: { longRange: true, armorPiercing: true } },
+      { abilities: { largeShield: true } }, { rangedCheck: true, rangedDist: '9' }],
+    [{ rtbType: 'magic_c', rtb: 4 }, { abilities: { elementalArmor: true, bless: true } },
+      { rangedCheck: true, rangedDist: '4' }],
+    [{ rtbType: 'gaze_multiple', rtb: 3, abilities: { fear: true, firstStrike: true } },
+      { abilities: { negateFirstStrike: true, resistMagic: true } }],
+    [{ dosSpecial: { magnitude: 2, flags: { stoningTouch: true, deathTouch: true,
+      lifeSteal: true, poison: true } } }, { abilities: { resistElements: true, bless: true } }],
+    [{ abilities: { immolation: true, haste: true } }, { abilities: { magicImmunity: true } }],
+    [{ rtbType: 'thrown', rtb: 4 }, { abilities: { blackSleep: true } }],
+    [{ rtbType: 'missile', rtb: 4 }, { cityPosition: 'wall' },
+      { cityWalls: 'damaged', rangedCheck: true, rangedDist: '3' }],
+  ];
+  for (const [af, bf, gf = {}] of parameterCases) {
+    const a = portCard131(ctx, 'a', { atk: 2, hp: 10, ...af });
+    const b = portCard131(ctx, 'b', { atk: 2, hp: 10, ...bf });
+    const globals = portGlobals131(gf);
+    const context = ctx.dosCreatePreparationContext(a, b, globals);
+    const pa = ctx.dosPrepareUnit(a, 'a', context, { trace: true });
+    const pb = ctx.dosPrepareUnit(b, 'b', context, { trace: true });
+    const snapshot = JSON.stringify([pa, pb]);
+    const match = ctx.dosMatchPreparedUnits(pa, pb, { trace: true });
+    assert(match.supported, 'the prepared attack parameter case is supported');
+    const combined = ctx.dosRunClick(ctx.dosTranslateClick(a, b, globals), { trace: true });
+    assertEqual(JSON.stringify(match.parameters), JSON.stringify(combined.parameters),
+      'independent preparation preserves exact native attack parameters and traces');
+    assertEqual(JSON.stringify([pa, pb]), snapshot, 'attack parameters never mutate preparation');
+    assert(Object.isFrozen(match.parameters) && Object.isFrozen(match.parameters.a.calls),
+      'published attack parameters are immutable');
+  }
+  const source = portCard131(ctx, 'a', { atk: 2, hp: 10, abilities: { fear: true } });
+  const target = portCard131(ctx, 'b', { hp: 10 });
+  const context = ctx.dosCreatePreparationContext(source, target, portGlobals131());
+  const preparedSource = ctx.dosPrepareUnit(source, 'a', context, { trace: true });
+  const preparedTarget = ctx.dosPrepareUnit(target, 'b', context, { trace: true });
+  const first = ctx.dosMatchPreparedUnits(preparedSource, preparedTarget, { trace: true });
+  const originalParameters = JSON.stringify(first.parameters);
+  const protectedTarget = ctx.dosPrepareUnit(portCard131(ctx, 'b',
+    { hp: 10, abilities: { deathImmunity: true } }), 'b', context, { trace: true });
+  const second = ctx.dosMatchPreparedUnits(preparedSource, protectedTarget, { trace: true });
+  assert(first.parameters.a.fear.roll && !second.parameters.a.fear.roll,
+    'fear eligibility is queried per opponent from the same prepared source');
+  assertEqual(JSON.stringify(first.parameters), originalParameters,
+    'later preparation and matchup tracing leave earlier parameter chains unchanged');
+  const firstViews = ctx.dosCombatUnitViews(first);
+  const repeatedViews = ctx.dosCombatUnitViews(first);
+  assert(firstViews.a.dos.calls === first.parameters.a.calls
+    && repeatedViews.a.dos.calls === first.parameters.a.calls,
+  'repeated publication reuses the materialized attack queries');
+
   const ranged = (aFields, bFields) => portClick131(ctx,
     { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, ...aFields }, { hp: 4, ...bFields },
     { rangedCheck: true, rangedDist: '2' }).a.dos.calls.ranged;

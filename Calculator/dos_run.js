@@ -93,7 +93,7 @@ function dosFinishClick(prepared, options = {}) {
   if (prepared.entryRefusal) {
     const log = portTraceLog();
     portTraceBegin(false);
-    return { ...prepared, log, traced: !!options.trace };
+    return dosPublishAttackParameters({ ...prepared, log, traced: !!options.trace });
   }
   // The squares. Movement is out of scope, so the two units stand where the translation's
   // conventions put them (`dos_translate.js`): with no city, the attacker at the origin and the
@@ -161,7 +161,14 @@ function dosFinishClick(prepared, options = {}) {
   if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
-  return { ...prepared, squares, attack, log, traced: !!options.trace };
+  return dosPublishAttackParameters({ ...prepared, squares, attack, log, traced: !!options.trace });
+}
+
+// Materialize the immutable attack queries once, after targeting. Their value chains own
+// their entries; later preparation or tracing cannot change a published matchup.
+function dosPublishAttackParameters(run) {
+  return { ...run, parameters: run.unsupported.length ? null
+    : dosFreezePrepared(dosAttackParameters(run)) };
 }
 
 // --- The overland requests: each marked cast through the overland target screen and writer ---
@@ -780,8 +787,9 @@ function dosHasteRangedRepeat(attacker) {
   return attacker.ammo > 1;                                                  // 131:0x993F3
 }
 
-// Both published views at the click: each side's records and the attack calls it makes.
-function dosCombatUnitViews(run) {
+// Read the native attack parameters from the records at the click. These queries neither
+// rebuild unit stats nor generate healing transitions.
+function dosAttackParameters(run) {
   const { g, click } = run;
   const trace = run.traced;
   const A = click.units.a;
@@ -827,6 +835,28 @@ function dosCombatUnitViews(run) {
     fear.a = dosFearCheck(g, trace, A, B);
     fear.b = dosFearCheck(g, trace, B, A);
   }
+  const sideParameters = side => {
+    const bu = g.BATTLE_UNIT[click.units[side]];
+    return {
+      calls: calls[side],
+      fear: fear[side],
+      firstStrike: !!(bu.attack_attributes & ATT_FIRST_STRIKE),        // 131:0x9968E
+      negateFirstStrike: !!(bu.Abilities & UA_NEGATE_FIRST_STRIKE),    // 131:0x996A9
+      haste: !!(bu.Combat_Effects & BUE_HASTE),                        // 131:0x99364, 0x99862
+      hasteRangedRepeat: side === 'a' && !!exchange && exchange.ranged && dosHasteRangedRepeat(bu),
+      blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
+      refusal: side === 'a' ? refusal : null,
+      exchange: side === 'a' ? exchange : null,
+      wallOfFire: side === 'a' ? wallOfFire : null,
+    };
+  };
+  return { a: sideParameters('a'), b: sideParameters('b') };
+}
+
+// Both published views reuse the matchup's attack parameters and each preparation's stat
+// chains. The preparedUnits retain each side's private native context for healing rebuilds.
+function dosCombatUnitViews(run) {
+  const { g, click, parameters } = run;
   const view = side => {
     const idx = click.units[side];
     const bu = g.BATTLE_UNIT[idx];
@@ -858,24 +888,11 @@ function dosCombatUnitViews(run) {
       // What combat resolution reads of the engine for this side: the attack calls it makes and
       // the tests `BU_AttackTarget` itself makes on the records (`combat.c`:4221).
       dos: {
-        calls: calls[side],
-        fear: fear[side],
-        firstStrike: !!(bu.attack_attributes & ATT_FIRST_STRIKE),        // 131:0x9968E
-        negateFirstStrike: !!(bu.Abilities & UA_NEGATE_FIRST_STRIKE),    // 131:0x996A9
-        haste: !!(bu.Combat_Effects & BUE_HASTE),                        // 131:0x99364, 0x99862
-        // Whether the attacker's ranged exchange repeats (`dosHasteRangedRepeat`).
-        hasteRangedRepeat: side === 'a' && !!exchange && exchange.ranged && dosHasteRangedRepeat(bu),
-        blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
-        // The attacker's click: refused, with no attack call (`dosClickRefusal`,
-        // `dosAttackTargetRangedGate`), or the exchange the engine makes of it (`dosClickExchange`).
-        refusal: side === 'a' ? refusal : null,
-        exchange: side === 'a' ? exchange : null,
-// The published spell call from `Check_Wall_Of_Fire_Attack` (`dos_attack.js`), or null.
-        wallOfFire: side === 'a' ? wallOfFire : null,
+        ...parameters[side],
         // The record combat resolution carries per joint cell, and the port's heals of it.
         record: dosHealRecordOf(bu),
-        lifeStealHeal: dosLifeStealHealTable(g, idx, calls[side], !!(bu.Combat_Effects & BUE_HASTE),
-          side === 'a' ? wallOfFire : null),
+        lifeStealHeal: dosLifeStealHealTable(g, idx, parameters[side].calls,
+          parameters[side].haste, parameters[side].wallOfFire),
       },
       modifierTraces: run.preparedUnits ? run.preparedUnits[side].modifierTraces : dosStatChains(run, bu, row),
     };
