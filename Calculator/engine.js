@@ -1,6 +1,21 @@
 // --- Probability Engine ---
 // Pure math functions with no DOM dependencies.
 
+// Exact PMFs depend only on their numerical arguments. Bound retained kernels; eviction
+// discards cached work, never probability mass. Callers treat returned arrays as immutable.
+const PROBABILITY_KERNELS = new Map();
+const PROBABILITY_KERNEL_LIMIT = 2048;
+function probabilityKernel(name, inputs, compute) {
+  let cache = PROBABILITY_KERNELS.get(name);
+  if (!cache) { cache = new Map(); PROBABILITY_KERNELS.set(name, cache); }
+  const key = inputs.join('|');
+  if (cache.has(key)) return cache.get(key);
+  const result = Object.freeze(compute());
+  if (cache.size >= PROBABILITY_KERNEL_LIMIT) cache.delete(cache.keys().next().value);
+  cache.set(key, result);
+  return result;
+}
+
 function binomCoeff(n, k) {
   if (k < 0 || k > n) return 0;
   if (k === 0 || k === n) return 1;
@@ -33,10 +48,12 @@ function mom131RandomChance(faces, test) {
 }
 
 function binomialPMF(n, p) {
-  const pmf = new Array(n + 1);
-  for (let k = 0; k <= n; k++)
-    pmf[k] = binomCoeff(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
-  return pmf;
+  return probabilityKernel('binomial', [n, p], () => {
+    const pmf = new Array(n + 1);
+    for (let k = 0; k <= n; k++)
+      pmf[k] = binomCoeff(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
+    return pmf;
+  });
 }
 
 // The block-count PMF for one defense roll: every die blocks at the same chance.
@@ -87,55 +104,58 @@ function blurSurvivingDist(h, blurChance) {
 // triggering again on every chained figure's fresh defense roll (default 0).
 // blurChance: Blur pre-defense hit negation (0 = no blur).
 function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance) {
-  const hitsPMF = binomialPMF(atkStr, toHit);
-  const blocksPMF = defenseBlockPMF(defStr, toBlock);
-  const inv = invulnBonus || 0;
+  return probabilityKernel('singleAttack',
+    [atkStr, toHit, defStr, toBlock, hp, invulnBonus || 0, blurChance || 0], () => {
+    const hitsPMF = binomialPMF(atkStr, toHit);
+    const blocksPMF = defenseBlockPMF(defStr, toBlock);
+    const inv = invulnBonus || 0;
 
-  const chainDmg = new Array(atkStr + 1);
-  chainDmg[0] = [1];
+    const chainDmg = new Array(atkStr + 1);
+    chainDmg[0] = [1];
 
-  for (let e = 1; e <= atkStr; e++) {
-    chainDmg[e] = new Array(e + 1).fill(0);
-    for (let b = 0; b <= defStr; b++) {
-      const net = Math.max(e - b - inv, 0);
-      if (net < hp) {
-        chainDmg[e][net] += blocksPMF[b];
-      } else {
-        const excess = net - hp;
-        const sub = chainDmg[excess];
-        for (let d = 0; d < sub.length; d++) {
-          if (sub[d] <= 0) continue;
-          chainDmg[e][hp + d] += blocksPMF[b] * sub[d];
+    for (let e = 1; e <= atkStr; e++) {
+      chainDmg[e] = new Array(e + 1).fill(0);
+      for (let b = 0; b <= defStr; b++) {
+        const net = Math.max(e - b - inv, 0);
+        if (net < hp) {
+          chainDmg[e][net] += blocksPMF[b];
+        } else {
+          const excess = net - hp;
+          const sub = chainDmg[excess];
+          for (let d = 0; d < sub.length; d++) {
+            if (sub[d] <= 0) continue;
+            chainDmg[e][hp + d] += blocksPMF[b] * sub[d];
+          }
         }
       }
     }
-  }
 
-  const dist = new Array(atkStr + 1).fill(0);
-  if (!blurChance) {
-    for (let h = 0; h <= atkStr; h++) {
-      if (hitsPMF[h] <= 0) continue;
-      const sub = chainDmg[h];
-      for (let d = 0; d < sub.length; d++) {
-        if (sub[d] <= 0) continue;
-        dist[d] += hitsPMF[h] * sub[d];
-      }
-    }
-  } else {
-    for (let h = 0; h <= atkStr; h++) {
-      if (hitsPMF[h] <= 0) continue;
-      const bFilter = blurSurvivingDist(h, blurChance);
-      for (let s = 0; s < bFilter.length; s++) {
-        if (bFilter[s] <= 0) continue;
-        const sub = chainDmg[s];
+    const dist = new Array(atkStr + 1).fill(0);
+    if (!blurChance) {
+      for (let h = 0; h <= atkStr; h++) {
+        if (hitsPMF[h] <= 0) continue;
+        const sub = chainDmg[h];
         for (let d = 0; d < sub.length; d++) {
           if (sub[d] <= 0) continue;
-          dist[d] += hitsPMF[h] * bFilter[s] * sub[d];
+          dist[d] += hitsPMF[h] * sub[d];
+        }
+      }
+    } else {
+      for (let h = 0; h <= atkStr; h++) {
+        if (hitsPMF[h] <= 0) continue;
+        const bFilter = blurSurvivingDist(h, blurChance);
+        for (let s = 0; s < bFilter.length; s++) {
+          if (bFilter[s] <= 0) continue;
+          const sub = chainDmg[s];
+          for (let d = 0; d < sub.length; d++) {
+            if (sub[d] <= 0) continue;
+            dist[d] += hitsPMF[h] * bFilter[s] * sub[d];
+          }
         }
       }
     }
-  }
-  return dist;
+    return dist;
+  });
 }
 
 // Convolve two damage distributions. Nothing is truncated inside a combat phase
@@ -158,36 +178,41 @@ function convolveDists(a, b) {
 // `atkStr` strength. Uses exponentiation-by-squaring for efficiency.
 // blurChance: Blur pre-defense hit negation passed to singleAttackDmgDist.
 function calcTotalDamageDist(atkFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance) {
-  const single = singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance);
+  return probabilityKernel('totalAttack',
+    [atkFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus || 0, blurChance || 0], () => {
+    const single = singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, blurChance);
 
-  let result = [1];
-  let base = single;
-  let n = atkFigs;
-  while (n > 0) {
-    if (n & 1) result = convolveDists(result, base);
-    n >>= 1;
-    if (n > 0) base = convolveDists(base, base);
-  }
-  return result;
+    let result = [1];
+    let base = single;
+    let n = atkFigs;
+    while (n > 0) {
+      if (n & 1) result = convolveDists(result, base);
+      n >>= 1;
+      if (n > 0) base = convolveDists(base, base);
+    }
+    return result;
+  });
 }
 
 // Per-figure damage distribution for area damage (no overflow between figures).
 // Each target figure independently takes min(hp, max(0, hits - blocks)) damage.
 // Unlike singleAttackDmgDist, excess damage beyond hp is lost (not carried to the next figure).
 function areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus) {
-  const hitsPMF = binomialPMF(atkStr, toHit);
-  const blocksPMF = defenseBlockPMF(defStr, toBlock);
-  const inv = invulnBonus || 0;
-  const maxDmg = Math.min(atkStr, hp);
-  const dist = new Array(maxDmg + 1).fill(0);
-  for (let h = 0; h <= atkStr; h++) {
-    if (hitsPMF[h] <= 0) continue;
-    for (let b = 0; b <= defStr; b++) {
-      if (blocksPMF[b] <= 0) continue;
-      dist[Math.min(hp, Math.max(0, h - b - inv))] += hitsPMF[h] * blocksPMF[b];
+  return probabilityKernel('areaFigure', [atkStr, toHit, defStr, toBlock, hp, invulnBonus || 0], () => {
+    const hitsPMF = binomialPMF(atkStr, toHit);
+    const blocksPMF = defenseBlockPMF(defStr, toBlock);
+    const inv = invulnBonus || 0;
+    const maxDmg = Math.min(atkStr, hp);
+    const dist = new Array(maxDmg + 1).fill(0);
+    for (let h = 0; h <= atkStr; h++) {
+      if (hitsPMF[h] <= 0) continue;
+      for (let b = 0; b <= defStr; b++) {
+        if (blocksPMF[b] <= 0) continue;
+        dist[Math.min(hp, Math.max(0, h - b - inv))] += hitsPMF[h] * blocksPMF[b];
+      }
     }
-  }
-  return dist;
+    return dist;
+  });
 }
 
 // Compute area damage distribution: each of `targetFigs` figures independently
@@ -197,21 +222,25 @@ function areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus) {
 // capped at topFigHP (it cannot take more than its current HP) and the remaining targetFigs-1
 // figures are capped at full hp.
 function calcAreaDamageDist(targetFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus, topFigHP) {
-  if (targetFigs <= 0 || atkStr <= 0) return [1];
-  const single = areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus);
-  // Number of full-HP figures: all but the wounded top one when topFigHP applies.
-  const useTopCap = typeof topFigHP === 'number' && topFigHP < hp;
-  let result = useTopCap
-    ? areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, topFigHP, invulnBonus)
-    : [1];
-  let base = single;
-  let n = useTopCap ? targetFigs - 1 : targetFigs;
-  while (n > 0) {
-    if (n & 1) result = convolveDists(result, base);
-    n >>= 1;
-    if (n > 0) base = convolveDists(base, base);
-  }
-  return result;
+  return probabilityKernel('areaAttack',
+    [targetFigs, atkStr, toHit, defStr, toBlock, hp, invulnBonus || 0,
+      typeof topFigHP === 'number' && topFigHP < hp ? topFigHP : hp], () => {
+    if (targetFigs <= 0 || atkStr <= 0) return [1];
+    const single = areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus);
+    // Number of full-HP figures: all but the wounded top one when topFigHP applies.
+    const useTopCap = typeof topFigHP === 'number' && topFigHP < hp;
+    let result = useTopCap
+      ? areaPerFigureDmgDist(atkStr, toHit, defStr, toBlock, topFigHP, invulnBonus)
+      : [1];
+    let base = single;
+    let n = useTopCap ? targetFigs - 1 : targetFigs;
+    while (n > 0) {
+      if (n & 1) result = convolveDists(result, base);
+      n >>= 1;
+      if (n > 0) base = convolveDists(base, base);
+    }
+    return result;
+  });
 }
 
 // Compute resistance-based damage distribution (for Poison Touch, etc.).
@@ -358,20 +387,34 @@ function mom131CellLifeStealHeal(state, amount) {
 // Life Steal's heal, one `Battle_Unit_Heal` call per attacking figure's roll, over the roll's
 // ten faces. The cell heals through the port (`mom131CellLifeStealHeal`) and weighs each face as
 // 1.31's `Random` does (`mom131RandomFaceChance`).
+const LIFE_STEAL_KERNELS = new WeakMap();
 function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
+  let cache = initial.heals && LIFE_STEAL_KERNELS.get(initial.heals);
+  if (!cache && initial.heals) {
+    cache = new Map();
+    LIFE_STEAL_KERNELS.set(initial.heals, cache);
+  }
+  // Pending damage changes the displayed HP gain even though native healing leaves it
+  // untouched. Source identity supplies all the fixed fields the native rebuild reads.
+  const cacheKey = `${numFigs}|${defRes}|${modifier}|${mom131CellStateKey(initial)}`;
+  if (cache && cache.has(cacheKey)) return cache.get(cacheKey);
   let paths = new Map();
   paths.set(`${mom131CellStateKey(initial)}|0|0`, {
     probability: 1, state: initial, rawDrain: 0, healedDamage: 0,
   });
   const effRes = defRes + modifier;
+  const drains = new Map();
+  for (let roll = 1; roll <= 10; roll++) {
+    const raw = Math.max(0, roll - effRes);
+    drains.set(raw, (drains.get(raw) || 0) + mom131RandomFaceChance(roll, 10));
+  }
   for (let figure = 0; figure < Math.max(0, numFigs); figure++) {
     const next = new Map();
     for (const path of paths.values()) {
-      for (let roll = 1; roll <= 10; roll++) {
-        const raw = Math.max(0, roll - effRes);
+      for (const [raw, probability] of drains) {
         const healed = mom131CellLifeStealHeal(path.state, raw);
         const value = {
-          probability: path.probability * mom131RandomFaceChance(roll, 10),
+          probability: path.probability * probability,
           state: healed.state,
           rawDrain: path.rawDrain + raw,
           healedDamage: path.healedDamage + healed.healedDamage,
@@ -384,7 +427,12 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
     }
     paths = next;
   }
-  return [...paths.values()];
+  const result = Object.freeze([...paths.values()].map(Object.freeze));
+  if (cache) {
+    if (cache.size >= PROBABILITY_KERNEL_LIMIT) cache.delete(cache.keys().next().value);
+    cache.set(cacheKey, result);
+  }
+  return result;
 }
 
 function outcomeMetricDist(outcomes, key) {
