@@ -15582,7 +15582,7 @@ F579_RETF(); /* 131:0x9EFB4 */
 #define F580_GRID_ROW_BYTES        0x0015 /* 131:0x7AFC6 */
 #define F580_BFBC_BYTES            0x0014 /* 131:0x7AFDE */
 #define F580_FAR_SEGMENT_WORD_OFF  2      /* high word of each far pointer: 131:0xF2B21 */
-#define F580_BATTLEFIELD_REQUEST   0x015C /* allocator argument, units unproved here: 131:0xF2B0B */
+#define F580_BATTLEFIELD_REQUEST   0x015C /* payload paragraphs; F559: 131:0xF2B0B */
 #define F580_D15A_REQUEST          0x01E2 /* 131:0xF2B28 */
 #define F580_D154_REQUEST          0x000A /* 131:0xF2B45 */
 #define F580_VORTICES_REQUEST      0x0009 /* 131:0xF2B62 */
@@ -15660,4 +15660,98 @@ void __far FUN_D5A00(uint16_t a, uint16_t b, uint16_t c) /* 131:0xD5A00..0xD5A03
     /* a/b/c denote the incoming frame words, fetched after setup in c,b,a order.
      * 131:0xD5A16 removes forwarded six bytes and changes flags; 131:0xD5A19
      * restores BP; 131:0xD5A1A RETF leaves AX/DX from FUN_D89F0 untouched. */
+}
+
+/* ========================================================================
+ * F559 — MoM 1.31 paragraph-block helpers; F559.far-blocks.evidence.md.
+ * Reference reconstruction only, not calculator runtime. unsigned is native
+ * 16-bit. F559_WORD reads/writes a native little-endian word at seg:offset.
+ * The signature checker uses the live direction flag. Single-word accessors
+ * restore their address registers; their memory operation is DF-independent.
+ * Source-shaped allocator locals assume the ordinary callee-save ABI if the
+ * opaque FUN_07F93 returns. Its behavior is not established by this extent.
+ * ======================================================================== */
+#define F559_WORD(seg, off) (*(volatile uint16_t __far *)MK_FP((seg), (off)))
+/* DF denotes the live x86 direction flag, not a synthesized game global.
+ * FUN_07D1E uses its blk parameter as live [BP+6] on each read. The other
+ * allocator caches blk in SI. Far-memory aliasing with stack is not proved
+ * absent; these source locals require their recorded frame/register values. */
+#define F559_SIGNATURE_FIRST_OFF  0x0004
+#define F559_SIGNATURE_SECOND_OFF 0x0006
+#define F559_SIGNATURE_BACK_OFF   0x0002
+#define F559_SIGNATURE_FIRST      0x12FA
+#define F559_SIGNATURE_SECOND     0x4ECF
+#define F559_CAPACITY_OFF         0x0008
+#define F559_CURSOR_OFF           0x000A
+#define F559_UNKNOWN_HEADER_0E    0x000E
+#define F559_UNKNOWN_HEADER_0E_INITIAL 1
+#define F559_CHILD_INITIAL_CURSOR 1
+#define F559_ERROR_CAPACITY       2
+#define F559_ERROR_SIGNATURE      3
+#define F559_SIGNATURE_OK         0xFFFF
+#define F559_SIGNATURE_BAD        0
+extern void FUN_07F93(unsigned code, unsigned amount); /* opaque */
+
+int FUN_07A02(unsigned seg)
+{
+    if (F559_WORD(seg, F559_SIGNATURE_FIRST_OFF) != F559_SIGNATURE_FIRST) /* 131:0x07A0F, 131:0x07A10, 131:0x07A13 160:— com1:— */
+        return F559_SIGNATURE_BAD; /* 131:0x07A22 160:— com1:— */
+    if (F559_WORD(seg, DF ? F559_SIGNATURE_BACK_OFF : F559_SIGNATURE_SECOND_OFF) != F559_SIGNATURE_SECOND) /* 131:0x07A15, 131:0x07A16, 131:0x07A19 160:— com1:— */
+        return F559_SIGNATURE_BAD; /* 131:0x07A22 160:— com1:— */
+    return (int16_t)F559_SIGNATURE_OK; /* 131:0x07A1B 160:— com1:— */
+}
+
+unsigned FUN_07A3D(unsigned seg, unsigned off)
+{
+    return F559_WORD(seg, off); /* 131:0x07A4A 160:— com1:— */
+}
+
+void FUN_07A7D(unsigned seg, unsigned off, unsigned val)
+{
+    F559_WORD(seg, off) = val; /* 131:0x07A8D 160:— com1:— */
+}
+
+unsigned FUN_07D1E(unsigned blk, unsigned n)
+{
+    unsigned extent = (uint16_t)(n + 1); /* 131:0x07D26, 131:0x07D2B 160:— com1:— */
+    unsigned header = (uint16_t)(blk + 1); /* 131:0x07D2E, 131:0x07D31 160:— com1:— */
+    unsigned capacity = FUN_07A3D(blk, F559_CAPACITY_OFF); /* 131:0x07D3B, 131:0x07D42 160:— com1:— */
+    if (FUN_07A02(blk) == F559_SIGNATURE_BAD) /* 131:0x07D48, 131:0x07D4E, 131:0x07D50 160:— com1:— */
+        FUN_07F93(F559_ERROR_SIGNATURE, extent); /* 131:0x07D59 160:— com1:— */
+    if (capacity < extent) /* 131:0x07D5E, 131:0x07D61 160:— com1:— */
+        FUN_07F93(F559_ERROR_CAPACITY, (uint16_t)(extent - capacity)); /* 131:0x07D6F 160:— com1:— */
+    FUN_07A7D(blk, F559_CURSOR_OFF, (uint16_t)(extent + 1)); /* 131:0x07D7F 160:— com1:— */
+    FUN_07A7D(header, F559_SIGNATURE_FIRST_OFF, F559_SIGNATURE_FIRST); /* 131:0x07D90 160:— com1:— */
+    FUN_07A7D(header, F559_SIGNATURE_SECOND_OFF, F559_SIGNATURE_SECOND); /* 131:0x07DA1 160:— com1:— */
+    FUN_07A7D(header, F559_CAPACITY_OFF, (uint16_t)(extent - 1)); /* 131:0x07DB2 160:— com1:— */
+    FUN_07A7D(header, F559_CURSOR_OFF, F559_CHILD_INITIAL_CURSOR); /* 131:0x07DC3 160:— com1:— */
+    FUN_07A7D(header, F559_UNKNOWN_HEADER_0E, F559_UNKNOWN_HEADER_0E_INITIAL); /* 131:0x07DD4 160:— com1:— */
+    return (uint16_t)(header + 1); /* 131:0x07DDC, 131:0x07DDE 160:— com1:— */
+}
+
+unsigned FUN_07EED(unsigned blk)
+{
+    unsigned capacity = FUN_07A3D(blk, F559_CAPACITY_OFF); /* 131:0x07EFC 160:— com1:— */
+    unsigned cursor = FUN_07A3D(blk, F559_CURSOR_OFF); /* 131:0x07F09 160:— com1:— */
+    return (uint16_t)(capacity - cursor); /* 131:0x07F11, 131:0x07F16 160:— com1:— */
+}
+
+unsigned FUN_07E1C(unsigned blk, unsigned n)
+{
+    unsigned extent = (uint16_t)(n + 1); /* 131:0x07E27, 131:0x07E2C 160:— com1:— */
+    if (FUN_07A02(blk) == F559_SIGNATURE_BAD) /* 131:0x07E30, 131:0x07E36, 131:0x07E38 160:— com1:— */
+        FUN_07F93(F559_ERROR_SIGNATURE, extent); /* 131:0x07E41 160:— com1:— */
+    if (FUN_07EED(blk) < extent) /* 131:0x07E49, 131:0x07E4D, 131:0x07E4F 160:— com1:— */
+    {
+        unsigned again = FUN_07EED(blk); /* 131:0x07E54 160:— com1:— */
+        FUN_07F93(F559_ERROR_CAPACITY, (uint16_t)(extent - again)); /* 131:0x07E63 160:— com1:— */
+    }
+    unsigned header = (uint16_t)(blk + FUN_07A3D(blk, F559_CURSOR_OFF)); /* 131:0x07E6D, 131:0x07E74, 131:0x07E76 160:— com1:— */
+    unsigned cursor = FUN_07A3D(blk, F559_CURSOR_OFF); /* 131:0x07E7E 160:— com1:— */
+    FUN_07A7D(blk, F559_CURSOR_OFF, (uint16_t)(cursor + extent)); /* 131:0x07E8D 160:— com1:— */
+    FUN_07A7D(header, F559_SIGNATURE_FIRST_OFF, F559_SIGNATURE_FIRST); /* 131:0x07EA0 160:— com1:— */
+    FUN_07A7D(header, F559_SIGNATURE_SECOND_OFF, F559_SIGNATURE_SECOND); /* 131:0x07EB3 160:— com1:— */
+    FUN_07A7D(header, F559_CAPACITY_OFF, (uint16_t)(extent - 1)); /* 131:0x07EC6 160:— com1:— */
+    FUN_07A7D(header, F559_CURSOR_OFF, F559_CHILD_INITIAL_CURSOR); /* 131:0x07ED9 160:— com1:— */
+    return (uint16_t)(header + 1); /* 131:0x07EE1, 131:0x07EE4 160:— com1:— */
 }
