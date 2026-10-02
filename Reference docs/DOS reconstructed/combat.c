@@ -15415,3 +15415,142 @@ LBC17:
     F577_POP16(BP);                              /* 131:0xBC25 */
     F577_RETF();                                   /* 131:0xBC26 */
 }
+
+
+/* MoM 1.31 helper 0x9EE85. Architectural C-shaped reference source.
+ * F579.wall-payload.evidence.md gives the complete effect and caller boundaries.
+ * Registers/offsets are native 16-bit values; byte halves alias word registers.
+ * F579_B/W access actual segment:offset memory; F579_S(o) is F579_W(SS,o).
+ * Arithmetic macros update native flags and their destination; CMP updates flags
+ * only. LE/LT/GE mean ZF||(SF!=OF), SF!=OF, and SF==OF respectively.
+ * PUSH/POP retain their actual stack writes/reads; IDIV uses signed DX:AX and
+ * traps for zero divisor or quotient overflow. RETF consumes the actual far
+ * return frame, leaving arguments for the caller. All operators are inline;
+ * F579_LCALL alone is the native call, with its CS/IP return-frame writes.
+ * No host local substitutes for frame storage or repeated pointer samples.
+ */
+#define F579_BU_Cur_Figures 0x0D
+#define F579_BU_hits 0x10
+#define F579_BU_Atk_FigLoss 0x4E
+#define F579_BU_gibs 0x58
+#define F579_DS_draw_slots 0xD160
+
+/* Inline five-instruction abbreviation. Each use below has its own native
+ * sites: AX=SI; DX=0x006E; signed IMUL DX -> DX:AX;
+ * LES BX,[DS_BATTLE_UNITS]; ADD BX,AX with wrapped offset and native flags.
+ */
+#define F579_REBASE() do { AX=SI; DX=0x006E; F579_IMUL16(DX); \
+    F579_LES_BX(DS_BATTLE_UNITS); F579_ADD16(BX,AX); } while (0)
+
+/* Whole-body coverage ledger, MoM 1.31.
+| N | build | Start | End | Within | Disposition | Title |
+|---|---|---|---|---|---|---|
+| 0 | mom131 | `0x9EE85` | `0x9EFB5` | — | reconstructed | complete helper body |
+*/
+void FUN_9EE85(void)
+{
+F579_PUSH(BP); /* 131:0x9EE85 */
+BP = SP; /* 131:0x9EE86 */
+F579_SUB16(SP, 4); /* 131:0x9EE88 */
+F579_PUSH(SI); /* 131:0x9EE8B */
+F579_PUSH(DI); /* 131:0x9EE8C */
+SI = F579_S(BP + 6); /* 131:0x9EE8D */
+F579_S(BP - 2) = 0; /* 131:0x9EE90 */
+
+F579_REBASE(); /* 131:0x9EE95, 131:0x9EE97, 131:0x9EE9A, 131:0x9EE9C, 131:0x9EEA0 */
+F579_CMP8(F579_B(ES, BX + F579_BU_Cur_Figures), 0); /* 131:0x9EEA2 */
+if (!ZF) goto L_EEAE; /* 131:0x9EEA7 */
+DI = 3; /* 131:0x9EEA9 */
+goto L_EEE9; /* 131:0x9EEAC */
+
+L_EEAE:
+F579_REBASE(); /* 131:0x9EEAE, 131:0x9EEB0, 131:0x9EEB3, 131:0x9EEB5, 131:0x9EEB9 */
+AL = F579_B(ES, BX + F579_BU_Cur_Figures); /* 131:0x9EEBB */
+F579_CBW(); /* 131:0x9EEBF */
+F579_CWD(); /* 131:0x9EEC0 */
+F579_SUB16(AX, DX); /* 131:0x9EEC1 */
+F579_SAR16(AX, 1); /* 131:0x9EEC3 */
+F579_PUSH(AX); /* 131:0x9EEC5 */
+AX = F579_S(BP + 8); /* 131:0x9EEC6 */
+F579_POP(DX); /* 131:0x9EEC9 */
+F579_ADD16(AX, DX); /* 131:0x9EECA */
+F579_PUSH(AX); /* 131:0x9EECC */
+F579_REBASE(); /* 131:0x9EECD, 131:0x9EECF, 131:0x9EED2, 131:0x9EED4, 131:0x9EED8 */
+AL = F579_B(ES, BX + F579_BU_Cur_Figures); /* 131:0x9EEDA */
+F579_CBW(); /* 131:0x9EEDE */
+F579_SHL16(AX, 1); /* 131:0x9EEDF */
+BX = AX; /* 131:0x9EEE1 */
+F579_POP(AX); /* 131:0x9EEE3 */
+F579_CWD(); /* 131:0x9EEE4 */
+F579_IDIV16(BX); /* 131:0x9EEE5 */
+DI = AX; /* 131:0x9EEE7 */
+
+L_EEE9:
+F579_CMP16(DI, 5); /* 131:0x9EEE9 */
+if (F579_LE) goto L_EEF1; /* 131:0x9EEEC */
+DI = 5; /* 131:0x9EEEE */
+L_EEF1:
+F579_CMP16(F579_S(BP + 8), 0); /* 131:0x9EEF1 */
+if (F579_LE) goto L_EEFE; /* 131:0x9EEF5 */
+F579_OR16(DI, DI); /* 131:0x9EEF7 */
+if (!ZF) goto L_EEFE; /* 131:0x9EEF9 */
+DI = 1; /* 131:0x9EEFB */
+
+L_EEFE:
+F579_CMP16(F579_S(BP + 8), 0); /* 131:0x9EEFE */
+if (F579_LE) goto L_EF66; /* 131:0x9EF02 */
+F579_REBASE(); /* 131:0x9EF04, 131:0x9EF06, 131:0x9EF09, 131:0x9EF0B, 131:0x9EF0F */
+AL = F579_B(ES, BX + F579_BU_hits); /* 131:0x9EF11 */
+F579_CBW(); /* 131:0x9EF15 */
+F579_PUSH(AX); /* 131:0x9EF16 */
+AX = F579_S(BP + 8); /* 131:0x9EF17 */
+F579_POP(DX); /* 131:0x9EF1A */
+F579_ADD16(AX, DX); /* 131:0x9EF1B */
+F579_DEC16(AX); /* 131:0x9EF1D */
+F579_PUSH(AX); /* 131:0x9EF1E */
+F579_REBASE(); /* 131:0x9EF1F, 131:0x9EF21, 131:0x9EF24, 131:0x9EF26, 131:0x9EF2A */
+AL = F579_B(ES, BX + F579_BU_hits); /* 131:0x9EF2C */
+F579_CBW(); /* 131:0x9EF30 */
+BX = AX; /* 131:0x9EF31 */
+F579_POP(AX); /* 131:0x9EF33 */
+F579_CWD(); /* 131:0x9EF34 */
+F579_IDIV16(BX); /* 131:0x9EF35 */
+F579_S(BP - 2) = AX; /* 131:0x9EF37 */
+F579_REBASE(); /* 131:0x9EF3A, 131:0x9EF3C, 131:0x9EF3F, 131:0x9EF41, 131:0x9EF45 */
+AL = F579_B(ES, BX + F579_BU_Cur_Figures); /* 131:0x9EF47 */
+F579_CBW(); /* 131:0x9EF4B */
+F579_CMP16(AX, F579_S(BP - 2)); /* 131:0x9EF4C */
+if (F579_GE) goto L_EF66; /* 131:0x9EF4F */
+F579_REBASE(); /* 131:0x9EF51, 131:0x9EF53, 131:0x9EF56, 131:0x9EF58, 131:0x9EF5C */
+AL = F579_B(ES, BX + F579_BU_Cur_Figures); /* 131:0x9EF5E */
+F579_CBW(); /* 131:0x9EF62 */
+F579_S(BP - 2) = AX; /* 131:0x9EF63 */
+
+L_EF66:
+F579_S(BP - 4) = 0; /* 131:0x9EF66 */
+goto L_EF84; /* 131:0x9EF6B */
+L_EF6D:
+AX = 4; /* 131:0x9EF6D */
+F579_PUSH(AX); /* 131:0x9EF70 */
+F579_LCALL(0x00b0, 0x00d8, 0x9EF76); /* resolved Random, raw 0xFFA8; continuation is a raw site, not numeric return IP */ /* 131:0x9EF71 */
+F579_POP(CX); /* 131:0x9EF76 */
+F579_DEC16(AX); /* 131:0x9EF77 */
+BX = F579_S(BP - 4); /* 131:0x9EF78 */
+F579_SHL16(BX, 1); /* 131:0x9EF7B */
+F579_W(DS, BX + F579_DS_draw_slots) = AX; /* 131:0x9EF7D */
+F579_INC16(F579_S(BP - 4)); /* 131:0x9EF81 */
+L_EF84:
+F579_CMP16(F579_S(BP - 4), 0x0014); /* 131:0x9EF84 */
+if (F579_LT) goto L_EF6D; /* 131:0x9EF88 */
+
+F579_REBASE(); /* 131:0x9EF8A, 131:0x9EF8C, 131:0x9EF8F, 131:0x9EF91, 131:0x9EF95 */
+AX = F579_S(BP - 2); /* 131:0x9EF97 */
+F579_W(ES, BX + F579_BU_Atk_FigLoss) = AX; /* 131:0x9EF9A */
+F579_REBASE(); /* 131:0x9EF9E, 131:0x9EFA0, 131:0x9EFA3, 131:0x9EFA5, 131:0x9EFA9 */
+F579_W(ES, BX + F579_BU_gibs) = DI; /* 131:0x9EFAB */
+F579_POP(DI); /* 131:0x9EFAF */
+F579_POP(SI); /* 131:0x9EFB0 */
+SP = BP; /* 131:0x9EFB1 */
+F579_POP(BP); /* 131:0x9EFB3 */
+F579_RETF(); /* 131:0x9EFB4 */
+}
