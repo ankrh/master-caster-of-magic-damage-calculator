@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F583** | Investigate MoM 1.31 melee/ranged matrix computation time and responsiveness; measure bottlenecks and recommend remedies. Category: other. |
-| 3 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. Optional evidence follow-up; the stored-level Ruling already decides 1.31. |
 | 4 | **F559** | F544's open questions. Optional, low priority. Category: binary reconstruction. |
 | 5 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 6 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -162,11 +161,6 @@ Approved 2026-10-01 by the user in conversation, from the sequence closing block
 ## F540 — Warlord Blood Sucker notes
 
 Approved 2026-09-30 by the user in conversation, from the second parallel run. Category: **documentation**. Low priority; waits for the Warlord port. From F525: `bloodsuckerBasicMeleeWarlord`, `bloodsuckerRangedWarlord` and siblings (`Calculator/presets_warlord_effects.js`) cite a Blood Sucker block in `combat_fear_and_touch.js` and a ranged flag in `combat.js` that are gone; `renderLifeStealSummary`'s "(including Bloodsucker)" label and `RIDER_LABELS.bloodsucker` are dead until then.
-
-## F505 — Crusade and the stored level
-
-Approved 2026-09-30 by the user in conversation. Category: **binary reconstruction** (Method B). `BU_Recompute_Hit_Points` reads the stored `_UNITS[].Level`, applies Heroism's floor of 3, then adds 1 for Crusade on a non-Fantastic unit (`Reference docs/DOS reconstructed/unitcalc.c`, 131:0x8E8C3..0x8E8FB; CP 1.60 and CoM 1 NOP it). `Calc_Unit_Level` (F486) also adds Crusade. Establish whether the stored level already includes Crusade: reconstruct `Calc_Unit_Level`'s other callers (0xA9CA0, 0xA9F7E, 0xAC41C, 0xB3F20, 0xBF2B9, 0xBF306, 0xBF57E) and what they store, and the writers of `players[].warlord` and `Globals[0x11]`.
-Re-scoped 2026-09-30 by the user: the stored-level question is answered (`F505.stored-level.evidence.md`), and the Ruling is in CLAUDE.md. F578 reconstructs the two retort-pointer routines, including the conditional Warlord-byte write. What remains is the evidence file's open list: the remaining retort writers and callers; `0x46209`'s callers and ordering; the loader/helper caller-list ownership and remaining controller-writer contexts; Globals-writer indices, callers and recomputation; and whether XP can be negative. Existing loader and helper bodies need no reconstruction.
 
 ## F521 — modern adjacent ranged/melee choice
 
