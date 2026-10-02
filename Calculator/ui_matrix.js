@@ -290,16 +290,16 @@ self.onmessage = function(e) {
         delete view.dos.healingSourceIndex;
       }
     }
-    const result = resolveCombat(pair.a, pair.b, opts);
+    const result = resolveCombat(pair.a, pair.b, { ...opts, outputMode: 'means' });
     if (result.unsupported) {
       reasons[index] = result.unsupported;
       return null;
     }
     if (isRanged) {
-      return result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
+      return result.bRemHP > 0 ? result.meanDmgToB / result.bRemHP : 0;
     }
-    const pctToDefender = result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
-    const pctToAttacker = result.aRemHP > 0 ? expectedDamage(result.totalDmgToA) / result.aRemHP : 0;
+    const pctToDefender = result.bRemHP > 0 ? result.meanDmgToB / result.bRemHP : 0;
+    const pctToAttacker = result.aRemHP > 0 ? result.meanDmgToA / result.aRemHP : 0;
     if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
     return pctToDefender / pctToAttacker;
   });

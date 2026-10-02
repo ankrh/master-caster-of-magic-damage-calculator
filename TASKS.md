@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10 | **F595** | Compute exact matrix expectations from the shared transition kernels without full output distributions. Needs F591 and F594. Category: other. |
-| 11 | **F592** | Benchmark and optimize remaining end-to-end matrix cost toward <5 seconds, following F584's findings. Needs F595. Category: other. |
+| 11 | **F592** | Benchmark and optimize remaining end-to-end matrix cost toward <5 seconds, following F584's findings. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -134,30 +133,14 @@ functioning 1.31 calculator.
 
 ## Matrix preparation and exact combat performance
 
-F585-F592 approved 2026-10-02 by the user in conversation: the eight agreed preparation/matchup
-tasks. F593-F595 approved 2026-10-02 following F584's solver assessment; they run after F591 and
-before F592's final benchmarking. Implementation starts with MoM 1.31 and shared infrastructure.
+Scope is MoM 1.31 and shared infrastructure.
 Other builds wait for their ports; Warlord's larger roster informs scaling analysis, but its runtime
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
 
-### F595 — Exact matrix expectations from shared kernels
-
-Category: **other**. Needs F591 and F594. Give the shared solver an output mode for the two total
-damage means consumed by matrices, retaining full distributions for the single calculator.
-Use the same exact native transition kernels in both modes. Group counterattack outcomes by the
-state read by the next strike, and eliminate variables or integrate terminal conditional outcomes
-when their full joint distribution is not needed. Apply final damage caps and other nonlinear
-operations before taking expectations. Preserve source healing, damage categories, fear reuse,
-phase order, initial remaining-HP normalization and refused/unsupported results.
-Completion: melee and ranged matrices use this mode; their means agree with full-resolution
-results within floating-point tolerance across ordinary and Life Steal/Haste cases. No duplicated
-combat formulas, probability pruning or sampling. Validate with existing suites and fixtures under
-`TESTS.md`, and report end-to-end timings separately from correctness checks.
-
 ### F592 — Remaining matrix performance
 
-Category: **other**. Needs F595. Benchmark complete melee/ranged matrices with representative
+Category: **other**. Benchmark complete melee/ranged matrices with representative
 ordinary-damage and expensive Life Steal/Haste cases. Measure preparation, matchup queries,
 resolution, worker overhead and rendering separately, and report cold/warm scope and hardware.
 Use F584's findings and these measurements to optimize within the approved scope toward the

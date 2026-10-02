@@ -11,12 +11,13 @@
 //     Only a version the engine port executes reaches here; a click it does not execute is
 //     unsupported by translation (`portResolvePrepared`, `dos_run.js`) or by a reached
 //     continuation of resolution whose exact distribution is not implemented.
-//   opts: { version, riderChains }. The click's exchange is the engine's, not the card's
+//   opts: { version, riderChains, outputMode? }. The click's exchange is the engine's, not the card's
 //     (`dosClickIsRanged`, `combat_phases.js`).
 //
 // Returns:
 //   { unsupported } for a reached resolution support gap, otherwise
-//   { phases, totalDmgToA, totalDmgToB,
+//   outputMode "means": { meanDmgToA, meanDmgToB, aRemHP, bRemHP, refusal? }
+//   otherwise { phases, totalDmgToA, totalDmgToB,
 //     aRemHP, aHP, aAlive, bRemHP, bHP, bAlive }
 //   phases: array of { label, atkDist, defDist, atkHP, defHP, atkHPper, defHPper, atkFigs, defFigs } or null
 
@@ -49,6 +50,10 @@ function resolveCombat(a, b, opts) {
 
 function resolveSupportedCombat(a, b, opts) {
   const ver = opts.version;
+  const meansOnly = opts.outputMode === 'means';
+  if (opts.outputMode !== undefined && !meansOnly) {
+    throw new Error(`resolveCombat: unknown output mode '${opts.outputMode}'.`);
+  }
   if (!isMoM131Version(ver)) {
     throw new Error(`resolveCombat: ${JSON.stringify(ver)} has no engine port; its click is `
       + 'unsupported before combat resolution (`portResolvePrepared`, `dos_run.js`).');
@@ -57,7 +62,7 @@ function resolveSupportedCombat(a, b, opts) {
   // The rider histograms' hover chains are collected by the queries that compute the figures,
   // so they cost a trace array per query and are asked for only by the caller that renders
   // them. The matrix draws no histogram and does not ask (`Calculator/ui_matrix.js`).
-  const wantChains = !!opts.riderChains;
+  const wantChains = !meansOnly && !!opts.riderChains;
 
   a = normalizeCombatUnit(a, ver);
   b = normalizeCombatUnit(b, ver);
@@ -98,6 +103,7 @@ function resolveSupportedCombat(a, b, opts) {
   const bTotalHP = bState.totalHP;
   const bAlive = bState.alive;
   const bRemHP = bState.remHP;
+  const meansResult = means => ({ meanDmgToA: means.a, meanDmgToB: means.b, aRemHP, bRemHP });
 
   // After zeroing Cur_Figures, BU_ApplyDamage tests the summon predicate and writes
   // the persistent unit's wp = 9 (131:0x87536..0x8755B). Publish that conditional
@@ -121,6 +127,7 @@ function resolveSupportedCombat(a, b, opts) {
   // This projection branch returns an empty exchange for a sleeping attacker,
   // including empty incoming Wall of Fire and counterattack distributions.
   if (aBlackSleep) {
+    if (meansOnly) return meansResult({ a: 0, b: 0 });
     return {
       phases: null,
       totalDmgToA: [1],
@@ -228,6 +235,7 @@ function resolveSupportedCombat(a, b, opts) {
   // `BU_AttackTarget`'s tests, and the city positions no two squares allow (`dosCombatUnitViews`,
   // `dos_run.js`).
   if (D.refusal) {
+    if (meansOnly) return { ...meansResult({ a: 0, b: 0 }), refusal: D.refusal };
     const what = 'the refused click';
     return {
       refusal: D.refusal,
@@ -373,13 +381,14 @@ function resolveSupportedCombat(a, b, opts) {
     // mom131CellApplied in engine.js applies that record transition.
     // PROVENANCE[resolveDamageRecordCeiling]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:20:37396a12275b9de28f3cfc2f
     // ENGINE-CLAIM[resolveDamageRecordCeiling]
-    let joint = makeCombatFrontier({ a, b });
+    let joint = makeCombatFrontier({ a, b }, meansOnly);
     const breakdown = [];   // accumulate phase rows
 
     const applyThrownPhase = () => {
       if (!thrownPhase) return;
       const r = applyDamagePhase(joint, thrownPhase);
       joint = r.joint;
+      if (meansOnly) return;
       const thrownLabel = thrownPhaseLabel({
         thrownType: a.thrownType,
         hasted: aHaste && a.rtb > 0,
@@ -422,6 +431,7 @@ function resolveSupportedCombat(a, b, opts) {
       if (!phase) return;
       const r = applyDamagePhase(joint, phase);
       joint = r.joint;
+      if (meansOnly) return;
       const aGzLabel = gazePhaseLabel('Attacker', labelParams);
       breakdown.push({ label: aGzLabel,
         atkDist: [1], atkHP: aRemHP, atkHPper: a.hp, atkFigs: aAlive,
@@ -439,6 +449,7 @@ function resolveSupportedCombat(a, b, opts) {
       if (!phase) return;
       const r = applyDamagePhase(joint, phase);
       joint = r.joint;
+      if (meansOnly) return;
       const bGzLabel = gazePhaseLabel('Defender', labelParams);
       breakdown.push({ label: bGzLabel,
         atkDist: r.marginal, atkHP: aRemHP, atkHPper: a.hp, atkFigs: aAlive,
@@ -456,6 +467,7 @@ function resolveSupportedCombat(a, b, opts) {
       if (!wofPhase) return;
       const r = applyDamagePhase(joint, wofPhase);
       joint = r.joint;
+      if (meansOnly) return;
       breakdown.push({ label: 'Wall of Fire',
         atkDist: r.marginal, atkHP: aRemHP, atkHPper: a.hp, atkFigs: aAlive,
         defDist: [1], defHP: bRemHP, defHPper: b.hp, defFigs: bAlive,
@@ -531,7 +543,7 @@ function resolveSupportedCombat(a, b, opts) {
       // subtracts that defender-based count from the attacker's strike figures.
       // PROVENANCE[resolveFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
       // ENGINE-CLAIM[resolveFirstStrikeFear]
-      const beforeFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, false, showFearNoop, null);
+      const beforeFear = !meansOnly && buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, false, showFearNoop, null);
       if (beforeFear) {
         breakdown.push({ label: 'Defender Cause Fear', mode: 'feared',
           atkDist: beforeFear.atkFearedDist, defDist: beforeFear.defFearedDist });
@@ -554,6 +566,7 @@ function resolveSupportedCombat(a, b, opts) {
         fsResult = applyFsBlockNoHaste(joint,
           { fsStrike: fsStrikeCompute, counter: counterPhase.compute });
       }
+      if (meansOnly) return meansResult(fsResult.means);
       joint = fsResult.joint;
 
       // Step 6: First Strike row.
@@ -617,7 +630,7 @@ function resolveSupportedCombat(a, b, opts) {
       }
     } else {
       // Non-FS path: emits a single combined Cause Fear row + simultaneous melee+counter.
-      if (bFearedByA || hasDefenderFear) {
+      if (!meansOnly && (bFearedByA || hasDefenderFear)) {
         const fearRow = buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, bFearedByA, showFearNoop,
           bFearCounts(joint));
         if (fearRow) {
@@ -627,6 +640,7 @@ function resolveSupportedCombat(a, b, opts) {
       }
 
       const pair = applySimultaneousPair(joint, counterPhase, meleePhase);
+      if (meansOnly) return meansResult(pair.means);
       joint = pair.joint;
 
       // The automatic-damage branch bypasses defense. Omit the defense hover chain
@@ -733,6 +747,16 @@ function resolveSupportedCombat(a, b, opts) {
     && a.rtb > 0 && aAlive > 0 && bRemHP > 0;
   if (hasteDoublesRanged) {
     tR = repeatTouchAttack(tR, dmgToB, aAlive, rangedTouchSpec);
+  }
+  if (meansOnly) {
+    let mean = 0;
+    for (const outcome of tR.outcomes) {
+      if (outcome.probability <= 0) continue;
+      mom131CellApplied(outcome.state);
+      mom131CellApplied(applyOutcomeDamageToState(combatHealStateFromUnit(b), outcome));
+      mean += shownDamage(outcome.damage, bRemHP) * outcome.probability;
+    }
+    return meansResult({ a: 0, b: mean });
   }
   // The volley has no joint traversal to clip its published total, so it clips here, at the
   // same boundary and against the same figure: the HP B had entering the volley.

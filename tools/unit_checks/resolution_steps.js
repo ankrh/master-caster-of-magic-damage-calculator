@@ -255,6 +255,13 @@ function runResolutionStepChecks(ctx) {
     && zero.totalDmgToA.length === 1 && zero.totalDmgToA[0] === 1
     && zero.totalDmgToB.length === 1 && zero.totalDmgToB[0] === 1,
   'MoM 1.31: the already-ended matchup publishes certain zero damage on both sides');
+  const zeroMeans = ctx.resolveCombat(walking.a, walking.b,
+    { version: 'mom_1.31', outputMode: 'means' });
+  assert(zeroMeans.refusal === zero.refusal && zeroMeans.meanDmgToA === 0
+    && zeroMeans.meanDmgToB === 0 && zeroMeans.aRemHP === zero.aRemHP
+    && zeroMeans.bRemHP === zero.bRemHP && !('totalDmgToA' in zeroMeans),
+  'matrix means retain refusal identity and initial HP without publishing distributions');
+
 
   const shipDefender = portClick131(ctx, { atk: 1, hp: 4 },
     { identity: { templateId: 35, baseRace: 'Generic' }, atk: 6, def: 4, res: 4, hp: 10 });

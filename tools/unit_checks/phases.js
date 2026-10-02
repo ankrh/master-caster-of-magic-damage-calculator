@@ -37,6 +37,60 @@ function runPhaseChecks(ctx) {
       out.damageDist[path.damage - distributionOffset(out.damageDist)] === path.probability);
   })()`);
   assert(signedMarginal, 'melee marginal preserves the signed values of its retained paths');
+
+  // Output-mode equivalence is a solver property: synthetic kernels isolate history
+  // weighting, native signed category stores, caps and terminal variable elimination.
+  const terminalModes = evalInContext(ctx, `(() => {
+    const record = { damage: [0, 0, 0], front_figure_damage: 0,
+      Cur_Figures: 2, Extra_Hits: 0, hits: 4 };
+    const a = mom131CellState(record, [32760, -32760, 0], {});
+    const b = mom131CellState(record, [0, 0, 0], {});
+    const make = means => {
+      const joint = { pools: { a: makeStatePool(a.heals), b: makeStatePool(b.heals) },
+        states: new Map(), means, caps: { a: 8, b: 8 } };
+      const path = { aState: a, bState: b, probability: 1, historyWeight: 1,
+        histories: [new Map([[0, 0.4], [7, 0.6]]), 2, 0, 0, 0, 0] };
+      for (const key of FRONTIER_METRICS) path[key] = 0;
+      addFrontierState(joint, path);
+      return joint;
+    };
+    const outcome = (state, damage, probability) => ({ state, damage, normalDamage: damage,
+      undeadDamage: 0, irrecoverableDamage: 0, rawDrain: 0, healedDamage: 0, probability });
+    const healedB = mom131CellState({ ...record, hits: 5 }, b.pending, b.heals);
+    const counter = { compute: () => ({ outcomes: [outcome(b, 1, 0.2), outcome(b, 10, 0.3),
+      outcome(healedB, 2, 0.1), outcome(healedB, 20, 0.4)] }) };
+    let calls = 0;
+    const strike = { compute: (_a, _b, _cap, context) => {
+      calls++;
+      const healedA = mom131CellState({ ...record, hits: 6 }, a.pending, a.heals);
+      return { outcomes: [outcome(healedA, 1, 0.25),
+        outcome(healedA, context.targetState.record.hits * 3, 0.75)] };
+    } };
+    const full = applySimultaneousPair(make(false), counter, strike);
+    const fullCalls = calls; calls = 0;
+    const means = applySimultaneousPair(make(true), counter, strike);
+    const same = ['a', 'b'].every(side => Math.abs(means.means[side] - expectedDamage(
+      jointMetricDist(full.joint, side + 'DamageTaken', value => shownDamage(value, 8)))) < 1e-12);
+    // A zero-hit healed source is admissible until positive terminal damage is booked.
+    const zeroStrike = { compute: () => ({ outcomes: [outcome(
+      mom131CellState({ ...record, hits: 0 }, a.pending, a.heals), 0, 1)] }) };
+    const support = [];
+    for (const mode of [false, true]) {
+      try {
+        const result = applySimultaneousPair(make(mode), counter, zeroStrike);
+        if (!mode) jointCombatHealingStateMeans(result.joint, 'a');
+        support.push(null);
+      } catch (error) { support.push(error.combatSupportGap ? error.message : 'wrong error'); }
+    }
+    return { same, fullCalls, meanCalls: calls, terminalStates: means.joint.states.size,
+      sameSupport: support[0] !== null && support[0] === support[1] };
+  })()`);
+  assert(terminalModes.same, 'terminal means preserve weighted history, caps and signed category widths');
+  assert(terminalModes.fullCalls === 4 && terminalModes.meanCalls === 2,
+    'means integrate counter outcomes by the state read by the next strike');
+  assertEqual(terminalModes.terminalStates, 0, 'means never materialize the terminal joint');
+  assert(terminalModes.sameSupport, 'terminal integration retains native zero-hit support gaps');
+
 }
 
 // F222.2 / F222.3: the per-rider histograms each combat phase emits. One key per rider that
