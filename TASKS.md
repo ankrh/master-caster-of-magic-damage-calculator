@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F586** | Audit all external reads in MoM 1.31 preparation and establish the own-unit/matchup boundary. Category: other. |
-| 3 | **F587** | Standalone opponent-independent unit preparation, native requests/traces and stable custom identities. Needs F586. Category: other. |
+| 3 | **F587** | Standalone opponent-independent unit preparation, native requests/traces and stable custom identities. Category: other. |
 | 4 | **F588** | Separate targeting, water participation and abstract wall/distance geometry from preparation. Needs F587. Category: other; approved deviations are workaround. |
 | 5 | **F589** | Derive effective attack parameters from immutable prepared units in the matchup stage. Needs F587 and F588. Category: other. |
 | 6 | **F590** | Move existing Life Steal transition generation out of preparation without changing numerical results. Needs F589. Category: other. |
@@ -149,20 +148,9 @@ Other builds wait for their ports; Warlord's larger roster informs scaling analy
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
 
-### F586 — Audit the unit preparation boundary
-
-Category: **other**. Trace every external read in the supported MoM 1.31 preparation
-chain, including spell admission/continuations, wizard globals, side bonuses, combat-start
-passes and water entry. Classify reads as own-card inputs, fixed context or matchup queries.
-Verify whether water changes numerical stats beyond the city effects covered by the Sailing/city deviation; do not
-assume it only affects participation. Establish how native order and traces survive isolation.
-Completion: an explicit input/output boundary and all residual opponent dependencies resolved
-or named. Necessary missing binary evidence is scoped as separate reconstruction work under
-the project procedure, not replaced by inferred formulas.
-
 ### F587 — Standalone unit preparation
 
-Category: **other**. Needs F586. Prepare one unit per side from its own card and fixed context,
+Category: **other**. Prepare one unit per side from its own card and fixed context,
 using the existing ported native routines, admission and request order. Preserve starting damage,
 abilities, healing record and modifier traces. Make custom type identities stable independently
 of the opponent. Neither an opponent roster entry nor its profile is an input or cache key.
