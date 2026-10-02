@@ -3145,3 +3145,161 @@ void UNKNOWN_6334B(/* five raw 16-bit stack argument slots */)
     }
     /* Compiler-only epilogue [131:0x635C2,131:0x635C8); RETF 131:0x635C7. */
 }
+
+/* ================= F505: conditional retort writer caller fragment =================
+ * Source-shaped C-like pseudocode, not compiled. MoM 1.31 only.
+ * Evidence: F505.retort-caller.evidence.md. Opaque continuation at 0x62E70.
+ * SSW(d) reads live SS:[BP+d]; SSW_SET writes it. DSW/DSW_SET read/write live
+ * DS words. ESB/ESW and their SET forms read/write the supplied far record and
+ * offset. All address sums, word arithmetic and stores wrap to 16 bits, bytes
+ * to 8 bits. S8/S16/U16 reinterpret those widths; low8/low16 truncate.
+ * REC(si) performs one fresh LES from DS:UNKNOWN_REC_POINTER_OFFSET_WORD,
+ * then adds low16(S16(si)*0x18) to its offset without segment normalization.
+ * FAR(seg,off) keeps that exact pair. Frame slots are addressable; temporaries
+ * hold instruction values. DS writes may alias the frame; no cached slots.
+ * CALL_* are the named raw far operands; CALL_CS_6334B is PUSH CS + near CALL.
+ * Calls retain opaque effects, with the native calling convention for held SI
+ * and frame access. Argument staging below is in push order; ABI stack traffic
+ * is specified by the evidence inventory. Native register residue not read by
+ * this fragment or its shown calls is not assigned semantic meaning.
+ */
+#define UNKNOWN_REC_POINTER_OFFSET_WORD  0x9CC0 /* DS word; 131:0x62C04 */
+#define UNKNOWN_REC_POINTER_SEGMENT_WORD 0x9CC2 /* DS word; 131:0x62C4A */
+#define UNKNOWN_REC_WORD_0A              0x000A /* ES record offset; 131:0x62C0A */
+#define UNKNOWN_REC_WORD_0C              0x000C /* ES record offset; 131:0x62C1E */
+#define UNKNOWN_REC_BYTE_0E              0x000E /* ES record offset; 131:0x62C32 */
+#define UNKNOWN_REC_BYTE_0F              0x000F /* address passed; 131:0x62C47 */
+#define UNKNOWN_REC_BYTE_10              0x0010 /* ES record offset; 131:0x62C6A */
+#define UNKNOWN_REC_WORD_12              0x0012 /* ES record offset; 131:0x62C9C */
+#define UNKNOWN_DS_BASE_9F24             0x9F24 /* DS offset; 131:0x62C84 */
+#define UNKNOWN_CS_DISPATCH_TABLE_100E   0x100E /* CS offset; 131:0x62CE3 */
+#define UNKNOWN_OUTPUT_UNSET_WORD      0xFFFF
+#define UNKNOWN_APPEND_CALL_WORD_04B0    0x04B0 /* literal argument; 131:0x62D81 */
+
+fragment_62BF2:
+    /* Prologue establishes bp, reserves 0x20 bytes, saves si and di. */
+    si = SSW(+8);                                      /* 131:0x62BF2–0x62BFA */
+
+    SSW_SET(-4, ESW(REC(si), UNKNOWN_REC_WORD_0A));    /* 131:0x62BFD–0x62C0E */
+    SSW_SET(-6, ESW(REC(si), UNKNOWN_REC_WORD_0C));    /* 131:0x62C11–0x62C22 */
+    SSW_SET(-8, S16(S8(ESB(REC(si),
+                              UNKNOWN_REC_BYTE_0E)))); /* 131:0x62C25–0x62C37 */
+
+    off = low16(S16(si) * 0x18
+              + DSW(UNKNOWN_REC_POINTER_OFFSET_WORD)
+              + UNKNOWN_REC_BYTE_0F);                 /* 131:0x62C3A–0x62C47 */
+    seg = DSW(UNKNOWN_REC_POINTER_SEGMENT_WORD);       /* 131:0x62C4A */
+    r = CALL_B0_04D4(0, FAR(seg, off));                /* 131:0x62C4E–0x62C57 */
+    SSW_SET(-0x0A, r);                                 /* 131:0x62C5A */
+
+    SSW_SET(-0x0C, S16(S8(ESB(REC(si),
+                                  UNKNOWN_REC_BYTE_10))));
+                                                        /* 131:0x62C5D–0x62C6F */
+    SSW_SET(-2, 0);                                    /* 131:0x62C72 */
+
+initial_test:
+    if (S16(SSW(-2)) >= S16(SSW(-0x0C)))
+        goto initial_done;                              /* 131:0x62C77, 131:0x62CB7–0x62CBD */
+
+    /* The zero argument is staged first, then the base, then the ES word. */
+    a3 = 0;                                            /* 131:0x62C79–0x62C7B */
+    a2 = low16(S16(SSW(+6)) * 0x04C8
+             + UNKNOWN_DS_BASE_9F24);                 /* 131:0x62C7C–0x62C87 */
+    a1 = ESW(REC(si),
+             low16(UNKNOWN_REC_WORD_12 + 2 * SSW(-2)));
+                                                        /* 131:0x62C88–0x62C9C */
+    r = CALL_398_006B(a1, a2, a3);                    /* 131:0x62CA0–0x62CA5 */
+    DSW_SET(low16(SSW(+0x0A) + 2 * SSW(-2)), r);       /* 131:0x62CA8–0x62CB2 */
+    SSW_SET(-2, low16(SSW(-2) + 1));                   /* 131:0x62CB4 */
+    goto initial_test;                                  /* 131:0x62CB7–0x62CBD */
+
+initial_done:
+    DSW_SET(SSW(+0x14), 0);                            /* 131:0x62CBF–0x62CC2 */
+    DSW_SET(SSW(+0x0C), UNKNOWN_OUTPUT_UNSET_WORD);                       /* 131:0x62CC6–0x62CC9 */
+
+    if (S16(SSW(-8)) <= 0) goto continuation_62E70;    /* 131:0x62CCD–0x62CD3 */
+    if (U16(SSW(-8)) > 6) goto continuation_62E70;     /* 131:0x62CD6–0x62CDE */
+
+    /* CS table at UNKNOWN_CS_DISPATCH_TABLE_100E.
+       Reachable indices 1–4 -> 0x62CE8; 5 -> 0x62D11;
+       6 -> 0x62DC1. Index 0 has an entry but fails the first guard. */
+    switch (SSW(-8)) {                                 /* 131:0x62CE1–0x62CE3, 131:0x62F2E */
+
+    case 1: case 2: case 3: case 4:
+        a2 = SSW(-8);                                  /* 131:0x62CE8 */
+        a1 = SSW(+6);                                  /* 131:0x62CEB */
+        r = CALL_400_002F(a1, a2);                    /* 131:0x62CEE–0x62CF4 */
+        DSW_SET(SSW(+0x0C), r);                        /* 131:0x62CF5–0x62CF8 */
+        if (S16(DSW(SSW(+0x0C))) < 1) {                /* 131:0x62CFA–0x62D00 */
+            SSW_SET(-8, 0);                            /* 131:0x62D02 */
+            DSW_SET(SSW(+0x0C), UNKNOWN_OUTPUT_UNSET_WORD);               /* 131:0x62D07–0x62D0A */
+        }
+        goto continuation_62E70;                       /* 131:0x62D0E */
+
+    case 5:
+        a5 = SSW(+0x16); a4 = SSW(+0x14);              /* 131:0x62D11–0x62D14 */
+        a3 = 1; a2 = si; a1 = SSW(+6);                 /* 131:0x62D17–0x62D1C */
+        CALL_CS_6334B(a1, a2, a3, a4, a5);            /* 131:0x62D1F–0x62D24 */
+        if (S16(DSW(SSW(+0x14))) >= 1)
+            goto continuation_62E70;                   /* 131:0x62D27–0x62D2F */
+
+        if (S8(ESB(REC(si), UNKNOWN_REC_BYTE_10)) < 3) {
+                                                        /* 131:0x62D32–0x62D44 */
+            t = low8(ESB(REC(si), UNKNOWN_REC_BYTE_10) + 1);
+                                                        /* 131:0x62D46–0x62D59 */
+            ESB_SET(REC(si), UNKNOWN_REC_BYTE_10, t);  /* 131:0x62D5A–0x62D68 */
+            SSW_SET(-0x0C,
+                S16(S8(ESB(REC(si), UNKNOWN_REC_BYTE_10))));
+                                                        /* 131:0x62D6C–0x62D7E */
+
+            a3 = UNKNOWN_APPEND_CALL_WORD_04B0;        /* 131:0x62D81–0x62D84 */
+            a2 = low16(S16(SSW(+6)) * 0x04C8
+                     + UNKNOWN_DS_BASE_9F24);         /* 131:0x62D85–0x62D90 */
+            a1 = 0;                                    /* 131:0x62D91–0x62D93 */
+            r = CALL_398_006B(a1, a2, a3);            /* 131:0x62D94–0x62D99 */
+            DSW_SET(low16(SSW(+0x0A)
+                       + 2 * low16(SSW(-0x0C) - 1)), r);
+                                                        /* 131:0x62D9C–0x62DA7 */
+        } else {
+            rec = REC(si);  /* one LES for the read-modify-write */
+            ESW_SET(rec, UNKNOWN_REC_WORD_0C,
+                low16(ESW(rec, UNKNOWN_REC_WORD_0C) + 0x03E8));
+                                                        /* 131:0x62DAB–0x62DB8 */
+        }
+        goto continuation_62E70;                       /* 131:0x62DA9, 131:0x62DBE */
+
+    case 6:
+        a5 = SSW(+0x16); a4 = SSW(+0x14);              /* 131:0x62DC1–0x62DC4 */
+        a3 = 2; a2 = si; a1 = SSW(+6);                 /* 131:0x62DC7–0x62DCC */
+        CALL_CS_6334B(a1, a2, a3, a4, a5);            /* 131:0x62DCF–0x62DD4 */
+        if (S16(DSW(SSW(+0x14))) >= 1)
+            goto continuation_62E70;                   /* 131:0x62DD7–0x62DDF */
+
+        if (S8(ESB(REC(si), UNKNOWN_REC_BYTE_10)) < 3) {
+                                                        /* 131:0x62DE2–0x62DF4 */
+            t = low8(ESB(REC(si), UNKNOWN_REC_BYTE_10) + 1);
+                                                        /* 131:0x62DF6–0x62E09 */
+            ESB_SET(REC(si), UNKNOWN_REC_BYTE_10, t);  /* 131:0x62E0A–0x62E18 */
+            SSW_SET(-0x0C,
+                S16(S8(ESB(REC(si), UNKNOWN_REC_BYTE_10))));
+                                                        /* 131:0x62E1C–0x62E2E */
+
+            a3 = UNKNOWN_APPEND_CALL_WORD_04B0;        /* 131:0x62E31–0x62E34 */
+            a2 = low16(S16(SSW(+6)) * 0x04C8
+                     + UNKNOWN_DS_BASE_9F24);         /* 131:0x62E35–0x62E40 */
+            a1 = 0;                                    /* 131:0x62E41–0x62E43 */
+            r = CALL_398_006B(a1, a2, a3);            /* 131:0x62E44–0x62E49 */
+            DSW_SET(low16(SSW(+0x0A)
+                       + 2 * low16(SSW(-0x0C) - 1)), r);
+                                                        /* 131:0x62E4C–0x62E57 */
+        } else {
+            rec = REC(si);  /* one LES for the read-modify-write */
+            ESW_SET(rec, UNKNOWN_REC_WORD_0C,
+                low16(ESW(rec, UNKNOWN_REC_WORD_0C) + 0x03E8));
+                                                        /* 131:0x62E5B–0x62E68 */
+        }
+        goto continuation_62E70;                       /* 131:0x62E59, 131:0x62E6E */
+    }
+
+continuation_62E70:
+    /* Transfer beyond the supplied fragment; no return is inferred. */
