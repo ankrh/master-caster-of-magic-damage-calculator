@@ -16,6 +16,11 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 1 | **F596** | Shared conditional attack outcomes: separate future-state dependencies from damage distributions. Category: other. |
+| 2 | **F597** | Use conditional convolutions for repeated attacks, including every applicable Haste path. Needs F596. Category: other. |
+| 3 | **F598** | Extend conditional convolution and elimination across all applicable combat-phase boundaries. Needs F597. Category: other. |
+| 4 | **F599** | Move matrix matchup queries into workers using preparations sent once per worker. Category: other. |
+| 5 | **F600** | Schedule bounded cell batches across workers and measure complete matrices. Needs F598 and F599. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -129,6 +134,77 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## General combat convolution and matrix workers
+
+Approved by the user, 2026-10-03. Scope: MoM 1.31 and shared infrastructure. Apply the
+optimization generally wherever dependencies permit, rather than adding a Haste-only solver.
+Use the existing instruments and validation selection in TESTS.md. Other versions await their
+ports; any Warlord scaling estimate must be distinguished from a verified runtime.
+
+### F596 — Shared conditional attack outcomes
+
+Category: **other**. In `Calculator/combat_fear_and_touch.js`, `combat_state.js` and `engine.js`,
+establish and implement a shared representation that groups outcomes by the native state and
+other values a subsequent operation actually reads, with damage distributions conditional on
+that group. Start with single-attack outcome construction; integrate it with existing consumers
+without expanding independent damage outcomes merely to attach the same healed record to each.
+Identify which damage categories, pending values, figure/fear counts and healing results must
+remain correlated. Share the representation between matrix means and full output where their
+requirements agree; retain additional output information only where needed.
+Completion: single-attack producers and consumers use the shared representation, published
+outputs are unchanged, and measurements show the number of groups and avoided expansions.
+
+### F597 — Conditional convolution for repeated attacks
+
+Category: **other**. Needs F596. Replace outcome-pair enumeration in `repeatTouchAttack` and
+`buildMeleeTouchOutcome` with convolution conditional on the state controlling the repeat.
+Cover melee, counterattack and shared ranged/thrown/gaze repeat paths wherever applicable,
+including the different native figure-count reads and retained fear outcomes. Reuse the common
+machinery rather than introducing a separate fast path for a named unit or effect combination.
+Completion: unchanged means and full distributions, with cold/warm measurements for ordinary
+repeats and costly Life Steal/Haste cases, including `solver_profile.js`'s spearmen/Wraith case.
+Report remaining combination counts rather than attributing all cost to healing.
+
+### F598 — Conditional convolution across combat phases
+
+Category: **other**. Needs F597. Audit the complete phase pipeline and apply the shared
+representation at every beneficial boundary: Wall of Fire, thrown/breath, gazes, First Strike,
+melee, counterattack and repeats. Include simultaneous exchanges and terminal expectation
+integration. Merge histories or integrate a distribution early only when no later native read
+or requested output distinguishes its outcomes. Where a dependency prevents factorization,
+retain it and explain that boundary in the closing report. Avoid phase-specific copies of the
+same convolution machinery.
+Completion: all applicable multiphase paths benefit in both output modes where possible;
+validation covers joint-state correlations as well as published moments and phase/rider outputs.
+Measure representative combinations, including cases without Haste, and report which boundaries
+benefit, which cannot, and why. Remove superseded expansion paths.
+
+### F599 — Worker-side matrix matchup queries
+
+Category: **other**. Move matchup queries as well as combat resolution off the main thread in
+`Calculator/ui_matrix.js`. Send each required immutable preparation and fixed context once per
+worker, preserving the native record layouts and shared context identity needed by the query
+API. Reconstruct transport metadata without rerunning unit preparation. Reuse the same matchup
+API as the calculator and return cell ratios, unsupported reasons and refusal notes to the page.
+Keep rendering and UI state on the main thread.
+Completion: cell results and annotations match the existing path; preparations remain unchanged;
+measure preparation, startup/transport, worker queries, resolution and main-thread responsiveness
+separately. Retire the main-thread per-cell query/transport path.
+
+### F600 — Bounded worker batches and end-to-end measurements
+
+Category: **other**. Needs F598 and F599. Replace whole-row dispatch with bounded cell batches
+drawn dynamically from the remaining work, so a few expensive rows do not strand idle workers.
+Choose batch size from measurements of scheduling/transport overhead and load balance; retain
+worker-local preparation and calculation caches across batches. Preserve cell identity, errors,
+completion handling and the page's matrix interactions regardless of result arrival order.
+Completion: validated matrices and cold/reopen end-to-end measurements for ordinary damage and
+Life Steal/Haste in melee and ranged modes. Report hardware, dimensions, preparation, queries,
+resolution, worker overhead and rendering separately against the under-five-second target.
+If a bounded run cannot finish, report its limit and completed coverage. Name concrete remaining
+work if the target is still unmet; do not treat faster preparation or worker CPU sums as total
+matrix latency.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
