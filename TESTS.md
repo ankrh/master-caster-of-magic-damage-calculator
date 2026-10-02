@@ -7,26 +7,30 @@
 Playwright against the no-cache dev server; `npm run test:all` runs both. Playwright is used only
 for page behavior.
 
-## Entries 5-12 are paused
+## UI test scope and validation
 
-**No change runs `npm run test:ui` or `npm run test:all`, whatever it touches, until the user
-says otherwise.** The calculation steps are under long-running change and the core numbers are
-what that work is judged by; page behaviour is not being defended in the meantime, and the cost
-of that is accepted rather than overlooked.
+Entries 5–12 are active for MoM 1.31. Other versions remain paused until the user resumes
+them. Runs must select 1.31 cases and shared page behavior exercised with 1.31; tests that
+iterate over versions or fixtures must scope those inputs too. A filtered run must report
+its coverage and skips. Unscoped `npm run test:ui` and `npm run test:all` remain paused while
+they include other versions.
 
-Paused, not retired: a retired suite loses its entry, and these keep theirs. Each still states
-what only it can fail, which is the list of what goes unchecked while the pause holds and what
-resuming restores. The commands stay runnable, so lifting the pause is deleting this section.
-**An agent does not lift it, does not run a paused entry to "check", and does not propose
-narrowing the pause. The user lifts it.**
+Set `UI_TEST_VERSION=mom_1.31` before running entries 5–12. In PowerShell:
 
-A change whose only possible check is a paused entry is reported as unvalidated, not as passing.
+```powershell
+$env:UI_TEST_VERSION = 'mom_1.31'
+npm run test:ui
+```
+
+The selector scopes generated cases, fixture walks and internal version loops. Missing or invalid
+scope halts. `UI_TEST_VERSION=all` is reserved for when all versions are authorized.
 
 Select validation from what changed:
 
-- Executable code, calculation data, or test changes run `npm test`. The `data-scope` a source
-  carries selects nothing while the pause holds: page code and core code alike run `npm test`
-  and nothing else.
+- Executable code, calculation data, or test changes run `npm test`. Changes affecting the
+  MoM 1.31 page, including its calculated output, also run the relevant active UI suites.
+  Run all eight active UI suites when establishing the baseline or when the impact spans
+  the page. A check left paused is reported as unvalidated, not as passing.
 - A change to the DOS derivation tools (`tools/scan_mom_binary.py`,
   `tools/verify_dos_derivation.py`, `tools/split_dos_derivation.py`) or to the record layouts they
   read (`Calculator/dos_records.js`) also runs entry 13. Nothing else runs it.
@@ -99,8 +103,6 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 - The command runs before the fixture corpus and detects a falsified source quotation in that scope.
   It does not verify that a matching passage is in the *particular* file the comment cites, that the
   passage is the right evidence for the claim, or that the conclusion follows from it.
-
-<!-- Entries 5-12 are paused. See *Entries 5-12 are paused* above. -->
 
 ## 5. preset-equivalence-gate
 

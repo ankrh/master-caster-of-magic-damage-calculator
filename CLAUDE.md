@@ -251,6 +251,12 @@ joint distribution over (damage to attacker, damage to defender), with living fi
 recomputed per cell before each phase. Phases are not independent and must not be computed
 separately and summed.
 
+For matrix means, the solver may compute the required expectations directly from the same
+exact native transition kernels rather than materializing full joint and marginal distributions.
+State aggregation and variable elimination must preserve every distinction that can affect a
+later transition or requested output, including correlations, phase order and native arithmetic.
+No probability pruning or sampling approximation is permitted.
+
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
 combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total instead reads the engine’s final accumulated damage for the click, floored at zero and capped at the target’s non-negative remaining HP at the start of the attack. A rider histogram is not capped, so in an overkill cell the riders bound their
