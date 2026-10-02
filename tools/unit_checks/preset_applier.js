@@ -8,7 +8,7 @@
 // which needs a page. What this suite adds is the half a page cannot show cheaply:
 //
 //  1. every fixture in the corpus applies and resolves through the engine port
-//     (`portResolveCards`) with no DOM at all, and leaves both gating passes run;
+//     (`portResolvePrepared`) with no DOM at all, and leaves both gating passes run;
 //  2. the ranged-mode withdrawal and its fail-loud asserts, which read side a's published record
 //     and so run only on a click the port executes: live in both directions, on the corpus where
 //     it reaches them and on a probe fixture where it does not;
@@ -81,7 +81,7 @@ function runPresetApplierChecks() {
         // The click the applier left. On one the port executes, ranged mode is on exactly where
         // the fixture asked for it and side a's published record carries a conventional ranged
         // attack; on one it does not, the fixture's tick stands as stated.
-        const click = portResolveCards(state.a, state.b, state.globals);
+        const click = portResolvePrepared(portPrepareCards(state.a, state.b, state.globals));
         if (click.supported) {
           report.supported++;
           if (state.globals.rangedCheck

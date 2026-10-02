@@ -147,10 +147,49 @@ async function openMeleeMatrix(page) {
 test('custom cards remain in both matrices and CSV when roster filters exclude everything', async ({ page }) => {
   const errors = await openCalculator(page);
   await useSmallRoster(page);
+  await page.evaluate(() => {
+    const prepare = dosPrepareUnit;
+    const makeContext = dosCreatePreparationContext;
+    const matrixGlobals = matrixGlobalsForSide;
+    const globalsFromMatrix = new WeakSet();
+    const matrixContexts = new WeakSet();
+    window.preparationCalls = new Map();
+    matrixGlobalsForSide = function(...args) {
+      const globals = matrixGlobals(...args);
+      globalsFromMatrix.add(globals);
+      return globals;
+    };
+    dosCreatePreparationContext = function(a, b, globals) {
+      const context = makeContext(a, b, globals);
+      if (globalsFromMatrix.has(globals)) matrixContexts.add(context);
+      return context;
+    };
+    dosPrepareUnit = function(state, side, context, options) {
+      if (matrixContexts.has(context)) {
+        if (!window.preparationCalls.has(context)) window.preparationCalls.set(context, []);
+        window.preparationCalls.get(context).push(side + ':' + JSON.stringify(state));
+      }
+      return prepare(state, side, context, options);
+    };
+    window.restorePreparationProbe = () => {
+      dosPrepareUnit = prepare;
+      dosCreatePreparationContext = makeContext;
+      matrixGlobalsForSide = matrixGlobals;
+    };
+  });
   // The default attacker has no conventional ranged attack. It must still have a custom row.
   for (const mode of ['melee', 'ranged']) {
+    await page.evaluate(() => { window.preparationCalls.clear(); });
     await page.click(`#${mode}MatrixBtn`);
     await page.waitForSelector('#matrixTableWrap table');
+    const counts = await page.evaluate(() => {
+      const matrixCalls = [...window.preparationCalls.values()];
+      return { contexts: matrixCalls.length, calls: matrixCalls[0].length,
+        distinct: new Set(matrixCalls[0]).size };
+    });
+    expect(counts.contexts).toBe(1);
+    expect(counts.calls).toBe(2 * (MATRIX_ROSTER_LIMIT + 1));
+    expect(counts.distinct).toBe(counts.calls);
     await page.fill('#matrixAttackerNameFilter', 'no roster name matches this');
     await page.fill('#matrixDefenderNameFilter', 'no roster name matches this');
     await expect(page.locator('#matrixTableWrap tbody tr')).toHaveCount(1);
@@ -164,6 +203,44 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     expect(lines[1]).toContain('Custom attacker');
     await page.click('#matrixClose');
   }
+  await page.evaluate(() => {
+    window.restorePreparationProbe();
+    delete window.restorePreparationProbe;
+    delete window.preparationCalls;
+  });
+  const healingTransport = await page.evaluate(async () => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
+    const version = document.getElementById('gameVersion').value;
+    unitDatabases[version] = unitDatabases[version].filter(u => !['Galley', 'Trireme', 'Warship'].includes(u.name)).slice(0, 2);
+    for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
+    const card = presetDefaultCardState('b', version);
+    card.hp = '3'; card.atk = '1'; card.def = '0';
+    card.dosSpecial.magnitude = 1;
+    card.dosSpecial.flags.lifeSteal = true;
+    writeCardStateToControls('b', card, 'matrix healing transport');
+    const NativeWorker = Worker;
+    const sources = [];
+    window.Worker = class extends NativeWorker {
+      postMessage(message) { sources.push(...message.sources); super.postMessage(message); }
+    };
+    const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), 'melee');
+    window.Worker = NativeWorker;
+    let maxDifference = 0;
+    for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
+      const click = matrixCellClick(row.info, defender, matrixGlobalsForSide('a', 'melee', version));
+      if (!click.a) continue;
+      const result = resolveCombat(click.a, click.b, matrixCombatOptions('melee'));
+      const a = result.aRemHP > 0 ? expectedDamage(result.totalDmgToA) / result.aRemHP : 0;
+      const b = result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
+      const ratio = a === 0 ? (b > 0 ? Infinity : 1) : b / a;
+      const actual = row.cells[index].ratio;
+      if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
+    }
+    return { maxDifference, sources: sources.length, distinct: new Set(sources).size };
+  });
+  expect(healingTransport.sources).toBeGreaterThan(0);
+  expect(healingTransport.distinct).toBe(healingTransport.sources);
+  expect(healingTransport.maxDifference).toBeLessThan(1e-9);
   expectNoConsoleErrors(errors);
 });
 

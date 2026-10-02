@@ -11,12 +11,12 @@
 //
 // ## Pending fixtures
 //
-// A fixture runs through `presetToCardState`, the engine port (`portResolveCards`) and
+// A fixture runs through `presetToCardState`, the engine port (`portResolvePrepared`) and
 // `resolveCombat`, the calls the page makes (`tools/preset_evaluation.js`). A fixture whose inputs
 // its version's support table does not cover is **pending**: listed and counted per version with
 // the inputs that kept it out, neither passed nor failed. Coverage shrinks only by an edit to a
 // support table (`Calculator/dos_translate.js`) or to the reasons the run adds after it
-// (`portResolveCards`, `Calculator/dos_run.js`).
+// (`portResolvePrepared`, `Calculator/dos_run.js`).
 //
 // ## Execution model
 //

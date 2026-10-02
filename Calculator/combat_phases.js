@@ -304,7 +304,7 @@ function normalizeCombatUnit(unit, version) {
 function combatHealStateFromUnit(unit, additionalDamage = 0) {
   if (!isMoM131Version(unit.combatVersion) || !unit.dos || !unit.dos.record) {
     throw new Error('combatHealStateFromUnit: a unit reaches combat resolution without the '
-      + 'MoM 1.31 battle record the engine port publishes (`portResolveCards`).');
+      + 'MoM 1.31 battle record the engine port publishes (`portResolvePrepared`).');
   }
   return mom131CellState(unit.dos.record,
     [Math.max(0, Math.trunc(Number(additionalDamage) || 0)), 0, 0], unit.dos.healingSource);
@@ -574,7 +574,7 @@ function buildDefenderGazePhase(active, params) {
 function dosClickIsRanged(a) {
   if (!a.dos) {
     throw new Error('dosClickIsRanged: a DOS unit reaches combat resolution without the click '
-      + 'the engine port publishes (`portResolveCards`).');
+      + 'the engine port publishes (`portResolvePrepared`).');
   }
   return !!(a.dos.exchange && a.dos.exchange.ranged);
 }
@@ -582,7 +582,7 @@ function dosClickIsRanged(a) {
 function dosClickContext(a, b, isRanged, wantChains) {
   if (!a.dos || !b.dos) {
     throw new Error('dosClickContext: a DOS unit reaches combat resolution without the attack '
-      + 'calls the engine port publishes (`portResolveCards`).');
+      + 'calls the engine port publishes (`portResolvePrepared`).');
   }
   const aMelee = a.dos.calls.melee || null;
   const bMelee = b.dos.calls.melee || null;

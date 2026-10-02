@@ -48,7 +48,7 @@ function scopedPresetNames(fixtures) {
 async function installVersionScope(page) {
   const install = versions => {
     const activate = () => {
-      const original = window.portResolveCards;
+      const original = window.dosCreatePreparationContext;
       if (!original || original.uiVersionGuard) return;
       const guarded = function(a, b, globals, ...rest) {
         if (!versions.includes(globals.version)) {
@@ -57,7 +57,7 @@ async function installVersionScope(page) {
         return original(a, b, globals, ...rest);
       };
       guarded.uiVersionGuard = true;
-      window.portResolveCards = guarded;
+      window.dosCreatePreparationContext = guarded;
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', activate);
     else activate();

@@ -430,11 +430,8 @@ const CITY_STATING_GLOBALS = Object.freeze({
   cloudOfShadow: false, realmWard: 'none', spellWard: 'none',
 });
 
-// Whether the controls state a city on the combat square (CLAUDE.md, *Rulings*: a card standing
-// inside the city, or a `CITY_STATING_GLOBALS` global other than its none value), from
-// version-gated globals and the two cards' City positions.
-function globalsStateCity(globals, positionA, positionB) {
-  if (positionA !== 'outside' || positionB !== 'outside') return true;
+// Only fixed city settings establish city combat; unit positions describe that city.
+function globalsStateCity(globals) {
   return Object.entries(CITY_STATING_GLOBALS).some(([key, none]) =>
     (none === false ? !!globals[key] : globals[key] !== none));
 }
@@ -1648,7 +1645,7 @@ function presetToCardState(name, preset, options = {}) {
   // fixture stated them — which is the record `updateTypeVisibility` asks — and the tick survives
   // only if side a's published record carries a conventional ranged attack. A click the port
   // does not execute publishes no record, so its tick stays as stated and it is not asserted.
-  const click = portResolveCards(gated.a, gated.b, globals);
+  const click = portResolvePrepared(portPrepareCards(gated.a, gated.b, globals));
   if (click.supported) {
     const held = globals.rangedCheck && hasConventionalRangedAttack(click.a);
     globals.rangedCheck = held;

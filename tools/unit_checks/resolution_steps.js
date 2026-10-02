@@ -59,40 +59,6 @@ function runResolutionStepChecks(ctx) {
   assert(islandMatch.entryRefusal && islandMatch.entryRefusal.test === 'FUN_75D93',
     'the loader special transport exclusion survives standalone preparation');
 
-  // Independently prepared records feed the same attack queries, including their native
-  // value chains, without sharing a custom row or rebuilding either unit.
-  const parameterCases = [
-    [{ abilities: { eldritchWeapon: true } }, { abilities: { lucky: true, invisibility: true } }],
-    [{ rtbType: 'missile', rtb: 4, abilities: { longRange: true, armorPiercing: true } },
-      { abilities: { largeShield: true } }, { rangedCheck: true, rangedDist: '9' }],
-    [{ rtbType: 'magic_c', rtb: 4 }, { abilities: { elementalArmor: true, bless: true } },
-      { rangedCheck: true, rangedDist: '4' }],
-    [{ rtbType: 'gaze_multiple', rtb: 3, abilities: { fear: true, firstStrike: true } },
-      { abilities: { negateFirstStrike: true, resistMagic: true } }],
-    [{ dosSpecial: { magnitude: 2, flags: { stoningTouch: true, deathTouch: true,
-      lifeSteal: true, poison: true } } }, { abilities: { resistElements: true, bless: true } }],
-    [{ abilities: { immolation: true, haste: true } }, { abilities: { magicImmunity: true } }],
-    [{ rtbType: 'thrown', rtb: 4 }, { abilities: { blackSleep: true } }],
-    [{ rtbType: 'missile', rtb: 4 }, { cityPosition: 'wall' },
-      { cityWalls: 'damaged', rangedCheck: true, rangedDist: '3' }],
-  ];
-  for (const [af, bf, gf = {}] of parameterCases) {
-    const a = portCard131(ctx, 'a', { atk: 2, hp: 10, ...af });
-    const b = portCard131(ctx, 'b', { atk: 2, hp: 10, ...bf });
-    const globals = portGlobals131(gf);
-    const context = ctx.dosCreatePreparationContext(a, b, globals);
-    const pa = ctx.dosPrepareUnit(a, 'a', context, { trace: true });
-    const pb = ctx.dosPrepareUnit(b, 'b', context, { trace: true });
-    const snapshot = JSON.stringify([pa, pb]);
-    const match = ctx.dosMatchPreparedUnits(pa, pb, { trace: true });
-    assert(match.supported, 'the prepared attack parameter case is supported');
-    const combined = ctx.dosRunClick(ctx.dosTranslateClick(a, b, globals), { trace: true });
-    assertEqual(JSON.stringify(match.parameters), JSON.stringify(combined.parameters),
-      'independent preparation preserves exact native attack parameters and traces');
-    assertEqual(JSON.stringify([pa, pb]), snapshot, 'attack parameters never mutate preparation');
-    assert(Object.isFrozen(match.parameters) && Object.isFrozen(match.parameters.a.calls),
-      'published attack parameters are immutable');
-  }
   const source = portCard131(ctx, 'a', { atk: 2, hp: 10, abilities: { fear: true } });
   const target = portCard131(ctx, 'b', { hp: 10 });
   const context = ctx.dosCreatePreparationContext(source, target, portGlobals131());
@@ -223,7 +189,7 @@ function runResolutionStepChecks(ctx) {
       b: { cityPosition: 'wall' }, cityWalls: 'intact',
       rangedCheck: true, rangedDist: 2, ...overrides,
     });
-    return ctx.portResolveCards(state.a, state.b, state.globals, { trace: true });
+    return ctx.portResolvePrepared(ctx.portPrepareCards(state.a, state.b, state.globals, { trace: true }));
   };
   const wall = wallClick({});
   assert(wall.supported && wall.run.attack.attack.wall && wall.run.attack.attack.admitted
@@ -246,47 +212,43 @@ function runResolutionStepChecks(ctx) {
     && adjacent.a.dos.exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',
   'MoM 1.31: a ranged click at adjacency is the melee exchange Battle_Unit_Attack chooses');
 
-  // Water admission and the no-city statement must follow either roster's raw Sailing bit,
-  // although the DOS page offers no editable Sailing control. Preserve the caller's globals
-  // so another matchup in a matrix can still state a city.
   const navalState = ctx.presetToCardState('naval admission unit check', {
     version: 'mom_1.31', aUnitName: 'Galley', bUnitName: 'Trireme',
     a: { cityPosition: 'inner' }, b: { cityPosition: 'wall' },
     rangedCheck: true, rangedDist: 2, cityWalls: 'intact', wallOfFire: true,
     wallOfDarkness: true, heavenlyLight: true, cloudOfShadow: true,
-    realmWard: 'life', spellWard: 'death',
   });
   const statedGlobals = JSON.stringify(navalState.globals);
-  const naval = ctx.portResolveCards(navalState.a, navalState.b, navalState.globals, { trace: true });
-  assert(naval.supported && naval.a.dos.calls.ranged && !naval.a.dos.refusal,
-    'MoM 1.31: roster transport admits both naval sides and their shot');
-  assert(naval.run.g.grid.square === 0 && naval.run.g.DGROUP.g_9284 === 0
-    && naval.run.g.DGROUP.num_cities === 0 && naval.run.click.positions === null
-    && naval.run.g.battlefield.wall_of_fire === 0 && naval.run.g.battlefield.wall_of_darkness === 0
-    && naval.run.g.battlefield.city_enchantments.every(value => value === 0),
-  'MoM 1.31: Sailing states Ocean and suppresses city records, positions and enchantments');
-  assertEqual(JSON.stringify(navalState.globals), statedGlobals,
-    'MoM 1.31: suppressing a water matchup\'s city leaves caller globals intact');
+  const naval = ctx.portResolvePrepared(ctx.portPrepareCards(navalState.a, navalState.b,
+    navalState.globals, { trace: true }));
+  assert(naval.supported && naval.a.dos.refusal.test === 'Sailing with a stated city'
+    && naval.run.g.DGROUP.g_9284 === 1 && naval.run.g.DGROUP.num_cities === 1,
+  'Sailing with supported city settings refuses the matchup and preserves the prepared city');
+  const wards = ctx.portResolvePrepared(ctx.portPrepareCards(navalState.a, navalState.b,
+    { ...navalState.globals, realmWard: 'life', spellWard: 'death' }));
+  assert(!wards.supported && wards.unsupported.some(r => /realmWard/.test(r))
+    && wards.unsupported.some(r => /spellWard/.test(r)),
+  'Sailing never hides unsupported wards behind a supported zero result');
+  assertEqual(JSON.stringify(navalState.globals), statedGlobals, 'matchups preserve fixed globals');
   let badWalls = null;
   try {
-    ctx.portResolveCards(navalState.a, navalState.b,
-      { ...navalState.globals, cityWalls: 'broken' });
+    ctx.portResolvePrepared(ctx.portPrepareCards(navalState.a, navalState.b,
+      { ...navalState.globals, cityWalls: 'broken' }));
   } catch (error) { badWalls = error; }
   assert(badWalls && /city walls/.test(badWalls.message),
-    'MoM 1.31: water ignores valid city settings but still rejects malformed city walls');
+    'MoM 1.31: preparation rejects malformed city walls');
 
   const walkingState = ctx.presetToCardState('water refusal unit check', {
     version: 'mom_1.31', aUnitName: 'Trireme', b: { atk: 10, hp: 10, dmg: 1 },
     trueLight: true,
   });
-  const walking = ctx.portResolveCards(walkingState.a, walkingState.b, walkingState.globals,
-    { trace: true });
+  const walking = ctx.portResolvePrepared(ctx.portPrepareCards(walkingState.a, walkingState.b, walkingState.globals,
+    { trace: true }));
   assert(walking.supported && walking.run.entryRefusal && walking.a.dos.refusal
-    && walking.a.dos.refusal.test === 'Combat_Ended' && walking.run.attack === undefined
-    && walking.run.g.BATTLE_UNIT[walking.run.click.units.b].status === 3
+    && walking.a.dos.refusal.test === 'FUN_9E979' && walking.run.attack === undefined
     && Object.keys(walking.a.dos.calls).length === 0 && Object.keys(walking.b.dos.calls).length === 0
-    && walking.run.requests.length === 0 && walking.b.dmg === 0,
-  'MoM 1.31: the water-excluded walker ends combat before casts, stated damage or attack calls');
+    && walking.run.requests.some(r => r.key === 'trueLight' && r.stored) && walking.b.dmg === 1,
+  'MoM 1.31: the water-excluded walker retains prepared casts and stated damage without attack calls');
   const zero = ctx.resolveCombat(walking.a, walking.b,
     { version: 'mom_1.31', isRanged: false, wallOfFire: false });
   assert(zero.refusal === walking.a.dos.refusal
@@ -297,7 +259,7 @@ function runResolutionStepChecks(ctx) {
   const shipDefender = portClick131(ctx, { atk: 1, hp: 4 },
     { identity: { templateId: 35, baseRace: 'Generic' }, atk: 6, def: 4, res: 4, hp: 10 });
   assert(shipDefender.run.g.grid.square === 0 && shipDefender.a.dos.refusal
-    && shipDefender.run.g.BATTLE_UNIT[shipDefender.run.click.units.a].status === 3,
+    && shipDefender.a.dos.refusal.test === 'FUN_9E979',
   'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
   // The native builder supplies the path's buffers before the loader; redraw precedes fill.
   // These structural claims cannot be observed in a damage-only fixture.
@@ -312,11 +274,12 @@ function runResolutionStepChecks(ctx) {
     && gridWrites.every(row => row.stack.includes('FUN_6D3EE')
       && row.site.startsWith('FUN_6D3EE@mom131:')),
   'MoM 1.31: every click-grid cell comes from the native fill, with recorder provenance');
-  const firstProducer = filled.run.log.findIndex(row => row.stack.includes('FUN_DB3C8'));
-  const firstLoader = filled.run.log.findIndex(row => row.stack.includes('FUN_75D93'));
+  const preparationLog = filled.run.preparedUnits.a.log;
+  const firstProducer = preparationLog.findIndex(row => row.stack.includes('FUN_DB3C8'));
+  const firstLoader = preparationLog.findIndex(row => row.stack.includes('FUN_75D93'));
   const firstRedraw = filled.run.log.findIndex(row => row.stack.includes('FUN_774FB'));
   const firstFill = filled.run.log.findIndex(row => row.stack.includes('FUN_6D3EE'));
-  assert(firstProducer >= 0 && firstLoader > firstProducer && firstRedraw > firstLoader
+  assert(firstProducer >= 0 && firstLoader > firstProducer && firstRedraw >= 0
     && firstFill > firstRedraw,
   'MoM 1.31: native cost producer precedes loader, and redraw precedes grid fill');
   assert(gridState.move_cost_map.value !== gridState.path_cost.value

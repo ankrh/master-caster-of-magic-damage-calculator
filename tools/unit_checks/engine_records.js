@@ -111,18 +111,17 @@ function runWriteLogChecks(ctx) {
     globals: portGlobals131(),
   };
   const outcome = run(`(() => {
-    const translation = dosTranslateClick(__probeCards.a, __probeCards.b, __probeCards.globals);
-    const traced = dosRunClick(translation, { trace: true });
-    const bu = traced.g.BATTLE_UNIT[0];
+    const traced = portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals, { trace: true }).a;
+    const bu = traced.battle;
     const melee = traced.log.filter(entry => entry.record === bu && entry.field === 'melee');
     return {
-      supported: translation.supported,
+      supported: traced.supported,
       final: bu.melee,
       entries: melee.map(entry => ({ site: entry.site, before: entry.before, after: entry.after,
         top: entry.stack[entry.stack.length - 1] })),
       logged: traced.log.length,
-      untraced: dosRunClick(dosTranslateClick(__probeCards.a, __probeCards.b,
-        __probeCards.globals)).log.length,
+      untraced: portPrepareCards(__probeCards.a, __probeCards.b,
+        __probeCards.globals).a.log.length,
     };
   })()`);
   assertIs(outcome.supported, true, 'the probe click is one the MoM 1.31 support table executes');
@@ -145,11 +144,11 @@ function runWriteLogChecks(ctx) {
 
   // The hover chain is that log read back per displayed stat (`dosStatChains`, `dos_run.js`).
   const chains = run(`(() => {
-    const click = portResolveCards(__probeCards.a, __probeCards.b, __probeCards.globals,
-      { trace: true });
-    const plain = portResolveCards(__probeCards.a, __probeCards.b, __probeCards.globals);
-    const bu = click.run.g.BATTLE_UNIT[0];
-    const log = click.run.log;
+    const click = portResolvePrepared(portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals,
+      { trace: true }));
+    const plain = portResolvePrepared(portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals));
+    const bu = click.run.preparedUnits.a.battle;
+    const log = click.run.preparedUnits.a.log;
     const melee = click.a.modifierTraces.melee;
     const toHit = click.a.modifierTraces.toHitMelee;
     const strip = chain => ({ base: chain.base, result: chain.result, unit: chain.unit,
@@ -190,8 +189,8 @@ function runWriteLogChecks(ctx) {
   ctx.__probeCards.a = slicedCard(ctx, 'a', { atk: '4', hp: '4', level: 'normal',
     toHitMod: '20' });
   const visibility = run(`(() => {
-    const resolve = (a, globals = __probeCards.globals) => portResolveCards(a,
-      __probeCards.b, globals, { trace: true });
+    const resolve = (a, globals = __probeCards.globals) => portResolvePrepared(portPrepareCards(a,
+      __probeCards.b, globals, { trace: true }));
     const plain = resolve(__probeCards.a);
     const elite = resolve({ ...__probeCards.a, level: 'elite' });
     const cancel = resolve({ ...__probeCards.a,

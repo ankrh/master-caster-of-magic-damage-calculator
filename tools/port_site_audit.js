@@ -196,10 +196,10 @@ function executedSites() {
     for (const [name, preset] of Object.entries(PRESETS)) {
       const state = presetToCardState(name, preset,
         { version: ${JSON.stringify(defaultSelectedVersion())}, presetVersions });
-      const click = portResolveCards(state.a, state.b, state.globals, { trace: true });
+      const click = portResolvePrepared(portPrepareCards(state.a, state.b, state.globals, { trace: true }));
       if (!click.supported) continue;
       supported++;
-      for (const entry of click.run.log) {
+      for (const entry of [...click.run.preparedUnits.a.log, ...click.run.preparedUnits.b.log, ...click.run.log]) {
         if (!entry.site.startsWith('stated:')) sites.add(entry.site);
       }
     }

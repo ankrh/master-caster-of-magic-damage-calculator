@@ -9,7 +9,7 @@
 //   a, b: each side as the engine port publishes it: its figures and the attack calls it makes
 //     (`dosCombatUnitViews`, `dos_run.js`), read through `dosClickContext` (`combat_phases.js`).
 //     Only a version the engine port executes reaches here; a click it does not execute is
-//     unsupported by translation (`portResolveCards`, `dos_run.js`) or by a reached
+//     unsupported by translation (`portResolvePrepared`, `dos_run.js`) or by a reached
 //     continuation of resolution whose exact distribution is not implemented.
 //   opts: { version, riderChains }. The click's exchange is the engine's, not the card's
 //     (`dosClickIsRanged`, `combat_phases.js`).
@@ -51,7 +51,7 @@ function resolveSupportedCombat(a, b, opts) {
   const ver = opts.version;
   if (!isMoM131Version(ver)) {
     throw new Error(`resolveCombat: ${JSON.stringify(ver)} has no engine port; its click is `
-      + 'unsupported before combat resolution (`portResolveCards`, `dos_run.js`).');
+      + 'unsupported before combat resolution (`portResolvePrepared`, `dos_run.js`).');
   }
   const isRanged = dosClickIsRanged(a);
   // The rider histograms' hover chains are collected by the queries that compute the figures,

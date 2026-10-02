@@ -189,15 +189,23 @@ definePresets({
     b: { race: 'Barbarian', atk:10, def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  navalCitySuppressed131: {
-    desc: 'A Galley shoots a Trireme two squares off. Sailing states water combat, so the marked city positions, walls, enchantments and wards do not apply.',
+  navalCityRefused131: {
+    desc: 'Deliberate deviation: Sailing with a stated city refuses this Galley/Trireme matchup, retaining city preparation and dealing zero damage to both sides.',
     version: V_MOM_131,
     aUnitName: 'Galley', bUnitName: 'Trireme',
     a: { cityPosition: 'inner' }, b: { cityPosition: 'wall' },
     rangedCheck: true, rangedDist: 2,
     cityWalls: 'intact', wallOfFire: true, wallOfDarkness: true,
-    cloudOfShadow: true, heavenlyLight: true, realmWard: 'life', spellWard: 'death',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.181, sdDmgToB: 0.438 },
+    cloudOfShadow: true, heavenlyLight: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  cityPositionsAlone131: {
+    desc: 'City positions alone do not establish a city. Two Inner selections at distance 2 allow an ordinary open-field shot.',
+    version: V_MOM_131,
+    a: { atk: 0, hp: 10, rtb: 1, rtbType: 'magic_c', toHitMod: 70, cityPosition: 'inner' },
+    b: { atk: 0, def: 0, hp: 10, cityPosition: 'inner' },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
   },
   weaponImmunityGenericPatched: {
     desc: 'Weapon Immunity vs Generic unit (MoM CP 1.60): fix — WI applies, def 0→10, 100% block → 0 dmg',

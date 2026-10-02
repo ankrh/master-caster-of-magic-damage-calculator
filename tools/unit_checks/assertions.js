@@ -118,8 +118,8 @@ function portGlobals131(overrides = {}) {
 }
 
 function portClick131(ctx, aFields, bFields, globals = {}) {
-  const click = ctx.portResolveCards(portCard131(ctx, 'a', aFields), portCard131(ctx, 'b', bFields),
-    portGlobals131(globals), { trace: true });
+  const click = ctx.portResolvePrepared(ctx.portPrepareCards(portCard131(ctx, 'a', aFields), portCard131(ctx, 'b', bFields),
+    portGlobals131(globals), { trace: true }));
   if (!click.supported) {
     throw new Error(`portClick131: the port does not execute the click: ${click.unsupported.join('; ')}`);
   }

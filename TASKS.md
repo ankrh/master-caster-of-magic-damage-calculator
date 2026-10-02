@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F591** | Migrate calculator/matrices to prepare once and resolve matchups separately; remove the interim cache/interface. Category: other. |
 | 8 | **F593** | Aggregate exact damage transitions and reuse probability/healing kernels. Needs F591. Category: other. |
 | 9 | **F594** | Replace the grid of path maps with a compact state frontier while preserving full output distributions. Needs F593. Category: other. |
 | 10 | **F595** | Compute exact matrix expectations from the shared transition kernels without full output distributions. Needs F591 and F594. Category: other. |
@@ -143,16 +142,6 @@ before F592's final benchmarking. Implementation starts with MoM 1.31 and shared
 Other builds wait for their ports; Warlord's larger roster informs scaling analysis, but its runtime
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
-
-### F591 — Integrate prepare-once calculation and matrices
-
-Category: **other**. Migrate the single calculator and both matrices to the
-two-stage interface. Prepare each distinct attacker and defender once per run; evaluate cells
-from those immutable objects and apply the contracted zero-result rules per cell. Remove the interim
-pair-context preparation cache and retired combined interface rather than retaining a second
-calculation path. Verify preparation counts, opponent independence, no mutation across cells,
-modifier traces and result equivalence outside approved deviations. Use existing suites and
-fixtures under `TESTS.md`; measuring instruments report runtime/counts without assertions.
 
 ### F593 — Aggregate and reuse exact transitions
 

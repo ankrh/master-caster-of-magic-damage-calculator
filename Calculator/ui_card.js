@@ -1,7 +1,7 @@
 // --- UI Layer: the stat card ---
 // Reads the panel controls into a card state, renders the modern and DOS special-value blocks
 // beside them, and writes the derived stats back onto the card. Turning a card state into
-// engine state is `dosTranslateClick` (`dos_translate.js`), which touches no DOM.
+// engine state is `dosTranslatePreparation` (`dos_translate.js`), which touches no DOM.
 
 function cardNumberRange(el) {
   if (el.min === '' || el.max === '') {
@@ -379,12 +379,12 @@ function writeGlobalsToControls(globals) {
 
 // The click the two cards and the globals state, through the engine port: `{ supported: false,
 // unsupported }`, or both sides' published records. Two steps with one home each:
-// `collectCardState`/`collectGlobals` read the controls, and `portResolveCards` (`dos_run.js`,
+// `collectCardState`/`collectGlobals` read the controls, and `portResolvePrepared` (`dos_run.js`,
 // `data-scope="core"`) translates and runs what they hold, as a caller that builds the card
 // states without controls does. The card shows each stat's chain, so the run is traced.
 function readCardClick(overrides) {
-  return portResolveCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides),
-    { trace: true });
+  return portResolvePrepared(portPrepareCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides),
+    { trace: true }));
 }
 
 // `hasConventionalRangedAttack` moved to `card_state.js` (`data-scope="core"`) with the preset

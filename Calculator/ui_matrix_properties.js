@@ -469,8 +469,7 @@ function matrixStrategicDefenderShown() {
   for (const key of Object.keys(CITY_STATING_GLOBALS)) {
     globals[key] = matrixGlobalValue(key);
   }
-  return globalsStateCity(globals, matrixSideSetting('a', 'cityPosition'),
-    matrixSideSetting('b', 'cityPosition'));
+  return globalsStateCity(globals);
 }
 
 // Adds a `shownWhen` row, at its off value, where its predicate holds and it has none, and drops

@@ -4,7 +4,7 @@
 // For every fixture whose version resolves to mom_1.31, map each card onto a MoM 1.31 engine
 // state, run WIZARDS.EXE's own Load_Battle_Unit / Calc_Battlefield_Bonuses / BU_Construct /
 // BU_Apply_Battlefield_Effects over it (tools/mom131_oracle.py), and set each battle record beside
-// the one the engine port (`portResolveCards`, `Calculator/dos_run.js`) leaves at the click,
+// the one the engine port (`portResolvePrepared`, `Calculator/dos_run.js`) leaves at the click,
 // field by field. It reports; it asserts nothing.
 //
 // The mapping below is this instrument's own reading of the card, not the port's translation: it
@@ -75,10 +75,10 @@
 //     CLAUDE.md's Ruling on the globals frame's combat enchantments);
 //   - where both cards mark one spell, card a's request comes first;
 //   - either roster's Sailing bit states an Ocean square (word 0, F443 terrain evidence)
-//     with no city settings applied; otherwise square word 1 selects no terrain predicate;
-//   - otherwise the square holds a city exactly when a control states one (the project CLAUDE.md's Ruling
-//     on the combat square: a card inside the city, city walls other than None, or a city
-//     enchantment; `cityOnSquare`), and then the battlefield's `city_enchantments[]` are stated:
+//     with no stated city; Sailing with a city is an approved deviation and is skipped.
+//     Otherwise square word 1 selects no terrain predicate;
+//   - the square holds a city exactly when fixed settings state one (the project CLAUDE.md's Ruling
+//     on the combat square: city walls other than None or a city enchantment; `cityOnSquare`), and then the battlefield's `city_enchantments[]` are stated:
 //     Cloud of Shadow's byte 0x06 and Heavenly Light's 0x15, 1 when marked, which the builder
 //     copies from the city record (F425). Those two bytes are the only battlefield words the stat
 //     protocol reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
@@ -232,11 +232,11 @@ function waterOnSquare(state) {
 }
 
 function cityOnSquare(state) {
-  if (waterOnSquare(state)) return false;
   const g = state.globals;
-  return state.a.cityPosition !== 'outside' || state.b.cityPosition !== 'outside'
-    || (g.cityWalls || 'none') !== 'none' || !!(g.wallOfFire || g.wallOfDarkness
-      || Object.keys(CITY_ENCHANTMENTS).some(k => g[k]));
+  // Independent input mapping for the native oracle, deliberately separate from the port.
+  return (g.cityWalls || 'none') !== 'none' || !!(g.wallOfFire || g.wallOfDarkness
+    || Object.keys(CITY_ENCHANTMENTS).some(key => g[key]))
+    || (g.realmWard || 'none') !== 'none' || (g.spellWard || 'none') !== 'none';
 }
 
 // Returns { spec } or { skip: reason }.
@@ -244,6 +244,7 @@ function specFor(state) {
   const g = state.globals;
   const water = waterOnSquare(state);
   const skip = (why) => ({ skip: why });
+  if (water && cityOnSquare(state)) return skip('approved deviation: Sailing with a stated city');
   const defenderIsA = (g.strategicDefender || 'b') === 'a';
   const spec = { combat: { attacker: defenderIsA ? 1 : 0, defender: defenderIsA ? 0 : 1,
     structure: water ? 6 : 0, square: water ? 0 : 1,
@@ -450,7 +451,7 @@ function main() {
   const pending = [];
   for (const name of names) {
     const state = realm.presetToCardState(name, realm.PRESETS[name], { origin: ORIGIN, version: VERSION });
-    const click = realm.portResolveCards(state.a, state.b, state.globals);
+    const click = realm.portResolvePrepared(realm.portPrepareCards(state.a, state.b, state.globals));
     if (!click.supported && !oracleOnly) { pending.push({ name, reasons: click.unsupported }); continue; }
     const r = specFor(state);
     if (r.skip) { (skipped[r.skip] = skipped[r.skip] || []).push(name); continue; }

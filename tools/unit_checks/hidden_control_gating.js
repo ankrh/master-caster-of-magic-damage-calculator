@@ -1,5 +1,5 @@
 // INV-2's calculation half: a control hidden for a version cannot move the result. The result is
-// the engine port's (`portResolveCards`, `dos_run.js`), and what stands between a hidden control
+// the engine port's (`portResolvePrepared`, `dos_run.js`), and what stands between a hidden control
 // and the port is the version-gating pass (`applyVersionGating` / `applyGlobalVersionGating`,
 // `card_state.js`). For every version, every hidden ability control and every disallowed global
 // is set on a card state; the gating pass must clear it to its off value, and the click it
@@ -63,8 +63,8 @@ function runHiddenControlGatingChecks(ctx) {
     const globals = read(`presetGlobals({}, ${JSON.stringify(version)}, `
       + `{ a: presetDefaultCardState('a', ${JSON.stringify(version)}), `
       + `b: presetDefaultCardState('b', ${JSON.stringify(version)}) })`);
-    const resolve = (a, b, g) => ctx.portResolveCards(
-      applyVersionGating(a, version), applyVersionGating(b, version), applyGlobalVersionGating(g));
+    const resolve = (a, b, g) => ctx.portResolvePrepared(ctx.portPrepareCards(
+      applyVersionGating(a, version), applyVersionGating(b, version), applyGlobalVersionGating(g)));
     const baseline = resolve(states.a, states.b, globals);
     const baseDigest = clickDigest(baseline);
     const probe = (label, a, b, g) => {

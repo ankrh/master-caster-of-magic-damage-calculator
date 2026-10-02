@@ -60,7 +60,7 @@ function buildDefaultCalculatorState(version) {
   const globals = applyGlobalVersionGating(presetGlobals({ rangedCheck: true }, version, states));
   // An unsupported click publishes no attacker record, so the page keeps the ranged tick.
   // Otherwise its derived attacker decides the same withdrawal updateTypeVisibility applies.
-  const click = portResolveCards(states.a, states.b, globals);
+  const click = portResolvePrepared(portPrepareCards(states.a, states.b, globals));
   if (click.supported && !hasConventionalRangedAttack(click.a)) globals.rangedCheck = false;
   return { version, ...states, selections, globals,
     matrix: { a: [], b: [], global: [], _seeded: false } };

@@ -196,14 +196,14 @@ async function runGate(page, { fixtures, names = scopedPresetNames(fixtures), vi
 }
 
 // The names, among the finished states a Node walk returns, whose click the engine port executes:
-// `portResolveCards` (`dos_run.js`) run on each state in one Node realm, the call `readCardClick`
+// `portResolvePrepared` (`dos_run.js`) run on each state in one Node realm, the call `readCardClick`
 // makes on the page. The states cross into the realm as JSON, so every object the port reads is
 // that realm's own.
 function nodeExecutedPresets(states) {
   const realm = loadPresetContext();
   realm.__gateStates = JSON.stringify(states);
   return new Set(require('vm').runInContext(`Object.entries(JSON.parse(__gateStates))
-    .filter(([, st]) => portResolveCards(st.a, st.b, st.globals).supported)
+    .filter(([, st]) => portResolvePrepared(portPrepareCards(st.a, st.b, st.globals)).supported)
     .map(([name]) => name)`, realm));
 }
 
@@ -311,7 +311,7 @@ test('every shipped preset builds the same card states in Node as on the page, a
 //
 // It is not empty: some shipped fixtures finish on a different **card state** when applied
 // independently. What this asserts is the part that decides whether F260.9 may parallelise — that
-// no such difference reaches what the engine port publishes for the click: `portResolveCards`
+// no such difference reaches what the engine port publishes for the click: `portResolvePrepared`
 // (`dos_run.js`) is run in Node on both finished states of every differing fixture, and its
 // outcome (the published records, or the reasons the click is not executed) must be the same. A
 // fixture whose outcome differed would be a fixture whose number depends on what was applied
@@ -358,7 +358,7 @@ test('a preset states the same unit applied on its own as applied after the othe
       [name, { chained: chained.states[name], alone: independent.states[name] }])));
     const outcomeDiffs = require('vm').runInContext(`(() => {
       const outcome = st => {
-        const click = portResolveCards(st.a, st.b, st.globals);
+        const click = portResolvePrepared(portPrepareCards(st.a, st.b, st.globals));
         return JSON.stringify(click.supported ? { a: click.a, b: click.b }
           : { unsupported: click.unsupported });
       };

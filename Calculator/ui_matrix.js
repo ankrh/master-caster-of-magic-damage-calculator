@@ -259,8 +259,8 @@ function predefinedMatrixUnitRows(prefix, enchantmentRows) {
 // click the engine refuses keeps its number, and the test that refused it is the cell's tooltip.
 // So is the engine's choice of exchange where it is not the matrix's mode (`dosClickExchange`,
 // `dos_run.js`): at distance 1 a MoM 1.31 click shoots or strikes as `Battle_Unit_Attack` decides.
-function matrixCellClick(attacker, defender, globals, preparationCache) {
-  const click = portResolveCards(attacker.state, defender.state, globals, { preparationCache });
+function matrixCellClick(attacker, defender, globals) {
+  const click = portResolvePrepared({ a: attacker.prepared, b: defender.prepared });
   if (!click.supported) return { unsupported: click.unsupported };
   const { refusal, exchange } = click.a.dos;
   const note = refusal ? refusal.message
@@ -276,12 +276,20 @@ let closeMatrixModal = null;
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the main thread.
 const MATRIX_WORKER_HANDLER = `
+const healingSources = [];
 self.onmessage = function(e) {
-  const { pairs, opts, rowIndex } = e.data;
+  const { pairs, opts, rowIndex, sources } = e.data;
+  healingSources.push(...sources);
   const isRanged = opts.isRanged;
   const reasons = pairs.map(() => null);
   const ratios = pairs.map((pair, index) => {
     if (!pair.a) return null;
+    for (const view of [pair.a, pair.b]) {
+      if (view.dos.healingSourceIndex !== undefined) {
+        view.dos.healingSource = healingSources[view.dos.healingSourceIndex];
+        delete view.dos.healingSourceIndex;
+      }
+    }
     const result = resolveCombat(pair.a, pair.b, opts);
     if (result.unsupported) {
       reasons[index] = result.unsupported;
@@ -390,21 +398,28 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const { version } = opts;
   const isRangedMatrix = matrixMode === 'ranged';
   const globals = matrixGlobalsForSide('a', matrixMode, version);
-  const preparationCache = dosCreatePreparationCache();
   const allDefenders = predefinedMatrixUnitRows('b', defenderEnchantments);
   const selectedAttacker = selectedMatrixUnitRow('a');
   const selectedDefender = selectedMatrixUnitRow('b');
   const defenders = [...allDefenders, selectedDefender];
-  // Roster attackers in a ranged matrix need a conventional ranged attack, read off their
-  // click against the page's defender. Custom cards always remain visible; their cells carry
-  // any refusal or unsupported reason returned by the port.
-  const shoots = info => {
-    if (!isRangedMatrix) return true;
-    const click = matrixCellClick(info, selectedDefender, globals, preparationCache);
-    return !click.a || hasConventionalRangedAttack(click.a);
+  const context = dosCreatePreparationContext(selectedAttacker.state, selectedDefender.state, globals);
+  const prepare = (rows, side) => {
+    const distinct = new Map();
+    for (const row of rows) {
+      const key = JSON.stringify(row.state);
+      if (!distinct.has(key)) distinct.set(key, dosPrepareUnit(row.state, side, context));
+      row.prepared = distinct.get(key);
+    }
+    return rows;
   };
-  const allAttackers = predefinedMatrixUnitRows('a', attackerEnchantments).filter(shoots);
-  const attackers = [...allAttackers, selectedAttacker];
+  prepare(defenders, 'b');
+  const candidateAttackers = prepare(
+    [...predefinedMatrixUnitRows('a', attackerEnchantments), selectedAttacker], 'a');
+  // The ranged roster filter reads the prepared unit's own ranged attack. The selected
+  // card remains visible, with any refusal or unsupported reason on its cells.
+  const attackers = candidateAttackers.filter(row => row === selectedAttacker || !isRangedMatrix
+    || !row.prepared.supported || (dosConventionalRangedType(row.prepared.battle.ranged_type)
+      && row.prepared.battle.ranged > 0));
 
   const rowRatios = new Array(attackers.length);
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
@@ -420,23 +435,36 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     let nextRow = 0;
     let completedRows = 0;
     const workers = [];
+    const sourceRegistries = new WeakMap();
 
     function dispatchNext(worker) {
       if (nextRow >= attackers.length) return false;
       const rowIndex = nextRow++;
+      const registry = sourceRegistries.get(worker);
+      const sources = [];
+      const transportView = view => {
+        if (!view || !view.dos.healingSource) return view;
+        const { healingSource, ...dos } = view.dos;
+        if (!registry.has(healingSource)) {
+          registry.set(healingSource, registry.size);
+          sources.push(healingSource);
+        }
+        return { ...view, dos: { ...dos, healingSourceIndex: registry.get(healingSource) } };
+      };
       const pairs = defenders.map((defender, defenderIndex) => {
-        const click = matrixCellClick(attackers[rowIndex], defender, globals, preparationCache);
+        const click = matrixCellClick(attackers[rowIndex], defender, globals);
         if (click.unsupported) rowReasons[rowIndex][defenderIndex] = click.unsupported;
         if (click.note) rowNotes[rowIndex][defenderIndex] = click.note;
-        return { a: click.a, b: click.b };
+        return { a: transportView(click.a), b: transportView(click.b) };
       });
-      worker.postMessage({ pairs, opts, rowIndex });
+      worker.postMessage({ pairs, opts, rowIndex, sources });
       return true;
     }
 
     for (let i = 0; i < numWorkers; i++) {
       const worker = new Worker(matrixWorkerBlobUrl);
       workers.push(worker);
+      sourceRegistries.set(worker, new Map());
       worker.onmessage = (e) => {
         rowRatios[e.data.rowIndex] = e.data.ratios;
         e.data.reasons.forEach((reason, index) => {

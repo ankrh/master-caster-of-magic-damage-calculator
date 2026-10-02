@@ -143,7 +143,7 @@ for (const version of VERSIONS) {
 // F121: the card and the matrix state a roster unit's modern attack channels from the same
 // reader, so a record that states no attack is four empty fields on both paths rather than no
 // record on one of them. Matrix rows enter the same boundary as the card: the card state
-// `portResolveCards` (`dos_run.js`) is handed.
+// `portResolvePrepared` (`dos_run.js`) is handed.
 for (const version of VERSIONS.filter(v => v.startsWith('com2'))) {
   test(`card and matrix read one modern attack record (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
