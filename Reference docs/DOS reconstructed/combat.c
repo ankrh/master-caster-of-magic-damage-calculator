@@ -15554,3 +15554,109 @@ SP = BP; /* 131:0x9EFB1 */
 F579_POP(BP); /* 131:0x9EFB3 */
 F579_RETF(); /* 131:0x9EFB4 */
 }
+
+/* ========================================================================
+ * F580 — MoM 1.31 combat-grid setup and near-pool helpers.
+ * Source-only; evidence/ledgers: F580.grid-setup.evidence.md.
+ * WORD_REF and TABLE_WORD retain F572's native-word lvalue vocabulary:
+ * TABLE_WORD(pointer,2) addresses the segment WORD of the pointer object,
+ * not its pointee. Calls and DS accesses occur in written order. Ordinary
+ * far/caller-cleanup ABI is assumed; the two overflow continuations use live
+ * SI after FUN_07B45, so their source local size assumes that callee preserves
+ * SI. Its body remains opaque. Neither constant setup reaches that call.
+ * Only mom131 was derived. The void entries retain architectural AX/DX
+ * residue described in the evidence; no original source return type is claimed.
+ * ======================================================================== */
+
+#define F580_POOL_BASE             0xD49A /* DS offset: 131:0x07AFE, 131:0x07B38 */
+#define F580_POOL_RESERVED_BYTES   0x0100 /* 131:0x07AE4, 131:0x07AF0 */
+#define F580_POOL_LIMIT            0x1130 /* unsigned wrapped room: 131:0x07B13 */
+#define F580_RESET_LIMIT           0x1030 /* unsigned maximum reset size: 131:0x07AD9 */
+#define F580_MOVE_COST_BYTES       0x01F8 /* 131:0x7AF74, 131:0xF2B7F */
+#define F580_PATH_COST_BYTES       0x01F8 /* 131:0x7AF81, 131:0xF2B8C */
+#define F580_PARENT_GRID_BYTES     0x03F0 /* 131:0x7AF8E, 131:0xF2B99 */
+#define F580_PATH_COORD_BYTES      0x003C /* each coordinate array: 131:0x7AF9B, 131:0x7AFA8 */
+#define F580_C522_BYTES            0x000C /* role unknown: 131:0x7AFB5 */
+#define F580_GRID_ROWS             0x0016 /* signed loop bound: 131:0x7AFD9 */
+#define F580_GRID_ROW_BYTES        0x0015 /* 131:0x7AFC6 */
+#define F580_BFBC_BYTES            0x0014 /* 131:0x7AFDE */
+#define F580_FAR_SEGMENT_WORD_OFF  2      /* high word of each far pointer: 131:0xF2B21 */
+#define F580_BATTLEFIELD_REQUEST   0x015C /* allocator argument, units unproved here: 131:0xF2B0B */
+#define F580_D15A_REQUEST          0x01E2 /* 131:0xF2B28 */
+#define F580_D154_REQUEST          0x000A /* 131:0xF2B45 */
+#define F580_VORTICES_REQUEST      0x0009 /* 131:0xF2B62 */
+
+extern uint16_t g_727C;             /* DS:0x727C, cursor relative to F580_POOL_BASE */
+extern uint16_t g_D498;             /* DS:0xD498, reset cursor copy; use unproved here */
+extern uint16_t g_C522;             /* DS:0xC522, near offset; pointee role unknown */
+extern uint16_t g_BFBC;             /* DS:0xBFBC, existing F572 near-buffer offset */
+extern void __far *g_D15A;          /* far pair at DS:0xD15A/0xD15C; role unknown */
+extern void __far *g_D154;          /* far pair at DS:0xD154/0xD156; role unknown */
+extern void __far FUN_07B45(uint16_t excess); /* expected interface only */
+
+uint16_t __far FUN_07AD2(uint16_t size)       /* 131:0x07AD2..0x07AD9: BP/SI saved; size in SI */
+{
+    if (size > F580_RESET_LIMIT)             /* 131:0x07AD9, 131:0x07ADD: unsigned JBE skip */
+        FUN_07B45((uint16_t)(size - F580_POOL_LIMIT + F580_POOL_RESERVED_BYTES));
+                                            /* 131:0x07ADF..0x07AEE, 131:0x07AEA: PUSH CS/CALL; POP CX */
+    g_727C = (uint16_t)(size + F580_POOL_RESERVED_BYTES); /* 131:0x07AEE, 131:0x07AF0, 131:0x07AF3 */
+    g_D498 = (uint16_t)(size + F580_POOL_RESERVED_BYTES); /* 131:0x07AF6, 131:0x07AF8, 131:0x07AFB */
+    return (uint16_t)(F580_POOL_BASE + F580_POOL_RESERVED_BYTES); /* 131:0x07AFE, 131:0x07B01 */
+}                                           /* 131:0x07B04..0x07B09: next-instruction jump, restore SI/BP, RETF */
+
+uint16_t __far FUN_07B09(uint16_t size)       /* 131:0x07B09..0x07B13: BP/SI saved; size in SI */
+{
+    uint16_t old;                            /* native local [BP-2] */
+    if ((uint16_t)(F580_POOL_LIMIT - g_727C) < size) /* 131:0x07B13, 131:0x07B16, 131:0x07B1A, 131:0x07B1C */
+        FUN_07B45((uint16_t)(size - F580_POOL_LIMIT + g_727C));
+                                            /* 131:0x07B1E, 131:0x07B23, 131:0x07B2A: fresh cursor read, far-compatible call */
+    old = g_727C;                           /* 131:0x07B2E, 131:0x07B31: reload AFTER helper */
+    g_727C = (uint16_t)(g_727C + size);       /* 131:0x07B34: word RMW, post-call SI */
+    return (uint16_t)(F580_POOL_BASE + old); /* 131:0x07B38, 131:0x07B3B */
+}                                           /* 131:0x07B3E..0x07B45: next-instruction jump, restore SI/SP/BP, RETF */
+
+void __far FUN_7AF70(void)                  /* 131:0x7AF70..0x7AF74: BP/SI saved */
+{
+    int16_t i;                              /* SI */
+    WORD_REF(move_cost_map) = FUN_07AD2(F580_MOVE_COST_BYTES); /* 131:0x7AF78, 131:0x7AF7E */
+    WORD_REF(path_cost) = FUN_07B09(F580_PATH_COST_BYTES);     /* 131:0x7AF85, 131:0x7AF8B */
+    WORD_REF(g_D144) = FUN_07B09(F580_PARENT_GRID_BYTES);     /* 131:0x7AF92, 131:0x7AF98 */
+    WORD_REF(path_x) = FUN_07B09(F580_PATH_COORD_BYTES);      /* 131:0x7AF9F, 131:0x7AFA5 */
+    WORD_REF(path_y) = FUN_07B09(F580_PATH_COORD_BYTES);      /* 131:0x7AFAC, 131:0x7AFB2 */
+    g_C522 = FUN_07B09(F580_C522_BYTES);                      /* 131:0x7AFB9, 131:0x7AFBF */
+    for (i = 0; i < F580_GRID_ROWS; i++)      /* 131:0x7AFC2, 131:0x7AFC4, 131:0x7AFD8, 131:0x7AFD9, 131:0x7AFDC: signed JL */
+        WORD_REF(_combat_grid_rows[i]) = FUN_07B09(F580_GRID_ROW_BYTES);
+                                            /* 131:0x7AFCA, 131:0x7AFD0, 131:0x7AFD2, 131:0x7AFD4: native word stride 2 */
+    g_BFBC = FUN_07B09(F580_BFBC_BYTES);     /* 131:0x7AFE2, 131:0x7AFE8 */
+}                                           /* 131:0x7AFEB..0x7AFEE: restore SI/BP, RETF; AX=DFCC, CX=14, BX=2A */
+
+void __far FUN_F2B08(void)                  /* 131:0xF2B08..0xF2B0B: BP frame */
+{
+    void __far *p;                          /* notation for returned DX:AX, not an extra native local */
+    p = FUN_07F20(FUN_07D1E(g_998E, F580_BATTLEFIELD_REQUEST)); /* 131:0xF2B13, 131:0xF2B1B */
+    TABLE_WORD(battlefield, F580_FAR_SEGMENT_WORD_OFF) = FP_SEG(p); /* 131:0xF2B21: segment before offset */
+    WORD_REF(battlefield) = FP_OFF(p);      /* 131:0xF2B25 */
+    p = FUN_07F20(FUN_07E1C(g_998E, F580_D15A_REQUEST));       /* 131:0xF2B30, 131:0xF2B38: g_998E reread */
+    TABLE_WORD(g_D15A, F580_FAR_SEGMENT_WORD_OFF) = FP_SEG(p);      /* 131:0xF2B3E */
+    WORD_REF(g_D15A) = FP_OFF(p);           /* 131:0xF2B42 */
+    p = FUN_07F20(FUN_07E1C(g_998E, F580_D154_REQUEST));       /* 131:0xF2B4D, 131:0xF2B55 */
+    TABLE_WORD(g_D154, F580_FAR_SEGMENT_WORD_OFF) = FP_SEG(p);      /* 131:0xF2B5B */
+    WORD_REF(g_D154) = FP_OFF(p);           /* 131:0xF2B5F */
+    p = FUN_07F20(FUN_07E1C(g_998E, F580_VORTICES_REQUEST));   /* 131:0xF2B6A, 131:0xF2B72 */
+    TABLE_WORD(vortices, F580_FAR_SEGMENT_WORD_OFF) = FP_SEG(p);    /* 131:0xF2B78 */
+    WORD_REF(vortices) = FP_OFF(p);         /* 131:0xF2B7C */
+    WORD_REF(move_cost_map) = FUN_07AD2(F580_MOVE_COST_BYTES); /* 131:0xF2B83, 131:0xF2B89 */
+    WORD_REF(path_cost) = FUN_07B09(F580_PATH_COST_BYTES);     /* 131:0xF2B90, 131:0xF2B96 */
+    WORD_REF(g_D144) = FUN_07B09(F580_PARENT_GRID_BYTES);     /* 131:0xF2B9D, 131:0xF2BA3 */
+    WORD_REF(path_x) = FUN_07B09(F580_PATH_COORD_BYTES);      /* 131:0xF2BAA, 131:0xF2BB0 */
+    WORD_REF(path_y) = FUN_07B09(F580_PATH_COORD_BYTES);      /* 131:0xF2BB7, 131:0xF2BBD */
+}                                           /* 131:0xF2BC0..0xF2BC2: restore BP, RETF; AX=DDB6, CX=3C */
+
+void __far FUN_D5A00(uint16_t a, uint16_t b, uint16_t c) /* 131:0xD5A00..0xD5A03: BP frame */
+{
+    FUN_F2B08();                            /* 131:0xD5A03 */
+    FUN_D89F0(a, b, c);                     /* 131:0xD5A08, 131:0xD5A0B, 131:0xD5A0E, 131:0xD5A11 */
+    /* a/b/c denote the incoming frame words, fetched after setup in c,b,a order.
+     * 131:0xD5A16 removes forwarded six bytes and changes flags; 131:0xD5A19
+     * restores BP; 131:0xD5A1A RETF leaves AX/DX from FUN_D89F0 untouched. */
+}

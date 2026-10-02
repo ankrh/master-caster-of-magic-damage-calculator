@@ -176,7 +176,7 @@ filing; optional cleanup and evidence follow-ups do not hold this row open.
 
 ## F559 — F544 open questions
 
-Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **binary reconstruction**. Optional, low priority. The open questions in `F544.grid-fill.evidence.md`: setup dominance of `0x7AF70` (and `0xD5A03`'s `0xF2B08` path), whether `+0x56A` can be 0x81, full coverage of `+0x39C`, and whether Earth to Mud's 8-bit wrap or edge centre (`0xDB912`) is reachable. None changes F544's answer.
+Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **binary reconstruction**. Optional, low priority. F580 supplies both grid setup bodies and their wrapper; F424/F426 establish the normal setup path, initial `+0x39C` coverage and direct `+0x56A = 0x81` producers. Remaining questions in `F544.grid-fill.evidence.md`: alternate-wrapper reachability before row-pointer setup, far allocation extents, later class writers, Earth to Mud's reachable 8-bit wrap and edge centres, and unresolved names. None changes F544's answer.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
