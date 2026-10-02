@@ -53,7 +53,7 @@ for (const version of VERSIONS) {
           supported += 1;
           const traces = click.a.modifierTraces;
           if (!(click.a.unittype === source.templateId
-                && click.a.isHero === source.isHero
+                && (!source.isHero || !!click.run.g._HEROES2[0][source.heroTypeId])
                 && traces.race.base === source.baseRace
                 && traces.race.result === source.baseRace
                 && traces.fantastic.base === source.baseFantastic

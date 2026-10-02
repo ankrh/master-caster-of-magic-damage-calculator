@@ -6,7 +6,7 @@
 // cannot see is a gap here, to be widened here.
 const { test, expect } = require('@playwright/test');
 const {
-  expectClickExecuted, expectNoConsoleErrors, gameVersions, openCalculator, setValue,
+  expectClickExecuted, expectNoConsoleErrors, gameVersions, versionEnabled, installVersionScope, openCalculator, setValue,
 } = require('./helpers');
 
 // --- Result invariants ---
@@ -67,7 +67,7 @@ test('swap button is involutive and exchanges the two sides', async ({ page }) =
   const errors = await openCalculator(page);
 
   // Asymmetric configuration.
-  await setValue(page, 'gameVersion', 'com2_1.05.11');
+  await setValue(page, 'gameVersion', 'mom_1.31');
   await selectCustom(page);
   await setValue(page, 'aAtk', '9');
   await setValue(page, 'aFigs', '4');
@@ -174,6 +174,7 @@ async function openPersistent(page, path = '/') {
   page.on('pageerror', (err) => errors.push(String(err)));
   await page.route('**://plausible.io/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await installVersionScope(page);
   await page.goto(path);
   await page.waitForFunction(() => typeof window.collectState === 'function');
   return errors;
@@ -185,12 +186,12 @@ test('page state survives a reload via localStorage', async ({ browser }) => {
   const errors = await openPersistent(page);
 
   // A spread of control kinds distinct from defaults.
-  await setValue(page, 'gameVersion', 'com2_1.05.11');
+  await setValue(page, 'gameVersion', 'mom_1.31');
   await setValue(page, 'aAtk', '11');
   await setValue(page, 'bDef', '6');
   await setValue(page, 'aAbil_firstStrike', true);
-  await setValue(page, 'aModernRangedType', 'missile');
-  await setValue(page, 'aModernRanged', '5');
+  await setValue(page, 'aRtbType', 'missile');
+  await setValue(page, 'aRtb', '5');
   await setValue(page, 'rangedCheck', true);
 
   const state = await page.evaluate(() => collectState());
@@ -220,7 +221,7 @@ test('page state survives a reload via localStorage', async ({ browser }) => {
   expect(state2).toEqual(state);
 
   // DOM spot-checks: guards against collectState/applyState colluding to ignore a control.
-  await expect(page.locator('#gameVersion')).toHaveValue('com2_1.05.11');
+  await expect(page.locator('#gameVersion')).toHaveValue('mom_1.31');
   await expect(page.locator('#aAtk')).toHaveValue('11');
   await expect(page.locator('#bDef')).toHaveValue('6');
   await expect(page.locator('#aAbil_firstStrike')).toBeChecked();
@@ -241,7 +242,7 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   const page = await dirtyCtx.newPage();
   const errors = await openPersistent(page);
 
-  await setValue(page, 'gameVersion', 'com2_warlord_1.5.12.9');
+  await setValue(page, 'gameVersion', 'mom_1.31');
   await setValue(page, 'aAtk', '13');
   await setValue(page, 'bRes', '9');
   await setValue(page, 'aAbil_firstStrike', true);
@@ -296,10 +297,11 @@ function reloadWithSavedValue(page, version, edits, retiredId, retiredValue) {
 for (const [label, version, edits, retiredId, retiredValue] of [
   ['modern ranged projectile', 'com2_1.05.11',
     { aModernRangedType: 'missile', aModernRanged: '5' }, 'aModernRangedType', 'magic_c'],
-  ['DOS shared-slot type', 'com_6.08',
+  ['DOS shared-slot type', 'mom_1.31',
     { aRtbType: 'missile', aRtb: '5' }, 'aRtbType', 'beam'],
 ]) {
   test(`a saved ${label} this build retired halts the restore`, async ({ browser }) => {
+    test.skip(!versionEnabled(version), 'Version remains paused');
     const context = await browser.newContext();
     const page = await context.newPage();
     const errors = await openPersistent(page);
@@ -327,6 +329,7 @@ for (const [label, version, edits, retiredId, retiredValue] of [
 // both writers that can hand it one — a fixture's `rtbType` and a roster record's ranged type,
 // Warlord [362] Wanderer being `magic` — have to project rather than assign blind.
 test('no control is left holding a value its own option list does not offer', async ({ page }) => {
+  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Modern-version coverage remains paused');
   const errors = await openCalculator(page);
   const result = await page.evaluate(() => {
     const blanks = [];
@@ -348,7 +351,8 @@ test('no control is left holding a value its own option list does not offer', as
   expectNoConsoleErrors(errors);
 });
 
-test('retired Warlord version ids migrate to 1.5.12.7', async ({ page }) => {
+test('retired Warlord version ids migrate to the current Warlord build', async ({ page }) => {
+  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Modern-version coverage remains paused');
   const errors = await openCalculator(page);
   const mapped = await page.evaluate(() => [
     'com2_warlord_1.5.12.5',
@@ -374,7 +378,7 @@ test('a saved version id this build neither offers nor renames halts the restore
   const errors = await openPersistent(page);
   const fresh = await page.evaluate(() => collectState());
 
-  await reloadWithSavedBlob(page, 'com2_1.05.11', { aAtk: '11' },
+  await reloadWithSavedBlob(page, 'mom_1.31', { aAtk: '11' },
     { ids: { gameVersion: 'com2_0.9.0' } });
 
   const restored = await page.evaluate(() => collectState());
@@ -399,7 +403,7 @@ test('a saved special-unit key this build does not define halts the restore', as
   const errors = await openPersistent(page);
   const fresh = await page.evaluate(() => collectState());
 
-  await reloadWithSavedBlob(page, 'com2_1.05.11', { aUnit: 'custom', aAtk: '11' },
+  await reloadWithSavedBlob(page, 'mom_1.31', { aUnit: 'custom', aAtk: '11' },
     { identity: { a: { specialUnit: 'juggernaut' } } });
 
   const restored = await page.evaluate(() => collectState());
@@ -414,6 +418,7 @@ test('a saved special-unit key this build does not define halts the restore', as
 // not allow it, keeps its version-scoped clamp to `none`. Retirement and version scope are
 // different things, and only the first is out of range.
 test('an undefined special-unit key throws while a version-disallowed one still clamps', async ({ page }) => {
+  test.skip(!versionEnabled('com2_1.05.11'), 'Modern-version coverage remains paused');
   const errors = await openCalculator(page);
   const result = await page.evaluate(() => {
     document.getElementById('gameVersion').value = 'com2_1.05.11';
@@ -446,13 +451,13 @@ test('share link restores the full calculator state', async ({ page, context }) 
 
   // Build a state that differs from the defaults across several control
   // kinds: version select, stat inputs, ability checkbox, a global toggle.
-  await setValue(page, 'gameVersion', 'com2_1.05.11');
+  await setValue(page, 'gameVersion', 'mom_1.31');
   await setValue(page, 'aAtk', '9');
   await setValue(page, 'bDef', '7');
   await setValue(page, 'aAbil_firstStrike', true);
   // rangedCheck is only enabled when the attacker has a ranged attack.
-  await setValue(page, 'aModernRangedType', 'missile');
-  await setValue(page, 'aModernRanged', '4');
+  await setValue(page, 'aRtbType', 'missile');
+  await setValue(page, 'aRtb', '4');
   await setValue(page, 'rangedCheck', true);
 
   const state = await page.evaluate(() => collectState());
@@ -469,7 +474,7 @@ test('share link restores the full calculator state', async ({ page, context }) 
 
   // And the DOM actually reflects it (guards against collectState/applyState
   // agreeing with each other while both ignoring a control).
-  await expect(page2.locator('#gameVersion')).toHaveValue('com2_1.05.11');
+  await expect(page2.locator('#gameVersion')).toHaveValue('mom_1.31');
   await expect(page2.locator('#aAtk')).toHaveValue('9');
   await expect(page2.locator('#bDef')).toHaveValue('7');
   await expect(page2.locator('#aAbil_firstStrike')).toBeChecked();
@@ -546,7 +551,7 @@ test('a saved base race of the retired None / unaligned value restores as the de
   expect(await page.evaluate(() => migrateRetiredIdentityBaseRace(
     { v: 1, identity: { a: { race: '' } } }))).toEqual({ a: { race: expected } });
   expect(await page.evaluate(() => migrateRetiredIdentityBaseRace({ v: 2 }))).toBeUndefined();
-  expect(await page.evaluate(() => migrateRetiredControlIds({ aBaseRace: '', bBaseRace: 'Orc' })))
+  expect(await page.evaluate(() => migrateRetiredControlIds({ aBaseRace: '', bBaseRace: 'Orc' }, 'mom_1.31')))
     .toEqual({ aBaseRace: expected, bBaseRace: 'Orc' });
 });
 
@@ -554,6 +559,6 @@ test('explicit elemental checkboxes override retired selector values', async ({ 
   await openCalculator(page);
   const result = await page.evaluate(() => migrateRetiredControlIds({
     aAbil_elemArmor: 'resistElements', aAbil_resistElements: false, aAbil_elementalArmor: true,
-  }));
+  }, 'mom_1.31'));
   expect(result).toEqual({ aAbil_resistElements: false, aAbil_elementalArmor: true });
 });

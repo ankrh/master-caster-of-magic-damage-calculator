@@ -153,7 +153,7 @@ const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, v
 // Build the fixtures inside the calculator context, because everything they state comes from the
 // build's own defs: the ability list, the DOS shared-slot vocabulary, the modern projectile list
 // and the special-unit definitions.
-function syntheticFixtures(context) {
+function syntheticFixtures(context, selectedVersions = null) {
   const vocabularies = {
     weapon: selectOptions('aWeapon'),
     armor: selectOptions('aArmor'),
@@ -165,7 +165,7 @@ function syntheticFixtures(context) {
     nodeAura: selectOptions('nodeAura'),
     baseRace: selectOptions('aBaseRace'),
   };
-  return runInContext(context, `((vocabularies, variantCount) => {
+  return runInContext(context, `((vocabularies, variantCount, selectedVersions) => {
     ${ABILITY_VALUE_SOURCE}
     // A value the control offers and an unstated field does not take.
     const other = (values, variant) => values[(1 + variant) % values.length];
@@ -178,14 +178,15 @@ function syntheticFixtures(context) {
         + 'than ' + variantCount + ' variant fixtures per version for every row to carry its own '
         + 'vector of values. Raise SYNTHETIC_VARIANTS.');
     }
-    const versions = Object.keys(VERSION_DATA);
+    const versions = selectedVersions || Object.keys(VERSION_DATA);
     for (const version of versions) {
       const modern = isModernVersion(version);
       for (const variant of variantList) {
         const abilitiesFor = side => {
           const values = {};
           abilityUiDefs().forEach((def, index) => {
-            values[def.key] = syntheticAbilityValue(def, index, side, variant);
+            if (!modern && def.source !== 'enchantment' && DOS_SPECIAL_ABILITY_KEYS.includes(def.key)) return;
+            values[cardStateAbilityUiKey(def)] = syntheticAbilityValue(def, index, side, variant);
           });
           return values;
         };
@@ -218,6 +219,8 @@ function syntheticFixtures(context) {
               lightningBreath: { strength: small(9) },
             },
           } : {
+            dosSpecial: { magnitude: num(11), flags: Object.fromEntries(
+              DOS_SPECIAL_CONSUMERS.map(([key], flag) => [key, !!((flag + 1 + index * 6) & (1 << variant))])) },
             toHitMod: num(10),
             rtb: small(12),
             rtbType: other(vocabularies.rtbType.filter(t => t !== 'none'), v),
@@ -232,7 +235,7 @@ function syntheticFixtures(context) {
             identity: {
               isHero: v === 1,
               baseFantastic: v === 0,
-              baseRace: other(vocabularies.baseRace.filter(r => r !== ''), v),
+              baseRace: other(modern ? vocabularies.baseRace.filter(r => r !== '') : Object.keys(DOS_RACE_BYTES), v),
               specialUnit: special.length ? special[v % special.length] : 'none',
               name: 'Gate probe ' + version + ' ' + variant + ' ' + index,
             },
@@ -298,7 +301,7 @@ function syntheticFixtures(context) {
       }
     }
     return fixtures;
-  })(${JSON.stringify(vocabularies)}, ${SYNTHETIC_VARIANTS})`);
+  })(${JSON.stringify(vocabularies)}, ${SYNTHETIC_VARIANTS}, ${JSON.stringify(selectedVersions)})`);
 }
 
 // --- The walk -------------------------------------------------------------------------------
@@ -391,6 +394,10 @@ function censusUnvariedFields(cases) {
       if (!values) seen.set(field, (values = new Set()));
       if (values.size < 2) values.add(flat[field]);
     }
+  }
+  const flats = Object.values(cases).map(entry => JSON.parse(entry.state));
+  for (const [field, values] of seen) {
+    if (flats.some(flat => !Object.prototype.hasOwnProperty.call(flat, field))) values.add('ABSENT');
   }
   const unvaried = [];
   for (const [field, values] of seen) {

@@ -230,20 +230,17 @@ definePresets({
     },
   },
 
-  // F47: roster-wiring coverage. These assert that the roster's Illusion token reaches the
-  // ability, which F46 showed nothing else tested — the mechanic itself already worked, so a
-  // custom-stat preset would pass with the token broken. Only dmgToB is asserted: Illusion
-  // zeroes the defender's defense, so every landed hit lands in full and the mean is exactly
-  // figures x melee x to-hit, independent of the defender's stats. Retaliation is not part of
-  // the mechanic and is deliberately left unasserted.
+  // Roster-wiring coverage: the roster's Illusion token reaches the attack, and the
+  // category expectations also pin the defender's retaliation against the stated loadout.
   predefPhantomWarriorsVsPaladins: {
-    desc: 'Phantom Warriors vs Paladins (MoM 1.31): roster Illusion zeroes defense → 6 figs x 3 melee x 30% = 5.400 (1.129 if the roster token fails to match)',
+    desc: 'Phantom Warriors vs normal-rank, normal-weapon Paladins (MoM 1.31): roster Illusion zeroes defense; the game-weighted attack deals 5.379 mean damage.',
     aUnitName: 'Phantom Warriors',
     bUnitName: 'Paladins',
+    b: { level: 'normal', weapon: 'normal' },
     expected: { dmgToB: 5.379, sdDmgToB: 1.942, regDmgToA: 8.367, sdRegDmgToA: 2.422 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. F47\'s roster-wiring coverage: the claim is that the roster\'s Illusion token reaches the ability, which nothing else tested because a custom-stat preset passes with the token broken. The discriminator is aUnitName, which candidates() does not reach; a failed match gives 1.129 against this 5.400.',
+        'Keep. Roster-wiring coverage: the roster\'s Illusion token must reach the ability; a custom-stat fixture cannot detect a broken roster-token match. The discriminator is aUnitName, which candidates() does not reach.',
     },
   },
   predefPhantomWarriorsVsGreatDrakeCoM: {

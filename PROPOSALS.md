@@ -49,3 +49,17 @@ Section: before entry 5
 Change: deletion
 Text:
 <!-- Entries 5-12 are paused. See *Entries 5-12 are paused* above. -->
+
+Document: TESTS.md
+Section: UI test scope and validation
+Change: addition
+Text:
+Set `UI_TEST_VERSION=mom_1.31` before running entries 5–12. In PowerShell:
+
+```powershell
+$env:UI_TEST_VERSION = 'mom_1.31'
+npm run test:ui
+```
+
+The selector scopes generated cases, fixture walks and internal version loops. Missing or invalid
+scope halts. `UI_TEST_VERSION=all` is reserved for when all versions are authorized.

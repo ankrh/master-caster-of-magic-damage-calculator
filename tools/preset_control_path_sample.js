@@ -125,11 +125,12 @@ function tokensFor(preset, version, file) {
   return tokens;
 }
 
-function controlPathSample() {
+function controlPathSample({ versions } = {}) {
   const { PRESETS, presetVersions, fileOf } = loadCorpus();
   const startVersion = defaultSelectedVersion();
   // Sorted, so ties in the greedy step below break the same way on every run.
-  const names = Object.keys(PRESETS).sort();
+  const names = Object.keys(PRESETS).filter(name => !versions || versions.includes(
+    PRESETS[name].version || presetVersions[name] || startVersion)).sort();
   if (!names.length) throw new Error('controlPathSample: the corpus is empty.');
 
   const tokensByName = new Map();

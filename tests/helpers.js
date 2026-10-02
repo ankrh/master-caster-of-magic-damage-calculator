@@ -13,13 +13,57 @@ const path = require('path');
 //
 // Synchronous on purpose: Playwright collects tests at module load, before any page exists,
 // so this cannot read the list out of a live DOM.
-function gameVersions() {
+function allGameVersions() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const select = html.match(/<select id="gameVersion">([\s\S]*?)<\/select>/);
   if (!select) throw new Error('helpers.gameVersions: no <select id="gameVersion"> in index.html');
   const versions = [...select[1].matchAll(/<option value="([^"]+)"/g)].map(m => m[1]);
   if (!versions.length) throw new Error('helpers.gameVersions: gameVersion select has no <option> values');
   return versions;
+}
+
+// Scope is explicit and checked in both test generation and fixture selection.
+const requestedVersion = process.env.UI_TEST_VERSION;
+if (!requestedVersion || (requestedVersion !== 'all' && !allGameVersions().includes(requestedVersion))) {
+  throw new Error('Set UI_TEST_VERSION to a gameVersion option (or all when all versions are authorized).');
+}
+function gameVersions() {
+  return requestedVersion === 'all' ? allGameVersions() : [requestedVersion];
+}
+function versionEnabled(version) { return gameVersions().includes(version); }
+if (!versionEnabled(require('../tools/calculator_sources').defaultSelectedVersion())) {
+  throw new Error('UI_TEST_VERSION must include the page startup version; other versions may not execute even during setup.');
+}
+function scopedPresetNames(fixtures) {
+  const vm = require('vm');
+  const context = require('../tools/preset_derivation_inputs').loadPresetContext();
+  const corpus = fixtures || vm.runInContext('PRESETS', context);
+  const mapped = vm.runInContext('presetVersionsFromTestTree(TEST_TREE)', context);
+  const fallback = require('../tools/calculator_sources').defaultSelectedVersion();
+  return Object.keys(corpus).filter(name => versionEnabled(corpus[name].version || mapped[name] || fallback));
+}
+
+// Guard the execution boundary as well as test enumeration: direct page.evaluate loops,
+// preset application and matrix cells must not silently execute another rule set.
+async function installVersionScope(page) {
+  const install = versions => {
+    const activate = () => {
+      const original = window.portResolveCards;
+      if (!original || original.uiVersionGuard) return;
+      const guarded = function(a, b, globals, ...rest) {
+        if (!versions.includes(globals.version)) {
+          throw new Error('UI version scope violation: ' + globals.version);
+        }
+        return original(a, b, globals, ...rest);
+      };
+      guarded.uiVersionGuard = true;
+      window.portResolveCards = guarded;
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', activate);
+    else activate();
+  };
+  await page.addInitScript(install, gameVersions());
+  await page.evaluate(install, gameVersions());
 }
 
 // Budget for the readiness wait, deliberately short of the 30 s test timeout so the
@@ -85,6 +129,7 @@ async function openCalculator(page, path = '/') {
   await page.addInitScript(() => {
     try { localStorage.clear(); } catch (e) {}
   });
+  await installVersionScope(page);
   await page.goto(path);
   try {
     await page.waitForFunction(
@@ -95,6 +140,8 @@ async function openCalculator(page, path = '/') {
       `openCalculator: window.collectState never appeared within ${PAGE_READY_TIMEOUT_MS} ms.\n`
       + await pageLoadDiagnosis(page, { errors, failedRequests, responseCount }));
   }
+  expect(gameVersions(), 'the loaded page stays within the selected UI version scope')
+    .toContain(await page.locator('#gameVersion').inputValue());
   return errors;
 }
 
@@ -118,6 +165,7 @@ async function expectClickExecuted(page, label) {
 // Set an input/select value the way a user would, so the app's input/change
 // listeners fire and state/recalc updates.
 async function setValue(page, id, value) {
+  if (id === 'gameVersion' && !versionEnabled(value)) throw new Error('Version outside UI_TEST_VERSION: ' + value);
   await page.evaluate(([id, value]) => {
     const el = document.getElementById(id);
     if (!el) throw new Error('no element #' + id);
@@ -129,5 +177,5 @@ async function setValue(page, id, value) {
 }
 
 module.exports = {
-  openCalculator, expectNoConsoleErrors, expectClickExecuted, setValue, gameVersions,
+  openCalculator, expectNoConsoleErrors, expectClickExecuted, setValue, gameVersions, versionEnabled, scopedPresetNames, installVersionScope,
 };

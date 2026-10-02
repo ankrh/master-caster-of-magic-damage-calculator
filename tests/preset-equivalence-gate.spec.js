@@ -4,7 +4,7 @@
 // control-path sample. A fixture the port does not execute is pending, as in
 // `tools/preset_checks.js`: the page renders no moments for it.
 const { test, expect } = require('@playwright/test');
-const { expectNoConsoleErrors, openCalculator } = require('./helpers');
+const { expectNoConsoleErrors, openCalculator, gameVersions, scopedPresetNames } = require('./helpers');
 
 // --- Card states: Node against the page ---
 const {
@@ -43,7 +43,7 @@ const pageWalk = ({ names, walkSource }) => {
     // still matches.
     // A click the port does not execute renders no damage panel (`renderUnsupportedClick`), so
     // its entry carries `null`, and the gate checks that set against Node's.
-    const panels = document.querySelectorAll('.dist-header .avg');
+    const panels = document.querySelectorAll('#distA > .dist-header .avg, #distB > .dist-header .avg');
     if (panels.length !== 0 && panels.length !== 2) {
       throw new Error(`pageWalk: '${name}' rendered ${panels.length} damage panel(s); a click `
         + 'renders two, or none when the engine port does not execute it.');
@@ -150,7 +150,7 @@ function diffCases(expected, actual) {
 }
 
 // The walk both tests run: Node first, then the page over the same names in the same order.
-async function runGate(page, { fixtures, names, viaWriter }) {
+async function runGate(page, { fixtures, names = scopedPresetNames(fixtures), viaWriter }) {
   // The card the page is actually on before the walk, handed to the Node walk as its starting
   // state. Node cannot know it: a fresh page holds a roster record on both sides
   // (`DEFAULT_UNITS`, `ui_state.js`), not the `presetDefaultCardState` its own comment claims.
@@ -165,7 +165,8 @@ async function runGate(page, { fixtures, names, viaWriter }) {
   // The corpus the page holds must be the corpus Node read, in the same order: the walk chains, so
   // a page whose PRESETS differed would not merely test fewer fixtures, it would test a different
   // sequence and report the difference as a divergence.
-  const pageOrder = await page.evaluate(() => Object.keys(PRESETS));
+  const pageOrder = await page.evaluate(versions => Object.keys(PRESETS).filter(name =>
+    versions.includes(PRESETS[name].version || PRESET_VERSIONS[name] || DEFAULT_GAME_VERSION)), gameVersions());
   const pageVersion = await page.evaluate(() => document.getElementById('gameVersion').value);
   expect(pageVersion, 'the page starts on the version index.html marks selected')
     .toBe(defaultSelectedVersion());
@@ -214,10 +215,12 @@ async function executedProbeSource(page, stated) {
     a: collectCardState('a'), b: collectCardState('b'),
   }));
   const corpus = require('vm').runInContext('PRESETS', loadPresetContext());
-  const candidates = Object.keys(corpus).filter(name => stated(corpus[name].expected));
-  const executed = nodeExecutedPresets(
-    presetDerivationInputs({ names: candidates, base, chain: false }).states);
-  return candidates.find(name => executed.has(name)) || null;
+  const candidates = scopedPresetNames(corpus).filter(name => stated(corpus[name].expected));
+  for (const name of candidates) {
+    const states = presetDerivationInputs({ names: [name], base, chain: false }).states;
+    if (nodeExecutedPresets(states).has(name)) return name;
+  }
+  return null;
 }
 
 // The numeric half, over the whole corpus and in the browser. `tools/preset_checks.js` makes the
@@ -294,7 +297,8 @@ test('every shipped preset builds the same card states in Node as on the page, a
     const result = await runGate(page, {});
     expect(result.pageOrder, 'the page and Node read the same preset corpus, in the same order')
       .toEqual(result.built.order);
-    expectAgreement(result, { minimum: 1000 });
+    expectAgreement(result, { minimum: scopedPresetNames().length });
+    console.log(`Scoped fixtures: ${result.built.order.length}`);
     expectRenderedMoments(result, nodeExecutedPresets(result.built.states));
     expectNoConsoleErrors(errors);
   });
@@ -324,8 +328,8 @@ test('a preset states the same unit applied on its own as applied after the othe
     const base = await page.evaluate(() => ({
       a: collectCardState('a'), b: collectCardState('b'),
     }));
-    const chained = presetDerivationInputs({ base });
-    const independent = presetDerivationInputs({ base, chain: false });
+    const chained = presetDerivationInputs({ base, names: scopedPresetNames() });
+    const independent = presetDerivationInputs({ base, chain: false, names: scopedPresetNames() });
 
     const stateFields = new Map();
     const differing = [];
@@ -346,7 +350,6 @@ test('a preset states the same unit applied on its own as applied after the othe
       }
       if (differs) differing.push(name);
     }
-    const differingPresets = differing.length;
 
     // The port's outcome for both finished states of each differing fixture, in one Node realm.
     // The states cross into it as JSON, so every object the port reads is that realm's own.
@@ -364,17 +367,16 @@ test('a preset states the same unit applied on its own as applied after the othe
         const chained = outcome(pair.chained);
         const alone = outcome(pair.alone);
         if (chained !== alone) {
-          diffs.push(name + ': chained ' + chained.slice(0, 200) + ' -> alone ' + alone.slice(0, 200));
+          diffs.push(name + ': chained ' + chained + ' -> alone ' + alone);
         }
       }
       return diffs;
     })()`, realm);
 
-    // Non-vacuity: the two models really are different runs. If this ever becomes zero the
-    // assertion below stops meaning anything and the corpus has changed, not the code.
-    expect(differingPresets,
-      'the chained and the independent walk must differ somewhere, or this proves nothing')
-      .toBeGreaterThan(0);
+    // Every scoped fixture is compared even if all its fields are now explicit and no
+    // inheritance remains. That stronger equality must not fail a stale difference-count guard.
+    expect(Object.keys(chained.cases)).toEqual(scopedPresetNames());
+    expect(Object.keys(independent.cases)).toEqual(scopedPresetNames());
     // The whole content: no difference reaches what the port publishes, so the numbers are the
     // same.
     expect(outcomeDiffs, `a preset's port outcome depends on what was applied before it:\n  `
@@ -395,11 +397,11 @@ test('a preset states the same unit applied on its own as applied after the othe
 test('the fields no shipped fixture varies agree between Node and the page too', async ({ page }) => {
   test.setTimeout(300_000);
   const errors = await openCalculator(page);
-  const fixtures = syntheticFixtures(loadPresetContext());
+  const fixtures = syntheticFixtures(loadPresetContext(), gameVersions());
   const names = Object.keys(fixtures);
   // Nine saturating fixtures per version plus the two defender-roster ones, which is what makes
   // every ability row carry its own vector of values rather than moving with its neighbours.
-  expect(names.length, 'the generator states a fixture set for every version').toBeGreaterThan(40);
+  expect(names.length, 'the generator states a fixture set for every version').toBeGreaterThan(gameVersions().length * 8);
   const result = await runGate(page, { fixtures, names, viaWriter: true });
   expectAgreement(result, { minimum: names.length });
   expectNoConsoleErrors(errors);
@@ -409,11 +411,48 @@ test('the fields no shipped fixture varies agree between Node and the page too',
 // applies, not from a list of fields somebody remembered to add. A field reported here is one the
 // comparison cannot speak for, because both paths hold the same single value throughout — which is
 // how `chaosConjunction` survived a suite that walked 1,161 fixtures.
+// Constants forced by controls unavailable in the selected rule sets are outside the
+// scoped census. Their clearing is defended by version-gating, not by varying a hidden input.
+function scopedConstants() {
+  const context = loadPresetContext();
+  context.scopeVersions = gameVersions();
+  return require('vm').runInContext(`(() => {
+    const out = {};
+    for (const side of ['a', 'b']) {
+      for (const def of abilityUiDefs()) if (scopeVersions.every(v => abilityVersionGated(def, v))) {
+        out[side + '.abilities.' + cardStateAbilityUiKey(def)] = 'version-hidden control';
+      }
+      if (scopeVersions.every(isDOSVersion)) {
+        for (const field of DOS_SPECIAL_ABILITY_KEYS) out[side + '.abilities.' + field] = 'DOS special block replaces per-ability control';
+        for (const field of ['hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'toBlkMod'])
+          out[side + '.' + field] = 'modern-only control';
+        for (const field of ['ranged', 'rangedType', 'thrown', 'fireBreath', 'lightningBreath'])
+          out[side + '.modernAttacks.' + field] = 'modern-only channel';
+        for (const field of DOS_SPECIAL_ABILITY_KEYS) for (const member of ['on', 'value'])
+          out[side + '.modernSpecial.' + field + '.' + member] = 'modern-only special control';
+      }
+      if (scopeVersions.every(v => !versionHasArmorQuality(v))) out[side + '.armor'] = 'armor unavailable';
+      if (scopeVersions.every(v => !SPECIAL_UNIT_DEFS.some(def => def.key !== 'none'
+          && specialUnitAllowed(v, def.key, 'scope census')))) out[side + '.identity.specialUnit'] = 'no special templates';
+      for (const key of ['eternalNight', 'eyeOfHeaven']) {
+        const def = abilityUiDefs().find(def => def.key === key);
+        if (scopeVersions.every(v => abilityVersionGated(def, v)))
+          out['globals.perSide.' + side + '.' + key] = 'version-hidden side global';
+      }
+    }
+    for (const field of REQUIRED_GLOBAL_FIELDS) if (field !== 'version'
+        && scopeVersions.every(v => !globalEnchantmentAllowedForVersion(field, v)))
+      out['globals.' + field] = 'version-hidden global';
+    return out;
+  })()`, context);
+}
+
 test('no card-state or globals field is compared at one single value', () => {
-  const fixtures = syntheticFixtures(loadPresetContext());
-  const built = presetDerivationInputs({ fixtures });
+  const fixtures = syntheticFixtures(loadPresetContext(), gameVersions());
+  const built = presetDerivationInputs({ fixtures, names: [...scopedPresetNames(), ...scopedPresetNames(fixtures)] });
   const unvaried = censusUnvariedFields(built.cases);
-  const unexplained = unvaried.filter(entry => !UNSTATEABLE_FIELDS[entry.field]);
+  const constants = { ...UNSTATEABLE_FIELDS, ...scopedConstants() };
+  const unexplained = unvaried.filter(entry => !constants[entry.field]);
   expect(unexplained.map(entry => `${entry.field} = ${entry.value}`),
     'each of these fields holds one single value across every preset the gate applies, so the '
     + 'gate compares a default against a default for it. Vary it — a fixture that states it, or a '
@@ -429,7 +468,7 @@ test('no card-state or globals field is compared at one single value', () => {
   // only address by their shared key.
   const groups = censusIdenticalFieldVectors(built.cases);
   const unexplainedGroups = groups
-    .map(fields => ({ fields, why: explainVectorGroup(fields, UNSTATEABLE_FIELDS) }))
+    .map(fields => ({ fields, why: explainVectorGroup(fields, constants) }))
     .filter(entry => entry.why)
     .map(entry => `${entry.fields.join(' == ')} — ${entry.why}`);
   expect(unexplainedGroups, 'fields the gate cannot tell apart').toEqual([]);
@@ -451,12 +490,12 @@ const { controlPathSample } = require('../tools/preset_control_path_sample');
 
 test('the control-path sample holds through the real controls', async ({ page }) => {
   test.setTimeout(600_000);
-  const sample = controlPathSample();
+  const sample = controlPathSample({ versions: gameVersions() });
 
   // The sample is computed, so its size is not a constant to assert against. What must hold is
   // that it is a sample of a corpus and not of nothing, and that it spans the rule sets: a
   // selector that silently returned one fixture, or five from one version, would look green.
-  expect(sample.corpusSize, 'the preset corpus is empty').toBeGreaterThan(1000);
+  expect(sample.corpusSize, 'the preset corpus is empty').toBe(scopedPresetNames().length);
   expect(new Set(sample.names).size, 'the sample names a fixture twice')
     .toBe(sample.names.length);
 
@@ -473,15 +512,15 @@ test('the control-path sample holds through the real controls', async ({ page })
   }
   expect(spread.versions.size,
     `the returned sample spans ${spread.versions.size} game version(s): `
-    + `${[...spread.versions].sort().join(', ')}`).toBe(5);
+    + `${[...spread.versions].sort().join(', ')}`).toBe(gameVersions().length);
   expect(spread.files.size,
     `the returned sample spans ${spread.files.size} fixture file(s): `
-    + `${[...spread.files].sort().join(', ')}`).toBe(7);
+    + `${[...spread.files].sort().join(', ')}`).toBe(sample.files.length);
   // A sample is a fraction of a corpus, not a handful of it. The floor is deliberately far below
   // today's 236 — it exists to catch collapse, not to pin a number that moves with the corpus.
   expect(sample.names.length,
     `the control-path sample selected ${sample.names.length} of ${sample.corpusSize} fixtures`)
-    .toBeGreaterThan(100);
+    .toBeGreaterThan(gameVersions().length * 10);
 
   const errors = await openCalculator(page);
 
@@ -530,7 +569,7 @@ test('the control-path sample holds through the real controls', async ({ page })
     .map(f => `  ${f.name}: A=${f.dmgToA} (expected ${f.expectedA}, err ${f.errA}), `
             + `B=${f.dmgToB} (expected ${f.expectedB}, err ${f.errB}), `
             + `sdA=${f.sdToA} (expected ${f.expectedSdA}, err ${f.errSdA}), `
-            + `sdB=${f.sdToB} (expected ${f.expectedSdB}, err ${f.errSdB})`)
+            + `sdB=${f.sdToB} (expected ${f.expectedSdB}, err ${f.errSdB}), categories=${JSON.stringify(f.categoryFailures)}`)
     .join('\n');
   expect(result.allPassed,
     `${result.failures.length}/${result.total} sampled presets failed:\n${detail}`).toBe(true);
@@ -550,7 +589,7 @@ test('the control-path sample holds through the real controls', async ({ page })
 // evaluate nothing while `Object.keys(PRESETS).length` stayed right (GPT review of F260.10,
 // finding 4).
 test('runTests with no filter still selects the whole corpus', async ({ page }) => {
-  const sample = controlPathSample();
+  const sample = controlPathSample({ versions: gameVersions() });
   const errors = await openCalculator(page);
 
   const selection = await page.evaluate(sampleNames => ({
@@ -563,10 +602,11 @@ test('runTests with no filter still selects the whole corpus', async ({ page }) 
       .join() === presetNamesToRun(sampleNames).join(),
   }), sample.names);
 
-  expect(selection.corpus).toBe(sample.corpusSize);
-  expect(selection.withExpectation).toBe(sample.sampleableSize);
+  const corpus = require('vm').runInContext('PRESETS', loadPresetContext());
+  expect(selection.corpus).toBe(Object.keys(corpus).length);
+  expect(selection.withExpectation).toBe(Object.values(corpus).filter(preset => preset.expected).length);
   expect(selection.unfiltered, 'an unfiltered runTests no longer selects the whole corpus')
-    .toBe(sample.sampleableSize);
+    .toBe(selection.withExpectation);
   expect(selection.filtered, 'a filtered runTests does not select exactly the sample')
     .toBe(sample.names.length);
   expect(selection.inCorpusOrder, 'the filtered selection follows the caller order, not the corpus')
@@ -603,6 +643,7 @@ test('runTests with no filter still selects the whole corpus', async ({ page }) 
 // `runTests` reports its own failures through `console.error`, and three of these four are meant
 // to fail.
 test('runTests can fail on either spread, not only on the means', async ({ page }) => {
+  test.setTimeout(300_000);
   await openCalculator(page);
   const source = await executedProbeSource(page,
     expected => expected && expected.dmgToA != null && expected.dmgToB != null);

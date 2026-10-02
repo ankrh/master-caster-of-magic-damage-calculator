@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F581** | Review and run UI suites 5–12 for MoM 1.31 against the ported page; establish reliable version scoping and repair stale test assumptions. Category: other. |
 | 2 | **F582** | Inspect MoM 1.31 page appearance and usability on desktop and mobile, including cards, results, tooltips and matrices. After F581. Category: other. |
 | 3 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. Optional evidence follow-up; the stored-level Ruling already decides 1.31. |
 | 4 | **F559** | F544's open questions. Optional, low priority. Category: binary reconstruction. |
@@ -133,19 +132,6 @@ functioning 1.31 calculator.
 | 115 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 116 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 117 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## F581 — Review and resume MoM 1.31 UI tests
-
-Approved by the user, 2026-10-02: unpause UI tests for MoM 1.31 and check the tests.
-Category: **other**. Other versions remain paused.
-
-Inspect the existing suites 5–12 in TESTS.md against the ported page. Establish a reliable
-1.31-only execution path, including shared tests and tests that iterate over versions or
-fixtures internally; filtering test titles alone is insufficient. Keep the existing suite
-boundaries. Repair stale selectors, helpers and expectations against the current contract
-and engine records without weakening assertions to make failures pass. Run all eight suites'
-1.31 coverage and the required Node checks. Report the exact command, coverage, skips and
-remaining failures, distinguishing test defects from page defects and missing coverage.
 
 ## F582 — Inspect MoM 1.31 page appearance and usability
 

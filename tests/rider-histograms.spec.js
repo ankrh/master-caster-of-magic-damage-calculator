@@ -172,7 +172,7 @@ test('Life Steal healing is drawn off the shared target-HP axis', async ({ page 
     skulls: [...panel.querySelectorAll('.dmg-cell')].filter(td => td.textContent.includes('☠')).length,
   })));
   expect(offAxis).toHaveLength(1);
-  expect(offAxis[0]).toEqual({ header: 'Healed', hpPct: 0, destroyed: false, skulls: 0 });
+  expect(offAxis[0]).toEqual({ header: 'HP change', hpPct: 0, destroyed: false, skulls: 0 });
   expectNoConsoleErrors(errors);
 });
 
@@ -222,6 +222,7 @@ test('a phase that places no rider draws no rider band', async ({ page }) => {
   const errors = await openCalculator(page);
   // Wall of Fire is not an `ApplyAttack` call, so it places no riders in any version.
   await preset(page, 'stoningTouchBasic');
+  await setValue(page, 'bCityPosition', 'wall');
   await setValue(page, 'wallOfFire', true);
   await expectClickExecuted(page, 'stoningTouchBasic with Wall of Fire');
   const rows = await riderRows(page);

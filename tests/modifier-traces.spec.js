@@ -2,7 +2,7 @@
 // port (`dosStatChains`, `dos_run.js`) and formatted by `formatWriteChainTooltip` (`ui_card.js`),
 // and the same presentation on the per-rider histograms.
 const { test, expect } = require('@playwright/test');
-const { expectNoConsoleErrors, openCalculator, setValue } = require('./helpers');
+const { expectNoConsoleErrors, openCalculator, setValue, versionEnabled } = require('./helpers');
 
 // A fixture installed through the harness door `applyPreset` documents and applied by the app's
 // own driver, so a renamed or version-gated control fails here rather than being bypassed.
@@ -126,7 +126,7 @@ test('every calculated stat on both cards shows its write-log chain', async ({ p
           tooltip: el.dataset.tooltip,
           visible: el.classList.contains('visible'),
           control: control ? document.getElementById(side + control).value : null,
-          chain: chain ? {
+          chain: chain && chain.modified ? {
             text: formatTraceValue(chain.result, chain),
             tooltip: formatWriteChainTooltip(chain),
             steps: chain.entries.map(entry => [entry.from, entry.to]),
@@ -195,9 +195,9 @@ test('a click the port does not execute shows no chain, and a visible chain foll
   await expect(tip).toBeVisible();
   await expect(tip).toHaveText(updated);
 
-  // A marked request the port does not execute yet: no calculated value, no chain, the open
-  // tooltip closes, and the results area names the input that kept the click out.
-  await setValue(page, 'aAbil_supernatural', true);
+  // Damage eliminating the starting unit is unsupported: no calculated value or chain,
+  // the open tooltip closes, and the results area names the input that kept the click out.
+  await setValue(page, 'aDmg', '100');
   for (const id of Object.values(STAT_OUTPUTS).map(([suffix]) => suffix)) {
     for (const side of ['a', 'b']) {
       await expect(page.locator(`#${side}${id}`)).not.toHaveClass(/\bvisible\b/);
@@ -207,20 +207,22 @@ test('a click the port does not execute shows no chain, and a visible chain foll
   }
   await expect(tip).toBeHidden();
   await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('Not computed yet.');
-  await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('Supernatural');
+  await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('Damage Taken 100 leaves no figure standing');
   await expect(page.locator('#distA')).toBeEmpty();
   await expect(page.locator('#distB')).toBeEmpty();
 
-  // Unmarking it restores the chain.
-  await setValue(page, 'aAbil_supernatural', false);
+  // Restoring a living unit restores the chain.
+  await setValue(page, 'aDmg', '0');
   await expect(output).toHaveAttribute('data-tooltip', updated);
 
+  if (versionEnabled('com2_warlord_1.5.12.9')) {
   // A version the port has no support table for is pending whole.
   await setValue(page, 'gameVersion', 'com2_warlord_1.5.12.9');
   await expect(page.locator('#breakdownGrid .unsupported-click'))
     .toContainText('com2_warlord_1.5.12.9 is not ported yet');
   await expect(output).not.toHaveAttribute('data-tooltip', /.+/);
 
+  }
   // Chains belong to calculated outputs only; the controls keep their model descriptions.
   await setValue(page, 'gameVersion', 'mom_1.31');
   await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);

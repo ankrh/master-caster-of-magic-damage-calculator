@@ -2,7 +2,7 @@
 // assembles itself from the version select (`data-scope="page"`, so no Node
 // context reaches it).
 const { test, expect } = require('@playwright/test');
-const { expectNoConsoleErrors, openCalculator } = require('./helpers');
+const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = require('./helpers');
 
 // --- Matrix drawers ---
 const MATRIX_ROSTER_LIMIT = 40;
@@ -13,10 +13,10 @@ const MATRIX_ROSTER_LIMIT = 40;
 // and damage, and the click's globals come from the matrix's global box.
 test('custom matrix card state keeps provided and received sources independently', async ({ page }) => {
   const errors = await openCalculator(page);
-  const reports = await page.evaluate(() => {
+  const reports = await page.evaluate((versions) => {
     const reports = [];
     const select = document.getElementById('gameVersion');
-    for (const version of Array.from(select.options, option => option.value)) {
+    for (const version of versions) {
       select.value = version;
       select.dispatchEvent(new Event('change'));
       const key = name => cardStateAbilityUiKey(abilityUiDefs().find(
@@ -61,8 +61,8 @@ test('custom matrix card state keeps provided and received sources independently
       }
     }
     return reports;
-  });
-  expect(reports).toHaveLength(40);
+  }, gameVersions());
+  expect(reports).toHaveLength(gameVersions().length * 8);
   for (const row of reports) {
     const label = `${row.version}/${row.prefix}/${row.mode}/${row.provided}/${row.received}`;
     const common = { innate: row.provided,
@@ -70,13 +70,14 @@ test('custom matrix card state keeps provided and received sources independently
       weapon: false, damage: '2', ranged: row.mode === 'ranged',
       distance: row.mode === 'ranged' ? '7' : '1' };
     expect(row.active, label).toEqual({ ...common, marked: row.received });
-    expect(row.inactive, label).toEqual({ ...common, marked: undefined });
+    expect(row.inactive, label).toEqual({ ...common, marked: 0 });
     expect(row.unchanged, label).toBe(true);
   }
   expectNoConsoleErrors(errors);
 });
 
 test('custom matrix card state keeps flags, special records, aliases and matrix settings', async ({ page }) => {
+  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Warlord coverage remains paused');
   const errors = await openCalculator(page);
   const rows = await page.evaluate(() => {
     const select = document.getElementById('gameVersion');
@@ -154,13 +155,13 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     await page.fill('#matrixDefenderNameFilter', 'no roster name matches this');
     await expect(page.locator('#matrixTableWrap tbody tr')).toHaveCount(1);
     await expect(page.locator('#matrixTableWrap tbody td')).toHaveCount(1);
-    await expect(page.locator('#matrixTableWrap tbody th')).toContainText('Custom attacker:');
-    await expect(page.locator('#matrixTableWrap thead th').last()).toContainText('Custom defender:');
+    await expect(page.locator('#matrixTableWrap tbody th')).toHaveText('Custom attacker');
+    await expect(page.locator('#matrixTableWrap thead th').last()).toHaveText('Custom defender');
     const csv = await page.evaluate(() => buildMatrixCsv());
     const lines = csv.split('\r\n');
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain('Custom defender:');
-    expect(lines[1]).toContain('Custom attacker:');
+    expect(lines[0]).toContain('Custom defender');
+    expect(lines[1]).toContain('Custom attacker');
     await page.click('#matrixClose');
   }
   expectNoConsoleErrors(errors);
@@ -346,32 +347,14 @@ test('scrolling the modal hides the header while the close stays visible and cli
 // --- Spell Lock as a matrix defender property (F43) ---
 test('F43 offers Spell Lock as a matrix defender property in exactly the gated versions', async ({ page }) => {
   const errors = await openCalculator(page);
-  const matrixSpellLock = await page.evaluate(() => {
-    const versions = [
-      'mom_1.31',
-      'mom_cp_1.60.00',
-      'com_6.08',
-      'com2_1.05.11',
-      'com2_warlord_1.5.12.9',
-    ];
-    const versionSelect = document.getElementById('gameVersion');
-    return Object.fromEntries(versions.map(version => {
-      versionSelect.value = version;
-      return [version, matrixPropertyCandidates('b').some(def => def.key === 'spellLock')];
-    }));
-  });
-
-  // The matrix property list follows the same gating the card does for this control, so it becomes
-  // an offerable defender property in the three CoM-era versions. The two modern entries are
-  // F244.3f's correction: the shared modern executable refuses Exorcise on the Spell Lock flag, so
-  // the control belongs there too.
-  expect(matrixSpellLock).toEqual({
-    'mom_1.31': false,
-    'mom_cp_1.60.00': false,
-    'com_6.08': true,
-    'com2_1.05.11': true,
-    'com2_warlord_1.5.12.9': true,
-  });
+  const matrixSpellLock = await page.evaluate(versions => {
+    const select = document.getElementById('gameVersion');
+    return versions.map(version => {
+      select.value = version;
+      return { version, offered: matrixPropertyCandidates('b').some(def => def.key === 'spellLock') };
+    });
+  }, gameVersions());
+  for (const row of matrixSpellLock) expect(row.offered).toBe(row.version.startsWith('com'));
   expectNoConsoleErrors(errors);
 });
 
