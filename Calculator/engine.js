@@ -235,8 +235,8 @@ function calcResistDmgDist(numRolls, pFail) {
 // dealt the side so far, by kind. `BU_AttackTarget` collects each call's damage in its two arrays
 // and writes none of it to a record (`combat.c`:4221-4640), so within a click the record moves
 // only through Life Steal's heal (131:0x9A196), which the port runs: `heals` is that side's
-// table of the port's heals (`dosLifeStealHealTable`, `dos_run.js`). The figures and hit points a
-// call sees are the record with the pending damage taken off: `Cur_Figures - (damage + front) /
+// own-source context for native healing (`dosLifeStealTransition`, `dos_run.js`). The figures
+// and hit points a call sees are the record with the pending damage taken off: `Cur_Figures - (damage + front) /
 // hits`, the arithmetic `BU_AttackTarget` makes for a call's figures (131:0x995CA, 0x9979C) and
 // `BU_ApplyDamage` makes when the damage lands (131:0x8747E..0x87500).
 const MOM131_CELL_RECORD_FIELDS = Object.freeze(['damage', 'front_figure_damage', 'Cur_Figures',
@@ -261,7 +261,7 @@ function isMoM131CellState(state) {
   return !!(state && state.engine === 'mom131');
 }
 
-// The record's identity: the table of heals is keyed by it.
+// The record's identity for native healing transitions and combat cells.
 function mom131RecordKey(record) {
   return [...record.damage, record.front_figure_damage, record.Cur_Figures, record.Extra_Hits,
     record.hits].join(',');
@@ -344,23 +344,13 @@ function mom131CellRemainingHp(state) {
   return Math.max(0, applied.Cur_Figures * applied.hits - applied.front_figure_damage);
 }
 
-// One `Battle_Unit_Heal(attacker, amount, 1)` on the cell's record, read from the side's table
-// of the port's heals. The healed damage is the signed change in the cell's remaining HP, and Extra Hits
-// gain is the record's; the pending damage is untouched.
+// One native heal on the evolving record. The cached transition leaves pending damage
+// untouched; the reported HP gain is measured against this cell's own pending categories.
 function mom131CellLifeStealHeal(state, amount) {
-  const table = state.heals;
-  if (!table) {
-    throw new Error('mom131CellLifeStealHeal: the side heals, and its view carries no table of '
-      + 'the port\'s heals (`dosLifeStealHealTable`).');
-  }
-  const successors = table.next[mom131RecordKey(state.record)];
-  const key = successors && successors[amount];
-  if (key === undefined) {
-    throw new Error(`mom131CellLifeStealHeal: the table of heals holds no heal of ${amount} `
-      + `from the record ${mom131RecordKey(state.record)}; it covers ${table.amounts + 1} `
-      + `amounts over ${table.depth} heals.`);
-  }
-  const healed = mom131CellState(table.records[key], state.pending, table);
+  const source = state.heals;
+  if (!source) throw new Error('mom131CellLifeStealHeal: the side has no native healing source.');
+  const record = dosLifeStealTransition(source, state.record, amount);
+  const healed = mom131CellState(record, state.pending, source);
   const healedDamage = mom131CellRemainingHp(healed) - mom131CellRemainingHp(state);
   return { state: healed, healedDamage };
 }

@@ -59,7 +59,7 @@ async function main() {
           return filterMeleeMatrixIndexes(rows.map((_,i)=>i), rows, [prefilter.toLowerCase()]).map(i=>rows[i]);
         };
       }
-      for (const name of ['dosTranslateClick', 'dosRunClick', 'dosPrepareClick', 'dosCombatUnitViews', 'dosLifeStealHealTable', 'dosRunLifeStealHeal']) {
+      for (const name of ['dosTranslateClick', 'dosRunClick', 'dosPrepareClick', 'dosCombatUnitViews', 'dosLifeStealTransition', 'dosRunLifeStealHeal']) {
         const original = window[name];
         window[name] = function(...args) {
           const start = performance.now();

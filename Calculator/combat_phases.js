@@ -307,7 +307,7 @@ function combatHealStateFromUnit(unit, additionalDamage = 0) {
       + 'MoM 1.31 battle record the engine port publishes (`portResolveCards`).');
   }
   return mom131CellState(unit.dos.record,
-    [Math.max(0, Math.trunc(Number(additionalDamage) || 0)), 0, 0], unit.dos.lifeStealHeal);
+    [Math.max(0, Math.trunc(Number(additionalDamage) || 0)), 0, 0], unit.dos.healingSource);
 }
 
 function remainingUnitState(unit) {

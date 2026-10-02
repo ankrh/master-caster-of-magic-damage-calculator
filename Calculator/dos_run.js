@@ -501,11 +501,8 @@ function dosBattleDamage(bu) {
 // record's damage kinds, front-figure damage, figure count and Extra_Hits, and rebuilds it with
 // `BU_Construct` and `BU_Apply_Battlefield_Effects` (131:0x7FEF7, 0x7FF10), so a later read of
 // the record in the same click sees the heal. Combat resolution carries each side's record per
-// joint cell (`mom131CellState`, `engine.js`) and cannot run the port: the matrix resolves in a
-// worker through structured cloning. So the port's heals are run here, at the click, from
-// the record the click stands on, for every amount a roll of the side's calls can drain, over as
-// many heals as its calls can make (one per attacking figure per call, and a Haste repeat of
-// each); the cells read the result.
+// joint cell (`mom131CellState`, `engine.js`). A serializable own-unit context lets resolution
+// run the native heal when a transition is reached, including inside a matrix worker.
 //
 // Each heal runs on a copy of the click's record in the side's slot, so the click's own records
 // are left as they stand. The rebuild reproduces every other field of the record, because the
@@ -514,7 +511,6 @@ function dosBattleDamage(bu) {
 // `Gold_Hits`, the display accumulator `BU_Recompute_Hit_Points` adds Extra_Hits into
 // (131:0x8EAA1), which no attack reads.
 const DOS_HEAL_UNREAD_FIELDS = Object.freeze(['Gold_Hits']);
-const DOS_HEAL_TABLE_LIMIT = 50000;
 
 function dosHealRecordOf(bu) {
   const record = {};
@@ -565,93 +561,97 @@ function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
   return dosHealRecordOf(scratch);
 }
 
-// The side's table of heals, or null when none of its calls heals: `records` by key
-// (`mom131RecordKey`), and `next[key][amount]` the key a heal of `amount` leads to. A record
-// reached by the last heal the calls can make has no `next` entry. Front damage retains its
-// integer subtraction (deviating from 131:0x7FD99..0x7FDC0); Extra Hits and rebuilt hits follow the integer-HP
-// deviation (CLAUDE.md). `halt` is the first heal whose required record store the port refuses,
-// or null; unread fields retain raw bits in the scratch record (`dosRunLifeStealHeal`).
-//
-// `wallOfFire` is the Fireball call `Check_Wall_Of_Fire_Attack` makes on the side, or null. Its
-// `BU_ApplyDamage` moves the record between the side's heals (131:0x9EE79), so the table also
-// holds, for every record a heal before it can leave, each record a burn that leaves a figure
-// standing makes of it (`mom131CellApplyDamage`, `engine.js`), and the heals from those.
-function dosLifeStealHealTable(g, idx, calls, haste, wallOfFire) {
-  const healing = Object.values(calls).map(call => call && call.riders
-    && call.riders.find(rider => rider.key === 'lifeSteal' && rider.heals)).filter(Boolean);
-  if (!healing.length) return null;
-  const clickRecord = g.BATTLE_UNIT[idx];
-  // ENGINE-CLAIM[runResistanceMargin]
-// PROVENANCE[runResistanceMargin]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:15:0156ae3b61d6f7c5b6a5f25f
-// `Combat_Resistance_Check` returns the roll's margin over the resistance, 0 when it holds
-  // (131:0x98FFB..0x99005), so a roll drains 0 .. D10_SIDES - (resistance + save_modifier).
-  const amounts = Math.max(0, ...healing.map(rider =>
-    D10_SIDES - (rider.resistance + rider.save_modifier)));
-  const depth = healing.length * clickRecord.Max_Figures * (haste ? 2 : 1);
-  const start = dosHealRecordOf(clickRecord);
-  const records = { [mom131RecordKey(start)]: start };
-  const next = {};
-  const remaining = record => record.Cur_Figures * record.hits - record.front_figure_damage;
-  let halt = null;
-  let count = 1;
-  const add = (key, record, into) => {
-    if (records[key]) return;
-    records[key] = record;
-    into.push(key);
-    if (++count > DOS_HEAL_TABLE_LIMIT) {
-      throw new Error(`dosLifeStealHealTable: the side's heals reach more than `
-        + `${DOS_HEAL_TABLE_LIMIT} records.`);
-    }
-  };
-  const expand = firstFrontier => {
-    let frontier = firstFrontier;
-    for (let heal = 0; heal < depth && frontier.length; heal++) {
-      const following = [];
-      for (const key of frontier) {
-        next[key] = [];
-        for (let amount = 0; amount <= amounts; amount++) {
-          let after;
-          try {
-            after = dosRunLifeStealHeal(g, idx, clickRecord, records[key], amount);
-          } catch (err) {
-            if (!/^put: /.test(err.message)) throw err;
-            if (!halt) halt = { amount, from: key, message: err.message };
-            continue;
-          }
-          const afterKey = mom131RecordKey(after);
-          // Require a zero drain to preserve the table's combat-record key. This is checked
-          // after the ported heal and rebuild, before recording the transition.
-          if (amount === 0 && afterKey !== key) {
-            throw new Error(`dosLifeStealHealTable: a heal of 0 takes the record from ${key} to `
-              + `${afterKey}.`);
-          }
-          next[key][amount] = afterKey;
-          add(afterKey, after, following);
-        }
-      }
-      frontier = following;
-    }
-  };
-  expand([mom131RecordKey(start)]);
-  if (wallOfFire && !wallOfFire.exit) {
-    const burnt = [];
-    for (const record of Object.values(records)) {
-      for (let amount = 1; amount < remaining(record); amount++) {
-        let after;
-        try {
-          after = mom131CellApplyDamage(record, [amount, 0, 0]);
-        } catch (error) {
-          // This table includes burns no reached path may draw. Resolution applies each
-          // actual burn itself and reports a support gap if that burn reaches it.
-          if (!error.combatSupportGap) throw error;
-          continue;
-        }
-        add(mom131RecordKey(after), after, burnt);
-      }
-    }
-    expand(burnt);
+// Only the state read by Battle_Unit_Heal and its constructor/battlefield-effect callees.
+// This plain descriptor survives structured cloning; mutable scratch frames and transitions
+// stay in runtime-local weak caches. No opponent, geometry, trace log or drain bound is stored.
+const DOS_HEALING_SOURCES = new WeakMap();
+const DOS_HEALING_TRANSITIONS = new WeakMap();
+
+function dosCreateHealingSource(g, battle) {
+  const unit = g._UNITS[battle.unit_idx];
+  const select = (value, names) => Object.fromEntries(names.map(name => [name, value[name]]));
+  const players = {};
+  for (const owner of new Set([PLAYER0_CHAOS_SURGE_PLAYER, unit.owner_idx, battle.controller_idx])) {
+    players[owner] = { famous: g.players[owner].famous,
+      Globals: select(g.players[owner].Globals,
+        [OE_CHAOS_SURGE, OE_HOLY_ARMS, OE_CHARM_OF_LIFE, OE_CRUSADE]) };
   }
-  return { amounts, depth, records, next, halt };
+  const hero = unit.Hero_Slot > HERO_SLOT_NONE ? {
+    template: select(dosHeroRecord(g, unit.owner_idx, unit.type), ['abilities', 'CastingSkill']),
+    slot: { Items: dosHeroSlot(g, unit).Items.slice() },
+  } : null;
+  const bonuses = {};
+  for (const name of ['holy_bonus', 'resistance_to_all', 'leadership_bonus']) {
+    bonuses[name] = { value: { [battle.controller_idx]: g[name].value[battle.controller_idx] } };
+  }
+  return dosFreezePrepared(dosCopyPreparedValue({
+    build: g.build,
+    unit: select(unit, ['type', 'owner_idx', 'Hero_Slot', 'Level', 'enchantments', 'mutations']),
+    row: dosUnitTypeFor(g, battle.unit_idx),
+    battle: { ...battle, unit_idx: 0 }, players, hero, bonuses,
+    DGROUP: select(g.DGROUP,
+      ['num_players', '_combat_node_type', '_combat_attacker_player', '_combat_defender_player']),
+    combat_enchantments: { CE: g.combat_enchantments.CE },
+  }));
+}
+
+function dosHealingSource(run, side) {
+  const prepared = run.preparedUnits && run.preparedUnits[side];
+  const battle = prepared ? prepared.battle : run.g.BATTLE_UNIT[run.click.units[side]];
+  const identity = prepared || battle;
+  if (!DOS_HEALING_SOURCES.has(identity)) {
+    DOS_HEALING_SOURCES.set(identity, dosCreateHealingSource(prepared ? prepared.g : run.g, battle));
+  }
+  return DOS_HEALING_SOURCES.get(identity);
+}
+
+function dosHealingFrame(source) {
+  const g = { build: source.build, DGROUP: source.DGROUP,
+    _UNITS: [source.unit], unit_types: { [source.unit.type]: source.row },
+    BATTLE_UNIT: [source.battle], players: {}, _HEROES2: {},
+    combat_enchantments: source.combat_enchantments, ...source.bonuses };
+  for (const [owner, player] of Object.entries(source.players)) {
+    g.players[owner] = { ...player, Heroes: {} };
+  }
+  if (source.hero) {
+    // Structured cloning omits the non-enumerable native layouts. Restore only the records
+    // whose accessors require them; all other context fields are read without mutation.
+    const hero = Object.assign(dosNewRecord('s_HERO'), source.hero.template);
+    const slot = Object.assign(dosNewRecord('hero_slots'), source.hero.slot);
+    g._HEROES2[source.unit.owner_idx] = { [source.unit.type]: hero };
+    g.players[source.unit.owner_idx].Heroes[source.unit.Hero_Slot] = slot;
+  }
+  return g;
+}
+
+// Pending attack damage does not enter the native heal. It is applied separately when
+// resolution measures the change in remaining HP. An immediate wall burn is already in from.
+function dosLifeStealTransition(source, from, amount) {
+  if (!Number.isSafeInteger(amount) || amount < 0) {
+    throw new Error(`dosLifeStealTransition: invalid heal amount ${amount}.`);
+  }
+  let cache = DOS_HEALING_TRANSITIONS.get(source);
+  if (!cache) {
+    cache = { g: dosHealingFrame(source), next: new Map() };
+    DOS_HEALING_TRANSITIONS.set(source, cache);
+  }
+  const key = mom131RecordKey(from);
+  let next = cache.next.get(key);
+  if (!next) { next = new Map(); cache.next.set(key, next); }
+  if (next.has(amount)) return next.get(amount);
+  let after;
+  try {
+    after = dosRunLifeStealHeal(cache.g, 0, source.battle, from, amount);
+  } catch (error) {
+    if (!/^put: /.test(error.message)) throw error;
+    combatSupportGap(`Life Steal: a heal of ${amount} from the record ${key} halts the port: ${error.message}`);
+  }
+  if (amount === 0 && mom131RecordKey(after) !== key) {
+    throw new Error(`dosLifeStealTransition: a heal of 0 changes the record ${key}.`);
+  }
+  dosFreezePrepared(after);
+  next.set(amount, after);
+  return after;
 }
 
 // Why `Check_Attack_Ranged` (131:0x876C0) does not report the defender visible.
@@ -891,29 +891,14 @@ function dosCombatUnitViews(run) {
         ...parameters[side],
         // The record combat resolution carries per joint cell, and the port's heals of it.
         record: dosHealRecordOf(bu),
-        lifeStealHeal: dosLifeStealHealTable(g, idx, parameters[side].calls,
-          parameters[side].haste, parameters[side].wallOfFire),
+        healingSource: Object.values(parameters[side].calls).some(call => call && call.riders
+          && call.riders.some(rider => rider.key === 'lifeSteal' && rider.heals))
+          ? dosHealingSource(run, side) : null,
       },
       modifierTraces: run.preparedUnits ? run.preparedUnits[side].modifierTraces : dosStatChains(run, bu, row),
     };
   };
   return { a: view('a'), b: view('b') };
-}
-
-// A heal the port halts on has no record to publish. Unsupported continuations are detected
-// when resolution actually reaches them.
-function dosHealUnsupported(views) {
-  const reasons = [];
-  for (const side of ['a', 'b']) {
-    const table = views[side].dos.lifeStealHeal;
-    if (!table) continue;
-    const who = side === 'a' ? 'Attacker' : 'Defender';
-    if (table.halt) {
-      reasons.push(`${who}: Life Steal: a heal of ${table.halt.amount} from the record `
-        + `${table.halt.from} halts the port: ${table.halt.message}`);
-    }
-  }
-  return reasons;
 }
 
 // The click from card states to both published views: `{ supported: false, unsupported }` or
@@ -932,8 +917,6 @@ function portResolveCards(stateA, stateB, globals, options = {}) {
   }
   if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
   const views = dosCombatUnitViews(run);
-  const unreached = dosHealUnsupported(views);
-  if (unreached.length) return { supported: false, unsupported: unreached };
   return { supported: true, run, ...views };
 }
 

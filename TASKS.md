@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **F590** | Move existing Life Steal transition generation out of preparation without changing numerical results. Needs F589. Category: other. |
-| 7 | **F591** | Migrate calculator/matrices to prepare once and resolve matchups separately; remove the interim cache/interface. Needs F587-F590. Category: other. |
+| 7 | **F591** | Migrate calculator/matrices to prepare once and resolve matchups separately; remove the interim cache/interface. Category: other. |
 | 8 | **F593** | Aggregate exact damage transitions and reuse probability/healing kernels. Needs F591. Category: other. |
 | 9 | **F594** | Replace the grid of path maps with a compact state frontier while preserving full output distributions. Needs F593. Category: other. |
 | 10 | **F595** | Compute exact matrix expectations from the shared transition kernels without full output distributions. Needs F591 and F594. Category: other. |
@@ -145,19 +144,9 @@ Other builds wait for their ports; Warlord's larger roster informs scaling analy
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
 
-### F590 — Life Steal transitions outside preparation
-
-Category: **other**. Needs F589. Move existing transition generation, not new healing behavior.
-Keep the source's initial healing record in preparation; determine eligible drains and target
-resistance in the matchup, and apply/reuse native healing transitions during resolution.
-Follow F584's recommendation on reuse by source record and heal amount. Preserve correlations,
-damage categories, figure restoration, surplus HP and subsequent attacks.
-Completion: no opponent-dependent healing table in the prepared unit; unchanged numerical
-results and no return to per-matchup unit preparation.
-
 ### F591 — Integrate prepare-once calculation and matrices
 
-Category: **other**. Needs F587-F590. Migrate the single calculator and both matrices to the
+Category: **other**. Migrate the single calculator and both matrices to the
 two-stage interface. Prepare each distinct attacker and defender once per run; evaluate cells
 from those immutable objects and apply the contracted zero-result rules per cell. Remove the interim
 pair-context preparation cache and retired combined interface rather than retaining a second
@@ -170,7 +159,7 @@ fixtures under `TESTS.md`; measuring instruments report runtime/counts without a
 Category: **other**. Needs F591. Combine damage outcomes within native categories at the earliest
 point that preserves the engine's arithmetic and stores, and cache probability kernels by all
 inputs they read. Reuse native healing transitions by prepared source/context, evolving source
-record and heal amount. Build on F590's separation of healing from preparation.
+record and heal amount. Build on the separation of healing from preparation.
 Preserve ordinary damage, poison/touch/gaze/Immolation, Life Steal, Haste and fear semantics,
 including correlations, native width boundaries, pending damage and healing order.
 Completion: fewer generated transitions and repeated kernel/healing calculations, with the full
