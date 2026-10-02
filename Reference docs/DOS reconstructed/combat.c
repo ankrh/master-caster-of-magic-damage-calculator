@@ -9954,7 +9954,8 @@ extern void __far LBX_Load_Data_Static(int16_t name, int16_t entry, int16_t buff
 extern void __far Message_Box_CF622(int16_t text);                   /* 04A8:002A -> 0xCF622 */
 extern void Battle_Unit_Move_6CC78(int16_t battle_unit_idx, int16_t cgx, int16_t cgy);
                                                                      /* near, overlay 91 */
-/* F549: these visual/common callees remain opaque. Their nested effects are not assumed to be no-ops.
+/* F549: F572 now supplies the three common entry bodies. Visual descendants retain
+   explicit source boundaries; their effects are not assumed to be no-ops.
    F549_SS_WORD(d) denotes the live SS:[BP+d] word in Battle_Unit_Attack's existing
    engine frame, not a new helper frame, zero, or a freshly chosen arbitrary value. */
 extern int16_t F549_SS_WORD(int16_t displacement); /* machine-frame notation, not C ABI */
