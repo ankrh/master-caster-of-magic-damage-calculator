@@ -63,3 +63,13 @@ npm run test:ui
 
 The selector scopes generated cases, fixture walks and internal version loops. Missing or invalid
 scope halts. `UI_TEST_VERSION=all` is reserved for when all versions are authorized.
+
+Document: CLAUDE.md
+Section: Architecture, after the paragraph beginning "Results are exact distributions"
+Change: addition
+Text:
+For matrix means, the solver may compute the required expectations directly from the same
+exact native transition kernels rather than materializing full joint and marginal distributions.
+State aggregation and variable elimination must preserve every distinction that can affect a
+later transition or requested output, including correlations, phase order and native arithmetic.
+No probability pruning or sampling approximation is permitted.
