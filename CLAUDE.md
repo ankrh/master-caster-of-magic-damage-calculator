@@ -205,7 +205,7 @@ At a fork between a binary-faithful implementation and one that is not, the fait
 preferred, even when it is the more expensive of the two. A choice made against it is a deviation,
 named as one when it is proposed, and listed here.
 
-- **MoM 1.31 per-figure HP does not wrap.** The calculator retains the calculated `hits` and accumulated `Extra_Hits` fields as integers, without eight-bit wrapping or signed-byte reinterpretation. Life Steal follows the native healing, figure restoration and surplus-healing calculation, but these two fields retain their integer results through subsequent recalculations and attacks. Other record fields retain their native widths. This intentionally avoids negative HP and damage-loop cycles caused by these fields overflowing in the game.
+- **MoM 1.31 HP fields do not wrap.** The calculator retains `hits`, `Extra_Hits` and `front_figure_damage` as integers, without eight-bit wrapping or signed-byte reinterpretation. Life Steal follows the native healing, figure restoration and surplus-healing calculation, but these three fields retain their integer results through subsequent recalculations and attacks. Other record fields retain their native widths. This intentionally avoids negative HP, healing-induced damage and damage-loop cycles caused by these fields overflowing in the game.
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
@@ -253,7 +253,7 @@ separately and summed.
 
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
-combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total instead reads the engine’s final accumulated damage for the click, floored at zero and capped at the target’s non-negative remaining HP at the start of the attack. Wrapped nonpositive hits remain on the native record; they do not imply that its Cur_Figures is zero. A rider histogram is not capped, so in an overkill cell the riders bound their
+combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total instead reads the engine’s final accumulated damage for the click, floored at zero and capped at the target’s non-negative remaining HP at the start of the attack. A rider histogram is not capped, so in an overkill cell the riders bound their
 phase total rather than summing to it.
 
 Fail-loud on out-of-range values. This is a code-design principle, verified by
@@ -360,7 +360,7 @@ Fear plots figures removed and Life Steal's healing plots source HP; those two a
 off the shared axis. A rider whose gate is false for the matchup is omitted; a rider that is gated
 on but lands with probability zero is drawn with all mass at 0.
 
-Life Steal’s source-HP histogram shows the signed sum of each heal’s change in the source’s remaining HP, measured with pending attack damage applied and remaining HP floored at zero. Positive values are HP gained; negative values are HP lost through the engine’s byte wrap. The native record transition is retained for later calls.
+Life Steal’s source-HP histogram shows the sum of the HP gained from each heal, measured with pending attack damage applied and remaining HP floored at zero. Each record transition is retained for later calls, subject to the deliberate deviations.
 
 ## Invariants
 
