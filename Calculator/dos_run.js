@@ -535,7 +535,7 @@ function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
 // The side's table of heals, or null when none of its calls heals: `records` by key
 // (`mom131RecordKey`), and `next[key][amount]` the key a heal of `amount` leads to. A record
 // reached by the last heal the calls can make has no `next` entry. Front damage retains its
-// signed-byte wrap (131:0x7FD99..0x7FDC0); Extra Hits and rebuilt hits follow the integer-HP
+// integer subtraction (deviating from 131:0x7FD99..0x7FDC0); Extra Hits and rebuilt hits follow the integer-HP
 // deviation (CLAUDE.md). `halt` is the first heal whose required record store the port refuses,
 // or null; unread fields retain raw bits in the scratch record (`dosRunLifeStealHeal`).
 //

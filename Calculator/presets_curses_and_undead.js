@@ -2121,6 +2121,16 @@ definePresets({
       healToA:55.484, sdHealToA:2.878, regDmgToB:0.896, sdRegDmgToB:0.793,
       undDmgToB:55.484, sdUndDmgToB:2.878 },
   },
+  lifeStealIntegerFrontDamageMoM131: {
+    desc: 'Integer HP deviation: front-figure healing subtraction retains drains of 128..137 instead of wrapping into damage. The first two d10 faces have weight 52/512 and the other eight 51/512, giving mean healing 132.484375.',
+    version: V_MOM_131,
+    a: { race:'Barbarian', atk:3, hp:99,
+      dosSpecial: { magnitude:127, flags: { stoningTouch:false, deathTouch:false, lifeSteal:true, poison:false, holyBonus:false, resistanceToAll:false } } },
+    b: { race:'Barbarian', figs:9, hp:99 },
+    expected: { dmgToA:0.000, sdDmgToA:0.000, dmgToB:133.381, sdDmgToB:2.985,
+      healToA:132.484, sdHealToA:2.878, regDmgToB:0.896, sdRegDmgToB:0.793,
+      undDmgToB:132.484, sdUndDmgToB:2.878 },
+  },
   lifeStealIntegerHitsHasteMoM131: {
     desc: 'Integer HP deviation: Haste draws Life Steal twice, retaining both independent 51..60 drains through recalculation. Mean healing is 2 * 55.484375 = 110.96875.',
     version: V_MOM_131,

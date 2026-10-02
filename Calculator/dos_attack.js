@@ -578,9 +578,9 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
   for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) {             // 131:0x7FD6F, 0x7FD94
     put(bu, 'damage', byte(damages[i]), S + '0x7FD73', i);          // low byte, 0x7FD73..0x7FD93
   }
-  // Byte subtraction and byte store, then a signed test (131:0x7FD99..0x7FDC0). The field is
-  // signed, so `put` wraps the byte into it.
-  put(bu, 'front_figure_damage', byte(byte(bu.front_figure_damage) - byte(healing)), S + '0x7FD99');
+  // Deliberate HP deviation: retain the subtraction as an integer instead of the
+  // native signed-byte wrap (131:0x7FD99..0x7FDC0). Negative values are surplus healing.
+  put(bu, 'front_figure_damage', bu.front_figure_damage - healing, S + '0x7FD99');
   if (bu.front_figure_damage < 0) {                                // 131:0x7FDC0
     top_figure_damage = bu.front_figure_damage;                    // 131:0x7FDD7..0x7FDEC
     put(bu, 'front_figure_damage', 0, S + '0x7FDEC');
@@ -591,7 +591,7 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
       top_figure_damage += bu.hits;                                // 131:0x7FE11..0x7FE26
     }
     if (top_figure_damage > 0) {                                   // 131:0x7FE52
-      put(bu, 'front_figure_damage', byte(top_figure_damage), S + '0x7FE58');
+      put(bu, 'front_figure_damage', top_figure_damage, S + '0x7FE58');
     }
   }
   if (temp_hits === TEMP_HITS_DISABLED) {                          // 131:0x7FE6C

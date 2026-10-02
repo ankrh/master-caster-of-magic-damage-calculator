@@ -66,6 +66,8 @@ function runRecorderChecks(ctx) {
     const probe = portRoutine('BU_Construct', () => {
       out.hits = put(bu, 'hits', 300, 'BU_Construct@mom131:0x8F306');
       out.extraHits = putStated(bu, 'Extra_Hits', 260, 'integer HP deviation');
+      out.frontDamage = putStated(bu, 'front_figure_damage', 300, 'integer HP deviation');
+      out.frontSurplus = putStated(bu, 'front_figure_damage', -300, 'integer HP deviation');
       out.melee = put(bu, 'melee', 130, 'BU_Construct@mom131:0x8EEF0');
       out.damage = put(bu, 'damage', -1, 'BU_Construct@mom131:0x8EEF0', 2);
       out.ench = put(bu, 'enchantments', -1, 'BU_Construct@mom131:0x8EEF0');
@@ -75,6 +77,8 @@ function runRecorderChecks(ctx) {
   })()`);
   assertIs(wrapped.hits, 300, 'calculated HP retains its integer value');
   assertIs(wrapped.extraHits, 260, 'Extra Hits retains its integer value');
+  assertIs(wrapped.frontDamage, 300, 'front-figure damage retains its integer value');
+  assertIs(wrapped.frontSurplus, -300, 'front-figure surplus healing retains its integer value');
   assertIs(wrapped.melee, -126, 'a signed byte store of 130 holds -126');
   assertIs(wrapped.damage, 255, 'an unsigned byte store of -1 holds 255');
   assertIs(wrapped.ench, 0xFFFFFFFF, 'a 32-bit flag store of -1 holds 0xFFFFFFFF');

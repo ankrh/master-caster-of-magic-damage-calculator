@@ -550,6 +550,12 @@ function runLifeStealHealingChecks(ctx) {
     '[LSH-9] F57 MoM 1.31 restores against the full figure count');
   assertIs(momExtra.Extra_Hits, 5, '[LSH-9] F57 and banks the surplus as Extra Hits');
   assertIs(momExtra.hits, 15, '[LSH-9] F57 which the rebuild adds to the hits of the record');
+
+  const damaged = evalInContext(ctx, 'mom131CellApplyDamage')({ damage: [0, 0, 0],
+    Cur_Figures: 1, front_figure_damage: 0, Extra_Hits: 201, hits: 300 }, [170, 0, 0]);
+  assertIs(damaged.front_figure_damage, 170,
+    'damage cells retain front-figure damage above the signed-byte range');
+  assertIs(damaged.Cur_Figures, 1, 'the damaged high-HP figure remains alive');
 }
 
 module.exports = {

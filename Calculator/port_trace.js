@@ -105,6 +105,20 @@ function portWrapToField(value, field, where) {
   return wrapped;
 }
 
+// Deliberate HP deviation: preserve these calculated values while keeping the
+// binary layout intact for decoding game evidence. Also used by combat cells.
+function portRecordFieldValue(value, layout, fieldName, where) {
+  const integerHP = DOS_RECORD_LAYOUTS.binary === 'mom131' && layout.family === 'BATTLE_UNIT'
+    && ['hits', 'Extra_Hits', 'front_figure_damage'].includes(fieldName);
+  if (integerHP) {
+    if (!Number.isSafeInteger(value)) {
+      throw new Error(`put: ${where} would store ${value}, which is not a safe integer.`);
+    }
+    return value;
+  }
+  return portWrapToField(value, layout.fields[fieldName], where);
+}
+
 // A site must name the innermost ported routine on the stack: it says where the statement stands
 // in the reconstruction, and a statement cited to one routine but executed by another is a
 // citation that does not describe the code.
@@ -180,14 +194,7 @@ function portStore(rec, fieldName, value, site, index) {
   }
   const where = `${layout.family}.${fieldName}${index === undefined ? '' : `[${index}]`} (${site})`;
   let before;
-  // CLAUDE.md, Deliberate deviations: the MoM 1.31 calculated HP fields retain
-  // integers. The binary layout remains unchanged for decoding game evidence.
-  const integerHP = DOS_RECORD_LAYOUTS.binary === 'mom131' && layout.family === 'BATTLE_UNIT'
-    && (fieldName === 'hits' || fieldName === 'Extra_Hits');
-  if (integerHP && !Number.isSafeInteger(value)) {
-    throw new Error(`put: ${where} would store ${value}, which is not a safe integer.`);
-  }
-  const after = integerHP ? value : portWrapToField(value, field, where);
+  const after = portRecordFieldValue(value, layout, fieldName, where);
   if (field.count) {
     if (!Number.isInteger(index) || index < 0 || index >= field.count) {
       throw new Error(`put: ${where} indexes an array of ${field.count} with ${index}.`);

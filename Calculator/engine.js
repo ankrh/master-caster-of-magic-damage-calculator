@@ -291,8 +291,8 @@ function mom131CellApplied(state) {
   if (total <= 0 || record.Cur_Figures <= 0) {
     return { ...record, damage: record.damage.slice() };
   }
-  const fields = DOS_LAYOUTS.BATTLE_UNIT.fields;
-  const stored = (name, value) => portWrapToField(value, fields[name], `a damage cell's ${name}`);
+  const stored = (name, value) => portRecordFieldValue(value, DOS_LAYOUTS.BATTLE_UNIT, name,
+    `a damage cell's ${name}`);
   const damage = record.damage.map((kind, i) => (mom131AttackWord(kind + pending[i]) > 200 ? 200
     : stored('damage', kind + pending[i])));
   let Cur_Figures = record.Cur_Figures;
