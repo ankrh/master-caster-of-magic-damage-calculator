@@ -642,7 +642,7 @@ const MOM131_GLOBAL_TOOLTIPS = {
   nodeAura: 'Units of the node’s realm: +2 melee, +2 positive shared\nranged/thrown/breath/gaze, +2 defense and +2 Resistance.\nFantastic status is not required.',
   rangedCheck: 'Requests a ranged click at the stated distance.\nThe engine decides whether it is ranged, melee or refused.',
   rangedDist: 'Distance between the units’ squares. Missile and boulder attacks\nlose 10% To Hit per full 3 tiles; magical ranged has no penalty.\nLong Range caps the penalty at 10%. Heroes still pay it.\nIf no valid pair of squares can realize the distance and\npositions, the click is refused with zero damage.',
-  cityWalls: 'The city’s walls; ignored in water combat.\nA unit inside gets extra defense against an attacker outside:\n+3 on an intact wall square; +1 on a damaged wall or inner square.\nDamaged means every segment was damaged by Wall Crusher.',
+  cityWalls: 'The city’s walls; ignored in water combat.\nA unit inside gets extra defense against an attacker outside:\n+3 on an intact wall square; +1 on a damaged wall or inner square.\nDamaged means every segment was damaged by Wall Crusher.\nMoM 1.31: when a Wall Crusher clicks an invisible unit hidden on an intact wall, the click can target the wall instead; neither unit takes damage.',
   strategicDefender: 'The side defending the combat square owns its city.\nThe other side is the strategic attacker.\nCard A always makes the click being calculated.',
 };
 function globalControlTooltip(key, version) {

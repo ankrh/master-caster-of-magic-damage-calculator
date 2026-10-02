@@ -95,7 +95,6 @@ function dosRunClick(translation, options = {}) {
   }
   // The redraw and native fill run from the records at the click (CLAUDE.md, Rulings).
   const clickable = !click.positionRefusal && !unsupported.length;
-  const defenderCell = () => g.combat_grid[defender.cgy].cell[defender.cgx];
   // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
   const place = pair => {
     for (const side of ['a', 'b']) {
@@ -109,7 +108,7 @@ function dosRunClick(translation, options = {}) {
 // ENGINE-CLAIM[runWallCellArm]
 // PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
 // A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
-// F442), which is not ported; a trial on such a pair is taken as not reaching the attack call.
+// F549). It makes no BU_AttackTarget call; candidate selection seeks a unit attack.
   let squares = null;
   if (!click.positions && !click.positionRefusal) {
     squares = click.openSquares;
@@ -122,10 +121,8 @@ function dosRunClick(translation, options = {}) {
         place(pair);
         FUN_774FB(g);
         FUN_6D3EE(g);
-        const cell = defenderCell();
-        if (cell === CMB_GRID_WALL_CELL) return false;
         const trial = clickOn();
-        return !!trial.attack && !trial.attack.refused;
+        return !!trial.attack && !trial.attack.refused && !trial.attack.wall;
       });
       if (reached) {
         squares = pair;
@@ -134,17 +131,9 @@ function dosRunClick(translation, options = {}) {
     }
     place(squares);
   }
-  let cell = null;
   if (clickable && !unsupported.length) {
     FUN_774FB(g);
     FUN_6D3EE(g);
-    cell = defenderCell();
-    if (cell === CMB_GRID_WALL_CELL) {
-      unsupported.push('Click: the defender is hidden from the grid (Image_Effect 5, '
-        + '131:0x7BF54) on a wall cell the fill marks 0x63 for the clicking Wall Crusher '
-        + '(131:0x6D5DF), so the click attacks the wall, and Battle_Unit_Attack\'s wall arm '
-        + '(0x9B1F4) is not ported');
-    }
   }
   let attack = null;
   if (clickable && !unsupported.length) attack = clickOn();
@@ -681,7 +670,7 @@ const DOS_EXCHANGE_DECIDED = Object.freeze({
 function dosSiteAddress(site) { return site.slice(site.indexOf('@') + 1).replace(/^mom/, ''); }
 
 // The refused click, when the click reaches no `BU_AttackTarget` call: the handler's test, or
-// `Battle_Unit_Attack`'s refusal. Null when it reaches the call.
+// `Battle_Unit_Attack`'s refusal or wall target. Null when it reaches the call.
 function dosClickRefusal(attack) {
   if (!attack.attack) {
     const why = DOS_CLICK_STOPPED_REASONS[attack.stopped];
@@ -689,6 +678,20 @@ function dosClickRefusal(attack) {
     return { test: 'Combat_Click_Grid_Square', site: attack.stopped,
       message: 'Attack refused by the click handler Combat_Click_Grid_Square '
         + `(${dosSiteAddress(attack.stopped)}): ${why}.` };
+  }
+  if (attack.attack.wall) {
+    const { admitted, decided } = attack.attack;
+    const why = admitted
+      ? 'the click targets the wall, not the hidden unit standing on it'
+      : ({
+        'Battle_Unit_Attack@mom131:0x9B20E': 'the attacker has no Wall Crusher ability',
+        'Battle_Unit_Attack@mom131:0x9B229': 'the attacker is controlled by the strategic defender',
+        'Battle_Unit_Attack@mom131:0x9B23B': 'the clicked segment is not an intact city wall',
+      })[decided];
+    if (!why) throw new Error(`dosClickRefusal: no wall reason is stated for ${decided}.`);
+    return { test: 'Battle_Unit_Attack', site: decided, wall: true,
+      message: `No unit attack: ${why} (${dosSiteAddress(decided)}). `
+        + 'Battle_Unit_Attack makes no BU_AttackTarget call, so neither unit takes damage.' };
   }
   if (attack.attack.refused) {
     const why = DOS_CHECK_RANGED_REASONS[attack.attack.ranged_block];

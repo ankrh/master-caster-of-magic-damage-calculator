@@ -736,7 +736,8 @@ const BU_Can_Melee_Across_City_Wall = portRoutine('BU_Can_Melee_Across_City_Wall
 // --- Battle_Unit_Attack(attacker_idx, defender_idx, cgx, cgy) -- combat.c, section F442 ---
 // To its `BU_AttackTarget` call (131:0x9AF40). Returns `{ refused, ranged_block }`, the return
 // that makes no call, or `{ ranged_attack, decided }`: the call's ranged flag (its argument 5)
-// and the statement that decided it. The call's SpFx is 1 (`DOS_CLICK_SPFX`, `dos_run.js`).
+// and the statement that decided it. A distant wall target returns `{ wall, admitted, decided }`
+// without a unit attack call. The call's SpFx is 1 (`DOS_CLICK_SPFX`, `dos_run.js`).
 const Battle_Unit_Attack = portRoutine('Battle_Unit_Attack', (g, attacker_idx, defender_idx,
   cgx, cgy) => {
   dosAssertBuild(g, 'Battle_Unit_Attack');
@@ -746,7 +747,27 @@ const Battle_Unit_Attack = portRoutine('Battle_Unit_Attack', (g, attacker_idx, d
     put(g.DGROUP, 'g_C8B0', -1, S + '0x9AD26');
   }
   if (defender_idx === CMB_GRID_WALL_CELL) {                         // 131:0x9AD2C
-    portNotPorted('Battle_Unit_Attack\'s wall arm (0x9B1F4, jumped to at 131:0x9AD31)');
+    // F549/F572/F579: this arm never calls BU_AttackTarget. The returned wall
+    // descriptor projects that control flow; its wall roll changes only walls[],
+    // and its resource/animation continuation has no later unit attack admission.
+    // Views remain records at the click, as on the ordinary-target path below.
+    if (!(A.Abilities & UA_WALL_CRUSHER)) {                         // 131:0x9B20E
+      return { wall: true, admitted: false, decided: S + '0x9B20E' };
+    }
+    if (A.controller_idx === g.DGROUP._combat_defender_player) {    // 131:0x9B229
+      return { wall: true, admitted: false, decided: S + '0x9B229' };
+    }
+    if (Combat_Grid_Cell_Has_City_Wall(g, cgx, cgy) === ST_FALSE) { // 131:0x9B23B
+      return { wall: true, admitted: false, decided: S + '0x9B23B' };
+    }
+    const distant = Math.abs(A.cgx - cgx) > 1 || Math.abs(A.cgy - cgy) > 1;
+                                                                    // 131:0x9B266, 0x9B286
+    if (!distant) {
+      // The two-card redraw reveals an adjacent active opposing unit (F509),
+      // so a click on that unit cannot reach this animation's stale payload.
+      portNotPorted('the adjacent wall animation (131:0x9B427)');
+    }
+    return { wall: true, admitted: true, decided: S + '0x9B28F' }; // wall roll, no unit attack
   }
   const D = g.BATTLE_UNIT[defender_idx];
   cgx = D.cgx;                                                       // 131:0x9AD41

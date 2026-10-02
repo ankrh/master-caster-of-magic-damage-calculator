@@ -362,7 +362,8 @@ function main() {
     };
     // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
     const records = compareRecords(result, pmfs);
-    report.push({ name, method, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
+    const scope = (out.protocol || []).find(step => step.startsWith('wall-dispatch-only:')) || null;
+    report.push({ name, method, scope, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
       agree: Object.values(sides).every(x => !x.fail),
       recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing });
     const last = report[report.length - 1];
@@ -380,6 +381,7 @@ function main() {
   for (const r of report) {
     if (r.skip) { if (!all) console.log(`${r.name}: skipped (${r.skip})`); continue; }
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }
+    if (r.scope) console.log(`${r.name}: ${r.scope}`);
     if (all && r.agree && r.recordsAgree) continue;
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
       + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${r.method}`

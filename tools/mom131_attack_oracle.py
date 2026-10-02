@@ -400,6 +400,15 @@ class AttackMachine(oracle.Machine):
         self.paused = True
         self.mu.emu_stop()
 
+    def _wall_arm_entry(self):
+        """F549's target99 arm has no BU_AttackTarget call. Stop at its entry:
+        this instrument verifies native dispatch, not wall destruction, resource
+        spending or renderer effects (F572/F579). No native body is replaced."""
+        if self.catching:
+            self.wall_dispatch = True
+            self.paused = True
+            self.mu.emu_stop()
+
     def redraw(self, bu_base, n_units):
         """The redraw's Image_Effect on the units as they stand (the module docstring): the pass
         0x774FB's calls that write +0x60, in its order, run by the game's own routines."""
@@ -415,7 +424,9 @@ class AttackMachine(oracle.Machine):
     def click(self, att, dfn, bu_base, n_units):
         """Run the click handler for unit `att` on unit `dfn`'s square, to the entry of the
         BU_AttackTarget call it makes; return that call's ranged flag, or None when it makes
-        none. The state is restored afterwards."""
+        none. A wall target stops at 0x9B1F4 and is explicitly reported as
+        dispatch-only evidence; its continuation is source-composed. The state
+        is restored afterwards."""
         snap = snapshot(self)
         for r in range(GRID_ROWS):
             row = GRID_BASE + GRID_WIDTH * r
@@ -440,7 +451,9 @@ class AttackMachine(oracle.Machine):
         self.w16(self.ds(G_C432), 1)
         d = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * dfn)
         self.hook_at(self.lin(BU_ATTACK_TARGET), self._attack_target_entry)
+        self.hook_at(self.lin(0x9B1F4), self._wall_arm_entry)
         self.catching, self.caught = True, None
+        self.wall_dispatch = False
         try:
             self.run_from(self.enter(COMBAT_CLICK_GRID_SQUARE, att, d['cgx'], d['cgy']),
                           what='the click handler')
@@ -568,6 +581,8 @@ def setup(spec, exe):
     if cells is not c:
         place(cells)
         ranged = m.click(att, dfn, bu_base, len(spec['units']))
+    if getattr(m, 'wall_dispatch', False):
+        trace.append('wall-dispatch-only: native stop at 0x9B1F4; no wall/resource/renderer effects executed; zero unit damage composed from F549/F572/F579')
     m.watch_attack(bu_base, att, dfn)
     units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
              for i in range(len(spec['units']))]

@@ -80,6 +80,28 @@ function runResolutionStepChecks(ctx) {
     { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
   assert(seeing.a.dos.calls.ranged && !seeing.a.dos.refusal,
     'MoM 1.31: Illusion Immunity lets the attacker shoot an invisible defender');
+  const wallClick = overrides => {
+    const state = ctx.presetToCardState('wall dispatch unit check', {
+      version: 'mom_1.31', aUnitName: 'Catapult', bUnitName: 'Nightblades',
+      b: { cityPosition: 'wall' }, cityWalls: 'intact',
+      rangedCheck: true, rangedDist: 2, ...overrides,
+    });
+    return ctx.portResolveCards(state.a, state.b, state.globals, { trace: true });
+  };
+  const wall = wallClick({});
+  assert(wall.supported && wall.run.attack.attack.wall && wall.run.attack.attack.admitted
+    && wall.a.dos.refusal.wall && !wall.a.dos.exchange
+    && Object.keys(wall.a.dos.calls).length === 0 && Object.keys(wall.b.dos.calls).length === 0
+    && wall.run.g.BATTLE_UNIT[wall.run.click.units.b].Image_Effect === 5,
+  'MoM 1.31: hidden wall defender yields an admitted wall click with no unit exchange');
+  const nearWall = wallClick({ rangedDist: 1 });
+  assert(nearWall.supported && !nearWall.run.attack.attack.wall
+    && nearWall.run.g.BATTLE_UNIT[nearWall.run.click.units.b].Image_Effect === 4,
+  'MoM 1.31: adjacent invisible defender is revealed and targets the unit, bypassing stale wall payload');
+  const damagedWall = wallClick({ cityWalls: 'damaged' });
+  assert(damagedWall.supported && damagedWall.a.dos.refusal
+    && !damagedWall.a.dos.refusal.wall,
+  'MoM 1.31: damaged wall cannot substitute a wall target for the hidden unit');
   // At adjacency the engine chooses the exchange, and the view names the statement that did.
   const adjacent = portClick131(ctx, { atk: 6, hp: 4, rtbType: 'missile', rtb: 2 }, { hp: 4 },
     { rangedCheck: true, rangedDist: '1' });

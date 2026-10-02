@@ -602,6 +602,14 @@ definePresets({
     b: { race: 'Barbarian', def:3, hp:10, cityPosition: 'wall' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.104, sdDmgToB: 0.793 },
   },
+  hiddenWallCrusher131: {
+    desc: 'A Catapult clicks invisible Nightblades on an intact wall two squares away. The redraw hides the unit, while Wall Crusher leaves wall target 99 on its square. Battle_Unit_Attack takes its wall arm, with no BU_AttackTarget call: neither unit takes damage. The native instrument verifies dispatch to that arm; it does not simulate wall destruction or rendering.',
+    version: V_MOM_131,
+    aUnitName: 'Catapult', bUnitName: 'Nightblades',
+    b: { cityPosition: 'wall' }, cityWalls: 'intact',
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   cityWallIntact131: {
     desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker shoots from outside, two squares off, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 missiles. A melee click from outside is made on the gate (cityWallGateMelee131)',
     cityWalls: 'intact',
