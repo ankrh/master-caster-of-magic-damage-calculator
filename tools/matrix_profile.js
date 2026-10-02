@@ -2,6 +2,9 @@
 // Run: node tools/matrix_profile.js [melee|ranged] [default|bless|haste] [cold|reopen] [worker-count] [prefilter-term]
 // Run: node tools/matrix_profile.js public — compare the presently deployed build, with its own roster.
 // No assertions or game expectations. Runtime wrappers collect timing without changing calculation inputs.
+// MATRIX_PROFILE_CPU=1 additionally saves a Chrome main-thread CPU profile in the temp directory.
+// Ranged runs state distance 2. Reopen rebuilds the matrix with fresh workers in the same page;
+// it retains main-thread JIT/data caches, not worker kernels or calculated matrix cells.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -34,16 +37,22 @@ async function main() {
     logicalCPUs: os.availableParallelism(), chrome: browser.version(), runs: [], progress: [] };
   try {
     const page = await browser.newPage();
+    const profiler = process.env.MATRIX_PROFILE_CPU === '1' ? await page.context().newCDPSession(page) : null;
+    if (profiler) await profiler.send('Profiler.enable');
     page.on('console', msg => { if (msg.text().startsWith('PROFILE ')) {
       console.log(msg.text()); output.progress.push(msg.text());
     } });
     page.on('pageerror', error => console.error(error));
     if (workerCount) await page.addInitScript(n => Object.defineProperty(navigator, 'hardwareConcurrency', { value: n }), Number(workerCount));
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
-    await page.evaluate(({ settings, prefilter }) => {
+    await page.evaluate(({ mode, settings, prefilter }) => {
       document.getElementById('gameVersion').value = 'mom_1.31';
       document.getElementById('gameVersion').dispatchEvent(new Event('change'));
       ensureMatrixPropertyStateLoaded();
+      if (mode === 'ranged') {
+        matrixPropertyState.global = matrixPropertyState.global.filter(row => row.key !== 'rangedDist');
+        matrixPropertyState.global.push({ key: 'rangedDist', enabled: true, value: 2 });
+      }
       if (settings !== 'default') {
         const def = abilityUiDefs().find(d => d.source === 'enchantment' && d.key === settings);
         if (!def) throw new Error('No enchantment definition for ' + settings);
@@ -93,9 +102,9 @@ async function main() {
             return result;
           };
           const originalHandler = self.onmessage;
-          self.onmessage = function(e) { stats={row:e.data.rowIndex,resolveMs:0,cells:0,top:[],indexes:new Map(e.data.pairs.map((p,i)=>[p.a,i]))}; originalHandler(e); };
+          self.onmessage = function(e) { stats={start:performance.now(),row:e.data.rowIndex,resolveMs:0,cells:0,top:[],indexes:new Map(e.data.pairs.map((p,i)=>[p.a,i]))}; originalHandler(e); };
           const originalPost = self.postMessage.bind(self);
-          self.postMessage = function(message) { const {indexes,...timings}=stats; originalPost({...message,profile:timings}); };
+          self.postMessage = function(message) { const {indexes,start,...timings}=stats; originalPost({...message,profile:{...timings,handlerMs:performance.now()-start}}); };
         `;
       };
       const OriginalWorker = Worker;
@@ -105,6 +114,8 @@ async function main() {
           this.addEventListener('message', e => {
             const p = window.profile; if (!p || !e.data.profile) return;
             const s = e.data.profile; p.workerResolveMs += s.resolveMs; p.workerCells += s.cells; p.rowsDone++;
+            p.workerHandlerMs += s.handlerMs;
+            p.workerRoundTripMs += performance.now() - this.sentAt;
             for (const entry of s.top) keepTop(p.slowResolution, { row: e.data.rowIndex, ...entry });
             if (performance.now() - p.lastLog > 15000) {
               console.log('PROFILE ' + JSON.stringify({ seconds:(performance.now()-p.start)/1000, rows:p.rowsDone, pairs:p.pairs, pairSeconds:p.pairMs/1000 }));
@@ -113,7 +124,7 @@ async function main() {
           });
         }
         postMessage(message) {
-          const start = performance.now(); super.postMessage(message);
+          const start = this.sentAt = performance.now(); super.postMessage(message);
           if (window.profile) window.profile.postMs += performance.now() - start;
         }
       };
@@ -128,7 +139,7 @@ async function main() {
       observer.observe({ entryTypes: ['longtask'] });
       window.profileRun = async mode => {
         const p = window.profile = { start:performance.now(), lastLog:performance.now(), pairMs:0, pairs:0,
-          postMs:0, renderMs:0, workerResolveMs:0, workerCells:0, rowsDone:0,
+          postMs:0, renderMs:0, workerResolveMs:0, workerHandlerMs:0, workerRoundTripMs:0, workerCells:0, rowsDone:0,
           slowPairs:[], slowResolution:[], longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null };
         let lastBeat = performance.now();
         const timer = setInterval(() => { const t = performance.now(); p.heartbeatMaxMs = Math.max(p.heartbeatMaxMs,t-lastBeat); lastBeat=t; }, 50);
@@ -161,12 +172,13 @@ async function main() {
         window.profile=null;
         return p;
       };
-    }, { settings, prefilter });
+    }, { mode, settings, prefilter });
     // Let the version selector's queued main-card recalculation finish before timing a matrix.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     for (let i = 0; i < (repeat === 'reopen' ? 2 : 1); i++) {
       if (i) await page.evaluate(() => closeMatrixModal());
       console.log(`PROFILE start ${mode} ${settings} run ${i + 1}`);
+      if (profiler) await profiler.send('Profiler.start');
       let watchdog;
       let result;
       try {
@@ -176,6 +188,12 @@ async function main() {
         ]);
       } finally { clearTimeout(watchdog); }
       output.runs.push(result);
+      if (profiler) {
+        const { profile } = await profiler.send('Profiler.stop');
+        const filename = path.join(os.tmpdir(), `matrix-cpu-${mode}-${settings}-${Date.now()}.cpuprofile`);
+        fs.writeFileSync(filename, JSON.stringify(profile));
+        console.log('PROFILE CPU file ' + filename);
+      }
       const { longTasks, ...summary } = result;
       console.log('PROFILE result ' + JSON.stringify({ ...summary, longTasks: {
         count:longTasks.length, maxMs:Math.max(0,...longTasks), totalMs:longTasks.reduce((a,b)=>a+b,0) } }));

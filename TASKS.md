@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **F592** | Benchmark and optimize remaining end-to-end matrix cost toward <5 seconds, following F584's findings. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -130,26 +129,6 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## Matrix preparation and exact combat performance
-
-Scope is MoM 1.31 and shared infrastructure.
-Other builds wait for their ports; Warlord's larger roster informs scaling analysis, but its runtime
-cannot be verified before its executable calculation path exists.
-The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
-
-### F592 — Remaining matrix performance
-
-Category: **other**. Benchmark complete melee/ranged matrices with representative
-ordinary-damage and expensive Life Steal/Haste cases. Measure preparation, matchup queries,
-resolution, worker overhead and rendering separately, and report cold/warm scope and hardware.
-Use F584's findings and these measurements to optimize within the approved scope toward the
-end-to-end <5-second target; do not treat preparation speed alone as meeting it. Investigate
-the whole resolver rather than assuming Life Steal's mathematics explains the cost. A measured
-WebAssembly experiment is warranted only if evidence supports it and it fits the agreed project
-constraints. Completion: validated improvements and end-to-end measurements, or concrete
-further tasks for approval if the target still needs a larger rewrite. Verify Warlord itself
-only after its port runs; distinguish scaling estimates from actual Warlord timings.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

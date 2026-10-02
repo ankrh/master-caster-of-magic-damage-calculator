@@ -9,8 +9,17 @@ const cases = {
   hasteComplexThrownDefenderGaze: realm.PRESETS.hasteComplexThrownDefenderGaze,
   wraithGorgon: { aUnitName: 'Wraiths', bUnitName: 'Gorgons' },
   berserkerDeathKnight: { aUnitName: 'Berserkers', bUnitName: 'Death Knights' },
+  spearmenHasteWraith: { aUnitName: 'Barbarian Spearmen', bUnitName: 'Wraiths',
+    a: { abilities: { haste: true } }, b: { abilities: { haste: true } } },
 };
+// A named case can be isolated under node --cpu-prof without timing the whole instrument.
+const selected = process.argv[2];
+const repetitions = Number(process.argv[3] || 4);
+if ((selected && !Object.hasOwn(cases, selected)) || !Number.isInteger(repetitions) || repetitions < 1) {
+  throw new Error('Usage: node tools/solver_profile.js [case-name] [positive repetition count]');
+}
 for (const [name, preset] of Object.entries(cases)) {
+  if (selected && selected !== name) continue;
   const state = realm.presetToCardState(name, preset, { version: 'mom_1.31', origin: 'authored' });
   const click = realm.portResolvePrepared(realm.portPrepareCards(state.a, state.b, state.globals));
   if (!click.supported) {
@@ -19,7 +28,7 @@ for (const [name, preset] of Object.entries(cases)) {
   }
   const ms = [];
   let result;
-  for (let run = 0; run < 4; run++) {
+  for (let run = 0; run < repetitions; run++) {
     const start = performance.now();
     // Each resolution creates fresh complete-attack caches; warm runs only reuse JIT
     // compilation, immutable probability kernels and native preparation transitions.

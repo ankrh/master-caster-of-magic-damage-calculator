@@ -930,8 +930,8 @@ function dosPrepareUnit(state, side, context, options = {}) {
 function dosFreezePrepared(value, seen = new Set()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return value;
   seen.add(value);
-  // Typed arrays cannot be frozen. Preparation keeps private bytes for native decoding;
-  // matchup construction copies them alongside the native records.
+  // Typed arrays cannot be frozen. Preparation converts its unit-type bytes to an ordinary
+  // array before freezing them, so matchup queries can share the read-only table.
   if (ArrayBuffer.isView(value)) return value;
   for (const child of Object.values(value)) dosFreezePrepared(child, seen);
   return Object.freeze(value);
@@ -949,9 +949,12 @@ function dosMatchPreparedUnits(a, b, options = {}) {
   try {
     const context = a.context;
     const globals = context.globals;
-    const g = dosCopyPreparedValue(a.g);
-    delete g.unitPreparation;
-    delete g.preparationEntry;
+    // The unit-type table is immutable input. The per-unit arrays are constructed below,
+    // and preparation-only state is not part of the click. Copy only the remaining working
+    // state; copying the entire roster and then discarding unit snapshots costs every cell.
+    const { unit_types, unit_types_bytes, BATTLE_UNIT, _UNITS,
+      unitPreparation, preparationEntry, ...working } = a.g;
+    const g = { ...dosCopyPreparedValue(working), unit_types, unit_types_bytes };
     const units = { a: 0, b: 1 };
     g.BATTLE_UNIT = [dosCopyPreparedValue(a.battle), dosCopyPreparedValue(b.battle)];
     g._UNITS = [dosCopyPreparedValue(a.unit), dosCopyPreparedValue(b.unit)];

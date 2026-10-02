@@ -85,9 +85,12 @@ function portNotPorted(what) {
 }
 
 // The value a field of `width` bytes and signedness `sign` holds after a store of `value`.
+// Hot record stores defer diagnostic formatting until a value actually fails validation.
+function portDiagnostic(where) { return typeof where === 'function' ? where() : where; }
+
 function portWrapToField(value, field, where) {
   if (!Number.isInteger(value)) {
-    throw new Error(`put: ${where} would store ${JSON.stringify(value)}, which is not an integer.`);
+    throw new Error(`put: ${portDiagnostic(where)} would store ${JSON.stringify(value)}, which is not an integer.`);
   }
   const span = 2 ** (8 * field.width);
   let wrapped = ((value % span) + span) % span;
@@ -98,7 +101,7 @@ function portWrapToField(value, field, where) {
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`). Both readings agree on
     // [0, span/2), and a value outside it would be the port choosing one.
     if (value < 0 || value >= span / 2) {
-      throw new Error(`put: ${where} would store ${value}, and the field's signedness is `
+      throw new Error(`put: ${portDiagnostic(where)} would store ${value}, and the field's signedness is `
         + 'unresolved (F398), so the value it holds is not established.');
     }
   }
@@ -112,7 +115,7 @@ function portRecordFieldValue(value, layout, fieldName, where) {
     && ['hits', 'Extra_Hits', 'front_figure_damage'].includes(fieldName);
   if (integerHP) {
     if (!Number.isSafeInteger(value)) {
-      throw new Error(`put: ${where} would store ${value}, which is not a safe integer.`);
+      throw new Error(`put: ${portDiagnostic(where)} would store ${value}, which is not a safe integer.`);
     }
     return value;
   }
@@ -122,12 +125,18 @@ function portRecordFieldValue(value, layout, fieldName, where) {
 // A site must name the innermost ported routine on the stack: it says where the statement stands
 // in the reconstruction, and a statement cited to one routine but executed by another is a
 // citation that does not describe the code.
+const PORT_SITE_ROUTINES = new Map();
 function portCheckSite(what, site) {
-  if (typeof site !== 'string' || !/^[A-Za-z_][\w]*@(mom131|mom160|com1):0x[0-9A-F]+$/.test(site)) {
-    throw new Error(`${what} carries the site ${JSON.stringify(site)}; a site is `
-      + '<routine>@<build>:<address>.');
+  let routine = PORT_SITE_ROUTINES.get(site);
+  if (routine === undefined) {
+    if (typeof site !== 'string' || !/^[A-Za-z_][\w]*@(mom131|mom160|com1):0x[0-9A-F]+$/.test(site)) {
+      throw new Error(`${what} carries the site ${JSON.stringify(site)}; a site is `
+        + '<routine>@<build>:<address>.');
+    }
+    routine = site.slice(0, site.indexOf('@'));
+    PORT_SITE_ROUTINES.set(site, routine);
   }
-  const routine = site.slice(0, site.indexOf('@'));
+  // Parsing is reusable; the active caller still has to match on every write.
   const current = PORT_TRACE.stack[PORT_TRACE.stack.length - 1];
   if (routine !== current) {
     throw new Error(`${what}: the site ${site} names ${routine}, but the statement is executed `
@@ -193,17 +202,17 @@ function portStore(rec, fieldName, value, site, index) {
     throw new Error(`put: ${layout.family} has no field '${fieldName}' (${site}). A field the `
       + 'layout does not state is one the record collation leaves unresolved.');
   }
-  const where = `${layout.family}.${fieldName}${index === undefined ? '' : `[${index}]`} (${site})`;
+  const where = () => `${layout.family}.${fieldName}${index === undefined ? '' : `[${index}]`} (${site})`;
   let before;
   const after = portRecordFieldValue(value, layout, fieldName, where);
   if (field.count) {
     if (!Number.isInteger(index) || index < 0 || index >= field.count) {
-      throw new Error(`put: ${where} indexes an array of ${field.count} with ${index}.`);
+      throw new Error(`put: ${where()} indexes an array of ${field.count} with ${index}.`);
     }
     before = rec[fieldName][index];
     rec[fieldName][index] = after;
   } else {
-    if (index !== undefined) throw new Error(`put: ${where} indexes a scalar field.`);
+    if (index !== undefined) throw new Error(`put: ${where()} indexes a scalar field.`);
     before = rec[fieldName];
     rec[fieldName] = after;
   }
