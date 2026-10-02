@@ -9,7 +9,7 @@
 // All contribute that byte to their controller's maxima (131:0x9A9E7..0x9AA70).
 // Load_Battle_Unit copies it to Poison_Strength (+0x42) when Poison is set, clearing the
 // original except for Multiple Gaze (131:0x8EC27..0x8EC4A). Poison's loop reads the copy.
-// PROVENANCE[specialSharedByte]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:9b2c29f9c80f922be6337abd | Reference docs/DOS reconstructed/combat.c@span:22:8606f1b6c8ad49544a9328a8 | Reference docs/DOS reconstructed/combat.c@span:30:7e5ed5c29daa27913922eaa2 | Reference docs/DOS reconstructed/combat.c@span:19:5e7ba60738826afd88e023c6 | Reference docs/DOS reconstructed/unitcalc.c@span:9:9ffc9a3dc2b8749dcf4a9e15 | Reference docs/DOS reconstructed/combat.c@span:22:843215602c719ec2e4553596
+// PROVENANCE[specialSharedByte]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:9b2c29f9c80f922be6337abd | Reference docs/DOS reconstructed/combat.c@span:22:8606f1b6c8ad49544a9328a8 | Reference docs/DOS reconstructed/combat.c@span:30:7e5ed5c29daa27913922eaa2 | Reference docs/DOS reconstructed/combat.c@span:19:1cb739b785371b82c2d5d240 | Reference docs/DOS reconstructed/unitcalc.c@span:9:9ffc9a3dc2b8749dcf4a9e15 | Reference docs/DOS reconstructed/combat.c@span:22:843215602c719ec2e4553596
 // ENGINE-CLAIM[specialSharedByte]
 // This list joins those consumers for the card's shared value and flags. Its third element
 // converts that value to each calculator ability's sign. Holy Bonus and Resistance to All
@@ -30,7 +30,7 @@ const DOS_SPECIAL_CONSUMERS = [
 
 // MoM 1.31 selects Stoning, Multiple and Death Gaze with ranged_type 103, 104 and 105.
 // Their kill loops use Spec_Att_Attrib; Multiple Gaze also adds the automatic-damage flag.
-// PROVENANCE[specialGazeTypes]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:22:aba2cb8696865380361abd46 | Reference docs/DOS reconstructed/combat.c@span:8:36444bb08a835ae8f530a9dd
+// PROVENANCE[specialGazeTypes]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:8:36444bb08a835ae8f530a9dd
 // ENGINE-CLAIM[specialGazeTypes]
 // These keys use the card's shared strength/type input rather than separate DOS controls.
 const DOS_GAZE_KEYS = ['stoningGaze', 'deathGaze', 'doomGaze'];
@@ -44,7 +44,7 @@ function dosSpecialIsActive(version) {
 // (131:0x99F5A..0x9A57E). Automatic damage jumps over attack rolls, Blur and defense
 // (131:0x9A1E6..0x9A204); the target's Black Sleep sets that flag (131:0x99EBD).
 // The gaze kill loops run before the Figs loop and consult no defense.
-// PROVENANCE[specialGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34 | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:22:aba2cb8696865380361abd46 | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b | Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:20:c906572ff36f0d0682bbcc6c
+// PROVENANCE[specialGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34 | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b | Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:20:c906572ff36f0d0682bbcc6c
 // ENGINE-CLAIM[specialGazeDefense]
 // The builder and the base-roll hover chain ask this same predicate about the supplied
 // conventional component. A pure kill or automatic-damage component exposes no defense chain.
@@ -72,7 +72,7 @@ function buildGazeDist(atk, def, atkAlive, defAlive, defRemHP, deathFail, doomSt
   // Cur_Figures. Each failed roll adds the target's hits: Stoning to local_damage[2], Death
   // to local_damage[0] (131:0x99D73..0x99EAE). BU_ApplyDamage sums the buckets before
   // dividing by hits and limiting figure loss to Cur_Figures (131:0x87399..0x874D3).
-  // PROVENANCE[specialIndependentGazeKills]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:22:aba2cb8696865380361abd46 | Reference docs/DOS reconstructed/combat.c@span:10:aac541683497ff7d56bd6318 | Reference docs/DOS reconstructed/combat.c@span:18:b8651823e3e56408ebfa6f97
+  // PROVENANCE[specialIndependentGazeKills]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:10:aac541683497ff7d56bd6318 | Reference docs/DOS reconstructed/combat.c@span:18:b8651823e3e56408ebfa6f97
   // ENGINE-CLAIM[specialIndependentGazeKills]
   // Convolve Death here; gazeCallCompute (`combat_phases.js`) routes Stoning through the
   // irreversible-damage rider channel and gives it a separate histogram.
@@ -85,7 +85,7 @@ function buildGazeDist(atk, def, atkAlive, defAlive, defRemHP, deathFail, doomSt
 // Each MoM 1.31 gaze kill loop rolls once per defending Cur_Figures and charges hits per
 // failure (131:0x99D97..0x99EAE). This PMF sums those independent charges; it leaves Stoning
 // and Death separate so the caller can assign their damage buckets and histograms.
-// PROVENANCE[specialGazeKillDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:22:aba2cb8696865380361abd46
+// PROVENANCE[specialGazeKillDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b
 // ENGINE-CLAIM[specialGazeKillDamage]
 function buildGazeKillDist(def, defAlive, defRemHP, fail) {
   if (defAlive <= 0 || defRemHP <= 0) return [1];

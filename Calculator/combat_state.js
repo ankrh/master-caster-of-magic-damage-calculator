@@ -371,7 +371,7 @@ function shownDamage(damage, cap) {
 }
 
 // ENGINE-CLAIM[stateTargetRecordFigures]
-// PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:6237b53fd93264a40839cdea | Reference docs/DOS reconstructed/combat.c@span:21:09f28750c772342e43927ff8 | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
+// PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:21:50ae295c7c9e8a31e5298add | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
 // MoM 1.31's gaze kill loops and Cause Fear count the target's record `Cur_Figures`.
 // `BU_AttackTarget` keeps the attack calls' damage pending in its arrays, so that pending
 // damage has not reduced the target record when these loops read it. The call's own figure

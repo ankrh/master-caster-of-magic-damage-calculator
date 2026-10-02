@@ -734,7 +734,7 @@ function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
 }
 
 // ENGINE-CLAIM[runRangedHasteGate]
-// PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:33:039780905bb80368399a0230 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
+// PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:33:ead97363c25b6d39330c2697 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
 // `BU_AttackTarget`'s 1.31 Haste repeat gate on a ranged exchange (`combat.c`:4309-4333): whether
 // the second `BU_ProcessAttack` call (131:0x9944B) is made. The magic test reads battle unit 3's
 // `ranged_type`, the index the damage loop leaves (131:0x9936C), which is taken as not magic

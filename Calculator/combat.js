@@ -83,7 +83,7 @@ function resolveSupportedCombat(a, b, opts) {
 
   // MoM 1.31 Haste can repeat the ranged volley after its resource gate, repeats
   // thrown/breath below the gaze types, and repeats both melee and counterattack.
-  // PROVENANCE[resolveHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:732ed1dee04cb164c684fce8 | Reference docs/DOS reconstructed/combat.c@span:15:a4b4bd5d8020c411ecdd2061 | Reference docs/DOS reconstructed/combat.c@span:14:096d6fd9d6459b1e8f5e50b4 | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
+  // PROVENANCE[resolveHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:0141d4ddac75745296b8cd29 | Reference docs/DOS reconstructed/combat.c@span:15:a4b4bd5d8020c411ecdd2061 | Reference docs/DOS reconstructed/combat.c@span:14:096d6fd9d6459b1e8f5e50b4 | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
   // ENGINE-CLAIM[resolveHaste]
   const aHaste = D.aHaste;
   const bHaste = D.bHaste;
@@ -153,7 +153,7 @@ function resolveSupportedCombat(a, b, opts) {
   // MoM 1.31 Invulnerability subtracts 2 after each conventional defense roll
   // (131:0x9A2C9). The automatic-damage branch bypasses that subtraction; gaze
   // kill rolls write their damage before it.
-  // PROVENANCE[resolveInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:24:80257eb59bee7ad9b7162326
+  // PROVENANCE[resolveInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:24:6d5d31acad9fd8f1011fcc59
   // ENGINE-CLAIM[resolveInvulnerability]
   const aInvulnBonus = D.aInvulnBonus;
   const bInvulnBonus = D.bInvulnBonus;
@@ -205,7 +205,7 @@ function resolveSupportedCombat(a, b, opts) {
   const bGazeDoomStrP = (b.effectiveDoomGaze || 0) > 0 ? b.effectiveDoomGaze : 0;
   // The stoning and death gaze loops run before the attack-strength abort
   // (131:0x99D73..0x99ED4), with their own type and immunity gates.
-  // PROVENANCE[resolveGazeBeforeStrength]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:24:80257eb59bee7ad9b7162326 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // PROVENANCE[resolveGazeBeforeStrength]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:24:6d5d31acad9fd8f1011fcc59 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
   // ENGINE-CLAIM[resolveGazeBeforeStrength]
   const aStoningGazeActiveP = D.aGazeKill.stoningActive;
   const bStoningGazeActiveP = D.bGazeKill.stoningActive;
@@ -251,7 +251,7 @@ function resolveSupportedCombat(a, b, opts) {
   // BU_ProcessAttack can make an Immolation Fireball call before its strength
   // abort, gated by source Immolation and target Magic Immunity. dosClickContext
   // partitions those calls by phase; an automatic spell has no defense-roll chain.
-  // PROVENANCE[resolveImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // PROVENANCE[resolveImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
   // ENGINE-CLAIM[resolveImmolation]
   const bImmChain = D.bImmChain;
   const aImmChain = D.aImmChain;
@@ -413,7 +413,7 @@ function resolveSupportedCombat(a, b, opts) {
     // Gaze kill loops write their damage independently of conventional defense.
     // Black Sleep adds Doom to the conventional component, whose automatic-damage
     // branch bypasses defense. gazeConsultsDefense selects the row's hover chain.
-    // PROVENANCE[resolveGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:4c7764d2c6980aae84363534 | Reference docs/DOS reconstructed/combat.c@span:24:80257eb59bee7ad9b7162326 | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
+    // PROVENANCE[resolveGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:24:6d5d31acad9fd8f1011fcc59 | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
     // ENGINE-CLAIM[resolveGazeDefense]
     const gazeDefenseChainForRow = (gazer, targetSleep, chain) =>
       (gazeConsultsDefense(gazer, targetSleep) ? chain : null);
@@ -718,7 +718,7 @@ function resolveSupportedCombat(a, b, opts) {
   const aTouchR = D.aTouchShared;
   // The ranged call reaches the Immolation gate before its strength abort
   // (131:0x99D57..0x99D70, 0x99ED4). Query it against the defender's record.
-  // PROVENANCE[resolveRangedImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // PROVENANCE[resolveRangedImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
   // ENGINE-CLAIM[resolveRangedImmolation]
   const aImmDistR = !(D.aImm.ranged && aAlive > 0 && bAlive > 0 && bRemHP > 0) ? null
     : dosSpellDamageDist(D.aImm.ranged, combatHealStateFromUnit(b));
@@ -733,7 +733,7 @@ function resolveSupportedCombat(a, b, opts) {
   // BU_AttackTarget's Haste repeat is gated on its mana/ammunition branch and
   // Can_Attack_Again. dosHasteRangedRepeat publishes that gate; repeatTouchAttack
   // combines the second call's damage and riders with the first.
-  // PROVENANCE[resolveRangedHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:732ed1dee04cb164c684fce8 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
+  // PROVENANCE[resolveRangedHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:0141d4ddac75745296b8cd29 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
   // ENGINE-CLAIM[resolveRangedHaste]
   const hasteDoublesRanged = D.aHasteRangedRepeat
     && a.rtb > 0 && aAlive > 0 && bRemHP > 0;

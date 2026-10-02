@@ -198,7 +198,7 @@ function dosTouchParams(call, wantChains) {
 // Cur_Figures; failed saves add hits to local_damage[2]/[0]. Magic Immunity skips both
 // loops; each loop also tests its own immunity. The strength <= 0 exit follows them,
 // before the per-Figs loop can flush local_damage (131:0x99D3F..0x99ED4, 0x9A544).
-// PROVENANCE[phaseGazeBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:23:2b170fa08a32c36d1dd53439 | Reference docs/DOS reconstructed/combat.c@span:24:54c7896836675be6b5a5f1cc | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
+// PROVENANCE[phaseGazeBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:23:b64f541b20c4ed8453756665 | Reference docs/DOS reconstructed/combat.c@span:24:aca86b95ad5185ec9f42760a | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
 // ENGINE-CLAIM[phaseGazeBooking]
 // Keep placement separate from booked failure chance: a reached roll draws at zero
 // when its call exits without booking damage. The stoning chain names its own rider.
@@ -629,7 +629,7 @@ function dosClickContext(a, b, isRanged, wantChains) {
   // MoM 1.31 BU_ProcessAttack's Immolation Fireball call writes local_damage before
   // the strength <= 0 exit. The per-Figs loop flushes those buckets into damage_types,
   // so that early exit books none of the spell damage (131:0x99D6B, 0x99ED4, 0x9A544).
-  // PROVENANCE[phaseImmolationBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:22a5ea1bca15238894533419 | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
+  // PROVENANCE[phaseImmolationBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
   // ENGINE-CLAIM[phaseImmolationBooking]
   // Mark a published spell with its enclosing call's exit. One target's published spell
   // queries use the same defense inputs, so the first live chain serves its phases.

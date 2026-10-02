@@ -513,7 +513,7 @@ const BU_Apply_Hero_Abilities = portRoutine('BU_Apply_Hero_Abilities', (g, unit_
 
 // --- BU_Apply_Hero_Items(si, bu) -- unitcalc.c [R6.1e]; empty equipment only ---
 // ENGINE-CLAIM[heroEmptyEquipment]
-// PROVENANCE[heroEmptyEquipment]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:fea173071e26e5a795688488
+// PROVENANCE[heroEmptyEquipment]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:bfedc026ac2dac41e25003e6
 const BU_Apply_Hero_Items = portRoutine('BU_Apply_Hero_Items', (g, si, bu) => {
   dosAssertBuild(g, 'BU_Apply_Hero_Items');
   put(bu, 'item_enchantments', 0, 'BU_Apply_Hero_Items@mom131:0x8DBDB');
@@ -538,7 +538,7 @@ const BU_HitPoints = portRoutine('BU_HitPoints', (g, si) => {
   if (unit.enchantments & UE_BLACK_CHANNELS) hits++;           // 0x8E6ED, 0x8E6EF
   if (unit.enchantments & UE_LION_HEART) hits += 3;            // 0x8E70D, 0x8E70F
   // ENGINE-CLAIM[heroHitPointPrerequisites]
-  // PROVENANCE[heroHitPointPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:32:ebcd29d76ec0b293688684af
+  // PROVENANCE[heroHitPointPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:32:9e155c400dbe87e32f750c81
   if (unit.Hero_Slot > HERO_SLOT_NONE) {                       // 0x8E724
     if (level > 0) hits++;                                    // 131:0x8E729..0x8E72F
     if (dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_CONSTITUTION) {
@@ -612,7 +612,7 @@ const BU_Apply_Battlefield_Effects = portRoutine('BU_Apply_Battlefield_Effects',
   add('defense', lowByte(g.holy_bonus.value[controller]), '0x90158');
   add('Gold_Defense', lowByte(g.holy_bonus.value[controller]), '0x9017B');
   // ENGINE-CLAIM[heroEmptyItemHaste]
-  // PROVENANCE[heroEmptyItemHaste]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:82b9be13eb9bd65c6d25e9d2
+  // PROVENANCE[heroEmptyItemHaste]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:74a0ffafeeff00592019ac71
   if (g._UNITS[si].Hero_Slot > HERO_SLOT_NONE) {               // 131:0x9019E
     for (let i = 0; i < HERO_ITEM_SLOTS; i++) {                // 131:0x901B5..0x90234
       if (dosHeroSlot(g, g._UNITS[si]).Items[i] > ITEM_SLOT_EMPTY) { // 131:0x901B9..0x901F8

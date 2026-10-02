@@ -3720,7 +3720,7 @@ void __far Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing, int16_t te
                                          131:0x7FD99..0x7FDC0  160:=  com1:= */
     if ((int8_t)bu->front_figure_damage < 0) {
                                       /* JL ->0x7FDD7, negative handler;
-                                         131:0x7FDC0  160:=  com1:= */
+                                         131:0x7FDC0,0x7FDD2  160:=  com1:= */
         top_figure_damage = (int8_t)bu->front_figure_damage;
                                       /* CBW sign extension;
                                          131:0x7FDD7..0x7FDEC  160:=  com1:= */
@@ -3788,12 +3788,12 @@ void __far Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing, int16_t te
     }
     top_figure_damage = abs(top_figure_damage);
                                       /* lcall 0000:02C8 ->0x02CC8;
-                                         131:0x7FE7D..0x7FE89  160:=  com1:= */
+                                         131:0x7FE7D, call 0x7FE80..0x7FE89  160:=  com1:= */
 
 #if BUILD == MOM131
     if ((int16_t)(int8_t)bu->Max_Figures <= top_figure_damage) {
                                       /* signed compare; JG ->0x7FEE2;
-                                         131:0x7FE89..0x7FEA0  160:—  com1:— */
+                                         131:0x7FE89,0x7FE9E..0x7FEA0  160:—  com1:— */
         int16_t extra_per_figure =
             top_figure_damage / (int16_t)(int8_t)bu->Max_Figures;
                                       /* CWD / signed IDIV BX;
@@ -3840,7 +3840,7 @@ void __far Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing, int16_t te
 #else /* COM1 */
     if ((int16_t)(int8_t)bu->Max_Figures <= top_figure_damage) {
                                       /* signed threshold; JG ->0x7FEE2;
-                                         131:—  160:—  com1:0x7FE89..0x7FEA0 */
+                                         131:—  160:—  com1:0x7FE89,0x7FE9E..0x7FEA0 */
         int16_t extra_per_figure =
             top_figure_damage / (int16_t)(uint8_t)bu->Max_Figures;
                                       /* zero-extended divisor, CWD / signed IDIV CX;
@@ -3863,9 +3863,9 @@ void __far Battle_Unit_Heal(int16_t battle_unit_idx, int16_t healing, int16_t te
     saved_movement = (int8_t)bu->movement_points;
                                       /* 131:0x7FEE2..0x7FEF7  160:=  com1:= */
     BU_Construct(bu);                /* lcall 03A0:003E ->0x8EDFD;
-                                         131:0x7FEF7..0x7FF10  160:=  com1:= */
+                                         131:0x7FEF7, call 0x7FF09..0x7FF10  160:=  com1:= */
     BU_Apply_Battlefield_Effects(bu);/* lcall 03A0:0052 ->0x8FF09;
-                                         131:0x7FF10..0x7FF29  160:=  com1:= */
+                                         131:0x7FF10, call 0x7FF22..0x7FF29  160:=  com1:= */
     bu->movement_points = (int8_t)saved_movement;
                                       /* 131:0x7FF29..0x7FF3D  160:=  com1:= */
 }                                     /* POP DI/SI, frame teardown, RETF;
@@ -3958,13 +3958,13 @@ com1_after_toblock_helper:
         leadership_candidate = 0;     /* 131:0x9A973  160:0x9A975  com1:= */
 
         if ((int8_t)bu->status != BUS_ACTIVE)
-            continue;                 /* 131:0x9A978..0x9A98C  160:=  com1:= */
+            continue;                 /* 131:0x9A978,0x9A98A..0x9A98C  160:=  com1:= */
 
 #if BUILD == MOM131
         if (combat_structure == COMBAT_STRUCTURE_CITY
                                       /* 131:0x9A98F  160:—  com1:— */
             && (int8_t)bu->controller_idx == _combat_defender_player) {
-                                      /* 131:0x9A995  160:—  com1:— */
+                                      /* 131:0x9A995,0x9A9AB  160:—  com1:— */
             bu->defense = (int8_t)(bu->defense + 3);
                                       /* byte add/store 131:0x9A9AD..0x9A9CF */
         }
@@ -3972,9 +3972,9 @@ com1_after_toblock_helper:
         if (combat_structure == COMBAT_STRUCTURE_CITY
                                       /* 131:—  160:0x9A98F  com1:0x9A98F */
             && (battlefield->walled != 0 || battlefield->wall_of_fire != 0)
-                                      /* 131:—  160:0x9A995  com1:0x9A995 */
+                                      /* 131:—  160:0x9A995,0x9A9AC  com1:0x9A995,0x9A9AC */
             && (int8_t)bu->controller_idx == _combat_defender_player) {
-                                      /* 131:—  160:0x9A9AE  com1:0x9A9AE */
+                                      /* 131:—  160:0x9A9AE,0x9A9C4  com1:0x9A9AE,0x9A9C4 */
             bu->defense = (int8_t)(bu->defense + 2);
                                       /* 131:—  160:0x9A9C6  com1:0x9A9C6 */
         }
@@ -3984,18 +3984,18 @@ com1_after_toblock_helper:
                                       /* 131:0x9A9D3  160:=  com1:0x9A9CB */
 
         if ((bu->Attribs_2 & BU_ATTRIBS2_HOLY_BONUS) != 0
-                                      /* 131:0x9A9E7  160:=  com1:0x9A9F8 */
+                                      /* 131:0x9A9E7,0x9A9F9  160:=  com1:0x9A9F8,0x9AA0A */
             && (int16_t)(int8_t)bu->Spec_Att_Attrib
-               > holy_bonus[controller]) {
+               > holy_bonus[controller]) { /* 131:0x9AA1A  160:=  com1:0x9AA1E */
             holy_bonus[controller] =
                 (int8_t)bu->Spec_Att_Attrib;
                                       /* 131:0x9AA1C  160:=  com1:0x9AA20 */
         }
 
         if ((bu->Attribs_2 & BU_ATTRIBS2_RESIST_ALL) != 0
-                                      /* 131:0x9AA3B  160:=  com1:0x9AA3F */
+                                      /* 131:0x9AA3B,0x9AA4D  160:=  com1:0x9AA3F,0x9AA51 */
             && (int16_t)(int8_t)bu->Spec_Att_Attrib
-               > battlefield_resist_prayer_max[controller]) {
+               > battlefield_resist_prayer_max[controller]) { /* 131:0x9AA6E  160:=  com1:0x9AA72 */
             battlefield_resist_prayer_max[controller] =
                 (int8_t)bu->Spec_Att_Attrib;
                                       /* 131:0x9AA70  160:=  com1:0x9AA74 */
@@ -4077,7 +4077,7 @@ com1_after_toblock_helper:
                                          131:—  160:0x9AAFD  com1:— */
                 v = (int16_t)(v + ((uint16_t)v >> 1));
                                       /* 131:—  160:0x9AB02  com1:— */
-            if (v > battlefield_resist_prayer_max[controller]) {
+            if (v > battlefield_resist_prayer_max[controller]) { /* 131:0x9AA6E  160:=  com1:0x9AA72 */
                                       /* 131:—  160:0x9AB06  com1:— */
                 battlefield_resist_prayer_max[controller] = v;
                                       /* 131:—  160:0x9AB4D  com1:— */
@@ -4110,7 +4110,7 @@ com1_after_toblock_helper:
                         | ((uint8_t)level_plus_one >> 1));
                                       /* INC AX then SHR AL only; 131:—  160:—
                                          com1:0x9AAE7..0x9AAED */
-            if (v > battlefield_resist_prayer_max[controller]) {
+            if (v > battlefield_resist_prayer_max[controller]) { /* 131:0x9AA6E  160:=  com1:0x9AA72 */
                                       /* 131:—  160:—  com1:0x9AAF0 */
                 battlefield_resist_prayer_max[controller] = v;
                                       /* 131:—  160:—  com1:0x9AB02 */
@@ -4191,7 +4191,7 @@ com1_after_toblock_helper:
                         | (uint8_t)(half + (half >> 1)));
                                       /* AL-only shifts/add preserve AH; 131:—  160:—
                                          com1:0x9ABD3..0x9ABDC */
-            if (v > battlefield_resist_prayer_max[controller]) {
+            if (v > battlefield_resist_prayer_max[controller]) { /* 131:0x9AA6E  160:=  com1:0x9AA72 */
                                       /* 131:—  160:—  com1:0x9ABE3 */
                 battlefield_resist_prayer_max[controller] = v;
                                       /* 131:—  160:—  com1:0x9ABF5 */
@@ -4545,7 +4545,7 @@ void __far BU_AttackTarget(int16_t attacker_battle_unit_idx,
                                       /* 131:0x993BF..0x993D4  160:—  com1:— */
                 Can_Attack_Again = 1; /* 131:0x993D8  160:—  com1:— */
             }
-        } else if ((int8_t)_battle_units[attacker_battle_unit_idx].ammo > 1) {
+        } else if ((int8_t)_battle_units[attacker_battle_unit_idx].ammo > 1) { /* 131:0x993F1 */
             Can_Attack_Again = 1;     /* 131:0x993F3  160:—  com1:— */
             --_battle_units[attacker_battle_unit_idx].ammo;
                                       /* 131:0x99405..0x9941A  160:—  com1:— */
@@ -4575,7 +4575,7 @@ void __far BU_AttackTarget(int16_t attacker_battle_unit_idx,
                                       /* 131:—  160:0x993BF..0x993D4  com1:— */
                 Can_Attack_Again = 1; /* 131:—  160:0x993D8  com1:— */
             }
-        } else if ((int8_t)_battle_units[attacker_battle_unit_idx].ammo > 1) {
+        } else if ((int8_t)_battle_units[attacker_battle_unit_idx].ammo > 1) { /* 160:0x993F1 */
             Can_Attack_Again = 1;     /* 131:—  160:0x993F3  com1:— */
             --_battle_units[attacker_battle_unit_idx].ammo;
                                       /* 131:—  160:0x99405..0x9941A  com1:— */
@@ -4597,7 +4597,7 @@ void __far BU_AttackTarget(int16_t attacker_battle_unit_idx,
             }
         }
 com1_ammo_path:
-        if ((int8_t)_battle_units[attacker_battle_unit_idx].ammo > 1) {
+        if ((int8_t)_battle_units[attacker_battle_unit_idx].ammo > 1) { /* com1:0x993F1 */
             Can_Attack_Again = 1;     /* 131:—  160:—  com1:0x993F3 */
             --_battle_units[attacker_battle_unit_idx].ammo;
                                       /* 131:—  160:—  com1:0x99405..0x9941A */
@@ -4810,7 +4810,7 @@ com1_ammo_path:
     if ((_battle_units[attacker_battle_unit_idx].attack_attributes & ATT_FIRST_STRIKE)
         && !(_battle_units[defender_battle_unit_idx].Abilities
              & UA_NEGATE_FIRST_STRIKE))
-        goto attacker_haste_repeat;   /* 131:0x998A9..0x998C7  160:0x998A9..0x998C7
+        goto attacker_haste_repeat;   /* 131:0x998A9,0x998C5..0x998C7  160:0x998A9,0x998C5..0x998C7
                                          com1:— */
 #else
 com1_ordinary_dispatch:
@@ -5144,7 +5144,7 @@ ranged_channel_done:
                                       /* 131:0x99D57..0x99D5C  160:—  com1:— */
             Apply_Battle_Unit_Damage_From_Spell(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
                               MOM_IMMOLATION_STRENGTH);
-                                      /* 131:0x99D5E..0x99D70  160:—  com1:— */
+                                      /* 131:0x99D5E, call 0x99D6B..0x99D70  160:—  com1:— */
         }
 #elif BUILD == CP160
         if (attack_mode <= am_Melee)  /* 131:—  160:0x99D3D..0x99D41  com1:— */
@@ -5153,7 +5153,7 @@ ranged_channel_done:
                                       /* 131:—  160:0x99D57..0x99D5C  com1:— */
                 Apply_Battle_Unit_Damage_From_Spell(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
                                   MOM_IMMOLATION_STRENGTH);
-                                      /* 131:—  160:0x99D5E..0x99D70  com1:— */
+                                      /* 131:—  160:0x99D5E, call 0x99D6B..0x99D70  com1:— */
             }
         }
 #else
@@ -5205,7 +5205,7 @@ ranged_channel_done:
                                   -abs((int8_t)_battle_units[attacker_battle_unit_idx]
                                            .Spec_Att_Attrib),
                                   sbr_Nature) > 0)
-                                      /* 131:0x99D9E..0x99DE0  160:=  com1:= */
+                                      /* 131:0x99D9E..0x99DE0; calls 0x99DB4,0x99DD2,0x99DD8  160:=  com1:= */
                         local_damage[2] +=
                             (int8_t)_battle_units[defender_battle_unit_idx].hits;
                                       /* 131:0x99DEF..0x99DF4  160:=  com1:= */
@@ -5229,7 +5229,7 @@ ranged_channel_done:
                                   -abs((int8_t)_battle_units[attacker_battle_unit_idx]
                                            .Spec_Att_Attrib),
                                   sbr_Death) > 0)
-                                      /* 131:0x99E3C..0x99E7F  160:=  com1:= */
+                                      /* 131:0x99E3C..0x99E7F; calls 0x99E53,0x99E71,0x99E77  160:=  com1:= */
                         local_damage[0] +=
                             (int8_t)_battle_units[defender_battle_unit_idx].hits;
                                       /* 131:0x99E8E..0x99E93  160:=  com1:= */

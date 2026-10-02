@@ -1634,23 +1634,23 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
     hero_slot = (int8_t)_UNITS[si].Hero_Slot;     /* 131:0x8DC1B..0x8DC20  160:=  com1:= */
     if (hero_slot == HERO_SLOT_NONE)              /* 131:0x8DC23/0x8DC27 ->0x8DC30  160:=
                                                      com1:0x8DC23/0x8DC27 ->0x8DC30 */
-        return 0UL;                               /* 0x8DC29..0x8DC2D ->0x8E033 */
+        return 0UL;                               /* 131:0x8DC29..0x8DC2D ->0x8E033  160:=  com1:= */
 
-    for (slot = 0; slot < 3; slot++) {            /* 0x8DC3A..0x8DC3F; 0x8E00E ->0x8E013 */
-        item = players[owner].Heroes[hero_slot].Items[slot]; /* 0x8DC3F..0x8DC7D */
+    for (slot = 0; slot < 3; slot++) {            /* 131:0x8DC3A..0x8DC3F; 0x8E00E ->0x8E013  160:=  com1:= */
+        item = players[owner].Heroes[hero_slot].Items[slot]; /* 131:0x8DC3F..0x8DC7D  160:=  com1:= */
         if (item == ITEM_SLOT_EMPTY)              /* 131:0x8DC59/0x8DC5E ->0x8DC63  160:=
                                                      com1:0x8DC59/0x8DC5E ->0x8DC63 */
-            continue;                             /* 0x8DC60 ->0x8E00A */
+            continue;                             /* 131:0x8DC60 ->0x8E00A  160:=  com1:= */
         BU_Apply_Item_Powers(item, bu);           /* call 131:0x8DC8A ->0x8E039  160:=
                                                      com1:0x8DC8A ->0x8E039 */
 
         if (_ITEMS[item].type == it_Shield)       /* 131:0x8DC9D/0x8DCA2 ->0x8DCB5  160:=
                                                      com1:0x8DC9D/0x8DCA2 ->0x8DCB5 */
-            bu->Abilities |= UA_LARGESHIELD;      /* 0x8DCB1 */
+            bu->Abilities |= UA_LARGESHIELD;      /* 131:0x8DCB1  160:=  com1:= */
         if ((uint8_t)bu->mana_max > 0)            /* 131:0x8DCB8/0x8DCBD ->0x8DCD7  160:=
                                                      com1:0x8DCB8/0x8DCBD ->0x8DCD7 */
-            bu->mana_max += _ITEMS[item].spell_skill; /* 0x8DCD3 */
-        bu->defense += _ITEMS[item].defense;      /* 0x8DCEB */
+            bu->mana_max += _ITEMS[item].spell_skill; /* 131:0x8DCD3  160:=  com1:= */
+        bu->defense += _ITEMS[item].defense;      /* 131:0x8DCEB  160:=  com1:= */
 
 #if BUILD == MOM131
         bu->Gold_Defense += _ITEMS[item].defense;    /* 131:0x8DD03 */
@@ -1662,9 +1662,9 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
             uint8_t resistance;
             uint16_t powers_hi;
             bu->Gold_Defense += _ITEMS[item].defense; /* 160:0x8DCEF  com1:0x8DCEF */
-            if (_ITEMS[item].Powers & IP_MERGING)     /* 0x8DD02; je 0x8DD08 ->0x8DD0D */
-                move_bits |= MV_MERGING;              /* 0x8DD0A */
-            resistance = _ITEMS[item].resistance;     /* 0x8DD0D */
+            if (_ITEMS[item].Powers & IP_MERGING)     /* 160:0x8DD02; je 0x8DD08 ->0x8DD0D   com1:0x8DD02,0x8DD08,0x8DD0D */
+                move_bits |= MV_MERGING;              /* 160:0x8DD0A   com1:0x8DD0A */
+            resistance = _ITEMS[item].resistance;     /* 160:0x8DD0D   com1:0x8DD0D */
 #if BUILD == COM1
             if (_ITEMS[item].Powers & IP_COM1_TELEPORTATION)
                                                     /* com1:0x8DD11; je 0x8DD17 ->0x8DD1C */
@@ -1672,28 +1672,28 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
 #else
             /* 160:0x8DD11 `26 F7 47 2E 00 20`; 0x8DD17 `EB 03` makes 0x8DD19 dead. */
 #endif
-            powers_hi = IP_HIGH_WORD(_ITEMS[item].Powers); /* push 0x8DD20 */
+            powers_hi = IP_HIGH_WORD(_ITEMS[item].Powers); /* push 160:0x8DD20   com1:0x8DD20 */
 #if BUILD == CP160
             bu->movement_points += _ITEMS[item].moves2; /* 160:0x8DD27 */
 #else
             /* com1:0x8DD27..0x8DD2B is four NOP bytes. */
 #endif
-            *((uint8_t far *)bu + BU_OFF_MOVE_FLAGS_LO) |= move_bits; /* 0x8DD2B */
-            bu->resist += resistance;                    /* 0x8DD2F */
-            bu->Gold_Resist += resistance;               /* 0x8DD33 */
+            *((uint8_t far *)bu + BU_OFF_MOVE_FLAGS_LO) |= move_bits; /* 160:0x8DD2B   com1:0x8DD2B */
+            bu->resist += resistance;                    /* 160:0x8DD2F   com1:0x8DD2F */
+            bu->Gold_Resist += resistance;               /* 160:0x8DD33   com1:0x8DD33 */
 #if BUILD == COM1
             if (powers_hi & IP_HIGH_WORD(IP_COM1_INNER_FIRE)) {
-                                                        /* 0x8DD38; je 0x8DD3C ->0x8DD49 */
+                                                        /* com1:0x8DD38; je 0x8DD3C ->0x8DD49 */
                 *((uint8_t far *)bu + BU_OFF_ATTRIBS_1_LO) |=
-                    USA_IMMUNITY_FIRE | USA_IMMUNITY_COLD; /* raw 0x11; 0x8DD3E */
+                    USA_IMMUNITY_FIRE | USA_IMMUNITY_COLD; /* raw 0x11; com1:0x8DD3E */
                 bu->Attribs_2 |= USA2_IMMOLATION;       /* emitted as unaligned word OR 0x0800;
-                                                           Attribs_2 |= 0x08; 0x8DD43 */
+                                                           Attribs_2 |= 0x08; com1:0x8DD43 */
             }
             if (powers_hi & IP_HIGH_WORD(IP_COM1_DIVINE_PROTECTION)) {
-                                                        /* 0x8DD49; je 0x8DD4D ->0x8DD59 */
-                *((uint8_t far *)bu + BU_OFF_ATTRIBS_1_LO) |= USA_IMMUNITY_DEATH; /* 0x8DD4F */
+                                                        /* com1:0x8DD49; je 0x8DD4D ->0x8DD59 */
+                *((uint8_t far *)bu + BU_OFF_ATTRIBS_1_LO) |= USA_IMMUNITY_DEATH; /* com1:0x8DD4F */
                 bu->Attribs_1 |= USA_LUCKY;             /* emitted as unaligned word OR 0x0004;
-                                                           0x8DD54 */
+                                                           com1:0x8DD54 */
             }
 #else
             /* 160:0x8DD38 `F7 C1 00 08; EB 0B` and 0x8DD49 `F7 C1 00 01; EB 0A`:
@@ -1706,22 +1706,22 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
             /* 131:0x8DD61/0x8DD75 ->0x8DD7A; 0x8DD77 ->0x8DE5A.
                160:0x8DD7A/0x8DD82 ->0x8DD87; 0x8DD84 ->0x8DE5A.
                com1:0x8DD7A/0x8DD82 ->0x8DD87; 0x8DD84 ->0x8DE5A. */
-            bu->melee += _ITEMS[item].attack;           /* 0x8DD8E */
-            bu->Gold_Melee += _ITEMS[item].attack;      /* 0x8DDA5 */
-            bu->melee_tohit += _ITEMS[item].tohit;      /* 0x8DDBD */
+            bu->melee += _ITEMS[item].attack;           /* 131:0x8DD8E  160:=  com1:= */
+            bu->Gold_Melee += _ITEMS[item].attack;      /* 131:0x8DDA5  160:=  com1:= */
+            bu->melee_tohit += _ITEMS[item].tohit;      /* 131:0x8DDBD  160:=  com1:= */
             if (_ITEMS[item].Powers & IP_FLAMING) {
                 /* 131:0x8DDCE/0x8DDDE `jl` dead; live 0x8DDE0 `jg` ->0x8DDE6  160:=;
                    131:0x8DDE4 ->0x8DE04  160:=;
                    com1:0x8DDCE/0x8DDDE ->0x8DE04; 0x8DDE0 ->0x8DDE6; 0x8DDE4 ->0x8DE04. */
                 bu->melee += 3;                         /* 131:0x8DDE9/0x8DDF1  160:=
                                                            com1:0x8DDE9/0x8DDF1 */
-                bu->Gold_Melee += 3;                    /* 0x8DE00 */
+                bu->Gold_Melee += 3;                    /* 131:0x8DE00  160:=  com1:= */
             }
 #if BUILD == MOM131 || BUILD == CP160
             if (_ITEMS[item].Powers & IP_GIANT_STRENGTH) {
-                /* 0x8DE21 `jl` dead; live 0x8DE23 `jg` ->0x8DE29; 0x8DE27 ->0x8DE47. */
-                bu->melee++;                            /* 0x8DE34 */
-                bu->Gold_Melee++;                       /* 0x8DE43 */
+                /* 131:0x8DE21 `jl` dead; live 0x8DE23 `jg` ->0x8DE29; 0x8DE27 ->0x8DE47.  160:= */
+                bu->melee++;                            /* 131:0x8DE34  160:= */
+                bu->Gold_Melee++;                       /* 131:0x8DE43  160:= */
             }
 #else
             /* com1:0x8DE04..0x8DE47 is 67 NOP bytes. R6.1g confirms that the adjacent
@@ -1736,38 +1736,38 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
             int eligible = 0;
 #if BUILD == COM1
             if (_ITEMS[item].type == it_Bow && group <= RAT_CLASS_MAGIC)
-                eligible = 1;                          /* 0x8DE7C cmp 3; 0x8DE7F jg ->0x8DE84 */
+                eligible = 1;                          /* com1:0x8DE6C; 0x8DE7C cmp 3; 0x8DE7F jg ->0x8DE84 */
 #else
             if (_ITEMS[item].type == it_Bow && group == RAT_CLASS_MISSILE)
-                eligible = 1;                          /* 0x8DE7C cmp 2; 0x8DE7F jne ->0x8DE84 */
+                eligible = 1;                          /* 131:0x8DE6C; 0x8DE7C cmp 2; 0x8DE7F jne ->0x8DE84  160:= */
 #endif
             else if (_ITEMS[item].type == it_Staff && group == RAT_CLASS_MAGIC)
-                eligible = 1;                          /* 0x8DE96 ->0x8DEAB; 0x8DEA9 ->0x8DF07 */
+                eligible = 1;                          /* 131:0x8DE96 ->0x8DEAB; 0x8DEA9 ->0x8DF07  160:=  com1:= */
             else if (_ITEMS[item].type == it_Wand && group == RAT_CLASS_MAGIC)
-                eligible = 1;                          /* 0x8DEBD ->0x8DED2; 0x8DED0 ->0x8DF07 */
+                eligible = 1;                          /* 131:0x8DEBD ->0x8DED2; 0x8DED0 ->0x8DF07  160:=  com1:= */
             else if (_ITEMS[item].type == it_Axe && bu->ranged_type == RAT_THROWN)
-                eligible = 1;                          /* 0x8DEE4 ->0x8DEF0; 0x8DEEE ->0x8DF07 */
+                eligible = 1;                          /* 131:0x8DEE4 ->0x8DEF0; 0x8DEEE ->0x8DF07  160:=  com1:= */
             else if (_ITEMS[item].type == it_Misc)
-                eligible = 1;                          /* 0x8DF02 ->0x8DF07; reject 0x8DF04 ->0x8E00A */
+                eligible = 1;                          /* 131:0x8DF02 ->0x8DF07; reject 0x8DF04 ->0x8E00A  160:=  com1:= */
             if (eligible) {
-                bu->ranged += _ITEMS[item].attack;      /* 0x8DF1B */
-                bu->Gold_Ranged += _ITEMS[item].attack; /* 0x8DF33 */
-                bu->ranged_tohit += _ITEMS[item].tohit; /* 0x8DF4B */
+                bu->ranged += _ITEMS[item].attack;      /* 131:0x8DF1B  160:=  com1:= */
+                bu->Gold_Ranged += _ITEMS[item].attack; /* 131:0x8DF33  160:=  com1:= */
+                bu->ranged_tohit += _ITEMS[item].tohit; /* 131:0x8DF4B  160:=  com1:= */
                 if (_ITEMS[item].Powers & IP_FLAMING) {
                     /* 131:0x8DF6C `jl` dead; live 0x8DF6E `jg` ->0x8DF74  160:=;
                        131:0x8DF72 ->0x8DF94  160:=;
                        com1:0x8DF6C ->0x8DF94; 0x8DF6E ->0x8DF74; 0x8DF72 ->0x8DF94. */
                     bu->ranged += 3;                    /* 131:0x8DF77/0x8DF80  160:=
                                                            com1:0x8DF77/0x8DF80 */
-                    bu->Gold_Ranged += 3;               /* 0x8DF90 */
+                    bu->Gold_Ranged += 3;               /* 131:0x8DF90  160:=  com1:= */
                 }
 #if BUILD == MOM131 || BUILD == CP160
                 if ((_ITEMS[item].Powers & IP_GIANT_STRENGTH)
                     && _ITEMS[item].type == it_Axe && bu->ranged_type == RAT_THROWN) {
-                    /* 0x8DFB1 `jl` dead; live 0x8DFB3 `jg` ->0x8DFB9;
-                       0x8DFCB/0x8DFD5 reject to 0x8DFF7. */
-                    bu->ranged++;                       /* 0x8DFE3 */
-                    bu->Gold_Ranged++;                  /* 0x8DFF3 */
+                    /* 131:0x8DFB1 `jl` dead; live 0x8DFB3 `jg` ->0x8DFB9; 0x8DFB7 ->0x8DFF7;  160:=
+                       131:0x8DFCB/0x8DFD5 reject to 0x8DFF7.  160:= */
+                    bu->ranged++;                       /* 131:0x8DFE3  160:= */
+                    bu->Gold_Ranged++;                  /* 131:0x8DFF3  160:= */
                 }
 #else
                 /* com1:0x8DF94..0x8DFF7 is 99 NOP bytes. */
@@ -1778,8 +1778,8 @@ uint32_t __far BU_Apply_Hero_Items(int16_t si, struct s_BATTLE_UNIT __far *bu)
             }
         }
     }
-    return bu->item_enchantments;                       /* 0x8E013..0x8E030 */
-}                                                       /* retf 0x8E038 */
+    return bu->item_enchantments;                       /* 131:0x8E013..0x8E030  160:=  com1:= */
+}                                                       /* retf 131:0x8E038  160:=  com1:= */
 
 /* ===========================================================================================
  * BU_Apply_Item_Powers(item, bu)                                                  [R6.1g]
@@ -1932,84 +1932,84 @@ uint32_t __far BU_HitPoints(int16_t si)
     int16_t level, hits, gold_hits = 0;
     int16_t hero_slot, owner, type;
 #if BUILD == COM1
-    level = (int8_t)_UNITS[si].Level;                    /* call 0x8E670 ->0x8E6C1; 0x8E673 */
+    level = (int8_t)_UNITS[si].Level;                    /* call com1:0x8E670 ->0x8E6C1; 0x8E673 */
 #else
-    level = (int8_t)_UNITS[si].Level;                    /* 0x8E67D */
+    level = (int8_t)_UNITS[si].Level;                    /* 131:0x8E67D  160:= */
     if ((_UNITS[si].enchantments & UE_HEROISM) && level < 3)
-                                                        /* 0x8E6A2/0x8E6A8 ->0x8E6AF */
-        level = 3;                                      /* 0x8E6AA */
+                                                        /* 131:0x8E6A2/0x8E6A8 ->0x8E6AF  160:= */
+        level = 3;                                      /* 131:0x8E6AA  160:= */
 #endif
-    hits = (int8_t)unit_types[_UNITS[si].type].Hits;     /* 131/160:0x8E6BC..0x8E6CE;
+    hits = (int8_t)unit_types[_UNITS[si].type].Hits;     /* 131:0x8E6BC..0x8E6CE; 160:=
                                                            com1:0x8E67C..0x8E68E */
 #if BUILD == MOM131
-    if (_UNITS[si].enchantments & UE_BLACK_CHANNELS)     /* 0x8E6ED ->0x8E6F0 */
-        hits++;                                          /* 0x8E6EF */
-    if (_UNITS[si].enchantments & UE_LION_HEART)         /* 0x8E70D ->0x8E712 */
-        hits += 3;                                       /* 0x8E70F */
+    if (_UNITS[si].enchantments & UE_BLACK_CHANNELS)     /* 131:0x8E6ED ->0x8E6F0 */
+        hits++;                                          /* 131:0x8E6EF */
+    if (_UNITS[si].enchantments & UE_LION_HEART)         /* 131:0x8E70D ->0x8E712 */
+        hits += 3;                                       /* 131:0x8E70F */
 #elif BUILD == CP160
-    if (_UNITS[si].enchantments & UE_BLACK_CHANNELS) {   /* 0x8E6EC ->0x8E6F0 */
-        gold_hits++; hits++;                             /* 0x8E6EE/0x8E6EF */
+    if (_UNITS[si].enchantments & UE_BLACK_CHANNELS) {   /* 160:0x8E6EC ->0x8E6F0 */
+        gold_hits++; hits++;                             /* 160:0x8E6EE/0x8E6EF */
     }
-    if (_UNITS[si].enchantments & UE_LION_HEART) {      /* 0x8E70D ->0x8E717 */
-        hits += 3; gold_hits += 3;                       /* 0x8E70F/0x8E712 */
+    if (_UNITS[si].enchantments & UE_LION_HEART) {      /* 160:0x8E70D ->0x8E717 */
+        hits += 3; gold_hits += 3;                       /* 160:0x8E70F/0x8E712 */
     }
 #else
-    if (_UNITS[si].enchantments & UE_LION_HEART) {      /* 0x8E699 ->0x8E6CF */
+    if (_UNITS[si].enchantments & UE_LION_HEART) {      /* com1:0x8E699 ->0x8E6CF */
         uint16_t bonus = 8u / (uint8_t)unit_types[_UNITS[si].type].Figures;
                                                         /* call com1:0x8E69B ->0x8E6A0; div 0x8E6B6 */
-        hits += bonus; gold_hits += bonus;               /* 0x8E6BB/0x8E6BD */
+        hits += bonus; gold_hits += bonus;               /* com1:0x8E6BB/0x8E6BD */
     }
-    /* Near helper 0x8E6C1..0x8E6CF computes `_UNITS + (si << 5)` and returns with `ret`. */
+    /* Near helper com1:0x8E6C1..0x8E6CF computes `_UNITS + (si << 5)` and returns with `ret`. */
 #endif
     hero_slot = (int8_t)_UNITS[si].Hero_Slot;
     owner = (int8_t)_UNITS[si].owner_idx;
     type = (uint8_t)_UNITS[si].type;
 #if BUILD == COM1
-    if (hero_slot > HERO_SLOT_NONE) {                    /* 0x8E6DC ->0x8E759 */
-        hits += level;                                   /* 0x8E6DE */
-        if (gold_hits == 0) {                            /* 0x8E6EA ->0x8E726 */
+    if (hero_slot > HERO_SLOT_NONE) {                    /* com1:0x8E6DC ->0x8E759 */
+        hits += level;                                   /* com1:0x8E6DE */
+        if (gold_hits == 0) {                            /* com1:0x8E6EA ->0x8E726 */
             uint16_t powers_hi = 0;
             int16_t item_slot;
             for (item_slot = 0; item_slot < 3; item_slot++) {
                 int16_t equipped = players[owner].Heroes[hero_slot].Items[item_slot];
-                if (equipped > ITEM_SLOT_EMPTY)          /* 0x8E70B ->0x8E714 */
-                    powers_hi |= IP_HIGH_WORD(_ITEMS[equipped].Powers); /* 0x8E710 */
-                                                        /* loop 0x8E71A ->0x8E703 */
+                if (equipped > ITEM_SLOT_EMPTY)          /* com1:0x8E70B ->0x8E714 */
+                    powers_hi |= IP_HIGH_WORD(_ITEMS[equipped].Powers); /* com1:0x8E710 */
+                                                        /* loop com1:0x8E71A ->0x8E703 */
             }
             if (powers_hi & IP_HIGH_WORD(IP_LION_HEART)) {
-                                                        /* 0x8E721 ->0x8E726 */
+                                                        /* com1:0x8E721 ->0x8E726 */
                 uint16_t bonus = 8u / (uint8_t)unit_types[_UNITS[si].type].Figures;
                                                         /* call com1:0x8E723 ->0x8E6A0 */
                 hits += bonus; gold_hits += bonus;
             }
         }
         if (_HERO_DATA[owner][type].abilities & HA_CONSTITUTION)
-                                                        /* 0x8E73C ->0x8E742 */
-            hits += level + 1;                           /* 0x8E73E/0x8E741 */
+                                                        /* com1:0x8E73C ->0x8E742 */
+            hits += level + 1;                           /* com1:0x8E73E/0x8E741 */
         if (_HERO_DATA[owner][type].abilities & HA_SUPER_CONSTITUTION)
-                                                        /* 0x8E745 ->0x8E757 */
-            hits += ((level + 1) * 3) / 2;               /* CWD/SUB/SAR 0x8E747..0x8E755 */
-                                                        /* 0x8E757 ->0x8E767 */
+                                                        /* com1:0x8E745 ->0x8E757 */
+            hits += ((level + 1) * 3) / 2;               /* CWD/SUB/SAR com1:0x8E747..0x8E755 */
+                                                        /* com1:0x8E757 ->0x8E767 */
     } else {
-        if (level > 2) hits++;                           /* 0x8E75D ->0x8E760 */
-        if (level > 4) hits++;                           /* 0x8E764 ->0x8E767 */
+        if (level > 2) hits++;                           /* com1:0x8E75D ->0x8E760 */
+        if (level > 4) hits++;                           /* com1:0x8E764 ->0x8E767 */
     }
 #else
-    if (hero_slot > HERO_SLOT_NONE) {                    /* 0x8E724 ->0x8E729; else 0x8E726 ->0x8E7EA */
-        if (level > 0) hits++;                           /* 0x8E72D ->0x8E730 */
+    if (hero_slot > HERO_SLOT_NONE) {                    /* 131:0x8E724 ->0x8E729; else 0x8E726 ->0x8E7EA  160:= */
+        if (level > 0) hits++;                           /* 131:0x8E72D ->0x8E730  160:= */
 #if BUILD == CP160
-        if (gold_hits <= 1) {                            /* 0x8E73A ->0x8E779 */
+        if (gold_hits <= 1) {                            /* 160:0x8E73A ->0x8E779 */
             uint16_t powers_hi = 0;
             int16_t item_slot;
             for (item_slot = 0; item_slot < 3; item_slot++) {
                 int16_t equipped = players[owner].Heroes[hero_slot].Items[item_slot];
-                if (equipped > ITEM_SLOT_EMPTY)          /* 0x8E75B ->0x8E764 */
-                    powers_hi |= IP_HIGH_WORD(_ITEMS[equipped].Powers); /* 0x8E760 */
-                                                        /* loop 0x8E76A ->0x8E753 */
+                if (equipped > ITEM_SLOT_EMPTY)          /* 160:0x8E75B ->0x8E764 */
+                    powers_hi |= IP_HIGH_WORD(_ITEMS[equipped].Powers); /* 160:0x8E760 */
+                                                        /* loop 160:0x8E76A ->0x8E753 */
             }
             if (powers_hi & IP_HIGH_WORD(IP_LION_HEART)) {
-                                                        /* 0x8E771 ->0x8E779 */
-                gold_hits += 3; hits += 3;               /* 0x8E773/0x8E776 */
+                                                        /* 160:0x8E771 ->0x8E779 */
+                gold_hits += 3; hits += 3;               /* 160:0x8E773/0x8E776 */
             }
         }
 #endif
@@ -2017,24 +2017,24 @@ uint32_t __far BU_HitPoints(int16_t si)
                                                         /* 131:0x8E779 ->0x8E781; 160:0x8E78E ->0x8E7C7 */
             hits += level + 1;
         if (_HERO_DATA[owner][type].abilities & HA_SUPER_CONSTITUTION)
-                                                        /* 0x8E7CA ->0x8E7DC */
-            hits += ((level + 1) * 3) / 2;               /* signed /2 0x8E7CC..0x8E7DA */
-        if (level > 1) hits++;                           /* 0x8E7E0 ->0x8E7E3 */
-        if (level > 3) hits++;                           /* 0x8E7E7 ->0x8E7EA */
+                                                        /* 131:0x8E7CA ->0x8E7DC  160:= */
+            hits += ((level + 1) * 3) / 2;               /* signed /2 131:0x8E7CC..0x8E7DA  160:= */
+        if (level > 1) hits++;                           /* 131:0x8E7E0 ->0x8E7E3  160:= */
+        if (level > 3) hits++;                           /* 131:0x8E7E7 ->0x8E7EA  160:= */
     }
-    if (level > 2) hits++;                               /* 0x8E7EE ->0x8E7F1 */
-    if (level > 4) hits++;                               /* 0x8E7F5 ->0x8E7F8 */
-    if (level > 5) hits++;                               /* 0x8E7FC ->0x8E7FF */
-    if (level > 6) hits++;                               /* 0x8E803 ->0x8E806 */
-    if (level > 7) hits++;                               /* 0x8E80A ->0x8E80D */
+    if (level > 2) hits++;                               /* 131:0x8E7EE ->0x8E7F1  160:= */
+    if (level > 4) hits++;                               /* 131:0x8E7F5 ->0x8E7F8  160:= */
+    if (level > 5) hits++;                               /* 131:0x8E7FC ->0x8E7FF  160:= */
+    if (level > 6) hits++;                               /* 131:0x8E803 ->0x8E806  160:= */
+    if (level > 7) hits++;                               /* 131:0x8E80A ->0x8E80D  160:= */
 #endif
-    if (players[owner].Globals[OE_CHARM_OF_LIFE] > 0) {  /* 131/160:0x8E82B ->0x8E846;
+    if (players[owner].Globals[OE_CHARM_OF_LIFE] > 0) {  /* 131:0x8E82B ->0x8E846; 160:=
                                                            com1:0x8E785 ->0x8E7A0 */
-        int16_t bonus = hits / 4;                        /* signed idiv 0x8E82D..0x8E835;
+        int16_t bonus = hits / 4;                        /* signed idiv 131:0x8E82D..0x8E835;  160:=
                                                            com1:0x8E787..0x8E78F */
 #if BUILD == MOM131
-        if (bonus < 1) bonus = 1;                        /* 0x8E83C ->0x8E843; mov 0x8E83E */
-        hits += bonus;                                   /* 0x8E843 */
+        if (bonus < 1) bonus = 1;                        /* 131:0x8E83C ->0x8E843; mov 0x8E83E */
+        hits += bonus;                                   /* 131:0x8E843 */
 #else
         if (bonus < 1) bonus++;                          /* 160:0x8E83B ->0x8E840; inc 0x8E83D;
                                                            com1:0x8E795 ->0x8E79A; inc 0x8E797 */
@@ -2043,7 +2043,7 @@ uint32_t __far BU_HitPoints(int16_t si)
 #endif
     }
 #if BUILD == MOM131
-    return hits;                                         /* AX=DI 0x8E846; retf 0x8E84F */
+    return hits;                                         /* AX=DI 131:0x8E846; retf 0x8E84F */
 #else
     return ((uint32_t)(uint16_t)gold_hits << 16) | (uint16_t)hits;
                                                         /* AX=DI/DX=SI: 160:0x8E846..0x8E848;
@@ -2076,7 +2076,7 @@ int16_t __far BU_Recompute_Hit_Points(struct s_BATTLE_UNIT __far *bu)
     /* Controller is sign-extended by the bare 0x98 (`cbw`) at 0x8E8CA. */
     if (players[(int8_t)bu->controller_idx].Globals[OE_CRUSADE] > 0
         && !(unit_types[(uint8_t)_UNITS[si].type].Abilities & UA_FANTASTIC))
-                                                  /* 131:0x8E8C3..0x8E8F9 */
+                                                  /* 131:0x8E8C3,0x8E8D7..0x8E8F9 */
         level++;                                 /* 131:0x8E8FB */
 #else
     /* 160/com1:0x8E8C3..0x8E8FD: 59 NOP bytes replacing the Crusade block. */
@@ -2185,7 +2185,7 @@ int16_t __far Unit_Moves2(int16_t unit_idx)
                                                   /* 131:0x98505..0x98513  160:=  com1:= */
             if (item > ITEM_SLOT_EMPTY) {
                 if (_ITEMS[item].Powers & IP_MOVEMENT_PLUS_TWO_INPUT)
-                                                  /* 131:0x9851C..0x98541  160:=  com1:= */
+                                                  /* 131:0x9851C,0x9853A,0x9853C,0x98540..0x98541  160:=  com1:= */
                     item_movement_bit = 1;        /* 131:0x98542  160:=  com1:= */
                 raw_effect_union |= _ITEMS[item].Powers;
                                                   /* 131:0x98547..0x98570  160:=  com1:= */
@@ -2201,18 +2201,18 @@ int16_t __far Unit_Moves2(int16_t unit_idx)
                                                   /* 131:0x985B9..0x985D9  160:=  com1:= */
 
     if (moves2 < 6 && (raw_effect_union & UE_FLIGHT))
-        moves2 = 6;                              /* 131:0x985DA..0x985F1  160:=  com1:= */
+        moves2 = 6;                              /* 131:0x985DA,0x985ED..0x985F1  160:=  com1:= */
 
     if ((_UNITS[unit_idx].mutations & UM_CHAOS_CHANNELS_WINGS) && moves2 < 4)
-        moves2 = 4;                              /* 131:0x985F2..0x9860D  160:=  com1:= */
+        moves2 = 4;                              /* 131:0x985F2,0x98604,0x98609..0x9860D  160:=  com1:= */
 
     if ((raw_effect_union & UE_ENDURANCE) || item_movement_bit == 1)
-        moves2 += 2;                             /* 131:0x9860E..0x9862D  160:=  com1:= */
+        moves2 += 2;                             /* 131:0x9860E,0x9861F,0x98623,0x98629..0x9862D  160:=  com1:= */
 
     moves2 += item_moves2;                       /* 131:0x9862E  160:=  com1:= */
 
     if ((int8_t)unit_types[(uint8_t)_UNITS[unit_idx].type].Transport > 0) {
-                                                  /* 131:0x98631..0x98651  160:=  com1:= */
+                                                  /* 131:0x98631,0x98650..0x98651  160:=  com1:= */
         int16_t wind_mastery_balance = 0;         /* 131:0x98652  160:=  com1:= */
         int16_t player_idx;
 
@@ -2229,7 +2229,7 @@ int16_t __far Unit_Moves2(int16_t unit_idx)
 #endif
 
             /* Retained in CoM but unreachable there because of the edge above. */
-            if ((int8_t)_UNITS[unit_idx].owner_idx == player_idx) {
+            if ((int8_t)_UNITS[unit_idx].owner_idx == player_idx) { /* 131:0x9867F  160:=  com1:= */
                 wind_mastery_balance++;          /* 131:0x98681  160:=  com1:= */
                 goto wind_mastery_next_player;   /* 131:0x98684 EB03  160:=  com1:= */
             }
@@ -3764,7 +3764,7 @@ void __far BU_Apply_Battlefield_Effects(struct s_BATTLE_UNIT __far *bu)
     }
 
     if (bu->melee > 0 && bu->race < RACE_FIRST_FANTASTIC) {
-                                                        /* 131:0x8FFF7 -> 0x9004E  160:=  com1:= */
+                                                        /* 131:0x8FFF7,0x90008 -> 0x9004E  160:=  com1:= */
         bu->melee += (int8_t)leadership_bonus[bu->controller_idx];
                                                         /* 131:0x9000A  160:=  com1:= */
         bu->Gold_Melee += (int8_t)leadership_bonus[bu->controller_idx];
@@ -3773,7 +3773,7 @@ void __far BU_Apply_Battlefield_Effects(struct s_BATTLE_UNIT __far *bu)
 
     if (bu->ranged > 0 && bu->race < RACE_FIRST_FANTASTIC
         && RAT_CLASS(bu->ranged_type) != RAT_CLASS_MAGIC) {
-                                                        /* 131:0x9004E -> 0x900C5  160:=  com1:= */
+                                                        /* 131:0x9004E,0x90060,0x90073 -> 0x900C5  160:=  com1:= */
         /* Full Borland signed /2 idiom at 0x90085: `26 8B 07 / 99 / 2B C2 / D1 F8`.
            `cwd; sub ax,dx; sar ax,1` truncates toward zero. The Gold twin repeats it at
            0x900AD (`26 8B 07 / 99 / 2B C2 / D1 F8`). */
@@ -3813,7 +3813,7 @@ void __far BU_Apply_Battlefield_Effects(struct s_BATTLE_UNIT __far *bu)
                                                         /* 131:0x9017B  160:=  com1:= */
 
     if ((int8_t)_UNITS[si].Hero_Slot > HERO_SLOT_NONE) {
-                                                        /* 131:0x9019E -> 0x901B5/0x90236  160:=  com1:= */
+                                                        /* 131:0x9019E,0x901B0 -> 0x901B5/0x90236  160:=  com1:= */
         for (di = 0; di < 3; di++) {                    /* 131:0x901B5/0x90230..0x90234  160:=  com1:= */
             item_idx = players[_UNITS[si].owner_idx].Heroes[_UNITS[si].Hero_Slot].Items[di];
                                                         /* 131:0x901B9  160:=  com1:= */
@@ -3821,7 +3821,7 @@ void __far BU_Apply_Battlefield_Effects(struct s_BATTLE_UNIT __far *bu)
                 /* Full split 32-bit mask: 0x9020C `26 8B 47 30`, 0x90210 `26 8B 57 2E`,
                    0x90214 `81 E2 00 40`, 0x90218 `25 00 00`, 0x9021B `0B D0`,
                    0x9021D `74 11`; this is `_ITEMS[].Powers & 0x00004000`. */
-                if (_ITEMS[item_idx].Powers & IP_HASTE) /* 131:0x9020C -> 0x90230  160:=  com1:= */
+                if (_ITEMS[item_idx].Powers & IP_HASTE) /* 131:0x9020C,0x9021D -> 0x90230  160:=  com1:= */
                     bu->Combat_Effects |= BUE_HASTE;    /* 131:0x9021F  160:=  com1:= */
             }
         }
@@ -3833,7 +3833,7 @@ void __far BU_Apply_Battlefield_Effects(struct s_BATTLE_UNIT __far *bu)
          && bu->controller_idx == _combat_attacker_player)
         || (combat_enchantments[CE_HIGH_PRAYER_DEFENDER] == CE_PRAYER_ON
             && bu->controller_idx == _combat_defender_player)) {
-                                                        /* 131:0x9024E -> 0x90286/0x9032F  160:=  com1:= */
+                                                        /* 131:0x9024E,0x90265,0x90270,0x90281 -> 0x90286/0x9032F  160:=  com1:= */
         bu->tohit++;                                   /* 131:0x90286  160:=  com1:= */
         bu->toblock++;                                 /* 131:0x90296  160:=  com1:= */
         bu->resist++;                                  /* 131:0x902A6  160:=  com1:= */
@@ -3860,8 +3860,8 @@ void __far BU_Apply_Battlefield_Effects(struct s_BATTLE_UNIT __far *bu)
               && bu->controller_idx == _combat_attacker_player)
              || (combat_enchantments[CE_PRAYER_DEFENDER] == CE_PRAYER_ON
                  && bu->controller_idx == _combat_defender_player)) {
-                                                        /* 131:0x9032F -> 0x90361/0x903A1  160:=
-                                                           com1:0x9032F -> 0x90361/0x90374 */
+                                                        /* 131:0x9032F,0x90346,0x90351,0x9035F -> 0x90361/0x903A1  160:=
+                                                           com1:0x9032F,0x90346,0x90351,0x9035F -> 0x90361/0x90374 */
 #if BUILD == MOM131 || BUILD == CP160
         bu->tohit++;                                   /* 131:0x90361  160:=  com1:— */
         bu->toblock++;                                 /* 131:0x90371  160:=  com1:— */
@@ -3880,7 +3880,7 @@ after_prayer:
     if (bu->race == rt_Life) {                         /* 131:0x903A1 -> 0x903AE/0x904EB  160:=  com1:— */
         if (combat_enchantments[CE_TRUE_LIGHT_ATTACKER] != 0
             || combat_enchantments[CE_TRUE_LIGHT_DEFENDER] != 0) {
-                                                        /* 131:0x903AE -> 0x903C6/0x90457  160:=  com1:— */
+                                                        /* 131:0x903AE,0x903C1 -> 0x903C6/0x90457  160:=  com1:— */
             if (bu->melee > 0) {                       /* 131:0x903C6 -> 0x903ED  160:=  com1:— */
                 bu->melee++;                           /* 131:0x903CF  160:=  com1:— */
                 bu->Gold_Melee++;                      /* 131:0x903DD  160:=  com1:— */
@@ -3896,7 +3896,7 @@ after_prayer:
         }
         if (combat_enchantments[CE_DARKNESS_ATTACKER] != 0
             || combat_enchantments[CE_DARKNESS_DEFENDER] != 0) {
-                                                        /* 131:0x90457 -> 0x9046D/0x904EB  160:=  com1:— */
+                                                        /* 131:0x90457,0x9046B -> 0x9046D/0x904EB  160:=  com1:— */
             bu->melee--;                               /* 131:0x9046D  160:=  com1:— */
             bu->Grey_Melee++;                          /* 131:0x9047B  160:=  com1:— */
             bu->ranged--;                              /* 131:0x9048B  160:=  com1:— */
@@ -3911,7 +3911,7 @@ after_prayer:
     if (bu->race == rt_Death) {                        /* 131:0x904EB -> 0x904F8/0x90635  160:=  com1:— */
         if (combat_enchantments[CE_DARKNESS_ATTACKER] != 0
             || combat_enchantments[CE_DARKNESS_DEFENDER] != 0) {
-                                                        /* 131:0x904F8 -> 0x90511/0x905A2  160:=  com1:— */
+                                                        /* 131:0x904F8,0x9050C -> 0x90511/0x905A2  160:=  com1:— */
             if (bu->melee > 0) {                       /* 131:0x90511 -> 0x90538  160:=  com1:— */
                 bu->melee++;                           /* 131:0x9051A  160:=  com1:— */
                 bu->Gold_Melee++;                      /* 131:0x90528  160:=  com1:— */
@@ -3927,7 +3927,7 @@ after_prayer:
         }
         if (combat_enchantments[CE_TRUE_LIGHT_ATTACKER] != 0
             || combat_enchantments[CE_TRUE_LIGHT_DEFENDER] != 0) {
-                                                        /* 131:0x905A2 -> 0x905B7/0x90635  160:=  com1:— */
+                                                        /* 131:0x905A2,0x905B5 -> 0x905B7/0x90635  160:=  com1:— */
             bu->melee--;                               /* 131:0x905B7  160:=  com1:— */
             bu->Grey_Melee++;                          /* 131:0x905C5  160:=  com1:— */
             bu->ranged--;                              /* 131:0x905D5  160:=  com1:— */
@@ -3968,7 +3968,7 @@ after_prayer:
          && bu->controller_idx == _combat_attacker_player)
         || (combat_enchantments[CE_BLAZING_MARCH_DEFENDER] != 0
             && bu->controller_idx != _combat_attacker_player)) {
-                                                        /* 131:—  160:—  com1:0x903C4 -> 0x903FC/0x90490 */
+                                                        /* 131:—  160:—  com1:0x903C4,0x903DB,0x903E6,0x903F7 -> 0x903FC/0x90490 */
         /* 0x903FF tests UA_FANTASTIC, but 0x90405 is unconditional `EB 03`; the old
            `E9 86 00` skip survives unreachable at 0x90407. */
         (void)(bu->Abilities & UA_FANTASTIC);           /* 131:—  160:—  com1:0x903FC..0x9040A */
@@ -3983,7 +3983,7 @@ after_prayer:
         /* Exact signed `/10`: `26 8A 47 02 / 98 / BB 0A 00 / 99 / F7 FB`. The raw
            Thrown compare at 0x90457 is followed by unconditional `EB 20` at 0x9045C. */
         if (RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE) {
-                                                        /* 131:—  160:—  com1:0x90441 -> 0x9045E/0x9047E */
+                                                        /* 131:—  160:—  com1:0x90441,0x90452 -> 0x9045E/0x9047E */
             bu->ranged += 3;                           /* 131:—  160:—  com1:0x90461 */
             bu->Gold_Ranged += 3;                      /* 131:—  160:—  com1:0x90471 */
         }
@@ -3995,14 +3995,14 @@ after_prayer:
          && bu->controller_idx == _combat_attacker_player)
         || (combat_enchantments[CE_MASS_INVISIBILITY_DEFENDER] != 0
             && bu->controller_idx != _combat_attacker_player)) {
-                                                        /* 131:—  160:—  com1:0x90490 -> 0x904C2/0x904DF */
+                                                        /* 131:—  160:—  com1:0x90490,0x904A7,0x904B2,0x904C0 -> 0x904C2/0x904DF */
         bu->Abilities |= UA_INVISIBILITY;               /* 131:—  160:—  com1:0x904C5 */
         /* 131:—  160:—  com1:0x904CA..0x904DF — 21 bytes of nop fill. */
     }
 
     if ((combat_enchantments[CE_WARP_REALITY_ATTACKER] != 0
          || combat_enchantments[CE_WARP_REALITY_DEFENDER] != 0)
-        && bu->race != rt_Chaos) {                      /* 131:—  160:—  com1:0x904DF -> 0x904FF/0x9050F */
+        && bu->race != rt_Chaos) {                      /* 131:—  160:—  com1:0x904DF,0x904F3,0x904FD -> 0x904FF/0x9050F */
         bu->tohit -= 2;                                 /* 131:—  160:—  com1:0x90502 */
     }
 
@@ -4010,7 +4010,7 @@ after_prayer:
          && bu->controller_idx != _combat_attacker_player)
         || (combat_enchantments[CE_BLACK_PRAYER_DEFENDER] != 0
             && bu->controller_idx == _combat_attacker_player)) {
-                                                        /* 131:—  160:—  com1:0x9050F -> 0x90544/0x90568 */
+                                                        /* 131:—  160:—  com1:0x9050F,0x90526,0x90531,0x90542 -> 0x90544/0x90568 */
         bu->melee--;                                   /* 131:—  160:—  com1:0x90547 */
         bu->ranged--;                                  /* 131:—  160:—  com1:0x9054A */
         bu->defense--;                                 /* 131:—  160:—  com1:0x9054E */
@@ -4030,7 +4030,7 @@ after_prayer:
             guardian = 0;                              /* 131:—  160:—  com1:0x90590 */
         if (_combat_environ == 1
             && bu->controller_idx == _combat_defender_player
-            && guardian != 0) {                        /* 131:—  160:—  com1:0x90595 -> 0x905A8/0x905B8 */
+            && guardian != 0) {                        /* 131:—  160:—  com1:0x90595,0x905A6 -> 0x905A8/0x905B8 */
             bu->tohit++;                               /* 131:—  160:—  com1:0x905A8 */
             bu->resist++;                              /* 131:—  160:—  com1:0x905AC */
             bu->toblock++;                             /* 131:—  160:—  com1:0x905B0 */
@@ -4061,7 +4061,7 @@ com1_reentry_0x905BB:
             bu->Gold_Ranged++;                         /* 131:—  160:—  com1:0x90614 */
             if (!(cl & UM_WEAPON_QUALITY_MASK)
                 && (bu->ranged_type == RAT_THROWN || bu->ranged_type < RAT_MAGIC_FIRST))
-                                                        /* 131:—  160:—  com1:0x90618 -> 0x9062B/0x9062F */
+                                                        /* 131:—  160:—  com1:0x90618,0x90629 -> 0x9062B/0x9062F */
                 bu->ranged_tohit++;                    /* 131:—  160:—  com1:0x9062B */
         }
         bu->defense++;                                 /* 131:—  160:—  com1:0x9062F */
@@ -4089,7 +4089,7 @@ com1_reentry_0x905BB:
          && bu->controller_idx == _combat_attacker_player)
         || (combat_enchantments[CE_METAL_FIRES_DEFENDER] != 0
             && bu->controller_idx != _combat_attacker_player)) {
-                                                        /* 131:0x9065F -> 0x90697/0x9072B  160:= */
+                                                        /* 131:0x9065F,0x90676,0x90681,0x90692 -> 0x90697/0x9072B  160:= */
         if (!(bu->Abilities & UA_FANTASTIC)             /* 131:0x9069A -> 0x906A5/0x9072B  160:= */
             && !(((uint32_t)ench_hi << 16 | ench_lo) & UE_FLAME_BLADE)) {
                                                         /* 131:0x906A5 -> 0x906B5/0x9072B  160:= */
@@ -4098,7 +4098,7 @@ com1_reentry_0x905BB:
                 bu->Gold_Melee++;                       /* 131:0x906CF  160:= */
             }
             if (RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE
-                || bu->ranged_type == RAT_THROWN) {     /* 131:0x906DC -> 0x906F9/0x90719  160:= */
+                || bu->ranged_type == RAT_THROWN) {     /* 131:0x906DC,0x906ED,0x906F7 -> 0x906F9/0x90719  160:= */
                 bu->ranged++;                           /* 131:0x906FC  160:= */
                 bu->Gold_Ranged++;                      /* 131:0x9070C  160:= */
             }
@@ -4111,13 +4111,13 @@ com1_reentry_0x905BB:
          && bu->controller_idx == _combat_attacker_player)
         || (combat_enchantments[CE_MASS_INVISIBILITY_DEFENDER] != 0
             && bu->controller_idx != _combat_attacker_player)) {
-                                                        /* 131:0x9072B -> 0x9075D/0x9077A  160:= */
+                                                        /* 131:0x9072B,0x90742,0x9074D,0x9075B -> 0x9075D/0x9077A  160:= */
         bu->enchantments |= UE_INVISIBILITY;            /* 131:0x9075D..0x90776  160:= */
     }
 
     if ((combat_enchantments[CE_WARP_REALITY_ATTACKER] != 0
          || combat_enchantments[CE_WARP_REALITY_DEFENDER] != 0)
-        && bu->race != rt_Chaos) {                      /* 131:0x9077A -> 0x9079D/0x907AA  160:= */
+        && bu->race != rt_Chaos) {                      /* 131:0x9077A,0x9078E,0x90798 -> 0x9079D/0x907AA  160:= */
         bu->tohit -= 2;                                 /* 131:0x9079D  160:= */
     }
 
@@ -4125,7 +4125,7 @@ com1_reentry_0x905BB:
          && bu->controller_idx != _combat_attacker_player)
         || (combat_enchantments[CE_BLACK_PRAYER_DEFENDER] != 0
             && bu->controller_idx == _combat_attacker_player)) {
-                                                        /* 131:0x907AA -> 0x907DF/0x9085D  160:= */
+                                                        /* 131:0x907AA,0x907C1,0x907CC,0x907DD -> 0x907DF/0x9085D  160:= */
         bu->melee--;                                    /* 131:0x907E2  160:= */
         bu->ranged--;                                   /* 131:0x907F0  160:= */
         bu->resist -= 2;                                /* 131:0x90800  160:= */
@@ -4189,11 +4189,11 @@ cp160_after_006A:
         /* The second class divide at 0x90912 makes the raw Thrown comparison unreachable. */
         if (RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE
             || RAT_CLASS(bu->ranged_type) == RAT_THROWN) {
-                                                        /* 131:0x908FF -> 0x90922/0x90942 */
+                                                        /* 131:0x908FF,0x90920 -> 0x90922/0x90942 */
 #else
         /* 0x90917 replaces the second divide with six nops, restoring raw Thrown. */
         if (RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE
-            || bu->ranged_type == RAT_THROWN) {         /* 160:0x908FF -> 0x90922/0x90942 */
+            || bu->ranged_type == RAT_THROWN) {         /* 160:0x908FF,0x90920 -> 0x90922/0x90942 */
 #endif
             bu->ranged -= 2;                            /* 131:0x90925  160:= */
             bu->Grey_Ranged += 2;                       /* 131:0x90935  160:= */
@@ -4204,7 +4204,7 @@ cp160_after_006A:
         bu->melee -= 3;                                 /* com1:0x9066A */
         bu->Grey_Melee += 3;                            /* com1:0x90675 */
         if (RAT_CLASS(bu->ranged_type) <= RAT_CLASS_MAGIC
-            || bu->ranged_type == RAT_THROWN) {         /* com1:0x9067F -> 0x906A2/0x906C2 */
+            || bu->ranged_type == RAT_THROWN) {         /* com1:0x9067F,0x906A0 -> 0x906A2/0x906C2 */
             bu->ranged -= 3;                            /* com1:0x906A5 */
             bu->Grey_Ranged += 3;                       /* com1:0x906B5 */
         }
@@ -4298,7 +4298,7 @@ cp160_after_006A:
             bu->melee = 1;                              /* 131:0x90AE5  com1:0x907F0 */
             bu->Grey_Melee = bu->melee - 1;             /* 131:0x90AF0..0x90AF6  com1:0x907FB */
         }
-        if (bu->ranged > 1) {
+        if (bu->ranged > 1) { /* com1:0x9080D */
             bu->ranged = 1;                             /* 131:0x90B07  com1:0x90812 */
             bu->Grey_Ranged = bu->ranged - 1;           /* 131:0x90B0F..0x90B18  com1:0x9081A */
         }
@@ -4335,10 +4335,10 @@ cp160_after_006A:
     if (bu->race == rt_Death                            /* com1:0x908F0 -> 0x908FE/0x9098F */
         && (combat_enchantments[CE_DARKNESS_ATTACKER] != 0
             || combat_enchantments[CE_DARKNESS_DEFENDER] != 0)) {
-        if (bu->melee > 0) {
+        if (bu->melee > 0) { /* com1:0x9091A */
             bu->melee++;       bu->Gold_Melee++;        /* com1:0x9091F/0x9092D */
         }
-        if (bu->ranged > 0) {
+        if (bu->ranged > 0) { /* com1:0x90942 */
             bu->ranged++;      bu->Gold_Ranged++;       /* com1:0x90947/0x90957 */
         }
         bu->resist++;          bu->Gold_Resist++;       /* com1:0x90967/0x90971 */
@@ -4350,14 +4350,14 @@ cp160_after_006A:
              && bu->controller_idx == _combat_attacker_player)
             || (combat_enchantments[CE_SUPREME_LIGHT_DEFENDER] != 0
                 && bu->controller_idx != _combat_attacker_player))) {
-                                                        /* com1:0x909A8..0x909D2 -> 0x909DB/0x90A5C */
+                                                        /* com1:0x909A8,0x909BA,0x909C5..0x909D2 -> 0x909DB/0x90A5C */
         if ((bu->ranged_type > RAT_MAGIC_FIRST && bu->ranged_type < RAT_THROWN)
             || bu->race == rt_Life
             || bu->mana_max != 0
             || (_UNITS[bu->unit_idx].enchantments_lo & UE_LOW_WORD(UE_FOCUS_MAGIC))
             || (unit_types[_UNITS[bu->unit_idx].type].ranged_type >= RAT_MAGIC_FIRST
                 && unit_types[_UNITS[bu->unit_idx].type].ranged_type < RAT_THROWN)) {
-                                                        /* com1:0x909DB..0x90A27 -> 0x90A29/0x90A5C */
+                                                        /* com1:0x909DB,0x909F0,0x909F7,0x90A0C,0x90A20..0x90A27 -> 0x90A29/0x90A5C */
             bu->melee += 2;                             /* com1:0x90A2C — ungated */
             bu->Gold_Melee += 2;                        /* com1:0x90A30 */
             if (bu->ranged > 0) {

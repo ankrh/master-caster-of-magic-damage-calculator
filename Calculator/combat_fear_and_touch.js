@@ -159,7 +159,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
     outcomes = next;
   };
   // ENGINE-CLAIM[touchStoningGazeBucket]
-  // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:6237b53fd93264a40839cdea
+  // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
   // A call reaching the Stoning Gaze loop rolls over the defender's record figures and adds
   // its hits to `local_damage[2]`, before the per-attacker-figure loop. `p.stoningGazeDist`
   // already carries those rolls; `atkFigs` does not count them.
