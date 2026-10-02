@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F582** | Inspect MoM 1.31 page appearance and usability on desktop and mobile, including cards, results, tooltips and matrices. After F581. Category: other. |
 | 3 | **F505** | F505 continued: the writers of the Warlord retort byte, the combat-entry ordering and the loader's controller byte, and the other Crusade writers. Low priority: the stored-level Ruling decides the calculator. Category: binary reconstruction. Optional evidence follow-up; the stored-level Ruling already decides 1.31. |
 | 4 | **F559** | F544's open questions. Optional, low priority. Category: binary reconstruction. |
 | 5 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -132,18 +131,6 @@ functioning 1.31 calculator.
 | 115 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 116 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 117 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## F582 — Inspect MoM 1.31 page appearance and usability
-
-Approved by the user, 2026-10-02. Category: **other**. After F581 establishes the UI test baseline.
-
-Inspect the rendered 1.31 page at desktop and mobile widths with representative roster and
-custom matchups. Cover both unit cards, globals, expanded controls, stat and rider tooltips,
-phase results and histograms, refused-click messages, and melee and ranged matrices. Assess
-readability, alignment, spacing, visual hierarchy, clipping, scrolling and touch usability.
-Use screenshots and real interactions; passing automated layout checks alone is insufficient.
-Report concrete visual or usability defects and recommended fixes, separating defects from
-optional design changes. Do not introduce a new permanent test suite or an unsolicited redesign.
 
 ## F559 — F544 open questions
 
