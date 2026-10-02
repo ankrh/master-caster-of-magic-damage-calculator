@@ -379,7 +379,7 @@ INV-6. **State round-trip.** Serialize → load → serialize is a fixpoint, and
 review, a Claude agent and a GPT agent split the work: one implements, the other reviews, and the
 implementer revises once. Binary reconstruction always uses Method B, two independent derivations,
 whose procedure is in `AGENT_WORKFLOW.md`. The preferred agents are Claude Opus 5.5 on medium
-effort and GPT-6 Astra on medium reasoning.
+effort and GPT-6 Sol on medium reasoning.
 
 **Requested sequences.** When the user requests several rows, the main agent runs one background
 subagent per subtask and posts when each starts and finishes. It may run rows in parallel where
