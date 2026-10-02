@@ -122,7 +122,7 @@ function assembleTouchOutcomes(components, heals, sourceState, present, meansOnl
     }
     components = [...buckets].map(([category, dist]) => ({category, dist}));
   }
-  let outcomes = [{probability: 1, damage: 0, state: sourceState,
+  let outcomes = [{probability: 1, damage: 0,
     normalDamage: 0, undeadDamage: 0, irrecoverableDamage: 0,
     rawDrain: 0, healedDamage: 0, riders: zeroRiders,
     sourceRiders: !meansOnly && present.lifeSteal ? {lifeStealHeal: 0} : {}}];
@@ -142,25 +142,27 @@ function assembleTouchOutcomes(components, heals, sourceState, present, meansOnl
     }
     outcomes = merged ? [...merged.values()] : next;
   }
-  if (!heals) return outcomes;
-  const next = new Map();
-  for (const prior of outcomes) for (const heal of heals) {
-    addTouchOutcome(next, {...prior, probability: prior.probability * heal.probability,
-      state: heal.state, damage: prior.damage + heal.rawDrain,
-      undeadDamage: prior.undeadDamage + heal.rawDrain,
-      rawDrain: meansOnly ? 0 : heal.rawDrain,
-      healedDamage: meansOnly ? 0 : heal.healedDamage,
-      riders: meansOnly ? zeroRiders : addRiderValue(prior.riders, 'lifeSteal', heal.rawDrain),
-      sourceRiders: meansOnly ? {} : {lifeStealHeal: heal.healedDamage}}, meansOnly);
+  const groups = new Map();
+  if (!heals) addConditionalAttackGroup(groups, sourceState,
+    [{ probability: 1, shift: {}, distribution: outcomes }]);
+  else for (const heal of heals) {
+    addConditionalAttackGroup(groups, heal.state, [{ probability: heal.probability,
+      distribution: outcomes, shift: {
+        damage: heal.rawDrain, undeadDamage: heal.rawDrain,
+        rawDrain: meansOnly ? 0 : heal.rawDrain,
+        healedDamage: meansOnly ? 0 : heal.healedDamage,
+        riders: meansOnly ? {} : {lifeSteal: heal.rawDrain},
+        sourceRiders: meansOnly ? {} : {lifeStealHeal: heal.healedDamage},
+      } }]);
   }
-  return [...next.values()];
+  return conditionalAttackOutcomes([...groups.values()]);
 }
 
 // Merge only outcomes that every later native read and displayed rider treats alike.
 // Keep raw per-category sums here: their signed-word stores happen at the call boundary.
 function addTouchOutcome(outcomes, outcome, meansOnly = false) {
   if (!(outcome.probability > 0)) return;
-  const key = [mom131CellStateKey(outcome.state), outcome.damage,
+  const key = [outcome.state ? mom131CellStateKey(outcome.state) : '', outcome.damage,
     outcome.normalDamage, outcome.undeadDamage, outcome.irrecoverableDamage,
     ...(meansOnly ? [] : [outcome.rawDrain, outcome.healedDamage,
       ...TOUCH_RIDER_KEYS.map(name => outcome.riders[name] || 0),
@@ -280,12 +282,7 @@ function sourceRidersPresentList(present) {
 function outcomeRiderDists(outcomes, present, field) {
   const dists = {};
   for (const key of present) {
-    const dist = [0];
-    for (const outcome of outcomes) {
-      const riders = outcome[field];
-      addDistProbability(dist, riders ? (riders[key] || 0) : 0, outcome.probability);
-    }
-    dists[key] = dist;
+    dists[key] = conditionalOutcomeMetricDist(outcomes, key, field);
   }
   return { present, dists };
 }
@@ -348,7 +345,7 @@ function repeatTouchAttack(first, baseDist, atkFigs, spec) {
         !!spec.kernels?.meansOnly);
     }
   }
-  const collapsed = collapseTouchOutcomes([...outcomes.values()], spec.lifeStealMod != null, null);
+  const collapsed = collapseTouchOutcomes(groupAttackOutcomes([...outcomes.values()]), spec.lifeStealMod != null, null);
   return { ...collapsed, ridersPresent, sourceRidersPresent };
 }
 
@@ -404,7 +401,7 @@ function buildMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBl
   const result = [0];
   let ridersPresent = [];
   let sourceRidersPresent = [];
-  const outcomes = [];
+  const outcomes = new Map();
   const firstOutcomes = [];
   const statefulDoubleStrike = doubleStrike !== false && touchSpec.lifeStealMod !== null;
   const lo = fearDist ? 0 : maxFigs;
@@ -429,7 +426,7 @@ function buildMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBl
             prior.probability * after.probability), !!touchSpec.kernels?.meansOnly);
         }
       }
-      tOut = { ...collapseTouchOutcomes([...repeated.values()], false, null),
+      tOut = { ...collapseTouchOutcomes(groupAttackOutcomes([...repeated.values()]), false, null),
         ridersPresent: tOut.ridersPresent, sourceRidersPresent: tOut.sourceRidersPresent };
     }
     ridersPresent = unionRidersPresent(ridersPresent, tOut.ridersPresent);
@@ -443,8 +440,9 @@ function buildMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBl
       continue;
     }
     dist = tOut.dist;
-    for (const outcome of tOut.outcomes) {
-      outcomes.push({ ...outcome, probability: pK * outcome.probability });
+    for (const group of tOut.outcomes.groups) {
+      addConditionalAttackGroup(outcomes, group.state, group.branches.map(branch => ({
+        ...branch, probability: pK * branch.probability })), k);
     }
     for (let d = 0; d < dist.length; d++) addDistProbability(result, d + distributionOffset(dist), pK * dist[d]);
   }
@@ -466,12 +464,12 @@ function buildMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBl
           !!touchSpec.kernels?.meansOnly);
       }
     }
-    const collapsed = collapseTouchOutcomes([...repeatedOutcomes.values()],
+    const collapsed = collapseTouchOutcomes(groupAttackOutcomes([...repeatedOutcomes.values()]),
       touchSpec.lifeStealMod != null, null);
     return { ...collapsed, damageDist: collapsed.dist,
       ridersPresent, sourceRidersPresent };
   }
-  return { damageDist: result, outcomes,
+  return { damageDist: result, outcomes: conditionalAttackOutcomes([...outcomes.values()]),
     ridersPresent, sourceRidersPresent };
 }
 

@@ -763,8 +763,8 @@ function resolveSupportedCombat(a, b, opts) {
   // The volley has no joint traversal to clip its published total, so it clips here, at the
   // same boundary and against the same figure: the HP B had entering the volley.
   dmgToB = clipDistAtRemainingHp(tR.dist, bRemHP);
-  const rangedStateMeans = rangedCombatHealingStateMeans(tR.outcomes, a, b);
-  const rangedCategoryDists = rangedCombatHealingCategoryDists(tR.outcomes, a, b);
+  const rangedStateMeans = rangedCombatHealingStateMeans(tR.outcomes, b);
+  const rangedCategoryDists = rangedCombatHealingCategoryDists(tR.outcomes, b);
 
   return {
     phases: null,

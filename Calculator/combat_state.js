@@ -136,16 +136,17 @@ function eachFrontierMetric(path, key, visit) {
 function outcomePaths(out, sourceState) {
   if (out.outcomes) return out.outcomes;
   const offset = distributionOffset(out.dist);
-  return out.dist.map((probability, index) => ({
+  const distribution = out.dist.map((probability, index) => ({
     probability,
     damage: index + offset,
-    state: sourceState,
     rawDrain: 0,
     healedDamage: 0,
     irrecoverableDamage: 0,
     undeadDamage: 0,
     normalDamage: index + offset,
   }));
+  return conditionalAttackOutcomes([{ state: sourceState,
+    branches: [{ probability: 1, shift: {}, distribution }] }]);
 }
 
 function applySourceOutcome(path, side, outcome) {
@@ -340,29 +341,32 @@ function jointCombatHealingCategoryDists(joint, side) {
 // The volley's twin of the above, over the outcome list a ranged exchange resolves through instead
 // of a joint. The target heals nothing here — an outcome carries the *source*'s healing — so its
 // `healedDamage` is a certain zero rather than an omission.
-function rangedCombatHealingCategoryDists(outcomes, sourceUnit, targetUnit) {
+function rangedCombatHealingCategoryDists(outcomes, targetUnit) {
   const sourceWeights = {};
   const targetWeights = {};
   for (const key of COMBAT_CATEGORY_KEYS) {
     sourceWeights[key] = new Map();
     targetWeights[key] = new Map();
   }
-  const sourceInitial = combatHealStateFromUnit(sourceUnit);
   const targetInitial = combatHealStateFromUnit(targetUnit);
   const add = (bucketSet, key, value, probability) => {
     bucketSet[key].set(value, (bucketSet[key].get(value) || 0) + probability);
   };
-  for (const outcome of outcomes || []) {
-    const probability = outcome.probability || 0;
-    const sourceMetrics = combatHealingStateMetrics(outcome.state || sourceInitial);
-    const targetMetrics = combatHealingStateMetrics(
-      applyOutcomeDamageToState(targetInitial, outcome));
+  eachConditionalAttackState(outcomes, (state, probability) => {
+    const sourceMetrics = combatHealingStateMetrics(state);
     add(sourceWeights, 'regularDamage', sourceMetrics.regularDamage, probability);
     add(sourceWeights, 'undeadDamage', sourceMetrics.undeadDamage, probability);
     add(sourceWeights, 'irreversibleDamage', sourceMetrics.irreversibleDamage, probability);
     add(sourceWeights, 'extraHits', sourceMetrics.extraHits, probability);
-    add(sourceWeights, 'healedDamage',
-      healedDamageOf(outcome, 'healedDamage', "a ranged volley's source outcome"), probability);
+  });
+  const healed = outcomeMetricDist(outcomes, 'healedDamage');
+  for (let i = 0; i < healed.length; i++) {
+    add(sourceWeights, 'healedDamage', i + distributionOffset(healed), healed[i]);
+  }
+  for (const outcome of outcomes) {
+    const probability = outcome.probability;
+    const targetMetrics = combatHealingStateMetrics(
+      applyOutcomeDamageToState(targetInitial, outcome));
     add(targetWeights, 'regularDamage', targetMetrics.regularDamage, probability);
     add(targetWeights, 'undeadDamage', targetMetrics.undeadDamage, probability);
     add(targetWeights, 'irreversibleDamage', targetMetrics.irreversibleDamage, probability);
@@ -375,20 +379,23 @@ function rangedCombatHealingCategoryDists(outcomes, sourceUnit, targetUnit) {
   };
 }
 
-function rangedCombatHealingStateMeans(outcomes, sourceUnit, targetUnit) {
+function rangedCombatHealingStateMeans(outcomes, targetUnit) {
   const sourceMeans = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0,
     extraHits: 0 };
   const targetMeans = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0,
     extraHits: 0 };
-  const sourceInitial = combatHealStateFromUnit(sourceUnit);
   const targetInitial = combatHealStateFromUnit(targetUnit);
-  for (const outcome of outcomes || []) {
-    const probability = outcome.probability || 0;
-    const sourceMetrics = combatHealingStateMetrics(outcome.state || sourceInitial);
+  eachConditionalAttackState(outcomes, (state, probability) => {
+    const sourceMetrics = combatHealingStateMetrics(state);
+    for (const key of Object.keys(sourceMeans)) {
+      sourceMeans[key] += probability * sourceMetrics[key];
+    }
+  });
+  for (const outcome of outcomes) {
+    const probability = outcome.probability;
     const targetMetrics = combatHealingStateMetrics(
       applyOutcomeDamageToState(targetInitial, outcome));
     for (const key of Object.keys(sourceMeans)) {
-      sourceMeans[key] += probability * sourceMetrics[key];
       targetMeans[key] += probability * targetMetrics[key];
     }
   }

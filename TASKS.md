@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F596** | Shared conditional attack outcomes: separate future-state dependencies from damage distributions. Category: other. |
 | 2 | **F597** | Use conditional convolutions for repeated attacks, including every applicable Haste path. Needs F596. Category: other. |
 | 3 | **F598** | Extend conditional convolution and elimination across all applicable combat-phase boundaries. Needs F597. Category: other. |
 | 4 | **F599** | Move matrix matchup queries into workers using preparations sent once per worker. Category: other. |
@@ -141,19 +140,6 @@ Approved by the user, 2026-10-03. Scope: MoM 1.31 and shared infrastructure. App
 optimization generally wherever dependencies permit, rather than adding a Haste-only solver.
 Use the existing instruments and validation selection in TESTS.md. Other versions await their
 ports; any Warlord scaling estimate must be distinguished from a verified runtime.
-
-### F596 — Shared conditional attack outcomes
-
-Category: **other**. In `Calculator/combat_fear_and_touch.js`, `combat_state.js` and `engine.js`,
-establish and implement a shared representation that groups outcomes by the native state and
-other values a subsequent operation actually reads, with damage distributions conditional on
-that group. Start with single-attack outcome construction; integrate it with existing consumers
-without expanding independent damage outcomes merely to attach the same healed record to each.
-Identify which damage categories, pending values, figure/fear counts and healing results must
-remain correlated. Share the representation between matrix means and full output where their
-requirements agree; retain additional output information only where needed.
-Completion: single-attack producers and consumers use the shared representation, published
-outputs are unchanged, and measurements show the number of groups and avoided expansions.
 
 ### F597 — Conditional convolution for repeated attacks
 

@@ -33,7 +33,7 @@ function runPhaseChecks(ctx) {
     const out = calcMeleeTouchOutcome(null, 1, false, 0, 1, 0, 0,
       { sourceState, targetHP: 1, lifeStealMod: null, immDist,
         conventionalKind: DMG_REGULAR, poisonKind: DMG_REGULAR }, 0, 0, false);
-    return out.outcomes.every(path =>
+    return [...out.outcomes].every(path =>
       out.damageDist[path.damage - distributionOffset(out.damageDist)] === path.probability);
   })()`);
   assert(signedMarginal, 'melee marginal preserves the signed values of its retained paths');
@@ -69,11 +69,11 @@ function runPhaseChecks(ctx) {
       2, {...spec, kernels});
     return {
       same: expected.size === actual.size && [...expected].every(([k,p]) => actual.get(k) === p),
-      smaller: compact.outcomes.length < full.outcomes.length,
-      source: sourceResult.outcomes.every(o => o.state.heals === otherSource.heals),
-      pending: pendingResult.outcomes.every(o => o.state.pending[0] === 1),
+      smaller: [...compact.outcomes].length < [...full.outcomes].length,
+      source: [...sourceResult.outcomes].every(o => o.state.heals === otherSource.heals),
+      pending: [...pendingResult.outcomes].every(o => o.state.pending[0] === 1),
       offset: expectedDamage(shifted.dist) - expectedDamage(compact.dist),
-      riders: full.outcomes.some(o => o.riders.poison > 0 && o.riders.immolation < 0),
+      riders: [...full.outcomes].some(o => o.riders.poison > 0 && o.riders.immolation < 0),
     };
   })()`);
   assert(attackModes.same && attackModes.smaller,
@@ -82,6 +82,41 @@ function runPhaseChecks(ctx) {
     'attack reuse distinguishes healing preparations and pending damage');
   assertClose(attackModes.offset, -3, 'attack reuse distinguishes signed PMF offsets', 1e-12);
   assert(attackModes.riders, 'full attacks retain separate signed rider histories');
+
+  const conditional = evalInContext(ctx, `(() => {
+    const source = mom131CellState({ damage: [0, 0, 0], front_figure_damage: 0,
+      Cur_Figures: 2, Extra_Hits: 0, hits: 4 }, [1, 0, 0], {});
+    const restored = mom131CellState({...source.record, hits: 5}, source.pending, source.heals);
+    const outcomes = assembleTouchOutcomes([
+      {dist: [0.25, 0.75], category: 'normalDamage', rider: 'melee'},
+      {dist: [0.5, 0.5], category: 'irrecoverableDamage', rider: 'stoningTouch'},
+    ], [
+      {state: source, probability: 0.2, rawDrain: 0, healedDamage: 0},
+      {state: source, probability: 0.3, rawDrain: 2, healedDamage: 0},
+      {state: restored, probability: 0.5, rawDrain: 3, healedDamage: 2},
+    ], source, {melee: true, stoningTouch: true, lifeSteal: true}, false);
+    const draws = [...outcomes];
+    const branches = outcomes.groups.flatMap(group => group.branches);
+    const marginal = outcomeMetricDist(outcomes, 'damage');
+    const independent = [0];
+    for (const draw of draws) addDistProbability(independent, draw.damage, draw.probability);
+    return {
+      groups: outcomes.groups.length, expanded: draws.length,
+      shared: branches.every(branch => branch.distribution === branches[0].distribution),
+      noStateCopies: branches[0].distribution.every(draw => !Object.hasOwn(draw, 'state')),
+      correlated: draws.every(draw => draw.undeadDamage === draw.rawDrain
+        && draw.riders.lifeSteal === draw.rawDrain
+        && (draw.state === restored) === (draw.healedDamage === 2)
+        && draw.damage === draw.normalDamage + draw.undeadDamage + draw.irrecoverableDamage),
+      same: marginal.every((p, i) => Math.abs(p - independent[i]) < 1e-12),
+    };
+  })()`);
+  assertEqual(conditional.groups, 2, 'healing paths group by the continuation native state');
+  assertEqual(conditional.expanded, 12, 'conditional branches retain all independent damage draws');
+  assert(conditional.shared && conditional.noStateCopies,
+    'healing branches share independent damage storage without record copies per damage draw');
+  assert(conditional.correlated && conditional.same,
+    'conditional marginals preserve category, drain, healing and native-state correlations');
 
   // Output-mode equivalence is a solver property: synthetic kernels isolate history
   // weighting, native signed category stores, caps and terminal variable elimination.
@@ -102,14 +137,14 @@ function runPhaseChecks(ctx) {
     const outcome = (state, damage, probability) => ({ state, damage, normalDamage: damage,
       undeadDamage: 0, irrecoverableDamage: 0, rawDrain: 0, healedDamage: 0, probability });
     const healedB = mom131CellState({ ...record, hits: 5 }, b.pending, b.heals);
-    const counter = { compute: () => ({ outcomes: [outcome(b, 1, 0.2), outcome(b, 10, 0.3),
-      outcome(healedB, 2, 0.1), outcome(healedB, 20, 0.4)] }) };
+    const counter = { compute: () => ({ outcomes: groupAttackOutcomes([outcome(b, 1, 0.2), outcome(b, 10, 0.3),
+      outcome(healedB, 2, 0.1), outcome(healedB, 20, 0.4)]) }) };
     let calls = 0;
     const strike = { compute: (_a, _b, _cap, context) => {
       calls++;
       const healedA = mom131CellState({ ...record, hits: 6 }, a.pending, a.heals);
-      return { outcomes: [outcome(healedA, 1, 0.25),
-        outcome(healedA, context.targetState.record.hits * 3, 0.75)] };
+      return { outcomes: groupAttackOutcomes([outcome(healedA, 1, 0.25),
+        outcome(healedA, context.targetState.record.hits * 3, 0.75)]) };
     } };
     const full = applySimultaneousPair(make(false), counter, strike);
     const fullCalls = calls; calls = 0;
@@ -117,8 +152,8 @@ function runPhaseChecks(ctx) {
     const same = ['a', 'b'].every(side => Math.abs(means.means[side] - expectedDamage(
       jointMetricDist(full.joint, side + 'DamageTaken', value => shownDamage(value, 8)))) < 1e-12);
     // A zero-hit healed source is admissible until positive terminal damage is booked.
-    const zeroStrike = { compute: () => ({ outcomes: [outcome(
-      mom131CellState({ ...record, hits: 0 }, a.pending, a.heals), 0, 1)] }) };
+    const zeroStrike = { compute: () => ({ outcomes: groupAttackOutcomes([outcome(
+      mom131CellState({ ...record, hits: 0 }, a.pending, a.heals), 0, 1)]) }) };
     const support = [];
     for (const mode of [false, true]) {
       try {

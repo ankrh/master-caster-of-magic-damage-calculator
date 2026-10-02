@@ -435,10 +435,96 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
   return result;
 }
 
-function outcomeMetricDist(outcomes, key) {
+// An attack kernel separates the native state a continuation reads from its conditional
+// damage distribution. Branches may share a distribution and add a correlated shift
+// (Life Steal's drain and HP gain); no independent damage draw copies a healed record.
+// All three damage categories stay joint until their signed-word stores and any later
+// figure/healing reads have run. Figures, when supplied, retain the same fear draw.
+const ATTACK_OUTCOME_METRICS = Object.freeze(['damage', 'normalDamage', 'undeadDamage',
+  'irrecoverableDamage', 'rawDrain', 'healedDamage']);
+
+function conditionalAttackOutcomes(groups) {
+  return { groups,
+    *[Symbol.iterator]() {
+      for (const group of groups) for (const branch of group.branches) {
+        for (const draw of branch.distribution) {
+          const outcome = { probability: branch.probability * draw.probability,
+            state: group.state, figures: group.figures };
+          for (const key of ATTACK_OUTCOME_METRICS) {
+            outcome[key] = (draw[key] || 0) + (branch.shift[key] || 0);
+          }
+          outcome.riders = mergeRiderMaps(draw.riders, branch.shift.riders);
+          outcome.sourceRiders = mergeRiderMaps(draw.sourceRiders, branch.shift.sourceRiders);
+          yield outcome;
+        }
+      }
+    },
+  };
+}
+
+function addConditionalAttackGroup(groups, state, branches, figures) {
+  const key = `${mom131CellStateKey(state)}|${figures === undefined ? '' : figures}`;
+  let group = groups.get(key);
+  if (group && group.state.heals !== state.heals) {
+    throw new Error('addConditionalAttackGroup: one attack mixed native healing sources.');
+  }
+  if (!group) {
+    group = { state, figures, branches: [] };
+    groups.set(key, group);
+  }
+  group.branches.push(...branches);
+}
+
+// Explicitly joint transitions can be regrouped without retaining a record per draw.
+function groupAttackOutcomes(outcomes) {
+  const groups = new Map();
+  for (const outcome of outcomes) {
+    const { state, figures, ...draw } = outcome;
+    const key = `${mom131CellStateKey(state)}|${figures === undefined ? '' : figures}`;
+    if (!groups.has(key)) addConditionalAttackGroup(groups, state,
+      [{ probability: 1, shift: {}, distribution: [] }], figures);
+    groups.get(key).branches[0].distribution.push(draw);
+  }
+  return conditionalAttackOutcomes([...groups.values()]);
+}
+
+function conditionalOutcomeMetricDist(outcomes, key, field) {
   const dist = [0];
-  for (const outcome of outcomes) addDistProbability(dist, outcome[key] || 0, outcome.probability);
+  const marginals = new Map();
+  for (const group of outcomes.groups) for (const branch of group.branches) {
+    let marginal = marginals.get(branch.distribution);
+    if (!marginal) {
+      marginal = [0];
+      for (const draw of branch.distribution) {
+        addDistProbability(marginal, (field ? draw[field]?.[key] : draw[key]) || 0,
+          draw.probability);
+      }
+      marginals.set(branch.distribution, marginal);
+    }
+    const shift = (field ? branch.shift[field]?.[key] : branch.shift[key]) || 0;
+    for (let i = 0; i < marginal.length; i++) {
+      if (marginal[i] > 0) addDistProbability(dist,
+        i + distributionOffset(marginal) + shift, branch.probability * marginal[i]);
+    }
+  }
   return dist;
+}
+
+function eachConditionalAttackState(outcomes, visit) {
+  const masses = new Map();
+  for (const group of outcomes.groups) {
+    let probability = 0;
+    for (const branch of group.branches) {
+      if (!masses.has(branch.distribution)) masses.set(branch.distribution,
+        branch.distribution.reduce((sum, draw) => sum + draw.probability, 0));
+      probability += branch.probability * masses.get(branch.distribution);
+    }
+    visit(group.state, probability, group.figures);
+  }
+}
+
+function outcomeMetricDist(outcomes, key) {
+  return conditionalOutcomeMetricDist(outcomes, key);
 }
 
 // Array bin i represents i + offset; an absent offset keeps ordinary damage's zero origin.
