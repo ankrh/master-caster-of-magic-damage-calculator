@@ -46,7 +46,7 @@ function dosPrepareClick(translation) {
     translation.unitRecords);
   const start = FUN_6B110(g, args.L, args.S, args.list, args.list.length,
     args.square.wx, args.square.wy, args.square.wp);
-  const entryUnits = Object.fromEntries(['a', 'b'].map(side =>
+  const entryUnits = Object.fromEntries(Object.keys(translation.unitRecords).map(side =>
     [side, dosCopyPreparedValue(g.BATTLE_UNIT[click.units[side]])]));
   if (start.ended !== -1) {
     return { g, click, entryUnits, requests: overland, unsupported: [],
@@ -65,7 +65,7 @@ function dosPrepareClick(translation) {
   // elimination tail, which is not ported: the unit could not make or receive the click.
   const unsupported = [];
   const unsupportedBySide = { a: [], b: [] };
-  for (const side of ['a', 'b']) {
+  for (const side of Object.keys(translation.unitRecords)) {
     const idx = click.units[side];
     const bu = g.BATTLE_UNIT[idx];
     const damage = translation.clickDamage[side];
@@ -183,8 +183,10 @@ function dosRunOverlandRequests(g, requests, unitRecords) {
   const outcomes = [];
   for (const request of requests) {
     const target = unitRecords[request.side];
-    const other = unitRecords[request.side === 'a' ? 'b' : 'a'];
-    const caster = g._UNITS[request.beneficial ? target : other].owner_idx;
+    const owner = g._UNITS[target].owner_idx;
+    const caster = g.unitPreparation ? (request.beneficial ? owner : 1 - owner)
+      : g._UNITS[request.beneficial ? target
+        : unitRecords[request.side === 'a' ? 'b' : 'a']].owner_idx;
     const result = OverlandCast_B29D4(g, request.spell, target, caster, request.draw);
     outcomes.push({ ...request, caster, overland: true, ...result });
   }
@@ -217,8 +219,11 @@ function dosRunRequests(g, requests, click) {
       }
     } else {
       target = click.units[request.side];
-      const other = click.units[request.side === 'a' ? 'b' : 'a'];
-      caster = g.BATTLE_UNIT[request.beneficial ? target : other].controller_idx;
+      const owner = g.unitPreparation ? DOS_CARD_UNIT[request.side]
+        : g.BATTLE_UNIT[target].controller_idx;
+      caster = g.unitPreparation ? (request.beneficial ? owner : 1 - owner)
+        : g.BATTLE_UNIT[request.beneficial ? target
+          : click.units[request.side === 'a' ? 'b' : 'a']].controller_idx;
     }
     const screen = enchantment ? { target: DOS_NO_TARGET }
       : Combat_Spell_Target_Screen(g, request.spell, target, caster);
@@ -1049,4 +1054,42 @@ function dosCopyPreparedClick(translation, pa, pb) {
     unsupported: [...unsupportedBySide.a, ...unsupportedBySide.b],
     entryUnits: { a: pa.entryUnits.a, b: pb.entryUnits.b },
     ...(pa.entryRefusal ? { entryRefusal: pa.entryRefusal } : {}) };
+}
+
+// One actual unit, with a private unit-type table. No opponent record is constructed.
+// The native loader and preparation calls retain their order; participation and targeting
+// are deferred under the preparation/refusal contract.
+function dosPrepareUnit(state, side, context, options = {}) {
+  portTraceBegin(!!options.trace);
+  try {
+    const translation = dosTranslatePreparation(state, side, context);
+    if (!translation.supported) return translation;
+    const run = dosPrepareClick(translation);
+    if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
+    const g = run.g;
+    const battle = g.BATTLE_UNIT[0];
+    const unit = g._UNITS[battle.unit_idx];
+    const row = g.unit_types[unit.type];
+    g.unit_types_bytes = Array.from(g.unit_types_bytes);
+    run.log = portTraceLog();
+    run.traced = !!options.trace;
+    return dosFreezePrepared({ supported: true, side, context, g, battle, unit,
+      row, entry: g.preparationEntry, requests: run.requests, log: run.log, traced: run.traced,
+      modifierTraces: dosStatChains(run, battle, row), record: dosHealRecordOf(battle) });
+  } catch (error) {
+    if (!error.combatSupportGap) throw error;
+    return { supported: false, unsupported: [error.message] };
+  } finally {
+    portTraceBegin(false);
+  }
+}
+
+function dosFreezePrepared(value, seen = new Set()) {
+  if (!value || typeof value !== 'object' || seen.has(value)) return value;
+  seen.add(value);
+  // Typed arrays cannot be frozen. Preparation keeps private bytes for native decoding;
+  // matchup construction copies them alongside the native records.
+  if (ArrayBuffer.isView(value)) return value;
+  for (const child of Object.values(value)) dosFreezePrepared(child, seen);
+  return Object.freeze(value);
 }

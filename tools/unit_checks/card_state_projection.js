@@ -731,6 +731,82 @@ function runPreparedMatrixChecks(ctx) {
     'the recorder refuses a write to a shared unused preparation slot');
 }
 
+function runStandalonePreparationChecks(ctx) {
+  const read = expression => evalInContext(ctx, expression);
+  const prepare = read('dosPrepareUnit');
+  const context = read('dosCreatePreparationContext');
+  const make = read(`(name, side) => applyVersionGating(applyRosterUnit(
+    presetDefaultCardState(side, 'mom_1.31'),
+    rosterRecordsForVersion('mom_1.31').find(r => r.name === name), 'mom_1.31'), 'mom_1.31')`);
+  for (const strategicDefender of ['a', 'b']) {
+    const globals = { ...handBuiltGlobals('mom_1.31'), strategicDefender };
+    const a = make('War Bears', 'a');
+    a.dmg = 1;
+    a.abilities.bless = true;
+    a.abilities.prayer = true;
+    const b = make('High Men Spearmen', 'b');
+    b.abilities.blackPrayer = true;
+    const fixed = context(a, b, globals);
+    for (const side of ['a', 'b']) {
+      const own = side === 'a' ? a : b;
+      const prepared = prepare(own, side, fixed, { trace: true });
+      assert(prepared.supported, 'a standalone native preparation is supported');
+      assertEqual(prepared.g.DGROUP._combat_total_unit_count, 1,
+        'standalone preparation constructs exactly one actual battle unit');
+      assert(Object.isFrozen(prepared.battle) && Object.isFrozen(prepared.g.unit_types_bytes),
+        'prepared native records and private type bytes are immutable');
+      const combined = read('dosRunClick')(read('dosTranslateClick')(a, b, globals), { trace: true });
+      const native = combined.g.BATTLE_UNIT[combined.click.units[side]];
+      for (const field of ['melee', 'ranged', 'defense', 'resist', 'hits', 'Cur_Figures',
+        'Abilities', 'Combat_Effects', 'enchantments', 'front_figure_damage', 'damage']) {
+        assertEqual(JSON.stringify(prepared.battle[field]), JSON.stringify(native[field]),
+          `standalone ${side} preserves native ${field}`);
+      }
+      const other = make('Galley', side === 'a' ? 'b' : 'a');
+      other.abilities = { ...other.abilities,
+        ...(side === 'a' ? { blackPrayer: true } : { prayer: true }), mindStorm: true };
+      const changed = side === 'a' ? context(a, other, globals) : context(other, b, globals);
+      assertEqual(JSON.stringify(prepare(own, side, changed, { trace: true })),
+        JSON.stringify(prepared), 'changing the opponent identity and unit requests preserves all preparation');
+      const trace = prepared.log.filter(e => e.record === prepared.battle);
+      assert(trace.some(e => e.stack.includes('Load_Battle_Unit')),
+        'standalone preparation preserves the native loader trace');
+      assert(trace.some(e => e.stack.includes('FUN_6C5C7')),
+        'standalone preparation preserves the native repeated stat passes');
+    }
+  }
+  const a = make('Galley', 'a'), b = make('War Bears', 'b');
+  a.abilities.prayer = true;
+  const globals = { ...handBuiltGlobals('mom_1.31'), heavenlyLight: true };
+  const prepared = prepare(a, 'a', context(a, b, globals), { trace: true });
+  assert(prepared.supported && prepared.requests.some(r => r.key === 'prayer' && r.stored),
+    'Sailing in a stated city still executes preparation and combat requests');
+  assertEqual(prepared.g.DGROUP.g_9284, 1, 'Sailing never suppresses the fixed preparation city');
+  assert(prepared.entry.battle.Combat_Effects === 0
+    && prepared.requests.length > 0 && Object.isFrozen(prepared.entry.battle),
+  'the immutable participation snapshot precedes the combat requests');
+  const ordinary = make('War Bears', 'a');
+  ordinary.abilities.blackSleep = true;
+  const sleeping = prepare(ordinary, 'a', context(ordinary, b, handBuiltGlobals('mom_1.31')));
+  assert(sleeping.entry.battle.Combat_Effects !== sleeping.battle.Combat_Effects,
+    'participation reads the loaded record rather than a later landed combat curse');
+  for (const [side, fantastic] of [['a', false], ['b', false], ['a', true], ['b', true]]) {
+    const own = read('presetDefaultCardState')(side, 'mom_1.31');
+    own.identity = { ...own.identity, baseFantastic: fantastic,
+      baseRace: fantastic ? 'Death' : 'High Men' };
+    const fixed = context(own, own, handBuiltGlobals('mom_1.31'));
+    const custom = prepare(own, side, fixed, { trace: true });
+    for (const name of ['Skeletons', 'Ghouls']) {
+      const other = make(name, side === 'a' ? 'b' : 'a');
+      const changed = side === 'a'
+        ? context(own, other, handBuiltGlobals('mom_1.31'))
+        : context(other, own, handBuiltGlobals('mom_1.31'));
+      assertEqual(JSON.stringify(prepare(own, side, changed, { trace: true })), JSON.stringify(custom),
+        'custom identity and private type bytes remain stable beside either candidate roster row');
+    }
+  }
+}
+
 function runCardStateProjectionChecks(ctx) {
   // `const` declarations in a vm script live in the context's lexical scope, not on the context
   // object, so every symbol below is read by evaluating its name.
@@ -906,6 +982,7 @@ function runCardStateProjectionChecks(ctx) {
 
   runMatrixRosterParityChecks();
   runPreparedMatrixChecks(ctx);
+  runStandalonePreparationChecks(ctx);
 }
 
 module.exports = { runCardStateProjectionChecks };

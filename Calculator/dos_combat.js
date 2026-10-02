@@ -221,7 +221,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
   for (let si = 0; si < count; si++) {                         // 131:0x75DCD..0x75EF0
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, list[si], bu);                         // 131:0x75DD2..0x75DF0
-    if (g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75DF8..0x75E23
+    if (!g.unitPreparation && g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75DF8..0x75E23
       put(D, 'g_D382', 1, S + '0x75E25');
       put(bu, 'status', 3, S + '0x75E39');
     }
@@ -246,7 +246,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
     if (unit.owner_idx !== D.g_BD8C) put(unit, 'Status', 0, S + '0x75F93');
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, si, bu);                               // 131:0x75F98..0x75FAC
-    if (g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75FB4..0x75FDF
+    if (!g.unitPreparation && g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75FB4..0x75FDF
       put(D, 'g_D380', 1, S + '0x75FE1');
       put(bu, 'status', 3, S + '0x75FF5');
     }
@@ -284,15 +284,21 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
     put(bu, 'Melee_Anim', 0, S + '0x7619C');
     put(bu, 'Image_Effect', 0, S + '0x761AF');
     put(bu, 'Move_Bob', 0, S + '0x761C2');
-    if (D.g_9284 === 1                                         // 131:0x761C8..0x761CD
+    // Participation reads the loaded records here, before the combat-start passes and
+    // combat requests. Preserve that boundary for the standalone matchup query.
+    if (g.unitPreparation) {
+      g.preparationEntry = { battle: dosCopyPreparedValue(bu),
+        unit: dosCopyPreparedValue(g._UNITS[bu.unit_idx]) };
+    }
+    if (!g.unitPreparation && D.g_9284 === 1                  // 131:0x761C8..0x761CD
         && g.unit_types[g._UNITS[bu.unit_idx].type].Transport > 0 // 131:0x761CF..0x761FC
         && (bu.Move_Flags & MV_SAILING)                        // 131:0x761FE..0x76210
         && !(bu.Move_Flags & MV_FLYING)) {                     // 131:0x76212..0x76224
       put(bu, 'status', 3, S + '0x76233');
     }
   }
-  FUN_87823(g, D._combat_attacker_player);                     // 131:0x76242..0x76246
-  FUN_87823(g, D._combat_defender_player);                     // 131:0x7624B..0x76250
+  if (!g.unitPreparation) FUN_87823(g, D._combat_attacker_player);                     // 131:0x76242..0x76246
+  if (!g.unitPreparation) FUN_87823(g, D._combat_defender_player);                     // 131:0x7624B..0x76250
   // 131:0x76256..0x762ED: player words +0x4C / +0x52 / +0x56 copied or cleared; nothing
   // modelled reads them.
   return di;                                                   // 131:0x762F3
@@ -1172,6 +1178,9 @@ const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => 
     FUN_6C5C7(g);                                              // 131:0x6B3E3
     put(D, 'g_C430', 1, S + '0x6B3E8');
   }
+  // Preparation retains its stat calls even when a later matchup cannot participate
+  // (CLAUDE.md, Architecture). Entry/targeting queries belong to that later matchup.
+  if (g.unitPreparation) return { ended: -1 };
   const l_2E = FUN_7B750(g);                                   // 131:0x6B3EE
   // When the test names a side, `l_4 = -1` (131:0x6B3FC) and the loop the click happens in
   // (`while (l_4 == 0)`, 131:0x6C2F6..0x6C2FC) never runs: there is no click. The port stops here

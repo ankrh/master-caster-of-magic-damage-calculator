@@ -749,7 +749,7 @@ function dosOrderedRequests(version, table, cards, globalKeys) {
 
 // The click's translation: `{ supported: false, unsupported: [...] }`, or the engine state and
 // the combat routine's arguments.
-function dosTranslateClick(stateA, stateB, globals, projectionCache) {
+function dosTranslateClick(stateA, stateB, globals, projectionCache, preparation) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('dosTranslateClick: globals state no version.');
   }
@@ -762,13 +762,13 @@ function dosTranslateClick(stateA, stateB, globals, projectionCache) {
     throw new Error(`dosTranslateClick: city walls ${JSON.stringify(globals.cityWalls)} is none `
       + `of ${Object.keys(table.cityWalls).join(', ')}.`);
   }
-  const cards = {
+  const cards = preparation ? preparation.cards : {
     a: projectionCache ? projectionCache.card(stateA, table, version, 'a')
       : dosTranslateCard(stateA, table, version, 'a'),
     b: projectionCache ? projectionCache.card(stateB, table, version, 'b')
       : dosTranslateCard(stateB, table, version, 'b'),
   };
-  const water = Object.values(cards).some(card => card.row
+  const water = !preparation && Object.values(cards).some(card => card.row
     && (dosDecodeUnitTypeRow(card.row).Move_Flags & MV_SAILING));
   // Sailing states water; stale city controls do not state a city or a city effect there.
   // Keep the caller's globals intact, including for the matrix's other matchups.
@@ -803,9 +803,10 @@ function dosTranslateClick(stateA, stateB, globals, projectionCache) {
   }
   // The city, inferred from the controls that state one (conventions above).
   const wallsWord = table.cityWalls[globals.cityWalls];
-  const inCity = !water && globalsStateCity(globals, stateA.cityPosition, stateB.cityPosition);
+  const inCity = !water && (preparation ? globalsStateCity(globals, 'outside', 'outside')
+    : globalsStateCity(globals, stateA.cityPosition, stateB.cityPosition));
   reasons.push(...cards.a.reasons, ...cards.b.reasons);
-  dosCustomUnitTypes(version, cards);
+  if (!preparation) dosCustomUnitTypes(version, cards);
   // The card's ranged tick states the click's distance, and a melee click is at distance 1. Which
   // exchange the click makes is the engine's (`Battle_Unit_Attack`, `dos_attack.js`).
   const distance = globals.rangedCheck
@@ -838,6 +839,14 @@ function dosTranslateClick(stateA, stateB, globals, projectionCache) {
   for (const [side, i] of Object.entries(DOS_CARD_UNIT)) {
     const unit = g._UNITS[i];
     const card = cards[side];
+    if (preparation && side !== preparation.side) {
+      putStated(unit, 'wx', -1, 'translation:no other unit is present during preparation');
+      putStated(unit, 'owner_idx', i, 'convention:card side');
+      for (const index of card.wizardGlobals) {
+        putStated(g.players[i], 'Globals', 1, `fixed side ${side}:owning wizard`, index);
+      }
+      continue;
+    }
     putStated(unit, 'wx', square.wx, 'convention:combat square');
     putStated(unit, 'wy', square.wy, 'convention:combat square');
     putStated(unit, 'wp', square.wp, 'convention:combat square');
@@ -933,19 +942,76 @@ function dosTranslateClick(stateA, stateB, globals, projectionCache) {
     putStated(g.DGROUP, 'g_9284', 1, 'convention:an overland move into an enemy city');
     putStated(g.DGROUP, 'g_9286', 0, 'convention:an overland move into an enemy city');
   }
+  if (preparation) g.unitPreparation = true;
   return {
     supported: true,
     cards,
     states: { a: stateA, b: stateB },
     g,
-    args: { L: attackerPlayer, S: defenderPlayer, list: [attackerPlayer], square },
+    args: { L: attackerPlayer, S: defenderPlayer,
+      list: preparation && DOS_CARD_UNIT[preparation.side] !== attackerPlayer ? [] : [attackerPlayer], square },
     click: { attacker: 'a', distance, positions, openSquares, positionRefusal, wallsWord,
       // The loader places the strategic attacker's unit first (F399).
       units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
-    unitRecords: DOS_CARD_UNIT,
+    unitRecords: preparation ? { [preparation.side]: DOS_CARD_UNIT[preparation.side] } : DOS_CARD_UNIT,
     clickDamage: { a: cards.a.unit.damage, b: cards.b.unit.damage },
     requests: dosOrderedRequests(version, table, cards, globalKeys),
   };
+}
+
+// Fixed side settings carry no unit identity, innate ability, or unit-targeted request.
+// Combat enchantments still execute in the shared request order: F402's store recalculates
+// every active unit, even when its caster is the other side.
+function dosIsCombatEnchantmentControl(table, control) {
+  const request = table.requests[control.uiKey];
+  if (!request) return false;
+  const type = dosSpellField({ build: table.build }, request.spell, 'type');
+  return type === SPELL_CLASS_UNKNOWN_0A || type === SPELL_CLASS_UNKNOWN_15;
+}
+
+function dosCreatePreparationContext(stateA, stateB, globals) {
+  const table = dosSupportTable(globals.version);
+  if (!table) return { supported: false, unsupported: [`${globals.version} is not ported yet`] };
+  const sides = {};
+  for (const [side, state] of [['a', stateA], ['b', stateB]]) {
+    const controls = dosMarkedControls(state);
+    sides[side] = {
+      cityPosition: state.cityPosition,
+      wizardGlobals: controls.filter(c => c.uiKey in table.wizardGlobals)
+        .map(c => table.wizardGlobals[c.uiKey]),
+      requests: controls.filter(c => dosIsCombatEnchantmentControl(table, c)),
+    };
+  }
+  return dosFreezePrepared({ supported: true, globals: dosCopyPreparedValue(globals), sides });
+}
+
+function dosTranslatePreparation(state, side, context) {
+  if (!context.supported) return context;
+  if (!(side in DOS_CARD_UNIT)) throw new Error(`Preparation: unknown side ${side}.`);
+  const { globals } = context;
+  const table = dosSupportTable(globals.version);
+  const card = dosTranslateCard(state, table, globals.version, side);
+  if (!card.roster) {
+    card.type = DOS_CUSTOM_UNIT_TYPES[globals.version][card.fantastic ? 'fantastic' : 'normal']
+      [DOS_CARD_UNIT[side]];
+  }
+  const cards = {};
+  const states = {};
+  for (const name of ['a', 'b']) {
+    const fixed = context.sides[name];
+    states[name] = { cityPosition: fixed.cityPosition };
+    cards[name] = name === side ? { ...card, wizardGlobals: fixed.wizardGlobals,
+      requests: [...card.requests.filter(c => !dosIsCombatEnchantmentControl(table, c)),
+        ...fixed.requests] }
+      : { ...fixed, reasons: [], row: null, roster: true, unit: { damage: 0 } };
+  }
+  const translation = dosTranslateClick(states.a, states.b, globals, null, { cards, side });
+  if (translation.supported) {
+    translation.click.units = { [side]: 0 };
+    translation.clickDamage = { [side]: card.unit.damage };
+    translation.side = side;
+  }
+  return translation;
 }
 
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:
@@ -1010,7 +1076,7 @@ function dosNewEngineState(build, version, cards) {
   const bytes = Uint8Array.from(table.bytes);
   const rows = table.rows.slice();
   for (const card of cards) {
-    if (card.roster) continue;
+    if (card.roster || !card.row) continue;
     bytes.set(card.row, card.type * stride);
     rows[card.type] = dosDecodeUnitTypeRow(card.row);
   }

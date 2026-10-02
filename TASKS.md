@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F587** | Standalone opponent-independent unit preparation, native requests/traces and stable custom identities. Category: other. |
 | 4 | **F588** | Separate targeting, water participation and abstract wall/distance geometry from preparation. Needs F587. Category: other; approved deviations are workaround. |
 | 5 | **F589** | Derive effective attack parameters from immutable prepared units in the matchup stage. Needs F587 and F588. Category: other. |
 | 6 | **F590** | Move existing Life Steal transition generation out of preparation without changing numerical results. Needs F589. Category: other. |
@@ -147,15 +146,6 @@ before F592's final benchmarking. Implementation starts with MoM 1.31 and shared
 Other builds wait for their ports; Warlord's larger roster informs scaling analysis, but its runtime
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
-
-### F587 — Standalone unit preparation
-
-Category: **other**. Prepare one unit per side from its own card and fixed context,
-using the existing ported native routines, admission and request order. Preserve starting damage,
-abilities, healing record and modifier traces. Make custom type identities stable independently
-of the opponent. Neither an opponent roster entry nor its profile is an input or cache key.
-Completion: changing the opponent leaves the prepared object identical under fixed settings;
-preserve results except for the approved Rulings and deviations.
 
 ### F588 — Matchup targeting and abstract geometry
 
