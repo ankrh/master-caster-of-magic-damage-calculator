@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9 | **F594** | Replace the grid of path maps with a compact state frontier while preserving full output distributions. Needs F593. Category: other. |
 | 10 | **F595** | Compute exact matrix expectations from the shared transition kernels without full output distributions. Needs F591 and F594. Category: other. |
 | 11 | **F592** | Benchmark and optimize remaining end-to-end matrix cost toward <5 seconds, following F584's findings. Needs F595. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -141,19 +140,6 @@ before F592's final benchmarking. Implementation starts with MoM 1.31 and shared
 Other builds wait for their ports; Warlord's larger roster informs scaling analysis, but its runtime
 cannot be verified before its executable calculation path exists.
 The end-to-end matrix target is below 5 seconds, including the larger Warlord roster when ported.
-
-### F594 — Compact exact state frontier
-
-Category: **other**. Needs F593. Replace the allocated grid of per-cell path maps with a sparse
-frontier of coupled states and interned record/state identities. Use dense arrays for small PMFs
-where useful. Retain every state component a later native call reads, including both evolving
-records, pending signed damage categories, phase and reused fear counts. Factor immutable context
-out of the frontier. Separate output history from transition state, carrying conditional histogram
-weights so requested phase, rider, healing and total distributions retain their correlations.
-Do not pack the entire state into a single 32-bit or 53-bit numeric key without proven bounds.
-Completion: all full-calculator outputs agree with the existing solver within floating-point
-tolerance, with measured allocation/state-count improvements. Remove obsolete grid/path code and
-compatibility interfaces in the migration. Validate through the existing `TESTS.md` suites.
 
 ### F595 — Exact matrix expectations from shared kernels
 

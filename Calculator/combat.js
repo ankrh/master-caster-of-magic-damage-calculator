@@ -373,12 +373,12 @@ function resolveSupportedCombat(a, b, opts) {
     // mom131CellApplied in engine.js applies that record transition.
     // PROVENANCE[resolveDamageRecordCeiling]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:20:37396a12275b9de28f3cfc2f
     // ENGINE-CLAIM[resolveDamageRecordCeiling]
-    let joint = makeJoint2D(aRemHP, bRemHP, { a, b });
+    let joint = makeCombatFrontier({ a, b });
     const breakdown = [];   // accumulate phase rows
 
     const applyThrownPhase = () => {
       if (!thrownPhase) return;
-      const r = applyDamagePhase(joint, thrownPhase, bRemHP);
+      const r = applyDamagePhase(joint, thrownPhase);
       joint = r.joint;
       const thrownLabel = thrownPhaseLabel({
         thrownType: a.thrownType,
@@ -420,7 +420,7 @@ function resolveSupportedCombat(a, b, opts) {
 
     const applyAttackerGazePhase = (phase, labelParams) => {
       if (!phase) return;
-      const r = applyDamagePhase(joint, phase, bRemHP);
+      const r = applyDamagePhase(joint, phase);
       joint = r.joint;
       const aGzLabel = gazePhaseLabel('Attacker', labelParams);
       breakdown.push({ label: aGzLabel,
@@ -437,7 +437,7 @@ function resolveSupportedCombat(a, b, opts) {
 
     const applyDefenderGazePhase = (phase, labelParams) => {
       if (!phase) return;
-      const r = applyDamagePhase(joint, phase, aRemHP);
+      const r = applyDamagePhase(joint, phase);
       joint = r.joint;
       const bGzLabel = gazePhaseLabel('Defender', labelParams);
       breakdown.push({ label: bGzLabel,
@@ -454,7 +454,7 @@ function resolveSupportedCombat(a, b, opts) {
 
     const applyWallOfFirePhase = () => {
       if (!wofPhase) return;
-      const r = applyDamagePhase(joint, wofPhase, aRemHP);
+      const r = applyDamagePhase(joint, wofPhase);
       joint = r.joint;
       breakdown.push({ label: 'Wall of Fire',
         atkDist: r.marginal, atkHP: aRemHP, atkHPper: a.hp, atkFigs: aAlive,
@@ -501,19 +501,14 @@ function resolveSupportedCombat(a, b, opts) {
     // distribution needs both counts (see PROVENANCE[resolveFearFigureBounds]).
     const bFearCounts = (j) => {
       const counts = new Map();
-      for (let cumA = 0; cumA < j.length; cumA++) {
-        const bRow = j[cumA];
-        for (let cumB = 0; cumB < bRow.length; cumB++) {
-          for (const path of bRow[cumB].values()) {
-            if (path.probability <= 0) continue;
-            const figs = healingStateAlive(path.bState);
-            const rolledFigs = callTargetFigures(path.bState);
-            const key = `${figs}/${rolledFigs}`;
-            const count = counts.get(key) || { figs, rolledFigs, probability: 0 };
-            count.probability += path.probability;
-            counts.set(key, count);
-          }
-        }
+      for (const path of j.states.values()) {
+        if (path.probability <= 0) continue;
+        const figs = healingStateAlive(path.bState);
+        const rolledFigs = callTargetFigures(path.bState);
+        const key = `${figs}/${rolledFigs}`;
+        const count = counts.get(key) || { figs, rolledFigs, probability: 0 };
+        count.probability += path.probability;
+        counts.set(key, count);
       }
       return [...counts.values()];
     };
@@ -554,11 +549,10 @@ function resolveSupportedCombat(a, b, opts) {
         // ENGINE-CLAIM[resolveFirstStrikeFearReuse]
         fsResult = applyFsBlockHaste(joint,
           { aStrikeNoFear, counter: counterPhase.compute },
-          { aRemHP, bRemHP, aFearForCell });
+          { aFearForCell });
       } else {
         fsResult = applyFsBlockNoHaste(joint,
-          { fsStrike: fsStrikeCompute, counter: counterPhase.compute },
-          { aRemHP, bRemHP });
+          { fsStrike: fsStrikeCompute, counter: counterPhase.compute });
       }
       joint = fsResult.joint;
 
@@ -632,7 +626,7 @@ function resolveSupportedCombat(a, b, opts) {
         }
       }
 
-      const pair = applySimultaneousPair(joint, counterPhase, meleePhase, aRemHP, bRemHP);
+      const pair = applySimultaneousPair(joint, counterPhase, meleePhase);
       joint = pair.joint;
 
       // The automatic-damage branch bypasses defense. Omit the defense hover chain
