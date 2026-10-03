@@ -16,10 +16,9 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4 | **F604** | Compact storage, preallocation and scratch-buffer reuse. Category: other. |
 | 6 | **F606** | Faithful sampled combat prototype. Category: other. |
 | 7 | **F607** | Monte Carlo convergence and sample allocation. Needs F606. Category: other. |
-| 8 | **F608** | Compare solver finalists against the five-second matrix goal. Needs F604, F607. Category: decision. |
+| 8 | **F608** | Compare solver finalists against the five-second matrix goal. Needs F607. Category: decision. |
 | 9 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 10 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 11 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -147,14 +146,6 @@ progress independently after F601. Sampling prototypes are isolated study instru
 shipping sampled results requires a user decision and a proposal against `CLAUDE.md`'s
 Architecture and affected output requirements. The study does not start the deferred ports.
 
-### F604 — Compact storage and memory reuse
-
-Category: **other**. On the best exact algorithm from those studies,
-investigate integer state IDs, packed arrays, reusable scratch buffers and preallocation.
-Compare against the same algorithm without the storage changes, separating algorithmic gains
-from allocation savings. Deliver measured runtime, allocation reduction, peak buffer capacity
-and worker-local memory requirements.
-
 ### F606 — Faithful sampled combat prototype
 
 Category: **other**. Sample native random decisions while reusing the ported rules
@@ -173,7 +164,7 @@ budget, including the cost of collecting full histograms versus means alone.
 
 ### F608 — Solver comparison and matrix decision
 
-Category: **decision**. Needs F604, F607. Compare the improved exact solver, a sampled matrix
+Category: **decision**. Needs F607. Compare the improved exact solver, a sampled matrix
 with an exact main calculator, and sampling for both; include a hybrid policy if supported by
 the measurements. Evaluate latency, accuracy, memory, implementation complexity and visible
 uncertainty. Run a representative workload, then one complete supported-version matrix
