@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F603** | Exact Haste and Life Steal composition prototype. Category: other. |
-| 4 | **F604** | Compact storage, preallocation and scratch-buffer reuse. Needs F603. Category: other. |
+| 4 | **F604** | Compact storage, preallocation and scratch-buffer reuse. Category: other. |
 | 5 | **F605** | Monte Carlo accuracy and output requirements. Category: decision. |
 | 6 | **F606** | Faithful sampled combat prototype. Category: other. |
 | 7 | **F607** | Monte Carlo convergence and sample allocation. Needs F605, F606. Category: other. |
@@ -149,17 +148,9 @@ progress independently after F601. Sampling prototypes are isolated study instru
 shipping sampled results requires a user decision and a proposal against `CLAUDE.md`'s
 Architecture and affected output requirements. The study does not start the deferred ports.
 
-### F603 — Exact Haste and Life Steal composition
-
-Category: **other**. Investigate avoiding construction of branch pairs that are
-subsequently merged: earlier aggregation, reusable transition kernels and elimination of
-redundant healing-state calculations. Preserve healing order, figure restoration, pending
-damage and native arithmetic. Deliver a prototype and before/after branch counts, cache
-storage, runtime and allocations, with fresh, repeated-cell and cross-cell cache conditions.
-
 ### F604 — Compact storage and memory reuse
 
-Category: **other**. Needs F603. On the best exact algorithm from those studies,
+Category: **other**. On the best exact algorithm from those studies,
 investigate integer state IDs, packed arrays, reusable scratch buffers and preallocation.
 Compare against the same algorithm without the storage changes, separating algorithmic gains
 from allocation savings. Deliver measured runtime, allocation reduction, peak buffer capacity
