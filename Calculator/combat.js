@@ -750,26 +750,16 @@ function resolveSupportedCombat(a, b, opts) {
   if (hasteDoublesRanged) {
     tR = repeatTouchAttack(tR, dmgToB, aAlive, rangedTouchSpec);
   }
-  if (meansOnly) {
-    let mean = 0;
-    for (const outcome of tR.outcomes) {
-      if (outcome.probability <= 0) continue;
-      mom131CellApplied(outcome.state);
-      mom131CellApplied(applyOutcomeDamageToState(combatHealStateFromUnit(b), outcome));
-      mean += shownDamage(outcome.damage, bRemHP) * outcome.probability;
-    }
-    return meansResult({ a: 0, b: mean });
-  }
-  // The volley has no joint traversal to clip its published total, so it clips here, at the
-  // same boundary and against the same figure: the HP B had entering the volley.
+  const ranged = applySimultaneousPair(makeCombatFrontier({ a, b }, meansOnly),
+    { compute: () => ({ dist: [1] }) }, { compute: () => tR });
+  // The ranged total reads the volley accumulator before the native category
+  // stores; composition reads the booked categories in the terminal marginals.
   dmgToB = clipDistAtRemainingHp(tR.dist, bRemHP);
-  const rangedStateMeans = rangedCombatHealingStateMeans(tR.outcomes, b);
-  const rangedCategoryDists = rangedCombatHealingCategoryDists(tR.outcomes, b);
+  if (meansOnly) return meansResult({ a: 0, b: expectedDamage(dmgToB) });
 
   return {
     phases: null,
-    // The ranged volley resolves without a joint, so its rider marginals are read straight
-    // off the same outcome accumulators the joint traversal would have walked. `attackLabels`
+    // Read rider marginals from the volley's conditional outcome accumulators. `attackLabels`
     // names the `melee` base-roll slot for the UI, the same way a breakdown row does.
     riders: phaseRiderRows(touchOutcomeRiders(tR), 'def', 'atk',
       rowRiderChains(aTouchR.chains, aDoomsB ? null : defChains.bDefVsARanged, bImmChain)),
@@ -779,10 +769,10 @@ function resolveSupportedCombat(a, b, opts) {
     aLifeStealExpected: expectedDamage(tR.healedDamageDist),
     aLifeStealRawExpected: tR.rawDrainEV,
     bLifeStealExpected: 0, bLifeStealRawExpected: 0,
-    aPostCombatStateMean: rangedStateMeans.sourceMeans,
-    bPostCombatStateMean: rangedStateMeans.targetMeans,
-    aPostCombatCategoryDists: rangedCategoryDists.sourceDists,
-    bPostCombatCategoryDists: rangedCategoryDists.targetDists,
+    aPostCombatStateMean: jointCombatHealingStateMeans(ranged.joint, 'a'),
+    bPostCombatStateMean: jointCombatHealingStateMeans(ranged.joint, 'b'),
+    aPostCombatCategoryDists: jointCombatHealingCategoryDists(ranged.joint, 'a'),
+    bPostCombatCategoryDists: jointCombatHealingCategoryDists(ranged.joint, 'b'),
     aPostElimination: dosPostEliminationState(a),
     bPostElimination: dosPostEliminationState(b),
     aRemHP, aHP: a.hp, aAlive,

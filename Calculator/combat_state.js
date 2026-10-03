@@ -1,6 +1,6 @@
 // --- Combat Resolution: joint damage state and phase application ---
-// The two-sided joint distribution, its per-path battle records, and the routines that apply a
-// damage phase, a simultaneous pair, or a first-strike block to it.
+// Coupled native states between phases, conditional output histories, and terminal
+// side marginals after the final native dependency has been consumed.
 
 // --- Combat Flow Modifiers ---
 // Abilities that change *how* combat resolves rather than just stat values — phase ordering,
@@ -61,6 +61,7 @@ function internFrontierState(pool, state) {
 }
 
 function emptyFrontier(frontier) {
+  if (frontier.sides) throw new Error('A terminal marginal cannot feed another combat phase.');
   // Phase identity is the frontier itself; only immutable identity pools cross phases.
   return { pools: frontier.pools, states: new Map(), means: frontier.means, caps: frontier.caps };
 }
@@ -88,6 +89,26 @@ function addFrontierState(frontier, path) {
     const increment = path[FRONTIER_METRICS[i]];
     const inherited = path.histories[i];
     let histogram = stored.histories[i];
+    if (increment instanceof Map) {
+      let accumulated = previousWeight;
+      const add = (value, weight) => {
+        if (!(weight > 0)) return;
+        if (accumulated === 0) histogram = value;
+        else {
+          if (typeof histogram === 'number') histogram = new Map([[histogram, accumulated]]);
+          histogram.set(value, (histogram.get(value) || 0) + weight);
+        }
+        accumulated += weight;
+      };
+      for (const [delta, probability] of increment) {
+        if (typeof inherited === 'number') add(inherited + delta, path.probability * probability);
+        else for (const [value, weight] of inherited) {
+          add(value + delta, weight * path.historyWeight * probability);
+        }
+      }
+      stored.histories[i] = histogram;
+      continue;
+    }
     if (typeof inherited === 'number') {
       const next = inherited + increment;
       if (previousWeight === 0) { stored.histories[i] = next; continue; }
@@ -130,6 +151,199 @@ function eachFrontierMetric(path, key, visit) {
   if (typeof histogram === 'number') visit(histogram + path[key], path.probability);
   else for (const [value, weight] of histogram) {
     visit(value + path[key], weight * path.historyWeight);
+  }
+}
+
+// A terminal exchange has no later native read of the two-sided joint. Published
+// totals, composition, healing and elimination each read one side, so eliminate the
+// other side only here. Earlier phase frontiers retain their coupled native states.
+function terminalFrontier(joint) {
+  return { ...emptyFrontier(joint), sides: { a: emptyFrontier(joint), b: emptyFrontier(joint) } };
+}
+
+function frontierSidePaths(joint, side) {
+  return (joint.sides ? joint.sides[side] : joint).states.values();
+}
+
+// Rider identities are needed by this phase's output, but never by the next native
+// call. Project them away before booking categories or expanding paired states.
+// Raw drain and healing stay conditional on the source state and damage categories.
+const PHASE_OUTCOME_PROJECTIONS = new WeakMap();
+const PHASE_DISTRIBUTION_PROJECTIONS = new WeakMap();
+const PHASE_STATE_GROUPS = new WeakMap();
+function phaseStateGroups(outcomes) {
+  if (PHASE_STATE_GROUPS.has(outcomes)) return PHASE_STATE_GROUPS.get(outcomes);
+  const groups = new Map();
+  // A kernel's own repeats have already consumed its figure/fear sample. Only a
+  // First Strike block's outer retained sample can reach another phase.
+  for (const group of outcomes.groups) addConditionalAttackGroup(groups, group.state, group.branches);
+  const result = conditionalAttackOutcomes([...groups.values()]);
+  PHASE_STATE_GROUPS.set(outcomes, result);
+  return result;
+}
+function projectPhaseOutcomes(outcomes, histories = true) {
+  let cached = PHASE_OUTCOME_PROJECTIONS.get(outcomes);
+  if (!cached) { cached = []; PHASE_OUTCOME_PROJECTIONS.set(outcomes, cached); }
+  const index = histories ? 1 : 0;
+  if (cached[index]) return cached[index];
+  const project = distribution => {
+    let projections = PHASE_DISTRIBUTION_PROJECTIONS.get(distribution);
+    if (!projections) { projections = []; PHASE_DISTRIBUTION_PROJECTIONS.set(distribution, projections); }
+    if (projections[index]) return projections[index];
+    const merged = new Map();
+    for (const draw of distribution) {
+      const fields = histories ? ATTACK_OUTCOME_METRICS : ATTACK_OUTCOME_METRICS.slice(0, 4);
+      const key = fields.map(field => draw[field] || 0).join('|');
+      const previous = merged.get(key);
+      if (previous) previous.probability += draw.probability;
+      else merged.set(key, Object.fromEntries([
+        ...fields.map(field => [field, draw[field] || 0]), ['probability', draw.probability]]));
+    }
+    const result = [...merged.values()];
+    projections[index] = result;
+    return result;
+  };
+  const groups = phaseStateGroups(outcomes).groups.map(group => ({ ...group,
+    branches: group.branches.map(branch => ({ ...branch, distribution: project(branch.distribution),
+      shift: Object.fromEntries(ATTACK_OUTCOME_METRICS.map(key => [key,
+        histories || !['rawDrain', 'healedDamage'].includes(key) ? branch.shift[key] || 0 : 0])) })) }));
+  cached[index] = conditionalAttackOutcomes(groups);
+  return cached[index];
+}
+
+const CONDITIONAL_GROUP_SUMMARIES = new WeakMap();
+function conditionalGroupSummary(group, histories = true) {
+  let summaries = CONDITIONAL_GROUP_SUMMARIES.get(group);
+  if (!summaries) { summaries = []; CONDITIONAL_GROUP_SUMMARIES.set(group, summaries); }
+  const index = histories ? 1 : 0;
+  if (summaries[index]) return summaries[index];
+  const outcomes = conditionalAttackOutcomes([group]);
+  let probability = 0;
+  eachConditionalAttackState(outcomes, (_state, mass) => { probability += mass; });
+  const metrics = {};
+  for (const key of histories ? ['rawDrain', 'healedDamage'] : []) {
+    const dist = outcomeMetricDist(outcomes, key);
+    metrics[key] = new Map();
+    for (let i = 0; i < dist.length; i++) if (dist[i] > 0) {
+      metrics[key].set(i + distributionOffset(dist), dist[i] / probability);
+    }
+  }
+  return summaries[index] = { state: group.state, probability, metrics,
+    outcomes: projectPhaseOutcomes(outcomes, false) };
+}
+
+const PHASE_BOUNDARY_TRANSITIONS = new WeakMap();
+function phaseBoundaryTransitions(outcomes) {
+  if (PHASE_BOUNDARY_TRANSITIONS.has(outcomes)) return PHASE_BOUNDARY_TRANSITIONS.get(outcomes);
+  const transitions = [];
+  for (const group of projectPhaseOutcomes(outcomes).groups) {
+    const byCategory = new Map();
+    for (const outcome of conditionalAttackOutcomes([group])) {
+      if (!(outcome.probability > 0)) continue;
+      const key = [outcome.damage, outcome.normalDamage,
+        outcome.undeadDamage, outcome.irrecoverableDamage].join('|');
+      let transition = byCategory.get(key);
+      if (!transition) {
+        transition = { ...outcome, probability: 0,
+          metrics: { rawDrain: new Map(), healedDamage: new Map() } };
+        byCategory.set(key, transition);
+      }
+      transition.probability += outcome.probability;
+      for (const metric of ['rawDrain', 'healedDamage']) {
+        const weights = transition.metrics[metric];
+        weights.set(outcome[metric], (weights.get(outcome[metric]) || 0) + outcome.probability);
+      }
+    }
+    for (const transition of byCategory.values()) {
+      for (const weights of Object.values(transition.metrics)) {
+        for (const [value, weight] of weights) weights.set(value, weight / transition.probability);
+      }
+      transitions.push(transition);
+    }
+  }
+  PHASE_BOUNDARY_TRANSITIONS.set(outcomes, transitions);
+  return transitions;
+}
+
+function newTerminalPair(joint) {
+  return { joint: terminalFrontier(joint), means: { a: 0, b: 0 },
+    marginalA: [0], marginalB: [0], tallyA: newRiderTally(), tallyB: newRiderTally() };
+}
+
+function finishTerminalPair(result) {
+  return { joint: result.joint, means: result.means,
+    marginalA: result.marginalA, marginalB: result.marginalB,
+    ridersA: finishRiderTally(result.tallyA), ridersB: finishRiderTally(result.tallyB) };
+}
+
+function conditionalSourcePath(path, side, group) {
+  const increment = key => {
+    const weights = group.metrics[key];
+    const prior = path[side + (key === 'rawDrain' ? 'RawDrain' : 'HealedDamage')];
+    if (weights.size === 1) return weights.keys().next().value + prior;
+    return new Map([...weights].map(([value, probability]) => [value + prior, probability]));
+  };
+  return { ...path, [side + 'State']: group.state,
+    [side + 'RawDrain']: increment('rawDrain'),
+    [side + 'HealedDamage']: increment('healedDamage') };
+}
+
+// The counter's pending damage cannot change the next strike. Its healed source
+// record can, so condition on that record before integrating either direction.
+// Full output retains each side's joint native categories and conditional histories,
+// but never constructs the product of independent opposing damage distributions.
+// ENGINE-CLAIM[stateCounterHealBeforeRepeat]
+// PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
+// The counter's Life Steal heals B's record (131:0x9A196) before the repeat
+// (131:0x9999D) strikes it, so the repeat's target is B as the counter left it.
+function accumulateTerminalPair(result, joint, path, counterOut, nextStrike, capA) {
+  const counterOutcomes = outcomePaths(counterOut, path.bState);
+  if (!joint.means) tallyConditionalPhase(result.tallyA, result.marginalA,
+    counterOut, counterOutcomes, capA, path.probability);
+  for (const counterGroup of phaseStateGroups(counterOutcomes).groups) {
+    const counter = conditionalGroupSummary(counterGroup, !joint.means);
+    if (!(counter.probability > 0)) continue;
+    const strikeOut = nextStrike(counter.state);
+    const strikeOutcomes = outcomePaths(strikeOut, path.aState);
+    if (!joint.means) tallyConditionalPhase(result.tallyB, result.marginalB,
+      strikeOut, strikeOutcomes, healingStateRemainingHp(counter.state),
+      path.probability * counter.probability);
+    if (joint.means) {
+      let strikeMass = 0;
+      eachConditionalAttackState(strikeOutcomes, (state, probability) => {
+        strikeMass += probability;
+        if (state.record.hits === 0) for (const incoming of counter.outcomes) {
+          mom131CellApplied(applyOutcomeDamageToState(state, incoming));
+        }
+      });
+      for (const incoming of counter.outcomes) {
+        const next = weightFrontierBranch(applyTargetOutcome(path, 'a', incoming), incoming.probability);
+        result.means.a += frontierDamageMean(next, 'a', joint.caps.a) * strikeMass;
+      }
+      for (const incoming of projectPhaseOutcomes(strikeOutcomes, false)) {
+        const next = weightFrontierBranch(applyTargetOutcome(
+          { ...path, bState: counter.state }, 'b', incoming), counter.probability * incoming.probability);
+        mom131CellApplied(next.bState);
+        result.means.b += frontierDamageMean(next, 'b', joint.caps.b);
+      }
+      continue;
+    }
+    for (const strikeGroup of phaseStateGroups(strikeOutcomes).groups) {
+      const strike = conditionalGroupSummary(strikeGroup);
+      if (!(strike.probability > 0)) continue;
+      const source = conditionalSourcePath(path, 'a', strike);
+      for (const incoming of counter.outcomes) {
+        const next = weightFrontierBranch(applyTargetOutcome(source, 'a', incoming),
+          incoming.probability * strike.probability);
+        addFrontierState(result.joint.sides.a, next);
+      }
+    }
+    const source = conditionalSourcePath(path, 'b', counter);
+    for (const incoming of projectPhaseOutcomes(strikeOutcomes, false)) {
+      const next = weightFrontierBranch(applyTargetOutcome(source, 'b', incoming),
+        counter.probability * incoming.probability);
+      addFrontierState(result.joint.sides.b, next);
+    }
   }
 }
 
@@ -249,7 +463,7 @@ function initialCombatHealingStateMeans(unit) {
 // Read each side's final damage categories and Extra Hits over the joint paths.
 function jointCombatHealingStateMeans(joint, side) {
   const means = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0, extraHits: 0 };
-  for (const path of joint.states.values()) {
+  for (const path of frontierSidePaths(joint, side)) {
     const metrics = combatHealingStateMetrics(path[side + 'State']);
     for (const key of Object.keys(means)) {
       means[key] += path.probability * metrics[key];
@@ -326,7 +540,7 @@ function jointCombatHealingCategoryDists(joint, side) {
   const add = (key, value, probability) => {
     weights[key].set(value, (weights[key].get(value) || 0) + probability);
   };
-  for (const path of joint.states.values()) {
+  for (const path of frontierSidePaths(joint, side)) {
     const metrics = combatHealingStateMetrics(path[side + 'State']);
     add('regularDamage', metrics.regularDamage, path.probability);
     add('undeadDamage', metrics.undeadDamage, path.probability);
@@ -338,73 +552,9 @@ function jointCombatHealingCategoryDists(joint, side) {
   return combatCategoryDistsFromWeights(weights, `the joint for side '${side}'`);
 }
 
-// The volley's twin of the above, over the outcome list a ranged exchange resolves through instead
-// of a joint. The target heals nothing here — an outcome carries the *source*'s healing — so its
-// `healedDamage` is a certain zero rather than an omission.
-function rangedCombatHealingCategoryDists(outcomes, targetUnit) {
-  const sourceWeights = {};
-  const targetWeights = {};
-  for (const key of COMBAT_CATEGORY_KEYS) {
-    sourceWeights[key] = new Map();
-    targetWeights[key] = new Map();
-  }
-  const targetInitial = combatHealStateFromUnit(targetUnit);
-  const add = (bucketSet, key, value, probability) => {
-    bucketSet[key].set(value, (bucketSet[key].get(value) || 0) + probability);
-  };
-  eachConditionalAttackState(outcomes, (state, probability) => {
-    const sourceMetrics = combatHealingStateMetrics(state);
-    add(sourceWeights, 'regularDamage', sourceMetrics.regularDamage, probability);
-    add(sourceWeights, 'undeadDamage', sourceMetrics.undeadDamage, probability);
-    add(sourceWeights, 'irreversibleDamage', sourceMetrics.irreversibleDamage, probability);
-    add(sourceWeights, 'extraHits', sourceMetrics.extraHits, probability);
-  });
-  const healed = outcomeMetricDist(outcomes, 'healedDamage');
-  for (let i = 0; i < healed.length; i++) {
-    add(sourceWeights, 'healedDamage', i + distributionOffset(healed), healed[i]);
-  }
-  for (const outcome of outcomes) {
-    const probability = outcome.probability;
-    const targetMetrics = combatHealingStateMetrics(
-      applyOutcomeDamageToState(targetInitial, outcome));
-    add(targetWeights, 'regularDamage', targetMetrics.regularDamage, probability);
-    add(targetWeights, 'undeadDamage', targetMetrics.undeadDamage, probability);
-    add(targetWeights, 'irreversibleDamage', targetMetrics.irreversibleDamage, probability);
-    add(targetWeights, 'extraHits', targetMetrics.extraHits, probability);
-    add(targetWeights, 'healedDamage', 0, probability);
-  }
-  return {
-    sourceDists: combatCategoryDistsFromWeights(sourceWeights, 'the ranged volley\'s source'),
-    targetDists: combatCategoryDistsFromWeights(targetWeights, 'the ranged volley\'s target'),
-  };
-}
-
-function rangedCombatHealingStateMeans(outcomes, targetUnit) {
-  const sourceMeans = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0,
-    extraHits: 0 };
-  const targetMeans = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0,
-    extraHits: 0 };
-  const targetInitial = combatHealStateFromUnit(targetUnit);
-  eachConditionalAttackState(outcomes, (state, probability) => {
-    const sourceMetrics = combatHealingStateMetrics(state);
-    for (const key of Object.keys(sourceMeans)) {
-      sourceMeans[key] += probability * sourceMetrics[key];
-    }
-  });
-  for (const outcome of outcomes) {
-    const probability = outcome.probability;
-    const targetMetrics = combatHealingStateMetrics(
-      applyOutcomeDamageToState(targetInitial, outcome));
-    for (const key of Object.keys(sourceMeans)) {
-      targetMeans[key] += probability * targetMetrics[key];
-    }
-  }
-  return { sourceMeans, targetMeans };
-}
-
 function jointMetricDist(joint, key, transform = value => value) {
   const dist = [0];
-  for (const path of joint.states.values()) {
+  for (const path of frontierSidePaths(joint, key[0])) {
     eachFrontierMetric(path, key, (value, weight) => addDistProbability(dist, transform(value), weight));
   }
   return dist;
@@ -412,7 +562,7 @@ function jointMetricDist(joint, key, transform = value => value) {
 
 function jointDestroyedProbability(joint, side) {
   let probability = 0;
-  for (const path of joint.states.values()) {
+  for (const path of frontierSidePaths(joint, side)) {
     if (healingStateAlive(path[side + 'State']) <= 0) probability += path.probability;
   }
   return probability;
@@ -453,23 +603,14 @@ function clipDistAtRemainingHp(dist, remHP) {
 }
 
 // --- Per-rider phase marginals ---
-// A rider histogram is a marginal read of the joint, never a distribution computed on its own
-// and convolved back in (`CLAUDE.md`, *Input/output contract*). Each outcome path already
-// carries one uncapped HP accumulator per rider (`convolveTouchAttacks`), so the marginal is
-// accumulated in the same traversal, and weighted by the same probability, that the phase's
-// total-damage `marginal` uses. Presence is carried separately from value: a rider the matchup
+// A rider histogram is a marginal of the conditional attack kernel, never an
+// independently computed distribution convolved back into combat. Read each uncapped
+// rider accumulator before projecting it out of the native transition, weighted by
+// the same incoming joint probability as the phase total. Presence is carried
+// separately from value: a rider the matchup
 // does not place emits no key, while a placed rider that cannot land emits with all mass at 0.
 function newRiderTally() {
   return { targetPresent: [], sourcePresent: [], target: new Map(), source: new Map() };
-}
-
-function addRiderMap(map, riders, probability) {
-  if (!riders) return;
-  for (const key of Object.keys(riders)) {
-    let dist = map.get(key);
-    if (!dist) { dist = [0]; map.set(key, dist); }
-    addDistProbability(dist, riders[key], probability);
-  }
 }
 
 // Record what one phase output places, before any of its outcomes are walked, so a rider that
@@ -480,10 +621,21 @@ function tallyRiderPresence(tally, out) {
   tally.sourcePresent = unionSourceRidersPresent(tally.sourcePresent, out.sourceRidersPresent);
 }
 
-function tallyRiderOutcome(tally, outcome, probability) {
-  if (!tally || !outcome) return;
-  addRiderMap(tally.target, outcome.riders, probability);
-  addRiderMap(tally.source, outcome.sourceRiders, probability);
+function tallyConditionalPhase(tally, marginal, out, outcomes, cap, weight) {
+  tallyRiderPresence(tally, out);
+  const accumulate = (target, dist, transform) => {
+    for (let i = 0; i < dist.length; i++) if (dist[i] > 0) {
+      addDistProbability(target, transform(i + distributionOffset(dist)), weight * dist[i]);
+    }
+  };
+  accumulate(marginal, outcomeMetricDist(outcomes, 'damage'), value => shownDamage(value, cap));
+  for (const [field, present, map] of [
+    ['riders', out.ridersPresent || [], tally.target],
+    ['sourceRiders', out.sourceRidersPresent || [], tally.source],
+  ]) for (const key of present) {
+    if (!map.has(key)) map.set(key, [0]);
+    accumulate(map.get(key), conditionalOutcomeMetricDist(outcomes, key, field), value => value);
+  }
 }
 
 // INV-1: a path that skipped the phase entirely carries no rider accumulator, so its mass is
@@ -556,17 +708,17 @@ function applyDamagePhase(joint, phase) {
     // that evolving capacity. The total output is capped only when published.
     const cap = healingStateRemainingHp(targetState);
     const out = phase.compute(sourceAlive, targetAlive, cap, { sourceState, targetState });
-    if (!joint.means) tallyRiderPresence(riderTally, out);
-    for (const outcome of outcomePaths(out, sourceState)) {
+    const outcomes = outcomePaths(out, sourceState);
+    if (!joint.means) tallyConditionalPhase(riderTally, marginal, out, outcomes, cap, path.probability);
+    for (const outcome of joint.means ? projectPhaseOutcomes(outcomes, false)
+      : phaseBoundaryTransitions(outcomes)) {
       const probability = path.probability * outcome.probability;
       if (probability <= 0) continue;
-      if (!joint.means) tallyRiderOutcome(riderTally, outcome, probability);
-      const shown = shownDamage(outcome.damage, cap);
-      let nextPath = applySourceOutcome(path, phase.source, outcome);
+      let nextPath = joint.means ? applySourceOutcome(path, phase.source, outcome)
+        : conditionalSourcePath(path, phase.source, outcome);
       nextPath = weightFrontierBranch(applyTargetOutcome(nextPath, phase.target, outcome,
         phase.appliesToRecord), outcome.probability);
       addFrontierState(newJoint, nextPath);
-      if (!joint.means) addDistProbability(marginal, shown, probability);
     }
   }
   return { joint: newJoint, marginal, ...finishRiderTally(riderTally) };
@@ -583,73 +735,6 @@ function frontierDamageMean(path, side, cap) {
   return mean;
 }
 
-function integrateTerminalPhase(joint, phase) {
-  const means = { a: 0, b: 0 };
-  for (const path of joint.states.values()) {
-    const sourceState = path[phase.source + 'State'];
-    const targetState = path[phase.target + 'State'];
-    const out = phase.compute((phase.sourceFigures || healingStateAlive)(sourceState),
-      healingStateAlive(targetState), healingStateRemainingHp(targetState),
-      { sourceState, targetState });
-    for (const outcome of outcomePaths(out, sourceState)) {
-      if (outcome.probability <= 0) continue;
-      const next = weightFrontierBranch(applyTargetOutcome(
-        applySourceOutcome(path, phase.source, outcome), phase.target, outcome,
-        phase.appliesToRecord), outcome.probability);
-      for (const side of ['a', 'b']) {
-        mom131CellApplied(next[side + 'State']);
-        means[side] += frontierDamageMean(next, side, joint.caps[side]);
-      }
-    }
-  }
-  return means;
-}
-
-// The counter's damage is pending until after the next strike. Healing leaves those
-// pending categories unchanged (mom131CellLifeStealHeal), so that strike cannot change
-// the counter's final damage booking. Its only dependency on the counter outcome is
-// the healed B state. Integrate A within each such group, then B over the next kernel,
-// without materializing the terminal Cartesian product or any terminal histograms.
-function integrateTerminalPair(joint, path, counterOut, nextStrike) {
-  const groups = new Map();
-  for (const outcome of outcomePaths(counterOut, path.bState)) {
-    if (outcome.probability <= 0) continue;
-    const target = internFrontierState(joint.pools.b, outcome.state || path.bState);
-    let group = groups.get(target.id);
-    if (!group) {
-      group = { state: target.value, probability: 0, aMean: 0, outcomes: [] };
-      groups.set(target.id, group);
-    }
-    group.probability += outcome.probability;
-    group.outcomes.push(outcome);
-    const next = weightFrontierBranch(applyTargetOutcome(path, 'a', outcome), outcome.probability);
-    group.aMean += frontierDamageMean(next, 'a', joint.caps.a);
-  }
-  const means = { a: 0, b: 0 };
-  for (const group of groups.values()) {
-    const out = nextStrike(group.state);
-    let mass = 0;
-    for (const outcome of outcomePaths(out, path.aState)) {
-      if (outcome.probability <= 0) continue;
-      mass += outcome.probability;
-      const next = weightFrontierBranch(applyTargetOutcome(
-        { ...path, bState: group.state }, 'b', outcome),
-        group.probability * outcome.probability);
-      mom131CellApplied(next.bState);
-      // A's final record comes from this strike's healing. Only zero hits can
-      // make BU_ApplyDamage unsupported; retain its native test for each pending
-      // counter category combination when that record occurs.
-      const source = outcome.state || path.aState;
-      if (source.record.hits === 0) {
-        for (const counter of group.outcomes) mom131CellApplied(applyOutcomeDamageToState(source, counter));
-      }
-      means.b += frontierDamageMean(next, 'b', joint.caps.b);
-    }
-    means.a += group.aMean * mass;
-  }
-  return means;
-}
-
 // ENGINE-CLAIM[stateCounterBeforeMelee]
 // PROVENANCE[stateCounterBeforeMelee]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:27:4e9d30b247207a03ac463531 | Reference docs/DOS reconstructed/combat.c@span:27:d4a7e975b6bfd718bb6073e3 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Apply a simultaneous pair of damage phases (counter B→A, melee A→B), neither of which sees the
@@ -661,61 +746,21 @@ function integrateTerminalPair(joint, path, counterOut, nextStrike) {
 // (`Feared_Figures`, 131:0x998F3), neither of which the counter changes. Each call is made
 // whatever its target's damage (`callTargetFigures`).
 function applySimultaneousPair(joint, subA, subB) {
-  const terminalMeans = { a: 0, b: 0 };
-  const newJoint = emptyFrontier(joint);
-  const marginalA = [0];
-  const marginalB = [0];
-  const riderTallyA = newRiderTally();
-  const riderTallyB = newRiderTally();
+  const result = newTerminalPair(joint);
   for (const path of joint.states.values()) {
-    const aAlive = healingStateAlive(path.aState);
-    const bAlive = healingStateAlive(path.bState);
     const capA = healingStateRemainingHp(path.aState);
-    const outA = subA.compute(bAlive, aAlive, capA,
-      { sourceState: path.bState, targetState: path.aState });
-    if (joint.means) {
-      const means = integrateTerminalPair(joint, path, outA, target =>
-        subB.compute((subB.sourceFigures || healingStateAlive)(path.aState),
-          healingStateAlive(target), healingStateRemainingHp(target),
-          { sourceState: path.aState, targetState: target }));
-      terminalMeans.a += means.a;
-      terminalMeans.b += means.b;
-      continue;
-    }
-    tallyRiderPresence(riderTallyA, outA);
-    for (const outcomeA of outcomePaths(outA, path.bState)) {
-      if (outcomeA.probability <= 0) continue;
-      tallyRiderOutcome(riderTallyA, outcomeA, path.probability * outcomeA.probability);
-      const meleeTarget = outcomeA.state || path.bState;
-      const capBAfterCounter = healingStateRemainingHp(meleeTarget);
-      const outB = subB.compute((subB.sourceFigures || healingStateAlive)(path.aState),
-        healingStateAlive(meleeTarget), capBAfterCounter,
-        { sourceState: path.aState, targetState: meleeTarget });
-      tallyRiderPresence(riderTallyB, outB);
-      for (const outcomeB of outcomePaths(outB, path.aState)) {
-        const probability = path.probability
-          * outcomeA.probability * outcomeB.probability;
-        if (probability <= 0) continue;
-        tallyRiderOutcome(riderTallyB, outcomeB, probability);
-        const shownA = shownDamage(outcomeA.damage, capA);
-        const shownB = shownDamage(outcomeB.damage, capBAfterCounter);
-        let nextPath = applySourceOutcome(path, 'b', outcomeA);
-        nextPath = applySourceOutcome(nextPath, 'a', outcomeB);
-        nextPath = applyTargetOutcome(nextPath, 'a', outcomeA);
-        nextPath = weightFrontierBranch(applyTargetOutcome(nextPath, 'b', outcomeB),
-          outcomeA.probability * outcomeB.probability);
-        addFrontierState(newJoint, nextPath);
-        addDistProbability(marginalA, shownA, probability);
-        addDistProbability(marginalB, shownB, probability);
-      }
-    }
+    const counterOut = subA.compute(healingStateAlive(path.bState), healingStateAlive(path.aState),
+      capA, { sourceState: path.bState, targetState: path.aState });
+    accumulateTerminalPair(result, joint, path, counterOut, target =>
+      subB.compute((subB.sourceFigures || healingStateAlive)(path.aState),
+        healingStateAlive(target), healingStateRemainingHp(target),
+        { sourceState: path.aState, targetState: target }), capA);
   }
-  return { joint: newJoint, means: terminalMeans, marginalA, marginalB,
-    ridersA: finishRiderTally(riderTallyA), ridersB: finishRiderTally(riderTallyB) };
+  return finishTerminalPair(result);
 }
 
 // Apply a First-Strike-no-Haste block: FS strike → counter, sequentially.
-// Returns the post-counter joint plus a "post-FS" snapshot used for A-fear marginalisation.
+// Returns terminal side marginals plus a post-FS joint used for A-fear marginalisation.
 //   joint:      input joint (post-WoF)
 //   computes:   { fsStrike, counter } phase compute closures
 // Returns { joint, postFsJoint, fsMarginal, counterMarginal, fsRiders, counterRiders }.
@@ -724,16 +769,15 @@ function applyFsBlockNoHaste(joint, computes) {
     compute: computes.fsStrike, sourceFigures: firstStrikeFigures };
   const counterPhase = { source: 'b', target: 'a', compute: computes.counter };
   const fs = applyDamagePhase(joint, fsPhase);
-  if (joint.means) return { means: integrateTerminalPhase(fs.joint, counterPhase) };
-  const counter = applyDamagePhase(fs.joint, counterPhase);
+  const counter = applySimultaneousPair(fs.joint, counterPhase,
+    { compute: () => ({ dist: [1] }) });
   return {
-    joint: counter.joint,
+    joint: counter.joint, means: counter.means,
     postFsJoint: fs.joint,
     fsMarginal: fs.marginal,
-    counterMarginal: counter.marginal,
+    counterMarginal: counter.marginalA,
     fsRiders: { targetRiders: fs.targetRiders, sourceRiders: fs.sourceRiders },
-    counterRiders: {
-      targetRiders: counter.targetRiders, sourceRiders: counter.sourceRiders },
+    counterRiders: counter.ridersA,
   };
 }
 
@@ -751,15 +795,12 @@ function applyFsBlockNoHaste(joint, computes) {
 // Returns { joint, postFsJoint, fsMarginal, secondMarginal, counterMarginal, and each strike's
 // riders }.
 function applyFsBlockHaste(joint, computes, ctx) {
-  const terminalMeans = { a: 0, b: 0 };
-  const newJoint = emptyFrontier(joint);
+  const terminal = newTerminalPair(joint);
   const postFsJoint = emptyFrontier(joint);
   const fsMarginal = [0];
-  const secondMarginal = [0];
-  const counterMarginal = [0];
+
   const fsTally = newRiderTally();
-  const secondTally = newRiderTally();
-  const counterTally = newRiderTally();
+
   for (const path of joint.states.values()) {
     const aAlive = firstStrikeFigures(path.aState);
     const bAlive = healingStateAlive(path.bState);
@@ -771,19 +812,24 @@ function applyFsBlockHaste(joint, computes, ctx) {
       if (pK <= 0) continue;
       const fsOut = computes.aStrikeNoFear(k, bAlive, capB,
         { sourceState: path.aState, targetState: path.bState });
-      if (!joint.means) tallyRiderPresence(fsTally, fsOut);
-      for (const fsOutcome of outcomePaths(fsOut, path.aState)) {
+      const fsOutcomes = outcomePaths(fsOut, path.aState);
+      if (!joint.means) tallyConditionalPhase(fsTally, fsMarginal, fsOut, fsOutcomes,
+        capB, path.probability * pK);
+      const fearJoint = emptyFrontier(joint);
+      for (const fsOutcome of joint.means ? projectPhaseOutcomes(fsOutcomes, false)
+        : phaseBoundaryTransitions(fsOutcomes)) {
         const pFs = path.probability * pK * fsOutcome.probability;
         if (pFs <= 0) continue;
-        if (!joint.means) tallyRiderOutcome(fsTally, fsOutcome, pFs);
-        let postFsPath = applySourceOutcome(path, 'a', fsOutcome);
+        let postFsPath = joint.means ? applySourceOutcome(path, 'a', fsOutcome)
+          : conditionalSourcePath(path, 'a', fsOutcome);
         postFsPath = weightFrontierBranch(applyTargetOutcome(postFsPath, 'b', fsOutcome),
           pK * fsOutcome.probability);
+        addFrontierState(fearJoint, postFsPath);
         if (!joint.means) {
           addFrontierState(postFsJoint, postFsPath);
-          addDistProbability(fsMarginal, shownDamage(fsOutcome.damage, capB), pFs);
         }
-
+      }
+      for (const postFsPath of fearJoint.states.values()) {
         const bAliveAfterFs = healingStateAlive(postFsPath.bState);
         // Use the source record carried by the first-strike outcome for the counter's target.
         const capAAfterFs = healingStateRemainingHp(postFsPath.aState);
@@ -794,53 +840,16 @@ function applyFsBlockHaste(joint, computes, ctx) {
           : { dist: [1] };
         const kRepeat = Math.max(0, k + postFsPath.aState.record.Cur_Figures
           - path.aState.record.Cur_Figures);
-        if (joint.means) {
-          const means = integrateTerminalPair(joint, postFsPath, counterOut, target =>
-            kRepeat > 0 ? computes.aStrikeNoFear(kRepeat, healingStateAlive(target),
-              healingStateRemainingHp(target), { sourceState: postFsPath.aState, targetState: target })
-              : { dist: [1] });
-          terminalMeans.a += means.a;
-          terminalMeans.b += means.b;
-          continue;
-        }
-        tallyRiderPresence(counterTally, counterOut);
-        for (const counterOutcome of outcomePaths(counterOut, postFsPath.bState)) {
-          if (counterOutcome.probability <= 0) continue;
-          tallyRiderOutcome(counterTally, counterOutcome,
-            pFs * counterOutcome.probability);
-          // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
-          // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
-          // The counter's Life Steal heals B's record (131:0x9A196) before the repeat
-          // (131:0x9999D) strikes it, so the repeat's target is B as the counter left it.
-          const secondTarget = counterOutcome.state || postFsPath.bState;
-          const capBAfterCounter = healingStateRemainingHp(secondTarget);
-          const secondOut = kRepeat > 0
-            ? computes.aStrikeNoFear(kRepeat, healingStateAlive(secondTarget),
-              capBAfterCounter, { sourceState: postFsPath.aState, targetState: secondTarget })
-            : { dist: [1] };
-          tallyRiderPresence(secondTally, secondOut);
-          for (const secondOutcome of outcomePaths(secondOut, postFsPath.aState)) {
-            const probability = pFs * counterOutcome.probability
-              * secondOutcome.probability;
-            if (probability <= 0) continue;
-            tallyRiderOutcome(secondTally, secondOutcome, probability);
-            let finalPath = applySourceOutcome(postFsPath, 'b', counterOutcome);
-            finalPath = applySourceOutcome(finalPath, 'a', secondOutcome);
-            finalPath = applyTargetOutcome(finalPath, 'a', counterOutcome);
-            finalPath = weightFrontierBranch(applyTargetOutcome(finalPath, 'b', secondOutcome),
-              counterOutcome.probability * secondOutcome.probability);
-            addFrontierState(newJoint, finalPath);
-            addDistProbability(counterMarginal,
-              shownDamage(counterOutcome.damage, capAAfterFs), probability);
-            addDistProbability(secondMarginal,
-              shownDamage(secondOutcome.damage, capBAfterCounter), probability);
-          }
-        }
+        accumulateTerminalPair(terminal, joint, postFsPath, counterOut, target =>
+          kRepeat > 0 ? computes.aStrikeNoFear(kRepeat, healingStateAlive(target),
+            healingStateRemainingHp(target), { sourceState: postFsPath.aState, targetState: target })
+            : { dist: [1] }, capAAfterFs);
       }
     }
   }
-  return { joint: newJoint, means: terminalMeans, postFsJoint, fsMarginal, secondMarginal, counterMarginal,
+  const pair = finishTerminalPair(terminal);
+  return { joint: pair.joint, means: pair.means, postFsJoint, fsMarginal,
+    secondMarginal: pair.marginalB, counterMarginal: pair.marginalA,
     fsRiders: finishRiderTally(fsTally),
-    secondRiders: finishRiderTally(secondTally),
-    counterRiders: finishRiderTally(counterTally) };
+    secondRiders: pair.ridersB, counterRiders: pair.ridersA };
 }

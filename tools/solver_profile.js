@@ -43,6 +43,26 @@ globalThis.convolveConditionalAttacks = (first, continuation, ...rest) => {
   }
   return result;
 };
+const boundary = globalThis.phaseBoundaryTransitions;
+globalThis.phaseBoundaryTransitions = outcomes => {
+  const result = boundary(outcomes);
+  construction.boundaryTransitions += result.length;
+  for (const group of outcomes.groups) for (const branch of group.branches) {
+    construction.boundaryDraws += branch.distribution.length;
+  }
+  return result;
+};
+const insert = globalThis.addFrontierState;
+globalThis.addFrontierState = (...args) => {
+  construction.frontierInsertions++;
+  return insert(...args);
+};
+const terminal = globalThis.accumulateTerminalPair;
+globalThis.accumulateTerminalPair = (result, joint, path, counter, continuation, ...rest) =>
+  terminal(result, joint, path, counter, state => {
+    construction.terminalContinuations++;
+    return continuation(state);
+  }, ...rest);
 const ordinary = { race: 'Barbarian', figs: 4, atk: 4, def: 4, hp: 3, res: 5,
   abilities: { haste: true } };
 const cases = {
@@ -61,25 +81,30 @@ const cases = {
 const selected = process.argv[2];
 const repetitions = Number(process.argv[3] || 4);
 const outputMode = process.argv[4] || 'means';
+const withoutHaste = process.argv[5] === 'withoutHaste';
 if ((selected && !Object.hasOwn(cases, selected)) || !Number.isInteger(repetitions) || repetitions < 1
-    || !['means', 'full'].includes(outputMode)) {
-  throw new Error('Usage: node tools/solver_profile.js [case-name] [positive repetition count] [means|full]');
+    || !['means', 'full'].includes(outputMode)
+    || (process.argv[5] !== undefined && !withoutHaste) || process.argv.length > 6) {
+  throw new Error('Usage: node tools/solver_profile.js [case-name] [positive repetition count] [means|full] [withoutHaste]');
 }
 for (const [name, preset] of Object.entries(cases)) {
   if (selected && selected !== name) continue;
   const state = realm.presetToCardState(name, preset, { version: 'mom_1.31', origin: 'authored' });
+  if (withoutHaste) for (const side of ['a', 'b']) state[side].abilities.haste = false;
   const click = realm.portResolvePrepared(realm.portPrepareCards(state.a, state.b, state.globals));
   if (!click.supported) {
     console.log(JSON.stringify({ name, unsupported: click.unsupported }));
     continue;
   }
   const ms = [];
+  const nativeHaste = { a: click.a.dos.haste, b: click.b.dos.haste };
   let result;
   for (let run = 0; run < repetitions; run++) {
     storedDistributions = new Set();
     construction = { attacks: 0, groups: 0, branches: 0, expandedDraws: 0, storedDraws: 0,
       convolutions: 0, independentPairs: 0, continuations: 0, shiftPairs: 0,
-      unfactoredPairs: 0, repeatGroups: 0, repeatBranches: 0, remainingDraws: 0 };
+      unfactoredPairs: 0, repeatGroups: 0, repeatBranches: 0, remainingDraws: 0,
+      boundaryDraws: 0, boundaryTransitions: 0, frontierInsertions: 0, terminalContinuations: 0 };
     const start = performance.now();
     // Each resolution creates fresh complete-attack caches; warm runs only reuse JIT
     // compilation, immutable probability kernels and native preparation transitions.
@@ -91,5 +116,6 @@ for (const [name, preset] of Object.entries(cases)) {
   construction.avoidedDrawCopies = construction.expandedDraws - construction.storedDraws;
   if (outputMode === 'full') result = {meanDmgToA: realm.expectedDamage(result.totalDmgToA),
     meanDmgToB: realm.expectedDamage(result.totalDmgToB), aRemHP: result.aRemHP, bRemHP: result.bRemHP};
-  console.log(JSON.stringify({ name, outputMode, coldMs: ms[0], warmMs: ms.slice(1), construction, result }));
+  console.log(JSON.stringify({ name, outputMode, withoutHaste, nativeHaste,
+    coldMs: ms[0], warmMs: ms.slice(1), construction, result }));
 }

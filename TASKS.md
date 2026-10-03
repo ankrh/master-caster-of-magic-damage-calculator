@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F598** | Extend conditional convolution and elimination across all applicable combat-phase boundaries. Needs F597. Category: other. |
 | 5 | **F600** | Schedule bounded cell batches across workers and measure complete matrices. Needs F598 and F599. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -138,20 +137,6 @@ Approved by the user, 2026-10-03. Scope: MoM 1.31 and shared infrastructure. App
 optimization generally wherever dependencies permit, rather than adding a Haste-only solver.
 Use the existing instruments and validation selection in TESTS.md. Other versions await their
 ports; any Warlord scaling estimate must be distinguished from a verified runtime.
-
-### F598 — Conditional convolution across combat phases
-
-Category: **other**. Needs F597. Audit the complete phase pipeline and apply the shared
-representation at every beneficial boundary: Wall of Fire, thrown/breath, gazes, First Strike,
-melee, counterattack and repeats. Include simultaneous exchanges and terminal expectation
-integration. Merge histories or integrate a distribution early only when no later native read
-or requested output distinguishes its outcomes. Where a dependency prevents factorization,
-retain it and explain that boundary in the closing report. Avoid phase-specific copies of the
-same convolution machinery.
-Completion: all applicable multiphase paths benefit in both output modes where possible;
-validation covers joint-state correlations as well as published moments and phase/rider outputs.
-Measure representative combinations, including cases without Haste, and report which boundaries
-benefit, which cannot, and why. Remove superseded expansion paths.
 
 ### F600 — Bounded worker batches and end-to-end measurements
 

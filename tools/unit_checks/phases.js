@@ -174,6 +174,86 @@ function runPhaseChecks(ctx) {
   assert(repeated.same && repeated.tiny,
     'conditional convolution preserves the full state/category/fear/rider joint and tiny signed outcomes');
 
+  const boundaries = evalInContext(ctx, `(() => {
+    const record = {damage: [0, 0, 0], front_figure_damage: 0,
+      Cur_Figures: 2, Extra_Hits: 0, hits: 4};
+    const a = mom131CellState(record, [0, 0, 0], {});
+    const b = mom131CellState(record, [0, 0, 0], {});
+    const make = means => {
+      const frontier = {pools: {a: makeStatePool(a.heals), b: makeStatePool(b.heals)},
+        states: new Map(), means, caps: {a: 8, b: 8}};
+      const path = {aState: a, bState: b, probability: 1, historyWeight: 1,
+        histories: FRONTIER_METRICS.map(() => 0)};
+      for (const metric of FRONTIER_METRICS) path[metric] = 0;
+      addFrontierState(frontier, path);
+      return frontier;
+    };
+    const compute = (alive, _target, _cap, {sourceState, targetState}) => {
+      const outcomes = [];
+      for (let category = 0; category < 2; category++) for (let history = 0; history < 2; history++) {
+        const state = mom131CellState({...sourceState.record,
+          hits: sourceState.record.hits + category}, sourceState.pending, sourceState.heals);
+        const normalDamage = category * alive;
+        const undeadDamage = targetState.pending[0] > 0 ? category : 0;
+        outcomes.push({state, probability: 0.25, normalDamage, undeadDamage,
+          irrecoverableDamage: 0, damage: normalDamage + undeadDamage,
+          rawDrain: history + category, healedDamage: history - category,
+          riders: {melee: normalDamage, lifeSteal: undeadDamage},
+          sourceRiders: {lifeSteal: history - category}});
+      }
+      const groups = new Map();
+      for (const outcome of outcomes) {
+        const {state, ...draw} = outcome;
+        addConditionalAttackGroup(groups, state, [{probability: 1, shift: {}, distribution: [draw]}]);
+      }
+      return {outcomes: conditionalAttackOutcomes([...groups.values()]),
+        ridersPresent: ['melee','lifeSteal'], sourceRidersPresent: ['lifeSteal']};
+    };
+    const phases = [{source:'a',target:'b',compute},
+      {source:'a',target:'a',appliesToRecord:true,compute:()=>({dist:[0.4,0.6]})},
+      {source:'b',target:'a',compute}];
+    const explicitPhase = (input, phase) => {
+      const result = emptyFrontier(input);
+      for (const path of input.states.values()) {
+        const sourceState = path[phase.source+'State'], targetState = path[phase.target+'State'];
+        const out = phase.compute(healingStateAlive(sourceState), healingStateAlive(targetState),
+          healingStateRemainingHp(targetState), {sourceState,targetState});
+        for (const outcome of outcomePaths(out,sourceState)) {
+          let next = applySourceOutcome(path,phase.source,outcome);
+          next = applyTargetOutcome(next,phase.target,outcome,phase.appliesToRecord);
+          addFrontierState(result,weightFrontierBranch(next,outcome.probability));
+        }
+      }
+      return result;
+    };
+    const signature = joint => {
+      const result = new Map();
+      for (const path of joint.states.values()) {
+        const key = mom131CellStateKey(path.aState)+'/'+mom131CellStateKey(path.bState);
+        result.set(key, path.probability);
+        for (const metric of FRONTIER_METRICS) eachFrontierMetric(path,metric,(v,p)=>{
+          result.set(key+'/'+metric+'/'+v,p);
+        });
+      }
+      return result;
+    };
+    let actual=make(false), expected=make(false), means=make(true), exact=true;
+    for (const phase of phases) {
+      actual=applyDamagePhase(actual,phase).joint;
+      expected=explicitPhase(expected,phase);
+      means=applyDamagePhase(means,phase).joint;
+      const x=signature(actual), y=signature(expected);
+      exact &&= x.size===y.size && [...x].every(([key,p])=>Math.abs(p-y.get(key))<1e-12);
+    }
+    const out=compute(2,2,8,{sourceState:a,targetState:b}).outcomes;
+    return {exact, compressed:phaseBoundaryTransitions(out).length < [...out].length,
+      means: ['aDamageTaken','bDamageTaken'].every(key=>
+        JSON.stringify(jointMetricDist(means,key))===JSON.stringify(jointMetricDist(actual,key)))};
+  })()`);
+  assert(boundaries.exact, 'every intermediate native-state joint and conditional history matches explicit phase expansion');
+  assert(boundaries.compressed, 'phase boundaries eliminate output-only drain and healing histories');
+  assert(boundaries.means, 'means preserve the multiphase damage distributions before terminal integration');
+
   // Output-mode equivalence is a solver property: synthetic kernels isolate history
   // weighting, native signed category stores, caps and terminal variable elimination.
   const terminalModes = evalInContext(ctx, `(() => {
@@ -203,7 +283,8 @@ function runPhaseChecks(ctx) {
       return joint;
     };
     const outcome = (state, damage, probability) => ({ state, damage, normalDamage: damage,
-      undeadDamage: 0, irrecoverableDamage: 0, rawDrain: 0, healedDamage: 0, probability });
+      undeadDamage: 0, irrecoverableDamage: 0, rawDrain: damage % 3,
+      healedDamage: state.record.hits - 4, probability });
     const healedB = mom131CellState({ ...record, hits: 5 }, b.pending, b.heals);
     const counter = { compute: () => ({ outcomes: groupAttackOutcomes([outcome(b, 1, 0.2), outcome(b, 10, 0.3),
       outcome(healedB, 2, 0.1), outcome(healedB, 20, 0.4)]) }) };
@@ -214,11 +295,35 @@ function runPhaseChecks(ctx) {
       return { outcomes: groupAttackOutcomes([outcome(healedA, 1, 0.25),
         outcome(healedA, context.targetState.record.hits * 3, 0.75)]) };
     } };
-    const full = applySimultaneousPair(make(false), counter, strike);
+    const input = make(false), explicit = emptyFrontier(input);
+    for (const path of input.states.values()) {
+      for (const c of counter.compute().outcomes) {
+        for (const s of strike.compute(0, 0, 0, {targetState: c.state}).outcomes) {
+          let next = applySourceOutcome(applySourceOutcome(path, 'b', c), 'a', s);
+          next = applyTargetOutcome(applyTargetOutcome(next, 'a', c), 'b', s);
+          addFrontierState(explicit, weightFrontierBranch(next, c.probability * s.probability));
+        }
+      }
+    }
+    calls = 0;
+    const full = applySimultaneousPair(input, counter, strike);
     const fullCalls = calls; calls = 0;
     const means = applySimultaneousPair(make(true), counter, strike);
     const same = ['a', 'b'].every(side => Math.abs(means.means[side] - expectedDamage(
       jointMetricDist(full.joint, side + 'DamageTaken', value => shownDamage(value, 8)))) < 1e-12);
+    const closeDist = (a, b) => {
+      const keys = new Set([...a.map((_,i) => i + distributionOffset(a)),
+        ...b.map((_,i) => i + distributionOffset(b))]);
+      return [...keys].every(k => Math.abs(distributionProbabilityAt(a,k)
+        - distributionProbabilityAt(b,k)) < 1e-12);
+    };
+    const exact = FRONTIER_METRICS.every(key => closeDist(
+      jointMetricDist(explicit, key), jointMetricDist(full.joint, key)))
+      && ['a', 'b'].every(side => {
+        const expected = jointCombatHealingCategoryDists(explicit, side);
+        const actual = jointCombatHealingCategoryDists(full.joint, side);
+        return Object.keys(expected).every(key => closeDist(expected[key], actual[key]));
+      });
     // A zero-hit healed source is admissible until positive terminal damage is booked.
     const zeroStrike = { compute: () => ({ outcomes: groupAttackOutcomes([outcome(
       mom131CellState({ ...record, hits: 0 }, a.pending, a.heals), 0, 1)]) }) };
@@ -230,14 +335,35 @@ function runPhaseChecks(ctx) {
         support.push(null);
       } catch (error) { support.push(error.combatSupportGap ? error.message : 'wrong error'); }
     }
-    return { same, fullCalls, meanCalls: calls, terminalStates: means.joint.states.size,
+    return { same, exact, fullCalls, meanCalls: calls, terminalStates: means.joint.states.size,
       sameSupport: support[0] !== null && support[0] === support[1] };
   })()`);
   assert(terminalModes.same, 'terminal means preserve weighted history, caps and signed category widths');
-  assert(terminalModes.fullCalls === 4 && terminalModes.meanCalls === 2,
-    'means integrate counter outcomes by the state read by the next strike');
+  assert(terminalModes.exact, 'terminal elimination preserves exact damage, healing and native category marginals');
+  assert(terminalModes.fullCalls === 2 && terminalModes.meanCalls === 2,
+    'both output modes integrate counter outcomes by the state read by the next strike');
   assertEqual(terminalModes.terminalStates, 0, 'means never materialize the terminal joint');
   assert(terminalModes.sameSupport, 'terminal integration retains native zero-hit support gaps');
+
+  const rangedClick = portClick131(ctx, {rtbType:'missile', rtb:1}, {hp:4},
+    {rangedCheck:true, rangedDist:'2'});
+  const rangedModes = evalInContext(ctx, `(a,b) => {
+    const original = convolveTouchAttacks;
+    try {
+      convolveTouchAttacks = (_dist,_figures,spec) => {
+        const dist = Object.assign([1],{offset:40000});
+        return {dist, healedDamageDist:[1], rawDrainEV:0, ridersPresent:[], sourceRidersPresent:[],
+          outcomes: conditionalAttackOutcomes([{state:spec.sourceState, branches:[{
+            probability:1, shift:{}, distribution:[{probability:1,damage:40000,
+              normalDamage:40000,undeadDamage:0,irrecoverableDamage:0}]}]}])};
+      };
+      const full=resolveCombat(a,b,{version:'mom_1.31'});
+      const means=resolveCombat(a,b,{version:'mom_1.31',outputMode:'means'});
+      return expectedDamage(full.totalDmgToB)===means.meanDmgToB
+        && expectedDamage(full.totalDmgToB)>0 && full.bPostCombatStateMean.regularDamage===0;
+    } finally { convolveTouchAttacks=original; }
+  }`)(rangedClick.a,rangedClick.b);
+  assert(rangedModes, 'ranged output modes retain volley totals separately from signed native category booking');
 
 }
 
