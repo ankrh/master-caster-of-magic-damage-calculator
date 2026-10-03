@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F611** | Sample complete melee sequencing. Category: other. |
-| 3 | **F612** | Sample gaze, area damage and city phases. Needs F611. Category: other. |
+| 3 | **F612** | Sample gaze, area damage and city phases. Category: other. |
 | 4 | **F613** | Sample ranged attacks and all click gates. Needs F612. Category: other. |
 | 5 | **F614** | Finish sampler coverage and numeric safety. Needs F613. Category: other. |
 | 6 | **F615** | Build the mechanism-based study workload. Needs F614. Category: other. |
@@ -144,13 +143,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F611 — Sample complete melee sequencing
-
-Implement First Strike and Negate First Strike, attacker and defender Haste, Cause Fear including self-fear and reused feared counts, and Black Sleep. Preserve the ordinary simultaneous exchange and the distinct First Strike schedules, native stored versus living figure reads, Life Steal restoration and overhealing, damage categories and later-phase dependencies. Verify transition behavior against the exact/native paths with temporary discriminating checks.
-
 ### F612 — Sample gaze, area damage and city phases
 
-Needs F611. Implement all supported gaze kinds and their touch riders, Immolation at each native call site, and Wall of Fire with its immediate state updates and crossing gates. Preserve figure-kill versus rolled damage, retained figure counts, immunities, phase ordering, healing and Haste interactions. Cover supported Doom/automatic and special-rider branches even when the selected roster lacks an example. Validate against the authoritative exact/native paths.
+Implement all supported gaze kinds and their touch riders, Immolation at each native call site, and Wall of Fire with its immediate state updates and crossing gates. Preserve figure-kill versus rolled damage, retained figure counts, immunities, phase ordering, healing and Haste interactions. Cover supported Doom/automatic and special-rider branches even when the selected roster lacks an example. Validate against the authoritative exact/native paths.
 
 ### F613 — Sample ranged attacks and all click gates
 

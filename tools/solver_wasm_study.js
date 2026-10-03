@@ -47,7 +47,7 @@ function pack(prepared) {
     if (row.some(n=>!Number.isInteger(n) || Math.abs(n)>32767)) throw new Error('Wasm attack inputs exceed the prototype int32 arithmetic envelope');
     values.push(...row);
   }
-  values.push(+!!prepared.thrown);
+  values.push(+!!prepared.thrown,+!!prepared.firstStrike,prepared.fear*512,+!!prepared.refused);
   if (values.some(n=>!Number.isInteger(n))) throw new Error('Wasm inputs must be whole numbers');
   return Int32Array.from(values);
 }
@@ -96,7 +96,7 @@ async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
       destructionProbability:[r[5]/samples,r[6]/samples],meanHealing:[r[7]/samples,r[8]/samples],
       meanRawDrain:[r[9]/samples,r[10]/samples],...(totals?{totals}:{}),...(raw?{raw}:{})};
   }
-  return {compilation,scalar,wasm,prepare:scalar.prepare,sample};
+  return {compilation,scalar,wasm,prepare:scalar.prepare,prepareInput:scalar.prepareInput,sample};
 }
 function compareSamples(a,b) {
   let rawMismatches=0,maximumSummaryDifference=0;

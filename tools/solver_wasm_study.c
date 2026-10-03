@@ -1,6 +1,8 @@
 // INSTRUMENT: optimized C/Wasm scalar sampler comparison; read by solver-study maintainers.
 // Deliberate experimental translation of solver_scalar_study.js, not shipping calculator code.
 // Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
+// Sequencing follows combat_state.js applySimultaneousPair/applyFsBlockHaste/NoHaste;
+// fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
 typedef unsigned int u32;
 typedef unsigned long long u64;
 #define EXPORT(name) __attribute__((export_name(name)))
@@ -12,7 +14,7 @@ typedef struct {
   int poisonStr, poisonFail, stone, dispel, death, destruction, steal, resistance;
   int modifier, haste, reread, iterates;
 } Plan;
-typedef struct { Side a,b; Plan melee,counter,thrown; int hasThrown; } Input;
+typedef struct { Side a,b; Plan melee,counter,thrown; int hasThrown,firstStrike,fear,refused; } Input;
 typedef struct { int damage[3], healing, drain; } Outcome;
 #include "solver_rng_study.h"
 static Input input;
@@ -24,6 +26,7 @@ EXPORT("input_bytes") int input_bytes(void) { return sizeof(Input); }
 #if BINOMIAL
 EXPORT("prepare_binomial") void prepare_binomial(void) {
   bin_reset();
+  for(int f=1;f<=input.b.maximum;f++) bin_prepare(f,input.fear);
   const Plan *plans[3]={&input.melee,&input.counter,&input.thrown};
   for(int i=0;i<(input.hasThrown?3:2);i++) {
     const Plan *p=plans[i];
@@ -95,13 +98,13 @@ INLINE void strike(const Plan *p,int figures,int hp,Side *source,Outcome *out,Ra
   }
   if(p->destruction>0) out->damage[2]+=count(rng,figures,p->destruction)*hp;
 }
-INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Random *rng,int thrown) {
+INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Random *rng,int thrown,int forcedFigures,int noRepeat) {
   *out=(Outcome){0};
-  int figures=alive(source),oldFigures=source->s[FIGS];
+  int figures=forcedFigures>=0?forcedFigures:alive(source),oldFigures=source->s[FIGS];
   if(figures<=0) return;
   int hp=target->base+target->s[EXTRA];
   strike(p,figures,hp,source,out,rng);
-  if(p->haste) {
+  if(p->haste && !noRepeat) {
     int repeat=p->reread?max(0,figures+source->s[FIGS]-oldFigures):figures;
     if(thrown || p->steal || (repeat>0 && (p->strength>0 || p->iterates)))
       strike(p,repeat,hp,source,out,rng);
@@ -115,17 +118,38 @@ EXPORT("run") void run(int samples,u32 seed,u32 *histogram,int *raw) {
   double sa=0,sb=0,ssa=0,ssb=0,product=0,deadA=0,deadB=0,healA=0,healB=0,drainA=0,drainB=0;
   for(int i=0;i<samples;i++) {
     Side a=input.a,b=input.b;
-    Outcome thrown={0},melee,counter;
-    if(input.hasThrown) { phase(&input.thrown,&a,&b,&thrown,&rng,1); book(&b,&thrown); }
-    phase(&input.counter,&b,&a,&counter,&rng,0);
-    phase(&input.melee,&a,&b,&melee,&rng,0);
-    book(&a,&counter); book(&b,&melee);
-    int da=min(a.cap,max(0,counter.damage[0]+counter.damage[1]+counter.damage[2]));
-    int db=min(b.cap,max(0,thrown.damage[0]+thrown.damage[1]+thrown.damage[2]+melee.damage[0]+melee.damage[1]+melee.damage[2]));
+    Outcome thrown={0},melee={0},counter={0};
+    int fsHealing=0,fsDrain=0;
+    if(!input.refused) {
+      if(input.hasThrown) { phase(&input.thrown,&a,&b,&thrown,&rng,1,-1,0); book(&b,&thrown); }
+      int figures,oldFigures=a.s[FIGS];
+      if(input.firstStrike) {
+        int lost=0;
+        for(int k=0;k<3;k++) lost=word(lost+a.s[PENDING+k]/(a.base+a.s[EXTRA]));
+        figures=max(0,word(a.s[FIGS]-lost));
+        if(input.fear) figures=max(0,figures-count(&rng,b.s[FIGS],input.fear));
+        phase(&input.melee,&a,&b,&melee,&rng,0,figures,1); book(&b,&melee);
+        fsHealing=melee.healing; fsDrain=melee.drain;
+      } else figures=0;
+      int counterFigures=alive(&b);
+      if(counterFigures>0 && input.fear) counterFigures=max(0,counterFigures-count(&rng,b.s[FIGS],input.fear));
+      phase(&input.counter,&b,&a,&counter,&rng,0,counterFigures,0);
+      melee=(Outcome){0};
+      if(input.firstStrike) {
+        if(input.melee.haste) phase(&input.melee,&a,&b,&melee,&rng,0,max(0,figures+a.s[FIGS]-oldFigures),1);
+      } else {
+        figures=alive(&a);
+        if(figures>0 && input.fear) figures=max(0,figures-count(&rng,b.s[FIGS],input.fear));
+        phase(&input.melee,&a,&b,&melee,&rng,0,figures,0);
+      }
+      book(&a,&counter); book(&b,&melee);
+    }
+    int da=min(a.cap,max(0,a.s[6]+a.s[7]+a.s[8]));
+    int db=min(b.cap,max(0,b.s[6]+b.s[7]+b.s[8]));
     sa+=da; sb+=db; ssa+=(double)da*da; ssb+=(double)db*db; product+=(double)da*db;
     deadA+=alive(&a)<=0; deadB+=alive(&b)<=0;
-    healA+=thrown.healing+melee.healing; healB+=counter.healing;
-    drainA+=thrown.drain+melee.drain; drainB+=counter.drain;
+    healA+=thrown.healing+melee.healing+fsHealing; healB+=counter.healing;
+    drainA+=thrown.drain+melee.drain+fsDrain; drainB+=counter.drain;
     if(histogram) { histogram[da]++; histogram[a.cap+1+db]++; }
     if(raw) { raw[2*i]=da; raw[2*i+1]=db; }
   }

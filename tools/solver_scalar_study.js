@@ -57,18 +57,25 @@ function createStudy() {
   require('./calculator_sources').loadPresetSourcesIntoRealm();
   const runtime = vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,dosClickContext,dosClickIsRanged,resolveCombat,dosLifeStealTransition})');
   const cases = require('./solver_comparison_study').severeCases(runtime);
+  function prepareInput(input) {
+    if (!input.supported) throw new Error(JSON.stringify(input.unsupported));
+    return prepareClick(input.click, input.card);
+  }
   function prepare(nameOrPreset) {
     const preset = typeof nameOrPreset === 'string' ? cases[nameOrPreset] : nameOrPreset;
     if (!preset) throw new Error('Unknown scalar sample case: ' + nameOrPreset);
     const card = runtime.presetToCardState('scalar-study', preset, {version:'mom_1.31',origin:'authored'});
     const click = runtime.portResolvePrepared(runtime.portPrepareCards(card.a, card.b, card.globals));
+    return prepareClick(click, card);
+  }
+  function prepareClick(click,card) {
     if (!click.supported) throw new Error(JSON.stringify(click.unsupported));
     const ranged = runtime.dosClickIsRanged(click.a);
     const d = runtime.dosClickContext(click.a, click.b, ranged, false);
-    if (ranged || d.refusal || d.aBlackSleep || d.bBlackSleep || d.hasFirstStrike || d.aGaze
-        || d.bGaze || d.wallOfFire || d.aFear || Object.values(d.aImm).some(Boolean)
+    if (ranged || d.aGaze
+        || d.bGaze || d.wallOfFire || Object.values(d.aImm).some(Boolean)
         || Object.values(d.bImm).some(Boolean)) {
-      throw new Error('Scalar subset excludes ranged, refused/sleeping clicks, First Strike, gaze, Wall of Fire, Immolation and active attacker Fear.');
+      throw new Error('Scalar subset excludes ranged, gaze, Wall of Fire and Immolation.');
     }
     const sides = [click.a, click.b].map(unit => {
       const r = unit.dos.record, baseHP = r.hits - r.Extra_Hits;
@@ -80,7 +87,7 @@ function createStudy() {
     const plan = (strength,hit,defense,block,invulnerability,blur,touch,haste,reread) =>
       ({strength,hit,defense,block,invulnerability,blur,touch,haste,reread});
     const melee = plan(d.a.atk,d.a.toHitMelee,d.bDefVsA,d.bToBlockVsAMelee,d.bInvulnBonus,d.bBlurChance,d.aTouchMelee,d.aHaste,true);
-    const counter = plan(d.b.atk,d.b.toHitMelee,d.aDefVsB,d.aToBlockVsBMelee,d.aInvulnBonus,d.aBlurChance,d.bTouchMelee,d.bHaste,false);
+    const counter = plan(d.bBlackSleep ? 0 : d.b.atk,d.b.toHitMelee,d.aDefVsB,d.aToBlockVsBMelee,d.aInvulnBonus,d.aBlurChance,d.bTouchMelee,d.bHaste,false);
     const thrown = d.a.thrownType !== 'none' && d.a.rtb > 0
       ? plan(d.a.rtb,d.a.toHitRtb,d.bDefVsAShared,d.bToBlockVsAShared,d.bInvulnBonus,d.bBlurChance,d.aTouchShared,d.aHaste,false) : null;
     for (const p of [melee,counter,thrown].filter(Boolean)) {
@@ -90,7 +97,8 @@ function createStudy() {
           throw new Error('Non-native probability: ' + probability);
       }
     }
-    return {click,card,sides,melee,counter,thrown};
+    return {click,card,sides,melee,counter,thrown,firstStrike:d.hasFirstStrike,
+      fear:d.aFear ? d.bPFear : 0,refused:!!d.refusal || d.aBlackSleep};
   }
   function sample(prepared, {samples=100000,seed=1,histograms=false,retain=false,auditHeals=false}={}) {
     if (!Number.isSafeInteger(samples) || samples < 1) throw new Error('Invalid sample count');
@@ -157,13 +165,16 @@ function createStudy() {
       }
       if (t.destructionFail > 0) out[2] += count(figures,t.destructionFail)*hp;
     }
-    function phase(p,source,target,meta,targetMeta,out,isThrown=false) {
+    function phase(p,source,target,meta,targetMeta,out,isThrown=false,forcedFigures=null,noRepeat=false) {
       out.fill(0);
-      const figures = alive(source,meta.baseHP), oldFigures = source[FIGS];
+      let figures = forcedFigures ?? alive(source,meta.baseHP);
+      const oldFigures = source[FIGS];
       if (figures <= 0) return;
+      if (!isThrown && forcedFigures == null && prepared.fear)
+        figures = Math.max(0, figures-count(b[FIGS],prepared.fear));
       const hp = targetMeta.baseHP+target[EXTRA];
       strike(p,figures,hp,source,meta,out);
-      if (p.haste) {
+      if (p.haste && !noRepeat) {
         const repeat = p.reread ? Math.max(0,figures+source[FIGS]-oldFigures) : figures;
         if (isThrown || p.touch.lifeStealMod != null || (repeat > 0 && (p.strength > 0 || p.touch.iterates)))
           strike(p,repeat,hp,source,meta,out);
@@ -175,18 +186,38 @@ function createStudy() {
     const start = performance.now();
     for (let i=0;i<samples;i++) {
       a.set(ma.initial); b.set(mb.initial);
-      if (prepared.thrown) { phase(prepared.thrown,a,b,ma,mb,thrown,true); book(b,thrown); }
-      // Counter healing precedes melee; its DAMAGE must wait until after A's melee healing.
-      phase(prepared.counter,b,a,mb,ma,counter);
-      phase(prepared.melee,a,b,ma,mb,melee);
-      book(a,counter); book(b,melee);
-      const da = Math.min(ma.cap,Math.max(0,counter[0]+counter[1]+counter[2]));
-      const db = Math.min(mb.cap,Math.max(0,thrown[0]+thrown[1]+thrown[2]+melee[0]+melee[1]+melee[2]));
+      thrown.fill(0); melee.fill(0); counter.fill(0);
+      let fsHealing=0,fsDrain=0;
+      if (!prepared.refused) {
+        if (prepared.thrown) { phase(prepared.thrown,a,b,ma,mb,thrown,true); book(b,thrown); }
+        if (prepared.firstStrike) {
+          // 131:0x996D2..0x996FF: divide each category separately; ignore front injury.
+          let lost=0;
+          for(let k=0;k<3;k++) lost=word(lost+Math.trunc(a[PENDING+k]/(ma.baseHP+a[EXTRA])));
+          let figures=Math.max(0,word(a[FIGS]-lost));
+          const oldFigures=a[FIGS];
+          if (prepared.fear) figures=Math.max(0,figures-count(b[FIGS],prepared.fear));
+          phase(prepared.melee,a,b,ma,mb,melee,false,figures,true); book(b,melee);
+          fsHealing=melee[3];fsDrain=melee[4];
+          phase(prepared.counter,b,a,mb,ma,counter);
+          melee.fill(0);
+          if (prepared.melee.haste)
+            phase(prepared.melee,a,b,ma,mb,melee,false,Math.max(0,figures+a[FIGS]-oldFigures),true);
+        } else {
+          // Counter heals precede melee, but damage is booked after both calls.
+          phase(prepared.counter,b,a,mb,ma,counter);
+          phase(prepared.melee,a,b,ma,mb,melee);
+        }
+        book(a,counter); book(b,melee);
+      }
+      // Native signed category booking, rather than the sum of uncapped phase totals.
+      const da = Math.min(ma.cap,Math.max(0,a[6]+a[7]+a[8]));
+      const db = Math.min(mb.cap,Math.max(0,b[6]+b[7]+b[8]));
       sums[0]+=da; sums[1]+=db; squares[0]+=da*da; squares[1]+=db*db; products+=da*db;
       if (alive(a,ma.baseHP)<=0) deaths[0]++;
       if (alive(b,mb.baseHP)<=0) deaths[1]++;
-      healing[0]+=thrown[3]+melee[3]; healing[1]+=counter[3];
-      drains[0]+=thrown[4]+melee[4]; drains[1]+=counter[4];
+      healing[0]+=thrown[3]+melee[3]+fsHealing; healing[1]+=counter[3];
+      drains[0]+=thrown[4]+melee[4]+fsDrain; drains[1]+=counter[4];
       if (bins) { bins[0][da]++; bins[1][db]++; }
       if (raw) { raw[0][i]=da; raw[1][i]=db; }
     }
@@ -200,7 +231,7 @@ function createStudy() {
       ...(bins?{totals:bins.map(hist=>Object.fromEntries(Array.from(hist,(n,i)=>[i,n/samples]).filter(([,p])=>p)))}:{}),
       ...(raw?{raw}:{}),...(auditHeals?{healAudit:{healCalls,healMismatches,firstHealMismatch}}:{})};
   }
-  return {cases:Object.keys(cases),prepare,sample,exact:p=>runtime.resolveCombat(p.click.a,p.click.b,{version:'mom_1.31',outputMode:'means'})};
+  return {cases:Object.keys(cases),prepare,prepareInput,sample,exact:p=>runtime.resolveCombat(p.click.a,p.click.b,{version:'mom_1.31',outputMode:'means'})};
 }
 module.exports = {createStudy};
 if (require.main === module) {
