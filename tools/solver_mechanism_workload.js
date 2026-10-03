@@ -114,8 +114,7 @@ function descriptors() {
   for(const [id,preset] of held) add(id,'held-out',preset,'held-out');
   return rows;
 }
-function createWorkload() {
-  const foundation=require('./solver_sampler_foundation').createPreparation();
+function createWorkload(foundation=require('./solver_sampler_foundation').createPreparation()) {
   const runtime=foundation.runtime, rows=descriptors();
   function prepareCell(row,{trace=false}={}) {
     const card=runtime.presetToCardState(row.id,row.preset,{version:'mom_1.31',origin:'authored'});

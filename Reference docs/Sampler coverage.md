@@ -189,3 +189,37 @@ an optimum. These checks establish implementation/transition coverage, not stati
 validation of every combination. The canonical workload and statistical instrument above
 provide mechanism coverage and finite-sample diagnostics; controlled crossover measurements
 remain separate.
+
+## Crossover timing instrument
+
+`node tools/solver_crossover_study.js [repeats=2] [exactMilliseconds=1500]
+[node|browser|all]` measures the canonical workload at 1,000, 10,000, 100,000 and
+1,000,000 fixed samples. Node rotates method/count order and reverses cell order on the
+second repeat. Exact calls use the production `resolveCombat(..., {outputMode:'means'})`
+in a native worker realm, with a fresh realm for each cold cell and an immediate same-input
+warm call. Its internal setup remains inside solve time because the production API does not
+expose a separate lowering step. Worker source loading and shared card preparation are
+reported separately. The optional workload foundation argument supplies that native realm;
+it does not change cell definitions or membership.
+
+Sampling times include lowering, session construction, bounded advancement/checkpoint work
+and result extraction. Fresh Wasm instances measure cold tables; immediate same-plan calls
+measure table reuse. Compilation/instantiation, kernel time and distribution preparation are
+separate fields. Warm results are conditional on a completed cold exact call. A solve-start
+message arms the interruptible exact bound; a timeout is recorded as a lower bound, never a
+completed timing. No exact-result cache is consulted.
+
+The browser companion runs the same CommonJS sampling/session implementations in two
+persistent Chrome workers. Its synchronous SHA-256 adapter supplies the session checkpoint
+API; source/membership and binary-hash checks precede timing. Each pass dynamically schedules
+all canonical cells, reusing real exact caches across cells and rebuilding sampler tables
+when the packed plan changes. Wall time includes worker startup, input preparation,
+serialization and dispatch, but excludes writing observations. This is a matrix-like queue
+of the canonical cells, not a rectangular roster Cartesian product or UI-render timing.
+
+JSONL observations go to the OS temporary path printed on launch, with calculation-source,
+instrument-source, input, kernel, environment and workload identities. Repeats always measure
+anew; cached observations are for later analysis. `fit` and `held-out` labels remain explicit;
+held-out timings must not tune a selector. Per-cell distributions and summed workload lower
+bounds are emitted separately from browser matrix wall times. The instrument makes no
+shipping change and uses no uncertainty-based stopping.

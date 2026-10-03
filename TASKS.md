@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8 | **F617** | Measure exact versus fixed-count sampling crossover. Category: other. |
 | 9 | **F618** | Derive and validate per-cell solver selection. Needs F617. Category: other. |
 | 10 | **F619** | Measure matrix uncertainty at fixed sample counts. Needs F618. Category: other. |
 | 11 | **F620** | Recommend the matrix policy from the study. Needs F619. Category: other. |
@@ -137,10 +136,6 @@ functioning 1.31 calculator.
 ## MoM 1.31 sampler and matrix study
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
-
-### F617 — Measure exact versus fixed-count sampling crossover
-
-Benchmark the production exact means path against complete hybrid-JSF32 sampling on the same workload, at fixed counts 1000, 10000, 100000 and 1000000. Measure method-specific setup and solving separately, cold and warm reuse, shared preparation, and browser worker/matrix throughput; rotate run order and report repeats and environment. Include reusable binomial tables and exact caches realistically. Bound pathological exact runs in an interruptible worker; report censored timings as bounds, not completed exact results. No uncertainty-based stopping or shipping behavior changes.
 
 ### F618 — Derive and validate per-cell solver selection
 
