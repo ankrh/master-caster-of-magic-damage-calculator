@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F612** | Sample gaze, area damage and city phases. Category: other. |
-| 4 | **F613** | Sample ranged attacks and all click gates. Needs F612. Category: other. |
+| 4 | **F613** | Sample ranged attacks and all click gates. Category: other. |
 | 5 | **F614** | Finish sampler coverage and numeric safety. Needs F613. Category: other. |
 | 6 | **F615** | Build the mechanism-based study workload. Needs F614. Category: other. |
 | 7 | **F616** | Validate the complete sampler statistically. Needs F615. Category: other. |
@@ -143,13 +142,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F612 — Sample gaze, area damage and city phases
-
-Implement all supported gaze kinds and their touch riders, Immolation at each native call site, and Wall of Fire with its immediate state updates and crossing gates. Preserve figure-kill versus rolled damage, retained figure counts, immunities, phase ordering, healing and Haste interactions. Cover supported Doom/automatic and special-rider branches even when the selected roster lacks an example. Validate against the authoritative exact/native paths.
-
 ### F613 — Sample ranged attacks and all click gates
 
-Needs F612. Implement physical and magical ranged attacks, native Haste resource/caster/hero gates, ranged riders and Immolation. Consume authoritative targeting, geometry, invisibility, walls, immunity and attack-selection decisions. Supported refused clicks return their proper result and reason; unsupported inputs remain unsupported. Validate both melee and ranged outputs, including deterministic and zero-damage cases.
+Implement physical and magical ranged attacks, native Haste resource/caster/hero gates, ranged riders and Immolation. Consume authoritative targeting, geometry, invisibility, walls, immunity and attack-selection decisions. Supported refused clicks return their proper result and reason; unsupported inputs remain unsupported. Validate both melee and ranged outputs, including deterministic and zero-damage cases.
 
 ### F614 — Finish sampler coverage and numeric safety
 

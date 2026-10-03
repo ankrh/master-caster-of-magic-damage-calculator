@@ -23,7 +23,10 @@ the shared scalar/Wasm study plan. `solver_wasm_study.createStudy()` exposes the
 adapter. Both execute ordinary melee, the two First Strike schedules, Negate First
 Strike, both Haste directions, attacker self-fear, defender fear and Black Sleep.
 Thrown/fire/lightning breath and melee touch riders retain native healing and category
-booking. They reject the later phase families still assigned below. The scalar copy is
+booking. Both gaze directions include rolled and automatic damage, independent kill loops
+and touch riders. Immolation reads the retained target record at every implemented call;
+Wall of Fire commits its damage before melee and contributes separately to the click total.
+They reject ranged attacks, whose call schedule remains assigned below. The scalar copy is
 a diagnostic comparison for the same C kernel, not a separate production solver.
 
 The reference RNG is scalar JSF32 (20 warm-up steps), matching `solver_rng_study.h` RNG=3,
@@ -47,7 +50,7 @@ All of these reach the sampler through their prepared records and published call
 |---|---|---|
 | Melee kernel | Ordinary simultaneous counter/melee; First Strike and Negate First Strike; each side's Haste; thrown/fire/lightning breath before melee; Black Sleep; attacker self-fear, defender fear, stored versus living figure counts and reused feared counts | `combat.js`, `combat_state.js` simultaneous/First Strike blocks, `combat_phases.js` melee/counter/thrown builders, `combat_fear_and_touch.js` |
 | Melee kernel | Conventional rolls, repeated defense at figure boundaries, Invulnerability, shrinking Blur loop; Poison, Stoning Touch, Dispel Evil, Death Touch, sequential Life Steal, Destruction; regular/undeath/irrecoverable categories; Life Steal restoration and positive-surplus healing, pending damage surviving healing | `engine.js` cell-state helpers, `combat_fear_and_touch.js` touch assembly, `dos_attack.js` and `dos_run.js` published calls |
-| F612 | Both gazes: rolled gaze, Stoning/Death figure kills, Doom/automatic damage, gaze touch riders; target HP versus retained figures; Immolation at thrown, gaze, melee/counter and later ranged sites, including no-booking exits; Wall of Fire crossing and immediate record commit; Haste interactions | `combat_special_attacks.js`, `combat_phases.js` gaze/area/wall builders, `combat.js` ordering |
+| Gaze/area kernel | Both gazes: rolled gaze, Stoning/Death figure kills, Doom/automatic damage, gaze touch riders; target HP versus retained figures; Immolation at thrown, gaze, melee/counter sites (ranged uses the same area plan under F613), including no-booking exits; Wall of Fire crossing and immediate record commit; Haste interactions | `combat_special_attacks.js`, `combat_phases.js` gaze/area/wall builders, `combat.js` ordering |
 | F613 | Physical missile/boulder and magical ranged; ranges and walls; ranged touch/Immolation; Haste repeat based on published resource gate, including hero mana without Caster flags, custom default ammunition, Caster mana and stale-read ruling | `dos_run.js` `dosHasteRangedRepeat`/unit views, `combat_phases.js` `aHasteRangedRepeat`, `combat.js` ranged arm |
 | F613 | Refused clicks, absent participants, zero strength, sleep, invisibility/visibility, flight/targeting, terrain/water/Sailing-city refusal, city geometry/Wall/Inner/gates, strategic side, attack selection and immunity exits | `dos_run.js` preparation/matchup resolution and published refusal; consume these outputs, do not repeat admission |
 | F614 | Exhaustive supported-input audit beyond roster examples; automatic/special branches without roster examples; custom numeric limits and effective values after requests; native widths, nonwrapping HP, output/memory/batch safety; Wasm ABI, resumability and diagnostics | `dos_translate.js`, `dos_records.js`, `card_state.js`, `engine.js`; existing prototype restriction sites below |
@@ -65,7 +68,7 @@ damage uses final accumulated damage and the original cap, not a sum of phase ca
 `solver_sampled_study.js` patches distribution primitives in its own realm and excludes
 ranged, gaze, Wall of Fire, Immolation and active attacker Fear. Its distribution-array
 allocation is not a suitable general numeric representation. It uses Mulberry32 and
-reseeds every call. `solver_scalar_study.js` excludes ranged, gaze, Wall of Fire and Immolation, requires
+reseeds every call. `solver_scalar_study.js` excludes ranged, requires
 positive base HP, and retains nine numeric state fields plus the prepared phase plan.
 It preserves stored figures separately from pending damage and projects living figures
 at each call; First Strike uses its per-category division instead. Numeric closure and
@@ -90,6 +93,6 @@ Do not infer an int32 safety proof from the editable controls. The foundation us
 numbers, checks damage is a safe integer and rejects nonfinite moments; integer sums above
 2^53 have floating-point rounding, so F614 must address diagnostic precision and batch limits.
 
-Validation closure: F612–F613 use temporary discriminating transition checks; F614 closes
+Validation closure: F613 uses temporary discriminating transition checks; F614 closes
 this inventory and exposes means, paired moments, total histograms and healing/state traces.
 F615 owns the common workload; F616 owns statistical validation. Production remains exact.

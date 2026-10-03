@@ -37,17 +37,18 @@ function pack(prepared) {
       throw new Error('Wasm prototype requires 1..9 figures and initial HP/state within its checked int32 range');
     values.push(...side.initial,side.baseHP,side.maxFigures,side.cap);
   }
-  for (const p of [prepared.melee,prepared.counter,prepared.thrown]) {
-    if (!p) { values.push(...new Array(21).fill(0)); continue; }
+  const area=p=>p?[p.strength,p.hit*512,p.defense,p.block*512,+p.automatic,p.invulnerability,1]:new Array(7).fill(0);
+  for (const p of [prepared.melee,prepared.counter,prepared.thrown,prepared.aGaze,prepared.bGaze]) {
+    if (!p) { values.push(...new Array(30).fill(0)); continue; }
     const t=p.touch;
     const row=[p.strength,p.hit*512,p.defense,p.block*512,p.invulnerability,p.blur*512,
       +t.automatic,t.conventionalKind,t.poisonKind,t.poisonStr,t.poisonFail*512,
       t.stoningFail*512,t.dispelEvilFail*512,t.deathTouchFail*512,t.destructionFail*512,
-      +(t.lifeStealMod!=null),t.lifeStealRes??0,t.lifeStealMod??0,+p.haste,+p.reread,+t.iterates];
+      +(t.lifeStealMod!=null),t.lifeStealRes??0,t.lifeStealMod??0,+p.haste,+p.reread,+t.iterates,...area(p.area),(p.gazeStone||0)*512,(p.gazeDeath||0)*512];
     if (row.some(n=>!Number.isInteger(n) || Math.abs(n)>32767)) throw new Error('Wasm attack inputs exceed the prototype int32 arithmetic envelope');
     values.push(...row);
   }
-  values.push(+!!prepared.thrown,+!!prepared.firstStrike,prepared.fear*512,+!!prepared.refused);
+  values.push(...area(prepared.wall),+!!prepared.thrown,+!!prepared.firstStrike,prepared.fear*512,+!!prepared.refused,+!!prepared.aGaze,+!!prepared.bGaze);
   if (values.some(n=>!Number.isInteger(n))) throw new Error('Wasm inputs must be whole numbers');
   return Int32Array.from(values);
 }

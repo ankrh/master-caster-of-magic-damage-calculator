@@ -6,8 +6,9 @@
 // Call createStudy once per fresh Node process (the source loader installs global bindings).
 // Isolated MoM 1.31 experiment. Prepared calls remain authoritative for modifiers/admission.
 // The duplicated transition arithmetic deliberately measures an alternative implementation;
-// it is not a second shipping solver. See engine.js, combat_phases.js, combat_fear_and_touch.js
-// and dos_attack.js:Battle_Unit_Heal for the reference paths. Unsupported phases fail closed.
+// it is not a second shipping solver. Reference paths: engine.js, combat_phases.js,
+// combat_fear_and_touch.js, combat_special_attacks.js, combat_state.js, and
+// dos_attack.js:Battle_Unit_Heal. Unsupported phases fail closed.
 const vm = require('vm');
 const {performance} = require('perf_hooks');
 
@@ -55,7 +56,7 @@ function heal(s, meta, amount) {
 
 function createStudy() {
   require('./calculator_sources').loadPresetSourcesIntoRealm();
-  const runtime = vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,dosClickContext,dosClickIsRanged,resolveCombat,dosLifeStealTransition})');
+  const runtime = vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,dosClickContext,dosClickIsRanged,resolveCombat,dosLifeStealTransition,dosTouchParams,dosHitChance,dosBlockChance})');
   const cases = require('./solver_comparison_study').severeCases(runtime);
   function prepareInput(input) {
     if (!input.supported) throw new Error(JSON.stringify(input.unsupported));
@@ -72,11 +73,7 @@ function createStudy() {
     if (!click.supported) throw new Error(JSON.stringify(click.unsupported));
     const ranged = runtime.dosClickIsRanged(click.a);
     const d = runtime.dosClickContext(click.a, click.b, ranged, false);
-    if (ranged || d.aGaze
-        || d.bGaze || d.wallOfFire || Object.values(d.aImm).some(Boolean)
-        || Object.values(d.bImm).some(Boolean)) {
-      throw new Error('Scalar subset excludes ranged, gaze, Wall of Fire and Immolation.');
-    }
+    if (ranged) throw new Error('Scalar subset excludes ranged attacks.');
     const sides = [click.a, click.b].map(unit => {
       const r = unit.dos.record, baseHP = r.hits - r.Extra_Hits;
       if (!(baseHP > 0 && unit.figs > 0)) throw new Error('Scalar subset requires positive base HP and maximum figures');
@@ -90,14 +87,36 @@ function createStudy() {
     const counter = plan(d.bBlackSleep ? 0 : d.b.atk,d.b.toHitMelee,d.aDefVsB,d.aToBlockVsBMelee,d.aInvulnBonus,d.aBlurChance,d.bTouchMelee,d.bHaste,false);
     const thrown = d.a.thrownType !== 'none' && d.a.rtb > 0
       ? plan(d.a.rtb,d.a.toHitRtb,d.bDefVsAShared,d.bToBlockVsAShared,d.bInvulnBonus,d.bBlurChance,d.aTouchShared,d.aHaste,false) : null;
-    for (const p of [melee,counter,thrown].filter(Boolean)) {
+    const area = spell => {
+      if (!spell || spell.exit) return null;
+      if (!spell.area) throw new Error('Sampler requires the native Area spell arm');
+      return {strength:spell.attack_strength,hit:runtime.dosHitChance(0),
+        defense:Math.max(0,spell.defense),block:runtime.dosBlockChance(spell.to_block),
+        automatic:!!spell.automatic,invulnerability:spell.invulnerability?2:0};
+    };
+    melee.area=area(d.aImm.melee); counter.area=area(d.bBlackSleep?null:d.bImm.melee);
+    if(thrown) thrown.area=area(d.aImm.thrown);
+    const gaze = (call,unit,kill,defense,block,inv,blur,spell,sleep) => {
+      if(sleep || !call || !(kill.stoningActive || kill.deathActive
+          || unit.effectiveGazeRanged>0 || unit.effectiveDoomGaze>0)) return null;
+      const p=plan(unit.effectiveDoomGaze || unit.effectiveGazeRanged || 0,
+        unit.toHitRtb,defense,block,inv,blur,runtime.dosTouchParams(call,false),false,false);
+      p.area=area(spell); p.gazeStone=kill.stoningFail; p.gazeDeath=kill.deathFail;
+      return p;
+    };
+    const aGaze=gaze(d.aGaze,d.a,d.aGazeKill,d.bDefVsAShared,d.bToBlockVsAShared,
+      d.bInvulnBonus,d.bBlurChance,d.aImm.gaze,d.aBlackSleep);
+    const bGaze=gaze(d.bGaze,d.b,d.bGazeKill,d.aDefVsBShared,d.aToBlockVsBShared,
+      d.aInvulnBonus,d.aBlurChance,d.bImm.gaze,d.bBlackSleep);
+    const wall=area(d.wallOfFire);
+    for (const p of [melee,counter,thrown,aGaze,bGaze].filter(Boolean)) {
       for (const probability of [p.hit,p.block,p.blur,p.touch.poisonFail,p.touch.stoningFail,
         p.touch.deathTouchFail,p.touch.dispelEvilFail,p.touch.destructionFail]) {
         if (!(probability >= 0 && probability <= 1 && Number.isInteger(probability * 512)))
           throw new Error('Non-native probability: ' + probability);
       }
     }
-    return {click,card,sides,melee,counter,thrown,firstStrike:d.hasFirstStrike,
+    return {click,card,sides,melee,counter,thrown,aGaze,bGaze,wall,firstStrike:d.hasFirstStrike,
       fear:d.aFear ? d.bPFear : 0,refused:!!d.refusal || d.aBlackSleep};
   }
   function sample(prepared, {samples=100000,seed=1,histograms=false,retain=false,auditHeals=false}={}) {
@@ -128,8 +147,25 @@ function createStudy() {
       for (let i=0;i<n;i++) if (randomWord() < p*512) value++;
       return value;
     }
-    function strike(p,figures,hp,source,meta,out) {
+    function areaDamage(p,target,targetMeta) {
+      if(!p || target[FIGS]<=0) return 0;
+      // Apply_Battle_Unit_Damage_From_Spell Area arm (131:0x871C6..0x87381).
+      const hp=targetMeta.baseHP+target[EXTRA],front=target[FRONT];
+      let total=0,debt=front;
+      for(let f=0;f<target[FIGS];f++) {
+        let value=p.automatic?p.strength:Math.max(0,count(p.strength,p.hit)-count(p.defense,p.block)-p.invulnerability);
+        if(f===0 && debt>=0) {value=word(value+debt);debt=0;}
+        if(debt<0) {debt=word(debt+value);value=Math.max(0,debt);if(debt>0) debt=0;}
+        total=word(total+Math.min(hp,value));
+      }
+      return Math.max(0,word(total-front));
+    }
+    function strike(p,figures,hp,source,meta,out,target,targetMeta) {
       const t = p.touch;
+      // Preliminary area/kill work reads retained target state before any source heal.
+      if(figures>0) out[0]+=areaDamage(p.area,target,targetMeta);
+      if(p.gazeStone) out[2]+=count(target[FIGS],p.gazeStone)*hp;
+      if(p.gazeDeath) out[0]+=count(target[FIGS],p.gazeDeath)*hp;
       let conventional = 0;
       if (t.automatic) conventional = figures * p.strength;
       else if (p.strength > 0) for (let f=0;f<figures;f++) {
@@ -173,11 +209,11 @@ function createStudy() {
       if (!isThrown && forcedFigures == null && prepared.fear)
         figures = Math.max(0, figures-count(b[FIGS],prepared.fear));
       const hp = targetMeta.baseHP+target[EXTRA];
-      strike(p,figures,hp,source,meta,out);
+      strike(p,figures,hp,source,meta,out,target,targetMeta);
       if (p.haste && !noRepeat) {
         const repeat = p.reread ? Math.max(0,figures+source[FIGS]-oldFigures) : figures;
         if (isThrown || p.touch.lifeStealMod != null || (repeat > 0 && (p.strength > 0 || p.touch.iterates)))
-          strike(p,repeat,hp,source,meta,out);
+          strike(p,repeat,hp,source,meta,out,target,targetMeta);
       }
     }
     function book(target,out) {
@@ -187,9 +223,24 @@ function createStudy() {
     for (let i=0;i<samples;i++) {
       a.set(ma.initial); b.set(mb.initial);
       thrown.fill(0); melee.fill(0); counter.fill(0);
-      let fsHealing=0,fsDrain=0;
+      let fsHealing=0,fsDrain=0,wallDamage=0,gazeHealA=0,gazeHealB=0,gazeDrainA=0,gazeDrainB=0;
       if (!prepared.refused) {
         if (prepared.thrown) { phase(prepared.thrown,a,b,ma,mb,thrown,true); book(b,thrown); }
+        if(prepared.aGaze && alive(a,ma.baseHP)>0 && remaining(b,mb.baseHP)>0) {
+          phase(prepared.aGaze,a,b,ma,mb,melee,true);book(b,melee);
+          gazeHealA=melee[3];gazeDrainA=melee[4];
+        }
+        if(prepared.bGaze && alive(b,mb.baseHP)>0 && remaining(a,ma.baseHP)>0) {
+          phase(prepared.bGaze,b,a,mb,ma,counter,true);book(a,counter);
+          gazeHealB=counter[3];gazeDrainB=counter[4];
+        }
+        // Check_Wall_Of_Fire_Attack calls BU_ApplyDamage immediately (131:0x9EE79).
+        wallDamage=areaDamage(prepared.wall,a,ma);
+        if(wallDamage>0 && a[FIGS]>0) {
+          a[0]=word(a[0]+wallDamage)>200?200:(a[0]+wallDamage)&255;
+          const total=word(wallDamage+a[FRONT]);
+          if(total>0) {const hp=ma.baseHP+a[EXTRA];a[FIGS]=Math.max(0,a[FIGS]-Math.trunc(total/hp));a[FRONT]=total%hp;}
+        }
         if (prepared.firstStrike) {
           // 131:0x996D2..0x996FF: divide each category separately; ignore front injury.
           let lost=0;
@@ -211,13 +262,13 @@ function createStudy() {
         book(a,counter); book(b,melee);
       }
       // Native signed category booking, rather than the sum of uncapped phase totals.
-      const da = Math.min(ma.cap,Math.max(0,a[6]+a[7]+a[8]));
+      const da = Math.min(ma.cap,Math.max(0,a[6]+a[7]+a[8]+wallDamage));
       const db = Math.min(mb.cap,Math.max(0,b[6]+b[7]+b[8]));
       sums[0]+=da; sums[1]+=db; squares[0]+=da*da; squares[1]+=db*db; products+=da*db;
       if (alive(a,ma.baseHP)<=0) deaths[0]++;
       if (alive(b,mb.baseHP)<=0) deaths[1]++;
-      healing[0]+=thrown[3]+melee[3]+fsHealing; healing[1]+=counter[3];
-      drains[0]+=thrown[4]+melee[4]+fsDrain; drains[1]+=counter[4];
+      healing[0]+=thrown[3]+melee[3]+fsHealing+gazeHealA; healing[1]+=counter[3]+gazeHealB;
+      drains[0]+=thrown[4]+melee[4]+fsDrain+gazeDrainA; drains[1]+=counter[4]+gazeDrainB;
       if (bins) { bins[0][da]++; bins[1][db]++; }
       if (raw) { raw[0][i]=da; raw[1][i]=db; }
     }
