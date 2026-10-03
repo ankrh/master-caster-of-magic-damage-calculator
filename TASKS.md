@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10 | **F619** | Measure matrix uncertainty at fixed sample counts. Category: other. |
-| 11 | **F620** | Recommend the matrix policy from the study. Needs F619. Category: other. |
+| 11 | **F620** | Recommend the matrix policy from the study. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -136,13 +135,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F619 — Measure matrix uncertainty at fixed sample counts
-
-Run repeated fixed-seed matrices through the experimental selector for the tested sample counts. Compare with exact truth where feasible; otherwise clearly label an independently estimated high-precision reference and its uncertainty. Report error quantiles and worst cells in the actual displayed ranged percentages and melee ratios, near-zero denominators, false sampled zeros/infinities, ranking changes and aggregate row scores. Distinguish per-cell from whole-matrix uncertainty and preserve pairing/covariance between the two damage means. Uncertainty is diagnostic only: no adaptive sampling or automatic accuracy target.
-
 ### F620 — Recommend the matrix policy from the study
 
-Needs F619. Present the measured speed/uncertainty tradeoff, recommended fixed sample count and crossover rule, scope limitations, and whether hybrid batch cutoff eight should remain. Let the user choose the uncertainty tradeoff. Do not integrate sampling into the shipping matrix under this task; any later integration must separately address the exact-only contract and how sampled results are presented.
+Present the measured speed/uncertainty tradeoff, recommended fixed sample count and crossover rule, scope limitations, and whether hybrid batch cutoff eight should remain. Let the user choose the uncertainty tradeoff. Do not integrate sampling into the shipping matrix under this task; any later integration must separately address the exact-only contract and how sampled results are presented.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
