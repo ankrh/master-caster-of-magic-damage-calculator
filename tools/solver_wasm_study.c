@@ -1,6 +1,6 @@
 // INSTRUMENT: optimized C/Wasm scalar sampler comparison; read by solver-study maintainers.
 // Deliberate experimental translation of solver_scalar_study.js, not shipping calculator code.
-// All per-die draws, phase branches, native healing quirks and output accumulation stay here.
+// Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
 typedef unsigned int u32;
 typedef unsigned long long u64;
 #define EXPORT(name) __attribute__((export_name(name)))
@@ -21,6 +21,22 @@ static double result[12];
 EXPORT("input_ptr") Input *input_ptr(void) { return &input; }
 EXPORT("result_ptr") double *result_ptr(void) { return result; }
 EXPORT("input_bytes") int input_bytes(void) { return sizeof(Input); }
+#if BINOMIAL
+EXPORT("prepare_binomial") void prepare_binomial(void) {
+  bin_reset();
+  const Plan *plans[3]={&input.melee,&input.counter,&input.thrown};
+  for(int i=0;i<(input.hasThrown?3:2);i++) {
+    const Plan *p=plans[i];
+    bin_prepare(p->strength,p->hit); bin_prepare(p->defense,p->block);
+    int maximum=i==1?input.b.maximum:input.a.maximum;
+    for(int f=1;f<=maximum;f++) {
+      bin_prepare(f*p->poisonStr,p->poisonFail);
+      bin_prepare(f,p->stone); bin_prepare(f,p->dispel);
+      bin_prepare(f,p->death); bin_prepare(f,p->destruction);
+    }
+  }
+}
+#endif
 INLINE int min(int a,int b) { return a<b?a:b; }
 INLINE int max(int a,int b) { return a>b?a:b; }
 INLINE int word(int x) { u32 low=(u32)x&65535u; return low>=32768u?(int)low-65536:(int)low; }

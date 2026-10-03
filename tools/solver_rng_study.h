@@ -229,7 +229,7 @@ INLINE u32 random_word(Random *r) {
   u32 out=(u32)r->pool&511u;r->pool>>=9;r->left-=9;return out;
 #endif
 }
-INLINE int count(Random *r,int n,int threshold) {
+INLINE int dice_count(Random *r,int n,int threshold) {
   int successes=0;
 #if GROUP && PACK == 1
   while(n && r->left) { successes+=random_word(r)<(u32)threshold;n--; }
@@ -242,6 +242,11 @@ INLINE int count(Random *r,int n,int threshold) {
   for(int i=0;i<n;i++) successes+=random_word(r)<(u32)threshold;
   return successes;
 }
+#if BINOMIAL
+#include "solver_binomial_study.h"
+#else
+#define count dice_count
+#endif
 EXPORT("rng_bytes") int rng_bytes(void) { return sizeof(Random); }
 EXPORT("generator_bytes") int generator_bytes(void) { return sizeof(Generator); }
 EXPORT("rng_words") void rng_words(u32 seed,int n,Output *out) {

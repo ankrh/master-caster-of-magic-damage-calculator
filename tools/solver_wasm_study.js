@@ -70,6 +70,9 @@ async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
     if (end>wasm.memory.buffer.byteLength) wasm.memory.grow(Math.ceil((end-wasm.memory.buffer.byteLength)/65536));
     new Int32Array(wasm.memory.buffer,wasm.input_ptr(),input.length).set(input);
     if (histograms) new Uint32Array(wasm.memory.buffer,histogramPtr,binCount).fill(0);
+    const prepareStart=performance.now();
+    if(wasm.prepare_binomial) wasm.prepare_binomial();
+    const distributionPreparationMs=performance.now()-prepareStart;
     const start=performance.now();
     wasm.run(samples,seed,histogramPtr,rawPtr);
     const elapsedMs=performance.now()-start;
@@ -87,7 +90,7 @@ async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
       raw=[new Int32Array(samples),new Int32Array(samples)];
       for (let i=0;i<samples;i++) { raw[0][i]=data[2*i]; raw[1][i]=data[2*i+1]; }
     }
-    return {samples,seed,elapsedMs,callMs:performance.now()-callStart,samplesPerSecond:samples*1000/elapsedMs,
+    return {samples,seed,elapsedMs,distributionPreparationMs,callMs:performance.now()-callStart,samplesPerSecond:samples*1000/elapsedMs,
       randomWords:r[11],stats,totalHP:prepared.sides.map(s=>s.totalHP),
       covariance:samples>1?(r[4]-r[0]*r[1]/samples)/(samples-1):null,
       destructionProbability:[r[5]/samples,r[6]/samples],meanHealing:[r[7]/samples,r[8]/samples],

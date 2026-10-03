@@ -200,9 +200,11 @@ async function browser(studies,inputs,n,rounds) {
           postMessage({compileMs:c-t,instantiateMs:performance.now()-c});return;}
         const start=performance.now();
         new Int32Array(w.memory.buffer,w.input_ptr(),p.packed.length).set(p.packed);
+        const prepStart=performance.now();if(w.prepare_binomial)w.prepare_binomial();
+        const distributionPreparationMs=performance.now()-prepStart;
         const k=performance.now();w.run(p.n,p.seed,0,0);const end=performance.now();
         const values=Array.from(new Float64Array(w.memory.buffer,w.result_ptr(),12));
-        postMessage({kernelMs:end-k,packMs:k-start,outputMs:performance.now()-end,checksum:values[0]+values[1]});
+        postMessage({kernelMs:end-k,packMs:prepStart-start,distributionPreparationMs,outputMs:performance.now()-end,checksum:values[0]+values[1]});
       }catch(e){postMessage({error:String(e)})}}`;
       const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'})),workers=[];
       function request(worker,data){return new Promise((resolve,reject)=>{worker.onerror=reject;worker.onmessage=({data:r})=>r.error?reject(new Error(r.error)):resolve(r);worker.postMessage(data);});}
@@ -215,10 +217,10 @@ async function browser(studies,inputs,n,rounds) {
           for(let i=0;i<workers.length;i++){
             const first=await request(workers[i],{packed:c.packed,n:p.n,seed:1});
             await request(workers[i],{packed:c.packed,n:p.n*2,seed:0});
-            current.push({variant:p.variants[i].name,case:c.name,coldWorkerKernel:ci===0,firstCall:first,kernelMs:[],packMs:[],outputMs:[]});}
+            current.push({variant:p.variants[i].name,case:c.name,coldWorkerKernel:ci===0,firstCall:first,kernelMs:[],packMs:[],distributionPreparationMs:[],outputMs:[]});}
           for(let r=0;r<p.rounds;r++)for(let j=0;j<workers.length;j++){
             const i=(j+r)%workers.length,q=await request(workers[i],{packed:c.packed,n:p.n,seed:r+2});
-            for(const field of ['kernelMs','packMs','outputMs'])current[i][field].push(q[field]);}
+            for(const field of ['kernelMs','packMs','distributionPreparationMs','outputMs'])current[i][field].push(q[field]);}
           rows.push(...current);
         }
         return {builds,rows};
@@ -228,5 +230,5 @@ async function browser(studies,inputs,n,rounds) {
     for(const row of result.rows)console.log(JSON.stringify({type:'browserTiming',n,...row,samplesPerSecond:n*1000/median(row.kernelMs)}));
   }finally{await b.close();}
 }
-module.exports={variants,reference,agreement,quality,cases};
+module.exports={variants,reference,agreement,quality,cases,browser};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
