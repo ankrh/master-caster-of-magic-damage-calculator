@@ -1,6 +1,6 @@
 // INSTRUMENT: per-phase solver work, storage, CPU and allocation profiles; read by calculator maintainers.
 'use strict';
-// node --expose-gc tools/matchup_profile.js timing|detail|phases|cpu|heap [haste|plain] [means|full] [warm|fresh]
+// node --expose-gc tools/matchup_profile.js timing|detail|phases|cpu|heap [haste|plain] [means|full] [warm|fresh] [case] [repetitions]
 // Files go to OS temp. Detail instruments an in-memory copy; shipped sources are untouched.
 // Loop counts are executed loop bodies; operators count source expressions, not CPU instructions.
 // Allocation counts cover literal,
@@ -14,9 +14,12 @@ const vm = require('vm');
 const inspector = require('inspector');
 const { performance } = require('perf_hooks');
 const { calculatorSources, presetSourceFiles, repoRoot } = require('./calculator_sources');
-const [mode = 'timing', haste = 'haste', outputMode = 'means', cache = 'warm'] = process.argv.slice(2);
+const [mode = 'timing', haste = 'haste', outputMode = 'means', cache = 'warm',
+  caseName = 'spearmenHasteWraith', repetitionsText = '7'] = process.argv.slice(2);
+const repetitions = Number(repetitionsText);
 if (!['timing', 'detail', 'phases', 'cpu', 'heap'].includes(mode) || !['haste', 'plain'].includes(haste)
-    || !['means', 'full'].includes(outputMode) || !['warm', 'fresh'].includes(cache)) throw new Error('Invalid profile arguments');
+    || !['means', 'full'].includes(outputMode) || !['warm', 'fresh'].includes(cache)
+    || !Number.isInteger(repetitions) || repetitions < 1 || process.argv.length > 8) throw new Error('Invalid profile arguments');
 const output = { mode, haste, outputMode, cache, node: process.version, cpu: os.cpus()[0].model,
   logicalCPUs: os.availableParallelism(), case: 'Barbarian Spearmen -> Wraiths, MoM 1.31',
   counters: {}, timing: {}, storage: {}, boundaries: [], iterations: [] };
@@ -104,14 +107,18 @@ for (const file of presetSourceFiles()) {
   vm.runInThisContext(source, { filename: file });
 }
 const bindings = vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,resolveCombat,rosterRecordsForVersion,VERSION_DATA,expectedDamage})');
-const preset = require('./solver_profile_cases')(bindings).spearmenHasteWraith;
-if (haste === 'plain') for (const side of ['a', 'b']) preset[side].abilities.haste = false;
+const cases = require('./solver_profile_cases')(bindings);
+if (!Object.hasOwn(cases, caseName)) throw new Error('Unknown case ' + caseName);
+const preset = structuredClone(cases[caseName]);
+output.case = caseName;
 const state = bindings.presetToCardState('profile', preset, { version: 'mom_1.31', origin: 'authored' });
+if (haste === 'plain') for (const side of ['a', 'b']) state[side].abilities.haste = false;
 output.rosters = Object.keys(bindings.VERSION_DATA).map(version => {
   const n = bindings.rosterRecordsForVersion(version).length;
   return { version, rows: n, squareCells: n * n, fiveSecondBudgetUs: 5e6 / (n * n) };
 });
-const opts = { version: state.globals.version, ...(outputMode === 'means' ? { outputMode } : {}) };
+const opts = { version: state.globals.version, isRanged: state.globals.rangedCheck,
+  wallOfFire: state.globals.wallOfFire, ...(outputMode === 'means' ? { outputMode } : {}) };
 let click, kernels;
 function prepare() { return bindings.portResolvePrepared(bindings.portPrepareCards(state.a, state.b, state.globals)); }
 function solve() { return bindings.resolveCombat(click.a, click.b, opts); }
@@ -284,7 +291,7 @@ async function main() {
         includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
     }
     const before = process.memoryUsage();
-    for (let i = 0; i < (mode === 'heap' ? 1 : 7); i++) {
+    for (let i = 0; i < (mode === 'heap' ? 1 : repetitions); i++) {
       if (cache === 'fresh') click = prepare();
       const start = performance.now(); output.result = solve(); output.iterations.push(performance.now() - start);
     }
@@ -301,11 +308,16 @@ async function main() {
       for (let i = 0; i < 7; i++) { const start = performance.now(); prepare(); output.preparationAndQueryMs.push(performance.now() - start); }
     }
   }
+  // Keep every published distribution, including its array offset, in the reference artifact.
+  if (outputMode === 'full') output.fullReference = JSON.parse(JSON.stringify(output.result,
+    (key, value) => Array.isArray(value) && Object.hasOwn(value, 'offset')
+      ? { offset: value.offset, values: [...value] } : value));
   if (outputMode === 'full') output.result = { meanDmgToA: bindings.expectedDamage(output.result.totalDmgToA),
     meanDmgToB: bindings.expectedDamage(output.result.totalDmgToB), phases: output.result.phases?.map(p => p.label) };
   const filename = path.join(os.tmpdir(), `matchup-${mode}-${haste}-${outputMode}-${cache}-${Date.now()}.json`);
   fs.writeFileSync(filename, JSON.stringify(output, null, 2));
   console.log(JSON.stringify({ ...output, sites: output.sites ? `${output.sites.length} rows in ${filename}` : undefined,
-    storage: undefined, healingFigures: output.healingFigures.length, boundaries: output.boundaries, filename }));
+    storage: undefined, fullReference: output.fullReference ? 'See artifact' : undefined,
+    healingFigures: output.healingFigures.length, boundaries: output.boundaries, filename }));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

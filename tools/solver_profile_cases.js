@@ -14,5 +14,12 @@ module.exports = realm => {
     berserkerDeathKnight: { aUnitName: 'Berserkers', bUnitName: 'Death Knights' },
     spearmenHasteWraith: { aUnitName: 'Barbarian Spearmen', bUnitName: 'Wraiths',
       a: { abilities: { haste: true } }, b: { abilities: { haste: true } } },
+    // Deliberately severe custom inputs, not a claim of a global slowest matchup.
+    customHeavyLifeSteal: {
+      a: { race: 'Barbarian', figs: 8, atk: 12, def: 12, hp: 8, res: 5,
+        abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+      b: { race: 'Barbarian', figs: 8, atk: 12, def: 12, hp: 8, res: 5,
+        abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    },
   };
 };

@@ -16,12 +16,11 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F601** | Shared benchmark for the solver study. Category: other. |
-| 2 | **F602** | Exact terminal integration prototype. Needs F601. Category: other. |
-| 3 | **F603** | Exact Haste and Life Steal composition prototype. Needs F601. Category: other. |
+| 2 | **F602** | Exact terminal integration prototype. Category: other. |
+| 3 | **F603** | Exact Haste and Life Steal composition prototype. Category: other. |
 | 4 | **F604** | Compact storage, preallocation and scratch-buffer reuse. Needs F602, F603. Category: other. |
-| 5 | **F605** | Monte Carlo accuracy and output requirements. Needs F601. Category: decision. |
-| 6 | **F606** | Faithful sampled combat prototype. Needs F601. Category: other. |
+| 5 | **F605** | Monte Carlo accuracy and output requirements. Category: decision. |
+| 6 | **F606** | Faithful sampled combat prototype. Category: other. |
 | 7 | **F607** | Monte Carlo convergence and sample allocation. Needs F605, F606. Category: other. |
 | 8 | **F608** | Compare solver finalists against the five-second matrix goal. Needs F604, F607. Category: decision. |
 | 9 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -151,19 +150,9 @@ progress independently after F601. Sampling prototypes are isolated study instru
 shipping sampled results requires a user decision and a proposal against `CLAUDE.md`'s
 Architecture and affected output requirements. The study does not start the deferred ports.
 
-### F601 — Shared benchmark and cache conditions
-
-Category: **other**. Start from `tools/matchup_profile.js`, `tools/solver_profile.js` and their
-shared matchup inputs. Establish reproducible commands and exact reference results for matrix
-means and full output, with fresh and reused healing caches. Measure uninstrumented elapsed
-time separately from operation counts, retained storage and cumulative allocation. Include a
-small sequence of different opponents to measure cross-cell healing-cache hits, misses and
-memory growth within a worker, distinguishing that reuse from rerunning an identical cell.
-Deliver the common baseline and measurement procedure for both tracks.
-
 ### F602 — Exact terminal integration
 
-Category: **other**. Needs F601. Investigate eliminating expanded outcomes when computing
+Category: **other**. Investigate eliminating expanded outcomes when computing
 means, integrating conditional expectations directly from the factored distributions. Identify
 every native state distinction that later transitions and requested outputs still need.
 Deliver an isolated prototype, an explanation of why the aggregation preserves exact results,
@@ -172,7 +161,7 @@ output as well as matrix means.
 
 ### F603 — Exact Haste and Life Steal composition
 
-Category: **other**. Needs F601. Investigate avoiding construction of branch pairs that are
+Category: **other**. Investigate avoiding construction of branch pairs that are
 subsequently merged: earlier aggregation, reusable transition kernels and elimination of
 redundant healing-state calculations. Preserve healing order, figure restoration, pending
 damage and native arithmetic. Deliver a prototype and before/after branch counts, cache
@@ -188,7 +177,7 @@ and worker-local memory requirements.
 
 ### F605 — Monte Carlo accuracy and output requirements
 
-Category: **decision**. Needs F601. Evaluate sampling for the matrix only and for both the
+Category: **decision**. Evaluate sampling for the matrix only and for both the
 matrix and main calculator. Propose precision requirements for damage means, near-tied matrix
 rankings, destruction probabilities, phase/rider histograms and rare outcomes. Include the
 matrix's derived ratios and behavior near a zero denominator. Specify visible uncertainty and
@@ -197,7 +186,7 @@ proposed accuracy and UX contract and identify specification changes for each op
 
 ### F606 — Faithful sampled combat prototype
 
-Category: **other**. Needs F601. Sample native random decisions while reusing the ported rules
+Category: **other**. Sample native random decisions while reusing the ported rules
 and state transitions. Preserve phase order, correlated damage, Haste, Life Steal and native
 arithmetic. Investigate reproducible seeds and efficient sample storage. Deliver an isolated
 sampler for the primary matchup, samples/second and allocation measurements, and comparisons
