@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F610** | Complete sampler foundation. Category: other. |
-| 2 | **F611** | Sample complete melee sequencing. Needs F610. Category: other. |
+| 2 | **F611** | Sample complete melee sequencing. Category: other. |
 | 3 | **F612** | Sample gaze, area damage and city phases. Needs F611. Category: other. |
 | 4 | **F613** | Sample ranged attacks and all click gates. Needs F612. Category: other. |
 | 5 | **F614** | Finish sampler coverage and numeric safety. Needs F613. Category: other. |
@@ -145,13 +144,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F610 — Complete sampler foundation
-
-Define the isolated MoM 1.31 sampler interface against authoritative prepared units and click context. Audit every currently supported combat path and prototype restriction, including custom inputs, hero/resource gates and numeric ranges; assign coverage to F611–F614. Retain native record state, pending damage, phase order and HP deviations. Use JSF32 with hybrid per-die/binomial-alias counts; preserve sequential draws where counts are insufficient. Make seed, fixed sample count and resumable RNG/accumulator state explicit, so worker chunking does not restart streams. Reuse preparation and admission; do not introduce a second rules interpreter or change the shipping solver.
-
 ### F611 — Sample complete melee sequencing
 
-Needs F610. Implement First Strike and Negate First Strike, attacker and defender Haste, Cause Fear including self-fear and reused feared counts, and Black Sleep. Preserve the ordinary simultaneous exchange and the distinct First Strike schedules, native stored versus living figure reads, Life Steal restoration and overhealing, damage categories and later-phase dependencies. Verify transition behavior against the exact/native paths with temporary discriminating checks.
+Implement First Strike and Negate First Strike, attacker and defender Haste, Cause Fear including self-fear and reused feared counts, and Black Sleep. Preserve the ordinary simultaneous exchange and the distinct First Strike schedules, native stored versus living figure reads, Life Steal restoration and overhealing, damage categories and later-phase dependencies. Verify transition behavior against the exact/native paths with temporary discriminating checks.
 
 ### F612 — Sample gaze, area damage and city phases
 
