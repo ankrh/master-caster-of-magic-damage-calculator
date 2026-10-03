@@ -1,5 +1,5 @@
 // --- UI Layer: the matrix view ---
-// Builds each side's matrix stats, runs the rows through the matrix worker, and renders the
+// Builds each side's matrix stats, runs cell batches through matrix workers, and renders the
 // table, its CSV export and the modal.
 
 async function renderMatrixSnapshot() {
@@ -258,6 +258,7 @@ let matrixCache = null;
 let activeMatrixMode = 'melee';
 let matrixWorkerBlobUrl = null;
 let closeMatrixModal = null;
+const MATRIX_CELL_BATCH_SIZE = 8;
 
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
@@ -271,12 +272,16 @@ self.onmessage = function(e) {
     self.postMessage({ type: 'ready' });
     return;
   }
-  const { rowIndex } = e.data;
+  const { start, count } = e.data;
   const isRanged = opts.isRanged;
-  const reasons = preparations.defenders.map(() => null);
-  const notes = preparations.defenders.map(() => null);
-  const ratios = preparations.defenders.map((defender, index) => {
-    const pair = portResolvePrepared({ a: preparations.attackers[rowIndex], b: defender });
+  const reasons = new Array(count).fill(null);
+  const notes = new Array(count).fill(null);
+  const ratios = Array.from({ length: count }, (_, index) => {
+    const cell = start + index;
+    const pair = portResolvePrepared({
+      a: preparations.attackers[Math.floor(cell / preparations.defenders.length)],
+      b: preparations.defenders[cell % preparations.defenders.length],
+    });
     if (!pair.supported) {
       reasons[index] = pair.unsupported;
       return null;
@@ -297,7 +302,7 @@ self.onmessage = function(e) {
     if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
     return pctToDefender / pctToAttacker;
   });
-  self.postMessage({ rowIndex, ratios, reasons, notes });
+  self.postMessage({ start, count, ratios, reasons, notes });
 };
 `;
 
@@ -415,7 +420,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     || !row.prepared.supported || (dosConventionalRangedType(row.prepared.battle.ranged_type)
       && row.prepared.battle.ranged > 0));
 
-  const rowRatios = new Array(attackers.length);
+  const rowRatios = attackers.map(() => new Array(defenders.length));
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
   const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
   const preparations = dosPreparedTransport({
@@ -428,18 +433,25 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   }
 
   await new Promise((resolve, reject) => {
-    const numWorkers = Math.min(navigator.hardwareConcurrency || 4, attackers.length);
-    let nextRow = 0;
-    let completedRows = 0;
+    const totalCells = attackers.length * defenders.length;
+    const numWorkers = Math.min(navigator.hardwareConcurrency || 4, Math.ceil(totalCells / MATRIX_CELL_BATCH_SIZE));
+    let nextCell = 0;
+    let completedCells = 0;
+    let settled = false;
     const workers = [];
     function fail(error) {
+      if (settled) return;
+      settled = true;
       workers.forEach(worker => worker.terminate());
       reject(error);
     }
     function dispatchNext(worker) {
-      if (nextRow >= attackers.length) return false;
-      const rowIndex = nextRow++;
-      worker.postMessage({ rowIndex });
+      if (nextCell >= totalCells) return false;
+      const start = nextCell;
+      const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
+      nextCell += count;
+      worker.pendingBatch = { start, count };
+      worker.postMessage({ start, count });
       return true;
     }
 
@@ -449,11 +461,24 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
         workers.push(worker);
         worker.onmessage = (e) => {
           try {
+            if (settled) return;
             if (e.data.type === 'ready') { dispatchNext(worker); return; }
-            rowRatios[e.data.rowIndex] = e.data.ratios;
-            rowReasons[e.data.rowIndex] = e.data.reasons;
-            rowNotes[e.data.rowIndex] = e.data.notes;
-            if (++completedRows === attackers.length) {
+            const { start, count, ratios, reasons, notes } = e.data;
+            if (!worker.pendingBatch || start !== worker.pendingBatch.start || count !== worker.pendingBatch.count
+                || ratios.length !== count || reasons.length !== count || notes.length !== count) {
+              throw new Error('Matrix worker returned an unexpected cell batch.');
+            }
+            worker.pendingBatch = null;
+            for (let i = 0; i < count; i++) {
+              const row = Math.floor((start + i) / defenders.length);
+              const col = (start + i) % defenders.length;
+              rowRatios[row][col] = ratios[i];
+              rowReasons[row][col] = reasons[i];
+              rowNotes[row][col] = notes[i];
+            }
+            completedCells += count;
+            if (completedCells === totalCells) {
+              settled = true;
               workers.forEach(w => w.terminate());
               resolve();
             } else {
