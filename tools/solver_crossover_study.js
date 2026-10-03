@@ -5,14 +5,14 @@
 const fs=require('fs'),os=require('os'),path=require('path'),crypto=require('crypto');
 const {performance}=require('perf_hooks');
 const {Worker,isMainThread,parentPort,workerData}=require('worker_threads');
-const COUNTS=[1000,10000,100000,1000000];
+const {COUNTS}=require('./solver_selector');
 const hash=v=>crypto.createHash('sha256').update(typeof v==='string'?v:JSON.stringify(v)).digest('hex');
 const runtimeExpression='({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,dosClickContext,dosClickIsRanged,mom131CellState,resolveCombat})';
 function nativeWorkload() {
   return require('./solver_mechanism_workload').createWorkload({runtime:require('vm').runInThisContext(runtimeExpression)});
 }
-async function measureSample(study,input,samples,seed) {
-  const t=performance.now(),p=study.prepareInput(input),loweringMs=performance.now()-t;
+async function measureSample(study,input,samples,seed,prepared) {
+  const t=performance.now(),p=prepared||study.prepareInput(input),loweringMs=performance.now()-t;
   const start=performance.now(),session=study.createSession(p,{samples,seed});
   const created=performance.now();session.advance(samples);
   const solved=performance.now(),result=session.result(),ended=performance.now();

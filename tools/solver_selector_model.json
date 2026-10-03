@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "createdAt": "2026-10-03T21:05:10.578Z",
+  "source": "394a2fe476476fb879937baedea61b24cbc2c04620d52c7b6854eb09667a028d",
+  "workload": "525004b35dc07c940400a45f5e9b5789deeb6a8e3dce9affc17293e9720a521a",
+  "heldOut": "daac269a6200e85f8df7b9fb9117ae1dbd6e5d3c47ea391bd0a579efd0a0b3e2",
+  "kernel": "912645183b7fd0e7feec95a549d04c6ef3caba09a19c669c42acc324b0c966ef",
+  "trainingEnvironment": {
+    "node": "v24.19.0",
+    "v8": "13.6.233.17-node.51",
+    "platform": "win32",
+    "release": "10.0.26300",
+    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "logicalCPUs": 6,
+    "compiler": "C:\\Users\\ander\\AppData\\Local\\Temp\\zig-x86_64-windows-0.17.0\\zig.exe",
+    "compilerArgs": [
+      "cc",
+      "-target",
+      "wasm32-freestanding",
+      "-O3",
+      "-flto",
+      "-msimd128",
+      "-DRNG=3",
+      "-DBINOMIAL=2",
+      "-DBIN_MIN_N=8",
+      "-nostdlib",
+      "-fno-stack-protector",
+      "-Wl,--no-entry",
+      "-Wl,--export=__heap_base",
+      "-Wl,--export-memory",
+      "-Wl,-z,stack-size=65536",
+      "C:\\AI projects\\master-caster-of-magic-damage-calculator\\tools\\solver_wasm_study.c",
+      "-o",
+      "C:\\Users\\ander\\AppData\\Local\\Temp\\solver-wasm-9lEiFy\\sampler.wasm"
+    ],
+    "buildMs": 13406.9949
+  },
+  "trainingEnvironmentId": "cef144dcd0a63020fbf203894c692aec34e7a52f30dba779b6449e064117d239",
+  "observationHash": "eb2f7ee1c7a6975a7b27202ec24b078c97c2ff859f8cad76ad6e54855bf0e9a1",
+  "observationFile": "solver-crossover-1791060832012.jsonl",
+  "selectorSource": "c46ab3933b6b9d1957bc5d2c84c161effb35159089cc28c913c31c5eaa28dbe3",
+  "fitCells": 142,
+  "trivialFitCells": 10,
+  "maximumDepth": 4,
+  "minimumLeaf": 4,
+  "fallback": null,
+  "trees": {
+    "1000": {
+      "feature": "strength",
+      "threshold": 5.5,
+      "left": {
+        "feature": "aCap",
+        "threshold": 10,
+        "left": {
+          "feature": "haste",
+          "threshold": 0.5,
+          "left": {
+            "n": 31,
+            "method": "exact",
+            "exactMs": 0.6580645143985748,
+            "sampleMs": 1.0709677415509378,
+            "censored": 0,
+            "cost": 20.39999994635582
+          },
+          "right": {
+            "feature": "area",
+            "threshold": 2,
+            "left": {
+              "n": 6,
+              "method": "sample",
+              "exactMs": 1.1666666641831398,
+              "sampleMs": 0.7000000029802322,
+              "censored": 0,
+              "cost": 4.200000017881393
+            },
+            "right": {
+              "n": 6,
+              "method": "exact",
+              "exactMs": 0.6416666631897291,
+              "sampleMs": 0.966666671137015,
+              "censored": 0,
+              "cost": 3.8499999791383743
+            }
+          }
+        },
+        "right": {
+          "n": 4,
+          "method": "sample",
+          "exactMs": 0.7500000074505806,
+          "sampleMs": 0.5000000037252903,
+          "censored": 0,
+          "cost": 2.000000014901161
+        }
+      },
+      "right": {
+        "feature": "poison",
+        "threshold": 0.498046875,
+        "left": {
+          "feature": "kills",
+          "threshold": 0.84765625,
+          "left": {
+            "feature": "defense",
+            "threshold": 2,
+            "left": {
+              "n": 6,
+              "method": "exact",
+              "exactMs": 0.4583333308498065,
+              "sampleMs": 0.5416666666666666,
+              "censored": 0,
+              "cost": 2.749999985098839
+            },
+            "right": {
+              "n": 66,
+              "method": "sample",
+              "exactMs": 111.96515151609977,
+              "sampleMs": 1.046212120941191,
+              "censored": 4,
+              "cost": 69.0499999821186
+            }
+          },
+          "right": {
+            "n": 9,
+            "method": "exact",
+            "exactMs": 0.7055555565489663,
+            "sampleMs": 0.8055555522441864,
+            "censored": 0,
+            "cost": 6.350000008940697
+          }
+        },
+        "right": {
+          "n": 4,
+          "method": "exact",
+          "exactMs": 0.5875000022351742,
+          "sampleMs": 0.9750000052154064,
+          "censored": 0,
+          "cost": 2.3500000089406967
+        }
+      }
+    },
+    "10000": {
+      "feature": "healing",
+      "threshold": 0.5,
+      "left": {
+        "feature": "strength",
+        "threshold": 35.5,
+        "left": {
+          "n": 105,
+          "method": "exact",
+          "exactMs": 1.3547619047619048,
+          "sampleMs": 4.450000001419158,
+          "censored": 0,
+          "cost": 142.25
+        },
+        "right": {
+          "n": 4,
+          "method": "sample",
+          "exactMs": 7.262500002980232,
+          "sampleMs": 3.3250000067055225,
+          "censored": 0,
+          "cost": 13.30000002682209
+        }
+      },
+      "right": {
+        "n": 23,
+        "method": "sample",
+        "exactMs": 315.8304347823495,
+        "sampleMs": 7.243478262554044,
+        "censored": 4,
+        "cost": 166.60000003874302
+      }
+    },
+    "100000": {
+      "feature": "healingMagnitude",
+      "threshold": 3.5,
+      "left": {
+        "n": 121,
+        "method": "exact",
+        "exactMs": 7.143388429949106,
+        "sampleMs": 38.00371900804279,
+        "censored": 0,
+        "cost": 864.3500000238419
+      },
+      "right": {
+        "feature": "bFigures",
+        "threshold": 5,
+        "left": {
+          "n": 5,
+          "method": "exact",
+          "exactMs": 67.27999999821186,
+          "sampleMs": 68.09999999701976,
+          "censored": 0,
+          "cost": 336.3999999910593
+        },
+        "right": {
+          "n": 6,
+          "method": "sample",
+          "exactMs": 1039.1083333318431,
+          "sampleMs": 69.48333333432674,
+          "censored": 4,
+          "cost": 416.90000000596046
+        }
+      }
+    },
+    "1000000": {
+      "feature": "firstStrike",
+      "threshold": 0.5,
+      "left": {
+        "n": 125,
+        "method": "exact",
+        "exactMs": 10.41400000011921,
+        "sampleMs": 376.2204000005722,
+        "censored": 0,
+        "cost": 1301.7500000149012
+      },
+      "right": {
+        "n": 7,
+        "method": "sample",
+        "exactMs": 876.235714284437,
+        "sampleMs": 530.214285712157,
+        "censored": 4,
+        "cost": 3711.499999985099
+      }
+    }
+  }
+}

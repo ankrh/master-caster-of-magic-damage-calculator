@@ -23,7 +23,7 @@ function sha256(text) {
   return h.map(v=>v.toString(16).padStart(8,'0')).join('');
 }
 function workerSource() {
-  const modules=Object.fromEntries(['solver_mechanism_workload','solver_scalar_study','solver_wasm_study','solver_wasm_session'].map(name=>
+  const modules=Object.fromEntries(['solver_mechanism_workload','solver_scalar_study','solver_wasm_study','solver_wasm_session','solver_selector'].map(name=>
     ['./'+name,fs.readFileSync(path.join(__dirname,name+'.js'),'utf8')]));
   const sources=require('./calculator_sources').presetSourceFiles().map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n');
   return `const sha256=${sha256.toString()};
@@ -42,23 +42,30 @@ function workerSource() {
     };
     ${sources}
     const workload=require('./solver_mechanism_workload').createWorkload({runtime:(0,eval)('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,resolveCombat})')});
-    let study;
+    let study,model;
     onmessage=async({data:p})=>{try{
-      if(p.bytes){bytesHolder.bytes=new Uint8Array(p.bytes);const t=performance.now();study=await require('./solver_wasm_study').createStudy({wasmPath:'memory'});
+      if(p.bytes){bytesHolder.bytes=new Uint8Array(p.bytes);model=p.model;const t=performance.now();study=await require('./solver_wasm_study').createStudy({wasmPath:'memory'});
         postMessage({type:'ready',setupMs:performance.now()-t,workload:workload.identity,kernel:study.kernelId,hashProbe:sha256('abc')});return;}
       const t=performance.now(),input=workload.prepareCell(p.row),sharedPreparationMs=performance.now()-t;
       postMessage({type:'prepared',inputId:input.inputId,sharedPreparationMs});
-      if(p.method==='exact'){
+      let method=p.method,lowered,selectorLoweringMs=0,selectorMs=0,choice;
+      if(method==='selected'){
+        const lowerStart=performance.now();lowered=study.prepareInput(input);selectorLoweringMs=performance.now()-lowerStart;
+        const selectStart=performance.now();choice=require('./solver_selector').select(model,lowered,p.samples);selectorMs=performance.now()-selectStart;method=choice.method;
+      }
+      const selection={selectedMethod:method,selectorLoweringMs,selectorMs,choice};
+      if(method==='exact'){
         postMessage({type:'start'});const start=performance.now(),result=workload.exact(input,'means');
-        postMessage({type:'result',status:'complete',solveMs:performance.now()-start,sharedPreparationMs,inputId:input.inputId,means:[result.meanDmgToA,result.meanDmgToB]});
+        const solveMs=performance.now()-start;
+        postMessage({type:'result',status:'complete',...selection,solveMs,totalMs:solveMs+selectorLoweringMs+selectorMs,sharedPreparationMs,inputId:input.inputId,means:[result.meanDmgToA,result.meanDmgToB]});
       }else{
         const measured=${require('./solver_crossover_study').measureSample.toString()};
-        const result=await measured(study,input,p.samples,p.seed);
-        postMessage({type:'result',...result,sharedPreparationMs,inputId:input.inputId});
+        const result=await measured(study,input,p.samples,p.seed,lowered);
+        postMessage({type:'result',...result,...selection,totalMs:result.totalMs+selectorLoweringMs+selectorMs,sharedPreparationMs,inputId:input.inputId});
       }
     }catch(e){postMessage({type:'error',error:e.stack})}};`;
 }
-async function run({compilation,workload,repeats,timeoutMs,emit}) {
+async function run({compilation,workload,repeats,timeoutMs,emit,model=null}) {
   const {chromium}=require('playwright'),browser=await chromium.launch({channel:'chrome',headless:true});
   try {
     const page=await browser.newPage();
@@ -67,10 +74,10 @@ async function run({compilation,workload,repeats,timeoutMs,emit}) {
     await page.exposeFunction('emitMeasurement',emit);
     const source=workerSource(),bytes=Array.from(fs.readFileSync(compilation.output));
     const expectedHash=require('crypto').createHash('sha256').update('abc').digest('hex');
-    await page.evaluate(async({source,bytes,rows,counts,repeats,timeoutMs,identity,expectedHash,expectedKernel})=>{
+    await page.evaluate(async({source,bytes,rows,counts,repeats,timeoutMs,identity,expectedHash,expectedKernel,model})=>{
       const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
       async function launch(){const worker=new Worker(url),t=performance.now();
-        const ready=await new Promise((resolve,reject)=>{worker.onerror=e=>reject(Error(e.message));worker.onmessage=e=>e.data.type==='error'?reject(Error(e.data.error)):resolve(e.data);worker.postMessage({bytes});});
+        const ready=await new Promise((resolve,reject)=>{worker.onerror=e=>reject(Error(e.message));worker.onmessage=e=>e.data.type==='error'?reject(Error(e.data.error)):resolve(e.data);worker.postMessage({bytes,model});});
         if(ready.workload!==identity||ready.hashProbe!==expectedHash||ready.kernel!==expectedKernel)throw Error('Browser source/hash identity mismatch');
         return {worker,startupMs:performance.now()-t,setupMs:ready.setupMs};}
       async function request(slot,data){return new Promise((resolve,reject)=>{
@@ -84,9 +91,9 @@ async function run({compilation,workload,repeats,timeoutMs,emit}) {
         };slot.worker.postMessage(data);
       });}
       try{
-        const methods=['exact',...counts];
+        const methods=[{method:'exact',samples:null},...counts.map(samples=>({method:'sample',samples})),...(model?counts.map(samples=>({method:'selected',samples})):[])];
         for(let repeat=0;repeat<repeats;repeat++)for(let j=0;j<methods.length;j++){
-          const selected=methods[(j+repeat)%methods.length],method=selected==='exact'?'exact':'sample',samples=method==='sample'?selected:null;
+          const {method,samples}=methods[(j+repeat)%methods.length];
           const start=performance.now(),slots=await Promise.all([launch(),launch()]),ready=performance.now();
           let next=0,completed=0,censored=0,workMs=0,sharedMs=0,lowerBoundMs=0;const measuredRows=[];
           const ordered=repeat%2?[...rows].reverse():rows;
@@ -106,7 +113,7 @@ async function run({compilation,workload,repeats,timeoutMs,emit}) {
             bound:censored?'Censored exact workload; elapsed is bounded-attempt latency, not completion latency':'complete'});
         }
       }finally{URL.revokeObjectURL(url);}
-    },{source,bytes,rows:workload.rows,counts:require('./solver_crossover_study').COUNTS,repeats,timeoutMs,identity:workload.identity,expectedHash,expectedKernel:require('crypto').createHash('sha256').update(fs.readFileSync(compilation.output)).digest('hex')});
+    },{source,bytes,rows:workload.rows,counts:require('./solver_crossover_study').COUNTS,repeats,timeoutMs,identity:workload.identity,expectedHash,expectedKernel:require('crypto').createHash('sha256').update(fs.readFileSync(compilation.output)).digest('hex'),model});
   }finally{await browser.close();}
 }
 module.exports={run,sha256,workerSource};

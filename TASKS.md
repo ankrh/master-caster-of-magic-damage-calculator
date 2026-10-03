@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9 | **F618** | Derive and validate per-cell solver selection. Needs F617. Category: other. |
-| 10 | **F619** | Measure matrix uncertainty at fixed sample counts. Needs F618. Category: other. |
+| 10 | **F619** | Measure matrix uncertainty at fixed sample counts. Category: other. |
 | 11 | **F620** | Recommend the matrix policy from the study. Needs F619. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -137,13 +136,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F618 — Derive and validate per-cell solver selection
-
-Needs F617. Derive a cheap predictor of exact cost versus hybrid sampling cost at each fixed sample count, using available prepared combat features rather than unit names. Compare with all-exact and all-sampled baselines, include selector/setup overhead, preserve exact trivial cells, and measure total matrix latency and costly misclassifications. Validate on F615 held-out cells without retuning on them. Evaluate a bounded exact-work fallback only if prediction needs it, counting abandoned work. Keep the selector experimental and report where it is unreliable.
-
 ### F619 — Measure matrix uncertainty at fixed sample counts
 
-Needs F618. Run repeated fixed-seed matrices through the experimental selector for the tested sample counts. Compare with exact truth where feasible; otherwise clearly label an independently estimated high-precision reference and its uncertainty. Report error quantiles and worst cells in the actual displayed ranged percentages and melee ratios, near-zero denominators, false sampled zeros/infinities, ranking changes and aggregate row scores. Distinguish per-cell from whole-matrix uncertainty and preserve pairing/covariance between the two damage means. Uncertainty is diagnostic only: no adaptive sampling or automatic accuracy target.
+Run repeated fixed-seed matrices through the experimental selector for the tested sample counts. Compare with exact truth where feasible; otherwise clearly label an independently estimated high-precision reference and its uncertainty. Report error quantiles and worst cells in the actual displayed ranged percentages and melee ratios, near-zero denominators, false sampled zeros/infinities, ranking changes and aggregate row scores. Distinguish per-cell from whole-matrix uncertainty and preserve pairing/covariance between the two damage means. Uncertainty is diagnostic only: no adaptive sampling or automatic accuracy target.
 
 ### F620 — Recommend the matrix policy from the study
 

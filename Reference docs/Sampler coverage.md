@@ -223,3 +223,70 @@ anew; cached observations are for later analysis. `fit` and `held-out` labels re
 held-out timings must not tune a selector. Per-cell distributions and summed workload lower
 bounds are emitted separately from browser matrix wall times. The instrument makes no
 shipping change and uses no uncertainty-based stopping.
+
+## Frozen experimental selector
+
+`tools/solver_selector.js:select(model, prepared, samples)` consumes the sampler's
+`prepareInput` result and the frozen `tools/solver_selector_model.json`. It returns the
+method and leaf cost estimates for the four crossover counts. Those estimates summarize
+fit observations; they are not timing bounds for a new cell. Names, IDs and sampled
+outcomes are absent from the feature vector. Unsupported input still fails in preparation.
+Refused clicks and conservatively recognized deterministic plans always use exact.
+
+`node tools/solver_selector_study.js fit <browser-crossover.jsonl> <new-model.json>`
+fits cost-sensitive trees using only the canonical fit partition, with fixed maximum depth
+four and minimum leaf size four. Exact-censored leaves choose sampling; their exact cost
+estimate averages completed costs and censoring lower bounds. The fit refuses to overwrite
+a model. `evaluate` with the same arguments reads the frozen model and reports both
+partitions without changing it. Source, workload, kernel and prepared-input identities
+are checked. Replacing the model requires a new evaluation; the held-out timings cannot
+be used to choose that replacement. Training means are not cross-validation results.
+
+`node tools/solver_selector_browser.js [model.json] [repeats=2] [exactMilliseconds=1500]`
+measures the frozen rule alongside all-exact and all-sampled baselines using the crossover
+worker queue. Per-cell records separate selector lowering and decision time; lowering is
+reused by sampling, and both costs enter the selected total and matrix wall time. Exact
+internal setup remains inside solve time. Worker startup, shared card preparation and
+dispatch are included in matrix latency. Compilation is reported outside that latency.
+The all-sampled baseline also samples deterministic cells; the selected path preserves
+them exactly. The fixed count applies only to cells assigned sampling.
+
+There is no runtime exact-work fallback. The fit rule routes every observed censored
+exact case to sampling, so a fallback was not needed to bound those selections. The
+external exact timeout remains a measurement watchdog: a timeout marks incomplete work,
+including a failed selection if one occurs, without silently switching solvers. A
+previously unseen difficult cell can still defeat the predictor. Shallow leaves can
+also unnecessarily sample cheap cells: at one million samples the fit's First Strike
+leaf does this for Paladins. Sampling those cells remains an accuracy cost as well as
+a latency cost, to be assessed by the matrix-uncertainty study.
+
+The frozen model was fitted on 142 cells, then evaluated unchanged on the 16 held-out
+cells. Chrome 154 on the recorded i5-9400F, two workers, two repeats over all 158 cells:
+
+| Fixed samples | Selected queue seconds | All-sampled seconds | Held-out observed regret, summed ms |
+|---|---:|---:|---:|
+| 1,000 | 1.401–1.429 | 1.413–1.468 | 0.45 |
+| 10,000 | 1.597–1.620 | 1.766–1.780 | 58.35 |
+| 100,000 | 2.283–2.335 | 4.526–4.912 | 4.95 |
+| 1,000,000 | 4.261–4.569 | 31.984–32.326 | 0 |
+
+Regret uses the original crossover's mean per-cell costs versus its faster observed
+method, not a second tuning pass or a wall-time oracle. At 10,000, held-out Gorgon/Fear
+and Hydra/Blur chose exact and lost 28.45 and 16.5 ms respectively. Fit-partition regret
+was 9.8/19.35/132.65/772 ms across the four counts; the million-sample tree unnecessarily
+sampled three completed exact cases. All selected queue runs completed, preserving ten
+deterministic cells. The 1,264 selected outputs exactly matched their corresponding
+baseline method/seed outputs. All-exact instead censored five cells per repeat: its
+6.635–7.165 seconds is bounded-attempt latency, not an all-exact completion result.
+
+Mean decision overhead was 3.65–4.50 ms per queue, plus 9.65–11.25 ms selector lowering;
+shared card preparation consumed 2.29–2.35 seconds summed across workers. Startup took
+about 150–194 ms. Preparation dominates the low-count queue; two repeats do not establish
+a useful speed advantage at 1,000. These are finite canonical queue results, not arbitrary
+roster matrices, UI timings or guarantees on unfamiliar feature combinations.
+
+The model stores training provenance and membership hashes. Frozen model SHA-256 is
+`121f720ad59036157b2e669cf02601b3e056e88ccb97c27c057b9abb1b9dc3a0` (canonical compact JSON).
+Raw observations are OS-temp `solver-selector-browser-1791061661169.jsonl`; the training
+observations are named and hashed in the model. The JSONL retains per-cell setup/selection
+times, measured method, means, seeds through repeat protocol, and matrix wall times.
