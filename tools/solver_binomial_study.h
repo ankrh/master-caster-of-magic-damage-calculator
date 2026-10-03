@@ -12,7 +12,10 @@ typedef struct { int n,t; double value[BIN_MAX_N+1]; u32 alias[BIN_MAX_N+1]; } B
 static BinTable bin_storage[BIN_MAX_TABLES];
 static unsigned short bin_index[513][BIN_MAX_N+1];
 static int bin_size;
+static u64 bin_generation;
+EXPORT("bin_epoch") u64 bin_epoch(void) { return bin_generation; }
 INLINE void bin_reset(void) {
+  bin_generation++;
   // Clear only populated directory entries, not the entire reserved directory.
   for(int i=0;i<bin_size;i++)bin_index[bin_storage[i].t][bin_storage[i].n]=0;
   bin_size=0;
@@ -20,9 +23,9 @@ INLINE void bin_reset(void) {
 INLINE void bin_prepare(int n,int t) {
   if(n<0 || t<0 || t>512) __builtin_trap();
   if(n==0 || t==0 || t==512 || n<BIN_MIN_N)return;
-  if(n>BIN_MAX_N) __builtin_trap();
+  if(n>BIN_MAX_N) return;
   if(bin_index[t][n])return;
-  if(bin_size==BIN_MAX_TABLES)__builtin_trap();
+  if(bin_size==BIN_MAX_TABLES)return;
   BinTable *table=&bin_storage[bin_size];
   bin_index[t][n]=(unsigned short)(++bin_size);table->n=n;table->t=t;
   double p=(double)t/512.0,q=1.0-p;
@@ -63,11 +66,13 @@ INLINE double bin_uniform(Random *r) {
 #endif
 }
 INLINE int count(Random *r,int n,int threshold) {
-  if(n<BIN_MIN_N)return dice_count(r,n,threshold);
+  if(n<0 || threshold<0 || threshold>512)__builtin_trap();
+  if(n<BIN_MIN_N || n>BIN_MAX_N)return dice_count(r,n,threshold);
+  if(n && threshold && threshold<512 && !bin_index[threshold][n])return dice_count(r,n,threshold);
   r->draws+=(u64)n; // Logical dice replaced, not physical PRNG outputs consumed.
   if(n==0 || threshold==0)return 0;
   if(threshold==512)return n;
-  if(n<0 || n>BIN_MAX_N || threshold<0 || threshold>512)__builtin_trap();
+
   unsigned int index=bin_index[threshold][n];if(!index)__builtin_trap();
   const BinTable *table=&bin_storage[index-1];
   double u=bin_uniform(r);

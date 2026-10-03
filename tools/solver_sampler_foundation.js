@@ -2,7 +2,7 @@
 'use strict';
 const vm = require('vm');
 const crypto = require('crypto');
-const ABI = 'mom131-sampler-1';
+const ABI = 'mom131-sampler-2';
 const clone = value => structuredClone(value);
 function integer(value, minimum, maximum, name) {
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) throw new Error('Invalid ' + name);
@@ -24,11 +24,12 @@ function createRandom(seed, saved, cutoff = 8) {
     const e = (a - rot(b,27)) >>> 0;
     a = (b ^ rot(c,17)) >>> 0; b = (c+d) >>> 0;
     c = (d+e) >>> 0; d = (e+a) >>> 0;
+    integer(s.outputs+1,0,Number.MAX_SAFE_INTEGER,'output count');
     s.words = [a,b,c,d]; s.outputs++;
     return d;
   }
   if (!saved) { for (let i=0;i<20;i++) next(); s.outputs=0; }
-  function die() { s.dice++; return next() >>> 23; }
+  function die() { integer(s.dice+1,0,Number.MAX_SAFE_INTEGER,'dice count');s.dice++; return next() >>> 23; }
   const tables = new Map();
   function count(n,t) {
     integer(n,0,Number.MAX_SAFE_INTEGER,'dice'); integer(t,0,512,'threshold');
@@ -37,7 +38,7 @@ function createRandom(seed, saved, cutoff = 8) {
     if (n < cutoff || n > 128 || (!tables.has(n+':'+t) && tables.size >= 64)) {
       let result=0; for (let i=0;i<n;i++) result += die()<t; return result;
     }
-    s.dice += n;
+    integer(s.dice+n,0,Number.MAX_SAFE_INTEGER,'dice count');s.dice += n;
     if (!n || !t) return 0;
     if (t===512) return n;
     const key=n+':'+t;
@@ -96,7 +97,7 @@ function createSession(input,kernel,{samples,seed=1,cutoff=8,checkpoint}={}) {
   integer(samples,1,Number.MAX_SAFE_INTEGER,'fixed sample count');
   const identity={abi:ABI,input:input.id,kernel:kernel.id,samples,seed,cutoff};
   if (checkpoint && JSON.stringify(checkpoint.identity)!==JSON.stringify(identity)) throw new Error('Checkpoint identity mismatch');
-  let state=checkpoint?clone(checkpoint.state):{completed:0,sum:[0,0],squares:[0,0],product:0,histograms:[{},{}]};
+  let state=checkpoint?clone(checkpoint.state):{completed:0,sum:['0','0'],squares:['0','0'],product:'0',histograms:[{},{}]};
   const random=createRandom(seed,checkpoint?.random,cutoff);
   return {advance(budget) {
     integer(budget,1,Number.MAX_SAFE_INTEGER,'chunk size');
@@ -106,11 +107,11 @@ function createSession(input,kernel,{samples,seed=1,cutoff=8,checkpoint}={}) {
       if (!Array.isArray(d) || d.length!==2) throw new Error('Kernel must return paired damage');
       for(let i=0;i<2;i++) {
         integer(d[i],0,Number.MAX_SAFE_INTEGER,'sample damage');
-        state.sum[i]+=d[i];state.squares[i]+=d[i]*d[i];
+        state.sum[i]=(BigInt(state.sum[i])+BigInt(d[i])).toString();
+        state.squares[i]=(BigInt(state.squares[i])+BigInt(d[i])*BigInt(d[i])).toString();
         state.histograms[i][d[i]]=(state.histograms[i][d[i]]||0)+1;
       }
-      state.product+=d[0]*d[1];
-      if (![...state.sum,...state.squares,state.product].every(Number.isFinite)) throw new Error('Moment overflow');
+      state.product=(BigInt(state.product)+BigInt(d[0])*BigInt(d[1])).toString();
     }
     return this.snapshot();
   },snapshot:()=>({identity:clone(identity),state:clone(state),random:random.snapshot()})};

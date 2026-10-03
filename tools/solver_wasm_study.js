@@ -4,14 +4,15 @@
 // WASM_FAST_MATH=1 enables the optional fast-math comparison build.
 // node tools/solver_wasm_study.js bench [samples=20000] [rounds=5]
 // node tools/solver_wasm_study.js <case> [samples=100000] [seed=1]
-// Default build: same audited subset and per-die sequence as solver_scalar_study.js.
+// Default build: JSF32 high-nine-bit dice with an eight-die alias cutoff.
+// Passing defines:{} selects the per-die Mulberry32 scalar comparison build.
 // solver_rng_study.js selects experimental RNG/layout builds. No runtime edits.
 // O3 + LTO inline the phase helpers; SIMD vectorizes individual dice, not sample distributions.
 const fs = require('fs'), os = require('os'), path = require('path');
 const {performance} = require('perf_hooks');
 const {spawnSync} = require('child_process');
 
-function build({fastMath=process.env.WASM_FAST_MATH==='1',defines={},simd=true}={}) {
+function build({fastMath=process.env.WASM_FAST_MATH==='1',defines={RNG:3,BINOMIAL:2,BIN_MIN_N:8},simd=true}={}) {
   const compiler = process.env.WASM_CC || 'clang';
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'solver-wasm-'));
   const output = path.join(directory,'sampler.wasm');
@@ -31,73 +32,106 @@ function pack(prepared) {
   const values=[];
   // ABI order follows the C Side and Plan declarations; input_bytes checks the total size.
   for (const side of prepared.sides) {
-    if (!(side.baseHP > 0 && side.baseHP <= 1000000 && side.maxFigures >= 1
-        && side.maxFigures <= 9 && side.cap <= 9000000)
-        || Array.from(side.initial).some(n=>!Number.isInteger(n) || Math.abs(n)>1000000))
-      throw new Error('Wasm prototype requires 1..9 figures and initial HP/state within its checked int32 range');
     values.push(...side.initial,side.baseHP,side.maxFigures,side.cap);
   }
   const area=p=>p?[p.strength,p.hit*512,p.defense,p.block*512,+p.automatic,p.invulnerability,1]:new Array(7).fill(0);
   for (const p of [prepared.melee,prepared.counter,prepared.thrown,prepared.aGaze,prepared.bGaze,prepared.volley]) {
     if (!p) { values.push(...new Array(30).fill(0)); continue; }
     const t=p.touch;
+    if(![0,1,2].includes(t.conventionalKind) || ![0,1,2].includes(t.poisonKind))
+      throw Error('Invalid native damage category');
     const row=[p.strength,p.hit*512,p.defense,p.block*512,p.invulnerability,p.blur*512,
       +t.automatic,t.conventionalKind,t.poisonKind,t.poisonStr,t.poisonFail*512,
       t.stoningFail*512,t.dispelEvilFail*512,t.deathTouchFail*512,t.destructionFail*512,
       +(t.lifeStealMod!=null),t.lifeStealRes??0,t.lifeStealMod??0,+p.haste,+p.reread,+t.iterates,...area(p.area),(p.gazeStone||0)*512,(p.gazeDeath||0)*512];
-    if (row.some(n=>!Number.isInteger(n) || Math.abs(n)>32767)) throw new Error('Wasm attack inputs exceed the prototype int32 arithmetic envelope');
     values.push(...row);
   }
   values.push(...area(prepared.wall),+!!prepared.thrown,+!!prepared.firstStrike,prepared.fear*512,+!!prepared.refused,+!!prepared.aGaze,+!!prepared.bGaze,+!!prepared.ranged);
-  if (values.some(n=>!Number.isInteger(n))) throw new Error('Wasm inputs must be whole numbers');
-  return Int32Array.from(values);
+  if (values.some(n=>!Number.isSafeInteger(n))) throw new Error('Wasm inputs must be safe whole numbers');
+  return BigInt64Array.from(values,BigInt);
 }
 async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
   const compilation = wasmPath ? {output:wasmPath} : build({fastMath,...buildOptions});
-  const {instance} = await WebAssembly.instantiate(fs.readFileSync(compilation.output),{});
+  const bytes=fs.readFileSync(compilation.output);
+  const kernelId=require('crypto').createHash('sha256').update(bytes).digest('hex');
+  const {instance} = await WebAssembly.instantiate(bytes,{});
   const wasm=instance.exports;
+  for(const name of ['run_chunk','rng_ptr','trace_configure','draws_low','draws_high',
+    ...(wasm.prepare_binomial?['bin_epoch']:[])]) {
+    if(typeof wasm[name]!=='function')throw Error('Obsolete sampler ABI; rebuild the Wasm binary (missing '+name+')');
+  }
+  let tableInput=null,tableEpoch=null;
   const scalar=scalarStudy || require('./solver_scalar_study').createStudy();
-  function sample(prepared,{samples=100000,seed=1,histograms=false,retain=false}={}) {
+  function sample(prepared,{samples=100000,seed=1,histograms=false,retain=false,rngState,traces=0}={}) {
     const callStart=performance.now();
     if (!Number.isSafeInteger(samples) || samples<1 || samples>0x7FFFFFFF) throw new Error('Invalid Wasm sample count');
     if (!Number.isInteger(seed) || seed<0 || seed>0xFFFFFFFF) throw new Error('Invalid seed');
+    if(!Number.isInteger(traces)||traces<0||traces>samples)throw Error('Invalid trace sample count');
     const input=pack(prepared);
     if (input.byteLength!==wasm.input_bytes()) throw new Error('C/JS input ABI mismatch');
     const heap=Number(wasm.__heap_base.value);
     const binCount=histograms?prepared.sides[0].cap+prepared.sides[1].cap+2:0;
-    const histogramPtr=histograms?heap:0, rawPtr=retain?heap+binCount*4:0;
-    const end=heap+binCount*4+(retain?samples*8:0);
-    if (end>0x7FFFFFFF) throw new Error('Requested output exceeds Wasm prototype memory limit');
+    const histogramPtr=histograms?heap:0, rawStart=Math.ceil((heap+binCount*4)/8)*8, rawPtr=retain?rawStart:0;
+    const tracePtr=rawStart+(retain?samples*26*8:0);
+    const [aFigures,bFigures]=prepared.sides.map(s=>Math.max(0,s.maxFigures));
+    const steals=p=>p?.touch.lifeStealMod!=null;
+    const traceRows=32+(steals(prepared.thrown)?2*aFigures:0)+(steals(prepared.aGaze)?aFigures:0)
+      +(steals(prepared.bGaze)?bFigures:0)+(steals(prepared.counter)?2*bFigures:0)
+      +(steals(prepared.melee)?(prepared.firstStrike?65534+aFigures:2*aFigures):0)
+      +(steals(prepared.volley)?2*aFigures:0);
+    const traceCapacity=traces*traceRows;
+    const end=tracePtr+traceCapacity*16*8;
+    if (!Number.isSafeInteger(end) || end>0x100000000) throw new Error('Requested output exceeds the Wasm32 address space; use a bounded session');
     if (end>wasm.memory.buffer.byteLength) wasm.memory.grow(Math.ceil((end-wasm.memory.buffer.byteLength)/65536));
-    new Int32Array(wasm.memory.buffer,wasm.input_ptr(),input.length).set(input);
+    new BigInt64Array(wasm.memory.buffer,wasm.input_ptr(),input.length).set(input);
     if (histograms) new Uint32Array(wasm.memory.buffer,histogramPtr,binCount).fill(0);
     const prepareStart=performance.now();
-    if(wasm.prepare_binomial) wasm.prepare_binomial();
+    if(wasm.prepare_binomial) {
+      const epoch=wasm.bin_epoch();
+      if(epoch!==tableEpoch || !tableInput || !input.every((n,i)=>n===tableInput[i])) {
+        wasm.prepare_binomial();tableInput=input;tableEpoch=wasm.bin_epoch();
+      }
+    }
     const distributionPreparationMs=performance.now()-prepareStart;
     const start=performance.now();
-    wasm.run(samples,seed,histogramPtr,rawPtr);
+    wasm.trace_configure(tracePtr,traceCapacity,traces);
+    if(rngState) {
+      if(rngState.length!==wasm.rng_bytes())throw new Error('RNG checkpoint ABI mismatch');
+      new Uint8Array(wasm.memory.buffer,wasm.rng_ptr(),rngState.length).set(rngState);
+      wasm.run_chunk(samples,histogramPtr,rawPtr);
+    } else wasm.run(samples,seed,histogramPtr,rawPtr);
     const elapsedMs=performance.now()-start;
     const r=new Float64Array(wasm.memory.buffer,wasm.result_ptr(),12);
     const stats=[0,1].map(i=>({mean:r[i]/samples,
       variance:samples>1?Math.max(0,(r[2+i]-r[i]*r[i]/samples)/(samples-1)):null}));
-    let totals,raw;
+    let totals,raw,diagnostics;
     if (histograms) {
       const bins=new Uint32Array(wasm.memory.buffer,histogramPtr,binCount), split=prepared.sides[0].cap+1;
       totals=[bins.subarray(0,split),bins.subarray(split)].map(hist=>Object.fromEntries(
         Array.from(hist,(n,i)=>[i,n/samples]).filter(([,p])=>p)));
     }
     if (retain) {
-      const data=new Int32Array(wasm.memory.buffer,rawPtr,samples*2);
-      raw=[new Int32Array(samples),new Int32Array(samples)];
-      for (let i=0;i<samples;i++) { raw[0][i]=data[2*i]; raw[1][i]=data[2*i+1]; }
+      const data=new Float64Array(wasm.memory.buffer,rawPtr,samples*26);
+      raw=[new Float64Array(samples),new Float64Array(samples)];
+      diagnostics=data.slice();
+      if(!diagnostics.every(Number.isSafeInteger))throw Error('Wasm diagnostic integer is outside the safe Number range');
+      for (let i=0;i<samples;i++) { raw[0][i]=data[26*i]; raw[1][i]=data[26*i+1]; }
     }
-    return {refusal:prepared.refusal,samples,seed,elapsedMs,distributionPreparationMs,callMs:performance.now()-callStart,samplesPerSecond:samples*1000/elapsedMs,
-      randomWords:r[11],stats,totalHP:prepared.sides.map(s=>s.totalHP),
+    const traceData=Array.from(new Float64Array(wasm.memory.buffer,tracePtr,wasm.trace_count()*16));
+    if(!traceData.every(Number.isSafeInteger))throw Error('Wasm trace integer is outside the safe Number range');
+    const output={refusal:prepared.refusal,samples,seed,elapsedMs,distributionPreparationMs,samplesPerSecond:samples*1000/elapsedMs,
+      rngState:Array.from(new Uint8Array(wasm.memory.buffer,wasm.rng_ptr(),wasm.rng_bytes())),
+      traces:traceData,
+      diagnostics,moments:Array.from(r),randomWords:r[11],
+      logicalDice:((BigInt(wasm.draws_high()>>>0)<<32n)+BigInt(wasm.draws_low()>>>0)).toString(),stats,totalHP:prepared.sides.map(s=>s.totalHP),
       covariance:samples>1?(r[4]-r[0]*r[1]/samples)/(samples-1):null,
       destructionProbability:[r[5]/samples,r[6]/samples],meanHealing:[r[7]/samples,r[8]/samples],
       meanRawDrain:[r[9]/samples,r[10]/samples],...(totals?{totals}:{}),...(raw?{raw}:{})};
+    output.callMs=performance.now()-callStart;return output;
   }
-  return {compilation,scalar,wasm,prepare:scalar.prepare,prepareInput:scalar.prepareInput,sample};
+  return {compilation,kernelId,scalar,wasm,prepare:scalar.prepare,prepareInput:scalar.prepareInput,sample,createSession(prepared,options) {
+    return require('./solver_wasm_session').createSession({kernelId,sample,pack},prepared,options);
+  }};
 }
 function compareSamples(a,b) {
   let rawMismatches=0,maximumSummaryDifference=0;
@@ -117,7 +151,7 @@ function compareSamples(a,b) {
 }
 async function main() {
   const [mode='bench',n=mode==='bench'?'20000':'100000',third=mode==='bench'?'5':'1']=process.argv.slice(2);
-  const study=await createStudy();
+  const study=await createStudy(mode==='bench'?{defines:{}}:{});
   console.log(JSON.stringify({node:process.version,cpu:os.cpus()[0].model,...study.compilation}));
   if(mode!=='bench') {
     console.log(JSON.stringify({name:mode,...study.sample(study.prepare(mode),{samples:Number(n),seed:Number(third),histograms:true})}));

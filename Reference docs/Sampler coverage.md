@@ -1,100 +1,142 @@
 # Isolated MoM 1.31 sampler interface and coverage
 
-`tools/solver_sampler_foundation.js` is the study boundary. `createPreparation()` loads the
-manifest in a disposable realm; `prepareCards` accepts the same card pair/globals as the
-production preparation path. `preparePreset` is a convenience adapter. The result retains
-the prepared units, full click, `dosClickContext`, and both native `mom131CellState`s.
-Unsupported preparation returns its reasons without inventing a zero result. Supported
-refusals retain the click and context for a zero-damage kernel result. Preparation does not
-apply the scalar prototype's subset exclusions.
+## Interface
 
-`createSession(input, kernel, {samples, seed, cutoff, checkpoint})` fixes the total budget
-before execution. `kernel.id` identifies its implementation/ABI and `sampleOne(input, rng)`
-returns paired integer `damage: [toA,toB]` for one whole click. Kernels clone initial state
-before writing it. `advance(chunkSize)` advances at most the remaining budget; `snapshot()`
-retains completed count, raw sums, squared sums, cross-product, histogram counts and RNG.
-Chunks end between clicks. Restore with identical inputs, kernel identity and options;
-pass the checkpoint to the next worker rather than deriving a new seed. The input hash is
-of the cards, so a changed engine/kernel build must also change `kernel.id`. This boundary
-does not itself implement a combat kernel or promise prototype coverage.
+`tools/solver_sampler_foundation.js:createPreparation()` loads the manifest in a disposable
+realm. `prepareCards` consumes the production card pair and globals; `preparePreset` is its
+preset adapter. It retains the prepared units, published click, context and native initial
+states. Unsupported preparation remains unsupported; a supported refusal retains its reason.
 
-`solver_scalar_study.createStudy().prepareInput(input)` adapts that prepared input to
-the shared scalar/Wasm study plan. `solver_wasm_study.createStudy()` exposes the same
-adapter. Both execute ordinary melee, the two First Strike schedules, Negate First
-Strike, both Haste directions, attacker self-fear, defender fear and Black Sleep.
-Thrown/fire/lightning breath and melee touch riders retain native healing and category
-booking. Both gaze directions include rolled and automatic damage, independent kill loops
-and touch riders. Immolation reads the retained target record at every implemented call;
-Wall of Fire commits its damage before melee and contributes separately to the click total.
-Physical and magical ranged volleys use the published range/wall/targeting calls and Haste
-resource gate, with touch riders and Immolation. Ranged totals read the raw volley
-accumulator before category booking. Both adapters return the published refusal reason. The scalar copy is
-a diagnostic comparison for the same C kernel, not a separate production solver.
+`tools/solver_wasm_study.js:createStudy()` builds the isolated C kernel and exposes
+`prepareInput(input)` for that boundary, plus `prepare(presetOrStudyCase)`. Its default build
+uses JSF32, 20 warm-up steps, high-nine-bit dice and 53-bit alias uniforms for independent
+counts of at least eight dice. `defines` selects experimental builds; `defines:{}` selects
+the Mulberry32 per-die scalar comparison. `WASM_CC` names clang or Zig. Nothing enters the
+production manifest.
 
-The reference RNG is scalar JSF32 (20 warm-up steps), matching `solver_rng_study.h` RNG=3,
-PACK=0, LANES=1, BUFFER=0. Native dice use its high nine bits. `count(n, threshold)` draws
-binomial counts at threshold/512 with a default cutoff of eight, using the same 53-bit
-alias uniform convention as the Wasm binomial experiment. Short batches use individual
-dice. The bounded cache falls back to dice beyond 128 dice or 64 tables; cache contents/order
-travel with the checkpoint because fallback changes stream consumption. These are not
-support limits. Counts may replace independent equal-threshold dice only. Blur's shrinking
-loop, sequential Life Steal and every state-dependent call keep ordered individual draws.
-The cutoff is an experiment parameter, not an accuracy or stopping rule.
+The complete fixed-budget interface is `study.createSession(prepared, options)`:
 
-## Coverage assignments
+- Options: `samples`, `seed=1`, `histograms=false`, `traceSamples=0`, optional `checkpoint`.
+  The session copies its kernel input. The budget is a positive safe integer, fixed before
+  execution; `advance(chunkSize)` stops at that budget, only between complete clicks.
+- `snapshot()` is JSON-serializable. It includes the Wasm binary hash, packed-input hash,
+  options, completed count, RNG bytes, exact accumulators, histogram counts and traces.
+  Restore using the same binary/input/options. Different identities or a changed checkpoint
+  checksum halt. Sessions may interleave on one instance or resume on another instance.
+- `result()` exposes paired means, unbiased sample variances/covariance, exact decimal-string
+  sums/squared sums/cross-product, healing/drain means, destruction proportions, and logical
+  dice count. Optional total-damage histogram counts remain integers; their PMFs and the
+  reported moments are floating-point presentations of the exact accumulators.
+- Optional traces cover the first `traceSamples` clicks: initial records, phase entries,
+  each sequential heal (amount and pending-adjusted HP before/after), and final records.
+  Each state is `[regular, undeath, irrecoverable, figures, frontDamage, extraHP,
+  pendingRegular, pendingUndeath, pendingIrrecoverable]`, plus base HP. These are combat
+  diagnostics, not the production page's complete rider output.
+- `metrics()` separates session setup, end-to-end advancement including checkpoint creation,
+  kernel time, distribution preparation and retained raw sample count. Mean-only sessions
+  aggregate checked exact-safe chunks without allocating raw samples. Histograms use bounded
+  raw buffers and sparse counts. Timing only the C export omits these real costs.
 
-This is a transition inventory, not another list of spell rules. `DOS_SUPPORT_TABLES` in
-`Calculator/dos_translate.js` owns admission; its translation and `dos_run.js` own all
-roster/custom inputs, requested buffs/curses, hero talents, city and wizard effects.
-All of these reach the sampler through their prepared records and published calls.
+`sample()` is the low-level one-call instrument API: its floating-point aggregate moments
+are useful for timing and comparison. Its per-call signed-int32 sample argument and Wasm32
+output-address bounds are machine ABI limits; use sessions for a larger total budget.
+`retain` exposes paired raw damage and 26-field per-click diagnostics; `traces` exposes the
+16-field event rows decoded by sessions. Integer conversion is checked. The generic JavaScript
+foundation's ABI is `mom131-sampler-2`; its moment accumulators are also exact decimal strings.
 
-| Owner | Paths and distinctions to execute | Authoritative implementation to inspect |
+## Coverage audit
+
+Admission remains owned by `DOS_SUPPORT_TABLES`, `dos_translate.js`, `dos_run.js` and the
+published calls. Roster/custom identity, numeric controls, hero talents, wizard/city effects,
+request admission/order and spell modifiers all become these same records/calls. The sampler
+adds no roster-specific exclusions or alternative admission. The scalar implementation is a
+comparison for the C translation, not an independent game oracle.
+
+| Path | Lowering and retained distinctions | Source to inspect |
 |---|---|---|
-| Melee kernel | Ordinary simultaneous counter/melee; First Strike and Negate First Strike; each side's Haste; thrown/fire/lightning breath before melee; Black Sleep; attacker self-fear, defender fear, stored versus living figure counts and reused feared counts | `combat.js`, `combat_state.js` simultaneous/First Strike blocks, `combat_phases.js` melee/counter/thrown builders, `combat_fear_and_touch.js` |
-| Melee kernel | Conventional rolls, repeated defense at figure boundaries, Invulnerability, shrinking Blur loop; Poison, Stoning Touch, Dispel Evil, Death Touch, sequential Life Steal, Destruction; regular/undeath/irrecoverable categories; Life Steal restoration and positive-surplus healing, pending damage surviving healing | `engine.js` cell-state helpers, `combat_fear_and_touch.js` touch assembly, `dos_attack.js` and `dos_run.js` published calls |
-| Gaze/area kernel | Both gazes: rolled gaze, Stoning/Death figure kills, Doom/automatic damage, gaze touch riders; target HP versus retained figures; Immolation at thrown, gaze, melee/counter sites (ranged uses the same area plan), including no-booking exits; Wall of Fire crossing and immediate record commit; Haste interactions | `combat_special_attacks.js`, `combat_phases.js` gaze/area/wall builders, `combat.js` ordering |
-| Ranged/click kernel | Physical missile/boulder and magical ranged; ranges and walls; ranged touch/Immolation; Haste repeat based on published resource gate, including hero mana without Caster flags, custom default ammunition, Caster mana and stale-read ruling | `dos_run.js` `dosHasteRangedRepeat`/unit views, `combat_phases.js` `aHasteRangedRepeat`, `combat.js` ranged arm |
-| Ranged/click kernel | Refused clicks, absent participants, zero strength, sleep, invisibility/visibility, flight/targeting, terrain/water/Sailing-city refusal, city geometry/Wall/Inner/gates, strategic side, attack selection and immunity exits | `dos_run.js` preparation/matchup resolution and published refusal; consume these outputs, do not repeat admission |
-| F614 | Exhaustive supported-input audit beyond roster examples; automatic/special branches without roster examples; custom numeric limits and effective values after requests; native widths, nonwrapping HP, output/memory/batch safety; Wasm ABI, resumability and diagnostics | `dos_translate.js`, `dos_records.js`, `card_state.js`, `engine.js`; existing prototype restriction sites below |
+| Participation/selection/refusal | Consume the published refusal and ranged selection; retain both prepared sides | `dos_run.js`, `dosClickContext` in `combat_phases.js` |
+| Ordinary/First Strike/Haste | Simultaneous pending categories; signed per-category First Strike division; Negate First Strike; stored versus projected figures; reused fear and source restoration | `combat_state.js`, `combat.js`, `engine.js` |
+| Fear/Black Sleep | Both native attacker/self-fear and defender-fear applications use the published target record count; sleep/automatic and repeat gates use the calls | `combat_fear_and_touch.js`, `combat_phases.js` |
+| Conventional damage | Native hit/block thresholds, repeated defense at figure boundaries, Invulnerability; ordered shrinking Blur loop; automatic damage | `engine.js`, `dos_attack.js:BU_ProcessAttack` |
+| Touch/healing | Poison, Stoning, Dispel Evil, Death Touch, Life Steal, Destruction; three categories; sequential native heal and positive-surplus restoration; pending damage survives healing | `combat_fear_and_touch.js`, `dos_attack.js:Battle_Unit_Heal`, `dos_run.js:dosRunLifeStealHeal` |
+| Thrown/breath/gaze | Both gaze directions, independent kill loops, rolled/automatic strengths, touch riders, target HP and retained figures; Haste where published | `combat_special_attacks.js`, `combat_phases.js`, `combat.js` |
+| Immolation/Wall of Fire | Area signed-word accumulation, front-figure debt, no-booking exits, retained target state at each call; immediate wall commit separate from pending attack damage | `dosSpellDamageDist`, `mom131CellApplyDamage` |
+| Physical/magic ranged | Published distance/wall/targeting modifiers, touch/Immolation, resource-qualified Haste repeat; raw volley total before signed category booking | `dos_run.js:dosHasteRangedRepeat`, `combat_phases.js`, `combat.js` |
 
-No starting-state input is added for bonus HP or the two nonregular damage categories.
-The initial native record is kept together with three separate pending categories and the
-healing source. Stored figures, projected living figures and HP at call entry must remain
-distinct. Immediate damage application, delayed simultaneous booking and recalculation
-read their own state. Native category/word wrapping remains; `hits`, `Extra_Hits` and
-`front_figure_damage` follow the existing nonwrapping HP deviation. Published cumulative
-damage uses final accumulated damage and the original cap, not a sum of phase caps.
+Initial damage is the port's regular starting damage. Healing's rebuilt non-HP fields are
+stationary under the published own-unit context, as checked by `dosRunLifeStealHeal`; its
+unread Gold_Hits field is not part of a combat cell. Source gaps remain the port's gaps.
+For example, the all-special Multiple Gaze magnitude-127 audit input on either side halted
+in preparation at the existing unresolved `Gold_Resist=-2` store (F398), before sampling.
 
-## Prototype restrictions and numeric closure
+## Arithmetic and allocation
 
-`solver_sampled_study.js` patches distribution primitives in its own realm and excludes
-ranged, gaze, Wall of Fire, Immolation and active attacker Fear. Its distribution-array
-allocation is not a suitable general numeric representation. It uses Mulberry32 and
-reseeds every call. `solver_scalar_study.js` requires
-positive base HP, and retains nine numeric state fields plus the prepared phase plan.
-It preserves stored figures separately from pending damage and projects living figures
-at each call; First Strike uses its per-category division instead. Numeric closure and
-the remaining phase families are still assigned above. Neither prototype
-is a complete validation reference merely because a result is returned.
+The packed ABI, record state, HP, outcomes and intermediate damage use signed 64-bit integers.
+Packing accepts safe whole numbers without the former 1,000,000-state/9,000,000-cap/16-bit-plan
+restrictions. Native word stores and signed-byte figure stores are explicit. HP follows the
+project's existing deviation; there is no sampler clamp of HP or uncapped rider damage.
 
-`solver_wasm_study.js:pack` restricts figures to 1..9, base/initial state to magnitude
-1,000,000, caps to 9,000,000, and plan fields to signed-16-bit magnitude; it narrows to
-Int32Array. Its run caps sample count at signed int32, histogram bins at uint32 and output
-memory at signed int32. C arithmetic/products/healing are int32. Every call reseeds and
-resets moments. `solver_binomial_study.h` traps above 128 dice or 64 tables; F614 must use
-safe allocation or a per-die fallback rather than claim those cases unsupported.
+The safety bounds come from executable port paths, not just the editable controls:
 
-The card's current numeric bounds in `index.html` include figures 1..9, attack/shared
-strength/defense/resistance 0..50, HP 1..99, damage taken 0..999, hit/block modifiers
--20..70, and distance 1..99. These are input bounds, not bounds on derived records:
-requests, level and healing change them. `card_state.js` also admits native special
-magnitudes as bytes and signed special modifiers up to magnitude 255. F614 must derive
-reachable post-preparation and post-healing ranges from the native layouts and transitions,
-including products of figures and special strength; check conversions before narrowing.
-Do not infer an int32 safety proof from the editable controls. The foundation uses JS
-numbers, checks damage is a safe integer and rejects nonfinite moments; integer sums above
-2^53 have floating-point rounding, so F614 must address diagnostic precision and batch limits.
+- `dos_translate.js` checks native row widths; record figures/strength/Poison_Strength are
+  signed bytes. Current card figures are positive, at most nine; using 127 is conservative.
+  `dosPrepareNativeUnit` rejects Damage Taken that leaves nonpositive remaining HP.
+  Initial Extra_Hits is zero. `BU_Recompute_Hit_Points` applies fixed base modifiers before
+  adding Extra_Hits. With current ranks and controls its base is below 512.
+- `Combat_Effective_Resistance` starts at a signed byte and only adds bonuses;
+  `BU_ProcessAttack`'s Life Steal modifier is minus the absolute signed special byte.
+  One drain is consequently at most `10 + 128 + 128 = 266`.
+- `mom131FirstStrikeFigures` returns a signed word: a positive attacking count is at most
+  32767, even when pending categories wrapped. Its Haste repeat adds at most 127 restored
+  figures. Including thrown and gaze, A makes at most `65534 + 4*127 = 66042` heal calls;
+  B makes at most `3*127 = 381`. A Poison count is at most `32894*127`, within signed int32.
+- Stored figures can be restored at most twice their maximum: once from the initial injury,
+  and once after the only immediate commit, Wall of Fire. Every restoration episode raises
+  HP by less than `HP/Max_Figures`; full-unit surplus adds at most the drain divided by that
+  maximum. Thus HP is below `8*(baseHP + totalDrain/Max_Figures)`, conservatively below
+  2^28 for supported cards. This also bounds conventional loops, kill products and raw
+  category sums safely within int64 and exact integer-to-Number conversion.
+- For mean-only chunks, the implementation checks a wider initial-state envelope and a
+  damage cap of 1,000,000. At most 4096 samples keep total-damage squared sums below 2^53.
+  Healing telescopes within each strike; at most five source strikes, 127 stored figures
+  and the conservative HP bound keep its linear sums below 2^53 too. Other states use raw
+  checked integers and BigInt accumulation instead. Final sums/products use BigInt; variances
+  subtract exact integers before conversion, avoiding cancellation and diagnostic clamping.
 
-Validation closure: F614 closes
-this inventory and exposes means, paired moments, total histograms and healing/state traces.
-F615 owns the common workload; F616 owns statistical validation. Production remains exact.
+The binomial directory holds up to 64 tables of at most 128 dice. Larger counts, an exhausted
+cache, and counts not prebuilt for an unusual First Strike count use ordinary dice. Neither
+limit restricts supported combat. Tables are reused for an unchanged packed plan and cache generation. A different plan or
+external table reset rebuilds them deterministically; a fresh instance rebuilds the same
+tables, so restoring RNG bytes preserves consumption without serializing tables.
+Logical dice are accumulated exactly across chunks; the per-chunk C counter is reset without
+changing generator state. The generic JavaScript RNG retains its dynamically populated cache
+in its own checkpoints because that cache's insertion order can affect fallback selection.
+
+Trace buffers account for the signed-word First Strike bound. Sessions limit traced batches
+to four clicks and ordinary batches to 4096; total-budget size does not size a Wasm buffer.
+Requested diagnostics can still exhaust host memory; allocation failure is explicit.
+
+## Validation evidence and limits
+
+The completion audit exercised 527 MoM 1.31 corpus fixtures and 276 generated custom cases:
+all supported request/innate/wizard/bonus groups on both sides, shared-slot types, special
+magnitudes 0/1/127/128/255, and numeric boundaries. Sixteen per-die samples per case produced
+no scalar/Wasm differences in paired damage, histograms, moments, healing, drain or dice
+counts. There were 35,994 native scalar-heal comparisons and 4,499 native Wasm trace-heal
+comparisons without differences. Repeating with the default hybrid completed every case;
+4,496 traced heals matched the native transition. Observed HP reached 597 and Extra_Hits 498;
+Poison batches reached 1143. One oversized starting-damage input was unsupported; 1004
+other-version fixtures were skipped; the two F398 preparation halts above were kept separate.
+
+Four cases at 8193 samples matched exactly across uninterrupted execution, interleaved
+sessions, JSON checkpoint restoration into a fresh instance, and mean-only versus raw
+accumulation. Identity/checksum rejection, budgets above signed int32, 1143-die fallback,
+and a saturated 64-table directory were exercised. JSF32 matched independent word/die
+references for four seeds of 4096 draws each. Across 21 inspected tables, maximum measured
+total-variation error was 7.68e-16 for table probabilities and 9.16e-15 after the 53-bit grid.
+
+Eight is an implementation starting cutoff. A three-repeat, 10,000-sample smoke sweep at
+cutoffs 0/8/16 showed mixed rankings across ordinary and Life Steal cells; it does not select
+an optimum. These checks establish implementation/transition coverage, not statistical
+validation of every combination. F615 supplies the mechanism workload, F616 its statistical
+validation, and F617 the controlled crossover measurements.

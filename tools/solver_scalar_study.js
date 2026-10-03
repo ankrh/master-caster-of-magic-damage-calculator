@@ -75,7 +75,8 @@ function createStudy() {
     const d = runtime.dosClickContext(click.a, click.b, ranged, false);
     const sides = [click.a, click.b].map(unit => {
       const r = unit.dos.record, baseHP = r.hits - r.Extra_Hits;
-      if (!(baseHP > 0 && unit.figs > 0)) throw new Error('Scalar subset requires positive base HP and maximum figures');
+      if (!Number.isSafeInteger(baseHP) || !Number.isInteger(unit.figs) || unit.figs<-128 || unit.figs>127)
+        throw new Error('Sampler requires integer HP and native signed-byte maximum figures');
       const initial = Float64Array.from([...r.damage,r.Cur_Figures,r.front_figure_damage,r.Extra_Hits,0,0,0]);
       return {initial,baseHP,maxFigures:unit.figs,cap:Math.max(0,unit.figs * unit.hp - unit.dmg),
         totalHP:unit.figs * unit.hp,healingSource:unit.dos.healingSource};

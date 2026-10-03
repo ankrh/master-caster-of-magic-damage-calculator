@@ -192,14 +192,14 @@ async function browser(studies,inputs,n,rounds) {
     console.log(JSON.stringify({type:'browser',version:b.version()}));
     const page=await b.newPage();
     const payload={variants:studies.map(({v,study})=>({name:v.name,bytes:Array.from(fs.readFileSync(study.compilation.output))})),
-      inputs:inputs.map(c=>({name:c.name,packed:Array.from(pack(c.p))})),n,rounds};
+      inputs:inputs.map(c=>({name:c.name,packed:Array.from(pack(c.p),Number)})),n,rounds};
     const result=await page.evaluate(async p=>{
       const source=`let w;onmessage=async({data:p})=>{try{
         if(p.bytes){const t=performance.now(),module=await WebAssembly.compile(new Uint8Array(p.bytes)),c=performance.now();
           w=(await WebAssembly.instantiate(module,{})).exports;
           postMessage({compileMs:c-t,instantiateMs:performance.now()-c});return;}
         const start=performance.now();
-        new Int32Array(w.memory.buffer,w.input_ptr(),p.packed.length).set(p.packed);
+        new BigInt64Array(w.memory.buffer,w.input_ptr(),p.packed.length).set(p.packed.map(BigInt));
         const prepStart=performance.now();if(w.prepare_binomial)w.prepare_binomial();
         const distributionPreparationMs=performance.now()-prepStart;
         const k=performance.now();w.run(p.n,p.seed,0,0);const end=performance.now();
