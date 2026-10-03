@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **F606** | Faithful sampled combat prototype. Category: other. |
-| 7 | **F607** | Monte Carlo convergence and sample allocation. Needs F606. Category: other. |
+| 7 | **F607** | Monte Carlo convergence and sample allocation. Category: other. |
 | 8 | **F608** | Compare solver finalists against the five-second matrix goal. Needs F607. Category: decision. |
 | 9 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 10 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -146,17 +145,9 @@ progress independently after F601. Sampling prototypes are isolated study instru
 shipping sampled results requires a user decision and a proposal against `CLAUDE.md`'s
 Architecture and affected output requirements. The study does not start the deferred ports.
 
-### F606 — Faithful sampled combat prototype
-
-Category: **other**. Sample native random decisions while reusing the ported rules
-and state transitions. Preserve phase order, correlated damage, Haste, Life Steal and native
-arithmetic. Investigate reproducible seeds and efficient sample storage. Deliver an isolated
-sampler for the primary matchup, samples/second and allocation measurements, and comparisons
-with exact results across independent seeds.
-
 ### F607 — Monte Carlo convergence and sample allocation
 
-Category: **other**. Needs F606. Measure convergence for F605's outputs. Compare fixed
+Category: **other**. Measure convergence for F605's outputs. Compare fixed
 sample counts with adaptive allocation and stopping rules that account for repeated checking.
 Investigate allocating more matrix work to uncertain cells and near ties. Deliver accuracy
 versus time curves, uncertainty calibration, rare-event limitations and a proposed sample
