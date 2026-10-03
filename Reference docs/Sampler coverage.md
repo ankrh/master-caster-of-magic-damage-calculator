@@ -76,6 +76,24 @@ inspect them; their timings and statistical errors must remain excluded from sel
 Record both membership hashes with every later result. The workload's coverage census does not
 establish statistical accuracy or exact tractability; those are measured by the later studies.
 
+`node tools/solver_validation_study.js [samples=20000] [exactMilliseconds=3000]` measures
+total-damage means, unbiased variances and marginal CDF/TV discrepancies at three fixed
+seeds. Its family-wise DKW allocation covers both sides, all seeds and original/reduced
+cells; moment Z scores are descriptive. The inference assumes independent ideal draws;
+fixed pseudorandom replicates do not establish RNG independence. Native healing traces,
+per-die scalar/Wasm comparison, replay/chunk restoration and exact binomial-table/grid
+errors are reported separately. Every canonical cell is sampled, including censored cells.
+The `tables` argument separately measures edge thresholds and the eight-/128-die boundaries
+against the BigInt binomial law; it reports which cases use no table.
+
+Exact calls run in interruptible workers. A censored full cell gets a custom counterpart
+with smaller figures, strength, HP and special magnitude, retaining its card's flags,
+requests and geometry; this cannot establish the original cell's full distribution.
+Output and exact caches live in the OS temporary directory printed by the instrument.
+Completed caches are reusable only with matching calculation-source, prepared-input and
+output-mode identities; censored results are never cached as exact values. These diagnostic
+runs provide no crossover timings and must not tune the selector on held-out errors.
+
 Admission remains owned by `DOS_SUPPORT_TABLES`, `dos_translate.js`, `dos_run.js` and the
 published calls. Roster/custom identity, numeric controls, hero talents, wizard/city effects,
 request admission/order and spell modifiers all become these same records/calls. The sampler
@@ -168,5 +186,6 @@ total-variation error was 7.68e-16 for table probabilities and 9.16e-15 after th
 Eight is an implementation starting cutoff. A three-repeat, 10,000-sample smoke sweep at
 cutoffs 0/8/16 showed mixed rankings across ordinary and Life Steal cells; it does not select
 an optimum. These checks establish implementation/transition coverage, not statistical
-validation of every combination. F615 supplies the mechanism workload, F616 its statistical
-validation, and F617 the controlled crossover measurements.
+validation of every combination. The canonical workload and statistical instrument above
+provide mechanism coverage and finite-sample diagnostics; controlled crossover measurements
+remain separate.

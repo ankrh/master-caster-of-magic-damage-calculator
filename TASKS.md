@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F616** | Validate the complete sampler statistically. Category: other. |
-| 8 | **F617** | Measure exact versus fixed-count sampling crossover. Needs F616. Category: other. |
+| 8 | **F617** | Measure exact versus fixed-count sampling crossover. Category: other. |
 | 9 | **F618** | Derive and validate per-cell solver selection. Needs F617. Category: other. |
 | 10 | **F619** | Measure matrix uncertainty at fixed sample counts. Needs F618. Category: other. |
 | 11 | **F620** | Recommend the matrix policy from the study. Needs F619. Category: other. |
@@ -139,13 +138,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F616 — Validate the complete sampler statistically
-
-Use the canonical workload in `tools/solver_mechanism_workload.js`. Compare all mechanism families against exact means, variances and total-damage distributions where tractable, across independent fixed seeds. Use native transition-level checks and reduced tractable counterparts for cells whose full exact calculation is impractical; state remaining evidence limits. Check deterministic results, healing/state transitions, binomial table accuracy, reproducibility and uninterrupted versus chunked runs. Report statistical discrepancies with multiplicity in mind; fix defects before timing. Keep measurements in instruments and delete temporary assertion scaffolding when this task closes; follow TESTS.md.
-
 ### F617 — Measure exact versus fixed-count sampling crossover
 
-Needs F616. Benchmark the production exact means path against complete hybrid-JSF32 sampling on the same workload, at fixed counts 1000, 10000, 100000 and 1000000. Measure method-specific setup and solving separately, cold and warm reuse, shared preparation, and browser worker/matrix throughput; rotate run order and report repeats and environment. Include reusable binomial tables and exact caches realistically. Bound pathological exact runs in an interruptible worker; report censored timings as bounds, not completed exact results. No uncertainty-based stopping or shipping behavior changes.
+Benchmark the production exact means path against complete hybrid-JSF32 sampling on the same workload, at fixed counts 1000, 10000, 100000 and 1000000. Measure method-specific setup and solving separately, cold and warm reuse, shared preparation, and browser worker/matrix throughput; rotate run order and report repeats and environment. Include reusable binomial tables and exact caches realistically. Bound pathological exact runs in an interruptible worker; report censored timings as bounds, not completed exact results. No uncertainty-based stopping or shipping behavior changes.
 
 ### F618 — Derive and validate per-cell solver selection
 
