@@ -258,7 +258,7 @@ including a failed selection if one occurs, without silently switching solvers. 
 previously unseen difficult cell can still defeat the predictor. Shallow leaves can
 also unnecessarily sample cheap cells: at one million samples the fit's First Strike
 leaf does this for Paladins. Sampling those cells remains an accuracy cost as well as
-a latency cost, to be assessed by the matrix-uncertainty study.
+a latency cost, measured by `tools/solver_matrix_uncertainty.js`.
 
 The frozen model was fitted on 142 cells, then evaluated unchanged on the 16 held-out
 cells. Chrome 154 on the recorded i5-9400F, two workers, two repeats over all 158 cells:

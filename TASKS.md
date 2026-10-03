@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **F620** | Recommend the matrix policy from the study. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -130,14 +129,6 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## MoM 1.31 sampler and matrix study
-
-Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
-
-### F620 — Recommend the matrix policy from the study
-
-Present the measured speed/uncertainty tradeoff, recommended fixed sample count and crossover rule, scope limitations, and whether hybrid batch cutoff eight should remain. Let the user choose the uncertainty tradeoff. Do not integrate sampling into the shipping matrix under this task; any later integration must separately address the exact-only contract and how sampled results are presented.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

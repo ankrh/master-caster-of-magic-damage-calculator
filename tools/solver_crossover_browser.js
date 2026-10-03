@@ -117,7 +117,3 @@ async function run({compilation,workload,repeats,timeoutMs,emit,model=null}) {
   }finally{await browser.close();}
 }
 module.exports={run,sha256,workerSource};
-
-
-
-
