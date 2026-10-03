@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F607** | Monte Carlo convergence and sample allocation. Category: other. |
-| 8 | **F608** | Compare solver finalists against the five-second matrix goal. Needs F607. Category: decision. |
+| 8 | **F608** | Compare solver finalists against the five-second matrix goal. Category: decision. |
 | 9 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 10 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 11 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -145,17 +144,9 @@ progress independently after F601. Sampling prototypes are isolated study instru
 shipping sampled results requires a user decision and a proposal against `CLAUDE.md`'s
 Architecture and affected output requirements. The study does not start the deferred ports.
 
-### F607 — Monte Carlo convergence and sample allocation
-
-Category: **other**. Measure convergence for F605's outputs. Compare fixed
-sample counts with adaptive allocation and stopping rules that account for repeated checking.
-Investigate allocating more matrix work to uncertain cells and near ties. Deliver accuracy
-versus time curves, uncertainty calibration, rare-event limitations and a proposed sample
-budget, including the cost of collecting full histograms versus means alone.
-
 ### F608 — Solver comparison and matrix decision
 
-Category: **decision**. Needs F607. Compare the improved exact solver, a sampled matrix
+Category: **decision**. Compare the improved exact solver, a sampled matrix
 with an exact main calculator, and sampling for both; include a hybrid policy if supported by
 the measurements. Evaluate latency, accuracy, memory, implementation complexity and visible
 uncertainty. Run a representative workload, then one complete supported-version matrix
