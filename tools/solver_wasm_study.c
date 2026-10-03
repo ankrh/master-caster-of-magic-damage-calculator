@@ -14,7 +14,7 @@ typedef struct {
 } Plan;
 typedef struct { Side a,b; Plan melee,counter,thrown; int hasThrown; } Input;
 typedef struct { int damage[3], healing, drain; } Outcome;
-typedef struct { u32 seed; u64 draws; } Random;
+#include "solver_rng_study.h"
 static Input input;
 // sums A/B, squared sums A/B, product, destruction A/B, healing A/B, drain A/B, draws.
 static double result[12];
@@ -24,18 +24,6 @@ EXPORT("input_bytes") int input_bytes(void) { return sizeof(Input); }
 INLINE int min(int a,int b) { return a<b?a:b; }
 INLINE int max(int a,int b) { return a>b?a:b; }
 INLINE int word(int x) { u32 low=(u32)x&65535u; return low>=32768u?(int)low-65536:(int)low; }
-INLINE u32 random_word(Random *r) {
-  u32 x=(r->seed+=0x6D2B79F5u);
-  x=(x^(x>>15))*(x|1u);
-  x^=x+(x^(x>>7))*(x|61u);
-  r->draws++;
-  return (x^(x>>14))>>23;
-}
-INLINE int count(Random *r,int n,int threshold) {
-  int successes=0;
-  for(int i=0;i<n;i++) successes+=random_word(r)<(u32)threshold;
-  return successes;
-}
 INLINE int alive(const Side *s) {
   int total=word(s->s[6]+s->s[7]+s->s[8]);
   if(total<=0 || s->s[FIGS]<=0) return s->s[FIGS];
@@ -107,7 +95,7 @@ INLINE void book(Side *s,const Outcome *o) {
   for(int k=0;k<3;k++) s->s[PENDING+k]=word(s->s[PENDING+k]+o->damage[k]);
 }
 EXPORT("run") void run(int samples,u32 seed,u32 *histogram,int *raw) {
-  Random rng={seed,0};
+  Random rng; random_init(&rng,seed);
   double sa=0,sb=0,ssa=0,ssb=0,product=0,deadA=0,deadB=0,healA=0,healB=0,drainA=0,drainB=0;
   for(int i=0;i<samples;i++) {
     Side a=input.a,b=input.b;

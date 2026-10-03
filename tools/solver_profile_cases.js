@@ -1,9 +1,11 @@
 // INSTRUMENT: shared matchup inputs for solver measurements; read by profiling instruments.
 'use strict';
 module.exports = realm => {
+  const single = { race: 'Barbarian', figs: 1, atk: 4, def: 4, hp: 20, res: 5 };
   const ordinary = { race: 'Barbarian', figs: 4, atk: 4, def: 4, hp: 3, res: 5,
     abilities: { haste: true } };
   return {
+    singleFigure: { a: single, b: single },
     ordinaryHaste: { a: ordinary, b: ordinary },
     ordinaryRangedHaste: { a: {...ordinary, rtbType: 'missile', rtb: 4}, b: ordinary,
       rangedCheck: true, rangedDist: 2 },

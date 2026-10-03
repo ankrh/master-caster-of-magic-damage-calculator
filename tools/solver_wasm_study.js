@@ -4,21 +4,23 @@
 // WASM_FAST_MATH=1 enables the optional fast-math comparison build.
 // node tools/solver_wasm_study.js bench [samples=20000] [rounds=5]
 // node tools/solver_wasm_study.js <case> [samples=100000] [seed=1]
-// Same audited subset and per-die random sequence as solver_scalar_study.js. No runtime edits.
+// Default build: same audited subset and per-die sequence as solver_scalar_study.js.
+// solver_rng_study.js selects experimental RNG/layout builds. No runtime edits.
 // O3 + LTO inline the phase helpers; SIMD vectorizes individual dice, not sample distributions.
 const fs = require('fs'), os = require('os'), path = require('path');
 const {performance} = require('perf_hooks');
 const {spawnSync} = require('child_process');
 
-function build({fastMath=process.env.WASM_FAST_MATH==='1'}={}) {
+function build({fastMath=process.env.WASM_FAST_MATH==='1',defines={},simd=true}={}) {
   const compiler = process.env.WASM_CC || 'clang';
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'solver-wasm-'));
   const output = path.join(directory,'sampler.wasm');
   const args = [...(/^zig(?:\.exe)?$/i.test(path.basename(compiler)) ? ['cc'] : []),
-    '-target','wasm32-freestanding','-O3','-flto','-msimd128',...(fastMath?['-ffast-math']:[]),
+    '-target','wasm32-freestanding','-O3','-flto',...(simd?['-msimd128']:['-fno-vectorize','-fno-slp-vectorize']),...(fastMath?['-ffast-math']:[]),
+    ...Object.entries(defines).map(([k,v])=>`-D${k}=${v}`),
     '-nostdlib','-fno-stack-protector',
-    '-Wl,--no-entry','-Wl,--export=__heap_base','-Wl,--export-memory',
-    '-Wl,-z,stack-size=65536',path.join(__dirname,'solver_wasm_study.c'),'-o',output];
+    '-Wl,--no-entry','-Wl,--export=__heap_base','-Wl,--export-memory','-Wl,-z,stack-size=65536',
+    path.join(__dirname,'solver_wasm_study.c'),'-o',output];
   const start = performance.now();
   const compilation = spawnSync(compiler,args,{encoding:'utf8',windowsHide:true});
   if (compilation.error || compilation.status !== 0)
@@ -49,8 +51,8 @@ function pack(prepared) {
   if (values.some(n=>!Number.isInteger(n))) throw new Error('Wasm inputs must be whole numbers');
   return Int32Array.from(values);
 }
-async function createStudy({wasmPath,fastMath,scalarStudy}={}) {
-  const compilation = wasmPath ? {output:wasmPath} : build({fastMath});
+async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
+  const compilation = wasmPath ? {output:wasmPath} : build({fastMath,...buildOptions});
   const {instance} = await WebAssembly.instantiate(fs.readFileSync(compilation.output),{});
   const wasm=instance.exports;
   const scalar=scalarStudy || require('./solver_scalar_study').createStudy();
@@ -91,7 +93,7 @@ async function createStudy({wasmPath,fastMath,scalarStudy}={}) {
       destructionProbability:[r[5]/samples,r[6]/samples],meanHealing:[r[7]/samples,r[8]/samples],
       meanRawDrain:[r[9]/samples,r[10]/samples],...(totals?{totals}:{}),...(raw?{raw}:{})};
   }
-  return {compilation,scalar,prepare:scalar.prepare,sample};
+  return {compilation,scalar,wasm,prepare:scalar.prepare,sample};
 }
 function compareSamples(a,b) {
   let rawMismatches=0,maximumSummaryDifference=0;
@@ -119,9 +121,8 @@ async function main() {
   }
   const samples=Number(n),rounds=Number(third);
   if(!Number.isInteger(rounds) || rounds<1 || rounds>100) throw new Error('Rounds must be 1..100');
-  const unit={race:'Barbarian',figs:1,atk:4,def:4,hp:20,res:5};
   for(const name of ['singleFigure','ordinaryHaste','spearmenHasteWraith','customHeavyLifeSteal','lowResistance','boundary']) {
-    const p=study.prepare(name==='singleFigure'?{a:unit,b:unit}:name);
+    const p=study.prepare(name);
     const diagnostic={samples:2000,seed:19,retain:true,histograms:true};
     const comparison=compareSamples(study.scalar.sample(p,diagnostic),study.sample(p,diagnostic));
     const warm={samples:100000,seed:0,histograms:true};
@@ -138,5 +139,5 @@ async function main() {
       medianJsMs:median(js),medianWasmMs:median(wasm),medianWasmCallMs:median(wasmCall),speedup:median(js)/median(wasm)}));
   }
 }
-module.exports={build,createStudy,compareSamples};
+module.exports={build,pack,createStudy,compareSamples};
 if(require.main===module) main().catch(error=>{console.error(error);process.exitCode=1;});
