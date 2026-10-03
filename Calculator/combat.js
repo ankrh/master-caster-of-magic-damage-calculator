@@ -40,11 +40,22 @@ function dosCombatSummonPredicateMatches(version, unittype) {
 }
 
 function resolveCombat(a, b, opts) {
+  const previousBudget = combatWorkBudget;
+  if (opts.exactTimeoutMs !== undefined) {
+    if (!Number.isFinite(opts.exactTimeoutMs) || opts.exactTimeoutMs < 0) throw new Error('Invalid exact timeout');
+    const now = opts.clock || (() => performance.now());
+    combatWorkBudget = {now, deadline:now() + opts.exactTimeoutMs, steps:0};
+  }
   try {
-    return resolveSupportedCombat(a, b, opts);
+    combatCheckpoint(true);
+    const result = resolveSupportedCombat(a, b, opts);
+    combatCheckpoint(true);
+    return result;
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { unsupported: [error.message] };
+  } finally {
+    combatWorkBudget = previousBudget;
   }
 }
 

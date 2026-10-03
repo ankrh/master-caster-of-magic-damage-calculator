@@ -1,4 +1,4 @@
-// INSTRUMENT: selectable RNG/dice kernels for the isolated sampler; read by solver-study maintainers.
+// Shared RNG/dice kernels for the matrix sampler and solver-study variants.
 // Algorithm and seed references are listed in solver_rng_study.js. This header shares
 // the combat implementation across variants; it is never in index.html's manifest.
 #ifndef RNG

@@ -1,11 +1,25 @@
 // --- Probability Engine ---
-// Pure math functions with no DOM dependencies.
+// Probability kernels and scoped computation budgets, with no DOM dependencies.
+
+class CombatDeadlineExceeded extends Error {
+  constructor() { super('Exact combat deadline exceeded'); this.name = 'CombatDeadlineExceeded'; }
+}
+// Resolution is synchronous in each realm. A scoped budget reaches nested kernels;
+// resolveCombat restores it in finally, including cancellation and nested calls.
+let combatWorkBudget = null;
+function combatCheckpoint(force = false) {
+  const budget = combatWorkBudget;
+  if (budget && (force || ++budget.steps % 64 === 0) && budget.now() >= budget.deadline) {
+    throw new CombatDeadlineExceeded();
+  }
+}
 
 // Exact PMFs depend only on their numerical arguments. Bound retained kernels; eviction
 // discards cached work, never probability mass. Callers treat returned arrays as immutable.
 const PROBABILITY_KERNELS = new Map();
 const PROBABILITY_KERNEL_LIMIT = 2048;
 function probabilityKernel(name, inputs, compute) {
+  combatCheckpoint();
   let cache = PROBABILITY_KERNELS.get(name);
   if (!cache) { cache = new Map(); PROBABILITY_KERNELS.set(name, cache); }
   const key = inputs.join('|');
@@ -114,6 +128,7 @@ function singleAttackDmgDist(atkStr, toHit, defStr, toBlock, hp, invulnBonus, bl
     chainDmg[0] = [1];
 
     for (let e = 1; e <= atkStr; e++) {
+      combatCheckpoint();
       chainDmg[e] = new Array(e + 1).fill(0);
       for (let b = 0; b <= defStr; b++) {
         const net = Math.max(e - b - inv, 0);
@@ -165,6 +180,7 @@ function convolveDists(a, b) {
   const offset = distributionOffset(a) + distributionOffset(b);
   if (offset) result.offset = offset;
   for (let i = 0; i < a.length; i++) {
+    combatCheckpoint();
     if (a[i] <= 0) continue;
     for (let j = 0; j < b.length; j++) {
       if (b[j] <= 0) continue;
@@ -411,6 +427,7 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
   for (let figure = 0; figure < Math.max(0, numFigs); figure++) {
     const next = new Map();
     for (const path of paths.values()) {
+      combatCheckpoint();
       for (const [raw, probability] of drains) {
         const healed = mom131CellLifeStealHeal(path.state, raw);
         const value = {
@@ -448,6 +465,7 @@ function conditionalAttackOutcomes(groups) {
     *[Symbol.iterator]() {
       for (const group of groups) for (const branch of group.branches) {
         for (const draw of branch.distribution) {
+          combatCheckpoint();
           const outcome = { probability: branch.probability * draw.probability,
             state: group.state, figures: group.figures };
           for (const key of ATTACK_OUTCOME_METRICS) {
@@ -480,6 +498,7 @@ function addConditionalAttackGroup(groups, state, branches, figures) {
 function convolveAttackDistributions(first, second, meansOnly) {
   const sums = new Map();
   for (const a of first) for (const b of second) {
+    combatCheckpoint();
     const sum = addAttackMetrics(a, b);
     sum.probability = a.probability * b.probability;
     addTouchOutcome(sums, sum, meansOnly);
@@ -501,6 +520,7 @@ function convolveConditionalAttacks(first, continuation, kernels) {
   const groups = new Map();
   const cache = kernels?.convolutions || new WeakMap();
   for (const prior of first.groups) {
+    combatCheckpoint();
     const next = continuation(prior);
     for (const after of next.groups) {
       const branches = [];
@@ -544,6 +564,7 @@ function conditionalOutcomeMetricDist(outcomes, key, field) {
     if (!marginal) {
       marginal = [0];
       for (const draw of branch.distribution) {
+        combatCheckpoint();
         addDistProbability(marginal, (field ? draw[field]?.[key] : draw[key]) || 0,
           draw.probability);
       }

@@ -40,6 +40,7 @@ const calculatorFiles = [
   'Calculator/combat_state.js',
   'Calculator/combat_phases.js',
   'Calculator/combat.js',
+  'Calculator/combat_sampler.js',
 ];
 // One population for source-claim comments, the citation census and quotation checks. Port
 // record writes keep their existing site audit; explicit prose claims use ENGINE-CLAIM here.
@@ -60,6 +61,7 @@ const excludedJavaScript = new Map([
   ['Calculator/test_tree.js', 'preset browser grouping tree'],
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
   ['Calculator/engine.js', 'generic probability and damage-distribution math'],
+  ['Calculator/combat_sampler_kernel.js', 'generated Wasm bytes; tools/build_combat_sampler.js builds the shared C sampling kernel'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
   ['Calculator/steps.js', 'engine versions and their named sets'],
   ['Calculator/card_state.js', 'card control state, unit identity and version gating'],

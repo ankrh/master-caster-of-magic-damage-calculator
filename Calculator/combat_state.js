@@ -74,6 +74,7 @@ function weightFrontierBranch(path, factor) {
 }
 
 function addFrontierState(frontier, path) {
+  combatCheckpoint();
   const a = internFrontierState(frontier.pools.a, path.aState);
   const b = internFrontierState(frontier.pools.b, path.bState);
   const key = `${a.id}|${b.id}`;
@@ -313,14 +314,17 @@ function accumulateTerminalPair(result, joint, path, counterOut, nextStrike, cap
       eachConditionalAttackState(strikeOutcomes, (state, probability) => {
         strikeMass += probability;
         if (state.record.hits === 0) for (const incoming of counter.outcomes) {
+          combatCheckpoint();
           mom131CellApplied(applyOutcomeDamageToState(state, incoming));
         }
       });
       for (const incoming of counter.outcomes) {
+        combatCheckpoint();
         const next = weightFrontierBranch(applyTargetOutcome(path, 'a', incoming), incoming.probability);
         result.means.a += frontierDamageMean(next, 'a', joint.caps.a) * strikeMass;
       }
       for (const incoming of projectPhaseOutcomes(strikeOutcomes, false)) {
+        combatCheckpoint();
         const next = weightFrontierBranch(applyTargetOutcome(
           { ...path, bState: counter.state }, 'b', incoming), counter.probability * incoming.probability);
         mom131CellApplied(next.bState);
@@ -333,6 +337,7 @@ function accumulateTerminalPair(result, joint, path, counterOut, nextStrike, cap
       if (!(strike.probability > 0)) continue;
       const source = conditionalSourcePath(path, 'a', strike);
       for (const incoming of counter.outcomes) {
+        combatCheckpoint();
         const next = weightFrontierBranch(applyTargetOutcome(source, 'a', incoming),
           incoming.probability * strike.probability);
         addFrontierState(result.joint.sides.a, next);
@@ -340,6 +345,7 @@ function accumulateTerminalPair(result, joint, path, counterOut, nextStrike, cap
     }
     const source = conditionalSourcePath(path, 'b', counter);
     for (const incoming of projectPhaseOutcomes(strikeOutcomes, false)) {
+      combatCheckpoint();
       const next = weightFrontierBranch(applyTargetOutcome(source, 'b', incoming),
         counter.probability * incoming.probability);
       addFrontierState(result.joint.sides.b, next);
@@ -700,6 +706,7 @@ function applyDamagePhase(joint, phase) {
   const marginal = [0];
   const riderTally = newRiderTally();
   for (const path of joint.states.values()) {
+    combatCheckpoint();
     const sourceState = path[phase.source + 'State'];
     const targetState = path[phase.target + 'State'];
     const sourceAlive = (phase.sourceFigures || healingStateAlive)(sourceState);
@@ -748,6 +755,7 @@ function frontierDamageMean(path, side, cap) {
 function applySimultaneousPair(joint, subA, subB) {
   const result = newTerminalPair(joint);
   for (const path of joint.states.values()) {
+    combatCheckpoint();
     const capA = healingStateRemainingHp(path.aState);
     const counterOut = subA.compute(healingStateAlive(path.bState), healingStateAlive(path.aState),
       capA, { sourceState: path.bState, targetState: path.aState });
@@ -802,6 +810,7 @@ function applyFsBlockHaste(joint, computes, ctx) {
   const fsTally = newRiderTally();
 
   for (const path of joint.states.values()) {
+    combatCheckpoint();
     const aAlive = firstStrikeFigures(path.aState);
     const bAlive = healingStateAlive(path.bState);
     const capB = healingStateRemainingHp(path.bState);

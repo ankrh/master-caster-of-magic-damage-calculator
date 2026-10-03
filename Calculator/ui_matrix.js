@@ -276,6 +276,7 @@ self.onmessage = function(e) {
   const isRanged = opts.isRanged;
   const reasons = new Array(count).fill(null);
   const notes = new Array(count).fill(null);
+  const sampled = new Array(count).fill(false);
   const ratios = Array.from({ length: count }, (_, index) => {
     const cell = start + index;
     const pair = portResolvePrepared({
@@ -289,7 +290,15 @@ self.onmessage = function(e) {
     const { refusal, exchange } = pair.a.dos;
     notes[index] = refusal ? refusal.message
       : exchange && exchange.ranged !== isRanged ? exchange.message : null;
-    const result = resolveCombat(pair.a, pair.b, { ...opts, outputMode: 'means' });
+    let result;
+    try {
+      result = resolveCombat(pair.a, pair.b, { ...opts, outputMode: 'means' });
+    } catch (error) {
+      if (!(error instanceof CombatDeadlineExceeded)) throw error;
+      result = sampleCombatMeans(pair.a, pair.b);
+      sampled[index] = true;
+      notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation reached its time limit. Rare outcomes may be missed.'].filter(Boolean).join(' ');
+    }
     if (result.unsupported) {
       reasons[index] = result.unsupported;
       return null;
@@ -302,7 +311,7 @@ self.onmessage = function(e) {
     if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
     return pctToDefender / pctToAttacker;
   });
-  self.postMessage({ start, count, ratios, reasons, notes });
+  self.postMessage({ start, count, ratios, reasons, notes, sampled });
 };
 `;
 
@@ -387,6 +396,7 @@ function matrixCombatOptions(matrixMode) {
   return {
     isRanged: matrixMode === 'ranged',
     version: document.getElementById('gameVersion').value,
+    exactTimeoutMs: matrixExactTimeout(),
     wallOfFire: !!matrixGlobalValue('wallOfFire'),
     chaosConjunction: !!matrixGlobalValue('chaosConjunction'),
   };
@@ -423,6 +433,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const rowRatios = attackers.map(() => new Array(defenders.length));
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
   const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
+  const rowSampled = attackers.map(() => new Array(defenders.length).fill(false));
   const preparations = dosPreparedTransport({
     attackers: attackers.map(row => row.prepared), defenders: defenders.map(row => row.prepared),
   });
@@ -463,9 +474,9 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           try {
             if (settled) return;
             if (e.data.type === 'ready') { dispatchNext(worker); return; }
-            const { start, count, ratios, reasons, notes } = e.data;
+            const { start, count, ratios, reasons, notes, sampled } = e.data;
             if (!worker.pendingBatch || start !== worker.pendingBatch.start || count !== worker.pendingBatch.count
-                || ratios.length !== count || reasons.length !== count || notes.length !== count) {
+                || ratios.length !== count || reasons.length !== count || notes.length !== count || sampled.length !== count) {
               throw new Error('Matrix worker returned an unexpected cell batch.');
             }
             worker.pendingBatch = null;
@@ -475,6 +486,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
               rowRatios[row][col] = ratios[i];
               rowReasons[row][col] = reasons[i];
               rowNotes[row][col] = notes[i];
+              rowSampled[row][col] = sampled[i];
             }
             completedCells += count;
             if (completedCells === totalCells) {
@@ -504,6 +516,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       ratio: rowRatios[attackerIndex][defenderIndex],
       unsupported: rowReasons[attackerIndex][defenderIndex],
       note: rowNotes[attackerIndex][defenderIndex],
+      sampled: rowSampled[attackerIndex][defenderIndex],
     })),
   }));
 
@@ -570,7 +583,7 @@ function renderMatrixTable() {
       }
       const color = cellColorFn(cell.ratio);
       const tooltip = cell.note ? ` data-tooltip="${escHtmlAttr(cell.note)}"` : '';
-      parts.push(`<td class="matrix-cell" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}"${tooltip} style="background-color:${color.background};color:${color.textColor}">${escHtmlAttr(formatMatrixRatioValue(cell.ratio, matrixCache.mode))}</td>`);
+      parts.push(`<td class="matrix-cell${cell.sampled ? ' matrix-cell-sampled' : ''}" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}"${tooltip} style="background-color:${color.background};color:${color.textColor}">${cell.sampled ? '≈' : ''}${escHtmlAttr(formatMatrixRatioValue(cell.ratio, matrixCache.mode))}</td>`);
     }
     parts.push('</tr>');
   }
@@ -722,8 +735,8 @@ function buildMatrixCsv() {
   for (const attackerRow of matrixRows) {
     const row = [csvEscape(attackerRow.info.label)];
     for (const defenderCol of matrixCols) {
-      const ratio = attackerRow.cells[defenderCol.defenderIndex].ratio;
-      row.push(numericMeleeMatrixCsvValue(ratio));
+      const cell = attackerRow.cells[defenderCol.defenderIndex];
+      row.push((cell.sampled ? '≈' : '') + numericMeleeMatrixCsvValue(cell.ratio));
     }
     lines.push(row.join(','));
   }
@@ -928,6 +941,14 @@ function initMatrixModal() {
   const sortAttackers = document.getElementById('matrixSortAttackers');
   if (!openBtn || !modal || !closeBtn) return;
   resetMeleeMatrixControls();
+  const deadlineInput = document.getElementById('matrixExactTimeout');
+  deadlineInput.addEventListener('change', async () => {
+    if (!deadlineInput.checkValidity() || deadlineInput.value === '') return;
+    matrixPropertyState.exactTimeoutMs = Number(deadlineInput.value);
+    saveMatrixPropertyState();
+    deadlineInput.disabled = true;
+    try { await renderMatrixSnapshot(); } finally { deadlineInput.disabled = false; }
+  });
 
   let pendingFilterRender = 0;
   const renderOpenMatrixTable = () => {

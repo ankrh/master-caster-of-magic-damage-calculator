@@ -8,6 +8,33 @@ const { assert, assertEqual, portClick131, portCard131, portGlobals131, evalInCo
 // MoM 1.31's attack calls, as the engine port publishes them (`dosCombatUnitViews`,
 // `Calculator/dos_run.js`): the figures `BU_ProcessAttack` rolls with, from the ported routine.
 function runResolutionStepChecks(ctx) {
+  const budgetClick = portClick131(ctx, {figs:4, atk:5}, {figs:6, def:3});
+  const budgetOptions = {version:'mom_1.31', outputMode:'means'};
+  const beforeCancellation = JSON.stringify(budgetClick);
+  const expectedExact = ctx.resolveCombat(budgetClick.a, budgetClick.b, budgetOptions);
+  let clockCalls = 0, cancelled = false;
+  try {
+    ctx.resolveCombat(budgetClick.a, budgetClick.b, {...budgetOptions,
+      exactTimeoutMs:2, clock:() => clockCalls++});
+  } catch (error) { cancelled = error.name === 'CombatDeadlineExceeded'; }
+  assert(cancelled && clockCalls >= 3, 'exact deadline cooperatively interrupts resolution');
+  assertEqual(JSON.stringify(budgetClick), beforeCancellation, 'cancelled resolution preserves the prepared input');
+  assertEqual(JSON.stringify(ctx.resolveCombat(budgetClick.a, budgetClick.b, budgetOptions)),
+    JSON.stringify(expectedExact), 'a cancelled cell cannot contaminate the next exact result');
+  assertEqual(evalInContext(ctx, 'combatWorkBudget'), null, 'cancellation restores the scoped budget');
+  let failed = false;
+  try { ctx.resolveCombat(budgetClick.a, budgetClick.b, {...budgetOptions, exactTimeoutMs:-1}); }
+  catch (_) { failed = true; }
+  assert(failed, 'invalid timeout fails loudly');
+  ctx.performance = require('perf_hooks').performance;
+  ctx.atob = atob;
+  const sampleInput = ctx.prepareCombatSample(budgetClick);
+  const sampleKernel = ctx.createCombatSampler(Buffer.from(evalInContext(ctx, 'COMBAT_SAMPLER_BASE64'), 'base64'));
+  const wholeSample = sampleKernel.sample(sampleInput, {samples:100000, seed:61501});
+  const chunkedSample = ctx.sampleCombatMeans(budgetClick.a, budgetClick.b, 61501);
+  assertEqual(chunkedSample.meanDmgToA, wholeSample.stats[0].mean, 'bounded matrix sampling preserves the attacker mean across RNG chunks');
+  assertEqual(chunkedSample.meanDmgToB, wholeSample.stats[1].mean, 'bounded matrix sampling preserves the defender mean across RNG chunks');
+  assertEqual(chunkedSample.samples, 100000, 'matrix fallback consumes the fixed sample budget');
   const makeMatch = (af, bf, gf = {}) => {
     const a = portCard131(ctx, 'a', { hp: 10, ...af });
     const b = portCard131(ctx, 'b', { hp: 10, ...bf });

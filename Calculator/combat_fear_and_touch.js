@@ -92,6 +92,7 @@ function createCombatKernels(meansOnly) {
 }
 
 function cachedCombatAttack(spec, name, args, compute) {
+  combatCheckpoint();
   const kernels = spec.kernels;
   if (!kernels) return compute();
   const key = JSON.stringify([name, ...args], (field, value) => {
@@ -139,6 +140,7 @@ function assembleTouchOutcomes(components, heals, sourceState, present, meansOnl
     const merged = !meansOnly && outcomes.some(outcome => outcome.riders[rider] !== 0)
       ? new Map() : null;
     for (const prior of outcomes) for (let i = 0; i < dist.length; i++) {
+      combatCheckpoint();
       const probability = prior.probability * dist[i];
       if (!(probability > 0)) continue;
       const damage = i + distributionOffset(dist);

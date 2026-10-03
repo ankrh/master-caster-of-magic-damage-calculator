@@ -25,3 +25,28 @@ Section: 5. preset-equivalence-gate
 Change: addition
 Text:
   the preparation and matchup stages execute in Node, and compares those.
+
+
+Document: CLAUDE.md
+Section: Architecture
+Change: deletion
+Text:
+Results are exact distributions computed in closed form.
+
+Document: CLAUDE.md
+Section: Architecture
+Change: addition
+Text:
+Detailed card results are exact distributions computed in closed form.
+
+Document: CLAUDE.md
+Section: Architecture
+Change: deletion
+Text:
+No probability pruning or sampling approximation is permitted.
+
+Document: CLAUDE.md
+Section: Architecture
+Change: addition
+Text:
+No probability pruning is permitted. Matrix cells first attempt exact resolution with a configurable cooperative deadline, then fall back to 100,000 complete-click samples when the deadline is reached. Sampled results are identified as estimates. The default deadline is selected by measured full-matrix completion time.

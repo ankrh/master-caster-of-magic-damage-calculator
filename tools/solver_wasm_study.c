@@ -1,5 +1,5 @@
-// INSTRUMENT: optimized C/Wasm scalar sampler comparison; read by solver-study maintainers.
-// Deliberate experimental translation of solver_scalar_study.js, not shipping calculator code.
+// Shared C/Wasm sampling kernel; tools/build_combat_sampler.js produces the static calculator asset.
+// tools/solver_wasm_study.js builds instrument variants from this same source.
 // Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
 // Sequencing follows combat_state.js applySimultaneousPair/applyFsBlockHaste/NoHaste;
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.

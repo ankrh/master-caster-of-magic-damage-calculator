@@ -1,4 +1,4 @@
-# Isolated MoM 1.31 sampler interface and coverage
+# MoM 1.31 sampler interface and coverage
 
 ## Interface
 
@@ -7,12 +7,16 @@ realm. `prepareCards` consumes the production card pair and globals; `preparePre
 preset adapter. It retains the prepared units, published click, context and native initial
 states. Unsupported preparation remains unsupported; a supported refusal retains its reason.
 
-`tools/solver_wasm_study.js:createStudy()` builds the isolated C kernel and exposes
+`tools/solver_wasm_study.js:createStudy()` builds the shared C kernel and exposes
 `prepareInput(input)` for that boundary, plus `prepare(presetOrStudyCase)`. Its default build
 uses JSF32, 20 warm-up steps, high-nine-bit dice and 53-bit alias uniforms for independent
 counts of at least eight dice. `defines` selects experimental builds; `defines:{}` selects
-the Mulberry32 per-die scalar comparison. `WASM_CC` names clang or Zig. Nothing enters the
-production manifest.
+the Mulberry32 per-die scalar comparison. `WASM_CC` names clang or Zig.
+`Calculator/combat_sampler.js` owns input lowering, the Wasm ABI and sampling adapter;
+the study calls those same functions. `tools/build_combat_sampler.js` generates the checked-in
+kernel script for the static page. Matrix cells use 100,000 samples after cooperative exact
+cancellation; their stable input-derived seed and `≈` marker also apply to CSV exports.
+The per-cell exact time limit is saved with matrix settings. Detailed card results remain exact.
 
 The complete fixed-budget interface is `study.createSession(prepared, options)`:
 
@@ -290,3 +294,28 @@ The model stores training provenance and membership hashes. Frozen model SHA-256
 Raw observations are OS-temp `solver-selector-browser-1791061661169.jsonl`; the training
 observations are named and hashed in the model. The JSONL retains per-cell setup/selection
 times, measured method, means, seeds through repeat protocol, and matrix wall times.
+
+## Matrix deadline measurements
+
+`node tools/matrix_deadline_study.js 20,30,60 2` measured complete 184×184 MoM 1.31
+melee matrices in Chrome 154 on an i5-9400F with six fresh workers per pass. The second
+repeat reversed deadline order. Mean elapsed seconds, including preparation and rendering:
+
+| Exact deadline | No enchantments | Haste on both sides | Combined |
+|---|---:|---:|---:|
+| 20 ms | 14.06 | 27.96 | 42.02 |
+| 30 ms | 13.38 | 26.40 | 39.79 |
+| 60 ms | 14.25 | 24.29 | 38.54 |
+
+The 60 ms default minimizes the measured combined time. A preceding one-pass sweep tested
+10, 20, 50 and 100 ms; its combined times were 49.25, 37.00, 40.35 and 40.01 seconds,
+respectively. The disagreement at 20 ms illustrates run-to-run variation; these measurements
+do not establish a universal optimum. The 60 ms runs sampled 156–157 unenchanted and
+262–274 Haste cells, out of 25,600 supported cells per pass. Unsupported cells stayed unsupported.
+The exact-only reference was 16.37 seconds unenchanted and 503.83 seconds with Haste.
+
+Cancellation is cooperative, not a hard real-time bound: checkpoints, scheduling and garbage
+collection can overshoot the deadline. The instrument logs attempted exact time and sampling
+time separately, including every fallback. Raw logs are the OS-temp JSONL files
+`matrix-deadlines-1791068747672.jsonl` and `matrix-deadlines-1791068999716.jsonl`; their rows
+identify the full per-cell JSON files. Sampling uses its fixed budget, not an uncertainty cutoff.

@@ -7,6 +7,45 @@ const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = 
 // --- Matrix drawers ---
 const MATRIX_ROSTER_LIMIT = 40;
 
+test('matrix deadline fallback is repeatable, marked, persisted and reusable', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await openCalculator(page);
+  const report = await page.evaluate(async () => {
+    ensureMatrixPropertyStateLoaded();
+    const originalRows = predefinedMatrixUnitRows;
+    predefinedMatrixUnitRows = (...args) => originalRows(...args).filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));
+    Object.defineProperty(navigator, 'hardwareConcurrency', {value:2});
+    matrixPropertyState.exactTimeoutMs = 0;
+    saveMatrixPropertyState();
+    renderAllMatrixPropLists();
+    const first = await buildMatrixCache({}, {}, 'melee');
+    const second = await buildMatrixCache({}, {}, 'melee');
+    matrixCache = first;
+    renderMatrixTable();
+    const marks = document.querySelectorAll('.matrix-cell-sampled').length;
+    const csv = buildMatrixCsv();
+    const restored = restoreMatrixPropertyState(JSON.parse(localStorage.getItem(MATRIX_STATE_KEY)));
+    matrixPropertyState.exactTimeoutMs = 60000;
+    const exact = await buildMatrixCache({}, {}, 'melee');
+    return {first:first.rows.flatMap(r => r.cells.map(c => ({ratio:c.ratio,sampled:c.sampled,note:c.note}))),
+      second:second.rows.flatMap(r => r.cells.map(c => ({ratio:c.ratio,sampled:c.sampled,note:c.note}))),
+      exactSampled:exact.rows.flatMap(r => r.cells).filter(c => c.sampled).length,
+      restored:restored.exactTimeoutMs, input:document.getElementById('matrixExactTimeout').value,
+      marks, csv};
+  });
+  expect(report.first.length).toBeGreaterThan(1);
+  expect(report.second).toEqual(report.first);
+  const sampled = report.first.filter(c => c.sampled);
+  expect(sampled.length).toBeGreaterThan(0);
+  expect(sampled.every(c => c.note.includes('100,000 samples'))).toBe(true);
+  expect(report.marks).toBe(sampled.length);
+  expect(report.csv).toContain('≈');
+  expect(report.restored).toBe(0);
+  expect(report.input).toBe('0');
+  expect(report.exactSampled).toBe(0);
+  expectNoConsoleErrors(errors);
+});
+
 // The custom row's card state is what the matrix hands the engine port (`buildMatrixCache`,
 // `ui_matrix.js`), so it is read here directly: the card supplies the innate controls and the
 // special-value blocks, the matrix supplies the enchantments, the level, weapon, armor, position
@@ -547,6 +586,7 @@ test('matrix cell batches retain identities out of order and reject failed trans
             ratios: Array.from({ length: message.count }, (_, i) => message.start + i),
             reasons: Array.from({ length: message.count }, (_, i) => ['reason ' + (message.start + i)]),
             notes: Array.from({ length: message.count }, (_, i) => 'note ' + (message.start + i)),
+            sampled: new Array(message.count).fill(false),
           } });
         }, message.start === 0 ? 30 : 0);
       }

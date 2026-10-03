@@ -43,6 +43,12 @@ const MATRIX_GLOBAL_DEFS = [
 ];
 
 let matrixPropertyState = { a: [], b: [], global: [], _seeded: false };
+const MATRIX_EXACT_TIMEOUT_MS = 60;
+function matrixExactTimeout(state = matrixPropertyState) {
+  const value = state.exactTimeoutMs === undefined ? MATRIX_EXACT_TIMEOUT_MS : state.exactTimeoutMs;
+  if (!Number.isFinite(value) || value < 0 || value > 60000) throw new Error('Matrix exact time limit must be between 0 and 60000 ms');
+  return value;
+}
 const MATRIX_STATE_KEY = 'matrixPropertyState_v1';
 
 function loadMatrixPropertyStateFromStorage() {
@@ -208,6 +214,7 @@ function restoreMatrixPropertyState(parsed) {
   ]);
   const known = box => row => !!matrixPropertyDef(box, row.key);
   const restored = {
+    exactTimeoutMs: matrixExactTimeout(parsed),
     a: a.filter(row => !retiredSideRows.has(row.key)).filter(known('a')),
     b: b.filter(row => !retiredSideRows.has(row.key)).filter(known('b')),
     global: global.filter(row => !retiredBlurKeys.has(row.key)).filter(known('global')),
@@ -251,6 +258,7 @@ function collectMatrixPropertyState() {
   syncMatrixDependentRows();
   assertMatrixValuesOffered(matrixPropertyState, 'The matrix state');
   return {
+    exactTimeoutMs: matrixExactTimeout(),
     a: matrixPropertyState.a.map(row => ({ ...row })),
     b: matrixPropertyState.b.map(row => ({ ...row })),
     global: matrixPropertyState.global.map(row => ({ ...row })),
@@ -806,6 +814,7 @@ function updateMatrixDrawerBadges() {
 }
 
 function renderAllMatrixPropLists() {
+  document.getElementById('matrixExactTimeout').value = matrixExactTimeout();
   renderMatrixPropList('a');
   renderMatrixPropList('b');
   renderMatrixPropList('global');

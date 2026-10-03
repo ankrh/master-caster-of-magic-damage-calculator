@@ -69,62 +69,7 @@ function createStudy() {
     const click = runtime.portResolvePrepared(runtime.portPrepareCards(card.a, card.b, card.globals));
     return prepareClick(click, card);
   }
-  function prepareClick(click,card) {
-    if (!click.supported) throw new Error(JSON.stringify(click.unsupported));
-    const ranged = runtime.dosClickIsRanged(click.a);
-    const d = runtime.dosClickContext(click.a, click.b, ranged, false);
-    const sides = [click.a, click.b].map(unit => {
-      const r = unit.dos.record, baseHP = r.hits - r.Extra_Hits;
-      if (!Number.isSafeInteger(baseHP) || !Number.isInteger(unit.figs) || unit.figs<-128 || unit.figs>127)
-        throw new Error('Sampler requires integer HP and native signed-byte maximum figures');
-      const initial = Float64Array.from([...r.damage,r.Cur_Figures,r.front_figure_damage,r.Extra_Hits,0,0,0]);
-      return {initial,baseHP,maxFigures:unit.figs,cap:Math.max(0,unit.figs * unit.hp - unit.dmg),
-        totalHP:unit.figs * unit.hp,healingSource:unit.dos.healingSource};
-    });
-    const plan = (strength,hit,defense,block,invulnerability,blur,touch,haste,reread) =>
-      ({strength,hit,defense,block,invulnerability,blur,touch,haste,reread});
-    const melee = plan(d.a.atk,d.a.toHitMelee,d.bDefVsA,d.bToBlockVsAMelee,d.bInvulnBonus,d.bBlurChance,d.aTouchMelee,d.aHaste,true);
-    const counter = plan(d.bBlackSleep ? 0 : d.b.atk,d.b.toHitMelee,d.aDefVsB,d.aToBlockVsBMelee,d.aInvulnBonus,d.aBlurChance,d.bTouchMelee,d.bHaste,false);
-    const thrown = d.a.thrownType !== 'none' && d.a.rtb > 0
-      ? plan(d.a.rtb,d.a.toHitRtb,d.bDefVsAShared,d.bToBlockVsAShared,d.bInvulnBonus,d.bBlurChance,d.aTouchShared,d.aHaste,false) : null;
-    const area = spell => {
-      if (!spell || spell.exit) return null;
-      if (!spell.area) throw new Error('Sampler requires the native Area spell arm');
-      return {strength:spell.attack_strength,hit:runtime.dosHitChance(0),
-        defense:Math.max(0,spell.defense),block:runtime.dosBlockChance(spell.to_block),
-        automatic:!!spell.automatic,invulnerability:spell.invulnerability?2:0};
-    };
-    // BU_AttackTarget ranged arm returns before gaze/wall/melee (131:0x99329..0x9946E).
-    // The published repeat already includes its native mana/ammunition and Caster gate.
-    const volley = ranged ? plan(d.a.rtb,d.a.toHitRtb,d.bDefVsAShared,d.bToBlockVsAShared,
-      d.bInvulnBonus,d.bBlurChance,d.aTouchShared,
-      d.aHasteRangedRepeat && d.a.rtb>0,false) : null;
-    if(volley) volley.area=area(d.aImm.ranged);
-    melee.area=area(d.aImm.melee); counter.area=area(d.bBlackSleep?null:d.bImm.melee);
-    if(thrown) thrown.area=area(d.aImm.thrown);
-    const gaze = (call,unit,kill,defense,block,inv,blur,spell,sleep) => {
-      if(sleep || !call || !(kill.stoningActive || kill.deathActive
-          || unit.effectiveGazeRanged>0 || unit.effectiveDoomGaze>0)) return null;
-      const p=plan(unit.effectiveDoomGaze || unit.effectiveGazeRanged || 0,
-        unit.toHitRtb,defense,block,inv,blur,runtime.dosTouchParams(call,false),false,false);
-      p.area=area(spell); p.gazeStone=kill.stoningFail; p.gazeDeath=kill.deathFail;
-      return p;
-    };
-    const aGaze=gaze(d.aGaze,d.a,d.aGazeKill,d.bDefVsAShared,d.bToBlockVsAShared,
-      d.bInvulnBonus,d.bBlurChance,d.aImm.gaze,d.aBlackSleep);
-    const bGaze=gaze(d.bGaze,d.b,d.bGazeKill,d.aDefVsBShared,d.aToBlockVsBShared,
-      d.aInvulnBonus,d.aBlurChance,d.bImm.gaze,d.bBlackSleep);
-    const wall=area(d.wallOfFire);
-    for (const p of [melee,counter,thrown,aGaze,bGaze,volley].filter(Boolean)) {
-      for (const probability of [p.hit,p.block,p.blur,p.touch.poisonFail,p.touch.stoningFail,
-        p.touch.deathTouchFail,p.touch.dispelEvilFail,p.touch.destructionFail]) {
-        if (!(probability >= 0 && probability <= 1 && Number.isInteger(probability * 512)))
-          throw new Error('Non-native probability: ' + probability);
-      }
-    }
-    return {click,card,sides,ranged,volley,refusal:d.refusal || null,melee,counter,thrown,aGaze,bGaze,wall,firstStrike:d.hasFirstStrike,
-      fear:d.aFear ? d.bPFear : 0,refused:!!d.refusal || d.aBlackSleep};
-  }
+  const prepareClick = (click, card) => vm.runInThisContext('prepareCombatSample')(click, card, runtime);
   function sample(prepared, {samples=100000,seed=1,histograms=false,retain=false,auditHeals=false}={}) {
     if (!Number.isSafeInteger(samples) || samples < 1) throw new Error('Invalid sample count');
     if (!Number.isInteger(seed) || seed < 0 || seed > 0xFFFFFFFF) throw new Error('Invalid seed');

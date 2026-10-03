@@ -7,6 +7,7 @@
 // No assertions or game expectations. Runtime wrappers collect timing without changing calculation inputs.
 // MATRIX_PROFILE_CPU=1 additionally saves a Chrome main-thread CPU profile in the temp directory.
 // MATRIX_PROFILE_CELLS=1 retains every cell's query/resolve timings, including unsupported queries.
+// MATRIX_PROFILE_DEADLINE_MS overrides the matrix deadline; "exact" disables the fallback.
 // Ranged runs state distance 2. Reopen rebuilds the matrix with fresh workers in the same page;
 // it retains main-thread JIT/data caches, not worker kernels or calculated matrix cells.
 const http = require('http');
@@ -24,6 +25,8 @@ if (workerCount && (!Number.isInteger(Number(workerCount)) || Number(workerCount
 if (batchSize && (!Number.isInteger(Number(batchSize)) || Number(batchSize) < 1)) throw new Error('Invalid batch size');
 const timeoutMs = Number(process.env.MATRIX_PROFILE_TIMEOUT_MS || 600000);
 const retainCells = process.env.MATRIX_PROFILE_CELLS === '1';
+const deadline = process.env.MATRIX_PROFILE_DEADLINE_MS;
+if (deadline !== undefined && deadline !== 'exact' && (!Number.isFinite(Number(deadline)) || Number(deadline) < 0)) throw Error('Invalid deadline');
 if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid MATRIX_PROFILE_TIMEOUT_MS');
 
 async function main() {
@@ -40,7 +43,7 @@ async function main() {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
-  const output = { mode, settings, repeat, retainCells, batchSize:batchSize ? Number(batchSize) : null, timeoutMs, prefilter:prefilter || null, cpu: os.cpus()[0].model,
+  const output = { mode, settings, repeat, retainCells, deadline:deadline ?? 'default', batchSize:batchSize ? Number(batchSize) : null, timeoutMs, prefilter:prefilter || null, cpu: os.cpus()[0].model,
     logicalCPUs: os.availableParallelism(), chrome: browser.version(), runs: [], progress: [] };
   try {
     const page = await browser.newPage();
@@ -53,7 +56,16 @@ async function main() {
     page.on('pageerror', error => console.error(error));
     if (workerCount) await page.addInitScript(n => Object.defineProperty(navigator, 'hardwareConcurrency', { value: n }), Number(workerCount));
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
-    await page.evaluate(({ mode, settings, prefilter, retainCells }) => {
+    await page.evaluate(({ mode, settings, prefilter, retainCells, deadline }) => {
+      if (deadline !== undefined) {
+        const originalOptions = matrixCombatOptions;
+        matrixCombatOptions = function(...args) {
+          const options = originalOptions(...args);
+          if (deadline === 'exact') delete options.exactTimeoutMs;
+          else options.exactTimeoutMs = Number(deadline);
+          return options;
+        };
+      }
       document.getElementById('gameVersion').value = 'mom_1.31';
       document.getElementById('gameVersion').dispatchEvent(new Event('change'));
       ensureMatrixPropertyStateLoaded();
@@ -105,16 +117,25 @@ async function main() {
           };
           const originalResolve = resolveCombat;
           resolveCombat = function(a,b,opts) {
-            const t = performance.now(); const result = originalResolve(a,b,opts);
+            const t = performance.now(); let result;
+            try { result = originalResolve(a,b,opts); return result; }
+            finally {
             const ms = performance.now()-t; stats.resolveMs += ms; stats.cells++;
             if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
-              {resolveMs:ms, supported:!result.unsupported, refusal:result.refusal || null});
+              {resolveMs:ms, cancelled:!result, supported:result ? !result.unsupported : true, refusal:result?.refusal || null});
             if(ms>1000) console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
             stats.top.push({cell:stats.startCell+stats.queries-1,ms}); stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
+            }
+          };
+          const originalSample = sampleCombatMeans;
+          sampleCombatMeans = function(...args) {
+            const start = performance.now(); const result = originalSample(...args);
+            const ms = performance.now()-start; stats.sampleMs += ms; stats.sampled++;
+            if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1], {sampleMs:ms, samples:result.samples});
             return result;
           };
           const originalHandler = self.onmessage;
-          self.onmessage = function(e) { stats={start:performance.now(),startCell:e.data.start,queryMs:0,queries:0,resolveMs:0,cells:0,top:[],cellTimings:[]}; originalHandler(e); };
+          self.onmessage = function(e) { stats={start:performance.now(),startCell:e.data.start,queryMs:0,queries:0,resolveMs:0,cells:0,sampleMs:0,sampled:0,top:[],cellTimings:[]}; originalHandler(e); };
           const originalPost = self.postMessage.bind(self);
           self.postMessage = function(message) { const {start,...timings}=stats; originalPost({...message,profile:{...timings,importMs:profileImportMs,handlerMs:performance.now()-start}}); };
         `;
@@ -134,6 +155,7 @@ async function main() {
               return;
             }
             p.workerQueryMs += s.queryMs; p.workerQueries += s.queries;
+            p.workerSampleMs += s.sampleMs; p.sampledCells += s.sampled;
             if (retainCells) p.cellTimings.push(...s.cellTimings);
             p.workerResolveMs += s.resolveMs; p.workerCells += s.cells; p.batchesDone++; p.completedCells += e.data.count;
             p.workerHandlerMs += s.handlerMs;
@@ -176,7 +198,7 @@ async function main() {
         const p = window.profile = { start:performance.now(), lastLog:performance.now(),
           postMs:0, renderMs:0, workerResolveMs:0, workerHandlerMs:0, workerRoundTripMs:0, workerCells:0, batchesDone:0, completedCells:0,
           workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0, workerStartupMs:[],
-          slowResolution:[], cellTimings:[], longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null };
+          slowResolution:[], cellTimings:[], workerSampleMs:0, sampledCells:0, longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null };
         let lastBeat = performance.now();
         const timer = setInterval(() => { const t = performance.now(); p.heartbeatMaxMs = Math.max(p.heartbeatMaxMs,t-lastBeat); lastBeat=t; }, 50);
         const snapshot = renderMatrixSnapshot;
@@ -218,7 +240,7 @@ async function main() {
         window.profile=null;
         return p;
       };
-    }, { mode, settings, prefilter, retainCells });
+    }, { mode, settings, prefilter, retainCells, deadline });
     // Let the version selector's queued main-card recalculation finish before timing a matrix.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     for (let i = 0; i < (repeat === 'reopen' ? 2 : 1); i++) {
