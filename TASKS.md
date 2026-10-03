@@ -17,9 +17,8 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 4 | **F604** | Compact storage, preallocation and scratch-buffer reuse. Category: other. |
-| 5 | **F605** | Monte Carlo accuracy and output requirements. Category: decision. |
 | 6 | **F606** | Faithful sampled combat prototype. Category: other. |
-| 7 | **F607** | Monte Carlo convergence and sample allocation. Needs F605, F606. Category: other. |
+| 7 | **F607** | Monte Carlo convergence and sample allocation. Needs F606. Category: other. |
 | 8 | **F608** | Compare solver finalists against the five-second matrix goal. Needs F604, F607. Category: decision. |
 | 9 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 10 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -156,15 +155,6 @@ Compare against the same algorithm without the storage changes, separating algor
 from allocation savings. Deliver measured runtime, allocation reduction, peak buffer capacity
 and worker-local memory requirements.
 
-### F605 — Monte Carlo accuracy and output requirements
-
-Category: **decision**. Evaluate sampling for the matrix only and for both the
-matrix and main calculator. Propose precision requirements for damage means, near-tied matrix
-rankings, destruction probabilities, phase/rider histograms and rare outcomes. Include the
-matrix's derived ratios and behavior near a zero denominator. Specify visible uncertainty and
-the distinction between exploratory estimates and sufficiently precise results. Deliver the
-proposed accuracy and UX contract and identify specification changes for each option.
-
 ### F606 — Faithful sampled combat prototype
 
 Category: **other**. Sample native random decisions while reusing the ported rules
@@ -175,7 +165,7 @@ with exact results across independent seeds.
 
 ### F607 — Monte Carlo convergence and sample allocation
 
-Category: **other**. Needs F605, F606. Measure convergence for F605's outputs. Compare fixed
+Category: **other**. Needs F606. Measure convergence for F605's outputs. Compare fixed
 sample counts with adaptive allocation and stopping rules that account for repeated checking.
 Investigate allocating more matrix work to uncertain cells and near ties. Deliver accuracy
 versus time curves, uncertainty calibration, rare-event limitations and a proposed sample
