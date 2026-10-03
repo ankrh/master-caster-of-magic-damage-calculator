@@ -16,7 +16,7 @@ typedef struct {
   int modifier, haste, reread, iterates;
   Area area; int gazeStone,gazeDeath;
 } Plan;
-typedef struct { Side a,b; Plan melee,counter,thrown,aGaze,bGaze; Area wall; int hasThrown,firstStrike,fear,refused,hasAGaze,hasBGaze; } Input;
+typedef struct { Side a,b; Plan melee,counter,thrown,aGaze,bGaze,volley; Area wall; int hasThrown,firstStrike,fear,refused,hasAGaze,hasBGaze,ranged; } Input;
 typedef struct { int damage[3], healing, drain; } Outcome;
 #include "solver_rng_study.h"
 static Input input;
@@ -29,9 +29,9 @@ EXPORT("input_bytes") int input_bytes(void) { return sizeof(Input); }
 EXPORT("prepare_binomial") void prepare_binomial(void) {
   bin_reset();
   for(int f=1;f<=input.b.maximum;f++) bin_prepare(f,input.fear);
-  const Plan *plans[5]={&input.melee,&input.counter,&input.thrown,&input.aGaze,&input.bGaze};
+  const Plan *plans[6]={&input.melee,&input.counter,&input.thrown,&input.aGaze,&input.bGaze,&input.volley};
   bin_prepare(input.wall.strength,input.wall.hit);bin_prepare(input.wall.defense,input.wall.block);
-  for(int i=0;i<5;i++) {
+  for(int i=0;i<6;i++) {
     const Plan *p=plans[i];
     bin_prepare(p->strength,p->hit); bin_prepare(p->defense,p->block);
     bin_prepare(p->area.strength,p->area.hit);bin_prepare(p->area.defense,p->area.block);
@@ -141,7 +141,11 @@ EXPORT("run") void run(int samples,u32 seed,u32 *histogram,int *raw) {
     Side a=input.a,b=input.b;
     Outcome thrown={0},melee={0},counter={0};
     int fsHealing=0,fsDrain=0,wallDamage=0,gazeHealA=0,gazeHealB=0,gazeDrainA=0,gazeDrainB=0;
-    if(!input.refused) {
+    if(!input.refused && input.ranged) {
+      if(alive(&a)>0 && remaining(&b)>0) {
+        phase(&input.volley,&a,&b,&melee,&rng,1,-1,0); book(&b,&melee);
+      }
+    } else if(!input.refused) {
       if(input.hasThrown) { phase(&input.thrown,&a,&b,&thrown,&rng,1,-1,0); book(&b,&thrown); }
       if(input.hasAGaze && alive(&a)>0 && remaining(&b)>0) {
         phase(&input.aGaze,&a,&b,&melee,&rng,1,-1,0);book(&b,&melee);
@@ -181,7 +185,8 @@ EXPORT("run") void run(int samples,u32 seed,u32 *histogram,int *raw) {
       book(&a,&counter); book(&b,&melee);
     }
     int da=min(a.cap,max(0,a.s[6]+a.s[7]+a.s[8]+wallDamage));
-    int db=min(b.cap,max(0,b.s[6]+b.s[7]+b.s[8]));
+    // Ranged publishes the raw volley before the signed category stores.
+    int db=min(b.cap,max(0,input.ranged?melee.damage[0]+melee.damage[1]+melee.damage[2]:b.s[6]+b.s[7]+b.s[8]));
     sa+=da; sb+=db; ssa+=(double)da*da; ssb+=(double)db*db; product+=(double)da*db;
     deadA+=alive(&a)<=0; deadB+=alive(&b)<=0;
     healA+=thrown.healing+melee.healing+fsHealing+gazeHealA; healB+=counter.healing+gazeHealB;

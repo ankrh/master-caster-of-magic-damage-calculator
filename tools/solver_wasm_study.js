@@ -38,7 +38,7 @@ function pack(prepared) {
     values.push(...side.initial,side.baseHP,side.maxFigures,side.cap);
   }
   const area=p=>p?[p.strength,p.hit*512,p.defense,p.block*512,+p.automatic,p.invulnerability,1]:new Array(7).fill(0);
-  for (const p of [prepared.melee,prepared.counter,prepared.thrown,prepared.aGaze,prepared.bGaze]) {
+  for (const p of [prepared.melee,prepared.counter,prepared.thrown,prepared.aGaze,prepared.bGaze,prepared.volley]) {
     if (!p) { values.push(...new Array(30).fill(0)); continue; }
     const t=p.touch;
     const row=[p.strength,p.hit*512,p.defense,p.block*512,p.invulnerability,p.blur*512,
@@ -48,7 +48,7 @@ function pack(prepared) {
     if (row.some(n=>!Number.isInteger(n) || Math.abs(n)>32767)) throw new Error('Wasm attack inputs exceed the prototype int32 arithmetic envelope');
     values.push(...row);
   }
-  values.push(...area(prepared.wall),+!!prepared.thrown,+!!prepared.firstStrike,prepared.fear*512,+!!prepared.refused,+!!prepared.aGaze,+!!prepared.bGaze);
+  values.push(...area(prepared.wall),+!!prepared.thrown,+!!prepared.firstStrike,prepared.fear*512,+!!prepared.refused,+!!prepared.aGaze,+!!prepared.bGaze,+!!prepared.ranged);
   if (values.some(n=>!Number.isInteger(n))) throw new Error('Wasm inputs must be whole numbers');
   return Int32Array.from(values);
 }
@@ -91,7 +91,7 @@ async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
       raw=[new Int32Array(samples),new Int32Array(samples)];
       for (let i=0;i<samples;i++) { raw[0][i]=data[2*i]; raw[1][i]=data[2*i+1]; }
     }
-    return {samples,seed,elapsedMs,distributionPreparationMs,callMs:performance.now()-callStart,samplesPerSecond:samples*1000/elapsedMs,
+    return {refusal:prepared.refusal,samples,seed,elapsedMs,distributionPreparationMs,callMs:performance.now()-callStart,samplesPerSecond:samples*1000/elapsedMs,
       randomWords:r[11],stats,totalHP:prepared.sides.map(s=>s.totalHP),
       covariance:samples>1?(r[4]-r[0]*r[1]/samples)/(samples-1):null,
       destructionProbability:[r[5]/samples,r[6]/samples],meanHealing:[r[7]/samples,r[8]/samples],

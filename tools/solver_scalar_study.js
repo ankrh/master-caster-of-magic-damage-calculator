@@ -73,7 +73,6 @@ function createStudy() {
     if (!click.supported) throw new Error(JSON.stringify(click.unsupported));
     const ranged = runtime.dosClickIsRanged(click.a);
     const d = runtime.dosClickContext(click.a, click.b, ranged, false);
-    if (ranged) throw new Error('Scalar subset excludes ranged attacks.');
     const sides = [click.a, click.b].map(unit => {
       const r = unit.dos.record, baseHP = r.hits - r.Extra_Hits;
       if (!(baseHP > 0 && unit.figs > 0)) throw new Error('Scalar subset requires positive base HP and maximum figures');
@@ -94,6 +93,12 @@ function createStudy() {
         defense:Math.max(0,spell.defense),block:runtime.dosBlockChance(spell.to_block),
         automatic:!!spell.automatic,invulnerability:spell.invulnerability?2:0};
     };
+    // BU_AttackTarget ranged arm returns before gaze/wall/melee (131:0x99329..0x9946E).
+    // The published repeat already includes its native mana/ammunition and Caster gate.
+    const volley = ranged ? plan(d.a.rtb,d.a.toHitRtb,d.bDefVsAShared,d.bToBlockVsAShared,
+      d.bInvulnBonus,d.bBlurChance,d.aTouchShared,
+      d.aHasteRangedRepeat && d.a.rtb>0,false) : null;
+    if(volley) volley.area=area(d.aImm.ranged);
     melee.area=area(d.aImm.melee); counter.area=area(d.bBlackSleep?null:d.bImm.melee);
     if(thrown) thrown.area=area(d.aImm.thrown);
     const gaze = (call,unit,kill,defense,block,inv,blur,spell,sleep) => {
@@ -109,14 +114,14 @@ function createStudy() {
     const bGaze=gaze(d.bGaze,d.b,d.bGazeKill,d.aDefVsBShared,d.aToBlockVsBShared,
       d.aInvulnBonus,d.aBlurChance,d.bImm.gaze,d.bBlackSleep);
     const wall=area(d.wallOfFire);
-    for (const p of [melee,counter,thrown,aGaze,bGaze].filter(Boolean)) {
+    for (const p of [melee,counter,thrown,aGaze,bGaze,volley].filter(Boolean)) {
       for (const probability of [p.hit,p.block,p.blur,p.touch.poisonFail,p.touch.stoningFail,
         p.touch.deathTouchFail,p.touch.dispelEvilFail,p.touch.destructionFail]) {
         if (!(probability >= 0 && probability <= 1 && Number.isInteger(probability * 512)))
           throw new Error('Non-native probability: ' + probability);
       }
     }
-    return {click,card,sides,melee,counter,thrown,aGaze,bGaze,wall,firstStrike:d.hasFirstStrike,
+    return {click,card,sides,ranged,volley,refusal:d.refusal || null,melee,counter,thrown,aGaze,bGaze,wall,firstStrike:d.hasFirstStrike,
       fear:d.aFear ? d.bPFear : 0,refused:!!d.refusal || d.aBlackSleep};
   }
   function sample(prepared, {samples=100000,seed=1,histograms=false,retain=false,auditHeals=false}={}) {
@@ -224,7 +229,11 @@ function createStudy() {
       a.set(ma.initial); b.set(mb.initial);
       thrown.fill(0); melee.fill(0); counter.fill(0);
       let fsHealing=0,fsDrain=0,wallDamage=0,gazeHealA=0,gazeHealB=0,gazeDrainA=0,gazeDrainB=0;
-      if (!prepared.refused) {
+      if (!prepared.refused && prepared.ranged) {
+        if(alive(a,ma.baseHP)>0 && remaining(b,mb.baseHP)>0) {
+          phase(prepared.volley,a,b,ma,mb,melee,true); book(b,melee);
+        }
+      } else if (!prepared.refused) {
         if (prepared.thrown) { phase(prepared.thrown,a,b,ma,mb,thrown,true); book(b,thrown); }
         if(prepared.aGaze && alive(a,ma.baseHP)>0 && remaining(b,mb.baseHP)>0) {
           phase(prepared.aGaze,a,b,ma,mb,melee,true);book(b,melee);
@@ -261,9 +270,10 @@ function createStudy() {
         }
         book(a,counter); book(b,melee);
       }
-      // Native signed category booking, rather than the sum of uncapped phase totals.
+      // Melee publishes booked signed categories; ranged publishes the raw volley accumulator
+      // before category booking (combat.js ranged arm).
       const da = Math.min(ma.cap,Math.max(0,a[6]+a[7]+a[8]+wallDamage));
-      const db = Math.min(mb.cap,Math.max(0,b[6]+b[7]+b[8]));
+      const db = Math.min(mb.cap,Math.max(0,prepared.ranged ? melee[0]+melee[1]+melee[2] : b[6]+b[7]+b[8]));
       sums[0]+=da; sums[1]+=db; squares[0]+=da*da; squares[1]+=db*db; products+=da*db;
       if (alive(a,ma.baseHP)<=0) deaths[0]++;
       if (alive(b,mb.baseHP)<=0) deaths[1]++;
@@ -273,7 +283,7 @@ function createStudy() {
       if (raw) { raw[0][i]=da; raw[1][i]=db; }
     }
     const elapsedMs = performance.now()-start;
-    return {samples,seed:initialSeed,elapsedMs,samplesPerSecond:samples*1000/elapsedMs,randomWords:draws,
+    return {refusal:prepared.refusal,samples,seed:initialSeed,elapsedMs,samplesPerSecond:samples*1000/elapsedMs,randomWords:draws,
       stateFields:FIELDS,totalHP:prepared.sides.map(m=>m.totalHP),
       stats:Array.from(sums,(sum,i)=>({mean:sum/samples,variance:samples>1?Math.max(0,(squares[i]-sum*sum/samples)/(samples-1)):null})),
       covariance:samples>1?(products-sums[0]*sums[1]/samples)/(samples-1):null,

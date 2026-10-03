@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4 | **F613** | Sample ranged attacks and all click gates. Category: other. |
-| 5 | **F614** | Finish sampler coverage and numeric safety. Needs F613. Category: other. |
+| 5 | **F614** | Finish sampler coverage and numeric safety. Category: other. |
 | 6 | **F615** | Build the mechanism-based study workload. Needs F614. Category: other. |
 | 7 | **F616** | Validate the complete sampler statistically. Needs F615. Category: other. |
 | 8 | **F617** | Measure exact versus fixed-count sampling crossover. Needs F616. Category: other. |
@@ -142,13 +141,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F613 — Sample ranged attacks and all click gates
-
-Implement physical and magical ranged attacks, native Haste resource/caster/hero gates, ranged riders and Immolation. Consume authoritative targeting, geometry, invisibility, walls, immunity and attack-selection decisions. Supported refused clicks return their proper result and reason; unsupported inputs remain unsupported. Validate both melee and ranged outputs, including deterministic and zero-damage cases.
-
 ### F614 — Finish sampler coverage and numeric safety
 
-Needs F613. Close the F610 coverage audit for every currently supported MoM 1.31 input, not just the benchmark roster. Remove prototype-only 128-die/64-table and packing/state restrictions through a safe representation, table allocation or faithful per-die fallback; preserve required native wrapping and nonwrapping HP behavior without silent clamping. Validate the default eight-die hybrid cutoff as an implementation starting point, not a settled optimum. Deliver the complete isolated Wasm sampler and diagnostic access to means, moments, total-damage histograms and relevant healing/state traces. This is matrix-sampling completeness, not implementation of the full production UI.
+Close the F610 coverage audit for every currently supported MoM 1.31 input, not just the benchmark roster. Remove prototype-only 128-die/64-table and packing/state restrictions through a safe representation, table allocation or faithful per-die fallback; preserve required native wrapping and nonwrapping HP behavior without silent clamping. Validate the default eight-die hybrid cutoff as an implementation starting point, not a settled optimum. Deliver the complete isolated Wasm sampler and diagnostic access to means, moments, total-damage histograms and relevant healing/state traces. This is matrix-sampling completeness, not implementation of the full production UI.
 
 ### F615 — Build the mechanism-based study workload
 
