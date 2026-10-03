@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F597** | Use conditional convolutions for repeated attacks, including every applicable Haste path. Needs F596. Category: other. |
 | 3 | **F598** | Extend conditional convolution and elimination across all applicable combat-phase boundaries. Needs F597. Category: other. |
 | 5 | **F600** | Schedule bounded cell batches across workers and measure complete matrices. Needs F598 and F599. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -139,17 +138,6 @@ Approved by the user, 2026-10-03. Scope: MoM 1.31 and shared infrastructure. App
 optimization generally wherever dependencies permit, rather than adding a Haste-only solver.
 Use the existing instruments and validation selection in TESTS.md. Other versions await their
 ports; any Warlord scaling estimate must be distinguished from a verified runtime.
-
-### F597 — Conditional convolution for repeated attacks
-
-Category: **other**. Needs F596. Replace outcome-pair enumeration in `repeatTouchAttack` and
-`buildMeleeTouchOutcome` with convolution conditional on the state controlling the repeat.
-Cover melee, counterattack and shared ranged/thrown/gaze repeat paths wherever applicable,
-including the different native figure-count reads and retained fear outcomes. Reuse the common
-machinery rather than introducing a separate fast path for a named unit or effect combination.
-Completion: unchanged means and full distributions, with cold/warm measurements for ordinary
-repeats and costly Life Steal/Haste cases, including `solver_profile.js`'s spearmen/Wraith case.
-Report remaining combination counts rather than attributing all cost to healing.
 
 ### F598 — Conditional convolution across combat phases
 

@@ -475,15 +475,63 @@ function addConditionalAttackGroup(groups, state, branches, figures) {
   group.branches.push(...branches);
 }
 
-// Explicitly joint transitions can be regrouped without retaining a record per draw.
-function groupAttackOutcomes(outcomes) {
+// Convolve independent damage draws once, retaining the joint category and rider
+// sums. Native records and correlated healing shifts are carried by their groups.
+function convolveAttackDistributions(first, second, meansOnly) {
+  const sums = new Map();
+  for (const a of first) for (const b of second) {
+    const sum = addAttackMetrics(a, b);
+    sum.probability = a.probability * b.probability;
+    addTouchOutcome(sums, sum, meansOnly);
+  }
+  return [...sums.values()];
+}
+
+function addAttackMetrics(first, second) {
+  const sum = {};
+  for (const key of ATTACK_OUTCOME_METRICS) sum[key] = (first[key] || 0) + (second[key] || 0);
+  sum.riders = mergeRiderMaps(first.riders, second.riders);
+  sum.sourceRiders = mergeRiderMaps(first.sourceRiders, second.sourceRiders);
+  return sum;
+}
+
+// The continuation reads only the group's state and retained figure/fear count.
+// Damage from the first call is still pending, so it does not affect that read.
+function convolveConditionalAttacks(first, continuation, kernels) {
   const groups = new Map();
-  for (const outcome of outcomes) {
-    const { state, figures, ...draw } = outcome;
-    const key = `${mom131CellStateKey(state)}|${figures === undefined ? '' : figures}`;
-    if (!groups.has(key)) addConditionalAttackGroup(groups, state,
-      [{ probability: 1, shift: {}, distribution: [] }], figures);
-    groups.get(key).branches[0].distribution.push(draw);
+  const cache = kernels?.convolutions || new WeakMap();
+  for (const prior of first.groups) {
+    const next = continuation(prior);
+    for (const after of next.groups) {
+      const branches = [];
+      for (const a of prior.branches) for (const b of after.branches) {
+        let bySecond = cache.get(a.distribution);
+        if (!bySecond) { bySecond = new WeakMap(); cache.set(a.distribution, bySecond); }
+        let distribution = bySecond.get(b.distribution);
+        if (!distribution) {
+          distribution = convolveAttackDistributions(a.distribution, b.distribution,
+            !!kernels?.meansOnly);
+          bySecond.set(b.distribution, distribution);
+        }
+        branches.push({ probability: a.probability * b.probability,
+          shift: addAttackMetrics(a.shift, b.shift), distribution });
+      }
+      addConditionalAttackGroup(groups, after.state, branches, prior.figures);
+    }
+  }
+  for (const group of groups.values()) {
+    const byDistribution = new Map();
+    for (const branch of group.branches) {
+      let shifts = byDistribution.get(branch.distribution);
+      if (!shifts) { shifts = new Map(); byDistribution.set(branch.distribution, shifts); }
+      addTouchOutcome(shifts, {...branch.shift, probability: branch.probability},
+        !!kernels?.meansOnly);
+    }
+    group.branches = [];
+    for (const [distribution, shifts] of byDistribution) for (const shift of shifts.values()) {
+      const {probability, ...metrics} = shift;
+      group.branches.push({probability, shift: metrics, distribution});
+    }
   }
   return conditionalAttackOutcomes([...groups.values()]);
 }

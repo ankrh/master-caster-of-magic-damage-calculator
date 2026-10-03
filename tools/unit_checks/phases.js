@@ -118,9 +118,77 @@ function runPhaseChecks(ctx) {
   assert(conditional.correlated && conditional.same,
     'conditional marginals preserve category, drain, healing and native-state correlations');
 
+  const repeated = evalInContext(ctx, `(() => {
+    const source = mom131CellState({damage: [0, 0, 0], front_figure_damage: 0,
+      Cur_Figures: 2, Extra_Hits: 0, hits: 4}, [2, 0, 0], {});
+    const healed = mom131CellState({...source.record, Cur_Figures: 3}, source.pending, source.heals);
+    const components = [
+      {dist: Object.assign([0.25, 0.75], {offset: -1}), category: 'normalDamage', rider: 'melee'},
+      {dist: [1 - 1e-20, 1e-20], category: 'irrecoverableDamage', rider: 'stoningTouch'},
+    ];
+    const first = assembleTouchOutcomes(components, [
+      {state: source, probability: 0.2, rawDrain: 0, healedDamage: 0},
+      {state: source, probability: 0.3, rawDrain: 2, healedDamage: 0},
+      {state: healed, probability: 0.5, rawDrain: 3, healedDamage: 2},
+    ], source, {melee: true, stoningTouch: true, lifeSteal: true}, false);
+    // The same source record can carry different retained fear counts.
+    first.groups[0].figures = 1;
+    first.groups[1].figures = 2;
+    const next = group => assembleTouchOutcomes([
+      {dist: [0.5, 0.5], category: 'normalDamage', rider: 'melee'},
+    ], [{state: group.state, probability: 1, rawDrain: group.figures,
+      healedDamage: group.state.record.Cur_Figures - 2}], group.state,
+      {melee: true, lifeSteal: true}, false);
+    let calls = 0;
+    const actual = convolveConditionalAttacks(first, group => {calls++; return next(group);},
+      createCombatKernels(false));
+    const joint = outcomes => {
+      const map = new Map();
+      for (const o of outcomes) {
+        const key = JSON.stringify([mom131CellStateKey(o.state), o.figures,
+          ...ATTACK_OUTCOME_METRICS.map(k => o[k] || 0),
+          ...TOUCH_RIDER_KEYS.map(k => o.riders[k] || 0),
+          ...SOURCE_RIDER_KEYS.map(k => o.sourceRiders[k] || 0)]);
+        map.set(key, (map.get(key) || 0) + o.probability);
+      }
+      return map;
+    };
+    const expanded = [];
+    for (const a of first) for (const b of next(a)) {
+      expanded.push({state: b.state, figures: a.figures,
+        probability: a.probability * b.probability,
+        damage: a.damage + b.damage, normalDamage: a.normalDamage + b.normalDamage,
+        undeadDamage: a.undeadDamage + b.undeadDamage,
+        irrecoverableDamage: a.irrecoverableDamage + b.irrecoverableDamage,
+        rawDrain: a.rawDrain + b.rawDrain, healedDamage: a.healedDamage + b.healedDamage,
+        riders: mergeRiderMaps(a.riders, b.riders),
+        sourceRiders: mergeRiderMaps(a.sourceRiders, b.sourceRiders)});
+    }
+    const expected = joint(expanded), observed = joint(actual);
+    return {calls, groups: first.groups.length,
+      same: expected.size === observed.size && [...expected].every(([key, p]) =>
+        Math.abs(observed.get(key) - p) <= Math.abs(p) * 1e-12),
+      tiny: [...observed.values()].some(p => p > 0 && p < 1e-20)};
+  })()`);
+  assertEqual(repeated.calls, repeated.groups, 'repeats resolve once per native state and fear group');
+  assert(repeated.same && repeated.tiny,
+    'conditional convolution preserves the full state/category/fear/rider joint and tiny signed outcomes');
+
   // Output-mode equivalence is a solver property: synthetic kernels isolate history
   // weighting, native signed category stores, caps and terminal variable elimination.
   const terminalModes = evalInContext(ctx, `(() => {
+    function groupAttackOutcomes(outcomes) {
+      const groups = new Map();
+      for (const outcome of outcomes) {
+        const { state, figures, ...draw } = outcome;
+        const key = \`\${mom131CellStateKey(state)}|\${figures === undefined ? '' : figures}\`;
+        if (!groups.has(key)) addConditionalAttackGroup(groups, state,
+          [{ probability: 1, shift: {}, distribution: [] }], figures);
+        groups.get(key).branches[0].distribution.push(draw);
+      }
+      return conditionalAttackOutcomes([...groups.values()]);
+    }
+
     const record = { damage: [0, 0, 0], front_figure_damage: 0,
       Cur_Figures: 2, Extra_Hits: 0, hits: 4 };
     const a = mom131CellState(record, [32760, -32760, 0], {});

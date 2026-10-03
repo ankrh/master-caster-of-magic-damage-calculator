@@ -87,7 +87,8 @@ function addRiderValue(riders, key, amount) {
 // identified separately from their mutable combat records; equal records from two
 // preparations need not have the same native healing continuation.
 function createCombatKernels(meansOnly) {
-  return { meansOnly, attacks: new Map(), sources: new WeakMap(), nextSource: 0 };
+  return { meansOnly, attacks: new Map(), sources: new WeakMap(), nextSource: 0,
+    independent: new Map(), convolutions: new WeakMap() };
 }
 
 function cachedCombatAttack(spec, name, args, compute) {
@@ -112,10 +113,16 @@ function cachedCombatAttack(spec, name, args, compute) {
 
 // Both output modes consume the same independent rolls. Only the full result needs
 // their separate rider histories; means retain the native categories and healed record.
-function assembleTouchOutcomes(components, heals, sourceState, present, meansOnly) {
+function assembleTouchOutcomes(components, heals, sourceState, present, meansOnly, kernels) {
+  const independentKey = kernels ? JSON.stringify([
+    components.map(({dist, category, rider}) =>
+      [dist, distributionOffset(dist), category, meansOnly ? null : rider]),
+    meansOnly ? null : [...TOUCH_RIDER_KEYS, ...SOURCE_RIDER_KEYS].filter(key => present[key]),
+  ]) : null;
+  const cached = kernels?.independent.get(independentKey);
   const zeroRiders = {};
   if (!meansOnly) for (const key of TOUCH_RIDER_KEYS) if (present[key]) zeroRiders[key] = 0;
-  if (meansOnly) {
+  if (meansOnly && !cached) {
     const buckets = new Map();
     for (const {dist, category} of components) {
       buckets.set(category, convolveDists(buckets.get(category) || [1], dist));
@@ -126,7 +133,8 @@ function assembleTouchOutcomes(components, heals, sourceState, present, meansOnl
     normalDamage: 0, undeadDamage: 0, irrecoverableDamage: 0,
     rawDrain: 0, healedDamage: 0, riders: zeroRiders,
     sourceRiders: !meansOnly && present.lifeSteal ? {lifeStealHeal: 0} : {}}];
-  for (const {dist, category, rider} of components) {
+  if (cached) outcomes = cached;
+  else for (const {dist, category, rider} of components) {
     const next = [];
     const merged = !meansOnly && outcomes.some(outcome => outcome.riders[rider] !== 0)
       ? new Map() : null;
@@ -142,6 +150,7 @@ function assembleTouchOutcomes(components, heals, sourceState, present, meansOnl
     }
     outcomes = merged ? [...merged.values()] : next;
   }
+  if (kernels && !cached) kernels.independent.set(independentKey, outcomes);
   const groups = new Map();
   if (!heals) addConditionalAttackGroup(groups, sourceState,
     [{ probability: 1, shift: {}, distribution: outcomes }]);
@@ -222,7 +231,7 @@ function buildTouchAttack(dist, atkFigs, p) {
   };
   let heals = null;
   const finish = () => collapseTouchOutcomes(assembleTouchOutcomes(components, heals,
-    p.sourceState, present, !!p.kernels?.meansOnly), !!heals, present);
+    p.sourceState, present, !!p.kernels?.meansOnly, p.kernels), !!heals, present);
   // ENGINE-CLAIM[touchStoningGazeBucket]
   // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
   // A call reaching the Stoning Gaze loop rolls over the defender's record figures and adds
@@ -328,40 +337,18 @@ function collapseTouchOutcomes(outcomes, hasLifeSteal, present) {
   };
 }
 
-// Resolve a repeat from each prior outcome's source record, accumulating both calls' riders.
+// Resolve each continuation once per source state, then convolve its conditional damage.
 function repeatTouchAttack(first, baseDist, atkFigs, spec) {
-  const outcomes = new Map();
   let ridersPresent = first.ridersPresent || [];
   let sourceRidersPresent = first.sourceRidersPresent || [];
-  for (const prior of first.outcomes) {
+  const outcomes = convolveConditionalAttacks(first.outcomes, prior => {
     const next = convolveTouchAttacks(baseDist, atkFigs, {...spec, sourceState: prior.state});
     ridersPresent = unionRidersPresent(ridersPresent, next.ridersPresent);
-    sourceRidersPresent = unionSourceRidersPresent(sourceRidersPresent,
-      next.sourceRidersPresent);
-    for (const after of next.outcomes) {
-      const probability = prior.probability * after.probability;
-      if (probability <= 0) continue;
-      addTouchOutcome(outcomes, combineRepeatedTouchOutcome(prior, after, probability),
-        !!spec.kernels?.meansOnly);
-    }
-  }
-  const collapsed = collapseTouchOutcomes(groupAttackOutcomes([...outcomes.values()]), spec.lifeStealMod != null, null);
+    sourceRidersPresent = unionSourceRidersPresent(sourceRidersPresent, next.sourceRidersPresent);
+    return next.outcomes;
+  }, spec.kernels);
+  const collapsed = collapseTouchOutcomes(outcomes, spec.lifeStealMod != null, null);
   return { ...collapsed, ridersPresent, sourceRidersPresent };
-}
-
-function combineRepeatedTouchOutcome(prior, after, probability) {
-  return {
-    probability,
-    state: after.state,
-    damage: prior.damage + after.damage,
-    irrecoverableDamage: prior.irrecoverableDamage + after.irrecoverableDamage,
-    undeadDamage: prior.undeadDamage + after.undeadDamage,
-    normalDamage: prior.normalDamage + after.normalDamage,
-    rawDrain: prior.rawDrain + after.rawDrain,
-    healedDamage: prior.healedDamage + after.healedDamage,
-    riders: mergeRiderMaps(prior.riders, after.riders),
-    sourceRiders: mergeRiderMaps(prior.sourceRiders, after.sourceRiders),
-  };
 }
 
 // ENGINE-CLAIM[touchRepeatFigures]
@@ -398,79 +385,46 @@ function buildMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBl
   if (maxFigs <= 0) {
     return { damageDist: [1] };
   }
-  const result = [0];
   let ridersPresent = [];
   let sourceRidersPresent = [];
-  const outcomes = new Map();
-  const firstOutcomes = [];
-  const statefulDoubleStrike = doubleStrike !== false && touchSpec.lifeStealMod !== null;
+  const first = new Map();
   const lo = fearDist ? 0 : maxFigs;
-  const resolveStrike = (k, spec) => convolveTouchAttacks(strikeDist(k), k, spec);
   const strikeDist = k => {
     if (k <= 0 || atk <= 0) return [1];
     if (isDoom) return calcDoomDist(k, atk);
     return calcTotalDamageDist(k, atk, toHit, def, toBlock, touchSpec.targetHP, defInvulnBonus,
       blurChance);
   };
+  const resolveStrike = (k, state) => {
+    const result = convolveTouchAttacks(strikeDist(k), k, {...touchSpec, sourceState: state});
+    ridersPresent = unionRidersPresent(ridersPresent, result.ridersPresent);
+    sourceRidersPresent = unionSourceRidersPresent(sourceRidersPresent, result.sourceRidersPresent);
+    return result.outcomes;
+  };
   for (let k = lo; k <= maxFigs; k++) {
     const pK = fearDist ? fearDist[k] : 1;
     if (pK <= 0) continue;
-    let tOut = resolveStrike(k, touchSpec);
-    let dist = tOut.dist;
-    if (doubleStrike && !statefulDoubleStrike && k > 0 && (atk > 0 || touchSpec.iterates)) {
-      const repeated = new Map();
-      for (const prior of tOut.outcomes) {
-        const next = resolveStrike(k, { ...touchSpec, sourceState: prior.state });
-        for (const after of next.outcomes) {
-          addTouchOutcome(repeated, combineRepeatedTouchOutcome(prior, after,
-            prior.probability * after.probability), !!touchSpec.kernels?.meansOnly);
-        }
-      }
-      tOut = { ...collapseTouchOutcomes(groupAttackOutcomes([...repeated.values()]), false, null),
-        ridersPresent: tOut.ridersPresent, sourceRidersPresent: tOut.sourceRidersPresent };
-    }
-    ridersPresent = unionRidersPresent(ridersPresent, tOut.ridersPresent);
-    sourceRidersPresent = unionSourceRidersPresent(sourceRidersPresent,
-      tOut.sourceRidersPresent);
-    if (statefulDoubleStrike) {
-      for (const outcome of tOut.outcomes) {
-        firstOutcomes.push({ ...outcome, probability: pK * outcome.probability,
-          figures: k });
-      }
-      continue;
-    }
-    dist = tOut.dist;
-    for (const group of tOut.outcomes.groups) {
-      addConditionalAttackGroup(outcomes, group.state, group.branches.map(branch => ({
+    for (const group of resolveStrike(k, touchSpec.sourceState).groups) {
+      addConditionalAttackGroup(first, group.state, group.branches.map(branch => ({
         ...branch, probability: pK * branch.probability })), k);
     }
-    for (let d = 0; d < dist.length; d++) addDistProbability(result, d + distributionOffset(dist), pK * dist[d]);
   }
-
-  if (statefulDoubleStrike) {
-    const repeatedOutcomes = new Map();
-    for (const prior of firstOutcomes) {
+  let outcomes = conditionalAttackOutcomes([...first.values()]);
+  if (doubleStrike) {
+    outcomes = convolveConditionalAttacks(outcomes, prior => {
       const k = doubleStrike === 'sameFigures' ? prior.figures
         : Math.max(0, prior.figures + prior.state.record.Cur_Figures
           - touchSpec.sourceState.record.Cur_Figures);
-      const second = resolveStrike(k, { ...touchSpec, sourceState: prior.state });
-      ridersPresent = unionRidersPresent(ridersPresent, second.ridersPresent);
-      sourceRidersPresent = unionSourceRidersPresent(sourceRidersPresent,
-        second.sourceRidersPresent);
-      for (const after of second.outcomes) {
-        const probability = prior.probability * after.probability;
-        if (probability <= 0) continue;
-        addTouchOutcome(repeatedOutcomes, combineRepeatedTouchOutcome(prior, after, probability),
-          !!touchSpec.kernels?.meansOnly);
+      // Calls without a touch loop or a conventional attack have no repeat.
+      if (touchSpec.lifeStealMod == null && !(k > 0 && (atk > 0 || touchSpec.iterates))) {
+        return conditionalAttackOutcomes([{state: prior.state,
+          branches: [{probability: 1, shift: {}, distribution: [{probability: 1}]}]}]);
       }
-    }
-    const collapsed = collapseTouchOutcomes(groupAttackOutcomes([...repeatedOutcomes.values()]),
-      touchSpec.lifeStealMod != null, null);
-    return { ...collapsed, damageDist: collapsed.dist,
-      ridersPresent, sourceRidersPresent };
+      return resolveStrike(k, prior.state);
+    }, touchSpec.kernels);
   }
-  return { damageDist: result, outcomes: conditionalAttackOutcomes([...outcomes.values()]),
-    ridersPresent, sourceRidersPresent };
+  const collapsed = collapseTouchOutcomes(outcomes, touchSpec.lifeStealMod != null, null);
+  return { ...collapsed, damageDist: collapsed.dist, ridersPresent, sourceRidersPresent };
 }
 
 // Build { atkFearedDist, defFearedDist }, or null when no fear is active.
