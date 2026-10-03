@@ -46,6 +46,36 @@ foundation's ABI is `mom131-sampler-2`; its moment accumulators are also exact d
 
 ## Coverage audit
 
+### Canonical study workload
+
+`tools/solver_mechanism_workload.js` owns the roster/effect selection, finite cell definitions
+and explicit `fit`/`held-out` membership for the statistical, crossover, selector and matrix
+uncertainty studies. `fear` is Cloak of Fear; `ccFireBreath` and `ccFlight` are the named Chaos
+Channels outcomes. `createWorkload()` returns `rows`, membership hashes and `prepareCell(row)`.
+Pass its returned input to `study.prepareInput(input)` for sampling and `workload.exact(input,
+'means'|'full')` for the production exact solver. Both consume the identical prepared click;
+the full mode includes total distributions. Bound expensive exact calls in a worker.
+
+`node tools/solver_mechanism_workload.js [samples=256]` reports a fixed-seed admission and
+branch census. It compiles with `COVERAGE=1`; normal timing builds compile the counters out.
+Request outcomes retain refused casts, and optional production write traces expose the
+changed fields and their sites through `admission(input)`. The census emits write digests/sites,
+prepared combat plans, initial health states, explicit geometry, refused requests/clicks and
+executed sampler branches. These are observations, not assertions or an independent game oracle.
+Use the plans and paired controls for effects that modify a shared branch rather than add one.
+
+Unenchanted reverse matchups against flying units retain their native refusal; separate
+CC Flight controls reach those defenders. Both healing directions have reachable full,
+front-injured and missing-figure cases. City controls distinguish crossing, same-side placement,
+flight and True Sight; flight alone does not bypass Wall of Darkness. Immunity controls keep
+an admitted protection separate from its suppressed rider. Native numeric and poison count
+boundaries include both sides of the eight-die cutoff and 128-die table limit.
+
+Held-out cells are preselected in source before selector fitting. Admission/branch checks may
+inspect them; their timings and statistical errors must remain excluded from selector tuning.
+Record both membership hashes with every later result. The workload's coverage census does not
+establish statistical accuracy or exact tractability; those are measured by the later studies.
+
 Admission remains owned by `DOS_SUPPORT_TABLES`, `dos_translate.js`, `dos_run.js` and the
 published calls. Roster/custom identity, numeric controls, hero talents, wizard/city effects,
 request admission/order and spell modifiers all become these same records/calls. The sampler

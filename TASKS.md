@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **F615** | Build the mechanism-based study workload. Category: other. |
-| 7 | **F616** | Validate the complete sampler statistically. Needs F615. Category: other. |
+| 7 | **F616** | Validate the complete sampler statistically. Category: other. |
 | 8 | **F617** | Measure exact versus fixed-count sampling crossover. Needs F616. Category: other. |
 | 9 | **F618** | Derive and validate per-cell solver selection. Needs F617. Category: other. |
 | 10 | **F619** | Measure matrix uncertainty at fixed sample counts. Needs F618. Category: other. |
@@ -140,13 +139,9 @@ functioning 1.31 calculator.
 
 Planned at the user’s request on 2026-10-03. All rows are category **other**, scoped to isolated study instruments. Complete the sampler before crossover and uncertainty measurements. Use fixed sample counts; uncertainty does not determine stopping. Production remains exact during this study.
 
-### F615 — Build the mechanism-based study workload
-
-Create one canonical instrument workload using the unit and enchantment selection below, with unenchanted controls, isolated effects and targeted interactions. Verify that each intended effect actually lands and its combat branch executes; record refused/immune controls separately. Include full health, front-figure injury and missing figures for healing; low/ordinary resistance; a small Lionheart/Iron Skin/Berserk stat sweep; and custom numeric/batch-size boundaries. Preselect additional roster/effect combinations as a held-out validation set. Use the same prepared cell inputs for exact and sampled runs.
-
 ### F616 — Validate the complete sampler statistically
 
-Needs F615. Compare all mechanism families against exact means, variances and total-damage distributions where tractable, across independent fixed seeds. Use native transition-level checks and reduced tractable counterparts for cells whose full exact calculation is impractical; state remaining evidence limits. Check deterministic results, healing/state transitions, binomial table accuracy, reproducibility and uninterrupted versus chunked runs. Report statistical discrepancies with multiplicity in mind; fix defects before timing. Keep measurements in instruments and delete temporary assertion scaffolding when this task closes; follow TESTS.md.
+Use the canonical workload in `tools/solver_mechanism_workload.js`. Compare all mechanism families against exact means, variances and total-damage distributions where tractable, across independent fixed seeds. Use native transition-level checks and reduced tractable counterparts for cells whose full exact calculation is impractical; state remaining evidence limits. Check deterministic results, healing/state transitions, binomial table accuracy, reproducibility and uninterrupted versus chunked runs. Report statistical discrepancies with multiplicity in mind; fix defects before timing. Keep measurements in instruments and delete temporary assertion scaffolding when this task closes; follow TESTS.md.
 
 ### F617 — Measure exact versus fixed-count sampling crossover
 
@@ -163,15 +158,6 @@ Needs F618. Run repeated fixed-seed matrices through the experimental selector f
 ### F620 — Recommend the matrix policy from the study
 
 Needs F619. Present the measured speed/uncertainty tradeoff, recommended fixed sample count and crossover rule, scope limitations, and whether hybrid batch cutoff eight should remain. Let the user choose the uncertainty tradeoff. Do not integrate sampling into the shipping matrix under this task; any later integration must separately address the exact-only contract and how sampled results are presented.
-
-### F615 workload selection
-
-Units: High Men Spearmen, High Men Swordsmen, Berserkers, Paladins, High Men Pikemen, Wraiths, Death Knights, Hydra, Sky Drake, Great Wyrm, Cockatrices, Gorgons, Night Stalker, Phantom Warriors, Angel, Longbowmen and High Men Magicians.
-
-Effects: Haste, Blur, Cloak of Fear, Black Sleep, Immolation, Chaos Channels Fire Breath, Invulnerability, Wraith Form, Holy Weapon, Magic Immunity, Righteousness, Black Channels, Invisibility, True Sight, Guardian Wind, Wall of Fire and Wall of Darkness. State city/crossing geometry explicitly. Use CC Flight or appropriate innate flight as crossing/targeting controls.
-
-Targeted interactions: Wraiths + Haste against ordinary troops; Death Knights + Haste against Swordsmen/Pikemen; Berserkers + Haste against Blurred Swordsmen; Swordsmen or Paladins + Fear + Haste against Spearmen; Swordsmen + CC Fire Breath + Immolation + Haste; Gorgons/Cockatrices against ordinary versus Magic-Immune Swordsmen; Angel or Wraiths against Black-Channels Swordsmen; Longbowmen/Magicians + Haste + Immolation against ordinary, sleeping and protected targets. Exercise directional asymmetry and both damage outputs. Select discriminating pairs rather than taking the full enchantment Cartesian product.
-
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
