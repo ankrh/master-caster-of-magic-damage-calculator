@@ -319,3 +319,42 @@ collection can overshoot the deadline. The instrument logs attempted exact time 
 time separately, including every fallback. Raw logs are the OS-temp JSONL files
 `matrix-deadlines-1791068747672.jsonl` and `matrix-deadlines-1791068999716.jsonl`; their rows
 identify the full per-cell JSON files. Sampling uses its fixed budget, not an uncertainty cutoff.
+
+## Full-matrix production baseline (F621)
+
+`node tools/matrix_profile.js acceptance` freezes six MoM 1.31 workloads on production
+source `e6a8b8de82a916ade590e7a83432df9e4517da2c`: unenchanted; Haste on both sides;
+and attacker Haste + Flame Blade against defender Bless + Stone Skin. Each runs melee and
+ranged (distance 2), with the complete roster and selected custom-card rows. Each case
+uses a fresh page, then closes and recalculates the matrix in that page with new workers;
+neither run reuses completed matrix cells. The default 60 ms exact deadline and 100,000
+samples per aborted cell are unchanged. Inputs and coverage are in each profile's
+`properties` and `cellCoverage` fields.
+
+Measured 2026-10-04 on an Intel i5-9400F, Chrome 154.0.8037.93, six workers. Time is
+from Calculate until the full table is rendered and two animation frames have passed.
+Fresh-page navigation, measured separately, was 599–676 ms. The cold and same-page
+times below are independent complete calculations, not cached renders.
+
+| Matrix | Cells | Fresh / same-page (s) | Exact / sampled | Unsupported / refused |
+|---|---:|---:|---:|---:|
+| Melee, unenchanted | 184×184 | 14.08 / 13.05 | 25,449 / 151 | 8,256 / 2,955 |
+| Melee, Haste | 184×184 | 23.68 / 21.93 | 25,342–25,358 / 242–258 | 8,256 / 2,955 |
+| Melee, mixed | 184×184 | 23.90 / 22.56 | 25,301–25,331 / 269–299 | 8,256 / 2,955 |
+| Ranged, unenchanted | 82×184 | 4.74 / 4.67 | 9,280 / 0 | 5,808 / 673 |
+| Ranged, Haste | 82×184 | 4.90 / 4.84 | 9,280 / 0 | 5,808 / 673 |
+| Ranged, mixed | 82×184 | 5.18 / 5.05 | 9,280 / 0 | 5,808 / 673 |
+
+Refused cells are a subset of calculated cells, not additional omitted cells. The
+unsupported count is unchanged by the enchantments. The comparable profiles, including
+all timing categories and case properties, are in `Reference docs/Matrix performance baseline.json`.
+
+For the fresh melee runs, main-thread preparation took 1.13–1.18 s, worker-startup
+elapsed time 2.26–2.52 s, and table rendering 0.17–0.19 s. Summed across six workers,
+successful exact work took 21.1 / 54.9 / 53.8 s (unenchanted / Haste / mixed), aborted
+exact work 9.3 / 15.8 / 18.5 s, and fallback sampling 9.6 / 26.5 / 28.7 s. Worker
+import and prepared-state restore were 0.92–1.07 s and 2.25–3.49 s summed. Main-thread
+`postMessage` calls cost 1.05–1.61 s summed across workers; time between posting and
+receiving outside worker handlers cost 0.65–2.24 s summed. Lazy sampler WASM initialization was
+9–32 ms summed when fallback ran. These summed categories overlap across workers and
+must not be added to the elapsed time.

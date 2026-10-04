@@ -1,0 +1,2414 @@
+{
+  "workload": "mom_1.31-full-matrix",
+  "cases": [
+    {
+      "setting": "default",
+      "matrixMode": "melee"
+    },
+    {
+      "setting": "default",
+      "matrixMode": "ranged"
+    },
+    {
+      "setting": "haste",
+      "matrixMode": "melee"
+    },
+    {
+      "setting": "haste",
+      "matrixMode": "ranged"
+    },
+    {
+      "setting": "mixed",
+      "matrixMode": "melee"
+    },
+    {
+      "setting": "mixed",
+      "matrixMode": "ranged"
+    }
+  ],
+  "runs": [
+    {
+      "matrixMode": "melee",
+      "setting": "default",
+      "startup": "fresh-page",
+      "profile": {
+        "start": 885.8000000119209,
+        "lastLog": 14414.100000023842,
+        "postMs": 1610.2999996244907,
+        "renderMs": 169.10000002384186,
+        "workerResolveMs": 30427.59999898076,
+        "workerHandlerMs": 57129.09999898076,
+        "workerRoundTripMs": 59367.19999948144,
+        "workerMessageMs": 2239.8000005185604,
+        "exactSuccessMs": 21114.49999895692,
+        "exactSuccessCells": 25449,
+        "exactAbortedMs": 9313.100000023842,
+        "exactAbortedCells": 151,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 8256,
+        "refusedCells": 2955,
+        "workerCells": 25600,
+        "batchesDone": 4232,
+        "completedCells": 33856,
+        "workerQueryMs": 16874.399999588728,
+        "workerQueries": 33856,
+        "workerImportMs": 946.4000000059605,
+        "workerRestoreMs": 3469.699999988079,
+        "workerStartupMs": [
+          1930.199999988079,
+          1694.5,
+          2385.399999976158,
+          1078.5999999940395,
+          1596.699999988079,
+          1459
+        ],
+        "slowResolution": [
+          {
+            "cell": 28025,
+            "ms": 85.40000000596046,
+            "a": "Death Knights",
+            "b": "Pegasai"
+          },
+          {
+            "cell": 28057,
+            "ms": 84.2000000178814,
+            "a": "Death Knights",
+            "b": "Orc Swordsmen"
+          },
+          {
+            "cell": 6776,
+            "ms": 82.69999998807907,
+            "a": "Barbarian Swordsmen",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 29427,
+            "ms": 74.39999997615814,
+            "a": "Chimera",
+            "b": "Gorgons"
+          },
+          {
+            "cell": 21312,
+            "ms": 72.60000002384186,
+            "a": "Draconian Spearmen",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 28101,
+            "ms": 70.59999999403954,
+            "a": "Death Knights",
+            "b": "War Trolls"
+          },
+          {
+            "cell": 28050,
+            "ms": 69.30000001192093,
+            "a": "Death Knights",
+            "b": "Horsebowmen"
+          },
+          {
+            "cell": 21680,
+            "ms": 68.19999998807907,
+            "a": "Draconian Swordsmen",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 28040,
+            "ms": 67.09999999403954,
+            "a": "Death Knights",
+            "b": "Stag Beetle"
+          },
+          {
+            "cell": 28048,
+            "ms": 66.09999999403954,
+            "a": "Death Knights",
+            "b": "Nomad Swordsmen"
+          },
+          {
+            "cell": 28104,
+            "ms": 65.7999999821186,
+            "a": "Death Knights",
+            "b": "Trireme"
+          },
+          {
+            "cell": 28062,
+            "ms": 65,
+            "a": "Death Knights",
+            "b": "Orc Shaman"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 9555.600000023842,
+        "wasmStartupMs": 12.900000035762787,
+        "sampledCells": 151,
+        "longTasks": [
+          2748,
+          466,
+          82
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 368,
+            "ms": 284.69999998807907
+          },
+          "dosPrepareUnit": {
+            "calls": 368,
+            "ms": 905.5000002980232
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 68.30000001192093
+          },
+          "dosMatchPreparedUnits": {
+            "calls": 1,
+            "ms": 0.7999999821186066
+          },
+          "dosCombatUnitViews": {
+            "calls": 1,
+            "ms": 0
+          }
+        },
+        "heartbeatMaxMs": 2759.9000000059605,
+        "feedbackMs": 4.199999988079071,
+        "buildStart": 898.5,
+        "buildEnd": 14416.90000000596,
+        "firstWorkerAt": 2073.600000023842,
+        "lastWorkerReadyAt": 4590.300000011921,
+        "dimensions": [
+          184,
+          184
+        ],
+        "totalCells": 33856,
+        "totalMs": 14079.59999999404,
+        "preparationMs": 1175.1000000238419,
+        "workerStartupElapsedMs": 2516.699999988079,
+        "buildMs": 13518.40000000596,
+        "mainOtherMs": 392.0999999642372,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [],
+          "b": [],
+          "global": [],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 33856,
+          "unsupported": 8256,
+          "refused": 2955,
+          "exact": 25449,
+          "sampled": 151,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 181.19999998807907,
+        "cachedFilterMs": 4.100000023841858,
+        "filteredDimensions": [
+          14,
+          14
+        ]
+      },
+      "freshPageLoadMs": 663
+    },
+    {
+      "matrixMode": "melee",
+      "setting": "default",
+      "startup": "same-page",
+      "profile": {
+        "start": 15220.100000023842,
+        "lastLog": 27768.30000001192,
+        "postMs": 1519.6000001728535,
+        "renderMs": 152.80000001192093,
+        "workerResolveMs": 28288.799999922514,
+        "workerHandlerMs": 53458.50000068545,
+        "workerRoundTripMs": 55141.90000000596,
+        "workerMessageMs": 1685.199999332428,
+        "exactSuccessMs": 19041.299999833107,
+        "exactSuccessCells": 25449,
+        "exactAbortedMs": 9247.500000089407,
+        "exactAbortedCells": 151,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 8256,
+        "refusedCells": 2955,
+        "workerCells": 25600,
+        "batchesDone": 4232,
+        "completedCells": 33856,
+        "workerQueryMs": 15815.300001472235,
+        "workerQueries": 33856,
+        "workerImportMs": 1226.9999999403954,
+        "workerRestoreMs": 2960.600000053644,
+        "workerStartupMs": [
+          2131,
+          1155.1000000238419,
+          947.3000000119209,
+          1720,
+          1974.5,
+          1552.7000000178814
+        ],
+        "slowResolution": [
+          {
+            "cell": 29416,
+            "ms": 79.39999997615814,
+            "a": "Chimera",
+            "b": "Chaos Spawn"
+          },
+          {
+            "cell": 28080,
+            "ms": 76.59999999403954,
+            "a": "Death Knights",
+            "b": "Nightmares"
+          },
+          {
+            "cell": 28015,
+            "ms": 75.40000000596046,
+            "a": "Death Knights",
+            "b": "Halfling Swordsmen"
+          },
+          {
+            "cell": 28124,
+            "ms": 73.30000001192093,
+            "a": "Death Knights",
+            "b": "Fire Giant"
+          },
+          {
+            "cell": 28038,
+            "ms": 68.40000000596046,
+            "a": "Death Knights",
+            "b": "Klackon Halberdiers"
+          },
+          {
+            "cell": 28064,
+            "ms": 66.59999999403954,
+            "a": "Death Knights",
+            "b": "Wyvern Riders"
+          },
+          {
+            "cell": 7328,
+            "ms": 65,
+            "a": "Barbarian Cavalry",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 335,
+            "ms": 64.59999999403954,
+            "a": "Barbarian",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 28034,
+            "ms": 64.59999999403954,
+            "a": "Death Knights",
+            "b": "High Men Magicians"
+          },
+          {
+            "cell": 28079,
+            "ms": 64.40000000596046,
+            "a": "Death Knights",
+            "b": "Nightblades"
+          },
+          {
+            "cell": 28042,
+            "ms": 64.39999997615814,
+            "a": "Death Knights",
+            "b": "Lizardman Swordsmen"
+          },
+          {
+            "cell": 28130,
+            "ms": 64.30000001192093,
+            "a": "Death Knights",
+            "b": "Hydra"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 9123.199999839067,
+        "wasmStartupMs": 16.200000017881393,
+        "sampledCells": 151,
+        "longTasks": [
+          2524,
+          415,
+          82
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 366,
+            "ms": 250.79999977350235
+          },
+          "dosPrepareUnit": {
+            "calls": 366,
+            "ms": 805.7000000476837
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 64.5
+          }
+        },
+        "heartbeatMaxMs": 2543.7999999821186,
+        "feedbackMs": 2.7999999821186066,
+        "buildStart": 15238.700000017881,
+        "buildEnd": 27771,
+        "firstWorkerAt": 16282.200000017881,
+        "lastWorkerReadyAt": 18579.70000001788,
+        "dimensions": [
+          184,
+          184
+        ],
+        "totalCells": 33856,
+        "totalMs": 13050.299999982119,
+        "preparationMs": 1043.5,
+        "workerStartupElapsedMs": 2297.5,
+        "buildMs": 12532.299999982119,
+        "mainOtherMs": 365.19999998807907,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [],
+          "b": [],
+          "global": [],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 33856,
+          "unsupported": 8256,
+          "refused": 2955,
+          "exact": 25449,
+          "sampled": 151,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 191,
+        "cachedFilterMs": 5,
+        "filteredDimensions": [
+          14,
+          14
+        ]
+      },
+      "freshPageLoadMs": null
+    },
+    {
+      "matrixMode": "ranged",
+      "setting": "default",
+      "startup": "fresh-page",
+      "profile": {
+        "start": 810.8000000119209,
+        "lastLog": 5270.800000011921,
+        "postMs": 1050.0000002086163,
+        "renderMs": 79.5,
+        "workerResolveMs": 2599.199999153614,
+        "workerHandlerMs": 9857.899999290705,
+        "workerRoundTripMs": 10503.69999948144,
+        "workerMessageMs": 646.8000001311302,
+        "exactSuccessMs": 2599.199999153614,
+        "exactSuccessCells": 9280,
+        "exactAbortedMs": 0,
+        "exactAbortedCells": 0,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 5808,
+        "refusedCells": 673,
+        "workerCells": 9280,
+        "batchesDone": 1886,
+        "completedCells": 15088,
+        "workerQueryMs": 7137.300000041723,
+        "workerQueries": 15088,
+        "workerImportMs": 1064.7999999821186,
+        "workerRestoreMs": 2227,
+        "workerStartupMs": [
+          1183.1000000238419,
+          1358.300000011921,
+          1660.800000011921,
+          1151.5999999940395,
+          1000.3000000119209,
+          835.7000000178814
+        ],
+        "slowResolution": [
+          {
+            "cell": 11572,
+            "ms": 39.19999998807907,
+            "a": "Warlocks",
+            "b": "War Bears"
+          },
+          {
+            "cell": 14612,
+            "ms": 38.30000001192093,
+            "a": "Storm Giant",
+            "b": "Lizardman Shaman"
+          },
+          {
+            "cell": 11909,
+            "ms": 34.5,
+            "a": "Draconian Shaman",
+            "b": "War Trolls"
+          },
+          {
+            "cell": 13694,
+            "ms": 30.19999998807907,
+            "a": "Fire Giant",
+            "b": "Dragon Turtle"
+          },
+          {
+            "cell": 13433,
+            "ms": 30.100000023841858,
+            "a": "Demon Lord",
+            "b": "Barbarian"
+          },
+          {
+            "cell": 9253,
+            "ms": 29.900000005960464,
+            "a": "Orc Shaman",
+            "b": "High Elf Halberdiers"
+          },
+          {
+            "cell": 10889,
+            "ms": 22.19999998807907,
+            "a": "Dark Elf Cavalry",
+            "b": "Chaos Warrior"
+          },
+          {
+            "cell": 8752,
+            "ms": 19.099999994039536,
+            "a": "Nomad Magicians",
+            "b": "Manticores"
+          },
+          {
+            "cell": 304,
+            "ms": 19,
+            "a": "Dervish",
+            "b": "Draconian Engineers"
+          },
+          {
+            "cell": 14774,
+            "ms": 18.69999998807907,
+            "a": "Djinn",
+            "b": "High Elf Cavalry"
+          },
+          {
+            "cell": 13654,
+            "ms": 17.599999994039536,
+            "a": "Fire Giant",
+            "b": "Barbarian Shaman"
+          },
+          {
+            "cell": 13536,
+            "ms": 17.400000005960464,
+            "a": "Demon Lord",
+            "b": "Manticores"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 0,
+        "wasmStartupMs": 0,
+        "sampledCells": 0,
+        "longTasks": [
+          2097,
+          226
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 368,
+            "ms": 259.60000002384186
+          },
+          "dosPrepareUnit": {
+            "calls": 368,
+            "ms": 838.6999999880791
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 44.20000001788139
+          },
+          "dosMatchPreparedUnits": {
+            "calls": 1,
+            "ms": 1.2999999821186066
+          },
+          "dosCombatUnitViews": {
+            "calls": 1,
+            "ms": 0
+          }
+        },
+        "heartbeatMaxMs": 2109.5,
+        "feedbackMs": 4.5999999940395355,
+        "buildStart": 824,
+        "buildEnd": 5272.4000000059605,
+        "firstWorkerAt": 1886.5,
+        "lastWorkerReadyAt": 3579.300000011921,
+        "dimensions": [
+          82,
+          184
+        ],
+        "totalCells": 15088,
+        "totalMs": 4736.799999982119,
+        "preparationMs": 1062.5,
+        "workerStartupElapsedMs": 1692.800000011921,
+        "buildMs": 4448.4000000059605,
+        "mainOtherMs": 208.89999997615814,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [],
+          "b": [],
+          "global": [
+            {
+              "key": "rangedDist",
+              "enabled": true,
+              "value": 2
+            }
+          ],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 15088,
+          "unsupported": 5808,
+          "refused": 673,
+          "exact": 9280,
+          "sampled": 0,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 84.19999998807907,
+        "cachedFilterMs": 2,
+        "filteredDimensions": [
+          2,
+          14
+        ]
+      },
+      "freshPageLoadMs": 599
+    },
+    {
+      "matrixMode": "ranged",
+      "setting": "default",
+      "startup": "same-page",
+      "profile": {
+        "start": 5660.4000000059605,
+        "lastLog": 10108.699999988079,
+        "postMs": 1106.499999731779,
+        "renderMs": 55,
+        "workerResolveMs": 2232.699999600649,
+        "workerHandlerMs": 8428.500000417233,
+        "workerRoundTripMs": 9320.600000023842,
+        "workerMessageMs": 892.7999996542931,
+        "exactSuccessMs": 2232.699999600649,
+        "exactSuccessCells": 9280,
+        "exactAbortedMs": 0,
+        "exactAbortedCells": 0,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 5808,
+        "refusedCells": 673,
+        "workerCells": 9280,
+        "batchesDone": 1886,
+        "completedCells": 15088,
+        "workerQueryMs": 6093.300000786781,
+        "workerQueries": 15088,
+        "workerImportMs": 1022.2000000178814,
+        "workerRestoreMs": 2430.699999988079,
+        "workerStartupMs": [
+          1415.199999988079,
+          702.5,
+          1622.0999999940395,
+          1383.699999988079,
+          1241.0999999940395,
+          1153.7999999821186
+        ],
+        "slowResolution": [
+          {
+            "cell": 953,
+            "ms": 44.599999994039536,
+            "a": "Druid",
+            "b": "Chaos Warrior"
+          },
+          {
+            "cell": 6026,
+            "ms": 36.099999994039536,
+            "a": "Gnoll Bowmen",
+            "b": "Catapult"
+          },
+          {
+            "cell": 6261,
+            "ms": 32.099999994039536,
+            "a": "Halfling Shaman",
+            "b": "Bard"
+          },
+          {
+            "cell": 8809,
+            "ms": 26.899999976158142,
+            "a": "Nomad Magicians",
+            "b": "Efreet"
+          },
+          {
+            "cell": 7529,
+            "ms": 26.100000023841858,
+            "a": "High Men Priests",
+            "b": "Basilisk"
+          },
+          {
+            "cell": 11516,
+            "ms": 23.400000005960464,
+            "a": "Warlocks",
+            "b": "Dark Elf Swordsmen"
+          },
+          {
+            "cell": 9255,
+            "ms": 18.599999994039536,
+            "a": "Orc Shaman",
+            "b": "Longbowmen"
+          },
+          {
+            "cell": 7203,
+            "ms": 15.699999988079071,
+            "a": "High Men Bowmen",
+            "b": "Priestess"
+          },
+          {
+            "cell": 9032,
+            "ms": 15.400000005960464,
+            "a": "Orc Bowmen",
+            "b": "Ranger"
+          },
+          {
+            "cell": 13437,
+            "ms": 15,
+            "a": "Demon Lord",
+            "b": "Bard"
+          },
+          {
+            "cell": 7676,
+            "ms": 14.199999988079071,
+            "a": "High Men Magicians",
+            "b": "Troll Halberdiers"
+          },
+          {
+            "cell": 14148,
+            "ms": 14.100000023841858,
+            "a": "Sprites",
+            "b": "War Bears"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 0,
+        "wasmStartupMs": 0,
+        "sampledCells": 0,
+        "longTasks": [
+          2145,
+          163,
+          50
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 366,
+            "ms": 258.10000017285347
+          },
+          "dosPrepareUnit": {
+            "calls": 366,
+            "ms": 827.9999999403954
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 46.29999998211861
+          }
+        },
+        "heartbeatMaxMs": 2176.7999999821186,
+        "feedbackMs": 131,
+        "buildStart": 5796.699999988079,
+        "buildEnd": 10109.59999999404,
+        "firstWorkerAt": 6847.9000000059605,
+        "lastWorkerReadyAt": 8710.199999988079,
+        "dimensions": [
+          82,
+          184
+        ],
+        "totalCells": 15088,
+        "totalMs": 4666,
+        "preparationMs": 1051.2000000178814,
+        "workerStartupElapsedMs": 1862.2999999821186,
+        "buildMs": 4312.9000000059605,
+        "mainOtherMs": 298.09999999403954,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [],
+          "b": [],
+          "global": [
+            {
+              "key": "rangedDist",
+              "enabled": true,
+              "value": 2
+            }
+          ],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 15088,
+          "unsupported": 5808,
+          "refused": 673,
+          "exact": 9280,
+          "sampled": 0,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 63.19999998807907,
+        "cachedFilterMs": 2,
+        "filteredDimensions": [
+          2,
+          14
+        ]
+      },
+      "freshPageLoadMs": null
+    },
+    {
+      "matrixMode": "melee",
+      "setting": "haste",
+      "startup": "fresh-page",
+      "profile": {
+        "start": 892.7999999821186,
+        "lastLog": 23968,
+        "postMs": 1547.6999998688698,
+        "renderMs": 174.80000001192093,
+        "workerResolveMs": 70742.79999750853,
+        "workerHandlerMs": 114369.39999949932,
+        "workerRoundTripMs": 116457.69999966025,
+        "workerMessageMs": 2090.2000001072884,
+        "exactSuccessMs": 54917.19999754429,
+        "exactSuccessCells": 25342,
+        "exactAbortedMs": 15825.599999964237,
+        "exactAbortedCells": 258,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 8256,
+        "refusedCells": 2955,
+        "workerCells": 25600,
+        "batchesDone": 4232,
+        "completedCells": 33856,
+        "workerQueryMs": 16781.600001901388,
+        "workerQueries": 33856,
+        "workerImportMs": 994.9000000059605,
+        "workerRestoreMs": 3487.7000000476837,
+        "workerStartupMs": [
+          1907.800000011921,
+          1680.5999999940395,
+          2306.199999988079,
+          1601.2000000178814,
+          1384.9000000059605,
+          1167.699999988079
+        ],
+        "slowResolution": [
+          {
+            "cell": 8063,
+            "ms": 88.09999999403954,
+            "a": "Gnoll Bowmen",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 22047,
+            "ms": 86,
+            "a": "Draconian Halberdiers",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 28076,
+            "ms": 85.5,
+            "a": "Death Knights",
+            "b": "Dark Elf Swordsmen"
+          },
+          {
+            "cell": 21320,
+            "ms": 84.5,
+            "a": "Draconian Spearmen",
+            "b": "Chaos Spawn"
+          },
+          {
+            "cell": 21311,
+            "ms": 84.30000001192093,
+            "a": "Draconian Spearmen",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 6611,
+            "ms": 78.89999997615814,
+            "a": "Barbarian Spearmen",
+            "b": "Gorgons"
+          },
+          {
+            "cell": 21699,
+            "ms": 77.09999999403954,
+            "a": "Draconian Swordsmen",
+            "b": "Gorgons"
+          },
+          {
+            "cell": 6592,
+            "ms": 75.90000000596046,
+            "a": "Barbarian Spearmen",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 7327,
+            "ms": 72.09999999403954,
+            "a": "Barbarian Cavalry",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 7511,
+            "ms": 71.89999997615814,
+            "a": "Berserkers",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 27817,
+            "ms": 71,
+            "a": "Wraiths",
+            "b": "Chaos Warrior"
+          },
+          {
+            "cell": 6777,
+            "ms": 70.10000002384186,
+            "a": "Barbarian Swordsmen",
+            "b": "Demon Lord"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 26548.900000065565,
+        "wasmStartupMs": 14.999999970197678,
+        "sampledCells": 258,
+        "longTasks": [
+          2645,
+          512,
+          92
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 368,
+            "ms": 277.1000001132488
+          },
+          "dosPrepareUnit": {
+            "calls": 368,
+            "ms": 883.8000000417233
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 64
+          },
+          "dosMatchPreparedUnits": {
+            "calls": 1,
+            "ms": 0.9000000059604645
+          },
+          "dosCombatUnitViews": {
+            "calls": 1,
+            "ms": 0
+          }
+        },
+        "heartbeatMaxMs": 2657.100000023842,
+        "feedbackMs": 4.5,
+        "buildStart": 906.0999999940395,
+        "buildEnd": 23970.19999998808,
+        "firstWorkerAt": 2039.5,
+        "lastWorkerReadyAt": 4461.699999988079,
+        "dimensions": [
+          184,
+          184
+        ],
+        "totalCells": 33856,
+        "totalMs": 23683.90000000596,
+        "preparationMs": 1133.4000000059605,
+        "workerStartupElapsedMs": 2422.199999988079,
+        "buildMs": 23064.09999999404,
+        "mainOtherMs": 445,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 33856,
+          "unsupported": 8256,
+          "refused": 2955,
+          "exact": 25342,
+          "sampled": 258,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 195,
+        "cachedFilterMs": 4.4000000059604645,
+        "filteredDimensions": [
+          14,
+          14
+        ]
+      },
+      "freshPageLoadMs": 676
+    },
+    {
+      "matrixMode": "melee",
+      "setting": "haste",
+      "startup": "same-page",
+      "profile": {
+        "start": 24836,
+        "lastLog": 46233.40000000596,
+        "postMs": 1543.9000006318092,
+        "renderMs": 193.59999999403954,
+        "workerResolveMs": 65686.40000012517,
+        "workerHandlerMs": 105310.59999915957,
+        "workerRoundTripMs": 106899.19999989867,
+        "workerMessageMs": 1589.7000007629395,
+        "exactSuccessMs": 51032.09999996424,
+        "exactSuccessCells": 25358,
+        "exactAbortedMs": 14654.300000160933,
+        "exactAbortedCells": 242,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 8256,
+        "refusedCells": 2955,
+        "workerCells": 25600,
+        "batchesDone": 4232,
+        "completedCells": 33856,
+        "workerQueryMs": 15580.19999974966,
+        "workerQueries": 33856,
+        "workerImportMs": 1229.6999999284744,
+        "workerRestoreMs": 3266.9999999403954,
+        "workerStartupMs": [
+          1912.4000000059605,
+          2177.7999999821186,
+          1703.699999988079,
+          1112.1000000238419,
+          1631.2000000178814,
+          1388.8999999761581
+        ],
+        "slowResolution": [
+          {
+            "cell": 6592,
+            "ms": 71.59999999403954,
+            "a": "Barbarian Spearmen",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 27978,
+            "ms": 69.30000001192093,
+            "a": "Death Knights",
+            "b": "Druid"
+          },
+          {
+            "cell": 16159,
+            "ms": 68.5,
+            "a": "Griffins",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 28019,
+            "ms": 68.10000002384186,
+            "a": "Death Knights",
+            "b": "High Elf Spearmen"
+          },
+          {
+            "cell": 13401,
+            "ms": 67.2000000178814,
+            "a": "Stag Beetle",
+            "b": "Demon Lord"
+          },
+          {
+            "cell": 336,
+            "ms": 65.90000000596046,
+            "a": "Barbarian",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 27955,
+            "ms": 65,
+            "a": "Wraiths",
+            "b": "Gorgons"
+          },
+          {
+            "cell": 22231,
+            "ms": 64.2000000178814,
+            "a": "Draconian Engineers",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 28142,
+            "ms": 64.19999998807907,
+            "a": "Death Knights",
+            "b": "Great Wyrm"
+          },
+          {
+            "cell": 7511,
+            "ms": 64.10000002384186,
+            "a": "Berserkers",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 21320,
+            "ms": 63.89999997615814,
+            "a": "Draconian Spearmen",
+            "b": "Chaos Spawn"
+          },
+          {
+            "cell": 28053,
+            "ms": 63.29999998211861,
+            "a": "Death Knights",
+            "b": "Nomad Magicians"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 23800.699999928474,
+        "wasmStartupMs": 9.499999970197678,
+        "sampledCells": 242,
+        "longTasks": [
+          2576,
+          446,
+          83
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 366,
+            "ms": 254.99999967217445
+          },
+          "dosPrepareUnit": {
+            "calls": 366,
+            "ms": 829.4000000357628
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 65.5
+          }
+        },
+        "heartbeatMaxMs": 2596.5,
+        "feedbackMs": 3.4000000059604645,
+        "buildStart": 24856.69999998808,
+        "buildEnd": 46236.19999998808,
+        "firstWorkerAt": 25926.5,
+        "lastWorkerReadyAt": 28322.79999998212,
+        "dimensions": [
+          184,
+          184
+        ],
+        "totalCells": 33856,
+        "totalMs": 21930.29999998212,
+        "preparationMs": 1069.800000011921,
+        "workerStartupElapsedMs": 2396.2999999821186,
+        "buildMs": 21379.5,
+        "mainOtherMs": 357.19999998807907,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 33856,
+          "unsupported": 8256,
+          "refused": 2955,
+          "exact": 25358,
+          "sampled": 242,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 184.7999999821186,
+        "cachedFilterMs": 4.600000023841858,
+        "filteredDimensions": [
+          14,
+          14
+        ]
+      },
+      "freshPageLoadMs": null
+    },
+    {
+      "matrixMode": "ranged",
+      "setting": "haste",
+      "startup": "fresh-page",
+      "profile": {
+        "start": 800.2999999821186,
+        "lastLog": 5457.5999999940395,
+        "postMs": 1055.5999998152256,
+        "renderMs": 68.59999999403954,
+        "workerResolveMs": 4602.800000041723,
+        "workerHandlerMs": 11080.900000065565,
+        "workerRoundTripMs": 11992.40000012517,
+        "workerMessageMs": 912.2000000476837,
+        "exactSuccessMs": 4602.800000041723,
+        "exactSuccessCells": 9280,
+        "exactAbortedMs": 0,
+        "exactAbortedCells": 0,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 5808,
+        "refusedCells": 673,
+        "workerCells": 9280,
+        "batchesDone": 1886,
+        "completedCells": 15088,
+        "workerQueryMs": 6356.000000149012,
+        "workerQueries": 15088,
+        "workerImportMs": 927.5000000298023,
+        "workerRestoreMs": 1967.2000000476837,
+        "workerStartupMs": [
+          1531.7000000178814,
+          1363.2999999821186,
+          693.5999999940395,
+          1054,
+          893.9000000059605,
+          1256.800000011921
+        ],
+        "slowResolution": [
+          {
+            "cell": 13491,
+            "ms": 53,
+            "a": "Demon Lord",
+            "b": "High Men Spearmen"
+          },
+          {
+            "cell": 13436,
+            "ms": 46.19999998807907,
+            "a": "Demon Lord",
+            "b": "Beastmaster"
+          },
+          {
+            "cell": 13484,
+            "ms": 45,
+            "a": "Demon Lord",
+            "b": "High Elf Swordsmen"
+          },
+          {
+            "cell": 13448,
+            "ms": 41.69999998807907,
+            "a": "Demon Lord",
+            "b": "Ranger"
+          },
+          {
+            "cell": 13599,
+            "ms": 36.5,
+            "a": "Demon Lord",
+            "b": "Giant Spiders"
+          },
+          {
+            "cell": 13467,
+            "ms": 33.5,
+            "a": "Demon Lord",
+            "b": "Barbarian Spearmen"
+          },
+          {
+            "cell": 13546,
+            "ms": 33.400000005960464,
+            "a": "Demon Lord",
+            "b": "Warlocks"
+          },
+          {
+            "cell": 13405,
+            "ms": 33.39999997615814,
+            "a": "Shadow Demons",
+            "b": "Gargoyles"
+          },
+          {
+            "cell": 13573,
+            "ms": 30.099999994039536,
+            "a": "Demon Lord",
+            "b": "Unicorns"
+          },
+          {
+            "cell": 14356,
+            "ms": 29.099999994039536,
+            "a": "Colossus",
+            "b": "Beastmaster"
+          },
+          {
+            "cell": 13520,
+            "ms": 28.099999994039536,
+            "a": "Demon Lord",
+            "b": "Orc Spearmen"
+          },
+          {
+            "cell": 13442,
+            "ms": 23.599999994039536,
+            "a": "Demon Lord",
+            "b": "Druid"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 0,
+        "wasmStartupMs": 0,
+        "sampledCells": 0,
+        "longTasks": [
+          2113,
+          193
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 368,
+            "ms": 263.3000003695488
+          },
+          "dosPrepareUnit": {
+            "calls": 368,
+            "ms": 847.9000000655651
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 44.099999994039536
+          },
+          "dosMatchPreparedUnits": {
+            "calls": 1,
+            "ms": 0.800000011920929
+          },
+          "dosCombatUnitViews": {
+            "calls": 1,
+            "ms": 0.09999999403953552
+          }
+        },
+        "heartbeatMaxMs": 2125.100000023842,
+        "feedbackMs": 4.600000023841858,
+        "buildStart": 813.2999999821186,
+        "buildEnd": 5459.0999999940395,
+        "firstWorkerAt": 1884.2999999821186,
+        "lastWorkerReadyAt": 3480.5,
+        "dimensions": [
+          82,
+          184
+        ],
+        "totalCells": 15088,
+        "totalMs": 4898.600000023842,
+        "preparationMs": 1071,
+        "workerStartupElapsedMs": 1596.2000000178814,
+        "buildMs": 4645.800000011921,
+        "mainOtherMs": 184.2000000178814,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [
+            {
+              "key": "rangedDist",
+              "enabled": true,
+              "value": 2
+            }
+          ],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 15088,
+          "unsupported": 5808,
+          "refused": 673,
+          "exact": 9280,
+          "sampled": 0,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 60.099999994039536,
+        "cachedFilterMs": 1.7000000178813934,
+        "filteredDimensions": [
+          2,
+          14
+        ]
+      },
+      "freshPageLoadMs": 603
+    },
+    {
+      "matrixMode": "ranged",
+      "setting": "haste",
+      "startup": "same-page",
+      "profile": {
+        "start": 5771.0999999940395,
+        "lastLog": 10403.199999988079,
+        "postMs": 1038.8999997973442,
+        "renderMs": 55.400000005960464,
+        "workerResolveMs": 4307.999999672174,
+        "workerHandlerMs": 10406.600000560284,
+        "workerRoundTripMs": 11108.800000160933,
+        "workerMessageMs": 703.099999576807,
+        "exactSuccessMs": 4307.999999672174,
+        "exactSuccessCells": 9280,
+        "exactAbortedMs": 0,
+        "exactAbortedCells": 0,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 5808,
+        "refusedCells": 673,
+        "workerCells": 9280,
+        "batchesDone": 1886,
+        "completedCells": 15088,
+        "workerQueryMs": 5992.500001132488,
+        "workerQueries": 15088,
+        "workerImportMs": 1120.9000000059605,
+        "workerRestoreMs": 2048.300000011921,
+        "workerStartupMs": [
+          842.5,
+          1561.2999999821186,
+          715.5,
+          1081.0999999940395,
+          1466.699999988079,
+          1322.8999999761581
+        ],
+        "slowResolution": [
+          {
+            "cell": 13442,
+            "ms": 38.900000005960464,
+            "a": "Demon Lord",
+            "b": "Druid"
+          },
+          {
+            "cell": 13473,
+            "ms": 34.20000001788139,
+            "a": "Demon Lord",
+            "b": "Gnoll Spearmen"
+          },
+          {
+            "cell": 13465,
+            "ms": 33.400000005960464,
+            "a": "Demon Lord",
+            "b": "Chaos Warrior"
+          },
+          {
+            "cell": 13433,
+            "ms": 27.30000001192093,
+            "a": "Demon Lord",
+            "b": "Barbarian"
+          },
+          {
+            "cell": 13525,
+            "ms": 23.200000017881393,
+            "a": "Demon Lord",
+            "b": "Orc Engineers"
+          },
+          {
+            "cell": 13552,
+            "ms": 22.400000005960464,
+            "a": "Demon Lord",
+            "b": "Draconian Engineers"
+          },
+          {
+            "cell": 13491,
+            "ms": 19.700000017881393,
+            "a": "Demon Lord",
+            "b": "High Men Spearmen"
+          },
+          {
+            "cell": 13448,
+            "ms": 17.30000001192093,
+            "a": "Demon Lord",
+            "b": "Ranger"
+          },
+          {
+            "cell": 13739,
+            "ms": 17.30000001192093,
+            "a": "Fire Giant",
+            "b": "Air Ship"
+          },
+          {
+            "cell": 13467,
+            "ms": 17.19999998807907,
+            "a": "Demon Lord",
+            "b": "Barbarian Spearmen"
+          },
+          {
+            "cell": 13493,
+            "ms": 16.900000005960464,
+            "a": "Demon Lord",
+            "b": "High Men Bowmen"
+          },
+          {
+            "cell": 7703,
+            "ms": 15.699999988079071,
+            "a": "High Men Magicians",
+            "b": "Chimera"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 0,
+        "wasmStartupMs": 0,
+        "sampledCells": 0,
+        "longTasks": [
+          2047,
+          159
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 366,
+            "ms": 250.19999986886978
+          },
+          "dosPrepareUnit": {
+            "calls": 366,
+            "ms": 802.9999997913837
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 43.099999994039536
+          }
+        },
+        "heartbeatMaxMs": 2060.399999976158,
+        "feedbackMs": 161.19999998807907,
+        "buildStart": 5938.4000000059605,
+        "buildEnd": 10404,
+        "firstWorkerAt": 6956.9000000059605,
+        "lastWorkerReadyAt": 8617.299999982119,
+        "dimensions": [
+          82,
+          184
+        ],
+        "totalCells": 15088,
+        "totalMs": 4843.300000011921,
+        "preparationMs": 1018.5,
+        "workerStartupElapsedMs": 1660.3999999761581,
+        "buildMs": 4465.5999999940395,
+        "mainOtherMs": 322.30000001192093,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [
+            {
+              "key": "rangedDist",
+              "enabled": true,
+              "value": 2
+            }
+          ],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 15088,
+          "unsupported": 5808,
+          "refused": 673,
+          "exact": 9280,
+          "sampled": 0,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 59,
+        "cachedFilterMs": 1.5,
+        "filteredDimensions": [
+          2,
+          14
+        ]
+      },
+      "freshPageLoadMs": null
+    },
+    {
+      "matrixMode": "melee",
+      "setting": "mixed",
+      "startup": "fresh-page",
+      "profile": {
+        "start": 863.0999999940395,
+        "lastLog": 24188.90000000596,
+        "postMs": 1558.3999997973442,
+        "renderMs": 185.40000000596046,
+        "workerResolveMs": 72259.10000023246,
+        "workerHandlerMs": 117198.09999844432,
+        "workerRoundTripMs": 119195.50000041723,
+        "workerMessageMs": 1999.3000019788742,
+        "exactSuccessMs": 53772.50000023842,
+        "exactSuccessCells": 25301,
+        "exactAbortedMs": 18486.59999999404,
+        "exactAbortedCells": 299,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 8256,
+        "refusedCells": 2955,
+        "workerCells": 25600,
+        "batchesDone": 4232,
+        "completedCells": 33856,
+        "workerQueryMs": 15941.59999755025,
+        "workerQueries": 33856,
+        "workerImportMs": 1043.1000000238419,
+        "workerRestoreMs": 2914.900000035763,
+        "workerStartupMs": [
+          2147.800000011921,
+          1157.9000000059605,
+          1703.0999999940395,
+          947.6999999880791,
+          2000.4000000059605,
+          1498.699999988079
+        ],
+        "slowResolution": [
+          {
+            "cell": 7185,
+            "ms": 112.40000000596046,
+            "a": "Barbarian Cavalry",
+            "b": "Thief"
+          },
+          {
+            "cell": 7224,
+            "ms": 99.09999999403954,
+            "a": "Barbarian Cavalry",
+            "b": "Halfling Bowmen"
+          },
+          {
+            "cell": 7232,
+            "ms": 94.2000000178814,
+            "a": "Barbarian Cavalry",
+            "b": "Elven Lords"
+          },
+          {
+            "cell": 22232,
+            "ms": 92.60000002384186,
+            "a": "Draconian Engineers",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 21680,
+            "ms": 88.59999999403954,
+            "a": "Draconian Swordsmen",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 7217,
+            "ms": 87.5,
+            "a": "Barbarian Cavalry",
+            "b": "Gnoll Spearmen"
+          },
+          {
+            "cell": 22067,
+            "ms": 87,
+            "a": "Draconian Halberdiers",
+            "b": "Gorgons"
+          },
+          {
+            "cell": 7186,
+            "ms": 86.59999999403954,
+            "a": "Barbarian Cavalry",
+            "b": "Druid"
+          },
+          {
+            "cell": 21311,
+            "ms": 79.80000001192093,
+            "a": "Draconian Spearmen",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 31063,
+            "ms": 78,
+            "a": "Cockatrices",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 21699,
+            "ms": 75.90000000596046,
+            "a": "Draconian Swordsmen",
+            "b": "Gorgons"
+          },
+          {
+            "cell": 28147,
+            "ms": 73.5,
+            "a": "Death Knights",
+            "b": "Storm Giant"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 28719.000000357628,
+        "wasmStartupMs": 19.200000017881393,
+        "sampledCells": 299,
+        "longTasks": [
+          2647,
+          492,
+          82
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 368,
+            "ms": 278.0000005364418
+          },
+          "dosPrepareUnit": {
+            "calls": 368,
+            "ms": 884.2999999821186
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 63
+          },
+          "dosMatchPreparedUnits": {
+            "calls": 1,
+            "ms": 0.800000011920929
+          },
+          "dosCombatUnitViews": {
+            "calls": 1,
+            "ms": 0
+          }
+        },
+        "heartbeatMaxMs": 2658.699999988079,
+        "feedbackMs": 4.5,
+        "buildStart": 876.5,
+        "buildEnd": 24191.19999998808,
+        "firstWorkerAt": 2006.7999999821186,
+        "lastWorkerReadyAt": 4271.299999982119,
+        "dimensions": [
+          184,
+          184
+        ],
+        "totalCells": 33856,
+        "totalMs": 23903.69999998808,
+        "preparationMs": 1130.2999999821186,
+        "workerStartupElapsedMs": 2264.5,
+        "buildMs": 23314.69999998808,
+        "mainOtherMs": 403.59999999403954,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "flameBlade",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "bless",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "stoneSkin",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 33856,
+          "unsupported": 8256,
+          "refused": 2955,
+          "exact": 25301,
+          "sampled": 299,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 177.69999998807907,
+        "cachedFilterMs": 4.200000017881393,
+        "filteredDimensions": [
+          14,
+          14
+        ]
+      },
+      "freshPageLoadMs": 650
+    },
+    {
+      "matrixMode": "melee",
+      "setting": "mixed",
+      "startup": "same-page",
+      "profile": {
+        "start": 25015.90000000596,
+        "lastLog": 47043.5,
+        "postMs": 1536.6999996602535,
+        "renderMs": 190.59999999403954,
+        "workerResolveMs": 69949.90000000596,
+        "workerHandlerMs": 110034.00000032783,
+        "workerRoundTripMs": 111981.70000007749,
+        "workerMessageMs": 1949.099999755621,
+        "exactSuccessMs": 53663.500000178814,
+        "exactSuccessCells": 25331,
+        "exactAbortedMs": 16286.399999827147,
+        "exactAbortedCells": 269,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 8256,
+        "refusedCells": 2955,
+        "workerCells": 25600,
+        "batchesDone": 4232,
+        "completedCells": 33856,
+        "workerQueryMs": 15593.300000756979,
+        "workerQueries": 33856,
+        "workerImportMs": 1134.2999999821186,
+        "workerRestoreMs": 2958.699999988079,
+        "workerStartupMs": [
+          2127.9000000059605,
+          1888.4000000059605,
+          1681.4000000059605,
+          1199.3999999761581,
+          1486.5,
+          1047
+        ],
+        "slowResolution": [
+          {
+            "cell": 7320,
+            "ms": 76.59999999403954,
+            "a": "Barbarian Cavalry",
+            "b": "Skeletons"
+          },
+          {
+            "cell": 21679,
+            "ms": 67.40000000596046,
+            "a": "Draconian Swordsmen",
+            "b": "Wraiths"
+          },
+          {
+            "cell": 28050,
+            "ms": 66.40000000596046,
+            "a": "Death Knights",
+            "b": "Horsebowmen"
+          },
+          {
+            "cell": 7336,
+            "ms": 66.2000000178814,
+            "a": "Barbarian Cavalry",
+            "b": "Chaos Spawn"
+          },
+          {
+            "cell": 7252,
+            "ms": 65.59999999403954,
+            "a": "Barbarian Cavalry",
+            "b": "Lizardman Shaman"
+          },
+          {
+            "cell": 28076,
+            "ms": 65.2999999821186,
+            "a": "Death Knights",
+            "b": "Dark Elf Swordsmen"
+          },
+          {
+            "cell": 7529,
+            "ms": 64.90000000596046,
+            "a": "Berserkers",
+            "b": "Basilisk"
+          },
+          {
+            "cell": 7238,
+            "ms": 64.19999998807907,
+            "a": "Barbarian Cavalry",
+            "b": "High Men Cavalry"
+          },
+          {
+            "cell": 7352,
+            "ms": 64.09999999403954,
+            "a": "Barbarian Cavalry",
+            "b": "Nagas"
+          },
+          {
+            "cell": 7221,
+            "ms": 63.599999994039536,
+            "a": "Barbarian Cavalry",
+            "b": "Wolf Riders"
+          },
+          {
+            "cell": 28145,
+            "ms": 63.599999994039536,
+            "a": "Death Knights",
+            "b": "Air Elemental"
+          },
+          {
+            "cell": 7260,
+            "ms": 63.5,
+            "a": "Barbarian Cavalry",
+            "b": "Nomad Priests"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 24222.700000226498,
+        "wasmStartupMs": 32.00000002980232,
+        "sampledCells": 269,
+        "longTasks": [
+          2541,
+          445,
+          82
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 366,
+            "ms": 248.30000001192093
+          },
+          "dosPrepareUnit": {
+            "calls": 366,
+            "ms": 820.2000001966953
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 59.599999994039536
+          }
+        },
+        "heartbeatMaxMs": 2559.7999999821186,
+        "feedbackMs": 3,
+        "buildStart": 25034.40000000596,
+        "buildEnd": 47046.5,
+        "firstWorkerAt": 26077,
+        "lastWorkerReadyAt": 28373.09999999404,
+        "dimensions": [
+          184,
+          184
+        ],
+        "totalCells": 33856,
+        "totalMs": 22558.19999998808,
+        "preparationMs": 1042.5999999940395,
+        "workerStartupElapsedMs": 2296.0999999940395,
+        "buildMs": 22012.09999999404,
+        "mainOtherMs": 355.5,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "flameBlade",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "bless",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "stoneSkin",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 33856,
+          "unsupported": 8256,
+          "refused": 2955,
+          "exact": 25331,
+          "sampled": 269,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 185.30000001192093,
+        "cachedFilterMs": 3.9000000059604645,
+        "filteredDimensions": [
+          14,
+          14
+        ]
+      },
+      "freshPageLoadMs": null
+    },
+    {
+      "matrixMode": "ranged",
+      "setting": "mixed",
+      "startup": "fresh-page",
+      "profile": {
+        "start": 791.4000000059605,
+        "lastLog": 5710,
+        "postMs": 1051.0999999642372,
+        "renderMs": 73.19999998807907,
+        "workerResolveMs": 5597.599999696016,
+        "workerHandlerMs": 12382.700000226498,
+        "workerRoundTripMs": 13212.699999928474,
+        "workerMessageMs": 830.6999996900558,
+        "exactSuccessMs": 5597.599999696016,
+        "exactSuccessCells": 9280,
+        "exactAbortedMs": 0,
+        "exactAbortedCells": 0,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 5808,
+        "refusedCells": 673,
+        "workerCells": 9280,
+        "batchesDone": 1886,
+        "completedCells": 15088,
+        "workerQueryMs": 6653.100000292063,
+        "workerQueries": 15088,
+        "workerImportMs": 915.9000000059605,
+        "workerRestoreMs": 2254.1999999582767,
+        "workerStartupMs": [
+          1516.5999999940395,
+          1351.199999988079,
+          700.1999999880791,
+          1290.8999999761581,
+          1175.199999988079,
+          1040.5999999940395
+        ],
+        "slowResolution": [
+          {
+            "cell": 13434,
+            "ms": 46.400000005960464,
+            "a": "Demon Lord",
+            "b": "Sage"
+          },
+          {
+            "cell": 11560,
+            "ms": 37.400000005960464,
+            "a": "Warlocks",
+            "b": "Death Knights"
+          },
+          {
+            "cell": 13503,
+            "ms": 37.10000002384186,
+            "a": "Demon Lord",
+            "b": "Klackon Engineers"
+          },
+          {
+            "cell": 5613,
+            "ms": 29.5,
+            "a": "Barbarian Bowmen",
+            "b": "Orc Engineers"
+          },
+          {
+            "cell": 12508,
+            "ms": 28.69999998807907,
+            "a": "Steam Cannon",
+            "b": "Djinn"
+          },
+          {
+            "cell": 13512,
+            "ms": 28.599999994039536,
+            "a": "Demon Lord",
+            "b": "Nomad Swordsmen"
+          },
+          {
+            "cell": 13465,
+            "ms": 26,
+            "a": "Demon Lord",
+            "b": "Chaos Warrior"
+          },
+          {
+            "cell": 6190,
+            "ms": 25.799999982118607,
+            "a": "Halfling Bowmen",
+            "b": "Draconian Shaman"
+          },
+          {
+            "cell": 11738,
+            "ms": 25.599999994039536,
+            "a": "Draconian Bowmen",
+            "b": "Ghouls"
+          },
+          {
+            "cell": 13472,
+            "ms": 23.899999976158142,
+            "a": "Demon Lord",
+            "b": "Berserkers"
+          },
+          {
+            "cell": 7723,
+            "ms": 22.900000005960464,
+            "a": "High Men Magicians",
+            "b": "Storm Giant"
+          },
+          {
+            "cell": 11234,
+            "ms": 21.900000005960464,
+            "a": "Dark Elf Priests",
+            "b": "Druid"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 0,
+        "wasmStartupMs": 0,
+        "sampledCells": 0,
+        "longTasks": [
+          2123,
+          208
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 368,
+            "ms": 266.59999960660934
+          },
+          "dosPrepareUnit": {
+            "calls": 368,
+            "ms": 859.0000001192093
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 43.900000005960464
+          },
+          "dosMatchPreparedUnits": {
+            "calls": 1,
+            "ms": 0.8999999761581421
+          },
+          "dosCombatUnitViews": {
+            "calls": 1,
+            "ms": 0.10000002384185791
+          }
+        },
+        "heartbeatMaxMs": 2134.9000000059605,
+        "feedbackMs": 4.800000011920929,
+        "buildStart": 805.0999999940395,
+        "buildEnd": 5711.300000011921,
+        "firstWorkerAt": 1887.9000000059605,
+        "lastWorkerReadyAt": 3623.5999999940395,
+        "dimensions": [
+          82,
+          184
+        ],
+        "totalCells": 15088,
+        "totalMs": 5180.4000000059605,
+        "preparationMs": 1082.800000011921,
+        "workerStartupElapsedMs": 1735.699999988079,
+        "buildMs": 4906.200000017881,
+        "mainOtherMs": 201,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "flameBlade",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "bless",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "stoneSkin",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [
+            {
+              "key": "rangedDist",
+              "enabled": true,
+              "value": 2
+            }
+          ],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 15088,
+          "unsupported": 5808,
+          "refused": 673,
+          "exact": 9280,
+          "sampled": 0,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 70.60000002384186,
+        "cachedFilterMs": 2,
+        "filteredDimensions": [
+          2,
+          14
+        ]
+      },
+      "freshPageLoadMs": 601
+    },
+    {
+      "matrixMode": "ranged",
+      "setting": "mixed",
+      "startup": "same-page",
+      "profile": {
+        "start": 6079.9000000059605,
+        "lastLog": 10913,
+        "postMs": 1036.7000000476837,
+        "renderMs": 62,
+        "workerResolveMs": 5299.299999982119,
+        "workerHandlerMs": 11590.099999815226,
+        "workerRoundTripMs": 12389.99999973178,
+        "workerMessageMs": 800.999999910593,
+        "exactSuccessMs": 5299.299999982119,
+        "exactSuccessCells": 9280,
+        "exactAbortedMs": 0,
+        "exactAbortedCells": 0,
+        "exactUnsupportedMs": 0,
+        "exactUnsupportedCells": 0,
+        "unsupportedCells": 5808,
+        "refusedCells": 673,
+        "workerCells": 9280,
+        "batchesDone": 1886,
+        "completedCells": 15088,
+        "workerQueryMs": 6171.599999517202,
+        "workerQueries": 15088,
+        "workerImportMs": 1019.3000000119209,
+        "workerRestoreMs": 2190.1999999284744,
+        "workerStartupMs": [
+          671.4000000059605,
+          1383.7999999821186,
+          1225.0999999940395,
+          930.6000000238419,
+          1617.5,
+          1123
+        ],
+        "slowResolution": [
+          {
+            "cell": 13465,
+            "ms": 43.400000005960464,
+            "a": "Demon Lord",
+            "b": "Chaos Warrior"
+          },
+          {
+            "cell": 13505,
+            "ms": 26.900000005960464,
+            "a": "Demon Lord",
+            "b": "Lizardman Spearmen"
+          },
+          {
+            "cell": 13512,
+            "ms": 22.399999976158142,
+            "a": "Demon Lord",
+            "b": "Nomad Swordsmen"
+          },
+          {
+            "cell": 6486,
+            "ms": 22,
+            "a": "Slingers",
+            "b": "Halfling Spearmen"
+          },
+          {
+            "cell": 6584,
+            "ms": 20.400000005960464,
+            "a": "Slingers",
+            "b": "Skeletons"
+          },
+          {
+            "cell": 9387,
+            "ms": 19.80000001192093,
+            "a": "Orc Magicians",
+            "b": "Dervish"
+          },
+          {
+            "cell": 7277,
+            "ms": 19,
+            "a": "High Men Bowmen",
+            "b": "Beastmen Halberdiers"
+          },
+          {
+            "cell": 9110,
+            "ms": 15.400000005960464,
+            "a": "Orc Bowmen",
+            "b": "Orc Shaman"
+          },
+          {
+            "cell": 13472,
+            "ms": 15.400000005960464,
+            "a": "Demon Lord",
+            "b": "Berserkers"
+          },
+          {
+            "cell": 8594,
+            "ms": 14.399999976158142,
+            "a": "Nomad Priests",
+            "b": "Troll Spearmen"
+          },
+          {
+            "cell": 13473,
+            "ms": 14.300000011920929,
+            "a": "Demon Lord",
+            "b": "Gnoll Spearmen"
+          },
+          {
+            "cell": 11459,
+            "ms": 13.799999982118607,
+            "a": "Warlocks",
+            "b": "High Elf Spearmen"
+          }
+        ],
+        "cellTimings": [],
+        "workerSampleMs": 0,
+        "wasmStartupMs": 0,
+        "sampledCells": 0,
+        "longTasks": [
+          2059,
+          167
+        ],
+        "functions": {
+          "dosTranslatePreparation": {
+            "calls": 366,
+            "ms": 250.9000000357628
+          },
+          "dosPrepareUnit": {
+            "calls": 366,
+            "ms": 817.0000000596046
+          },
+          "dosPreparedTransport": {
+            "calls": 1,
+            "ms": 43.80000001192093
+          }
+        },
+        "heartbeatMaxMs": 2097.0999999940395,
+        "feedbackMs": 141,
+        "buildStart": 6225.5,
+        "buildEnd": 10914.90000000596,
+        "firstWorkerAt": 7256.800000011921,
+        "lastWorkerReadyAt": 8893,
+        "dimensions": [
+          82,
+          184
+        ],
+        "totalCells": 15088,
+        "totalMs": 5050.800000011921,
+        "preparationMs": 1031.300000011921,
+        "workerStartupElapsedMs": 1636.199999988079,
+        "buildMs": 4689.4000000059605,
+        "mainOtherMs": 299.40000000596046,
+        "dialogVisible": true,
+        "hardwareConcurrency": 6,
+        "workers": 6,
+        "lifeStealRoster": [
+          "Wraiths",
+          "Death Knights",
+          "Demon Lord"
+        ],
+        "properties": {
+          "a": [
+            {
+              "key": "haste",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "flameBlade",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "b": [
+            {
+              "key": "bless",
+              "enabled": true,
+              "value": true
+            },
+            {
+              "key": "stoneSkin",
+              "enabled": true,
+              "value": true
+            }
+          ],
+          "global": [
+            {
+              "key": "rangedDist",
+              "enabled": true,
+              "value": 2
+            }
+          ],
+          "_seeded": true
+        },
+        "cellCoverage": {
+          "total": 15088,
+          "unsupported": 5808,
+          "refused": 673,
+          "exact": 9280,
+          "sampled": 0,
+          "exactUnsupported": 0
+        },
+        "cachedRenderMs": 67.19999998807907,
+        "cachedFilterMs": 2,
+        "filteredDimensions": [
+          2,
+          14
+        ]
+      },
+      "freshPageLoadMs": null
+    }
+  ],
+  "source": "e6a8b8de82a916ade590e7a83432df9e4517da2c",
+  "generatedAt": "2026-10-04T09:17:26.749Z",
+  "machine": {
+    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "logicalCPUs": 6,
+    "chrome": "154.0.8037.93",
+    "workers": 6
+  }
+}

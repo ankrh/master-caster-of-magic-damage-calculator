@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F621** | Establish the full-matrix performance workload and baseline for the MoM 1.31 target below. Category: other. |
 | 2 | **F622** | Audit state dependencies and exact reductions, distinguishing existing optimizations from missing ones. Needs F621. Category: other. |
 | 3 | **F623** | Specify compact combat plans, state storage and the exact-solver interface. Needs F622. Category: other. |
 | 4 | **F624** | Compare equivalent compact JavaScript and WASM ordinary-melee exact prototypes; select the implementation direction from correctness and browser measurements. Needs F623. Category: other. |
@@ -149,20 +148,13 @@ This sequence does not start other-version work or design around hypothetical mo
 
 Measure on the user's current machine, recording hardware, browser and worker count.
 The acceptance workload includes full unenchanted, Haste-on-both-sides and fixed
-mixed-enchantment matrices. F621 fixes the inputs and matrix modes before tuning.
+mixed-enchantment matrices. The fixed inputs and matrix modes are in
+`tools/matrix_profile.js`.
 Elapsed time runs from Calculate until the complete matrix is usable, including
 preparation and rendering. Repeat without reusing completed matrix results, report
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F621 — Performance workload and baseline
-
-*Category: other.* Extend the existing matrix instruments, rather than creating a
-parallel benchmark, to separate preparation, worker/WASM startup, successful exact work,
-aborted exact work, sampling, transport and rendering. Distinguish summed worker time
-from elapsed time. Freeze the acceptance inputs, record roster dimensions and repeated
-cold/warm observations, and retain a comparable production baseline.
 
 ### F622 — State dependency and exact reduction audit
 

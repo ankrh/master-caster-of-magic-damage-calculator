@@ -1,5 +1,6 @@
 // INSTRUMENT: measures the shipped matrix in headless Chrome; read by developers investigating matrix latency.
-// Run: node tools/matrix_profile.js [melee|ranged] [default|bless|haste] [cold|reopen] [worker-count] [prefilter-term] [batch-size]
+// Run: node tools/matrix_profile.js [melee|ranged] [default|bless|haste|mixed] [cold|reopen] [worker-count] [prefilter-term] [batch-size]
+// Run: node tools/matrix_profile.js acceptance — fixed full melee/ranged workloads, fresh page and same-page repeat.
 // Run: node tools/matrix_profile.js public — compare the presently deployed build, with its own roster.
 // Prefilter accepts comma-separated name terms; omit it for complete matrices. Batch-size overrides only the served instrument copy.
 // Worker timings are summed across workers, not elapsed latency; translation is included in preparation.
@@ -14,10 +15,11 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawnSync } = require('child_process');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const [mode = 'melee', settings = 'default', repeat = 'cold', workerCount, prefilter, batchSize] = process.argv.slice(2);
-if (!['melee', 'ranged', 'public'].includes(mode) || !['default', 'bless', 'haste'].includes(settings)
+if (!['melee', 'ranged', 'public', 'acceptance'].includes(mode) || !['default', 'bless', 'haste', 'mixed'].includes(settings)
     || !['cold', 'reopen'].includes(repeat)) throw new Error('Unknown profile arguments');
 if (workerCount && (!Number.isInteger(Number(workerCount)) || Number(workerCount) < 1)) {
   throw new Error('Worker count must be a positive integer');
@@ -55,7 +57,9 @@ async function main() {
     } });
     page.on('pageerror', error => console.error(error));
     if (workerCount) await page.addInitScript(n => Object.defineProperty(navigator, 'hardwareConcurrency', { value: n }), Number(workerCount));
+    const pageLoadStart = Date.now();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+    output.freshPageLoadMs = Date.now() - pageLoadStart;
     await page.evaluate(({ mode, settings, prefilter, retainCells, deadline }) => {
       if (deadline !== undefined) {
         const originalOptions = matrixCombatOptions;
@@ -73,10 +77,13 @@ async function main() {
         matrixPropertyState.global = matrixPropertyState.global.filter(row => row.key !== 'rangedDist');
         matrixPropertyState.global.push({ key: 'rangedDist', enabled: true, value: 2 });
       }
-      if (settings !== 'default') {
-        const def = abilityUiDefs().find(d => d.source === 'enchantment' && d.key === settings);
-        if (!def) throw new Error('No enchantment definition for ' + settings);
-        for (const side of ['a', 'b']) matrixPropertyState[side].push({ key: def.uiKey, enabled: true, value: true });
+      const effects = settings === 'mixed'
+        ? { a: ['haste', 'flameBlade'], b: ['bless', 'stoneSkin'] }
+        : { a: settings === 'default' ? [] : [settings], b: settings === 'default' ? [] : [settings] };
+      for (const side of ['a', 'b']) for (const key of effects[side]) {
+        const def = abilityUiDefs().find(d => d.source === 'enchantment' && d.key === key);
+        if (!def) throw new Error('No enchantment definition for ' + key);
+        matrixPropertyState[side].push({ key: def.uiKey, enabled: true, value: true });
       }
       window.profile = null;
       // Optional counterfactual: apply the shipped name predicate before pairing. This is
@@ -105,29 +112,44 @@ async function main() {
         return 'const profileImportStart = performance.now();\n' + originalSource() + `\n
           const profileImportMs = performance.now() - profileImportStart;
           let stats;
+          const blank = () => ({start:performance.now(),startCell:0,queryMs:0,queries:0,
+            exactSuccessMs:0,exactSuccessCells:0,exactAbortedMs:0,exactAbortedCells:0,
+            exactUnsupportedMs:0,exactUnsupportedCells:0,sampleMs:0,sampled:0,wasmStartupMs:0,
+            unsupportedCells:0,refusedCells:0,top:[],cellTimings:[]});
           const originalQuery = portResolvePrepared;
           portResolvePrepared = function(pair) {
             const t = performance.now();
             const result = originalQuery(pair);
             const ms = performance.now()-t;
             stats.queryMs += ms; stats.queries++;
+            if (!result.supported) stats.unsupportedCells++;
+            else if (result.a?.dos?.refusal) stats.refusedCells++;
             if (${retainCells}) stats.cellTimings.push({cell:stats.startCell+stats.queries-1, queryMs:ms,
               resolveMs:null, supported:result.supported});
             return result;
           };
           const originalResolve = resolveCombat;
           resolveCombat = function(a,b,opts) {
-            const t = performance.now(); let result;
+            const t = performance.now(); let result, aborted=false;
             try { result = originalResolve(a,b,opts); return result; }
+            catch (error) { aborted = error instanceof CombatDeadlineExceeded; throw error; }
             finally {
-            const ms = performance.now()-t; stats.resolveMs += ms; stats.cells++;
+            const ms = performance.now()-t;
+            const kind = aborted ? 'Aborted' : result?.unsupported ? 'Unsupported' : 'Success';
+            stats['exact'+kind+'Ms'] += ms; stats['exact'+kind+'Cells']++;
             if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
-              {resolveMs:ms, cancelled:!result, supported:result ? !result.unsupported : true, refusal:result?.refusal || null});
+              {resolveMs:ms, cancelled:aborted, supported:result ? !result.unsupported : true, refusal:result?.refusal || null});
             if(ms>1000) console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
             stats.top.push({cell:stats.startCell+stats.queries-1,ms}); stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
             }
           };
           const originalSample = sampleCombatMeans;
+          const originalCreateSampler = createCombatSampler;
+          createCombatSampler = function(...args) {
+            const start = performance.now();
+            try { return originalCreateSampler(...args); }
+            finally { stats.wasmStartupMs += performance.now()-start; }
+          };
           sampleCombatMeans = function(...args) {
             const start = performance.now(); const result = originalSample(...args);
             const ms = performance.now()-start; stats.sampleMs += ms; stats.sampled++;
@@ -135,7 +157,7 @@ async function main() {
             return result;
           };
           const originalHandler = self.onmessage;
-          self.onmessage = function(e) { stats={start:performance.now(),startCell:e.data.start,queryMs:0,queries:0,resolveMs:0,cells:0,sampleMs:0,sampled:0,top:[],cellTimings:[]}; originalHandler(e); };
+          self.onmessage = function(e) { stats=blank(); stats.startCell=e.data.start || 0; originalHandler(e); };
           const originalPost = self.postMessage.bind(self);
           self.postMessage = function(message) { const {start,...timings}=stats; originalPost({...message,profile:{...timings,importMs:profileImportMs,handlerMs:performance.now()-start}}); };
         `;
@@ -145,21 +167,29 @@ async function main() {
         constructor(...args) {
           super(...args);
           this.createdAt = performance.now();
+          if (window.profile && window.profile.firstWorkerAt === null) window.profile.firstWorkerAt=this.createdAt;
           window.profileWorkers.push(this);
           this.addEventListener('message', e => {
             const p = window.profile; if (!p || !e.data.profile) return;
             const s = e.data.profile;
             if (e.data.type === 'ready') {
               p.workerStartupMs.push(performance.now()-this.createdAt);
+              p.lastWorkerReadyAt=performance.now();
               p.workerImportMs += s.importMs; p.workerRestoreMs += s.handlerMs;
               return;
             }
             p.workerQueryMs += s.queryMs; p.workerQueries += s.queries;
+            for (const key of ['exactSuccessMs','exactSuccessCells','exactAbortedMs','exactAbortedCells',
+              'exactUnsupportedMs','exactUnsupportedCells','unsupportedCells','refusedCells']) p[key] += s[key];
             p.workerSampleMs += s.sampleMs; p.sampledCells += s.sampled;
+            p.wasmStartupMs += s.wasmStartupMs;
             if (retainCells) p.cellTimings.push(...s.cellTimings);
-            p.workerResolveMs += s.resolveMs; p.workerCells += s.cells; p.batchesDone++; p.completedCells += e.data.count;
+            p.workerResolveMs += s.exactSuccessMs+s.exactAbortedMs+s.exactUnsupportedMs;
+            p.workerCells += s.exactSuccessCells+s.exactAbortedCells+s.exactUnsupportedCells;
+            p.batchesDone++; p.completedCells += e.data.count;
             p.workerHandlerMs += s.handlerMs;
             p.workerRoundTripMs += performance.now() - this.sentAt;
+            p.workerMessageMs += performance.now() - this.sentAt - s.handlerMs;
             for (const entry of s.top) keepTop(p.slowResolution, entry);
             if (performance.now() - p.lastLog >= 500 || p.completedCells === p.totalCells) {
               p.lastLog = performance.now();
@@ -189,6 +219,12 @@ async function main() {
         const start = performance.now(); originalRender();
         if (window.profile) window.profile.renderMs += performance.now() - start;
       };
+      const originalBuild = buildMatrixCache;
+      buildMatrixCache = async function(...args) {
+        if (window.profile) window.profile.buildStart=performance.now();
+        try { return await originalBuild(...args); }
+        finally { if (window.profile) window.profile.buildEnd=performance.now(); }
+      };
       const observer = new PerformanceObserver(list => {
         if (window.profile) for (const entry of list.getEntries()) window.profile.longTasks.push(entry.duration);
       });
@@ -196,9 +232,13 @@ async function main() {
       window.profileRun = async mode => {
         window.profileWorkers = [];
         const p = window.profile = { start:performance.now(), lastLog:performance.now(),
-          postMs:0, renderMs:0, workerResolveMs:0, workerHandlerMs:0, workerRoundTripMs:0, workerCells:0, batchesDone:0, completedCells:0,
+          postMs:0, renderMs:0, workerResolveMs:0, workerHandlerMs:0, workerRoundTripMs:0, workerMessageMs:0,
+          exactSuccessMs:0,exactSuccessCells:0,exactAbortedMs:0,exactAbortedCells:0,
+          exactUnsupportedMs:0,exactUnsupportedCells:0,unsupportedCells:0,refusedCells:0,
+          workerCells:0, batchesDone:0, completedCells:0,
           workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0, workerStartupMs:[],
-          slowResolution:[], cellTimings:[], workerSampleMs:0, sampledCells:0, longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null };
+          slowResolution:[], cellTimings:[], workerSampleMs:0, wasmStartupMs:0, sampledCells:0, longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null,
+          buildStart:null,buildEnd:null,firstWorkerAt:null,lastWorkerReadyAt:null };
         let lastBeat = performance.now();
         const timer = setInterval(() => { const t = performance.now(); p.heartbeatMaxMs = Math.max(p.heartbeatMaxMs,t-lastBeat); lastBeat=t; }, 50);
         const snapshot = renderMatrixSnapshot;
@@ -214,6 +254,11 @@ async function main() {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         clearInterval(timer);
         p.totalMs = performance.now()-p.start;
+        p.preparationMs = p.firstWorkerAt-p.buildStart;
+        p.workerStartupElapsedMs = p.lastWorkerReadyAt-p.firstWorkerAt;
+        p.buildMs = p.buildEnd-p.buildStart;
+        p.mainOtherMs = p.totalMs-p.buildMs-p.renderMs;
+        p.sampleComputeMs = p.workerSampleMs-p.wasmStartupMs;
         p.dialogVisible = document.getElementById('matrixModal').classList.contains('is-open');
         p.dimensions = [matrixCache.rows.length,matrixCache.defenders.length];
         p.slowResolution = p.slowResolution.map(e => ({...e, a:matrixCache.rows[Math.floor(e.cell / matrixCache.defenders.length)].info.label,b:matrixCache.defenders[e.cell % matrixCache.defenders.length].label}));
@@ -229,6 +274,8 @@ async function main() {
           }
         }
         p.properties = structuredClone(matrixPropertyState);
+        p.cellCoverage = {total:p.totalCells,unsupported:p.unsupportedCells,refused:p.refusedCells,
+          exact:p.exactSuccessCells,sampled:p.sampledCells,exactUnsupported:p.exactUnsupportedCells};
         window.profile=null;
         const t = performance.now(); renderMatrixTable(); p.cachedRenderMs=performance.now()-t;
         document.getElementById('matrixAttackerNameFilter').value='spearmen';
@@ -348,4 +395,31 @@ async function measurePublic() {
     await browser.close();
   }
 }
-(mode === 'public' ? measurePublic() : main()).catch(error => { console.error(error); process.exitCode=1; });
+function measureAcceptance() {
+  const cases = ['default', 'haste', 'mixed'].flatMap(setting => ['melee', 'ranged'].map(matrixMode => ({setting,matrixMode})));
+  const output = { workload:'mom_1.31-full-matrix', cases, runs:[],
+    source:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),
+    generatedAt:new Date().toISOString() };
+  const filename = path.join(os.tmpdir(), `matrix-acceptance-${Date.now()}.json`);
+  try {
+    for (const {setting,matrixMode} of cases) {
+      const run = spawnSync(process.execPath,[__filename,matrixMode,setting,'reopen'],{
+        cwd:root,encoding:'utf8',maxBuffer:20*1024*1024,windowsHide:true,
+        env:{...process.env,MATRIX_PROFILE_CELLS:'0'} });
+      process.stdout.write(run.stdout);
+      if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || run.stdout);
+      const profilePath = [...run.stdout.matchAll(/^PROFILE file (.+)$/gm)].at(-1)?.[1].trim();
+      if (!profilePath) throw new Error('Missing profile file for '+matrixMode+' '+setting);
+      const profile = JSON.parse(fs.readFileSync(profilePath));
+      if (!output.machine) output.machine={cpu:profile.cpu,logicalCPUs:profile.logicalCPUs,
+        chrome:profile.chrome,workers:profile.runs[0].workers};
+      for (let i=0;i<profile.runs.length;i++) output.runs.push({matrixMode,setting,
+        startup:i===0?'fresh-page':'same-page',profile:profile.runs[i],
+        freshPageLoadMs:i===0?profile.freshPageLoadMs:null});
+      fs.writeFileSync(filename,JSON.stringify(output,null,2));
+      console.log('ACCEPTANCE completed '+matrixMode+' '+setting);
+    }
+  } finally { fs.writeFileSync(filename,JSON.stringify(output,null,2)); console.log('ACCEPTANCE file '+filename); }
+}
+(mode === 'public' ? measurePublic() : mode === 'acceptance' ? Promise.resolve().then(measureAcceptance) : main())
+  .catch(error => { console.error(error); process.exitCode=1; });
