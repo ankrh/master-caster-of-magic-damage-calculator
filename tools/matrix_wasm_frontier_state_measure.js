@@ -131,6 +131,24 @@ console.log(JSON.stringify({signedArea:signedAreaChecks()}));
 console.log(JSON.stringify({immolationArea:immolationAreaChecks()}));
 console.log(JSON.stringify({firstTouch:firstTouchChecks()}));
 console.log(JSON.stringify({integrated:integratedChecks()}));
+console.log(JSON.stringify({capacity:capacityChecks()}));
+
+function capacityChecks(){
+  for(let side=0;side<2;side++)for(let i=0;i<10;i++)
+    wasm.frontier_seed_set(side,i,BigInt(i===4||i===6?1:0));
+  wasm.frontier_reset();
+  [65,1,0,0,1,0,0,0,0,0].forEach((v,i)=>wasm.frontier_attack_set(i,v));
+  const resource=wasm.frontier_step_attack(0,1,0);
+  const resourceFlag=wasm.frontier_capacity_error_get();
+  if(resource!==1||resourceFlag!==1)
+    throw Error('Dice storage limit was not a resource abort');
+  wasm.frontier_attack_set(0,-1);
+  const descriptor=wasm.frontier_step_attack(0,1,0);
+  const descriptorFlag=wasm.frontier_capacity_error_get();
+  if(descriptor!==4||descriptorFlag!==0)
+    throw Error('Invalid attack descriptor was mislabeled as resource abort');
+  return {resource,resourceFlag,descriptor,descriptorFlag};
+}
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;

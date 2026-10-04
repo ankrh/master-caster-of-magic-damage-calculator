@@ -166,6 +166,13 @@ static int32_t frontier_hash[ROW_HASH_CAP];
 static FrontierOutcome frontier_outcome[OUTCOME_CAP];
 static int64_t frontier_seed_cell[2][10];
 static int32_t frontier_current;
+// Capacity is an execution resource failure, never a semantic refusal. The
+// caller may fall back to JS exact work when a diagnostic bound is reached.
+static int32_t frontier_capacity_error;
+static int capacity_build_failure(void){frontier_capacity_error=1;return -4;}
+static int capacity_or_descriptor_status(void){return frontier_capacity_error?1:4;}
+__attribute__((export_name("frontier_capacity_error_get")))
+int32_t frontier_capacity_error_get(void){return frontier_capacity_error;}
 
 static uint32_t frontier_key_hash(const FrontierRow *row) {
   uint32_t h=2166136261u;
@@ -190,7 +197,7 @@ static int32_t frontier_add_hist(int bank,int row,int side,int64_t damage,double
     FrontierHist *hist=&frontier_hist[bank][n];
     if(hist->damage==damage){hist->mass+=mass;return 0;}
   }
-  if(frontier_hist_count[bank]>=HIST_CAP)return 1;
+  if(frontier_hist_count[bank]>=HIST_CAP){frontier_capacity_error=1;return 1;}
   int32_t n=++frontier_hist_count[bank];
   frontier_hist[bank][n]=(FrontierHist){dest->hist_head[side],damage,mass};
   dest->hist_head[side]=n;
@@ -202,6 +209,7 @@ void frontier_seed_set(int32_t side,int32_t index,int64_t value){
 }
 __attribute__((export_name("frontier_reset")))
 void frontier_reset(void){
+  frontier_capacity_error=0;
   frontier_current=0;frontier_row_count[0]=1;frontier_row_count[1]=0;
   frontier_hist_count[0]=0;frontier_hist_count[1]=0;
   FrontierRow *row=&frontier_rows[0][0];
@@ -281,7 +289,8 @@ static int terminal_touch_add(int *count,const FrontierOutcome *out){
 }
 static int touch_component(int count,int *bank,int kind,int stride,int rolls,double fail){
   if(rolls==0||fail==0)return count;
-  if(rolls<0||rolls>DICE_CAP||kind<0||kind>2||stride<0||
+  if(rolls>DICE_CAP)return capacity_build_failure();
+  if(rolls<0||kind<0||kind>2||stride<0||
     !__builtin_isfinite(fail)||fail<0||fail>1)return -4;
   binomial(rolls,fail,hit_pmf);
   int next=1-*bank,next_count=0;
@@ -289,20 +298,23 @@ static int touch_component(int count,int *bank,int kind,int stride,int rolls,dou
     FrontierOutcome out=touch_outcomes[*bank][n];
     out.kind[kind]+=(int64_t)k*stride;
     out.probability*=hit_pmf[k];
-    if(touch_add(next,&next_count,&out))return -4;
+    if(touch_add(next,&next_count,&out))return capacity_build_failure();
   }
   *bank=next;
   return next_count;
 }
 static int attack_build(int figures){
   FrontierAttack *a=&frontier_attack;
-  if(a->strength<0||a->strength>DICE_CAP||a->defense<0||a->defense>DICE_CAP||
+  if(a->strength>DICE_CAP||a->defense>DICE_CAP||
+    (int64_t)figures*a->strength*(a->haste+1)>=OUTCOME_CAP)
+    return capacity_build_failure();
+  if(a->strength<0||a->defense<0||
     a->hp<=0||a->invulnerability<0||a->hit<0||a->hit>1||a->block<0||a->block>1||
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
     !__builtin_isfinite(a->blur)||a->blur<0||a->blur>1||
     a->haste<0||a->haste>1||
     a->automatic<0||a->automatic>1||
-    a->kind<0||a->kind>1||figures<0||figures*a->strength*(a->haste+1)>=OUTCOME_CAP)
+    a->kind<0||a->kind>1||figures<0)
     return -4;
   if(a->automatic){
     int damage=figures*a->strength*(a->haste+1);
@@ -368,7 +380,7 @@ static int touch_build(int figures,int touch_figures,int target_hp,int *bank){
   for(int d=0;d<conventional;d++)if(attack_dist[d]>0){
     FrontierOutcome out={{0,0,0},attack_dist[d]};
     out.kind[frontier_attack.kind]=d;
-    if(touch_add(0,&count,&out))return -4;
+    if(touch_add(0,&count,&out))return capacity_build_failure();
   }
   if(touch_figures<=0)return count;
   FrontierTouch *t=&frontier_touch;
@@ -388,6 +400,7 @@ static int touch_build(int figures,int touch_figures,int target_hp,int *bank){
   return count;
 }
 static void frontier_begin(int dst){
+  frontier_capacity_error=0;
   frontier_row_count[dst]=frontier_hist_count[dst]=0;
   for(int i=0;i<ROW_HASH_CAP;i++)frontier_hash[i]=0;
 }
@@ -422,7 +435,7 @@ static int32_t frontier_expand_meta(int src,int dst,FrontierRow *before,int targ
     slot=(slot+1)&(ROW_HASH_CAP-1);
   }
   if(!frontier_hash[slot]){
-    if(frontier_row_count[dst]>=ROW_CAP)return 1;
+    if(frontier_row_count[dst]>=ROW_CAP){frontier_capacity_error=1;return 1;}
     index=frontier_row_count[dst]++;
     frontier_rows[dst][index]=next;
     frontier_hash[slot]=index+1;
@@ -455,7 +468,8 @@ static int32_t frontier_finish(int dst){
 // 3 on invalid outcome. No partial result is published after a nonzero status.
 __attribute__((export_name("frontier_step")))
 int32_t frontier_step(int32_t target,int32_t immediate,int32_t outcome_count){
-  if(target<0||target>1||outcome_count<0||outcome_count>OUTCOME_CAP)return 3;
+  if(outcome_count>OUTCOME_CAP){frontier_capacity_error=1;return 1;}
+  if(target<0||target>1||outcome_count<0)return 3;
   double outcome_mass=0;
   for(int o=0;o<outcome_count;o++){
     double p=frontier_outcome[o].probability;
@@ -490,7 +504,7 @@ int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
     if(cell_apply())return 2;
     int figures=applied[4];
     int count=attack_build(figures);
-    if(count<0)return 4;
+    if(count<0)return capacity_or_descriptor_status();
     for(int o=0;o<count;o++){
       FrontierOutcome out={{0,0,0},attack_dist[o]};
       out.kind[frontier_attack.kind]=o;
@@ -516,11 +530,11 @@ int32_t frontier_step_touch(int32_t source,int32_t target){
     int figures=applied[4],bank=0;
     int count=touch_build(figures,figures*(frontier_attack.haste+1),
       (int)before->side[target][6],&bank);
-    if(count<0)return 4;
+    if(count<0)return capacity_or_descriptor_status();
     if(figures>0){
       count=touch_add_area(before,target,count,&bank,
         frontier_attack.haste+1);
-      if(count<0)return 4;
+      if(count<0)return capacity_or_descriptor_status();
     }
     for(int o=0;o<count;o++){
       int32_t status=frontier_expand(src,dst,before,target,0,
@@ -567,11 +581,12 @@ static int area_build(const FrontierRow *row,int target){
   int64_t figures=row->side[target][4],front=row->side[target][3],
     hits=row->side[target][6];
   if(a->exit||figures<=0){attack_dist[0]=1;return 1;}
-  if(a->strength<0||a->strength>DICE_CAP||a->defense<0||a->defense>DICE_CAP||
+  if(a->strength>DICE_CAP||a->defense>DICE_CAP||
+    figures*a->strength>=OUTCOME_CAP)return capacity_build_failure();
+  if(a->strength<0||a->defense<0||
     a->invulnerability<0||a->invulnerability>1||a->automatic<0||a->automatic>1||
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
-    a->hit<0||a->hit>1||a->block<0||a->block>1||
-    figures*a->strength>=OUTCOME_CAP)return -4;
+    a->hit<0||a->hit>1||a->block<0||a->block>1)return -4;
   if(front<0||hits<=0){
     for(int d=0;d<=a->strength;d++)area_single[d]=0;
     if(a->automatic)area_single[a->strength]=1;
@@ -606,7 +621,7 @@ static int area_build(const FrontierRow *row,int target){
             if(area_paths[next][slot].figure_damage==figure_damage&&
               area_paths[next][slot].total==total)break;
           if(slot==next_count){
-            if(next_count>=AREA_PATH_CAP)return -4;
+            if(next_count>=AREA_PATH_CAP)return capacity_build_failure();
             area_paths[next][next_count++]=(AreaPath){figure_damage,total,0};
           }
           area_paths[next][slot].mass+=mass;
@@ -618,7 +633,7 @@ static int area_build(const FrontierRow *row,int target){
     for(int p=0;p<count;p++){
       int64_t value=word(area_paths[bank][p].total-front);
       if(value<0)value=0;
-      if(value>=OUTCOME_CAP)return -4;
+      if(value>=OUTCOME_CAP)return capacity_build_failure();
       attack_dist[value]+=area_paths[bank][p].mass;
       if(value>width)width=(int)value;
     }
@@ -629,7 +644,7 @@ static int area_build(const FrontierRow *row,int target){
     int64_t top=a->strength<hits-front?a->strength:hits-front;
     int64_t full=a->strength<hits?a->strength:hits;
     int64_t total=top+(figures-1)*full;
-    if(total>=OUTCOME_CAP)return -4;
+    if(total>=OUTCOME_CAP)return capacity_build_failure();
     for(int i=0;i<=total;i++)attack_dist[i]=0;
     attack_dist[total]=1;
     return (int)total+1;
@@ -673,7 +688,7 @@ static int touch_add_area(const FrontierRow *row,int target,int count,int *bank,
         FrontierOutcome out=touch_outcomes[*bank][n];
         out.kind[0]+=d;
         out.probability*=attack_dist[d];
-        if(touch_add(next,&next_count,&out))return -4;
+        if(touch_add(next,&next_count,&out))return capacity_build_failure();
       }
     *bank=next;count=next_count;
   }
@@ -682,6 +697,7 @@ static int touch_add_area(const FrontierRow *row,int target,int count,int *bank,
 // Diagnostic access to the native Area PMF before applying it to a cell.
 __attribute__((export_name("frontier_area_probe")))
 int32_t frontier_area_probe(int32_t target){
+  frontier_capacity_error=0;
   if(target<0||target>1||frontier_row_count[frontier_current]<1)return -4;
   return area_build(&frontier_rows[frontier_current][0],target);
 }
@@ -702,7 +718,7 @@ int32_t frontier_step_area_target(int32_t target,int32_t immediate){
   for(int n=0;n<frontier_row_count[src];n++){
     FrontierRow *before=&frontier_rows[src][n];
     int count=area_build(before,target);
-    if(count<0)return 4;
+    if(count<0)return capacity_or_descriptor_status();
     for(int d=0;d<count;d++)if(attack_dist[d]>0){
       FrontierOutcome out={{d,0,0},attack_dist[d]};
       int32_t status=frontier_expand(src,dst,before,target,immediate,&out);
@@ -732,7 +748,8 @@ int32_t frontier_step_first(void){
     if(cell_first_figures())return 2;
     int figures=applied[4];if(figures<0)figures=0;
     int rolled=frontier_fear_active?(int)before->side[1][4]:0;
-    if(figures>DICE_CAP||rolled<0||rolled>DICE_CAP)return 4;
+    if(figures>DICE_CAP||rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
+    if(rolled<0)return 4;
     binomial(rolled,frontier_fear_probability,fear_pmf);
     for(int k=0;k<=figures;k++){
       double draw=0;
@@ -742,10 +759,10 @@ int32_t frontier_step_first(void){
       if(draw==0)continue;
       int bank=0;
       int count=touch_build(k,k,(int)before->side[1][6],&bank);
-      if(count<0)return 4;
+      if(count<0)return capacity_or_descriptor_status();
       if(k>0){
         count=touch_add_area(before,1,count,&bank,1);
-        if(count<0)return 4;
+        if(count<0)return capacity_or_descriptor_status();
       }
       for(int d=0;d<count;d++)
         if(touch_outcomes[bank][d].probability>0){
@@ -782,7 +799,8 @@ static int heal_path_add(int bank,int *count,const int64_t *state,int64_t raw,do
   return 0;
 }
 static int heal_build(const int64_t *initial,int source,int figures){
-  if(source<0||source>1||figures<0||figures>DICE_CAP||
+  if(figures>DICE_CAP)return capacity_build_failure();
+  if(source<0||source>1||figures<0||
     heal_max_figures[source]<=0||heal_base_hits[source]<0)return -4;
   int count=1,bank=0;
   for(int i=0;i<10;i++)heal_paths[0][0].state[i]=initial[i];
@@ -797,7 +815,8 @@ static int heal_build(const int64_t *initial,int source,int figures){
         heal_base_hits[source]);
       if(status)return -status;
       double p=prior->probability*(face<=2?52.0:51.0)/512.0;
-      if(heal_path_add(next_bank,&next_count,cell,prior->raw+raw,p))return -4;
+      if(heal_path_add(next_bank,&next_count,cell,prior->raw+raw,p))
+        return capacity_build_failure();
     }
     bank=next_bank;count=next_count;
   }
@@ -821,15 +840,15 @@ int32_t frontier_step_life(int32_t source,int32_t target){
     int bank=0;
     int count=touch_build(figures,figures*(frontier_attack.haste+1),
       (int)before->side[target][6],&bank);
-    if(count<0)return 4;
+    if(count<0)return capacity_or_descriptor_status();
     if(figures>0){
       count=touch_add_area(before,target,count,&bank,
         frontier_attack.haste+1);
-      if(count<0)return 4;
+      if(count<0)return capacity_or_descriptor_status();
     }
     int heal_count=heal_build(before->side[source],source,
       figures*(frontier_attack.haste+1));
-    if(heal_count<0)return heal_count==-4?4:2;
+    if(heal_count<0)return heal_count==-4?capacity_or_descriptor_status():2;
     for(int h=0;h<heal_count;h++){
       HealPath *healed=&heal_paths[0][h];
       for(int d=0;d<count;d++)if(touch_outcomes[bank][d].probability>0){
@@ -859,7 +878,8 @@ int32_t frontier_step_first_life(void){
     if(cell_first_figures())return 2;
     int figures=applied[4];if(figures<0)figures=0;
     int rolled=frontier_fear_active?(int)before->side[1][4]:0;
-    if(figures>DICE_CAP||rolled<0||rolled>DICE_CAP)return 4;
+    if(figures>DICE_CAP||rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
+    if(rolled<0)return 4;
     binomial(rolled,frontier_fear_probability,fear_pmf);
     for(int k=0;k<=figures;k++){
       double draw=0;
@@ -869,13 +889,13 @@ int32_t frontier_step_first_life(void){
       if(draw==0)continue;
       int bank=0;
       int count=touch_build(k,k,(int)before->side[1][6],&bank);
-      if(count<0)return 4;
+      if(count<0)return capacity_or_descriptor_status();
       if(k>0){
         count=touch_add_area(before,1,count,&bank,1);
-        if(count<0)return 4;
+        if(count<0)return capacity_or_descriptor_status();
       }
       int heal_count=heal_build(before->side[0],0,k);
-      if(heal_count<0)return heal_count==-4?4:2;
+      if(heal_count<0)return heal_count==-4?capacity_or_descriptor_status():2;
       for(int h=0;h<heal_count;h++){
         HealPath *healed=&heal_paths[0][h];
         for(int d=0;d<count;d++)if(touch_outcomes[bank][d].probability>0){
@@ -926,20 +946,20 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
     if(target_figures>DICE_CAP||
       (int64_t)target_figures*frontier_kill_hp>=OUTCOME_CAP||
       (int64_t)source_figures*frontier_doom_strength>=OUTCOME_CAP)
-      return 4;
+      {frontier_capacity_error=1;return 1;}
     int bank=0;
     int count=touch_build(source_figures,source_figures,
       (int)before->side[target][6],&bank);
-    if(count<0)return 4;
+    if(count<0)return capacity_or_descriptor_status();
     if(source_figures>0){
       count=touch_add_area(before,target,count,&bank,1);
-      if(count<0)return 4;
+      if(count<0)return capacity_or_descriptor_status();
     }
     binomial(target_figures,frontier_kill_fail,hit_pmf);
     binomial(target_figures,frontier_death_fail,frontier_death_pmf);
     int heal_count=heal_active[source]
       ?heal_build(before->side[source],source,source_figures):1;
-    if(heal_count<0)return heal_count==-4?4:2;
+    if(heal_count<0)return heal_count==-4?capacity_or_descriptor_status():2;
     for(int d=0;d<count;d++)if(touch_outcomes[bank][d].probability>0)
       for(int k=0;k<=target_figures;k++)if(hit_pmf[k]>0)
         for(int j=0;j<=target_figures;j++)if(frontier_death_pmf[j]>0)
@@ -1015,6 +1035,7 @@ int32_t frontier_direct_means(int32_t cap_a,int32_t cap_b){
 }
 __attribute__((export_name("frontier_terminal_means")))
 int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
+  frontier_capacity_error=0;
   if(cap_a<0||cap_b<0||mode<0||mode>2||
     !__builtin_isfinite(frontier_fear_probability)||
     frontier_fear_probability<0||frontier_fear_probability>1)return 4;
@@ -1036,7 +1057,8 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
       }
       int rolled=(frontier_fear_active&&!(source==0&&mode!=0))
         ?(int)row->side[1][4]:0;
-      if(rolled<0||rolled>DICE_CAP)return 4;
+      if(rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
+      if(rolled<0)return 4;
       binomial(rolled,frontier_fear_probability,fear_pmf);
       frontier_touch=frontier_terminal_touch[source];
       int count=0;
@@ -1045,7 +1067,7 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
         int bank=0;
         int current=touch_build(k,k*(frontier_attack.haste+1),
           (int)row->side[target][6],&bank);
-        if(current<0)return 4;
+        if(current<0)return capacity_or_descriptor_status();
         if(k>0&&frontier_terminal_area_active[source]){
           FrontierArea save_area=frontier_area;
           int save_active=frontier_immolation_active;
@@ -1055,12 +1077,14 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
             frontier_attack.haste+1);
           frontier_area=save_area;
           frontier_immolation_active=save_active;
-          if(current<0)return 4;
+          if(current<0)return capacity_or_descriptor_status();
         }
         for(int d=0;d<current;d++){
           FrontierOutcome out=touch_outcomes[bank][d];
           out.probability*=fear_pmf[failed];
-          if(terminal_touch_add(&count,&out))return 4;
+          if(terminal_touch_add(&count,&out)){
+            frontier_capacity_error=1;return 1;
+          }
         }
       }
       for(int d=0;d<count;d++)if(terminal_touch_mix[d].probability>0){
@@ -1146,6 +1170,7 @@ static int terminal_add_mean(FrontierRow *row,int target,const int64_t *state,
 // retained Fear draw for one post-counter strike.
 __attribute__((export_name("frontier_terminal_heal_means")))
 int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
+  frontier_capacity_error=0;
   if(cap_a<0||cap_b<0||mode<0||mode>2||
     !__builtin_isfinite(frontier_fear_probability)||
     frontier_fear_probability<0||frontier_fear_probability>1||
@@ -1158,7 +1183,8 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
     if(cell_apply())return 2;
     int b_figures=applied[4];
     int b_rolled=frontier_fear_active?(int)row->side[1][4]:0;
-    if(b_figures>DICE_CAP||b_rolled<0||b_rolled>DICE_CAP)return 4;
+    if(b_figures>DICE_CAP||b_rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
+    if(b_rolled<0)return 4;
     binomial(b_rolled,frontier_fear_probability,terminal_fear_pmf);
     for(int kb=0;kb<=b_figures;kb++)
       terminal_counter_fear[kb]=terminal_fear_weight(b_figures,b_rolled,kb);
@@ -1169,12 +1195,12 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
       int b_repeats=frontier_terminal_attack[1].haste+1;
       int b_count=terminal_build_touch(row,1,0,row->side[0],kb,b_repeats,
         &b_bank);
-      if(b_count<0)return 4;
+      if(b_count<0)return capacity_or_descriptor_status();
       for(int d=0;d<b_count;d++)
         terminal_counter_outcomes[d]=touch_outcomes[b_bank][d];
       int b_heals=terminal_heal_build(row->side[1],1,
         kb*b_repeats);
-      if(b_heals<0)return b_heals==-4?4:2;
+      if(b_heals<0)return b_heals==-4?capacity_or_descriptor_status():2;
       for(int i=0;i<b_heals;i++)terminal_counter_paths[i]=heal_paths[0][i];
       for(int bh=0;bh<b_heals;bh++){
         HealPath bpath=terminal_counter_paths[bh];
@@ -1197,7 +1223,8 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
           if(a_figures<0)a_figures=0;
         }
         int a_rolled=mode==0&&frontier_fear_active?(int)bpath.state[4]:0;
-        if(a_figures>DICE_CAP||a_rolled<0||a_rolled>DICE_CAP)return 4;
+        if(a_figures>DICE_CAP||a_rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
+        if(a_rolled<0)return 4;
         binomial(a_rolled,frontier_fear_probability,terminal_fear_pmf);
         for(int ka=0;ka<=a_figures;ka++){
           double fear_a=mode==2?(ka==a_figures?1:0)
@@ -1206,11 +1233,11 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
           int first_bank=0;
           int first_count=terminal_build_touch(row,0,1,bpath.state,ka,1,
             &first_bank);
-          if(first_count<0)return 4;
+          if(first_count<0)return capacity_or_descriptor_status();
           for(int d=0;d<first_count;d++)
             terminal_first_outcomes[d]=touch_outcomes[first_bank][d];
           int first_heals=terminal_heal_build(row->side[0],0,ka);
-          if(first_heals<0)return first_heals==-4?4:2;
+          if(first_heals<0)return first_heals==-4?capacity_or_descriptor_status():2;
           for(int i=0;i<first_heals;i++)terminal_first_paths[i]=heal_paths[0][i];
           for(int ah=0;ah<first_heals;ah++){
             HealPath first=terminal_first_paths[ah];
@@ -1220,9 +1247,9 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
             int second_bank=0;
             int second_count=terminal_build_touch(row,0,1,bpath.state,
               second_figures,1,&second_bank);
-            if(second_count<0)return 4;
+            if(second_count<0)return capacity_or_descriptor_status();
             int second_heals=terminal_heal_build(first.state,0,second_figures);
-            if(second_heals<0)return second_heals==-4?4:2;
+            if(second_heals<0)return second_heals==-4?capacity_or_descriptor_status():2;
             for(int sh=0;sh<second_heals;sh++){
               HealPath *second=&heal_paths[0][sh];
               // The counter was pending while A healed. Validate its native
