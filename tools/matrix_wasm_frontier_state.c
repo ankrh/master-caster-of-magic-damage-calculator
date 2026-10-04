@@ -210,6 +210,8 @@ static int capacity_build_failure(void){frontier_capacity_error=1;return -4;}
 static int capacity_or_descriptor_status(void){return frontier_capacity_error?1:4;}
 extern unsigned char __heap_base;
 static uint32_t frontier_heap_cursor;
+static uint32_t frontier_allocations;
+static uint32_t frontier_memory_grows;
 static void *frontier_allocate(uint64_t bytes){
   if(frontier_heap_cursor==0)
     frontier_heap_cursor=(uint32_t)(uintptr_t)&__heap_base;
@@ -222,10 +224,20 @@ static void *frontier_allocate(uint64_t bytes){
     if(pages>UINT32_MAX||__builtin_wasm_memory_grow(0,(uint32_t)pages)==-1){
       frontier_capacity_error=1;return 0;
     }
+    frontier_memory_grows++;
   }
   frontier_heap_cursor=(uint32_t)end;
+  frontier_allocations++;
   return (void *)(uintptr_t)start;
 }
+__attribute__((export_name("frontier_allocated_bytes_get")))
+uint32_t frontier_allocated_bytes_get(void){
+  return frontier_heap_cursor-(uint32_t)(uintptr_t)&__heap_base;
+}
+__attribute__((export_name("frontier_allocation_count_get")))
+uint32_t frontier_allocation_count_get(void){return frontier_allocations;}
+__attribute__((export_name("frontier_memory_grow_count_get")))
+uint32_t frontier_memory_grow_count_get(void){return frontier_memory_grows;}
 static int frontier_grow_outcomes(int64_t needed){
   if(needed<=frontier_outcome_capacity)return 0;
   int64_t cap=frontier_outcome_capacity;
@@ -420,6 +432,8 @@ __attribute__((export_name("frontier_reset")))
 void frontier_reset(void){
   frontier_capacity_error=0;
   frontier_heap_cursor=(uint32_t)(uintptr_t)&__heap_base;
+  frontier_allocations=0;
+  frontier_memory_grows=0;
   frontier_rows[0]=frontier_rows_initial[0];
   frontier_rows[1]=frontier_rows_initial[1];
   frontier_hist[0]=frontier_hist_initial[0];
