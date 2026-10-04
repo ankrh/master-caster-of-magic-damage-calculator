@@ -130,6 +130,9 @@ typedef struct {
   double hit, block;
 } FrontierArea;
 static FrontierArea frontier_area;
+static int32_t frontier_immolation_active;
+static FrontierArea frontier_terminal_area[2];
+static int32_t frontier_terminal_area_active[2];
 static double area_single[DICE_CAP+1], area_top[DICE_CAP+1];
 typedef struct { int64_t figure_damage,total; double mass; } AreaPath;
 static AreaPath area_paths[2][AREA_PATH_CAP];
@@ -490,6 +493,8 @@ int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
 }
 // The ordinary roll and independent non-healing touch riders share one native
 // category joint before the signed-word pending stores. Source record is fixed.
+static int touch_add_area(const FrontierRow *row,int target,int count,int *bank,
+  int repeats);
 __attribute__((export_name("frontier_step_touch")))
 int32_t frontier_step_touch(int32_t source,int32_t target){
   if(source<0||source>1||target<0||target>1||source==target)return 4;
@@ -503,6 +508,11 @@ int32_t frontier_step_touch(int32_t source,int32_t target){
     int count=touch_build(figures,figures*(frontier_attack.haste+1),
       (int)before->side[target][6],&bank);
     if(count<0)return 4;
+    if(figures>0){
+      count=touch_add_area(before,target,count,&bank,
+        frontier_attack.haste+1);
+      if(count<0)return 4;
+    }
     for(int o=0;o<count;o++){
       int32_t status=frontier_expand(src,dst,before,target,0,
         &touch_outcomes[bank][o]);
@@ -522,6 +532,23 @@ void frontier_area_set(int32_t field,double value){
   case 5:frontier_area.automatic=(int32_t)value;break;
   case 6:frontier_area.exit=(int32_t)value;break;
   }
+}
+__attribute__((export_name("frontier_immolation_enable")))
+void frontier_immolation_enable(int32_t active){
+  frontier_immolation_active=active?1:0;
+}
+__attribute__((export_name("frontier_terminal_area_set")))
+void frontier_terminal_area_set(int32_t source,int32_t field,double value){
+  if(source<0||source>1)return;
+  FrontierArea save=frontier_area;
+  frontier_area=frontier_terminal_area[source];
+  frontier_area_set(field,value);
+  frontier_terminal_area[source]=frontier_area;
+  frontier_area=save;
+}
+__attribute__((export_name("frontier_terminal_area_enable")))
+void frontier_terminal_area_enable(int32_t source,int32_t active){
+  if(source>=0&&source<2)frontier_terminal_area_active[source]=active?1:0;
 }
 // Area reads record figures/front damage, not the click's pending kinds. The
 // signed-debt arm carries the native word-valued figure debt and total across
@@ -623,6 +650,25 @@ static int area_build(const FrontierRow *row,int target){
   }
   for(int i=0;i<=width;i++)attack_dist[i]=attack_work[i];
   return width+1;
+}
+static int touch_add_area(const FrontierRow *row,int target,int count,int *bank,
+  int repeats){
+  if(!frontier_immolation_active||repeats<=0||row->side[target][4]<=0)
+    return count;
+  int area_count=area_build(row,target);
+  if(area_count<0)return area_count;
+  for(int repeat=0;repeat<repeats;repeat++){
+    int next=1-*bank,next_count=0;
+    for(int n=0;n<count;n++)for(int d=0;d<area_count;d++)
+      if(attack_dist[d]>0){
+        FrontierOutcome out=touch_outcomes[*bank][n];
+        out.kind[0]+=d;
+        out.probability*=attack_dist[d];
+        if(touch_add(next,&next_count,&out))return -4;
+      }
+    *bank=next;count=next_count;
+  }
+  return count;
 }
 // Diagnostic access to the native Area PMF before applying it to a cell.
 __attribute__((export_name("frontier_area_probe")))
@@ -959,6 +1005,17 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
         int current=touch_build(k,k*(frontier_attack.haste+1),
           (int)row->side[target][6],&bank);
         if(current<0)return 4;
+        if(k>0&&frontier_terminal_area_active[source]){
+          FrontierArea save_area=frontier_area;
+          int save_active=frontier_immolation_active;
+          frontier_area=frontier_terminal_area[source];
+          frontier_immolation_active=1;
+          current=touch_add_area(row,target,current,&bank,
+            frontier_attack.haste+1);
+          frontier_area=save_area;
+          frontier_immolation_active=save_active;
+          if(current<0)return 4;
+        }
         for(int d=0;d<current;d++){
           FrontierOutcome out=touch_outcomes[bank][d];
           out.probability*=fear_pmf[failed];

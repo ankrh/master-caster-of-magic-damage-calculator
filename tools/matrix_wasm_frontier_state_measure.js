@@ -1039,6 +1039,11 @@ function riderChecks(){
     ['wasmBlurPoisonThrown',{
       ...structuredClone(js.PRESETS.poisonThrown),
       b:{...structuredClone(js.PRESETS.poisonThrown.b),abilities:{blur:true}}}],
+    ['immolationWithThrown',structuredClone(js.PRESETS.immolationWithThrown)],
+    ['wasmImmolationThrownHaste',{
+      ...structuredClone(js.PRESETS.immolationWithThrown),
+      a:{...structuredClone(js.PRESETS.immolationWithThrown.a),
+        abilities:{...js.PRESETS.immolationWithThrown.a.abilities,haste:true}}}],
     ['wasmPoisonThrownHaste',{
       ...structuredClone(js.PRESETS.poisonThrown),
       a:{...structuredClone(js.PRESETS.poisonThrown.a),abilities:{haste:true}}}],
@@ -1059,8 +1064,7 @@ function riderChecks(){
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
     const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
     const D=plan.D,touch=D.aTouchShared;
-    if(D.a.thrownType==='none'||touch.lifeStealMod!=null||
-      D.aImm.thrown||D.aSharedDoomsB)
+    if(D.a.thrownType==='none'||touch.lifeStealMod!=null||D.aSharedDoomsB)
       throw Error(name+' exceeds non-healing touch ABI');
     const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
     for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
@@ -1074,6 +1078,14 @@ function riderChecks(){
     [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
       touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
       .forEach((value,index)=>wasm.frontier_touch_set(index,value));
+    wasm.frontier_immolation_enable(Number(!!D.aImm.thrown));
+    if(D.aImm.thrown){
+      const spell=D.aImm.thrown;
+      [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+        js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+        Number(!!spell.automatic),Number(!!spell.exit)]
+        .forEach((value,index)=>wasm.frontier_area_set(index,value));
+    }
     const status=wasm.frontier_step_touch(0,1);
     if(status)throw Error(name+' native touch status '+status);
     const expected=js.solveCompactFrontier(plan,{traceStages:true});
@@ -1113,7 +1125,8 @@ function riderChecks(){
 
 function riderTerminalChecks(){
   const cases=['poisonTouchBasic','poisonPlusMelee','stoningTouchBasic',
-    'blurBasicMoM131',
+    'blurBasicMoM131','immolationMelee','immolationAreaMultiFig',
+    'immolationBothSides',
     'deathTouchBasic','dispelEvilBasicDC','dispelEvilUndead'];
   const reports=[];
   for(const name of cases){
@@ -1123,7 +1136,7 @@ function riderTerminalChecks(){
     const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
     const D=plan.D;
     if(plan.ranged||D.a.thrownType!=='none'||D.wallOfFire||D.hasFirstStrike||
-      D.aFear||D.aImm.melee||D.bImm.melee||
+      D.aFear||
       D.aMeleeDoomsB||D.bMeleeDoomsA||D.aTouchMelee.lifeStealMod!=null||
       D.bTouchMelee.lifeStealMod!=null)
       throw Error(name+' exceeds non-healing terminal touch ABI');
@@ -1150,6 +1163,14 @@ function riderTerminalChecks(){
         touch.stoningFail,touch.deathTouchFail,touch.dispelEvilFail,
         touch.destructionFail].forEach((value,index)=>
         wasm.frontier_terminal_touch_set(side,index,value));
+      const spell=side?D.bImm.melee:D.aImm.melee;
+      wasm.frontier_terminal_area_enable(side,Number(!!spell));
+      if(spell)
+        [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+          js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+          Number(!!spell.automatic),Number(!!spell.exit)]
+          .forEach((value,index)=>
+            wasm.frontier_terminal_area_set(side,index,value));
     }
     const status=wasm.frontier_terminal_means(...plan.caps,0);
     if(status)throw Error(name+' native terminal status '+status);
