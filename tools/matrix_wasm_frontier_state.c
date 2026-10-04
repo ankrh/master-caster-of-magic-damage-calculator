@@ -149,22 +149,34 @@ static int32_t frontier_terminal_area_active[2];
 static double area_single_initial[DICE_CAP+1],area_top_initial[DICE_CAP+1];
 static double *area_single=area_single_initial,*area_top=area_top_initial;
 typedef struct { int64_t figure_damage,total; double mass; } AreaPath;
-static AreaPath area_paths[2][AREA_PATH_CAP];
+static AreaPath area_paths_initial[2][AREA_PATH_CAP];
+static AreaPath *area_paths[2]={area_paths_initial[0],area_paths_initial[1]};
+static int32_t area_path_capacity=AREA_PATH_CAP;
 typedef struct {
   int32_t poison_strength,poison_kind;
   double poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail;
 } FrontierTouch;
 static FrontierTouch frontier_touch;
-static FrontierOutcome touch_outcomes[2][TOUCH_CAP];
+static FrontierOutcome touch_outcomes_initial[2][TOUCH_CAP];
+static FrontierOutcome *touch_outcomes[2]={
+  touch_outcomes_initial[0],touch_outcomes_initial[1]};
 static FrontierTouch frontier_terminal_touch[2];
-static FrontierOutcome terminal_touch_mix[TOUCH_CAP];
+static FrontierOutcome terminal_touch_mix_initial[TOUCH_CAP];
+static FrontierOutcome *terminal_touch_mix=terminal_touch_mix_initial;
 typedef struct { int64_t state[10],raw; double probability; } HealPath;
-static HealPath heal_paths[2][HEAL_CAP];
+static HealPath heal_paths_initial[2][HEAL_CAP];
+static HealPath *heal_paths[2]={heal_paths_initial[0],heal_paths_initial[1]};
 static int32_t heal_max_figures[2],heal_base_hits[2],heal_eff_res[2];
 static int32_t heal_active[2];
-static HealPath terminal_counter_paths[HEAL_CAP],terminal_first_paths[HEAL_CAP];
-static FrontierOutcome terminal_counter_outcomes[TOUCH_CAP];
-static FrontierOutcome terminal_first_outcomes[TOUCH_CAP];
+static HealPath terminal_counter_paths_initial[HEAL_CAP],
+  terminal_first_paths_initial[HEAL_CAP];
+static HealPath *terminal_counter_paths=terminal_counter_paths_initial,
+  *terminal_first_paths=terminal_first_paths_initial;
+static FrontierOutcome terminal_counter_outcomes_initial[TOUCH_CAP],
+  terminal_first_outcomes_initial[TOUCH_CAP];
+static FrontierOutcome *terminal_counter_outcomes=terminal_counter_outcomes_initial,
+  *terminal_first_outcomes=terminal_first_outcomes_initial;
+static int32_t touch_capacity=TOUCH_CAP,heal_capacity=HEAL_CAP;
 static double terminal_fear_pmf_initial[DICE_CAP+1],
   terminal_counter_fear_initial[DICE_CAP+1];
 static double *terminal_fear_pmf=terminal_fear_pmf_initial,
@@ -258,6 +270,76 @@ static int frontier_grow_dice(int64_t needed){
   blur_prev2=vec[9];blur_prev1=vec[10];blur_next=vec[11];
   chain=chunk+12*stride;dice_capacity=(int32_t)cap;
   dice_stride=(int32_t)stride;
+  return 0;
+}
+static int frontier_grow_touch(int64_t needed){
+  if(needed<=touch_capacity)return 0;
+  int64_t cap=touch_capacity;
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX){frontier_capacity_error=1;return 1;}
+  FrontierOutcome *chunk=frontier_allocate(5*(uint64_t)cap*sizeof(FrontierOutcome));
+  if(!chunk)return 1;
+  FrontierOutcome *old[5]={touch_outcomes[0],touch_outcomes[1],
+    terminal_touch_mix,terminal_counter_outcomes,terminal_first_outcomes};
+  FrontierOutcome *next[5];
+  for(int j=0;j<5;j++){
+    next[j]=chunk+j*cap;
+    for(int i=0;i<touch_capacity;i++)next[j][i]=old[j][i];
+  }
+  touch_outcomes[0]=next[0];touch_outcomes[1]=next[1];
+  terminal_touch_mix=next[2];terminal_counter_outcomes=next[3];
+  terminal_first_outcomes=next[4];touch_capacity=(int32_t)cap;
+  return 0;
+}
+static int frontier_grow_heal(int64_t needed){
+  if(needed<=heal_capacity)return 0;
+  int64_t cap=heal_capacity;
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX){frontier_capacity_error=1;return 1;}
+  HealPath *chunk=frontier_allocate(4*(uint64_t)cap*sizeof(HealPath));
+  if(!chunk)return 1;
+  HealPath *old[4]={heal_paths[0],heal_paths[1],
+    terminal_counter_paths,terminal_first_paths};
+  HealPath *next[4];
+  for(int j=0;j<4;j++){
+    next[j]=chunk+j*cap;
+    for(int i=0;i<heal_capacity;i++)next[j][i]=old[j][i];
+  }
+  heal_paths[0]=next[0];heal_paths[1]=next[1];
+  terminal_counter_paths=next[2];terminal_first_paths=next[3];
+  heal_capacity=(int32_t)cap;
+  return 0;
+}
+static int frontier_grow_area_paths(int64_t needed){
+  if(needed<=area_path_capacity)return 0;
+  int64_t cap=area_path_capacity;
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX){frontier_capacity_error=1;return 1;}
+  AreaPath *chunk=frontier_allocate(2*(uint64_t)cap*sizeof(AreaPath));
+  if(!chunk)return 1;
+  for(int bank=0;bank<2;bank++){
+    AreaPath *next=chunk+bank*cap;
+    for(int i=0;i<area_path_capacity;i++)next[i]=area_paths[bank][i];
+    area_paths[bank]=next;
+  }
+  area_path_capacity=(int32_t)cap;
+  return 0;
+}
+// Instrument-only reserve probe exercises the same growth paths as native
+// touch, per-figure healing, and signed-debt Area branch aggregation.
+__attribute__((export_name("frontier_scratch_reserve")))
+int32_t frontier_scratch_reserve(int32_t kind,int32_t needed){
+  if(needed<0)return 4;
+  if(kind==0)return frontier_grow_touch(needed)?1:0;
+  if(kind==1)return frontier_grow_heal(needed)?1:0;
+  if(kind==2)return frontier_grow_area_paths(needed)?1:0;
+  return 4;
+}
+__attribute__((export_name("frontier_scratch_capacity_get")))
+int32_t frontier_scratch_capacity_get(int32_t kind){
+  if(kind==0)return touch_capacity;
+  if(kind==1)return heal_capacity;
+  if(kind==2)return area_path_capacity;
   return 0;
 }
 static int frontier_grow_rows(int bank,int needed){
@@ -356,6 +438,18 @@ void frontier_reset(void){
   blur_prev2=blur_prev2_initial;blur_prev1=blur_prev1_initial;
   blur_next=blur_next_initial;chain=(double *)chain_initial;
   dice_capacity=DICE_CAP;dice_stride=DICE_CAP+1;
+  touch_outcomes[0]=touch_outcomes_initial[0];
+  touch_outcomes[1]=touch_outcomes_initial[1];
+  terminal_touch_mix=terminal_touch_mix_initial;
+  terminal_counter_outcomes=terminal_counter_outcomes_initial;
+  terminal_first_outcomes=terminal_first_outcomes_initial;
+  touch_capacity=TOUCH_CAP;
+  heal_paths[0]=heal_paths_initial[0];heal_paths[1]=heal_paths_initial[1];
+  terminal_counter_paths=terminal_counter_paths_initial;
+  terminal_first_paths=terminal_first_paths_initial;
+  heal_capacity=HEAL_CAP;
+  area_paths[0]=area_paths_initial[0];area_paths[1]=area_paths_initial[1];
+  area_path_capacity=AREA_PATH_CAP;
   frontier_current=0;frontier_row_count[0]=1;frontier_row_count[1]=0;
   frontier_hist_count[0]=0;frontier_hist_count[1]=0;
   FrontierRow *row=&frontier_rows[0][0];
@@ -417,7 +511,7 @@ static int touch_add(int bank,int *count,const FrontierOutcome *out){
       prior->probability+=out->probability;return 0;
     }
   }
-  if(*count>=TOUCH_CAP)return 1;
+  if(frontier_grow_touch((int64_t)*count+1))return 1;
   touch_outcomes[bank][(*count)++]=*out;
   return 0;
 }
@@ -429,7 +523,7 @@ static int terminal_touch_add(int *count,const FrontierOutcome *out){
       prior->probability+=out->probability;return 0;
     }
   }
-  if(*count>=TOUCH_CAP)return 1;
+  if(frontier_grow_touch((int64_t)*count+1))return 1;
   terminal_touch_mix[(*count)++]=*out;
   return 0;
 }
@@ -774,7 +868,8 @@ static int area_build(const FrontierRow *row,int target){
             if(area_paths[next][slot].figure_damage==figure_damage&&
               area_paths[next][slot].total==total)break;
           if(slot==next_count){
-            if(next_count>=AREA_PATH_CAP)return capacity_build_failure();
+            if(frontier_grow_area_paths((int64_t)next_count+1))
+              return capacity_build_failure();
             area_paths[next][next_count++]=(AreaPath){figure_damage,total,0};
           }
           area_paths[next][slot].mass+=mass;
@@ -949,7 +1044,7 @@ static int heal_path_add(int bank,int *count,const int64_t *state,int64_t raw,do
     for(int i=0;i<10;i++)if(old->state[i]!=state[i]){same=0;break;}
     if(same){old->probability+=p;return 0;}
   }
-  if(*count>=HEAL_CAP)return 1;
+  if(frontier_grow_heal((int64_t)*count+1))return 1;
   HealPath *path=&heal_paths[bank][(*count)++];
   for(int i=0;i<10;i++)path->state[i]=state[i];
   path->raw=raw;path->probability=p;

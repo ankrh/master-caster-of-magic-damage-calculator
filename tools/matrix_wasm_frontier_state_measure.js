@@ -166,6 +166,15 @@ function capacityChecks(){
     blurDifference=Math.max(blurDifference,Math.abs(mass-blurWanted[damage]));
   }
   if(blurDifference>1e-12)throw Error('Wide Blur distribution parity '+blurDifference);
+  const scratch=[8193,4097,8193].map((needed,kind)=>{
+    const status=wasm.frontier_scratch_reserve(kind,needed);
+    const capacity=wasm.frontier_scratch_capacity_get(kind);
+    if(status||capacity<needed||wasm.frontier_capacity_error_get())
+      throw Error('Scratch growth failed '+JSON.stringify({kind,status,capacity}));
+    return capacity;
+  });
+  if(wasm.frontier_step_attack(0,1,0))
+    throw Error('Native phase failed after scratch relocation');
   wasm.frontier_attack_set(8,0);
   wasm.frontier_seed_set(0,4,9n);
   wasm.frontier_reset();
@@ -197,7 +206,7 @@ function capacityChecks(){
     wasm.frontier_hist_count()!==2||wasm.memory.buffer.byteLength!==allocatedBytes)
     throw Error('Frontier arena was not reusable after reset');
   return {resource,resourceFlag,descriptor,descriptorFlag,diceDamage,blurRows,
-    blurDifference,
+    blurDifference,scratch,
     wideDamage,growth,histories,
     allocatedBytes};
 }
