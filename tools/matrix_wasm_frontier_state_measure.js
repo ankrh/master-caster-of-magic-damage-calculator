@@ -137,16 +137,36 @@ function capacityChecks(){
   for(let side=0;side<2;side++)for(let i=0;i<10;i++)
     wasm.frontier_seed_set(side,i,BigInt(i===4||i===6?1:0));
   wasm.frontier_reset();
-  [65,1,0,0,1,0,0,0,0,0].forEach((v,i)=>wasm.frontier_attack_set(i,v));
+  [2147483647,1,0,0,1,0,0,0,0,0].forEach((v,i)=>wasm.frontier_attack_set(i,v));
   const resource=wasm.frontier_step_attack(0,1,0);
   const resourceFlag=wasm.frontier_capacity_error_get();
   if(resource!==1||resourceFlag!==1)
-    throw Error('Dice storage limit was not a resource abort');
+    throw Error('Unallocatable dice storage was not a resource abort');
   wasm.frontier_attack_set(0,-1);
   const descriptor=wasm.frontier_step_attack(0,1,0);
   const descriptorFlag=wasm.frontier_capacity_error_get();
   if(descriptor!==4||descriptorFlag!==0)
     throw Error('Invalid attack descriptor was mislabeled as resource abort');
+  wasm.frontier_attack_set(0,65);
+  const largeDice=wasm.frontier_step_attack(0,1,0);
+  const diceDamage=Number(wasm.frontier_state_get(0,1,7));
+  if(largeDice||diceDamage!==65||wasm.frontier_capacity_error_get())
+    throw Error('Growing dice storage failed '+JSON.stringify({largeDice,diceDamage}));
+  wasm.frontier_reset();
+  wasm.frontier_attack_set(8,.25);
+  const largeBlur=wasm.frontier_step_attack(0,1,0);
+  const blurRows=wasm.frontier_count();
+  if(largeBlur||blurRows!==34||wasm.frontier_capacity_error_get())
+    throw Error('Growing Blur dice storage failed '+JSON.stringify({largeBlur,blurRows}));
+  const blurWanted=js.calcTotalDamageDist(1,65,1,0,0,1,0,.25);
+  let blurDifference=0;
+  for(let row=0;row<blurRows;row++){
+    const damage=Number(wasm.frontier_state_get(row,1,7));
+    const mass=wasm.frontier_hist_mass(wasm.frontier_hist_head(row,1));
+    blurDifference=Math.max(blurDifference,Math.abs(mass-blurWanted[damage]));
+  }
+  if(blurDifference>1e-12)throw Error('Wide Blur distribution parity '+blurDifference);
+  wasm.frontier_attack_set(8,0);
   wasm.frontier_seed_set(0,4,9n);
   wasm.frontier_reset();
   [64,1,0,0,1,0,1,0,0,0].forEach((v,i)=>wasm.frontier_attack_set(i,v));
@@ -176,7 +196,9 @@ function capacityChecks(){
   if(wasm.frontier_step(1,0,1)||wasm.frontier_count()!==1||
     wasm.frontier_hist_count()!==2||wasm.memory.buffer.byteLength!==allocatedBytes)
     throw Error('Frontier arena was not reusable after reset');
-  return {resource,resourceFlag,descriptor,descriptorFlag,wideDamage,growth,histories,
+  return {resource,resourceFlag,descriptor,descriptorFlag,diceDamage,blurRows,
+    blurDifference,
+    wideDamage,growth,histories,
     allocatedBytes};
 }
 

@@ -115,19 +115,29 @@ typedef struct {
 static FrontierAttack frontier_attack;
 static FrontierAttack frontier_terminal_attack[2];
 static double frontier_terminal_mean[2];
-static double frontier_fear_probability, fear_pmf[DICE_CAP+1];
+static double frontier_fear_probability, fear_pmf_initial[DICE_CAP+1];
+static double *fear_pmf=fear_pmf_initial;
 static int32_t frontier_fear_active;
 static double frontier_kill_fail;
 static int32_t frontier_kill_hp,frontier_kill_kind;
-static double frontier_death_fail,frontier_death_pmf[DICE_CAP+1];
+static double frontier_death_fail,frontier_death_pmf_initial[DICE_CAP+1];
+static double *frontier_death_pmf=frontier_death_pmf_initial;
 static int32_t frontier_doom_strength;
-static double attack_single[DICE_CAP+1];
+static double attack_single_initial[DICE_CAP+1];
+static double *attack_single=attack_single_initial;
 static double attack_dist_initial[OUTCOME_CAP],attack_work_initial[OUTCOME_CAP],
   attack_next_initial[OUTCOME_CAP];
 static double *attack_dist=attack_dist_initial,*attack_work=attack_work_initial,
   *attack_next=attack_next_initial;
-static double chain[DICE_CAP+1][DICE_CAP+1];
-static double hit_pmf[DICE_CAP+1], block_pmf[DICE_CAP+1];
+static double chain_initial[DICE_CAP+1][DICE_CAP+1];
+static double *chain=(double *)chain_initial;
+static int32_t dice_stride=DICE_CAP+1,dice_capacity=DICE_CAP;
+static double hit_pmf_initial[DICE_CAP+1],block_pmf_initial[DICE_CAP+1];
+static double *hit_pmf=hit_pmf_initial,*block_pmf=block_pmf_initial;
+static double blur_prev2_initial[DICE_CAP+1],blur_prev1_initial[DICE_CAP+1],
+  blur_next_initial[DICE_CAP+1];
+static double *blur_prev2=blur_prev2_initial,*blur_prev1=blur_prev1_initial,
+  *blur_next=blur_next_initial;
 typedef struct {
   int32_t strength, defense, invulnerability, automatic, exit;
   double hit, block;
@@ -136,7 +146,8 @@ static FrontierArea frontier_area;
 static int32_t frontier_immolation_active;
 static FrontierArea frontier_terminal_area[2];
 static int32_t frontier_terminal_area_active[2];
-static double area_single[DICE_CAP+1], area_top[DICE_CAP+1];
+static double area_single_initial[DICE_CAP+1],area_top_initial[DICE_CAP+1];
+static double *area_single=area_single_initial,*area_top=area_top_initial;
 typedef struct { int64_t figure_damage,total; double mass; } AreaPath;
 static AreaPath area_paths[2][AREA_PATH_CAP];
 typedef struct {
@@ -154,7 +165,10 @@ static int32_t heal_active[2];
 static HealPath terminal_counter_paths[HEAL_CAP],terminal_first_paths[HEAL_CAP];
 static FrontierOutcome terminal_counter_outcomes[TOUCH_CAP];
 static FrontierOutcome terminal_first_outcomes[TOUCH_CAP];
-static double terminal_fear_pmf[DICE_CAP+1],terminal_counter_fear[DICE_CAP+1];
+static double terminal_fear_pmf_initial[DICE_CAP+1],
+  terminal_counter_fear_initial[DICE_CAP+1];
+static double *terminal_fear_pmf=terminal_fear_pmf_initial,
+  *terminal_counter_fear=terminal_counter_fear_initial;
 typedef struct {
   int64_t side[2][10];
   int32_t fear_k, origin_figs;
@@ -219,6 +233,31 @@ static int frontier_grow_outcomes(int64_t needed){
   }
   attack_dist=dist;attack_work=work;attack_next=next;frontier_outcome=out;
   frontier_outcome_capacity=(int32_t)cap;
+  return 0;
+}
+static int frontier_grow_dice(int64_t needed){
+  if(needed<=dice_capacity)return 0;
+  int64_t cap=dice_capacity;
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX-1){frontier_capacity_error=1;return 1;}
+  uint64_t stride=(uint64_t)cap+1;
+  double *chunk=frontier_allocate((12*stride+stride*stride)*sizeof(double));
+  if(!chunk)return 1;
+  double *old[12]={fear_pmf,frontier_death_pmf,attack_single,hit_pmf,
+    block_pmf,area_single,area_top,terminal_fear_pmf,terminal_counter_fear,
+    blur_prev2,blur_prev1,blur_next};
+  double *vec[12];
+  for(int j=0;j<12;j++){
+    vec[j]=chunk+j*stride;
+    for(int i=0;i<=dice_capacity;i++)vec[j][i]=old[j][i];
+    for(int64_t i=(int64_t)dice_capacity+1;i<=cap;i++)vec[j][i]=0;
+  }
+  fear_pmf=vec[0];frontier_death_pmf=vec[1];attack_single=vec[2];
+  hit_pmf=vec[3];block_pmf=vec[4];area_single=vec[5];area_top=vec[6];
+  terminal_fear_pmf=vec[7];terminal_counter_fear=vec[8];
+  blur_prev2=vec[9];blur_prev1=vec[10];blur_next=vec[11];
+  chain=chunk+12*stride;dice_capacity=(int32_t)cap;
+  dice_stride=(int32_t)stride;
   return 0;
 }
 static int frontier_grow_rows(int bank,int needed){
@@ -309,6 +348,14 @@ void frontier_reset(void){
   attack_dist=attack_dist_initial;attack_work=attack_work_initial;
   attack_next=attack_next_initial;frontier_outcome=frontier_outcome_initial;
   frontier_outcome_capacity=OUTCOME_CAP;
+  fear_pmf=fear_pmf_initial;frontier_death_pmf=frontier_death_pmf_initial;
+  attack_single=attack_single_initial;hit_pmf=hit_pmf_initial;
+  block_pmf=block_pmf_initial;area_single=area_single_initial;
+  area_top=area_top_initial;terminal_fear_pmf=terminal_fear_pmf_initial;
+  terminal_counter_fear=terminal_counter_fear_initial;
+  blur_prev2=blur_prev2_initial;blur_prev1=blur_prev1_initial;
+  blur_next=blur_next_initial;chain=(double *)chain_initial;
+  dice_capacity=DICE_CAP;dice_stride=DICE_CAP+1;
   frontier_current=0;frontier_row_count[0]=1;frontier_row_count[1]=0;
   frontier_hist_count[0]=0;frontier_hist_count[1]=0;
   FrontierRow *row=&frontier_rows[0][0];
@@ -388,9 +435,9 @@ static int terminal_touch_add(int *count,const FrontierOutcome *out){
 }
 static int touch_component(int count,int *bank,int kind,int stride,int rolls,double fail){
   if(rolls==0||fail==0)return count;
-  if(rolls>DICE_CAP)return capacity_build_failure();
   if(rolls<0||kind<0||kind>2||stride<0||
     !__builtin_isfinite(fail)||fail<0||fail>1)return -4;
+  if(frontier_grow_dice(rolls))return capacity_build_failure();
   binomial(rolls,fail,hit_pmf);
   int next=1-*bank,next_count=0;
   for(int n=0;n<count;n++)for(int k=0;k<=rolls;k++)if(hit_pmf[k]>0){
@@ -404,8 +451,6 @@ static int touch_component(int count,int *bank,int kind,int stride,int rolls,dou
 }
 static int attack_build(int figures){
   FrontierAttack *a=&frontier_attack;
-  if(a->strength>DICE_CAP||a->defense>DICE_CAP)
-    return capacity_build_failure();
   if(a->strength<0||a->defense<0||
     a->hp<=0||a->invulnerability<0||a->hit<0||a->hit>1||a->block<0||a->block>1||
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
@@ -414,6 +459,8 @@ static int attack_build(int figures){
     a->automatic<0||a->automatic>1||
     a->kind<0||a->kind>1||figures<0)
     return -4;
+  if(frontier_grow_dice(a->strength>a->defense?a->strength:a->defense))
+    return capacity_build_failure();
   if(frontier_grow_outcomes((int64_t)figures*a->strength*(a->haste+1)+1))
     return capacity_build_failure();
   if(a->automatic){
@@ -424,37 +471,39 @@ static int attack_build(int figures){
   }
   binomial(a->strength,a->hit,hit_pmf);
   binomial(a->defense,a->block,block_pmf);
-  for(int e=0;e<=a->strength;e++)for(int d=0;d<=a->strength;d++)chain[e][d]=0;
-  chain[0][0]=1;
+  for(int e=0;e<=a->strength;e++)for(int d=0;d<=a->strength;d++)chain[(e)*dice_stride+(d)]=0;
+  chain[(0)*dice_stride+(0)]=1;
   for(int e=1;e<=a->strength;e++)for(int b=0;b<=a->defense;b++){
     int net=e-b-a->invulnerability;if(net<0)net=0;
-    if(net<a->hp)chain[e][net]+=block_pmf[b];
+    if(net<a->hp)chain[(e)*dice_stride+(net)]+=block_pmf[b];
     else for(int d=0;d<=net-a->hp;d++)
-      chain[e][a->hp+d]+=block_pmf[b]*chain[net-a->hp][d];
+      chain[(e)*dice_stride+(a->hp+d)]+=block_pmf[b]*chain[(net-a->hp)*dice_stride+(d)];
   }
   for(int d=0;d<=a->strength;d++)attack_single[d]=0;
   if(a->blur==0){
     for(int d=0;d<=a->strength;d++)
       for(int h=0;h<=a->strength;h++)
-        attack_single[d]+=hit_pmf[h]*chain[h][d];
+        attack_single[d]+=hit_pmf[h]*chain[(h)*dice_stride+(d)];
   }else{
-    double neg_prev2[DICE_CAP+1]={1},neg_prev1[DICE_CAP+1]={0};
-    neg_prev1[0]=1-a->blur;neg_prev1[1]=a->blur;
+    for(int n=0;n<=dice_capacity;n++)
+      blur_prev2[n]=blur_prev1[n]=0;
+    blur_prev2[0]=1;
+    blur_prev1[0]=1-a->blur;blur_prev1[1]=a->blur;
     for(int h=0;h<=a->strength;h++){
-      double *neg=h==0?neg_prev2:neg_prev1;
+      double *neg=h==0?blur_prev2:blur_prev1;
       if(h>=2){
-        double next[DICE_CAP+1]={0};
-        for(int n=0;n<=h-2;n++)next[n+1]+=a->blur*neg_prev2[n];
-        for(int n=0;n<=h-1;n++)next[n]+=(1-a->blur)*neg_prev1[n];
-        for(int n=0;n<=DICE_CAP;n++){
-          neg_prev2[n]=neg_prev1[n];neg_prev1[n]=next[n];
+        for(int n=0;n<=dice_capacity;n++)blur_next[n]=0;
+        for(int n=0;n<=h-2;n++)blur_next[n+1]+=a->blur*blur_prev2[n];
+        for(int n=0;n<=h-1;n++)blur_next[n]+=(1-a->blur)*blur_prev1[n];
+        for(int n=0;n<=dice_capacity;n++){
+          blur_prev2[n]=blur_prev1[n];blur_prev1[n]=blur_next[n];
         }
-        neg=neg_prev1;
+        neg=blur_prev1;
       }
       for(int n=0;n<=h;n++)if(neg[n]>0){
         int survived=h-n;
         for(int d=0;d<=survived;d++)
-          attack_single[d]+=hit_pmf[h]*neg[n]*chain[survived][d];
+          attack_single[d]+=hit_pmf[h]*neg[n]*chain[(survived)*dice_stride+(d)];
       }
     }
   }
@@ -685,12 +734,12 @@ static int area_build(const FrontierRow *row,int target){
   int64_t figures=row->side[target][4],front=row->side[target][3],
     hits=row->side[target][6];
   if(a->exit||figures<=0){attack_dist[0]=1;return 1;}
-  if(a->strength>DICE_CAP||a->defense>DICE_CAP)
-    return capacity_build_failure();
   if(a->strength<0||a->defense<0||
     a->invulnerability<0||a->invulnerability>1||a->automatic<0||a->automatic>1||
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
     a->hit<0||a->hit>1||a->block<0||a->block>1)return -4;
+  if(frontier_grow_dice(a->strength>a->defense?a->strength:a->defense))
+    return capacity_build_failure();
   if(front<0||hits<=0){
     for(int d=0;d<=a->strength;d++)area_single[d]=0;
     if(a->automatic)area_single[a->strength]=1;
@@ -856,8 +905,8 @@ int32_t frontier_step_first(void){
     if(cell_first_figures())return 2;
     int figures=applied[4];if(figures<0)figures=0;
     int rolled=frontier_fear_active?(int)before->side[1][4]:0;
-    if(figures>DICE_CAP||rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
     if(rolled<0)return 4;
+    if(frontier_grow_dice(figures>rolled?figures:rolled))return 1;
     binomial(rolled,frontier_fear_probability,fear_pmf);
     for(int k=0;k<=figures;k++){
       double draw=0;
@@ -907,7 +956,6 @@ static int heal_path_add(int bank,int *count,const int64_t *state,int64_t raw,do
   return 0;
 }
 static int heal_build(const int64_t *initial,int source,int figures){
-  if(figures>DICE_CAP)return capacity_build_failure();
   if(source<0||source>1||figures<0||
     heal_max_figures[source]<=0||heal_base_hits[source]<0)return -4;
   int count=1,bank=0;
@@ -986,8 +1034,8 @@ int32_t frontier_step_first_life(void){
     if(cell_first_figures())return 2;
     int figures=applied[4];if(figures<0)figures=0;
     int rolled=frontier_fear_active?(int)before->side[1][4]:0;
-    if(figures>DICE_CAP||rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
     if(rolled<0)return 4;
+    if(frontier_grow_dice(figures>rolled?figures:rolled))return 1;
     binomial(rolled,frontier_fear_probability,fear_pmf);
     for(int k=0;k<=figures;k++){
       double draw=0;
@@ -1051,8 +1099,7 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
     int target_figures=(int)before->side[target][4];
     // Kill loops read record figures; the call itself stops at exhausted HP.
     if(source_figures<=0||target_cap<=0)source_figures=target_figures=0;
-    if(target_figures>DICE_CAP)
-      {frontier_capacity_error=1;return 1;}
+    if(frontier_grow_dice(target_figures))return 1;
     int bank=0;
     int count=touch_build(source_figures,source_figures,
       (int)before->side[target][6],&bank);
@@ -1163,8 +1210,8 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
       }
       int rolled=(frontier_fear_active&&!(source==0&&mode!=0))
         ?(int)row->side[1][4]:0;
-      if(rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
       if(rolled<0)return 4;
+      if(frontier_grow_dice(rolled))return 1;
       binomial(rolled,frontier_fear_probability,fear_pmf);
       frontier_touch=frontier_terminal_touch[source];
       int count=0;
@@ -1289,8 +1336,8 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
     if(cell_apply())return 2;
     int b_figures=applied[4];
     int b_rolled=frontier_fear_active?(int)row->side[1][4]:0;
-    if(b_figures>DICE_CAP||b_rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
     if(b_rolled<0)return 4;
+    if(frontier_grow_dice(b_figures>b_rolled?b_figures:b_rolled))return 1;
     binomial(b_rolled,frontier_fear_probability,terminal_fear_pmf);
     for(int kb=0;kb<=b_figures;kb++)
       terminal_counter_fear[kb]=terminal_fear_weight(b_figures,b_rolled,kb);
@@ -1329,8 +1376,8 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
           if(a_figures<0)a_figures=0;
         }
         int a_rolled=mode==0&&frontier_fear_active?(int)bpath.state[4]:0;
-        if(a_figures>DICE_CAP||a_rolled>DICE_CAP){frontier_capacity_error=1;return 1;}
         if(a_rolled<0)return 4;
+        if(frontier_grow_dice(a_figures>a_rolled?a_figures:a_rolled))return 1;
         binomial(a_rolled,frontier_fear_probability,terminal_fear_pmf);
         for(int ka=0;ka<=a_figures;ka++){
           double fear_a=mode==2?(ka==a_figures?1:0)
