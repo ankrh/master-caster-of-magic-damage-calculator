@@ -126,6 +126,7 @@ console.log(JSON.stringify({terminalHealing:terminalHealingChecks()}));
 console.log(JSON.stringify({firstLife:firstLifeChecks()}));
 console.log(JSON.stringify({riders:riderChecks()}));
 console.log(JSON.stringify({riderTerminal:riderTerminalChecks()}));
+console.log(JSON.stringify({gaze:gazeChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -1158,6 +1159,64 @@ function riderTerminalChecks(){
     if(delta>1e-10)throw Error(name+' terminal rider means '+
       JSON.stringify({actual,wanted,delta}));
     reports.push({name,actual,wanted,delta});
+  }
+  return reports;
+}
+
+function gazeChecks(){
+  const reports=[];
+  for(const name of ['deathGazeBasic','deathGazeMultiFig','doomGazeBasic',
+    'doomGazeKill','doomGazeChaosSpawn','doomGazePerAttackerFigureMoM']){
+    const card=js.presetToCardState(name,structuredClone(js.PRESETS[name]),
+      {version:'mom_1.31',origin:'authored'});
+    const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+    const D=plan.D;
+    if(plan.ranged||D.a.thrownType!=='none'||D.aImm.gaze||
+      D.aTouchShared.lifeStealMod!=null||D.bGazeKill.stoningActive||
+      D.bGazeKill.deathActive||D.b.effectiveGazeRanged||D.b.effectiveDoomGaze)
+      throw Error(name+' exceeds native gaze ABI');
+    for(const [side,unit] of [[0,D.a],[1,D.b]])
+      toArray(js.combatHealStateFromUnit(unit)).forEach((v,i)=>
+        wasm.frontier_seed_set(side,i,BigInt(v)));
+    wasm.frontier_reset();
+    [D.aGazeKill.stoningFail,D.b.hp,2,D.aGazeKill.deathFail,
+      D.a.effectiveDoomGaze].forEach((value,index)=>
+      wasm.frontier_kill_set(index,value));
+    [D.a.effectiveGazeRanged,D.a.toHitRtb,D.bDefVsAShared,
+      D.bToBlockVsAShared,D.b.hp,D.bInvulnBonus,0,0,D.bBlurChance]
+      .forEach((value,index)=>wasm.frontier_attack_set(index,value));
+    const status=wasm.frontier_step_gaze(0,1);
+    if(status)throw Error(name+' native gaze status '+status);
+    const expected=js.solveCompactFrontier(plan,{traceStages:true});
+    if(expected.tag!=='exact')throw Error(name+' JS '+expected.tag);
+    const stage=expected.stages[0],actual={states:new Map(),aHist:new Map(),bHist:new Map()};
+    for(let r=0;r<wasm.frontier_count();r++){
+      const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+        Number(wasm.frontier_state_get(r,side,i)))));
+      const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+      for(const [side,label] of [[0,'aHist'],[1,'bHist']])
+        for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+          const mass=wasm.frontier_hist_mass(h);
+          const key=identity+'|'+Number(wasm.frontier_hist_damage(h));
+          actual[label].set(key,(actual[label].get(key)||0)+mass);
+          if(side===0)actual.states.set(identity,
+            (actual.states.get(identity)||0)+mass);
+        }
+    }
+    let maxDifference=0;
+    for(const label of ['states','aHist','bHist']){
+      const wanted=new Map(stage[label]);
+      if(actual[label].size!==wanted.size)
+        throw Error(name+' '+label+' size '+actual[label].size+'/'+wanted.size);
+      for(const [key,mass] of wanted){
+        if(!actual[label].has(key))throw Error(name+' '+label+' missing '+key);
+        maxDifference=Math.max(maxDifference,Math.abs(actual[label].get(key)-mass));
+      }
+    }
+    if(maxDifference>1e-12)throw Error(name+' gaze mass '+maxDifference);
+    reports.push({name,states:actual.states.size,aHist:actual.aHist.size,
+      bHist:actual.bHist.size,maxDifference});
   }
   return reports;
 }

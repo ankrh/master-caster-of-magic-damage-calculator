@@ -118,6 +118,8 @@ static double frontier_fear_probability, fear_pmf[DICE_CAP+1];
 static int32_t frontier_fear_active;
 static double frontier_kill_fail;
 static int32_t frontier_kill_hp,frontier_kill_kind;
+static double frontier_death_fail,frontier_death_pmf[DICE_CAP+1];
+static int32_t frontier_doom_strength;
 static double attack_single[DICE_CAP+1], attack_dist[OUTCOME_CAP];
 static double attack_work[OUTCOME_CAP], attack_next[OUTCOME_CAP];
 static double chain[DICE_CAP+1][DICE_CAP+1];
@@ -751,14 +753,18 @@ void frontier_kill_set(int32_t field,double value){
   if(field==0)frontier_kill_fail=value;
   else if(field==1)frontier_kill_hp=(int32_t)value;
   else if(field==2)frontier_kill_kind=(int32_t)value;
+  else if(field==3)frontier_death_fail=value;
+  else if(field==4)frontier_doom_strength=(int32_t)value;
 }
-// Conventional gaze plus an independent stoning kill loop. The target record
-// is read once before either outcome, matching the two native gaze loops.
+// Conventional or automatic gaze with independent Stoning and Death kill
+// loops. All three components read the same pre-gaze records.
 __attribute__((export_name("frontier_step_gaze")))
 int32_t frontier_step_gaze(int32_t source,int32_t target){
   if(source<0||source>1||target<0||target>1||source==target||
     !__builtin_isfinite(frontier_kill_fail)||frontier_kill_fail<0||
-    frontier_kill_fail>1||frontier_kill_hp<=0||frontier_kill_kind<0||
+    frontier_kill_fail>1||!__builtin_isfinite(frontier_death_fail)||
+    frontier_death_fail<0||frontier_death_fail>1||
+    frontier_doom_strength<0||frontier_kill_hp<=0||frontier_kill_kind<0||
     frontier_kill_kind>2||frontier_attack.haste)return 4;
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
@@ -772,19 +778,26 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
     int target_figures=applied[4];
     // An exhausted target reaches neither the conventional nor stoning call.
     if(source_figures<=0||target_figures<=0)source_figures=target_figures=0;
-    if(target_figures>DICE_CAP||target_figures*frontier_kill_hp>=OUTCOME_CAP)
+    if(target_figures>DICE_CAP||
+      (int64_t)target_figures*frontier_kill_hp>=OUTCOME_CAP||
+      (int64_t)source_figures*frontier_doom_strength>=OUTCOME_CAP)
       return 4;
     int conventional_count=attack_build(source_figures>0?source_figures:0);
     if(conventional_count<0)return 4;
     binomial(target_figures,frontier_kill_fail,hit_pmf);
+    binomial(target_figures,frontier_death_fail,frontier_death_pmf);
     for(int d=0;d<conventional_count;d++)if(attack_dist[d]>0)
-      for(int k=0;k<=target_figures;k++)if(hit_pmf[k]>0){
-        FrontierOutcome out={{0,0,0},attack_dist[d]*hit_pmf[k]};
-        out.kind[frontier_attack.kind]+=d;
-        out.kind[frontier_kill_kind]+=(int64_t)k*frontier_kill_hp;
-        int32_t status=frontier_expand(src,dst,before,target,0,&out);
-        if(status)return status;
-      }
+      for(int k=0;k<=target_figures;k++)if(hit_pmf[k]>0)
+        for(int j=0;j<=target_figures;j++)if(frontier_death_pmf[j]>0){
+          FrontierOutcome out={{0,0,0},
+            attack_dist[d]*hit_pmf[k]*frontier_death_pmf[j]};
+          out.kind[frontier_attack.kind]+=d;
+          out.kind[frontier_kill_kind]+=(int64_t)k*frontier_kill_hp;
+          out.kind[0]+=(int64_t)j*frontier_kill_hp+
+            (int64_t)source_figures*frontier_doom_strength;
+          int32_t status=frontier_expand(src,dst,before,target,0,&out);
+          if(status)return status;
+        }
   }
   return frontier_finish(dst);
 }
