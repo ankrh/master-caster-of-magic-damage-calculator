@@ -127,6 +127,8 @@ console.log(JSON.stringify({firstLife:firstLifeChecks()}));
 console.log(JSON.stringify({riders:riderChecks()}));
 console.log(JSON.stringify({riderTerminal:riderTerminalChecks()}));
 console.log(JSON.stringify({gaze:gazeChecks()}));
+console.log(JSON.stringify({signedArea:signedAreaChecks()}));
+console.log(JSON.stringify({immolationArea:immolationAreaChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -1217,6 +1219,98 @@ function gazeChecks(){
     if(maxDifference>1e-12)throw Error(name+' gaze mass '+maxDifference);
     reports.push({name,states:actual.states.size,aHist:actual.aHist.size,
       bHist:actual.bHist.size,maxDifference});
+  }
+  return reports;
+}
+
+function signedAreaChecks(){
+  const reports=[];
+  for(const front of [-3,-1])for(const hits of [0,3])
+    for(const automatic of [false,true]){
+      const state=js.mom131CellState({damage:[0,0,0],
+        front_figure_damage:front,Cur_Figures:2,Extra_Hits:0,hits},
+        [0,0,0],null);
+      const other=js.mom131CellState({damage:[0,0,0],
+        front_figure_damage:0,Cur_Figures:1,Extra_Hits:0,hits:4},
+        [0,0,0],null);
+      toArray(other).forEach((v,i)=>wasm.frontier_seed_set(0,i,BigInt(v)));
+      toArray(state).forEach((v,i)=>wasm.frontier_seed_set(1,i,BigInt(v)));
+      wasm.frontier_reset();
+      const spell={spell:'diagnostic Area',area:true,exit:false,
+        attack_strength:2,automatic,defense:1,to_block:0,
+        invulnerability:false};
+      [spell.attack_strength,js.dosHitChance(0),spell.defense,
+        js.dosBlockChance(spell.to_block),0,Number(automatic),0]
+        .forEach((value,index)=>wasm.frontier_area_set(index,value));
+      const wanted=js.dosSpellDamageDist(spell,state);
+      const count=wasm.frontier_area_probe(1);
+      if(count<0)throw Error('Signed Area probe status '+count);
+      const actual=Array.from({length:count},(_,i)=>wasm.frontier_area_dist_get(i));
+      let delta=0;
+      for(let i=0;i<Math.max(actual.length,wanted.length);i++)
+        delta=Math.max(delta,Math.abs((actual[i]||0)-(wanted[i]||0)));
+      if(delta>1e-12)throw Error('Signed Area PMF '+
+        JSON.stringify({front,hits,automatic,actual,wanted,delta}));
+      if(front===-1&&hits===3&&!automatic){
+        const status=wasm.frontier_step_area_target(1,0);
+        if(status)throw Error('Signed Area target expansion '+status);
+        const reference=new Map();
+        for(let damage=0;damage<wanted.length;damage++)if(wanted[damage]>0){
+          const after=js.applyOutcomeDamageToState(state,{damage,
+            normalDamage:damage,undeadDamage:0,irrecoverableDamage:0});
+          js.mom131CellApplied(after);
+          const key=js.mom131CellStateKey(other)+'/'+js.mom131CellStateKey(after)+
+            '|'+damage;
+          reference.set(key,(reference.get(key)||0)+wanted[damage]);
+        }
+        const observed=new Map();
+        for(let r=0;r<wasm.frontier_count();r++){
+          const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+            Number(wasm.frontier_state_get(r,side,i)))));
+          for(let h=wasm.frontier_hist_head(r,1);h;h=wasm.frontier_hist_next(h)){
+            const key=js.mom131CellStateKey(pair[0])+'/'+
+              js.mom131CellStateKey(pair[1])+'|'+
+              Number(wasm.frontier_hist_damage(h));
+            observed.set(key,(observed.get(key)||0)+wasm.frontier_hist_mass(h));
+          }
+        }
+        if(observed.size!==reference.size)throw Error('Signed Area target states');
+        for(const [key,mass] of reference)
+          if(Math.abs((observed.get(key)||0)-mass)>1e-12)
+            throw Error('Signed Area target history '+key);
+      }
+      reports.push({front,hits,automatic,outcomes:actual.filter(x=>x>0).length,
+        delta});
+    }
+  return reports;
+}
+
+function immolationAreaChecks(){
+  const reports=[];
+  for(const name of ['immolationMelee','immolationAreaMultiFig',
+    'immolationWithThrown']){
+    const card=js.presetToCardState(name,structuredClone(js.PRESETS[name]),
+      {version:'mom_1.31',origin:'authored'});
+    const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+    const D=plan.D,spell=D.aImm.melee;
+    if(!spell||!spell.area)throw Error(name+' lacks melee Immolation Area call');
+    const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
+    toArray(a).forEach((v,i)=>wasm.frontier_seed_set(0,i,BigInt(v)));
+    toArray(b).forEach((v,i)=>wasm.frontier_seed_set(1,i,BigInt(v)));
+    wasm.frontier_reset();
+    [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+      js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+      Number(!!spell.automatic),Number(!!spell.exit)]
+      .forEach((value,index)=>wasm.frontier_area_set(index,value));
+    const wanted=js.dosSpellDamageDist(spell,b);
+    const count=wasm.frontier_area_probe(1);
+    if(count<0)throw Error(name+' native Immolation Area status '+count);
+    let delta=0;
+    for(let i=0;i<Math.max(count,wanted.length);i++)
+      delta=Math.max(delta,Math.abs(wasm.frontier_area_dist_get(i)-(wanted[i]||0)));
+    if(delta>1e-12)throw Error(name+' Immolation Area PMF delta '+delta);
+    reports.push({name,outcomes:wanted.filter(x=>x>0).length,delta});
   }
   return reports;
 }

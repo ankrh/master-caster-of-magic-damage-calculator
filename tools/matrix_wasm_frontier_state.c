@@ -106,6 +106,7 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
 #define DICE_CAP 64
 #define HEAL_CAP 4096
 #define TOUCH_CAP 8192
+#define AREA_PATH_CAP 8192
 typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 typedef struct {
   int32_t strength, defense, hp, invulnerability, haste, kind;
@@ -130,6 +131,8 @@ typedef struct {
 } FrontierArea;
 static FrontierArea frontier_area;
 static double area_single[DICE_CAP+1], area_top[DICE_CAP+1];
+typedef struct { int64_t figure_damage,total; double mass; } AreaPath;
+static AreaPath area_paths[2][AREA_PATH_CAP];
 typedef struct {
   int32_t poison_strength,poison_kind;
   double poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail;
@@ -520,18 +523,72 @@ void frontier_area_set(int32_t field,double value){
   case 6:frontier_area.exit=(int32_t)value;break;
   }
 }
-// Area spell reads record figures/front damage, not the click's pending kinds.
-// This native PMF covers the ordinary positive-hits Area arm. The signed-debt
-// branch returns unsupported until its own native carry DP is implemented.
-static int area_build(const FrontierRow *row){
+// Area reads record figures/front damage, not the click's pending kinds. The
+// signed-debt arm carries the native word-valued figure debt and total across
+// iterations, merging equal carry states before the final floor.
+static int area_build(const FrontierRow *row,int target){
   FrontierArea *a=&frontier_area;
-  int64_t figures=row->side[0][4],front=row->side[0][3],hits=row->side[0][6];
+  int64_t figures=row->side[target][4],front=row->side[target][3],
+    hits=row->side[target][6];
   if(a->exit||figures<=0){attack_dist[0]=1;return 1;}
   if(a->strength<0||a->strength>DICE_CAP||a->defense<0||a->defense>DICE_CAP||
     a->invulnerability<0||a->invulnerability>1||a->automatic<0||a->automatic>1||
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
-    a->hit<0||a->hit>1||a->block<0||a->block>1||front<0||hits<=0||
-    front>=hits||figures*a->strength>=OUTCOME_CAP||hits>DICE_CAP)return -4;
+    a->hit<0||a->hit>1||a->block<0||a->block>1||
+    figures*a->strength>=OUTCOME_CAP||hits>DICE_CAP)return -4;
+  if(front<0||hits<=0){
+    for(int d=0;d<=a->strength;d++)area_single[d]=0;
+    if(a->automatic)area_single[a->strength]=1;
+    else{
+      binomial(a->strength,a->hit,hit_pmf);
+      binomial(a->defense,a->block,block_pmf);
+      for(int h=0;h<=a->strength;h++)for(int b=0;b<=a->defense;b++){
+        int net=h-b-(a->invulnerability?2:0);if(net<0)net=0;
+        area_single[net]+=hit_pmf[h]*block_pmf[b];
+      }
+    }
+    area_paths[0][0]=(AreaPath){front,0,1};
+    int bank=0,count=1;
+    for(int f=0;f<figures;f++){
+      int next=1-bank,next_count=0;
+      for(int p=0;p<count;p++)for(int d=0;d<=a->strength;d++)
+        if(area_single[d]>0){
+          AreaPath path=area_paths[bank][p];
+          int64_t carry=d,figure_damage=path.figure_damage;
+          if(f==0&&figure_damage>=0){
+            carry=word(carry+figure_damage);figure_damage=0;
+          }
+          if(figure_damage<0){
+            figure_damage=word(figure_damage+carry);
+            carry=figure_damage>0?figure_damage:0;
+            if(figure_damage>0)figure_damage=0;
+          }
+          int64_t total=word(path.total+(hits<carry?hits:carry));
+          double mass=path.mass*area_single[d];
+          int slot=0;
+          for(;slot<next_count;slot++)
+            if(area_paths[next][slot].figure_damage==figure_damage&&
+              area_paths[next][slot].total==total)break;
+          if(slot==next_count){
+            if(next_count>=AREA_PATH_CAP)return -4;
+            area_paths[next][next_count++]=(AreaPath){figure_damage,total,0};
+          }
+          area_paths[next][slot].mass+=mass;
+        }
+      bank=next;count=next_count;
+    }
+    for(int d=0;d<OUTCOME_CAP;d++)attack_dist[d]=0;
+    int width=0;
+    for(int p=0;p<count;p++){
+      int64_t value=word(area_paths[bank][p].total-front);
+      if(value<0)value=0;
+      if(value>=OUTCOME_CAP)return -4;
+      attack_dist[value]+=area_paths[bank][p].mass;
+      if(value>width)width=(int)value;
+    }
+    return width+1;
+  }
+  if(front>=hits)return -4;
   if(a->automatic){
     int64_t top=a->strength<hits-front?a->strength:hits-front;
     int64_t full=a->strength<hits?a->strength:hits;
@@ -567,17 +624,33 @@ static int area_build(const FrontierRow *row){
   for(int i=0;i<=width;i++)attack_dist[i]=attack_work[i];
   return width+1;
 }
+// Diagnostic access to the native Area PMF before applying it to a cell.
+__attribute__((export_name("frontier_area_probe")))
+int32_t frontier_area_probe(int32_t target){
+  if(target<0||target>1||frontier_row_count[frontier_current]<1)return -4;
+  return area_build(&frontier_rows[frontier_current][0],target);
+}
+__attribute__((export_name("frontier_area_dist_get")))
+double frontier_area_dist_get(int32_t index){
+  return index>=0&&index<OUTCOME_CAP?attack_dist[index]:0;
+}
+int32_t frontier_step_area_target(int32_t target,int32_t immediate);
 __attribute__((export_name("frontier_step_area")))
 int32_t frontier_step_area(void){
+  return frontier_step_area_target(0,1);
+}
+__attribute__((export_name("frontier_step_area_target")))
+int32_t frontier_step_area_target(int32_t target,int32_t immediate){
+  if(target<0||target>1||immediate<0||immediate>1)return 4;
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
     FrontierRow *before=&frontier_rows[src][n];
-    int count=area_build(before);
+    int count=area_build(before,target);
     if(count<0)return 4;
     for(int d=0;d<count;d++)if(attack_dist[d]>0){
       FrontierOutcome out={{d,0,0},attack_dist[d]};
-      int32_t status=frontier_expand(src,dst,before,0,1,&out);
+      int32_t status=frontier_expand(src,dst,before,target,immediate,&out);
       if(status)return status;
     }
   }
