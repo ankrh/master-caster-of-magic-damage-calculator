@@ -184,3 +184,10 @@ selected fixtures and bounded generated inputs, 136 prepared ranged plans
 matched the reference final means within 1e-9. This subset reuses the native
 touch outcome builder and terminal validation, so it is a coverage step and
 not an independent speed measurement.
+
+The study also handles Wall of Fire followed by ordinary melee and counterattack
+when First Strike, Haste, Fear and other special calls are absent. Its immediate
+record write changes A's later living figure count; the terminal uses the native
+pending words for the simultaneous pair. Thirteen selected fixture and bounded
+generated Wall of Fire plans matched the reference means within 1e-9. Other
+Wall of Fire combinations remain `notHandled`.
