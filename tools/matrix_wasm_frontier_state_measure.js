@@ -1616,13 +1616,58 @@ function integratedChecks(){
   const names=['poisonTouchBasic','immolationBothSides','blurThrown131',
     'doomGazeChaosSpawn','blackSleepIncomingMelee','hasteRangedDoubles',
     'wallOfFireLifeStealHealMoM131','firstStrikeMultiFig',
-    'lifeStealBasic','lifeStealIntegerHitsGazeImmolationMoM131'];
+    'lifeStealBasic','lifeStealIntegerHitsGazeImmolationMoM131',
+    'rangedMissileBasic','rangedBoulderBasic','rangedMagicBasic',
+    'thrownBasic','fireBreathBasic','lightningBreathBasic',
+    'poisonRanged','poisonThrown','stoningGazeBilateral',
+    'combinedStoningDeathGaze','lifeStealRestoresFigureMoM131',
+    'lifeStealHasteRestoresFigureMoM131',
+    'lifeStealFirstStrikeHasteFearFiguresMoM131',
+    'lifeStealCounterHealsHasteRepeatTargetMoM131',
+    'hasteComplexThrownDefenderGaze','hasteComplexBilateralGaze',
+    'firstStrikeCountIgnoresFrontFigureMoM131','wallOfFireMultiFig',
+    'immolationWithThrown','deathTouchBasic','stoningTouchBasic',
+    'dispelEvilBasicDC','destructionFiguresMoM131','destructionGaze131',
+    'doomGazeBasic','deathGazeBasic','blurVsDoom',
+    'blurRangedMissile131','blurGazeRanged131','immolationAreaMultiFig',
+    'firstStrikeNoKillUnchanged','hasteFirstStrikeSecondConcurrent',
+    'lifeStealHasteGazeCounterFiguresMoM131',
+    'lifeStealCounterHasteFiguresMoM131','blackSleepIncomingGazeRanged',
+    'wallOfFireAfterThrownAndGaze','wallOfFireBilateralGaze'];
   const cases=names.map(name=>[name,structuredClone(js.PRESETS[name])]);
   cases.push(['wasmChimeraGorgons',
     {aUnitName:'Chimera',bUnitName:'Gorgons'}]);
   cases.push(['wasmChimeraGorgonsHaste',
     {aUnitName:'Chimera',bUnitName:'Gorgons',
       a:{abilities:{haste:true}},b:{abilities:{haste:true}}}]);
+  const bilateral=structuredClone(js.PRESETS.lifeStealBasic);
+  bilateral.a.atk=1;bilateral.a.res=9;bilateral.a.hp=4;
+  bilateral.a.abilities={firstStrike:true,haste:true,immolation:true,fear:true};
+  bilateral.a.dosSpecial.flags.poison=true;
+  bilateral.b.atk=1;bilateral.b.toHitMod=70;bilateral.b.hp=4;
+  bilateral.b.res=9;bilateral.b.abilities={haste:true,immolation:true,blur:true};
+  bilateral.b.dosSpecial={magnitude:1,flags:{
+    stoningTouch:false,deathTouch:false,lifeSteal:true,poison:true,
+    holyBonus:false,resistanceToAll:false}};
+  cases.push(['wasmGeneratedBilateralRiders',bilateral]);
+  const aGaze=structuredClone(bilateral);
+  aGaze.a.rtbType='gaze_multiple';aGaze.a.rtb=1;
+  cases.push(['wasmGeneratedAGaze',aGaze]);
+  const bGaze=structuredClone(bilateral);
+  bGaze.b.rtbType='gaze_stoning';bGaze.b.rtb=1;
+  cases.push(['wasmGeneratedBGaze',bGaze]);
+  const allPhases=structuredClone(bilateral);
+  allPhases.a.rtbType='gaze_multiple';allPhases.a.rtb=1;
+  allPhases.b.rtbType='gaze_stoning';allPhases.b.rtb=1;
+  cases.push(['wasmGeneratedGazes',structuredClone(allPhases)]);
+  allPhases.b.cityPosition='wall';allPhases.wallOfFire=true;
+  cases.push(['wasmGeneratedGazesWall',structuredClone(allPhases)]);
+  allPhases.a.dosSpecial.flags.stoningTouch=true;
+  cases.push(['wasmGeneratedGazesWallStoning',structuredClone(allPhases)]);
+  allPhases.a.dosSpecial.flags.deathTouch=true;
+  cases.push(['wasmGeneratedGazesWallDeath',structuredClone(allPhases)]);
+  allPhases.b.dosSpecial.flags.stoningTouch=true;
+  cases.push(['wasmGeneratedAllPhaseRiders',allPhases]);
   const reports=[];
   const setTouch=touch=>{
     wasm.frontier_touch_clear();
@@ -1644,10 +1689,28 @@ function integratedChecks(){
       Number(automatic)].forEach((value,index)=>
       wasm.frontier_attack_set(index,value));
   };
+  let stageSnapshots=[];
+  const nativeSnapshot=()=>{
+    const sides=[new Map(),new Map()];
+    for(let row=0;row<wasm.frontier_count();row++){
+      const states=[0,1].map(side=>fromArray(
+        Array.from({length:10},(_,i)=>Number(wasm.frontier_state_get(row,side,i)))));
+      const identity=states.map(js.mom131CellStateKey).join('/');
+      for(let side=0;side<2;side++)
+        for(let h=wasm.frontier_hist_head(row,side);h;h=wasm.frontier_hist_next(h)){
+          const key=identity+'|'+Number(wasm.frontier_hist_damage(h));
+          sides[side].set(key,(sides[side].get(key)||0)+wasm.frontier_hist_mass(h));
+        }
+    }
+    return sides;
+  };
   const step=(name,phase,status)=>{
     if(status)throw Error(name+' integrated '+phase+' native status '+status);
+    if(name==='wasmGeneratedGazes'&&phase.startsWith('gaze'))
+      stageSnapshots.push(nativeSnapshot());
   };
   for(const [name,input] of cases){
+    stageSnapshots=[];
     const card=js.presetToCardState(name,input,
       {version:'mom_1.31',origin:'authored'});
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
@@ -1689,7 +1752,7 @@ function integratedChecks(){
       for(const side of [0,1]){
         const unit=side?D.b:D.a,target=side?D.a:D.b;
         const kill=side?D.bGazeKill:D.aGazeKill;
-        const active=!D.aBlackSleep&&
+        const active=!(side?D.bBlackSleep:D.aBlackSleep)&&
           (kill.stoningActive||kill.deathActive||
             unit.effectiveGazeRanged>0||unit.effectiveDoomGaze>0);
         if(!active)continue;
@@ -1762,8 +1825,31 @@ function integratedChecks(){
         ?wasm.frontier_terminal_heal_means(...plan.caps,mode)
         :wasm.frontier_terminal_means(...plan.caps,mode));
     }
-    const expected=js.solveCompactFrontier(plan);
+    const expected=js.solveCompactFrontier(plan,
+      {traceStages:name==='wasmGeneratedGazes'});
     if(expected.tag!=='exact')throw Error(name+' integrated JS '+expected.tag);
+    if(name==='wasmGeneratedGazes'){
+      if(stageSnapshots.length!==expected.stages.length)
+        throw Error('Generated gaze stage count mismatch');
+      for(let s=0;s<stageSnapshots.length;s++)for(let side=0;side<2;side++){
+        const wanted=new Map(expected.stages[s][side?'bHist':'aHist']);
+        const actual=stageSnapshots[s][side];
+        if(wanted.size!==actual.size)
+          throw Error('Generated gaze stage '+s+' side '+side+' keys '+
+            actual.size+'/'+wanted.size);
+        let delta=0;
+        for(const [key,mass] of wanted)
+          delta=Math.max(delta,Math.abs((actual.get(key)||0)-mass));
+        if(delta>1e-12){
+          const differences=[...wanted].map(([key,mass])=>({
+            key,wanted:mass,actual:actual.get(key)||0,
+            delta:Math.abs((actual.get(key)||0)-mass)}))
+            .sort((a,b)=>b.delta-a.delta).slice(0,3);
+          throw Error('Generated gaze stage '+s+' side '+side+
+            ' mass '+delta+' '+JSON.stringify(differences));
+        }
+      }
+    }
     const actual=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
     const wanted=[expected.meanDmgToA,expected.meanDmgToB];
     const delta=Math.max(...actual.map((value,side)=>Math.abs(value-wanted[side])));

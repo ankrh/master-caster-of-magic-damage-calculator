@@ -750,6 +750,7 @@ int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
     int figures=applied[4];
+    frontier_attack.hp=(int32_t)before->side[target][6];
     int count=attack_build(figures);
     if(count<0)return capacity_or_descriptor_status();
     for(int o=0;o<count;o++){
@@ -775,6 +776,7 @@ int32_t frontier_step_touch(int32_t source,int32_t target){
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
     int figures=applied[4],bank=0;
+    frontier_attack.hp=(int32_t)before->side[target][6];
     int count=touch_build(figures,figures*(frontier_attack.haste+1),
       (int)before->side[target][6],&bank);
     if(count<0)return capacity_or_descriptor_status();
@@ -999,6 +1001,7 @@ int32_t frontier_step_first(void){
     for(int i=0;i<10;i++)cell[i]=before->side[0][i];
     if(cell_first_figures())return 2;
     int figures=applied[4];if(figures<0)figures=0;
+    frontier_attack.hp=(int32_t)before->side[1][6];
     int rolled=frontier_fear_active?(int)before->side[1][4]:0;
     if(rolled<0)return 4;
     if(frontier_grow_dice(figures>rolled?figures:rolled))return 1;
@@ -1088,6 +1091,7 @@ int32_t frontier_step_life(int32_t source,int32_t target){
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
     int figures=applied[4];
+    frontier_attack.hp=(int32_t)before->side[target][6];
     int bank=0;
     int count=touch_build(figures,figures*(frontier_attack.haste+1),
       (int)before->side[target][6],&bank);
@@ -1128,6 +1132,7 @@ int32_t frontier_step_first_life(void){
     for(int i=0;i<10;i++)cell[i]=before->side[0][i];
     if(cell_first_figures())return 2;
     int figures=applied[4];if(figures<0)figures=0;
+    frontier_attack.hp=(int32_t)before->side[1][6];
     int rolled=frontier_fear_active?(int)before->side[1][4]:0;
     if(rolled<0)return 4;
     if(frontier_grow_dice(figures>rolled?figures:rolled))return 1;
@@ -1194,6 +1199,7 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
     int target_figures=(int)before->side[target][4];
     // Kill loops read record figures; the call itself stops at exhausted HP.
     if(source_figures<=0||target_cap<=0)source_figures=target_figures=0;
+    frontier_attack.hp=(int32_t)before->side[target][6];
     if(frontier_grow_dice(target_figures))return 1;
     int bank=0;
     int count=touch_build(source_figures,source_figures,
@@ -1214,8 +1220,8 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
         for(int h=0;h<heal_count;h++){
           FrontierOutcome out=touch_outcomes[bank][d];
           out.probability*=hit_pmf[k]*frontier_death_pmf[j];
-          out.kind[frontier_kill_kind]+=(int64_t)k*frontier_kill_hp;
-          out.kind[0]+=(int64_t)j*frontier_kill_hp+
+          out.kind[frontier_kill_kind]+=(int64_t)k*before->side[target][6];
+          out.kind[0]+=(int64_t)j*before->side[target][6]+
             (int64_t)source_figures*frontier_doom_strength;
           if(heal_active[source]){
             out.kind[1]+=heal_paths[0][h].raw;
@@ -1427,6 +1433,13 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
   frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
   for(int n=0;n<frontier_row_count[frontier_current];n++){
     FrontierRow *row=&frontier_rows[frontier_current][n];
+    if(mode==1)for(int h=row->hist_head[1];h;
+      h=frontier_hist[frontier_current][h].next){
+      FrontierHist *hist=&frontier_hist[frontier_current][h];
+      int64_t shown=hist->damage;
+      if(shown<0)shown=0;if(shown>cap_b)shown=cap_b;
+      frontier_terminal_mean[1]+=hist->mass*(double)shown;
+    }
     for(int i=0;i<10;i++)cell[i]=row->side[1][i];
     if(cell_apply())return 2;
     int b_figures=applied[4];
