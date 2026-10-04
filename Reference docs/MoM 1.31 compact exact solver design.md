@@ -200,3 +200,26 @@ browser sweep sampled Chrome's whole-page `usedJSHeapSize` at 40.8 MB before
 the matchup loop and up to 224.0 MB during the interleaved compact/reference
 loop. That measures both solvers, retained caches and page state together;
 it cannot establish a per-worker 64 MiB physical heap bound.
+
+## F627 healing continuations
+
+The unified frontier now carries each Life Steal outcome's source record before
+booking target damage. Its equality key includes both complete native cells and,
+until a First Strike Haste repeat, the original figure count and Fear sample.
+The terminal counter groups outcomes by its healed B record; A's later strike
+reads that record, while its damage to B and the counter's pending damage to A
+remain separate. Reached native applications are checked on both sides,
+including the case where A's strike heals its record before counter damage is
+validated. The phase builders continue to call the port's native heal transition,
+so the approved unwrapped HP fields and native widths come from that single
+implementation.
+
+The headless comparison covered 555 frontier plans and 13 refusals, including
+the MoM 1.31 executable-backed Life Steal fixtures and eight generated healing
+combinations. Every completed final mean matched the current JS port within
+4.9e-13. Twelve opening-boundary comparisons matched the paired native cell
+and conditional damage-history masses at each common boundary, including two
+Life Steal cases. Deadline, cancellation and arena limits return tagged aborts
+without partial means. The 64 MiB arena accounting remains a logical estimate,
+not a physical JavaScript heap limit; F628 must measure worker memory and
+provide an enforceable fallback boundary before production integration.

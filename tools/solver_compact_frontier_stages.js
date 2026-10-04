@@ -1,4 +1,4 @@
-// INSTRUMENT: native opening-boundary state parity; read by F626 study maintainers.
+// INSTRUMENT: native opening-boundary state parity; read by F627 study maintainers.
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm');
 require('./calculator_sources').loadPresetSourcesIntoRealm();
@@ -36,7 +36,10 @@ for(let seed=1;seed<=12;seed++) {
       rtb:1+seed%3,hp:2+seed%5,def:seed%4,res:seed%11,
       damageTaken:seed%2,
       abilities:{firstStrike:seed%2===0,haste:seed%4===0,
-        fear:seed%5===0,immolation:seed%7===0}},
+        fear:seed%5===0,immolation:seed%7===0},
+      ...(seed<=2?{dosSpecial:{magnitude:1,flags:{stoningTouch:false,
+        deathTouch:false,lifeSteal:true,poison:false,
+        holyBonus:false,resistanceToAll:false}}}:{} )},
     b:{race:'Barbarian',cityPosition:wall?'wall':'outside',
       figs:1+seed%3,atk:seed%4,def:seed%5,hp:2+seed%5,
       rtbType:seed%2===0?'gaze_death':'none',rtb:seed%2===0?1:0,

@@ -1,4 +1,4 @@
-// INSTRUMENT: unified compact frontier parity; read by F626 study maintainers.
+// INSTRUMENT: unified compact frontier parity; read by F627 study maintainers.
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm');
 require('./calculator_sources').loadPresetSourcesIntoRealm();
@@ -30,6 +30,20 @@ for(let seed=1;seed<=24;seed++) {
     wallOfFire:wall,
   };
 }
+for(let seed=1;seed<=8;seed++) {
+  const drain=()=>({magnitude:1,flags:{stoningTouch:false,
+    deathTouch:false,lifeSteal:true,poison:false,
+    holyBonus:false,resistanceToAll:false}});
+  cases['healingGenerated'+seed]={
+    a:{race:'Barbarian',figs:seed%2?2:1,atk:1,hp:2,def:seed%2,
+      res:seed%3,damageTaken:seed%2,rtbType:seed%3===0?'thrown':'none',
+      rtb:seed%3===0?1:0,
+      abilities:{firstStrike:seed%2===0,haste:seed%3===0},dosSpecial:drain()},
+    b:{race:'Barbarian',figs:seed%2?1:2,atk:1,hp:2,def:seed%3,
+      res:(seed+1)%3,damageTaken:(seed+1)%2,
+      abilities:{haste:seed%4===0},dosSpecial:drain()},
+  };
+}
 const rows=[],counts={};
 let limitPlan=null;
 for(const [name,input] of Object.entries(cases)) {
@@ -40,7 +54,7 @@ for(const [name,input] of Object.entries(cases)) {
   const plan=realm.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
   counts[plan.tag]=(counts[plan.tag]||0)+1;
   if(plan.tag!=='frontier') continue;
-  if(!limitPlan) limitPlan=plan;
+  if(name==='healingGenerated3') limitPlan=plan;
   let candidate;
   try{candidate=realm.solveCompactFrontier(plan,{deadline:performance.now()+10000})}
   catch(error){rows.push({name,error:String(error.stack||error)});continue}

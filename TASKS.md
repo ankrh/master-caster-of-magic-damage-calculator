@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F627** | Extend exact resolution to Life Steal and healing-dependent continuations. Needs F626. Category: other. |
 | 8 | **F628** | Integrate cancellable exact execution with the 100,000-sample worker fallback. Needs F627. Category: other. |
 | 9 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628. Category: other. |
 | 10 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629. Category: other. |
@@ -150,15 +149,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F627 — Exact Life Steal and healing continuations
-
-*Category: other. Needs F626.* Carry native healing records and correlated damage through
-later attacks, merging only equivalent states. Cover restored figures, surplus HP,
-pending damage and Haste continuations. Share deterministic transition arithmetic with
-the sampler where feasible, without making shared code the sole correctness evidence:
-compare against the current JS port and executable-backed cases. Preserve the approved
-HP-field deviation and all other applicable native arithmetic.
 
 ### F628 — Combined worker integration
 

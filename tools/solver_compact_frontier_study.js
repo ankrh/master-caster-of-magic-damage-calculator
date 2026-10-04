@@ -13,10 +13,6 @@ function compileCompactFrontierPlan(a, b, version) {
   if (D.refusal) return {tag:'refused',reason:D.refusal,caps};
   if (!caps.every(value=>Number.isSafeInteger(value)&&value>=0))
     return {tag:'notHandled'};
-  const hasDrain=call=>dosTouchParams(call,false).placed.lifeSteal;
-  if (hasDrain(a.dos.calls.melee)||hasDrain(b.dos.calls.melee)
-    ||hasDrain(a.dos.calls.shared)||hasDrain(b.dos.calls.shared)
-    ||hasDrain(a.dos.calls.ranged)) return {tag:'notHandled'};
   return {tag:'frontier',D,caps,ranged};
 }
 
@@ -45,7 +41,8 @@ function solveCompactFrontier(plan,options={}) {
   const stages=options.traceStages?[]:null;
   const checkpoint=()=>{if ((++work&63)===0) check();};
   const key=state=>mom131CellStateKey(state);
-  const rowKey=row=>key(row.a)+'/'+key(row.b)+(row.fearK===undefined?'':'/'+row.fearK);
+  const rowKey=row=>key(row.a)+'/'+key(row.b)+(row.fearK===undefined?'':'/'+row.fearK
+    +'/'+row.fsOriginFigs);
   const massOf=hist=>{let mass=0;for(const value of hist.values())mass+=value;return mass};
   const addHist=(dest,src,shift,scale)=>{
     for(const [value,mass] of src) {
@@ -53,14 +50,15 @@ function solveCompactFrontier(plan,options={}) {
       dest.set(next,(dest.get(next)||0)+mass*scale);
     }
   };
-  const branch=(row,side,outcome,immediate=false)=>{
+  const branch=(row,source,side,outcome,immediate=false)=>{
     const before=row[side];
     const after=(immediate?applyOutcomeDamageToRecord:applyOutcomeDamageToState)(before,outcome);
     mom131CellApplied(after);
     const sum=state=>state.pending[0]+state.pending[1]+state.pending[2];
     const shift=immediate?outcome.damage:sum(after)-sum(before);
     const p=outcome.probability;
-    const next={...row,[side]:after,ha:new Map(),hb:new Map()};
+    const next={...row,[source]:outcome.state||row[source],
+      [side]:after,ha:new Map(),hb:new Map()};
     addHist(next.ha,row.ha,side==='a'?shift:0,p);
     addHist(next.hb,row.hb,side==='b'?shift:0,p);
     return next;
@@ -120,7 +118,7 @@ function solveCompactFrontier(plan,options={}) {
         healingStateRemainingHp(target),{sourceState:source,targetState:target});
       for(const outcome of outcomes(out,source)) {
         checkpoint();
-        merge(next,branch(row,phase.target,outcome,!!phase.appliesToRecord));
+        merge(next,branch(row,phase.source,phase.target,outcome,!!phase.appliesToRecord));
       }
     }
     account(frontier);account(next);
@@ -153,6 +151,12 @@ function solveCompactFrontier(plan,options={}) {
   const pairMeans=(frontier,mode='ordinary')=>{
     const means=[0,0];
     let totalMass=0;
+    const pendingSum=state=>state.pending[0]+state.pending[1]+state.pending[2];
+    const contribution=(hist,shift,cap)=>{
+      let value=0;
+      for(const [damage,mass] of hist) value+=mass*shownDamage(damage+shift,cap);
+      return value;
+    };
     for(const row of frontier.values()) {
       checkpoint();
       const aBefore=row.a,bBefore=row.b;
@@ -164,30 +168,53 @@ function solveCompactFrontier(plan,options={}) {
         healingStateAlive(aBefore),healingStateRemainingHp(aBefore),
         {sourceState:bBefore,targetState:aBefore});
       const counterOutcomes=outcomes(counterOut,bBefore);
-      const strikeOut=mode==='none'?{dist:[1]}:mode==='repeat'
-        ?noFearStrike(Math.max(0,row.fearK),healingStateAlive(bBefore),
-          healingStateRemainingHp(bBefore),{sourceState:aBefore,targetState:bBefore})
-        :melee.compute(healingStateAlive(aBefore),healingStateAlive(bBefore),
-          healingStateRemainingHp(bBefore),{sourceState:aBefore,targetState:bBefore});
-      const strikeOutcomes=outcomes(strikeOut,aBefore);
+      const groups=new Map();
       for(const incoming of counterOutcomes) {
         checkpoint();
-        const after=applyOutcomeDamageToState(aBefore,incoming);
-        mom131CellApplied(after);
-        const shift=after.pending.reduce((sum,value)=>sum+value,0)
-          -aBefore.pending.reduce((sum,value)=>sum+value,0);
-        for(const [damage,mass] of row.ha)
-          means[0]+=mass*incoming.probability*shownDamage(damage+shift,caps[0]);
+        const healedB=incoming.state||bBefore;
+        const identity=key(healedB);
+        let group=groups.get(identity);
+        if(!group) {
+          group={state:healedB,probability:0,incoming:[]};
+          groups.set(identity,group);
+        }
+        group.probability+=incoming.probability;
+        group.incoming.push(incoming);
       }
-      for(const outgoing of strikeOutcomes) {
-        checkpoint();
-        const after=applyOutcomeDamageToState(bBefore,outgoing);
-        mom131CellApplied(after);
-        const shift=after.pending.reduce((sum,value)=>sum+value,0)
-          -bBefore.pending.reduce((sum,value)=>sum+value,0);
-        for(const [damage,mass] of row.hb)
-          means[1]+=mass*outgoing.probability*shownDamage(damage+shift,caps[1]);
+      let conditionalMass=0;
+      for(const group of groups.values()) {
+        const healedB=group.state;
+        const strikeOut=mode==='none'?{dist:[1]}:mode==='repeat'
+          ?noFearStrike(Math.max(0,row.fearK+row.a.record.Cur_Figures-row.fsOriginFigs),
+            healingStateAlive(healedB),healingStateRemainingHp(healedB),
+            {sourceState:aBefore,targetState:healedB})
+          :melee.compute(healingStateAlive(aBefore),healingStateAlive(healedB),
+            healingStateRemainingHp(healedB),
+            {sourceState:aBefore,targetState:healedB});
+        const strikeOutcomes=outcomes(strikeOut,aBefore);
+        let strikeMass=0;
+        for(const outgoing of strikeOutcomes) {
+          checkpoint();
+          strikeMass+=outgoing.probability;
+          if((outgoing.state||aBefore).record.hits===0)
+            for(const incoming of group.incoming)
+              mom131CellApplied(applyOutcomeDamageToState(outgoing.state||aBefore,incoming));
+          const afterB=applyOutcomeDamageToState(healedB,outgoing);
+          mom131CellApplied(afterB);
+          means[1]+=group.probability*outgoing.probability*contribution(row.hb,
+            pendingSum(afterB)-pendingSum(bBefore),caps[1]);
+        }
+        for(const incoming of group.incoming) {
+          checkpoint();
+          const after=applyOutcomeDamageToState(aBefore,incoming);
+          mom131CellApplied(after);
+          means[0]+=incoming.probability*strikeMass*contribution(row.ha,
+            pendingSum(after)-pendingSum(aBefore),caps[0]);
+        }
+        conditionalMass+=group.probability*strikeMass;
       }
+      if(Math.abs(conditionalMass-1)>1e-9)
+        throw new Error('Compact terminal conditional mass is not one');
     }
     if(Math.abs(totalMass-1)>1e-9)
       throw new Error('Compact terminal frontier mass is not one');
@@ -249,9 +276,10 @@ function solveCompactFrontier(plan,options={}) {
               healingStateRemainingHp(row.b),{sourceState:row.a,targetState:row.b});
             for(const outcome of outcomes(strikeOut,row.a)) {
               checkpoint();
-              const next=branch(row,'b',{...outcome,
+              const next=branch(row,'a','b',{...outcome,
                 probability:outcome.probability*draws[k]});
               next.fearK=k;
+              next.fsOriginFigs=row.a.record.Cur_Figures;
               merge(afterFs,next);
             }
           }
