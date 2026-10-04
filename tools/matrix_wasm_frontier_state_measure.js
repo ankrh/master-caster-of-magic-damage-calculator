@@ -147,6 +147,14 @@ function capacityChecks(){
   const descriptorFlag=wasm.frontier_capacity_error_get();
   if(descriptor!==4||descriptorFlag!==0)
     throw Error('Invalid attack descriptor was mislabeled as resource abort');
+  wasm.frontier_seed_set(0,4,9n);
+  wasm.frontier_reset();
+  [64,1,0,0,1,0,1,0,0,0].forEach((v,i)=>wasm.frontier_attack_set(i,v));
+  const wide=wasm.frontier_step_attack(0,1,0);
+  const wideDamage=Number(wasm.frontier_state_get(0,1,7));
+  if(wide!==0||wasm.frontier_count()!==1||wideDamage!==1152)
+    throw Error('Growing attack outcome storage failed '+JSON.stringify({wide,wideDamage}));
+  wasm.frontier_seed_set(0,4,1n);
   wasm.frontier_reset();
   const growth=[];
   for(let bit=0;bit<16;bit++){
@@ -168,7 +176,7 @@ function capacityChecks(){
   if(wasm.frontier_step(1,0,1)||wasm.frontier_count()!==1||
     wasm.frontier_hist_count()!==2||wasm.memory.buffer.byteLength!==allocatedBytes)
     throw Error('Frontier arena was not reusable after reset');
-  return {resource,resourceFlag,descriptor,descriptorFlag,growth,histories,
+  return {resource,resourceFlag,descriptor,descriptorFlag,wideDamage,growth,histories,
     allocatedBytes};
 }
 

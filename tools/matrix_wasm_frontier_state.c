@@ -121,8 +121,11 @@ static double frontier_kill_fail;
 static int32_t frontier_kill_hp,frontier_kill_kind;
 static double frontier_death_fail,frontier_death_pmf[DICE_CAP+1];
 static int32_t frontier_doom_strength;
-static double attack_single[DICE_CAP+1], attack_dist[OUTCOME_CAP];
-static double attack_work[OUTCOME_CAP], attack_next[OUTCOME_CAP];
+static double attack_single[DICE_CAP+1];
+static double attack_dist_initial[OUTCOME_CAP],attack_work_initial[OUTCOME_CAP],
+  attack_next_initial[OUTCOME_CAP];
+static double *attack_dist=attack_dist_initial,*attack_work=attack_work_initial,
+  *attack_next=attack_next_initial;
 static double chain[DICE_CAP+1][DICE_CAP+1];
 static double hit_pmf[DICE_CAP+1], block_pmf[DICE_CAP+1];
 typedef struct {
@@ -152,7 +155,6 @@ static HealPath terminal_counter_paths[HEAL_CAP],terminal_first_paths[HEAL_CAP];
 static FrontierOutcome terminal_counter_outcomes[TOUCH_CAP];
 static FrontierOutcome terminal_first_outcomes[TOUCH_CAP];
 static double terminal_fear_pmf[DICE_CAP+1],terminal_counter_fear[DICE_CAP+1];
-static double life_conventional[OUTCOME_CAP];
 typedef struct {
   int64_t side[2][10];
   int32_t fear_k, origin_figs;
@@ -169,7 +171,9 @@ static int32_t frontier_row_count[2], frontier_hist_count[2];
 static int32_t frontier_hash_initial[ROW_HASH_CAP];
 static int32_t *frontier_hash=frontier_hash_initial;
 static int32_t frontier_hash_capacity=ROW_HASH_CAP;
-static FrontierOutcome frontier_outcome[OUTCOME_CAP];
+static FrontierOutcome frontier_outcome_initial[OUTCOME_CAP];
+static FrontierOutcome *frontier_outcome=frontier_outcome_initial;
+static int32_t frontier_outcome_capacity=OUTCOME_CAP;
 static int64_t frontier_seed_cell[2][10];
 static int32_t frontier_current;
 // Capacity is an execution resource failure, never a semantic refusal. The
@@ -194,6 +198,28 @@ static void *frontier_allocate(uint64_t bytes){
   }
   frontier_heap_cursor=(uint32_t)end;
   return (void *)(uintptr_t)start;
+}
+static int frontier_grow_outcomes(int64_t needed){
+  if(needed<=frontier_outcome_capacity)return 0;
+  int64_t cap=frontier_outcome_capacity;
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX){frontier_capacity_error=1;return 1;}
+  double *dist=frontier_allocate((uint64_t)cap*sizeof(double));
+  double *work=frontier_allocate((uint64_t)cap*sizeof(double));
+  double *next=frontier_allocate((uint64_t)cap*sizeof(double));
+  FrontierOutcome *out=frontier_allocate((uint64_t)cap*sizeof(FrontierOutcome));
+  if(!dist||!work||!next||!out)return 1;
+  for(int i=0;i<frontier_outcome_capacity;i++){
+    dist[i]=attack_dist[i];work[i]=attack_work[i];next[i]=attack_next[i];
+    out[i]=frontier_outcome[i];
+  }
+  for(int i=frontier_outcome_capacity;i<cap;i++){
+    dist[i]=work[i]=next[i]=0;
+    out[i]=(FrontierOutcome){{0,0,0},0};
+  }
+  attack_dist=dist;attack_work=work;attack_next=next;frontier_outcome=out;
+  frontier_outcome_capacity=(int32_t)cap;
+  return 0;
 }
 static int frontier_grow_rows(int bank,int needed){
   if(needed<=frontier_row_capacity[bank])return 0;
@@ -280,6 +306,9 @@ void frontier_reset(void){
   frontier_hist_capacity[0]=frontier_hist_capacity[1]=HIST_CAP;
   frontier_hash=frontier_hash_initial;
   frontier_hash_capacity=ROW_HASH_CAP;
+  attack_dist=attack_dist_initial;attack_work=attack_work_initial;
+  attack_next=attack_next_initial;frontier_outcome=frontier_outcome_initial;
+  frontier_outcome_capacity=OUTCOME_CAP;
   frontier_current=0;frontier_row_count[0]=1;frontier_row_count[1]=0;
   frontier_hist_count[0]=0;frontier_hist_count[1]=0;
   FrontierRow *row=&frontier_rows[0][0];
@@ -291,7 +320,7 @@ void frontier_reset(void){
 __attribute__((export_name("frontier_outcome_set")))
 void frontier_outcome_set(int32_t index,int64_t normal,int64_t undead,
   int64_t irreversible,double probability){
-  if(index<0||index>=OUTCOME_CAP)return;
+  if(index<0||frontier_grow_outcomes((int64_t)index+1))return;
   frontier_outcome[index]=(FrontierOutcome){{normal,undead,irreversible},probability};
 }
 // Fixed numeric attack descriptor: conventional per-figure attack, target
@@ -375,8 +404,7 @@ static int touch_component(int count,int *bank,int kind,int stride,int rolls,dou
 }
 static int attack_build(int figures){
   FrontierAttack *a=&frontier_attack;
-  if(a->strength>DICE_CAP||a->defense>DICE_CAP||
-    (int64_t)figures*a->strength*(a->haste+1)>=OUTCOME_CAP)
+  if(a->strength>DICE_CAP||a->defense>DICE_CAP)
     return capacity_build_failure();
   if(a->strength<0||a->defense<0||
     a->hp<=0||a->invulnerability<0||a->hit<0||a->hit>1||a->block<0||a->block>1||
@@ -386,6 +414,8 @@ static int attack_build(int figures){
     a->automatic<0||a->automatic>1||
     a->kind<0||a->kind>1||figures<0)
     return -4;
+  if(frontier_grow_outcomes((int64_t)figures*a->strength*(a->haste+1)+1))
+    return capacity_build_failure();
   if(a->automatic){
     int damage=figures*a->strength*(a->haste+1);
     for(int d=0;d<=damage;d++)attack_dist[d]=0;
@@ -429,7 +459,7 @@ static int attack_build(int figures){
     }
   }
   int width=0;
-  for(int i=0;i<OUTCOME_CAP;i++)attack_work[i]=0;
+  for(int i=0;i<frontier_outcome_capacity;i++)attack_work[i]=0;
   attack_work[0]=1;
   for(int f=0;f<figures*(a->haste+1);f++){
     int next_width=width+a->strength;
@@ -541,7 +571,8 @@ static int32_t frontier_finish(int dst){
 // 3 on invalid outcome. No partial result is published after a nonzero status.
 __attribute__((export_name("frontier_step")))
 int32_t frontier_step(int32_t target,int32_t immediate,int32_t outcome_count){
-  if(outcome_count>OUTCOME_CAP){frontier_capacity_error=1;return 1;}
+  if(frontier_capacity_error)return 1;
+  if(frontier_grow_outcomes(outcome_count))return 1;
   if(target<0||target>1||outcome_count<0)return 3;
   double outcome_mass=0;
   for(int o=0;o<outcome_count;o++){
@@ -654,8 +685,8 @@ static int area_build(const FrontierRow *row,int target){
   int64_t figures=row->side[target][4],front=row->side[target][3],
     hits=row->side[target][6];
   if(a->exit||figures<=0){attack_dist[0]=1;return 1;}
-  if(a->strength>DICE_CAP||a->defense>DICE_CAP||
-    figures*a->strength>=OUTCOME_CAP)return capacity_build_failure();
+  if(a->strength>DICE_CAP||a->defense>DICE_CAP)
+    return capacity_build_failure();
   if(a->strength<0||a->defense<0||
     a->invulnerability<0||a->invulnerability>1||a->automatic<0||a->automatic>1||
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
@@ -701,12 +732,14 @@ static int area_build(const FrontierRow *row,int target){
         }
       bank=next;count=next_count;
     }
-    for(int d=0;d<OUTCOME_CAP;d++)attack_dist[d]=0;
+    if(frontier_grow_outcomes((int64_t)figures*a->strength+1+
+      (front<0?-front:front)))return capacity_build_failure();
+    for(int d=0;d<frontier_outcome_capacity;d++)attack_dist[d]=0;
     int width=0;
     for(int p=0;p<count;p++){
       int64_t value=word(area_paths[bank][p].total-front);
       if(value<0)value=0;
-      if(value>=OUTCOME_CAP)return capacity_build_failure();
+      if(frontier_grow_outcomes(value+1))return capacity_build_failure();
       attack_dist[value]+=area_paths[bank][p].mass;
       if(value>width)width=(int)value;
     }
@@ -717,13 +750,15 @@ static int area_build(const FrontierRow *row,int target){
     int64_t top=a->strength<hits-front?a->strength:hits-front;
     int64_t full=a->strength<hits?a->strength:hits;
     int64_t total=top+(figures-1)*full;
-    if(total>=OUTCOME_CAP)return capacity_build_failure();
+    if(frontier_grow_outcomes(total+1))return capacity_build_failure();
     for(int i=0;i<=total;i++)attack_dist[i]=0;
     attack_dist[total]=1;
     return (int)total+1;
   }
   binomial(a->strength,a->hit,hit_pmf);
   binomial(a->defense,a->block,block_pmf);
+  if(frontier_grow_outcomes((int64_t)figures*a->strength+1))
+    return capacity_build_failure();
   for(int d=0;d<=a->strength;d++)area_single[d]=area_top[d]=0;
   for(int h=0;h<=a->strength;h++)for(int b=0;b<=a->defense;b++){
     int net=h-b-(a->invulnerability?2:0);if(net<0)net=0;
@@ -733,7 +768,7 @@ static int area_build(const FrontierRow *row,int target){
     area_single[full]+=p;area_top[top]+=p;
   }
   int width=0;
-  for(int i=0;i<OUTCOME_CAP;i++)attack_work[i]=0;
+  for(int i=0;i<frontier_outcome_capacity;i++)attack_work[i]=0;
   attack_work[0]=1;
   for(int f=0;f<figures;f++){
     int next_width=width+a->strength;
@@ -776,7 +811,7 @@ int32_t frontier_area_probe(int32_t target){
 }
 __attribute__((export_name("frontier_area_dist_get")))
 double frontier_area_dist_get(int32_t index){
-  return index>=0&&index<OUTCOME_CAP?attack_dist[index]:0;
+  return index>=0&&index<frontier_outcome_capacity?attack_dist[index]:0;
 }
 int32_t frontier_step_area_target(int32_t target,int32_t immediate);
 __attribute__((export_name("frontier_step_area")))
@@ -1016,9 +1051,7 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
     int target_figures=(int)before->side[target][4];
     // Kill loops read record figures; the call itself stops at exhausted HP.
     if(source_figures<=0||target_cap<=0)source_figures=target_figures=0;
-    if(target_figures>DICE_CAP||
-      (int64_t)target_figures*frontier_kill_hp>=OUTCOME_CAP||
-      (int64_t)source_figures*frontier_doom_strength>=OUTCOME_CAP)
+    if(target_figures>DICE_CAP)
       {frontier_capacity_error=1;return 1;}
     int bank=0;
     int count=touch_build(source_figures,source_figures,
