@@ -104,6 +104,7 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
 #define ROW_HASH_CAP 32768
 #define OUTCOME_CAP 1024
 #define DICE_CAP 64
+#define HEAL_CAP 4096
 typedef struct {
   int32_t strength, defense, hp, invulnerability, haste, kind;
   double hit, block;
@@ -125,6 +126,10 @@ typedef struct {
 } FrontierArea;
 static FrontierArea frontier_area;
 static double area_single[DICE_CAP+1], area_top[DICE_CAP+1];
+typedef struct { int64_t state[10],raw; double probability; } HealPath;
+static HealPath heal_paths[2][HEAL_CAP];
+static int32_t heal_max_figures[2],heal_base_hits[2],heal_eff_res[2];
+static double life_conventional[OUTCOME_CAP];
 typedef struct {
   int64_t side[2][10];
   int32_t fear_k, origin_figs;
@@ -252,11 +257,14 @@ static void frontier_begin(int dst){
   for(int i=0;i<ROW_HASH_CAP;i++)frontier_hash[i]=0;
 }
 static int32_t frontier_expand_meta(int src,int dst,FrontierRow *before,int target,
-  int immediate,const FrontierOutcome *out,int32_t fear_k,int32_t origin_figs){
+  int immediate,const FrontierOutcome *out,int32_t fear_k,int32_t origin_figs,
+  int32_t heal_source,const int64_t *healed){
   if(out->probability==0)return 0;
   FrontierRow next=*before;
   next.hist_head[0]=next.hist_head[1]=0;
   if(fear_k>=0){next.fear_k=fear_k;next.origin_figs=origin_figs;}
+  if(heal_source>=0&&heal_source<2&&healed)
+    for(int i=0;i<10;i++)next.side[heal_source][i]=healed[i];
   for(int i=0;i<10;i++)cell[i]=before->side[target][i];
   int64_t old_pending=cell[7]+cell[8]+cell[9];
   int64_t shift;
@@ -296,7 +304,7 @@ static int32_t frontier_expand_meta(int src,int dst,FrontierRow *before,int targ
 }
 static int32_t frontier_expand(int src,int dst,FrontierRow *before,int target,
   int immediate,const FrontierOutcome *out){
-  return frontier_expand_meta(src,dst,before,target,immediate,out,-1,-1);
+  return frontier_expand_meta(src,dst,before,target,immediate,out,-1,-1,-1,0);
 }
 static int32_t frontier_finish(int dst){
   double mass[2]={0,0};
@@ -467,7 +475,85 @@ int32_t frontier_step_first(void){
         FrontierOutcome out={{0,0,0},draw*attack_dist[d]};
         out.kind[frontier_attack.kind]=d;
         int32_t status=frontier_expand_meta(src,dst,before,1,0,&out,k,
-          (int32_t)before->side[0][4]);
+          (int32_t)before->side[0][4],-1,0);
+        if(status)return status;
+      }
+    }
+  }
+  return frontier_finish(dst);
+}
+__attribute__((export_name("frontier_heal_set")))
+void frontier_heal_set(int32_t source,int32_t field,int32_t value){
+  if(source<0||source>1)return;
+  if(field==0)heal_max_figures[source]=value;
+  else if(field==1)heal_base_hits[source]=value;
+  else if(field==2)heal_eff_res[source]=value;
+}
+static int heal_path_add(int bank,int *count,const int64_t *state,int64_t raw,double p){
+  for(int n=0;n<*count;n++){
+    HealPath *old=&heal_paths[bank][n];
+    if(old->raw!=raw)continue;
+    int same=1;
+    for(int i=0;i<10;i++)if(old->state[i]!=state[i]){same=0;break;}
+    if(same){old->probability+=p;return 0;}
+  }
+  if(*count>=HEAL_CAP)return 1;
+  HealPath *path=&heal_paths[bank][(*count)++];
+  for(int i=0;i<10;i++)path->state[i]=state[i];
+  path->raw=raw;path->probability=p;
+  return 0;
+}
+static int heal_build(const int64_t *initial,int source,int figures){
+  if(source<0||source>1||figures<0||figures>DICE_CAP||
+    heal_max_figures[source]<=0||heal_base_hits[source]<0)return -4;
+  int count=1,bank=0;
+  for(int i=0;i<10;i++)heal_paths[0][0].state[i]=initial[i];
+  heal_paths[0][0].raw=0;heal_paths[0][0].probability=1;
+  for(int figure=0;figure<figures;figure++){
+    int next_count=0,next_bank=1-bank;
+    for(int n=0;n<count;n++)for(int face=1;face<=10;face++){
+      HealPath *prior=&heal_paths[bank][n];
+      int64_t raw=face-heal_eff_res[source];if(raw<0)raw=0;
+      for(int i=0;i<10;i++)cell[i]=prior->state[i];
+      int status=cell_heal_direct(raw,heal_max_figures[source],
+        heal_base_hits[source]);
+      if(status)return -status;
+      double p=prior->probability*(face<=2?52.0:51.0)/512.0;
+      if(heal_path_add(next_bank,&next_count,cell,prior->raw+raw,p))return -4;
+    }
+    bank=next_bank;count=next_count;
+  }
+  if(bank==1)for(int n=0;n<count;n++)heal_paths[0][n]=heal_paths[1][n];
+  return count;
+}
+// Coupled Life Steal attack with an optional same-figure-count Haste repeat,
+// as the thrown phase uses. Per-figure ten-face healing branches, record
+// restoration and conventional damage are generated entirely natively.
+// Melee's figure reread and terminal counter healing use later operators.
+__attribute__((export_name("frontier_step_life")))
+int32_t frontier_step_life(int32_t source,int32_t target){
+  if(source<0||source>1||target<0||target>1||source==target)return 4;
+  int src=frontier_current,dst=1-src;
+  frontier_begin(dst);
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    for(int i=0;i<10;i++)cell[i]=before->side[source][i];
+    if(cell_apply())return 2;
+    int figures=applied[4];
+    int conventional_count=attack_build(figures);
+    if(conventional_count<0)return 4;
+    for(int d=0;d<conventional_count;d++)life_conventional[d]=attack_dist[d];
+    int heal_count=heal_build(before->side[source],source,
+      figures*(frontier_attack.haste+1));
+    if(heal_count<0)return heal_count==-4?4:2;
+    for(int h=0;h<heal_count;h++){
+      HealPath *healed=&heal_paths[0][h];
+      for(int d=0;d<conventional_count;d++)if(life_conventional[d]>0){
+        FrontierOutcome out={{0,healed->raw,0},
+          healed->probability*life_conventional[d]};
+        out.kind[frontier_attack.kind]+=d;
+        int32_t status=frontier_expand_meta(src,dst,before,target,0,&out,
+          -1,-1,source,healed->state);
         if(status)return status;
       }
     }
@@ -533,6 +619,28 @@ void frontier_terminal_attack_set(int32_t source,int32_t field,double value){
 __attribute__((export_name("frontier_terminal_mean_get")))
 double frontier_terminal_mean_get(int32_t target){
   return target>=0&&target<2?frontier_terminal_mean[target]:0;
+}
+// Ranged and already-resolved phase frontiers have no terminal exchange.
+__attribute__((export_name("frontier_direct_means")))
+int32_t frontier_direct_means(int32_t cap_a,int32_t cap_b){
+  if(cap_a<0||cap_b<0)return 4;
+  frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
+  double mass[2]={0,0};
+  int src=frontier_current;
+  for(int n=0;n<frontier_row_count[src];n++)for(int side=0;side<2;side++){
+    int32_t cap=side?cap_b:cap_a;
+    for(int h=frontier_rows[src][n].hist_head[side];h;
+      h=frontier_hist[src][h].next){
+      FrontierHist *hist=&frontier_hist[src][h];
+      int64_t shown=hist->damage;
+      if(shown<0)shown=0;if(shown>cap)shown=cap;
+      frontier_terminal_mean[side]+=hist->mass*(double)shown;
+      mass[side]+=hist->mass;
+    }
+  }
+  for(int side=0;side<2;side++)if(mass[side]<1-1e-9||mass[side]>1+1e-9)
+    return 3;
+  return 0;
 }
 __attribute__((export_name("frontier_terminal_means")))
 int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){

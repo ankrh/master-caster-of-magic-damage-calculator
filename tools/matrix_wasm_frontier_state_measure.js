@@ -3,7 +3,7 @@
 const fs=require('fs'),os=require('os'),path=require('path'),vm=require('vm');
 const {spawnSync}=require('child_process');
 require('./calculator_sources').loadPresetSourcesIntoRealm();
-const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition,calcTotalDamageDist,calcUnfearedDist,dosSpellDamageDist,dosHitChance,dosBlockChance})');
+const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,buildMeleePhase,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition,calcTotalDamageDist,calcUnfearedDist,dosSpellDamageDist,dosHitChance,dosBlockChance})');
 const compiler=process.env.WASM_CC;
 if(!compiler)throw Error('Set WASM_CC to a Zig or Clang compiler with wasm32 support');
 const output=path.join(os.tmpdir(),'matrix-wasm-frontier-state.wasm');
@@ -120,7 +120,7 @@ console.log(JSON.stringify({compiler,wasmBytes:bytes.length,cases,booked,applied
   healMatches:heal.filter(x=>x.match).length,restoredFigures,surplusHits,
   pendingPreserved,healedHpCompared,frontierBoundaries:frontierChecks(),
   hardOpening:hardOpeningChecks(),nativeAttack:attackChecks(),wallOfFire:wallChecks(),
-  firstStrike:firstChecks(),combined:combinedChecks()}));
+  firstStrike:firstChecks(),combined:combinedChecks(),lifeSteal:lifeChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -477,8 +477,81 @@ function wallChecks(){
     };
     reports.push({name,states:check('states',states),
       aHist:check('aHist',hists[0]),bHist:check('bHist',hists[1])});
+    if(name==='wallOfFireLifeStealHealMoM131')
+      reports.at(-1).lifeContinuation=namedWallLife(D,plan,a,b,spell,expected);
   }
   return reports;
+}
+
+function namedWallLife(D,plan,a,b,spell,expected){
+  if(D.b.atk!==0||D.aHaste||D.aTouchMelee.lifeStealMod==null)
+    throw Error('Named Wall/Life fixture exceeds current terminal reduction');
+  const heal=D.a.dos.healingSource.battle,touch=D.aTouchMelee;
+  [heal.Max_Figures,heal.hits-heal.Extra_Hits,
+    touch.lifeStealRes+touch.lifeStealMod].forEach((value,index)=>
+    wasm.frontier_heal_set(0,index,value));
+  [D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,D.b.hp,
+    D.bInvulnBonus,0,0].forEach((value,index)=>wasm.frontier_attack_set(index,value));
+  const status=wasm.frontier_step_life(0,1);
+  if(status)throw Error('Named Wall/Life native continuation status '+status);
+  const phase=js.buildMeleePhase({a:D.a,b:D.b,aImmSpell:D.aImm.melee,
+    bInvulnBonus:D.bInvulnBonus,aFearForCell:()=>null,
+    aDoomsB:D.aMeleeDoomsB,bDefVsA:D.bDefVsA,
+    bToBlockVsAMelee:D.bToBlockVsAMelee,aTouch:D.aTouchMelee,
+    bBlurChance:D.bBlurChance,aHaste:false});
+  const reference={states:new Map(),aHist:new Map(),bHist:new Map()};
+  const add=(map,key,mass)=>map.set(key,(map.get(key)||0)+mass);
+  const wall=js.dosSpellDamageDist(spell,a);
+  for(let burn=0;burn<wall.length;burn++)if(wall[burn]>0){
+    const afterA=js.applyOutcomeDamageToRecord(a,{damage:burn,normalDamage:burn,
+      undeadDamage:0,irrecoverableDamage:0});
+    const out=phase.compute(js.healingStateAlive(afterA),js.healingStateAlive(b),
+      js.healingStateRemainingHp(b),{sourceState:afterA,targetState:b});
+    for(const outcome of js.projectPhaseOutcomes(js.outcomePaths(out,afterA),false)){
+      if(outcome.probability<=0)continue;
+      const healedA=outcome.state||afterA;
+      const afterB=js.applyOutcomeDamageToState(b,outcome);
+      js.mom131CellApplied(afterB);
+      const identity=js.mom131CellStateKey(healedA)+'/'+js.mom131CellStateKey(afterB);
+      const shift=afterB.pending.reduce((sum,x)=>sum+x,0)-
+        b.pending.reduce((sum,x)=>sum+x,0);
+      const mass=wall[burn]*outcome.probability;
+      add(reference.states,identity,mass);
+      add(reference.aHist,identity+'|'+burn,mass);
+      add(reference.bHist,identity+'|'+shift,mass);
+    }
+  }
+  const actual={states:new Map(),aHist:new Map(),bHist:new Map()};
+  for(let r=0;r<wasm.frontier_count();r++){
+    const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+      Number(wasm.frontier_state_get(r,side,i)))));
+    const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+    for(const [side,name] of [[0,'aHist'],[1,'bHist']])
+      for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+        const mass=wasm.frontier_hist_mass(h);
+        add(actual[name],identity+'|'+Number(wasm.frontier_hist_damage(h)),mass);
+        if(side===0)add(actual.states,identity,mass);
+      }
+  }
+  let maxDifference=0;
+  for(const name of ['states','aHist','bHist']){
+    if(actual[name].size!==reference[name].size)
+      throw Error('Named Wall/Life '+name+' size '+actual[name].size+'/'+reference[name].size);
+    for(const [key,p] of reference[name]){
+      if(!actual[name].has(key))throw Error('Named Wall/Life '+name+' missing '+key);
+      maxDifference=Math.max(maxDifference,Math.abs(actual[name].get(key)-p));
+    }
+  }
+  if(maxDifference>1e-12)throw Error('Named Wall/Life mass mismatch '+maxDifference);
+  const meanStatus=wasm.frontier_direct_means(...plan.caps);
+  if(meanStatus)throw Error('Named Wall/Life direct means status '+meanStatus);
+  const means=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+  const wanted=[expected.meanDmgToA,expected.meanDmgToB];
+  const meanDelta=Math.max(...means.map((value,side)=>Math.abs(value-wanted[side])));
+  if(meanDelta>1e-10)throw Error('Named Wall/Life final mean mismatch '+
+    JSON.stringify({means,wanted,meanDelta}));
+  return {states:reference.states.size,aHist:reference.aHist.size,
+    bHist:reference.bHist.size,maxDifference,means,wanted,meanDelta};
 }
 
 function firstChecks(){
@@ -682,4 +755,62 @@ function combinedChecks(){
     JSON.stringify({means,wanted,meanDelta}));
   return {states:reference.states.size,aHist:reference.aHist.size,
     bHist:reference.bHist.size,maxDifference,means,wanted,meanDelta};
+}
+
+function lifeChecks(){return [false,true].map(lifeCheck);}
+function lifeCheck(haste){
+  const flags={stoningTouch:false,deathTouch:false,lifeSteal:true,poison:false,
+    holyBonus:false,resistanceToAll:false};
+  const input={a:{race:'Barbarian',figs:2,rtbType:'thrown',rtb:1,
+      hp:3,dmg:2,abilities:{haste},dosSpecial:{magnitude:1,flags}},
+    b:{race:'Barbarian',figs:2,atk:0,hp:3,res:0}};
+  const card=js.presetToCardState('wasmThrownLifeSteal',input,
+    {version:'mom_1.31',origin:'authored'});
+  const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+  const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+  const D=plan.D,touch=D.aTouchShared;
+  if(touch.lifeStealMod==null||D.aSharedDoomsB||D.aImm.thrown)
+    throw Error('Life Steal fixture exceeds single native phase ABI');
+  const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
+  for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
+    wasm.frontier_seed_set(side,i,BigInt(v)));
+  wasm.frontier_reset();
+  const source=D.a.dos.healingSource.battle;
+  [source.Max_Figures,source.hits-source.Extra_Hits,
+    touch.lifeStealRes+touch.lifeStealMod].forEach((value,index)=>
+    wasm.frontier_heal_set(0,index,value));
+  [D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,
+    D.b.hp,D.bInvulnBonus,Number(D.aHaste),0].forEach((value,index)=>
+    wasm.frontier_attack_set(index,value));
+  const status=wasm.frontier_step_life(0,1);
+  if(status)throw Error('Native Life Steal status '+status);
+  const expected=js.solveCompactFrontier(plan,{traceStages:true});
+  if(expected.tag!=='exact')throw Error('JS Life Steal exact solver '+expected.tag);
+  const stage=expected.stages[0];
+  const actual={states:new Map(),aHist:new Map(),bHist:new Map()};
+  const add=(map,key,p)=>map.set(key,(map.get(key)||0)+p);
+  for(let r=0;r<wasm.frontier_count();r++){
+    const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+      Number(wasm.frontier_state_get(r,side,i)))));
+    const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+    for(const [side,name] of [[0,'aHist'],[1,'bHist']])
+      for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+        const mass=wasm.frontier_hist_mass(h);
+        add(actual[name],identity+'|'+Number(wasm.frontier_hist_damage(h)),mass);
+        if(side===0)add(actual.states,identity,mass);
+      }
+  }
+  let maxDifference=0;
+  for(const name of ['states','aHist','bHist']){
+    const want=new Map(stage[name]);
+    if(actual[name].size!==want.size)
+      throw Error('Life Steal '+name+' size '+actual[name].size+'/'+want.size);
+    for(const [key,p] of want){
+      if(!actual[name].has(key))throw Error('Life Steal '+name+' missing '+key);
+      maxDifference=Math.max(maxDifference,Math.abs(actual[name].get(key)-p));
+    }
+  }
+  if(maxDifference>1e-12)throw Error('Life Steal boundary mass '+maxDifference);
+  return {haste,states:actual.states.size,aHist:actual.aHist.size,
+    bHist:actual.bHist.size,maxDifference};
 }
