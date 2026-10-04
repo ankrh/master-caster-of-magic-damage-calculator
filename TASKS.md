@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F622** | Audit state dependencies and exact reductions, distinguishing existing optimizations from missing ones. Needs F621. Category: other. |
 | 3 | **F623** | Specify compact combat plans, state storage and the exact-solver interface. Needs F622. Category: other. |
 | 4 | **F624** | Compare equivalent compact JavaScript and WASM ordinary-melee exact prototypes; select the implementation direction from correctness and browser measurements. Needs F623. Category: other. |
 | 5 | **F625** | Extend the selected exact prototype to First Strike, Haste and Fear. Needs F624. Category: other. |
@@ -155,15 +154,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F622 — State dependency and exact reduction audit
-
-*Category: other. Needs F621.* For each remaining phase and requested output, identify
-which state distinctions it reads. Establish where opposing states must remain coupled,
-where conditional distributions can be shared, and when categories, figure counts or
-output histories can be discarded. Recheck existing terminal, Haste and storage studies
-against production; separate implemented reductions from missing opportunities.
-Reductions must preserve capped expectations, native arithmetic and support-gap behavior.
 
 ### F623 — Compact exact-solver representation
 
