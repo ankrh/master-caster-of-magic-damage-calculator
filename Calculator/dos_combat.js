@@ -297,7 +297,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
         unit: dosCopyPreparedValue(g._UNITS[bu.unit_idx]) };
     }
     if (!g.unitPreparation && D.g_9284 === 1                  // 131:0x761C8..0x761CD
-        && g.unit_types[g._UNITS[bu.unit_idx].type].Transport > 0 // 131:0x761CF..0x761FC
+        && dosUnitTypeFor(g, bu.unit_idx).Transport > 0 // 131:0x761CF..0x761FC
         && (bu.Move_Flags & MV_SAILING)                        // 131:0x761FE..0x76210
         && !(bu.Move_Flags & MV_FLYING)) {                     // 131:0x76212..0x76224
       put(bu, 'status', 3, S + '0x76233');

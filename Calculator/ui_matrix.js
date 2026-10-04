@@ -491,13 +491,13 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
   const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
   const rowSampled = attackers.map(() => new Array(defenders.length).fill(false));
-  // These frozen native table and grid snapshots are usually identical across
-  // preparations. Preserve their graph identity in the worker transport.
+  // The native loader has already used the complete unit-type table. Matchup queries
+  // and healing rebuilds read the selected rows carried by each preparation, so workers
+  // need neither the decoded roster nor its raw bytes.
   const sharedPreparedFields = {
-    unit_types:[],unit_types_bytes:[],battlefield:[],combat_grid:[],
+    battlefield:[],combat_grid:[],
   };
-  const fieldsToShare = isRangedMatrix ? ['unit_types_bytes']
-    : Object.keys(sharedPreparedFields);
+  const fieldsToShare = isRangedMatrix ? [] : Object.keys(sharedPreparedFields);
   function sameImmutable(a,b) {
     if (Object.is(a,b)) return true;
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object'
@@ -515,20 +515,18 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   }
   function sharePreparedFields(prepared) {
     if (!prepared.g) return prepared;
-    let changed=false;
     const g={...prepared.g};
+    delete g.unit_types;
+    delete g.unit_types_bytes;
     for (const key of fieldsToShare) {
       const value=g[key];
       if (!value) continue;
       const bank=sharedPreparedFields[key];
       const canonical=bank.find(candidate=>sameImmutable(candidate,value));
-      if (canonical) { g[key]=canonical; changed ||= canonical !== value; }
+      if (canonical) g[key]=canonical;
       else bank.push(value);
     }
-    if (!changed) return prepared;
-    const row=prepared.row === prepared.g.unit_types?.[prepared.unit?.type]
-      ? g.unit_types[prepared.unit.type] : prepared.row;
-    return Object.freeze({...prepared,g:Object.freeze(g),row});
+    return Object.freeze({...prepared,g:Object.freeze(g)});
   }
   const attackerPreparations = attackers.map(row => sharePreparedFields(row.prepared));
   const defenderPreparations = defenders.map(row => sharePreparedFields(row.prepared));

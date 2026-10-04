@@ -611,7 +611,7 @@ function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
 const DOS_HEALING_SOURCES = new WeakMap();
 const DOS_HEALING_TRANSITIONS = new WeakMap();
 
-function dosCreateHealingSource(g, battle) {
+function dosCreateHealingSource(g, battle, row = dosUnitTypeFor(g, battle.unit_idx)) {
   const unit = g._UNITS[battle.unit_idx];
   const select = (value, names) => Object.fromEntries(names.map(name => [name, value[name]]));
   const players = {};
@@ -631,7 +631,7 @@ function dosCreateHealingSource(g, battle) {
   return dosFreezePrepared(dosCopyPreparedValue({
     build: g.build,
     unit: select(unit, ['type', 'owner_idx', 'Hero_Slot', 'Level', 'enchantments', 'mutations']),
-    row: dosUnitTypeFor(g, battle.unit_idx),
+    row,
     battle: { ...battle, unit_idx: 0 }, players, hero, bonuses,
     DGROUP: select(g.DGROUP,
       ['num_players', '_combat_node_type', '_combat_attacker_player', '_combat_defender_player']),
@@ -644,7 +644,7 @@ function dosHealingSource(run, side) {
   const battle = prepared.battle;
   const identity = prepared;
   if (!DOS_HEALING_SOURCES.has(identity)) {
-    DOS_HEALING_SOURCES.set(identity, dosCreateHealingSource(prepared.g, battle));
+    DOS_HEALING_SOURCES.set(identity, dosCreateHealingSource(prepared.g, battle, prepared.row));
   }
   return DOS_HEALING_SOURCES.get(identity);
 }
@@ -1056,9 +1056,14 @@ function dosMatchPreparedUnits(a, b, options = {}) {
     // The unit-type table is immutable input. The per-unit arrays are constructed below,
     // and preparation-only state is not part of the click. Copy only the remaining working
     // state; copying the entire roster and then discarding unit snapshots costs every cell.
+    // The click reads each selected unit's type row through unitTypeByUnit. A direct
+    // calculator result retains the full table for callers that run native routines on
+    // its returned records; matrix workers omit it after preparation.
     const { unit_types, unit_types_bytes, BATTLE_UNIT, _UNITS,
       unitPreparation, preparationEntry, ...working } = a.g;
-    const g = { ...dosCopyPreparedValue(working), unit_types, unit_types_bytes };
+    const g = { ...dosCopyPreparedValue(working),
+      ...(unit_types ? { unit_types } : {}),
+      ...(unit_types_bytes ? { unit_types_bytes } : {}) };
     const units = { a: 0, b: 1 };
     g.BATTLE_UNIT = [dosCopyPreparedValue(a.battle), dosCopyPreparedValue(b.battle)];
     g._UNITS = [dosCopyPreparedValue(a.unit), dosCopyPreparedValue(b.unit)];

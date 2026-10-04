@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.1 | **F632** | Audit unit-type table reads after preparation and remove redundant matrix worker transport where parity permits. Needs F628. Category: other. |
 | 9.2 | **F634** | Move repeated MoM 1.31 matchup queries and compact plan construction into WASM. Needs F631 and F632. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634. Category: other. |
 | 9.4 | **F633** | Show matrix cells and progress as worker batches finish, sorting completed rows during calculation. Needs F628. Category: other. |
@@ -152,15 +151,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F632 — Unit-type table worker transport
-
-*Category: other. Needs F628.* Audit every post-preparation read of `unit_types` and
-`unit_types_bytes`, including healing rebuilds, custom rows, refusal and trace paths. Give each
-matrix worker only the shared table data or selected unit rows it actually needs; keep the full
-table where a native read requires it. Compare attack facts, means, notes and refusal reasons on
-full supported matrices and representative custom-card cases, then measure preparation and
-worker startup together.
 
 ### F634 — Native matchup and plan pipeline
 

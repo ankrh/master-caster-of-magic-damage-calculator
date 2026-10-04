@@ -329,10 +329,14 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
       if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
     }
     return { maxDifference, annotationsMatch, initializations: preparations.length, dispatchKeys,
+      selectedRowsOnly: [...preparations[0].value.attackers,
+        ...preparations[0].value.defenders].filter(p => p.supported).every(p =>
+        p.row && !('unit_types' in p.g) && !('unit_types_bytes' in p.g)),
       sharedContext: preparations[0].value.attackers.every(a =>
         preparations[0].value.defenders.every(b => a.context === b.context)) };
   });
   expect(healingTransport.initializations).toBe(1);
+  expect(healingTransport.selectedRowsOnly).toBe(true);
   expect(healingTransport.sharedContext).toBe(true);
   expect(healingTransport.annotationsMatch).toBe(true);
   expect(healingTransport.dispatchKeys.every(keys => keys.length === 2 && keys.includes('start') && keys.includes('count'))).toBe(true);
