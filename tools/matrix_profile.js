@@ -293,8 +293,8 @@ async function main() {
             window.profile.postMs += performance.now() - start;
             if (message.type === 'initialize') {
               const value = message.preparations.value;
-              window.profile.dimensions = [value.attackers.length, value.defenders.length];
-              window.profile.totalCells = value.attackers.length * value.defenders.length;
+              window.profile.dimensions = [value.attackers.length, message.opts.totalDefenders];
+              window.profile.totalCells = value.attackers.length * message.opts.totalDefenders;
             }
           }
         }

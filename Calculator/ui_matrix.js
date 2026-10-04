@@ -297,8 +297,8 @@ self.onmessage = function(e) {
   const ratios = Array.from({ length: count }, (_, index) => {
     const cell = start + index;
     const pair = portResolvePrepared({
-      a: preparations.attackers[Math.floor(cell / preparations.defenders.length)],
-      b: preparations.defenders[cell % preparations.defenders.length],
+      a: preparations.attackers[Math.floor(cell / opts.totalDefenders)],
+      b: preparations.defenders[cell % opts.totalDefenders - opts.defenderOffset],
     }, { matrixMeans: true });
     if (!pair.supported) {
       reasons[index] = pair.unsupported;
@@ -491,8 +491,13 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
   const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
   const rowSampled = attackers.map(() => new Array(defenders.length).fill(false));
-  const preparations = dosPreparedTransport({
-    attackers: attackers.map(row => row.prepared), defenders: defenders.map(row => row.prepared),
+  const attackerPreparations = attackers.map(row => row.prepared);
+  const defenderPreparations = defenders.map(row => row.prepared);
+  // Ranged cells are evenly priced and use disjoint defender blocks to shorten each
+  // worker's prepared transport. Melee keeps the complete graph so idle workers can
+  // take further batches when a Life Steal or Haste cell runs long.
+  const sharedPreparations = isRangedMatrix ? null : dosPreparedTransport({
+    attackers:attackerPreparations,defenders:defenderPreparations,
   });
 
   if (!matrixWorkerBlobUrl) {
@@ -512,7 +517,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     const desiredWorkers = opts.version !== 'mom_1.31'
       ? (navigator.hardwareConcurrency || 4) : isRangedMatrix ? 3 : anyEnchantment ? 6 : 4;
     const numWorkers = Math.min(navigator.hardwareConcurrency || 4, desiredWorkers,
-      Math.ceil(totalCells / MATRIX_CELL_BATCH_SIZE));
+      Math.ceil(totalCells / MATRIX_CELL_BATCH_SIZE),
+      isRangedMatrix ? defenders.length : Infinity);
     let nextCell = 0;
     let completedCells = 0;
     let settled = false;
@@ -530,10 +536,24 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       fail(error);
     };
     function dispatchNext(worker) {
-      if (nextCell >= totalCells) return false;
-      const start = nextCell;
-      const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
-      nextCell += count;
+      if (!isRangedMatrix) {
+        if (nextCell >= totalCells) return false;
+        const start = nextCell;
+        const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
+        nextCell += count;
+        worker.pendingBatch = { start, count };
+        worker.postMessage({ start, count });
+        return true;
+      }
+      if (worker.nextAttacker >= attackers.length) return false;
+      const start = worker.nextAttacker * defenders.length + worker.nextDefender;
+      const count = Math.min(MATRIX_CELL_BATCH_SIZE,
+        worker.defenderEnd - worker.nextDefender);
+      worker.nextDefender += count;
+      if (worker.nextDefender === worker.defenderEnd) {
+        worker.nextAttacker++;
+        worker.nextDefender = worker.defenderStart;
+      }
       worker.pendingBatch = { start, count };
       worker.postMessage({ start, count });
       return true;
@@ -543,6 +563,12 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       for (let i = 0; i < numWorkers; i++) {
         const worker = new Worker(matrixWorkerBlobUrl);
         workers.push(worker);
+        worker.defenderStart = isRangedMatrix
+          ? Math.floor(i * defenders.length / numWorkers) : 0;
+        worker.defenderEnd = isRangedMatrix
+          ? Math.floor((i + 1) * defenders.length / numWorkers) : defenders.length;
+        worker.nextAttacker = 0;
+        worker.nextDefender = worker.defenderStart;
         worker.onmessage = (e) => {
           try {
             if (settled) return;
@@ -579,7 +605,12 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           fail(error);
         };
         worker.onmessageerror = () => fail(new Error('Matrix worker result could not be deserialized.'));
-        worker.postMessage({ type: 'initialize', preparations, opts });
+        worker.postMessage({ type: 'initialize',
+          preparations:isRangedMatrix ? dosPreparedTransport({attackers:attackerPreparations,
+            defenders:defenderPreparations.slice(worker.defenderStart,worker.defenderEnd)})
+            : sharedPreparations,
+          opts:{...opts,totalDefenders:defenders.length,
+            defenderOffset:worker.defenderStart} });
       }
     } catch (error) { fail(error); }
   });
