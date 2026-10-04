@@ -1114,6 +1114,9 @@ function riderChecks(){
       structuredClone(js.PRESETS.hasteMagicRangedDoublesNoCaster)],
     ['hasteMagicRangedHeroNoRepeatMoM131',
       structuredClone(js.PRESETS.hasteMagicRangedHeroNoRepeatMoM131)],
+    ['doomDamageRanged',structuredClone(js.PRESETS.doomDamageRanged)],
+    ['doomDamageThrownAffected',
+      structuredClone(js.PRESETS.doomDamageThrownAffected)],
   ];
   const reports=[];
   for(const [name,input] of cases){
@@ -1121,8 +1124,7 @@ function riderChecks(){
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
     const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
     const D=plan.D,touch=D.aTouchShared;
-    if((!plan.ranged&&D.a.thrownType==='none')||touch.lifeStealMod!=null||
-      D.aSharedDoomsB)
+    if((!plan.ranged&&D.a.thrownType==='none')||touch.lifeStealMod!=null)
       throw Error(name+' exceeds non-healing touch ABI');
     const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
     for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
@@ -1131,7 +1133,7 @@ function riderChecks(){
     [D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,
       D.b.hp,D.bInvulnBonus,Number(plan.ranged?D.aHasteRangedRepeat:D.aHaste),
       touch.conventionalKind,
-      D.bBlurChance].forEach((value,index)=>
+      D.bBlurChance,Number(D.aSharedDoomsB)].forEach((value,index)=>
       wasm.frontier_attack_set(index,value));
     wasm.frontier_touch_clear();
     [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
@@ -1196,7 +1198,7 @@ function riderChecks(){
 function riderTerminalChecks(){
   const cases=['poisonTouchBasic','poisonPlusMelee','stoningTouchBasic',
     'blurBasicMoM131','immolationMelee','immolationAreaMultiFig',
-    'immolationBothSides',
+    'immolationBothSides','blurVsDoom','blackSleepIncomingMelee',
     'deathTouchBasic','dispelEvilBasicDC','dispelEvilUndead'];
   const reports=[];
   for(const name of cases){
@@ -1207,7 +1209,7 @@ function riderTerminalChecks(){
     const D=plan.D;
     if(plan.ranged||D.a.thrownType!=='none'||D.wallOfFire||D.hasFirstStrike||
       D.aFear||
-      D.aMeleeDoomsB||D.bMeleeDoomsA||D.aTouchMelee.lifeStealMod!=null||
+      D.aTouchMelee.lifeStealMod!=null||
       D.bTouchMelee.lifeStealMod!=null)
       throw Error(name+' exceeds non-healing terminal touch ABI');
     for(const [side,unit] of [[0,D.a],[1,D.b]]){
@@ -1219,10 +1221,10 @@ function riderTerminalChecks(){
     const specs=[
       [D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,D.b.hp,
         D.bInvulnBonus,Number(D.aHaste),D.aTouchMelee.conventionalKind,
-        D.bBlurChance],
-      [D.b.atk,D.b.toHitMelee,D.aDefVsB,D.aToBlockVsBMelee,D.a.hp,
+        D.bBlurChance,Number(D.aMeleeDoomsB)],
+      [D.bBlackSleep?0:D.b.atk,D.b.toHitMelee,D.aDefVsB,D.aToBlockVsBMelee,D.a.hp,
         D.aInvulnBonus,Number(D.bHaste),D.bTouchMelee.conventionalKind,
-        D.aBlurChance],
+        D.aBlurChance,Number(D.bMeleeDoomsA)],
     ];
     for(let side=0;side<2;side++){
       specs[side].forEach((value,index)=>
@@ -1259,7 +1261,8 @@ function riderTerminalChecks(){
 function gazeChecks(){
   const reports=[];
   const names=['deathGazeBasic','deathGazeMultiFig','doomGazeBasic',
-    'doomGazeKill','doomGazeChaosSpawn','doomGazePerAttackerFigureMoM'];
+    'doomGazeKill','doomGazeChaosSpawn','doomGazePerAttackerFigureMoM',
+    'blackSleepIncomingGazeRanged'];
   const flags={stoningTouch:false,deathTouch:false,lifeSteal:false,poison:true,
     holyBonus:false,resistanceToAll:false};
   const cases=names.map(name=>[name,structuredClone(js.PRESETS[name])]);
@@ -1310,7 +1313,8 @@ function gazeChecks(){
       D.a.effectiveDoomGaze].forEach((value,index)=>
       wasm.frontier_kill_set(index,value));
     [D.a.effectiveGazeRanged,D.a.toHitRtb,D.bDefVsAShared,
-      D.bToBlockVsAShared,D.b.hp,D.bInvulnBonus,0,0,D.bBlurChance]
+      D.bToBlockVsAShared,D.b.hp,D.bInvulnBonus,0,0,D.bBlurChance,
+      Number(D.bBlackSleep)]
       .forEach((value,index)=>wasm.frontier_attack_set(index,value));
     const status=wasm.frontier_step_gaze(0,1);
     if(status)throw Error(name+' native gaze status '+status);

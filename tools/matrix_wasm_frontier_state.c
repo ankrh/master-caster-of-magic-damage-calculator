@@ -109,7 +109,7 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
 #define AREA_PATH_CAP 8192
 typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 typedef struct {
-  int32_t strength, defense, hp, invulnerability, haste, kind;
+  int32_t strength, defense, hp, invulnerability, haste, kind,automatic;
   double hit, block, blur;
 } FrontierAttack;
 static FrontierAttack frontier_attack;
@@ -232,6 +232,7 @@ void frontier_attack_set(int32_t field,double value){
   case 6:frontier_attack.haste=(int32_t)value;break;
   case 7:frontier_attack.kind=(int32_t)value;break;
   case 8:frontier_attack.blur=value;break;
+  case 9:frontier_attack.automatic=(int32_t)value;break;
   }
 }
 static void binomial(int n,double p,double *out){
@@ -300,8 +301,15 @@ static int attack_build(int figures){
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
     !__builtin_isfinite(a->blur)||a->blur<0||a->blur>1||
     a->haste<0||a->haste>1||
+    a->automatic<0||a->automatic>1||
     a->kind<0||a->kind>1||figures<0||figures*a->strength*(a->haste+1)>=OUTCOME_CAP)
     return -4;
+  if(a->automatic){
+    int damage=figures*a->strength*(a->haste+1);
+    for(int d=0;d<=damage;d++)attack_dist[d]=0;
+    attack_dist[damage]=1;
+    return damage+1;
+  }
   binomial(a->strength,a->hit,hit_pmf);
   binomial(a->defense,a->block,block_pmf);
   for(int e=0;e<=a->strength;e++)for(int d=0;d<=a->strength;d++)chain[e][d]=0;
