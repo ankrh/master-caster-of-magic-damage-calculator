@@ -1633,7 +1633,9 @@ function integratedChecks(){
     'firstStrikeNoKillUnchanged','hasteFirstStrikeSecondConcurrent',
     'lifeStealHasteGazeCounterFiguresMoM131',
     'lifeStealCounterHasteFiguresMoM131','blackSleepIncomingGazeRanged',
-    'wallOfFireAfterThrownAndGaze','wallOfFireBilateralGaze'];
+    'wallOfFireAfterThrownAndGaze','wallOfFireBilateralGaze',
+    'immolationRighteousness','wallOfFireMagicImmunity',
+    'wallOfFireRighteousness'];
   const cases=names.map(name=>[name,structuredClone(js.PRESETS[name])]);
   cases.push(['wasmChimeraGorgons',
     {aUnitName:'Chimera',bUnitName:'Gorgons'}]);
@@ -1677,8 +1679,10 @@ function integratedChecks(){
   };
   const setArea=spell=>{
     wasm.frontier_immolation_enable(Number(!!spell));
-    if(spell)[spell.attack_strength,js.dosHitChance(0),
-      Math.max(0,spell.defense),js.dosBlockChance(spell.to_block),
+    if(spell)[spell.exit?0:spell.attack_strength,
+      spell.exit?0:js.dosHitChance(0),
+      spell.exit?0:Math.max(0,spell.defense),
+      spell.exit?0:js.dosBlockChance(spell.to_block),
       Number(!!spell.invulnerability),Number(!!spell.automatic),
       Number(!!spell.exit)]
       .forEach((value,index)=>wasm.frontier_area_set(index,value));
@@ -1808,8 +1812,10 @@ function integratedChecks(){
             wasm.frontier_terminal_touch_set(side,index,value));
         const spell=side?D.bImm.melee:D.aImm.melee;
         wasm.frontier_terminal_area_enable(side,Number(!!spell));
-        if(spell)[spell.attack_strength,js.dosHitChance(0),
-          Math.max(0,spell.defense),js.dosBlockChance(spell.to_block),
+        if(spell)[spell.exit?0:spell.attack_strength,
+          spell.exit?0:js.dosHitChance(0),
+          spell.exit?0:Math.max(0,spell.defense),
+          spell.exit?0:js.dosBlockChance(spell.to_block),
           Number(!!spell.invulnerability),Number(!!spell.automatic),
           Number(!!spell.exit)].forEach((value,index)=>
             wasm.frontier_terminal_area_set(side,index,value));

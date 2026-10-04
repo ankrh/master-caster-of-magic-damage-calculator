@@ -97,8 +97,9 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
   return 0;
 }
 
-// Bounded sparse two-sided frontier. The numeric attack descriptor below is an
-// isolated study ABI; unsupported attacks return status 4 rather than losing riders.
+// Growing sparse two-sided frontier. The numeric attack descriptor below is an
+// isolated study ABI. Resource exhaustion returns status 1; invalid descriptors
+// return status 4 rather than silently losing modeled riders.
 #define ROW_CAP 8192
 #define HIST_CAP 65536
 #define ROW_HASH_CAP 32768
