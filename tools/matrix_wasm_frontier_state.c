@@ -803,18 +803,24 @@ int32_t frontier_step_life(int32_t source,int32_t target){
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
     int figures=applied[4];
-    int conventional_count=attack_build(figures);
-    if(conventional_count<0)return 4;
-    for(int d=0;d<conventional_count;d++)life_conventional[d]=attack_dist[d];
+    int bank=0;
+    int count=touch_build(figures,figures*(frontier_attack.haste+1),
+      (int)before->side[target][6],&bank);
+    if(count<0)return 4;
+    if(figures>0){
+      count=touch_add_area(before,target,count,&bank,
+        frontier_attack.haste+1);
+      if(count<0)return 4;
+    }
     int heal_count=heal_build(before->side[source],source,
       figures*(frontier_attack.haste+1));
     if(heal_count<0)return heal_count==-4?4:2;
     for(int h=0;h<heal_count;h++){
       HealPath *healed=&heal_paths[0][h];
-      for(int d=0;d<conventional_count;d++)if(life_conventional[d]>0){
-        FrontierOutcome out={{0,healed->raw,0},
-          healed->probability*life_conventional[d]};
-        out.kind[frontier_attack.kind]+=d;
+      for(int d=0;d<count;d++)if(touch_outcomes[bank][d].probability>0){
+        FrontierOutcome out=touch_outcomes[bank][d];
+        out.kind[1]+=healed->raw;
+        out.probability*=healed->probability;
         int32_t status=frontier_expand_meta(src,dst,before,target,0,&out,
           -1,-1,source,healed->state);
         if(status)return status;
@@ -846,17 +852,21 @@ int32_t frontier_step_first_life(void){
       else for(int failed=0;failed<=rolled;failed++)
         if((figures-failed>0?figures-failed:0)==k)draw+=fear_pmf[failed];
       if(draw==0)continue;
-      int count=attack_build(k);
+      int bank=0;
+      int count=touch_build(k,k,(int)before->side[1][6],&bank);
       if(count<0)return 4;
-      for(int d=0;d<count;d++)life_conventional[d]=attack_dist[d];
+      if(k>0){
+        count=touch_add_area(before,1,count,&bank,1);
+        if(count<0)return 4;
+      }
       int heal_count=heal_build(before->side[0],0,k);
       if(heal_count<0)return heal_count==-4?4:2;
       for(int h=0;h<heal_count;h++){
         HealPath *healed=&heal_paths[0][h];
-        for(int d=0;d<count;d++)if(life_conventional[d]>0){
-          FrontierOutcome out={{0,healed->raw,0},
-            draw*healed->probability*life_conventional[d]};
-          out.kind[frontier_attack.kind]+=d;
+        for(int d=0;d<count;d++)if(touch_outcomes[bank][d].probability>0){
+          FrontierOutcome out=touch_outcomes[bank][d];
+          out.kind[1]+=healed->raw;
+          out.probability*=draw*healed->probability;
           int32_t status=frontier_expand_meta(src,dst,before,1,0,&out,k,
             (int32_t)before->side[0][4],0,healed->state);
           if(status)return status;

@@ -765,19 +765,26 @@ function combinedChecks(){
     bHist:reference.bHist.size,maxDifference,means,wanted,meanDelta};
 }
 
-function lifeChecks(){return [false,true].map(lifeCheck);}
-function lifeCheck(haste){
-  const flags={stoningTouch:false,deathTouch:false,lifeSteal:true,poison:false,
+function lifeChecks(){
+  const reports=[[false,'base'],[true,'base'],[false,'poison'],
+    [false,'immolation']].map(([haste,variant])=>lifeCheck(haste,variant));
+  wasm.frontier_touch_clear();wasm.frontier_immolation_enable(0);
+  return reports;
+}
+function lifeCheck(haste,variant){
+  const flags={stoningTouch:false,deathTouch:false,lifeSteal:true,
+    poison:variant==='poison',
     holyBonus:false,resistanceToAll:false};
   const input={a:{race:'Barbarian',figs:2,rtbType:'thrown',rtb:1,
-      hp:3,dmg:2,abilities:{haste},dosSpecial:{magnitude:1,flags}},
+      hp:3,dmg:2,abilities:{haste,immolation:variant==='immolation'},
+      dosSpecial:{magnitude:1,flags}},
     b:{race:'Barbarian',figs:2,atk:0,hp:3,res:0}};
   const card=js.presetToCardState('wasmThrownLifeSteal',input,
     {version:'mom_1.31',origin:'authored'});
   const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
   const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
   const D=plan.D,touch=D.aTouchShared;
-  if(touch.lifeStealMod==null||D.aSharedDoomsB||D.aImm.thrown)
+  if(touch.lifeStealMod==null||D.aSharedDoomsB)
     throw Error('Life Steal fixture exceeds single native phase ABI');
   const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
   for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
@@ -788,8 +795,21 @@ function lifeCheck(haste){
     touch.lifeStealRes+touch.lifeStealMod].forEach((value,index)=>
     wasm.frontier_heal_set(0,index,value));
   [D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,
-    D.b.hp,D.bInvulnBonus,Number(D.aHaste),0].forEach((value,index)=>
+    D.b.hp,D.bInvulnBonus,Number(D.aHaste),touch.conventionalKind,
+    D.bBlurChance].forEach((value,index)=>
     wasm.frontier_attack_set(index,value));
+  wasm.frontier_touch_clear();
+  [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
+    touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
+    .forEach((value,index)=>wasm.frontier_touch_set(index,value));
+  wasm.frontier_immolation_enable(Number(!!D.aImm.thrown));
+  if(D.aImm.thrown){
+    const spell=D.aImm.thrown;
+    [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+      js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+      Number(!!spell.automatic),Number(!!spell.exit)]
+      .forEach((value,index)=>wasm.frontier_area_set(index,value));
+  }
   const status=wasm.frontier_step_life(0,1);
   if(status)throw Error('Native Life Steal status '+status);
   const expected=js.solveCompactFrontier(plan,{traceStages:true});
@@ -819,8 +839,9 @@ function lifeCheck(haste){
     }
   }
   if(maxDifference>1e-12)throw Error('Life Steal boundary mass '+maxDifference);
-  return {haste,states:actual.states.size,aHist:actual.aHist.size,
-    bHist:actual.bHist.size,maxDifference};
+  return {haste,variant,poisonStr:touch.poisonStr,poisonFail:touch.poisonFail,
+    immolation:!!D.aImm.thrown,states:actual.states.size,
+    aHist:actual.aHist.size,bHist:actual.bHist.size,maxDifference};
 }
 
 function terminalHealingChecks(){
