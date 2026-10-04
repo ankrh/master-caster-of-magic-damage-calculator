@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F623** | Specify compact combat plans, state storage and the exact-solver interface. Needs F622. Category: other. |
 | 4 | **F624** | Compare equivalent compact JavaScript and WASM ordinary-melee exact prototypes; select the implementation direction from correctness and browser measurements. Needs F623. Category: other. |
 | 5 | **F625** | Extend the selected exact prototype to First Strike, Haste and Fear. Needs F624. Category: other. |
 | 6 | **F626** | Extend exact resolution to non-healing special attacks and riders. Needs F625. Category: other. |
@@ -154,14 +153,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F623 — Compact exact-solver representation
-
-*Category: other. Needs F622.* Specify numeric combat plans, state records, probability
-storage, allocation limits and cancellation/unsupported results for MoM 1.31. Reuse the
-sampler's preparation and packing where appropriate; identify the canonical home of
-shared deterministic transitions. Keep card preparation and explanations in JavaScript
-initially. Design for the actual 1.31 rules, not speculative modern-version compatibility.
 
 ### F624 — Ordinary exact melee: compact JavaScript versus WASM
 

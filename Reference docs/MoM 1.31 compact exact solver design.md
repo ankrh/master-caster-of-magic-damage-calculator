@@ -1,0 +1,127 @@
+# MoM 1.31 compact exact solver design
+
+This is the F624 prototype contract for matrix `outputMode: 'means'`. It describes a
+candidate representation, not shipped behavior. The existing `resolveCombat` remains
+the reference. Full card distributions and hover chains continue through its JavaScript
+path. Recheck every parity claim against that path and executable-backed fixtures.
+
+## Boundary and combat plan
+
+`portPrepareCards` / `portResolvePrepared` retain card translation, request order,
+write traces, support checks and per-unit preparation in JavaScript. For a supported
+pair, compile one numeric plan from `dosClickContext(a, b, dosClickIsRanged(a), false)`.
+Reuse `prepareCombatSample`'s extraction of side records, hit/block probabilities,
+touch gates, area spells, Haste gates, Fear, First Strike and refusal. Do not use the
+sampler's packed input as an opaque exact-solver ABI: the exact plan needs explicit
+phase order, conditional source-state reads, and a reached-support-gap channel.
+
+A plan has a version/schema word; two immutable side descriptors (initial ten-field
+cells, maximum figures, initial remaining HP, prepared healing-source identity); six
+fixed attack descriptors in sampler order (melee, counter, thrown, A gaze, B gaze,
+ranged volley); a Wall of Fire descriptor; and flags for range, active phases,
+First Strike, Haste, Fear and refusal. An attack descriptor carries integer strength,
+defense, Invulnerability and category ids, probabilities as integer numerators over
+512, touch/resistance/area parameters and native repeat/reread gates. Optional calls
+have an explicit presence bit. Keep geometry, admission and explanation strings in
+the JavaScript wrapper, not in the numeric kernel. Preparation of a plan must not
+silently convert a refused or unsupported click to an active one. The intended
+boundary is `compileMom131ExactPlan(preparedPair)` returning a tagged plan or the
+existing prepared refusal/support gap, followed by
+`solveMom131ExactMeans(plan, { deadline, shouldCancel, maxArenaBytes })`. F624's
+ordinary-melee subset reports `notHandled` for any additional active mechanism;
+the caller runs the reference exact solver for that case until later rows implement
+it. The capability check is performed before any numeric result is published.
+
+Each side cell is ten integer scalars, in this order: record `damage[0..2]`,
+`front_figure_damage`, `Cur_Figures`, `Extra_Hits`, `hits`, then pending damage[0..2].
+The healing-source descriptor is immutable plan data, referenced by side, rather
+than copied into every state. Use exact integer values in both candidates: a JS
+numeric arena may store safe integers in `Float64Array`; WASM may use signed 64-bit
+slots. Assert conversion range and native field widths at the boundary. Perform
+the port's explicit signed-word operations at their original sites. The approved
+unwrapped `hits`, `Extra_Hits` and front-damage fields stay unwrapped. A packed hash
+selects candidates only; equality compares every retained scalar.
+
+## Sparse frontier and probability
+
+Use two reusable frontier arenas, alternating at phase boundaries. A row holds both
+ten-field side cells, probability mass as binary64, and a handle to a conditional
+history of each side's click damage. Add a retained sampled figure count only for
+the Haste/Fear continuation that rereads that count. Intern a row by all native cell
+fields and any retained count; keep the probability and output histories conditional
+on that identity. Merge identical histories by summing mass. Neither total pending
+damage nor displayed remaining HP is an equality key. Figure counts otherwise come
+from the native cell at the specific call entry.
+
+For means, keep each side's conditional scalar damage history as sparse
+`(signed accumulated damage, mass)` entries, or an equivalent conditional terminal
+kernel. Each pending-category addition contributes the change in the three stored
+pending words after native narrowing; immediate Wall of Fire contributes its own
+damage. A row's history masses sum to its row mass. The published contribution is
+`min(max(0, accumulated damage), initial remaining HP)` at the terminal boundary;
+the uncapped mean is not a substitute. Phase distributions, rider labels, raw drain
+and healed-HP output histories are omitted. Native categories, pending words and
+healed records remain. Branch probabilities multiply exactly as the current kernels
+do; no pruning, quantization, sampling, or probability threshold is allowed.
+Track total frontier mass and reject nonfinite/negative mass or a final mass outside
+the current PMF tolerance (1e-9). Deterministic merge order and stable accumulation
+should be used for JS/WASM comparison; small floating-point roundoff is acceptable,
+lost branches are not.
+
+Run calls in `resolveCombat` order. Apply Wall of Fire to A's record immediately.
+For First Strike, use the per-category pending division and retain its Fear sample
+through the repeat. For ordinary melee, compute the counter first; its pending damage
+does not alter A's simultaneous strike, while counter healing can alter B's target
+record. After the last native cross-side read, evaluate the two terminal expectations
+separately. Validate each reached native application on both sides, including paths
+whose opposite-side damage product was factored away; a reached division by zero must
+still become unsupported. A ranged volley may project to B's capped mean only after
+its final native validation.
+
+## Storage and bounds
+
+Start F624 with a per-worker reusable **64 MiB** exact arena budget, including both
+frontiers, conditional histories, hash tables and temporary attack rows. Count bytes
+before growing any buffer; double capacities only within the budget and reject a
+growth that crosses it. This is a resource bound for the prototype, to be measured
+and retuned with peak bytes and fallback counts, not a correctness cutoff. Keep
+plan buffers separate and bounded by validated descriptor lengths. Reuse arenas
+between cells but clear generation tables so no earlier cell's mass or source
+identity can survive. Never truncate a frontier, probability distribution, native
+integer or history to fit. If integer magnitude exceeds the chosen JS/WASM exact
+representation, treat that candidate as unable to execute the cell and route it
+through the reference/fallback path; do not clamp or wrap beyond native arithmetic.
+
+The kernel returns one tagged result:
+
+| Tag | Payload and handling |
+|---|---|
+| `exact` | Two capped means and the two initial remaining-HP caps. Publish only after final mass and support validation. |
+| `refused` | Engine refusal reason and two zero means, matching the prepared click. |
+| `unsupported` | The reached engine/support-gap reason; no numeric result and no sampling substitution. |
+| `notHandled` | The prototype does not yet cover an active mechanism; run the reference exact solver, without publishing the prototype's partial work. |
+| `aborted` | `deadline`, `cancelled` or `arenaLimit`, with no partial means. Deadline and arena exhaustion can trigger the fixed 100,000-sample fallback; cancellation discards the cell and batch. |
+
+Programming faults, invalid numeric plans and unexpected native arithmetic are
+errors, not `unsupported` or `aborted`. Check deadline/cancel before execution,
+periodically inside every branch expansion and native heal loop, and before
+publication. F624 can use a synchronous checked prototype; F628 must make worker
+cancel observable during long execution (bounded chunks/yields or termination with
+clean worker replacement). On any abort, discard both working frontiers and reset
+the arena generation before the next cell. The fallback reuses the same prepared
+pair and preserves its deterministic seed and approximation indicator.
+
+## Shared deterministic transitions
+
+`Calculator/engine.js` is the canonical JavaScript home for MoM 1.31 cell
+application, first-strike figures and signed-word helpers; `Calculator/dos_run.js`
+owns the native Life Steal record transition. `Calculator/combat_state.js` owns
+pending category booking and click-damage history. The sampler's
+`tools/solver_wasm_study.c` is a separate numeric port. Before sharing transition
+logic, isolate the pure operations and compare their complete record outputs and
+support gaps with the existing port and sampler. A WASM prototype may translate
+those operations, with the JavaScript port as its behavior reference. Keep
+the plan compiler and explanations in JavaScript; place a selected compact solver
+beside combat resolution, with the script manifest as its sole source list. The
+F624 comparison must measure ordinary melee parity, allocation and cold/warm
+browser cost before choosing JavaScript or WASM.

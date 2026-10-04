@@ -102,6 +102,6 @@ The F621 browser baseline measured full matrices on a six-worker i5-9400F. The
 unenchanted melee runs resolved 25,449 cells exactly and sent 151 deadline-aborted
 cells to sampling; Haste melee sent 258 and 242, and mixed melee 299 and 269.
 Ranged runs reported no deadline aborts. These counts identify the relevant
-frontiers; they do not establish the speed or parity of any prototype. F623 should
-choose a compact representation with the native-state and terminal-validation
-constraints above, then F624 and later rows can measure it against the same workload.
+frontiers; they do not establish the speed or parity of any prototype. The compact
+representation and prototype boundary are in `MoM 1.31 compact exact solver design.md`;
+F624 and later rows measure them against the same workload.
