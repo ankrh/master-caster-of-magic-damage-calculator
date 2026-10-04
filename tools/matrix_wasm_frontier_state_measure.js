@@ -287,12 +287,36 @@ function hardOpeningChecks(){
     }
     reports.at(-1).gaze={states:check('states',gazeStates),
       aHist:check('aHist',gazeA),bHist:check('bHist',gazeB)};
+    const noTouch=touch=>['poisonStr','stoningFail','deathTouchFail',
+      'dispelEvilFail','destructionFail'].every(field=>!(touch[field]>0))&&
+      touch.lifeStealMod==null;
+    if(D.wallOfFire||D.hasFirstStrike||D.aFear||D.aMeleeDoomsB||D.bMeleeDoomsA||
+      D.aBlackSleep||D.bBlackSleep||D.aImm.melee||D.bImm.melee||
+      D.aBlurChance||D.bBlurChance||!noTouch(D.aTouchMelee)||
+      !noTouch(D.bTouchMelee))
+      throw Error('Chimera/Gorgons terminal exceeds no-healing numeric ABI');
+    const specs=[
+      [D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,D.b.hp,
+        D.bInvulnBonus,Number(D.aHaste),0],
+      [D.b.atk,D.b.toHitMelee,D.aDefVsB,D.aToBlockVsBMelee,D.a.hp,
+        D.aInvulnBonus,Number(D.bHaste),0],
+    ];
+    specs.forEach((spec,source)=>spec.forEach((value,index)=>
+      wasm.frontier_terminal_attack_set(source,index,value)));
+    const terminalStatus=wasm.frontier_terminal_means(...plan.caps);
+    if(terminalStatus)throw Error('Native terminal status '+terminalStatus);
+    const actualMeans=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+    const wantedMeans=[expected.meanDmgToA,expected.meanDmgToB];
+    const meanDelta=Math.max(...actualMeans.map((x,i)=>Math.abs(x-wantedMeans[i])));
+    if(meanDelta>1e-10)throw Error('Native terminal mean mismatch '+
+      JSON.stringify({actualMeans,wantedMeans,meanDelta}));
+    reports.at(-1).terminal={actualMeans,wantedMeans,meanDelta};
   }
   return reports;
 }
 
 function attackChecks(){
-  let boundaries=0,entries=0,maxDifference=0;
+  let boundaries=0,entries=0,maxDifference=0,terminalCases=0,terminalDifference=0;
   const key=(a,b)=>js.mom131CellStateKey(a)+'/'+js.mom131CellStateKey(b);
   const inspect=()=>{
     const got=new Map();
@@ -366,6 +390,39 @@ function attackChecks(){
       }
       boundaries++;
     }
+    const terminalSpecs=[
+      [1+scenario%2,.5,1,.5,3,0,scenario%2,0],
+      [2,.75,2,.5,2,scenario%3===0?1:0,(scenario+1)%2,1],
+    ];
+    terminalSpecs.forEach((spec,source)=>spec.forEach((value,index)=>
+      wasm.frontier_terminal_attack_set(source,index,value)));
+    const caps=[12,13];
+    const status=wasm.frontier_terminal_means(...caps);
+    if(status)throw Error('Generated terminal status '+status);
+    const actual=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+    const expected=[0,0];
+    for(const row of rows.values())for(let source=0;source<2;source++){
+      const target=1-source,spec=terminalSpecs[source];
+      const figures=js.mom131CellApplied(source?row.b:row.a).Cur_Figures;
+      const dst=target?row.b:row.a;
+      const dist=js.calcTotalDamageDist(figures*(spec[6]+1),spec[0],
+        spec[1],spec[2],spec[3],spec[4],spec[5],0);
+      for(let d=0;d<dist.length;d++)if(dist[d]>0){
+        const outcome={damage:d,normalDamage:spec[7]===0?d:0,
+          undeadDamage:spec[7]===1?d:0,irrecoverableDamage:0};
+        const after=js.applyOutcomeDamageToState(dst,outcome);
+        js.mom131CellApplied(after);
+        const shift=after.pending.reduce((sum,x)=>sum+x,0)-
+          dst.pending.reduce((sum,x)=>sum+x,0);
+        for(const [damage,mass] of row.h[target])
+          expected[target]+=mass*dist[d]*Math.min(caps[target],Math.max(0,damage+shift));
+      }
+    }
+    const delta=Math.max(...actual.map((value,side)=>Math.abs(value-expected[side])));
+    terminalDifference=Math.max(terminalDifference,delta);
+    if(delta>1e-10)throw Error('Generated terminal mean mismatch '+
+      JSON.stringify({scenario,actual,expected,delta}));
+    terminalCases++;
   }
-  return {boundaries,entries,maxDifference};
+  return {boundaries,entries,maxDifference,terminalCases,terminalDifference};
 }

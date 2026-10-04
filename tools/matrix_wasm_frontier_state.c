@@ -109,6 +109,8 @@ typedef struct {
   double hit, block;
 } FrontierAttack;
 static FrontierAttack frontier_attack;
+static FrontierAttack frontier_terminal_attack[2];
+static double frontier_terminal_mean[2];
 static double frontier_kill_fail;
 static int32_t frontier_kill_hp,frontier_kill_kind;
 static double attack_single[DICE_CAP+1], attack_dist[OUTCOME_CAP];
@@ -384,6 +386,55 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
       }
   }
   return frontier_finish(dst);
+}
+// Factorized terminal exchange when neither attack changes its source record.
+// Both sides read the same pre-exchange row; each pending-damage history stays
+// conditional on that row. Healing/riders/Fear require later ABI extensions.
+__attribute__((export_name("frontier_terminal_attack_set")))
+void frontier_terminal_attack_set(int32_t source,int32_t field,double value){
+  if(source<0||source>1)return;
+  FrontierAttack save=frontier_attack;
+  frontier_attack=frontier_terminal_attack[source];
+  frontier_attack_set(field,value);
+  frontier_terminal_attack[source]=frontier_attack;
+  frontier_attack=save;
+}
+__attribute__((export_name("frontier_terminal_mean_get")))
+double frontier_terminal_mean_get(int32_t target){
+  return target>=0&&target<2?frontier_terminal_mean[target]:0;
+}
+__attribute__((export_name("frontier_terminal_means")))
+int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b){
+  if(cap_a<0||cap_b<0)return 4;
+  frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
+  int src=frontier_current;
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *row=&frontier_rows[src][n];
+    for(int source=0;source<2;source++){
+      int target=1-source,cap=target?cap_b:cap_a;
+      frontier_attack=frontier_terminal_attack[source];
+      for(int i=0;i<10;i++)cell[i]=row->side[source][i];
+      if(cell_apply())return 2;
+      int count=attack_build(applied[4]);
+      if(count<0)return 4;
+      for(int d=0;d<count;d++)if(attack_dist[d]>0){
+        for(int i=0;i<10;i++)cell[i]=row->side[target][i];
+        int64_t old_pending=cell[7]+cell[8]+cell[9];
+        int64_t kind[3]={0,0,0};kind[frontier_attack.kind]=d;
+        cell_book(kind[0],kind[1],kind[2]);
+        if(cell_apply())return 2;
+        int64_t shift=cell[7]+cell[8]+cell[9]-old_pending;
+        for(int h=row->hist_head[target];h;h=frontier_hist[src][h].next){
+          FrontierHist *hist=&frontier_hist[src][h];
+          int64_t shown=hist->damage+shift;
+          if(shown<0)shown=0;
+          if(shown>cap)shown=cap;
+          frontier_terminal_mean[target]+=hist->mass*attack_dist[d]*(double)shown;
+        }
+      }
+    }
+  }
+  return 0;
 }
 __attribute__((export_name("frontier_count")))
 int32_t frontier_count(void){return frontier_row_count[frontier_current];}
