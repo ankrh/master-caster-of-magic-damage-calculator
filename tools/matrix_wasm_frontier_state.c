@@ -96,3 +96,163 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
   cell[6]=base_hits+cell[5];
   return 0;
 }
+
+// Bounded sparse two-sided frontier for phase distributions whose source record
+// does not change. Outcome generation and healing are not yet connected here.
+#define ROW_CAP 8192
+#define HIST_CAP 65536
+#define ROW_HASH_CAP 32768
+#define OUTCOME_CAP 1024
+typedef struct {
+  int64_t side[2][10];
+  int32_t fear_k, origin_figs;
+  int32_t hist_head[2];
+} FrontierRow;
+typedef struct { int32_t next; int64_t damage; double mass; } FrontierHist;
+typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
+static FrontierRow frontier_rows[2][ROW_CAP];
+static FrontierHist frontier_hist[2][HIST_CAP+1];
+static int32_t frontier_row_count[2], frontier_hist_count[2];
+static int32_t frontier_hash[ROW_HASH_CAP];
+static FrontierOutcome frontier_outcome[OUTCOME_CAP];
+static int64_t frontier_seed_cell[2][10];
+static int32_t frontier_current;
+
+static uint32_t frontier_key_hash(const FrontierRow *row) {
+  uint32_t h=2166136261u;
+  for(int side=0;side<2;side++)for(int i=0;i<10;i++){
+    uint64_t value=(uint64_t)row->side[side][i];
+    h=(h^(uint32_t)value)*16777619u;
+    h=(h^(uint32_t)(value>>32))*16777619u;
+  }
+  h=(h^(uint32_t)row->fear_k)*16777619u;
+  h=(h^(uint32_t)row->origin_figs)*16777619u;
+  return h;
+}
+static int frontier_same(const FrontierRow *a,const FrontierRow *b){
+  if(a->fear_k!=b->fear_k||a->origin_figs!=b->origin_figs)return 0;
+  for(int side=0;side<2;side++)for(int i=0;i<10;i++)
+    if(a->side[side][i]!=b->side[side][i])return 0;
+  return 1;
+}
+static int32_t frontier_add_hist(int bank,int row,int side,int64_t damage,double mass){
+  FrontierRow *dest=&frontier_rows[bank][row];
+  for(int32_t n=dest->hist_head[side];n;n=frontier_hist[bank][n].next){
+    FrontierHist *hist=&frontier_hist[bank][n];
+    if(hist->damage==damage){hist->mass+=mass;return 0;}
+  }
+  if(frontier_hist_count[bank]>=HIST_CAP)return 1;
+  int32_t n=++frontier_hist_count[bank];
+  frontier_hist[bank][n]=(FrontierHist){dest->hist_head[side],damage,mass};
+  dest->hist_head[side]=n;
+  return 0;
+}
+__attribute__((export_name("frontier_seed_set")))
+void frontier_seed_set(int32_t side,int32_t index,int64_t value){
+  if(side>=0&&side<2&&index>=0&&index<10)frontier_seed_cell[side][index]=value;
+}
+__attribute__((export_name("frontier_reset")))
+void frontier_reset(void){
+  frontier_current=0;frontier_row_count[0]=1;frontier_row_count[1]=0;
+  frontier_hist_count[0]=0;frontier_hist_count[1]=0;
+  FrontierRow *row=&frontier_rows[0][0];
+  for(int side=0;side<2;side++)for(int i=0;i<10;i++)row->side[side][i]=frontier_seed_cell[side][i];
+  row->fear_k=-1;row->origin_figs=-1;
+  row->hist_head[0]=row->hist_head[1]=0;
+  frontier_add_hist(0,0,0,0,1);frontier_add_hist(0,0,1,0,1);
+}
+__attribute__((export_name("frontier_outcome_set")))
+void frontier_outcome_set(int32_t index,int64_t normal,int64_t undead,
+  int64_t irreversible,double probability){
+  if(index<0||index>=OUTCOME_CAP)return;
+  frontier_outcome[index]=(FrontierOutcome){{normal,undead,irreversible},probability};
+}
+// Returns 0 on success, 1 on capacity, 2 on native applied-state gap,
+// 3 on invalid outcome. No partial result is published after a nonzero status.
+__attribute__((export_name("frontier_step")))
+int32_t frontier_step(int32_t target,int32_t immediate,int32_t outcome_count){
+  if(target<0||target>1||outcome_count<0||outcome_count>OUTCOME_CAP)return 3;
+  double outcome_mass=0;
+  for(int o=0;o<outcome_count;o++){
+    double p=frontier_outcome[o].probability;
+    if(!__builtin_isfinite(p)||p<0||p>1)return 3;
+    outcome_mass+=p;
+  }
+  if(outcome_mass<1-1e-9||outcome_mass>1+1e-9)return 3;
+  int src=frontier_current,dst=1-src;
+  frontier_row_count[dst]=frontier_hist_count[dst]=0;
+  for(int i=0;i<ROW_HASH_CAP;i++)frontier_hash[i]=0;
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    for(int o=0;o<outcome_count;o++){
+      FrontierOutcome *out=&frontier_outcome[o];
+      if(out->probability==0)continue;
+      FrontierRow next=*before;
+      next.hist_head[0]=next.hist_head[1]=0;
+      for(int i=0;i<10;i++)cell[i]=before->side[target][i];
+      int64_t old_pending=cell[7]+cell[8]+cell[9];
+      int64_t shift;
+      if(immediate){
+        for(int i=0;i<3;i++)cell[7+i]=out->kind[i];
+        if(cell_apply())return 2;
+        for(int i=0;i<7;i++)next.side[target][i]=applied[i];
+        shift=out->kind[0]+out->kind[1]+out->kind[2];
+      }else{
+        cell_book(out->kind[0],out->kind[1],out->kind[2]);
+        if(cell_apply())return 2;
+        for(int i=7;i<10;i++)next.side[target][i]=cell[i];
+        shift=cell[7]+cell[8]+cell[9]-old_pending;
+      }
+      uint32_t slot=frontier_key_hash(&next)&(ROW_HASH_CAP-1);
+      int32_t index;
+      while(frontier_hash[slot]){
+        index=frontier_hash[slot]-1;
+        if(frontier_same(&frontier_rows[dst][index],&next))break;
+        slot=(slot+1)&(ROW_HASH_CAP-1);
+      }
+      if(!frontier_hash[slot]){
+        if(frontier_row_count[dst]>=ROW_CAP)return 1;
+        index=frontier_row_count[dst]++;
+        frontier_rows[dst][index]=next;
+        frontier_hash[slot]=index+1;
+      }
+      for(int side=0;side<2;side++){
+        int64_t side_shift=side==target?shift:0;
+        for(int h=before->hist_head[side];h;h=frontier_hist[src][h].next){
+          FrontierHist *prior=&frontier_hist[src][h];
+          if(frontier_add_hist(dst,index,side,prior->damage+side_shift,
+            prior->mass*out->probability))return 1;
+        }
+      }
+    }
+  }
+  double mass[2]={0,0};
+  for(int n=0;n<frontier_row_count[dst];n++)for(int side=0;side<2;side++)
+    for(int h=frontier_rows[dst][n].hist_head[side];h;h=frontier_hist[dst][h].next)
+      mass[side]+=frontier_hist[dst][h].mass;
+  for(int side=0;side<2;side++)
+    if(!__builtin_isfinite(mass[side])||mass[side]<1-1e-9||mass[side]>1+1e-9)return 3;
+  frontier_current=dst;
+  return 0;
+}
+__attribute__((export_name("frontier_count")))
+int32_t frontier_count(void){return frontier_row_count[frontier_current];}
+__attribute__((export_name("frontier_state_get")))
+int64_t frontier_state_get(int32_t row,int32_t side,int32_t index){
+  if(row<0||row>=frontier_row_count[frontier_current]||side<0||side>1||index<0||index>=10)return 0;
+  return frontier_rows[frontier_current][row].side[side][index];
+}
+__attribute__((export_name("frontier_hist_head")))
+int32_t frontier_hist_head(int32_t row,int32_t side){
+  if(row<0||row>=frontier_row_count[frontier_current]||side<0||side>1)return 0;
+  return frontier_rows[frontier_current][row].hist_head[side];
+}
+__attribute__((export_name("frontier_hist_next")))
+int32_t frontier_hist_next(int32_t index){return index>0&&index<=frontier_hist_count[frontier_current]
+  ?frontier_hist[frontier_current][index].next:0;}
+__attribute__((export_name("frontier_hist_damage")))
+int64_t frontier_hist_damage(int32_t index){return index>0&&index<=frontier_hist_count[frontier_current]
+  ?frontier_hist[frontier_current][index].damage:0;}
+__attribute__((export_name("frontier_hist_mass")))
+double frontier_hist_mass(int32_t index){return index>0&&index<=frontier_hist_count[frontier_current]
+  ?frontier_hist[frontier_current][index].mass:0;}
