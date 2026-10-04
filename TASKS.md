@@ -16,8 +16,13 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628. Category: other. |
-| 10 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629. Category: other. |
+| 9 | **F631** | Replace the MoM 1.31 calculator's full-grid click and visibility work with a direct click check. Needs F628. Category: other. |
+| 9.1 | **F632** | Audit unit-type table reads after preparation and remove redundant matrix worker transport where parity permits. Needs F628. Category: other. |
+| 9.2 | **F634** | Move repeated MoM 1.31 matchup queries and compact plan construction into WASM. Needs F631 and F632. Category: other. |
+| 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634. Category: other. |
+| 9.4 | **F633** | Show matrix cells and progress as worker batches finish, sorting completed rows during calculation. Needs F628. Category: other. |
+| 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634 and F635. Category: other. |
+| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -149,9 +154,59 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+### F631 — Direct MoM 1.31 click check
+
+*Category: other. Needs F628.* Derive the clicked target and visibility directly from the two
+prepared units, stated positions and distance, and the relevant city and battlefield flags.
+Replace normal calculator calls to the full visibility redraw, 22×21 combat-grid fill and
+movement pathfinder, including city pair selection, while preserving the game's click admission,
+wall target, melee/ranged choice and refusal reason. Keep the existing ported path as a comparison
+oracle until the direct check matches it for full supported matrices and targeted city-wall,
+gate, hidden-unit, overlapping-square and vortex cases that the calculator can state. Measure
+end-to-end matrix effect and remove obsolete production grid and movement-map work only after
+parity is established.
+
+### F632 — Unit-type table worker transport
+
+*Category: other. Needs F628.* Audit every post-preparation read of `unit_types` and
+`unit_types_bytes`, including healing rebuilds, custom rows, refusal and trace paths. Give each
+matrix worker only the shared table data or selected unit rows it actually needs; keep the full
+table where a native read requires it. Compare attack facts, means, notes and refusal reasons on
+full supported matrices and representative custom-card cases, then measure preparation and
+worker startup together.
+
+### F634 — Native matchup and plan pipeline
+
+*Category: other. Needs F631 and F632.* Keep roster and unit preparation in JavaScript, but
+pass compact prepared unit data to WASM so each worker performs MoM 1.31 pair admission,
+attack-parameter derivation, compact plan construction and exact means without a JavaScript
+matchup query per cell. Preserve refusal and unsupported reasons, custom-card behavior and
+non-matrix traced results. Compare complete supported matrices and targeted mechanism cases with
+the current query and solver; measure per-cell JavaScript/WASM boundary cost, memory and elapsed
+matrix time. The browser and UI remain JavaScript hosts.
+
+### F635 — Persistent, core-based matrix workers
+
+*Category: other. Needs F634.* Reuse workers across matrix calculations and prepare independent
+units in parallel in JavaScript, without porting unit preparation to WASM. Replace the fixed
+melee/ranged worker counts with a simple policy starting at `max(1, hardwareConcurrency - 1)`
+and use a common dynamic work queue where compact transport permits it. Preserve cancellation,
+fresh-input behavior and matrix results; measure startup, first-result and complete-matrix time
+on the available host and report limits of the core-count heuristic rather than tuning separate
+counts to one machine.
+
+### F633 — Progressive matrix display
+
+*Category: other. Needs F628.* Show the matrix with pending cells while workers calculate, apply
+completed batches without rebuilding the whole table each time, and show a simple completed/total
+progress indicator. Keep pending, refused, unsupported, exact and sampled states distinct. Sort
+finished attacker rows among themselves as they complete while unfinished rows remain visible;
+retain dynamic work balancing for difficult cells. Preserve cancellation, filters, tooltips and
+cell clicks, and measure both first useful results and complete-matrix latency.
+
 ### F629 — End-to-end optimization and deadline retuning
 
-*Category: other. Needs F628.* Use F621's breakdown to target the measured bottlenecks
+*Category: other. Needs F628, F631, F632, F633, F634 and F635.* Use F621's breakdown to target the measured bottlenecks
 in preparation, transport, scheduling, computation or rendering. Retune the deadline
 with 100,000 samples fixed. Report elapsed time, exact coverage, successful/aborted/sample
 work, memory and sampled-result accuracy together. Recheck finite-sample accuracy on the
@@ -159,7 +214,7 @@ newly sampled cohort; do not treat an earlier stress cohort as a full-matrix err
 
 ### F630 — Final correctness and performance acceptance
 
-*Category: other. Needs F629.* Validate the complete supported MoM 1.31 workload against
+*Category: other. Needs F629 and F633.* Validate the complete supported MoM 1.31 workload against
 the reference solver and authoritative cases, using existing suites and fixtures under
 TESTS.md. Run repeated full matrices against the target above, retaining input/source
 identities and reporting variation, startup and exact/sample coverage. If the target is
