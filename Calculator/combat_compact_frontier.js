@@ -1,8 +1,9 @@
-// INSTRUMENT: unified non-healing exact frontier; read by F626 study maintainers.
+// Exact MoM 1.31 matrix means over correlated native combat states.
 'use strict';
 
 // Evaluated after the calculation scripts. The prepared native calls and their
 // phase computes remain the source of roll and admission behavior.
+const compactFrontierMapPool = [];
 function compileCompactFrontierPlan(a, b, version) {
   if (version !== 'mom_1.31') return {tag:'notHandled'};
   const ranged=dosClickIsRanged(a);
@@ -38,6 +39,13 @@ function solveCompactFrontier(plan,options={}) {
   combatWorkBudget={now:()=>{check();return performance.now();},
     deadline:options.deadline??Infinity,steps:0};
   let work=0,peakBytes=0;
+  const frontierBytes=new WeakMap();
+  const borrowedMaps=[];
+  const frontierMap=()=>{
+    const map=compactFrontierMapPool.pop()||new Map();
+    borrowedMaps.push(map);
+    return map;
+  };
   const stages=options.traceStages?[]:null;
   const checkpoint=()=>{if ((++work&63)===0) check();};
   const key=state=>mom131CellStateKey(state);
@@ -66,10 +74,17 @@ function solveCompactFrontier(plan,options={}) {
   const merge=(frontier,row)=>{
     const identity=rowKey(row);
     const prior=frontier.get(identity);
+    const oldSlots=prior?32+prior.ha.size*3+prior.hb.size*3:0;
     if (prior) {
       addHist(prior.ha,row.ha,0,1);
       addHist(prior.hb,row.hb,0,1);
     } else frontier.set(identity,row);
+    const current=prior||row;
+    const bytes=(frontierBytes.get(frontier)||0)
+      +(32+current.ha.size*3+current.hb.size*3-oldSlots)*8;
+    frontierBytes.set(frontier,bytes);
+    peakBytes=Math.max(peakBytes,bytes);
+    if(bytes>maxBytes) throw {compactAbort:'arenaLimit'};
   };
   const account=frontier=>{
     let slots=0;
@@ -109,7 +124,7 @@ function solveCompactFrontier(plan,options={}) {
   };
   const runPhase=(frontier,phase)=>{
     if(!phase) return frontier;
-    const next=new Map();
+    const next=frontierMap();
     for(const row of frontier.values()) {
       checkpoint();
       const source=row[phase.source],target=row[phase.target];
@@ -221,7 +236,7 @@ function solveCompactFrontier(plan,options={}) {
     return means;
   };
   try {
-    let frontier=new Map();
+    let frontier=frontierMap();
     const a=combatHealStateFromUnit(D.a),b=combatHealStateFromUnit(D.b);
     merge(frontier,{a,b,ha:new Map([[0,1]]),hb:new Map([[0,1]])});
     account(frontier);
@@ -266,7 +281,7 @@ function solveCompactFrontier(plan,options={}) {
           bTouch:bTouchG}));
       frontier=runPhase(frontier,D.wallOfFire?buildWallOfFirePhase(D.wallOfFire):null);
       if(D.hasFirstStrike) {
-        const afterFs=new Map();
+        const afterFs=frontierMap();
         for(const row of frontier.values()) {
           const figures=Math.max(0,mom131FirstStrikeFigures(row.a));
           const fear=aFearFor(figures,row.b.record.Cur_Figures);
@@ -308,5 +323,11 @@ function solveCompactFrontier(plan,options={}) {
     if(error instanceof CombatDeadlineExceeded) return {tag:'aborted',reason:'deadline'};
     if(error.combatSupportGap) return {tag:'unsupported',reason:error.message};
     throw error;
-  } finally {combatWorkBudget=priorBudget;}
+  } finally {
+    for(const map of borrowedMaps) {
+      map.clear();
+      compactFrontierMapPool.push(map);
+    }
+    combatWorkBudget=priorBudget;
+  }
 }

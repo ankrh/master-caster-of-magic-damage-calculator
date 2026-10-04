@@ -1,4 +1,4 @@
-// INSTRUMENT: unified frontier browser coverage and timing; read by F626 study maintainers.
+// INSTRUMENT: bounded unified frontier browser parity; read by matrix solver maintainers.
 'use strict';
 const fs=require('fs'),http=require('http'),path=require('path'),os=require('os');
 const {chromium}=require('playwright');
@@ -21,7 +21,6 @@ async function main() {
     const start=performance.now();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     const navigationMs=performance.now()-start;
-    await page.addScriptTag({path:path.join(__dirname,'solver_compact_frontier_study.js')});
     const workloads=[];
     for(const setting of (process.env.F626_SETTINGS||'default,haste,mixed').split(',')) {
       const result=await page.evaluate(setting=>{
@@ -61,7 +60,7 @@ async function main() {
           if(plan.tag==='notHandled'){counts.notHandled++;continue;}
           if(plan.tag!=='frontier')throw Error('Unexpected plan tag '+plan.tag);
           counts.frontier++;
-          t=performance.now();const candidate=solveCompactFrontier(plan);times.compact+=performance.now()-t;
+          t=performance.now();const candidate=solveCompactFrontier(plan,{deadline:t+60});times.compact+=performance.now()-t;
           sampleHeap('afterCompactPeak');
           if(candidate.tag!=='exact'){counts.aborted++;continue;}
           counts.peakArenaBytes=Math.max(counts.peakArenaBytes,candidate.arenaBytes);

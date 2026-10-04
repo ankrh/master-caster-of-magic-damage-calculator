@@ -143,6 +143,21 @@ async function main() {
             stats.top.push({cell:stats.startCell+stats.queries-1,ms}); stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
             }
           };
+          const originalCompact = solveCompactFrontier;
+          solveCompactFrontier = function(plan,options) {
+            const t = performance.now();
+            const result = originalCompact(plan,options);
+            const ms = performance.now()-t;
+            const kind = result.tag === 'aborted' ? 'Aborted'
+              : result.tag === 'unsupported' ? 'Unsupported' : 'Success';
+            stats['exact'+kind+'Ms'] += ms; stats['exact'+kind+'Cells']++;
+            if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
+              {resolveMs:ms, cancelled:result.tag==='aborted', supported:result.tag!=='unsupported'});
+            if(ms>1000) console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
+            stats.top.push({cell:stats.startCell+stats.queries-1,ms});
+            stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
+            return result;
+          };
           const originalSample = sampleCombatMeans;
           const originalCreateSampler = createCombatSampler;
           createCombatSampler = function(...args) {

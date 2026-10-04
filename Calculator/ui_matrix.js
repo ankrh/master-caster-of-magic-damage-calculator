@@ -31,6 +31,10 @@ async function renderMatrixSnapshot() {
   try {
     matrixCache = await buildMatrixCache(attackerEnchantments, defenderEnchantments, activeMatrixMode);
     renderMatrixTable();
+    return true;
+  } catch (error) {
+    if (error.matrixCancelled) return false;
+    throw error;
   } finally {
     matrixLoadingCount -= 1;
     if (wrap && matrixLoadingCount <= 0) {
@@ -258,6 +262,7 @@ let matrixCache = null;
 let activeMatrixMode = 'melee';
 let matrixWorkerBlobUrl = null;
 let closeMatrixModal = null;
+let matrixActiveRun = null;
 const MATRIX_CELL_BATCH_SIZE = 8;
 
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
@@ -290,14 +295,37 @@ self.onmessage = function(e) {
     const { refusal, exchange } = pair.a.dos;
     notes[index] = refusal ? refusal.message
       : exchange && exchange.ranged !== isRanged ? exchange.message : null;
+    const plan = compileCompactFrontierPlan(pair.a, pair.b, opts.version);
     let result;
-    try {
-      result = resolveCombat(pair.a, pair.b, { ...opts, outputMode: 'means' });
-    } catch (error) {
-      if (!(error instanceof CombatDeadlineExceeded)) throw error;
-      result = sampleCombatMeans(pair.a, pair.b);
+    if (plan.tag === 'frontier') {
+      const exactOptions = opts.exactTimeoutMs === undefined ? {}
+        : {deadline:performance.now() + opts.exactTimeoutMs};
+      result = solveCompactFrontier(plan, exactOptions);
+    } else if (plan.tag === 'refused') {
+      result = {meanDmgToA:0, meanDmgToB:0,
+        aRemHP:plan.caps[0], bRemHP:plan.caps[1]};
+    } else if (plan.tag === 'notHandled') {
+      try {
+        result = resolveCombat(pair.a, pair.b, { ...opts, outputMode:'means' });
+      } catch (error) {
+        if (!(error instanceof CombatDeadlineExceeded)) throw error;
+        result = {tag:'aborted', reason:'deadline'};
+      }
+    } else throw new Error('Unexpected compact plan tag: ' + plan.tag);
+    if (result.tag === 'aborted') {
+      if (result.reason !== 'deadline' && result.reason !== 'arenaLimit')
+        throw new Error('Unexpected compact abort reason: ' + result.reason);
+      const abortReason = result.reason;
+      const prepared = prepareCombatSample(pair, null);
+      result = sampleCombatMeans(pair.a, pair.b, undefined, 100000, prepared);
       sampled[index] = true;
-      notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation reached its time limit. Rare outcomes may be missed.'].filter(Boolean).join(' ');
+      const cause = abortReason === 'arenaLimit' ? 'used its memory budget' : 'reached its time limit';
+      notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation ' + cause + '. Rare outcomes may be missed.'].filter(Boolean).join(' ');
+    } else if (result.tag === 'unsupported') {
+      reasons[index] = result.reason;
+      return null;
+    } else if (result.tag && result.tag !== 'exact') {
+      throw new Error('Unexpected compact result tag: ' + result.tag);
     }
     if (result.unsupported) {
       reasons[index] = result.unsupported;
@@ -403,6 +431,7 @@ function matrixCombatOptions(matrixMode) {
 }
 
 async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matrixMode) {
+  if (matrixActiveRun) matrixActiveRun.cancel();
   const opts = matrixCombatOptions(matrixMode);
   const { version } = opts;
   const isRangedMatrix = matrixMode === 'ranged';
@@ -443,6 +472,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       new Blob([matrixWorkerSource()], { type: 'text/javascript' }));
   }
 
+  const run = {cancel:() => {}};
+  matrixActiveRun = run;
   await new Promise((resolve, reject) => {
     const totalCells = attackers.length * defenders.length;
     const numWorkers = Math.min(navigator.hardwareConcurrency || 4, Math.ceil(totalCells / MATRIX_CELL_BATCH_SIZE));
@@ -454,8 +485,14 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       if (settled) return;
       settled = true;
       workers.forEach(worker => worker.terminate());
+      if (matrixActiveRun === run) matrixActiveRun = null;
       reject(error);
     }
+    run.cancel = () => {
+      const error = new Error('Matrix calculation cancelled');
+      error.matrixCancelled = true;
+      fail(error);
+    };
     function dispatchNext(worker) {
       if (nextCell >= totalCells) return false;
       const start = nextCell;
@@ -492,6 +529,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
             if (completedCells === totalCells) {
               settled = true;
               workers.forEach(w => w.terminate());
+              if (matrixActiveRun === run) matrixActiveRun = null;
               resolve();
             } else {
               dispatchNext(worker);
@@ -499,8 +537,10 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           } catch (error) { fail(error); }
         };
         worker.onerror = (err) => {
-          console.error('Matrix worker error:', err);
-          fail(err);
+          if (settled) return;
+          const error = new Error(`Matrix worker error: ${err.message || 'unknown'} at ${err.filename || 'worker'}:${err.lineno || 0}`);
+          console.error(error);
+          fail(error);
         };
         worker.onmessageerror = () => fail(new Error('Matrix worker result could not be deserialized.'));
         worker.postMessage({ type: 'initialize', preparations, opts });
@@ -947,7 +987,9 @@ function initMatrixModal() {
     matrixPropertyState.exactTimeoutMs = Number(deadlineInput.value);
     saveMatrixPropertyState();
     deadlineInput.disabled = true;
-    try { await renderMatrixSnapshot(); } finally { deadlineInput.disabled = false; }
+    try { await renderMatrixSnapshot(); }
+    catch (error) { if (!error.matrixCancelled) throw error; }
+    finally { deadlineInput.disabled = false; }
   });
 
   let pendingFilterRender = 0;
@@ -970,7 +1012,7 @@ function initMatrixModal() {
     requestAnimationFrame(() => requestAnimationFrame(async () => {
       try {
         activeMatrixMode = matrixMode;
-        await renderMatrixSnapshot();
+        if (!await renderMatrixSnapshot()) return;
         updateMatrixDrawerBadges();
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
@@ -978,7 +1020,7 @@ function initMatrixModal() {
         if (tip) tip.style.display = 'none';
         closeBtn.focus();
       } catch (err) {
-        console.error('Matrix calculation failed:', err);
+        if (!err.matrixCancelled) console.error('Matrix calculation failed:', err);
       } finally {
         btn.innerHTML = originalHtml;
         btn.disabled = false;

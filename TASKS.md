@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8 | **F628** | Integrate cancellable exact execution with the 100,000-sample worker fallback. Needs F627. Category: other. |
 | 9 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628. Category: other. |
 | 10 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -149,15 +148,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F628 — Combined worker integration
-
-*Category: other. Needs F627.* Integrate bounded cooperative exact execution, reusable
-buffers and, if selected, WASM instances, with the fixed-count fallback. Reuse prepared
-inputs between the exact attempt and sampling. Cancellation must neither publish a
-partial exact result nor contaminate subsequent work. Preserve unsupported/refused
-results, deterministic sample behavior and approximation indicators. Validate the full
-supported mechanism workload and relevant page behavior before promotion.
 
 ### F629 — End-to-end optimization and deadline retuning
 

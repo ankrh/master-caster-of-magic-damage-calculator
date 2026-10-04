@@ -159,13 +159,13 @@ let matrixCombatSampler = null;
 // The 5-7 ms optimum was shallow. The smaller budget has sqrt(10) times the
 // sampling standard error; the shorter deadline samples more cells. Keep 100,000 as the
 // chosen default; reconsider the deadline alongside any future budget change.
-function sampleCombatMeans(a, b, seed, samples = 100000) {
+function sampleCombatMeans(a, b, seed, samples = 100000, prepared) {
   if (!Number.isInteger(samples) || samples < 1 || samples > 0x7fffffff) throw new Error('Invalid sample budget');
   if (!matrixCombatSampler) {
     const bytes = Uint8Array.from(atob(COMBAT_SAMPLER_BASE64), c => c.charCodeAt(0));
     matrixCombatSampler = createCombatSampler(bytes);
   }
-  const input = prepareCombatSample({supported:true, a, b});
+  const input = prepared || prepareCombatSample({supported:true, a, b});
   if (seed === undefined) {
     seed = 2166136261;
     for (const byte of new Uint8Array(packCombatSample(input).buffer)) seed = Math.imul(seed ^ byte, 16777619) >>> 0;

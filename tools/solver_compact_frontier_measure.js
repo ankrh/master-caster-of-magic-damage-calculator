@@ -2,7 +2,6 @@
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm');
 require('./calculator_sources').loadPresetSourcesIntoRealm();
-vm.runInThisContext(fs.readFileSync(path.join(__dirname,'solver_compact_frontier_study.js'),'utf8'));
 const realm=vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,resolveCombat,compileCompactFrontierPlan,solveCompactFrontier})');
 const cases=require('./solver_profile_cases')(realm);
 for(const [name,preset] of Object.entries(realm.PRESETS)) {

@@ -1,9 +1,10 @@
 # MoM 1.31 compact exact solver design
 
-This is the F624 prototype contract for matrix `outputMode: 'means'`. It describes a
-candidate representation, not shipped behavior. The existing `resolveCombat` remains
-the reference. Full card distributions and hover chains continue through its JavaScript
-path. Recheck every parity claim against that path and executable-backed fixtures.
+This began as the F624 prototype design for matrix `outputMode: 'means'`.
+`Calculator/combat_compact_frontier.js` is now the worker's exact means path;
+`resolveCombat` remains the reference. Full card distributions and hover chains
+continue through the reference path. The older study sections below record their
+measured scopes rather than current production coverage.
 
 ## Boundary and combat plan
 
@@ -175,7 +176,7 @@ they do not establish end-to-end latency. Unsupported/refused cells remained
 
 ## F626 unified non-healing frontier
 
-`tools/solver_compact_frontier_study.js` compiles the prepared native calls into
+`Calculator/combat_compact_frontier.js` compiles the prepared native calls into
 one non-healing frontier. It retains both native cells, including three pending
 damage categories per side, and conditional signed click-damage histories.
 Thrown/breath, both gaze directions and Wall of Fire run in native order.
@@ -221,5 +222,25 @@ combinations. Every completed final mean matched the current JS port within
 and conditional damage-history masses at each common boundary, including two
 Life Steal cases. Deadline, cancellation and arena limits return tagged aborts
 without partial means. The 64 MiB arena accounting remains a logical estimate,
-not a physical JavaScript heap limit; F628 must measure worker memory and
-provide an enforceable fallback boundary before production integration.
+not a physical JavaScript heap limit.
+
+## F628 worker integration
+
+The matrix worker calls the compact solver for supported MoM 1.31 cells and
+samples exactly 100,000 complete clicks on a deadline or arena abort. It keeps
+the prepared pair for both paths, derives the same deterministic sample seed,
+and marks sampled cells in the table and CSV. Frontier maps are cleared and
+reused between cells; their logical growth is checked during insertion against
+the 64 MiB budget. A new matrix calculation terminates the previous workers;
+only a complete run publishes the cache. The native arena estimate does not
+measure JavaScript object overhead, so physical worker memory remains a
+measurement for F629.
+
+Chrome completed the full default, Haste and mixed melee and ranged matrices,
+each on a fresh page and a same-page repeat (12 runs). A 60 ms bounded
+reference comparison of the three melee matrices matched 22,545 / 22,436 /
+22,484 compact exact cells; its maximum mean differences were 1.5e-14 /
+1.5e-12 / 8.5e-13. It skipped 100 / 209 / 161 cells where the compact attempt
+aborted, so it does not establish all-exact full-matrix parity. The production
+workloads completed those cells with the fixed-count fallback. The scoped page
+suite passed 66 checks with six other-version cases paused.

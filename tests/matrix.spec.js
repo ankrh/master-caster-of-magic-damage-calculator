@@ -46,6 +46,32 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
   expectNoConsoleErrors(errors);
 });
 
+test('a restarted matrix discards the cancelled worker result', async ({ page }) => {
+  const errors = await openCalculator(page);
+  const report = await page.evaluate(async () => {
+    ensureMatrixPropertyStateLoaded();
+    const originalRows = predefinedMatrixUnitRows;
+    predefinedMatrixUnitRows = (...args) => originalRows(...args)
+      .filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));
+    Object.defineProperty(navigator, 'hardwareConcurrency', {value:2});
+    matrixPropertyState.exactTimeoutMs = 0;
+    const oldCache = matrixCache;
+    const cancelled = buildMatrixCache({}, {}, 'melee').then(() => false,
+      error => !!error.matrixCancelled);
+    const restarted = await buildMatrixCache({}, {}, 'melee');
+    const cancelledAsExpected = await cancelled;
+    const repeated = await buildMatrixCache({}, {}, 'melee');
+    const cells = cache => cache.rows.flatMap(row => row.cells.map(cell =>
+      ({ratio:cell.ratio, sampled:cell.sampled, unsupported:cell.unsupported})));
+    return {cancelledAsExpected, unchangedCache:matrixCache === oldCache,
+      restarted:cells(restarted), repeated:cells(repeated)};
+  });
+  expect(report.cancelledAsExpected).toBe(true);
+  expect(report.unchangedCache).toBe(true);
+  expect(report.restarted).toEqual(report.repeated);
+  expectNoConsoleErrors(errors);
+});
+
 // The custom row's card state is what the matrix hands the engine port (`buildMatrixCache`,
 // `ui_matrix.js`), so it is read here directly: the card supplies the innate controls and the
 // special-value blocks, the matrix supplies the enchantments, the level, weapon, armor, position
