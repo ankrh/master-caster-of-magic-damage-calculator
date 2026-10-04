@@ -21,13 +21,23 @@ function compileCompactMeleePlan(a, b, version) {
   }
   const special = call => !!(call && (call.immolation || call.poison
     || call.riders?.length || call.conventional_kind !== DMG_REGULAR));
-  const otherSpecial = D.aBlackSleep || D.bBlackSleep || D.aImm.melee || D.bImm.melee
-    || D.aImm.thrown || D.aImm.gaze || D.bImm.gaze
-    || D.a.rtb > 0 && D.a.thrownType !== 'none'
-    || D.a.effectiveGazeRanged > 0 || D.a.effectiveDoomGaze > 0
+  const thrown = D.a.rtb > 0 && D.a.thrownType !== 'none';
+  const gaze = D.a.effectiveGazeRanged > 0 || D.a.effectiveDoomGaze > 0
     || D.b.effectiveGazeRanged > 0 || D.b.effectiveDoomGaze > 0
     || D.aGazeKill.stoningActive || D.aGazeKill.deathActive
-    || D.bGazeKill.stoningActive || D.bGazeKill.deathActive
+    || D.bGazeKill.stoningActive || D.bGazeKill.deathActive;
+  if (thrown && !D.wallOfFire && !gaze && !D.aBlackSleep && !D.bBlackSleep
+    && !D.hasFirstStrike && !D.aHaste && !D.bHaste && !D.aFear && !D.bFear
+    && !D.aImm.melee && !D.bImm.melee && !D.aImm.gaze && !D.bImm.gaze
+    && !special(a.dos.calls.melee) && !special(b.dos.calls.melee)
+    && !D.aTouchShared.placed.lifeSteal) {
+    if (!caps.every(value => Number.isSafeInteger(value) && value >= 0))
+      return {tag:'notHandled'};
+    return {tag:'thrown', caps, D};
+  }
+  const otherSpecial = D.aBlackSleep || D.bBlackSleep || D.aImm.melee || D.bImm.melee
+    || D.aImm.thrown || D.aImm.gaze || D.bImm.gaze
+    || thrown || gaze
     || special(a.dos.calls.melee) || special(b.dos.calls.melee);
   if (D.wallOfFire && !otherSpecial && !D.hasFirstStrike && !D.aHaste && !D.bHaste
     && !D.aFear && !D.bFear) {
@@ -77,6 +87,7 @@ function compileCompactMeleePlan(a, b, version) {
 function solveCompactMeleeJs(plan, options = {}) {
   if (plan.tag === 'ranged') return solveCompactRanged(plan, options);
   if (plan.tag === 'wall') return solveCompactWall(plan, options);
+  if (plan.tag === 'thrown') return solveCompactThrown(plan, options);
   if (plan.tag === 'sequence') return solveCompactMeleeSequence(plan, options);
   if (plan.tag !== 'plan') return plan;
   const maxArenaBytes = options.maxArenaBytes ?? 64 * 1024 * 1024;
@@ -102,6 +113,92 @@ function solveCompactMeleeJs(plan, options = {}) {
   }
   return {tag: 'exact', meanDmgToA: means[0], meanDmgToB: means[1],
     aRemHP: plan.caps[0], bRemHP: plan.caps[1], arenaBytes: bytes};
+}
+
+function solveCompactThrown(plan, options = {}) {
+  const {D, caps} = plan;
+  const checkpoint = () => {
+    if (options.shouldCancel?.()) return 'cancelled';
+    if (options.deadline !== undefined && performance.now() >= options.deadline) return 'deadline';
+    return null;
+  };
+  let reason = checkpoint();
+  if (reason) return {tag:'aborted', reason};
+  const previousBudget = combatWorkBudget;
+  combatWorkBudget = {now:() => {
+    if (options.shouldCancel?.()) throw {compactAbort:'cancelled'};
+    return performance.now();
+  }, deadline:options.deadline ?? Infinity, steps:0};
+  let result;
+  try {
+    const thrown = buildThrownPhase(true, {a:D.a, b:D.b,
+      aDoomsB:D.aSharedDoomsB,
+      bDefForThrown:D.bDefVsAShared,
+      bToBlockVsAShared:D.bToBlockVsAShared,
+      bInvulnBonus:D.bInvulnBonus, bBlurChance:D.bBlurChance,
+      aImmSpell:D.aImm.thrown, aTouch:D.aTouchShared, aHaste:false});
+    const frontier = applyDamagePhase(makeCombatFrontier({a:D.a,b:D.b},true),thrown).joint;
+    const means = [0,0];
+    const pending = state => state.pending.reduce((sum,kind) => sum+kind,0);
+    const attack = (side, figures) => {
+      const source=D[side], target=D[side==='a'?'b':'a'];
+      if (figures<=0 || source.atk<=0) return [1];
+      const isA=side==='a';
+      return (isA?D.aMeleeDoomsB:D.bMeleeDoomsA)
+        ? calcDoomDist(figures,source.atk)
+        : calcTotalDamageDist(figures,source.atk,source.toHitMelee,
+          isA?D.bDefVsA:D.aDefVsB,
+          isA?D.bToBlockVsAMelee:D.aToBlockVsBMelee,
+          target.hp,isA?D.bInvulnBonus:D.aInvulnBonus,
+          isA?D.bBlurChance:D.aBlurChance);
+    };
+    let mass=0, work=0;
+    for (const path of frontier.states.values()) {
+      if (++work%64===0 && (reason=checkpoint())) throw {compactAbort:reason};
+      const toA=attack('b',mom131CellAlive(path.bState));
+      const toB=attack('a',mom131CellAlive(path.aState));
+      let massA=0,massB=0;
+      for (let damage=0;damage<toA.length;damage++) {
+        const p=toA[damage];
+        if (!Number.isFinite(p)||p<0) throw new Error('Invalid thrown counter PMF');
+        if (p<=0) continue;
+        if (++work%64===0 && (reason=checkpoint())) throw {compactAbort:reason};
+        const after=applyOutcomeDamageToState(path.aState,
+          {damage,normalDamage:damage});
+        mom131CellApplied(after);
+        means[0]+=path.probability*p*Math.min(caps[0],
+          Math.max(0,pending(after)-pending(path.aState)));
+        massA+=p;
+      }
+      for (let damage=0;damage<toB.length;damage++) {
+        const p=toB[damage];
+        if (!Number.isFinite(p)||p<0) throw new Error('Invalid thrown melee PMF');
+        if (p<=0) continue;
+        if (++work%64===0 && (reason=checkpoint())) throw {compactAbort:reason};
+        const after=applyOutcomeDamageToState(path.bState,
+          {damage,normalDamage:damage});
+        mom131CellApplied(after);
+        const increment=pending(after)-pending(path.bState);
+        eachFrontierMetric(path,'bDamageTaken',(prior,weight) => {
+          means[1]+=weight*p*Math.min(caps[1],Math.max(0,prior+increment));
+        });
+        massB+=p;
+      }
+      if (Math.abs(massA-1)>1e-9||Math.abs(massB-1)>1e-9)
+        throw new Error('Compact thrown terminal mass is not one');
+      mass+=path.probability;
+    }
+    if (Math.abs(mass-1)>1e-9) throw new Error('Compact thrown frontier mass is not one');
+    result={tag:'exact',meanDmgToA:means[0],meanDmgToB:means[1],
+      aRemHP:caps[0],bRemHP:caps[1],transitions:work};
+  } catch (error) {
+    if (error.compactAbort) return {tag:'aborted',reason:error.compactAbort};
+    if (error instanceof CombatDeadlineExceeded) return {tag:'aborted',reason:'deadline'};
+    if (error.combatSupportGap) return {tag:'unsupported',reason:error.message};
+    throw error;
+  } finally { combatWorkBudget=previousBudget; }
+  reason=checkpoint();
+  return reason?{tag:'aborted',reason}:result;
 }
 
 function solveCompactWall(plan, options = {}) {

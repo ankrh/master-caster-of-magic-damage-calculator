@@ -191,3 +191,9 @@ record write changes A's later living figure count; the terminal uses the native
 pending words for the simultaneous pair. Thirteen selected fixture and bounded
 generated Wall of Fire plans matched the reference means within 1e-9. Other
 Wall of Fire combinations remain `notHandled`.
+
+The plain thrown/breath opening now uses its prepared shared call and retains
+the conditional native category state through ordinary counter and melee.
+Sixteen eligible selected fixture and bounded generated plans matched the
+reference means within 1e-9. Combinations with melee riders, gaze, Wall of
+Fire, Haste, First Strike or Fear remain `notHandled`.
