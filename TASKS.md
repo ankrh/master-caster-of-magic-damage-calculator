@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **F626** | Extend exact resolution to non-healing special attacks and riders. Needs F625. Category: other. |
 | 7 | **F627** | Extend exact resolution to Life Steal and healing-dependent continuations. Needs F626. Category: other. |
 | 8 | **F628** | Integrate cancellable exact execution with the 100,000-sample worker fallback. Needs F627. Category: other. |
 | 9 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628. Category: other. |
@@ -151,14 +150,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F626 — Non-healing special attacks
-
-*Category: other. Needs F625.* Cover thrown/breath, both gaze directions, ranged attacks,
-Wall of Fire and non-healing riders through the prepared native calls. Preserve category
-distinctions wherever later operations read them. Exercise applicable protection,
-immunity, wounded-figure and arithmetic boundaries. Unimplemented mechanisms remain
-explicitly unsupported by the prototype; they are not silently approximated or omitted.
 
 ### F627 — Exact Life Steal and healing continuations
 

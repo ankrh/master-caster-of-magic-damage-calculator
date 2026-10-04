@@ -128,7 +128,7 @@ browser cost before choosing JavaScript or WASM.
 
 ## F624 measured direction
 
-The isolated `tools/solver_compact_melee_study.js` compiler accepts ordinary MoM 1.31
+The retired F624 compiler accepted ordinary MoM 1.31
 melee with no preceding active phase, Haste, First Strike, Fear or touch/area rider.
 It returns `notHandled` for those mechanisms. Both candidate terminals use separate
 damage PMFs, native pending-word arithmetic, starting-HP caps and reached native
@@ -153,14 +153,14 @@ clicks measured 99.2 MB of reference allocation, 29.9 MB for compile+JS and
 
 ## F625 measured direction
 
-The selected JavaScript study now handles First Strike, Haste and Fear when no
+The retired F625 study handled First Strike, Haste and Fear when no
 touch/healing, earlier active phase or other special attack is present. It keeps
 native pending categories and conditional figure counts through First Strike and
 reuses its Fear sample for the Haste repeat. The counter and later strike have
 separate terminal expectations only after their last cross-side read. Other active
 mechanisms still return `notHandled`.
 
-The standalone `solver_compact_sequence_measure.js` comparison covered 34 selected
+The F625 comparison covered 34 selected
 fixture and bounded generated cases. All final means matched within 2.7e-15;
 12 First Strike cases also matched post-strike native cell probabilities exactly.
 In Chrome 154 on the i5-9400F, the complete 184×184 melee matrices matched the
@@ -173,34 +173,30 @@ These measurements exclude preparation, query, rendering and worker dispatch;
 they do not establish end-to-end latency. Unsupported/refused cells remained
 8,256/2,955 per matrix, and `notHandled` remained 13,380/13,380/12,967.
 
-## F626 ranged subset
+## F626 unified non-healing frontier
 
-The isolated study handles the MoM 1.31 ranged arm, including its prepared
-shared call, non-healing touch and Immolation, native category stores, and
-the Haste repeat gate. A placed Life Steal rider remains `notHandled` for
-F627. The prototype still returns `notHandled` for the melee-arm opening
-phases and non-healing melee riders; F626 remains open. In a comparison of
-selected fixtures and bounded generated inputs, 136 prepared ranged plans
-matched the reference final means within 1e-9. This subset reuses the native
-touch outcome builder and terminal validation, so it is a coverage step and
-not an independent speed measurement.
+`tools/solver_compact_frontier_study.js` compiles the prepared native calls into
+one non-healing frontier. It retains both native cells, including three pending
+damage categories per side, and conditional signed click-damage histories.
+Thrown/breath, both gaze directions and Wall of Fire run in native order.
+First Strike retains its Fear sample through Haste; counter and melee keep
+their simultaneous source reads. After the last cross-side read, each terminal
+mean is integrated separately. A placed Life Steal rider returns `notHandled`.
+The earlier branch-specific studies were retired after this path matched them.
 
-The study also handles Wall of Fire followed by ordinary melee and counterattack
-when First Strike, Haste, Fear and other special calls are absent. Its immediate
-record write changes A's later living figure count; the terminal uses the native
-pending words for the simultaneous pair. Thirteen selected fixture and bounded
-generated Wall of Fire plans matched the reference means within 1e-9. Other
-Wall of Fire combinations remain `notHandled`.
-
-The plain thrown/breath opening now uses its prepared shared call and retains
-the conditional native category state through ordinary counter and melee.
-Sixteen eligible selected fixture and bounded generated plans matched the
-reference means within 1e-9. Combinations with melee riders, gaze, Wall of
-Fire, Haste, First Strike or Fear remain `notHandled`.
-
-A gaze-only opening can now apply the attacker and defender gaze calls in
-native order, retaining each side's conditional category and damage history
-for the later ordinary pair. Fourteen eligible bounded generated plans matched
-the reference means within 1e-9. The existing gaze fixtures carry additional
-special mechanics, so these generated cases establish reference parity for
-this narrow subset, not executable-backed numerical authority for every gaze.
+The selected fixture/profile and generated comparison covered 512 plans with
+zero final-mean differences above 1e-9, 35 `notHandled` Life Steal plans and
+13 refusals. Twelve combined-opening cases matched the reference at every
+opening boundary in native paired-cell mass and both conditional signed
+damage histories. In Chrome 154 on the i5-9400F, three 184×184 melee matrices
+matched the reference in every compact-eligible cell: 22,099 default, 22,099
+Haste and 22,090 mixed. Maximum mean differences were 3.55e-14, 1.12e-12
+and 1.57e-12. Single-page compact resolution sums versus reference sums were
+12.02/12.32 s, 33.67/37.45 s and 35.08/44.97 s respectively. Preparation,
+query, rendering and worker dispatch are excluded. Peak logical frontier
+accounting was below 0.75 MiB in all three matrices; it is not a measurement
+or guarantee of actual JavaScript heap consumption. A separate default-matrix
+browser sweep sampled Chrome's whole-page `usedJSHeapSize` at 40.8 MB before
+the matchup loop and up to 224.0 MB during the interleaved compact/reference
+loop. That measures both solvers, retained caches and page state together;
+it cannot establish a per-worker 64 MiB physical heap bound.
