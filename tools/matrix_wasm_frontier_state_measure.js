@@ -3,7 +3,7 @@
 const fs=require('fs'),os=require('os'),path=require('path'),vm=require('vm');
 const {spawnSync}=require('child_process');
 require('./calculator_sources').loadPresetSourcesIntoRealm();
-const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition,calcTotalDamageDist})');
+const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition,calcTotalDamageDist,calcUnfearedDist,dosSpellDamageDist,dosHitChance,dosBlockChance})');
 const compiler=process.env.WASM_CC;
 if(!compiler)throw Error('Set WASM_CC to a Zig or Clang compiler with wasm32 support');
 const output=path.join(os.tmpdir(),'matrix-wasm-frontier-state.wasm');
@@ -119,7 +119,8 @@ for(const [name,unit,initialRecord] of [
 console.log(JSON.stringify({compiler,wasmBytes:bytes.length,cases,booked,applied,first,
   healMatches:heal.filter(x=>x.match).length,restoredFigures,surplusHits,
   pendingPreserved,healedHpCompared,frontierBoundaries:frontierChecks(),
-  hardOpening:hardOpeningChecks(),nativeAttack:attackChecks()}));
+  hardOpening:hardOpeningChecks(),nativeAttack:attackChecks(),wallOfFire:wallChecks(),
+  firstStrike:firstChecks(),combined:combinedChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -425,4 +426,260 @@ function attackChecks(){
     terminalCases++;
   }
   return {boundaries,entries,maxDifference,terminalCases,terminalDifference};
+}
+
+function wallChecks(){
+  const reports=[];
+  for(const name of ['wallOfFireBasic','wallOfFireMultiFig',
+    'wallOfFireLifeStealHealMoM131']){
+    const card=js.presetToCardState(name,structuredClone(js.PRESETS[name]),
+      {version:'mom_1.31',origin:'authored'});
+    const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+    const D=plan.D,spell=D.wallOfFire;
+    if(!spell||!spell.area)throw Error(name+' lacks an Area Wall of Fire call');
+    const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
+    for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
+      wasm.frontier_seed_set(side,i,BigInt(v)));
+    wasm.frontier_reset();
+    [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+      js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+      Number(!!spell.automatic),Number(!!spell.exit)].forEach((value,index)=>
+      wasm.frontier_area_set(index,value));
+    const status=wasm.frontier_step_area();
+    if(status)throw Error(name+' native Area status '+status);
+    const expected=js.solveCompactFrontier(plan,{traceStages:true});
+    if(expected.tag!=='exact')throw Error(name+' JS exact solver did not complete');
+    const stage=expected.stages[0];
+    const states=new Map(),hists=[new Map(),new Map()];
+    for(let r=0;r<wasm.frontier_count();r++){
+      const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+        Number(wasm.frontier_state_get(r,side,i)))));
+      const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+      for(let side=0;side<2;side++)
+        for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+          const mass=wasm.frontier_hist_mass(h);
+          const key=identity+'|'+Number(wasm.frontier_hist_damage(h));
+          hists[side].set(key,(hists[side].get(key)||0)+mass);
+          if(side===0)states.set(identity,(states.get(identity)||0)+mass);
+        }
+    }
+    const check=(label,actual)=>{
+      const want=new Map(stage[label]);
+      if(actual.size!==want.size)throw Error(name+' '+label+' size '+actual.size+'/'+want.size);
+      let delta=0;
+      for(const [key,mass] of want){
+        if(!actual.has(key))throw Error(name+' '+label+' missing '+key);
+        delta=Math.max(delta,Math.abs(actual.get(key)-mass));
+      }
+      if(delta>1e-12)throw Error(name+' '+label+' mass mismatch '+delta);
+      return {entries:want.size,maxDifference:delta};
+    };
+    reports.push({name,states:check('states',states),
+      aHist:check('aHist',hists[0]),bHist:check('bHist',hists[1])});
+  }
+  return reports;
+}
+
+function firstChecks(){
+  const cases=['firstStrikeKillsBeforeCounter','firstStrikeMultiFig',
+    'firstStrikeNoKillUnchanged','wasmFirstFearHaste'];
+  const reports=[];
+  for(const name of cases){
+    const input=name==='wasmFirstFearHaste'
+      ?{a:{race:'Barbarian',figs:2,atk:2,hp:3,
+          abilities:{firstStrike:true,fear:true,haste:true}},
+        b:{race:'Barbarian',figs:2,atk:1,hp:3,res:5}}
+      :structuredClone(js.PRESETS[name]);
+    const card=js.presetToCardState(name,input,{version:'mom_1.31',origin:'authored'});
+    const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+    const D=plan.D;
+    const noTouch=touch=>['poisonStr','stoningFail','deathTouchFail',
+      'dispelEvilFail','destructionFail'].every(field=>!(touch[field]>0))&&
+      touch.lifeStealMod==null;
+    if(!D.hasFirstStrike||D.wallOfFire||D.a.thrownType!=='none'||
+      D.aGazeKill.stoningActive||D.bGazeKill.stoningActive||
+      D.a.effectiveGazeRanged||D.b.effectiveGazeRanged||
+      D.a.effectiveDoomGaze||D.b.effectiveDoomGaze||
+      D.aMeleeDoomsB||D.bMeleeDoomsA||D.aBlurChance||D.bBlurChance||
+      D.aImm.melee||D.bImm.melee||!noTouch(D.aTouchMelee)||
+      !noTouch(D.bTouchMelee))
+      throw Error(name+' has unsupported pre-First Strike channel');
+    const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
+    for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
+      wasm.frontier_seed_set(side,i,BigInt(v)));
+    wasm.frontier_reset();
+    wasm.frontier_fear_set(Number(D.aFear&&D.bPFear>0),D.bPFear);
+    const firstSpec=[D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,
+      D.b.hp,D.bInvulnBonus,0,0];
+    firstSpec.forEach((value,index)=>wasm.frontier_attack_set(index,value));
+    const status=wasm.frontier_step_first();
+    if(status)throw Error(name+' native First Strike status '+status);
+    const expected=js.solveCompactFrontier(plan,{traceStages:true});
+    if(expected.tag!=='exact')throw Error(name+' JS exact solver did not complete');
+    const figures=Math.max(0,js.mom131FirstStrikeFigures(a));
+    const draws=D.aFear&&D.bPFear>0
+      ?js.calcUnfearedDist(figures,b.record.Cur_Figures,D.bPFear)
+      :Array.from({length:figures+1},(_,k)=>Number(k===figures));
+    const reference={states:new Map(),aHist:new Map(),bHist:new Map()};
+    for(let k=0;k<draws.length;k++)if(draws[k]>0){
+      const dist=js.calcTotalDamageDist(k,D.a.atk,D.a.toHitMelee,
+        D.bDefVsA,D.bToBlockVsAMelee,D.b.hp,D.bInvulnBonus,D.bBlurChance);
+      for(let d=0;d<dist.length;d++)if(dist[d]>0){
+        const after=js.applyOutcomeDamageToState(b,{damage:d,normalDamage:d,
+          undeadDamage:0,irrecoverableDamage:0});
+        js.mom131CellApplied(after);
+        const identity=js.mom131CellStateKey(a)+'/'+js.mom131CellStateKey(after);
+        const shift=after.pending.reduce((sum,x)=>sum+x,0)-
+          b.pending.reduce((sum,x)=>sum+x,0);
+        const mass=draws[k]*dist[d];
+        reference.states.set(identity,(reference.states.get(identity)||0)+mass);
+        const ka=identity+'|0',kb=identity+'|'+shift;
+        reference.aHist.set(ka,(reference.aHist.get(ka)||0)+mass);
+        reference.bHist.set(kb,(reference.bHist.get(kb)||0)+mass);
+      }
+    }
+    const states=new Map(),hists=[new Map(),new Map()];
+    for(let r=0;r<wasm.frontier_count();r++){
+      const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+        Number(wasm.frontier_state_get(r,side,i)))));
+      const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+      for(let side=0;side<2;side++)
+        for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+          const mass=wasm.frontier_hist_mass(h);
+          const key=identity+'|'+Number(wasm.frontier_hist_damage(h));
+          hists[side].set(key,(hists[side].get(key)||0)+mass);
+          if(side===0)states.set(identity,(states.get(identity)||0)+mass);
+        }
+    }
+    const check=(label,actual)=>{
+      const want=reference[label];
+      if(actual.size!==want.size)throw Error(name+' '+label+' size '+actual.size+'/'+want.size);
+      let delta=0;
+      for(const [key,mass] of want){
+        if(!actual.has(key))throw Error(name+' '+label+' missing '+key);
+        delta=Math.max(delta,Math.abs(actual.get(key)-mass));
+      }
+      if(delta>1e-12)throw Error(name+' '+label+' mismatch '+delta);
+      return {entries:want.size,maxDifference:delta};
+    };
+    const specs=[firstSpec,
+      [D.b.atk,D.b.toHitMelee,D.aDefVsB,D.aToBlockVsBMelee,D.a.hp,
+        D.aInvulnBonus,Number(D.bHaste),0]];
+    specs.forEach((spec,source)=>spec.forEach((value,index)=>
+      wasm.frontier_terminal_attack_set(source,index,value)));
+    const terminalStatus=wasm.frontier_terminal_means(...plan.caps,
+      D.aHaste?2:1);
+    if(terminalStatus)throw Error(name+' native First Strike terminal status '+terminalStatus);
+    const means=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+    const wanted=[expected.meanDmgToA,expected.meanDmgToB];
+    const meanDelta=Math.max(...means.map((value,side)=>Math.abs(value-wanted[side])));
+    if(meanDelta>1e-10)throw Error(name+' native First Strike means mismatch '+
+      JSON.stringify({means,wanted,meanDelta}));
+    reports.push({name,states:check('states',states),aHist:check('aHist',hists[0]),
+      bHist:check('bHist',hists[1]),means,wanted,meanDelta});
+  }
+  return reports;
+}
+
+function combinedChecks(){
+  const input={a:{race:'Barbarian',figs:2,atk:2,hp:3,dmg:1,
+      abilities:{firstStrike:true,fear:true,haste:true}},
+    b:{race:'Barbarian',cityPosition:'wall',figs:2,atk:1,hp:3,res:5},
+    wallOfFire:true};
+  const card=js.presetToCardState('wasmWallFirstFearHaste',input,
+    {version:'mom_1.31',origin:'authored'});
+  const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+  const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+  const D=plan.D,spell=D.wallOfFire;
+  const noTouch=touch=>['poisonStr','stoningFail','deathTouchFail',
+    'dispelEvilFail','destructionFail'].every(field=>!(touch[field]>0))&&
+    touch.lifeStealMod==null;
+  if(!spell||!D.hasFirstStrike||!D.aFear||!D.aHaste)
+    throw Error('Combined Wall/Fear/Haste fixture lost an active feature');
+  if(D.a.thrownType!=='none'||D.a.effectiveGazeRanged||D.b.effectiveGazeRanged||
+    D.a.effectiveDoomGaze||D.b.effectiveDoomGaze||D.aMeleeDoomsB||
+    D.bMeleeDoomsA||D.aImm.melee||D.bImm.melee||!noTouch(D.aTouchMelee)||
+    !noTouch(D.bTouchMelee))throw Error('Combined fixture exceeds numeric ABI');
+  const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
+  for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
+    wasm.frontier_seed_set(side,i,BigInt(v)));
+  wasm.frontier_reset();
+  [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+    js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+    Number(!!spell.automatic),Number(!!spell.exit)].forEach((value,index)=>
+    wasm.frontier_area_set(index,value));
+  let status=wasm.frontier_step_area();
+  if(status)throw Error('Combined native Wall status '+status);
+  wasm.frontier_fear_set(1,D.bPFear);
+  const firstSpec=[D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,
+    D.b.hp,D.bInvulnBonus,0,0];
+  firstSpec.forEach((value,index)=>wasm.frontier_attack_set(index,value));
+  status=wasm.frontier_step_first();
+  if(status)throw Error('Combined native First Strike status '+status);
+  const expected=js.solveCompactFrontier(plan,{traceStages:true});
+  if(expected.tag!=='exact')throw Error('Combined JS solver failed '+expected.tag);
+  const reference={states:new Map(),aHist:new Map(),bHist:new Map()};
+  const add=(map,key,value)=>map.set(key,(map.get(key)||0)+value);
+  const wall=js.dosSpellDamageDist(spell,a);
+  for(let burn=0;burn<wall.length;burn++)if(wall[burn]>0){
+    const afterA=js.applyOutcomeDamageToRecord(a,{damage:burn,normalDamage:burn,
+      undeadDamage:0,irrecoverableDamage:0});
+    js.mom131CellApplied(afterA);
+    const figures=Math.max(0,js.mom131FirstStrikeFigures(afterA));
+    const draws=js.calcUnfearedDist(figures,b.record.Cur_Figures,D.bPFear);
+    for(let k=0;k<draws.length;k++)if(draws[k]>0){
+      const strike=js.calcTotalDamageDist(k,D.a.atk,D.a.toHitMelee,
+        D.bDefVsA,D.bToBlockVsAMelee,D.b.hp,D.bInvulnBonus,0);
+      for(let d=0;d<strike.length;d++)if(strike[d]>0){
+        const afterB=js.applyOutcomeDamageToState(b,{damage:d,normalDamage:d,
+          undeadDamage:0,irrecoverableDamage:0});
+        js.mom131CellApplied(afterB);
+        const identity=js.mom131CellStateKey(afterA)+'/'+js.mom131CellStateKey(afterB);
+        const shift=afterB.pending.reduce((sum,x)=>sum+x,0)-
+          b.pending.reduce((sum,x)=>sum+x,0);
+        const mass=wall[burn]*draws[k]*strike[d];
+        add(reference.states,identity,mass);
+        add(reference.aHist,identity+'|'+burn,mass);
+        add(reference.bHist,identity+'|'+shift,mass);
+      }
+    }
+  }
+  const actual={states:new Map(),aHist:new Map(),bHist:new Map()};
+  for(let r=0;r<wasm.frontier_count();r++){
+    const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+      Number(wasm.frontier_state_get(r,side,i)))));
+    const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+    for(const [side,name] of [[0,'aHist'],[1,'bHist']])
+      for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+        const mass=wasm.frontier_hist_mass(h);
+        add(actual[name],identity+'|'+Number(wasm.frontier_hist_damage(h)),mass);
+        if(side===0)add(actual.states,identity,mass);
+      }
+  }
+  let maxDifference=0;
+  for(const name of ['states','aHist','bHist']){
+    if(actual[name].size!==reference[name].size)
+      throw Error('Combined '+name+' size mismatch');
+    for(const [key,value] of reference[name]){
+      if(!actual[name].has(key))throw Error('Combined '+name+' missing '+key);
+      maxDifference=Math.max(maxDifference,Math.abs(actual[name].get(key)-value));
+    }
+  }
+  if(maxDifference>1e-12)throw Error('Combined boundary mass mismatch '+maxDifference);
+  const specs=[firstSpec,
+    [D.b.atk,D.b.toHitMelee,D.aDefVsB,D.aToBlockVsBMelee,D.a.hp,
+      D.aInvulnBonus,Number(D.bHaste),0]];
+  specs.forEach((spec,source)=>spec.forEach((value,index)=>
+    wasm.frontier_terminal_attack_set(source,index,value)));
+  status=wasm.frontier_terminal_means(...plan.caps,2);
+  if(status)throw Error('Combined native terminal status '+status);
+  const means=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+  const wanted=[expected.meanDmgToA,expected.meanDmgToB];
+  const meanDelta=Math.max(...means.map((value,side)=>Math.abs(value-wanted[side])));
+  if(meanDelta>1e-10)throw Error('Combined native means mismatch '+
+    JSON.stringify({means,wanted,meanDelta}));
+  return {states:reference.states.size,aHist:reference.aHist.size,
+    bHist:reference.bHist.size,maxDifference,means,wanted,meanDelta};
 }

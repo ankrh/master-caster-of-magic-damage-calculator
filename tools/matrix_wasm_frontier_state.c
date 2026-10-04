@@ -111,12 +111,20 @@ typedef struct {
 static FrontierAttack frontier_attack;
 static FrontierAttack frontier_terminal_attack[2];
 static double frontier_terminal_mean[2];
+static double frontier_fear_probability, fear_pmf[DICE_CAP+1], terminal_mix[OUTCOME_CAP];
+static int32_t frontier_fear_active;
 static double frontier_kill_fail;
 static int32_t frontier_kill_hp,frontier_kill_kind;
 static double attack_single[DICE_CAP+1], attack_dist[OUTCOME_CAP];
 static double attack_work[OUTCOME_CAP], attack_next[OUTCOME_CAP];
 static double chain[DICE_CAP+1][DICE_CAP+1];
 static double hit_pmf[DICE_CAP+1], block_pmf[DICE_CAP+1];
+typedef struct {
+  int32_t strength, defense, invulnerability, automatic, exit;
+  double hit, block;
+} FrontierArea;
+static FrontierArea frontier_area;
+static double area_single[DICE_CAP+1], area_top[DICE_CAP+1];
 typedef struct {
   int64_t side[2][10];
   int32_t fear_k, origin_figs;
@@ -243,11 +251,12 @@ static void frontier_begin(int dst){
   frontier_row_count[dst]=frontier_hist_count[dst]=0;
   for(int i=0;i<ROW_HASH_CAP;i++)frontier_hash[i]=0;
 }
-static int32_t frontier_expand(int src,int dst,FrontierRow *before,int target,
-  int immediate,const FrontierOutcome *out){
+static int32_t frontier_expand_meta(int src,int dst,FrontierRow *before,int target,
+  int immediate,const FrontierOutcome *out,int32_t fear_k,int32_t origin_figs){
   if(out->probability==0)return 0;
   FrontierRow next=*before;
   next.hist_head[0]=next.hist_head[1]=0;
+  if(fear_k>=0){next.fear_k=fear_k;next.origin_figs=origin_figs;}
   for(int i=0;i<10;i++)cell[i]=before->side[target][i];
   int64_t old_pending=cell[7]+cell[8]+cell[9];
   int64_t shift;
@@ -284,6 +293,10 @@ static int32_t frontier_expand(int src,int dst,FrontierRow *before,int target,
     }
   }
   return 0;
+}
+static int32_t frontier_expand(int src,int dst,FrontierRow *before,int target,
+  int immediate,const FrontierOutcome *out){
+  return frontier_expand_meta(src,dst,before,target,immediate,out,-1,-1);
 }
 static int32_t frontier_finish(int dst){
   double mass[2]={0,0};
@@ -344,6 +357,123 @@ int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
   }
   return frontier_finish(dst);
 }
+__attribute__((export_name("frontier_area_set")))
+void frontier_area_set(int32_t field,double value){
+  switch(field){
+  case 0:frontier_area.strength=(int32_t)value;break;
+  case 1:frontier_area.hit=value;break;
+  case 2:frontier_area.defense=(int32_t)value;break;
+  case 3:frontier_area.block=value;break;
+  case 4:frontier_area.invulnerability=(int32_t)value;break;
+  case 5:frontier_area.automatic=(int32_t)value;break;
+  case 6:frontier_area.exit=(int32_t)value;break;
+  }
+}
+// Area spell reads record figures/front damage, not the click's pending kinds.
+// This native PMF covers the ordinary positive-hits Area arm. The signed-debt
+// branch returns unsupported until its own native carry DP is implemented.
+static int area_build(const FrontierRow *row){
+  FrontierArea *a=&frontier_area;
+  int64_t figures=row->side[0][4],front=row->side[0][3],hits=row->side[0][6];
+  if(a->exit||figures<=0){attack_dist[0]=1;return 1;}
+  if(a->strength<0||a->strength>DICE_CAP||a->defense<0||a->defense>DICE_CAP||
+    a->invulnerability<0||a->invulnerability>1||a->automatic<0||a->automatic>1||
+    !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
+    a->hit<0||a->hit>1||a->block<0||a->block>1||front<0||hits<=0||
+    front>=hits||figures*a->strength>=OUTCOME_CAP||hits>DICE_CAP)return -4;
+  if(a->automatic){
+    int64_t top=a->strength<hits-front?a->strength:hits-front;
+    int64_t full=a->strength<hits?a->strength:hits;
+    int64_t total=top+(figures-1)*full;
+    if(total>=OUTCOME_CAP)return -4;
+    for(int i=0;i<=total;i++)attack_dist[i]=0;
+    attack_dist[total]=1;
+    return (int)total+1;
+  }
+  binomial(a->strength,a->hit,hit_pmf);
+  binomial(a->defense,a->block,block_pmf);
+  for(int d=0;d<=a->strength;d++)area_single[d]=area_top[d]=0;
+  for(int h=0;h<=a->strength;h++)for(int b=0;b<=a->defense;b++){
+    int net=h-b-(a->invulnerability?2:0);if(net<0)net=0;
+    int full=net<hits?net:(int)hits;
+    int top=net<hits-front?net:(int)(hits-front);
+    double p=hit_pmf[h]*block_pmf[b];
+    area_single[full]+=p;area_top[top]+=p;
+  }
+  int width=0;
+  for(int i=0;i<OUTCOME_CAP;i++)attack_work[i]=0;
+  attack_work[0]=1;
+  for(int f=0;f<figures;f++){
+    int next_width=width+a->strength;
+    for(int i=0;i<=next_width;i++)attack_next[i]=0;
+    double *part=f==0?area_top:area_single;
+    for(int i=0;i<=width;i++)if(attack_work[i]>0)
+      for(int d=0;d<=a->strength;d++)if(part[d]>0)
+        attack_next[i+d]+=attack_work[i]*part[d];
+    for(int i=0;i<=next_width;i++)attack_work[i]=attack_next[i];
+    width=next_width;
+  }
+  for(int i=0;i<=width;i++)attack_dist[i]=attack_work[i];
+  return width+1;
+}
+__attribute__((export_name("frontier_step_area")))
+int32_t frontier_step_area(void){
+  int src=frontier_current,dst=1-src;
+  frontier_begin(dst);
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    int count=area_build(before);
+    if(count<0)return 4;
+    for(int d=0;d<count;d++)if(attack_dist[d]>0){
+      FrontierOutcome out={{d,0,0},attack_dist[d]};
+      int32_t status=frontier_expand(src,dst,before,0,1,&out);
+      if(status)return status;
+    }
+  }
+  return frontier_finish(dst);
+}
+__attribute__((export_name("frontier_fear_set")))
+void frontier_fear_set(int32_t active,double probability){
+  frontier_fear_active=active;
+  frontier_fear_probability=probability;
+}
+// First Strike's figure read is distinct from BU_ApplyDamage's living count.
+// Fear is sampled once here; the chosen k is retained on each frontier row for
+// Haste's second First Strike block attack after the counterattack.
+__attribute__((export_name("frontier_step_first")))
+int32_t frontier_step_first(void){
+  if(frontier_attack.haste||frontier_fear_active<0||frontier_fear_active>1||
+    !__builtin_isfinite(frontier_fear_probability)||
+    frontier_fear_probability<0||frontier_fear_probability>1)return 4;
+  int src=frontier_current,dst=1-src;
+  frontier_begin(dst);
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    for(int i=0;i<10;i++)cell[i]=before->side[0][i];
+    if(cell_first_figures())return 2;
+    int figures=applied[4];if(figures<0)figures=0;
+    int rolled=frontier_fear_active?(int)before->side[1][4]:0;
+    if(figures>DICE_CAP||rolled<0||rolled>DICE_CAP)return 4;
+    binomial(rolled,frontier_fear_probability,fear_pmf);
+    for(int k=0;k<=figures;k++){
+      double draw=0;
+      if(!frontier_fear_active)draw=k==figures?1:0;
+      else for(int failed=0;failed<=rolled;failed++)
+        if((figures-failed>0?figures-failed:0)==k)draw+=fear_pmf[failed];
+      if(draw==0)continue;
+      int count=attack_build(k);
+      if(count<0)return 4;
+      for(int d=0;d<count;d++)if(attack_dist[d]>0){
+        FrontierOutcome out={{0,0,0},draw*attack_dist[d]};
+        out.kind[frontier_attack.kind]=d;
+        int32_t status=frontier_expand_meta(src,dst,before,1,0,&out,k,
+          (int32_t)before->side[0][4]);
+        if(status)return status;
+      }
+    }
+  }
+  return frontier_finish(dst);
+}
 // One independent Stoning kill loop charges full target HP per failed roll.
 __attribute__((export_name("frontier_kill_set")))
 void frontier_kill_set(int32_t field,double value){
@@ -389,7 +519,8 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
 }
 // Factorized terminal exchange when neither attack changes its source record.
 // Both sides read the same pre-exchange row; each pending-damage history stays
-// conditional on that row. Healing/riders/Fear require later ABI extensions.
+// conditional on that row. A First Strike row retains its sampled Fear count
+// through Haste; ordinary bilateral Fear makes one native sample per call.
 __attribute__((export_name("frontier_terminal_attack_set")))
 void frontier_terminal_attack_set(int32_t source,int32_t field,double value){
   if(source<0||source>1)return;
@@ -404,8 +535,10 @@ double frontier_terminal_mean_get(int32_t target){
   return target>=0&&target<2?frontier_terminal_mean[target]:0;
 }
 __attribute__((export_name("frontier_terminal_means")))
-int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b){
-  if(cap_a<0||cap_b<0)return 4;
+int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
+  if(cap_a<0||cap_b<0||mode<0||mode>2||
+    !__builtin_isfinite(frontier_fear_probability)||
+    frontier_fear_probability<0||frontier_fear_probability>1)return 4;
   frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
   int src=frontier_current;
   for(int n=0;n<frontier_row_count[src];n++){
@@ -415,9 +548,27 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b){
       frontier_attack=frontier_terminal_attack[source];
       for(int i=0;i<10;i++)cell[i]=row->side[source][i];
       if(cell_apply())return 2;
-      int count=attack_build(applied[4]);
-      if(count<0)return 4;
-      for(int d=0;d<count;d++)if(attack_dist[d]>0){
+      int figures=applied[4];
+      if(source==0&&mode==1)figures=0;
+      if(source==0&&mode==2){
+        if(row->fear_k<0||row->origin_figs<0)return 4;
+        figures=row->fear_k+(int)row->side[0][4]-row->origin_figs;
+        if(figures<0)figures=0;
+      }
+      int rolled=(frontier_fear_active&&!(source==0&&mode!=0))
+        ?(int)row->side[1][4]:0;
+      if(rolled<0||rolled>DICE_CAP)return 4;
+      binomial(rolled,frontier_fear_probability,fear_pmf);
+      for(int i=0;i<OUTCOME_CAP;i++)terminal_mix[i]=0;
+      int count=0;
+      for(int failed=0;failed<=rolled;failed++)if(fear_pmf[failed]>0){
+        int k=figures-failed;if(k<0)k=0;
+        int current=attack_build(k);
+        if(current<0)return 4;
+        if(current>count)count=current;
+        for(int d=0;d<current;d++)terminal_mix[d]+=fear_pmf[failed]*attack_dist[d];
+      }
+      for(int d=0;d<count;d++)if(terminal_mix[d]>0){
         for(int i=0;i<10;i++)cell[i]=row->side[target][i];
         int64_t old_pending=cell[7]+cell[8]+cell[9];
         int64_t kind[3]={0,0,0};kind[frontier_attack.kind]=d;
@@ -429,7 +580,7 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b){
           int64_t shown=hist->damage+shift;
           if(shown<0)shown=0;
           if(shown>cap)shown=cap;
-          frontier_terminal_mean[target]+=hist->mass*attack_dist[d]*(double)shown;
+          frontier_terminal_mean[target]+=hist->mass*terminal_mix[d]*(double)shown;
         }
       }
     }
