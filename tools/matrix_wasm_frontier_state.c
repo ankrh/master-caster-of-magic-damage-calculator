@@ -1,5 +1,17 @@
 // INSTRUMENT: native cell-state primitive port for the F629 WASM exact-frontier study.
 #include <stdint.h>
+__attribute__((import_module("env"),import_name("frontier_clock_now")))
+extern double frontier_clock_now(void);
+static double frontier_deadline=-1;
+__attribute__((export_name("frontier_set_deadline")))
+void frontier_set_deadline(double deadline){frontier_deadline=deadline;}
+__attribute__((export_name("frontier_deadline_get")))
+double frontier_deadline_get(void){return frontier_deadline;}
+static int frontier_deadline_hit(void){
+  return frontier_deadline>=0&&frontier_clock_now()>=frontier_deadline;
+}
+__attribute__((export_name("frontier_deadline_hit_get")))
+int frontier_deadline_hit_get(void){return frontier_deadline_hit();}
 
 // record damage[3], front damage, figures, extra hits, hits, pending[3].
 static int64_t cell[10];
@@ -760,6 +772,7 @@ int32_t frontier_step(int32_t target,int32_t immediate,int32_t outcome_count){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     for(int o=0;o<outcome_count;o++){
       FrontierOutcome *out=&frontier_outcome[o];
@@ -779,6 +792,7 @@ int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
@@ -805,6 +819,7 @@ int32_t frontier_step_touch(int32_t source,int32_t target){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
@@ -1002,6 +1017,7 @@ int32_t frontier_step_area_target(int32_t target,int32_t immediate){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     int count=area_build(before,target);
     if(count<0)return capacity_or_descriptor_status();
@@ -1029,6 +1045,7 @@ int32_t frontier_step_first(void){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     for(int i=0;i<10;i++)cell[i]=before->side[0][i];
     if(cell_first_figures())return 2;
@@ -1119,6 +1136,7 @@ int32_t frontier_step_life(int32_t source,int32_t target){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
@@ -1160,6 +1178,7 @@ int32_t frontier_step_first_life(void){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     for(int i=0;i<10;i++)cell[i]=before->side[0][i];
     if(cell_first_figures())return 2;
@@ -1221,6 +1240,7 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *before=&frontier_rows[src][n];
     for(int i=0;i<10;i++)cell[i]=before->side[source][i];
     if(cell_apply())return 2;
@@ -1328,6 +1348,7 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
   frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
   int src=frontier_current;
   for(int n=0;n<frontier_row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *row=&frontier_rows[src][n];
     for(int source=0;source<2;source++){
       int target=1-source,cap=target?cap_b:cap_a;
@@ -1436,6 +1457,7 @@ static double terminal_fear_weight(int figures,int rolled,int k){
 static int terminal_add_mean(FrontierRow *row,int target,const int64_t *state,
   int64_t normal,int64_t undead,int64_t irreversible,double p,int cap){
   prof_terminal_adds++;
+  if((prof_terminal_adds&4095)==0&&frontier_deadline_hit())return 5;
   if(p==0)return 0;
   int64_t n0=word(state[7]+normal);
   int64_t n1=word(state[8]+undead);
@@ -1468,6 +1490,7 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
     return 4;
   frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
   for(int n=0;n<frontier_row_count[frontier_current];n++){
+    if((n&31)==0&&frontier_deadline_hit())return 5;
     FrontierRow *row=&frontier_rows[frontier_current][n];
     if(mode==1)for(int h=row->hist_head[1];h;
       h=frontier_hist[frontier_current][h].next){

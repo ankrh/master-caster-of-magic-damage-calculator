@@ -81,7 +81,8 @@ async function main(){
         const module=new WebAssembly.Module(data);
         const compileMs=performance.now()-compileStart;
         const instantiateStart=performance.now();
-        const wasm=new WebAssembly.Instance(module).exports;
+        const wasm=new WebAssembly.Instance(module,
+          {env:{frontier_clock_now:()=>performance.now()}}).exports;
         const instantiateMs=performance.now()-instantiateStart;
         globalThis.benchmarkWasm=wasm;
         return {fetchMs,compileMs,instantiateMs,

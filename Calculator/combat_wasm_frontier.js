@@ -1,6 +1,6 @@
 // INSTRUMENT: numeric plan adapter for isolated F629 WASM means-only browser comparisons.
 'use strict';
-globalThis.wasmFrontierMeans=function(plan,wasm){
+globalThis.wasmFrontierMeans=function(plan,wasm,deadline=-1){
   if(plan.tag!=='frontier')throw Error('Expected an admitted compact frontier plan');
   const D=plan.D;
   if(D.aBlackSleep)return {means:[0,0],memoryBytes:wasm.memory.buffer.byteLength};
@@ -35,6 +35,7 @@ globalThis.wasmFrontierMeans=function(plan,wasm){
       const error=Error('WASM '+phase+' status '+status+
         ' resource='+wasm.frontier_capacity_error_get());
       error.wasmResourceFailure=status===1;
+      error.wasmDeadline=status===5;
       throw error;
     }
   };
@@ -43,6 +44,12 @@ globalThis.wasmFrontierMeans=function(plan,wasm){
       wasm.frontier_seed_set(side,index,BigInt(value)));
   wasm.frontier_reset();
   wasm.frontier_profile_reset();
+  wasm.frontier_set_deadline(deadline);
+  if(deadline>=0&&performance.now()>=deadline){
+    const error=Error('WASM deadline before phase work');
+    error.wasmDeadline=true;
+    throw error;
+  }
   for(const [side,touch,unit] of [[0,D.aTouchMelee,D.a],
     [1,D.bTouchMelee,D.b]]){
     const active=touch.lifeStealMod!=null,source=unit.dos.healingSource?.battle;

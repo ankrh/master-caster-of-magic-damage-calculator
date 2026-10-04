@@ -278,9 +278,11 @@ self.onmessage = function(e) {
     fetch(opts.wasmUrl).then(response => {
       if (!response.ok) throw new Error('WASM fetch '+response.status);
       return response.arrayBuffer();
-    }).then(bytes => WebAssembly.instantiate(bytes)).then(instance => {
+    }).then(bytes => WebAssembly.instantiate(bytes,
+      {env:{frontier_clock_now:()=>performance.now()}})).then(instance => {
       matrixWasm = instance.instance.exports;
-      self.postMessage({ type: 'ready', wasmLoaded: true });
+      self.postMessage({ type: 'ready', wasmLoaded: true,
+        deadlineMs:opts.exactTimeoutMs });
     }).catch(error => {
       console.warn('Matrix WASM unavailable; using exact JS: '+error.message);
       self.postMessage({ type: 'ready', wasmLoaded: false, wasmError:error.message });
@@ -310,12 +312,14 @@ self.onmessage = function(e) {
     if (plan.tag === 'frontier') {
       if (matrixWasm && opts.version === 'mom_1.31') {
         try {
-          const native = wasmFrontierMeans(plan, matrixWasm);
+          const deadline = opts.exactTimeoutMs === undefined ? -1
+            : performance.now() + opts.exactTimeoutMs;
+          const native = wasmFrontierMeans(plan, matrixWasm, deadline);
           result = {tag:'exact', meanDmgToA:native.means[0],
             meanDmgToB:native.means[1], aRemHP:plan.caps[0], bRemHP:plan.caps[1]};
         } catch (error) {
-          if (!error.wasmResourceFailure) throw error;
-          result = {tag:'aborted', reason:'arenaLimit'};
+          if (!error.wasmResourceFailure && !error.wasmDeadline) throw error;
+          result = {tag:'aborted', reason:error.wasmDeadline?'deadline':'arenaLimit'};
         }
       } else {
         const exactOptions = opts.exactTimeoutMs === undefined ? {}

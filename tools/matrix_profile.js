@@ -180,13 +180,13 @@ async function main() {
             return result;
           };
           const originalWasm = wasmFrontierMeans;
-          wasmFrontierMeans = function(plan,wasm) {
+          wasmFrontierMeans = function(plan,wasm,deadline) {
             const t=performance.now(); let result,error;
-            try {result=originalWasm(plan,wasm);return result;}
+            try {result=originalWasm(plan,wasm,deadline);return result;}
             catch(caught){error=caught;throw caught;}
             finally {
               const ms=performance.now()-t;
-              const kind=error?.wasmResourceFailure?'Aborted':'Success';
+              const kind=error?.wasmResourceFailure||error?.wasmDeadline?'Aborted':'Success';
               stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
               stats.wasmCells++;
               if(result){
@@ -196,7 +196,8 @@ async function main() {
                 stats.wasmMemoryGrows+=result.memoryGrows;
               }
               if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
-                {resolveMs:ms,cancelled:!!error,supported:!error,wasm:true});
+                {resolveMs:ms,cancelled:!!error,supported:!error||!!error?.wasmDeadline||
+                  !!error?.wasmResourceFailure,wasm:true});
               if(ms>1000)console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
               stats.top.push({cell:stats.startCell+stats.queries-1,ms});
               stats.top.sort((a,b)=>b.ms-a.ms);stats.top.length=Math.min(stats.top.length,5);
@@ -218,7 +219,9 @@ async function main() {
           sampleCombatMeans = function(...args) {
             const start = performance.now(); const result = originalSample(...args);
             const ms = performance.now()-start; stats.sampleMs += ms; stats.sampled++;
-            if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1], {sampleMs:ms, samples:result.samples});
+            if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
+              {sampleMs:ms,samples:result.samples,
+                sampledMeans:[result.meanDmgToA,result.meanDmgToB]});
             return result;
           };
           const originalHandler = self.onmessage;
@@ -238,6 +241,7 @@ async function main() {
             const p = window.profile; if (!p || !e.data.profile) return;
             const s = e.data.profile;
             if (e.data.type === 'ready') {
+              p.workerDeadlineOptions.push(e.data.deadlineMs);
               p.workerStartupMs.push(performance.now()-this.createdAt);
               p.lastWorkerReadyAt=performance.now();
               p.workerImportMs += s.importMs; p.workerRestoreMs += s.handlerMs;
@@ -312,7 +316,8 @@ async function main() {
           exactSuccessMs:0,exactSuccessCells:0,exactAbortedMs:0,exactAbortedCells:0,
           exactUnsupportedMs:0,exactUnsupportedCells:0,unsupportedCells:0,refusedCells:0,
           workerCells:0, batchesDone:0, completedCells:0,
-          workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0, workerStartupMs:[],
+          workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0,
+          workerStartupMs:[],workerDeadlineOptions:[],
           slowResolution:[], cellTimings:[], workerSampleMs:0, wasmStartupMs:0,nativeStartupMs:0,
           wasmCells:0,wasmMemoryBytes:0,wasmAllocatedBytes:0,
           wasmAllocations:0,wasmMemoryGrows:0,workerSubcalls:{},sampledCells:0, longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null,
@@ -366,6 +371,7 @@ async function main() {
         return p;
       };
     }, { mode, settings, prefilter, retainCells, profileSubcalls, deadline });
+    output.timeoutSetting=await page.evaluate(()=>matrixCombatOptions('melee').exactTimeoutMs);
     // Let the version selector's queued main-card recalculation finish before timing a matrix.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     for (let i = 0; i < (repeat === 'reopen' ? 2 : 1); i++) {

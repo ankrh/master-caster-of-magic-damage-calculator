@@ -14,7 +14,8 @@ const build=spawnSync(compiler,[...(zig?['cc']:[]),'-target','wasm32-freestandin
   {encoding:'utf8',windowsHide:true});
 if(build.error||build.status!==0)throw Error(build.error?.message||build.stderr);
 const bytes=fs.readFileSync(output);
-const wasm=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+const wasm=new WebAssembly.Instance(new WebAssembly.Module(bytes),
+  {env:{frontier_clock_now:()=>performance.now()}}).exports;
 const fromArray=v=>js.mom131CellState({damage:v.slice(0,3),front_figure_damage:v[3],
   Cur_Figures:v[4],Extra_Hits:v[5],hits:v[6]},v.slice(7,10),null);
 const toArray=s=>[...s.record.damage,s.record.front_figure_damage,s.record.Cur_Figures,
@@ -131,6 +132,13 @@ console.log(JSON.stringify({signedArea:signedAreaChecks()}));
 console.log(JSON.stringify({immolationArea:immolationAreaChecks()}));
 console.log(JSON.stringify({firstTouch:firstTouchChecks()}));
 console.log(JSON.stringify({integrated:integratedChecks()}));
+wasm.frontier_reset();
+wasm.frontier_set_deadline(0);
+if(!wasm.frontier_deadline_hit_get())throw Error('WASM clock import did not reach deadline');
+wasm.frontier_outcome_set(0,0n,0n,0n,1);
+if(wasm.frontier_step(1,0,1)!==5)throw Error('WASM phase deadline status mismatch');
+wasm.frontier_set_deadline(-1);
+console.log(JSON.stringify({nativeDeadlineStatus:5}));
 console.log(JSON.stringify({capacity:capacityChecks()}));
 console.log(JSON.stringify({zeroHits:zeroHitsChecks()}));
 
