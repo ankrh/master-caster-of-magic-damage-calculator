@@ -172,3 +172,15 @@ The single-page compact resolution sums versus reference sums were 0.21 versus
 These measurements exclude preparation, query, rendering and worker dispatch;
 they do not establish end-to-end latency. Unsupported/refused cells remained
 8,256/2,955 per matrix, and `notHandled` remained 13,380/13,380/12,967.
+
+## F626 ranged subset
+
+The isolated study handles the MoM 1.31 ranged arm, including its prepared
+shared call, non-healing touch and Immolation, native category stores, and
+the Haste repeat gate. A placed Life Steal rider remains `notHandled` for
+F627. The prototype still returns `notHandled` for the melee-arm opening
+phases and non-healing melee riders; F626 remains open. In a comparison of
+selected fixtures and bounded generated inputs, 136 prepared ranged plans
+matched the reference final means within 1e-9. This subset reuses the native
+touch outcome builder and terminal validation, so it is a coverage step and
+not an independent speed measurement.

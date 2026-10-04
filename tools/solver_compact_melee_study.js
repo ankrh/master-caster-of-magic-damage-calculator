@@ -1,14 +1,24 @@
-// INSTRUMENT: bounded compact melee exact comparison; read by F625 study maintainers.
+// INSTRUMENT: bounded compact exact comparison; read by F626 study maintainers.
 'use strict';
 
 // Evaluated after the calculation scripts, in a browser worker or the Node VM.
 function compileCompactMeleePlan(a, b, version) {
-  if (version !== 'mom_1.31' || dosClickIsRanged(a)) return {tag: 'notHandled'};
+  if (version !== 'mom_1.31') return {tag: 'notHandled'};
+  const isRanged = dosClickIsRanged(a);
   const kernels = createCombatKernels(true);
   const D = dosClickContext(normalizeCombatUnit(a, version, kernels),
-    normalizeCombatUnit(b, version, kernels), false, false);
+    normalizeCombatUnit(b, version, kernels), isRanged, false);
   const caps = [remainingUnitState(D.a).remHP, remainingUnitState(D.b).remHP];
   if (D.refusal) return {tag: 'refused', reason: D.refusal, caps};
+  if (isRanged) {
+    // A ranged click returns before the melee, gaze and wall checks. The native
+    // volley builder retains its per-kind outcomes for the record validation.
+    if (D.aTouchShared.lifeStealMod !== null || D.aTouchShared.placed.lifeSteal)
+      return {tag: 'notHandled'};
+    if (!caps.every(value => Number.isSafeInteger(value) && value >= 0))
+      return {tag: 'notHandled'};
+    return {tag: 'ranged', caps, D};
+  }
   const special = call => !!(call && (call.immolation || call.poison
     || call.riders?.length || call.conventional_kind !== DMG_REGULAR));
   if (D.aBlackSleep || D.bBlackSleep || D.wallOfFire || D.aImm.melee || D.bImm.melee
@@ -57,6 +67,7 @@ function compileCompactMeleePlan(a, b, version) {
 }
 
 function solveCompactMeleeJs(plan, options = {}) {
+  if (plan.tag === 'ranged') return solveCompactRanged(plan, options);
   if (plan.tag === 'sequence') return solveCompactMeleeSequence(plan, options);
   if (plan.tag !== 'plan') return plan;
   const maxArenaBytes = options.maxArenaBytes ?? 64 * 1024 * 1024;
@@ -82,6 +93,60 @@ function solveCompactMeleeJs(plan, options = {}) {
   }
   return {tag: 'exact', meanDmgToA: means[0], meanDmgToB: means[1],
     aRemHP: plan.caps[0], bRemHP: plan.caps[1], arenaBytes: bytes};
+}
+
+function solveCompactRanged(plan, options = {}) {
+  const {D, caps} = plan;
+  const checkpoint = () => {
+    if (options.shouldCancel?.()) return 'cancelled';
+    if (options.deadline !== undefined && performance.now() >= options.deadline) return 'deadline';
+    return null;
+  };
+  const firstAbort = checkpoint();
+  if (firstAbort) return {tag:'aborted', reason:firstAbort};
+  if (D.aBlackSleep) return {tag:'exact', meanDmgToA:0, meanDmgToB:0,
+    aRemHP:caps[0], bRemHP:caps[1], arenaBytes:0};
+  const aState = combatHealStateFromUnit(D.a);
+  const bState = combatHealStateFromUnit(D.b);
+  const aAlive = mom131CellAlive(aState);
+  const bAlive = mom131CellAlive(bState);
+  const previousBudget = combatWorkBudget;
+  combatWorkBudget = {now:() => {
+    if (options.shouldCancel?.()) throw {compactAbort:'cancelled'};
+    return performance.now();
+  }, deadline:options.deadline ?? Infinity, steps:0};
+  let total;
+  try {
+    const base = aAlive > 0 && caps[1] > 0 && D.a.rtb > 0
+      ? (D.aSharedDoomsB ? calcDoomDist(aAlive, D.a.rtb)
+        : calcTotalDamageDist(aAlive, D.a.rtb, D.a.toHitRtb,
+          D.bDefVsAShared, D.bToBlockVsAShared, D.b.hp,
+          D.bInvulnBonus, D.bBlurChance)) : [1];
+    const immDist = !(D.aImm.ranged && aAlive > 0 && bAlive > 0 && caps[1] > 0)
+      ? null : dosSpellDamageDist(D.aImm.ranged, bState);
+    const spec = {...dosTouchSpec(D.aTouchShared), targetHP:D.b.hp,
+      immDist, sourceState:aState, kernels:D.a.kernels};
+    let volley = convolveTouchAttacks(base, aAlive, spec);
+    if (D.aHasteRangedRepeat && D.a.rtb > 0 && aAlive > 0 && caps[1] > 0)
+      volley = repeatTouchAttack(volley, base, aAlive, spec);
+    // The terminal pair performs every reached native category store, including
+    // a store on a branch whose displayed damage is capped at zero.
+    applySimultaneousPair(makeCombatFrontier({a:D.a, b:D.b}, true),
+      {compute:() => ({dist:[1]})}, {compute:() => volley});
+    total = expectedDamage(clipDistAtRemainingHp(volley.dist, caps[1]));
+  } catch (error) {
+    if (error.compactAbort) return {tag:'aborted', reason:error.compactAbort};
+    if (error instanceof CombatDeadlineExceeded)
+      return {tag:'aborted', reason:'deadline'};
+    if (error.combatSupportGap) return {tag:'unsupported', reason:error.message};
+    throw error;
+  } finally {
+    combatWorkBudget = previousBudget;
+  }
+  const lastAbort = checkpoint();
+  if (lastAbort) return {tag:'aborted', reason:lastAbort};
+  return {tag:'exact', meanDmgToA:0, meanDmgToB:total,
+    aRemHP:caps[0], bRemHP:caps[1]};
 }
 
 // The three linked melee mechanics retain native cells through the last cross-side
