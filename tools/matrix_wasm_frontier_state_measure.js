@@ -3,7 +3,7 @@
 const fs=require('fs'),os=require('os'),path=require('path'),vm=require('vm');
 const {spawnSync}=require('child_process');
 require('./calculator_sources').loadPresetSourcesIntoRealm();
-const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,buildMeleePhase,buildCounterPhase,buildFirstStrikeComputes,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition,calcTotalDamageDist,calcUnfearedDist,dosSpellDamageDist,dosHitChance,dosBlockChance})');
+const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,buildMeleePhase,buildCounterPhase,buildFirstStrikeComputes,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition,calcTotalDamageDist,calcUnfearedDist,dosSpellDamageDist,dosHitChance,dosBlockChance,gazeTouchParams})');
 const compiler=process.env.WASM_CC;
 if(!compiler)throw Error('Set WASM_CC to a Zig or Clang compiler with wasm32 support');
 const output=path.join(os.tmpdir(),'matrix-wasm-frontier-state.wasm');
@@ -1231,21 +1231,42 @@ function riderTerminalChecks(){
 
 function gazeChecks(){
   const reports=[];
-  for(const name of ['deathGazeBasic','deathGazeMultiFig','doomGazeBasic',
-    'doomGazeKill','doomGazeChaosSpawn','doomGazePerAttackerFigureMoM']){
-    const card=js.presetToCardState(name,structuredClone(js.PRESETS[name]),
+  const names=['deathGazeBasic','deathGazeMultiFig','doomGazeBasic',
+    'doomGazeKill','doomGazeChaosSpawn','doomGazePerAttackerFigureMoM'];
+  const flags={stoningTouch:false,deathTouch:false,lifeSteal:false,poison:true,
+    holyBonus:false,resistanceToAll:false};
+  const cases=names.map(name=>[name,structuredClone(js.PRESETS[name])]);
+  cases.push(['wasmGazePoisonImmolation',{
+    a:{race:'Barbarian',rtbType:'gaze_death',rtb:1,hp:6,
+      abilities:{immolation:true},dosSpecial:{magnitude:1,flags}},
+    b:{race:'Barbarian',figs:2,res:5,hp:5}}]);
+  for(const [name,input] of cases){
+    const card=js.presetToCardState(name,input,
       {version:'mom_1.31',origin:'authored'});
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
     const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
     const D=plan.D;
-    if(plan.ranged||D.a.thrownType!=='none'||D.aImm.gaze||
-      D.aTouchShared.lifeStealMod!=null||D.bGazeKill.stoningActive||
+    const touch=js.gazeTouchParams(D.aGaze,true,D.aBlackSleep,false);
+    if(plan.ranged||D.a.thrownType!=='none'||
+      touch.lifeStealMod!=null||D.bGazeKill.stoningActive||
       D.bGazeKill.deathActive||D.b.effectiveGazeRanged||D.b.effectiveDoomGaze)
       throw Error(name+' exceeds native gaze ABI');
     for(const [side,unit] of [[0,D.a],[1,D.b]])
       toArray(js.combatHealStateFromUnit(unit)).forEach((v,i)=>
         wasm.frontier_seed_set(side,i,BigInt(v)));
     wasm.frontier_reset();
+    wasm.frontier_touch_clear();
+    [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
+      touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
+      .forEach((value,index)=>wasm.frontier_touch_set(index,value));
+    wasm.frontier_immolation_enable(Number(!!D.aImm.gaze));
+    if(D.aImm.gaze){
+      const spell=D.aImm.gaze;
+      [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+        js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+        Number(!!spell.automatic),Number(!!spell.exit)]
+        .forEach((value,index)=>wasm.frontier_area_set(index,value));
+    }
     [D.aGazeKill.stoningFail,D.b.hp,2,D.aGazeKill.deathFail,
       D.a.effectiveDoomGaze].forEach((value,index)=>
       wasm.frontier_kill_set(index,value));

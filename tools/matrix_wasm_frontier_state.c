@@ -904,23 +904,29 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
     int source_figures=applied[4];
     for(int i=0;i<10;i++)cell[i]=before->side[target][i];
     if(cell_apply())return 2;
-    int target_figures=applied[4];
-    // An exhausted target reaches neither the conventional nor stoning call.
-    if(source_figures<=0||target_figures<=0)source_figures=target_figures=0;
+    int64_t target_cap=applied[4]*applied[6]-applied[3];
+    int target_figures=(int)before->side[target][4];
+    // Kill loops read record figures; the call itself stops at exhausted HP.
+    if(source_figures<=0||target_cap<=0)source_figures=target_figures=0;
     if(target_figures>DICE_CAP||
       (int64_t)target_figures*frontier_kill_hp>=OUTCOME_CAP||
       (int64_t)source_figures*frontier_doom_strength>=OUTCOME_CAP)
       return 4;
-    int conventional_count=attack_build(source_figures>0?source_figures:0);
-    if(conventional_count<0)return 4;
+    int bank=0;
+    int count=touch_build(source_figures,source_figures,
+      (int)before->side[target][6],&bank);
+    if(count<0)return 4;
+    if(source_figures>0){
+      count=touch_add_area(before,target,count,&bank,1);
+      if(count<0)return 4;
+    }
     binomial(target_figures,frontier_kill_fail,hit_pmf);
     binomial(target_figures,frontier_death_fail,frontier_death_pmf);
-    for(int d=0;d<conventional_count;d++)if(attack_dist[d]>0)
+    for(int d=0;d<count;d++)if(touch_outcomes[bank][d].probability>0)
       for(int k=0;k<=target_figures;k++)if(hit_pmf[k]>0)
         for(int j=0;j<=target_figures;j++)if(frontier_death_pmf[j]>0){
-          FrontierOutcome out={{0,0,0},
-            attack_dist[d]*hit_pmf[k]*frontier_death_pmf[j]};
-          out.kind[frontier_attack.kind]+=d;
+          FrontierOutcome out=touch_outcomes[bank][d];
+          out.probability*=hit_pmf[k]*frontier_death_pmf[j];
           out.kind[frontier_kill_kind]+=(int64_t)k*frontier_kill_hp;
           out.kind[0]+=(int64_t)j*frontier_kill_hp+
             (int64_t)source_figures*frontier_doom_strength;
