@@ -109,7 +109,7 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
 typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 typedef struct {
   int32_t strength, defense, hp, invulnerability, haste, kind;
-  double hit, block;
+  double hit, block, blur;
 } FrontierAttack;
 static FrontierAttack frontier_attack;
 static FrontierAttack frontier_terminal_attack[2];
@@ -222,6 +222,7 @@ void frontier_attack_set(int32_t field,double value){
   case 5:frontier_attack.invulnerability=(int32_t)value;break;
   case 6:frontier_attack.haste=(int32_t)value;break;
   case 7:frontier_attack.kind=(int32_t)value;break;
+  case 8:frontier_attack.blur=value;break;
   }
 }
 static void binomial(int n,double p,double *out){
@@ -287,7 +288,9 @@ static int attack_build(int figures){
   FrontierAttack *a=&frontier_attack;
   if(a->strength<0||a->strength>DICE_CAP||a->defense<0||a->defense>DICE_CAP||
     a->hp<=0||a->invulnerability<0||a->hit<0||a->hit>1||a->block<0||a->block>1||
-    !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||a->haste<0||a->haste>1||
+    !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
+    !__builtin_isfinite(a->blur)||a->blur<0||a->blur>1||
+    a->haste<0||a->haste>1||
     a->kind<0||a->kind>1||figures<0||figures*a->strength*(a->haste+1)>=OUTCOME_CAP)
     return -4;
   binomial(a->strength,a->hit,hit_pmf);
@@ -300,9 +303,31 @@ static int attack_build(int figures){
     else for(int d=0;d<=net-a->hp;d++)
       chain[e][a->hp+d]+=block_pmf[b]*chain[net-a->hp][d];
   }
-  for(int d=0;d<=a->strength;d++){
-    attack_single[d]=0;
-    for(int h=0;h<=a->strength;h++)attack_single[d]+=hit_pmf[h]*chain[h][d];
+  for(int d=0;d<=a->strength;d++)attack_single[d]=0;
+  if(a->blur==0){
+    for(int d=0;d<=a->strength;d++)
+      for(int h=0;h<=a->strength;h++)
+        attack_single[d]+=hit_pmf[h]*chain[h][d];
+  }else{
+    double neg_prev2[DICE_CAP+1]={1},neg_prev1[DICE_CAP+1]={0};
+    neg_prev1[0]=1-a->blur;neg_prev1[1]=a->blur;
+    for(int h=0;h<=a->strength;h++){
+      double *neg=h==0?neg_prev2:neg_prev1;
+      if(h>=2){
+        double next[DICE_CAP+1]={0};
+        for(int n=0;n<=h-2;n++)next[n+1]+=a->blur*neg_prev2[n];
+        for(int n=0;n<=h-1;n++)next[n]+=(1-a->blur)*neg_prev1[n];
+        for(int n=0;n<=DICE_CAP;n++){
+          neg_prev2[n]=neg_prev1[n];neg_prev1[n]=next[n];
+        }
+        neg=neg_prev1;
+      }
+      for(int n=0;n<=h;n++)if(neg[n]>0){
+        int survived=h-n;
+        for(int d=0;d<=survived;d++)
+          attack_single[d]+=hit_pmf[h]*neg[n]*chain[survived][d];
+      }
+    }
   }
   int width=0;
   for(int i=0;i<OUTCOME_CAP;i++)attack_work[i]=0;
