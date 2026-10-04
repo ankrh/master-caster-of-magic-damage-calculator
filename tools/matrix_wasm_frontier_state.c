@@ -923,15 +923,25 @@ int32_t frontier_step_gaze(int32_t source,int32_t target){
     }
     binomial(target_figures,frontier_kill_fail,hit_pmf);
     binomial(target_figures,frontier_death_fail,frontier_death_pmf);
+    int heal_count=heal_active[source]
+      ?heal_build(before->side[source],source,source_figures):1;
+    if(heal_count<0)return heal_count==-4?4:2;
     for(int d=0;d<count;d++)if(touch_outcomes[bank][d].probability>0)
       for(int k=0;k<=target_figures;k++)if(hit_pmf[k]>0)
-        for(int j=0;j<=target_figures;j++)if(frontier_death_pmf[j]>0){
+        for(int j=0;j<=target_figures;j++)if(frontier_death_pmf[j]>0)
+        for(int h=0;h<heal_count;h++){
           FrontierOutcome out=touch_outcomes[bank][d];
           out.probability*=hit_pmf[k]*frontier_death_pmf[j];
           out.kind[frontier_kill_kind]+=(int64_t)k*frontier_kill_hp;
           out.kind[0]+=(int64_t)j*frontier_kill_hp+
             (int64_t)source_figures*frontier_doom_strength;
-          int32_t status=frontier_expand(src,dst,before,target,0,&out);
+          if(heal_active[source]){
+            out.kind[1]+=heal_paths[0][h].raw;
+            out.probability*=heal_paths[0][h].probability;
+          }
+          int32_t status=frontier_expand_meta(src,dst,before,target,0,
+            &out,-1,-1,heal_active[source]?source:-1,
+            heal_active[source]?heal_paths[0][h].state:0);
           if(status)return status;
         }
   }

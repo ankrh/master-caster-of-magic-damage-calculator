@@ -1267,6 +1267,11 @@ function gazeChecks(){
     a:{race:'Barbarian',rtbType:'gaze_death',rtb:1,hp:6,
       abilities:{immolation:true},dosSpecial:{magnitude:1,flags}},
     b:{race:'Barbarian',figs:2,res:5,hp:5}}]);
+  cases.push(['wasmGazeLifePoisonImmolation',{
+    a:{race:'Barbarian',rtbType:'gaze_death',rtb:1,hp:3,dmg:1,
+      abilities:{immolation:true},
+      dosSpecial:{magnitude:1,flags:{...flags,lifeSteal:true}}},
+    b:{race:'Barbarian',figs:2,res:5,hp:5}}]);
   for(const [name,input] of cases){
     const card=js.presetToCardState(name,input,
       {version:'mom_1.31',origin:'authored'});
@@ -1275,13 +1280,20 @@ function gazeChecks(){
     const D=plan.D;
     const touch=js.gazeTouchParams(D.aGaze,true,D.aBlackSleep,false);
     if(plan.ranged||D.a.thrownType!=='none'||
-      touch.lifeStealMod!=null||D.bGazeKill.stoningActive||
+      D.bGazeKill.stoningActive||
       D.bGazeKill.deathActive||D.b.effectiveGazeRanged||D.b.effectiveDoomGaze)
       throw Error(name+' exceeds native gaze ABI');
     for(const [side,unit] of [[0,D.a],[1,D.b]])
       toArray(js.combatHealStateFromUnit(unit)).forEach((v,i)=>
         wasm.frontier_seed_set(side,i,BigInt(v)));
     wasm.frontier_reset();
+    const active=touch.lifeStealMod!=null;
+    const healing=D.a.dos.healingSource?.battle;
+    [healing?.Max_Figures||0,
+      healing?healing.hits-healing.Extra_Hits:0,
+      active?touch.lifeStealRes+touch.lifeStealMod:0,Number(active)]
+      .forEach((value,index)=>wasm.frontier_heal_set(0,index,value));
+    wasm.frontier_heal_set(1,3,0);
     wasm.frontier_touch_clear();
     [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
       touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
