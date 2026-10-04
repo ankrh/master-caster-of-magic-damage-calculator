@@ -5,7 +5,7 @@ require('./calculator_sources').loadPresetSourcesIntoRealm();
 const js=vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,'+
   'portResolvePrepared,compileCompactFrontierPlan,gazeTouchParams})');
 const result={scanned:0,frontier:0,refused:0,notHandled:0,prepareError:[],
-  descriptorIssue:[],families:{},max:{}};
+  descriptorIssue:[],families:{},max:{},customEdges:[]};
 const finite=(name,value,{integer=false,min=-Infinity,max=Infinity}={})=>{
   if(!Number.isFinite(value)||(integer&&!Number.isSafeInteger(value))||
     value<min||value>max)throw Error(name+'='+String(value));
@@ -39,21 +39,57 @@ const area=(name,a)=>{
     integer(name+'.'+key,Number(!!a[key]));
 };
 const add=(key)=>{result.families[key]=(result.families[key]||0)+1;};
-for(const [name,input] of Object.entries(js.PRESETS)){
+const allRiders=structuredClone(js.PRESETS.lifeStealBasic);
+allRiders.a={...allRiders.a,figs:9,atk:50,def:50,res:9,hp:99,dmg:200,
+  rtbType:'gaze_multiple',rtb:50,
+  abilities:{haste:true,firstStrike:true,immolation:true,fear:true,blur:true},
+  dosSpecial:{magnitude:1,flags:{stoningTouch:true,deathTouch:true,
+    lifeSteal:true,poison:true,holyBonus:false,resistanceToAll:false}}};
+allRiders.b={...allRiders.b,figs:9,atk:50,def:50,res:9,hp:99,dmg:200,
+  rtbType:'gaze_stoning',rtb:50,cityPosition:'wall',
+  abilities:{haste:true,immolation:true,blur:true},
+  dosSpecial:{magnitude:1,flags:{stoningTouch:true,deathTouch:true,
+    lifeSteal:true,poison:true,holyBonus:false,resistanceToAll:false}}};
+allRiders.wallOfFire=true;
+const customEdges=[
+  ['maxBaseStats',{a:{race:'Barbarian',figs:9,atk:50,def:50,res:50,hp:99},
+    b:{race:'Barbarian',figs:9,atk:50,def:50,res:50,hp:99}}],
+  ['maxDamageByte',{a:{race:'Barbarian',figs:9,atk:50,def:50,res:50,hp:99,dmg:200},
+    b:{race:'Barbarian',figs:9,atk:50,def:50,res:50,hp:99,dmg:200}}],
+  ['allRidersHighStats',allRiders],
+  ['zeroHitPointInput',{a:{race:'Barbarian',figs:1,atk:1,hp:0},
+    b:{race:'Barbarian',figs:1,atk:1,hp:1}}],
+];
+const entries=[
+  ...Object.entries(js.PRESETS).map(([name,input])=>[name,input,false]),
+  ...customEdges.map(([name,input])=>[name,input,true]),
+];
+for(const [name,input,custom] of entries){
   if(input.version&&input.version!=='mom_1.31')continue;
-  result.scanned++;
+  if(!custom)result.scanned++;
+  const edge=custom?{name,tag:null}:null;
+  if(edge)result.customEdges.push(edge);
   let plan;
   try{
     const card=js.presetToCardState(name,structuredClone(input),
       {version:'mom_1.31',origin:'authored'});
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    if(!click.supported){
+      if(edge){edge.tag='unsupported';edge.reason=click.unsupported;continue;}
+      throw Error('Unexpected unsupported prepared preset');
+    }
     plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
-  }catch(error){result.prepareError.push({name,error:error.message});continue;}
-  if(plan.tag!=='frontier'){
-    result[plan.tag==='refused'?'refused':'notHandled']++;
+  }catch(error){
+    if(edge){edge.tag='error';edge.reason=error.message;}
+    else result.prepareError.push({name,error:error.message});
     continue;
   }
-  result.frontier++;
+  if(edge){edge.tag=plan.tag;edge.caps=plan.caps;}
+  if(plan.tag!=='frontier'){
+    if(!custom)result[plan.tag==='refused'?'refused':'notHandled']++;
+    continue;
+  }
+  if(!custom)result.frontier++;
   const D=plan.D;
   try{
     for(const [side,unit,t] of [['a',D.a,D.aTouchMelee],

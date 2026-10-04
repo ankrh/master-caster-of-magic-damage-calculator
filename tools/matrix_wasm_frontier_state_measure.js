@@ -132,6 +132,35 @@ console.log(JSON.stringify({immolationArea:immolationAreaChecks()}));
 console.log(JSON.stringify({firstTouch:firstTouchChecks()}));
 console.log(JSON.stringify({integrated:integratedChecks()}));
 console.log(JSON.stringify({capacity:capacityChecks()}));
+console.log(JSON.stringify({zeroHits:zeroHitsChecks()}));
+
+function zeroHitsChecks(){
+  const scenarios=[
+    {name:'positive pending on living zero-hit record',
+      cell:[0,0,0,0,1,0,0,1,0,0],apply:1},
+    {name:'no pending on living zero-hit record',
+      cell:[0,0,0,0,1,0,0,0,0,0],apply:0},
+    {name:'positive pending on inactive zero-hit record',
+      cell:[0,0,0,0,0,0,0,1,0,0],apply:0},
+  ];
+  for(const scenario of scenarios){
+    load(scenario.cell);
+    const native=wasm.cell_apply();
+    let jsStatus=0;
+    try{js.mom131CellApplied(fromArray(scenario.cell));}
+    catch(error){if(!error.combatSupportGap)throw error;jsStatus=1;}
+    if(native!==scenario.apply||jsStatus!==scenario.apply)
+      throw Error('Zero-hits apply classification '+scenario.name);
+    load(scenario.cell);
+    const firstNative=wasm.cell_first_figures();
+    let firstJs=0;
+    try{js.mom131FirstStrikeFigures(fromArray(scenario.cell));}
+    catch(error){if(!error.combatSupportGap)throw error;firstJs=1;}
+    if(firstNative!==1||firstJs!==1)
+      throw Error('Zero-hits First Strike classification '+scenario.name);
+  }
+  return scenarios.map(s=>({name:s.name,apply:s.apply,firstStrike:1}));
+}
 
 function capacityChecks(){
   for(let side=0;side<2;side++)for(let i=0;i<10;i++)
