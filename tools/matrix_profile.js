@@ -27,6 +27,7 @@ if (workerCount && (!Number.isInteger(Number(workerCount)) || Number(workerCount
 if (batchSize && (!Number.isInteger(Number(batchSize)) || Number(batchSize) < 1)) throw new Error('Invalid batch size');
 const timeoutMs = Number(process.env.MATRIX_PROFILE_TIMEOUT_MS || 600000);
 const retainCells = process.env.MATRIX_PROFILE_CELLS === '1';
+const profileSubcalls = process.env.MATRIX_PROFILE_SUBCALLS === '1';
 const deadline = process.env.MATRIX_PROFILE_DEADLINE_MS;
 if (deadline !== undefined && deadline !== 'exact' && (!Number.isFinite(Number(deadline)) || Number(deadline) < 0)) throw Error('Invalid deadline');
 if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid MATRIX_PROFILE_TIMEOUT_MS');
@@ -60,7 +61,7 @@ async function main() {
     const pageLoadStart = Date.now();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     output.freshPageLoadMs = Date.now() - pageLoadStart;
-    await page.evaluate(({ mode, settings, prefilter, retainCells, deadline }) => {
+    await page.evaluate(({ mode, settings, prefilter, retainCells, profileSubcalls, deadline }) => {
       if (deadline !== undefined) {
         const originalOptions = matrixCombatOptions;
         matrixCombatOptions = function(...args) {
@@ -114,8 +115,28 @@ async function main() {
           let stats;
           const blank = () => ({start:performance.now(),startCell:0,queryMs:0,queries:0,
             exactSuccessMs:0,exactSuccessCells:0,exactAbortedMs:0,exactAbortedCells:0,
-            exactUnsupportedMs:0,exactUnsupportedCells:0,sampleMs:0,sampled:0,wasmStartupMs:0,
-            unsupportedCells:0,refusedCells:0,top:[],cellTimings:[]});
+            exactUnsupportedMs:0,exactUnsupportedCells:0,sampleMs:0,sampled:0,
+            wasmStartupMs:0,nativeStartupMs:0,
+            wasmCells:0,wasmMemoryBytes:0,wasmAllocatedBytes:0,
+            wasmAllocations:0,wasmMemoryGrows:0,
+            unsupportedCells:0,refusedCells:0,subcalls:{},top:[],cellTimings:[]});
+          if (${profileSubcalls}) for(const name of ['dosCopyPreparedValue','dosFinishClick','dosCombatUnitViews',
+            'dosOpenSquarePair','dosPreparedRequestOutcomes','dosMatchPreparedUnits']){
+            const original=self[name];
+            let depth=0;
+            self[name]=function(...args){
+              const t=performance.now();
+              depth++;
+              try{return original(...args);}
+              finally{
+                depth--;
+                if(depth===0){
+                  const entry=stats.subcalls[name] ||= {calls:0,ms:0};
+                  entry.calls++;entry.ms+=performance.now()-t;
+                }
+              }
+            };
+          }
           const originalQuery = portResolvePrepared;
           portResolvePrepared = function(pair) {
             const t = performance.now();
@@ -158,6 +179,35 @@ async function main() {
             stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
             return result;
           };
+          const originalWasm = wasmFrontierMeans;
+          wasmFrontierMeans = function(plan,wasm) {
+            const t=performance.now(); let result,error;
+            try {result=originalWasm(plan,wasm);return result;}
+            catch(caught){error=caught;throw caught;}
+            finally {
+              const ms=performance.now()-t;
+              const kind=error?.wasmResourceFailure?'Aborted':'Success';
+              stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
+              stats.wasmCells++;
+              if(result){
+                stats.wasmMemoryBytes=Math.max(stats.wasmMemoryBytes,result.memoryBytes);
+                stats.wasmAllocatedBytes=Math.max(stats.wasmAllocatedBytes,result.allocatedBytes);
+                stats.wasmAllocations+=result.allocations;
+                stats.wasmMemoryGrows+=result.memoryGrows;
+              }
+              if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
+                {resolveMs:ms,cancelled:!!error,supported:!error,wasm:true});
+              if(ms>1000)console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
+              stats.top.push({cell:stats.startCell+stats.queries-1,ms});
+              stats.top.sort((a,b)=>b.ms-a.ms);stats.top.length=Math.min(stats.top.length,5);
+            }
+          };
+          const originalInstantiate=WebAssembly.instantiate;
+          WebAssembly.instantiate=async function(...args){
+            const t=performance.now();
+            try{return await originalInstantiate.apply(WebAssembly,args);}
+            finally{stats.nativeStartupMs+=performance.now()-t;}
+          };
           const originalSample = sampleCombatMeans;
           const originalCreateSampler = createCombatSampler;
           createCombatSampler = function(...args) {
@@ -191,6 +241,7 @@ async function main() {
               p.workerStartupMs.push(performance.now()-this.createdAt);
               p.lastWorkerReadyAt=performance.now();
               p.workerImportMs += s.importMs; p.workerRestoreMs += s.handlerMs;
+              p.nativeStartupMs += s.nativeStartupMs;
               return;
             }
             p.workerQueryMs += s.queryMs; p.workerQueries += s.queries;
@@ -198,6 +249,16 @@ async function main() {
               'exactUnsupportedMs','exactUnsupportedCells','unsupportedCells','refusedCells']) p[key] += s[key];
             p.workerSampleMs += s.sampleMs; p.sampledCells += s.sampled;
             p.wasmStartupMs += s.wasmStartupMs;
+            p.nativeStartupMs += s.nativeStartupMs;
+            p.wasmCells += s.wasmCells;
+            p.wasmMemoryBytes=Math.max(p.wasmMemoryBytes,s.wasmMemoryBytes);
+            p.wasmAllocatedBytes=Math.max(p.wasmAllocatedBytes,s.wasmAllocatedBytes);
+            p.wasmAllocations+=s.wasmAllocations;
+            p.wasmMemoryGrows+=s.wasmMemoryGrows;
+            for(const [name,entry] of Object.entries(s.subcalls)){
+              const target=p.workerSubcalls[name] ||= {calls:0,ms:0};
+              target.calls+=entry.calls;target.ms+=entry.ms;
+            }
             if (retainCells) p.cellTimings.push(...s.cellTimings);
             p.workerResolveMs += s.exactSuccessMs+s.exactAbortedMs+s.exactUnsupportedMs;
             p.workerCells += s.exactSuccessCells+s.exactAbortedCells+s.exactUnsupportedCells;
@@ -252,7 +313,9 @@ async function main() {
           exactUnsupportedMs:0,exactUnsupportedCells:0,unsupportedCells:0,refusedCells:0,
           workerCells:0, batchesDone:0, completedCells:0,
           workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0, workerStartupMs:[],
-          slowResolution:[], cellTimings:[], workerSampleMs:0, wasmStartupMs:0, sampledCells:0, longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null,
+          slowResolution:[], cellTimings:[], workerSampleMs:0, wasmStartupMs:0,nativeStartupMs:0,
+          wasmCells:0,wasmMemoryBytes:0,wasmAllocatedBytes:0,
+          wasmAllocations:0,wasmMemoryGrows:0,workerSubcalls:{},sampledCells:0, longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null,
           buildStart:null,buildEnd:null,firstWorkerAt:null,lastWorkerReadyAt:null };
         let lastBeat = performance.now();
         const timer = setInterval(() => { const t = performance.now(); p.heartbeatMaxMs = Math.max(p.heartbeatMaxMs,t-lastBeat); lastBeat=t; }, 50);
@@ -302,7 +365,7 @@ async function main() {
         window.profile=null;
         return p;
       };
-    }, { mode, settings, prefilter, retainCells, deadline });
+    }, { mode, settings, prefilter, retainCells, profileSubcalls, deadline });
     // Let the version selector's queued main-card recalculation finish before timing a matrix.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     for (let i = 0; i < (repeat === 'reopen' ? 2 : 1); i++) {

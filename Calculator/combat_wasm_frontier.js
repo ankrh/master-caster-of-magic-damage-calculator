@@ -31,8 +31,12 @@ globalThis.wasmFrontierMeans=function(plan,wasm){
       .forEach((value,index)=>wasm.frontier_attack_set(index,value));
   };
   const step=(phase,status)=>{
-    if(status)throw Error('WASM '+phase+' status '+status+
-      ' resource='+wasm.frontier_capacity_error_get());
+    if(status){
+      const error=Error('WASM '+phase+' status '+status+
+        ' resource='+wasm.frontier_capacity_error_get());
+      error.wasmResourceFailure=status===1;
+      throw error;
+    }
   };
   for(const [side,unit] of [[0,D.a],[1,D.b]])
     stateArray(combatHealStateFromUnit(unit)).forEach((value,index)=>

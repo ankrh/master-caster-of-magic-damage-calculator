@@ -269,12 +269,22 @@ const MATRIX_CELL_BATCH_SIZE = 8;
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
 // their numbers and return the engine's explanation for the cell tooltip.
 const MATRIX_WORKER_HANDLER = `
-let preparations, opts;
+let preparations, opts, matrixWasm;
 self.onmessage = function(e) {
   if (e.data.type === 'initialize') {
     preparations = dosRestorePreparedTransport(e.data.preparations);
     opts = e.data.opts;
-    self.postMessage({ type: 'ready' });
+    if (!opts.wasmUrl) { self.postMessage({ type: 'ready' }); return; }
+    fetch(opts.wasmUrl).then(response => {
+      if (!response.ok) throw new Error('WASM fetch '+response.status);
+      return response.arrayBuffer();
+    }).then(bytes => WebAssembly.instantiate(bytes)).then(instance => {
+      matrixWasm = instance.instance.exports;
+      self.postMessage({ type: 'ready', wasmLoaded: true });
+    }).catch(error => {
+      console.warn('Matrix WASM unavailable; using exact JS: '+error.message);
+      self.postMessage({ type: 'ready', wasmLoaded: false, wasmError:error.message });
+    });
     return;
   }
   const { start, count } = e.data;
@@ -298,9 +308,20 @@ self.onmessage = function(e) {
     const plan = compileCompactFrontierPlan(pair.a, pair.b, opts.version);
     let result;
     if (plan.tag === 'frontier') {
-      const exactOptions = opts.exactTimeoutMs === undefined ? {}
-        : {deadline:performance.now() + opts.exactTimeoutMs};
-      result = solveCompactFrontier(plan, exactOptions);
+      if (matrixWasm && opts.version === 'mom_1.31') {
+        try {
+          const native = wasmFrontierMeans(plan, matrixWasm);
+          result = {tag:'exact', meanDmgToA:native.means[0],
+            meanDmgToB:native.means[1], aRemHP:plan.caps[0], bRemHP:plan.caps[1]};
+        } catch (error) {
+          if (!error.wasmResourceFailure) throw error;
+          result = {tag:'aborted', reason:'arenaLimit'};
+        }
+      } else {
+        const exactOptions = opts.exactTimeoutMs === undefined ? {}
+          : {deadline:performance.now() + opts.exactTimeoutMs};
+        result = solveCompactFrontier(plan, exactOptions);
+      }
     } else if (plan.tag === 'refused') {
       result = {meanDmgToA:0, meanDmgToB:0,
         aRemHP:plan.caps[0], bRemHP:plan.caps[1]};
@@ -350,7 +371,8 @@ self.onmessage = function(e) {
 function matrixWorkerSource() {
   const urls = [...document.querySelectorAll('script[data-scope="core"]')].map(script => script.src);
   if (!urls.length) throw new Error('matrixWorkerSource: no core <script> tags in index.html');
-  return `importScripts(${urls.map(url => JSON.stringify(url)).join(', ')});\n${MATRIX_WORKER_HANDLER}`;
+  const adapter = new URL('Calculator/combat_wasm_frontier.js', document.baseURI).href;
+  return `importScripts(${[...urls,adapter].map(url => JSON.stringify(url)).join(', ')});\n${MATRIX_WORKER_HANDLER}`;
 }
 
 // A cell the port does not execute has no ratio; the sort keys and means read the numbered
@@ -427,6 +449,8 @@ function matrixCombatOptions(matrixMode) {
     exactTimeoutMs: matrixExactTimeout(),
     wallOfFire: !!matrixGlobalValue('wallOfFire'),
     chaosConjunction: !!matrixGlobalValue('chaosConjunction'),
+    wasmUrl: document.getElementById('gameVersion').value === 'mom_1.31'
+      ? new URL('Calculator/combat_wasm_frontier.wasm', document.baseURI).href : null,
   };
 }
 
