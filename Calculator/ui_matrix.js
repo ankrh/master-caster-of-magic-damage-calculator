@@ -491,8 +491,47 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
   const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
   const rowSampled = attackers.map(() => new Array(defenders.length).fill(false));
-  const attackerPreparations = attackers.map(row => row.prepared);
-  const defenderPreparations = defenders.map(row => row.prepared);
+  // These frozen native table and grid snapshots are usually identical across
+  // preparations. Preserve their graph identity in the worker transport.
+  const sharedPreparedFields = {
+    unit_types:[],unit_types_bytes:[],battlefield:[],combat_grid:[],
+  };
+  const fieldsToShare = isRangedMatrix ? ['unit_types_bytes']
+    : Object.keys(sharedPreparedFields);
+  function sameImmutable(a,b) {
+    if (Object.is(a,b)) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object'
+        || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+    if (Array.isArray(a) && a.length !== b.length) return false;
+    const keysA = Object.getOwnPropertyNames(a);
+    const keysB = Object.getOwnPropertyNames(b);
+    if (keysA.length !== keysB.length) return false;
+    for (let i=0;i<keysA.length;i++) {
+      const key=keysA[i];
+      if (key !== keysB[i] || (key === '__layout'
+        ? a[key] !== b[key] : !sameImmutable(a[key],b[key]))) return false;
+    }
+    return true;
+  }
+  function sharePreparedFields(prepared) {
+    if (!prepared.g) return prepared;
+    let changed=false;
+    const g={...prepared.g};
+    for (const key of fieldsToShare) {
+      const value=g[key];
+      if (!value) continue;
+      const bank=sharedPreparedFields[key];
+      const canonical=bank.find(candidate=>sameImmutable(candidate,value));
+      if (canonical) { g[key]=canonical; changed ||= canonical !== value; }
+      else bank.push(value);
+    }
+    if (!changed) return prepared;
+    const row=prepared.row === prepared.g.unit_types?.[prepared.unit?.type]
+      ? g.unit_types[prepared.unit.type] : prepared.row;
+    return Object.freeze({...prepared,g:Object.freeze(g),row});
+  }
+  const attackerPreparations = attackers.map(row => sharePreparedFields(row.prepared));
+  const defenderPreparations = defenders.map(row => sharePreparedFields(row.prepared));
   // Ranged cells are evenly priced and use disjoint defender blocks to shorten each
   // worker's prepared transport. Melee keeps the complete graph so idle workers can
   // take further batches when a Life Steal or Haste cell runs long.
