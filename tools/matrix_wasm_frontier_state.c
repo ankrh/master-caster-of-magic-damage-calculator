@@ -740,11 +740,17 @@ int32_t frontier_step_first(void){
       else for(int failed=0;failed<=rolled;failed++)
         if((figures-failed>0?figures-failed:0)==k)draw+=fear_pmf[failed];
       if(draw==0)continue;
-      int count=attack_build(k);
+      int bank=0;
+      int count=touch_build(k,k,(int)before->side[1][6],&bank);
       if(count<0)return 4;
-      for(int d=0;d<count;d++)if(attack_dist[d]>0){
-        FrontierOutcome out={{0,0,0},draw*attack_dist[d]};
-        out.kind[frontier_attack.kind]=d;
+      if(k>0){
+        count=touch_add_area(before,1,count,&bank,1);
+        if(count<0)return 4;
+      }
+      for(int d=0;d<count;d++)
+        if(touch_outcomes[bank][d].probability>0){
+        FrontierOutcome out=touch_outcomes[bank][d];
+        out.probability*=draw;
         int32_t status=frontier_expand_meta(src,dst,before,1,0,&out,k,
           (int32_t)before->side[0][4],-1,0);
         if(status)return status;

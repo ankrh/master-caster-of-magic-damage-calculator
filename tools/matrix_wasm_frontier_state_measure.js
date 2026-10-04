@@ -129,6 +129,7 @@ console.log(JSON.stringify({riderTerminal:riderTerminalChecks()}));
 console.log(JSON.stringify({gaze:gazeChecks()}));
 console.log(JSON.stringify({signedArea:signedAreaChecks()}));
 console.log(JSON.stringify({immolationArea:immolationAreaChecks()}));
+console.log(JSON.stringify({firstTouch:firstTouchChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -1441,4 +1442,92 @@ function immolationAreaChecks(){
     reports.push({name,outcomes:wanted.filter(x=>x>0).length,delta});
   }
   return reports;
+}
+
+function firstTouchChecks(){
+  const flags={stoningTouch:false,deathTouch:false,lifeSteal:false,poison:true,
+    holyBonus:false,resistanceToAll:false};
+  const input={a:{race:'Barbarian',figs:2,atk:1,hp:5,
+      abilities:{firstStrike:true,fear:true,immolation:true},
+      dosSpecial:{magnitude:1,flags}},
+    b:{race:'Barbarian',figs:2,atk:0,res:5,hp:5}};
+  const card=js.presetToCardState('wasmFirstPoisonImmolation',input,
+    {version:'mom_1.31',origin:'authored'});
+  const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+  const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+  const D=plan.D,touch=D.aTouchMelee,spell=D.aImm.melee;
+  if(!D.hasFirstStrike||!D.aFear||touch.poisonFail<=0||!spell)
+    throw Error('First/touch fixture lost its active channels');
+  const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
+  for(const [side,state] of [[0,a],[1,b]])
+    toArray(state).forEach((value,index)=>
+      wasm.frontier_seed_set(side,index,BigInt(value)));
+  wasm.frontier_reset();
+  wasm.frontier_fear_set(1,D.bPFear);
+  [D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,
+    D.b.hp,D.bInvulnBonus,0,touch.conventionalKind,D.bBlurChance,
+    Number(D.aMeleeDoomsB)]
+    .forEach((value,index)=>wasm.frontier_attack_set(index,value));
+  wasm.frontier_touch_clear();
+  [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
+    touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
+    .forEach((value,index)=>wasm.frontier_touch_set(index,value));
+  wasm.frontier_immolation_enable(1);
+  [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+    js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+    Number(!!spell.automatic),Number(!!spell.exit)]
+    .forEach((value,index)=>wasm.frontier_area_set(index,value));
+  const status=wasm.frontier_step_first();
+  if(status)throw Error('First/touch native status '+status);
+  const strike=js.buildFirstStrikeComputes({a:D.a,b:D.b,
+    aImmSpell:D.aImm.melee,bInvulnBonus:D.bInvulnBonus,
+    aFearForCell:()=>null,aDoomsB:D.aMeleeDoomsB,
+    bDefVsA:D.bDefVsA,bToBlockVsAMelee:D.bToBlockVsAMelee,
+    aTouch:D.aTouchMelee,bBlurChance:D.bBlurChance}).aStrikeNoFear;
+  const figures=Math.max(0,js.mom131FirstStrikeFigures(a));
+  const draws=js.calcUnfearedDist(figures,b.record.Cur_Figures,D.bPFear);
+  const stage={states:new Map(),aHist:new Map(),bHist:new Map()};
+  for(let k=0;k<draws.length;k++)if(draws[k]>0){
+    const out=strike(k,js.healingStateAlive(b),js.healingStateRemainingHp(b),
+      {sourceState:a,targetState:b});
+    for(const outcome of js.projectPhaseOutcomes(js.outcomePaths(out,a),false)){
+      if(outcome.probability<=0)continue;
+      const after=js.applyOutcomeDamageToState(b,outcome);
+      js.mom131CellApplied(after);
+      const identity=js.mom131CellStateKey(a)+'/'+js.mom131CellStateKey(after);
+      const shift=after.pending.reduce((sum,x)=>sum+x,0);
+      const mass=draws[k]*outcome.probability;
+      for(const [label,key] of [['states',identity],['aHist',identity+'|0'],
+        ['bHist',identity+'|'+shift]])
+        stage[label].set(key,(stage[label].get(key)||0)+mass);
+    }
+  }
+  const actual={states:new Map(),aHist:new Map(),bHist:new Map()};
+  for(let r=0;r<wasm.frontier_count();r++){
+    const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+      Number(wasm.frontier_state_get(r,side,i)))));
+    const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+    for(const [side,label] of [[0,'aHist'],[1,'bHist']])
+      for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+        const mass=wasm.frontier_hist_mass(h),key=identity+'|'+
+          Number(wasm.frontier_hist_damage(h));
+        actual[label].set(key,(actual[label].get(key)||0)+mass);
+        if(side===0)actual.states.set(identity,
+          (actual.states.get(identity)||0)+mass);
+      }
+  }
+  let maxDifference=0;
+  for(const label of ['states','aHist','bHist']){
+    const wanted=stage[label];
+    if(actual[label].size!==wanted.size)
+      throw Error('First/touch '+label+' size '+actual[label].size+'/'+wanted.size);
+    for(const [key,mass] of wanted){
+      if(!actual[label].has(key))throw Error('First/touch '+label+' missing '+key);
+      maxDifference=Math.max(maxDifference,Math.abs(actual[label].get(key)-mass));
+    }
+  }
+  if(maxDifference>1e-12)throw Error('First/touch mass '+maxDifference);
+  wasm.frontier_touch_clear();wasm.frontier_immolation_enable(0);
+  return {states:actual.states.size,aHist:actual.aHist.size,
+    bHist:actual.bHist.size,maxDifference};
 }
