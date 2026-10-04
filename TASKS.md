@@ -16,6 +16,16 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 1 | **F621** | Establish the full-matrix performance workload and baseline for the MoM 1.31 target below. Category: other. |
+| 2 | **F622** | Audit state dependencies and exact reductions, distinguishing existing optimizations from missing ones. Needs F621. Category: other. |
+| 3 | **F623** | Specify compact combat plans, state storage and the exact-solver interface. Needs F622. Category: other. |
+| 4 | **F624** | Compare equivalent compact JavaScript and WASM ordinary-melee exact prototypes; select the implementation direction from correctness and browser measurements. Needs F623. Category: other. |
+| 5 | **F625** | Extend the selected exact prototype to First Strike, Haste and Fear. Needs F624. Category: other. |
+| 6 | **F626** | Extend exact resolution to non-healing special attacks and riders. Needs F625. Category: other. |
+| 7 | **F627** | Extend exact resolution to Life Steal and healing-dependent continuations. Needs F626. Category: other. |
+| 8 | **F628** | Integrate cancellable exact execution with the 100,000-sample worker fallback. Needs F627. Category: other. |
+| 9 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628. Category: other. |
+| 10 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -129,6 +139,107 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## MoM 1.31 matrix performance sequence
+
+Approved by the user, 2026-10-04. Target: calculate a complete MoM 1.31 matrix in
+**under 2.5 seconds**, using exact resolution with a **100,000-sample fallback per
+aborted cell**, preserving the supported combat rules and approximation indicators.
+This sequence does not start other-version work or design around hypothetical modern rules.
+
+Measure on the user's current machine, recording hardware, browser and worker count.
+The acceptance workload includes full unenchanted, Haste-on-both-sides and fixed
+mixed-enchantment matrices. F621 fixes the inputs and matrix modes before tuning.
+Elapsed time runs from Calculate until the complete matrix is usable, including
+preparation and rendering. Repeat without reusing completed matrix results, report
+variation and fresh-page startup separately, and distinguish unsupported/refused cells
+from calculated cells. Missing intended combat coverage cannot count as completion.
+Do not meet the target by silently reducing the sample budget or fidelity.
+
+### F621 — Performance workload and baseline
+
+*Category: other.* Extend the existing matrix instruments, rather than creating a
+parallel benchmark, to separate preparation, worker/WASM startup, successful exact work,
+aborted exact work, sampling, transport and rendering. Distinguish summed worker time
+from elapsed time. Freeze the acceptance inputs, record roster dimensions and repeated
+cold/warm observations, and retain a comparable production baseline.
+
+### F622 — State dependency and exact reduction audit
+
+*Category: other. Needs F621.* For each remaining phase and requested output, identify
+which state distinctions it reads. Establish where opposing states must remain coupled,
+where conditional distributions can be shared, and when categories, figure counts or
+output histories can be discarded. Recheck existing terminal, Haste and storage studies
+against production; separate implemented reductions from missing opportunities.
+Reductions must preserve capped expectations, native arithmetic and support-gap behavior.
+
+### F623 — Compact exact-solver representation
+
+*Category: other. Needs F622.* Specify numeric combat plans, state records, probability
+storage, allocation limits and cancellation/unsupported results for MoM 1.31. Reuse the
+sampler's preparation and packing where appropriate; identify the canonical home of
+shared deterministic transitions. Keep card preparation and explanations in JavaScript
+initially. Design for the actual 1.31 rules, not speculative modern-version compatibility.
+
+### F624 — Ordinary exact melee: compact JavaScript versus WASM
+
+*Category: other. Needs F623.* Implement equivalent bounded ordinary-melee prototypes
+in compact JavaScript and WASM, including damage caps and terminal separation of opposing
+outcomes. Compare against current exact results, allocations, cold/warm browser timings
+and the full-matrix baseline where the prototype applies. Select the implementation
+direction from measured benefit and correctness; WASM is a candidate, not a presumed win.
+Keep experiments isolated until integration, and retain the current solver as a reference.
+
+### F625 — First Strike, Haste and Fear
+
+*Category: other. Needs F624.* Extend the selected prototype, preserving conditional
+figure counts, reused Fear outcomes, pending categories and phase dependencies. Compare
+intermediate transitions and final means with existing executable-backed fixtures and
+bounded generated cases. Measure gains on the matrix workload as well as individual cells.
+
+### F626 — Non-healing special attacks
+
+*Category: other. Needs F625.* Cover thrown/breath, both gaze directions, ranged attacks,
+Wall of Fire and non-healing riders through the prepared native calls. Preserve category
+distinctions wherever later operations read them. Exercise applicable protection,
+immunity, wounded-figure and arithmetic boundaries. Unimplemented mechanisms remain
+explicitly unsupported by the prototype; they are not silently approximated or omitted.
+
+### F627 — Exact Life Steal and healing continuations
+
+*Category: other. Needs F626.* Carry native healing records and correlated damage through
+later attacks, merging only equivalent states. Cover restored figures, surplus HP,
+pending damage and Haste continuations. Share deterministic transition arithmetic with
+the sampler where feasible, without making shared code the sole correctness evidence:
+compare against the current JS port and executable-backed cases. Preserve the approved
+HP-field deviation and all other applicable native arithmetic.
+
+### F628 — Combined worker integration
+
+*Category: other. Needs F627.* Integrate bounded cooperative exact execution, reusable
+buffers and, if selected, WASM instances, with the fixed-count fallback. Reuse prepared
+inputs between the exact attempt and sampling. Cancellation must neither publish a
+partial exact result nor contaminate subsequent work. Preserve unsupported/refused
+results, deterministic sample behavior and approximation indicators. Validate the full
+supported mechanism workload and relevant page behavior before promotion.
+
+### F629 — End-to-end optimization and deadline retuning
+
+*Category: other. Needs F628.* Use F621's breakdown to target the measured bottlenecks
+in preparation, transport, scheduling, computation or rendering. Retune the deadline
+with 100,000 samples fixed. Report elapsed time, exact coverage, successful/aborted/sample
+work, memory and sampled-result accuracy together. Recheck finite-sample accuracy on the
+newly sampled cohort; do not treat an earlier stress cohort as a full-matrix error bound.
+
+### F630 — Final correctness and performance acceptance
+
+*Category: other. Needs F629.* Validate the complete supported MoM 1.31 workload against
+the reference solver and authoritative cases, using existing suites and fixtures under
+TESTS.md. Run repeated full matrices against the target above, retaining input/source
+identities and reporting variation, startup and exact/sample coverage. If the target is
+missed, identify and address the measured remaining bottleneck; do not declare completion
+from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
+experimental implementations and task-scoped scaffolding when their comparisons close.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
