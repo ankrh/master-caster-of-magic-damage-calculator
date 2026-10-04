@@ -38,6 +38,7 @@ globalThis.wasmFrontierMeans=function(plan,wasm){
     stateArray(combatHealStateFromUnit(unit)).forEach((value,index)=>
       wasm.frontier_seed_set(side,index,BigInt(value)));
   wasm.frontier_reset();
+  wasm.frontier_profile_reset();
   for(const [side,touch,unit] of [[0,D.aTouchMelee,D.a],
     [1,D.bTouchMelee,D.b]]){
     const active=touch.lifeStealMod!=null,source=unit.dos.healingSource?.battle;
@@ -143,5 +144,6 @@ globalThis.wasmFrontierMeans=function(plan,wasm){
     memoryBytes:wasm.memory.buffer.byteLength,
     allocatedBytes:wasm.frontier_allocated_bytes_get(),
     allocations:wasm.frontier_allocation_count_get(),
-    memoryGrows:wasm.frontier_memory_grow_count_get()};
+    memoryGrows:wasm.frontier_memory_grow_count_get(),
+    profile:[0,1,2].map(i=>Number(wasm.frontier_profile_get(i)))};
 };

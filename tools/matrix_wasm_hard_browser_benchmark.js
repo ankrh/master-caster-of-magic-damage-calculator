@@ -65,7 +65,8 @@ async function main(){
     args:['--enable-precise-memory-info','--js-flags=--expose-gc']});
   try{
     const rows=[];
-    for(const request of cases){
+    for(const request of cases.filter(c=>!process.env.F629_CASE||
+      c.name.includes(process.env.F629_CASE))){
       const page=await browser.newPage();
       const navigationStart=performance.now();
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
@@ -86,7 +87,7 @@ async function main(){
         return {fetchMs,compileMs,instantiateMs,
           linearMemoryBytes:wasm.memory.buffer.byteLength};
       });
-      const result=await page.evaluate(request=>{
+      const result=await page.evaluate(({request,iterations})=>{
         document.getElementById('gameVersion').value='mom_1.31';
         document.getElementById('gameVersion').dispatchEvent(new Event('change'));
         let prepared,setupMs=0,prepareStart;
@@ -123,34 +124,43 @@ async function main(){
         if(plan.tag!=='frontier')throw Error(request.name+' plan '+plan.tag);
         const wasm=benchmarkWasm;
         const runs=[];
-        for(let iteration=0;iteration<2;iteration++){
-          const jsBefore=performance.memory?.usedJSHeapSize??null;
-          let start=performance.now();
-          const js=solveCompactFrontier(plan);
-          const jsMs=performance.now()-start;
-          const jsAfter=performance.memory?.usedJSHeapSize??null;
+        for(let iteration=0;iteration<iterations;iteration++){
+          let js,jsMs,jsBefore,jsAfter,native,wasmMs,wasmBefore,wasmAfter;
+          const runJS=()=>{
+            jsBefore=performance.memory?.usedJSHeapSize??null;
+            const start=performance.now();
+            js=solveCompactFrontier(plan);
+            jsMs=performance.now()-start;
+            jsAfter=performance.memory?.usedJSHeapSize??null;
+          };
+          const runWasm=()=>{
+            wasmBefore=performance.memory?.usedJSHeapSize??null;
+            const start=performance.now();
+            native=wasmFrontierMeans(plan,wasm);
+            wasmMs=performance.now()-start;
+            wasmAfter=performance.memory?.usedJSHeapSize??null;
+          };
+          if(iteration%2===0){runJS();runWasm();}
+          else{runWasm();runJS();}
           if(js.tag!=='exact')throw Error(request.name+' JS '+js.tag+' '+js.reason);
-          const wasmBefore=performance.memory?.usedJSHeapSize??null;
-          start=performance.now();
-          const native=wasmFrontierMeans(plan,wasm);
-          const wasmMs=performance.now()-start;
-          const wasmAfter=performance.memory?.usedJSHeapSize??null;
           const jsMeans=[js.meanDmgToA,js.meanDmgToB];
           const delta=Math.max(...jsMeans.map((value,i)=>Math.abs(value-native.means[i])));
           if(delta>1e-9)throw Error(request.name+' means parity '+
             JSON.stringify({jsMeans,native:native.means,delta}));
-          runs.push({jsMs,wasmMs,jsMeans,wasmMeans:native.means,delta,
+          runs.push({order:iteration%2===0?'JS→WASM':'WASM→JS',
+            jsMs,wasmMs,jsMeans,wasmMeans:native.means,delta,
             jsHeapBefore:jsBefore,jsHeapAfter:jsAfter,
             wasmHeapBefore:wasmBefore,wasmHeapAfter:wasmAfter,
             linearMemoryBytes:native.memoryBytes,
             wasmAllocatedBytes:native.allocatedBytes,
             wasmAllocations:native.allocations,
             wasmMemoryGrows:native.memoryGrows,
+            wasmProfile:native.profile,
             jsArenaBytes:js.arenaBytes??null});
         }
         return {name:request.name,reason:request.reason,setupMs,prepareMs,queryMs,planMs,
           caps:plan.caps,runs};
-      },request);
+      },{request,iterations:Number(process.env.F629_RUNS||4)});
       const row={...result,pageLoadMs,boot};
       rows.push(row);
       console.log(JSON.stringify(row));
