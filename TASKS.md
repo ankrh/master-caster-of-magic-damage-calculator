@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4 | **F624** | Compare equivalent compact JavaScript and WASM ordinary-melee exact prototypes; select the implementation direction from correctness and browser measurements. Needs F623. Category: other. |
 | 5 | **F625** | Extend the selected exact prototype to First Strike, Haste and Fear. Needs F624. Category: other. |
 | 6 | **F626** | Extend exact resolution to non-healing special attacks and riders. Needs F625. Category: other. |
 | 7 | **F627** | Extend exact resolution to Life Steal and healing-dependent continuations. Needs F626. Category: other. |
@@ -153,15 +152,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F624 — Ordinary exact melee: compact JavaScript versus WASM
-
-*Category: other. Needs F623.* Implement equivalent bounded ordinary-melee prototypes
-in compact JavaScript and WASM, including damage caps and terminal separation of opposing
-outcomes. Compare against current exact results, allocations, cold/warm browser timings
-and the full-matrix baseline where the prototype applies. Select the implementation
-direction from measured benefit and correctness; WASM is a candidate, not a presumed win.
-Keep experiments isolated until integration, and retain the current solver as a reference.
 
 ### F625 — First Strike, Haste and Fear
 

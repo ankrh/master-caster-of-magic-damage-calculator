@@ -125,3 +125,28 @@ the plan compiler and explanations in JavaScript; place a selected compact solve
 beside combat resolution, with the script manifest as its sole source list. The
 F624 comparison must measure ordinary melee parity, allocation and cold/warm
 browser cost before choosing JavaScript or WASM.
+
+## F624 measured direction
+
+The isolated `tools/solver_compact_melee_study.js` compiler accepts ordinary MoM 1.31
+melee with no preceding active phase, Haste, First Strike, Fear or touch/area rider.
+It returns `notHandled` for those mechanisms. Both candidate terminals use separate
+damage PMFs, native pending-word arithmetic, starting-HP caps and reached native
+application validation. The full solver remains the reference. Extend the selected
+JavaScript prototype in F625; the WASM terminal provides no measured end-to-end benefit
+at this boundary and adds a separate binary and instance.
+
+On 2026-10-04, Chrome 154 on the i5-9400F, the complete unenchanted 184×184 melee
+matrix had 8,428 eligible cells, 14,217 `notHandled`, 2,955 refused and 8,256
+unsupported. Both terminals matched current exact means on all 8,428 eligible
+cells within 1.1e-14. Single-page, single-thread sums over those eligible cells:
+reference 1.99 s, plan compilation 0.56 s, JS terminal 0.015 s, WASM terminal
+0.014 s; WASM instantiation took 15 ms and its linear memory was 1.06 MiB.
+This is a kernel comparison, not a new six-worker full-matrix latency measurement;
+the comparable production baseline is in `Sampler coverage.md` and
+`Matrix performance baseline.json`. First eligible call after page load took about
+0.2 ms to compile, 0.1 ms in JS and 0.3 ms in WASM at Chrome's 0.1 ms clock
+resolution; immediate repeat took about 0.1 ms to compile and less than one clock
+tick in either terminal. Node heap sampling over 1,000 repeated single-figure
+clicks measured 99.2 MB of reference allocation, 29.9 MB for compile+JS and
+28.2 MB for compile+WASM. These are sampled cumulative bytes, not retained heap.
