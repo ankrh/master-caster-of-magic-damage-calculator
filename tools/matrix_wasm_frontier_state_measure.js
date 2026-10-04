@@ -1057,6 +1057,15 @@ function riderChecks(){
     ['wasmDestructionThrown',{a:{race:'Barbarian',rtbType:'thrown',rtb:1,
       atk:0,abilities:{destruction:0}},
       b:{race:'Barbarian',res:5,hp:5}}],
+    ['poisonRanged',structuredClone(js.PRESETS.poisonRanged)],
+    ['dispelEvilRanged',structuredClone(js.PRESETS.dispelEvilRanged)],
+    ['immolationRangedMoM',structuredClone(js.PRESETS.immolationRangedMoM)],
+    ['blurRangedMissile131',structuredClone(js.PRESETS.blurRangedMissile131)],
+    ['hasteRangedDoubles',structuredClone(js.PRESETS.hasteRangedDoubles)],
+    ['hasteMagicRangedDoublesNoCaster',
+      structuredClone(js.PRESETS.hasteMagicRangedDoublesNoCaster)],
+    ['hasteMagicRangedHeroNoRepeatMoM131',
+      structuredClone(js.PRESETS.hasteMagicRangedHeroNoRepeatMoM131)],
   ];
   const reports=[];
   for(const [name,input] of cases){
@@ -1064,23 +1073,26 @@ function riderChecks(){
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
     const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
     const D=plan.D,touch=D.aTouchShared;
-    if(D.a.thrownType==='none'||touch.lifeStealMod!=null||D.aSharedDoomsB)
+    if((!plan.ranged&&D.a.thrownType==='none')||touch.lifeStealMod!=null||
+      D.aSharedDoomsB)
       throw Error(name+' exceeds non-healing touch ABI');
     const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
     for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
       wasm.frontier_seed_set(side,i,BigInt(v)));
     wasm.frontier_reset();
     [D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,
-      D.b.hp,D.bInvulnBonus,Number(D.aHaste),touch.conventionalKind,
+      D.b.hp,D.bInvulnBonus,Number(plan.ranged?D.aHasteRangedRepeat:D.aHaste),
+      touch.conventionalKind,
       D.bBlurChance].forEach((value,index)=>
       wasm.frontier_attack_set(index,value));
     wasm.frontier_touch_clear();
     [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
       touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
       .forEach((value,index)=>wasm.frontier_touch_set(index,value));
-    wasm.frontier_immolation_enable(Number(!!D.aImm.thrown));
-    if(D.aImm.thrown){
-      const spell=D.aImm.thrown;
+    const areaSpell=plan.ranged?D.aImm.ranged:D.aImm.thrown;
+    wasm.frontier_immolation_enable(Number(!!areaSpell));
+    if(areaSpell){
+      const spell=areaSpell;
       [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
         js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
         Number(!!spell.automatic),Number(!!spell.exit)]
@@ -1115,6 +1127,16 @@ function riderChecks(){
       }
     }
     if(maxDifference>1e-12)throw Error(name+' touch mass mismatch '+maxDifference);
+    if(plan.ranged){
+      const direct=wasm.frontier_direct_means(...plan.caps);
+      if(direct)throw Error(name+' ranged native direct status '+direct);
+      const actualMeans=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+      const wantedMeans=[expected.meanDmgToA,expected.meanDmgToB];
+      const meanDelta=Math.max(...actualMeans.map((value,side)=>
+        Math.abs(value-wantedMeans[side])));
+      if(meanDelta>1e-10)throw Error(name+' ranged means '+
+        JSON.stringify({actualMeans,wantedMeans,meanDelta}));
+    }
     reports.push({name,states:actual.states.size,
       aHist:actual.aHist.size,bHist:actual.bHist.size,maxDifference,
       active:[touch.poisonFail,touch.stoningFail,touch.deathTouchFail,
