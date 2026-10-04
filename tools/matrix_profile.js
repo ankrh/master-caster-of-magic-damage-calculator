@@ -8,6 +8,8 @@
 // No assertions or game expectations. Runtime wrappers collect timing without changing calculation inputs.
 // MATRIX_PROFILE_CPU=1 additionally saves a Chrome main-thread CPU profile in the temp directory.
 // MATRIX_PROFILE_CELLS=1 retains every cell's query/resolve timings, including unsupported queries.
+// MATRIX_PROFILE_VALUES=1 retains every cell's ratio, reason, note and sampled flag for parity checks.
+// MATRIX_PROFILE_QUERY=full serves the full native redraw for a matrix-query counterfactual.
 // MATRIX_PROFILE_DEADLINE_MS overrides the matrix deadline; "exact" disables the fallback.
 // Ranged runs state distance 2. Reopen rebuilds the matrix with fresh workers in the same page;
 // it retains main-thread JIT/data caches, not worker kernels or calculated matrix cells.
@@ -27,6 +29,8 @@ if (workerCount && (!Number.isInteger(Number(workerCount)) || Number(workerCount
 if (batchSize && (!Number.isInteger(Number(batchSize)) || Number(batchSize) < 1)) throw new Error('Invalid batch size');
 const timeoutMs = Number(process.env.MATRIX_PROFILE_TIMEOUT_MS || 600000);
 const retainCells = process.env.MATRIX_PROFILE_CELLS === '1';
+const retainValues = process.env.MATRIX_PROFILE_VALUES === '1';
+const fullQuery = process.env.MATRIX_PROFILE_QUERY === 'full';
 const profileSubcalls = process.env.MATRIX_PROFILE_SUBCALLS === '1';
 const deadline = process.env.MATRIX_PROFILE_DEADLINE_MS;
 if (deadline !== undefined && deadline !== 'exact' && (!Number.isFinite(Number(deadline)) || Number(deadline) < 0)) throw Error('Invalid deadline');
@@ -41,6 +45,7 @@ async function main() {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', filename.endsWith('.js') ? 'application/javascript' : filename.endsWith('.css') ? 'text/css' : 'text/html');
       if (batchSize && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString().replace(/const MATRIX_CELL_BATCH_SIZE = \d+;/, 'const MATRIX_CELL_BATCH_SIZE = ' + Number(batchSize) + ';'));
+      if (fullQuery && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString().replace('}, { matrixMeans: true });', '});'));
       res.end(data);
     });
   });
@@ -61,7 +66,7 @@ async function main() {
     const pageLoadStart = Date.now();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     output.freshPageLoadMs = Date.now() - pageLoadStart;
-    await page.evaluate(({ mode, settings, prefilter, retainCells, profileSubcalls, deadline }) => {
+    await page.evaluate(({ mode, settings, prefilter, retainCells, retainValues, profileSubcalls, deadline }) => {
       if (deadline !== undefined) {
         const originalOptions = matrixCombatOptions;
         matrixCombatOptions = function(...args) {
@@ -138,9 +143,9 @@ async function main() {
             };
           }
           const originalQuery = portResolvePrepared;
-          portResolvePrepared = function(pair) {
+          portResolvePrepared = function(pair,options) {
             const t = performance.now();
-            const result = originalQuery(pair);
+            const result = originalQuery(pair,options);
             const ms = performance.now()-t;
             stats.queryMs += ms; stats.queries++;
             if (!result.supported) stats.unsupportedCells++;
@@ -344,6 +349,8 @@ async function main() {
         p.sampleComputeMs = p.workerSampleMs-p.wasmStartupMs;
         p.dialogVisible = document.getElementById('matrixModal').classList.contains('is-open');
         p.dimensions = [matrixCache.rows.length,matrixCache.defenders.length];
+        if (retainValues) p.cellResults=matrixCache.rows.flatMap(row=>row.cells.map(cell=>
+          [cell.ratio,cell.unsupported,cell.note,cell.sampled]));
         p.slowResolution = p.slowResolution.map(e => ({...e, a:matrixCache.rows[Math.floor(e.cell / matrixCache.defenders.length)].info.label,b:matrixCache.defenders[e.cell % matrixCache.defenders.length].label}));
         p.hardwareConcurrency = navigator.hardwareConcurrency;
         p.workers = p.workerStartupMs.length;
@@ -370,7 +377,7 @@ async function main() {
         window.profile=null;
         return p;
       };
-    }, { mode, settings, prefilter, retainCells, profileSubcalls, deadline });
+    }, { mode, settings, prefilter, retainCells, retainValues, profileSubcalls, deadline });
     output.timeoutSetting=await page.evaluate(()=>matrixCombatOptions('melee').exactTimeoutMs);
     // Let the version selector's queued main-card recalculation finish before timing a matrix.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -410,7 +417,7 @@ async function main() {
         fs.writeFileSync(filename, JSON.stringify(profile));
         console.log('PROFILE CPU file ' + filename);
       }
-      const { longTasks, cellTimings, ...summary } = result;
+      const { longTasks, cellTimings, cellResults, ...summary } = result;
       console.log('PROFILE result ' + JSON.stringify({ ...summary, longTasks: {
         count:longTasks.length, maxMs:Math.max(0,...longTasks), totalMs:longTasks.reduce((a,b)=>a+b,0) } }));
     }

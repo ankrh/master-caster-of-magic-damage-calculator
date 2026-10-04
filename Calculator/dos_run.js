@@ -132,7 +132,21 @@ function dosFinishClick(prepared, options = {}) {
   }
   if (clickable && !unsupported.length) {
     FUN_774FB(g);
-    FUN_6D3EE(g);
+    const visibleDefender = defender.status === bus_Active && defender.Image_Effect !== 5;
+    const distinctSquare = attacker.cgx !== defender.cgx || attacker.cgy !== defender.cgy;
+    // Combat_Click_Grid_Square reads only the clicked grid cell (131:0x6D1B6).
+    // FUN_6D3EE places the visible defender there (131:0x6D653), marks occupied
+    // movement cells 255 (131:0x6D44C), and its path pass cannot overwrite one
+    // (FUN_DC12F, 131:0xDC1D5..0xDC389; 131:0x6D6FD). Matrix means consume only
+    // the published attack facts; traced and ordinary queries run the full redraw.
+    if (options.matrixMeans && !options.trace && !PORT_TRACE.undo && !PORT_TRACE.values
+        && !click.positions && visibleDefender && distinctSquare
+        && g.DGROUP.g_D152 === 0 && g.battlefield.walled !== ST_TRUE) {
+      putStated(g.combat_grid[defender.cgy], 'cell', click.units.b,
+        'matrix:visible active defender occupies the clicked grid square', defender.cgx);
+    } else {
+      FUN_6D3EE(g);
+    }
   }
   let attack = null;
   if (clickable && !unsupported.length) attack = clickOn();
@@ -879,8 +893,9 @@ function portPrepareCards(stateA, stateB, globals, options = {}) {
     b: dosPrepareUnit(stateB, 'b', context, options) };
 }
 
-function portResolvePrepared({ a, b }) {
-  const run = dosMatchPreparedUnits(a, b, { trace: !!(a.traced || b.traced) });
+function portResolvePrepared({ a, b }, options = {}) {
+  const run = dosMatchPreparedUnits(a, b,
+    { trace: !!(a.traced || b.traced), matrixMeans: !!options.matrixMeans });
   if (!run.supported) return run;
   return { supported: true, run, ...dosCombatUnitViews(run) };
 }

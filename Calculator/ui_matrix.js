@@ -299,7 +299,7 @@ self.onmessage = function(e) {
     const pair = portResolvePrepared({
       a: preparations.attackers[Math.floor(cell / preparations.defenders.length)],
       b: preparations.defenders[cell % preparations.defenders.length],
-    });
+    }, { matrixMeans: true });
     if (!pair.supported) {
       reasons[index] = pair.unsupported;
       return null;
