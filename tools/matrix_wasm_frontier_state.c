@@ -571,7 +571,7 @@ static int area_build(const FrontierRow *row,int target){
     a->invulnerability<0||a->invulnerability>1||a->automatic<0||a->automatic>1||
     !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
     a->hit<0||a->hit>1||a->block<0||a->block>1||
-    figures*a->strength>=OUTCOME_CAP||hits>DICE_CAP)return -4;
+    figures*a->strength>=OUTCOME_CAP)return -4;
   if(front<0||hits<=0){
     for(int d=0;d<=a->strength;d++)area_single[d]=0;
     if(a->automatic)area_single[a->strength]=1;

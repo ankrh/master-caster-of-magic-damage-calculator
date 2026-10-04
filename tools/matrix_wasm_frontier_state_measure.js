@@ -130,6 +130,7 @@ console.log(JSON.stringify({gaze:gazeChecks()}));
 console.log(JSON.stringify({signedArea:signedAreaChecks()}));
 console.log(JSON.stringify({immolationArea:immolationAreaChecks()}));
 console.log(JSON.stringify({firstTouch:firstTouchChecks()}));
+console.log(JSON.stringify({integrated:integratedChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -1530,4 +1531,166 @@ function firstTouchChecks(){
   wasm.frontier_touch_clear();wasm.frontier_immolation_enable(0);
   return {states:actual.states.size,aHist:actual.aHist.size,
     bHist:actual.bHist.size,maxDifference};
+}
+
+function integratedChecks(){
+  const names=['poisonTouchBasic','immolationBothSides','blurThrown131',
+    'doomGazeChaosSpawn','blackSleepIncomingMelee','hasteRangedDoubles',
+    'wallOfFireLifeStealHealMoM131','firstStrikeMultiFig',
+    'lifeStealBasic','lifeStealIntegerHitsGazeImmolationMoM131'];
+  const cases=names.map(name=>[name,structuredClone(js.PRESETS[name])]);
+  cases.push(['wasmChimeraGorgons',
+    {aUnitName:'Chimera',bUnitName:'Gorgons'}]);
+  cases.push(['wasmChimeraGorgonsHaste',
+    {aUnitName:'Chimera',bUnitName:'Gorgons',
+      a:{abilities:{haste:true}},b:{abilities:{haste:true}}}]);
+  const reports=[];
+  const setTouch=touch=>{
+    wasm.frontier_touch_clear();
+    [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
+      touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
+      .forEach((value,index)=>wasm.frontier_touch_set(index,value));
+  };
+  const setArea=spell=>{
+    wasm.frontier_immolation_enable(Number(!!spell));
+    if(spell)[spell.attack_strength,js.dosHitChance(0),
+      Math.max(0,spell.defense),js.dosBlockChance(spell.to_block),
+      Number(!!spell.invulnerability),Number(!!spell.automatic),
+      Number(!!spell.exit)]
+      .forEach((value,index)=>wasm.frontier_area_set(index,value));
+  };
+  const setAttack=(source,strength,hit,defense,block,target,
+    inv,haste,kind,blur,automatic)=>{
+    [strength,hit,defense,block,target.hp,inv,Number(haste),kind,blur,
+      Number(automatic)].forEach((value,index)=>
+      wasm.frontier_attack_set(index,value));
+  };
+  const step=(name,phase,status)=>{
+    if(status)throw Error(name+' integrated '+phase+' native status '+status);
+  };
+  for(const [name,input] of cases){
+    const card=js.presetToCardState(name,input,
+      {version:'mom_1.31',origin:'authored'});
+    const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+    if(plan.tag!=='frontier')throw Error(name+' integrated '+plan.tag);
+    const D=plan.D;
+    for(const [side,unit] of [[0,D.a],[1,D.b]])
+      toArray(js.combatHealStateFromUnit(unit)).forEach((value,index)=>
+        wasm.frontier_seed_set(side,index,BigInt(value)));
+    wasm.frontier_reset();
+    for(const [side,touch,unit] of [[0,D.aTouchMelee,D.a],
+      [1,D.bTouchMelee,D.b]]){
+      const active=touch.lifeStealMod!=null,source=unit.dos.healingSource?.battle;
+      [source?.Max_Figures||0,source?source.hits-source.Extra_Hits:0,
+        active?touch.lifeStealRes+touch.lifeStealMod:0,Number(active)]
+        .forEach((value,index)=>wasm.frontier_heal_set(side,index,value));
+    }
+    wasm.frontier_fear_set(Number(D.aFear&&D.bPFear>0),D.bPFear);
+    if(D.aBlackSleep){reports.push({name,skipped:'A Black Sleep'});continue;}
+    if(plan.ranged){
+      const touch=D.aTouchShared;
+      setAttack(0,D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,
+        D.bToBlockVsAShared,D.b,D.bInvulnBonus,D.aHasteRangedRepeat,
+        touch.conventionalKind,D.bBlurChance,D.aSharedDoomsB);
+      setTouch(touch);setArea(D.aImm.ranged);
+      step(name,'ranged',touch.lifeStealMod!=null
+        ?wasm.frontier_step_life(0,1):wasm.frontier_step_touch(0,1));
+      step(name,'direct',wasm.frontier_direct_means(...plan.caps));
+    }else{
+      if(D.a.thrownType!=='none'&&D.a.rtb>0&&!D.aBlackSleep){
+        const touch=D.aTouchShared;
+        setAttack(0,D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,
+          D.bToBlockVsAShared,D.b,D.bInvulnBonus,D.aHaste,
+          touch.conventionalKind,D.bBlurChance,D.aSharedDoomsB);
+        setTouch(touch);setArea(D.aImm.thrown);
+        step(name,'thrown',touch.lifeStealMod!=null
+          ?wasm.frontier_step_life(0,1):wasm.frontier_step_touch(0,1));
+      }
+      for(const side of [0,1]){
+        const unit=side?D.b:D.a,target=side?D.a:D.b;
+        const kill=side?D.bGazeKill:D.aGazeKill;
+        const active=!D.aBlackSleep&&
+          (kill.stoningActive||kill.deathActive||
+            unit.effectiveGazeRanged>0||unit.effectiveDoomGaze>0);
+        if(!active)continue;
+        const touch=js.gazeTouchParams(side?D.bGaze:D.aGaze,true,
+          side?D.bBlackSleep:D.aBlackSleep,false);
+        const def=side?D.aDefVsBShared:D.bDefVsAShared;
+        const block=side?D.aToBlockVsBShared:D.bToBlockVsAShared;
+        const inv=side?D.aInvulnBonus:D.bInvulnBonus;
+        const blur=side?D.aBlurChance:D.bBlurChance;
+        const spell=side?D.bImm.gaze:D.aImm.gaze;
+        setAttack(side,unit.effectiveGazeRanged,unit.toHitRtb,
+          def,block,target,inv,0,touch.conventionalKind,blur,
+          side?D.aBlackSleep:D.bBlackSleep);
+        setTouch(touch);setArea(spell);
+        const heal=unit.dos.healingSource?.battle,hasHeal=touch.lifeStealMod!=null;
+        [heal?.Max_Figures||0,heal?heal.hits-heal.Extra_Hits:0,
+          hasHeal?touch.lifeStealRes+touch.lifeStealMod:0,Number(hasHeal)]
+          .forEach((value,index)=>wasm.frontier_heal_set(side,index,value));
+        [kill.stoningFail,target.hp,2,kill.deathFail,
+          unit.effectiveDoomGaze].forEach((value,index)=>
+          wasm.frontier_kill_set(index,value));
+        step(name,'gaze'+side,wasm.frontier_step_gaze(side,1-side));
+      }
+      if(D.wallOfFire){
+        setArea(D.wallOfFire);
+        step(name,'wall',wasm.frontier_step_area());
+      }
+      if(D.hasFirstStrike){
+        const touch=D.aTouchMelee;
+        setAttack(0,D.a.atk,D.a.toHitMelee,D.bDefVsA,
+          D.bToBlockVsAMelee,D.b,D.bInvulnBonus,0,
+          touch.conventionalKind,D.bBlurChance,D.aMeleeDoomsB);
+        setTouch(touch);setArea(D.aImm.melee);
+        step(name,'first',touch.lifeStealMod!=null
+          ?wasm.frontier_step_first_life():wasm.frontier_step_first());
+      }
+      for(const side of [0,1]){
+        const unit=side?D.b:D.a,target=side?D.a:D.b;
+        const touch=side?D.bTouchMelee:D.aTouchMelee;
+        const spec=[side?(D.bBlackSleep?0:D.b.atk):D.a.atk,
+          unit.toHitMelee,side?D.aDefVsB:D.bDefVsA,
+          side?D.aToBlockVsBMelee:D.bToBlockVsAMelee,target.hp,
+          side?D.aInvulnBonus:D.bInvulnBonus,
+          Number(side?D.bHaste:(!D.hasFirstStrike&&D.aHaste)),
+          touch.conventionalKind,side?D.aBlurChance:D.bBlurChance,
+          Number(side?D.bMeleeDoomsA:D.aMeleeDoomsB)];
+        spec.forEach((value,index)=>
+          wasm.frontier_terminal_attack_set(side,index,value));
+        wasm.frontier_terminal_touch_clear(side);
+        [touch.poisonStr,touch.poisonFail,touch.poisonKind,
+          touch.stoningFail,touch.deathTouchFail,touch.dispelEvilFail,
+          touch.destructionFail].forEach((value,index)=>
+            wasm.frontier_terminal_touch_set(side,index,value));
+        const spell=side?D.bImm.melee:D.aImm.melee;
+        wasm.frontier_terminal_area_enable(side,Number(!!spell));
+        if(spell)[spell.attack_strength,js.dosHitChance(0),
+          Math.max(0,spell.defense),js.dosBlockChance(spell.to_block),
+          Number(!!spell.invulnerability),Number(!!spell.automatic),
+          Number(!!spell.exit)].forEach((value,index)=>
+            wasm.frontier_terminal_area_set(side,index,value));
+        const heal=unit.dos.healingSource?.battle,hasHeal=touch.lifeStealMod!=null;
+        [heal?.Max_Figures||0,heal?heal.hits-heal.Extra_Hits:0,
+          hasHeal?touch.lifeStealRes+touch.lifeStealMod:0,Number(hasHeal)]
+          .forEach((value,index)=>wasm.frontier_heal_set(side,index,value));
+      }
+      const mode=D.hasFirstStrike?(D.aHaste?2:1):0;
+      const heals=D.aTouchMelee.lifeStealMod!=null||
+        D.bTouchMelee.lifeStealMod!=null;
+      step(name,'terminal',heals
+        ?wasm.frontier_terminal_heal_means(...plan.caps,mode)
+        :wasm.frontier_terminal_means(...plan.caps,mode));
+    }
+    const expected=js.solveCompactFrontier(plan);
+    if(expected.tag!=='exact')throw Error(name+' integrated JS '+expected.tag);
+    const actual=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+    const wanted=[expected.meanDmgToA,expected.meanDmgToB];
+    const delta=Math.max(...actual.map((value,side)=>Math.abs(value-wanted[side])));
+    if(delta>1e-10)throw Error(name+' integrated final mean '+
+      JSON.stringify({actual,wanted,delta}));
+    reports.push({name,actual,wanted,delta});
+  }
+  return reports;
 }
