@@ -49,7 +49,8 @@ async function main() {
       if (process.env.MATRIX_PROFILE_DEDUP === '0' && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString()
         .replace('attackers.map(row => sharePreparedFields(row.prepared))', 'attackers.map(row => row.prepared)')
         .replace('defenders.map(row => sharePreparedFields(row.prepared))', 'defenders.map(row => row.prepared)'));
-      if (fullQuery && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString().replace('}, { matrixMeans: true });', '});'));
+      if (fullQuery && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString()
+        .replace('}, { matrixMeans: true });', '}, { matrixMeans: true, clickOracle: true });'));
       res.end(data);
     });
   });

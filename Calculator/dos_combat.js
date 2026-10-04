@@ -1198,7 +1198,8 @@ const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => 
     FUN_6D18C(g, D._combat_total_unit_count - l_32);           // 131:0x6B41B..0x6B422
   }
   // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617. The redraw's
-  // `Image_Effect` and the fill are run at the click, on its squares (`dosFinishClick`, `dos_run.js`).
+  // The direct click derives their clicked-cell result on its stated squares;
+  // `dosFinishClick` retains the redraw and fill as a comparison oracle.
   dosOpaqueCall('screen setup');
   return { ended: -1 };
 });
@@ -1352,9 +1353,9 @@ const FUN_774FB = portRoutine('FUN_774FB', (g) => {
 // continuation makes (00E0:001A 0x1278A, 0318:0020 0x767A0, 0008:0503 0x6DC3), the cast exit's
 // two (131:0x82F61, 0x82F66), the resolver prefix's callees and the screen's calls write no
 // field a ported routine reads except the redraw's: `Image_Effect`, and the two reveal words its
-// `Update_Sees_Illusions` writes. The redraw the port runs at the click rewrites both words and
-// every active unit's `Image_Effect` (`FUN_774FB`, `dosFinishClick`), and a defender that is
-// not active is not clicked, so an earlier redraw's writes reach nothing (F399, *Census of the
+// `Update_Sees_Illusions` writes. The direct click derives the same visibility from the prepared
+// pair; the retained oracle redraw rewrites both words and every active unit's `Image_Effect`
+// (`FUN_774FB`, `dosFinishClick`). A defender that is not active is not clicked, so an earlier redraw's writes reach nothing (F399, *Census of the
 // path's callees*; F509, *The pass `0x774FB`*). The census also finds that
 // `Spell_Resistance_Modifier` (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E,
 // 131:0x9F12D) write nothing.

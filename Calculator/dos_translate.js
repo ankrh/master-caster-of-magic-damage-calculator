@@ -1028,7 +1028,8 @@ function dosUnitTypeTable(version) {
   return DOS_UNIT_TYPE_TABLES[version];
 }
 
-// The combat grid begins unstated; FUN_6D3EE overwrites every cell before the handler reads it.
+// The combat grid begins unstated; the direct click states its target cell. The
+// retained FUN_6D3EE oracle overwrites every cell before the handler reads it.
 function dosNewCombatGrid() {
   return Array.from({ length: COMBAT_GRID_ROWS }, () => {
     const row = dosNewRecord('combat_grid');

@@ -1,10 +1,10 @@
-# F629 matrix query reduction
+# F629 matrix query reduction (historical measurement)
 
 Date: 2026-10-04. Chrome 154.0.8037.93 on an Intel Core i5-9400F 2.90 GHz, full frozen MoM 1.31 matrices with the worker counts shown below. All sampled cells use the fixed 100,000-sample fallback after a 60 ms exact deadline. Each workload ran on a fresh page and again on the same page without completed-cell caching. Query, exact, and sample times below are **summed worker time**; elapsed is Calculate-to-usable-matrix wall time.
 
 `dosFinishClick` occupied 10.36 of 14.25 worker-seconds of default melee query in a temporary timing probe, while prepared-state copying occupied 3.45. Within the click, `FUN_6D3EE` occupied about 10.02 worker-seconds. Its pathfinder `FUN_DC12F` was about 5.41, movement-map setup 1.97, and grid setup 1.68. Temporary timing probes were removed after measurement.
 
-The shipped matrix worker now requests a **means-only query**. It still runs `FUN_774FB`; when a visible active defender occupies a distinct clicked square in open geometry, it writes that derived clicked grid cell directly and calls the ordinary attack handler. `Combat_Click_Grid_Square` reads only that cell. `FUN_6D3EE` places the defender there, blocks occupied movement cells, and cannot replace it with a path marker. Ordinary, traced, city, overlapping, invisible, and vortex cases retain the full redraw. A bounded path-result memo also improved the older query, but the direct path subsumed its measured melee benefit, so it was not retained.
+In this measured revision, the matrix worker requested a **means-only query**. It ran `FUN_774FB`; when a visible active defender occupied a distinct clicked square in open geometry, it wrote that derived clicked grid cell directly and called the ordinary attack handler. `Combat_Click_Grid_Square` reads only that cell. `FUN_6D3EE` places the defender there, blocks occupied movement cells, and cannot replace it with a path marker. Ordinary, traced, city, overlapping, invisible, and vortex cases retained the full redraw. F631 subsequently replaced those production click queries with a direct check for all stated cases while retaining the full port as an oracle. A bounded path-result memo also improved the older query, but the direct path subsumed its measured melee benefit, so it was not retained.
 
 | Full workload | Workers | Fresh / same elapsed ms | Fresh prep ms | Fresh startup ms | Fresh query sum ms | Fresh exact / sample sum ms | Fresh exact / sampled |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

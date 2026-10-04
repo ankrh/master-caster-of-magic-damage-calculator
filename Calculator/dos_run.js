@@ -65,6 +65,59 @@ function dosPrepareNativeUnit(translation) {
   return { g, click, requests: [...overland, ...requests], unsupported };
 }
 
+// The redraw's only click-visible result is whether the defender gets a grid index.
+// With exactly two active units, its illusion scan has at most one opposing witness.
+function dosClickImageEffect(g, unit, other) {
+  if (unit.status !== bus_Active) return unit.Image_Effect;
+  const enchantments = (unit.enchantments | g._UNITS[unit.unit_idx].enchantments) >>> 0;
+  if (!(enchantments & UE_INVISIBILITY) && !(unit.Abilities & UA_INVISIBILITY)) {
+    if (unit.Combat_Effects & (BUE_WARPED_ATTACK | BUE_WARPED_DEFENSE | BUE_WARPED_RESIST)) {
+      return F509_IE_WARPED;
+    }
+    return unit.Combat_Effects & BUE_BLACK_SLEEP ? F509_IE_BLACK_SLEEP : F509_IE_NONE;
+  }
+  const sameSide = unit.controller_idx === other.controller_idx;
+  const seenByIllusions = !sameSide && other.status === bus_Active
+    && !!(other.Attribs_1 & USA_IMMUNITY_ILLUSION);
+  const seenByProximity = !sameSide && other.status === bus_Active
+    && Math.max(Math.abs(unit.cgx - other.cgx), Math.abs(unit.cgy - other.cgy)) < F509_SEEN_RANGE;
+  return seenByIllusions || unit.controller_idx === g.DGROUP.g_C436 || seenByProximity
+    ? F509_IE_INVISIBLE_SEEN : F509_IE_INVISIBLE_HIDDEN;
+}
+
+// FUN_6D3EE's final byte at the defender's square. An active visible defender
+// overwrites a wall mark, and the movement pass cannot overwrite an occupied cell.
+function dosDirectClickedCell(g, attackerIndex, defenderIndex) {
+  const attacker = g.BATTLE_UNIT[attackerIndex];
+  const defender = g.BATTLE_UNIT[defenderIndex];
+  if (attacker.cgx === defender.cgx && attacker.cgy === defender.cgy) return attackerIndex;
+  if (defender.status === bus_Active && defender.Image_Effect !== F509_IE_INVISIBLE_HIDDEN) {
+    return defenderIndex;
+  }
+  if (g.battlefield.walled === ST_TRUE
+      && attacker.controller_idx === g.DGROUP._combat_attacker_player
+      && (attacker.Abilities & UA_WALL_CRUSHER)
+      && Combat_Grid_Cell_Has_City_Wall(g, defender.cgx, defender.cgy) === ST_TRUE) {
+    return CMB_GRID_WALL_CELL;
+  }
+  // The click handler treats either empty grid byte alike. A move target cannot
+  // be the clicked occupied square, even when an invisible unit is omitted.
+  return 254;
+}
+
+function dosDirectClick(g, attackerIndex, defenderIndex) {
+  const attacker = g.BATTLE_UNIT[attackerIndex];
+  const defender = g.BATTLE_UNIT[defenderIndex];
+  putStated(attacker, 'Image_Effect', dosClickImageEffect(g, attacker, defender),
+    'direct click: image effect from the two prepared units');
+  putStated(defender, 'Image_Effect', dosClickImageEffect(g, defender, attacker),
+    'direct click: image effect from the two prepared units');
+  putStated(g.combat_grid[defender.cgy], 'cell',
+    dosDirectClickedCell(g, attackerIndex, defenderIndex),
+    'direct click: clicked cell from visibility and wall state', defender.cgx);
+  return Combat_Click_Grid_Square(g, attackerIndex, defender.cgx, defender.cgy);
+}
+
 function dosFinishClick(prepared, options = {}) {
   const { g, click, unsupported } = prepared;
   if (prepared.entryRefusal) {
@@ -92,7 +145,8 @@ function dosFinishClick(prepared, options = {}) {
       }
     }
   }
-  // The redraw and native fill run from the records at the click (CLAUDE.md, Rulings).
+  // The full port remains available as a comparison oracle. Production queries
+  // read the clicked cell directly from the two prepared records.
   const clickable = !click.positionRefusal && !unsupported.length;
   // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
   const place = pair => {
@@ -103,7 +157,9 @@ function dosFinishClick(prepared, options = {}) {
       putStated(bu, 'cgy', cgy, 'cards:city positions and attack distance');
     }
   };
-  const clickOn = () => Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
+  const clickOn = () => options.clickOracle
+    ? Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy)
+    : dosDirectClick(g, click.units.a, click.units.b);
 // ENGINE-CLAIM[runWallCellArm]
 // PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
 // A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
@@ -118,8 +174,10 @@ function dosFinishClick(prepared, options = {}) {
       if (!clickable || unsupported.length) break;
       const reached = portDryRun(() => {
         place(pair);
-        FUN_774FB(g);
-        FUN_6D3EE(g);
+        if (options.clickOracle) {
+          FUN_774FB(g);
+          FUN_6D3EE(g);
+        }
         const trial = clickOn();
         return !!trial.attack && !trial.attack.refused && !trial.attack.wall;
       });
@@ -130,7 +188,7 @@ function dosFinishClick(prepared, options = {}) {
     }
     place(squares);
   }
-  if (clickable && !unsupported.length) {
+  if (options.clickOracle && clickable && !unsupported.length) {
     FUN_774FB(g);
     const visibleDefender = defender.status === bus_Active && defender.Image_Effect !== 5;
     const distinctSquare = attacker.cgx !== defender.cgx || attacker.cgy !== defender.cgy;
@@ -895,7 +953,8 @@ function portPrepareCards(stateA, stateB, globals, options = {}) {
 
 function portResolvePrepared({ a, b }, options = {}) {
   const run = dosMatchPreparedUnits(a, b,
-    { trace: !!(a.traced || b.traced), matrixMeans: !!options.matrixMeans });
+    { trace: !!(a.traced || b.traced), matrixMeans: !!options.matrixMeans,
+      clickOracle: !!options.clickOracle });
   if (!run.supported) return run;
   return { supported: true, run, ...dosCombatUnitViews(run) };
 }

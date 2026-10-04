@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9 | **F631** | Replace the MoM 1.31 calculator's full-grid click and visibility work with a direct click check. Needs F628. Category: other. |
 | 9.1 | **F632** | Audit unit-type table reads after preparation and remove redundant matrix worker transport where parity permits. Needs F628. Category: other. |
 | 9.2 | **F634** | Move repeated MoM 1.31 matchup queries and compact plan construction into WASM. Needs F631 and F632. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634. Category: other. |
@@ -153,18 +152,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F631 — Direct MoM 1.31 click check
-
-*Category: other. Needs F628.* Derive the clicked target and visibility directly from the two
-prepared units, stated positions and distance, and the relevant city and battlefield flags.
-Replace normal calculator calls to the full visibility redraw, 22×21 combat-grid fill and
-movement pathfinder, including city pair selection, while preserving the game's click admission,
-wall target, melee/ranged choice and refusal reason. Keep the existing ported path as a comparison
-oracle until the direct check matches it for full supported matrices and targeted city-wall,
-gate, hidden-unit, overlapping-square and vortex cases that the calculator can state. Measure
-end-to-end matrix effect and remove obsolete production grid and movement-map work only after
-parity is established.
 
 ### F632 — Unit-type table worker transport
 

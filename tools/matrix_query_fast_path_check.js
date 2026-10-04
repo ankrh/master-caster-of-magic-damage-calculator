@@ -1,4 +1,4 @@
-// INSTRUMENT: compare the matrix clicked-cell shortcut with the full native redraw.
+// INSTRUMENT: compare the direct click with the full native redraw; read by F631/F630 maintainers.
 'use strict';
 const fs=require('fs'),http=require('http'),path=require('path');
 const {chromium}=require('playwright');
@@ -47,17 +47,17 @@ async function main(){
         const context=dosCreatePreparationContext(aState,bState,globals);
         const pair={a:dosPrepareUnit(aState,'a',context),
           b:dosPrepareUnit(bState,'b',context)};
-        const reference=portResolvePrepared(pair);
+        const reference=portResolvePrepared(pair,{clickOracle:true});
         const matrix=portResolvePrepared(pair,{matrixMeans:true});
         const output=x=>JSON.stringify({supported:x.supported,unsupported:x.unsupported,
           a:x.a,b:x.b,attack:x.run?.attack,parameters:x.run?.parameters});
         if(output(reference)!==output(matrix))
           throw Error('Matrix query changed published combat facts: '+fixture.name);
-        if((fixture.walls!=='none'||fixture.range)&&reference.supported){
-          const grid=x=>JSON.stringify({combat:x.run.g.combat_grid,
-            cost:x.run.g.path_cost,reachable:x.run.g.g_D144});
-          if(grid(reference)!==grid(matrix))
-            throw Error('City fixture missed full redraw fallback: '+fixture.name);
+        if(reference.supported){
+          const clicked=x=>x.run.g.combat_grid[x.run.g.BATTLE_UNIT[1].cgy]
+            .cell[x.run.g.BATTLE_UNIT[1].cgx];
+          if(clicked(reference)!==clicked(matrix))
+            throw Error('Direct clicked cell differs from native fill: '+fixture.name);
         }
         if(fixture.range&&reference.supported&&reference.run.g.BATTLE_UNIT[1].Image_Effect!==5)
           throw Error('Visibility fixture did not hide defender');
