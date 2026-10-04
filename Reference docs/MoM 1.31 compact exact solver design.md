@@ -197,3 +197,10 @@ the conditional native category state through ordinary counter and melee.
 Sixteen eligible selected fixture and bounded generated plans matched the
 reference means within 1e-9. Combinations with melee riders, gaze, Wall of
 Fire, Haste, First Strike or Fear remain `notHandled`.
+
+A gaze-only opening can now apply the attacker and defender gaze calls in
+native order, retaining each side's conditional category and damage history
+for the later ordinary pair. Fourteen eligible bounded generated plans matched
+the reference means within 1e-9. The existing gaze fixtures carry additional
+special mechanics, so these generated cases establish reference parity for
+this narrow subset, not executable-backed numerical authority for every gaze.

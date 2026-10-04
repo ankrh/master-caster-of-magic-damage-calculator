@@ -26,6 +26,17 @@ function compileCompactMeleePlan(a, b, version) {
     || D.b.effectiveGazeRanged > 0 || D.b.effectiveDoomGaze > 0
     || D.aGazeKill.stoningActive || D.aGazeKill.deathActive
     || D.bGazeKill.stoningActive || D.bGazeKill.deathActive;
+  if (gaze && !thrown && !D.wallOfFire && !D.aBlackSleep && !D.bBlackSleep
+    && !D.hasFirstStrike && !D.aHaste && !D.bHaste && !D.aFear && !D.bFear
+    && !D.aImm.melee && !D.bImm.melee && !D.aImm.thrown
+    && !special(a.dos.calls.melee) && !special(b.dos.calls.melee)
+    && !D.aTouchShared.placed.lifeSteal
+    && !D.bTouchMelee.placed.lifeSteal
+    && !dosTouchParams(D.bGaze,false).placed.lifeSteal) {
+    if (!caps.every(value => Number.isSafeInteger(value) && value >= 0))
+      return {tag:'notHandled'};
+    return {tag:'gaze', caps, D};
+  }
   if (thrown && !D.wallOfFire && !gaze && !D.aBlackSleep && !D.bBlackSleep
     && !D.hasFirstStrike && !D.aHaste && !D.bHaste && !D.aFear && !D.bFear
     && !D.aImm.melee && !D.bImm.melee && !D.aImm.gaze && !D.bImm.gaze
@@ -88,6 +99,7 @@ function solveCompactMeleeJs(plan, options = {}) {
   if (plan.tag === 'ranged') return solveCompactRanged(plan, options);
   if (plan.tag === 'wall') return solveCompactWall(plan, options);
   if (plan.tag === 'thrown') return solveCompactThrown(plan, options);
+  if (plan.tag === 'gaze') return solveCompactThrown(plan, options);
   if (plan.tag === 'sequence') return solveCompactMeleeSequence(plan, options);
   if (plan.tag !== 'plan') return plan;
   const maxArenaBytes = options.maxArenaBytes ?? 64 * 1024 * 1024;
@@ -131,13 +143,35 @@ function solveCompactThrown(plan, options = {}) {
   }, deadline:options.deadline ?? Infinity, steps:0};
   let result;
   try {
-    const thrown = buildThrownPhase(true, {a:D.a, b:D.b,
+    const phases=[];
+    if (plan.tag==='thrown') phases.push(buildThrownPhase(true, {a:D.a, b:D.b,
       aDoomsB:D.aSharedDoomsB,
       bDefForThrown:D.bDefVsAShared,
       bToBlockVsAShared:D.bToBlockVsAShared,
       bInvulnBonus:D.bInvulnBonus, bBlurChance:D.bBlurChance,
-      aImmSpell:D.aImm.thrown, aTouch:D.aTouchShared, aHaste:false});
-    const frontier = applyDamagePhase(makeCombatFrontier({a:D.a,b:D.b},true),thrown).joint;
+      aImmSpell:D.aImm.thrown, aTouch:D.aTouchShared, aHaste:false}));
+    if (plan.tag==='gaze') {
+      const aActive=D.aGazeKill.stoningActive||D.aGazeKill.deathActive
+        ||D.a.effectiveGazeRanged>0||D.a.effectiveDoomGaze>0;
+      const bActive=D.bGazeKill.stoningActive||D.bGazeKill.deathActive
+        ||D.b.effectiveGazeRanged>0||D.b.effectiveDoomGaze>0;
+      const aGaze=buildAttackerGazePhase(aActive,{a:D.a,b:D.b,
+        aGazeKill:D.aGazeKill,aGazeDoomStrP:Math.max(0,D.a.effectiveDoomGaze||0),
+        bDefForGaze:D.bDefVsAShared,bInvulnBonus:D.bInvulnBonus,
+        bBlurChance:D.bBlurChance,bBlackSleep:false,
+        bToBlockVsAAll:D.bToBlockVsAShared,aImmSpell:D.aImm.gaze,
+        aTouch:gazeTouchParams(D.aGaze,aActive,false,false)});
+      const bGaze=buildDefenderGazePhase(bActive,{a:D.a,b:D.b,
+        bGazeKill:D.bGazeKill,bGazeDoomStrP:Math.max(0,D.b.effectiveDoomGaze||0),
+        aDefForGaze:D.aDefVsBShared,aInvulnBonus:D.aInvulnBonus,
+        aBlurChance:D.aBlurChance,aBlackSleep:false,
+        aToBlockVsBAll:D.aToBlockVsBShared,bImmSpell:D.bImm.gaze,
+        bTouch:gazeTouchParams(D.bGaze,bActive,false,false)});
+      if (aGaze) phases.push(aGaze);
+      if (bGaze) phases.push(bGaze);
+    }
+    let frontier=makeCombatFrontier({a:D.a,b:D.b},true);
+    for (const phase of phases) frontier=applyDamagePhase(frontier,phase).joint;
     const means = [0,0];
     const pending = state => state.pending.reduce((sum,kind) => sum+kind,0);
     const attack = (side, figures) => {
@@ -166,8 +200,10 @@ function solveCompactThrown(plan, options = {}) {
         const after=applyOutcomeDamageToState(path.aState,
           {damage,normalDamage:damage});
         mom131CellApplied(after);
-        means[0]+=path.probability*p*Math.min(caps[0],
-          Math.max(0,pending(after)-pending(path.aState)));
+        const increment=pending(after)-pending(path.aState);
+        eachFrontierMetric(path,'aDamageTaken',(prior,weight) => {
+          means[0]+=weight*p*Math.min(caps[0],Math.max(0,prior+increment));
+        });
         massA+=p;
       }
       for (let damage=0;damage<toB.length;damage++) {
