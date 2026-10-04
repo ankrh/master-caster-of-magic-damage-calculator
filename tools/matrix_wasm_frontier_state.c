@@ -129,6 +129,10 @@ static double area_single[DICE_CAP+1], area_top[DICE_CAP+1];
 typedef struct { int64_t state[10],raw; double probability; } HealPath;
 static HealPath heal_paths[2][HEAL_CAP];
 static int32_t heal_max_figures[2],heal_base_hits[2],heal_eff_res[2];
+static int32_t heal_active[2];
+static HealPath terminal_counter_paths[HEAL_CAP],terminal_first_paths[HEAL_CAP];
+static double terminal_counter_dist[OUTCOME_CAP],terminal_first_dist[OUTCOME_CAP];
+static double terminal_fear_pmf[DICE_CAP+1],terminal_counter_fear[DICE_CAP+1];
 static double life_conventional[OUTCOME_CAP];
 typedef struct {
   int64_t side[2][10];
@@ -488,6 +492,7 @@ void frontier_heal_set(int32_t source,int32_t field,int32_t value){
   if(field==0)heal_max_figures[source]=value;
   else if(field==1)heal_base_hits[source]=value;
   else if(field==2)heal_eff_res[source]=value;
+  else if(field==3)heal_active[source]=value;
 }
 static int heal_path_add(int bank,int *count,const int64_t *state,int64_t raw,double p){
   for(int n=0;n<*count;n++){
@@ -555,6 +560,49 @@ int32_t frontier_step_life(int32_t source,int32_t target){
         int32_t status=frontier_expand_meta(src,dst,before,target,0,&out,
           -1,-1,source,healed->state);
         if(status)return status;
+      }
+    }
+  }
+  return frontier_finish(dst);
+}
+// First Strike with Life Steal writes A's healed source record into each
+// branch, while retaining the one Fear sample for the Haste continuation.
+__attribute__((export_name("frontier_step_first_life")))
+int32_t frontier_step_first_life(void){
+  if(frontier_attack.haste||!heal_active[0]||
+    !__builtin_isfinite(frontier_fear_probability)||
+    frontier_fear_probability<0||frontier_fear_probability>1)return 4;
+  int src=frontier_current,dst=1-src;
+  frontier_begin(dst);
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    for(int i=0;i<10;i++)cell[i]=before->side[0][i];
+    if(cell_first_figures())return 2;
+    int figures=applied[4];if(figures<0)figures=0;
+    int rolled=frontier_fear_active?(int)before->side[1][4]:0;
+    if(figures>DICE_CAP||rolled<0||rolled>DICE_CAP)return 4;
+    binomial(rolled,frontier_fear_probability,fear_pmf);
+    for(int k=0;k<=figures;k++){
+      double draw=0;
+      if(!frontier_fear_active)draw=k==figures?1:0;
+      else for(int failed=0;failed<=rolled;failed++)
+        if((figures-failed>0?figures-failed:0)==k)draw+=fear_pmf[failed];
+      if(draw==0)continue;
+      int count=attack_build(k);
+      if(count<0)return 4;
+      for(int d=0;d<count;d++)life_conventional[d]=attack_dist[d];
+      int heal_count=heal_build(before->side[0],0,k);
+      if(heal_count<0)return heal_count==-4?4:2;
+      for(int h=0;h<heal_count;h++){
+        HealPath *healed=&heal_paths[0][h];
+        for(int d=0;d<count;d++)if(life_conventional[d]>0){
+          FrontierOutcome out={{0,healed->raw,0},
+            draw*healed->probability*life_conventional[d]};
+          out.kind[frontier_attack.kind]+=d;
+          int32_t status=frontier_expand_meta(src,dst,before,1,0,&out,k,
+            (int32_t)before->side[0][4],0,healed->state);
+          if(status)return status;
+        }
       }
     }
   }
@@ -689,6 +737,150 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
           if(shown<0)shown=0;
           if(shown>cap)shown=cap;
           frontier_terminal_mean[target]+=hist->mass*terminal_mix[d]*(double)shown;
+        }
+      }
+    }
+  }
+  return 0;
+}
+static int terminal_heal_build(const int64_t *initial,int side,int figures){
+  if(!heal_active[side]){
+    for(int i=0;i<10;i++)heal_paths[0][0].state[i]=initial[i];
+    heal_paths[0][0].raw=0;heal_paths[0][0].probability=1;
+    return 1;
+  }
+  return heal_build(initial,side,figures);
+}
+static double terminal_fear_weight(int figures,int rolled,int k){
+  if(!frontier_fear_active)return k==figures?1:0;
+  double weight=0;
+  for(int failed=0;failed<=rolled;failed++)
+    if((figures-failed>0?figures-failed:0)==k)
+      weight+=terminal_fear_pmf[failed];
+  return weight;
+}
+static int terminal_add_mean(FrontierRow *row,int target,const int64_t *state,
+  int64_t normal,int64_t undead,int64_t irreversible,double p,int cap){
+  if(p==0)return 0;
+  for(int i=0;i<10;i++)cell[i]=state[i];
+  int64_t old_pending=cell[7]+cell[8]+cell[9];
+  cell_book(normal,undead,irreversible);
+  if(cell_apply())return 2;
+  int64_t shift=cell[7]+cell[8]+cell[9]-old_pending;
+  for(int h=row->hist_head[target];h;h=frontier_hist[frontier_current][h].next){
+    FrontierHist *hist=&frontier_hist[frontier_current][h];
+    int64_t shown=hist->damage+shift;
+    if(shown<0)shown=0;if(shown>cap)shown=cap;
+    frontier_terminal_mean[target]+=hist->mass*p*(double)shown;
+  }
+  return 0;
+}
+// Exact means for the coupled terminal counter→melee exchange with Life Steal
+// on either side. Counter healing changes B before A reads target figures/hits;
+// counter damage is booked against A's pre-strike state. A's Haste repeat
+// rereads figures restored by its first heal. First Strike mode 2 uses its
+// retained Fear draw for one post-counter strike.
+__attribute__((export_name("frontier_terminal_heal_means")))
+int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
+  if(cap_a<0||cap_b<0||mode<0||mode>2||
+    !__builtin_isfinite(frontier_fear_probability)||
+    frontier_fear_probability<0||frontier_fear_probability>1||
+    heal_active[0]<0||heal_active[0]>1||heal_active[1]<0||heal_active[1]>1)
+    return 4;
+  frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
+  for(int n=0;n<frontier_row_count[frontier_current];n++){
+    FrontierRow *row=&frontier_rows[frontier_current][n];
+    for(int i=0;i<10;i++)cell[i]=row->side[1][i];
+    if(cell_apply())return 2;
+    int b_figures=applied[4];
+    int b_rolled=frontier_fear_active?(int)row->side[1][4]:0;
+    if(b_figures>DICE_CAP||b_rolled<0||b_rolled>DICE_CAP)return 4;
+    binomial(b_rolled,frontier_fear_probability,terminal_fear_pmf);
+    for(int kb=0;kb<=b_figures;kb++)
+      terminal_counter_fear[kb]=terminal_fear_weight(b_figures,b_rolled,kb);
+    for(int kb=0;kb<=b_figures;kb++){
+      double fear_b=terminal_counter_fear[kb];
+      if(fear_b==0)continue;
+      frontier_attack=frontier_terminal_attack[1];
+      frontier_attack.hp=(int32_t)row->side[0][6];
+      int b_count=attack_build(kb);
+      if(b_count<0)return 4;
+      for(int d=0;d<b_count;d++)terminal_counter_dist[d]=attack_dist[d];
+      int b_heals=terminal_heal_build(row->side[1],1,
+        kb*(frontier_attack.haste+1));
+      if(b_heals<0)return b_heals==-4?4:2;
+      for(int i=0;i<b_heals;i++)terminal_counter_paths[i]=heal_paths[0][i];
+      for(int bh=0;bh<b_heals;bh++){
+        HealPath bpath=terminal_counter_paths[bh];
+        double b_probability=fear_b*bpath.probability;
+        for(int db=0;db<b_count;db++)if(terminal_counter_dist[db]>0){
+          int64_t regular=frontier_terminal_attack[1].kind==0?db:0;
+          int64_t undead=bpath.raw+
+            (frontier_terminal_attack[1].kind==1?db:0);
+          int status=terminal_add_mean(row,0,row->side[0],regular,undead,0,
+            b_probability*terminal_counter_dist[db],cap_a);
+          if(status)return status;
+        }
+        if(mode==1)continue;
+        for(int i=0;i<10;i++)cell[i]=row->side[0][i];
+        if(cell_apply())return 2;
+        int a_figures=applied[4];
+        if(mode==2){
+          if(row->fear_k<0||row->origin_figs<0)return 4;
+          a_figures=row->fear_k+(int)row->side[0][4]-row->origin_figs;
+          if(a_figures<0)a_figures=0;
+        }
+        int a_rolled=mode==0&&frontier_fear_active?(int)bpath.state[4]:0;
+        if(a_figures>DICE_CAP||a_rolled<0||a_rolled>DICE_CAP)return 4;
+        binomial(a_rolled,frontier_fear_probability,terminal_fear_pmf);
+        for(int ka=0;ka<=a_figures;ka++){
+          double fear_a=mode==2?(ka==a_figures?1:0)
+            :terminal_fear_weight(a_figures,a_rolled,ka);
+          if(fear_a==0)continue;
+          FrontierAttack a_desc=frontier_terminal_attack[0];
+          a_desc.haste=0;a_desc.hp=(int32_t)bpath.state[6];
+          frontier_attack=a_desc;
+          int first_count=attack_build(ka);
+          if(first_count<0)return 4;
+          for(int d=0;d<first_count;d++)terminal_first_dist[d]=attack_dist[d];
+          int first_heals=terminal_heal_build(row->side[0],0,ka);
+          if(first_heals<0)return first_heals==-4?4:2;
+          for(int i=0;i<first_heals;i++)terminal_first_paths[i]=heal_paths[0][i];
+          for(int ah=0;ah<first_heals;ah++){
+            HealPath first=terminal_first_paths[ah];
+            int second_figures=mode==0&&frontier_terminal_attack[0].haste
+              ?ka+(int)first.state[4]-(int)row->side[0][4]:0;
+            if(second_figures<0)second_figures=0;
+            frontier_attack=a_desc;
+            int second_count=attack_build(second_figures);
+            if(second_count<0)return 4;
+            int second_heals=terminal_heal_build(first.state,0,second_figures);
+            if(second_heals<0)return second_heals==-4?4:2;
+            for(int sh=0;sh<second_heals;sh++){
+              HealPath *second=&heal_paths[0][sh];
+              // The counter was pending while A healed. Validate its native
+              // application against the healed A record before finalizing it.
+              for(int db=0;db<b_count;db++)if(terminal_counter_dist[db]>0){
+                for(int i=0;i<10;i++)cell[i]=second->state[i];
+                int64_t regular=frontier_terminal_attack[1].kind==0?db:0;
+                int64_t undead=bpath.raw+
+                  (frontier_terminal_attack[1].kind==1?db:0);
+                cell_book(regular,undead,0);
+                if(cell_apply())return 2;
+              }
+              int64_t raw=first.raw+second->raw;
+              double p=b_probability*fear_a*first.probability*second->probability;
+              for(int d1=0;d1<first_count;d1++)if(terminal_first_dist[d1]>0)
+                for(int d2=0;d2<second_count;d2++)if(attack_dist[d2]>0){
+                  int64_t ordinary=d1+d2;
+                  int64_t regular=a_desc.kind==0?ordinary:0;
+                  int64_t undead=raw+(a_desc.kind==1?ordinary:0);
+                  int status=terminal_add_mean(row,1,bpath.state,regular,
+                    undead,0,p*terminal_first_dist[d1]*attack_dist[d2],cap_b);
+                  if(status)return status;
+                }
+            }
+          }
         }
       }
     }
