@@ -504,7 +504,15 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   matrixActiveRun = run;
   await new Promise((resolve, reject) => {
     const totalCells = attackers.length * defenders.length;
-    const numWorkers = Math.min(navigator.hardwareConcurrency || 4, Math.ceil(totalCells / MATRIX_CELL_BATCH_SIZE));
+    // Six workers keep the exact/sample tail moving when enchantments create hard
+    // melee cells. Ordinary melee and ranged matrices finish sooner with fewer
+    // worker imports and prepared-graph clones on the measured MoM 1.31 host.
+    const anyEnchantment = Object.keys(attackerEnchantments).length > 0
+      || Object.keys(defenderEnchantments).length > 0;
+    const desiredWorkers = opts.version !== 'mom_1.31'
+      ? (navigator.hardwareConcurrency || 4) : isRangedMatrix ? 3 : anyEnchantment ? 6 : 4;
+    const numWorkers = Math.min(navigator.hardwareConcurrency || 4, desiredWorkers,
+      Math.ceil(totalCells / MATRIX_CELL_BATCH_SIZE));
     let nextCell = 0;
     let completedCells = 0;
     let settled = false;
