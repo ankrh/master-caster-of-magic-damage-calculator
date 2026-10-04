@@ -83,7 +83,7 @@ async function main() {
     if (!click.supported) {coverage.unsupported++;continue;}
     coverage.supported++;
     const plan = realm.compileCompactMeleePlan(click.a,click.b,'mom_1.31');
-    coverage[plan.tag === 'plan' ? 'exact' : plan.tag]++;
+    coverage[plan.tag === 'plan' ? 'exact' : plan.tag === 'sequence' ? 'notHandled' : plan.tag]++;
     if (plan.tag !== 'plan') continue;
     const reference = realm.resolveCombat(click.a,click.b,{version:'mom_1.31',outputMode:'means'});
     const js = realm.solveCompactMeleeJs(plan), wr=wasm.solve(plan);

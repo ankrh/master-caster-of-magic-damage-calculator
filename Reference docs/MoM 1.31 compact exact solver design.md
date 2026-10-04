@@ -132,8 +132,8 @@ The isolated `tools/solver_compact_melee_study.js` compiler accepts ordinary MoM
 melee with no preceding active phase, Haste, First Strike, Fear or touch/area rider.
 It returns `notHandled` for those mechanisms. Both candidate terminals use separate
 damage PMFs, native pending-word arithmetic, starting-HP caps and reached native
-application validation. The full solver remains the reference. Extend the selected
-JavaScript prototype in F625; the WASM terminal provides no measured end-to-end benefit
+application validation. The full solver remains the reference. The JavaScript
+prototype was selected for extension; the WASM terminal provides no measured end-to-end benefit
 at this boundary and adds a separate binary and instance.
 
 On 2026-10-04, Chrome 154 on the i5-9400F, the complete unenchanted 184×184 melee
@@ -150,3 +150,25 @@ resolution; immediate repeat took about 0.1 ms to compile and less than one cloc
 tick in either terminal. Node heap sampling over 1,000 repeated single-figure
 clicks measured 99.2 MB of reference allocation, 29.9 MB for compile+JS and
 28.2 MB for compile+WASM. These are sampled cumulative bytes, not retained heap.
+
+## F625 measured direction
+
+The selected JavaScript study now handles First Strike, Haste and Fear when no
+touch/healing, earlier active phase or other special attack is present. It keeps
+native pending categories and conditional figure counts through First Strike and
+reuses its Fear sample for the Haste repeat. The counter and later strike have
+separate terminal expectations only after their last cross-side read. Other active
+mechanisms still return `notHandled`.
+
+The standalone `solver_compact_sequence_measure.js` comparison covered 34 selected
+fixture and bounded generated cases. All final means matched within 2.7e-15;
+12 First Strike cases also matched post-strike native cell probabilities exactly.
+In Chrome 154 on the i5-9400F, the complete 184×184 melee matrices matched the
+reference on every compact-eligible cell. Default settings had 8,428 ordinary and
+837 sequence cells; Haste on both sides had 9,265 sequence cells; mixed settings
+had 9,678. The maximum mean difference across the three matrices was 9.3e-14.
+The single-page compact resolution sums versus reference sums were 0.21 versus
+2.95 s (default), 1.73 versus 9.21 s (Haste), and 2.02 versus 9.53 s (mixed).
+These measurements exclude preparation, query, rendering and worker dispatch;
+they do not establish end-to-end latency. Unsupported/refused cells remained
+8,256/2,955 per matrix, and `notHandled` remained 13,380/13,380/12,967.

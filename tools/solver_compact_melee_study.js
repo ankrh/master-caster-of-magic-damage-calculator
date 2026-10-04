@@ -1,4 +1,4 @@
-// INSTRUMENT: bounded ordinary-melee JS/WASM exact comparison; read by F624 study maintainers.
+// INSTRUMENT: bounded compact melee exact comparison; read by F625 study maintainers.
 'use strict';
 
 // Evaluated after the calculation scripts, in a browser worker or the Node VM.
@@ -11,8 +11,7 @@ function compileCompactMeleePlan(a, b, version) {
   if (D.refusal) return {tag: 'refused', reason: D.refusal, caps};
   const special = call => !!(call && (call.immolation || call.poison
     || call.riders?.length || call.conventional_kind !== DMG_REGULAR));
-  if (D.hasFirstStrike || D.aHaste || D.bHaste || D.aFear || D.bFear
-    || D.aBlackSleep || D.bBlackSleep || D.wallOfFire || D.aImm.melee || D.bImm.melee
+  if (D.aBlackSleep || D.bBlackSleep || D.wallOfFire || D.aImm.melee || D.bImm.melee
     || D.aImm.thrown || D.aImm.gaze || D.bImm.gaze
     || D.a.rtb > 0 && D.a.thrownType !== 'none'
     || D.a.effectiveGazeRanged > 0 || D.a.effectiveDoomGaze > 0
@@ -20,6 +19,11 @@ function compileCompactMeleePlan(a, b, version) {
     || D.aGazeKill.stoningActive || D.aGazeKill.deathActive
     || D.bGazeKill.stoningActive || D.bGazeKill.deathActive
     || special(a.dos.calls.melee) || special(b.dos.calls.melee)) return {tag: 'notHandled'};
+  if (D.hasFirstStrike || D.aHaste || D.bHaste || D.aFear || D.bFear) {
+    if (!caps.every(value => Number.isSafeInteger(value) && value >= 0)) return {tag:'notHandled'};
+    return {tag:'sequence', caps, D,
+      states:[combatHealStateFromUnit(D.a), combatHealStateFromUnit(D.b)]};
+  }
   const states = [combatHealStateFromUnit(D.a), combatHealStateFromUnit(D.b)];
   const attack = (source, target, targetIndex, automatic, defense, block, invuln, blur) => {
     if (source.atk <= 0 || mom131CellAlive(states[targetIndex]) <= 0) return [1];
@@ -53,6 +57,7 @@ function compileCompactMeleePlan(a, b, version) {
 }
 
 function solveCompactMeleeJs(plan, options = {}) {
+  if (plan.tag === 'sequence') return solveCompactMeleeSequence(plan, options);
   if (plan.tag !== 'plan') return plan;
   const maxArenaBytes = options.maxArenaBytes ?? 64 * 1024 * 1024;
   const bytes = 8 * (plan.toA.length + plan.toB.length + 2);
@@ -77,4 +82,154 @@ function solveCompactMeleeJs(plan, options = {}) {
   }
   return {tag: 'exact', meanDmgToA: means[0], meanDmgToB: means[1],
     aRemHP: plan.caps[0], bRemHP: plan.caps[1], arenaBytes: bytes};
+}
+
+// The three linked melee mechanics retain native cells through the last cross-side
+// read. Damage histories are carried separately because the final cap is nonlinear.
+function solveCompactMeleeSequence(plan, options = {}) {
+  const {D, caps} = plan;
+  const maxArenaBytes = options.maxArenaBytes ?? 64 * 1024 * 1024;
+  const deadline = options.deadline;
+  let work = 0, peak = 4096;
+  const checkpoint = () => {
+    if (options.shouldCancel?.()) return 'cancelled';
+    if (deadline !== undefined && performance.now() >= deadline) return 'deadline';
+    return null;
+  };
+  const initialAbort = checkpoint();
+  if (initialAbort) return {tag:'aborted', reason:initialAbort};
+  const attackCache = new Map();
+  const attack = (side, figures) => {
+    if (figures <= 0 || D[side].atk <= 0) return [1];
+    const key = side + '/' + figures;
+    if (attackCache.has(key)) return attackCache.get(key);
+    const source = D[side], target = D[side === 'a' ? 'b' : 'a'];
+    const automatic = side === 'a' ? D.aMeleeDoomsB : D.bMeleeDoomsA;
+    const defense = side === 'a' ? D.bDefVsA : D.aDefVsB;
+    const block = side === 'a' ? D.bToBlockVsAMelee : D.aToBlockVsBMelee;
+    const invuln = side === 'a' ? D.bInvulnBonus : D.aInvulnBonus;
+    const blur = side === 'a' ? D.bBlurChance : D.aBlurChance;
+    const pmf = automatic ? calcDoomDist(figures, source.atk)
+      : calcTotalDamageDist(figures, source.atk, source.toHitMelee,
+        defense, block, target.hp, invuln, blur);
+    let mass = 0;
+    for (const p of pmf) {
+      if (!Number.isFinite(p) || p < 0) throw new Error('Invalid compact melee probability');
+      mass += p;
+    }
+    if (Math.abs(mass - 1) > 1e-9) throw new Error('Compact melee PMF mass is not one');
+    peak += pmf.length * 8;
+    if (peak > maxArenaBytes) throw {compactAbort:'arenaLimit'};
+    attackCache.set(key, pmf);
+    return pmf;
+  };
+  const native = (state, damage) => {
+    const next = damage ? applyOutcomeDamageToState(state,
+      {damage, normalDamage:damage}) : state;
+    mom131CellApplied(next);
+    return next;
+  };
+  const history = (oldState, nextState, previous) => previous
+    + nextState.pending.reduce((sum, value) => sum + value, 0)
+    - oldState.pending.reduce((sum, value) => sum + value, 0);
+  const fear = (figures, rolled, active) => active
+    ? calcUnfearedDist(figures, rolled, D.bPFear)
+    : Array.from({length:Math.max(0, figures)+1}, (_, k) => k === figures ? 1 : 0);
+  const visit = (pmf, fn) => {
+    for (let damage = 0; damage < pmf.length; damage++) {
+      const p = pmf[damage];
+      if (p <= 0) continue;
+      if ((++work & 255) === 0) {
+        const reason = checkpoint();
+        if (reason) throw {compactAbort:reason};
+      }
+      fn(damage, p);
+    }
+  };
+  const means = [0, 0];
+  let mass = 0;
+  const firstStrikeStates = options.traceStages ? new Map() : null;
+  const [a0, b0] = plan.states;
+  try {
+    // First Strike is sequential. Its Fear draw is reused by the Haste repeat.
+    if (D.hasFirstStrike) {
+      const aFigures = Math.max(0, mom131FirstStrikeFigures(a0));
+      const feared = fear(aFigures, b0.record.Cur_Figures, D.aFear && D.bPFear > 0);
+      for (let k = 0; k < feared.length; k++) if (feared[k] > 0) {
+        visit(attack('a', k), (firstDamage, pFirst) => {
+          const bFirst = native(b0, firstDamage);
+          if (firstStrikeStates) {
+            const key = mom131CellStateKey(bFirst);
+            firstStrikeStates.set(key, (firstStrikeStates.get(key) || 0)
+              + feared[k] * pFirst);
+          }
+          const bFigures = mom131CellAlive(bFirst);
+          const bFeared = fear(bFigures, bFirst.record.Cur_Figures, D.aFear);
+          for (let j = 0; j < bFeared.length; j++) if (bFeared[j] > 0) {
+            const counter = D.bHaste ? convolveDists(attack('b', j), attack('b', j))
+              : attack('b', j);
+            const p = feared[k] * pFirst * bFeared[j];
+            let counterMass = 0, counterMean = 0;
+            visit(counter, (counterDamage, pCounter) => {
+              const aCounter = native(a0, counterDamage);
+              counterMean += pCounter * Math.min(caps[0],
+                Math.max(0, history(a0, aCounter, 0)));
+              counterMass += pCounter;
+            });
+            let secondMass = 0, secondMean = 0;
+            if (D.aHaste) {
+              // With touch and healing gated out, the counter changes only A's
+              // pending words. The second strike still reads B's post-FS cell.
+              visit(attack('a', k), (secondDamage, pSecond) => {
+                const bSecond = native(bFirst, secondDamage);
+                secondMean += pSecond * Math.min(caps[1],
+                  Math.max(0, history(b0, bSecond, 0)));
+                secondMass += pSecond;
+              });
+            } else {
+              mom131CellApplied(bFirst);
+              secondMean = Math.min(caps[1], Math.max(0, history(b0, bFirst, 0)));
+              secondMass = 1;
+            }
+            means[0] += p * counterMean * secondMass;
+            means[1] += p * secondMean * counterMass;
+            mass += p * counterMass * secondMass;
+          }
+        });
+      }
+    } else {
+      // Counter and melee are simultaneous: neither pending result changes the
+      // other's source figures. Their independent results can be integrated apart.
+      const sideMean = (side, source, target, activeFear, haste, index) => {
+        const figures = mom131CellAlive(source);
+        const feared = fear(figures, side === 'a' ? target.record.Cur_Figures
+          : source.record.Cur_Figures, activeFear);
+        let sideMass = 0;
+        for (let k = 0; k < feared.length; k++) if (feared[k] > 0) {
+          const pmf = haste ? convolveDists(attack(side, k), attack(side, k)) : attack(side, k);
+          visit(pmf, (damage, p) => {
+            const after = native(target, damage);
+            const probability = feared[k] * p;
+            means[index] += probability * Math.min(caps[index],
+              Math.max(0, history(target, after, 0)));
+            sideMass += probability;
+          });
+        }
+        if (Math.abs(sideMass - 1) > 1e-9) throw new Error('Compact side mass is not one');
+      };
+      sideMean('b', b0, a0, D.aFear, D.bHaste, 0);
+      sideMean('a', a0, b0, D.aFear && D.bPFear > 0, D.aHaste, 1);
+      mass = 1;
+    }
+  } catch (error) {
+    if (error.compactAbort) return {tag:'aborted', reason:error.compactAbort};
+    if (error.combatSupportGap) return {tag:'unsupported', reason:error.message};
+    throw error;
+  }
+  if (Math.abs(mass - 1) > 1e-9) throw new Error('Compact melee terminal mass is not one');
+  const lastAbort = checkpoint();
+  if (lastAbort) return {tag:'aborted', reason:lastAbort};
+  return {tag:'exact', meanDmgToA:means[0], meanDmgToB:means[1],
+    aRemHP:caps[0], bRemHP:caps[1], arenaBytes:peak, transitions:work,
+    ...(firstStrikeStates ? {firstStrikeStates:[...firstStrikeStates]} : {})};
 }

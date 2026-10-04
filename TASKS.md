@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 5 | **F625** | Extend the selected exact prototype to First Strike, Haste and Fear. Needs F624. Category: other. |
 | 6 | **F626** | Extend exact resolution to non-healing special attacks and riders. Needs F625. Category: other. |
 | 7 | **F627** | Extend exact resolution to Life Steal and healing-dependent continuations. Needs F626. Category: other. |
 | 8 | **F628** | Integrate cancellable exact execution with the 100,000-sample worker fallback. Needs F627. Category: other. |
@@ -152,13 +151,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F625 — First Strike, Haste and Fear
-
-*Category: other. Needs F624.* Extend the selected prototype, preserving conditional
-figure counts, reused Fear outcomes, pending categories and phase dependencies. Compare
-intermediate transitions and final means with existing executable-backed fixtures and
-bounded generated cases. Measure gains on the matrix workload as well as individual cells.
 
 ### F626 — Non-healing special attacks
 

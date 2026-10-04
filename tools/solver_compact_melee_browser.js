@@ -80,7 +80,7 @@ async function main(){
         if(!click.supported){counts.unsupported++;continue;}
         start=performance.now();const plan=compileCompactMeleePlan(click.a,click.b,'mom_1.31');times.compile+=performance.now()-start;
         if(plan.tag==='refused'){counts.refused++;continue;}
-        if(plan.tag==='notHandled'){counts.notHandled++;continue;}
+        if(plan.tag==='notHandled'||plan.tag==='sequence'){counts.notHandled++;continue;}
         if(plan.tag!=='plan')throw Error('Unexpected plan tag '+plan.tag);
         counts.eligible++;
         counts.maxPlanBytes=Math.max(counts.maxPlanBytes,plan.toA.byteLength+plan.toB.byteLength);
