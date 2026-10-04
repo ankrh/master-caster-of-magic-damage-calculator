@@ -159,10 +159,16 @@ typedef struct {
   int32_t hist_head[2];
 } FrontierRow;
 typedef struct { int32_t next; int64_t damage; double mass; } FrontierHist;
-static FrontierRow frontier_rows[2][ROW_CAP];
-static FrontierHist frontier_hist[2][HIST_CAP+1];
+static FrontierRow frontier_rows_initial[2][ROW_CAP];
+static FrontierHist frontier_hist_initial[2][HIST_CAP+1];
+static FrontierRow *frontier_rows[2]={frontier_rows_initial[0],frontier_rows_initial[1]};
+static FrontierHist *frontier_hist[2]={frontier_hist_initial[0],frontier_hist_initial[1]};
+static int32_t frontier_row_capacity[2]={ROW_CAP,ROW_CAP};
+static int32_t frontier_hist_capacity[2]={HIST_CAP,HIST_CAP};
 static int32_t frontier_row_count[2], frontier_hist_count[2];
-static int32_t frontier_hash[ROW_HASH_CAP];
+static int32_t frontier_hash_initial[ROW_HASH_CAP];
+static int32_t *frontier_hash=frontier_hash_initial;
+static int32_t frontier_hash_capacity=ROW_HASH_CAP;
 static FrontierOutcome frontier_outcome[OUTCOME_CAP];
 static int64_t frontier_seed_cell[2][10];
 static int32_t frontier_current;
@@ -171,6 +177,46 @@ static int32_t frontier_current;
 static int32_t frontier_capacity_error;
 static int capacity_build_failure(void){frontier_capacity_error=1;return -4;}
 static int capacity_or_descriptor_status(void){return frontier_capacity_error?1:4;}
+extern unsigned char __heap_base;
+static uint32_t frontier_heap_cursor;
+static void *frontier_allocate(uint64_t bytes){
+  if(frontier_heap_cursor==0)
+    frontier_heap_cursor=(uint32_t)(uintptr_t)&__heap_base;
+  uint64_t start=((uint64_t)frontier_heap_cursor+7)&~7ull;
+  uint64_t end=start+bytes;
+  if(end<start||end>UINT32_MAX){frontier_capacity_error=1;return 0;}
+  uint64_t available=(uint64_t)__builtin_wasm_memory_size(0)*65536;
+  if(end>available){
+    uint64_t pages=(end-available+65535)/65536;
+    if(pages>UINT32_MAX||__builtin_wasm_memory_grow(0,(uint32_t)pages)==-1){
+      frontier_capacity_error=1;return 0;
+    }
+  }
+  frontier_heap_cursor=(uint32_t)end;
+  return (void *)(uintptr_t)start;
+}
+static int frontier_grow_rows(int bank,int needed){
+  if(needed<=frontier_row_capacity[bank])return 0;
+  int64_t cap=frontier_row_capacity[bank];
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX){frontier_capacity_error=1;return 1;}
+  FrontierRow *next=frontier_allocate((uint64_t)cap*sizeof(FrontierRow));
+  if(!next)return 1;
+  for(int i=0;i<frontier_row_count[bank];i++)next[i]=frontier_rows[bank][i];
+  frontier_rows[bank]=next;frontier_row_capacity[bank]=(int32_t)cap;
+  return 0;
+}
+static int frontier_grow_hist(int bank,int needed){
+  if(needed<=frontier_hist_capacity[bank])return 0;
+  int64_t cap=frontier_hist_capacity[bank];
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX){frontier_capacity_error=1;return 1;}
+  FrontierHist *next=frontier_allocate(((uint64_t)cap+1)*sizeof(FrontierHist));
+  if(!next)return 1;
+  for(int i=0;i<=frontier_hist_count[bank];i++)next[i]=frontier_hist[bank][i];
+  frontier_hist[bank]=next;frontier_hist_capacity[bank]=(int32_t)cap;
+  return 0;
+}
 __attribute__((export_name("frontier_capacity_error_get")))
 int32_t frontier_capacity_error_get(void){return frontier_capacity_error;}
 
@@ -191,13 +237,28 @@ static int frontier_same(const FrontierRow *a,const FrontierRow *b){
     if(a->side[side][i]!=b->side[side][i])return 0;
   return 1;
 }
+static int frontier_grow_hash(int bank,int needed){
+  if((int64_t)needed*2<frontier_hash_capacity)return 0;
+  if(frontier_hash_capacity>INT32_MAX/2){frontier_capacity_error=1;return 1;}
+  int32_t cap=frontier_hash_capacity*2;
+  int32_t *next=frontier_allocate((uint64_t)cap*sizeof(int32_t));
+  if(!next)return 1;
+  for(int i=0;i<cap;i++)next[i]=0;
+  for(int i=0;i<frontier_row_count[bank];i++){
+    uint32_t slot=frontier_key_hash(&frontier_rows[bank][i])&(cap-1);
+    while(next[slot])slot=(slot+1)&(cap-1);
+    next[slot]=i+1;
+  }
+  frontier_hash=next;frontier_hash_capacity=cap;
+  return 0;
+}
 static int32_t frontier_add_hist(int bank,int row,int side,int64_t damage,double mass){
   FrontierRow *dest=&frontier_rows[bank][row];
   for(int32_t n=dest->hist_head[side];n;n=frontier_hist[bank][n].next){
     FrontierHist *hist=&frontier_hist[bank][n];
     if(hist->damage==damage){hist->mass+=mass;return 0;}
   }
-  if(frontier_hist_count[bank]>=HIST_CAP){frontier_capacity_error=1;return 1;}
+  if(frontier_grow_hist(bank,frontier_hist_count[bank]+1))return 1;
   int32_t n=++frontier_hist_count[bank];
   frontier_hist[bank][n]=(FrontierHist){dest->hist_head[side],damage,mass};
   dest->hist_head[side]=n;
@@ -210,6 +271,15 @@ void frontier_seed_set(int32_t side,int32_t index,int64_t value){
 __attribute__((export_name("frontier_reset")))
 void frontier_reset(void){
   frontier_capacity_error=0;
+  frontier_heap_cursor=(uint32_t)(uintptr_t)&__heap_base;
+  frontier_rows[0]=frontier_rows_initial[0];
+  frontier_rows[1]=frontier_rows_initial[1];
+  frontier_hist[0]=frontier_hist_initial[0];
+  frontier_hist[1]=frontier_hist_initial[1];
+  frontier_row_capacity[0]=frontier_row_capacity[1]=ROW_CAP;
+  frontier_hist_capacity[0]=frontier_hist_capacity[1]=HIST_CAP;
+  frontier_hash=frontier_hash_initial;
+  frontier_hash_capacity=ROW_HASH_CAP;
   frontier_current=0;frontier_row_count[0]=1;frontier_row_count[1]=0;
   frontier_hist_count[0]=0;frontier_hist_count[1]=0;
   FrontierRow *row=&frontier_rows[0][0];
@@ -402,7 +472,7 @@ static int touch_build(int figures,int touch_figures,int target_hp,int *bank){
 static void frontier_begin(int dst){
   frontier_capacity_error=0;
   frontier_row_count[dst]=frontier_hist_count[dst]=0;
-  for(int i=0;i<ROW_HASH_CAP;i++)frontier_hash[i]=0;
+  for(int i=0;i<frontier_hash_capacity;i++)frontier_hash[i]=0;
 }
 static int32_t frontier_expand_meta(int src,int dst,FrontierRow *before,int target,
   int immediate,const FrontierOutcome *out,int32_t fear_k,int32_t origin_figs,
@@ -427,15 +497,18 @@ static int32_t frontier_expand_meta(int src,int dst,FrontierRow *before,int targ
     for(int i=7;i<10;i++)next.side[target][i]=cell[i];
     shift=cell[7]+cell[8]+cell[9]-old_pending;
   }
-  uint32_t slot=frontier_key_hash(&next)&(ROW_HASH_CAP-1);
+  uint32_t slot=frontier_key_hash(&next)&(frontier_hash_capacity-1);
   int32_t index;
   while(frontier_hash[slot]){
     index=frontier_hash[slot]-1;
     if(frontier_same(&frontier_rows[dst][index],&next))break;
-    slot=(slot+1)&(ROW_HASH_CAP-1);
+    slot=(slot+1)&(frontier_hash_capacity-1);
   }
   if(!frontier_hash[slot]){
-    if(frontier_row_count[dst]>=ROW_CAP){frontier_capacity_error=1;return 1;}
+    if(frontier_grow_rows(dst,frontier_row_count[dst]+1)||
+      frontier_grow_hash(dst,frontier_row_count[dst]+1))return 1;
+    slot=frontier_key_hash(&next)&(frontier_hash_capacity-1);
+    while(frontier_hash[slot])slot=(slot+1)&(frontier_hash_capacity-1);
     index=frontier_row_count[dst]++;
     frontier_rows[dst][index]=next;
     frontier_hash[slot]=index+1;
@@ -1287,6 +1360,8 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
 }
 __attribute__((export_name("frontier_count")))
 int32_t frontier_count(void){return frontier_row_count[frontier_current];}
+__attribute__((export_name("frontier_hist_count")))
+int32_t frontier_hist_count_get(void){return frontier_hist_count[frontier_current];}
 __attribute__((export_name("frontier_state_get")))
 int64_t frontier_state_get(int32_t row,int32_t side,int32_t index){
   if(row<0||row>=frontier_row_count[frontier_current]||side<0||side>1||index<0||index>=10)return 0;

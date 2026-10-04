@@ -147,7 +147,29 @@ function capacityChecks(){
   const descriptorFlag=wasm.frontier_capacity_error_get();
   if(descriptor!==4||descriptorFlag!==0)
     throw Error('Invalid attack descriptor was mislabeled as resource abort');
-  return {resource,resourceFlag,descriptor,descriptorFlag};
+  wasm.frontier_reset();
+  const growth=[];
+  for(let bit=0;bit<16;bit++){
+    wasm.frontier_outcome_set(0,0n,0n,0n,.5);
+    wasm.frontier_outcome_set(1,BigInt(1<<bit),0n,0n,.5);
+    const status=wasm.frontier_step(1,0,2);
+    if(status)throw Error('Dynamic frontier growth status '+status+' bit '+bit);
+    const rows=wasm.frontier_count();
+    if(rows!==1<<(bit+1))throw Error('Dynamic frontier row count '+rows);
+    if(bit>=12)growth.push(rows);
+  }
+  if(wasm.frontier_capacity_error_get()!==0)
+    throw Error('Dynamic frontier growth retained a capacity failure');
+  const histories=wasm.frontier_hist_count();
+  if(histories!==131072)throw Error('Dynamic history count '+histories);
+  const allocatedBytes=wasm.memory.buffer.byteLength;
+  wasm.frontier_reset();
+  wasm.frontier_outcome_set(0,0n,0n,0n,1);
+  if(wasm.frontier_step(1,0,1)||wasm.frontier_count()!==1||
+    wasm.frontier_hist_count()!==2||wasm.memory.buffer.byteLength!==allocatedBytes)
+    throw Error('Frontier arena was not reusable after reset');
+  return {resource,resourceFlag,descriptor,descriptorFlag,growth,histories,
+    allocatedBytes};
 }
 
 function frontierChecks(){
