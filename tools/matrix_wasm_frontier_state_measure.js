@@ -851,11 +851,20 @@ function terminalHealingChecks(){
       abilities:{haste:true},dosSpecial:{magnitude:1,flags}},
     b:{race:'Barbarian',figs:2,atk:1,hp:2,dmg:2,res:8,
       abilities:{haste:true},dosSpecial:{magnitude:1,flags}}};
+  const mixedFlags={...flags,poison:true};
+  const mixed={a:{race:'Barbarian',figs:1,atk:1,hp:3,dmg:1,res:5,
+      abilities:{immolation:true},dosSpecial:{magnitude:1,flags:mixedFlags}},
+    b:{race:'Barbarian',figs:1,atk:1,hp:3,dmg:1,res:5,
+      abilities:{immolation:true},dosSpecial:{magnitude:1,flags:mixedFlags}}};
   const reports=[];
   for(const [name,input] of [
     ['lifeStealHasteRestoresFigureMoM131',
       structuredClone(js.PRESETS.lifeStealHasteRestoresFigureMoM131)],
     ['wasmBilateralHealingHaste',dual],
+    ['wasmBilateralHealingPoisonImmolation',mixed],
+    ['wasmBilateralHealingPoisonImmolationHaste',{
+      a:{...mixed.a,abilities:{...mixed.a.abilities,haste:true}},
+      b:{...mixed.b,abilities:{...mixed.b.abilities,haste:true}}}],
   ]){
     const card=js.presetToCardState(name,input,{version:'mom_1.31',origin:'authored'});
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
@@ -876,12 +885,26 @@ function terminalHealingChecks(){
       [source?.Max_Figures||0,source?source.hits-source.Extra_Hits:0,
         active?touch.lifeStealRes+touch.lifeStealMod:0,Number(active)]
         .forEach((value,index)=>wasm.frontier_heal_set(side,index,value));
+      wasm.frontier_terminal_touch_clear(side);
+      [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
+        touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
+        .forEach((value,index)=>
+          wasm.frontier_terminal_touch_set(side,index,value));
+      const spell=side?D.bImm.melee:D.aImm.melee;
+      wasm.frontier_terminal_area_enable(side,Number(!!spell));
+      if(spell)
+        [spell.attack_strength,js.dosHitChance(0),Math.max(0,spell.defense),
+          js.dosBlockChance(spell.to_block),Number(!!spell.invulnerability),
+          Number(!!spell.automatic),Number(!!spell.exit)]
+          .forEach((value,index)=>wasm.frontier_terminal_area_set(side,index,value));
     });
     const specs=[
       [D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,D.b.hp,
-        D.bInvulnBonus,Number(D.aHaste),0],
+        D.bInvulnBonus,Number(D.aHaste),D.aTouchMelee.conventionalKind,
+        D.bBlurChance],
       [D.b.atk,D.b.toHitMelee,D.aDefVsB,D.aToBlockVsBMelee,D.a.hp,
-        D.aInvulnBonus,Number(D.bHaste),0],
+        D.aInvulnBonus,Number(D.bHaste),D.bTouchMelee.conventionalKind,
+        D.aBlurChance],
     ];
     specs.forEach((spec,side)=>spec.forEach((value,index)=>
       wasm.frontier_terminal_attack_set(side,index,value)));
@@ -951,6 +974,10 @@ function terminalHealingChecks(){
         bHist:want.bHist.size,maxDifference};
     }
     reports.push(report);
+  }
+  for(let side=0;side<2;side++){
+    wasm.frontier_terminal_touch_clear(side);
+    wasm.frontier_terminal_area_enable(side,0);
   }
   return reports;
 }

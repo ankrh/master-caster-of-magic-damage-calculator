@@ -149,7 +149,8 @@ static HealPath heal_paths[2][HEAL_CAP];
 static int32_t heal_max_figures[2],heal_base_hits[2],heal_eff_res[2];
 static int32_t heal_active[2];
 static HealPath terminal_counter_paths[HEAL_CAP],terminal_first_paths[HEAL_CAP];
-static double terminal_counter_dist[OUTCOME_CAP],terminal_first_dist[OUTCOME_CAP];
+static FrontierOutcome terminal_counter_outcomes[TOUCH_CAP];
+static FrontierOutcome terminal_first_outcomes[TOUCH_CAP];
 static double terminal_fear_pmf[DICE_CAP+1],terminal_counter_fear[DICE_CAP+1];
 static double life_conventional[OUTCOME_CAP];
 typedef struct {
@@ -1065,6 +1066,31 @@ static int terminal_heal_build(const int64_t *initial,int side,int figures){
   }
   return heal_build(initial,side,figures);
 }
+static int terminal_build_touch(const FrontierRow *row,int source,int target,
+  const int64_t *target_state,int figures,int repeats,int *bank){
+  FrontierAttack save_attack=frontier_attack;
+  FrontierTouch save_touch=frontier_touch;
+  frontier_attack=frontier_terminal_attack[source];
+  frontier_attack.hp=(int32_t)target_state[6];
+  frontier_attack.haste=repeats-1;
+  frontier_touch=frontier_terminal_touch[source];
+  int count=touch_build(figures,figures*repeats,
+    (int)target_state[6],bank);
+  if(count>=0&&figures>0&&frontier_terminal_area_active[source]){
+    FrontierRow area_row=*row;
+    for(int i=0;i<10;i++)area_row.side[target][i]=target_state[i];
+    FrontierArea save_area=frontier_area;
+    int save_active=frontier_immolation_active;
+    frontier_area=frontier_terminal_area[source];
+    frontier_immolation_active=1;
+    count=touch_add_area(&area_row,target,count,bank,repeats);
+    frontier_area=save_area;
+    frontier_immolation_active=save_active;
+  }
+  frontier_attack=save_attack;
+  frontier_touch=save_touch;
+  return count;
+}
 static double terminal_fear_weight(int figures,int rolled,int k){
   if(!frontier_fear_active)return k==figures?1:0;
   double weight=0;
@@ -1115,24 +1141,26 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
     for(int kb=0;kb<=b_figures;kb++){
       double fear_b=terminal_counter_fear[kb];
       if(fear_b==0)continue;
-      frontier_attack=frontier_terminal_attack[1];
-      frontier_attack.hp=(int32_t)row->side[0][6];
-      int b_count=attack_build(kb);
+      int b_bank=0;
+      int b_repeats=frontier_terminal_attack[1].haste+1;
+      int b_count=terminal_build_touch(row,1,0,row->side[0],kb,b_repeats,
+        &b_bank);
       if(b_count<0)return 4;
-      for(int d=0;d<b_count;d++)terminal_counter_dist[d]=attack_dist[d];
+      for(int d=0;d<b_count;d++)
+        terminal_counter_outcomes[d]=touch_outcomes[b_bank][d];
       int b_heals=terminal_heal_build(row->side[1],1,
-        kb*(frontier_attack.haste+1));
+        kb*b_repeats);
       if(b_heals<0)return b_heals==-4?4:2;
       for(int i=0;i<b_heals;i++)terminal_counter_paths[i]=heal_paths[0][i];
       for(int bh=0;bh<b_heals;bh++){
         HealPath bpath=terminal_counter_paths[bh];
         double b_probability=fear_b*bpath.probability;
-        for(int db=0;db<b_count;db++)if(terminal_counter_dist[db]>0){
-          int64_t regular=frontier_terminal_attack[1].kind==0?db:0;
-          int64_t undead=bpath.raw+
-            (frontier_terminal_attack[1].kind==1?db:0);
-          int status=terminal_add_mean(row,0,row->side[0],regular,undead,0,
-            b_probability*terminal_counter_dist[db],cap_a);
+        for(int db=0;db<b_count;db++)
+          if(terminal_counter_outcomes[db].probability>0){
+          FrontierOutcome *bout=&terminal_counter_outcomes[db];
+          int status=terminal_add_mean(row,0,row->side[0],bout->kind[0],
+            bout->kind[1]+bpath.raw,bout->kind[2],
+            b_probability*bout->probability,cap_a);
           if(status)return status;
         }
         if(mode==1)continue;
@@ -1151,12 +1179,12 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
           double fear_a=mode==2?(ka==a_figures?1:0)
             :terminal_fear_weight(a_figures,a_rolled,ka);
           if(fear_a==0)continue;
-          FrontierAttack a_desc=frontier_terminal_attack[0];
-          a_desc.haste=0;a_desc.hp=(int32_t)bpath.state[6];
-          frontier_attack=a_desc;
-          int first_count=attack_build(ka);
+          int first_bank=0;
+          int first_count=terminal_build_touch(row,0,1,bpath.state,ka,1,
+            &first_bank);
           if(first_count<0)return 4;
-          for(int d=0;d<first_count;d++)terminal_first_dist[d]=attack_dist[d];
+          for(int d=0;d<first_count;d++)
+            terminal_first_outcomes[d]=touch_outcomes[first_bank][d];
           int first_heals=terminal_heal_build(row->side[0],0,ka);
           if(first_heals<0)return first_heals==-4?4:2;
           for(int i=0;i<first_heals;i++)terminal_first_paths[i]=heal_paths[0][i];
@@ -1165,8 +1193,9 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
             int second_figures=mode==0&&frontier_terminal_attack[0].haste
               ?ka+(int)first.state[4]-(int)row->side[0][4]:0;
             if(second_figures<0)second_figures=0;
-            frontier_attack=a_desc;
-            int second_count=attack_build(second_figures);
+            int second_bank=0;
+            int second_count=terminal_build_touch(row,0,1,bpath.state,
+              second_figures,1,&second_bank);
             if(second_count<0)return 4;
             int second_heals=terminal_heal_build(first.state,0,second_figures);
             if(second_heals<0)return second_heals==-4?4:2;
@@ -1174,23 +1203,27 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
               HealPath *second=&heal_paths[0][sh];
               // The counter was pending while A healed. Validate its native
               // application against the healed A record before finalizing it.
-              for(int db=0;db<b_count;db++)if(terminal_counter_dist[db]>0){
+              for(int db=0;db<b_count;db++)
+                if(terminal_counter_outcomes[db].probability>0){
                 for(int i=0;i<10;i++)cell[i]=second->state[i];
-                int64_t regular=frontier_terminal_attack[1].kind==0?db:0;
-                int64_t undead=bpath.raw+
-                  (frontier_terminal_attack[1].kind==1?db:0);
-                cell_book(regular,undead,0);
+                FrontierOutcome *bout=&terminal_counter_outcomes[db];
+                cell_book(bout->kind[0],bout->kind[1]+bpath.raw,
+                  bout->kind[2]);
                 if(cell_apply())return 2;
               }
               int64_t raw=first.raw+second->raw;
               double p=b_probability*fear_a*first.probability*second->probability;
-              for(int d1=0;d1<first_count;d1++)if(terminal_first_dist[d1]>0)
-                for(int d2=0;d2<second_count;d2++)if(attack_dist[d2]>0){
-                  int64_t ordinary=d1+d2;
-                  int64_t regular=a_desc.kind==0?ordinary:0;
-                  int64_t undead=raw+(a_desc.kind==1?ordinary:0);
-                  int status=terminal_add_mean(row,1,bpath.state,regular,
-                    undead,0,p*terminal_first_dist[d1]*attack_dist[d2],cap_b);
+              for(int d1=0;d1<first_count;d1++)
+                if(terminal_first_outcomes[d1].probability>0)
+                for(int d2=0;d2<second_count;d2++)
+                  if(touch_outcomes[second_bank][d2].probability>0){
+                  FrontierOutcome *first_out=&terminal_first_outcomes[d1];
+                  FrontierOutcome *second_out=&touch_outcomes[second_bank][d2];
+                  int status=terminal_add_mean(row,1,bpath.state,
+                    first_out->kind[0]+second_out->kind[0],
+                    raw+first_out->kind[1]+second_out->kind[1],
+                    first_out->kind[2]+second_out->kind[2],
+                    p*first_out->probability*second_out->probability,cap_b);
                   if(status)return status;
                 }
             }
