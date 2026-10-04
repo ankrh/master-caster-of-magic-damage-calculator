@@ -944,9 +944,12 @@ select:disabled[data-tooltip] {
   max-height: 320px;
 }
 .matrix-table-wrap.is-loading {
-  opacity: 0.4;
-  pointer-events: none;
-  transition: opacity 0.1s ease-in;
+  cursor: progress;
+}
+.matrix-progress {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 .matrix-name-filter-box {
   display: flex;
@@ -1104,6 +1107,13 @@ select:disabled[data-tooltip] {
 .matrix-table td.matrix-cell-unsupported {
   color: var(--muted);
   font-weight: 400;
+}
+.matrix-table td.matrix-cell-pending {
+  color: var(--muted);
+  font-weight: 400;
+}
+.matrix-table td.matrix-cell-refused {
+  box-shadow: inset 0 0 0 2px var(--border);
 }
 .modal-placeholder {
   color: var(--muted);

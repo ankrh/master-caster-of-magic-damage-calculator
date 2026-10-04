@@ -382,6 +382,11 @@ async function main() {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         clearInterval(timer);
         p.totalMs = performance.now()-p.start;
+        p.displayTiming = { ...matrixDisplayTiming };
+        p.firstUsefulMs = p.displayTiming.firstResultMs === null ? null
+          : p.displayTiming.firstResultMs + p.buildStart - p.start;
+        p.completeUsableMs = p.displayTiming.completeMs === null ? null
+          : p.displayTiming.completeMs + p.buildStart - p.start;
         p.preparationMs = p.firstWorkerAt-p.buildStart;
         p.workerStartupElapsedMs = p.lastWorkerReadyAt-p.firstWorkerAt;
         p.buildMs = p.buildEnd-p.buildStart;

@@ -7,6 +7,48 @@ const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = 
 // --- Matrix drawers ---
 const MATRIX_ROSTER_LIMIT = 40;
 
+test('matrix publishes pending cells, batches, and progress before completion', async ({ page }) => {
+  const errors = await openCalculator(page);
+  const report = await page.evaluate(async () => {
+    ensureMatrixPropertyStateLoaded();
+    const originalRows = predefinedMatrixUnitRows;
+    predefinedMatrixUnitRows = (...args) => originalRows(...args)
+      .slice(0, 16);
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
+    matrixPropertyState.exactTimeoutMs = 0;
+    const progress = document.getElementById('matrixProgress');
+    const observations = [];
+    const record = () => observations.push({
+      progress: progress.textContent,
+      pending: document.querySelectorAll('.matrix-cell-pending').length,
+      rendered: document.querySelectorAll('#matrixTableWrap tbody td').length,
+      order: [...document.querySelectorAll('#matrixTableWrap tbody tr')]
+        .map(row => Number(row.dataset.atkIdx)),
+      expectedOrder: matrixCache ? currentMatrixView().matrixRows.map(row => row.attackerIndex) : [],
+    });
+    const observer = new MutationObserver(record);
+    observer.observe(document.getElementById('matrixTableWrap'),
+      { childList: true, subtree: true, characterData: true, attributes: true });
+    observer.observe(progress, { childList: true, characterData: true });
+    await renderMatrixSnapshot();
+    observer.disconnect();
+    record();
+    return { observations, timing: matrixDisplayTiming,
+      states: [...document.querySelectorAll('#matrixTableWrap tbody td')]
+        .map(cell => cell.className) };
+  });
+  expect(report.observations.some(s => s.progress === '0 / 289 cells' && s.pending === 289)).toBe(true);
+  expect(report.observations.some(s => s.progress === '256 / 289 cells' && s.pending === 33)).toBe(true);
+  const partial = report.observations.find(s => s.progress === '256 / 289 cells' && s.pending === 33);
+  expect(partial.order).toEqual(partial.expectedOrder);
+  expect(report.observations.at(-1).progress).toBe('289 / 289 cells');
+  expect(report.observations.at(-1).pending).toBe(0);
+  expect(report.timing.firstResultMs).toBeGreaterThan(0);
+  expect(report.timing.completeMs).toBeGreaterThan(report.timing.firstResultMs);
+  expect(report.states.every(state => !state.includes('matrix-cell-pending'))).toBe(true);
+  expectNoConsoleErrors(errors);
+});
+
 test('matrix deadline fallback is repeatable, marked, persisted and reusable', async ({ page }) => {
   test.setTimeout(90000);
   const errors = await openCalculator(page);
@@ -593,7 +635,7 @@ test('matrix cell batches retain identities out of order and reject failed trans
   const report = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 });
     const version = document.getElementById('gameVersion').value;
-    unitDatabases[version] = unitDatabases[version].slice(0, 5);
+    unitDatabases[version] = unitDatabases[version].slice(0, 23);
     const NativeWorker = Worker;
     const workers = [];
     const arrivals = [];
@@ -617,6 +659,7 @@ test('matrix cell batches retain identities out of order and reject failed trans
             reasons: Array.from({ length: message.count }, (_, i) => ['reason ' + (message.start + i)]),
             notes: Array.from({ length: message.count }, (_, i) => 'note ' + (message.start + i)),
             sampled: new Array(message.count).fill(false),
+            refused: new Array(message.count).fill(false),
           } });
         }, message.start === 0 ? 30 : 0);
       }

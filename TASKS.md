@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 9.2 | **F634** | Move repeated MoM 1.31 matchup queries and compact plan construction into WASM. Needs F631 and F632. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634. Category: other. |
-| 9.4 | **F633** | Show matrix cells and progress as worker batches finish, sorting completed rows during calculation. Needs F628. Category: other. |
 | 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634 and F635. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -171,15 +170,6 @@ and use a common dynamic work queue where compact transport permits it. Preserve
 fresh-input behavior and matrix results; measure startup, first-result and complete-matrix time
 on the available host and report limits of the core-count heuristic rather than tuning separate
 counts to one machine.
-
-### F633 — Progressive matrix display
-
-*Category: other. Needs F628.* Show the matrix with pending cells while workers calculate, apply
-completed batches without rebuilding the whole table each time, and show a simple completed/total
-progress indicator. Keep pending, refused, unsupported, exact and sampled states distinct. Sort
-finished attacker rows among themselves as they complete while unfinished rows remain visible;
-retain dynamic work balancing for difficult cells. Preserve cancellation, filters, tooltips and
-cell clicks, and measure both first useful results and complete-matrix latency.
 
 ### F629 — End-to-end optimization and deadline retuning
 

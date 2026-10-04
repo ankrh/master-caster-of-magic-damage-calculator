@@ -3,6 +3,10 @@
 // table, its CSV export and the modal.
 
 async function renderMatrixSnapshot() {
+  const displayRun = {};
+  matrixDisplayRun = displayRun;
+  const startedAt = performance.now();
+  matrixDisplayTiming = { firstResultMs: null, completeMs: null };
   const titleEl = document.getElementById('matrixTitle');
   const noteEl = document.querySelector('.matrix-modal-note');
   const versionEl = document.getElementById('matrixVersion');
@@ -26,25 +30,42 @@ async function renderMatrixSnapshot() {
   const attackerEnchantments = matrixEnchantmentRows('a');
   const defenderEnchantments = matrixEnchantmentRows('b');
   const wrap = document.getElementById('matrixTableWrap');
-  matrixLoadingCount += 1;
   if (wrap) wrap.classList.add('is-loading');
   try {
-    matrixCache = await buildMatrixCache(attackerEnchantments, defenderEnchantments, activeMatrixMode);
-    renderMatrixTable();
+    await buildMatrixCache(attackerEnchantments, defenderEnchantments, activeMatrixMode, {
+      ready(cache) {
+        if (matrixDisplayRun !== displayRun) return;
+        matrixCache = cache;
+        renderMatrixTable();
+        updateMatrixProgress(0, cache.rows.length * cache.defenders.length);
+      },
+      batch(changedCells, completed, total) {
+        if (matrixDisplayRun !== displayRun) return;
+        if (matrixDisplayTiming && matrixDisplayTiming.firstResultMs === null)
+          matrixDisplayTiming.firstResultMs = performance.now() - startedAt;
+        updateMatrixCells(changedCells);
+        updateMatrixProgress(completed, total);
+      },
+    });
+    if (matrixDisplayRun !== displayRun) return false;
+    if (document.getElementById('matrixSortDefenders')?.checked) renderMatrixTable();
+    if (matrixDisplayTiming) matrixDisplayTiming.completeMs = performance.now() - startedAt;
     return true;
   } catch (error) {
     if (error.matrixCancelled) return false;
     throw error;
   } finally {
-    matrixLoadingCount -= 1;
-    if (wrap && matrixLoadingCount <= 0) {
-      matrixLoadingCount = 0;
-      wrap.classList.remove('is-loading');
-    }
+    if (matrixDisplayRun === displayRun && wrap) wrap.classList.remove('is-loading');
   }
 }
 
-let matrixLoadingCount = 0;
+let matrixDisplayRun = null;
+let matrixDisplayTiming = null;
+
+function updateMatrixProgress(completed, total) {
+  const progress = document.getElementById('matrixProgress');
+  if (progress) progress.textContent = `${completed} / ${total} cells`;
+}
 
 function selectedUnitLabel(prefix) {
   const searchEl = document.getElementById(prefix + 'UnitSearch');
@@ -263,7 +284,7 @@ let activeMatrixMode = 'melee';
 let matrixWorkerBlobUrl = null;
 let closeMatrixModal = null;
 let matrixActiveRun = null;
-const MATRIX_CELL_BATCH_SIZE = 8;
+const MATRIX_CELL_BATCH_SIZE = 256;
 
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
@@ -294,6 +315,7 @@ self.onmessage = function(e) {
   const reasons = new Array(count).fill(null);
   const notes = new Array(count).fill(null);
   const sampled = new Array(count).fill(false);
+  const refused = new Array(count).fill(false);
   const ratios = Array.from({ length: count }, (_, index) => {
     const cell = start + index;
     const pair = portResolvePrepared({
@@ -305,6 +327,7 @@ self.onmessage = function(e) {
       return null;
     }
     const { refusal, exchange } = pair.a.dos;
+    refused[index] = !!refusal;
     notes[index] = refusal ? refusal.message
       : exchange && exchange.ranged !== isRanged ? exchange.message : null;
     const plan = compileCompactFrontierPlan(pair.a, pair.b, opts.version);
@@ -327,6 +350,7 @@ self.onmessage = function(e) {
         result = solveCompactFrontier(plan, exactOptions);
       }
     } else if (plan.tag === 'refused') {
+      refused[index] = true;
       result = {meanDmgToA:0, meanDmgToB:0,
         aRemHP:plan.caps[0], bRemHP:plan.caps[1]};
     } else if (plan.tag === 'notHandled') {
@@ -364,7 +388,7 @@ self.onmessage = function(e) {
     if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
     return pctToDefender / pctToAttacker;
   });
-  self.postMessage({ start, count, ratios, reasons, notes, sampled });
+  self.postMessage({ start, count, ratios, reasons, notes, sampled, refused });
 };
 `;
 
@@ -382,7 +406,7 @@ function matrixWorkerSource() {
 // A cell the port does not execute has no ratio; the sort keys and means read the numbered
 // cells only.
 function numberedRatios(values) {
-  return values.filter(value => value !== null);
+  return values.filter(value => value != null);
 }
 
 function cappedLog10Ratio(value) {
@@ -406,7 +430,7 @@ function meleeMatrixAttackerSortKey(cells, defenderIndexes) {
 function meleeMatrixDefenderSortKey(rows, defenderIndex) {
   return meleeMatrixSortKey(numberedRatios(rows.map(row => {
     const attackerRatio = row.cells[defenderIndex].ratio;
-    if (attackerRatio === null) return null;
+    if (attackerRatio == null) return null;
     return attackerRatio > 0 ? 1 / attackerRatio : Infinity;
   })));
 }
@@ -436,7 +460,7 @@ function compareMeleeMatrixSortKeys(a, b) {
 }
 
 function numericMeleeMatrixCsvValue(ratio) {
-  if (ratio === null) return '';
+  if (ratio == null) return '';
   if (Number.isFinite(ratio)) return ratio.toPrecision(3);
   return '1e99';
 }
@@ -458,7 +482,7 @@ function matrixCombatOptions(matrixMode) {
   };
 }
 
-async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matrixMode) {
+async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matrixMode, display = {}) {
   if (matrixActiveRun) matrixActiveRun.cancel();
   const opts = matrixCombatOptions(matrixMode);
   const { version } = opts;
@@ -487,10 +511,27 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     || !row.prepared.supported || (dosConventionalRangedType(row.prepared.battle.ranged_type)
       && row.prepared.battle.ranged > 0));
 
-  const rowRatios = attackers.map(() => new Array(defenders.length));
-  const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
-  const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
-  const rowSampled = attackers.map(() => new Array(defenders.length).fill(false));
+  const rows = attackers.map((attackerInfo, attackerIndex) => ({
+    attackerIndex,
+    info: attackerInfo,
+    completedCells: 0,
+    cells: defenders.map((_, defenderIndex) => ({
+      defenderIndex,
+      ratio: undefined,
+      unsupported: null,
+      note: null,
+      sampled: false,
+      refused: false,
+    })),
+  }));
+  const cache = {
+    allAttackerIndexes: attackers.map((_, i) => i),
+    allDefenderIndexes: defenders.map((_, i) => i),
+    rows,
+    defenders,
+    mode: matrixMode,
+  };
+  if (display.ready) display.ready(cache);
   // The native loader has already used the complete unit-type table. Matchup queries
   // and healing rebuilds read the selected rows carried by each preparation, so workers
   // need neither the decoded roster nor its raw bytes.
@@ -610,21 +651,28 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           try {
             if (settled) return;
             if (e.data.type === 'ready') { dispatchNext(worker); return; }
-            const { start, count, ratios, reasons, notes, sampled } = e.data;
+            const { start, count, ratios, reasons, notes, sampled, refused } = e.data;
             if (!worker.pendingBatch || start !== worker.pendingBatch.start || count !== worker.pendingBatch.count
-                || ratios.length !== count || reasons.length !== count || notes.length !== count || sampled.length !== count) {
+                || ratios.length !== count || reasons.length !== count || notes.length !== count
+                || sampled.length !== count || refused.length !== count) {
               throw new Error('Matrix worker returned an unexpected cell batch.');
             }
             worker.pendingBatch = null;
+            const changedCells = [];
             for (let i = 0; i < count; i++) {
               const row = Math.floor((start + i) / defenders.length);
               const col = (start + i) % defenders.length;
-              rowRatios[row][col] = ratios[i];
-              rowReasons[row][col] = reasons[i];
-              rowNotes[row][col] = notes[i];
-              rowSampled[row][col] = sampled[i];
+              const cell = rows[row].cells[col];
+              cell.ratio = ratios[i];
+              cell.unsupported = reasons[i];
+              cell.note = notes[i];
+              cell.sampled = sampled[i];
+              cell.refused = refused[i];
+              rows[row].completedCells++;
+              changedCells.push({ row, col });
             }
             completedCells += count;
+            if (display.batch) display.batch(changedCells, completedCells, totalCells);
             if (completedCells === totalCells) {
               settled = true;
               workers.forEach(w => w.terminate());
@@ -652,25 +700,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     } catch (error) { fail(error); }
   });
 
-  const rows = attackers.map((attackerInfo, attackerIndex) => ({
-    attackerIndex,
-    info: attackerInfo,
-    cells: defenders.map((_, defenderIndex) => ({
-      defenderIndex,
-      ratio: rowRatios[attackerIndex][defenderIndex],
-      unsupported: rowReasons[attackerIndex][defenderIndex],
-      note: rowNotes[attackerIndex][defenderIndex],
-      sampled: rowSampled[attackerIndex][defenderIndex],
-    })),
-  }));
-
-  return {
-    allAttackerIndexes: attackers.map((_, i) => i),
-    allDefenderIndexes: defenders.map((_, i) => i),
-    rows,
-    defenders,
-    mode: matrixMode,
-  };
+  return cache;
 }
 
 function matrixNameFilterTerms(id) {
@@ -694,6 +724,59 @@ function escHtmlAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function matrixCellPresentation(cell, mode) {
+  if (cell.ratio === undefined) return { className: 'matrix-cell matrix-cell-pending',
+    text: '…', tooltip: 'Pending calculation', background: '', color: '' };
+  if (cell.ratio === null) return { className: 'matrix-cell matrix-cell-unsupported',
+    text: '—', tooltip: 'Not computed: ' + (cell.unsupported || []).join('; '),
+    background: '', color: '' };
+  const color = (mode === 'ranged' ? rangedMatrixCellColor : meleeMatrixCellColor)(cell.ratio);
+  return { className: 'matrix-cell' + (cell.refused ? ' matrix-cell-refused' : '')
+      + (cell.sampled ? ' matrix-cell-sampled' : ' matrix-cell-exact'),
+    text: (cell.sampled ? '≈' : '') + formatMatrixRatioValue(cell.ratio, mode),
+    tooltip: cell.note || '', background: color.background, color: color.textColor };
+}
+
+function applyMatrixCellElement(element, cell, mode) {
+  const view = matrixCellPresentation(cell, mode);
+  element.className = view.className;
+  element.textContent = view.text;
+  element.style.backgroundColor = view.background;
+  element.style.color = view.color;
+  if (view.tooltip) element.dataset.tooltip = view.tooltip;
+  else delete element.dataset.tooltip;
+}
+
+let matrixRenderedCells = null;
+let matrixRenderedRows = null;
+
+function updateMatrixCells(changedCells) {
+  if (!matrixCache || !matrixRenderedCells) return;
+  const completedRows = new Set();
+  for (const { row, col } of changedCells) {
+    const element = matrixRenderedCells.get(`${row}:${col}`);
+    if (element) applyMatrixCellElement(element, matrixCache.rows[row].cells[col], matrixCache.mode);
+    if (matrixCache.rows[row].completedCells === matrixCache.defenders.length)
+      completedRows.add(row);
+  }
+  if (completedRows.size) sortRenderedMatrixRows(completedRows);
+}
+
+function sortRenderedMatrixRows(completedRows) {
+  if (!matrixRenderedRows || !document.getElementById('matrixSortAttackers')?.checked) return;
+  const tbody = document.querySelector('#matrixTableWrap .matrix-table tbody');
+  if (!tbody) return;
+  const { matrixRows } = currentMatrixView();
+  for (let i = matrixRows.length - 1; i >= 0; i--) {
+    const index = matrixRows[i].attackerIndex;
+    if (!completedRows.has(index)) continue;
+    const element = matrixRenderedRows.get(index);
+    const next = i + 1 < matrixRows.length
+      ? matrixRenderedRows.get(matrixRows[i + 1].attackerIndex) : null;
+    if (element) tbody.insertBefore(element, next || null);
+  }
+}
+
 function renderMatrixTable() {
   const wrap = document.getElementById('matrixTableWrap');
   if (!wrap) return;
@@ -701,9 +784,6 @@ function renderMatrixTable() {
 
   const { matrixRows, matrixCols } = currentMatrixView();
   if (!matrixRows || !matrixCols) return;
-
-  const isRanged = matrixCache.mode === 'ranged';
-  const cellColorFn = isRanged ? rangedMatrixCellColor : meleeMatrixCellColor;
 
   const parts = [
     '<table class="matrix-table"><thead><tr>',
@@ -716,23 +796,24 @@ function renderMatrixTable() {
   parts.push('</tr></thead><tbody>');
   for (const atkRow of matrixRows) {
     const rc = atkRow.info.realmClass ? ` class="${escHtmlAttr(atkRow.info.realmClass)}"` : '';
-    parts.push(`<tr><th scope="row"><span${rc}>${escHtmlAttr(atkRow.info.label)}</span></th>`);
+    parts.push(`<tr data-atk-idx="${atkRow.attackerIndex}"><th scope="row"><span${rc}>${escHtmlAttr(atkRow.info.label)}</span></th>`);
     for (const defCol of matrixCols) {
       const cell = atkRow.cells[defCol.defenderIndex];
-      if (cell.ratio === null) {
-        // Not executed by the engine port yet: a dash, with the inputs that kept it out on hover.
-        const reason = 'Not computed: ' + (cell.unsupported || []).join('; ');
-        parts.push(`<td class="matrix-cell matrix-cell-unsupported" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}" data-tooltip="${escHtmlAttr(reason)}">&#8212;</td>`);
-        continue;
-      }
-      const color = cellColorFn(cell.ratio);
-      const tooltip = cell.note ? ` data-tooltip="${escHtmlAttr(cell.note)}"` : '';
-      parts.push(`<td class="matrix-cell${cell.sampled ? ' matrix-cell-sampled' : ''}" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}"${tooltip} style="background-color:${color.background};color:${color.textColor}">${cell.sampled ? '≈' : ''}${escHtmlAttr(formatMatrixRatioValue(cell.ratio, matrixCache.mode))}</td>`);
+      const view = matrixCellPresentation(cell, matrixCache.mode);
+      const tooltip = view.tooltip ? ` data-tooltip="${escHtmlAttr(view.tooltip)}"` : '';
+      const style = view.background ? ` style="background-color:${view.background};color:${view.color}"` : '';
+      parts.push(`<td class="${view.className}" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}"${tooltip}${style}>${escHtmlAttr(view.text)}</td>`);
     }
     parts.push('</tr>');
   }
   parts.push('</tbody></table>');
   wrap.innerHTML = parts.join('');
+  matrixRenderedRows = new Map();
+  matrixRenderedCells = new Map();
+  for (const row of wrap.querySelectorAll('tbody tr[data-atk-idx]'))
+    matrixRenderedRows.set(Number(row.dataset.atkIdx), row);
+  for (const cell of wrap.querySelectorAll('tbody td[data-atk-idx][data-def-idx]'))
+    matrixRenderedCells.set(`${cell.dataset.atkIdx}:${cell.dataset.defIdx}`, cell);
 
   const tableEl = wrap.querySelector('.matrix-table');
   if (tableEl) {
@@ -742,6 +823,7 @@ function renderMatrixTable() {
       const atkIdx = parseInt(cell.dataset.atkIdx, 10);
       const defIdx = parseInt(cell.dataset.defIdx, 10);
       if (Number.isNaN(atkIdx) || Number.isNaN(defIdx)) return;
+      if (matrixCache.rows[atkIdx]?.cells[defIdx]?.ratio === undefined) return;
       applyMatrixCellToMain(atkIdx, defIdx);
     });
   }
@@ -841,6 +923,9 @@ function currentMatrixView() {
       viewIndex,
       info: cachedRow.info,
       cells: cachedRow.cells,
+      complete: cachedRow.completedCells === undefined
+        ? cachedRow.cells.every(cell => cell.ratio !== undefined)
+        : cachedRow.completedCells === matrixCache.defenders.length,
       sortKey: isRangedMatrix
         ? rangedMatrixAttackerMeanDamage(cachedRow.cells, defenderIndexes)
         : meleeMatrixAttackerSortKey(cachedRow.cells, defenderIndexes),
@@ -855,7 +940,9 @@ function currentMatrixView() {
       : meleeMatrixDefenderSortKey(matrixRows, defenderIndex),
   }));
   if (sortAttackers) {
-    matrixRows.sort((a, b) => compareMeleeMatrixSortKeys(b.sortKey, a.sortKey) || (a.viewIndex - b.viewIndex));
+    matrixRows.sort((a, b) => Number(b.complete) - Number(a.complete)
+      || (a.complete ? compareMeleeMatrixSortKeys(b.sortKey, a.sortKey) : 0)
+      || (a.viewIndex - b.viewIndex));
   }
   if (sortDefenders) {
     matrixCols.sort((a, b) => {
@@ -1116,13 +1203,13 @@ function initMatrixModal() {
     requestAnimationFrame(() => requestAnimationFrame(async () => {
       try {
         activeMatrixMode = matrixMode;
-        if (!await renderMatrixSnapshot()) return;
         updateMatrixDrawerBadges();
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         const tip = document.getElementById('tt');
         if (tip) tip.style.display = 'none';
         closeBtn.focus();
+        if (!await renderMatrixSnapshot()) return;
       } catch (err) {
         if (!err.matrixCancelled) console.error('Matrix calculation failed:', err);
       } finally {
