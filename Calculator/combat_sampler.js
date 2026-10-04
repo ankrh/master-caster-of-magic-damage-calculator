@@ -153,6 +153,12 @@ function createCombatSampler(bytes) {
 }
 
 let matrixCombatSampler = null;
+// Optional speed/accuracy tradeoff measured 2026-10-04: 10,000 samples with a 5 ms
+// exact deadline averaged 10.57 s for the full MoM 1.31 melee matrix, 16.00 s with
+// Haste on both sides (six workers); 100,000 / 60 ms averaged 12.51 / 21.12 s.
+// The 5-7 ms optimum was shallow. The smaller budget has sqrt(10) times the
+// sampling standard error; the shorter deadline samples more cells. Keep 100,000 as the
+// chosen default; reconsider the deadline alongside any future budget change.
 function sampleCombatMeans(a, b, seed, samples = 100000) {
   if (!Number.isInteger(samples) || samples < 1 || samples > 0x7fffffff) throw new Error('Invalid sample budget');
   if (!matrixCombatSampler) {
