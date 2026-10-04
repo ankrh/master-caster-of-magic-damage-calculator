@@ -124,6 +124,8 @@ console.log(JSON.stringify({compiler,wasmBytes:bytes.length,cases,booked,applied
 // Terminal Life Steal runs separately so the other parity probes remain small.
 console.log(JSON.stringify({terminalHealing:terminalHealingChecks()}));
 console.log(JSON.stringify({firstLife:firstLifeChecks()}));
+console.log(JSON.stringify({riders:riderChecks()}));
+console.log(JSON.stringify({riderTerminal:riderTerminalChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -1022,4 +1024,131 @@ function firstLifeChecks(){
   if(delta>1e-10)throw Error('First/Life means '+JSON.stringify({means,wanted,delta}));
   return {states:reference.states.size,aHist:reference.aHist.size,
     bHist:reference.bHist.size,maxDifference,means,wanted,delta};
+}
+
+function riderChecks(){
+  const flags=key=>({stoningTouch:key==='stoning',deathTouch:key==='death',
+    lifeSteal:false,poison:key==='poison',holyBonus:false,resistanceToAll:false});
+  const cases=[
+    ['poisonThrown',structuredClone(js.PRESETS.poisonThrown)],
+    ['wasmPoisonThrownHaste',{
+      ...structuredClone(js.PRESETS.poisonThrown),
+      a:{...structuredClone(js.PRESETS.poisonThrown.a),abilities:{haste:true}}}],
+    ['dispelEvilThrown',structuredClone(js.PRESETS.dispelEvilThrown)],
+    ['wasmStoningThrown',{a:{race:'Barbarian',rtbType:'thrown',rtb:1,
+      atk:0,dosSpecial:{magnitude:2,flags:flags('stoning')}},
+      b:{race:'Barbarian',res:5,hp:5}}],
+    ['wasmDeathThrown',{a:{race:'Barbarian',rtbType:'thrown',rtb:1,
+      atk:0,dosSpecial:{magnitude:2,flags:flags('death')}},
+      b:{race:'Barbarian',res:5,hp:5}}],
+    ['wasmDestructionThrown',{a:{race:'Barbarian',rtbType:'thrown',rtb:1,
+      atk:0,abilities:{destruction:0}},
+      b:{race:'Barbarian',res:5,hp:5}}],
+  ];
+  const reports=[];
+  for(const [name,input] of cases){
+    const card=js.presetToCardState(name,input,{version:'mom_1.31',origin:'authored'});
+    const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+    const D=plan.D,touch=D.aTouchShared;
+    if(D.a.thrownType==='none'||touch.lifeStealMod!=null||
+      D.aImm.thrown||D.aSharedDoomsB||D.bBlurChance)
+      throw Error(name+' exceeds non-healing touch ABI');
+    const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
+    for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
+      wasm.frontier_seed_set(side,i,BigInt(v)));
+    wasm.frontier_reset();
+    [D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,
+      D.b.hp,D.bInvulnBonus,Number(D.aHaste),touch.conventionalKind].forEach((value,index)=>
+      wasm.frontier_attack_set(index,value));
+    wasm.frontier_touch_clear();
+    [touch.poisonStr,touch.poisonFail,touch.poisonKind,touch.stoningFail,
+      touch.deathTouchFail,touch.dispelEvilFail,touch.destructionFail]
+      .forEach((value,index)=>wasm.frontier_touch_set(index,value));
+    const status=wasm.frontier_step_touch(0,1);
+    if(status)throw Error(name+' native touch status '+status);
+    const expected=js.solveCompactFrontier(plan,{traceStages:true});
+    if(expected.tag!=='exact')throw Error(name+' JS exact '+expected.tag);
+    const stage=expected.stages[0];
+    const actual={states:new Map(),aHist:new Map(),bHist:new Map()};
+    const add=(map,key,p)=>map.set(key,(map.get(key)||0)+p);
+    for(let r=0;r<wasm.frontier_count();r++){
+      const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+        Number(wasm.frontier_state_get(r,side,i)))));
+      const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+      for(const [side,label] of [[0,'aHist'],[1,'bHist']])
+        for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+          const mass=wasm.frontier_hist_mass(h);
+          add(actual[label],identity+'|'+Number(wasm.frontier_hist_damage(h)),mass);
+          if(side===0)add(actual.states,identity,mass);
+        }
+    }
+    let maxDifference=0;
+    for(const label of ['states','aHist','bHist']){
+      const want=new Map(stage[label]);
+      if(actual[label].size!==want.size)
+        throw Error(name+' '+label+' count '+actual[label].size+'/'+want.size);
+      for(const [key,p] of want){
+        if(!actual[label].has(key))throw Error(name+' '+label+' missing '+key);
+        maxDifference=Math.max(maxDifference,Math.abs(actual[label].get(key)-p));
+      }
+    }
+    if(maxDifference>1e-12)throw Error(name+' touch mass mismatch '+maxDifference);
+    reports.push({name,states:actual.states.size,
+      aHist:actual.aHist.size,bHist:actual.bHist.size,maxDifference,
+      active:[touch.poisonFail,touch.stoningFail,touch.deathTouchFail,
+        touch.dispelEvilFail,touch.destructionFail]});
+  }
+  return reports;
+}
+
+function riderTerminalChecks(){
+  const cases=['poisonTouchBasic','poisonPlusMelee','stoningTouchBasic',
+    'deathTouchBasic','dispelEvilBasicDC','dispelEvilUndead'];
+  const reports=[];
+  for(const name of cases){
+    const card=js.presetToCardState(name,structuredClone(js.PRESETS[name]),
+      {version:'mom_1.31',origin:'authored'});
+    const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
+    const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
+    const D=plan.D;
+    if(plan.ranged||D.a.thrownType!=='none'||D.wallOfFire||D.hasFirstStrike||
+      D.aFear||D.aImm.melee||D.bImm.melee||D.aBlurChance||D.bBlurChance||
+      D.aMeleeDoomsB||D.bMeleeDoomsA||D.aTouchMelee.lifeStealMod!=null||
+      D.bTouchMelee.lifeStealMod!=null)
+      throw Error(name+' exceeds non-healing terminal touch ABI');
+    for(const [side,unit] of [[0,D.a],[1,D.b]]){
+      toArray(js.combatHealStateFromUnit(unit)).forEach((v,i)=>
+        wasm.frontier_seed_set(side,i,BigInt(v)));
+    }
+    wasm.frontier_reset();
+    wasm.frontier_fear_set(0,0);
+    const specs=[
+      [D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,D.b.hp,
+        D.bInvulnBonus,Number(D.aHaste),D.aTouchMelee.conventionalKind],
+      [D.b.atk,D.b.toHitMelee,D.aDefVsB,D.aToBlockVsBMelee,D.a.hp,
+        D.aInvulnBonus,Number(D.bHaste),D.bTouchMelee.conventionalKind],
+    ];
+    for(let side=0;side<2;side++){
+      specs[side].forEach((value,index)=>
+        wasm.frontier_terminal_attack_set(side,index,value));
+      wasm.frontier_terminal_touch_clear(side);
+      const touch=side?D.bTouchMelee:D.aTouchMelee;
+      [touch.poisonStr,touch.poisonFail,touch.poisonKind,
+        touch.stoningFail,touch.deathTouchFail,touch.dispelEvilFail,
+        touch.destructionFail].forEach((value,index)=>
+        wasm.frontier_terminal_touch_set(side,index,value));
+    }
+    const status=wasm.frontier_terminal_means(...plan.caps,0);
+    if(status)throw Error(name+' native terminal status '+status);
+    const expected=js.solveCompactFrontier(plan);
+    if(expected.tag!=='exact')throw Error(name+' JS terminal '+expected.tag);
+    const actual=[0,1].map(side=>wasm.frontier_terminal_mean_get(side));
+    const wanted=[expected.meanDmgToA,expected.meanDmgToB];
+    const delta=Math.max(...actual.map((value,side)=>Math.abs(value-wanted[side])));
+    if(delta>1e-10)throw Error(name+' terminal rider means '+
+      JSON.stringify({actual,wanted,delta}));
+    reports.push({name,actual,wanted,delta});
+  }
+  return reports;
 }

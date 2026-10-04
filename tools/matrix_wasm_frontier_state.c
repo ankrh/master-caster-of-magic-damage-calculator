@@ -105,6 +105,8 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
 #define OUTCOME_CAP 1024
 #define DICE_CAP 64
 #define HEAL_CAP 4096
+#define TOUCH_CAP 8192
+typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 typedef struct {
   int32_t strength, defense, hp, invulnerability, haste, kind;
   double hit, block;
@@ -112,7 +114,7 @@ typedef struct {
 static FrontierAttack frontier_attack;
 static FrontierAttack frontier_terminal_attack[2];
 static double frontier_terminal_mean[2];
-static double frontier_fear_probability, fear_pmf[DICE_CAP+1], terminal_mix[OUTCOME_CAP];
+static double frontier_fear_probability, fear_pmf[DICE_CAP+1];
 static int32_t frontier_fear_active;
 static double frontier_kill_fail;
 static int32_t frontier_kill_hp,frontier_kill_kind;
@@ -126,6 +128,14 @@ typedef struct {
 } FrontierArea;
 static FrontierArea frontier_area;
 static double area_single[DICE_CAP+1], area_top[DICE_CAP+1];
+typedef struct {
+  int32_t poison_strength,poison_kind;
+  double poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail;
+} FrontierTouch;
+static FrontierTouch frontier_touch;
+static FrontierOutcome touch_outcomes[2][TOUCH_CAP];
+static FrontierTouch frontier_terminal_touch[2];
+static FrontierOutcome terminal_touch_mix[TOUCH_CAP];
 typedef struct { int64_t state[10],raw; double probability; } HealPath;
 static HealPath heal_paths[2][HEAL_CAP];
 static int32_t heal_max_figures[2],heal_base_hits[2],heal_eff_res[2];
@@ -140,7 +150,6 @@ typedef struct {
   int32_t hist_head[2];
 } FrontierRow;
 typedef struct { int32_t next; int64_t damage; double mass; } FrontierHist;
-typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 static FrontierRow frontier_rows[2][ROW_CAP];
 static FrontierHist frontier_hist[2][HIST_CAP+1];
 static int32_t frontier_row_count[2], frontier_hist_count[2];
@@ -198,9 +207,10 @@ void frontier_outcome_set(int32_t index,int64_t normal,int64_t undead,
   if(index<0||index>=OUTCOME_CAP)return;
   frontier_outcome[index]=(FrontierOutcome){{normal,undead,irreversible},probability};
 }
-// Fixed numeric plan ABI v1: conventional per-figure attack, target defense,
-// native damage category (0 regular, 1 undead), and optional Haste repeat.
-// Touch riders, Blur, Doom, and source healing are outside this descriptor.
+// Fixed numeric attack descriptor: conventional per-figure attack, target
+// defense, native damage category (0 regular, 1 undead), and Haste repeat.
+// Non-healing touch riders use the separate FrontierTouch descriptor; Blur,
+// Doom, and source healing remain outside this attack descriptor.
 __attribute__((export_name("frontier_attack_set")))
 void frontier_attack_set(int32_t field,double value){
   switch(field){
@@ -219,6 +229,59 @@ static void binomial(int n,double p,double *out){
   out[0]=1;
   for(int die=0;die<n;die++)for(int k=die+1;k>=0;k--)
     out[k]=out[k]*(1-p)+(k?out[k-1]*p:0);
+}
+__attribute__((export_name("frontier_touch_clear")))
+void frontier_touch_clear(void){frontier_touch=(FrontierTouch){0};}
+__attribute__((export_name("frontier_touch_set")))
+void frontier_touch_set(int32_t field,double value){
+  switch(field){
+  case 0:frontier_touch.poison_strength=(int32_t)value;break;
+  case 1:frontier_touch.poison_fail=value;break;
+  case 2:frontier_touch.poison_kind=(int32_t)value;break;
+  case 3:frontier_touch.stoning_fail=value;break;
+  case 4:frontier_touch.death_fail=value;break;
+  case 5:frontier_touch.dispel_fail=value;break;
+  case 6:frontier_touch.destruction_fail=value;break;
+  }
+}
+static int touch_add(int bank,int *count,const FrontierOutcome *out){
+  for(int n=0;n<*count;n++){
+    FrontierOutcome *prior=&touch_outcomes[bank][n];
+    if(prior->kind[0]==out->kind[0]&&prior->kind[1]==out->kind[1]&&
+      prior->kind[2]==out->kind[2]){
+      prior->probability+=out->probability;return 0;
+    }
+  }
+  if(*count>=TOUCH_CAP)return 1;
+  touch_outcomes[bank][(*count)++]=*out;
+  return 0;
+}
+static int terminal_touch_add(int *count,const FrontierOutcome *out){
+  for(int n=0;n<*count;n++){
+    FrontierOutcome *prior=&terminal_touch_mix[n];
+    if(prior->kind[0]==out->kind[0]&&prior->kind[1]==out->kind[1]&&
+      prior->kind[2]==out->kind[2]){
+      prior->probability+=out->probability;return 0;
+    }
+  }
+  if(*count>=TOUCH_CAP)return 1;
+  terminal_touch_mix[(*count)++]=*out;
+  return 0;
+}
+static int touch_component(int count,int *bank,int kind,int stride,int rolls,double fail){
+  if(rolls==0||fail==0)return count;
+  if(rolls<0||rolls>DICE_CAP||kind<0||kind>2||stride<0||
+    !__builtin_isfinite(fail)||fail<0||fail>1)return -4;
+  binomial(rolls,fail,hit_pmf);
+  int next=1-*bank,next_count=0;
+  for(int n=0;n<count;n++)for(int k=0;k<=rolls;k++)if(hit_pmf[k]>0){
+    FrontierOutcome out=touch_outcomes[*bank][n];
+    out.kind[kind]+=(int64_t)k*stride;
+    out.probability*=hit_pmf[k];
+    if(touch_add(next,&next_count,&out))return -4;
+  }
+  *bank=next;
+  return next_count;
 }
 static int attack_build(int figures){
   FrontierAttack *a=&frontier_attack;
@@ -255,6 +318,32 @@ static int attack_build(int figures){
   }
   for(int i=0;i<=width;i++)attack_dist[i]=attack_work[i];
   return width+1;
+}
+static int touch_build(int figures,int touch_figures,int target_hp,int *bank){
+  int conventional=attack_build(figures);
+  if(conventional<0)return conventional;
+  int count=0;*bank=0;
+  for(int d=0;d<conventional;d++)if(attack_dist[d]>0){
+    FrontierOutcome out={{0,0,0},attack_dist[d]};
+    out.kind[frontier_attack.kind]=d;
+    if(touch_add(0,&count,&out))return -4;
+  }
+  if(touch_figures<=0)return count;
+  FrontierTouch *t=&frontier_touch;
+  if(t->poison_strength<0||t->poison_kind<0||t->poison_kind>1||
+    target_hp<=0)return -4;
+  int next=touch_component(count,bank,t->poison_kind,1,
+    touch_figures*t->poison_strength,t->poison_fail);
+  if(next<0)return next;count=next;
+  next=touch_component(count,bank,2,target_hp,touch_figures,t->stoning_fail);
+  if(next<0)return next;count=next;
+  next=touch_component(count,bank,2,target_hp,touch_figures,t->dispel_fail);
+  if(next<0)return next;count=next;
+  next=touch_component(count,bank,0,target_hp,touch_figures,t->death_fail);
+  if(next<0)return next;count=next;
+  next=touch_component(count,bank,2,target_hp,touch_figures,t->destruction_fail);
+  if(next<0)return next;count=next;
+  return count;
 }
 static void frontier_begin(int dst){
   frontier_row_count[dst]=frontier_hist_count[dst]=0;
@@ -364,6 +453,29 @@ int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
       FrontierOutcome out={{0,0,0},attack_dist[o]};
       out.kind[frontier_attack.kind]=o;
       int32_t status=frontier_expand(src,dst,before,target,immediate,&out);
+      if(status)return status;
+    }
+  }
+  return frontier_finish(dst);
+}
+// The ordinary roll and independent non-healing touch riders share one native
+// category joint before the signed-word pending stores. Source record is fixed.
+__attribute__((export_name("frontier_step_touch")))
+int32_t frontier_step_touch(int32_t source,int32_t target){
+  if(source<0||source>1||target<0||target>1||source==target)return 4;
+  int src=frontier_current,dst=1-src;
+  frontier_begin(dst);
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    for(int i=0;i<10;i++)cell[i]=before->side[source][i];
+    if(cell_apply())return 2;
+    int figures=applied[4],bank=0;
+    int count=touch_build(figures,figures*(frontier_attack.haste+1),
+      (int)before->side[target][6],&bank);
+    if(count<0)return 4;
+    for(int o=0;o<count;o++){
+      int32_t status=frontier_expand(src,dst,before,target,0,
+        &touch_outcomes[bank][o]);
       if(status)return status;
     }
   }
@@ -664,6 +776,19 @@ void frontier_terminal_attack_set(int32_t source,int32_t field,double value){
   frontier_terminal_attack[source]=frontier_attack;
   frontier_attack=save;
 }
+__attribute__((export_name("frontier_terminal_touch_set")))
+void frontier_terminal_touch_set(int32_t source,int32_t field,double value){
+  if(source<0||source>1)return;
+  FrontierTouch save=frontier_touch;
+  frontier_touch=frontier_terminal_touch[source];
+  frontier_touch_set(field,value);
+  frontier_terminal_touch[source]=frontier_touch;
+  frontier_touch=save;
+}
+__attribute__((export_name("frontier_terminal_touch_clear")))
+void frontier_terminal_touch_clear(int32_t source){
+  if(source>=0&&source<2)frontier_terminal_touch[source]=(FrontierTouch){0};
+}
 __attribute__((export_name("frontier_terminal_mean_get")))
 double frontier_terminal_mean_get(int32_t target){
   return target>=0&&target<2?frontier_terminal_mean[target]:0;
@@ -715,20 +840,25 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
         ?(int)row->side[1][4]:0;
       if(rolled<0||rolled>DICE_CAP)return 4;
       binomial(rolled,frontier_fear_probability,fear_pmf);
-      for(int i=0;i<OUTCOME_CAP;i++)terminal_mix[i]=0;
+      frontier_touch=frontier_terminal_touch[source];
       int count=0;
       for(int failed=0;failed<=rolled;failed++)if(fear_pmf[failed]>0){
         int k=figures-failed;if(k<0)k=0;
-        int current=attack_build(k);
+        int bank=0;
+        int current=touch_build(k,k*(frontier_attack.haste+1),
+          (int)row->side[target][6],&bank);
         if(current<0)return 4;
-        if(current>count)count=current;
-        for(int d=0;d<current;d++)terminal_mix[d]+=fear_pmf[failed]*attack_dist[d];
+        for(int d=0;d<current;d++){
+          FrontierOutcome out=touch_outcomes[bank][d];
+          out.probability*=fear_pmf[failed];
+          if(terminal_touch_add(&count,&out))return 4;
+        }
       }
-      for(int d=0;d<count;d++)if(terminal_mix[d]>0){
+      for(int d=0;d<count;d++)if(terminal_touch_mix[d].probability>0){
         for(int i=0;i<10;i++)cell[i]=row->side[target][i];
         int64_t old_pending=cell[7]+cell[8]+cell[9];
-        int64_t kind[3]={0,0,0};kind[frontier_attack.kind]=d;
-        cell_book(kind[0],kind[1],kind[2]);
+        FrontierOutcome *out=&terminal_touch_mix[d];
+        cell_book(out->kind[0],out->kind[1],out->kind[2]);
         if(cell_apply())return 2;
         int64_t shift=cell[7]+cell[8]+cell[9]-old_pending;
         for(int h=row->hist_head[target];h;h=frontier_hist[src][h].next){
@@ -736,7 +866,7 @@ int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
           int64_t shown=hist->damage+shift;
           if(shown<0)shown=0;
           if(shown>cap)shown=cap;
-          frontier_terminal_mean[target]+=hist->mass*terminal_mix[d]*(double)shown;
+          frontier_terminal_mean[target]+=hist->mass*out->probability*(double)shown;
         }
       }
     }
