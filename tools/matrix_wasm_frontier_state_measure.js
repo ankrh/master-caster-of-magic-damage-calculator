@@ -3,7 +3,7 @@
 const fs=require('fs'),os=require('os'),path=require('path'),vm=require('vm');
 const {spawnSync}=require('child_process');
 require('./calculator_sources').loadPresetSourcesIntoRealm();
-const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition})');
+const js=vm.runInThisContext('({PRESETS,mom131CellState,mom131CellStateKey,mom131CellApplied,mom131CellRemainingHp,mom131FirstStrikeFigures,applyOutcomeDamageToState,applyOutcomeDamageToRecord,combatHealStateFromUnit,healingStateAlive,healingStateRemainingHp,buildThrownPhase,projectPhaseOutcomes,outcomePaths,solveCompactFrontier,presetToCardState,portPrepareCards,portResolvePrepared,compileCompactFrontierPlan,dosLifeStealTransition,calcTotalDamageDist})');
 const compiler=process.env.WASM_CC;
 if(!compiler)throw Error('Set WASM_CC to a Zig or Clang compiler with wasm32 support');
 const output=path.join(os.tmpdir(),'matrix-wasm-frontier-state.wasm');
@@ -119,7 +119,7 @@ for(const [name,unit,initialRecord] of [
 console.log(JSON.stringify({compiler,wasmBytes:bytes.length,cases,booked,applied,first,
   healMatches:heal.filter(x=>x.match).length,restoredFigures,surplusHits,
   pendingPreserved,healedHpCompared,frontierBoundaries:frontierChecks(),
-  hardOpening:hardOpeningChecks()}));
+  hardOpening:hardOpeningChecks(),nativeAttack:attackChecks()}));
 
 function frontierChecks(){
   let boundaries=0,entries=0,maxDifference=0;
@@ -205,6 +205,11 @@ function hardOpeningChecks(){
     const click=js.portResolvePrepared(js.portPrepareCards(card.a,card.b,card.globals));
     const plan=js.compileCompactFrontierPlan(click.a,click.b,'mom_1.31');
     const D=plan.D;
+    const touch=D.aTouchShared;
+    if(D.aSharedDoomsB||D.bBlurChance||D.aImm.thrown||
+      ['poisonStr','stoningFail','deathTouchFail','dispelEvilFail',
+        'destructionFail'].some(field=>touch[field]>0)||touch.lifeStealMod!=null)
+      throw Error('Hard opening exceeds numeric conventional-attack ABI');
     const a=js.combatHealStateFromUnit(D.a),b=js.combatHealStateFromUnit(D.b);
     const phase=js.buildThrownPhase(true,{a:D.a,b:D.b,aDoomsB:D.aSharedDoomsB,
       bDefForThrown:D.bDefVsAShared,bToBlockVsAShared:D.bToBlockVsAShared,
@@ -215,16 +220,19 @@ function hardOpeningChecks(){
     const outcomes=[...js.projectPhaseOutcomes(js.outcomePaths(out,a),false)];
     if(outcomes.some(o=>o.state&&o.state!==a))throw Error('Hard opening has a changing source state');
     if(outcomes.length>1024)throw Error('Hard opening exceeds current outcome capacity');
+    if(outcomes.some(o=>(o.undeadDamage||0)!==0||(o.irrecoverableDamage||0)!==0))
+      throw Error('Hard opening has a non-conventional damage category');
     for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
       wasm.frontier_seed_set(side,i,BigInt(v)));
     wasm.frontier_reset();
-    outcomes.forEach((o,i)=>wasm.frontier_outcome_set(i,BigInt(o.normalDamage||0),
-      BigInt(o.undeadDamage||0),BigInt(o.irrecoverableDamage||0),o.probability));
-    const status=wasm.frontier_step(1,0,outcomes.length);
+    [D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,D.b.hp,
+      D.bInvulnBonus,Number(D.aHaste),0].forEach((value,index)=>
+      wasm.frontier_attack_set(index,value));
+    const status=wasm.frontier_step_attack(0,1,0);
     if(status)throw Error('Hard opening frontier failed: '+status);
     const expected=js.solveCompactFrontier(plan,{traceStages:true});
     if(expected.tag!=='exact')throw Error('Hard opening JS reference did not complete');
-    const stage=expected.stages[0];
+    let stage=expected.stages[0];
     const check=(kind,actual)=>{
       const want=new Map(stage[kind]);
       if(actual.size!==want.size)throw Error('Hard opening '+kind+' size mismatch '+actual.size+'/'+want.size);
@@ -251,6 +259,113 @@ function hardOpeningChecks(){
     }
     reports.push({haste,outcomes:outcomes.length,states:check('states',states),
       aHist:check('aHist',aHist),bHist:check('bHist',bHist)});
+    if(!D.bGazeKill.stoningActive||!D.bGazeKill.stoningReaches||
+      D.bGazeKill.deathActive||D.b.effectiveDoomGaze||D.bImm.gaze||D.aBlackSleep)
+      throw Error('Gorgons gaze exceeds native single kill-loop ABI '+
+        JSON.stringify({kill:D.bGazeKill,ranged:D.b.effectiveGazeRanged,
+          doom:D.b.effectiveDoomGaze,imm:D.bImm.gaze}));
+    [D.bGazeKill.stoningFail,D.a.hp,2].forEach((value,index)=>
+      wasm.frontier_kill_set(index,value));
+    [D.b.effectiveGazeRanged,D.b.toHitRtb,D.aDefVsBShared,
+      D.aToBlockVsBShared,D.a.hp,D.aInvulnBonus,0,0].forEach((value,index)=>
+      wasm.frontier_attack_set(index,value));
+    const gazeStatus=wasm.frontier_step_gaze(1,0);
+    if(gazeStatus)throw Error('Native Gorgons gaze status '+gazeStatus);
+    stage=expected.stages[1];
+    const gazeStates=new Map(),gazeA=new Map(),gazeB=new Map();
+    for(let r=0;r<wasm.frontier_count();r++){
+      const pair=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+        Number(wasm.frontier_state_get(r,side,i)))));
+      const identity=js.mom131CellStateKey(pair[0])+'/'+js.mom131CellStateKey(pair[1]);
+      for(const [side,hist] of [[0,gazeA],[1,gazeB]])
+        for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h)){
+          const mass=wasm.frontier_hist_mass(h);
+          const k=identity+'|'+Number(wasm.frontier_hist_damage(h));
+          hist.set(k,(hist.get(k)||0)+mass);
+          if(side===0)gazeStates.set(identity,(gazeStates.get(identity)||0)+mass);
+        }
+    }
+    reports.at(-1).gaze={states:check('states',gazeStates),
+      aHist:check('aHist',gazeA),bHist:check('bHist',gazeB)};
   }
   return reports;
+}
+
+function attackChecks(){
+  let boundaries=0,entries=0,maxDifference=0;
+  const key=(a,b)=>js.mom131CellStateKey(a)+'/'+js.mom131CellStateKey(b);
+  const inspect=()=>{
+    const got=new Map();
+    for(let r=0;r<wasm.frontier_count();r++){
+      const [a,b]=[0,1].map(side=>fromArray(Array.from({length:10},(_,i)=>
+        Number(wasm.frontier_state_get(r,side,i)))));
+      const row={a,b,h:[new Map(),new Map()]};
+      for(let side=0;side<2;side++)
+        for(let h=wasm.frontier_hist_head(r,side);h;h=wasm.frontier_hist_next(h))
+          row.h[side].set(Number(wasm.frontier_hist_damage(h)),wasm.frontier_hist_mass(h));
+      got.set(key(a,b),row);
+    }
+    return got;
+  };
+  for(let scenario=0;scenario<8;scenario++){
+    const mk=(side)=>js.mom131CellState({damage:[0,0,0],front_figure_damage:0,
+      Cur_Figures:1+(scenario+side)%2,Extra_Hits:0,hits:2+(scenario+side)%2},
+      [side===0&&scenario%3===0?1:0,0,0],null);
+    const a=mk(0),b=mk(1);
+    for(const [side,state] of [[0,a],[1,b]])toArray(state).forEach((v,i)=>
+      wasm.frontier_seed_set(side,i,BigInt(v)));
+    wasm.frontier_reset();
+    let rows=new Map([[key(a,b),{a,b,h:[new Map([[0,1]]),new Map([[0,1]])]}]]);
+    for(let phase=0;phase<2;phase++){
+      const source=phase,target=1-source;
+      const spec=[1+scenario%2,scenario%2?.75:.5,1+phase,.5,2+target,
+        scenario%4===0?1:0,Number((scenario+phase)%3===0),scenario%3===1?1:0];
+      spec.forEach((value,index)=>wasm.frontier_attack_set(index,value));
+      const status=wasm.frontier_step_attack(source,target,0);
+      if(status)throw Error('Generated native attack status '+status+' scenario '+scenario);
+      const next=new Map();
+      for(const row of rows.values()){
+        const src=source?row.b:row.a,dst=target?row.b:row.a;
+        const figures=js.mom131CellApplied(src).Cur_Figures;
+        const dist=js.calcTotalDamageDist(figures*(spec[6]+1),
+          spec[0],spec[1],spec[2],spec[3],spec[4],spec[5],0);
+        for(let d=0;d<dist.length;d++){
+          const p=dist[d];if(p<=0)continue;
+          const outcome={damage:d,normalDamage:spec[7]===0?d:0,
+            undeadDamage:spec[7]===1?d:0,irrecoverableDamage:0};
+          const after=js.applyOutcomeDamageToState(dst,outcome);
+          js.mom131CellApplied(after);
+          const pair=target?{a:row.a,b:after}:{a:after,b:row.b};
+          const identity=key(pair.a,pair.b);
+          let merged=next.get(identity);
+          if(!merged){merged={...pair,h:[new Map(),new Map()]};next.set(identity,merged);}
+          const shift=after.pending.reduce((sum,x)=>sum+x,0)-
+            dst.pending.reduce((sum,x)=>sum+x,0);
+          for(let side=0;side<2;side++)for(const [damage,mass] of row.h[side]){
+            const value=damage+(side===target?shift:0);
+            merged.h[side].set(value,(merged.h[side].get(value)||0)+mass*p);
+          }
+        }
+      }
+      rows=next;
+      const got=inspect();
+      if(got.size!==rows.size)throw Error('Generated attack state count mismatch '+JSON.stringify({scenario,phase,got:got.size,want:rows.size}));
+      for(const [identity,want] of rows){
+        const actual=got.get(identity);
+        if(!actual)throw Error('Generated attack state missing '+identity);
+        for(let side=0;side<2;side++){
+          if(actual.h[side].size!==want.h[side].size)
+            throw Error('Generated attack history count mismatch');
+          for(const [damage,mass] of want.h[side]){
+            const delta=Math.abs((actual.h[side].get(damage)||0)-mass);
+            maxDifference=Math.max(maxDifference,delta);
+            if(delta>1e-12)throw Error('Generated attack history mass mismatch '+delta);
+            entries++;
+          }
+        }
+      }
+      boundaries++;
+    }
+  }
+  return {boundaries,entries,maxDifference};
 }

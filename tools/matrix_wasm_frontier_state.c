@@ -97,12 +97,24 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
   return 0;
 }
 
-// Bounded sparse two-sided frontier for phase distributions whose source record
-// does not change. Outcome generation and healing are not yet connected here.
+// Bounded sparse two-sided frontier. The numeric attack descriptor below is an
+// isolated study ABI; unsupported attacks return status 4 rather than losing riders.
 #define ROW_CAP 8192
 #define HIST_CAP 65536
 #define ROW_HASH_CAP 32768
 #define OUTCOME_CAP 1024
+#define DICE_CAP 64
+typedef struct {
+  int32_t strength, defense, hp, invulnerability, haste, kind;
+  double hit, block;
+} FrontierAttack;
+static FrontierAttack frontier_attack;
+static double frontier_kill_fail;
+static int32_t frontier_kill_hp,frontier_kill_kind;
+static double attack_single[DICE_CAP+1], attack_dist[OUTCOME_CAP];
+static double attack_work[OUTCOME_CAP], attack_next[OUTCOME_CAP];
+static double chain[DICE_CAP+1][DICE_CAP+1];
+static double hit_pmf[DICE_CAP+1], block_pmf[DICE_CAP+1];
 typedef struct {
   int64_t side[2][10];
   int32_t fear_k, origin_figs;
@@ -167,6 +179,120 @@ void frontier_outcome_set(int32_t index,int64_t normal,int64_t undead,
   if(index<0||index>=OUTCOME_CAP)return;
   frontier_outcome[index]=(FrontierOutcome){{normal,undead,irreversible},probability};
 }
+// Fixed numeric plan ABI v1: conventional per-figure attack, target defense,
+// native damage category (0 regular, 1 undead), and optional Haste repeat.
+// Touch riders, Blur, Doom, and source healing are outside this descriptor.
+__attribute__((export_name("frontier_attack_set")))
+void frontier_attack_set(int32_t field,double value){
+  switch(field){
+  case 0:frontier_attack.strength=(int32_t)value;break;
+  case 1:frontier_attack.hit=value;break;
+  case 2:frontier_attack.defense=(int32_t)value;break;
+  case 3:frontier_attack.block=value;break;
+  case 4:frontier_attack.hp=(int32_t)value;break;
+  case 5:frontier_attack.invulnerability=(int32_t)value;break;
+  case 6:frontier_attack.haste=(int32_t)value;break;
+  case 7:frontier_attack.kind=(int32_t)value;break;
+  }
+}
+static void binomial(int n,double p,double *out){
+  for(int k=0;k<=n;k++)out[k]=0;
+  out[0]=1;
+  for(int die=0;die<n;die++)for(int k=die+1;k>=0;k--)
+    out[k]=out[k]*(1-p)+(k?out[k-1]*p:0);
+}
+static int attack_build(int figures){
+  FrontierAttack *a=&frontier_attack;
+  if(a->strength<0||a->strength>DICE_CAP||a->defense<0||a->defense>DICE_CAP||
+    a->hp<=0||a->invulnerability<0||a->hit<0||a->hit>1||a->block<0||a->block>1||
+    !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||a->haste<0||a->haste>1||
+    a->kind<0||a->kind>1||figures<0||figures*a->strength*(a->haste+1)>=OUTCOME_CAP)
+    return -4;
+  binomial(a->strength,a->hit,hit_pmf);
+  binomial(a->defense,a->block,block_pmf);
+  for(int e=0;e<=a->strength;e++)for(int d=0;d<=a->strength;d++)chain[e][d]=0;
+  chain[0][0]=1;
+  for(int e=1;e<=a->strength;e++)for(int b=0;b<=a->defense;b++){
+    int net=e-b-a->invulnerability;if(net<0)net=0;
+    if(net<a->hp)chain[e][net]+=block_pmf[b];
+    else for(int d=0;d<=net-a->hp;d++)
+      chain[e][a->hp+d]+=block_pmf[b]*chain[net-a->hp][d];
+  }
+  for(int d=0;d<=a->strength;d++){
+    attack_single[d]=0;
+    for(int h=0;h<=a->strength;h++)attack_single[d]+=hit_pmf[h]*chain[h][d];
+  }
+  int width=0;
+  for(int i=0;i<OUTCOME_CAP;i++)attack_work[i]=0;
+  attack_work[0]=1;
+  for(int f=0;f<figures*(a->haste+1);f++){
+    int next_width=width+a->strength;
+    for(int i=0;i<=next_width;i++)attack_next[i]=0;
+    for(int i=0;i<=width;i++)if(attack_work[i]>0)
+      for(int d=0;d<=a->strength;d++)if(attack_single[d]>0)
+        attack_next[i+d]+=attack_work[i]*attack_single[d];
+    for(int i=0;i<=next_width;i++)attack_work[i]=attack_next[i];
+    width=next_width;
+  }
+  for(int i=0;i<=width;i++)attack_dist[i]=attack_work[i];
+  return width+1;
+}
+static void frontier_begin(int dst){
+  frontier_row_count[dst]=frontier_hist_count[dst]=0;
+  for(int i=0;i<ROW_HASH_CAP;i++)frontier_hash[i]=0;
+}
+static int32_t frontier_expand(int src,int dst,FrontierRow *before,int target,
+  int immediate,const FrontierOutcome *out){
+  if(out->probability==0)return 0;
+  FrontierRow next=*before;
+  next.hist_head[0]=next.hist_head[1]=0;
+  for(int i=0;i<10;i++)cell[i]=before->side[target][i];
+  int64_t old_pending=cell[7]+cell[8]+cell[9];
+  int64_t shift;
+  if(immediate){
+    for(int i=0;i<3;i++)cell[7+i]=out->kind[i];
+    if(cell_apply())return 2;
+    for(int i=0;i<7;i++)next.side[target][i]=applied[i];
+    shift=out->kind[0]+out->kind[1]+out->kind[2];
+  }else{
+    cell_book(out->kind[0],out->kind[1],out->kind[2]);
+    if(cell_apply())return 2;
+    for(int i=7;i<10;i++)next.side[target][i]=cell[i];
+    shift=cell[7]+cell[8]+cell[9]-old_pending;
+  }
+  uint32_t slot=frontier_key_hash(&next)&(ROW_HASH_CAP-1);
+  int32_t index;
+  while(frontier_hash[slot]){
+    index=frontier_hash[slot]-1;
+    if(frontier_same(&frontier_rows[dst][index],&next))break;
+    slot=(slot+1)&(ROW_HASH_CAP-1);
+  }
+  if(!frontier_hash[slot]){
+    if(frontier_row_count[dst]>=ROW_CAP)return 1;
+    index=frontier_row_count[dst]++;
+    frontier_rows[dst][index]=next;
+    frontier_hash[slot]=index+1;
+  }
+  for(int side=0;side<2;side++){
+    int64_t side_shift=side==target?shift:0;
+    for(int h=before->hist_head[side];h;h=frontier_hist[src][h].next){
+      FrontierHist *prior=&frontier_hist[src][h];
+      if(frontier_add_hist(dst,index,side,prior->damage+side_shift,
+        prior->mass*out->probability))return 1;
+    }
+  }
+  return 0;
+}
+static int32_t frontier_finish(int dst){
+  double mass[2]={0,0};
+  for(int n=0;n<frontier_row_count[dst];n++)for(int side=0;side<2;side++)
+    for(int h=frontier_rows[dst][n].hist_head[side];h;h=frontier_hist[dst][h].next)
+      mass[side]+=frontier_hist[dst][h].mass;
+  for(int side=0;side<2;side++)
+    if(!__builtin_isfinite(mass[side])||mass[side]<1-1e-9||mass[side]>1+1e-9)return 3;
+  frontier_current=dst;
+  return 0;
+}
 // Returns 0 on success, 1 on capacity, 2 on native applied-state gap,
 // 3 on invalid outcome. No partial result is published after a nonzero status.
 __attribute__((export_name("frontier_step")))
@@ -180,60 +306,84 @@ int32_t frontier_step(int32_t target,int32_t immediate,int32_t outcome_count){
   }
   if(outcome_mass<1-1e-9||outcome_mass>1+1e-9)return 3;
   int src=frontier_current,dst=1-src;
-  frontier_row_count[dst]=frontier_hist_count[dst]=0;
-  for(int i=0;i<ROW_HASH_CAP;i++)frontier_hash[i]=0;
+  frontier_begin(dst);
   for(int n=0;n<frontier_row_count[src];n++){
     FrontierRow *before=&frontier_rows[src][n];
     for(int o=0;o<outcome_count;o++){
       FrontierOutcome *out=&frontier_outcome[o];
-      if(out->probability==0)continue;
-      FrontierRow next=*before;
-      next.hist_head[0]=next.hist_head[1]=0;
-      for(int i=0;i<10;i++)cell[i]=before->side[target][i];
-      int64_t old_pending=cell[7]+cell[8]+cell[9];
-      int64_t shift;
-      if(immediate){
-        for(int i=0;i<3;i++)cell[7+i]=out->kind[i];
-        if(cell_apply())return 2;
-        for(int i=0;i<7;i++)next.side[target][i]=applied[i];
-        shift=out->kind[0]+out->kind[1]+out->kind[2];
-      }else{
-        cell_book(out->kind[0],out->kind[1],out->kind[2]);
-        if(cell_apply())return 2;
-        for(int i=7;i<10;i++)next.side[target][i]=cell[i];
-        shift=cell[7]+cell[8]+cell[9]-old_pending;
-      }
-      uint32_t slot=frontier_key_hash(&next)&(ROW_HASH_CAP-1);
-      int32_t index;
-      while(frontier_hash[slot]){
-        index=frontier_hash[slot]-1;
-        if(frontier_same(&frontier_rows[dst][index],&next))break;
-        slot=(slot+1)&(ROW_HASH_CAP-1);
-      }
-      if(!frontier_hash[slot]){
-        if(frontier_row_count[dst]>=ROW_CAP)return 1;
-        index=frontier_row_count[dst]++;
-        frontier_rows[dst][index]=next;
-        frontier_hash[slot]=index+1;
-      }
-      for(int side=0;side<2;side++){
-        int64_t side_shift=side==target?shift:0;
-        for(int h=before->hist_head[side];h;h=frontier_hist[src][h].next){
-          FrontierHist *prior=&frontier_hist[src][h];
-          if(frontier_add_hist(dst,index,side,prior->damage+side_shift,
-            prior->mass*out->probability))return 1;
-        }
-      }
+      int32_t status=frontier_expand(src,dst,before,target,immediate,out);
+      if(status)return status;
     }
   }
-  double mass[2]={0,0};
-  for(int n=0;n<frontier_row_count[dst];n++)for(int side=0;side<2;side++)
-    for(int h=frontier_rows[dst][n].hist_head[side];h;h=frontier_hist[dst][h].next)
-      mass[side]+=frontier_hist[dst][h].mass;
-  for(int side=0;side<2;side++)
-    if(!__builtin_isfinite(mass[side])||mass[side]<1-1e-9||mass[side]>1+1e-9)return 3;
-  frontier_current=dst;
-  return 0;
+  return frontier_finish(dst);
+}
+// Fully native conventional thrown/breath expansion from each evolving source
+// row. A source with no surviving figures gives an identity outcome; thrown
+// still rolls against a dead target in the reference phase. No JS outcome
+// distribution crosses this boundary.
+__attribute__((export_name("frontier_step_attack")))
+int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
+  if(source<0||source>1||target<0||target>1||source==target)return 4;
+  int src=frontier_current,dst=1-src;
+  frontier_begin(dst);
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    for(int i=0;i<10;i++)cell[i]=before->side[source][i];
+    if(cell_apply())return 2;
+    int figures=applied[4];
+    int count=attack_build(figures);
+    if(count<0)return 4;
+    for(int o=0;o<count;o++){
+      FrontierOutcome out={{0,0,0},attack_dist[o]};
+      out.kind[frontier_attack.kind]=o;
+      int32_t status=frontier_expand(src,dst,before,target,immediate,&out);
+      if(status)return status;
+    }
+  }
+  return frontier_finish(dst);
+}
+// One independent Stoning kill loop charges full target HP per failed roll.
+__attribute__((export_name("frontier_kill_set")))
+void frontier_kill_set(int32_t field,double value){
+  if(field==0)frontier_kill_fail=value;
+  else if(field==1)frontier_kill_hp=(int32_t)value;
+  else if(field==2)frontier_kill_kind=(int32_t)value;
+}
+// Conventional gaze plus an independent stoning kill loop. The target record
+// is read once before either outcome, matching the two native gaze loops.
+__attribute__((export_name("frontier_step_gaze")))
+int32_t frontier_step_gaze(int32_t source,int32_t target){
+  if(source<0||source>1||target<0||target>1||source==target||
+    !__builtin_isfinite(frontier_kill_fail)||frontier_kill_fail<0||
+    frontier_kill_fail>1||frontier_kill_hp<=0||frontier_kill_kind<0||
+    frontier_kill_kind>2||frontier_attack.haste)return 4;
+  int src=frontier_current,dst=1-src;
+  frontier_begin(dst);
+  for(int n=0;n<frontier_row_count[src];n++){
+    FrontierRow *before=&frontier_rows[src][n];
+    for(int i=0;i<10;i++)cell[i]=before->side[source][i];
+    if(cell_apply())return 2;
+    int source_figures=applied[4];
+    for(int i=0;i<10;i++)cell[i]=before->side[target][i];
+    if(cell_apply())return 2;
+    int target_figures=applied[4];
+    // An exhausted target reaches neither the conventional nor stoning call.
+    if(source_figures<=0||target_figures<=0)source_figures=target_figures=0;
+    if(target_figures>DICE_CAP||target_figures*frontier_kill_hp>=OUTCOME_CAP)
+      return 4;
+    int conventional_count=attack_build(source_figures>0?source_figures:0);
+    if(conventional_count<0)return 4;
+    binomial(target_figures,frontier_kill_fail,hit_pmf);
+    for(int d=0;d<conventional_count;d++)if(attack_dist[d]>0)
+      for(int k=0;k<=target_figures;k++)if(hit_pmf[k]>0){
+        FrontierOutcome out={{0,0,0},attack_dist[d]*hit_pmf[k]};
+        out.kind[frontier_attack.kind]+=d;
+        out.kind[frontier_kill_kind]+=(int64_t)k*frontier_kill_hp;
+        int32_t status=frontier_expand(src,dst,before,target,0,&out);
+        if(status)return status;
+      }
+  }
+  return frontier_finish(dst);
 }
 __attribute__((export_name("frontier_count")))
 int32_t frontier_count(void){return frontier_row_count[frontier_current];}
