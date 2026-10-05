@@ -19,8 +19,9 @@ functioning 1.31 calculator.
 | 9.2.3c2 | **F634.3c2** | Assemble the full native per-phase click context. Needs F634.3c1. Category: other. |
 | 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c2. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
-| 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.4. Category: other. |
-| 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634.4 and F635. Category: other. |
+| 9.2.5 | **F634.5** | Review and consolidate the finished native matchup/plan implementation. Needs F634.4. Category: other. |
+| 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.5. Category: other. |
+| 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634.5 and F635. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -178,9 +179,20 @@ matrices and targeted cases with the prior query/solver, then measure per-cell J
 boundary cost, memory and elapsed full-matrix time. Remove obsolete matrix-only query work after
 parity, while retaining the non-matrix traced route.
 
+### F634.5 — Native structure review and consolidation
+
+*Category: other. Needs F634.4.* Review the final WASM matchup, plan and solver path as one
+implementation, against the project's engine-routine architecture and the plain-script/no-build
+page contract. Identify and fix piecemeal-migration artifacts: duplicate field/flag mappings,
+temporary candidate APIs, unnecessary JS/WASM crossings, dead matrix-only JS work, avoidable
+copies and unclear ownership of refusal or plan facts. Keep the traced non-matrix JavaScript route
+where it is required. Rerun full supported matrix and targeted parity, relevant permanent suites,
+WASM reproducibility and static-display latency/memory measurements after consolidation. Report
+remaining structural tradeoffs and whether the final native path is coherent and maintainable.
+
 ### F635 — Persistent, core-based matrix workers
 
-*Category: other. Needs F634.4.* Reuse workers across matrix calculations and prepare independent
+*Category: other. Needs F634.5.* Reuse workers across matrix calculations and prepare independent
 units in parallel in JavaScript, without porting unit preparation to WASM. Replace the fixed
 melee/ranged worker counts with a simple policy starting at `max(1, hardwareConcurrency - 1)`
 and use a common dynamic work queue where compact transport permits it. Preserve cancellation,
@@ -190,7 +202,7 @@ counts to one machine.
 
 ### F629 — End-to-end optimization and deadline retuning
 
-*Category: other. Needs F628, F631, F632, F633, F634.4 and F635.* Use F621's breakdown to target the measured bottlenecks
+*Category: other. Needs F628, F631, F632, F633, F634.5 and F635.* Use F621's breakdown to target the measured bottlenecks
 in preparation, transport, scheduling, computation or rendering. Retune the deadline
 with 100,000 samples fixed. Report elapsed time, exact coverage, successful/aborted/sample
 work, memory and sampled-result accuracy together. Recheck finite-sample accuracy on the
