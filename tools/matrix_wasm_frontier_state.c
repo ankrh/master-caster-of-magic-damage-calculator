@@ -350,6 +350,155 @@ int32_t plan_seed_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
   return 0;
 }
 
+// One BU_ProcessAttack call before the special attack and rider continuations.
+// Input mode 0 is melee; 1 is the shared thrown/breath/gaze channel; 2 is ranged.
+// Result words: exit, mode, counterattack, figures, strength, to-hit, block,
+// defense, attack flags, channel flags, ranged type, realm, immunity mask.
+enum { BC_FIGURES, BC_TOHIT, BC_RANGED_TOHIT, BC_MELEE_TOHIT,
+  BC_RANGED, BC_MELEE, BC_TOBLOCK, BC_SUPPRESSION, BC_ATTACK_FLAGS,
+  BC_RANGED_FLAGS, BC_MELEE_FLAGS, BC_RANGED_TYPE, BC_WEAPON_PLUS,
+  BC_ABILITIES, BC_ATTRIBS, BC_EFFECTS, BC_MOVE_FLAGS, BC_DEFENSE,
+  BC_RACE, BC_UNIT_ENCHANTMENTS, BC_ENCHANTMENTS, BC_ITEM_ENCHANTMENTS,
+  BC_WALLED, BC_CITY_WALLS, BC_WALL_0, BC_FIELD_COUNT=BC_WALL_0+16 };
+static int32_t bc_result[13];
+__attribute__((export_name("base_call_field_count")))
+int32_t base_call_field_count(void){return BC_FIELD_COUNT;}
+static int bc_realm(int type,int race){
+  if(type==0)return race<15?-1:race==15?5:race-16;
+  switch(type){
+    case 10:case 11:case 20:case 21:case 22:case 100:return -1;
+    case 30:case 31:case 33:case 36:case 101:case 102:case 104:return 2;
+    case 32:return 1;
+    case 34:case 35:case 37:case 38:case 103:return 0;
+    case 105:return 4;
+    default:return -1;
+  }
+}
+static int bc_defense(int32_t defender,int32_t context,const int32_t *indexes,
+                      int type,int immunities,int flags,int realm){
+#define B(field) cq_value(defender,context,indexes,field)
+  int attribs=B(BC_ATTRIBS),ench=B(BC_ENCHANTMENTS)|B(BC_UNIT_ENCHANTMENTS)
+    |B(BC_ITEM_ENCHANTMENTS);
+  int defense=B(BC_DEFENSE),special=0;
+  if(immunities&attribs&8)immunities^=8;
+  if(immunities&8)return 0;
+  if((B(BC_ABILITIES)&2)&&type!=0)defense+=2;
+  if((attribs&immunities)&&type!=0)special=2;
+  if(immunities&attribs&0x100)special=1;
+  if((attribs&0x20)&&realm>-1&&type!=0)special=2;
+  if(realm==2||realm==4){
+    if(ench&0x02000000)defense+=3;
+    if((B(BC_UNIT_ENCHANTMENTS)|B(BC_ENCHANTMENTS))&0x40000000){
+      if(type!=0)special=2;
+    }
+  }
+  if((realm==2||realm==0)&&type!=0){
+    if(ench&0x400)defense+=10;
+    else if(ench&0x200)defense+=3;
+  }
+  if(flags&1)defense/=2;
+  if(special==1&&defense<10)defense=10;
+  return special==2?50:defense;
+#undef B
+}
+__attribute__((export_name("base_call_pair")))
+int32_t base_call_pair(int32_t attacker,int32_t defender,int32_t context,
+                       int32_t map_ptr,int32_t mode,int32_t counter,
+                       int32_t ax,int32_t ay,int32_t dx,int32_t dy){
+  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
+#define A(field) cq_value(attacker,context,indexes,field)
+#define D(field) cq_value(defender,context,indexes,field)
+  for(int i=0;i<13;i++)bc_result[i]=0;
+  bc_result[1]=mode;bc_result[2]=counter;bc_result[3]=A(BC_FIGURES);
+  if(bc_result[3]<=0){bc_result[0]=1;return 0;}
+  int type=A(BC_RANGED_TYPE),flags=A(BC_ATTACK_FLAGS),channel=0;
+  int strength,tohit=A(BC_TOHIT),block=D(BC_TOBLOCK),immunities=0,realm;
+  if(flags&0x40)immunities|=8;
+  if(mode>0){
+    channel=A(BC_RANGED_FLAGS);flags|=channel;strength=A(BC_RANGED);
+    realm=bc_realm(type,A(BC_RACE));
+    if(type==102)flags|=1;
+    if(type==104)flags|=0x10;
+    if(channel&0x40)immunities|=8;
+    if(type/10==2)immunities|=4;
+    if(type==101)immunities|=1;
+    if(type/10==3)immunities|=0x20;
+    if((type/10<3||type/10==100)&&A(BC_WEAPON_PLUS)==0)immunities|=0x100;
+    if(mode==2){
+      if(type<=0||type>=100)strength=0;
+      else{
+        tohit+=A(BC_RANGED_TOHIT);
+        if(type/10!=3){
+          int dist=cq_max(cq_abs(ax-dx),cq_abs(ay-dy));
+          int penalty=dist/3;
+          if((A(BC_ABILITIES)&0x100)&&penalty>0)penalty=1;
+          tohit-=penalty;
+        }
+      }
+    }
+  }else{
+    channel=A(BC_MELEE_FLAGS);flags|=channel;
+    strength=A(BC_MELEE);tohit+=A(BC_MELEE_TOHIT)-block;
+    realm=bc_realm(0,A(BC_RACE));type=0;
+    if(A(BC_WEAPON_PLUS)==0)immunities|=0x100;
+    if(channel&0x40)immunities|=8;
+  }
+  int defender_ench=D(BC_UNIT_ENCHANTMENTS)|D(BC_ENCHANTMENTS)|D(BC_ITEM_ENCHANTMENTS);
+  if(((defender_ench&0x8000)||((uint32_t)D(BC_ABILITIES)&0x40))
+      &&!(A(BC_ATTRIBS)&8))tohit--;
+  if(counter)tohit-=A(BC_SUPPRESSION)/2;
+  if((D(BC_MOVE_FLAGS)&8)&&mode==0&&!(A(BC_MOVE_FLAGS)&8)
+      &&!counter&&A(BC_RANGED_TYPE)<100){bc_result[0]=2;return 0;}
+  if(D(BC_EFFECTS)&0x40)flags|=0x10;
+  bc_result[4]=strength;bc_result[5]=tohit;bc_result[6]=block;
+  bc_result[8]=flags;bc_result[9]=channel;bc_result[10]=type;
+  bc_result[11]=realm;bc_result[12]=immunities;
+  if(strength<=0){bc_result[0]=3;return 0;}
+  int defense=bc_defense(defender,context,indexes,type,immunities,flags,realm);
+  if(flags&0x4000)bc_result[6]--;
+  if(cq_inside(dx,dy)&&!cq_inside(ax,ay)&&D(BC_WALLED)){
+    int wall=0;
+    if(D(BC_CITY_WALLS)!=1&&!(dx>=6&&dx<=7&&dy>=11&&dy<=12))
+      wall=D(BC_WALL_0+(dy-10)*4+dx-5)==1;
+    defense+=wall?3:1;
+  }
+  bc_result[7]=defense;
+  return 0;
+#undef A
+#undef D
+}
+
+// Five fixed slots: A ranged, A shared, B shared, A melee, B melee.
+// The low five bits mark calls reached by BU_AttackTarget for the admitted click.
+static int32_t bc_match[1+5*13];
+__attribute__((export_name("base_match_result_ptr")))
+int32_t base_match_result_ptr(void){return (int32_t)(uintptr_t)bc_match;}
+__attribute__((export_name("base_match_calls")))
+int32_t base_match_calls(int32_t a,int32_t b,int32_t context,
+                         int32_t click_map_ptr,int32_t base_map_ptr){
+  for(int i=0;i<1+5*13;i++)bc_match[i]=0;
+  if(admit_match_pair(a,b,context,click_map_ptr))return -1;
+  if(cq_match[0]!=0||(cq_match[11]&1))return 0;
+  int ax=cq_match[12],ay=cq_match[13],bx=cq_match[14],by=cq_match[15];
+  const int32_t *indexes=(const int32_t *)(uintptr_t)base_map_ptr;
+  int slots[5][6]={{a,b,2,0,ax,ay},{a,b,1,0,ax,ay},
+    {b,a,1,1,bx,by},{a,b,0,0,ax,ay},{b,a,0,1,bx,by}};
+  if(cq_match[2])bc_match[0]=1;
+  else{
+    if(cq_value(a,context,indexes,BC_RANGED_TYPE)>=100)bc_match[0]|=2;
+    if(!(cq_value(b,context,indexes,BC_EFFECTS)&0x40)
+       &&cq_value(b,context,indexes,BC_RANGED_TYPE)>=103)bc_match[0]|=4;
+    bc_match[0]|=24;
+  }
+  for(int slot=0;slot<5;slot++)if(bc_match[0]&(1<<slot)){
+    int32_t *s=slots[slot];
+    int dx=slot==2||slot==4?ax:bx,dy=slot==2||slot==4?ay:by;
+    base_call_pair(s[0],s[1],context,base_map_ptr,s[2],s[3],s[4],s[5],dx,dy);
+    for(int i=0;i<13;i++)bc_match[1+slot*13+i]=bc_result[i];
+  }
+  return 0;
+}
+
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
 static double frontier_deadline=-1;

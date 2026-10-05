@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.3a | **F634.3a** | Port base melee, shared and ranged attack-call parameters to WASM. Needs F634.2. Category: other. |
 | 9.2.3b | **F634.3b** | Port special attack, rider, area and healing call parameters to WASM. Needs F634.3a. Category: other. |
 | 9.2.3c | **F634.3c** | Construct native per-phase click parameters from the attack calls. Needs F634.3b. Category: other. |
 | 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c. Category: other. |
@@ -154,14 +153,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.3a — Native base attack calls
-
-*Category: other. Needs F634.2.* From the native admitted pair and prepared records, derive the
-base melee, shared and ranged `BU_ProcessAttack` call parameters in WASM: attack mode, strength,
-to-hit, defense/block, figure counts and ordinary attack flags. Compare each call descriptor with
-`Calculator/dos_attack.js` over complete supported MoM 1.31 matrices and targeted custom, city,
-first-strike and ranged cases. Leave matrix routing and non-matrix traced results unchanged.
 
 ### F634.3b — Native special attack calls
 

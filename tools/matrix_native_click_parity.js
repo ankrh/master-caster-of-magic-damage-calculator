@@ -1,4 +1,4 @@
-// INSTRUMENT: F634 developers compare the candidate WASM click and plan seed queries with the JS oracle.
+// INSTRUMENT: F634 developers compare candidate WASM click, plan seed and base attack calls with the JS oracle.
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path');
 const {chromium}=require('playwright');
@@ -48,10 +48,55 @@ async function main(){
       const transport=dosNativeAbiTransport(aRows,bRows,context,wasm);
       const indices=dosNativeClickIndexTable(transport,wasm);
       const seedIndices=dosNativePlanIndexTable(transport,wasm);
+      const baseIndices=dosNativeBaseCallIndexTable(transport,wasm);
       const packMs=performance.now()-packStart;
       const sites=DOS_NATIVE_CLICK_SITES;
       const mismatches=[],targeted=[];let compared=0,skipped=0,queryMs=0,nativeMs=0,
-        mismatchCount=0,seedCompared=0,seedMismatchCount=0;
+        mismatchCount=0,seedCompared=0,seedMismatchCount=0,
+        baseCompared=0,baseMismatchCount=0;
+      const compareBase=(pair,t,clickIndex,index,ai,bi)=>{
+        if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
+        const nativeMatch=dosNativeBaseMatchCalls(wasm,t,clickIndex,index,ai,bi);
+        const slotKeys=[['a','ranged'],['a','shared'],['b','shared'],
+          ['a','melee'],['b','melee']];
+        const expectedMask=slotKeys.reduce((mask,[side,key],slot)=>
+          mask|(pair[side].dos.calls[key]?(1<<slot):0),0);
+        if(nativeMatch.mask!==expectedMask){
+          baseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,expectedMask,
+            nativeMask:nativeMatch.mask});
+        }
+        const calls=[[pair.a.dos.calls,'a',0],[pair.b.dos.calls,'b',1]];
+        for(const [bundle,side,sideIndex] of calls)for(const [key,mode] of
+          [['melee',0],['shared',1],['ranged',2]]){
+          const call=bundle[key];if(!call)continue;
+          const counter=sideIndex;
+          const slot=slotKeys.findIndex(([s,k])=>s===side&&k===key);
+          const native=nativeMatch.calls[slot];
+          const exit=call.exit?.startsWith('Figs <=')?1:
+            call.exit===BU_PA_EXIT_FLYING_DEFENDER?2:
+            call.exit?.startsWith('attack strength 0')?3:0;
+          const expected=[exit,mode,counter,
+            pair.run.g.BATTLE_UNIT[sideIndex].Cur_Figures,
+            call.attack_strength,call.to_hit,call.defender_to_block,
+            call.defense_special,call.attack_flags,call.channel_attack_flags,
+            call.attack_ranged_type,call.attack_magic_realm,call.attack_immunities];
+          const limit=exit===1||exit===2?4:exit===3?1:13;
+          const difference=Array.from({length:limit},(_,i)=>i)
+            .find(i=>expected[i]!==native[i]);
+          const typeDifference=exit===3&&call.attack_ranged_type!==native[10];
+          baseCompared++;
+          if(difference!==undefined||typeDifference){
+            baseMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,side,key,
+              baseDifference:difference,typeDifference,expected,native,
+              attacker:pair.run.g.BATTLE_UNIT[sideIndex],
+              defender:pair.run.g.BATTLE_UNIT[1-sideIndex],
+              wall:pair.run.g.battlefield.walls,
+              walled:pair.run.g.battlefield.walled});
+          }
+        }
+      };
       const seedMismatch=(pair,seed)=>{
         const sides=[pair.a,pair.b];
         const expected=sides.flatMap((unit,side)=>{
@@ -75,6 +120,7 @@ async function main(){
         const native=dosNativeMatchPair(wasm,transport,indices,ai,bi);
         nativeMs+=performance.now()-start;
         const seed=dosNativePlanSeed(wasm,transport,seedIndices,ai,bi,!!native[2]);
+        compareBase(pair,transport,indices,baseIndices,ai,bi);
         const seedDifference=seedMismatch(pair,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -122,6 +168,9 @@ async function main(){
         'waterWalkingRefused131','navalCityRefused131','invisibleRangedRefusedMoM131',
         'cityWallOfFireFlyingAttacker131','cityWallOfDarknessRanged131',
         'casterCustomMagicRangedMoM131',
+        'firstStrikeKillsBeforeCounter','firstStrikeMultiFig',
+        'firstStrikeNoKillUnchanged','firstStrikeIgnoredOnRanged',
+        'lifeStealFirstStrikeHasteFearFiguresMoM131',
         'wallOfFireLifeStealHealMoM131']){
         const fixture=PRESETS[name];
         if(!fixture)continue;
@@ -134,8 +183,10 @@ async function main(){
         const t=dosNativeAbiTransport([p.a],[p.b],p.a.context,wasm);
         const ti=dosNativeClickIndexTable(t,wasm);
         const si=dosNativePlanIndexTable(t,wasm);
+        const bci=dosNativeBaseCallIndexTable(t,wasm);
         const native=dosNativeMatchPair(wasm,t,ti,0,0);
         const seed=dosNativePlanSeed(wasm,t,si,0,0,!!native[2]);
+        compareBase(match,t,ti,bci,0,0);
         const seedDifference=seedMismatch(match,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -209,6 +260,7 @@ async function main(){
           ||item.squares.b[0]!==item.native[14]||item.squares.b[1]!==item.native[15];
       }).length;
       return {setting,mode,compared,skipped,seedCompared,seedMismatchCount,
+        baseCompared,baseMismatchCount,
         packMs,queryMs,nativeMs,mismatchCount,mismatches,targetedMismatchCount,targeted};
     },{mode:process.argv[2]||'melee',setting:process.argv[3]||'default'});
     console.log(JSON.stringify(result,null,2));

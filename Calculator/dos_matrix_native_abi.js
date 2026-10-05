@@ -280,6 +280,49 @@ function dosNativePlanSeed(wasm, transport, indexPointer, attackerRow, defenderR
   return Array.from(new Int32Array(wasm.memory.buffer, wasm.plan_seed_result_ptr(), 26));
 }
 
+const DOS_NATIVE_BASE_CALL_FIELDS = Object.freeze([
+  'battle.Cur_Figures', 'battle.tohit', 'battle.ranged_tohit', 'battle.melee_tohit',
+  'battle.ranged', 'battle.melee', 'battle.toblock', 'battle.Suppression',
+  'battle.attack_attributes', 'battle.ranged_attack_attributes',
+  'battle.melee_attack_attributes', 'battle.ranged_type', 'battle.Weapon_Plus1',
+  'battle.Abilities', 'battle.Attribs_1', 'battle.Combat_Effects',
+  'battle.Move_Flags', 'battle.defense', 'battle.race',
+  'unit.enchantments', 'battle.enchantments', 'battle.item_enchantments',
+  'frame.battlefield.walled', 'globals.cityWalls',
+  ...Array.from({ length: 16 }, (_, i) => `frame.battlefield.walls[${i}]`),
+]);
+
+function dosNativeBaseCallIndexTable(transport, wasm) {
+  if (wasm.base_call_field_count() !== DOS_NATIVE_BASE_CALL_FIELDS.length)
+    throw new Error('Native base call field count differs from JavaScript schema');
+  const unit = new Map(transport.unitSchema.map((field, i) => [field, i]));
+  const shared = new Map(transport.contextSchema.map((field, i) => [field, i]));
+  const indices = new Int32Array(DOS_NATIVE_BASE_CALL_FIELDS.length * 2);
+  DOS_NATIVE_BASE_CALL_FIELDS.forEach((field, i) => {
+    indices[2 * i] = unit.get(field) ?? -1;
+    indices[2 * i + 1] = shared.get(field) ?? -1;
+    if (indices[2 * i] < 0 && indices[2 * i + 1] < 0)
+      throw new Error(`Native base call lacks ${field}`);
+  });
+  const pointer = wasm.abi_heap_base() + transport.bytes
+    + (DOS_NATIVE_CLICK_FIELDS.length + DOS_NATIVE_PLAN_FIELDS.length) * 2
+      * Int32Array.BYTES_PER_ELEMENT;
+  dosNativeAbiWriteWasm(wasm, indices, pointer);
+  return pointer;
+}
+
+function dosNativeBaseMatchCalls(wasm, transport, clickIndexPointer, baseIndexPointer,
+  attackerRow, defenderRow) {
+  const a = transport.unitPointers.a[attackerRow];
+  const b = transport.unitPointers.b[defenderRow];
+  if (a === null || b === null) throw new Error('Native base match requires supported rows');
+  if (wasm.base_match_calls(a, b, transport.contextPointer, clickIndexPointer,
+      baseIndexPointer) !== 0) throw new Error('Native base match query failed');
+  const words = new Int32Array(wasm.memory.buffer, wasm.base_match_result_ptr(), 66);
+  return { mask: words[0], calls: Array.from({ length: 5 }, (_, i) =>
+    Array.from(words.slice(1 + i * 13, 1 + (i + 1) * 13))) };
+}
+
 const DOS_NATIVE_CLICK_SITES = Object.freeze([
   null, 'Combat_Click_Grid_Square@mom131:0x6D3C1',
   'Combat_Click_Grid_Square@mom131:0x6D1F3',
