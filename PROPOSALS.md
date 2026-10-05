@@ -50,3 +50,12 @@ Section: Architecture
 Change: addition
 Text:
 No probability pruning is permitted. Matrix cells first attempt exact resolution with a configurable cooperative deadline, then fall back to 100,000 complete-click samples when the deadline is reached. Sampled results are identified as estimates. The default deadline is selected by measured full-matrix completion time.
+
+Document: CLAUDE.md
+Section: Architecture
+Change: addition
+Text:
+The MoM 1.31 matrix runs a C/WebAssembly port of the click admission and attack-call routines
+beside their JavaScript port, for matrix speed. This duplicate is deliberate. The JavaScript port
+is the reference: a disagreement is a defect in the native port unless the JavaScript port is
+shown wrong against the binary. A permanent suite in `TESTS.md` checks that the two agree.

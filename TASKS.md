@@ -16,7 +16,13 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
+| 10.1 | **F636** | Native matrix parity oracle; WASM mandatory for the 1.31 matrix; delete the JS compact frontier, tool-only native views and retired instruments. Category: other. |
+| 10.2 | **F637** | Move the native C sources into `native/`, split by layer, one reproducible build for both WASM modules, worker handler in a real file. Needs F636. Category: other. |
+| 10.3 | **F638** | Typed native pipeline on engine routines, with production-only exports. Needs F637. Category: other. |
+| 10.4 | **F639** | Dense fixed-layout native transport from one field list, fail-loud at packing. Needs F638. Category: other. |
+| 10.5 | **F640** | Native solver cleanup: phase parameters as arguments, one row driver, C-owned arena and buffers, named statuses. Needs F639. Category: other. |
+| 10.6 | **F641** | Native sampler in the same module, fed by the native plan. Needs F640. Category: other. |
+| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629, F633 and F641. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -148,9 +154,64 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+### Native matrix structure (F636–F641)
+
+Approved 2026-10-05 by the user in conversation. Elegance first; performance follows in F630.
+Each row preserves every matrix result: the native per-cell output (status, admission words,
+caps, means, refusal and exchange notes) is identical before and after, checked with F636's
+oracle. User decisions, 2026-10-05: the 1.31 matrix requires WASM; the sampler joins the
+native module; the click/attack-call JS and C ports are kept as a stated duplicate guarded
+by a permanent parity check (proposed in `PROPOSALS.md`).
+
+#### F636 — Parity oracle and retirement
+
+*Category: other.* Add a Node check comparing native matrix cell means with the JS port's
+`resolveCombat` means over the supported 1.31 matrix workloads, and a digest of native per-cell
+output for before/after comparison in later rows. Make WASM mandatory in the 1.31 matrix
+worker and delete the JS compact frontier path (`combat_compact_frontier.js`). Delete the
+tool-only views in `dos_matrix_native_abi.js` and retire `matrix_wasm_frontier_state_measure.js`,
+`wasm_frontier_plan_adapter.js`, `matrix_native_click_parity.js`,
+`matrix_native_preparation_abi.js` and every instrument depending on deleted code. Report
+the command and scope so its `TESTS.md` entry can be proposed.
+
+#### F637 — Native source layout and build
+
+*Category: other. Needs F636.* Move `tools/matrix_wasm_frontier_state.c` and the shipped
+sampler source (`tools/solver_wasm_study.c` and its headers) into `native/`, split by layer
+(boundary, admission and attack calls, plan, frontier, terminal, sampler). One build script
+produces both shipped modules reproducibly, with a `--check` mode; record the compiler
+version it needs. Move the matrix worker handler out of its template string into a page file.
+
+#### F638 — Typed engine-routine pipeline
+
+*Category: other. Needs F637.* Replace the layered int-array result buffers and positional
+offsets with typed structs, organised as the engine routines (`Combat_Click_Grid_Square`,
+`Battle_Unit_Attack`, `BU_AttackTarget`, `BU_ProcessAttack`, `BU_CauseFear`, Wall of Fire)
+with one plan builder. Export only what production calls.
+
+#### F639 — Dense native transport
+
+*Category: other. Needs F638.* Replace the sparse bitmap row ABI and its per-query index
+tables with fixed-layout unit and context structs packed from one declared field list.
+Absent, null or out-of-range fields halt at packing instead of reading as zero.
+
+#### F640 — Native solver cleanup
+
+*Category: other. Needs F639.* Pass phase parameters as arguments instead of global setters
+and save/restore swaps; drive every frontier step through one row driver; merge the step and
+terminal-means variants where semantics coincide; replace the grow functions and pointer resets
+with generic buffers on a C-owned arena (JS and C no longer share `__heap_base`); name the
+status codes.
+
+#### F641 — Native sampler on the native plan
+
+*Category: other. Needs F640.* Build the sampler into the native module and feed it the native
+plan, so an aborted cell no longer reruns the JavaScript click; delete the JavaScript sampler
+plan projection where nothing else uses it.
+
 ### F630 — Final correctness and performance acceptance
 
-*Category: other. Needs F629 and F633.* Validate the complete supported MoM 1.31 workload against
+*Category: other. Needs F629, F633 and F641.* Validate the complete supported MoM 1.31 workload against
 the reference solver and authoritative cases, using existing suites and fixtures under
 TESTS.md. Run repeated full matrices against the target above, retaining input/source
 identities and reporting variation, startup and exact/sample coverage. If the target is
