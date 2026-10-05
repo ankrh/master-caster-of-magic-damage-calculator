@@ -1,4 +1,4 @@
-// Numeric input for the MoM 1.31 native matrix matchup and compact plan.
+// Numeric input to the MoM 1.31 native matrix module, and the reader of its cell result.
 'use strict';
 
 const DOS_NATIVE_ABI_POSITIONS = Object.freeze({ outside: 0, wall: 1, inner: 2 });
@@ -356,8 +356,34 @@ const DOS_NATIVE_CLICK_SITES = Object.freeze([
   null, null, null,
 ]);
 
-// The native plan leaves its admission words in the click-context buffer. Read
-// them for matrix explanations without rerunning either the native or JS query.
+// The native cell result (`NativeCellResult`, native/plan.c): the 17 admission words, each
+// side's remaining HP at the click, then the two terminal means as doubles. The reader checks
+// the module's size of it before reading.
+const DOS_NATIVE_CELL_RESULT = Object.freeze({ admissionWords: 17, capOffset: 68, meanOffset: 80,
+  bytes: 96 });
+
+// Reads `native_plan_pair`'s admission and caps and `native_plan_solve`'s means. Views are made per
+// read, since the module's memory can grow between reads.
+function dosNativeCellResultReader(wasm) {
+  const layout = DOS_NATIVE_CELL_RESULT;
+  if (wasm.native_cell_result_size() !== layout.bytes) {
+    throw new Error('Native cell result size differs from JavaScript layout');
+  }
+  const pointer = wasm.native_cell_result_ptr();
+  const words = () => new Int32Array(wasm.memory.buffer, pointer, layout.admissionWords);
+  return {
+    // The admission words, as `dosNativeAdmissionResult` decodes them.
+    admissionWords: () => Array.from(words()),
+    admission: () => dosNativeAdmissionResult(words()),
+    // Battle_Unit_Attack's ranged flag: admission word 2.
+    ranged: () => words()[2],
+    caps: () => Array.from(new Int32Array(wasm.memory.buffer, pointer + layout.capOffset, 2)),
+    means: () => Array.from(new Float64Array(wasm.memory.buffer, pointer + layout.meanOffset, 2)),
+  };
+}
+
+// The native plan leaves its admission words in the cell result. Read them for matrix
+// explanations without rerunning either the native or JS query.
 function dosNativeAdmissionResult(result) {
   const [status, code, ranged, rangedCheck, clickedCell, imageA, imageB, distance,
     targetX, targetY, intactWall, queryFlags, ax, ay, bx, by, candidateCount] = result;

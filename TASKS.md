@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.3 | **F638** | Typed native pipeline on engine routines, with production-only exports. Category: other. |
-| 10.4 | **F639** | Dense fixed-layout native transport from one field list, fail-loud at packing. Needs F638. Category: other. |
+| 10.4 | **F639** | Dense fixed-layout native transport from one field list, fail-loud at packing. Category: other. |
 | 10.5 | **F640** | Native solver cleanup: phase parameters as arguments, one row driver, C-owned arena and buffers, named statuses. Needs F639. Category: other. |
 | 10.6 | **F641** | Native sampler in the same module, fed by the native plan. Needs F640. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629, F633 and F641. Category: other. |
@@ -152,7 +151,7 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### Native matrix structure (F638–F641)
+### Native matrix structure (F639–F641)
 
 Approved 2026-10-05 by the user in conversation. Elegance first; performance follows in F630.
 Each row preserves every matrix result: the native per-cell output (status, admission words,
@@ -161,16 +160,9 @@ caps, means, refusal and exchange notes) is identical before and after, checked 
 the sampler joins the native module; the click/attack-call JS and C ports are kept as a
 stated duplicate guarded by a permanent parity check (proposed in `PROPOSALS.md`).
 
-#### F638 — Typed engine-routine pipeline
-
-*Category: other.* Replace the layered int-array result buffers and positional
-offsets with typed structs, organised as the engine routines (`Combat_Click_Grid_Square`,
-`Battle_Unit_Attack`, `BU_AttackTarget`, `BU_ProcessAttack`, `BU_CauseFear`, Wall of Fire)
-with one plan builder. Export only what production calls.
-
 #### F639 — Dense native transport
 
-*Category: other. Needs F638.* Replace the sparse bitmap row ABI and its per-query index
+*Category: other.* Replace the sparse bitmap row ABI and its per-query index
 tables with fixed-layout unit and context structs packed from one declared field list.
 Absent, null or out-of-range fields halt at packing instead of reading as zero.
 

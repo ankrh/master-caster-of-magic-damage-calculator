@@ -6,7 +6,7 @@
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
 // their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
 // computed by the native matrix module; a module that fails to load fails the matrix.
-let preparations, opts, matrixWasm, nativeTransport, nativeClickMap, nativePlanMap,
+let preparations, opts, matrixWasm, nativeCell, nativeTransport, nativeClickMap, nativePlanMap,
   nativeSpecialMap, nativeInputEnd;
 self.onmessage = function(e) {
   if (e.data.type === 'prepare') {
@@ -26,6 +26,7 @@ self.onmessage = function(e) {
       {env:{frontier_clock_now:()=>performance.now()}}));
     load.then(instance => {
       if (instance) matrixWasm = instance.instance.exports;
+      nativeCell = dosNativeCellResultReader(matrixWasm);
       const attackers = preparations.attackers;
       const defenders = preparations.defenders;
       const supported = [...attackers, ...defenders].find(row => row.supported);
@@ -77,9 +78,8 @@ self.onmessage = function(e) {
       nativePlanMap, nativeInputEnd);
     if (status !== 0 && status !== 1)
       throw new Error('Native plan rejected valid prepared rows: status '+status);
-    const admission = status === 1 || !!matrixWasm.native_plan_flag_get(0) !== isRanged
-      ? dosNativeAdmissionResult(new Int32Array(matrixWasm.memory.buffer,
-        matrixWasm.click_context_result_ptr(), 17)) : null;
+    const admission = status === 1 || !!nativeCell.ranged() !== isRanged
+      ? nativeCell.admission() : null;
     if (status === 1) {
       const refusal = dosNativeRefusalView(admission, attacker, defender);
       if (!refusal) throw new Error('Native refusal lacks an explanation');
@@ -87,9 +87,8 @@ self.onmessage = function(e) {
       notes[index] = refusal.message;
       return isRanged ? 0 : 1;
     }
-    const ranged = !!matrixWasm.native_plan_flag_get(0);
-    const aRemHP = matrixWasm.native_plan_cap_get(0);
-    const bRemHP = matrixWasm.native_plan_cap_get(1);
+    const ranged = !!nativeCell.ranged();
+    const [aRemHP, bRemHP] = nativeCell.caps();
     if (ranged !== isRanged) {
       const site = admission.click.site;
       const why = DOS_EXCHANGE_DECIDED[site];
@@ -101,8 +100,10 @@ self.onmessage = function(e) {
     const deadline = opts.exactTimeoutMs === undefined ? -1
       : performance.now() + opts.exactTimeoutMs;
     const solveStatus = matrixWasm.native_plan_solve(deadline);
-    if (solveStatus === 0) return ratio(matrixWasm.frontier_terminal_mean_get(0),
-      matrixWasm.frontier_terminal_mean_get(1), aRemHP, bRemHP);
+    if (solveStatus === 0) {
+      const [meanA, meanB] = nativeCell.means();
+      return ratio(meanA, meanB, aRemHP, bRemHP);
+    }
     if (solveStatus !== 1 && solveStatus !== 5)
       throw new Error('Unexpected native solve status '+solveStatus);
     // An aborted exact cell needs the ordinary pair view for the sampler.

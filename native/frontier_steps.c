@@ -6,20 +6,6 @@ static void binomial(int n,double p,double *out){
   for(int die=0;die<n;die++)for(int k=die+1;k>=0;k--)
     out[k]=out[k]*(1-p)+(k?out[k-1]*p:0);
 }
-__attribute__((export_name("frontier_touch_clear")))
-void frontier_touch_clear(void){frontier_touch=(FrontierTouch){0};}
-__attribute__((export_name("frontier_touch_set")))
-void frontier_touch_set(int32_t field,double value){
-  switch(field){
-  case 0:frontier_touch.poison_strength=(int32_t)value;break;
-  case 1:frontier_touch.poison_fail=value;break;
-  case 2:frontier_touch.poison_kind=(int32_t)value;break;
-  case 3:frontier_touch.stoning_fail=value;break;
-  case 4:frontier_touch.death_fail=value;break;
-  case 5:frontier_touch.dispel_fail=value;break;
-  case 6:frontier_touch.destruction_fail=value;break;
-  }
-}
 static int touch_add(int bank,int *count,const FrontierOutcome *out){
   for(int n=0;n<*count;n++){
     FrontierOutcome *prior=&touch_outcomes[bank][n];
@@ -61,7 +47,6 @@ static int touch_component(int count,int *bank,int kind,int stride,int rolls,dou
   return next_count;
 }
 static int attack_build(int figures){
-  prof_attack_builds++;
   FrontierAttack *a=&frontier_attack;
   if(a->strength<0||a->defense<0||
     a->hp<=0||a->invulnerability<0||a->hit<0||a->hit>1||a->block<0||a->block>1||
@@ -219,6 +204,9 @@ static int32_t frontier_expand(int src,int dst,FrontierRow *before,int target,
   int immediate,const FrontierOutcome *out){
   return frontier_expand_meta(src,dst,before,target,immediate,out,-1,-1,-1,0);
 }
+// Steps return 0 on success, 1 on capacity, 2 on native applied-state gap, 3 on an invalid
+// outcome, 4 on an invalid descriptor and 5 at the deadline. No partial result is published
+// after a nonzero status.
 static int32_t frontier_finish(int dst){
   double mass[2]={0,0};
   for(int n=0;n<frontier_row_count[dst];n++)for(int side=0;side<2;side++)
@@ -229,66 +217,11 @@ static int32_t frontier_finish(int dst){
   frontier_current=dst;
   return 0;
 }
-// Returns 0 on success, 1 on capacity, 2 on native applied-state gap,
-// 3 on invalid outcome. No partial result is published after a nonzero status.
-__attribute__((export_name("frontier_step")))
-int32_t frontier_step(int32_t target,int32_t immediate,int32_t outcome_count){
-  if(frontier_capacity_error)return 1;
-  if(frontier_grow_outcomes(outcome_count))return 1;
-  if(target<0||target>1||outcome_count<0)return 3;
-  double outcome_mass=0;
-  for(int o=0;o<outcome_count;o++){
-    double p=frontier_outcome[o].probability;
-    if(!__builtin_isfinite(p)||p<0||p>1)return 3;
-    outcome_mass+=p;
-  }
-  if(outcome_mass<1-1e-9||outcome_mass>1+1e-9)return 3;
-  int src=frontier_current,dst=1-src;
-  frontier_begin(dst);
-  for(int n=0;n<frontier_row_count[src];n++){
-    if((n&31)==0&&frontier_deadline_hit())return 5;
-    FrontierRow *before=&frontier_rows[src][n];
-    for(int o=0;o<outcome_count;o++){
-      FrontierOutcome *out=&frontier_outcome[o];
-      int32_t status=frontier_expand(src,dst,before,target,immediate,out);
-      if(status)return status;
-    }
-  }
-  return frontier_finish(dst);
-}
-// Fully native conventional thrown/breath expansion from each evolving source
-// row. A source with no surviving figures gives an identity outcome; thrown
-// still rolls against a dead target in the reference phase. No JS outcome
-// distribution crosses this boundary.
-__attribute__((export_name("frontier_step_attack")))
-int32_t frontier_step_attack(int32_t source,int32_t target,int32_t immediate){
-  if(source<0||source>1||target<0||target>1||source==target)return 4;
-  int src=frontier_current,dst=1-src;
-  frontier_begin(dst);
-  for(int n=0;n<frontier_row_count[src];n++){
-    if((n&31)==0&&frontier_deadline_hit())return 5;
-    FrontierRow *before=&frontier_rows[src][n];
-    for(int i=0;i<10;i++)cell[i]=before->side[source][i];
-    if(cell_apply())return 2;
-    int figures=applied[4];
-    frontier_attack.hp=(int32_t)before->side[target][6];
-    int count=attack_build(figures);
-    if(count<0)return capacity_or_descriptor_status();
-    for(int o=0;o<count;o++){
-      FrontierOutcome out={{0,0,0},attack_dist[o]};
-      out.kind[frontier_attack.kind]=o;
-      int32_t status=frontier_expand(src,dst,before,target,immediate,&out);
-      if(status)return status;
-    }
-  }
-  return frontier_finish(dst);
-}
 // The ordinary roll and independent non-healing touch riders share one native
 // category joint before the signed-word pending stores. Source record is fixed.
 static int touch_add_area(const FrontierRow *row,int target,int count,int *bank,
   int repeats);
-__attribute__((export_name("frontier_step_touch")))
-int32_t frontier_step_touch(int32_t source,int32_t target){
+static int32_t frontier_step_touch(int32_t source,int32_t target){
   if(source<0||source>1||target<0||target>1||source==target)return 4;
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
@@ -314,35 +247,6 @@ int32_t frontier_step_touch(int32_t source,int32_t target){
     }
   }
   return frontier_finish(dst);
-}
-__attribute__((export_name("frontier_area_set")))
-void frontier_area_set(int32_t field,double value){
-  switch(field){
-  case 0:frontier_area.strength=(int32_t)value;break;
-  case 1:frontier_area.hit=value;break;
-  case 2:frontier_area.defense=(int32_t)value;break;
-  case 3:frontier_area.block=value;break;
-  case 4:frontier_area.invulnerability=(int32_t)value;break;
-  case 5:frontier_area.automatic=(int32_t)value;break;
-  case 6:frontier_area.exit=(int32_t)value;break;
-  }
-}
-__attribute__((export_name("frontier_immolation_enable")))
-void frontier_immolation_enable(int32_t active){
-  frontier_immolation_active=active?1:0;
-}
-__attribute__((export_name("frontier_terminal_area_set")))
-void frontier_terminal_area_set(int32_t source,int32_t field,double value){
-  if(source<0||source>1)return;
-  FrontierArea save=frontier_area;
-  frontier_area=frontier_terminal_area[source];
-  frontier_area_set(field,value);
-  frontier_terminal_area[source]=frontier_area;
-  frontier_area=save;
-}
-__attribute__((export_name("frontier_terminal_area_enable")))
-void frontier_terminal_area_enable(int32_t source,int32_t active){
-  if(source>=0&&source<2)frontier_terminal_area_active[source]=active?1:0;
 }
 // Area reads record figures/front damage, not the click's pending kinds. The
 // signed-debt arm carries the native word-valued figure debt and total across
@@ -469,24 +373,9 @@ static int touch_add_area(const FrontierRow *row,int target,int count,int *bank,
   }
   return count;
 }
-// Diagnostic access to the native Area PMF before applying it to a cell.
-__attribute__((export_name("frontier_area_probe")))
-int32_t frontier_area_probe(int32_t target){
-  frontier_capacity_error=0;
-  if(target<0||target>1||frontier_row_count[frontier_current]<1)return -4;
-  return area_build(&frontier_rows[frontier_current][0],target);
-}
-__attribute__((export_name("frontier_area_dist_get")))
-double frontier_area_dist_get(int32_t index){
-  return index>=0&&index<frontier_outcome_capacity?attack_dist[index]:0;
-}
-int32_t frontier_step_area_target(int32_t target,int32_t immediate);
-__attribute__((export_name("frontier_step_area")))
-int32_t frontier_step_area(void){
-  return frontier_step_area_target(0,1);
-}
-__attribute__((export_name("frontier_step_area_target")))
-int32_t frontier_step_area_target(int32_t target,int32_t immediate){
+// A standalone Area spell call on `target`'s record: booked pending, or applied at once
+// when `immediate`.
+static int32_t frontier_step_area(int32_t target,int32_t immediate){
   if(target<0||target>1||immediate<0||immediate>1)return 4;
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
@@ -503,16 +392,10 @@ int32_t frontier_step_area_target(int32_t target,int32_t immediate){
   }
   return frontier_finish(dst);
 }
-__attribute__((export_name("frontier_fear_set")))
-void frontier_fear_set(int32_t active,double probability){
-  frontier_fear_active=active;
-  frontier_fear_probability=probability;
-}
 // First Strike's figure read is distinct from BU_ApplyDamage's living count.
 // Fear is sampled once here; the chosen k is retained on each frontier row for
 // Haste's second First Strike block attack after the counterattack.
-__attribute__((export_name("frontier_step_first")))
-int32_t frontier_step_first(void){
+static int32_t frontier_step_first(void){
   if(frontier_attack.haste||frontier_fear_active<0||frontier_fear_active>1||
     !__builtin_isfinite(frontier_fear_probability)||
     frontier_fear_probability<0||frontier_fear_probability>1)return 4;
@@ -553,14 +436,6 @@ int32_t frontier_step_first(void){
     }
   }
   return frontier_finish(dst);
-}
-__attribute__((export_name("frontier_heal_set")))
-void frontier_heal_set(int32_t source,int32_t field,int32_t value){
-  if(source<0||source>1)return;
-  if(field==0)heal_max_figures[source]=value;
-  else if(field==1)heal_base_hits[source]=value;
-  else if(field==2)heal_eff_res[source]=value;
-  else if(field==3)heal_active[source]=value;
 }
 static int heal_path_add(int bank,int *count,const int64_t *state,int64_t raw,double p){
   for(int n=0;n<*count;n++){
@@ -604,8 +479,7 @@ static int heal_build(const int64_t *initial,int source,int figures){
 // as the thrown phase uses. Per-figure ten-face healing branches, record
 // restoration and conventional damage are generated entirely natively.
 // Melee's figure reread and terminal counter healing use later operators.
-__attribute__((export_name("frontier_step_life")))
-int32_t frontier_step_life(int32_t source,int32_t target){
+static int32_t frontier_step_life(int32_t source,int32_t target){
   if(source<0||source>1||target<0||target>1||source==target)return 4;
   int src=frontier_current,dst=1-src;
   frontier_begin(dst);
@@ -644,8 +518,7 @@ int32_t frontier_step_life(int32_t source,int32_t target){
 }
 // First Strike with Life Steal writes A's healed source record into each
 // branch, while retaining the one Fear sample for the Haste continuation.
-__attribute__((export_name("frontier_step_first_life")))
-int32_t frontier_step_first_life(void){
+static int32_t frontier_step_first_life(void){
   if(frontier_attack.haste||!heal_active[0]||
     !__builtin_isfinite(frontier_fear_probability)||
     frontier_fear_probability<0||frontier_fear_probability>1)return 4;
@@ -692,19 +565,10 @@ int32_t frontier_step_first_life(void){
   }
   return frontier_finish(dst);
 }
-// One independent Stoning kill loop charges full target HP per failed roll.
-__attribute__((export_name("frontier_kill_set")))
-void frontier_kill_set(int32_t field,double value){
-  if(field==0)frontier_kill_fail=value;
-  else if(field==1)frontier_kill_hp=(int32_t)value;
-  else if(field==2)frontier_kill_kind=(int32_t)value;
-  else if(field==3)frontier_death_fail=value;
-  else if(field==4)frontier_doom_strength=(int32_t)value;
-}
 // Conventional or automatic gaze with independent Stoning and Death kill
-// loops. All three components read the same pre-gaze records.
-__attribute__((export_name("frontier_step_gaze")))
-int32_t frontier_step_gaze(int32_t source,int32_t target){
+// loops. Each failed kill roll charges full target HP. All three components
+// read the same pre-gaze records.
+static int32_t frontier_step_gaze(int32_t source,int32_t target){
   if(source<0||source>1||target<0||target>1||source==target||
     !__builtin_isfinite(frontier_kill_fail)||frontier_kill_fail<0||
     frontier_kill_fail>1||!__builtin_isfinite(frontier_death_fail)||

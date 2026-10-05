@@ -3,53 +3,31 @@
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
 static double frontier_deadline=-1;
-__attribute__((export_name("frontier_set_deadline")))
-void frontier_set_deadline(double deadline){frontier_deadline=deadline;}
-__attribute__((export_name("frontier_deadline_get")))
-double frontier_deadline_get(void){return frontier_deadline;}
+static void frontier_set_deadline(double deadline){frontier_deadline=deadline;}
 static int frontier_deadline_hit(void){
   return frontier_deadline>=0&&frontier_clock_now()>=frontier_deadline;
 }
-__attribute__((export_name("frontier_deadline_hit_get")))
-int frontier_deadline_hit_get(void){return frontier_deadline_hit();}
 
 // record damage[3], front damage, figures, extra hits, hits, pending[3].
 static int64_t cell[10];
 static int64_t applied[7];
-static uint64_t prof_attack_builds,prof_cell_applies,prof_terminal_adds;
+// Work counted between deadline checks in the terminal means.
+static uint64_t terminal_add_work;
 
 static int64_t word(int64_t value) {
   uint16_t bits = (uint16_t)value;
   return (int16_t)bits;
 }
 
-__attribute__((export_name("cell_set")))
-void cell_set(int32_t index, int64_t value) {
-  if (index >= 0 && index < 10) cell[index] = value;
-}
-
-__attribute__((export_name("cell_get")))
-int64_t cell_get(int32_t index) {
-  return index >= 0 && index < 10 ? cell[index] : 0;
-}
-
-__attribute__((export_name("applied_get")))
-int64_t applied_get(int32_t index) {
-  return index >= 0 && index < 7 ? applied[index] : 0;
-}
-
 // The three category additions narrow separately at the attack's word stores.
-__attribute__((export_name("cell_book")))
-void cell_book(int64_t normal, int64_t undead, int64_t irreversible) {
+static void cell_book(int64_t normal, int64_t undead, int64_t irreversible) {
   cell[7] = word(cell[7] + normal);
   cell[8] = word(cell[8] + undead);
   cell[9] = word(cell[9] + irreversible);
 }
 
 // 0 succeeds; 1 reaches the native signed division by zero.
-__attribute__((export_name("cell_apply")))
-int32_t cell_apply(void) {
-  prof_cell_applies++;
+static int32_t cell_apply(void) {
   for (int i = 0; i < 7; i++) applied[i] = cell[i];
   int64_t total = word(word(word(cell[7] + cell[8]) + cell[9]));
   if (total <= 0 || cell[4] <= 0) return 0;
@@ -76,8 +54,7 @@ static int cell_apply_would_divide_by_zero(void){
 }
 
 // 0 succeeds; 1 reaches the native signed division by zero.
-__attribute__((export_name("cell_first_figures")))
-int32_t cell_first_figures(void) {
+static int32_t cell_first_figures(void) {
   if (cell[6] == 0) return 1;
   int64_t lost = 0;
   for (int i = 7; i < 10; i++) lost = word(lost + cell[i] / cell[6]);
@@ -89,8 +66,7 @@ int32_t cell_first_figures(void) {
 // category, figure restoration and surplus-HP stores. The constructor and
 // battlefield recalculation continuation remain outside this primitive.
 // 0 succeeds; 1 has invalid Max_Figures; 2 cannot restore through zero hits.
-__attribute__((export_name("cell_heal_direct")))
-int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits) {
+static int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits) {
   if(amount<0||max_figures<=0)return 1;
   int64_t regular=(uint8_t)cell[0]-amount;
   int64_t undead=(uint8_t)cell[1];
@@ -117,9 +93,8 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
   return 0;
 }
 
-// Growing sparse two-sided frontier. The numeric attack descriptor below is an
-// isolated study ABI. Resource exhaustion returns status 1; invalid descriptors
-// return status 4 rather than silently losing modeled riders.
+// Growing sparse two-sided frontier. Resource exhaustion returns status 1; invalid
+// descriptors return status 4 rather than silently losing modeled riders.
 #define ROW_CAP 8192
 #define HIST_CAP 65536
 #define ROW_HASH_CAP 32768
@@ -129,6 +104,9 @@ int32_t cell_heal_direct(int64_t amount, int64_t max_figures, int64_t base_hits)
 #define TOUCH_CAP 8192
 #define AREA_PATH_CAP 8192
 typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
+// Conventional per-figure attack: strength, target defense and hits, Invulnerability's
+// reduction, Haste repeat, native damage category (0 regular, 1 undead), automatic damage,
+// and the hit, block and Blur probabilities. Non-healing touch riders use FrontierTouch.
 typedef struct {
   int32_t strength, defense, hp, invulnerability, haste, kind,automatic;
   double hit, block, blur;
@@ -139,6 +117,13 @@ static double frontier_terminal_mean[2];
 static double frontier_fear_probability, fear_pmf_initial[DICE_CAP+1];
 static double *fear_pmf=fear_pmf_initial;
 static int32_t frontier_fear_active;
+// A gaze call's Stoning and Death kill loops and Doom damage.
+typedef struct {
+  double kill_fail;
+  int32_t kill_hp,kill_kind;
+  double death_fail;
+  int32_t doom_strength;
+} FrontierKill;
 static double frontier_kill_fail;
 static int32_t frontier_kill_hp,frontier_kill_kind;
 static double frontier_death_fail,frontier_death_pmf_initial[DICE_CAP+1];
@@ -187,6 +172,8 @@ static FrontierOutcome *terminal_touch_mix=terminal_touch_mix_initial;
 typedef struct { int64_t state[10],raw; double probability; } HealPath;
 static HealPath heal_paths_initial[2][HEAL_CAP];
 static HealPath *heal_paths[2]={heal_paths_initial[0],heal_paths_initial[1]};
+// Life Steal's healing source and drain, per source side.
+typedef struct { int32_t max_figures,base_hits,eff_res,active; } FrontierHeal;
 static int32_t heal_max_figures[2],heal_base_hits[2],heal_eff_res[2];
 static int32_t heal_active[2];
 static HealPath terminal_counter_paths_initial[HEAL_CAP],
@@ -223,30 +210,19 @@ static int32_t frontier_row_count[2], frontier_hist_count[2];
 static int32_t frontier_hash_initial[ROW_HASH_CAP];
 static int32_t *frontier_hash=frontier_hash_initial;
 static int32_t frontier_hash_capacity=ROW_HASH_CAP;
-static FrontierOutcome frontier_outcome_initial[OUTCOME_CAP];
-static FrontierOutcome *frontier_outcome=frontier_outcome_initial;
 static int32_t frontier_outcome_capacity=OUTCOME_CAP;
 static int64_t frontier_seed_cell[2][10];
 static int32_t frontier_current;
 // Capacity is an execution resource failure, never a semantic refusal. The
-// caller may fall back to JS exact work when a diagnostic bound is reached.
+// caller falls back to sampling when it is reached.
 static int32_t frontier_capacity_error;
 static int capacity_build_failure(void){frontier_capacity_error=1;return -4;}
 static int capacity_or_descriptor_status(void){return frontier_capacity_error?1:4;}
 extern unsigned char __heap_base;
 static uint32_t frontier_heap_cursor;
-static uint32_t frontier_allocations;
-static uint32_t frontier_memory_grows;
-__attribute__((export_name("frontier_profile_reset")))
-void frontier_profile_reset(void){
-  prof_attack_builds=prof_cell_applies=prof_terminal_adds=0;
+static void frontier_work_reset(void){
+  terminal_add_work=0;
   terminal_raw_deadline_work=0;
-}
-__attribute__((export_name("frontier_profile_get")))
-int64_t frontier_profile_get(int32_t field){
-  return field==0?(int64_t)prof_attack_builds:
-    field==1?(int64_t)prof_cell_applies:
-    field==2?(int64_t)prof_terminal_adds:0;
 }
 static void *frontier_allocate(uint64_t bytes){
   if(frontier_heap_cursor==0)
@@ -260,20 +236,10 @@ static void *frontier_allocate(uint64_t bytes){
     if(pages>UINT32_MAX||__builtin_wasm_memory_grow(0,(uint32_t)pages)==-1){
       frontier_capacity_error=1;return 0;
     }
-    frontier_memory_grows++;
   }
   frontier_heap_cursor=(uint32_t)end;
-  frontier_allocations++;
   return (void *)(uintptr_t)start;
 }
-__attribute__((export_name("frontier_allocated_bytes_get")))
-uint32_t frontier_allocated_bytes_get(void){
-  return frontier_heap_cursor-(uint32_t)(uintptr_t)&__heap_base;
-}
-__attribute__((export_name("frontier_allocation_count_get")))
-uint32_t frontier_allocation_count_get(void){return frontier_allocations;}
-__attribute__((export_name("frontier_memory_grow_count_get")))
-uint32_t frontier_memory_grow_count_get(void){return frontier_memory_grows;}
 static int frontier_grow_outcomes(int64_t needed){
   if(needed<=frontier_outcome_capacity)return 0;
   int64_t cap=frontier_outcome_capacity;
@@ -282,17 +248,12 @@ static int frontier_grow_outcomes(int64_t needed){
   double *dist=frontier_allocate((uint64_t)cap*sizeof(double));
   double *work=frontier_allocate((uint64_t)cap*sizeof(double));
   double *next=frontier_allocate((uint64_t)cap*sizeof(double));
-  FrontierOutcome *out=frontier_allocate((uint64_t)cap*sizeof(FrontierOutcome));
-  if(!dist||!work||!next||!out)return 1;
+  if(!dist||!work||!next)return 1;
   for(int i=0;i<frontier_outcome_capacity;i++){
     dist[i]=attack_dist[i];work[i]=attack_work[i];next[i]=attack_next[i];
-    out[i]=frontier_outcome[i];
   }
-  for(int i=frontier_outcome_capacity;i<cap;i++){
-    dist[i]=work[i]=next[i]=0;
-    out[i]=(FrontierOutcome){{0,0,0},0};
-  }
-  attack_dist=dist;attack_work=work;attack_next=next;frontier_outcome=out;
+  for(int i=frontier_outcome_capacity;i<cap;i++)dist[i]=work[i]=next[i]=0;
+  attack_dist=dist;attack_work=work;attack_next=next;
   frontier_outcome_capacity=(int32_t)cap;
   return 0;
 }
@@ -385,23 +346,6 @@ static int frontier_grow_area_paths(int64_t needed){
   area_path_capacity=(int32_t)cap;
   return 0;
 }
-// Instrument-only reserve probe exercises the same growth paths as native
-// touch, per-figure healing, and signed-debt Area branch aggregation.
-__attribute__((export_name("frontier_scratch_reserve")))
-int32_t frontier_scratch_reserve(int32_t kind,int32_t needed){
-  if(needed<0)return 4;
-  if(kind==0)return frontier_grow_touch(needed)?1:0;
-  if(kind==1)return frontier_grow_heal(needed)?1:0;
-  if(kind==2)return frontier_grow_area_paths(needed)?1:0;
-  return 4;
-}
-__attribute__((export_name("frontier_scratch_capacity_get")))
-int32_t frontier_scratch_capacity_get(int32_t kind){
-  if(kind==0)return touch_capacity;
-  if(kind==1)return heal_capacity;
-  if(kind==2)return area_path_capacity;
-  return 0;
-}
 static int frontier_grow_rows(int bank,int needed){
   if(needed<=frontier_row_capacity[bank])return 0;
   int64_t cap=frontier_row_capacity[bank];
@@ -424,8 +368,6 @@ static int frontier_grow_hist(int bank,int needed){
   frontier_hist[bank]=next;frontier_hist_capacity[bank]=(int32_t)cap;
   return 0;
 }
-__attribute__((export_name("frontier_capacity_error_get")))
-int32_t frontier_capacity_error_get(void){return frontier_capacity_error;}
 
 static uint32_t frontier_key_hash(const FrontierRow *row) {
   uint32_t h=2166136261u;
@@ -471,16 +413,9 @@ static int32_t frontier_add_hist(int bank,int row,int side,int64_t damage,double
   dest->hist_head[side]=n;
   return 0;
 }
-__attribute__((export_name("frontier_seed_set")))
-void frontier_seed_set(int32_t side,int32_t index,int64_t value){
-  if(side>=0&&side<2&&index>=0&&index<10)frontier_seed_cell[side][index]=value;
-}
-__attribute__((export_name("frontier_reset")))
-void frontier_reset(void){
+static void frontier_reset(void){
   frontier_capacity_error=0;
   frontier_heap_cursor=(uint32_t)(uintptr_t)&__heap_base;
-  frontier_allocations=0;
-  frontier_memory_grows=0;
   frontier_rows[0]=frontier_rows_initial[0];
   frontier_rows[1]=frontier_rows_initial[1];
   frontier_hist[0]=frontier_hist_initial[0];
@@ -490,7 +425,7 @@ void frontier_reset(void){
   frontier_hash=frontier_hash_initial;
   frontier_hash_capacity=ROW_HASH_CAP;
   attack_dist=attack_dist_initial;attack_work=attack_work_initial;
-  attack_next=attack_next_initial;frontier_outcome=frontier_outcome_initial;
+  attack_next=attack_next_initial;
   frontier_outcome_capacity=OUTCOME_CAP;
   fear_pmf=fear_pmf_initial;frontier_death_pmf=frontier_death_pmf_initial;
   attack_single=attack_single_initial;hit_pmf=hit_pmf_initial;
@@ -520,29 +455,4 @@ void frontier_reset(void){
   row->fear_k=-1;row->origin_figs=-1;
   row->hist_head[0]=row->hist_head[1]=0;
   frontier_add_hist(0,0,0,0,1);frontier_add_hist(0,0,1,0,1);
-}
-__attribute__((export_name("frontier_outcome_set")))
-void frontier_outcome_set(int32_t index,int64_t normal,int64_t undead,
-  int64_t irreversible,double probability){
-  if(index<0||frontier_grow_outcomes((int64_t)index+1))return;
-  frontier_outcome[index]=(FrontierOutcome){{normal,undead,irreversible},probability};
-}
-// Fixed numeric attack descriptor: conventional per-figure attack, target
-// defense, native damage category (0 regular, 1 undead), and Haste repeat.
-// Non-healing touch riders use the separate FrontierTouch descriptor; Blur,
-// Doom, and source healing remain outside this attack descriptor.
-__attribute__((export_name("frontier_attack_set")))
-void frontier_attack_set(int32_t field,double value){
-  switch(field){
-  case 0:frontier_attack.strength=(int32_t)value;break;
-  case 1:frontier_attack.hit=value;break;
-  case 2:frontier_attack.defense=(int32_t)value;break;
-  case 3:frontier_attack.block=value;break;
-  case 4:frontier_attack.hp=(int32_t)value;break;
-  case 5:frontier_attack.invulnerability=(int32_t)value;break;
-  case 6:frontier_attack.haste=(int32_t)value;break;
-  case 7:frontier_attack.kind=(int32_t)value;break;
-  case 8:frontier_attack.blur=value;break;
-  case 9:frontier_attack.automatic=(int32_t)value;break;
-  }
 }

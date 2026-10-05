@@ -1,4 +1,5 @@
-// Packed-row boundary: the reader of the rows and context the JavaScript ABI packs.
+// Packed-row boundary: the reader of the rows, context and field index tables the JavaScript ABI
+// packs (Calculator/dos_matrix_native_abi.js).
 // Part of the matrix module; included by native/matrix.c, not compiled alone.
 extern unsigned char __heap_base;
 __attribute__((export_name("abi_heap_base")))
@@ -24,7 +25,32 @@ static int64_t abi_read(int32_t pointer,int32_t index){
   uint32_t negative=(row[2u+bitmap_words+word]&mask)?1u:0u;
   return ((int64_t)(1u|negative<<1)<<32)|bits;
 }
-__attribute__((export_name("abi_unit_get")))
-int64_t abi_unit_get(int32_t pointer,int32_t index){return abi_read(pointer,index);}
-__attribute__((export_name("abi_context_get")))
-int64_t abi_context_get(int32_t pointer,int32_t index){return abi_read(pointer,index);}
+
+// One field of a unit row through an index table: the table holds, per field, its index in
+// the unit schema and in the shared context schema (-1 where absent). A field absent from the
+// unit row is read from the context.
+static int32_t abi_field(int32_t unit,int32_t context,const int32_t *indexes,int field){
+  int32_t ui=indexes[2*field],ci=indexes[2*field+1];
+  int64_t v=ui>=0?abi_read(unit,ui):0;
+  if((v>>32)==0 && ci>=0)v=abi_read(context,ci);
+  return (v>>32)==3?(int32_t)v:(v>>32)==1?(int32_t)(uint32_t)v:0;
+}
+
+// The packed input of one matrix: the shared context row and the three field index tables
+// (dosNativeClickIndexTable, dosNativePlanIndexTable, dosNativeSpecialCallIndexTable).
+typedef struct {
+  int32_t context;
+  const int32_t *click,*seed,*call;
+} MatrixInput;
+static int32_t click_read(const MatrixInput *in,int32_t unit,int field){
+  return abi_field(unit,in->context,in->click,field);
+}
+static int32_t seed_read(const MatrixInput *in,int32_t unit,int field){
+  return abi_field(unit,in->context,in->seed,field);
+}
+static int32_t call_read(const MatrixInput *in,int32_t unit,int field){
+  return abi_field(unit,in->context,in->call,field);
+}
+
+// A combat grid square.
+typedef struct { int32_t cgx,cgy; } Square;

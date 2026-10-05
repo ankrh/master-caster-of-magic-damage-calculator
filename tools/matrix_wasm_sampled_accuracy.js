@@ -57,6 +57,7 @@ async function main(){
         const instance=await WebAssembly.instantiate(bytes,
           {env:{frontier_clock_now:()=>performance.now()}});
         globalThis.accWasm=instance.instance.exports;
+        globalThis.accCell=dosNativeCellResultReader(accWasm);
         const transport=dosNativeAbiTransport(accRows.a,accRows.b,context,accWasm);
         const click=dosNativeClickIndexTable(transport,accWasm);
         const plan=dosNativePlanIndexTable(transport,accWasm);
@@ -79,13 +80,12 @@ async function main(){
           const status=accWasm.native_plan_pair(transport.unitPointers.a[ai],
             transport.unitPointers.b[bi],transport.contextPointer,click,special,plan,inputEnd);
           if(status!==0)throw Error('Sampled cell native plan status '+status+' '+request.index);
-          const caps=[accWasm.native_plan_cap_get(0),accWasm.native_plan_cap_get(1)];
+          const caps=accCell.caps();
           const exactStart=performance.now();
           const solved=accWasm.native_plan_solve(-1);
           const exactMs=performance.now()-exactStart;
           if(solved!==0)throw Error('Sampled cell native solve status '+solved+' '+request.index);
-          const exactMeans=[accWasm.frontier_terminal_mean_get(0),
-            accWasm.frontier_terminal_mean_get(1)];
+          const exactMeans=accCell.means();
           return {...request,exactMeans,caps,exactMs};
         }),chunk);
         rows.push(...results);

@@ -1,38 +1,7 @@
 // Terminal means: the exact means of the final melee exchange, with and without Life Steal.
 // Part of the matrix module; included by native/matrix.c, not compiled alone.
-// Factorized terminal exchange when neither attack changes its source record.
-// Both sides read the same pre-exchange row; each pending-damage history stays
-// conditional on that row. A First Strike row retains its sampled Fear count
-// through Haste; ordinary bilateral Fear makes one native sample per call.
-__attribute__((export_name("frontier_terminal_attack_set")))
-void frontier_terminal_attack_set(int32_t source,int32_t field,double value){
-  if(source<0||source>1)return;
-  FrontierAttack save=frontier_attack;
-  frontier_attack=frontier_terminal_attack[source];
-  frontier_attack_set(field,value);
-  frontier_terminal_attack[source]=frontier_attack;
-  frontier_attack=save;
-}
-__attribute__((export_name("frontier_terminal_touch_set")))
-void frontier_terminal_touch_set(int32_t source,int32_t field,double value){
-  if(source<0||source>1)return;
-  FrontierTouch save=frontier_touch;
-  frontier_touch=frontier_terminal_touch[source];
-  frontier_touch_set(field,value);
-  frontier_terminal_touch[source]=frontier_touch;
-  frontier_touch=save;
-}
-__attribute__((export_name("frontier_terminal_touch_clear")))
-void frontier_terminal_touch_clear(int32_t source){
-  if(source>=0&&source<2)frontier_terminal_touch[source]=(FrontierTouch){0};
-}
-__attribute__((export_name("frontier_terminal_mean_get")))
-double frontier_terminal_mean_get(int32_t target){
-  return target>=0&&target<2?frontier_terminal_mean[target]:0;
-}
 // Ranged and already-resolved phase frontiers have no terminal exchange.
-__attribute__((export_name("frontier_direct_means")))
-int32_t frontier_direct_means(int32_t cap_a,int32_t cap_b){
+static int32_t frontier_direct_means(int32_t cap_a,int32_t cap_b){
   if(cap_a<0||cap_b<0)return 4;
   frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
   double mass[2]={0,0};
@@ -52,8 +21,11 @@ int32_t frontier_direct_means(int32_t cap_a,int32_t cap_b){
     return 3;
   return 0;
 }
-__attribute__((export_name("frontier_terminal_means")))
-int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
+// Factorized terminal exchange when neither attack changes its source record.
+// Both sides read the same pre-exchange row; each pending-damage history stays
+// conditional on that row. A First Strike row retains its sampled Fear count
+// through Haste; ordinary bilateral Fear makes one native sample per call.
+static int32_t frontier_terminal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
   frontier_capacity_error=0;
   if(cap_a<0||cap_b<0||mode<0||mode>2||
     !__builtin_isfinite(frontier_fear_probability)||
@@ -177,8 +149,8 @@ static int terminal_raw_add(int *count,int figures,int64_t raw,double p){
 }
 static int terminal_add_mean(FrontierRow *row,int target,const int64_t *state,
   int64_t normal,int64_t undead,int64_t irreversible,double p,int cap){
-  prof_terminal_adds++;
-  if((prof_terminal_adds&4095)==0&&frontier_deadline_hit())return 5;
+  terminal_add_work++;
+  if((terminal_add_work&4095)==0&&frontier_deadline_hit())return 5;
   if(p==0)return 0;
   int64_t n0=word(state[7]+normal);
   int64_t n1=word(state[8]+undead);
@@ -201,8 +173,7 @@ static int terminal_add_mean(FrontierRow *row,int target,const int64_t *state,
 // counter damage is booked against A's pre-strike state. A's Haste repeat
 // rereads figures restored by its first heal. First Strike mode 2 uses its
 // retained Fear draw for one post-counter strike.
-__attribute__((export_name("frontier_terminal_heal_means")))
-int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
+static int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
   frontier_capacity_error=0;
   if(cap_a<0||cap_b<0||mode<0||mode>2||
     !__builtin_isfinite(frontier_fear_probability)||

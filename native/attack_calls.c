@@ -1,541 +1,367 @@
-// Attack calls: the plan seed, the BU_ProcessAttack call descriptors, Fear, Wall of Fire and the click context.
+// Attack calls: BU_AttackTarget for the admitted click, its BU_ProcessAttack calls, its Fear and
+// Wall of Fire continuations and the record tests it makes, each ported up to its rolls as
+// Calculator/dos_attack.js ports them. The JavaScript BU_AttackTarget is dosAttackParameters
+// (Calculator/dos_run.js); the functions here carry the routines' names.
 // Part of the matrix module; included by native/matrix.c, not compiled alone.
-// Initial compact-plan state and record-only attack flags. The output has 13
-// words per side: damage[3], front, current figures, extra hits, hits, cap,
-// first strike, negate first strike, haste, black sleep, ranged haste repeat.
-// The final flag is meaningful only on the attacking side of a ranged click.
+
+// Seed-table fields, in the order of DOS_NATIVE_PLAN_FIELDS (dos_matrix_native_abi.js).
 enum { PS_DAMAGE_0, PS_DAMAGE_1, PS_DAMAGE_2, PS_FRONT, PS_CUR_FIGS,
   PS_EXTRA, PS_HITS, PS_MAX_FIGS, PS_ATTACK_ATTRIBUTES, PS_ABILITIES,
   PS_EFFECTS, PS_MANA, PS_AMMO, PS_ATTRIBS, PS_FIELD_COUNT };
-static int32_t ps_result[26];
 __attribute__((export_name("plan_seed_field_count")))
 int32_t plan_seed_field_count(void){return PS_FIELD_COUNT;}
-__attribute__((export_name("plan_seed_result_ptr")))
-int32_t plan_seed_result_ptr(void){return (int32_t)(uintptr_t)ps_result;}
-__attribute__((export_name("plan_seed_pair")))
-int32_t plan_seed_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
-                       int32_t ranged){
-  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
-  int32_t units[2]={a,b};
-  for(int side=0;side<2;side++){
-    int32_t unit=units[side],*out=&ps_result[side*13];
-    for(int i=0;i<7;i++)out[i]=cq_value(unit,context,indexes,i);
-    int max=cq_value(unit,context,indexes,PS_MAX_FIGS);
-    int hits=out[6];
-    int damage=(out[0]&255)+(out[1]&255)+(out[2]&255);
-    out[7]=max*hits-damage;
-    int attributes=cq_value(unit,context,indexes,PS_ATTACK_ATTRIBUTES);
-    int abilities=cq_value(unit,context,indexes,PS_ABILITIES);
-    int effects=cq_value(unit,context,indexes,PS_EFFECTS);
-    int mana=cq_value(unit,context,indexes,PS_MANA);
-    int ammo=cq_value(unit,context,indexes,PS_AMMO);
-    int attribs=cq_value(unit,context,indexes,PS_ATTRIBS);
-    out[8]=!!(attributes&0x0002);
-    out[9]=!!(abilities&0x8000);
-    out[10]=!!(effects&0x0800);
-    out[11]=!!(effects&0x0040);
-    out[12]=side==0&&ranged&&out[10]&&
-      ((attribs&0x6000)?((mana&255)>6):(ammo>1));
-  }
-  return 0;
-}
 
-// One BU_ProcessAttack call before the special attack and rider continuations.
-// Input mode 0 is melee; 1 is the shared thrown/breath/gaze channel; 2 is ranged.
-// Result words: exit, mode, counterattack, figures, strength, to-hit, block,
-// defense, attack flags, channel flags, ranged type, realm, immunity mask.
+// Call-table fields, in the order of DOS_NATIVE_SPECIAL_CALL_FIELDS: the base attack-call
+// fields, then the special-attack and healing-source ones.
 enum { BC_FIGURES, BC_TOHIT, BC_RANGED_TOHIT, BC_MELEE_TOHIT,
   BC_RANGED, BC_MELEE, BC_TOBLOCK, BC_SUPPRESSION, BC_ATTACK_FLAGS,
   BC_RANGED_FLAGS, BC_MELEE_FLAGS, BC_RANGED_TYPE, BC_WEAPON_PLUS,
   BC_ABILITIES, BC_ATTRIBS, BC_EFFECTS, BC_MOVE_FLAGS, BC_DEFENSE,
   BC_RACE, BC_UNIT_ENCHANTMENTS, BC_ENCHANTMENTS, BC_ITEM_ENCHANTMENTS,
   BC_WALLED, BC_CITY_WALLS, BC_WALL_0, BC_FIELD_COUNT=BC_WALL_0+16 };
-static int32_t bc_result[13];
-__attribute__((export_name("base_call_field_count")))
-int32_t base_call_field_count(void){return BC_FIELD_COUNT;}
-static int bc_realm(int type,int race){
-  if(type==0)return race<15?-1:race==15?5:race-16;
-  switch(type){
-    case 10:case 11:case 20:case 21:case 22:case 100:return -1;
-    case 30:case 31:case 33:case 36:case 101:case 102:case 104:return 2;
-    case 32:return 1;
-    case 34:case 35:case 37:case 38:case 103:return 0;
-    case 105:return 4;
-    default:return -1;
-  }
-}
-static int bc_defense(int32_t defender,int32_t context,const int32_t *indexes,
-                      int type,int immunities,int flags,int realm){
-#define B(field) cq_value(defender,context,indexes,field)
-  int attribs=B(BC_ATTRIBS),ench=B(BC_ENCHANTMENTS)|B(BC_UNIT_ENCHANTMENTS)
-    |B(BC_ITEM_ENCHANTMENTS);
-  int defense=B(BC_DEFENSE),special=0;
-  if(immunities&attribs&8)immunities^=8;
-  if(immunities&8)return 0;
-  if((B(BC_ABILITIES)&2)&&type!=0)defense+=2;
-  if((attribs&immunities)&&type!=0)special=2;
-  if(immunities&attribs&0x100)special=1;
-  if((attribs&0x20)&&realm>-1&&type!=0)special=2;
-  if(realm==2||realm==4){
-    if(ench&0x02000000)defense+=3;
-    if((B(BC_UNIT_ENCHANTMENTS)|B(BC_ENCHANTMENTS))&0x40000000){
-      if(type!=0)special=2;
-    }
-  }
-  if((realm==2||realm==0)&&type!=0){
-    if(ench&0x400)defense+=10;
-    else if(ench&0x200)defense+=3;
-  }
-  if(flags&1)defense/=2;
-  if(special==1&&defense<10)defense=10;
-  return special==2?50:defense;
-#undef B
-}
-__attribute__((export_name("base_call_pair")))
-int32_t base_call_pair(int32_t attacker,int32_t defender,int32_t context,
-                       int32_t map_ptr,int32_t mode,int32_t counter,
-                       int32_t ax,int32_t ay,int32_t dx,int32_t dy){
-  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
-#define A(field) cq_value(attacker,context,indexes,field)
-#define D(field) cq_value(defender,context,indexes,field)
-  for(int i=0;i<13;i++)bc_result[i]=0;
-  bc_result[1]=mode;bc_result[2]=counter;bc_result[3]=A(BC_FIGURES);
-  if(bc_result[3]<=0){bc_result[0]=1;return 0;}
-  int type=A(BC_RANGED_TYPE),flags=A(BC_ATTACK_FLAGS),channel=0;
-  int strength,tohit=A(BC_TOHIT),block=D(BC_TOBLOCK),immunities=0,realm;
-  if(flags&0x40)immunities|=8;
-  if(mode>0){
-    channel=A(BC_RANGED_FLAGS);flags|=channel;strength=A(BC_RANGED);
-    realm=bc_realm(type,A(BC_RACE));
-    if(type==102)flags|=1;
-    if(type==104)flags|=0x10;
-    if(channel&0x40)immunities|=8;
-    if(type/10==2)immunities|=4;
-    if(type==101)immunities|=1;
-    if(type/10==3)immunities|=0x20;
-    if((type/10<3||type/10==100)&&A(BC_WEAPON_PLUS)==0)immunities|=0x100;
-    if(mode==2){
-      if(type<=0||type>=100)strength=0;
-      else{
-        tohit+=A(BC_RANGED_TOHIT);
-        if(type/10!=3){
-          int dist=cq_max(cq_abs(ax-dx),cq_abs(ay-dy));
-          int penalty=dist/3;
-          if((A(BC_ABILITIES)&0x100)&&penalty>0)penalty=1;
-          tohit-=penalty;
-        }
-      }
-    }
-  }else{
-    channel=A(BC_MELEE_FLAGS);flags|=channel;
-    strength=A(BC_MELEE);tohit+=A(BC_MELEE_TOHIT)-block;
-    realm=bc_realm(0,A(BC_RACE));type=0;
-    if(A(BC_WEAPON_PLUS)==0)immunities|=0x100;
-    if(channel&0x40)immunities|=8;
-  }
-  int defender_ench=D(BC_UNIT_ENCHANTMENTS)|D(BC_ENCHANTMENTS)|D(BC_ITEM_ENCHANTMENTS);
-  if(((defender_ench&0x8000)||((uint32_t)D(BC_ABILITIES)&0x40))
-      &&!(A(BC_ATTRIBS)&8))tohit--;
-  if(counter)tohit-=A(BC_SUPPRESSION)/2;
-  if((D(BC_MOVE_FLAGS)&8)&&mode==0&&!(A(BC_MOVE_FLAGS)&8)
-      &&!counter&&A(BC_RANGED_TYPE)<100){bc_result[0]=2;return 0;}
-  if(D(BC_EFFECTS)&0x40)flags|=0x10;
-  bc_result[4]=strength;bc_result[5]=tohit;bc_result[6]=block;
-  bc_result[8]=flags;bc_result[9]=channel;bc_result[10]=type;
-  bc_result[11]=realm;bc_result[12]=immunities;
-  if(strength<=0){bc_result[0]=3;return 0;}
-  int defense=bc_defense(defender,context,indexes,type,immunities,flags,realm);
-  if(flags&0x4000)bc_result[6]--;
-  if(cq_inside(dx,dy)&&!cq_inside(ax,ay)&&D(BC_WALLED)){
-    int wall=0;
-    if(D(BC_CITY_WALLS)!=1&&!(dx>=6&&dx<=7&&dy>=11&&dy<=12))
-      wall=D(BC_WALL_0+(dy-10)*4+dx-5)==1;
-    defense+=wall?3:1;
-  }
-  bc_result[7]=defense;
-  return 0;
-#undef A
-#undef D
-}
-
-// Supplemental BU_ProcessAttack descriptor. The first 13 words are the base
-// call; the remaining words encode spell, gaze and per-figure continuations.
-// Masks keep placement distinct from a zero-probability resistance roll.
 enum { SC_ATTRIBS2=BC_FIELD_COUNT, SC_SPEC, SC_POISON, SC_RESIST,
   SC_MUTATIONS, SC_CHARMED, SC_ATTACK_PLAYER, SC_DEFEND_PLAYER,
   SC_BLUR_ATTACKER, SC_BLUR_DEFENDER, SC_HEAL_DAMAGE_0,
   SC_HEAL_DAMAGE_1, SC_HEAL_DAMAGE_2, SC_HEAL_FRONT,
   SC_HEAL_FIGURES, SC_HEAL_EXTRA, SC_HEAL_HITS, SC_HEAL_MAX,
   SC_FIELD_COUNT };
-enum { SC_WORDS=39 };
-static int32_t sc_result[SC_WORDS];
-// Phase projection uses numerators over Random(10)'s 512 equiprobable words.
-// This boundary is deliberately separate from the traced JavaScript click.
-enum { PH_WORDS=35 };
-static int32_t ph_result[PH_WORDS];
-static int ph_chance(int threshold,int greater){
-  int count=0;
-  for(int face=1;face<=10;face++)if(greater?face>threshold:face>=threshold)
-    count+=(512-face)/10+1;
-  return count;
-}
-static int ph_fail(int resistance,int modifier){
-  return ph_chance(resistance+modifier,1);
-}
-__attribute__((export_name("phase_call_result_ptr")))
-int32_t phase_call_result_ptr(void){return (int32_t)(uintptr_t)ph_result;}
-__attribute__((export_name("phase_call_word_count")))
-int32_t phase_call_word_count(void){return PH_WORDS;}
 __attribute__((export_name("special_call_field_count")))
 int32_t special_call_field_count(void){return SC_FIELD_COUNT;}
-__attribute__((export_name("special_call_result_ptr")))
-int32_t special_call_result_ptr(void){return (int32_t)(uintptr_t)sc_result;}
-static int sc_resistance(int32_t defender,int32_t context,const int32_t *indexes,
-                         int realm){
-  int ench=cq_value(defender,context,indexes,BC_UNIT_ENCHANTMENTS)
-    |cq_value(defender,context,indexes,BC_ENCHANTMENTS)
-    |cq_value(defender,context,indexes,BC_ITEM_ENCHANTMENTS);
-  int attribs=cq_value(defender,context,indexes,BC_ATTRIBS);
-  int resistance=cq_value(defender,context,indexes,SC_RESIST);
-  if(cq_value(defender,context,indexes,SC_CHARMED))resistance+=30;
-  if((attribs&0x20)&&realm>=0)resistance+=30;
-  if((ench&0x40000000)&&(realm==2||realm==4))resistance+=30;
-  if(realm==2||realm==0){
+static const CityWallFields CALL_CITY_WALL_FIELDS={BC_WALLED,BC_CITY_WALLS,BC_WALL_0};
+
+enum { AM_MELEE, AM_THROWN_OR_BREATH, AM_RANGED };
+// The spell-book realms (sbr_*) the resistance and defense routines take.
+enum { SBR_NONE=-1, SBR_NATURE, SBR_SORCERY, SBR_CHAOS, SBR_LIFE, SBR_DEATH, SBR_ARCANE };
+// BU_ProcessAttack's early returns.
+enum { ATTACK_EXIT_NONE, ATTACK_EXIT_FIGURES, ATTACK_EXIT_FLYING_DEFENDER,
+  ATTACK_EXIT_STRENGTH };
+// Apply_Battle_Unit_Damage_From_Spell's early returns.
+enum { SPELL_EXIT_NONE, SPELL_EXIT_RIGHTEOUSNESS, SPELL_EXIT_MAGIC_IMMUNITY };
+// Fireball, the spell Immolation and Wall of Fire cast: its ranged-type key, immunities and
+// attributes (Area), and the two callers' strength overrides.
+enum { FIREBALL_RANGED_TYPE=0x26, FIREBALL_IMMUNITIES=0x21, FIREBALL_ATTRIBUTES=0x1000,
+  IMMOLATION_STRENGTH=4, WALL_OF_FIRE_STRENGTH=5 };
+
+static int32_t merged_enchantments(const MatrixInput *in,int32_t unit){
+  return call_read(in,unit,BC_UNIT_ENCHANTMENTS)|call_read(in,unit,BC_ENCHANTMENTS)
+    |call_read(in,unit,BC_ITEM_ENCHANTMENTS);
+}
+
+// Battle_Unit_Attack_Magic_Realm (combat.c:2714; 131:0x9A7A9..0x9A848). Key 0 is the melee
+// channel, which takes the realm from the race.
+static int Battle_Unit_Attack_Magic_Realm(int type,int race){
+  if(type==0)return race<15?SBR_NONE:race==15?SBR_ARCANE:race-16;
+  switch(type){
+    case 10:case 11:case 20:case 21:case 22:case 100:return SBR_NONE;
+    case 30:case 31:case 33:case 36:case 101:case 102:case 104:return SBR_CHAOS;
+    case 32:return SBR_SORCERY;
+    case 34:case 35:case 37:case 38:case 103:return SBR_NATURE;
+    case 105:return SBR_DEATH;
+    default:return SBR_NONE;
+  }
+}
+// Battle_Unit_Attack_Immunities (combat.c:2661; 131:0x99157..0x9928B).
+static int Battle_Unit_Attack_Immunities(const MatrixInput *in,int32_t attacker,int mode){
+  int type=call_read(in,attacker,BC_RANGED_TYPE),immunities=0;
+  if(call_read(in,attacker,BC_ATTACK_FLAGS)&0x40)immunities|=8;
+  if(mode>AM_MELEE){
+    if(call_read(in,attacker,BC_RANGED_FLAGS)&0x40)immunities|=8;
+    if(type/10==2)immunities|=4;
+    if(type==101)immunities|=1;
+    if(type/10==3)immunities|=0x20;
+    if((type/10<3||type/10==100)&&call_read(in,attacker,BC_WEAPON_PLUS)==0)immunities|=0x100;
+  }else{
+    if(call_read(in,attacker,BC_WEAPON_PLUS)==0)immunities|=0x100;
+    if(call_read(in,attacker,BC_MELEE_FLAGS)&0x40)immunities|=8;
+  }
+  return immunities;
+}
+// Battle_Unit_Defense_Special (combat.c:2841; 131:0x9A592..0x9A79D).
+static int Battle_Unit_Defense_Special(const MatrixInput *in,int32_t defender,int type,
+                                       int immunities,int flags,int realm){
+  int attribs=call_read(in,defender,BC_ATTRIBS),ench=merged_enchantments(in,defender);
+  int defense=call_read(in,defender,BC_DEFENSE),special=0;
+  if(immunities&attribs&8)immunities^=8;
+  if(immunities&8)return 0;
+  if((call_read(in,defender,BC_ABILITIES)&2)&&type!=0)defense+=2;
+  if((attribs&immunities)&&type!=0)special=2;
+  if(immunities&attribs&0x100)special=1;
+  if((attribs&0x20)&&realm>SBR_NONE&&type!=0)special=2;
+  if(realm==SBR_CHAOS||realm==SBR_DEATH){
+    if(ench&0x02000000)defense+=3;
+    if((call_read(in,defender,BC_UNIT_ENCHANTMENTS)|call_read(in,defender,BC_ENCHANTMENTS))
+        &0x40000000){
+      if(type!=0)special=2;
+    }
+  }
+  if((realm==SBR_CHAOS||realm==SBR_NATURE)&&type!=0){
+    if(ench&0x400)defense+=10;
+    else if(ench&0x200)defense+=3;
+  }
+  if(flags&1)defense/=2;
+  if(special==1&&defense<10)defense=10;
+  return special==2?50:defense;
+}
+// Combat_Effective_Resistance (combat.c:2585; 131:0x9903C..0x99146).
+static int Combat_Effective_Resistance(const MatrixInput *in,int32_t target,int realm){
+  int ench=merged_enchantments(in,target);
+  int attribs=call_read(in,target,BC_ATTRIBS);
+  int resistance=call_read(in,target,SC_RESIST);
+  if(call_read(in,target,SC_CHARMED))resistance+=30;
+  if((attribs&0x20)&&realm>=SBR_NATURE)resistance+=30;
+  if((ench&0x40000000)&&(realm==SBR_CHAOS||realm==SBR_DEATH))resistance+=30;
+  if(realm==SBR_CHAOS||realm==SBR_NATURE){
     if(ench&0x400)resistance+=10;
     else if(ench&0x200)resistance+=3;
   }
-  if((ench&0x02000000)&&(realm==2||realm==4))resistance+=3;
-  if((ench&0x40000)&&realm>=0)resistance+=5;
+  if((ench&0x02000000)&&(realm==SBR_CHAOS||realm==SBR_DEATH))resistance+=3;
+  if((ench&0x40000)&&realm>=SBR_NATURE)resistance+=5;
   return resistance;
 }
-__attribute__((export_name("special_call_pair")))
-int32_t special_call_pair(int32_t attacker,int32_t defender,int32_t context,
-                          int32_t map_ptr,int32_t mode,int32_t counter,
-                          int32_t ax,int32_t ay,int32_t dx,int32_t dy){
-  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
-#define SA(field) cq_value(attacker,context,indexes,field)
-#define SD(field) cq_value(defender,context,indexes,field)
-  for(int i=0;i<SC_WORDS;i++)sc_result[i]=0;
-  base_call_pair(attacker,defender,context,map_ptr,mode,counter,ax,ay,dx,dy);
-  for(int i=0;i<13;i++)sc_result[i]=bc_result[i];
-  if(bc_result[0]==1||bc_result[0]==2)return 0;
-  int da=SD(BC_ATTRIBS),flags=bc_result[8],channel=bc_result[9],type=bc_result[10];
-  int dench=SD(BC_UNIT_ENCHANTMENTS)|SD(BC_ENCHANTMENTS)|SD(BC_ITEM_ENCHANTMENTS);
-  int spec=SA(SC_SPEC);if(spec<0)spec=-spec;
-  // Fireball is called before the gaze loops and before the strength abort.
-  if(!(da&0x20)&&(SA(SC_ATTRIBS2)&8)){
-    sc_result[13]=1;
-    if(dench&0x40000000)sc_result[14]=1;
-    else{
-      sc_result[15]=bc_defense(defender,context,indexes,0x26,0x21,0x1000,2);
-      sc_result[16]=SD(BC_TOBLOCK);
-      sc_result[17]=!!(SD(BC_EFFECTS)&0x40);
-      sc_result[18]=!!(dench&0x80000000u);
-      sc_result[37]=0x3000|(sc_result[17]?0x10:0);
-      sc_result[38]=4;
-    }
-  }
-  if(!(da&0x20)){
-    if((type==103||type==104)&&!(da&2))sc_result[19]|=1;
-    if((type==104||type==105)&&!(da&0x40))sc_result[19]|=2;
-  }
-  sc_result[20]=-spec;
-  sc_result[29]=sc_resistance(defender,context,indexes,0);
-  sc_result[30]=sc_resistance(defender,context,indexes,4);
-  sc_result[31]=sc_resistance(defender,context,indexes,3);
-  sc_result[32]=sc_resistance(defender,context,indexes,2);
-  sc_result[33]=sc_resistance(defender,context,indexes,-1);
-  if(bc_result[0]==3)return 0;
-  if(!(da&0x20)){
-    if((flags&0x800)&&(SD(BC_RACE)==0x12||SD(BC_RACE)==0x14)){
-      sc_result[21]|=1;sc_result[22]=-4-((SD(SC_MUTATIONS)&0x20)?5:0);
-    }
-    if((flags&0x80)&&!(da&2)){
-      sc_result[21]|=2;sc_result[23]=-spec-((channel&0x80)?1:0);
-    }
-    if((flags&0x200)&&!(da&0x40)){
-      sc_result[21]|=4;sc_result[24]=-spec-((channel&0x200)?3:0);
-    }
-    if((flags&8)&&!(da&0x40)){
-      sc_result[21]|=8;sc_result[25]=-spec;sc_result[36]=1;
-    }
-    if(flags&0x20)sc_result[21]|=16;
-  }
-  if((SA(BC_ATTACK_FLAGS)&4)&&!(da&0x80))sc_result[21]|=32;
-  sc_result[26]=(flags&0x10)?((channel&0x10)?bc_result[4]/2:bc_result[4]):-1;
-  sc_result[27]=((SA(BC_ABILITIES)&0x80)&&!(da&0x20))?1:0;
-  sc_result[28]=(sc_result[21]&32)?SA(SC_POISON):0;
-  sc_result[34]=!!(dench&0x80000000u);
-  int controller=SD(CQ_CONTROLLER);
-  int blur=(controller==SD(SC_ATTACK_PLAYER)&&SD(SC_BLUR_ATTACKER)>0)
-    ||(controller==SD(SC_DEFEND_PLAYER)&&SD(SC_BLUR_DEFENDER)>0);
-  sc_result[35]=blur&&!(da&8);
-#undef SA
-#undef SD
-  return 0;
+
+// One resistance roll a call reaches: its save modifier and the target's effective resistance.
+typedef struct { int32_t reached,save_modifier,resistance; } ResistanceRoll;
+static ResistanceRoll resistance_roll(const MatrixInput *in,int32_t target,int modifier,
+                                      int realm){
+  return (ResistanceRoll){1,modifier,Combat_Effective_Resistance(in,target,realm)};
 }
 
-// Projection of the published BU_ProcessAttack descriptor into the probabilities
-// and gates consumed by the compact phase builder. Null life-steal values use -1.
-__attribute__((export_name("phase_call_pair")))
-int32_t phase_call_pair(int32_t attacker,int32_t defender,int32_t context,
-                        int32_t map_ptr,int32_t mode,int32_t counter,
-                        int32_t ax,int32_t ay,int32_t dx,int32_t dy){
-  special_call_pair(attacker,defender,context,map_ptr,mode,counter,ax,ay,dx,dy);
-  for(int i=0;i<PH_WORDS;i++)ph_result[i]=0;
-  ph_result[14]=ph_result[15]=-1;
-  const int32_t *s=sc_result;
-  int delivers=s[0]==0;
-  ph_result[0]=delivers;
-  ph_result[1]=delivers?(s[26]>=0?s[26]:s[4]):0;
-  ph_result[2]=delivers?(ph_chance(8-s[5],0)
-    +(8-s[5]>10?51:0)):0;
-  ph_result[3]=delivers?ph_chance(8-s[6],0):0;
-  ph_result[4]=delivers?(s[7]>0?s[7]:0):0;
-  ph_result[5]=delivers&&s[26]>=0;
-  ph_result[6]=delivers?s[27]:0;
-  ph_result[7]=(delivers&&(s[21]&32))?s[27]:0;
-  ph_result[8]=delivers?s[28]:0;
-  if(delivers){
-    int mask=s[21];
-    ph_result[9]=(mask&32)?ph_fail(s[33],0):0;
-    ph_result[10]=(mask&2)?ph_fail(s[29],s[23]):0;
-    ph_result[11]=(mask&4)?ph_fail(s[30],s[24]):0;
-    ph_result[12]=(mask&1)?ph_fail(s[31],s[22]):0;
-    ph_result[13]=(mask&16)?ph_fail(s[32],0):0;
-    if(mask&8){
-      ph_result[15]=s[30];
-      if(s[30]+s[25]<10)ph_result[14]=s[25];
-    }
-    ph_result[16]=mask;
-    ph_result[17]=s[34];
-    ph_result[18]=s[35]?ph_chance(10,0):0;
-  }
-  int type=s[10];
-  ph_result[19]=(type==103||type==104?1:0)|(type==104||type==105?2:0);
-  ph_result[20]=s[19];
-  ph_result[21]=(delivers&&(s[19]&1))?ph_fail(s[29],s[20]):0;
-  ph_result[22]=(delivers&&(s[19]&2))?ph_fail(s[30],s[20]):0;
-  ph_result[23]=s[13];
-  ph_result[24]=s[14];
-  if(s[13]&&!s[14]){
-    ph_result[25]=s[38];ph_result[26]=s[37];
-    ph_result[27]=s[15];ph_result[28]=s[16];
-    ph_result[29]=s[17];ph_result[30]=s[18];
-  }
-  ph_result[31]=delivers&&s[36];
-  // Area damage uses Fireball's fixed hit chance and the spell's own block
-  // roll. The enclosing attack's strength exit suppresses Immolation booking.
-  ph_result[32]=s[13]&&!s[14]&&delivers&&!s[17]?ph_chance(8,0):0;
-  ph_result[33]=s[13]&&!s[14]&&delivers&&!s[17]?ph_chance(8-s[16],0):0;
-  ph_result[34]=s[13]&&!s[14]&&delivers;
-  return 0;
+// A Fireball call of Apply_Battle_Unit_Damage_From_Spell, up to its rolls: whether it is made,
+// its early return, and otherwise its strength, the defense and To Block of the target's rolls,
+// whether its damage is automatic, and Invulnerability's 2 after each defense roll.
+typedef struct {
+  int32_t called,exit,strength,defense,to_block,automatic,invulnerability;
+} SpellCall;
+// Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball, a Chaos spell.
+static SpellCall Apply_Battle_Unit_Damage_From_Spell(const MatrixInput *in,int32_t target,
+                                                     int strength){
+  SpellCall call={.called=1};
+  int ench=merged_enchantments(in,target);
+  if(ench&0x40000000){call.exit=SPELL_EXIT_RIGHTEOUSNESS;return call;}         // 131:0x870FE
+  if(call_read(in,target,BC_ATTRIBS)&0x20){call.exit=SPELL_EXIT_MAGIC_IMMUNITY;return call;} // 131:0x87113
+  int flags=FIREBALL_ATTRIBUTES;
+  call.to_block=call_read(in,target,BC_TOBLOCK);                              // 131:0x87144..0x87156
+  call.strength=strength;                                                      // 131:0x8717E
+  call.defense=Battle_Unit_Defense_Special(in,target,FIREBALL_RANGED_TYPE,
+    FIREBALL_IMMUNITIES,flags,SBR_CHAOS);                                      // 131:0x871BB
+  flags|=0x2000;                                                               // 131:0x871E2
+  if(call_read(in,target,BC_EFFECTS)&0x40)flags|=0x10;                         // 131:0x87214
+  call.automatic=!!(flags&0x10);
+  call.invulnerability=!!(ench&0x80000000u);
+  return call;
 }
 
-// BU_AttackTarget calls BU_CauseFear in both directions on melee exchanges.
-// Per side: source has Fear, roll reaches target, effective Death resistance.
-static int32_t sc_fear[6];
-__attribute__((export_name("special_fear_result_ptr")))
-int32_t special_fear_result_ptr(void){return (int32_t)(uintptr_t)sc_fear;}
-__attribute__((export_name("special_fear_pair")))
-int32_t special_fear_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
-                          int32_t ranged){
-  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
-  int32_t units[2]={a,b};
-  for(int side=0;side<2;side++){
-    int32_t source=units[side],target=units[1-side],*out=&sc_fear[side*3];
-    for(int i=0;i<3;i++)out[i]=0;
-    if(ranged)continue;
-    int ench=cq_value(source,context,indexes,BC_UNIT_ENCHANTMENTS)
-      |cq_value(source,context,indexes,BC_ENCHANTMENTS)
-      |cq_value(source,context,indexes,BC_ITEM_ENCHANTMENTS);
-    out[0]=!!((cq_value(source,context,indexes,SC_ATTRIBS2)&0x20)||(ench&8));
-    out[1]=out[0]&&!(cq_value(target,context,indexes,BC_ATTRIBS)&0x40);
-    if(out[1])out[2]=sc_resistance(target,context,indexes,4);
-  }
-  return 0;
-}
-static int32_t ph_fear[4];
-__attribute__((export_name("phase_fear_result_ptr")))
-int32_t phase_fear_result_ptr(void){return (int32_t)(uintptr_t)ph_fear;}
-__attribute__((export_name("phase_fear_pair")))
-int32_t phase_fear_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
-                        int32_t ranged){
-  special_fear_pair(a,b,context,map_ptr,ranged);
-  ph_fear[0]=sc_fear[0];ph_fear[1]=sc_fear[3];
-  ph_fear[2]=sc_fear[1]?ph_fail(sc_fear[2],0):0;
-  ph_fear[3]=sc_fear[4]?ph_fail(sc_fear[5],0):0;
-  return 0;
-}
-
-// Check_Wall_Of_Fire_Attack's Fireball continuation. Presence is the native
-// click's wall-crossing gate; the spell then applies its own immunity gates.
-static int32_t sc_wall[8];
-static int32_t ph_wall[12];
-__attribute__((export_name("phase_wall_result_ptr")))
-int32_t phase_wall_result_ptr(void){return (int32_t)(uintptr_t)ph_wall;}
-__attribute__((export_name("phase_wall_word_count")))
-int32_t phase_wall_word_count(void){return 12;}
-__attribute__((export_name("special_wall_result_ptr")))
-int32_t special_wall_result_ptr(void){return (int32_t)(uintptr_t)sc_wall;}
-__attribute__((export_name("special_wall_pair")))
-int32_t special_wall_pair(int32_t attacker,int32_t context,int32_t click_map_ptr,
-                          int32_t special_map_ptr){
-  for(int i=0;i<8;i++)sc_wall[i]=0;
-  if(cq_match[0]!=0||cq_match[2]||!(cq_match[11]&2))return 0;
-  sc_wall[0]=1;
-  const int32_t *indexes=(const int32_t *)(uintptr_t)special_map_ptr;
-  int ench=cq_value(attacker,context,indexes,BC_UNIT_ENCHANTMENTS)
-    |cq_value(attacker,context,indexes,BC_ENCHANTMENTS)
-    |cq_value(attacker,context,indexes,BC_ITEM_ENCHANTMENTS);
-  if(ench&0x40000000){sc_wall[1]=1;return 0;}
-  if(cq_value(attacker,context,indexes,BC_ATTRIBS)&0x20){sc_wall[1]=2;return 0;}
-  sc_wall[2]=5;
-  sc_wall[3]=0x3000|((cq_value(attacker,context,indexes,BC_EFFECTS)&0x40)?0x10:0);
-  sc_wall[4]=bc_defense(attacker,context,indexes,0x26,0x21,0x1000,2);
-  sc_wall[5]=cq_value(attacker,context,indexes,BC_TOBLOCK);
-  sc_wall[6]=!!(ench&0x80000000u);
-  sc_wall[7]=!!(sc_wall[3]&0x10);
-  (void)click_map_ptr;
-  return 0;
-}
-
-__attribute__((export_name("phase_wall_pair")))
-int32_t phase_wall_pair(int32_t attacker,int32_t context,int32_t click_map_ptr,
-                        int32_t special_map_ptr){
-  special_wall_pair(attacker,context,click_map_ptr,special_map_ptr);
-  for(int i=0;i<8;i++)ph_wall[i]=sc_wall[i];
-  ph_wall[8]=sc_wall[0]&&!sc_wall[1];
-  ph_wall[9]=ph_wall[8]&&!sc_wall[7]?ph_chance(8,0):0;
-  ph_wall[10]=ph_wall[8]&&!sc_wall[7]?ph_chance(8-sc_wall[5],0):0;
-  ph_wall[11]=sc_wall[0]; // Wall of Fire applies damage to the attacker's record.
-  return 0;
-}
-
-// Five fixed slots: A ranged, A shared, B shared, A melee, B melee.
-// The low five bits mark calls reached by BU_AttackTarget for the admitted click.
-static int32_t bc_match[1+5*13];
-__attribute__((export_name("base_match_result_ptr")))
-int32_t base_match_result_ptr(void){return (int32_t)(uintptr_t)bc_match;}
-__attribute__((export_name("base_match_calls")))
-int32_t base_match_calls(int32_t a,int32_t b,int32_t context,
-                         int32_t click_map_ptr,int32_t base_map_ptr){
-  for(int i=0;i<1+5*13;i++)bc_match[i]=0;
-  if(admit_match_pair(a,b,context,click_map_ptr))return -1;
-  if(cq_match[0]!=0||(cq_match[11]&1))return 0;
-  int ax=cq_match[12],ay=cq_match[13],bx=cq_match[14],by=cq_match[15];
-  const int32_t *indexes=(const int32_t *)(uintptr_t)base_map_ptr;
-  int slots[5][6]={{a,b,2,0,ax,ay},{a,b,1,0,ax,ay},
-    {b,a,1,1,bx,by},{a,b,0,0,ax,ay},{b,a,0,1,bx,by}};
-  if(cq_match[2])bc_match[0]=1;
-  else{
-    if(cq_value(a,context,indexes,BC_RANGED_TYPE)>=100)bc_match[0]|=2;
-    if(!(cq_value(b,context,indexes,BC_EFFECTS)&0x40)
-       &&cq_value(b,context,indexes,BC_RANGED_TYPE)>=103)bc_match[0]|=4;
-    bc_match[0]|=24;
-  }
-  for(int slot=0;slot<5;slot++)if(bc_match[0]&(1<<slot)){
-    int32_t *s=slots[slot];
-    int dx=slot==2||slot==4?ax:bx,dy=slot==2||slot==4?ay:by;
-    base_call_pair(s[0],s[1],context,base_map_ptr,s[2],s[3],s[4],s[5],dx,dy);
-    for(int i=0;i<13;i++)bc_match[1+slot*13+i]=bc_result[i];
-  }
-  return 0;
-}
-
-// The healing source is the independently prepared unit snapshot, not the
-// opponent-mutated click record. Its complete packed row remains addressable
-// through the ABI; these eight words are the record inputs read by the native
-// healing transition. The following words project click-local phase gates.
-static int32_t ph_state[32];
-__attribute__((export_name("phase_state_result_ptr")))
-int32_t phase_state_result_ptr(void){return (int32_t)(uintptr_t)ph_state;}
-__attribute__((export_name("phase_state_word_count")))
-int32_t phase_state_word_count(void){return 32;}
-__attribute__((export_name("phase_state_pair")))
-int32_t phase_state_pair(int32_t a,int32_t b,int32_t context,
-                         int32_t click_map_ptr,int32_t special_map_ptr,
-                         int32_t seed_map_ptr){
-  for(int i=0;i<32;i++)ph_state[i]=0;
-  for(int i=18;i<=22;i++)ph_state[i]=-1;
-  const int32_t *indexes=(const int32_t *)(uintptr_t)special_map_ptr;
-  int32_t units[2]={a,b};
-  for(int side=0;side<2;side++)for(int field=0;field<8;field++)
-    ph_state[side*8+field]=cq_value(units[side],context,indexes,
-      SC_HEAL_DAMAGE_0+field);
-  if(base_match_calls(a,b,context,click_map_ptr,special_map_ptr))return -1;
-  int ranged=cq_match[2];
-  plan_seed_pair(a,b,context,seed_map_ptr,ranged);
-  ph_state[23]=!ranged&&ps_result[8]&&!ps_result[13+9];
-  ph_state[24]=ps_result[10];ph_state[25]=ps_result[13+10];
-  ph_state[26]=ps_result[12];
-  ph_state[27]=ps_result[11];ph_state[28]=ps_result[13+11];
-  int mask=bc_match[0];
-  int ax=cq_match[12],ay=cq_match[13],bx=cq_match[14],by=cq_match[15];
-  int slots[5][8]={{a,b,2,0,ax,ay,bx,by},{a,b,1,0,ax,ay,bx,by},
-    {b,a,1,1,bx,by,ax,ay},{a,b,0,0,ax,ay,bx,by},
-    {b,a,0,1,bx,by,ax,ay}};
-  for(int slot=0;slot<5;slot++)if(mask&(1<<slot)){
-    int *s=slots[slot];
-    phase_call_pair(s[0],s[1],context,special_map_ptr,s[2],s[3],
-      s[4],s[5],s[6],s[7]);
-    int side=slot==2||slot==4;
-    if(ph_result[31]){
-      ph_state[16+side]=1;
-      if(sc_result[30]+sc_result[25]<10)
-        ph_state[18+slot]=sc_result[30]+sc_result[25];
-    }
-    if(slot==1||slot==2){
-      int type=sc_result[10],sleep=ph_state[27+side];
-      if(slot==1)ph_state[29]=!ranged&&type>=100&&type<=102
-        &&ph_result[1]>0&&!sleep;
-      if(type>=103){
-        int strength=ph_result[0]
-          ?(type==104?sc_result[26]:sc_result[4]):0;
-        ph_state[30+side]=!sleep&&(ph_result[19]||strength>0);
+// One BU_ProcessAttack call up to its rolls. On an early return only what the routine made
+// before it is stated.
+typedef struct {
+  int32_t exit;
+  int32_t attack_strength,to_hit,defender_to_block,defense_special,attack_ranged_type;
+  SpellCall immolation;
+  ResistanceRoll stoning_gaze,death_gaze;
+  ResistanceRoll dispel_evil,stoning_touch,death_touch,life_steal,destruction,poison;
+  int32_t poison_strength;
+  int32_t automatic_damage;      // -1 when the damage is not automatic
+  int32_t conventional_kind,invulnerability,blur;
+} AttackCall;
+// BU_ProcessAttack (combat.c:4870) of `attacker` on `defender` from `at` to `to`.
+static AttackCall BU_ProcessAttack(const MatrixInput *in,int32_t attacker,int32_t defender,
+                                   int mode,int counter,Square at,Square to){
+  AttackCall call={0};
+  if(call_read(in,attacker,BC_FIGURES)<=0){call.exit=ATTACK_EXIT_FIGURES;return call;} // 131:0x99A89
+  int type=call_read(in,attacker,BC_RANGED_TYPE),flags=call_read(in,attacker,BC_ATTACK_FLAGS);
+  int channel,strength,realm;
+  int tohit=call_read(in,attacker,BC_TOHIT),block=call_read(in,defender,BC_TOBLOCK);
+  int immunities=Battle_Unit_Attack_Immunities(in,attacker,mode);
+  if(mode>AM_MELEE){                                                           // 131:0x99ACA
+    channel=call_read(in,attacker,BC_RANGED_FLAGS);flags|=channel;
+    strength=call_read(in,attacker,BC_RANGED);
+    realm=Battle_Unit_Attack_Magic_Realm(type,call_read(in,attacker,BC_RACE));
+    if(type==102)flags|=1;
+    if(type==104)flags|=0x10;
+    if(mode==AM_RANGED){
+      if(!Battle_Unit_Has_Ranged_Attack(type))strength=0;                      // 131:0x99BE1
+      else{
+        tohit+=call_read(in,attacker,BC_RANGED_TOHIT);
+        if(type/10!=3){
+          int penalty=Range_To_Battle_Unit(at,to)/3;
+          if((call_read(in,attacker,BC_ABILITIES)&0x100)&&penalty>0)penalty=1;
+          tohit-=penalty;
+        }
       }
     }
+  }else{
+    channel=call_read(in,attacker,BC_MELEE_FLAGS);flags|=channel;
+    strength=call_read(in,attacker,BC_MELEE);
+    tohit+=call_read(in,attacker,BC_MELEE_TOHIT)-block;
+    realm=Battle_Unit_Attack_Magic_Realm(0,call_read(in,attacker,BC_RACE));type=0; // 131:0x99C66
   }
-  return 0;
+  int dench=merged_enchantments(in,defender);
+  if(((dench&0x8000)||((uint32_t)call_read(in,defender,BC_ABILITIES)&0x40))
+      &&!(call_read(in,attacker,BC_ATTRIBS)&8))tohit--;                        // 131:0x99CC4
+  if(counter)tohit-=call_read(in,attacker,BC_SUPPRESSION)/2;
+  if((call_read(in,defender,BC_MOVE_FLAGS)&8)&&mode==AM_MELEE
+      &&!(call_read(in,attacker,BC_MOVE_FLAGS)&8)&&!counter
+      &&call_read(in,attacker,BC_RANGED_TYPE)<100){
+    call.exit=ATTACK_EXIT_FLYING_DEFENDER;return call;                         // 131:0x99D2F
+  }
+  call.attack_ranged_type=type;call.attack_strength=strength;call.to_hit=tohit;
+  call.defender_to_block=block;
+  int da=call_read(in,defender,BC_ATTRIBS);
+  int spec=call_read(in,attacker,SC_SPEC);if(spec<0)spec=-spec;
+  if(!(da&0x20)){                                                              // 131:0x99D3F..0x99D47
+    if(call_read(in,attacker,SC_ATTRIBS2)&8)
+      call.immolation=Apply_Battle_Unit_Damage_From_Spell(in,defender,
+        IMMOLATION_STRENGTH);                                                  // 131:0x99D5E..0x99D70
+    if((type==103||type==104)&&!(da&2))
+      call.stoning_gaze=resistance_roll(in,defender,-spec,SBR_NATURE);
+    if((type==104||type==105)&&!(da&0x40))
+      call.death_gaze=resistance_roll(in,defender,-spec,SBR_DEATH);
+  }
+  if(call_read(in,defender,BC_EFFECTS)&0x40)flags|=0x10;                       // 131:0x99EBD..0x99ECB
+  if(strength<=0){call.exit=ATTACK_EXIT_STRENGTH;return call;}                 // 131:0x99ED4
+  int defense=Battle_Unit_Defense_Special(in,defender,type,immunities,flags,realm); // 131:0x99EEC
+  if(flags&0x4000)call.defender_to_block--;                                    // 131:0x99EF6
+  if(Battle_Unit_In_City_Wall_Box(to)&&!Battle_Unit_In_City_Wall_Box(at)
+      &&call_read(in,defender,BC_WALLED))                                      // 131:0x99EFA..0x99F1A
+    defense+=Combat_Grid_Cell_Has_City_Wall(in,in->call,CALL_CITY_WALL_FIELDS,
+      defender,to)?3:1;                                                        // 131:0x99F49, 0x99F4F
+  call.defense_special=defense;
+  if(!(da&0x20)){                                                              // 131:0x99F67..0x99F6D
+    if((flags&0x800)&&(call_read(in,defender,BC_RACE)==0x12
+        ||call_read(in,defender,BC_RACE)==0x14))
+      call.dispel_evil=resistance_roll(in,defender,
+        -4-((call_read(in,defender,SC_MUTATIONS)&0x20)?5:0),SBR_LIFE);
+    if((flags&0x80)&&!(da&2))
+      call.stoning_touch=resistance_roll(in,defender,-spec-((channel&0x80)?1:0),SBR_NATURE);
+    if((flags&0x200)&&!(da&0x40))
+      call.death_touch=resistance_roll(in,defender,-spec-((channel&0x200)?3:0),SBR_DEATH);
+    if((flags&8)&&!(da&0x40))
+      call.life_steal=resistance_roll(in,defender,-spec,SBR_DEATH);
+    if(flags&0x20)call.destruction=resistance_roll(in,defender,0,SBR_CHAOS);
+  }
+  call.conventional_kind=((call_read(in,attacker,BC_ABILITIES)&0x80)&&!(da&0x20))?1:0;
+  call.automatic_damage=(flags&0x10)?((channel&0x10)?strength/2:strength):-1; // 131:0x9A1E6..0x9A1FE
+  call.invulnerability=!!(dench&0x80000000u);
+  // Blur (131:0x9A223..0x9A284). The side test reads call-table field 1, the defender's
+  // tohit, where the JavaScript port reads its controller_idx.
+  int32_t controller=call_read(in,defender,BC_TOHIT);
+  int blur=(controller==call_read(in,defender,SC_ATTACK_PLAYER)
+      &&call_read(in,defender,SC_BLUR_ATTACKER)>0)
+    ||(controller==call_read(in,defender,SC_DEFEND_PLAYER)
+      &&call_read(in,defender,SC_BLUR_DEFENDER)>0);
+  call.blur=blur&&!(da&8);
+  if((call_read(in,attacker,BC_ATTACK_FLAGS)&4)&&!(da&0x80)){                  // 131:0x9A2D8..0x9A303
+    call.poison=resistance_roll(in,defender,0,SBR_NONE);
+    call.poison_strength=call_read(in,attacker,SC_POISON);
+  }
+  return call;
 }
 
-// One untraced snapshot owns the complete native click admission and the
-// phase inputs. Offsets are checked by the JavaScript ABI before decoding.
-enum { CTX_WORDS=17+4+12+32+5*PH_WORDS+5*SC_WORDS+26+6 };
-static int32_t ctx_result[CTX_WORDS];
-__attribute__((export_name("click_context_word_count")))
-int32_t click_context_word_count(void){return CTX_WORDS;}
-__attribute__((export_name("click_context_result_ptr")))
-int32_t click_context_result_ptr(void){return (int32_t)(uintptr_t)ctx_result;}
-__attribute__((export_name("click_context_pair")))
-int32_t click_context_pair(int32_t a,int32_t b,int32_t context,
-                           int32_t click_map_ptr,int32_t special_map_ptr,
-                           int32_t seed_map_ptr){
-  for(int i=0;i<CTX_WORDS;i++)ctx_result[i]=0;
-  if(phase_state_pair(a,b,context,click_map_ptr,special_map_ptr,seed_map_ptr))
-    return -1;
-  for(int i=0;i<17;i++)ctx_result[i]=cq_match[i];
-  for(int i=0;i<32;i++)ctx_result[33+i]=ph_state[i];
-  for(int i=0;i<26;i++)ctx_result[435+i]=ps_result[i];
-  int mask=bc_match[0];
-  if(mask){
-    phase_fear_pair(a,b,context,special_map_ptr,cq_match[2]);
-    for(int i=0;i<4;i++)ctx_result[17+i]=ph_fear[i];
-    for(int i=0;i<6;i++)ctx_result[461+i]=sc_fear[i];
+// BU_CauseFear (combat.c:2800; 131:0x9BB63..0x9BC0E) up to its per-figure roll.
+typedef struct { int32_t fears; ResistanceRoll roll; } CauseFear;
+static CauseFear BU_CauseFear(const MatrixInput *in,int32_t source,int32_t target){
+  CauseFear fear={0};
+  fear.fears=!!((call_read(in,source,SC_ATTRIBS2)&0x20)||(merged_enchantments(in,source)&8));
+  if(fear.fears&&!(call_read(in,target,BC_ATTRIBS)&0x40))
+    fear.roll=resistance_roll(in,target,0,SBR_DEATH);
+  return fear;
+}
+
+// Check_Wall_Of_Fire_Attack (combat.c:3198; 131:0x9EDB1..0x9EE6C) of the attacker on `from`
+// targeting `target`: its Fireball call, or none where the routine returns first.
+static SpellCall Check_Wall_Of_Fire_Attack(const MatrixInput *in,int32_t attacker,Square from,
+                                           Square target){
+  if(click_read(in,attacker,CQ_BATTLEFIELD_FIRE)<=0)return (SpellCall){0};
+  if((uint32_t)click_read(in,attacker,CQ_MOVE_FLAGS)&0x98u)return (SpellCall){0};
+  if(Battle_Unit_In_City_Wall_Box(from))return (SpellCall){0};
+  if(!Battle_Unit_In_City_Wall_Box(target))return (SpellCall){0};
+  return Apply_Battle_Unit_Damage_From_Spell(in,attacker,WALL_OF_FIRE_STRENGTH);
+}
+
+// One side's record at the click and the tests BU_AttackTarget makes on it (dosAttackParameters'
+// sideParameters, dosHealRecordOf).
+typedef struct {
+  int32_t record[7];             // damage[3], front_figure_damage, Cur_Figures, Extra_Hits, hits
+  int32_t max_figures;
+  int32_t first_strike;          // 131:0x9969A
+  int32_t negate_first_strike;   // 131:0x996B3
+  int32_t haste;                 // 131:0x9935C, 0x9996C
+  int32_t black_sleep;           // 131:0x9975E
+  int32_t haste_ranged_repeat;
+} AttackSide;
+// BU_AttackTarget's MoM 1.31 Haste repeat gate on a ranged exchange (dosHasteRangedRepeat;
+// 131:0x9935C..0x993F3), with battle unit 3's ranged type taken as not magic (CLAUDE.md,
+// Rulings).
+static int haste_ranged_repeat(const MatrixInput *in,int32_t unit){
+  int attribs=seed_read(in,unit,PS_ATTRIBS);
+  return (attribs&0x6000)?((seed_read(in,unit,PS_MANA)&255)>6):(seed_read(in,unit,PS_AMMO)>1);
+}
+static AttackSide attack_side(const MatrixInput *in,int32_t unit,int ranged_attacker){
+  AttackSide side={0};
+  for(int i=0;i<7;i++)side.record[i]=seed_read(in,unit,PS_DAMAGE_0+i);
+  side.max_figures=seed_read(in,unit,PS_MAX_FIGS);
+  side.first_strike=!!(seed_read(in,unit,PS_ATTACK_ATTRIBUTES)&0x0002);
+  side.negate_first_strike=!!(seed_read(in,unit,PS_ABILITIES)&0x8000);
+  int effects=seed_read(in,unit,PS_EFFECTS);
+  side.haste=!!(effects&0x0800);
+  side.black_sleep=!!(effects&0x0040);
+  side.haste_ranged_repeat=ranged_attacker&&side.haste&&haste_ranged_repeat(in,unit);
+  return side;
+}
+
+// BU_AttackTarget's distinct BU_ProcessAttack calls, in its order: the calling side, the attack
+// mode and the counterattack flag. A Haste repeat or First Strike call repeats its slot's call.
+enum { SLOT_A_RANGED, SLOT_A_SHARED, SLOT_B_SHARED, SLOT_A_MELEE, SLOT_B_MELEE,
+  ATTACK_SLOT_COUNT };
+static const struct { int source,mode,counterattack; } ATTACK_SLOTS[ATTACK_SLOT_COUNT]={
+  {0,AM_RANGED,0},              // 131:0x99329, Haste 0x9944B
+  {0,AM_THROWN_OR_BREATH,0},    // 131:0x994CA, Haste 0x99540
+  {1,AM_THROWN_OR_BREATH,1},    // 131:0x99635
+  {0,AM_MELEE,0},               // First Strike 131:0x9972A, 0x99939, Haste 0x9999D
+  {1,AM_MELEE,1},               // 131:0x99823, Haste 0x99876
+};
+typedef struct {
+  AttackSide side[2];
+  int32_t made[ATTACK_SLOT_COUNT];
+  AttackCall call[ATTACK_SLOT_COUNT];
+  SpellCall wall_of_fire;
+  // 1.31 calls BU_CauseFear(attacker, defender) at each of its sites (131:0x996CA, 0x997FB,
+  // 0x998D6).
+  CauseFear fear;
+} AttackTarget;
+static void attack_target_call(const MatrixInput *in,const int32_t unit[2],
+                               const Square square[2],AttackTarget *t,int slot){
+  int s=ATTACK_SLOTS[slot].source;
+  t->made[slot]=1;
+  t->call[slot]=BU_ProcessAttack(in,unit[s],unit[1-s],ATTACK_SLOTS[slot].mode,
+    ATTACK_SLOTS[slot].counterattack,square[s],square[1-s]);
+}
+// BU_AttackTarget (combat.c:4454) for the admitted click of `a` on `b`. Its tests on the click
+// are published in the admission's query flags. Returns 1 where its ranged gate refuses the
+// attack, else 0 with the calls stated.
+static int BU_AttackTarget(const MatrixInput *in,int32_t a,int32_t b,
+                           ClickAdmission *admission,AttackTarget *t){
+  *t=(AttackTarget){0};
+  const int32_t unit[2]={a,b};
+  CombatClick *click=&admission->click;
+  if(click->ranged){                                                           // 131:0x992D9
+    if(click_read(in,a,CQ_RANGED)<=0||click->ranged_check!=0){                 // 131:0x992EF, 0x992F9
+      click->query_flags|=QUERY_RANGED_GATE;return 1;
+    }
+    attack_target_call(in,unit,admission->square,t,SLOT_A_RANGED);
+  }else{
+    if(call_read(in,a,BC_RANGED_TYPE)>=100)                                    // 131:0x99499
+      attack_target_call(in,unit,admission->square,t,SLOT_A_SHARED);
+    if(!(call_read(in,b,BC_EFFECTS)&0x40)&&call_read(in,b,BC_RANGED_TYPE)>=103) // 131:0x99574..0x99592
+      attack_target_call(in,unit,admission->square,t,SLOT_B_SHARED);
+    t->wall_of_fire=Check_Wall_Of_Fire_Attack(in,a,admission->square[0],
+      click->target);                                                          // 131:0x99670
+    if(t->wall_of_fire.called)click->query_flags|=QUERY_WALL_OF_FIRE;
+    attack_target_call(in,unit,admission->square,t,SLOT_A_MELEE);
+    attack_target_call(in,unit,admission->square,t,SLOT_B_MELEE);
+    t->fear=BU_CauseFear(in,a,b);
   }
-  phase_wall_pair(a,context,click_map_ptr,special_map_ptr);
-  for(int i=0;i<12;i++)ctx_result[21+i]=ph_wall[i];
-  int ax=cq_match[12],ay=cq_match[13],bx=cq_match[14],by=cq_match[15];
-  int slots[5][8]={{a,b,2,0,ax,ay,bx,by},{a,b,1,0,ax,ay,bx,by},
-    {b,a,1,1,bx,by,ax,ay},{a,b,0,0,ax,ay,bx,by},
-    {b,a,0,1,bx,by,ax,ay}};
-  for(int slot=0;slot<5;slot++)if(mask&(1<<slot)){
-    int *s=slots[slot];
-    phase_call_pair(s[0],s[1],context,special_map_ptr,s[2],s[3],
-      s[4],s[5],s[6],s[7]);
-    for(int i=0;i<PH_WORDS;i++)ctx_result[65+slot*PH_WORDS+i]=ph_result[i];
-    for(int i=0;i<SC_WORDS;i++)
-      ctx_result[65+5*PH_WORDS+slot*SC_WORDS+i]=sc_result[i];
-  }
-  return mask;
+  for(int side=0;side<2;side++)
+    t->side[side]=attack_side(in,unit[side],side==0&&click->ranged);
+  return 0;
 }

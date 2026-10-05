@@ -1,56 +1,197 @@
-// Plan: the per-cell plan built from the click context, and the solve that runs it.
+// Plan: the per-cell plan built from BU_AttackTarget's calls, the solve that runs it, and the cell
+// result the JavaScript worker reads.
 // Part of the matrix module; included by native/matrix.c, not compiled alone.
-// The matrix plan is a numeric projection of the native click snapshot. It is
-// kept in WASM so a cell needs one admission/plan call and one solve call.
-// The five slots follow BU_AttackTarget's ranged, shared A/B, melee A/B order.
-typedef struct {
-  double attack[10],touch[7],area[7],heal[4],kill[5];
-  int active,area_active;
-} NativePlanPhase;
-static NativePlanPhase native_plan_phase[5];
-static int32_t native_plan_seed[2][10],native_plan_cap[2];
-static int32_t native_plan_flags[8]; // ranged, first, haste A/B, ranged repeat, sleep A/B, wall
-static double native_plan_fear;
-static FrontierArea native_plan_wall;
-static uint32_t native_plan_input_end;
+// The plan is combat resolution's numeric projection of the attack calls (the JavaScript
+// projection is dosClickContext and its helpers, Calculator/combat_phases.js) into the solver's
+// own descriptors, so a cell needs one admission/plan call and one solve call.
 
-static NativePlanPhase *native_phase(int slot){return &native_plan_phase[slot];}
-static int32_t *native_words(int slot){return &ctx_result[65+slot*PH_WORDS];}
-static void native_phase_build(int slot,int target_inv,int target_blur,int haste,
-                               int gaze){
-  NativePlanPhase *p=native_phase(slot);
-  int32_t *ph=native_words(slot),*sc=&ctx_result[240+slot*SC_WORDS];
-  int source=slot==2||slot==4, target=1-source;
-  // The slot mask determines whether a descriptor exists. The special thrown
-  // and gaze gates are selected by native_plan_solve below.
-  p->active=1;
-  p->attack[0]=gaze&&sc[10]==104?0:ph[1];
-  p->attack[1]=(double)ph[2]/512;
-  p->attack[2]=ph[4];p->attack[3]=(double)ph[3]/512;
-  p->attack[4]=native_plan_seed[target][6];
-  p->attack[5]=target_inv;p->attack[6]=haste;
-  p->attack[7]=ph[6];p->attack[8]=(double)target_blur/512;
-  p->attack[9]=gaze?ctx_result[33+27+target]:ph[5];
-  p->touch[0]=ph[8];p->touch[1]=(double)ph[9]/512;
-  p->touch[2]=ph[7];p->touch[3]=(double)ph[10]/512;
-  p->touch[4]=(double)ph[11]/512;p->touch[5]=(double)ph[12]/512;
-  p->touch[6]=(double)ph[13]/512;
-  p->area_active=!!ph[23];
-  int area_exit=ph[23]&&(ph[24]||sc[0]);
-  p->area[0]=area_exit?0:ph[25];
-  p->area[1]=!ph[23]||area_exit?0:(double)ph_chance(8,0)/512;
-  p->area[2]=area_exit?0:(ph[27]>0?ph[27]:0);
-  p->area[3]=!ph[23]||area_exit?0:(double)ph_chance(8-sc[16],0)/512;
-  p->area[4]=ph[30];p->area[5]=ph[29];p->area[6]=!!area_exit;
-  int drains=ph[31]&&sc[30]+sc[25]<10;
-  p->heal[0]=ctx_result[33+16+source]?ctx_result[33+source*8+7]:0;
-  p->heal[1]=ctx_result[33+16+source]
-    ?ctx_result[33+source*8+6]-ctx_result[33+source*8+5]:0;
-  p->heal[2]=drains?sc[30]+sc[25]:0;
-  p->heal[3]=drains;
-  p->kill[0]=(double)ph[21]/512;p->kill[1]=native_plan_seed[target][6];
-  p->kill[2]=2;p->kill[3]=(double)ph[22]/512;
-  p->kill[4]=gaze&&sc[10]==104?ph[1]:0;
+// The published cell result: the admission, each side's remaining HP at the click and the two
+// terminal means. Its layout is declared again by DOS_NATIVE_CELL_RESULT
+// (dos_matrix_native_abi.js), which compares native_cell_result_size on load.
+typedef struct {
+  ClickAdmission admission;
+  int32_t cap[2];
+  double mean[2];
+} NativeCellResult;
+static NativeCellResult native_cell;
+__attribute__((export_name("native_cell_result_ptr")))
+int32_t native_cell_result_ptr(void){return (int32_t)(uintptr_t)&native_cell;}
+__attribute__((export_name("native_cell_result_size")))
+int32_t native_cell_result_size(void){return (int32_t)sizeof native_cell;}
+
+// Random(10)'s faces as numerators over its 512 equiprobable words: face f has (512-f)/10+1.
+// The words of the faces at least `threshold`, or above it when `greater`.
+static int random10_words(int threshold,int greater){
+  int count=0;
+  for(int face=1;face<=10;face++)if(greater?face>threshold:face>=threshold)
+    count+=(512-face)/10+1;
+  return count;
+}
+// CMB_AttackRoll counts a d10 at least 8 - to_hit, and always counts 10 (dosHitChance).
+static int hit_words(int to_hit){
+  return random10_words(8-to_hit,0)+(8-to_hit>10?51:0);
+}
+// CMB_DefenseRoll counts a d10 at least 8 - to_block (dosBlockChance).
+static int block_words(int to_block){return random10_words(8-to_block,0);}
+// Combat_Resistance_Check fails when the d10 exceeds resistance plus the save modifier
+// (dosResistanceFailChance).
+static int fail_words(const ResistanceRoll *roll){
+  return roll->reached?random10_words(roll->resistance+roll->save_modifier,1):0;
+}
+static double words_probability(int words){return (double)words/512;}
+
+// A call delivers when it has no exit; its automatic damage overrides its strength
+// (dosCallDelivers, dosCallStrength).
+static int call_delivers(const AttackCall *c){return c->exit==ATTACK_EXIT_NONE;}
+static int call_strength(const AttackCall *c){
+  return call_delivers(c)?(c->automatic_damage>=0?c->automatic_damage:c->attack_strength):0;
+}
+// A Fireball call as an Area step (dosSpellDamageDist's parameters). `enclosing_exit` is the
+// exit of the attack that made the call: it books nothing of the spell.
+static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
+  int exit=spell->called&&(spell->exit||enclosing_exit);
+  return (FrontierArea){
+    .strength=exit?0:spell->strength,
+    .defense=exit?0:(spell->defense>0?spell->defense:0),
+    .invulnerability=spell->invulnerability,.automatic=spell->automatic,.exit=exit,
+    .hit=!spell->called||exit?0:words_probability(hit_words(0)),
+    .block=!spell->called||exit?0:words_probability(block_words(spell->to_block))};
+}
+
+// One slot's phase parameters, as the solver's descriptors.
+typedef struct {
+  FrontierAttack attack;
+  FrontierTouch touch;
+  FrontierArea area;
+  int32_t area_active;
+  FrontierHeal heal;
+  FrontierKill kill;
+} PlanPhase;
+typedef struct {
+  int32_t seed[2][10];
+  int32_t ranged,first_strike,haste[2],black_sleep[2];
+  int32_t thrown;                // A's thrown or breath call
+  int32_t gaze[2];               // each side's gaze call
+  int32_t wall_of_fire;
+  int32_t fear_active;           // A causes Fear
+  double fear;                   // a B figure's chance of failing A's Fear roll
+  FrontierArea wall;
+  PlanPhase phase[ATTACK_SLOT_COUNT];
+  uint32_t input_end;
+} NativePlan;
+static NativePlan native_plan;
+
+// Gaze kill loops: Stoning for types 103 and 104, Death for 104 and 105 (dosGazeKillParams).
+static int gaze_kill_loops(int type){
+  return (type==103||type==104?1:0)|(type==104||type==105?2:0);
+}
+static int is_gaze_slot(const AttackTarget *t,int slot){
+  return (slot==SLOT_A_SHARED||slot==SLOT_B_SHARED)&&t->call[slot].attack_ranged_type>=103;
+}
+static PlanPhase plan_phase(const AttackTarget *t,int slot,int invulnerability,int blur,
+                            int haste,const FrontierHeal *source_heal){
+  const AttackCall *c=&t->call[slot];
+  int source=ATTACK_SLOTS[slot].source,target=1-source;
+  int delivers=call_delivers(c),gaze=is_gaze_slot(t,slot);
+  int strength=call_strength(c),doom=gaze&&c->attack_ranged_type==104;
+  int hits=t->side[target].record[6];
+  PlanPhase p={0};
+  p.attack=(FrontierAttack){
+    .strength=doom?0:strength,
+    .defense=delivers?(c->defense_special>0?c->defense_special:0):0,
+    .hp=hits,.invulnerability=invulnerability,.haste=gaze?0:haste,
+    .kind=delivers?c->conventional_kind:0,
+    .automatic=gaze?t->side[target].black_sleep:delivers&&c->automatic_damage>=0,
+    .hit=words_probability(delivers?hit_words(c->to_hit):0),
+    .block=words_probability(delivers?block_words(c->defender_to_block):0),
+    .blur=words_probability(blur)};
+  p.touch=(FrontierTouch){
+    .poison_strength=delivers?c->poison_strength:0,
+    .poison_kind=delivers&&c->poison.reached?c->conventional_kind:0,
+    .poison_fail=words_probability(delivers?fail_words(&c->poison):0),
+    .stoning_fail=words_probability(delivers?fail_words(&c->stoning_touch):0),
+    .death_fail=words_probability(delivers?fail_words(&c->death_touch):0),
+    .dispel_fail=words_probability(delivers?fail_words(&c->dispel_evil):0),
+    .destruction_fail=words_probability(delivers?fail_words(&c->destruction):0)};
+  p.area_active=c->immolation.called;
+  p.area=spell_area(&c->immolation,!delivers);
+  int drain=c->life_steal.resistance+c->life_steal.save_modifier;
+  int drains=delivers&&c->life_steal.reached&&drain<10;
+  p.heal=*source_heal;
+  p.heal.eff_res=drains?drain:0;
+  p.heal.active=drains;
+  p.kill=(FrontierKill){
+    .kill_fail=words_probability(delivers?fail_words(&c->stoning_gaze):0),
+    .kill_hp=hits,.kill_kind=2,
+    .death_fail=words_probability(delivers?fail_words(&c->death_gaze):0),
+    .doom_strength=doom?strength:0};
+  return p;
+}
+
+// Build the plan from the admitted click's BU_AttackTarget calls.
+static void plan_build(const MatrixInput *in,int32_t a,int32_t b,const AttackTarget *t,
+                       int ranged,uint32_t input_end){
+  NativePlan *plan=&native_plan;
+  *plan=(NativePlan){0};
+  plan->input_end=input_end;
+  plan->ranged=ranged;
+  const int32_t unit[2]={a,b};
+  for(int side=0;side<2;side++){
+    const AttackSide *s=&t->side[side];
+    for(int i=0;i<7;i++)plan->seed[side][i]=s->record[i];
+    int damage=(s->record[0]&255)+(s->record[1]&255)+(s->record[2]&255);
+    int cap=s->max_figures*s->record[6]-damage;
+    native_cell.cap[side]=cap>0?cap:0;
+    plan->haste[side]=s->haste;
+    plan->black_sleep[side]=s->black_sleep;
+  }
+  plan->first_strike=!ranged&&t->side[0].first_strike&&!t->side[1].negate_first_strike;
+  plan->wall_of_fire=t->wall_of_fire.called;
+  plan->wall=spell_area(&t->wall_of_fire,0);
+  plan->fear_active=t->fear.fears;
+  plan->fear=words_probability(fail_words(&t->fear.roll));
+  // The healing source is each unit's independently prepared snapshot (dosHealingSource), read
+  // where one of its calls drains with Life Steal.
+  int life_steal[2]={0,0};
+  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)if(t->made[slot]){
+    const AttackCall *c=&t->call[slot];
+    if(call_delivers(c)&&c->life_steal.reached)life_steal[ATTACK_SLOTS[slot].source]=1;
+  }
+  FrontierHeal heal[2]={{0},{0}};
+  for(int side=0;side<2;side++)if(life_steal[side]){
+    heal[side].max_figures=call_read(in,unit[side],SC_HEAL_MAX);
+    heal[side].base_hits=call_read(in,unit[side],SC_HEAL_HITS)
+      -call_read(in,unit[side],SC_HEAL_EXTRA);
+  }
+  // A target's Invulnerability and Blur are those of the last call made against it.
+  int last[2]={-1,-1};
+  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)
+    if(t->made[slot])last[1-ATTACK_SLOTS[slot].source]=slot;
+  int haste[ATTACK_SLOT_COUNT]={t->side[0].haste_ranged_repeat,plan->haste[0],0,
+    plan->haste[0]&&!plan->first_strike,plan->haste[1]};
+  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
+    if(!t->made[slot])continue;
+    int source=ATTACK_SLOTS[slot].source,on=last[1-source];
+    const AttackCall *target_call=on>=0?&t->call[on]:0;
+    int on_delivers=target_call&&call_delivers(target_call);
+    int invulnerability=on_delivers&&target_call->invulnerability?2:0;
+    int blur=on_delivers&&target_call->blur?random10_words(10,0):0;
+    plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
+  }
+  if(t->made[SLOT_A_SHARED]){
+    const AttackCall *c=&t->call[SLOT_A_SHARED];
+    int type=c->attack_ranged_type;
+    plan->thrown=!ranged&&type>=100&&type<=102&&call_strength(c)>0&&!plan->black_sleep[0];
+  }
+  for(int side=0;side<2;side++){
+    int slot=side?SLOT_B_SHARED:SLOT_A_SHARED;
+    if(!t->made[slot])continue;
+    const AttackCall *c=&t->call[slot];
+    int type=c->attack_ranged_type;
+    if(type<103)continue;
+    int strength=call_delivers(c)?(type==104?c->automatic_damage:c->attack_strength):0;
+    plan->gaze[side]=!plan->black_sleep[side]&&(gaze_kill_loops(type)||strength>0);
+  }
 }
 
 // Returns 0 for an admitted plan, 1 for a semantic refusal, -1 for invalid
@@ -59,165 +200,100 @@ __attribute__((export_name("native_plan_pair")))
 int32_t native_plan_pair(int32_t a,int32_t b,int32_t context,
                          int32_t click_map_ptr,int32_t special_map_ptr,
                          int32_t seed_map_ptr,int32_t input_end){
-  int mask=click_context_pair(a,b,context,click_map_ptr,special_map_ptr,
-    seed_map_ptr);
-  if(mask<0)return -1;
-  if(ctx_result[0]!=0||(ctx_result[11]&1))return 1;
-  native_plan_input_end=(uint32_t)input_end;
-  int ranged=ctx_result[2];
-  for(int side=0;side<2;side++){
-    int *seed=&ctx_result[435+side*13];
-    for(int i=0;i<7;i++)native_plan_seed[side][i]=seed[i];
-    for(int i=7;i<10;i++)native_plan_seed[side][i]=0;
-    native_plan_cap[side]=seed[7]>0?seed[7]:0;
-  }
-  native_plan_flags[0]=ranged;
-  native_plan_flags[1]=ctx_result[33+23];
-  native_plan_flags[2]=ctx_result[33+24];
-  native_plan_flags[3]=ctx_result[33+25];
-  native_plan_flags[4]=ctx_result[33+26];
-  native_plan_flags[5]=ctx_result[33+27];
-  native_plan_flags[6]=ctx_result[33+28];
-  native_plan_flags[7]=ctx_result[21];
-  native_plan_fear=(double)ctx_result[19]/512;
-  int *wall=&ctx_result[21];
-  native_plan_wall=(FrontierArea){.strength=wall[1]?0:wall[2],
-    .hit=!wall[0]||wall[1]?0:(double)ph_chance(8,0)/512,
-    .defense=wall[1]?0:(wall[4]>0?wall[4]:0),
-    .block=!wall[0]||wall[1]?0:(double)ph_chance(8-wall[5],0)/512,
-    .invulnerability=wall[6],.automatic=wall[7],.exit=!!wall[1]};
-  for(int slot=0;slot<5;slot++){
-    native_plan_phase[slot]=(NativePlanPhase){0};
-    if(!(mask&(1<<slot)))continue;
-    int target=slot==2||slot==4?0:1;
-    int on=target==0?(mask&16?4:mask&4?2:-1)
-      :(mask&8?3:mask&2?1:mask&1?0:-1);
-    int inv=on>=0?!!native_words(on)[17]*2:0;
-    int blur=on>=0?native_words(on)[18]:0;
-    int haste=slot==0?native_plan_flags[4]:slot==1?native_plan_flags[2]:
-      slot==3?native_plan_flags[2]&&!native_plan_flags[1]:
-      slot==4?native_plan_flags[3]:0;
-    int gaze=(slot==1||slot==2)&&ctx_result[240+slot*SC_WORDS+10]>=103;
-    if(gaze)haste=0;
-    native_phase_build(slot,inv,blur,haste,gaze);
-  }
+  const MatrixInput in={context,(const int32_t *)(uintptr_t)click_map_ptr,
+    (const int32_t *)(uintptr_t)seed_map_ptr,(const int32_t *)(uintptr_t)special_map_ptr};
+  native_cell=(NativeCellResult){0};
+  if(match_prepared_units(&in,a,b,&native_cell.admission))return -1;
+  if(native_cell.admission.click.status!=CLICK_ATTACK)return 1;
+  AttackTarget target;
+  if(BU_AttackTarget(&in,a,b,&native_cell.admission,&target))return 1;
+  plan_build(&in,a,b,&target,native_cell.admission.click.ranged,(uint32_t)input_end);
   return 0;
 }
 
-__attribute__((export_name("native_plan_cap_get")))
-int32_t native_plan_cap_get(int32_t side){return side>=0&&side<2?native_plan_cap[side]:0;}
-__attribute__((export_name("native_plan_flag_get")))
-int32_t native_plan_flag_get(int32_t index){return index>=0&&index<8?native_plan_flags[index]:0;}
-__attribute__((export_name("native_plan_seed_get")))
-int32_t native_plan_seed_get(int32_t side,int32_t index){
-  return side>=0&&side<2&&index>=0&&index<10?native_plan_seed[side][index]:0;
-}
-__attribute__((export_name("native_plan_phase_get")))
-double native_plan_phase_get(int32_t slot,int32_t group,int32_t index){
-  if(slot<0||slot>=5||index<0)return 0;
-  NativePlanPhase *p=native_phase(slot);
-  if(group==0&&index<10)return p->attack[index];
-  if(group==1&&index<7)return p->touch[index];
-  if(group==2&&index<7)return p->area[index];
-  if(group==3&&index<4)return p->heal[index];
-  if(group==4&&index<5)return p->kill[index];
-  if(group==5&&index<2)return index?p->area_active:p->active;
-  return 0;
-}
-__attribute__((export_name("native_plan_fear_get")))
-double native_plan_fear_get(void){return native_plan_fear;}
-__attribute__((export_name("native_plan_wall_get")))
-double native_plan_wall_get(int32_t index){
-  switch(index){
-    case 0:return native_plan_wall.strength;
-    case 1:return native_plan_wall.hit;
-    case 2:return native_plan_wall.defense;
-    case 3:return native_plan_wall.block;
-    case 4:return native_plan_wall.invulnerability;
-    case 5:return native_plan_wall.automatic;
-    case 6:return native_plan_wall.exit;
-    default:return 0;
-  }
-}
-
-static void native_load(int slot){
-  NativePlanPhase *p=native_phase(slot);
-  frontier_attack=(FrontierAttack){(int)p->attack[0],(int)p->attack[2],
-    (int)p->attack[4],(int)p->attack[5],(int)p->attack[6],(int)p->attack[7],
-    (int)p->attack[9],p->attack[1],p->attack[3],p->attack[8]};
-  frontier_touch=(FrontierTouch){(int)p->touch[0],(int)p->touch[2],
-    p->touch[1],p->touch[3],p->touch[4],p->touch[5],p->touch[6]};
-  frontier_area=(FrontierArea){(int)p->area[0],(int)p->area[2],
-    (int)p->area[4],(int)p->area[5],(int)p->area[6],
-    p->area[1],p->area[3]};
+// Load one slot's descriptors into the solver's state.
+static void plan_load(int slot){
+  const PlanPhase *p=&native_plan.phase[slot];
+  frontier_attack=p->attack;
+  frontier_touch=p->touch;
+  frontier_area=p->area;
   frontier_immolation_active=p->area_active;
-  int side=slot==2||slot==4;
-  heal_max_figures[side]=(int)p->heal[0];
-  heal_base_hits[side]=(int)p->heal[1];
-  heal_eff_res[side]=(int)p->heal[2];
-  heal_active[side]=(int)p->heal[3];
+  int side=ATTACK_SLOTS[slot].source;
+  heal_max_figures[side]=p->heal.max_figures;
+  heal_base_hits[side]=p->heal.base_hits;
+  heal_eff_res[side]=p->heal.eff_res;
+  heal_active[side]=p->heal.active;
 }
 
 // The plan's numeric fields are the only combat input here. The existing
 // frontier transitions retain the exact state and correlation semantics.
-__attribute__((export_name("native_plan_solve")))
-int32_t native_plan_solve(double deadline){
+static int32_t plan_solve(double deadline){
+  const NativePlan *plan=&native_plan;
   for(int side=0;side<2;side++)for(int i=0;i<10;i++)
-    frontier_seed_cell[side][i]=native_plan_seed[side][i];
+    frontier_seed_cell[side][i]=plan->seed[side][i];
   frontier_reset();
-  if(native_plan_input_end>frontier_heap_cursor)
-    frontier_heap_cursor=(native_plan_input_end+7u)&~7u;
-  frontier_profile_reset();frontier_set_deadline(deadline);
+  if(plan->input_end>frontier_heap_cursor)
+    frontier_heap_cursor=(plan->input_end+7u)&~7u;
+  frontier_work_reset();frontier_set_deadline(deadline);
   if(frontier_deadline_hit())return 5;
-  int cap_a=native_plan_cap[0],cap_b=native_plan_cap[1];
-  if(native_plan_flags[5]){
+  int cap_a=native_cell.cap[0],cap_b=native_cell.cap[1];
+  if(plan->black_sleep[0]){
     frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
     return 0;
   }
-  frontier_fear_active=ctx_result[17]&&native_plan_fear>0;
-  frontier_fear_probability=native_plan_fear;
-  if(native_plan_flags[0]){
-    native_load(0);
+  frontier_fear_active=plan->fear_active&&plan->fear>0;
+  frontier_fear_probability=plan->fear;
+  if(plan->ranged){
+    plan_load(SLOT_A_RANGED);
     int status=heal_active[0]?frontier_step_life(0,1):frontier_step_touch(0,1);
     return status?status:frontier_direct_means(cap_a,cap_b);
   }
   int status=0;
-  if(ctx_result[33+29]){
-    native_load(1);
+  if(plan->thrown){
+    plan_load(SLOT_A_SHARED);
     status=heal_active[0]?frontier_step_life(0,1):frontier_step_touch(0,1);
     if(status)return status;
   }
-  for(int side=0;side<2;side++)if(ctx_result[33+30+side]){
-    int slot=side?2:1;
-    native_load(slot);
-    NativePlanPhase *p=native_phase(slot);
-    frontier_kill_fail=p->kill[0];frontier_kill_hp=(int)p->kill[1];
-    frontier_kill_kind=(int)p->kill[2];
-    frontier_death_fail=p->kill[3];frontier_doom_strength=(int)p->kill[4];
+  for(int side=0;side<2;side++)if(plan->gaze[side]){
+    int slot=side?SLOT_B_SHARED:SLOT_A_SHARED;
+    plan_load(slot);
+    const FrontierKill *kill=&plan->phase[slot].kill;
+    frontier_kill_fail=kill->kill_fail;frontier_kill_hp=kill->kill_hp;
+    frontier_kill_kind=kill->kill_kind;
+    frontier_death_fail=kill->death_fail;frontier_doom_strength=kill->doom_strength;
     status=frontier_step_gaze(side,1-side);
     if(status)return status;
   }
-  if(native_plan_flags[7]){
-    frontier_area=native_plan_wall;
-    status=frontier_step_area();
+  if(plan->wall_of_fire){
+    frontier_area=plan->wall;
+    status=frontier_step_area(0,1);
     if(status)return status;
   }
-  if(native_plan_flags[1]){
-    native_load(3);frontier_attack.haste=0;
+  if(plan->first_strike){
+    plan_load(SLOT_A_MELEE);frontier_attack.haste=0;
     status=heal_active[0]?frontier_step_first_life():frontier_step_first();
     if(status)return status;
   }
   for(int side=0;side<2;side++){
-    int slot=side?4:3;
-    native_load(slot);
+    plan_load(side?SLOT_B_MELEE:SLOT_A_MELEE);
     frontier_terminal_attack[side]=frontier_attack;
     frontier_terminal_touch[side]=frontier_touch;
     frontier_terminal_area[side]=frontier_area;
     frontier_terminal_area_active[side]=frontier_immolation_active;
   }
-  if(native_plan_flags[6])frontier_terminal_attack[1].strength=0;
-  int mode=native_plan_flags[1]?(native_plan_flags[2]?2:1):0;
+  if(plan->black_sleep[1])frontier_terminal_attack[1].strength=0;
+  int mode=plan->first_strike?(plan->haste[0]?2:1):0;
   return heal_active[0]||heal_active[1]
     ?frontier_terminal_heal_means(cap_a,cap_b,mode)
     :frontier_terminal_means(cap_a,cap_b,mode);
+}
+// Solves the last admitted plan; on status 0 the cell result holds the two means.
+__attribute__((export_name("native_plan_solve")))
+int32_t native_plan_solve(double deadline){
+  int32_t status=plan_solve(deadline);
+  if(status==0){
+    native_cell.mean[0]=frontier_terminal_mean[0];
+    native_cell.mean[1]=frontier_terminal_mean[1];
+  }
+  return status;
 }

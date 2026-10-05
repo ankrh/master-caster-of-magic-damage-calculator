@@ -11,8 +11,9 @@
 // a fresh page's (`buildDefaultCalculatorState`). A worker thread runs the page's worker
 // source unchanged, with `importScripts` and `fetch` reading the repository's files.
 //
-// The thread hook records the native per-cell facts through the matrix module's exports. It names
-// those exports, so a change to the native boundary changes `TRACE_HOOK` with it.
+// The thread hook records the native per-cell facts through the production boundary: the pair and
+// solve exports, whose calls it wraps, and the cell result reader (`dosNativeCellResultReader`,
+// `Calculator/dos_matrix_native_abi.js`).
 
 const fs = require('fs');
 const os = require('os');
@@ -68,6 +69,7 @@ const TRACE_HOOK = `
   WebAssembly.instantiate = async (...args) => {
     const result = await instantiate.apply(WebAssembly, args);
     const raw = result.instance.exports;
+    const cell = dosNativeCellResultReader(raw);
     const exports = { ...raw };
     exports.native_plan_pair = (a, b, ...rest) => {
       const status = raw.native_plan_pair(a, b, ...rest);
@@ -75,10 +77,10 @@ const TRACE_HOOK = `
       const defender = nativeTransport.unitPointers.b.indexOf(b);
       if (attacker < 0 || defender < 0) throw new Error('Harness trace: unknown native row pointer');
       current = { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset, pair: status,
-        admission: Array.from(new Int32Array(raw.memory.buffer, raw.click_context_result_ptr(), 17)) };
+        admission: cell.admissionWords() };
       if (status === 0) {
-        current.ranged = raw.native_plan_flag_get(0);
-        current.caps = [raw.native_plan_cap_get(0), raw.native_plan_cap_get(1)];
+        current.ranged = cell.ranged();
+        current.caps = cell.caps();
       }
       trace.push(current);
       return status;
@@ -86,7 +88,7 @@ const TRACE_HOOK = `
     exports.native_plan_solve = deadline => {
       const status = raw.native_plan_solve(deadline);
       current.solve = status;
-      if (status === 0) current.means = [raw.frontier_terminal_mean_get(0), raw.frontier_terminal_mean_get(1)];
+      if (status === 0) current.means = cell.means();
       return status;
     };
     return { module: result.module, instance: { exports } };
