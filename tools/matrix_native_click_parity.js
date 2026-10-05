@@ -56,9 +56,9 @@ async function main(){
         mismatchCount=0,seedCompared=0,seedMismatchCount=0,
         baseCompared=0,baseMismatchCount=0,specialCompared=0,specialMismatchCount=0,
         phaseCompared=0,phaseMismatchCount=0;
-      const comparePhase=(pair,t,clickIndex,index,ai,bi)=>{
+      const comparePhase=(pair,t,clickIndex,index,seedIndex,ai,bi)=>{
         if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
-        const native=dosNativePhaseMatch(wasm,t,clickIndex,index,ai,bi);
+        const native=dosNativePhaseMatch(wasm,t,clickIndex,index,seedIndex,ai,bi);
         const numer=p=>Math.round(p*512);
         const context=dosClickContext(pair.a,pair.b,!!pair.a.dos.exchange?.ranged,false);
         const fearExpected=pair.a.dos.exchange?.ranged?[0,0,0,0]:[
@@ -86,8 +86,38 @@ async function main(){
         if(wallDifference>=0){phaseMismatchCount++;
           if(mismatches.length<12)mismatches.push({ai,bi,phaseWallDifference:wallDifference,
             expected:wallExpected,actual:native.wall,wall});}
+        const sourceRecord=side=>dosCreateHealingSource(
+          pair.run.preparedUnits[side].g,pair.run.preparedUnits[side].battle,
+          pair.run.preparedUnits[side].row).battle;
+        const sourceFields=record=>[...record.damage,record.front_figure_damage,
+          record.Cur_Figures,record.Extra_Hits,record.hits,record.Max_Figures];
+        const snapshot=[...sourceFields(sourceRecord('a')),
+          ...sourceFields(sourceRecord('b'))];
         const slots=[pair.a.dos.calls.ranged,pair.a.dos.calls.shared,
           pair.b.dos.calls.shared,pair.a.dos.calls.melee,pair.b.dos.calls.melee];
+        const thresholds=slots.map(call=>{
+          const touch=dosTouchParams(call,false);
+          return touch.lifeStealMod===null?-1:touch.lifeStealRes+touch.lifeStealMod;
+        });
+        const gazeActive=(unit,gaze,kill,sleep)=>!sleep&&!!gaze&&
+          (kill.stoningActive||kill.deathActive
+            ||unit.effectiveGazeRanged>0||unit.effectiveDoomGaze>0);
+        const stateExpected=[...snapshot,Number(!!pair.a.dos.healingSource),
+          Number(!!pair.b.dos.healingSource),...thresholds,
+          Number(!!context.hasFirstStrike),Number(!!context.aHaste),
+          Number(!!context.bHaste),Number(!!context.aHasteRangedRepeat),
+          Number(!!context.aBlackSleep),Number(!!context.bBlackSleep),
+          Number(!pair.a.dos.exchange?.ranged&&context.a.thrownType!=='none'
+            &&context.a.rtb>0&&!context.aBlackSleep),
+          Number(gazeActive(context.a,context.aGaze,context.aGazeKill,
+            context.aBlackSleep)),
+          Number(gazeActive(context.b,context.bGaze,context.bGazeKill,
+            context.bBlackSleep))];
+        const stateDifference=stateExpected.findIndex((value,i)=>value!==native.state[i]);
+        phaseCompared++;
+        if(stateDifference>=0){phaseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,phaseStateDifference:stateDifference,
+            expected:stateExpected,actual:native.state});}
         for(let slot=0;slot<slots.length;slot++){
           const call=slots[slot],got=native.phases[slot];
           if(!call||!got){if(!!call!==!!got){phaseMismatchCount++;
@@ -279,7 +309,7 @@ async function main(){
         const seed=dosNativePlanSeed(wasm,transport,seedIndices,ai,bi,!!native[2]);
         compareBase(pair,transport,indices,baseIndices,ai,bi);
         compareSpecial(pair,transport,indices,specialIndices,ai,bi);
-        comparePhase(pair,transport,indices,specialIndices,ai,bi);
+        comparePhase(pair,transport,indices,specialIndices,seedIndices,ai,bi);
         const seedDifference=seedMismatch(pair,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -366,7 +396,7 @@ async function main(){
         const seed=dosNativePlanSeed(wasm,t,si,0,0,!!native[2]);
         compareBase(match,t,ti,bci,0,0);
         compareSpecial(match,t,ti,sci,0,0);
-        comparePhase(match,t,ti,sci,0,0);
+        comparePhase(match,t,ti,sci,si,0,0);
         const seedDifference=seedMismatch(match,seed);
         seedCompared++;
         if(seedDifference>=0){

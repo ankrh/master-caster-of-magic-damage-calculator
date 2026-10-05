@@ -304,6 +304,10 @@ const DOS_NATIVE_SPECIAL_CALL_FIELDS = Object.freeze([
   'frame.DGROUP._combat_attacker_player',
   'frame.DGROUP._combat_defender_player',
   'frame.combat_enchantments.CE[28]', 'frame.combat_enchantments.CE[29]',
+  ...Array.from({ length: 3 }, (_, i) => `healing.battle.damage[${i}]`),
+  'healing.battle.front_figure_damage', 'healing.battle.Cur_Figures',
+  'healing.battle.Extra_Hits', 'healing.battle.hits',
+  'healing.battle.Max_Figures',
 ]);
 
 function dosNativeSpecialCallIndexTable(transport, wasm) {
@@ -387,7 +391,7 @@ function dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer, specialI
 // Candidate untraced matrix projection. Probabilities are exact numerators over
 // the 512 Random(10) words; the JavaScript click retains its traced call path.
 function dosNativePhaseMatch(wasm, transport, clickIndexPointer, specialIndexPointer,
-  attackerRow, defenderRow) {
+  seedIndexPointer, attackerRow, defenderRow) {
   const calls = dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer,
     specialIndexPointer, attackerRow, defenderRow);
   const click = dosNativeMatchPair(wasm, transport, clickIndexPointer, attackerRow, defenderRow);
@@ -402,7 +406,8 @@ function dosNativePhaseMatch(wasm, transport, clickIndexPointer, specialIndexPoi
     [b, a, 0, 1, bx, by, ax, ay],
   ];
   const count = wasm.phase_call_word_count();
-  if (count !== 35 || wasm.phase_wall_word_count() !== 12)
+  if (count !== 35 || wasm.phase_wall_word_count() !== 12
+      || wasm.phase_state_word_count() !== 32)
     throw new Error('Native phase descriptor version mismatch');
   if (calls.mask) wasm.phase_fear_pair(a, b, transport.contextPointer,
     specialIndexPointer, Number(!!click[2]));
@@ -412,7 +417,12 @@ function dosNativePhaseMatch(wasm, transport, clickIndexPointer, specialIndexPoi
     specialIndexPointer);
   const wall = Array.from(new Int32Array(wasm.memory.buffer,
     wasm.phase_wall_result_ptr(), 12));
-  return { mask: calls.mask, fear, wall,
+  if (wasm.phase_state_pair(a, b, transport.contextPointer, clickIndexPointer,
+      specialIndexPointer, seedIndexPointer) !== 0)
+    throw new Error('Native phase state query failed');
+  const state = Array.from(new Int32Array(wasm.memory.buffer,
+    wasm.phase_state_result_ptr(), 32));
+  return { mask: calls.mask, fear, wall, state,
     phases: slots.map((slot, index) => {
       if (!(calls.mask & (1 << index))) return null;
       wasm.phase_call_pair(...slot.slice(0, 2), transport.contextPointer,

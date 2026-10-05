@@ -473,7 +473,10 @@ int32_t base_call_pair(int32_t attacker,int32_t defender,int32_t context,
 // Masks keep placement distinct from a zero-probability resistance roll.
 enum { SC_ATTRIBS2=BC_FIELD_COUNT, SC_SPEC, SC_POISON, SC_RESIST,
   SC_MUTATIONS, SC_CHARMED, SC_ATTACK_PLAYER, SC_DEFEND_PLAYER,
-  SC_BLUR_ATTACKER, SC_BLUR_DEFENDER, SC_FIELD_COUNT };
+  SC_BLUR_ATTACKER, SC_BLUR_DEFENDER, SC_HEAL_DAMAGE_0,
+  SC_HEAL_DAMAGE_1, SC_HEAL_DAMAGE_2, SC_HEAL_FRONT,
+  SC_HEAL_FIGURES, SC_HEAL_EXTRA, SC_HEAL_HITS, SC_HEAL_MAX,
+  SC_FIELD_COUNT };
 enum { SC_WORDS=39 };
 static int32_t sc_result[SC_WORDS];
 // Phase projection uses numerators over Random(10)'s 512 equiprobable words.
@@ -746,6 +749,62 @@ int32_t base_match_calls(int32_t a,int32_t b,int32_t context,
     int dx=slot==2||slot==4?ax:bx,dy=slot==2||slot==4?ay:by;
     base_call_pair(s[0],s[1],context,base_map_ptr,s[2],s[3],s[4],s[5],dx,dy);
     for(int i=0;i<13;i++)bc_match[1+slot*13+i]=bc_result[i];
+  }
+  return 0;
+}
+
+// The healing source is the independently prepared unit snapshot, not the
+// opponent-mutated click record. Its complete packed row remains addressable
+// through the ABI; these eight words are the record inputs read by the native
+// healing transition. The following words project click-local phase gates.
+static int32_t ph_state[32];
+__attribute__((export_name("phase_state_result_ptr")))
+int32_t phase_state_result_ptr(void){return (int32_t)(uintptr_t)ph_state;}
+__attribute__((export_name("phase_state_word_count")))
+int32_t phase_state_word_count(void){return 32;}
+__attribute__((export_name("phase_state_pair")))
+int32_t phase_state_pair(int32_t a,int32_t b,int32_t context,
+                         int32_t click_map_ptr,int32_t special_map_ptr,
+                         int32_t seed_map_ptr){
+  for(int i=0;i<32;i++)ph_state[i]=0;
+  for(int i=18;i<=22;i++)ph_state[i]=-1;
+  const int32_t *indexes=(const int32_t *)(uintptr_t)special_map_ptr;
+  int32_t units[2]={a,b};
+  for(int side=0;side<2;side++)for(int field=0;field<8;field++)
+    ph_state[side*8+field]=cq_value(units[side],context,indexes,
+      SC_HEAL_DAMAGE_0+field);
+  if(base_match_calls(a,b,context,click_map_ptr,special_map_ptr))return -1;
+  int ranged=cq_match[2];
+  plan_seed_pair(a,b,context,seed_map_ptr,ranged);
+  ph_state[23]=!ranged&&ps_result[8]&&!ps_result[13+9];
+  ph_state[24]=ps_result[10];ph_state[25]=ps_result[13+10];
+  ph_state[26]=ps_result[12];
+  ph_state[27]=ps_result[11];ph_state[28]=ps_result[13+11];
+  int mask=bc_match[0];
+  int ax=cq_match[12],ay=cq_match[13],bx=cq_match[14],by=cq_match[15];
+  int slots[5][8]={{a,b,2,0,ax,ay,bx,by},{a,b,1,0,ax,ay,bx,by},
+    {b,a,1,1,bx,by,ax,ay},{a,b,0,0,ax,ay,bx,by},
+    {b,a,0,1,bx,by,ax,ay}};
+  for(int slot=0;slot<5;slot++)if(mask&(1<<slot)){
+    int *s=slots[slot];
+    phase_call_pair(s[0],s[1],context,special_map_ptr,s[2],s[3],
+      s[4],s[5],s[6],s[7]);
+    int side=slot==2||slot==4;
+    if(ph_result[31]){
+      ph_state[16+side]=1;
+      if(sc_result[30]+sc_result[25]<10)
+        ph_state[18+slot]=sc_result[30]+sc_result[25];
+    }
+    if(slot==1||slot==2){
+      int type=sc_result[10],sleep=ph_state[27+side];
+      if(slot==1)ph_state[29]=!ranged&&type>=100&&type<=102
+        &&ph_result[1]>0&&!sleep;
+      if(type>=103){
+        int strength=ph_result[0]
+          ?(type==104?sc_result[26]:sc_result[4]):0;
+        ph_state[30+side]=!sleep&&(ph_result[19]||strength>0);
+      }
+    }
   }
   return 0;
 }

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.3c1 | **F634.3c1** | Complete native area, healing and phase-gate parameters. Needs F634.3b. Category: other. |
 | 9.2.3c2 | **F634.3c2** | Assemble the full native per-phase click context. Needs F634.3c1. Category: other. |
 | 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c2. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
@@ -153,14 +152,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.3c1 — Native area and healing parameters
-
-*Category: other. Needs F634.3b.* Complete the native phase-call projection begun in `a080d08`:
-Wall of Fire and Immolation hit/block, defense and immunity parameters, healing-source state and
-remaining phase gates. Compare every projected area/healing field with `Calculator/combat_phases.js`
-over complete supported MoM 1.31 matrices and targeted mechanism/custom cases. Leave matrix
-routing and the traced JavaScript route unchanged.
 
 ### F634.3c2 — Native click phase context
 
