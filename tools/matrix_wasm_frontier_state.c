@@ -1043,6 +1043,11 @@ static HealPath terminal_counter_paths_initial[HEAL_CAP],
   terminal_first_paths_initial[HEAL_CAP];
 static HealPath *terminal_counter_paths=terminal_counter_paths_initial,
   *terminal_first_paths=terminal_first_paths_initial;
+typedef struct {int32_t figures;int64_t raw;double probability;} TerminalRawGroup;
+static TerminalRawGroup terminal_raw_initial[HEAL_CAP];
+static TerminalRawGroup *terminal_raw=terminal_raw_initial;
+static int32_t terminal_raw_capacity=HEAL_CAP;
+static uint32_t terminal_raw_deadline_work;
 static FrontierOutcome terminal_counter_outcomes_initial[TOUCH_CAP],
   terminal_first_outcomes_initial[TOUCH_CAP];
 static FrontierOutcome *terminal_counter_outcomes=terminal_counter_outcomes_initial,
@@ -1083,7 +1088,10 @@ static uint32_t frontier_heap_cursor;
 static uint32_t frontier_allocations;
 static uint32_t frontier_memory_grows;
 __attribute__((export_name("frontier_profile_reset")))
-void frontier_profile_reset(void){prof_attack_builds=prof_cell_applies=prof_terminal_adds=0;}
+void frontier_profile_reset(void){
+  prof_attack_builds=prof_cell_applies=prof_terminal_adds=0;
+  terminal_raw_deadline_work=0;
+}
 __attribute__((export_name("frontier_profile_get")))
 int64_t frontier_profile_get(int32_t field){
   return field==0?(int64_t)prof_attack_builds:
@@ -1199,6 +1207,17 @@ static int frontier_grow_heal(int64_t needed){
   heal_paths[0]=next[0];heal_paths[1]=next[1];
   terminal_counter_paths=next[2];terminal_first_paths=next[3];
   heal_capacity=(int32_t)cap;
+  return 0;
+}
+static int frontier_grow_terminal_raw(int64_t needed){
+  if(needed<=terminal_raw_capacity)return 0;
+  int64_t cap=terminal_raw_capacity;
+  while(cap<needed)cap*=2;
+  if(cap>INT32_MAX){frontier_capacity_error=1;return 1;}
+  TerminalRawGroup *next=frontier_allocate((uint64_t)cap*sizeof(TerminalRawGroup));
+  if(!next)return 1;
+  for(int i=0;i<terminal_raw_capacity;i++)next[i]=terminal_raw[i];
+  terminal_raw=next;terminal_raw_capacity=(int32_t)cap;
   return 0;
 }
 static int frontier_grow_area_paths(int64_t needed){
@@ -1340,6 +1359,7 @@ void frontier_reset(void){
   heal_paths[0]=heal_paths_initial[0];heal_paths[1]=heal_paths_initial[1];
   terminal_counter_paths=terminal_counter_paths_initial;
   terminal_first_paths=terminal_first_paths_initial;
+  terminal_raw=terminal_raw_initial;terminal_raw_capacity=HEAL_CAP;
   heal_capacity=HEAL_CAP;
   area_paths[0]=area_paths_initial[0];area_paths[1]=area_paths_initial[1];
   area_path_capacity=AREA_PATH_CAP;
@@ -2304,6 +2324,14 @@ static double terminal_fear_weight(int figures,int rolled,int k){
       weight+=terminal_fear_pmf[failed];
   return weight;
 }
+static int terminal_raw_add(int *count,int figures,int64_t raw,double p){
+  if((++terminal_raw_deadline_work&4095)==0&&frontier_deadline_hit())return 5;
+  for(int i=0;i<*count;i++)if(terminal_raw[i].figures==figures&&
+    terminal_raw[i].raw==raw){terminal_raw[i].probability+=p;return 0;}
+  if(frontier_grow_terminal_raw((int64_t)*count+1))return 1;
+  terminal_raw[(*count)++]=(TerminalRawGroup){figures,raw,p};
+  return 0;
+}
 static int terminal_add_mean(FrontierRow *row,int target,const int64_t *state,
   int64_t normal,int64_t undead,int64_t irreversible,double p,int cap){
   prof_terminal_adds++;
@@ -2409,23 +2437,22 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
           int first_heals=terminal_heal_build(row->side[0],0,ka);
           if(first_heals<0)return first_heals==-4?capacity_or_descriptor_status():2;
           for(int i=0;i<first_heals;i++)terminal_first_paths[i]=heal_paths[0][i];
+          // Healing state controls the repeat's figure count, but attack
+          // damage reads only that count and the sum of raw drains. Aggregate
+          // the healing branches on those two values before rolling damage.
+          int raw_count=0;
           for(int ah=0;ah<first_heals;ah++){
             HealPath first=terminal_first_paths[ah];
             int second_figures=mode==0&&frontier_terminal_attack[0].haste
               ?ka+(int)first.state[4]-(int)row->side[0][4]:0;
             if(second_figures<0)second_figures=0;
-            int second_bank=0;
-            int second_count,second_heals;
+            int second_heals;
             if(second_figures==0){
-              touch_outcomes[0][0]=(FrontierOutcome){{0,0,0},1};
               heal_paths[0][0]=first;
               heal_paths[0][0].raw=0;
               heal_paths[0][0].probability=1;
-              second_count=second_heals=1;
+              second_heals=1;
             }else{
-              second_count=terminal_build_touch(row,0,1,bpath.state,
-                second_figures,1,&second_bank);
-              if(second_count<0)return capacity_or_descriptor_status();
               second_heals=terminal_heal_build(first.state,0,second_figures);
               if(second_heals<0)return second_heals==-4?capacity_or_descriptor_status():2;
             }
@@ -2442,21 +2469,36 @@ int32_t frontier_terminal_heal_means(int32_t cap_a,int32_t cap_b,int32_t mode){
                 if(cell_apply_would_divide_by_zero())return 2;
               }
               int64_t raw=first.raw+second->raw;
-              double p=b_probability*fear_a*first.probability*second->probability;
-              for(int d1=0;d1<first_count;d1++)
-                if(terminal_first_outcomes[d1].probability>0)
-                for(int d2=0;d2<second_count;d2++)
-                  if(touch_outcomes[second_bank][d2].probability>0){
-                  FrontierOutcome *first_out=&terminal_first_outcomes[d1];
-                  FrontierOutcome *second_out=&touch_outcomes[second_bank][d2];
-                  int status=terminal_add_mean(row,1,bpath.state,
-                    first_out->kind[0]+second_out->kind[0],
-                    raw+first_out->kind[1]+second_out->kind[1],
-                    first_out->kind[2]+second_out->kind[2],
-                    p*first_out->probability*second_out->probability,cap_b);
-                  if(status)return status;
-                }
+              int status=terminal_raw_add(&raw_count,second_figures,raw,
+                first.probability*second->probability);
+              if(status)return status;
             }
+          }
+          for(int g=0;g<raw_count;g++){
+            TerminalRawGroup group=terminal_raw[g];
+            int second_bank=0,second_count;
+            if(group.figures==0){
+              touch_outcomes[0][0]=(FrontierOutcome){{0,0,0},1};
+              second_count=1;
+            }else{
+              second_count=terminal_build_touch(row,0,1,bpath.state,
+                group.figures,1,&second_bank);
+              if(second_count<0)return capacity_or_descriptor_status();
+            }
+            double p=b_probability*fear_a*group.probability;
+            for(int d1=0;d1<first_count;d1++)
+              if(terminal_first_outcomes[d1].probability>0)
+              for(int d2=0;d2<second_count;d2++)
+                if(touch_outcomes[second_bank][d2].probability>0){
+                FrontierOutcome *first_out=&terminal_first_outcomes[d1];
+                FrontierOutcome *second_out=&touch_outcomes[second_bank][d2];
+                int status=terminal_add_mean(row,1,bpath.state,
+                  first_out->kind[0]+second_out->kind[0],
+                  group.raw+first_out->kind[1]+second_out->kind[1],
+                  first_out->kind[2]+second_out->kind[2],
+                  p*first_out->probability*second_out->probability,cap_b);
+                if(status)return status;
+              }
           }
         }
       }

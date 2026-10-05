@@ -80,11 +80,13 @@ async function main(){
             transport.unitPointers.b[bi],transport.contextPointer,click,special,plan,inputEnd);
           if(status!==0)throw Error('Sampled cell native plan status '+status+' '+request.index);
           const caps=[accWasm.native_plan_cap_get(0),accWasm.native_plan_cap_get(1)];
+          const exactStart=performance.now();
           const solved=accWasm.native_plan_solve(-1);
+          const exactMs=performance.now()-exactStart;
           if(solved!==0)throw Error('Sampled cell native solve status '+solved+' '+request.index);
           const exactMeans=[accWasm.frontier_terminal_mean_get(0),
             accWasm.frontier_terminal_mean_get(1)];
-          return {...request,exactMeans,caps};
+          return {...request,exactMeans,caps,exactMs};
         }),chunk);
         rows.push(...results);
         console.log('ACCURACY progress '+cohort.setting+' '+rows.length+'/'+cohort.cells.length);
@@ -112,6 +114,9 @@ async function main(){
       }).sort((a,b)=>b.clippedLogError-a.clippedLogError);
       const report={file:cohort.file,setting:cohort.setting,cells:rows.length,
         means:errors.length,allSamples100k:rows.every(row=>row.samples===100000),
+        exactTotalMs:rows.reduce((sum,row)=>sum+row.exactMs,0),
+        exactSlowest:rows.toSorted((a,b)=>b.exactMs-a.exactMs).slice(0,12)
+          .map(({index,a,b,exactMs})=>({index,a,b,exactMs})),
         maxAbsolute:errors[0]?.absolute||0,maxNormalized,rms,
         maxClippedLogRatioError:ratioErrors[0]?.clippedLogError||0,
         winnerChanges:ratioErrors.filter(row=>row.winnerChanged).length,
