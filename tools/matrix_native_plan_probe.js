@@ -19,6 +19,7 @@ async function main(){
   try{
     const page=await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+    await page.addScriptTag({path:path.join(root,'tools','wasm_frontier_plan_adapter.js')});
     const result=await page.evaluate(async names=>{
       const wasm=(await WebAssembly.instantiate(await (await fetch(
         'Calculator/combat_wasm_frontier.wasm')).arrayBuffer(),

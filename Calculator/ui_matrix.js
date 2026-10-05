@@ -336,6 +336,12 @@ self.onmessage = function(e) {
     const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
     const attacker = preparations.attackers[attackerIndex];
     const defender = preparations.defenders[defenderIndex];
+    if (matrixWasm && opts.version === 'mom_1.31'
+        && (!attacker.supported || !defender.supported)) {
+      reasons[index] = [...new Set([attacker, defender].flatMap(row =>
+        row.supported ? [] : row.unsupported))];
+      return null;
+    }
     if (matrixWasm && nativeTransport && opts.version === 'mom_1.31'
         && attacker.supported && defender.supported) {
       const status = matrixWasm.native_plan_pair(
@@ -344,14 +350,15 @@ self.onmessage = function(e) {
         nativeTransport.contextPointer, nativeClickMap, nativeSpecialMap,
         nativePlanMap, nativeInputEnd);
       if (status < 0) throw new Error('Native plan rejected valid prepared rows');
+      const admission = status === 1 || (status === 0
+        && !!matrixWasm.native_plan_flag_get(0) !== isRanged)
+        ? dosNativeAdmissionResult(new Int32Array(matrixWasm.memory.buffer,
+          matrixWasm.click_context_result_ptr(), 17)) : null;
       if (status === 0) {
         const ranged = !!matrixWasm.native_plan_flag_get(0);
         const aRemHP = matrixWasm.native_plan_cap_get(0);
         const bRemHP = matrixWasm.native_plan_cap_get(1);
         if (ranged !== isRanged) {
-          const admission = dosNativeAdmission(matrixWasm, nativeTransport,
-            nativeClickMap, attackerIndex, defenderIndex,
-            preparations.attackers, preparations.defenders);
           const site = admission.click.site;
           const why = DOS_EXCHANGE_DECIDED[site];
           if (!why) throw new Error('Native exchange has no reason for '+site);
@@ -386,7 +393,13 @@ self.onmessage = function(e) {
         const pctA = result.aRemHP > 0 ? result.meanDmgToA / result.aRemHP : 0;
         return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
       }
-      // Semantic refusal retains the port's public explanation and zero result.
+      if (status === 1) {
+        const refusal = dosNativeRefusalView(admission, attacker, defender);
+        if (!refusal) throw new Error('Native refusal lacks an explanation');
+        refused[index] = true;
+        notes[index] = refusal.message;
+        return isRanged ? 0 : 1;
+      }
     }
     const pair = portResolvePrepared({
       a: attacker,

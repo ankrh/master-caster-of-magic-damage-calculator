@@ -231,30 +231,6 @@ async function main() {
             stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
             return result;
           };
-          const originalWasm = typeof wasmFrontierMeans==='function'?wasmFrontierMeans:null;
-          if(originalWasm) wasmFrontierMeans = function(plan,wasm,deadline) {
-            const t=performance.now(); let result,error;
-            try {result=originalWasm(plan,wasm,deadline);return result;}
-            catch(caught){error=caught;throw caught;}
-            finally {
-              const ms=performance.now()-t;
-              const kind=error?.wasmResourceFailure||error?.wasmDeadline?'Aborted':'Success';
-              stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
-              stats.wasmCells++;
-              if(result){
-                stats.wasmMemoryBytes=Math.max(stats.wasmMemoryBytes,result.memoryBytes);
-                stats.wasmAllocatedBytes=Math.max(stats.wasmAllocatedBytes,result.allocatedBytes);
-                stats.wasmAllocations+=result.allocations;
-                stats.wasmMemoryGrows+=result.memoryGrows;
-              }
-              if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
-                {resolveMs:ms,cancelled:!!error,supported:!error||!!error?.wasmDeadline||
-                  !!error?.wasmResourceFailure,wasm:true});
-              if(ms>1000)console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
-              stats.top.push({cell:stats.startCell+stats.queries-1,ms});
-              stats.top.sort((a,b)=>b.ms-a.ms);stats.top.length=Math.min(stats.top.length,5);
-            }
-          };
           const originalInstantiate=WebAssembly.instantiate;
           WebAssembly.instantiate=async function(...args){
             const t=performance.now();
@@ -321,7 +297,9 @@ async function main() {
             w.lastResultMs=performance.now()-p.start;
             p.workerQueryMs += s.queryMs; p.workerQueries += s.queries;
             for (const key of ['exactSuccessMs','exactSuccessCells','exactAbortedMs','exactAbortedCells',
-              'exactUnsupportedMs','exactUnsupportedCells','unsupportedCells','refusedCells']) p[key] += s[key];
+              'exactUnsupportedMs','exactUnsupportedCells']) p[key] += s[key];
+            p.unsupportedCells += e.data.reasons.filter(reason => reason !== null).length;
+            p.refusedCells += e.data.refused.filter(Boolean).length;
             p.workerSampleMs += s.sampleMs; p.sampledCells += s.sampled;
             p.wasmStartupMs += s.wasmStartupMs;
             p.nativeStartupMs += s.nativeStartupMs;

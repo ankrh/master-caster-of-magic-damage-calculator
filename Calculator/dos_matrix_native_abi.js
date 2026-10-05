@@ -221,6 +221,8 @@ function dosNativeClickIndexTable(transport, wasm) {
   DOS_NATIVE_CLICK_FIELDS.forEach((field, i) => {
     indices[2 * i] = unit.get(field) ?? -1;
     indices[2 * i + 1] = shared.get(field) ?? -1;
+    if (indices[2 * i] < 0 && indices[2 * i + 1] < 0)
+      throw new Error(`Native click lacks ${field}`);
   });
   const pointer = wasm.abi_heap_base() + transport.bytes;
   dosNativeAbiWriteWasm(wasm, indices, pointer);
@@ -731,6 +733,12 @@ function dosNativeAdmission(wasm, transport, indexPointer, attackerRow, defender
   const unsupported = [...new Set([a, b].flatMap(p => p.supported ? [] : p.unsupported))];
   if (unsupported.length) return { supported: false, unsupported };
   const result = dosNativeMatchPair(wasm, transport, indexPointer, attackerRow, defenderRow);
+  return dosNativeAdmissionResult(result);
+}
+
+// The native plan leaves its admission words in the click-context buffer. Read
+// them for matrix explanations without rerunning either the native or JS query.
+function dosNativeAdmissionResult(result) {
   const [status, code, ranged, rangedCheck, clickedCell, imageA, imageB, distance,
     targetX, targetY, intactWall, queryFlags, ax, ay, bx, by, candidateCount] = result;
   const rangedGate = !!(queryFlags & 1);

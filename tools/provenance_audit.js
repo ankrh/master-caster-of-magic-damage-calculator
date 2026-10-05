@@ -63,7 +63,6 @@ const excludedJavaScript = new Map([
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
   ['Calculator/engine.js', 'generic probability and damage-distribution math'],
   ['Calculator/combat_sampler_kernel.js', 'generated Wasm bytes; tools/build_combat_sampler.js builds the shared C sampling kernel'],
-  ['Calculator/combat_wasm_frontier.js', 'WASM matrix plan bridge; native mechanics remain in the verified combat sources and C candidate'],
   ['Calculator/dos_matrix_native_abi.js', 'numeric transport of already prepared native records; no stat formulas'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
   ['Calculator/steps.js', 'engine versions and their named sets'],

@@ -70,7 +70,7 @@ async function main(){
       const page=await browser.newPage();
       const navigationStart=performance.now();
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
-      await page.addScriptTag({path:path.join(root,'Calculator','combat_wasm_frontier.js')});
+      await page.addScriptTag({path:path.join(root,'tools','wasm_frontier_plan_adapter.js')});
       const pageLoadMs=performance.now()-navigationStart;
       const boot=await page.evaluate(async()=>{
         const start=performance.now();

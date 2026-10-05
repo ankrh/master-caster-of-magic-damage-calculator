@@ -1,4 +1,4 @@
-// Native exact-frontier engine and isolated MoM 1.31 admission/plan-seed candidate.
+// MoM 1.31 matrix admission, attack plan and exact frontier solver.
 #include <stdint.h>
 extern unsigned char __heap_base;
 __attribute__((export_name("abi_heap_base")))
@@ -29,9 +29,9 @@ int64_t abi_unit_get(int32_t pointer,int32_t index){return abi_read(pointer,inde
 __attribute__((export_name("abi_context_get")))
 int64_t abi_context_get(int32_t pointer,int32_t index){return abi_read(pointer,index);}
 
-// Candidate MoM 1.31 click query. Field ordinals are supplied by
+// MoM 1.31 click query. Field ordinals are supplied by
 // dosNativeClickFields in dos_matrix_native_abi.js. Absent unit fields may be
-// shared context words; this is the F634.1 packed input, not a JS query result.
+// shared context words; the packed input holds prepared records.
 enum { CQ_STATUS, CQ_CONTROLLER, CQ_MOVEMENT, CQ_RANGED_TYPE, CQ_RANGED,
   CQ_MELEE, CQ_MOVE_FLAGS, CQ_ABILITIES, CQ_ATTRIBS, CQ_EFFECTS,
   CQ_ENCHANTMENTS, CQ_ITEM_ENCHANTMENTS, CQ_UNIT_ENCHANTMENTS,

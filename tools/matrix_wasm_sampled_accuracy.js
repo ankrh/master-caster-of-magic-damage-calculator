@@ -34,6 +34,7 @@ async function main(){
     for(const cohort of cohorts){
       const page=await browser.newPage();
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+      await page.addScriptTag({path:path.join(root,'tools','wasm_frontier_plan_adapter.js')});
       const setup=await page.evaluate(async setting=>{
         document.getElementById('gameVersion').value='mom_1.31';
         document.getElementById('gameVersion').dispatchEvent(new Event('change'));
