@@ -16,9 +16,12 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2 | **F634** | Move repeated MoM 1.31 matchup queries and compact plan construction into WASM. Needs F631 and F632. Category: other. |
-| 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634. Category: other. |
-| 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634 and F635. Category: other. |
+| 9.2.1 | **F634.1** | Complete the compact prepared-unit and shared-context WASM input ABI. Needs F631 and F632. Category: other. |
+| 9.2.2 | **F634.2** | Move MoM 1.31 pair admission and refusal queries into WASM. Needs F634.1. Category: other. |
+| 9.2.3 | **F634.3** | Move attack-parameter derivation and compact plan construction into WASM. Needs F634.2. Category: other. |
+| 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3. Category: other. |
+| 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.4. Category: other. |
+| 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634.4 and F635. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -151,19 +154,45 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### F634 — Native matchup and plan pipeline
+### F634.1 — Compact native input ABI
 
-*Category: other. Needs F631 and F632.* Keep roster and unit preparation in JavaScript, but
-pass compact prepared unit data to WASM so each worker performs MoM 1.31 pair admission,
-attack-parameter derivation, compact plan construction and exact means without a JavaScript
-matchup query per cell. Preserve refusal and unsupported reasons, custom-card behavior and
-non-matrix traced results. Compare complete supported matrices and targeted mechanism cases with
-the current query and solver; measure per-cell JavaScript/WASM boundary cost, memory and elapsed
-matrix time. The browser and UI remain JavaScript hosts.
+*Category: other. Needs F631 and F632.* Keep roster and unit preparation in JavaScript. Complete
+the candidate in `tools/matrix_native_preparation_abi.js` into one compact prepared-unit and shared
+battlefield/context transport for the native matchup path. Audit every field read by pair admission,
+attack-parameter derivation and compact plan construction, including entry, custom-unit, refusal
+and healing paths. Add native accessors for the transport and prove lossless values on complete
+supported MoM 1.31 matrices and targeted custom/mechanism cases. Do not switch matrix results yet;
+preserve non-matrix traced results and report bytes, packing time and WASM memory.
+
+### F634.2 — Native pair admission
+
+*Category: other. Needs F634.1.* Execute MoM 1.31 participation, position/visibility, click,
+targeting, wall and refusal queries from the compact prepared input in WASM. Return structured
+unsupported and refusal reasons, not only a yes/no flag. Compare selected squares, attack choice,
+refusal and query facts with the JavaScript port over complete supported melee/ranged matrices and
+targeted city-wall, hidden, gate, vortex and custom-unit cases. Keep the JavaScript path as the
+oracle and leave matrix routing unchanged.
+
+### F634.3 — Native attack parameters and compact plan
+
+*Category: other. Needs F634.2.* Derive MoM 1.31 attack parameters and construct the compact exact
+means plan from the native admitted pair, without a JavaScript matchup or plan query per cell.
+Preserve phase order, healing, rider and refusal semantics. Compare every plan field and exact
+mean against the current JavaScript query/plan and WASM solver on complete supported matrices and
+targeted mechanism/custom cases. Keep non-matrix traced results on their existing path.
+
+### F634.4 — Native matrix integration and parity
+
+*Category: other. Needs F634.3.* Route MoM 1.31 matrix workers through native pair admission, plan
+construction and exact means. Preserve unsupported/refused reasons, sampled fallback, cancellation
+and custom-card behavior; leave browser and UI as JavaScript hosts. Compare complete supported
+matrices and targeted cases with the prior query/solver, then measure per-cell JavaScript/WASM
+boundary cost, memory and elapsed full-matrix time. Remove obsolete matrix-only query work after
+parity, while retaining the non-matrix traced route.
 
 ### F635 — Persistent, core-based matrix workers
 
-*Category: other. Needs F634.* Reuse workers across matrix calculations and prepare independent
+*Category: other. Needs F634.4.* Reuse workers across matrix calculations and prepare independent
 units in parallel in JavaScript, without porting unit preparation to WASM. Replace the fixed
 melee/ranged worker counts with a simple policy starting at `max(1, hardwareConcurrency - 1)`
 and use a common dynamic work queue where compact transport permits it. Preserve cancellation,
@@ -173,7 +202,7 @@ counts to one machine.
 
 ### F629 — End-to-end optimization and deadline retuning
 
-*Category: other. Needs F628, F631, F632, F633, F634 and F635.* Use F621's breakdown to target the measured bottlenecks
+*Category: other. Needs F628, F631, F632, F633, F634.4 and F635.* Use F621's breakdown to target the measured bottlenecks
 in preparation, transport, scheduling, computation or rendering. Retune the deadline
 with 100,000 samples fixed. Report elapsed time, exact coverage, successful/aborted/sample
 work, memory and sampled-result accuracy together. Recheck finite-sample accuracy on the
