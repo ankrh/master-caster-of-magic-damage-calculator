@@ -29,7 +29,7 @@ async function main() {
   try {
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
-    const output = await page.evaluate(({ setting, mode, includeSchema }) => {
+    const output = await page.evaluate(async ({ setting, mode, includeSchema }) => {
       document.getElementById('gameVersion').value = 'mom_1.31';
       document.getElementById('gameVersion').dispatchEvent(new Event('change'));
       ensureMatrixPropertyStateLoaded();
@@ -59,65 +59,45 @@ async function main() {
         || (dosConventionalRangedType(prepared.battle.ranged_type) && prepared.battle.ranged > 0))
         : aCandidates;
 
-      // Record field paths are a candidate numeric ABI. It is generated from the prepared
-      // records, not a maintained second copy of DOS_LAYOUTS. Non-numeric paths are reported
-      // so a native port must account for them explicitly before adopting this transport.
-      const numeric = new Map(), other = new Map();
-      function walk(value, prefix) {
-        if (value === null || value === undefined) return;
-        if (typeof value === 'number' || typeof value === 'boolean') {
-          const number = Number(value);
-          if (!Number.isSafeInteger(number)) throw Error(prefix + ' cannot be an exact integer ABI value');
-          numeric.set(prefix, number);
-        } else if (Array.isArray(value) || ArrayBuffer.isView(value)) {
-          for (let i = 0; i < value.length; i++) walk(value[i], `${prefix}[${i}]`);
-        } else if (typeof value === 'object') {
-          for (const key of Object.keys(value).sort()) walk(value[key], `${prefix}.${key}`);
-        } else other.set(prefix, String(value));
-      }
-      function project(prepared) {
-        numeric.clear(); other.clear();
-        for (const key of ['battle', 'unit', 'row']) walk(prepared[key], key);
-        walk(prepared.entry?.battle, 'entry.battle');
-        walk(prepared.entry?.unit, 'entry.unit');
-        return { numeric: new Map(numeric), other: new Map(other) };
-      }
-      const fieldNames = new Set(), nonNumeric = new Map();
-      const projected = { a: [], b: [] };
-      let maxAbs = 0;
-      for (const [side, rows] of [['a', aRows], ['b', bRows]]) for (const prepared of rows) {
-        if (!prepared.supported) { projected[side].push(null); continue; }
-        const data = project(prepared);
-        projected[side].push(data.numeric);
-        for (const [name, value] of data.numeric) {
-          fieldNames.add(name);
-          maxAbs = Math.max(maxAbs, Math.abs(value));
-        }
-        for (const [name, value] of data.other) {
-          const entry = nonNumeric.get(name) || new Set();
-          entry.add(value); nonNumeric.set(name, entry);
-        }
-      }
-      const schema = [...fieldNames].sort();
-      const missing = new Map();
-      for (const [side, rows] of [['a', projected.a], ['b', projected.b]]) for (const row of rows) {
-        if (!row) continue;
-        for (const name of schema) if (!row.has(name)) missing.set(name, (missing.get(name) || 0) + 1);
-      }
-      // Float64 preserves every JavaScript safe integer; a packed native record can later
-      // narrow fields by DOS layout width once the C consumer declares each one.
-      const packed = side => projected[side].map(row => row && Float64Array.from(
-        schema.map(name => row.get(name) ?? 0)));
-      const arrays = { a: packed('a'), b: packed('b') };
+      const instantiateStart = performance.now();
+      const module = await WebAssembly.instantiate(
+        await (await fetch('Calculator/combat_wasm_frontier.wasm')).arrayBuffer(),
+        { env: { frontier_clock_now: () => performance.now() } });
+      const instantiateMs = performance.now() - instantiateStart;
+      const wasm = module.instance.exports;
+      const packingStart = performance.now();
+      const transport = dosNativeAbiTransport(aRows, bRows, context, wasm);
+      const packingMs = performance.now() - packingStart;
+      const schema = transport.unitSchema, contextSchema = transport.contextSchema;
+      const projected = { a: aRows.map(dosNativeAbiUnitValues),
+        b: bRows.map(dosNativeAbiUnitValues) };
+      const contextValues = dosNativeAbiSharedValues(projected, context);
+      let pointer = wasm.abi_heap_base() + transport.bytes;
       let roundTripErrors = 0, rowsPacked = 0;
-      for (const side of ['a', 'b']) for (let i = 0; i < arrays[side].length; i++) {
-        const array = arrays[side][i], row = projected[side][i];
-        if (!array) continue;
-        rowsPacked++;
-        for (let k = 0; k < schema.length; k++) if (row.has(schema[k]) && array[k] !== row.get(schema[k])) {
-          roundTripErrors++;
+      const verify = (values, names, getter, at) => {
+        const packed = dosNativeAbiPack(names, values);
+        for (let k = 0; k < names.length; k++) {
+          const expected = values.has(names[k]) ? values.get(names[k]) : undefined;
+          const js = dosNativeAbiRead(packed, k);
+          const native = getter(at, k);
+          const flags = Number(native >> 32n);
+          if (flags === 2) throw Error('Native ABI rejected ' + names[k]);
+          const low = Number(BigInt.asUintN(32, native));
+          const actual = flags === 0 ? undefined : flags === 4 ? null
+            : flags === 3 ? low | 0 : low;
+          if (expected !== js || expected !== actual) roundTripErrors++;
         }
+      };
+      verify(contextValues, contextSchema, wasm.abi_context_get, transport.contextPointer);
+      for (const side of ['a', 'b']) for (let i = 0; i < projected[side].length; i++) {
+        const values = projected[side][i];
+        if (!values) continue;
+        rowsPacked++;
+        verify(values, schema, wasm.abi_unit_get, transport.unitPointers[side][i]);
       }
+      if (roundTripErrors) throw Error('Native ABI value mismatch: ' + roundTripErrors);
+      const matrixBytes = transport.bytes;
+      const matrixMemoryBytes = wasm.memory.buffer.byteLength;
       const t0 = performance.now();
       const tags = {}, reasons = new Map();
       let queryMs = 0, planMs = 0, supported = 0, unsupported = 0;
@@ -142,7 +122,10 @@ async function main() {
       }
       const targeted = [];
       for (const name of ['stoningGazeBasic', 'lifeStealBasic',
-        'firstStrikeKillsBeforeCounter', 'firstStrikeCountIgnoresFrontFigureMoM131']) {
+        'firstStrikeKillsBeforeCounter', 'firstStrikeCountIgnoresFrontFigureMoM131',
+        'heroismCustomAttackerMoM131', 'casterCustomMagicRangedMoM131',
+        'cityWallGateMelee131', 'hiddenWallCrusher131', 'navalCityRefused131',
+        'invisibleRangedRefusedMoM131', 'wallOfFireLifeStealHealMoM131']) {
         const fixture = PRESETS[name];
         if (!fixture) throw Error('Missing targeted fixture ' + name);
         const cards = presetToCardState(name, structuredClone(fixture),
@@ -150,10 +133,24 @@ async function main() {
         const prepared = portPrepareCards(cards.a, cards.b, cards.globals);
         const item = { name, preparation: [prepared.a.supported, prepared.b.supported] };
         if (prepared.a.supported && prepared.b.supported) {
-          const left = project(prepared.a).numeric, right = project(prepared.b).numeric;
+          const left = dosNativeAbiUnitValues(prepared.a), right = dosNativeAbiUnitValues(prepared.b);
+          const targetedContext = dosNativeAbiSharedValues({ a: [left], b: [right] },
+            prepared.a.context);
           item.numericFields = [left.size, right.size];
           item.extraPaths = [...new Set([...left.keys(), ...right.keys()])]
-            .filter(name => !fieldNames.has(name));
+            .filter(name => !schema.includes(name));
+          item.extraContextPaths = [...targetedContext.keys()]
+            .filter(name => !contextSchema.includes(name));
+          const targetedSchema = dosNativeAbiSchema([left, right]);
+          const targetedContextSchema = dosNativeAbiSchema([targetedContext]);
+          const verifyTarget = (values, names, getter) => {
+            const at = pointer;
+            pointer = dosNativeAbiWriteWasm(wasm, dosNativeAbiPack(names, values), pointer);
+            verify(values, names, getter, at);
+          };
+          verifyTarget(left, targetedSchema, wasm.abi_unit_get);
+          verifyTarget(right, targetedSchema, wasm.abi_unit_get);
+          verifyTarget(targetedContext, targetedContextSchema, wasm.abi_context_get);
           const pair = portResolvePrepared(prepared, { matrixMeans: true });
           item.supported = pair.supported;
           item.tag = pair.supported
@@ -162,16 +159,17 @@ async function main() {
         }
         targeted.push(item);
       }
+      if (roundTripErrors) throw Error('Native ABI targeted value mismatch: ' + roundTripErrors);
       return { setting, mode, attackers: aRows.length, defenders: bRows.length,
         cells: aRows.length * bRows.length, supported, unsupported, tags,
-        candidateAbi: { scalarFields: schema.length, bytesPerPreparedRow: schema.length * 8,
-          rowsPacked, totalBytes: rowsPacked * schema.length * 8, maxAbs, roundTripErrors,
-          projectedRoots: ['battle', 'unit', 'row', 'entry.battle', 'entry.unit'],
-          excludedPreparedKeys: Object.keys(aRows.find(row => row.supported) || {}).filter(
-            key => !['battle', 'unit', 'row', 'entry'].includes(key)),
-          ...(includeSchema ? { schema } : {}),
-          missingFields: [...missing].map(([name, count]) => ({ name, count })),
-          nonNumericFields: [...nonNumeric].map(([name, values]) => ({ name, values: [...values].slice(0, 8) })) },
+        candidateAbi: { version: DOS_NATIVE_ABI_VERSION, scalarFields: schema.length,
+          contextFields: contextSchema.length, bytesPerPreparedRow:
+            dosNativeAbiPack(schema, projected.a.find(Boolean)).byteLength,
+          rowsPacked, totalBytes: matrixBytes, roundTripErrors, packingMs,
+          instantiateMs, wasmMemoryBytes: matrixMemoryBytes,
+          sharedBattlefieldFields: contextSchema.filter(name =>
+            name.startsWith('frame.battlefield.')).length,
+          ...(includeSchema ? { schema, contextSchema } : {}) },
         timing: { elapsedMs: performance.now() - t0, queryMs, planMs,
           queryUsPerCell: queryMs * 1000 / (aRows.length * bRows.length),
           planUsPerSupportedCell: supported ? planMs * 1000 / supported : null },

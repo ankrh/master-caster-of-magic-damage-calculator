@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.1 | **F634.1** | Complete the compact prepared-unit and shared-context WASM input ABI. Needs F631 and F632. Category: other. |
 | 9.2.2 | **F634.2** | Move MoM 1.31 pair admission and refusal queries into WASM. Needs F634.1. Category: other. |
 | 9.2.3 | **F634.3** | Move attack-parameter derivation and compact plan construction into WASM. Needs F634.2. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3. Category: other. |
@@ -153,16 +152,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.1 — Compact native input ABI
-
-*Category: other. Needs F631 and F632.* Keep roster and unit preparation in JavaScript. Complete
-the candidate in `tools/matrix_native_preparation_abi.js` into one compact prepared-unit and shared
-battlefield/context transport for the native matchup path. Audit every field read by pair admission,
-attack-parameter derivation and compact plan construction, including entry, custom-unit, refusal
-and healing paths. Add native accessors for the transport and prove lossless values on complete
-supported MoM 1.31 matrices and targeted custom/mechanism cases. Do not switch matrix results yet;
-preserve non-matrix traced results and report bytes, packing time and WASM memory.
 
 ### F634.2 — Native pair admission
 

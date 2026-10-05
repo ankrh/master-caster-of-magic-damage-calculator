@@ -1,0 +1,186 @@
+// Numeric input for a future MoM 1.31 native matchup. The page still resolves pairs in JS.
+'use strict';
+
+const DOS_NATIVE_ABI_VERSION = 1;
+const DOS_NATIVE_ABI_POSITIONS = Object.freeze({ outside: 0, wall: 1, inner: 2 });
+const DOS_NATIVE_ABI_ENUMS = Object.freeze({
+  nodeAura: Object.freeze(['none', 'sorcery', 'nature', 'chaos']),
+  cityWalls: Object.freeze(['none', 'damaged', 'intact']),
+  strategicDefender: Object.freeze(['a', 'b']),
+  realmWard: Object.freeze(['none', 'nature', 'sorcery', 'chaos', 'life', 'death']),
+  spellWard: Object.freeze(['none', 'nature', 'sorcery', 'chaos', 'life', 'death']),
+});
+
+function dosNativeAbiWalk(value, prefix, output) {
+  if (value === null) { output.set(prefix, null); return; }
+  if (value === undefined) return;
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    const number = Number(value);
+    if (!Number.isSafeInteger(number) || number < -0x80000000 || number > 0xffffffff) {
+      throw new Error(`Native matchup ABI: ${prefix} is outside exact 32-bit transport: ${value}`);
+    }
+    output.set(prefix, number);
+    return;
+  }
+  if (Array.isArray(value) || ArrayBuffer.isView(value)) {
+    for (let i = 0; i < value.length; i++) dosNativeAbiWalk(value[i], `${prefix}[${i}]`, output);
+    return;
+  }
+  if (typeof value === 'object') {
+    for (const key of Object.keys(value).sort()) dosNativeAbiWalk(value[key], `${prefix}.${key}`, output);
+    return;
+  }
+  throw new Error(`Native matchup ABI: unencoded categorical field ${prefix}: ${value}`);
+}
+
+function dosNativeAbiUnitValues(prepared) {
+  if (!prepared.supported) return null;
+  if (prepared.context.globals.version !== 'mom_1.31') {
+    throw new Error('Native matchup ABI supports MoM 1.31 only');
+  }
+  const values = new Map();
+  for (const key of ['battle', 'unit', 'row']) dosNativeAbiWalk(prepared[key], key, values);
+  dosNativeAbiWalk(prepared.entry.battle, 'entry.battle', values);
+  dosNativeAbiWalk(prepared.entry.unit, 'entry.unit', values);
+  const g = prepared.g;
+  // Pair admission reads these records and battlefield words. The excluded 462-cell
+  // path/redraw arrays and combat_grid are preparation or full-grid oracle scratch:
+  // dosDirectClick writes the clicked cell from the two battle records instead.
+  const frameKeys = ['DGROUP', 'combat_enchantments', 'combat_square', 'grid',
+    'holy_bonus', 'resistance_to_all', 'leadership_bonus', 'players', '_HEROES2',
+    'special_type_word', 'vortices', 'nodes', '_CITIES', 'table_9CC0',
+    'table_9CC4', 'table_9CC8'];
+  const represented = new Set([...frameKeys, 'battlefield', 'receivedBattlefieldBonuses',
+    'BATTLE_UNIT', '_UNITS', 'preparationEntry', 'unit_types', 'unit_types_bytes',
+    'unitPreparation', 'combat_grid', 'move_cost_map', 'path_cost', 'g_D144',
+    'build', 'version']);
+  const unrepresented = Object.keys(g).filter(key => !represented.has(key));
+  if (unrepresented.length) {
+    throw new Error(`Native matchup ABI: unaudited frame fields ${unrepresented.join(', ')}`);
+  }
+  for (const key of frameKeys) dosNativeAbiWalk(g[key], `frame.${key}`, values);
+  const { grid_0738, grid_0906, grid_0AD4, grid_0CA2, unknown_039C,
+    unknown_056A, ...battlefield } = g.battlefield;
+  dosNativeAbiWalk(battlefield, 'frame.battlefield', values);
+  for (let i = 0; i < g.receivedBattlefieldBonuses.length; i++) {
+    const input = g.receivedBattlefieldBonuses[i];
+    const side = input.side === 'a' ? 0 : input.side === 'b' ? 1 : -1;
+    if (side < 0) throw new Error('Native matchup ABI: invalid received-bonus side');
+    values.set(`frame.receivedBattlefieldBonuses[${i}].side`, side);
+    dosNativeAbiWalk(input.owner, `frame.receivedBattlefieldBonuses[${i}].owner`, values);
+    dosNativeAbiWalk(input.values, `frame.receivedBattlefieldBonuses[${i}].values`, values);
+  }
+  const healing = dosCreateHealingSource(g, prepared.battle, prepared.row);
+  const { build, ...healingValues } = healing;
+  dosNativeAbiWalk(healingValues, 'healing', values);
+  values.set('side', prepared.side === 'a' ? 0 : prepared.side === 'b' ? 1
+    : (() => { throw new Error('Native matchup ABI: invalid side'); })());
+  return values;
+}
+
+function dosNativeAbiContextValues(context) {
+  if (!context.supported || context.globals.version !== 'mom_1.31') {
+    throw new Error('Native matchup ABI requires supported MoM 1.31 context');
+  }
+  const values = new Map();
+  const { version, ...globals } = context.globals;
+  for (const [key, value] of Object.entries(globals)) {
+    if (DOS_NATIVE_ABI_ENUMS[key]) {
+      const index = DOS_NATIVE_ABI_ENUMS[key].indexOf(value);
+      if (index < 0) throw new Error(`Native matchup ABI: invalid ${key}: ${value}`);
+      values.set(`globals.${key}`, index);
+    } else if (['chaosSurge', 'rangedDist', 'blazingEyes'].includes(key)) {
+      if (!/^(0|[1-9][0-9]*)$/.test(value)) {
+        throw new Error(`Native matchup ABI: invalid numeric ${key}: ${value}`);
+      }
+      values.set(`globals.${key}`, Number(value));
+    } else dosNativeAbiWalk(value, `globals.${key}`, values);
+  }
+  for (const side of ['a', 'b']) {
+    const position = DOS_NATIVE_ABI_POSITIONS[context.sides[side].cityPosition];
+    if (position === undefined) throw new Error('Native matchup ABI: invalid city position');
+    values.set(`sides.${side}.cityPosition`, position);
+  }
+  return values;
+}
+
+function dosNativeAbiSchema(maps) {
+  return [...new Set(maps.flatMap(map => [...map.keys()]))].sort();
+}
+
+function dosNativeAbiSharedValues(unitValues, context) {
+  const shared = dosNativeAbiContextValues(context);
+  const rows = [...unitValues.a, ...unitValues.b].filter(Boolean);
+  if (!rows.length) return shared;
+  for (const [name, value] of rows[0]) {
+    if (!name.startsWith('frame.battlefield.')) continue;
+    if (!rows.every(row => row.has(name) && Object.is(row.get(name), value))) continue;
+    shared.set(name, value);
+    for (const row of rows) row.delete(name);
+  }
+  return shared;
+}
+
+// The bitmap preserves absent optional hero/player fields. A zero word is a present zero.
+// Layout: [field count, bitmap words, presence..., negative..., null..., value bits...].
+function dosNativeAbiPack(schema, values) {
+  const bitmapWords = Math.ceil(schema.length / 32);
+  const packed = new Int32Array(2 + 3 * bitmapWords + schema.length);
+  packed[0] = schema.length;
+  packed[1] = bitmapWords;
+  for (let i = 0; i < schema.length; i++) {
+    if (!values.has(schema[i])) continue;
+    packed[2 + (i >>> 5)] |= 1 << (i & 31);
+    const value = values.get(schema[i]);
+    if (value === null) {
+      packed[2 + 2 * bitmapWords + (i >>> 5)] |= 1 << (i & 31);
+      continue;
+    }
+    if (value < 0) packed[2 + bitmapWords + (i >>> 5)] |= 1 << (i & 31);
+    packed[2 + 3 * bitmapWords + i] = value;
+  }
+  return packed;
+}
+
+function dosNativeAbiRead(packed, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= packed[0]) {
+    throw new Error('Native matchup ABI: field index out of range');
+  }
+  const present = !!(packed[2 + (index >>> 5)] & (1 << (index & 31)));
+  if (!present) return undefined;
+  if (packed[2 + 2 * packed[1] + (index >>> 5)] & (1 << (index & 31))) return null;
+  const negative = !!(packed[2 + packed[1] + (index >>> 5)] & (1 << (index & 31)));
+  const bits = packed[2 + 3 * packed[1] + index];
+  return negative ? bits : bits >>> 0;
+}
+
+function dosNativeAbiWriteWasm(wasm, packed, nextPointer) {
+  if (!Number.isSafeInteger(nextPointer) || nextPointer < wasm.abi_heap_base()
+      || (nextPointer & 3)) throw new Error('Native matchup ABI: invalid WASM pointer');
+  const end = nextPointer + packed.byteLength;
+  if (!Number.isSafeInteger(end)) throw new Error('Native matchup ABI: size overflow');
+  const additional = Math.ceil((end - wasm.memory.buffer.byteLength) / 65536);
+  if (additional > 0) wasm.memory.grow(additional);
+  new Int32Array(wasm.memory.buffer, nextPointer, packed.length).set(packed);
+  return end;
+}
+
+function dosNativeAbiTransport(aRows, bRows, context, wasm) {
+  const units = { a: aRows.map(dosNativeAbiUnitValues),
+    b: bRows.map(dosNativeAbiUnitValues) };
+  const contextValues = dosNativeAbiSharedValues(units, context);
+  const unitSchema = dosNativeAbiSchema([...units.a, ...units.b].filter(Boolean));
+  const contextSchema = dosNativeAbiSchema([contextValues]);
+  let nextPointer = wasm.abi_heap_base();
+  const write = (schema, values) => {
+    if (!values) return null;
+    const pointer = nextPointer;
+    nextPointer = dosNativeAbiWriteWasm(wasm, dosNativeAbiPack(schema, values), pointer);
+    return pointer;
+  };
+  const contextPointer = write(contextSchema, contextValues);
+  const unitPointers = { a: units.a.map(values => write(unitSchema, values)),
+    b: units.b.map(values => write(unitSchema, values)) };
+  return { version: DOS_NATIVE_ABI_VERSION, unitSchema, contextSchema,
+    contextPointer, unitPointers, bytes: nextPointer - wasm.abi_heap_base() };
+}
