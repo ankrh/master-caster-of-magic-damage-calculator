@@ -16,8 +16,9 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.3c | **F634.3c** | Construct native per-phase click parameters from the attack calls. Needs F634.3b. Category: other. |
-| 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c. Category: other. |
+| 9.2.3c1 | **F634.3c1** | Complete native area, healing and phase-gate parameters. Needs F634.3b. Category: other. |
+| 9.2.3c2 | **F634.3c2** | Assemble the full native per-phase click context. Needs F634.3c1. Category: other. |
+| 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c2. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.4. Category: other. |
 | 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634.4 and F635. Category: other. |
@@ -153,17 +154,25 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### F634.3c — Native click phase parameters
+### F634.3c1 — Native area and healing parameters
 
-*Category: other. Needs F634.3b.* Port `dosClickContext`'s per-phase attack, defense, touch, kill,
-area and healing parameter projection to WASM from the native call descriptors. Preserve phase
-order and refusal semantics. Compare every projected field with `Calculator/combat_phases.js`
-over complete supported matrices and targeted mechanism/custom cases; retain the traced JavaScript
-route outside the matrix.
+*Category: other. Needs F634.3b.* Complete the native phase-call projection begun in `a080d08`:
+Wall of Fire and Immolation hit/block, defense and immunity parameters, healing-source state and
+remaining phase gates. Compare every projected area/healing field with `Calculator/combat_phases.js`
+over complete supported MoM 1.31 matrices and targeted mechanism/custom cases. Leave matrix
+routing and the traced JavaScript route unchanged.
+
+### F634.3c2 — Native click phase context
+
+*Category: other. Needs F634.3c1.* Assemble `dosClickContext`'s full per-phase context from native
+admission, call descriptors, seed and area/healing parameters. Preserve phase order, both sides'
+cross-effects and refusal semantics. Compare every context field with the JavaScript port over
+complete supported matrices and targeted mechanism/custom cases. Keep the traced JavaScript route
+outside the matrix.
 
 ### F634.3d — Native compact exact plan
 
-*Category: other. Needs F634.3c.* Construct the compact exact-means plan in WASM from native
+*Category: other. Needs F634.3c2.* Construct the compact exact-means plan in WASM from native
 admission and phase parameters, including the existing native seed, without a JavaScript matchup
 or plan query per cell. Compare every plan field and both exact means with the JavaScript
 query/plan and WASM solver on complete supported matrices and targeted mechanism/custom cases.
