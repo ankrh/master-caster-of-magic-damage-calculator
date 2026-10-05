@@ -248,6 +248,23 @@ async function main(){
               expected:expected[difference],actual:got[difference],call,got});}
         }
       };
+      const comparePreparedUnitView=(pair,t,side,row,ai,bi)=>{
+        const view=dosNativePreparedUnitView(wasm,t,side,row);
+        const {record, ...expected}=view;
+        for(const [field,value] of Object.entries(expected)){
+          phaseCompared++;
+          if(pair[side][field]!==value){phaseMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,side,unitField:field,
+              expected:value,actual:pair[side][field]});}
+        }
+        for(const field of MOM131_CELL_RECORD_FIELDS){
+          phaseCompared++;
+          const actual=pair[side].dos.record[field],value=record[field];
+          if(JSON.stringify(actual)!==JSON.stringify(value)){phaseMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,side,recordField:field,
+              expected:value,actual});}
+        }
+      };
       const compareSpecial=(pair,t,clickIndex,index,ai,bi)=>{
         if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
         const native=dosNativeSpecialMatchCalls(wasm,t,clickIndex,index,ai,bi);
@@ -388,7 +405,17 @@ async function main(){
         start=performance.now();
         const native=dosNativeMatchPair(wasm,transport,indices,ai,bi);
         nativeMs+=performance.now()-start;
+        const decoded=dosNativeAdmission(wasm,transport,indices,ai,bi,aRows,bRows);
+        phaseCompared+=2;
+        for(const field of ['test','site'])if(
+          (pair.a.dos.refusal?.[field]??null)!==(decoded.refusal?.[field]??null)){
+          phaseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,refusalField:field,
+            expected:pair.a.dos.refusal,actual:decoded.refusal});
+        }
         const seed=dosNativePlanSeed(wasm,transport,seedIndices,ai,bi,!!native[2]);
+        comparePreparedUnitView(pair,transport,'a',ai,ai,bi);
+        comparePreparedUnitView(pair,transport,'b',bi,ai,bi);
         compareBase(pair,transport,indices,baseIndices,ai,bi);
         compareSpecial(pair,transport,indices,specialIndices,ai,bi);
         comparePhase(pair,transport,indices,specialIndices,seedIndices,ai,bi);
@@ -475,6 +502,8 @@ async function main(){
         const bci=dosNativeBaseCallIndexTable(t,wasm);
         const sci=dosNativeSpecialCallIndexTable(t,wasm);
         const native=dosNativeMatchPair(wasm,t,ti,0,0);
+        comparePreparedUnitView(match,t,'a',0,0,0);
+        comparePreparedUnitView(match,t,'b',0,0,0);
         const seed=dosNativePlanSeed(wasm,t,si,0,0,!!native[2]);
         compareBase(match,t,ti,bci,0,0);
         compareSpecial(match,t,ti,sci,0,0);

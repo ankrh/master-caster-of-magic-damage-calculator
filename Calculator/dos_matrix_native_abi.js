@@ -411,6 +411,51 @@ function dosNativeClickContextSnapshot(wasm, transport, clickIndexPointer,
       ? Array.from(words.slice(65 + slot * 35, 65 + (slot + 1) * 35)) : null) };
 }
 
+// Decode the published unit fields from the packed prepared row. The opposing
+// click changes phase descriptors, while these record fields remain per-unit.
+function dosNativePreparedUnitView(wasm, transport, side, row) {
+  const pointer = transport.unitPointers[side][row];
+  if (pointer === null) throw new Error('Native unit view requires a supported row');
+  const schema = transport.unitSchema;
+  const index = transport.unitFieldIndex || (transport.unitFieldIndex = new Map(
+    schema.map((field, offset) => [field, offset])));
+  const words = 2 + 3 * Math.ceil(schema.length / 32) + schema.length;
+  const packed = new Int32Array(wasm.memory.buffer, pointer, words);
+  const read = name => {
+    const offset = index.get(name);
+    if (offset === undefined) throw new Error(`Native unit view lacks ${name}`);
+    return dosNativeAbiRead(packed, offset);
+  };
+  const field = name => read(`battle.${name}`);
+  const damage = Array.from({length:3}, (_, i) => field(`damage[${i}]`));
+  const battle = {race:field('race'),Abilities:field('Abilities')};
+  const rangedType = field('ranged_type');
+  const totalDamage = damage.reduce((sum, kind) => sum + (kind & 0xff), 0);
+  const maxFigures = field('Max_Figures');
+  const hits = field('hits');
+  const figures = field('Cur_Figures');
+  const frontDamage = field('front_figure_damage');
+  const extraHits = field('Extra_Hits');
+  if ((maxFigures - figures) * hits + frontDamage !== totalDamage || extraHits !== 0)
+    throw new Error('Native unit view damage fields disagree');
+  return {
+    figs:maxFigures,atk:field('melee'),
+    rtb:rangedType === RAT_NONE ? 0 : field('ranged'),
+    def:field('defense'),res:field('resist'),hp:hits,
+    rangedType:dosConventionalRangedType(rangedType)
+      ? dosRangedTypeToken(rangedType) : 'none',
+    thrownType:rangedType >= RAT_THROWN && rangedType <= RAT_LIGHTNING_BREATH
+      ? dosRangedTypeToken(rangedType) : 'none',
+    unitType:dosUnitTypeToken(battle),unittype:read('unit.type'),
+    dmg:totalDamage,totalDamage,
+    irrecoverableDamage:damage[DMG_IRREVERSIBLE] & 0xff,
+    undeadDamage:damage[DMG_UNDEATH] & 0xff,
+    baseBonusHp:0,
+    record:{damage,front_figure_damage:frontDamage,Cur_Figures:figures,
+      Extra_Hits:extraHits,hits},
+  };
+}
+
 const DOS_NATIVE_CLICK_SITES = Object.freeze([
   null, 'Combat_Click_Grid_Square@mom131:0x6D3C1',
   'Combat_Click_Grid_Square@mom131:0x6D1F3',
