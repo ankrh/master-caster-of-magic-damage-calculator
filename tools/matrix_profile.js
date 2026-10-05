@@ -83,7 +83,6 @@ async function main() {
         renderMatrixTable = function(...args) {
           if (window.profileStaticFinished) return liveRender(...args);
         };
-        updateMatrixCells = () => {};
         updateMatrixProgress = () => {};
       }
       if (deadline !== undefined) {
@@ -154,13 +153,16 @@ async function main() {
             const value=matrixWasm[key];matrixWasm[key]=(...args)=>{
               const t=performance.now(),result=value(...args),ms=performance.now()-t;
               stats[name+'Ms']+=ms;stats[name+'Calls']++;
+              if(name==='nativePair' && ${retainCells}) stats.cellTimings.push({
+                cell:stats.currentCell,queryMs:ms,resolveMs:null,supported:result===0});
               if(name==='nativeSolve'){
                 const kind=result?'Aborted':'Success';
                 stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
                 stats.wasmCells++;
               }
               return result;};
-          } }`);
+          } }`).replace('const cell = start + index;',
+          'const cell = start + index; stats.currentCell = cell;');
         return 'const profileImportStart = performance.now();\n' + source + `\n
           const profileImportMs = performance.now() - profileImportStart;
           let stats;
@@ -197,8 +199,13 @@ async function main() {
             stats.queryMs += ms; stats.queries++;
             if (!result.supported) stats.unsupportedCells++;
             else if (result.a?.dos?.refusal) stats.refusedCells++;
-            if (${retainCells}) stats.cellTimings.push({cell:stats.startCell+stats.queries-1, queryMs:ms,
-              resolveMs:null, supported:result.supported});
+            if (${retainCells}) {
+              const last=stats.cellTimings[stats.cellTimings.length-1];
+              if(last?.cell===stats.currentCell) Object.assign(last,{jsQueryMs:ms,
+                supported:result.supported});
+              else stats.cellTimings.push({cell:stats.currentCell,queryMs:ms,
+                resolveMs:null,supported:result.supported});
+            }
             return result;
           };
           const originalResolve = resolveCombat;

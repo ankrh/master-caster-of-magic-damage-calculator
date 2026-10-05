@@ -38,8 +38,11 @@ test('matrix publishes pending cells, batches, and progress before completion', 
         .map(cell => cell.className) };
   });
   expect(report.observations.some(s => s.progress === '0 / 289 cells' && s.pending === 289)).toBe(true);
-  expect(report.observations.some(s => s.progress === '256 / 289 cells' && s.pending === 33)).toBe(true);
-  const partial = report.observations.find(s => s.progress === '256 / 289 cells' && s.pending === 33);
+  const partial = report.observations.find(s => {
+    const completed = Number(s.progress.match(/^(\d+) \/ 289 cells$/)?.[1]);
+    return completed > 0 && completed < 289 && s.pending === 289 - completed;
+  });
+  expect(partial).toBeDefined();
   expect(partial.order).toEqual(partial.expectedOrder);
   expect(report.observations.at(-1).progress).toBe('289 / 289 cells');
   expect(report.observations.at(-1).pending).toBe(0);

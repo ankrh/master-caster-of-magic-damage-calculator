@@ -6,6 +6,23 @@ async function renderMatrixSnapshot() {
   const displayRun = {};
   matrixDisplayRun = displayRun;
   const startedAt = performance.now();
+  let pendingRender = false;
+  let pendingProgress = null;
+  let pendingTimer = null;
+  function flushDisplay() {
+    pendingTimer = null;
+    if (matrixDisplayRun !== displayRun) return;
+    if (pendingRender) {
+      renderMatrixTable();
+      pendingRender = false;
+      if (matrixDisplayTiming && matrixDisplayTiming.firstResultMs === null)
+        matrixDisplayTiming.firstResultMs = performance.now() - startedAt;
+    }
+    if (pendingProgress) {
+      updateMatrixProgress(...pendingProgress);
+      pendingProgress = null;
+    }
+  }
   matrixDisplayTiming = { firstResultMs: null, completeMs: null };
   const titleEl = document.getElementById('matrixTitle');
   const noteEl = document.querySelector('.matrix-modal-note');
@@ -39,22 +56,26 @@ async function renderMatrixSnapshot() {
         renderMatrixTable();
         updateMatrixProgress(0, cache.rows.length * cache.defenders.length);
       },
-      batch(changedCells, completed, total) {
+      batch(_changedCells, completed, total) {
         if (matrixDisplayRun !== displayRun) return;
-        if (matrixDisplayTiming && matrixDisplayTiming.firstResultMs === null)
-          matrixDisplayTiming.firstResultMs = performance.now() - startedAt;
-        updateMatrixCells(changedCells);
-        updateMatrixProgress(completed, total);
+        pendingRender = true;
+        pendingProgress = [completed, total];
+        if (completed === total) {
+          if (pendingTimer !== null) clearTimeout(pendingTimer);
+          flushDisplay();
+        } else if (matrixDisplayTiming.firstResultMs === null) {
+          flushDisplay();
+        } else if (pendingTimer === null) pendingTimer = setTimeout(flushDisplay, 250);
       },
     });
     if (matrixDisplayRun !== displayRun) return false;
-    if (document.getElementById('matrixSortDefenders')?.checked) renderMatrixTable();
     if (matrixDisplayTiming) matrixDisplayTiming.completeMs = performance.now() - startedAt;
     return true;
   } catch (error) {
     if (error.matrixCancelled) return false;
     throw error;
   } finally {
+    if (pendingTimer !== null) clearTimeout(pendingTimer);
     if (matrixDisplayRun === displayRun && wrap) wrap.classList.remove('is-loading');
   }
 }
@@ -285,7 +306,7 @@ let matrixWorkerBlobUrl = null;
 let matrixWorkerPool = [];
 let closeMatrixModal = null;
 let matrixActiveRun = null;
-const MATRIX_CELL_BATCH_SIZE = 256;
+const MATRIX_CELL_BATCH_SIZE = 16;
 
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
@@ -840,46 +861,6 @@ function matrixCellPresentation(cell, mode) {
     tooltip: cell.note || '', background: color.background, color: color.textColor };
 }
 
-function applyMatrixCellElement(element, cell, mode) {
-  const view = matrixCellPresentation(cell, mode);
-  element.className = view.className;
-  element.textContent = view.text;
-  element.style.backgroundColor = view.background;
-  element.style.color = view.color;
-  if (view.tooltip) element.dataset.tooltip = view.tooltip;
-  else delete element.dataset.tooltip;
-}
-
-let matrixRenderedCells = null;
-let matrixRenderedRows = null;
-
-function updateMatrixCells(changedCells) {
-  if (!matrixCache || !matrixRenderedCells) return;
-  const completedRows = new Set();
-  for (const { row, col } of changedCells) {
-    const element = matrixRenderedCells.get(`${row}:${col}`);
-    if (element) applyMatrixCellElement(element, matrixCache.rows[row].cells[col], matrixCache.mode);
-    if (matrixCache.rows[row].completedCells === matrixCache.defenders.length)
-      completedRows.add(row);
-  }
-  if (completedRows.size) sortRenderedMatrixRows(completedRows);
-}
-
-function sortRenderedMatrixRows(completedRows) {
-  if (!matrixRenderedRows || !document.getElementById('matrixSortAttackers')?.checked) return;
-  const tbody = document.querySelector('#matrixTableWrap .matrix-table tbody');
-  if (!tbody) return;
-  const { matrixRows } = currentMatrixView();
-  for (let i = matrixRows.length - 1; i >= 0; i--) {
-    const index = matrixRows[i].attackerIndex;
-    if (!completedRows.has(index)) continue;
-    const element = matrixRenderedRows.get(index);
-    const next = i + 1 < matrixRows.length
-      ? matrixRenderedRows.get(matrixRows[i + 1].attackerIndex) : null;
-    if (element) tbody.insertBefore(element, next || null);
-  }
-}
-
 function renderMatrixTable() {
   const wrap = document.getElementById('matrixTableWrap');
   if (!wrap) return;
@@ -911,13 +892,6 @@ function renderMatrixTable() {
   }
   parts.push('</tbody></table>');
   wrap.innerHTML = parts.join('');
-  matrixRenderedRows = new Map();
-  matrixRenderedCells = new Map();
-  for (const row of wrap.querySelectorAll('tbody tr[data-atk-idx]'))
-    matrixRenderedRows.set(Number(row.dataset.atkIdx), row);
-  for (const cell of wrap.querySelectorAll('tbody td[data-atk-idx][data-def-idx]'))
-    matrixRenderedCells.set(`${cell.dataset.atkIdx}:${cell.dataset.defIdx}`, cell);
-
   const tableEl = wrap.querySelector('.matrix-table');
   if (tableEl) {
     tableEl.addEventListener('click', e => {

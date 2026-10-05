@@ -34,7 +34,6 @@ async function main(){
     for(const cohort of cohorts){
       const page=await browser.newPage();
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
-      await page.addScriptTag({path:path.join(root,'tools','wasm_frontier_plan_adapter.js')});
       const setup=await page.evaluate(async setting=>{
         document.getElementById('gameVersion').value='mom_1.31';
         document.getElementById('gameVersion').dispatchEvent(new Event('change'));
@@ -58,6 +57,12 @@ async function main(){
         const instance=await WebAssembly.instantiate(bytes,
           {env:{frontier_clock_now:()=>performance.now()}});
         globalThis.accWasm=instance.instance.exports;
+        const transport=dosNativeAbiTransport(accRows.a,accRows.b,context,accWasm);
+        const click=dosNativeClickIndexTable(transport,accWasm);
+        const plan=dosNativePlanIndexTable(transport,accWasm);
+        const special=dosNativeSpecialCallIndexTable(transport,accWasm);
+        globalThis.accNative={transport,click,plan,special,
+          inputEnd:special+DOS_NATIVE_SPECIAL_CALL_FIELDS.length*8};
         return {attackers:attackers.length,defenders:defenders.length,wasmBytes:bytes.byteLength};
       },cohort.setting);
       if(setup.attackers!==184||setup.defenders!==184)throw Error('Unexpected matrix dimensions');
@@ -70,12 +75,16 @@ async function main(){
           if(accRows.attackers[ai].label!==request.a||
             accRows.defenders[bi].label!==request.b)
             throw Error('Cell identity mismatch '+request.index);
-          const pair=portResolvePrepared({a:accRows.a[ai],b:accRows.b[bi]});
-          if(!pair.supported)throw Error('Sampled cell became unsupported '+request.index);
-          const plan=compileCompactFrontierPlan(pair.a,pair.b,'mom_1.31');
-          if(plan.tag!=='frontier')throw Error('Sampled plan '+plan.tag+' '+request.index);
-          const exact=wasmFrontierMeans(plan,accWasm);
-          return {...request,exactMeans:exact.means,caps:plan.caps};
+          const {transport,click,plan,special,inputEnd}=accNative;
+          const status=accWasm.native_plan_pair(transport.unitPointers.a[ai],
+            transport.unitPointers.b[bi],transport.contextPointer,click,special,plan,inputEnd);
+          if(status!==0)throw Error('Sampled cell native plan status '+status+' '+request.index);
+          const caps=[accWasm.native_plan_cap_get(0),accWasm.native_plan_cap_get(1)];
+          const solved=accWasm.native_plan_solve(-1);
+          if(solved!==0)throw Error('Sampled cell native solve status '+solved+' '+request.index);
+          const exactMeans=[accWasm.frontier_terminal_mean_get(0),
+            accWasm.frontier_terminal_mean_get(1)];
+          return {...request,exactMeans,caps};
         }),chunk);
         rows.push(...results);
         console.log('ACCURACY progress '+cohort.setting+' '+rows.length+'/'+cohort.cells.length);
