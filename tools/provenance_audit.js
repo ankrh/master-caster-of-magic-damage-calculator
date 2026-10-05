@@ -40,7 +40,6 @@ const calculatorFiles = [
   'Calculator/combat_state.js',
   'Calculator/combat_phases.js',
   'Calculator/combat.js',
-  'Calculator/combat_compact_frontier.js',
   'Calculator/combat_sampler.js',
 ];
 // One population for source-claim comments, the citation census and quotation checks. Port

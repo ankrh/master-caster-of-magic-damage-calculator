@@ -1,7 +1,6 @@
 // Numeric input for the MoM 1.31 native matrix matchup and compact plan.
 'use strict';
 
-const DOS_NATIVE_ABI_VERSION = 1;
 const DOS_NATIVE_ABI_POSITIONS = Object.freeze({ outside: 0, wall: 1, inner: 2 });
 const DOS_NATIVE_ABI_ENUMS = Object.freeze({
   nodeAura: Object.freeze(['none', 'sorcery', 'nature', 'chaos']),
@@ -145,18 +144,6 @@ function dosNativeAbiPack(schema, values) {
   return packed;
 }
 
-function dosNativeAbiRead(packed, index) {
-  if (!Number.isInteger(index) || index < 0 || index >= packed[0]) {
-    throw new Error('Native matchup ABI: field index out of range');
-  }
-  const present = !!(packed[2 + (index >>> 5)] & (1 << (index & 31)));
-  if (!present) return undefined;
-  if (packed[2 + 2 * packed[1] + (index >>> 5)] & (1 << (index & 31))) return null;
-  const negative = !!(packed[2 + packed[1] + (index >>> 5)] & (1 << (index & 31)));
-  const bits = packed[2 + 3 * packed[1] + index];
-  return negative ? bits : bits >>> 0;
-}
-
 function dosNativeAbiWriteWasm(wasm, packed, nextPointer) {
   if (!Number.isSafeInteger(nextPointer) || nextPointer < wasm.abi_heap_base()
       || (nextPointer & 3)) throw new Error('Native matchup ABI: invalid WASM pointer');
@@ -184,7 +171,7 @@ function dosNativeAbiTransport(aRows, bRows, context, wasm) {
   const contextPointer = write(contextSchema, contextValues);
   const unitPointers = { a: units.a.map(values => write(unitSchema, values)),
     b: units.b.map(values => write(unitSchema, values)) };
-  return { version: DOS_NATIVE_ABI_VERSION, unitSchema, contextSchema,
+  return { unitSchema, contextSchema,
     contextPointer, unitPointers, bytes: nextPointer - wasm.abi_heap_base() };
 }
 
@@ -229,23 +216,6 @@ function dosNativeClickIndexTable(transport, wasm) {
   return pointer;
 }
 
-function dosNativeClickAt(wasm, transport, indexPointer, attackerRow, defenderRow,
-  ax, ay, bx, by) {
-  const a = transport.unitPointers.a[attackerRow];
-  const b = transport.unitPointers.b[defenderRow];
-  if (a === null || b === null) throw new Error('Native click requires supported prepared rows');
-  wasm.admit_click_pair(a, b, transport.contextPointer, indexPointer, ax, ay, bx, by);
-  return Array.from(new Int32Array(wasm.memory.buffer, wasm.admit_click_result_ptr(), 12));
-}
-
-function dosNativeMatchPair(wasm, transport, indexPointer, attackerRow, defenderRow) {
-  const a = transport.unitPointers.a[attackerRow];
-  const b = transport.unitPointers.b[defenderRow];
-  if (a === null || b === null) throw new Error('Native matchup requires supported prepared rows');
-  wasm.admit_match_pair(a, b, transport.contextPointer, indexPointer);
-  return Array.from(new Int32Array(wasm.memory.buffer, wasm.admit_match_result_ptr(), 17));
-}
-
 // The frontier's initial record and click-local flags come from prepared native rows.
 const DOS_NATIVE_PLAN_FIELDS = Object.freeze([
   ...Array.from({ length: 3 }, (_, i) => `battle.damage[${i}]`),
@@ -273,15 +243,6 @@ function dosNativePlanIndexTable(transport, wasm) {
   return pointer;
 }
 
-function dosNativePlanSeed(wasm, transport, indexPointer, attackerRow, defenderRow,
-  ranged) {
-  const a = transport.unitPointers.a[attackerRow];
-  const b = transport.unitPointers.b[defenderRow];
-  if (a === null || b === null) throw new Error('Native plan seed requires supported rows');
-  wasm.plan_seed_pair(a, b, transport.contextPointer, indexPointer, Number(!!ranged));
-  return Array.from(new Int32Array(wasm.memory.buffer, wasm.plan_seed_result_ptr(), 26));
-}
-
 const DOS_NATIVE_BASE_CALL_FIELDS = Object.freeze([
   'battle.Cur_Figures', 'battle.tohit', 'battle.ranged_tohit', 'battle.melee_tohit',
   'battle.ranged', 'battle.melee', 'battle.toblock', 'battle.Suppression',
@@ -294,8 +255,9 @@ const DOS_NATIVE_BASE_CALL_FIELDS = Object.freeze([
   ...Array.from({ length: 16 }, (_, i) => `frame.battlefield.walls[${i}]`),
 ]);
 
-// Supplemental BU_ProcessAttack fields read from the prepared records. The
-// base descriptor and this table share the same packed unit/context transport.
+// BU_ProcessAttack fields read from the prepared records: the base attack-call fields, then
+// the special-attack ones. The table is written after the click and plan tables, past a gap
+// the length of the base fields.
 const DOS_NATIVE_SPECIAL_CALL_FIELDS = Object.freeze([
   ...DOS_NATIVE_BASE_CALL_FIELDS,
   'battle.Attribs_2', 'battle.Spec_Att_Attrib', 'battle.Poison_Strength',
@@ -326,190 +288,6 @@ function dosNativeSpecialCallIndexTable(transport, wasm) {
       + DOS_NATIVE_BASE_CALL_FIELDS.length) * 2 * Int32Array.BYTES_PER_ELEMENT;
   dosNativeAbiWriteWasm(wasm, indices, pointer);
   return pointer;
-}
-
-function dosNativeBaseCallIndexTable(transport, wasm) {
-  if (wasm.base_call_field_count() !== DOS_NATIVE_BASE_CALL_FIELDS.length)
-    throw new Error('Native base call field count differs from JavaScript schema');
-  const unit = new Map(transport.unitSchema.map((field, i) => [field, i]));
-  const shared = new Map(transport.contextSchema.map((field, i) => [field, i]));
-  const indices = new Int32Array(DOS_NATIVE_BASE_CALL_FIELDS.length * 2);
-  DOS_NATIVE_BASE_CALL_FIELDS.forEach((field, i) => {
-    indices[2 * i] = unit.get(field) ?? -1;
-    indices[2 * i + 1] = shared.get(field) ?? -1;
-    if (indices[2 * i] < 0 && indices[2 * i + 1] < 0)
-      throw new Error(`Native base call lacks ${field}`);
-  });
-  const pointer = wasm.abi_heap_base() + transport.bytes
-    + (DOS_NATIVE_CLICK_FIELDS.length + DOS_NATIVE_PLAN_FIELDS.length) * 2
-      * Int32Array.BYTES_PER_ELEMENT;
-  dosNativeAbiWriteWasm(wasm, indices, pointer);
-  return pointer;
-}
-
-function dosNativeBaseMatchCalls(wasm, transport, clickIndexPointer, baseIndexPointer,
-  attackerRow, defenderRow) {
-  const a = transport.unitPointers.a[attackerRow];
-  const b = transport.unitPointers.b[defenderRow];
-  if (a === null || b === null) throw new Error('Native base match requires supported rows');
-  if (wasm.base_match_calls(a, b, transport.contextPointer, clickIndexPointer,
-      baseIndexPointer) !== 0) throw new Error('Native base match query failed');
-  const words = new Int32Array(wasm.memory.buffer, wasm.base_match_result_ptr(), 66);
-  return { mask: words[0], calls: Array.from({ length: 5 }, (_, i) =>
-    Array.from(words.slice(1 + i * 13, 1 + (i + 1) * 13))) };
-}
-
-function dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer, specialIndexPointer,
-  attackerRow, defenderRow) {
-  const base = dosNativeBaseMatchCalls(wasm, transport, clickIndexPointer,
-    specialIndexPointer, attackerRow, defenderRow);
-  const click = dosNativeMatchPair(wasm, transport, clickIndexPointer, attackerRow, defenderRow);
-  const a = transport.unitPointers.a[attackerRow];
-  const b = transport.unitPointers.b[defenderRow];
-  const [ax, ay, bx, by] = click.slice(12, 16);
-  wasm.special_fear_pair(a, b, transport.contextPointer, specialIndexPointer,
-    Number(!!click[2]));
-  const fear = Array.from(new Int32Array(wasm.memory.buffer, wasm.special_fear_result_ptr(), 6));
-  wasm.special_wall_pair(a, transport.contextPointer, clickIndexPointer, specialIndexPointer);
-  const wall = Array.from(new Int32Array(wasm.memory.buffer, wasm.special_wall_result_ptr(), 8));
-  const slots = [
-    [a, b, 2, 0, ax, ay, bx, by],
-    [a, b, 1, 0, ax, ay, bx, by],
-    [b, a, 1, 1, bx, by, ax, ay],
-    [a, b, 0, 0, ax, ay, bx, by],
-    [b, a, 0, 1, bx, by, ax, ay],
-  ];
-  return { mask: base.mask, fear, wall, calls: slots.map((slot, index) => {
-    if (!(base.mask & (1 << index))) return null;
-    wasm.special_call_pair(...slot.slice(0, 2), transport.contextPointer,
-      specialIndexPointer, ...slot.slice(2));
-    return Array.from(new Int32Array(wasm.memory.buffer, wasm.special_call_result_ptr(), 39));
-  }) };
-}
-
-// The untraced native click context is one snapshot, so admission, cross-side
-// effects, phase order and healing inputs cannot be mixed across pair queries.
-function dosNativeClickContextSnapshot(wasm, transport, clickIndexPointer,
-  specialIndexPointer, seedIndexPointer, attackerRow, defenderRow) {
-  const a = transport.unitPointers.a[attackerRow];
-  const b = transport.unitPointers.b[defenderRow];
-  if (a === null || b === null) throw new Error('Native context requires supported rows');
-  const count = wasm.click_context_word_count();
-  if (count !== 467 || wasm.phase_call_word_count() !== 35)
-    throw new Error('Native click context descriptor version mismatch');
-  const mask = wasm.click_context_pair(a, b, transport.contextPointer,
-    clickIndexPointer, specialIndexPointer, seedIndexPointer);
-  if (mask < 0) throw new Error('Native click context query failed');
-  const words = new Int32Array(wasm.memory.buffer,
-    wasm.click_context_result_ptr(), count);
-  return { admission: Array.from(words.slice(0, 17)),
-    fear: Array.from(words.slice(17, 21)),
-    wall: Array.from(words.slice(21, 33)),
-    state: Array.from(words.slice(33, 65)), mask,
-    phases: Array.from({length:5}, (_, slot) => mask & (1 << slot)
-      ? Array.from(words.slice(65 + slot * 35, 65 + (slot + 1) * 35)) : null),
-    calls: Array.from({length:5}, (_, slot) => mask & (1 << slot)
-      ? Array.from(words.slice(240 + slot * 39, 240 + (slot + 1) * 39)) : null),
-    seed: Array.from(words.slice(435, 461)),
-    fearCalls: Array.from(words.slice(461, 467)) };
-}
-
-// Decode the published unit fields from the packed prepared row. The opposing
-// click changes phase descriptors, while these record fields remain per-unit.
-function dosNativePreparedUnitView(wasm, transport, side, row) {
-  const pointer = transport.unitPointers[side][row];
-  if (pointer === null) throw new Error('Native unit view requires a supported row');
-  const schema = transport.unitSchema;
-  const index = transport.unitFieldIndex || (transport.unitFieldIndex = new Map(
-    schema.map((field, offset) => [field, offset])));
-  const words = 2 + 3 * Math.ceil(schema.length / 32) + schema.length;
-  const packed = new Int32Array(wasm.memory.buffer, pointer, words);
-  const read = name => {
-    const offset = index.get(name);
-    if (offset === undefined) throw new Error(`Native unit view lacks ${name}`);
-    return dosNativeAbiRead(packed, offset);
-  };
-  const field = name => read(`battle.${name}`);
-  const damage = Array.from({length:3}, (_, i) => field(`damage[${i}]`));
-  const battle = {race:field('race'),Abilities:field('Abilities')};
-  const rangedType = field('ranged_type');
-  const totalDamage = damage.reduce((sum, kind) => sum + (kind & 0xff), 0);
-  const maxFigures = field('Max_Figures');
-  const hits = field('hits');
-  const figures = field('Cur_Figures');
-  const frontDamage = field('front_figure_damage');
-  const extraHits = field('Extra_Hits');
-  if ((maxFigures - figures) * hits + frontDamage !== totalDamage || extraHits !== 0)
-    throw new Error('Native unit view damage fields disagree');
-  return {
-    figs:maxFigures,atk:field('melee'),
-    rtb:rangedType === RAT_NONE ? 0 : field('ranged'),
-    def:field('defense'),res:field('resist'),hp:hits,
-    rangedType:dosConventionalRangedType(rangedType)
-      ? dosRangedTypeToken(rangedType) : 'none',
-    thrownType:rangedType >= RAT_THROWN && rangedType <= RAT_LIGHTNING_BREATH
-      ? dosRangedTypeToken(rangedType) : 'none',
-    unitType:dosUnitTypeToken(battle),unittype:read('unit.type'),
-    dmg:totalDamage,totalDamage,
-    irrecoverableDamage:damage[DMG_IRREVERSIBLE] & 0xff,
-    undeadDamage:damage[DMG_UNDEATH] & 0xff,
-    baseBonusHp:0,
-    record:{damage,front_figure_damage:frontDamage,Cur_Figures:figures,
-      Extra_Hits:extraHits,hits},
-  };
-}
-
-// Reconstruct the untraced BU_ProcessAttack result from the native call slot.
-// This is a compatibility view for parity with dosClickContext; the compact
-// native plan consumes the numeric snapshot without creating these objects.
-function dosNativeCallView(snapshot, slot) {
-  const s = snapshot.calls[slot];
-  if (!s) return null;
-  const call = {attack_mode:s[1],counterattack_flag:s[2],exit:null};
-  if (s[0] === 1) return {...call,exit:'Figs <= 0 (131:0x99A89)'};
-  if (s[0] === 2) return {...call,exit:BU_PA_EXIT_FLYING_DEFENDER};
-  const target = slot === 2 || slot === 4 ? 0 : 1;
-  const spell = s[13] ? {
-    spell:'Fireball',target,damage_kind:DMG_REGULAR,
-    exit:s[14] === 1
-      ? 'Righteousness against a Chaos or Death spell (131:0x870FE)'
-      : s[14] === 2 ? 'Magic Immunity (131:0x87113)' : null,
-  } : null;
-  if (spell && !spell.exit) Object.assign(spell,{
-    attack_strength:s[38],attack_flags:s[37],area:true,
-    automatic:!!s[17],defense:s[15],to_block:s[16],
-    invulnerability:!!s[18],
-  });
-  const gazeKills=[];
-  if(s[19]&1)gazeKills.push({key:'stoningGaze',save_modifier:s[20]||-0,
-    magic_realm:sbr_Nature,resistance:s[29],damage_kind:DMG_IRREVERSIBLE});
-  if(s[19]&2)gazeKills.push({key:'deathGaze',save_modifier:s[20]||-0,
-    magic_realm:sbr_Death,resistance:s[30],damage_kind:DMG_REGULAR});
-  for(const roll of gazeKills)roll.realm=DOS_REALM_NAMES[roll.magic_realm];
-  if(s[0] === 3) return {...call,attack_ranged_type:s[10],immolation:spell,
-    gazeKills,exit:'attack strength 0 (131:0x99ED4)'};
-  const riders=[];
-  const rider=(bit,key,modifier,realm,resistance,kind,heals)=>{
-    if(!(s[21]&bit))return;
-    const entry={key,save_modifier:modifier===null?0:s[modifier],magic_realm:realm,
-      resistance:s[resistance],damage_kind:kind};
-    if(heals!==undefined)entry.heals=!!heals;
-    entry.realm=DOS_REALM_NAMES[entry.magic_realm];
-    riders.push(entry);
-  };
-  rider(1,'dispelEvil',22,sbr_Life,31,DMG_IRREVERSIBLE);
-  rider(2,'stoningTouch',23,sbr_Nature,29,DMG_IRREVERSIBLE);
-  rider(4,'deathTouch',24,sbr_Death,30,DMG_REGULAR);
-  rider(8,'lifeSteal',25,sbr_Death,30,DMG_UNDEATH,s[36]);
-  rider(16,'destruction',null,sbr_Chaos,32,DMG_IRREVERSIBLE);
-  const poison=s[21]&32?{rolls:s[28],save_modifier:0,magic_realm:sbr_NONE,
-    resistance:s[33],damage_kind:s[27],realm:null}:null;
-  return {...call,to_hit:s[5],attack_strength:s[4],attack_flags:s[8],
-    channel_attack_flags:s[9],attack_ranged_type:s[10],attack_magic_realm:s[11],
-    attack_immunities:s[12],defender_to_block:s[6],defense_special:s[7],
-    invulnerability:!!s[34],immolation:spell,gazeKills,riders,
-    automatic_damage:s[26]>=0?s[26]:null,conventional_kind:s[27],
-    blur:!!s[35],poison};
 }
 
 function dosNativeRefusalView(admission, aPrepared, bPrepared) {
@@ -551,155 +329,6 @@ function dosNativeRefusalView(admission, aPrepared, bPrepared) {
   throw new Error(`Native refusal lacks formatter for ${refusal.kind}`);
 }
 
-function dosNativePairView(wasm, transport, snapshot, admission,
-  aPrepared, bPrepared, attackerRow, defenderRow) {
-  const prepared = [aPrepared, bPrepared];
-  const ranged = !!snapshot.admission[2];
-  const refusal=dosNativeRefusalView(admission,aPrepared,bPrepared);
-  const calls = snapshot.calls.map((call, slot) => call
-    ? dosNativeCallView(snapshot, slot) : null);
-  const fearOf = side => {
-    if(ranged || !snapshot.mask) return null;
-    const i=side*3,source=snapshot.fearCalls;
-    const roll=source[i+1] ? {save_modifier:0,magic_realm:sbr_Death,
-      resistance:source[i+2],realm:'death'} : null;
-    return {fears:!!source[i],roll};
-  };
-  const wall=snapshot.wall;
-  const wallOfFire=!wall[0]?null:(()=>{
-    const spell={spell:'Fireball',target:0,damage_kind:DMG_REGULAR,
-      exit:wall[1]===1
-        ? 'Righteousness against a Chaos or Death spell (131:0x870FE)'
-        : wall[1]===2 ? 'Magic Immunity (131:0x87113)' : null};
-    if(!spell.exit)Object.assign(spell,{attack_strength:wall[2],attack_flags:wall[3],
-      area:true,automatic:!!wall[7],defense:wall[4],to_block:wall[5],
-      invulnerability:!!wall[6]});
-    return spell;
-  })();
-  const exchange=refusal?null:(()=>{
-    const site=admission.click.site,why=DOS_EXCHANGE_DECIDED[site];
-    if(!why)throw new Error(`Native pair view: no exchange reason for ${site}`);
-    return {ranged,site,
-      message:`The engine makes this a ${ranged?'ranged':'melee'} attack, not the player: `
-        +`Battle_Unit_Attack (${dosSiteAddress(site)}) chooses it because ${why}.`};
-  })();
-  const view=(side,row)=>{
-    const p=prepared[side],unit=dosNativePreparedUnitView(wasm,transport,
-      side===0?'a':'b',row);
-    const {record, ...unitFields}=unit;
-    const ownCalls=side===0
-      ?{...(calls[0]?{ranged:calls[0]}:{}),
-        ...(calls[1]?{shared:calls[1]}:{}),
-        ...(calls[3]?{melee:calls[3]}:{})}
-      :{...(calls[2]?{shared:calls[2]}:{}),
-        ...(calls[4]?{melee:calls[4]}:{})};
-    const healingSource=Object.values(ownCalls).some(call=>call?.riders?.some(
-      rider=>rider.key==='lifeSteal'&&rider.heals))
-      ?dosHealingSource({preparedUnits:{a:aPrepared,b:bPrepared}},side===0?'a':'b')
-      :null;
-    const offset=side*13;
-    return {...unitFields,isHero:false,dos:{calls:ownCalls,fear:fearOf(side),
-      firstStrike:!!snapshot.seed[offset+8],
-      negateFirstStrike:!!snapshot.seed[offset+9],
-      haste:!!snapshot.seed[offset+10],
-      hasteRangedRepeat:side===0&&!!snapshot.seed[offset+12],
-      blackSleep:!!snapshot.seed[offset+11],
-      refusal:side===0?refusal:null,
-      exchange:side===0?exchange:null,
-      wallOfFire:side===0?wallOfFire:null,
-      record,healingSource},
-      modifierTraces:p.modifierTraces};
-  };
-  return {a:view(0,attackerRow),b:view(1,defenderRow)};
-}
-
-// Materialize the untraced dosClickContext shape from the native projection.
-// The later native plan can consume the numeric snapshot directly; this view makes
-// every field comparable to the JavaScript click without running its query.
-function dosNativeClickContextView(snapshot, pair) {
-  const ranged=!!snapshot.admission[2];
-  const [volley,aJoint,bJoint,aMelee,bMelee]=snapshot.phases;
-  const aShared=ranged?volley:aJoint;
-  const aGaze=!ranged&&aJoint?.[19]?pair.a.dos.calls.shared:null;
-  const bGaze=bJoint?.[19]?pair.b.dos.calls.shared:null;
-  const aMeleeCall=pair.a.dos.calls.melee||null;
-  const bMeleeCall=pair.b.dos.calls.melee||null;
-  const delivered=phase=>phase?.[0]?phase:null;
-  const onA=delivered(bMelee)||delivered(bJoint);
-  const onB=delivered(aMelee)||delivered(aShared);
-  const value=(phase,index)=>phase?phase[index]:0;
-  const probability=(phase,index)=>value(phase,index)/512;
-  const gazeComponents=(call,phase)=>!phase?.[0]
-    ?{effectiveGazeRanged:0,effectiveDoomGaze:0}
-    :call.attack_ranged_type===104
-      ?{effectiveGazeRanged:0,effectiveDoomGaze:phase[1]}
-      :{effectiveGazeRanged:phase[1],effectiveDoomGaze:0};
-  const unit=(self,melee,shared,gazeCall,gazePhase)=>({...self,
-    atk:value(melee,1),rtb:value(shared,1),
-    toHitMelee:probability(melee,2),toHitRtb:probability(shared,2),
-    ...gazeComponents(gazeCall,gazePhase)});
-  const touch=(phase,call)=>{
-    const mask=value(phase,16),raw=call?.riders||[];
-    const life=raw.find(rider=>rider.key==='lifeSteal');
-    return {iterates:!!value(phase,0),automatic:!!value(phase,5),
-      conventionalKind:value(phase,6),poisonKind:value(phase,7),
-      poisonStr:value(phase,8),poisonFail:probability(phase,9),
-      stoningFail:probability(phase,10),deathTouchFail:probability(phase,11),
-      dispelEvilFail:probability(phase,12),
-      destructionFail:probability(phase,13),
-      lifeStealMod:life&&life.resistance+life.save_modifier<10
-        ?life.save_modifier:null,
-      lifeStealRes:life?life.resistance:null,
-      chains:{},placed:{poison:!!value(phase,8),
-        stoningTouch:!!(mask&2),deathTouch:!!(mask&4),
-        dispelEvil:!!(mask&1),lifeSteal:!!(mask&8),
-        destruction:!!(mask&16)}};
-  };
-  const gazeKill=phase=>({stoningActive:!!(value(phase,19)&1),
-    deathActive:!!(value(phase,19)&2),
-    stoningReaches:!!(value(phase,20)&1),
-    stoningFail:probability(phase,21),deathFail:probability(phase,22),
-    chains:{stoningGaze:null,deathGaze:null}});
-  const immolation=call=>{
-    if(!call?.immolation)return null;
-    return call.exit?{...call.immolation,exit:call.exit}:call.immolation;
-  };
-  const aThrown=!ranged&&aShared&&!aGaze?pair.a.dos.calls.shared:null;
-  const aImm={thrown:immolation(aThrown),gaze:immolation(aGaze),
-    melee:immolation(aMeleeCall),
-    ranged:ranged?immolation(pair.a.dos.calls.ranged):null};
-  const bImm={gaze:immolation(bGaze),melee:immolation(bMeleeCall)};
-  return {aImm,bImm,bImmChain:null,aImmChain:null,
-    wallOfFire:pair.a.dos.wallOfFire,
-    a:unit(pair.a,aMelee,aShared,aGaze,aGaze?aJoint:null),
-    b:unit(pair.b,bMelee,bJoint,bGaze,bGaze?bJoint:null),
-    aShared:pair.a.dos.calls[ranged?'ranged':'shared']||null,aGaze,bGaze,
-    hasFirstStrike:!!snapshot.state[23],
-    aHaste:!!snapshot.state[24],bHaste:!!snapshot.state[25],
-    aHasteRangedRepeat:!!snapshot.state[26],
-    aBlackSleep:!!snapshot.state[27],bBlackSleep:!!snapshot.state[28],
-    aMeleeDoomsB:!!value(aMelee,5),bMeleeDoomsA:!!value(bMelee,5),
-    aSharedDoomsB:!!value(aShared,5),
-    aInvulnBonus:onA?.[17]?2:0,bInvulnBonus:onB?.[17]?2:0,
-    aBlurChance:probability(onA,18),bBlurChance:probability(onB,18),
-    bToBlockVsAMelee:probability(aMelee,3),
-    bToBlockVsAShared:probability(aShared,3),
-    aToBlockVsBMelee:probability(bMelee,3),
-    aToBlockVsBShared:probability(bJoint,3),
-    bDefVsA:value(aMelee,4),bDefVsAShared:value(aShared,4),
-    aDefVsB:value(bMelee,4),aDefVsBShared:value(bJoint,4),
-    defChains:{},
-    aTouchMelee:touch(aMelee,aMeleeCall),
-    bTouchMelee:touch(bMelee,bMeleeCall),
-    aTouchShared:touch(aShared,pair.a.dos.calls[ranged?'ranged':'shared']),
-    aGazeKill:gazeKill(aGaze?aJoint:null),
-    bGazeKill:gazeKill(bGaze?bJoint:null),
-    aFear:!ranged&&!!snapshot.fear[0],
-    bFear:!ranged&&!!snapshot.fear[1],
-    bPFear:snapshot.fear[2]/512,aPFear:snapshot.fear[3]/512,
-    refusal:pair.a.dos.refusal};
-}
-
 const DOS_NATIVE_CLICK_SITES = Object.freeze([
   null, 'Combat_Click_Grid_Square@mom131:0x6D3C1',
   'Combat_Click_Grid_Square@mom131:0x6D1F3',
@@ -726,15 +355,6 @@ const DOS_NATIVE_CLICK_SITES = Object.freeze([
   'FUN_75D93@mom131:0x75FF5',
   null, null, null,
 ]);
-
-function dosNativeAdmission(wasm, transport, indexPointer, attackerRow, defenderRow,
-  aRows, bRows) {
-  const a = aRows[attackerRow], b = bRows[defenderRow];
-  const unsupported = [...new Set([a, b].flatMap(p => p.supported ? [] : p.unsupported))];
-  if (unsupported.length) return { supported: false, unsupported };
-  const result = dosNativeMatchPair(wasm, transport, indexPointer, attackerRow, defenderRow);
-  return dosNativeAdmissionResult(result);
-}
 
 // The native plan leaves its admission words in the click-context buffer. Read
 // them for matrix explanations without rerunning either the native or JS query.

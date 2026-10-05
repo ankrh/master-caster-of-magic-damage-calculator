@@ -1,10 +1,12 @@
 # MoM 1.31 compact exact solver design
 
-This began as the F624 prototype design for matrix `outputMode: 'means'`.
-`Calculator/combat_compact_frontier.js` is now the worker's exact means path;
-`resolveCombat` remains the reference. Full card distributions and hover chains
-continue through the reference path. The older study sections below record their
-measured scopes rather than current production coverage.
+This began as the F624 prototype design for matrix `outputMode: 'means'`. The
+native matrix module (`tools/matrix_wasm_frontier_state.c`) implements the frontier
+for MoM 1.31 matrix cells; `resolveCombat` remains the reference, and
+`tools/matrix_native_parity.js` compares the two. Full card distributions and hover
+chains continue through the reference path. The study sections below measured a
+JavaScript implementation, `Calculator/combat_compact_frontier.js`, since deleted;
+they record their measured scopes, not current production coverage.
 
 ## Boundary and combat plan
 
@@ -176,7 +178,7 @@ they do not establish end-to-end latency. Unsupported/refused cells remained
 
 ## F626 unified non-healing frontier
 
-`Calculator/combat_compact_frontier.js` compiles the prepared native calls into
+The compact solver compiled the prepared native calls into
 one non-healing frontier. It retains both native cells, including three pending
 damage categories per side, and conditional signed click-damage histories.
 Thrown/breath, both gaze directions and Wall of Fire run in native order.

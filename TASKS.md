@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.1 | **F636** | Native matrix parity oracle; WASM mandatory for the 1.31 matrix; delete the JS compact frontier, tool-only native views and retired instruments. Category: other. |
-| 10.2 | **F637** | Move the native C sources into `native/`, split by layer, one reproducible build for both WASM modules, worker handler in a real file. Needs F636. Category: other. |
+| 10.2 | **F637** | Move the native C sources into `native/`, split by layer, one reproducible build for both WASM modules, worker handler in a real file. Category: other. |
 | 10.3 | **F638** | Typed native pipeline on engine routines, with production-only exports. Needs F637. Category: other. |
 | 10.4 | **F639** | Dense fixed-layout native transport from one field list, fail-loud at packing. Needs F638. Category: other. |
 | 10.5 | **F640** | Native solver cleanup: phase parameters as arguments, one row driver, C-owned arena and buffers, named statuses. Needs F639. Category: other. |
@@ -154,29 +153,18 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### Native matrix structure (F636–F641)
+### Native matrix structure (F637–F641)
 
 Approved 2026-10-05 by the user in conversation. Elegance first; performance follows in F630.
 Each row preserves every matrix result: the native per-cell output (status, admission words,
-caps, means, refusal and exchange notes) is identical before and after, checked with F636's
-oracle. User decisions, 2026-10-05: the 1.31 matrix requires WASM; the sampler joins the
-native module; the click/attack-call JS and C ports are kept as a stated duplicate guarded
-by a permanent parity check (proposed in `PROPOSALS.md`).
-
-#### F636 — Parity oracle and retirement
-
-*Category: other.* Add a Node check comparing native matrix cell means with the JS port's
-`resolveCombat` means over the supported 1.31 matrix workloads, and a digest of native per-cell
-output for before/after comparison in later rows. Make WASM mandatory in the 1.31 matrix
-worker and delete the JS compact frontier path (`combat_compact_frontier.js`). Delete the
-tool-only views in `dos_matrix_native_abi.js` and retire `matrix_wasm_frontier_state_measure.js`,
-`wasm_frontier_plan_adapter.js`, `matrix_native_click_parity.js`,
-`matrix_native_preparation_abi.js` and every instrument depending on deleted code. Report
-the command and scope so its `TESTS.md` entry can be proposed.
+caps, means, refusal and exchange notes) is identical before and after, checked with
+`tools/matrix_native_digest.js`. User decisions, 2026-10-05: the 1.31 matrix requires WASM;
+the sampler joins the native module; the click/attack-call JS and C ports are kept as a
+stated duplicate guarded by a permanent parity check (proposed in `PROPOSALS.md`).
 
 #### F637 — Native source layout and build
 
-*Category: other. Needs F636.* Move `tools/matrix_wasm_frontier_state.c` and the shipped
+*Category: other.* Move `tools/matrix_wasm_frontier_state.c` and the shipped
 sampler source (`tools/solver_wasm_study.c` and its headers) into `native/`, split by layer
 (boundary, admission and attack calls, plan, frontier, terminal, sampler). One build script
 produces both shipped modules reproducibly, with a `--check` mode; record the compiler

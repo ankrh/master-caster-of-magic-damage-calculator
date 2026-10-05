@@ -310,7 +310,8 @@ const MATRIX_CELL_BATCH_SIZE = 16;
 
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
-// their numbers and return the engine's explanation for the cell tooltip.
+// their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
+// computed by the native matrix module; a module that fails to load fails the matrix.
 const MATRIX_WORKER_HANDLER = `
 let preparations, opts, matrixWasm, nativeTransport, nativeClickMap, nativePlanMap,
   nativeSpecialMap, nativeInputEnd;
@@ -324,7 +325,7 @@ self.onmessage = function(e) {
   if (e.data.type === 'initialize') {
     preparations = dosRestorePreparedTransport(e.data.preparations);
     opts = e.data.opts;
-    if (!opts.wasmUrl) { self.postMessage({ type: 'ready' }); return; }
+    if (opts.version !== 'mom_1.31') { self.postMessage({ type: 'ready' }); return; }
     const load = matrixWasm ? Promise.resolve(null) : fetch(opts.wasmUrl).then(response => {
       if (!response.ok) throw new Error('WASM fetch '+response.status);
       return response.arrayBuffer();
@@ -332,24 +333,21 @@ self.onmessage = function(e) {
       {env:{frontier_clock_now:()=>performance.now()}}));
     load.then(instance => {
       if (instance) matrixWasm = instance.instance.exports;
-      if (opts.version === 'mom_1.31') {
-        const attackers = preparations.attackers;
-        const defenders = preparations.defenders;
-        const supported = [...attackers, ...defenders].find(row => row.supported);
-        if (supported) {
-          nativeTransport = dosNativeAbiTransport(attackers, defenders,
-            supported.context, matrixWasm);
-          nativeClickMap = dosNativeClickIndexTable(nativeTransport, matrixWasm);
-          nativePlanMap = dosNativePlanIndexTable(nativeTransport, matrixWasm);
-          nativeSpecialMap = dosNativeSpecialCallIndexTable(nativeTransport, matrixWasm);
-          nativeInputEnd = nativeSpecialMap + DOS_NATIVE_SPECIAL_CALL_FIELDS.length * 8;
-        }
+      const attackers = preparations.attackers;
+      const defenders = preparations.defenders;
+      const supported = [...attackers, ...defenders].find(row => row.supported);
+      nativeTransport = null;
+      if (supported) {
+        nativeTransport = dosNativeAbiTransport(attackers, defenders,
+          supported.context, matrixWasm);
+        nativeClickMap = dosNativeClickIndexTable(nativeTransport, matrixWasm);
+        nativePlanMap = dosNativePlanIndexTable(nativeTransport, matrixWasm);
+        nativeSpecialMap = dosNativeSpecialCallIndexTable(nativeTransport, matrixWasm);
+        nativeInputEnd = nativeSpecialMap + DOS_NATIVE_SPECIAL_CALL_FIELDS.length * 8;
       }
-      self.postMessage({ type: 'ready', wasmLoaded: true,
-        deadlineMs:opts.exactTimeoutMs });
+      self.postMessage({ type: 'ready', deadlineMs:opts.exactTimeoutMs });
     }).catch(error => {
-      console.warn('Matrix WASM unavailable; using exact JS: '+error.message);
-      self.postMessage({ type: 'ready', wasmLoaded: false, wasmError:error.message });
+      self.postMessage({ type: 'error', message: 'Matrix native module: '+error.message });
     });
     return;
   }
@@ -359,81 +357,69 @@ self.onmessage = function(e) {
   const notes = new Array(count).fill(null);
   const sampled = new Array(count).fill(false);
   const refused = new Array(count).fill(false);
-  const ratios = Array.from({ length: count }, (_, index) => {
-    const cell = start + index;
-    const attackerIndex = Math.floor(cell / opts.totalDefenders);
-    const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
-    const attacker = preparations.attackers[attackerIndex];
-    const defender = preparations.defenders[defenderIndex];
-    if (matrixWasm && opts.version === 'mom_1.31'
-        && (!attacker.supported || !defender.supported)) {
+  const ratio = (meanA, meanB, aRemHP, bRemHP) => {
+    const pctB = bRemHP > 0 ? meanB / bRemHP : 0;
+    if (isRanged) return pctB;
+    const pctA = aRemHP > 0 ? meanA / aRemHP : 0;
+    return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
+  };
+  // An exact calculation that stopped is estimated from 100,000 samples of the pair view.
+  const sampledRatio = (index, pair, cause) => {
+    const prepared = prepareCombatSample(pair, null);
+    const result = sampleCombatMeans(pair.a, pair.b, undefined, 100000, prepared);
+    sampled[index] = true;
+    notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '+cause+'. Rare outcomes may be missed.'].filter(Boolean).join(' ');
+    return ratio(result.meanDmgToA, result.meanDmgToB, result.aRemHP, result.bRemHP);
+  };
+  const nativeRatio = (index, attackerIndex, defenderIndex, attacker, defender) => {
+    if (!attacker.supported || !defender.supported) {
       reasons[index] = [...new Set([attacker, defender].flatMap(row =>
         row.supported ? [] : row.unsupported))];
       return null;
     }
-    if (matrixWasm && nativeTransport && opts.version === 'mom_1.31'
-        && attacker.supported && defender.supported) {
-      const status = matrixWasm.native_plan_pair(
-        nativeTransport.unitPointers.a[attackerIndex],
-        nativeTransport.unitPointers.b[defenderIndex],
-        nativeTransport.contextPointer, nativeClickMap, nativeSpecialMap,
-        nativePlanMap, nativeInputEnd);
-      if (status < 0) throw new Error('Native plan rejected valid prepared rows');
-      const admission = status === 1 || (status === 0
-        && !!matrixWasm.native_plan_flag_get(0) !== isRanged)
-        ? dosNativeAdmissionResult(new Int32Array(matrixWasm.memory.buffer,
-          matrixWasm.click_context_result_ptr(), 17)) : null;
-      if (status === 0) {
-        const ranged = !!matrixWasm.native_plan_flag_get(0);
-        const aRemHP = matrixWasm.native_plan_cap_get(0);
-        const bRemHP = matrixWasm.native_plan_cap_get(1);
-        if (ranged !== isRanged) {
-          const site = admission.click.site;
-          const why = DOS_EXCHANGE_DECIDED[site];
-          if (!why) throw new Error('Native exchange has no reason for '+site);
-          notes[index] = 'The engine makes this a '+(ranged?'ranged':'melee')+
-            ' attack, not the player: Battle_Unit_Attack ('+dosSiteAddress(site)+
-            ') chooses it because '+why+'.';
-        }
-        const deadline = opts.exactTimeoutMs === undefined ? -1
-          : performance.now() + opts.exactTimeoutMs;
-        const solveStatus = matrixWasm.native_plan_solve(deadline);
-        if (solveStatus === 0) {
-          const meanA = matrixWasm.frontier_terminal_mean_get(0);
-          const meanB = matrixWasm.frontier_terminal_mean_get(1);
-          const pctB = bRemHP > 0 ? meanB / bRemHP : 0;
-          if (isRanged) return pctB;
-          const pctA = aRemHP > 0 ? meanA / aRemHP : 0;
-          return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
-        }
-        if (solveStatus !== 1 && solveStatus !== 5)
-          throw new Error('Unexpected native solve status '+solveStatus);
-        // An aborted exact cell needs the ordinary pair view for the unchanged
-        // 100,000-sample fallback and its refusal/exchange explanation.
-        const pair = portResolvePrepared({a:attacker,b:defender},{matrixMeans:true});
-        if (!pair.supported) throw new Error('Native plan admitted an unsupported pair');
-        const prepared = prepareCombatSample(pair, null);
-        const result = sampleCombatMeans(pair.a,pair.b,undefined,100000,prepared);
-        sampled[index] = true;
-        const cause = solveStatus === 1 ? 'used its memory budget' : 'reached its time limit';
-        notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '+cause+'. Rare outcomes may be missed.'].filter(Boolean).join(' ');
-        const pctB = result.bRemHP > 0 ? result.meanDmgToB / result.bRemHP : 0;
-        if (isRanged) return pctB;
-        const pctA = result.aRemHP > 0 ? result.meanDmgToA / result.aRemHP : 0;
-        return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
-      }
-      if (status === 1) {
-        const refusal = dosNativeRefusalView(admission, attacker, defender);
-        if (!refusal) throw new Error('Native refusal lacks an explanation');
-        refused[index] = true;
-        notes[index] = refusal.message;
-        return isRanged ? 0 : 1;
-      }
+    const status = matrixWasm.native_plan_pair(
+      nativeTransport.unitPointers.a[attackerIndex],
+      nativeTransport.unitPointers.b[defenderIndex],
+      nativeTransport.contextPointer, nativeClickMap, nativeSpecialMap,
+      nativePlanMap, nativeInputEnd);
+    if (status !== 0 && status !== 1)
+      throw new Error('Native plan rejected valid prepared rows: status '+status);
+    const admission = status === 1 || !!matrixWasm.native_plan_flag_get(0) !== isRanged
+      ? dosNativeAdmissionResult(new Int32Array(matrixWasm.memory.buffer,
+        matrixWasm.click_context_result_ptr(), 17)) : null;
+    if (status === 1) {
+      const refusal = dosNativeRefusalView(admission, attacker, defender);
+      if (!refusal) throw new Error('Native refusal lacks an explanation');
+      refused[index] = true;
+      notes[index] = refusal.message;
+      return isRanged ? 0 : 1;
     }
-    const pair = portResolvePrepared({
-      a: attacker,
-      b: defender,
-    }, { matrixMeans: true });
+    const ranged = !!matrixWasm.native_plan_flag_get(0);
+    const aRemHP = matrixWasm.native_plan_cap_get(0);
+    const bRemHP = matrixWasm.native_plan_cap_get(1);
+    if (ranged !== isRanged) {
+      const site = admission.click.site;
+      const why = DOS_EXCHANGE_DECIDED[site];
+      if (!why) throw new Error('Native exchange has no reason for '+site);
+      notes[index] = 'The engine makes this a '+(ranged?'ranged':'melee')+
+        ' attack, not the player: Battle_Unit_Attack ('+dosSiteAddress(site)+
+        ') chooses it because '+why+'.';
+    }
+    const deadline = opts.exactTimeoutMs === undefined ? -1
+      : performance.now() + opts.exactTimeoutMs;
+    const solveStatus = matrixWasm.native_plan_solve(deadline);
+    if (solveStatus === 0) return ratio(matrixWasm.frontier_terminal_mean_get(0),
+      matrixWasm.frontier_terminal_mean_get(1), aRemHP, bRemHP);
+    if (solveStatus !== 1 && solveStatus !== 5)
+      throw new Error('Unexpected native solve status '+solveStatus);
+    // An aborted exact cell needs the ordinary pair view for the sampler.
+    const pair = portResolvePrepared({a:attacker,b:defender},{matrixMeans:true});
+    if (!pair.supported) throw new Error('Native plan admitted an unsupported pair');
+    return sampledRatio(index, pair,
+      solveStatus === 1 ? 'used its memory budget' : 'reached its time limit');
+  };
+  const resolvedRatio = (index, attacker, defender) => {
+    const pair = portResolvePrepared({ a: attacker, b: defender }, { matrixMeans: true });
     if (!pair.supported) {
       reasons[index] = pair.unsupported;
       return null;
@@ -442,50 +428,28 @@ self.onmessage = function(e) {
     refused[index] = !!refusal;
     notes[index] = refusal ? refusal.message
       : exchange && exchange.ranged !== isRanged ? exchange.message : null;
-    const plan = compileCompactFrontierPlan(pair.a, pair.b, opts.version);
     let result;
-    if (plan.tag === 'frontier') {
-      const exactOptions = opts.exactTimeoutMs === undefined ? {}
-        : {deadline:performance.now() + opts.exactTimeoutMs};
-      result = solveCompactFrontier(plan, exactOptions);
-    } else if (plan.tag === 'refused') {
-      refused[index] = true;
-      result = {meanDmgToA:0, meanDmgToB:0,
-        aRemHP:plan.caps[0], bRemHP:plan.caps[1]};
-    } else if (plan.tag === 'notHandled') {
-      try {
-        result = resolveCombat(pair.a, pair.b, { ...opts, outputMode:'means' });
-      } catch (error) {
-        if (!(error instanceof CombatDeadlineExceeded)) throw error;
-        result = {tag:'aborted', reason:'deadline'};
-      }
-    } else throw new Error('Unexpected compact plan tag: ' + plan.tag);
-    if (result.tag === 'aborted') {
-      if (result.reason !== 'deadline' && result.reason !== 'arenaLimit')
-        throw new Error('Unexpected compact abort reason: ' + result.reason);
-      const abortReason = result.reason;
-      const prepared = prepareCombatSample(pair, null);
-      result = sampleCombatMeans(pair.a, pair.b, undefined, 100000, prepared);
-      sampled[index] = true;
-      const cause = abortReason === 'arenaLimit' ? 'used its memory budget' : 'reached its time limit';
-      notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation ' + cause + '. Rare outcomes may be missed.'].filter(Boolean).join(' ');
-    } else if (result.tag === 'unsupported') {
-      reasons[index] = result.reason;
-      return null;
-    } else if (result.tag && result.tag !== 'exact') {
-      throw new Error('Unexpected compact result tag: ' + result.tag);
+    try {
+      result = resolveCombat(pair.a, pair.b, { ...opts, outputMode:'means' });
+    } catch (error) {
+      if (!(error instanceof CombatDeadlineExceeded)) throw error;
+      return sampledRatio(index, pair, 'reached its time limit');
     }
     if (result.unsupported) {
       reasons[index] = result.unsupported;
       return null;
     }
-    if (isRanged) {
-      return result.bRemHP > 0 ? result.meanDmgToB / result.bRemHP : 0;
-    }
-    const pctToDefender = result.bRemHP > 0 ? result.meanDmgToB / result.bRemHP : 0;
-    const pctToAttacker = result.aRemHP > 0 ? result.meanDmgToA / result.aRemHP : 0;
-    if (pctToAttacker === 0) return pctToDefender > 0 ? Infinity : 1;
-    return pctToDefender / pctToAttacker;
+    return ratio(result.meanDmgToA, result.meanDmgToB, result.aRemHP, result.bRemHP);
+  };
+  const ratios = Array.from({ length: count }, (_, index) => {
+    const cell = start + index;
+    const attackerIndex = Math.floor(cell / opts.totalDefenders);
+    const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
+    const attacker = preparations.attackers[attackerIndex];
+    const defender = preparations.defenders[defenderIndex];
+    return opts.version === 'mom_1.31'
+      ? nativeRatio(index, attackerIndex, defenderIndex, attacker, defender)
+      : resolvedRatio(index, attacker, defender);
   });
   self.postMessage({ start, count, ratios, reasons, notes, sampled, refused });
 };
@@ -776,6 +740,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
         worker.onmessage = (e) => {
           try {
             if (settled) return;
+            if (e.data.type === 'error') throw new Error(e.data.message);
             if (e.data.type === 'ready') { dispatchNext(worker); return; }
             const { start, count, ratios, reasons, notes, sampled, refused } = e.data;
             if (!worker.pendingBatch || start !== worker.pendingBatch.start || count !== worker.pendingBatch.count

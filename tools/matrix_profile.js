@@ -1,5 +1,5 @@
 // INSTRUMENT: measures the shipped matrix in headless Chrome; read by developers investigating matrix latency.
-// Run: node tools/matrix_profile.js [melee|ranged] [default|bless|haste|mixed] [cold|reopen] [worker-count] [prefilter-term] [batch-size]
+// Run: node tools/matrix_profile.js [melee|ranged] [workload] [cold|reopen] [worker-count] [prefilter-term] [batch-size]
 // Run: node tools/matrix_profile.js acceptance — fixed full melee/ranged workloads, fresh page and same-page repeat.
 // Run: node tools/matrix_profile.js public — compare the presently deployed build, with its own roster.
 // Prefilter accepts comma-separated name terms; omit it for complete matrices. Batch-size overrides only the served instrument copy.
@@ -9,11 +9,10 @@
 // MATRIX_PROFILE_CPU=1 additionally saves a Chrome main-thread CPU profile in the temp directory.
 // MATRIX_PROFILE_CELLS=1 retains every cell's query/resolve timings, including unsupported queries.
 // MATRIX_PROFILE_VALUES=1 retains every cell's ratio, reason, note and sampled flag for parity checks.
-// MATRIX_PROFILE_QUERY=full serves the full native redraw for a matrix-query counterfactual.
 // MATRIX_PROFILE_STATIC_DISPLAY=1 renders once after calculation, without live cell or progress updates.
 // MATRIX_PROFILE_DEADLINE_MS overrides the matrix deadline; "exact" disables the fallback.
-// MATRIX_PROFILE_LEGACY=1 forces the JS pair/plan fallback for paired parity checks.
-// Ranged runs state distance 2. Reopen rebuilds the matrix with fresh workers in the same page;
+// Workloads and the ranged distance are MATRIX_WORKLOADS and RANGED_DISTANCE in
+// tools/matrix_node_harness.js. Reopen rebuilds the matrix with fresh workers in the same page;
 // it retains main-thread JIT/data caches, not worker kernels or calculated matrix cells.
 const http = require('http');
 const fs = require('fs');
@@ -21,9 +20,10 @@ const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
 const { chromium } = require('playwright');
+const { MATRIX_WORKLOADS, RANGED_DISTANCE } = require('./matrix_node_harness');
 const root = path.resolve(__dirname, '..');
 const [mode = 'melee', settings = 'default', repeat = 'cold', workerCount, prefilter, batchSize] = process.argv.slice(2);
-if (!['melee', 'ranged', 'public', 'acceptance'].includes(mode) || !['default', 'bless', 'haste', 'mixed'].includes(settings)
+if (!['melee', 'ranged', 'public', 'acceptance'].includes(mode) || !MATRIX_WORKLOADS[settings]
     || !['cold', 'reopen'].includes(repeat)) throw new Error('Unknown profile arguments');
 if (workerCount && (!Number.isInteger(Number(workerCount)) || Number(workerCount) < 1)) {
   throw new Error('Worker count must be a positive integer');
@@ -32,9 +32,7 @@ if (batchSize && (!Number.isInteger(Number(batchSize)) || Number(batchSize) < 1)
 const timeoutMs = Number(process.env.MATRIX_PROFILE_TIMEOUT_MS || 600000);
 const retainCells = process.env.MATRIX_PROFILE_CELLS === '1';
 const retainValues = process.env.MATRIX_PROFILE_VALUES === '1';
-const fullQuery = process.env.MATRIX_PROFILE_QUERY === 'full';
 const staticDisplay = process.env.MATRIX_PROFILE_STATIC_DISPLAY === '1';
-const legacyWorker = process.env.MATRIX_PROFILE_LEGACY === '1';
 const profileSubcalls = process.env.MATRIX_PROFILE_SUBCALLS === '1';
 const profileTransportShape = process.env.MATRIX_PROFILE_TRANSPORT_SHAPE === '1';
 const deadline = process.env.MATRIX_PROFILE_DEADLINE_MS;
@@ -53,10 +51,6 @@ async function main() {
       if (process.env.MATRIX_PROFILE_DEDUP === '0' && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString()
         .replace('attackers.map(row => sharePreparedFields(row.prepared))', 'attackers.map(row => row.prepared)')
         .replace('defenders.map(row => sharePreparedFields(row.prepared))', 'defenders.map(row => row.prepared)'));
-      if (fullQuery && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString()
-        .replace('}, { matrixMeans: true });', '}, { matrixMeans: true, clickOracle: true });'));
-      if (legacyWorker && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString()
-        .replace("if (matrixWasm && nativeTransport && opts.version === 'mom_1.31'", "if (false && matrixWasm && nativeTransport && opts.version === 'mom_1.31'"));
       res.end(data);
     });
   });
@@ -77,7 +71,7 @@ async function main() {
     const pageLoadStart = Date.now();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     output.freshPageLoadMs = Date.now() - pageLoadStart;
-    await page.evaluate(({ mode, settings, prefilter, retainCells, retainValues, profileSubcalls, profileTransportShape, deadline, staticDisplay }) => {
+    await page.evaluate(({ mode, effects, rangedDistance, prefilter, retainCells, retainValues, profileSubcalls, profileTransportShape, deadline, staticDisplay }) => {
       if (staticDisplay) {
         const liveRender = renderMatrixTable;
         renderMatrixTable = function(...args) {
@@ -99,11 +93,8 @@ async function main() {
       ensureMatrixPropertyStateLoaded();
       if (mode === 'ranged') {
         matrixPropertyState.global = matrixPropertyState.global.filter(row => row.key !== 'rangedDist');
-        matrixPropertyState.global.push({ key: 'rangedDist', enabled: true, value: 2 });
+        matrixPropertyState.global.push({ key: 'rangedDist', enabled: true, value: rangedDistance });
       }
-      const effects = settings === 'mixed'
-        ? { a: ['haste', 'flameBlade'], b: ['bless', 'stoneSkin'] }
-        : { a: settings === 'default' ? [] : [settings], b: settings === 'default' ? [] : [settings] };
       for (const side of ['a', 'b']) for (const key of effects[side]) {
         const def = abilityUiDefs().find(d => d.source === 'enchantment' && d.key === key);
         if (!def) throw new Error('No enchantment definition for ' + key);
@@ -159,6 +150,8 @@ async function main() {
                 const kind=result?'Aborted':'Success';
                 stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
                 stats.wasmCells++;
+                stats.top.push({cell:stats.currentCell,ms});
+                stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
               }
               return result;};
           } }`).replace('const cell = start + index;',
@@ -206,36 +199,6 @@ async function main() {
               else stats.cellTimings.push({cell:stats.currentCell,queryMs:ms,
                 resolveMs:null,supported:result.supported});
             }
-            return result;
-          };
-          const originalResolve = resolveCombat;
-          resolveCombat = function(a,b,opts) {
-            const t = performance.now(); let result, aborted=false;
-            try { result = originalResolve(a,b,opts); return result; }
-            catch (error) { aborted = error instanceof CombatDeadlineExceeded; throw error; }
-            finally {
-            const ms = performance.now()-t;
-            const kind = aborted ? 'Aborted' : result?.unsupported ? 'Unsupported' : 'Success';
-            stats['exact'+kind+'Ms'] += ms; stats['exact'+kind+'Cells']++;
-            if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
-              {resolveMs:ms, cancelled:aborted, supported:result ? !result.unsupported : true, refusal:result?.refusal || null});
-            if(ms>1000) console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
-            stats.top.push({cell:stats.startCell+stats.queries-1,ms}); stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
-            }
-          };
-          const originalCompact = solveCompactFrontier;
-          solveCompactFrontier = function(plan,options) {
-            const t = performance.now();
-            const result = originalCompact(plan,options);
-            const ms = performance.now()-t;
-            const kind = result.tag === 'aborted' ? 'Aborted'
-              : result.tag === 'unsupported' ? 'Unsupported' : 'Success';
-            stats['exact'+kind+'Ms'] += ms; stats['exact'+kind+'Cells']++;
-            if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
-              {resolveMs:ms, cancelled:result.tag==='aborted', supported:result.tag!=='unsupported'});
-            if(ms>1000) console.log('PROFILE slow cell '+JSON.stringify({cell:stats.startCell+stats.queries-1,ms}));
-            stats.top.push({cell:stats.startCell+stats.queries-1,ms});
-            stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
             return result;
           };
           const originalInstantiate=WebAssembly.instantiate;
@@ -471,7 +434,7 @@ async function main() {
         window.profile=null;
         return p;
       };
-    }, { mode, settings, prefilter, retainCells, retainValues, profileSubcalls, profileTransportShape, deadline, staticDisplay });
+    }, { mode, effects: MATRIX_WORKLOADS[settings], rangedDistance: RANGED_DISTANCE, prefilter, retainCells, retainValues, profileSubcalls, profileTransportShape, deadline, staticDisplay });
     output.timeoutSetting=await page.evaluate(()=>matrixCombatOptions('melee').exactTimeoutMs);
     // Let the version selector's queued main-card recalculation finish before timing a matrix.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
