@@ -78,3 +78,21 @@ Text:
 - Run it with `--js-deadline none` for a change to the native module or its JavaScript boundary,
   and for a change to the JavaScript click, attack-call or resolution port that can move a matrix
   cell.
+
+Document: CLAUDE.md
+Section: Architecture
+Change: deletion
+Text:
+No build step, no bundler, no framework, no runtime dependencies: every source loads through a plain `<script src>` tag in `index.html`. The calculation layer holds no DOM references and loads headlessly. `index.html`'s `<script>` tags are the single source manifest, and each tag's scope marks whether the source is calculation or page.
+
+Document: CLAUDE.md
+Section: Architecture
+Change: addition
+Text:
+No build step, no bundler, no framework, no runtime dependencies: every source has a `<script src>` tag in `index.html`. The page executes each `core` and `page` source; the matrix worker imports the `core` sources and then the `worker` source, whose tag (`type="text/plain"`) the page does not execute. The calculation layer holds no DOM references and loads headlessly. `index.html`'s `<script>` tags are the single source manifest, and each tag's scope marks whether the source is calculation (`core`), page (`page`) or the matrix worker's handler (`worker`).
+
+Document: CLAUDE.md
+Section: Architecture (after the paragraph on `units_<version>.js` build products)
+Change: addition
+Text:
+`Calculator/combat_wasm_frontier.wasm` and `Calculator/combat_sampler_kernel.js` are build products of `tools/build_native.js` from `native/`, compiled with the Zig version it names; `--check` verifies them. A wrong value is fixed in `native/`, never in the output.
