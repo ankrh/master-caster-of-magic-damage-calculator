@@ -1,4 +1,5 @@
-// Numeric input and isolated MoM 1.31 native admission. The page still resolves pairs in JS.
+// Numeric input and isolated MoM 1.31 native admission and plan seed.
+// The page still resolves pairs and constructs full plans in JS.
 'use strict';
 
 const DOS_NATIVE_ABI_VERSION = 1;
@@ -239,6 +240,44 @@ function dosNativeMatchPair(wasm, transport, indexPointer, attackerRow, defender
   if (a === null || b === null) throw new Error('Native matchup requires supported prepared rows');
   wasm.admit_match_pair(a, b, transport.contextPointer, indexPointer);
   return Array.from(new Int32Array(wasm.memory.buffer, wasm.admit_match_result_ptr(), 17));
+}
+
+// First compact-plan boundary: the exact frontier's initial record and click-local
+// flags come directly from the prepared native rows. Later attack-call parameters
+// still require the native query port and are deliberately absent from this result.
+const DOS_NATIVE_PLAN_FIELDS = Object.freeze([
+  ...Array.from({ length: 3 }, (_, i) => `battle.damage[${i}]`),
+  'battle.front_figure_damage', 'battle.Cur_Figures', 'battle.Extra_Hits',
+  'battle.hits', 'battle.Max_Figures', 'battle.attack_attributes',
+  'battle.Abilities', 'battle.Combat_Effects', 'battle.mana', 'battle.ammo',
+  'battle.Attribs_1',
+]);
+
+function dosNativePlanIndexTable(transport, wasm) {
+  if (wasm.plan_seed_field_count() !== DOS_NATIVE_PLAN_FIELDS.length)
+    throw new Error('Native plan seed field count differs from JavaScript schema');
+  const unit = new Map(transport.unitSchema.map((field, i) => [field, i]));
+  const shared = new Map(transport.contextSchema.map((field, i) => [field, i]));
+  const indices = new Int32Array(DOS_NATIVE_PLAN_FIELDS.length * 2);
+  DOS_NATIVE_PLAN_FIELDS.forEach((field, i) => {
+    indices[2 * i] = unit.get(field) ?? -1;
+    indices[2 * i + 1] = shared.get(field) ?? -1;
+    if (indices[2 * i] < 0 && indices[2 * i + 1] < 0)
+      throw new Error(`Native plan seed lacks ${field}`);
+  });
+  const pointer = wasm.abi_heap_base() + transport.bytes
+    + DOS_NATIVE_CLICK_FIELDS.length * 2 * Int32Array.BYTES_PER_ELEMENT;
+  dosNativeAbiWriteWasm(wasm, indices, pointer);
+  return pointer;
+}
+
+function dosNativePlanSeed(wasm, transport, indexPointer, attackerRow, defenderRow,
+  ranged) {
+  const a = transport.unitPointers.a[attackerRow];
+  const b = transport.unitPointers.b[defenderRow];
+  if (a === null || b === null) throw new Error('Native plan seed requires supported rows');
+  wasm.plan_seed_pair(a, b, transport.contextPointer, indexPointer, Number(!!ranged));
+  return Array.from(new Int32Array(wasm.memory.buffer, wasm.plan_seed_result_ptr(), 26));
 }
 
 const DOS_NATIVE_CLICK_SITES = Object.freeze([

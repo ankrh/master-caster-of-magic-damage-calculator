@@ -1,4 +1,4 @@
-// Native exact-frontier engine and isolated MoM 1.31 pair-admission candidate.
+// Native exact-frontier engine and isolated MoM 1.31 admission/plan-seed candidate.
 #include <stdint.h>
 extern unsigned char __heap_base;
 __attribute__((export_name("abi_heap_base")))
@@ -307,6 +307,46 @@ int32_t admit_match_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr){
   for(int j=0;j<12;j++)cq_match[j]=first[j];
   cq_match[12]=pairs[0].ax;cq_match[13]=pairs[0].ay;
   cq_match[14]=pairs[0].bx;cq_match[15]=pairs[0].by;
+  return 0;
+}
+
+// Initial compact-plan state and record-only attack flags. The output has 13
+// words per side: damage[3], front, current figures, extra hits, hits, cap,
+// first strike, negate first strike, haste, black sleep, ranged haste repeat.
+// The final flag is meaningful only on the attacking side of a ranged click.
+enum { PS_DAMAGE_0, PS_DAMAGE_1, PS_DAMAGE_2, PS_FRONT, PS_CUR_FIGS,
+  PS_EXTRA, PS_HITS, PS_MAX_FIGS, PS_ATTACK_ATTRIBUTES, PS_ABILITIES,
+  PS_EFFECTS, PS_MANA, PS_AMMO, PS_ATTRIBS, PS_FIELD_COUNT };
+static int32_t ps_result[26];
+__attribute__((export_name("plan_seed_field_count")))
+int32_t plan_seed_field_count(void){return PS_FIELD_COUNT;}
+__attribute__((export_name("plan_seed_result_ptr")))
+int32_t plan_seed_result_ptr(void){return (int32_t)(uintptr_t)ps_result;}
+__attribute__((export_name("plan_seed_pair")))
+int32_t plan_seed_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
+                       int32_t ranged){
+  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
+  int32_t units[2]={a,b};
+  for(int side=0;side<2;side++){
+    int32_t unit=units[side],*out=&ps_result[side*13];
+    for(int i=0;i<7;i++)out[i]=cq_value(unit,context,indexes,i);
+    int max=cq_value(unit,context,indexes,PS_MAX_FIGS);
+    int hits=out[6];
+    int damage=(out[0]&255)+(out[1]&255)+(out[2]&255);
+    out[7]=max*hits-damage;
+    int attributes=cq_value(unit,context,indexes,PS_ATTACK_ATTRIBUTES);
+    int abilities=cq_value(unit,context,indexes,PS_ABILITIES);
+    int effects=cq_value(unit,context,indexes,PS_EFFECTS);
+    int mana=cq_value(unit,context,indexes,PS_MANA);
+    int ammo=cq_value(unit,context,indexes,PS_AMMO);
+    int attribs=cq_value(unit,context,indexes,PS_ATTRIBS);
+    out[8]=!!(attributes&0x0002);
+    out[9]=!!(abilities&0x8000);
+    out[10]=!!(effects&0x0800);
+    out[11]=!!(effects&0x0040);
+    out[12]=side==0&&ranged&&out[10]&&
+      ((attribs&0x6000)?((mana&255)>6):(ammo>1));
+  }
   return 0;
 }
 

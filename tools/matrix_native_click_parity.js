@@ -1,4 +1,4 @@
-// INSTRUMENT: F634.2 developers compare the candidate WASM click query with the JS oracle.
+// INSTRUMENT: F634 developers compare the candidate WASM click and plan seed queries with the JS oracle.
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path');
 const {chromium}=require('playwright');
@@ -47,10 +47,24 @@ async function main(){
       const packStart=performance.now();
       const transport=dosNativeAbiTransport(aRows,bRows,context,wasm);
       const indices=dosNativeClickIndexTable(transport,wasm);
+      const seedIndices=dosNativePlanIndexTable(transport,wasm);
       const packMs=performance.now()-packStart;
       const sites=DOS_NATIVE_CLICK_SITES;
       const mismatches=[],targeted=[];let compared=0,skipped=0,queryMs=0,nativeMs=0,
-        mismatchCount=0;
+        mismatchCount=0,seedCompared=0,seedMismatchCount=0;
+      const seedMismatch=(pair,seed)=>{
+        const sides=[pair.a,pair.b];
+        const expected=sides.flatMap((unit,side)=>{
+          const record=unit.dos.record;
+          const damage=record.damage.reduce((sum,value)=>sum+(value&255),0);
+          return [...record.damage,record.front_figure_damage,record.Cur_Figures,
+            record.Extra_Hits,record.hits,unit.figs*unit.hp-damage,
+            Number(unit.dos.firstStrike),Number(unit.dos.negateFirstStrike),
+            Number(unit.dos.haste),Number(unit.dos.blackSleep),
+            Number(side===0&&unit.dos.hasteRangedRepeat)];
+        });
+        return expected.findIndex((value,index)=>value!==seed[index]);
+      };
       for(let ai=0;ai<aRows.length;ai++)for(let bi=0;bi<bRows.length;bi++){
         if(!aRows[ai].supported||!bRows[bi].supported){skipped++;continue;}
         let start=performance.now();
@@ -60,6 +74,13 @@ async function main(){
         start=performance.now();
         const native=dosNativeMatchPair(wasm,transport,indices,ai,bi);
         nativeMs+=performance.now()-start;
+        const seed=dosNativePlanSeed(wasm,transport,seedIndices,ai,bi,!!native[2]);
+        const seedDifference=seedMismatch(pair,seed);
+        seedCompared++;
+        if(seedDifference>=0){
+          seedMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,seedDifference,seed});
+        }
         if(pair.run.entryRefusal||pair.run.click.positionRefusal){
           compared++;
           const expectedStatus=pair.run.entryRefusal?5:4;
@@ -112,7 +133,15 @@ async function main(){
         if(!match.supported){targeted.push({name,unsupported:match.unsupported});continue;}
         const t=dosNativeAbiTransport([p.a],[p.b],p.a.context,wasm);
         const ti=dosNativeClickIndexTable(t,wasm);
+        const si=dosNativePlanIndexTable(t,wasm);
         const native=dosNativeMatchPair(wasm,t,ti,0,0);
+        const seed=dosNativePlanSeed(wasm,t,si,0,0,!!native[2]);
+        const seedDifference=seedMismatch(match,seed);
+        seedCompared++;
+        if(seedDifference>=0){
+          seedMismatchCount++;
+          if(mismatches.length<12)mismatches.push({name,seedDifference,seed});
+        }
         const decoded=dosNativeAdmission(wasm,t,ti,0,0,[p.a],[p.b]);
         if(match.run.entryRefusal||match.run.click.positionRefusal){
           const expectedStatus=match.run.entryRefusal?5:4;
@@ -179,8 +208,8 @@ async function main(){
           ||item.squares.a[0]!==item.native[12]||item.squares.a[1]!==item.native[13]
           ||item.squares.b[0]!==item.native[14]||item.squares.b[1]!==item.native[15];
       }).length;
-      return {setting,mode,compared,skipped,packMs,queryMs,nativeMs,
-        mismatchCount,mismatches,targetedMismatchCount,targeted};
+      return {setting,mode,compared,skipped,seedCompared,seedMismatchCount,
+        packMs,queryMs,nativeMs,mismatchCount,mismatches,targetedMismatchCount,targeted};
     },{mode:process.argv[2]||'melee',setting:process.argv[3]||'default'});
     console.log(JSON.stringify(result,null,2));
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
