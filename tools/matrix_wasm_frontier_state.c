@@ -811,7 +811,7 @@ int32_t phase_state_pair(int32_t a,int32_t b,int32_t context,
 
 // One untraced snapshot owns the complete native click admission and the
 // phase inputs. Offsets are checked by the JavaScript ABI before decoding.
-enum { CTX_WORDS=17+4+12+32+5*PH_WORDS };
+enum { CTX_WORDS=17+4+12+32+5*PH_WORDS+5*SC_WORDS+26+6 };
 static int32_t ctx_result[CTX_WORDS];
 __attribute__((export_name("click_context_word_count")))
 int32_t click_context_word_count(void){return CTX_WORDS;}
@@ -826,10 +826,12 @@ int32_t click_context_pair(int32_t a,int32_t b,int32_t context,
     return -1;
   for(int i=0;i<17;i++)ctx_result[i]=cq_match[i];
   for(int i=0;i<32;i++)ctx_result[33+i]=ph_state[i];
+  for(int i=0;i<26;i++)ctx_result[435+i]=ps_result[i];
   int mask=bc_match[0];
   if(mask){
     phase_fear_pair(a,b,context,special_map_ptr,cq_match[2]);
     for(int i=0;i<4;i++)ctx_result[17+i]=ph_fear[i];
+    for(int i=0;i<6;i++)ctx_result[461+i]=sc_fear[i];
   }
   phase_wall_pair(a,context,click_map_ptr,special_map_ptr);
   for(int i=0;i<12;i++)ctx_result[21+i]=ph_wall[i];
@@ -842,6 +844,8 @@ int32_t click_context_pair(int32_t a,int32_t b,int32_t context,
     phase_call_pair(s[0],s[1],context,special_map_ptr,s[2],s[3],
       s[4],s[5],s[6],s[7]);
     for(int i=0;i<PH_WORDS;i++)ctx_result[65+slot*PH_WORDS+i]=ph_result[i];
+    for(int i=0;i<SC_WORDS;i++)
+      ctx_result[65+5*PH_WORDS+slot*SC_WORDS+i]=sc_result[i];
   }
   return mask;
 }

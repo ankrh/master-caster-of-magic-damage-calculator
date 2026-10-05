@@ -396,7 +396,7 @@ function dosNativeClickContextSnapshot(wasm, transport, clickIndexPointer,
   const b = transport.unitPointers.b[defenderRow];
   if (a === null || b === null) throw new Error('Native context requires supported rows');
   const count = wasm.click_context_word_count();
-  if (count !== 240 || wasm.phase_call_word_count() !== 35)
+  if (count !== 467 || wasm.phase_call_word_count() !== 35)
     throw new Error('Native click context descriptor version mismatch');
   const mask = wasm.click_context_pair(a, b, transport.contextPointer,
     clickIndexPointer, specialIndexPointer, seedIndexPointer);
@@ -408,7 +408,11 @@ function dosNativeClickContextSnapshot(wasm, transport, clickIndexPointer,
     wall: Array.from(words.slice(21, 33)),
     state: Array.from(words.slice(33, 65)), mask,
     phases: Array.from({length:5}, (_, slot) => mask & (1 << slot)
-      ? Array.from(words.slice(65 + slot * 35, 65 + (slot + 1) * 35)) : null) };
+      ? Array.from(words.slice(65 + slot * 35, 65 + (slot + 1) * 35)) : null),
+    calls: Array.from({length:5}, (_, slot) => mask & (1 << slot)
+      ? Array.from(words.slice(240 + slot * 39, 240 + (slot + 1) * 39)) : null),
+    seed: Array.from(words.slice(435, 461)),
+    fearCalls: Array.from(words.slice(461, 467)) };
 }
 
 // Decode the published unit fields from the packed prepared row. The opposing
@@ -454,6 +458,247 @@ function dosNativePreparedUnitView(wasm, transport, side, row) {
     record:{damage,front_figure_damage:frontDamage,Cur_Figures:figures,
       Extra_Hits:extraHits,hits},
   };
+}
+
+// Reconstruct the untraced BU_ProcessAttack result from the native call slot.
+// This is a compatibility view for parity with dosClickContext; the compact
+// native plan consumes the numeric snapshot without creating these objects.
+function dosNativeCallView(snapshot, slot) {
+  const s = snapshot.calls[slot];
+  if (!s) return null;
+  const call = {attack_mode:s[1],counterattack_flag:s[2],exit:null};
+  if (s[0] === 1) return {...call,exit:'Figs <= 0 (131:0x99A89)'};
+  if (s[0] === 2) return {...call,exit:BU_PA_EXIT_FLYING_DEFENDER};
+  const target = slot === 2 || slot === 4 ? 0 : 1;
+  const spell = s[13] ? {
+    spell:'Fireball',target,damage_kind:DMG_REGULAR,
+    exit:s[14] === 1
+      ? 'Righteousness against a Chaos or Death spell (131:0x870FE)'
+      : s[14] === 2 ? 'Magic Immunity (131:0x87113)' : null,
+  } : null;
+  if (spell && !spell.exit) Object.assign(spell,{
+    attack_strength:s[38],attack_flags:s[37],area:true,
+    automatic:!!s[17],defense:s[15],to_block:s[16],
+    invulnerability:!!s[18],
+  });
+  const gazeKills=[];
+  if(s[19]&1)gazeKills.push({key:'stoningGaze',save_modifier:s[20]||-0,
+    magic_realm:sbr_Nature,resistance:s[29],damage_kind:DMG_IRREVERSIBLE});
+  if(s[19]&2)gazeKills.push({key:'deathGaze',save_modifier:s[20]||-0,
+    magic_realm:sbr_Death,resistance:s[30],damage_kind:DMG_REGULAR});
+  for(const roll of gazeKills)roll.realm=DOS_REALM_NAMES[roll.magic_realm];
+  if(s[0] === 3) return {...call,attack_ranged_type:s[10],immolation:spell,
+    gazeKills,exit:'attack strength 0 (131:0x99ED4)'};
+  const riders=[];
+  const rider=(bit,key,modifier,realm,resistance,kind,heals)=>{
+    if(!(s[21]&bit))return;
+    const entry={key,save_modifier:modifier===null?0:s[modifier],magic_realm:realm,
+      resistance:s[resistance],damage_kind:kind};
+    if(heals!==undefined)entry.heals=!!heals;
+    entry.realm=DOS_REALM_NAMES[entry.magic_realm];
+    riders.push(entry);
+  };
+  rider(1,'dispelEvil',22,sbr_Life,31,DMG_IRREVERSIBLE);
+  rider(2,'stoningTouch',23,sbr_Nature,29,DMG_IRREVERSIBLE);
+  rider(4,'deathTouch',24,sbr_Death,30,DMG_REGULAR);
+  rider(8,'lifeSteal',25,sbr_Death,30,DMG_UNDEATH,s[36]);
+  rider(16,'destruction',null,sbr_Chaos,32,DMG_IRREVERSIBLE);
+  const poison=s[21]&32?{rolls:s[28],save_modifier:0,magic_realm:sbr_NONE,
+    resistance:s[33],damage_kind:s[27],realm:null}:null;
+  return {...call,to_hit:s[5],attack_strength:s[4],attack_flags:s[8],
+    channel_attack_flags:s[9],attack_ranged_type:s[10],attack_magic_realm:s[11],
+    attack_immunities:s[12],defender_to_block:s[6],defense_special:s[7],
+    invulnerability:!!s[34],immolation:spell,gazeKills,riders,
+    automatic_damage:s[26]>=0?s[26]:null,conventional_kind:s[27],
+    blur:!!s[35],poison};
+}
+
+function dosNativeRefusalView(admission, aPrepared, bPrepared) {
+  const refusal=admission.refusal;
+  if(!refusal)return null;
+  const site=refusal.site;
+  if(refusal.kind==='click')return dosClickRefusal({attack:null,stopped:site});
+  if(refusal.kind==='wall')return dosClickRefusal({attack:{wall:true,
+    admitted:refusal.code===20,decided:site}});
+  if(refusal.kind==='ranged')return dosClickRefusal({attack:{
+    refused:site,ranged_block:admission.click.rangedCheck}});
+  if(refusal.kind==='ranged gate')return dosAttackTargetRangedGate(
+    {ranged:0},admission.click.rangedCheck);
+  if(refusal.kind==='entry'){
+    const message={
+      21:'Attack refused: Sailing cannot participate with the stated city walls or city enchantments (CLAUDE.md, deliberate deviations).',
+      22:'Attack refused: the combat loader excludes the special transport unit (131:0x75E39 or 0x75FF5), leaving a side without a combat participant.',
+      23:'Attack refused: the loaded unit fails the native water-participation test (131:0x9E979), leaving a side without a combat participant.',
+      24:'Attack refused: the native end-of-combat test leaves no opposing participants before the click (131:0x7B750).',
+      25:'Attack refused: the combat loader excludes the special transport unit (131:0x75E39 or 0x75FF5), leaving a side without a combat participant.',
+    }[refusal.code];
+    if(!message)throw new Error(`Native refusal lacks entry code ${refusal.code}`);
+    return {test:refusal.test,site,message};
+  }
+  if(refusal.kind==='position'){
+    const context=aPrepared.context;
+    const city=globalsStateCity(context.globals);
+    const distance=context.globals.rangedCheck
+      ?dosInteger(context.globals.rangedDist,'Ranged attack distance'):1;
+    const positionRefusal=city
+      ?`no square ${DOS_CITY_POSITION_NAMES[context.sides.a.cityPosition]} lies ${distance} squares from one ${DOS_CITY_POSITION_NAMES[context.sides.b.cityPosition]}`
+      :`no pair of combat grid squares realizes distance ${distance}: columns 0..${COMBAT_GRID_WIDTH-1} `
+        +`and rows 0..${COMBAT_GRID_ROWS-1} allow at most distance `
+        +`${Math.max(COMBAT_GRID_WIDTH-1,COMBAT_GRID_ROWS-1)} `
+        +'(Range_To_Battle_Unit, 131:0x9B53F..0x9B585; grid bounds, 131:0xDB876..0xDB890)';
+    return {test:refusal.test,site:null,
+      message:`Attack refused: ${positionRefusal} (CLAUDE.md, *Rulings*: positions).`};
+  }
+  throw new Error(`Native refusal lacks formatter for ${refusal.kind}`);
+}
+
+function dosNativePairView(wasm, transport, snapshot, admission,
+  aPrepared, bPrepared, attackerRow, defenderRow) {
+  const prepared = [aPrepared, bPrepared];
+  const ranged = !!snapshot.admission[2];
+  const refusal=dosNativeRefusalView(admission,aPrepared,bPrepared);
+  const calls = snapshot.calls.map((call, slot) => call
+    ? dosNativeCallView(snapshot, slot) : null);
+  const fearOf = side => {
+    if(ranged || !snapshot.mask) return null;
+    const i=side*3,source=snapshot.fearCalls;
+    const roll=source[i+1] ? {save_modifier:0,magic_realm:sbr_Death,
+      resistance:source[i+2],realm:'death'} : null;
+    return {fears:!!source[i],roll};
+  };
+  const wall=snapshot.wall;
+  const wallOfFire=!wall[0]?null:(()=>{
+    const spell={spell:'Fireball',target:0,damage_kind:DMG_REGULAR,
+      exit:wall[1]===1
+        ? 'Righteousness against a Chaos or Death spell (131:0x870FE)'
+        : wall[1]===2 ? 'Magic Immunity (131:0x87113)' : null};
+    if(!spell.exit)Object.assign(spell,{attack_strength:wall[2],attack_flags:wall[3],
+      area:true,automatic:!!wall[7],defense:wall[4],to_block:wall[5],
+      invulnerability:!!wall[6]});
+    return spell;
+  })();
+  const exchange=refusal?null:(()=>{
+    const site=admission.click.site,why=DOS_EXCHANGE_DECIDED[site];
+    if(!why)throw new Error(`Native pair view: no exchange reason for ${site}`);
+    return {ranged,site,
+      message:`The engine makes this a ${ranged?'ranged':'melee'} attack, not the player: `
+        +`Battle_Unit_Attack (${dosSiteAddress(site)}) chooses it because ${why}.`};
+  })();
+  const view=(side,row)=>{
+    const p=prepared[side],unit=dosNativePreparedUnitView(wasm,transport,
+      side===0?'a':'b',row);
+    const {record, ...unitFields}=unit;
+    const ownCalls=side===0
+      ?{...(calls[0]?{ranged:calls[0]}:{}),
+        ...(calls[1]?{shared:calls[1]}:{}),
+        ...(calls[3]?{melee:calls[3]}:{})}
+      :{...(calls[2]?{shared:calls[2]}:{}),
+        ...(calls[4]?{melee:calls[4]}:{})};
+    const healingSource=Object.values(ownCalls).some(call=>call?.riders?.some(
+      rider=>rider.key==='lifeSteal'&&rider.heals))
+      ?dosHealingSource({preparedUnits:{a:aPrepared,b:bPrepared}},side===0?'a':'b')
+      :null;
+    const offset=side*13;
+    return {...unitFields,isHero:false,dos:{calls:ownCalls,fear:fearOf(side),
+      firstStrike:!!snapshot.seed[offset+8],
+      negateFirstStrike:!!snapshot.seed[offset+9],
+      haste:!!snapshot.seed[offset+10],
+      hasteRangedRepeat:side===0&&!!snapshot.seed[offset+12],
+      blackSleep:!!snapshot.seed[offset+11],
+      refusal:side===0?refusal:null,
+      exchange:side===0?exchange:null,
+      wallOfFire:side===0?wallOfFire:null,
+      record,healingSource},
+      modifierTraces:p.modifierTraces};
+  };
+  return {a:view(0,attackerRow),b:view(1,defenderRow)};
+}
+
+// Materialize the untraced dosClickContext shape from the native projection.
+// The later native plan can consume the numeric snapshot directly; this view makes
+// every field comparable to the JavaScript click without running its query.
+function dosNativeClickContextView(snapshot, pair) {
+  const ranged=!!snapshot.admission[2];
+  const [volley,aJoint,bJoint,aMelee,bMelee]=snapshot.phases;
+  const aShared=ranged?volley:aJoint;
+  const aGaze=!ranged&&aJoint?.[19]?pair.a.dos.calls.shared:null;
+  const bGaze=bJoint?.[19]?pair.b.dos.calls.shared:null;
+  const aMeleeCall=pair.a.dos.calls.melee||null;
+  const bMeleeCall=pair.b.dos.calls.melee||null;
+  const delivered=phase=>phase?.[0]?phase:null;
+  const onA=delivered(bMelee)||delivered(bJoint);
+  const onB=delivered(aMelee)||delivered(aShared);
+  const value=(phase,index)=>phase?phase[index]:0;
+  const probability=(phase,index)=>value(phase,index)/512;
+  const gazeComponents=(call,phase)=>!phase?.[0]
+    ?{effectiveGazeRanged:0,effectiveDoomGaze:0}
+    :call.attack_ranged_type===104
+      ?{effectiveGazeRanged:0,effectiveDoomGaze:phase[1]}
+      :{effectiveGazeRanged:phase[1],effectiveDoomGaze:0};
+  const unit=(self,melee,shared,gazeCall,gazePhase)=>({...self,
+    atk:value(melee,1),rtb:value(shared,1),
+    toHitMelee:probability(melee,2),toHitRtb:probability(shared,2),
+    ...gazeComponents(gazeCall,gazePhase)});
+  const touch=(phase,call)=>{
+    const mask=value(phase,16),raw=call?.riders||[];
+    const life=raw.find(rider=>rider.key==='lifeSteal');
+    return {iterates:!!value(phase,0),automatic:!!value(phase,5),
+      conventionalKind:value(phase,6),poisonKind:value(phase,7),
+      poisonStr:value(phase,8),poisonFail:probability(phase,9),
+      stoningFail:probability(phase,10),deathTouchFail:probability(phase,11),
+      dispelEvilFail:probability(phase,12),
+      destructionFail:probability(phase,13),
+      lifeStealMod:life&&life.resistance+life.save_modifier<10
+        ?life.save_modifier:null,
+      lifeStealRes:life?life.resistance:null,
+      chains:{},placed:{poison:!!value(phase,8),
+        stoningTouch:!!(mask&2),deathTouch:!!(mask&4),
+        dispelEvil:!!(mask&1),lifeSteal:!!(mask&8),
+        destruction:!!(mask&16)}};
+  };
+  const gazeKill=phase=>({stoningActive:!!(value(phase,19)&1),
+    deathActive:!!(value(phase,19)&2),
+    stoningReaches:!!(value(phase,20)&1),
+    stoningFail:probability(phase,21),deathFail:probability(phase,22),
+    chains:{stoningGaze:null,deathGaze:null}});
+  const immolation=call=>{
+    if(!call?.immolation)return null;
+    return call.exit?{...call.immolation,exit:call.exit}:call.immolation;
+  };
+  const aThrown=!ranged&&aShared&&!aGaze?pair.a.dos.calls.shared:null;
+  const aImm={thrown:immolation(aThrown),gaze:immolation(aGaze),
+    melee:immolation(aMeleeCall),
+    ranged:ranged?immolation(pair.a.dos.calls.ranged):null};
+  const bImm={gaze:immolation(bGaze),melee:immolation(bMeleeCall)};
+  return {aImm,bImm,bImmChain:null,aImmChain:null,
+    wallOfFire:pair.a.dos.wallOfFire,
+    a:unit(pair.a,aMelee,aShared,aGaze,aGaze?aJoint:null),
+    b:unit(pair.b,bMelee,bJoint,bGaze,bGaze?bJoint:null),
+    aShared:pair.a.dos.calls[ranged?'ranged':'shared']||null,aGaze,bGaze,
+    hasFirstStrike:!!snapshot.state[23],
+    aHaste:!!snapshot.state[24],bHaste:!!snapshot.state[25],
+    aHasteRangedRepeat:!!snapshot.state[26],
+    aBlackSleep:!!snapshot.state[27],bBlackSleep:!!snapshot.state[28],
+    aMeleeDoomsB:!!value(aMelee,5),bMeleeDoomsA:!!value(bMelee,5),
+    aSharedDoomsB:!!value(aShared,5),
+    aInvulnBonus:onA?.[17]?2:0,bInvulnBonus:onB?.[17]?2:0,
+    aBlurChance:probability(onA,18),bBlurChance:probability(onB,18),
+    bToBlockVsAMelee:probability(aMelee,3),
+    bToBlockVsAShared:probability(aShared,3),
+    aToBlockVsBMelee:probability(bMelee,3),
+    aToBlockVsBShared:probability(bJoint,3),
+    bDefVsA:value(aMelee,4),bDefVsAShared:value(aShared,4),
+    aDefVsB:value(bMelee,4),aDefVsBShared:value(bJoint,4),
+    defChains:{},
+    aTouchMelee:touch(aMelee,aMeleeCall),
+    bTouchMelee:touch(bMelee,bMeleeCall),
+    aTouchShared:touch(aShared,pair.a.dos.calls[ranged?'ranged':'shared']),
+    aGazeKill:gazeKill(aGaze?aJoint:null),
+    bGazeKill:gazeKill(bGaze?bJoint:null),
+    aFear:!ranged&&!!snapshot.fear[0],
+    bFear:!ranged&&!!snapshot.fear[1],
+    bPFear:snapshot.fear[2]/512,aPFear:snapshot.fear[3]/512,
+    refusal:pair.a.dos.refusal};
 }
 
 const DOS_NATIVE_CLICK_SITES = Object.freeze([

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.3c2 | **F634.3c2** | Assemble the full native per-phase click context. Needs F634.3c1. Category: other. |
 | 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c2. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
 | 9.2.5 | **F634.5** | Review and consolidate the finished native matchup/plan implementation. Needs F634.4. Category: other. |
@@ -153,14 +152,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.3c2 — Native click phase context
-
-*Category: other. Needs F634.3c1.* Assemble `dosClickContext`'s full per-phase context from native
-admission, call descriptors, seed and area/healing parameters. Preserve phase order, both sides'
-cross-effects and refusal semantics. Compare every context field with the JavaScript port over
-complete supported matrices and targeted mechanism/custom cases. Keep the traced JavaScript route
-outside the matrix.
 
 ### F634.3d — Native compact exact plan
 

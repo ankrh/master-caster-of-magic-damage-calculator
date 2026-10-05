@@ -56,6 +56,7 @@ async function main(){
         mismatchCount=0,seedCompared=0,seedMismatchCount=0,
         baseCompared=0,baseMismatchCount=0,specialCompared=0,specialMismatchCount=0,
         phaseCompared=0,phaseMismatchCount=0;
+      const pairViewFieldCounts={};
       const comparePhase=(pair,t,clickIndex,index,seedIndex,ai,bi)=>{
         if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
         const native=dosNativeClickContextSnapshot(wasm,t,clickIndex,index,seedIndex,ai,bi);
@@ -64,6 +65,27 @@ async function main(){
         if(admissionDifference>=0){phaseMismatchCount++;
           if(mismatches.length<12)mismatches.push({ai,bi,admissionDifference,
             expected:admission[admissionDifference],actual:native.admission[admissionDifference]});}
+        const isolatedCalls=dosNativeSpecialMatchCalls(wasm,t,clickIndex,index,ai,bi);
+        const isolatedSeed=dosNativePlanSeed(wasm,t,seedIndex,ai,bi,
+          !!native.admission[2]);
+        const seedDifference=isolatedSeed.findIndex((value,i)=>value!==native.seed[i]);
+        phaseCompared++;
+        if(seedDifference>=0){phaseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,contextSeedDifference:seedDifference,
+            expected:isolatedSeed[seedDifference],actual:native.seed[seedDifference]});}
+        if(isolatedCalls.mask!==native.mask){phaseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,callMaskExpected:isolatedCalls.mask,
+            callMaskActual:native.mask});}
+        for(let slot=0;slot<5;slot++){
+          const expected=isolatedCalls.calls[slot],actual=native.calls[slot];
+          if(!expected&&!actual)continue;
+          phaseCompared++;
+          const difference=expected?.findIndex((value,i)=>value!==actual?.[i]);
+          if(difference>=0||!expected||!actual){phaseMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,slot,
+              specialSnapshotDifference:difference,expected:expected?.[difference],
+              actual:actual?.[difference]});}
+        }
         const numer=p=>Math.round(p*512);
         const context=dosClickContext(pair.a,pair.b,!!pair.a.dos.exchange?.ranged,false);
         const fearExpected=pair.a.dos.exchange?.ranged?[0,0,0,0]:[
@@ -100,6 +122,28 @@ async function main(){
           ...sourceFields(sourceRecord('b'))];
         const slots=[pair.a.dos.calls.ranged,pair.a.dos.calls.shared,
           pair.b.dos.calls.shared,pair.a.dos.calls.melee,pair.b.dos.calls.melee];
+        const flatten=(value,path='',out=new Map())=>{
+          if(value===null||typeof value!=='object')out.set(path,value);
+          else if(Array.isArray(value)){
+            out.set(path+'.length',value.length);
+            value.forEach((entry,i)=>flatten(entry,`${path}[${i}]`,out));
+          }else for(const [key,entry] of Object.entries(value))
+            flatten(entry,path?`${path}.${key}`:key,out);
+          return out;
+        };
+        for(let slot=0;slot<slots.length;slot++){
+          const expected=flatten(slots[slot]||null);
+          const actual=flatten(dosNativeCallView(native,slot));
+          for(const key of new Set([...expected.keys(),...actual.keys()])){
+            phaseCompared++;
+            if(!expected.has(key)||!actual.has(key)
+                ||!Object.is(expected.get(key),actual.get(key))){phaseMismatchCount++;
+              if(mismatches.length<12)mismatches.push({ai,bi,slot,callField:key,
+                expected:expected.get(key),actual:actual.get(key),
+                expectedPresent:expected.has(key),actualPresent:actual.has(key)});
+            }
+          }
+        }
         const thresholds=slots.map(call=>{
           const touch=dosTouchParams(call,false);
           return touch.lifeStealMod===null?-1:touch.lifeStealRes+touch.lifeStealMod;
@@ -265,6 +309,47 @@ async function main(){
               expected:value,actual});}
         }
       };
+      const firstDeepDifference=(expected,actual,path='')=>{
+        if(Object.is(expected,actual))return null;
+        if(expected===null||actual===null||typeof expected!=='object'
+            ||typeof actual!=='object')return {path,expected,actual};
+        const left=Object.keys(expected),right=Object.keys(actual);
+        for(const key of new Set([...left,...right])){
+          const child=path?`${path}.${key}`:key;
+          if(!Object.hasOwn(expected,key)||!Object.hasOwn(actual,key))
+            return {path:child,expected:expected[key],actual:actual[key],
+              expectedPresent:Object.hasOwn(expected,key),actualPresent:Object.hasOwn(actual,key)};
+          const difference=firstDeepDifference(expected[key],actual[key],child);
+          if(difference)return difference;
+        }
+        return null;
+      };
+      const comparePairView=(pair,t,clickIndex,index,seedIndex,
+        aPreparedRows,bPreparedRows,ai,bi)=>{
+        const snapshot=dosNativeClickContextSnapshot(wasm,t,clickIndex,index,
+          seedIndex,ai,bi);
+        const admission=dosNativeAdmission(wasm,t,clickIndex,ai,bi,
+          aPreparedRows,bPreparedRows);
+        const reconstructed=dosNativePairView(wasm,t,snapshot,admission,
+          aPreparedRows[ai],bPreparedRows[bi],ai,bi);
+        for(const side of ['a','b']){
+          phaseCompared++;
+          const difference=firstDeepDifference(pair[side],reconstructed[side]);
+          if(difference){phaseMismatchCount++;
+            pairViewFieldCounts[difference.path]=(pairViewFieldCounts[difference.path]||0)+1;
+            if(mismatches.length<12)mismatches.push({ai,bi,side,pairViewDifference:difference});}
+        }
+        const ranged=!!pair.a.dos.exchange?.ranged;
+        const expectedContext=dosClickContext(pair.a,pair.b,ranged,false);
+        const actualContext=dosNativeClickContextView(snapshot,reconstructed);
+        phaseCompared++;
+        const contextDifference=firstDeepDifference(expectedContext,actualContext);
+        if(contextDifference){phaseMismatchCount++;
+          pairViewFieldCounts[`context.${contextDifference.path}`]=
+            (pairViewFieldCounts[`context.${contextDifference.path}`]||0)+1;
+          if(mismatches.length<12)mismatches.push({ai,bi,
+            contextViewDifference:contextDifference});}
+      };
       const compareSpecial=(pair,t,clickIndex,index,ai,bi)=>{
         if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
         const native=dosNativeSpecialMatchCalls(wasm,t,clickIndex,index,ai,bi);
@@ -419,6 +504,8 @@ async function main(){
         compareBase(pair,transport,indices,baseIndices,ai,bi);
         compareSpecial(pair,transport,indices,specialIndices,ai,bi);
         comparePhase(pair,transport,indices,specialIndices,seedIndices,ai,bi);
+        comparePairView(pair,transport,indices,specialIndices,seedIndices,
+          aRows,bRows,ai,bi);
         const seedDifference=seedMismatch(pair,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -508,6 +595,7 @@ async function main(){
         compareBase(match,t,ti,bci,0,0);
         compareSpecial(match,t,ti,sci,0,0);
         comparePhase(match,t,ti,sci,si,0,0);
+        comparePairView(match,t,ti,sci,si,[p.a],[p.b],0,0);
         const seedDifference=seedMismatch(match,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -582,7 +670,7 @@ async function main(){
       }).length;
       return {setting,mode,compared,skipped,seedCompared,seedMismatchCount,
         baseCompared,baseMismatchCount,specialCompared,specialMismatchCount,
-        phaseCompared,phaseMismatchCount,
+        phaseCompared,phaseMismatchCount,pairViewFieldCounts,
         packMs,queryMs,nativeMs,mismatchCount,mismatches,targetedMismatchCount,targeted};
     },{mode:process.argv[2]||'melee',setting:process.argv[3]||'default'});
     console.log(JSON.stringify(result,null,2));
