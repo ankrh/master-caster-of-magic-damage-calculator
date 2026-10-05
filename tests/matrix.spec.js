@@ -255,44 +255,30 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
   const errors = await openCalculator(page);
   await useSmallRoster(page);
   await page.evaluate(() => {
-    const prepare = dosPrepareUnit;
-    const makeContext = dosCreatePreparationContext;
-    const matrixGlobals = matrixGlobalsForSide;
-    const globalsFromMatrix = new WeakSet();
-    const matrixContexts = new WeakSet();
-    window.preparationCalls = new Map();
-    matrixGlobalsForSide = function(...args) {
-      const globals = matrixGlobals(...args);
-      globalsFromMatrix.add(globals);
-      return globals;
-    };
-    dosCreatePreparationContext = function(a, b, globals) {
-      const context = makeContext(a, b, globals);
-      if (globalsFromMatrix.has(globals)) matrixContexts.add(context);
-      return context;
-    };
-    dosPrepareUnit = function(state, side, context, options) {
-      if (matrixContexts.has(context)) {
-        if (!window.preparationCalls.has(context)) window.preparationCalls.set(context, []);
-        window.preparationCalls.get(context).push(side + ':' + JSON.stringify(state));
+    const NativeWorker = Worker;
+    window.preparationCalls = [];
+    window.Worker = class extends NativeWorker {
+      postMessage(message) {
+        if (message.type === 'prepare') window.preparationCalls.push(message);
+        super.postMessage(message);
       }
-      return prepare(state, side, context, options);
     };
     window.restorePreparationProbe = () => {
-      dosPrepareUnit = prepare;
-      dosCreatePreparationContext = makeContext;
-      matrixGlobalsForSide = matrixGlobals;
+      discardMatrixWorkers();
+      window.Worker = NativeWorker;
     };
   });
   // The default attacker has no conventional ranged attack. It must still have a custom row.
   for (const mode of ['melee', 'ranged']) {
-    await page.evaluate(() => { window.preparationCalls.clear(); });
+    await page.evaluate(() => { window.preparationCalls.length = 0; });
     await page.click(`#${mode}MatrixBtn`);
     await page.waitForSelector('#matrixTableWrap table');
     const counts = await page.evaluate(() => {
-      const matrixCalls = [...window.preparationCalls.values()];
-      return { contexts: matrixCalls.length, calls: matrixCalls[0].length,
-        distinct: new Set(matrixCalls[0]).size };
+      const messages = window.preparationCalls;
+      const items = messages.flatMap(message => message.items);
+      return { contexts: new Set(messages.map(message => message.context)).size,
+        calls: items.length,
+        distinct: new Set(items.map(item => item.side + ':' + JSON.stringify(item.state))).size };
     });
     expect(counts.contexts).toBe(1);
     expect(counts.calls).toBe(2 * (MATRIX_ROSTER_LIMIT + 1));
@@ -331,7 +317,6 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     const source = matrixWorkerSource;
     matrixWorkerBlobUrl = null;
     matrixWorkerSource = () => source() + `
-      dosPrepareUnit = () => { throw new Error('Worker must not prepare units'); };
       const query = portResolvePrepared;
       portResolvePrepared = function(pair) {
         if (!Object.isFrozen(pair.a) || !Object.isFrozen(pair.b)) throw new Error('Mutable preparation');
@@ -344,11 +329,12 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     window.Worker = class extends NativeWorker {
       postMessage(message) {
         if (message.type === 'initialize') preparations.push(message.preparations);
-        else dispatchKeys.push(Object.keys(message));
+        else if (message.start !== undefined) dispatchKeys.push(Object.keys(message));
         super.postMessage(message);
       }
     };
     const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), 'melee');
+    discardMatrixWorkers();
     window.Worker = NativeWorker;
     matrixWorkerSource = source;
     matrixWorkerBlobUrl = null;
@@ -633,7 +619,7 @@ test('stored matrix elemental selections migrate independently and preserve disa
 test('matrix cell batches retain identities out of order and reject failed transport', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
-    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 });
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 3 });
     const version = document.getElementById('gameVersion').value;
     unitDatabases[version] = unitDatabases[version].slice(0, 23);
     const NativeWorker = Worker;
@@ -644,6 +630,13 @@ test('matrix cell batches retain identities out of order and reject failed trans
       constructor() { this.initializations = 0; this.batches = []; workers.push(this); }
       terminate() { this.stopped = true; }
       postMessage(message) {
+        if (message.type === 'prepare') {
+          const prepared = message.items.map(item =>
+            dosPrepareUnit(item.state, item.side, message.context));
+          setTimeout(() => this.onmessage({data:{type:'prepared',
+            prepared:dosPreparedTransport(prepared)}}), 0);
+          return;
+        }
         if (message.type === 'initialize') {
           this.initializations++;
           setTimeout(() => this.onmessage({ data: { type: 'ready' } }), 0);
@@ -668,19 +661,20 @@ test('matrix cell batches retain identities out of order and reject failed trans
       const cache = await buildMatrixCache({}, {}, 'melee');
       const cells = cache.rows.flatMap(row => row.cells);
       const firstWorkers = workers.slice();
+      const firstBatches = firstWorkers.flatMap(w => w.batches);
       broken = true;
       let failure;
       try { await buildMatrixCache({}, {}, 'melee'); } catch (error) { failure = error.message; }
       return { identities: cells.every((cell, i) => cell.ratio === i
           && cell.unsupported[0] === 'reason ' + i && cell.note === 'note ' + i),
         arrivals, initializations: firstWorkers.map(w => w.initializations),
-        batches: firstWorkers.flatMap(w => w.batches), total: cells.length,
+        batches: firstBatches, total: cells.length,
         allStopped: workers.every(w => w.stopped), failure };
     } finally { window.Worker = NativeWorker; }
   });
   expect(report.identities).toBe(true);
   expect(report.arrivals[0]).not.toBe(0);
-  expect(report.initializations).toEqual([1, 1]);
+  expect(report.initializations).toEqual([2, 2]);
   expect(report.batches.reduce((sum, b) => sum + b.count, 0)).toBe(report.total);
   expect(report.batches.every(b => Object.keys(b).sort().join(',') === 'count,start')).toBe(true);
   expect(report.allStopped).toBe(true);

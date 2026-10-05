@@ -148,8 +148,8 @@ async function main() {
       const keepTop = (list, entry) => { list.push(entry); list.sort((a, b) => b.ms - a.ms); list.length = Math.min(list.length, 12); };
       const originalSource = matrixWorkerSource;
       matrixWorkerSource = function() {
-        const source = originalSource().replace('matrixWasm = instance.instance.exports;',
-          `matrixWasm = {...instance.instance.exports};
+        const source = originalSource().replace('if (instance) matrixWasm = instance.instance.exports;',
+          `if (instance) { matrixWasm = {...instance.instance.exports};
           for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve']]){
             const value=matrixWasm[key];matrixWasm[key]=(...args)=>{
               const t=performance.now(),result=value(...args),ms=performance.now()-t;
@@ -160,7 +160,7 @@ async function main() {
                 stats.wasmCells++;
               }
               return result;};
-          }`);
+          } }`);
         return 'const profileImportStart = performance.now();\n' + source + `\n
           const profileImportMs = performance.now() - profileImportStart;
           let stats;
@@ -269,6 +269,8 @@ async function main() {
           if (window.profile && window.profile.firstWorkerAt === null) window.profile.firstWorkerAt=this.createdAt;
           this.profileIndex = window.profileWorkers.length;
           window.profileWorkers.push(this);
+          this.profileSession = window.profile;
+          this.runFirstMessageAt = this.createdAt;
           this.addEventListener('message', e => {
             const p = window.profile; if (!p || !e.data.profile) return;
             const s = e.data.profile;
@@ -278,14 +280,21 @@ async function main() {
               firstDispatchMs:null,lastResultMs:null};
             if (e.data.type === 'ready') {
               p.workerDeadlineOptions.push(e.data.deadlineMs);
-              p.workerStartupMs.push(performance.now()-this.createdAt);
+              p.workerStartupMs.push(performance.now()-this.runFirstMessageAt);
               p.lastWorkerReadyAt=performance.now();
               p.workerImportMs += s.importMs; p.workerRestoreMs += s.handlerMs;
               p.nativeStartupMs += s.nativeStartupMs;
-              w.startupMs=performance.now()-this.createdAt;
+              w.startupMs=performance.now()-this.runFirstMessageAt;
               w.readyAtMs=performance.now()-p.start;
               return;
             }
+            if (e.data.type === 'prepared') {
+              w.preparationMs = (w.preparationMs || 0) + s.handlerMs;
+              p.workerPreparationMs += s.handlerMs;
+              p.lastPreparationAt = performance.now();
+              return;
+            }
+            if (p.firstBatchMs === null) p.firstBatchMs = performance.now()-p.start;
             w.queryMs+=s.queryMs;
             w.exactSuccessMs+=s.exactSuccessMs;
             w.exactAbortedMs+=s.exactAbortedMs;
@@ -334,6 +343,13 @@ async function main() {
           });
         }
         postMessage(message) {
+          if (this.profileSession !== window.profile) {
+            this.profileSession = window.profile;
+            this.profileIndex = window.profileWorkers.length;
+            window.profileWorkers.push(this);
+            this.runFirstMessageAt = performance.now();
+          }
+          if (window.profile?.firstWorkerAt === null) window.profile.firstWorkerAt=performance.now();
           const start = this.sentAt = performance.now(); super.postMessage(message);
           if (window.profile) {
             if (message.start !== undefined) {
@@ -373,6 +389,7 @@ async function main() {
           exactUnsupportedMs:0,exactUnsupportedCells:0,unsupportedCells:0,refusedCells:0,
           workerCells:0, batchesDone:0, completedCells:0,
           workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0,
+          workerPreparationMs:0, firstBatchMs:null,
           workerStartupMs:[],workerDeadlineOptions:[],
           slowResolution:[], cellTimings:[], workerSampleMs:0, wasmStartupMs:0,nativeStartupMs:0,
           wasmCells:0,wasmMemoryBytes:0,wasmAllocatedBytes:0,
@@ -408,7 +425,7 @@ async function main() {
           : p.displayTiming.firstResultMs + p.buildStart - p.start;
         p.completeUsableMs = p.displayTiming.completeMs === null ? null
           : p.displayTiming.completeMs + p.buildStart - p.start;
-        p.preparationMs = p.firstWorkerAt-p.buildStart;
+        p.preparationMs = (p.lastPreparationAt || p.firstWorkerAt)-p.buildStart;
         p.workerStartupElapsedMs = p.lastWorkerReadyAt-p.firstWorkerAt;
         p.buildMs = p.buildEnd-p.buildStart;
         p.mainOtherMs = p.totalMs-p.buildMs-p.renderMs;

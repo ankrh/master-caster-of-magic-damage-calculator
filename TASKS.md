@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.5. Category: other. |
 | 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634.5 and F635. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -149,16 +148,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F635 — Persistent, core-based matrix workers
-
-*Category: other. Needs F634.5.* Reuse workers across matrix calculations and prepare independent
-units in parallel in JavaScript, without porting unit preparation to WASM. Replace the fixed
-melee/ranged worker counts with a simple policy starting at `max(1, hardwareConcurrency - 1)`
-and use a common dynamic work queue where compact transport permits it. Preserve cancellation,
-fresh-input behavior and matrix results; measure startup, first-result and complete-matrix time
-on the available host and report limits of the core-count heuristic rather than tuning separate
-counts to one machine.
 
 ### F629 — End-to-end optimization and deadline retuning
 
