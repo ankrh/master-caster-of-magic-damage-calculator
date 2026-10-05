@@ -59,3 +59,22 @@ The MoM 1.31 matrix runs a C/WebAssembly port of the click admission and attack-
 beside their JavaScript port, for matrix speed. This duplicate is deliberate. The JavaScript port
 is the reference: a disagreement is a defect in the native port unless the JavaScript port is
 shown wrong against the binary. A permanent suite in `TESTS.md` checks that the two agree.
+
+Document: TESTS.md
+Section: new section after 13. dos-derivation-tools
+Change: addition
+Text:
+## 14. matrix-native-parity
+
+- Command: `node tools/matrix_native_parity.js`; `--js-deadline none` compares every cell
+  (about 15 minutes).
+- Only it can fail: the matrix's native MoM 1.31 module disagreeing with the JavaScript port the
+  card runs. Over every MoM 1.31 matrix workload (`MATRIX_WORKLOADS` in
+  `tools/matrix_node_harness.js`), it runs the shipped matrix headlessly with no exact deadline
+  and, for each cell whose prepared rows are supported, compares the native cell with
+  `portResolvePrepared` and `resolveCombat` on the same rows: click support, refusal and its note,
+  exchange and its note, both remaining-HP caps, and both mean damages within 1e-9 relative. A cell
+  whose JavaScript resolution exceeds the 1000 ms per-cell deadline is listed and not compared.
+- Run it with `--js-deadline none` for a change to the native module or its JavaScript boundary,
+  and for a change to the JavaScript click, attack-call or resolution port that can move a matrix
+  cell.
