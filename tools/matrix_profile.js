@@ -39,6 +39,32 @@ const deadline = process.env.MATRIX_PROFILE_DEADLINE_MS;
 if (deadline !== undefined && deadline !== 'exact' && (!Number.isFinite(Number(deadline)) || Number(deadline) < 0)) throw Error('Invalid deadline');
 if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid MATRIX_PROFILE_TIMEOUT_MS');
 
+// The served matrix worker handler, timing the native pair and solve calls into the worker's
+// `stats` (declared by the profiled worker source) and recording the cell in flight.
+function profiledWorkerHandler(text) {
+  const patch = (source, target, replacement) => {
+    if (source.split(target).length !== 2) throw new Error(`Profile patch target not found once: ${target}`);
+    return source.replace(target, replacement);
+  };
+  return patch(patch(text, 'if (instance) matrixWasm = instance.instance.exports;',
+    `if (instance) { matrixWasm = {...instance.instance.exports};
+          for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve']]){
+            const value=matrixWasm[key];matrixWasm[key]=(...args)=>{
+              const t=performance.now(),result=value(...args),ms=performance.now()-t;
+              stats[name+'Ms']+=ms;stats[name+'Calls']++;
+              if(name==='nativePair' && ${retainCells}) stats.cellTimings.push({
+                cell:stats.currentCell,queryMs:ms,resolveMs:null,supported:result===0});
+              if(name==='nativeSolve'){
+                const kind=result?'Aborted':'Success';
+                stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
+                stats.wasmCells++;
+                stats.top.push({cell:stats.currentCell,ms});
+                stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
+              }
+              return result;};
+          } }`), 'const cell = start + index;', 'const cell = start + index; stats.currentCell = cell;');
+}
+
 async function main() {
   const server = http.createServer((req, res) => {
     const filename = path.resolve(root, '.' + decodeURIComponent(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0]));
@@ -48,6 +74,7 @@ async function main() {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', filename.endsWith('.js') ? 'application/javascript' : filename.endsWith('.css') ? 'text/css' : 'text/html');
       if (batchSize && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString().replace(/const MATRIX_CELL_BATCH_SIZE = \d+;/, 'const MATRIX_CELL_BATCH_SIZE = ' + Number(batchSize) + ';'));
+      if (filename.endsWith(path.sep + 'ui_matrix_worker.js')) data = Buffer.from(profiledWorkerHandler(data.toString()));
       if (process.env.MATRIX_PROFILE_DEDUP === '0' && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString()
         .replace('attackers.map(row => sharePreparedFields(row.prepared))', 'attackers.map(row => row.prepared)')
         .replace('defenders.map(row => sharePreparedFields(row.prepared))', 'defenders.map(row => row.prepared)'));
@@ -137,25 +164,9 @@ async function main() {
       }
       const keepTop = (list, entry) => { list.push(entry); list.sort((a, b) => b.ms - a.ms); list.length = Math.min(list.length, 12); };
       const originalSource = matrixWorkerSource;
+      // The handler file itself is patched as the server serves it (`profiledWorkerHandler`).
       matrixWorkerSource = function() {
-        const source = originalSource().replace('if (instance) matrixWasm = instance.instance.exports;',
-          `if (instance) { matrixWasm = {...instance.instance.exports};
-          for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve']]){
-            const value=matrixWasm[key];matrixWasm[key]=(...args)=>{
-              const t=performance.now(),result=value(...args),ms=performance.now()-t;
-              stats[name+'Ms']+=ms;stats[name+'Calls']++;
-              if(name==='nativePair' && ${retainCells}) stats.cellTimings.push({
-                cell:stats.currentCell,queryMs:ms,resolveMs:null,supported:result===0});
-              if(name==='nativeSolve'){
-                const kind=result?'Aborted':'Success';
-                stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
-                stats.wasmCells++;
-                stats.top.push({cell:stats.currentCell,ms});
-                stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
-              }
-              return result;};
-          } }`).replace('const cell = start + index;',
-          'const cell = start + index; stats.currentCell = cell;');
+        const source = originalSource();
         return 'const profileImportStart = performance.now();\n' + source + `\n
           const profileImportMs = performance.now() - profileImportStart;
           let stats;

@@ -8,7 +8,7 @@
 //
 // The click, attack-call and combat-resolution logic exists twice: the JavaScript port the card
 // runs (`portResolvePrepared`, `resolveCombat`) and the C port the matrix runs
-// (`tools/matrix_wasm_frontier_state.c`). This check runs the shipped matrix headlessly with no
+// (`native/matrix.c`). This check runs the shipped matrix headlessly with no
 // exact deadline (`tools/matrix_node_harness.js`) and, for every cell whose two prepared rows are
 // supported, compares the native output with the JavaScript port's on the same prepared rows:
 // - the JavaScript click is supported wherever the native pair ran;

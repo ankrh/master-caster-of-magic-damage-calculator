@@ -1,6 +1,6 @@
 // INSTRUMENT: C/WebAssembly versus JavaScript sampling timings; read by solver-study maintainers.
 'use strict';
-// WASM_CC names clang or zig (zig cc is selected automatically). Build products go to OS temp.
+// WASM_CC names Zig, as tools/build_native.js requires. Build products go to OS temp.
 // WASM_FAST_MATH=1 enables the optional fast-math comparison build.
 // node tools/solver_wasm_study.js bench [samples=20000] [rounds=5]
 // node tools/solver_wasm_study.js <case> [samples=100000] [seed=1]
@@ -9,27 +9,16 @@
 // solver_rng_study.js selects experimental RNG/layout builds. No runtime edits.
 // O3 + LTO inline the phase helpers; SIMD vectorizes individual dice, not sample distributions.
 const fs = require('fs'), os = require('os'), path = require('path');
-const {performance} = require('perf_hooks');
-const {spawnSync} = require('child_process');
+const {SAMPLER_DEFINES,samplerFlags,compile} = require('./build_native');
 function pack(prepared) {
   return require('vm').runInThisContext('packCombatSample')(prepared);
 }
 
-function build({fastMath=process.env.WASM_FAST_MATH==='1',defines={RNG:3,BINOMIAL:2,BIN_MIN_N:8},simd=true}={}) {
-  const compiler = process.env.WASM_CC || 'clang';
+// Builds native/sampler.c with the shipped flags (tools/build_native.js); the defaults are the
+// shipped variant.
+function build({fastMath=process.env.WASM_FAST_MATH==='1',defines=SAMPLER_DEFINES,simd=true}={}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'solver-wasm-'));
-  const output = path.join(directory,'sampler.wasm');
-  const args = [...(/^zig(?:\.exe)?$/i.test(path.basename(compiler)) ? ['cc'] : []),
-    '-target','wasm32-freestanding','-O3','-flto',...(simd?['-msimd128']:['-fno-vectorize','-fno-slp-vectorize']),...(fastMath?['-ffast-math']:[]),
-    ...Object.entries(defines).map(([k,v])=>`-D${k}=${v}`),
-    '-nostdlib','-fno-stack-protector',
-    '-Wl,--no-entry','-Wl,--export=__heap_base','-Wl,--export-memory','-Wl,-z,stack-size=65536',
-    path.join(__dirname,'solver_wasm_study.c'),'-o',output];
-  const start = performance.now();
-  const compilation = spawnSync(compiler,args,{encoding:'utf8',windowsHide:true});
-  if (compilation.error || compilation.status !== 0)
-    throw new Error('Set WASM_CC to a C compiler with wasm32 support. ' + (compilation.error?.message || compilation.stderr));
-  return {output,compiler,args,fastMath,buildMs:performance.now()-start};
+  return {...compile('native/sampler.c',samplerFlags({defines,simd,fastMath}),'sampler.wasm',directory),fastMath};
 }
 async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
   const compilation = wasmPath ? {output:wasmPath} : build({fastMath,...buildOptions});

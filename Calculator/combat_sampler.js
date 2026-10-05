@@ -1,4 +1,4 @@
-// Matrix sampling of complete native clicks. The C kernel is built by tools/build_combat_sampler.js.
+// Matrix sampling of complete native clicks. The C kernel is native/sampler.c, built by tools/build_native.js.
 function prepareCombatSample(click, card, runtime = {dosClickIsRanged, dosClickContext, dosHitChance, dosBlockChance, dosTouchParams}) {
   if (!click.supported) throw new Error(JSON.stringify(click.unsupported));
   const ranged = runtime.dosClickIsRanged(click.a);

@@ -142,8 +142,10 @@ function loadMatrixRealm(version, { workers } = {}) {
     if (realm.version !== version) throw new Error('Matrix harness: one version per process');
     return realm;
   }
-  const { core, page } = calculatorSources();
-  const coreScripts = core.map(file => ({ src: pathToFileURL(path.join(repoRoot, file)).href }));
+  const { core, page, worker } = calculatorSources();
+  const scripts = files => files.map(file => ({ src: pathToFileURL(path.join(repoRoot, file)).href }));
+  const scopes = new Map([['script[data-scope="core"]', scripts(core)],
+    ['script[data-scope="worker"]', scripts(worker)]]);
   const elements = new Map([
     ['gameVersion', { value: version, selectedOptions: [{ textContent: version }] }],
     ['aUnit', { value: 'custom' }],
@@ -154,8 +156,8 @@ function loadMatrixRealm(version, { workers } = {}) {
     baseURI,
     getElementById: id => elements.get(id) || null,
     querySelectorAll: selector => {
-      if (selector !== 'script[data-scope="core"]') throw new Error(`Matrix harness: unstubbed selector ${selector}`);
-      return coreScripts;
+      if (!scopes.has(selector)) throw new Error(`Matrix harness: unstubbed selector ${selector}`);
+      return scopes.get(selector);
     },
   });
   defineGlobal('window', globalThis);

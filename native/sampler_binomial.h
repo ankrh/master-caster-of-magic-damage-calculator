@@ -1,8 +1,8 @@
-// INSTRUMENT: finite-precision binomial sampling in the isolated Wasm experiment; read by solver-study maintainers.
+// Binomial dice counts for the matrix sampler (native/sampler.c), selected by BINOMIAL.
 // BINOMIAL=1: inverse CDF; 2: Walker/Vose alias lookup. BIN_MIN_N leaves shorter batches per-die.
 // Only count() is replaced. Sequential Life Steal, Blur and combat transitions stay in the shared sampler.
 // Tables use the binomial law at threshold/512, not a normal/Poisson approximation.
-// Uniforms have 53 bits; double table rounding and discrete-uniform error are measured by the JS instrument.
+// Uniforms have 53 bits; double table rounding and discrete-uniform error are measured by tools/solver_binomial_study.js.
 #ifndef BIN_MIN_N
 #define BIN_MIN_N 0
 #endif

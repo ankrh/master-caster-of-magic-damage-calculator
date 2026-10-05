@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.2 | **F637** | Move the native C sources into `native/`, split by layer, one reproducible build for both WASM modules, worker handler in a real file. Category: other. |
-| 10.3 | **F638** | Typed native pipeline on engine routines, with production-only exports. Needs F637. Category: other. |
+| 10.3 | **F638** | Typed native pipeline on engine routines, with production-only exports. Category: other. |
 | 10.4 | **F639** | Dense fixed-layout native transport from one field list, fail-loud at packing. Needs F638. Category: other. |
 | 10.5 | **F640** | Native solver cleanup: phase parameters as arguments, one row driver, C-owned arena and buffers, named statuses. Needs F639. Category: other. |
 | 10.6 | **F641** | Native sampler in the same module, fed by the native plan. Needs F640. Category: other. |
@@ -153,7 +152,7 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### Native matrix structure (F637–F641)
+### Native matrix structure (F638–F641)
 
 Approved 2026-10-05 by the user in conversation. Elegance first; performance follows in F630.
 Each row preserves every matrix result: the native per-cell output (status, admission words,
@@ -162,17 +161,9 @@ caps, means, refusal and exchange notes) is identical before and after, checked 
 the sampler joins the native module; the click/attack-call JS and C ports are kept as a
 stated duplicate guarded by a permanent parity check (proposed in `PROPOSALS.md`).
 
-#### F637 — Native source layout and build
-
-*Category: other.* Move `tools/matrix_wasm_frontier_state.c` and the shipped
-sampler source (`tools/solver_wasm_study.c` and its headers) into `native/`, split by layer
-(boundary, admission and attack calls, plan, frontier, terminal, sampler). One build script
-produces both shipped modules reproducibly, with a `--check` mode; record the compiler
-version it needs. Move the matrix worker handler out of its template string into a page file.
-
 #### F638 — Typed engine-routine pipeline
 
-*Category: other. Needs F637.* Replace the layered int-array result buffers and positional
+*Category: other.* Replace the layered int-array result buffers and positional
 offsets with typed structs, organised as the engine routines (`Combat_Click_Grid_Square`,
 `Battle_Unit_Attack`, `BU_AttackTarget`, `BU_ProcessAttack`, `BU_CauseFear`, Wall of Fire)
 with one plan builder. Export only what production calls.

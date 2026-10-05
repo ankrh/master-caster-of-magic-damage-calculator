@@ -57,7 +57,7 @@ const GRAMMAR_DOC = 'Reference docs/CAS citation grammar.md';
 // inside F227's own body as the evidence for the item. Rewriting any of those would falsify the
 // record. A citation-bearing file matching neither list is an error, so a new home for citations
 // has to be classified before it can hide one.
-const IN_SCOPE = ['Calculator/', 'Reference docs/', 'Unit rosters/', 'tests/', 'tools/',
+const IN_SCOPE = ['Calculator/', 'native/', 'Reference docs/', 'Unit rosters/', 'tests/', 'tools/',
   'CLAUDE.md', 'AGENTS.md', 'AGENT_WORKFLOW.md', 'TESTS.md', 'index.html'];
 const OUT_OF_SCOPE = new Map([
   ['.reviews/', 'task scratch and review records; not a home for authoritative citations'],

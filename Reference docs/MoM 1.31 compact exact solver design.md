@@ -1,7 +1,7 @@
 # MoM 1.31 compact exact solver design
 
 This began as the F624 prototype design for matrix `outputMode: 'means'`. The
-native matrix module (`tools/matrix_wasm_frontier_state.c`) implements the frontier
+native matrix module (`native/matrix.c`) implements the frontier
 for MoM 1.31 matrix cells; `resolveCombat` remains the reference, and
 `tools/matrix_native_parity.js` compares the two. Full card distributions and hover
 chains continue through the reference path. The study sections below measured a
@@ -120,7 +120,7 @@ pair and preserves its deterministic seed and approximation indicator.
 application, first-strike figures and signed-word helpers; `Calculator/dos_run.js`
 owns the native Life Steal record transition. `Calculator/combat_state.js` owns
 pending category booking and click-damage history. The sampler's
-`tools/solver_wasm_study.c` is a separate numeric port. Before sharing transition
+`native/sampler.c` is a separate numeric port. Before sharing transition
 logic, isolate the pure operations and compare their complete record outputs and
 support gaps with the existing port and sampler. A WASM prototype may translate
 those operations, with the JavaScript port as its behavior reference. Keep

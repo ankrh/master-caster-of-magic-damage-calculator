@@ -43,8 +43,8 @@ function readManifest() {
   const entries = [];
   for (const [, file, attributes] of html.matchAll(SCRIPT_TAG)) {
     const scope = /\bdata-scope="([^"]*)"/.exec(attributes);
-    if (!scope || (scope[1] !== 'core' && scope[1] !== 'page')) {
-      throw new Error(`calculatorSources: ${file} needs data-scope="core" or data-scope="page" in index.html`);
+    if (!scope || !['core', 'page', 'worker'].includes(scope[1])) {
+      throw new Error(`calculatorSources: ${file} needs data-scope="core", "page" or "worker" in index.html`);
     }
     entries.push({ file, scope: scope[1] });
   }
@@ -68,6 +68,8 @@ function readManifest() {
     all: entries.map(entry => entry.file),
     core: select(entry => entry.scope === 'core'),
     page: select(entry => entry.scope === 'page'),
+    // Loaded only by the matrix worker, after the core sources; the page does not execute it.
+    worker: select(entry => entry.scope === 'worker'),
   };
 }
 

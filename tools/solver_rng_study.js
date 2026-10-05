@@ -1,6 +1,6 @@
 // INSTRUMENT: RNG/layout throughput and agreement measurements; read by solver-study maintainers.
 'use strict';
-// WASM_CC=<clang or zig> node tools/solver_rng_study.js [node|browser|quality] [samples=30000] [rounds=5] [filter]
+// WASM_CC=<Zig> node tools/solver_rng_study.js [node|browser|quality] [samples=30000] [rounds=5] [filter]
 // JSONL measurements go to stdout. Build products stay in OS temp. No production solver is changed.
 // RNG_BUILD_LOG=<previous JSONL> reuses that run's binaries, even if sources changed: for
 // reproducing diagnostics on a measured artifact only. Omit it to measure the current source.

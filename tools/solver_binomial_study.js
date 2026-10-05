@@ -1,6 +1,6 @@
 // INSTRUMENT: per-die versus binomial combat sampling; read by solver-study maintainers.
 'use strict';
-// WASM_CC=<clang or zig> node tools/solver_binomial_study.js [bench|browser|quality] [samples=100000] [rounds=7]
+// WASM_CC=<Zig> node tools/solver_binomial_study.js [bench|browser|quality] [samples=100000] [rounds=7]
 // BIN_BUILD_LOG=<previous JSONL> reuses that run's measured binaries. Omit it to rebuild current sources.
 // Bench/browser cover the five RNG-study cases. Quality also covers its tractable Life Steal case.
 // No production sources change. The experiment replaces only independent same-threshold counts.

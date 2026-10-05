@@ -61,7 +61,7 @@ const excludedJavaScript = new Map([
   ['Calculator/test_tree.js', 'preset browser grouping tree'],
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
   ['Calculator/engine.js', 'generic probability and damage-distribution math'],
-  ['Calculator/combat_sampler_kernel.js', 'generated Wasm bytes; tools/build_combat_sampler.js builds the shared C sampling kernel'],
+  ['Calculator/combat_sampler_kernel.js', 'generated Wasm bytes; tools/build_native.js builds native/sampler.c'],
   ['Calculator/dos_matrix_native_abi.js', 'numeric transport of already prepared native records; no stat formulas'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
   ['Calculator/steps.js', 'engine versions and their named sets'],
@@ -84,6 +84,7 @@ const excludedJavaScript = new Map([
   ['Calculator/ui_state.js', 'UI state, presets, and share payloads'],
   ['Calculator/ui_matrix_properties.js', 'UI matrix property drawer state'],
   ['Calculator/ui_matrix.js', 'UI matrix view rendering and export'],
+  ['Calculator/ui_matrix_worker.js', 'UI matrix worker message handler'],
 ]);
 const allowedImplementationRoots = [
   'Reference docs/DOS reconstructed/',

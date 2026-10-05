@@ -1,5 +1,5 @@
-// Shared RNG/dice kernels for the matrix sampler and solver-study variants.
-// Algorithm and seed references are listed in solver_rng_study.js. This header shares
+// RNG/dice kernels for the matrix sampler (native/sampler.c) and its instrument variants.
+// Algorithm and seed references are listed in tools/solver_rng_study.js. This header shares
 // the combat implementation across variants; it is never in index.html's manifest.
 #ifndef RNG
 #define RNG 0
@@ -243,7 +243,7 @@ INLINE int dice_count(Random *r,int n,int threshold) {
   return successes;
 }
 #if BINOMIAL
-#include "solver_binomial_study.h"
+#include "sampler_binomial.h"
 #else
 #define count dice_count
 #endif

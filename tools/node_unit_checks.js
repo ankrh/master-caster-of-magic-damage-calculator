@@ -53,8 +53,8 @@ function runSourceManifestChecks() {
   assert(sources.core.length > 0, 'The manifest lists at least one data-scope="core" source');
   assert(sources.page.length > 0, 'The manifest lists at least one data-scope="page" source');
   assertEqual(new Set(sources.all).size, sources.all.length, 'No source is listed twice in index.html');
-  assertSameKeyList([...sources.all].sort(), [...sources.core, ...sources.page].sort(),
-    'Every listed source is either core or page');
+  assertSameKeyList([...sources.all].sort(), [...sources.core, ...sources.page, ...sources.worker].sort(),
+    'Every listed source is core, page or worker');
   for (const file of sources.all) {
     assert(fs.existsSync(path.join(repoRoot, ...file.split('/'))), `Manifest source ${file} exists on disk`);
   }

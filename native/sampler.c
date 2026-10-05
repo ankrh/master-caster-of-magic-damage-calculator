@@ -1,5 +1,7 @@
-// Shared C/Wasm sampling kernel; tools/build_combat_sampler.js produces the static calculator asset.
-// tools/solver_wasm_study.js builds instrument variants from this same source.
+// The matrix sampler: complete clicks sampled with the game's dice, shipped as the base64 bytes in
+// Calculator/combat_sampler_kernel.js and built by tools/build_native.js. The RNG, PACK, LANES,
+// BUFFER, BINOMIAL and COVERAGE defines select variants; tools/build_native.js states the shipped
+// ones, and tools/solver_wasm_study.js builds the instrument variants from this same source.
 // Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
 // Sequencing follows combat_state.js applySimultaneousPair/applyFsBlockHaste/NoHaste;
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
@@ -19,7 +21,7 @@ typedef struct {
 } Plan;
 typedef struct { Side a,b; Plan melee,counter,thrown,aGaze,bGaze,volley; Area wall; i64 hasThrown,firstStrike,fear,refused,hasAGaze,hasBGaze,ranged; } Input;
 typedef struct { i64 damage[3], healing, drain; } Outcome;
-#include "solver_rng_study.h"
+#include "sampler_rng.h"
 // count() has an int32 dice ABI; validate before narrowing the wide phase plan.
 INLINE int sample_count(Random *r,i64 n,i64 threshold) {
   if(n<0 || n>2147483647 || threshold<0 || threshold>512)__builtin_trap();
