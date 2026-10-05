@@ -1,5 +1,4 @@
-// Numeric input and isolated MoM 1.31 native click context and plan seed.
-// The page still resolves pairs and constructs full plans in JS.
+// Numeric input for the MoM 1.31 native matrix matchup and compact plan.
 'use strict';
 
 const DOS_NATIVE_ABI_VERSION = 1;
@@ -189,8 +188,8 @@ function dosNativeAbiTransport(aRows, bRows, context, wasm) {
     contextPointer, unitPointers, bytes: nextPointer - wasm.abi_heap_base() };
 }
 
-// Field order consumed by the candidate native click query. The F634.1 packed
-// rows remain the source: the index table only resolves their schema names.
+// Field order consumed by native click admission. The packed rows remain the
+// source: the index table only resolves their schema names.
 const DOS_NATIVE_CLICK_FIELDS = Object.freeze([
   'battle.status', 'battle.controller_idx', 'battle.movement_points',
   'battle.ranged_type', 'battle.ranged', 'battle.melee', 'battle.Move_Flags',
@@ -245,9 +244,7 @@ function dosNativeMatchPair(wasm, transport, indexPointer, attackerRow, defender
   return Array.from(new Int32Array(wasm.memory.buffer, wasm.admit_match_result_ptr(), 17));
 }
 
-// First compact-plan boundary: the exact frontier's initial record and click-local
-// flags come directly from the prepared native rows. Later attack-call parameters
-// still require the native query port and are deliberately absent from this result.
+// The frontier's initial record and click-local flags come from prepared native rows.
 const DOS_NATIVE_PLAN_FIELDS = Object.freeze([
   ...Array.from({ length: 3 }, (_, i) => `battle.damage[${i}]`),
   'battle.front_figure_damage', 'battle.Cur_Figures', 'battle.Extra_Hits',

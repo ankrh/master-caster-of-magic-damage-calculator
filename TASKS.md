@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
 | 9.2.5 | **F634.5** | Review and consolidate the finished native matchup/plan implementation. Needs F634.4. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.5. Category: other. |
 | 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634.5 and F635. Category: other. |
@@ -151,15 +150,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.4 — Native matrix integration and parity
-
-*Category: other. Needs F634.3d.* Route MoM 1.31 matrix workers through native pair admission, plan
-construction and exact means. Preserve unsupported/refused reasons, sampled fallback, cancellation
-and custom-card behavior; leave browser and UI as JavaScript hosts. Compare complete supported
-matrices and targeted cases with the prior query/solver, then measure per-cell JavaScript/WASM
-boundary cost, memory and elapsed full-matrix time. Remove obsolete matrix-only query work after
-parity, while retaining the non-matrix traced route.
 
 ### F634.5 — Native structure review and consolidation
 

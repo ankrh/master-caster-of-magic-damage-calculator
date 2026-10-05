@@ -290,7 +290,8 @@ const MATRIX_CELL_BATCH_SIZE = 256;
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
 // their numbers and return the engine's explanation for the cell tooltip.
 const MATRIX_WORKER_HANDLER = `
-let preparations, opts, matrixWasm;
+let preparations, opts, matrixWasm, nativeTransport, nativeClickMap, nativePlanMap,
+  nativeSpecialMap, nativeInputEnd;
 self.onmessage = function(e) {
   if (e.data.type === 'initialize') {
     preparations = dosRestorePreparedTransport(e.data.preparations);
@@ -302,6 +303,19 @@ self.onmessage = function(e) {
     }).then(bytes => WebAssembly.instantiate(bytes,
       {env:{frontier_clock_now:()=>performance.now()}})).then(instance => {
       matrixWasm = instance.instance.exports;
+      if (opts.version === 'mom_1.31') {
+        const attackers = preparations.attackers;
+        const defenders = preparations.defenders;
+        const supported = [...attackers, ...defenders].find(row => row.supported);
+        if (supported) {
+          nativeTransport = dosNativeAbiTransport(attackers, defenders,
+            supported.context, matrixWasm);
+          nativeClickMap = dosNativeClickIndexTable(nativeTransport, matrixWasm);
+          nativePlanMap = dosNativePlanIndexTable(nativeTransport, matrixWasm);
+          nativeSpecialMap = dosNativeSpecialCallIndexTable(nativeTransport, matrixWasm);
+          nativeInputEnd = nativeSpecialMap + DOS_NATIVE_SPECIAL_CALL_FIELDS.length * 8;
+        }
+      }
       self.postMessage({ type: 'ready', wasmLoaded: true,
         deadlineMs:opts.exactTimeoutMs });
     }).catch(error => {
@@ -318,9 +332,65 @@ self.onmessage = function(e) {
   const refused = new Array(count).fill(false);
   const ratios = Array.from({ length: count }, (_, index) => {
     const cell = start + index;
+    const attackerIndex = Math.floor(cell / opts.totalDefenders);
+    const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
+    const attacker = preparations.attackers[attackerIndex];
+    const defender = preparations.defenders[defenderIndex];
+    if (matrixWasm && nativeTransport && opts.version === 'mom_1.31'
+        && attacker.supported && defender.supported) {
+      const status = matrixWasm.native_plan_pair(
+        nativeTransport.unitPointers.a[attackerIndex],
+        nativeTransport.unitPointers.b[defenderIndex],
+        nativeTransport.contextPointer, nativeClickMap, nativeSpecialMap,
+        nativePlanMap, nativeInputEnd);
+      if (status < 0) throw new Error('Native plan rejected valid prepared rows');
+      if (status === 0) {
+        const ranged = !!matrixWasm.native_plan_flag_get(0);
+        const aRemHP = matrixWasm.native_plan_cap_get(0);
+        const bRemHP = matrixWasm.native_plan_cap_get(1);
+        if (ranged !== isRanged) {
+          const admission = dosNativeAdmission(matrixWasm, nativeTransport,
+            nativeClickMap, attackerIndex, defenderIndex,
+            preparations.attackers, preparations.defenders);
+          const site = admission.click.site;
+          const why = DOS_EXCHANGE_DECIDED[site];
+          if (!why) throw new Error('Native exchange has no reason for '+site);
+          notes[index] = 'The engine makes this a '+(ranged?'ranged':'melee')+
+            ' attack, not the player: Battle_Unit_Attack ('+dosSiteAddress(site)+
+            ') chooses it because '+why+'.';
+        }
+        const deadline = opts.exactTimeoutMs === undefined ? -1
+          : performance.now() + opts.exactTimeoutMs;
+        const solveStatus = matrixWasm.native_plan_solve(deadline);
+        if (solveStatus === 0) {
+          const meanA = matrixWasm.frontier_terminal_mean_get(0);
+          const meanB = matrixWasm.frontier_terminal_mean_get(1);
+          const pctB = bRemHP > 0 ? meanB / bRemHP : 0;
+          if (isRanged) return pctB;
+          const pctA = aRemHP > 0 ? meanA / aRemHP : 0;
+          return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
+        }
+        if (solveStatus !== 1 && solveStatus !== 5)
+          throw new Error('Unexpected native solve status '+solveStatus);
+        // An aborted exact cell needs the ordinary pair view for the unchanged
+        // 100,000-sample fallback and its refusal/exchange explanation.
+        const pair = portResolvePrepared({a:attacker,b:defender},{matrixMeans:true});
+        if (!pair.supported) throw new Error('Native plan admitted an unsupported pair');
+        const prepared = prepareCombatSample(pair, null);
+        const result = sampleCombatMeans(pair.a,pair.b,undefined,100000,prepared);
+        sampled[index] = true;
+        const cause = solveStatus === 1 ? 'used its memory budget' : 'reached its time limit';
+        notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '+cause+'. Rare outcomes may be missed.'].filter(Boolean).join(' ');
+        const pctB = result.bRemHP > 0 ? result.meanDmgToB / result.bRemHP : 0;
+        if (isRanged) return pctB;
+        const pctA = result.aRemHP > 0 ? result.meanDmgToA / result.aRemHP : 0;
+        return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
+      }
+      // Semantic refusal retains the port's public explanation and zero result.
+    }
     const pair = portResolvePrepared({
-      a: preparations.attackers[Math.floor(cell / opts.totalDefenders)],
-      b: preparations.defenders[cell % opts.totalDefenders - opts.defenderOffset],
+      a: attacker,
+      b: defender,
     }, { matrixMeans: true });
     if (!pair.supported) {
       reasons[index] = pair.unsupported;
@@ -333,22 +403,9 @@ self.onmessage = function(e) {
     const plan = compileCompactFrontierPlan(pair.a, pair.b, opts.version);
     let result;
     if (plan.tag === 'frontier') {
-      if (matrixWasm && opts.version === 'mom_1.31') {
-        try {
-          const deadline = opts.exactTimeoutMs === undefined ? -1
-            : performance.now() + opts.exactTimeoutMs;
-          const native = wasmFrontierMeans(plan, matrixWasm, deadline);
-          result = {tag:'exact', meanDmgToA:native.means[0],
-            meanDmgToB:native.means[1], aRemHP:plan.caps[0], bRemHP:plan.caps[1]};
-        } catch (error) {
-          if (!error.wasmResourceFailure && !error.wasmDeadline) throw error;
-          result = {tag:'aborted', reason:error.wasmDeadline?'deadline':'arenaLimit'};
-        }
-      } else {
-        const exactOptions = opts.exactTimeoutMs === undefined ? {}
-          : {deadline:performance.now() + opts.exactTimeoutMs};
-        result = solveCompactFrontier(plan, exactOptions);
-      }
+      const exactOptions = opts.exactTimeoutMs === undefined ? {}
+        : {deadline:performance.now() + opts.exactTimeoutMs};
+      result = solveCompactFrontier(plan, exactOptions);
     } else if (plan.tag === 'refused') {
       refused[index] = true;
       result = {meanDmgToA:0, meanDmgToB:0,
@@ -399,8 +456,7 @@ self.onmessage = function(e) {
 function matrixWorkerSource() {
   const urls = [...document.querySelectorAll('script[data-scope="core"]')].map(script => script.src);
   if (!urls.length) throw new Error('matrixWorkerSource: no core <script> tags in index.html');
-  const adapter = new URL('Calculator/combat_wasm_frontier.js', document.baseURI).href;
-  return `importScripts(${[...urls,adapter].map(url => JSON.stringify(url)).join(', ')});\n${MATRIX_WORKER_HANDLER}`;
+  return `importScripts(${urls.map(url => JSON.stringify(url)).join(', ')});\n${MATRIX_WORKER_HANDLER}`;
 }
 
 // A cell the port does not execute has no ratio; the sort keys and means read the numbered
