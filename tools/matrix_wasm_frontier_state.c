@@ -478,7 +478,7 @@ enum { SC_WORDS=39 };
 static int32_t sc_result[SC_WORDS];
 // Phase projection uses numerators over Random(10)'s 512 equiprobable words.
 // This boundary is deliberately separate from the traced JavaScript click.
-enum { PH_WORDS=32 };
+enum { PH_WORDS=35 };
 static int32_t ph_result[PH_WORDS];
 static int ph_chance(int threshold,int greater){
   int count=0;
@@ -631,6 +631,11 @@ int32_t phase_call_pair(int32_t attacker,int32_t defender,int32_t context,
     ph_result[29]=s[17];ph_result[30]=s[18];
   }
   ph_result[31]=delivers&&s[36];
+  // Area damage uses Fireball's fixed hit chance and the spell's own block
+  // roll. The enclosing attack's strength exit suppresses Immolation booking.
+  ph_result[32]=s[13]&&!s[14]&&delivers&&!s[17]?ph_chance(8,0):0;
+  ph_result[33]=s[13]&&!s[14]&&delivers&&!s[17]?ph_chance(8-s[16],0):0;
+  ph_result[34]=s[13]&&!s[14]&&delivers;
   return 0;
 }
 
@@ -673,6 +678,11 @@ int32_t phase_fear_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
 // Check_Wall_Of_Fire_Attack's Fireball continuation. Presence is the native
 // click's wall-crossing gate; the spell then applies its own immunity gates.
 static int32_t sc_wall[8];
+static int32_t ph_wall[12];
+__attribute__((export_name("phase_wall_result_ptr")))
+int32_t phase_wall_result_ptr(void){return (int32_t)(uintptr_t)ph_wall;}
+__attribute__((export_name("phase_wall_word_count")))
+int32_t phase_wall_word_count(void){return 12;}
 __attribute__((export_name("special_wall_result_ptr")))
 int32_t special_wall_result_ptr(void){return (int32_t)(uintptr_t)sc_wall;}
 __attribute__((export_name("special_wall_pair")))
@@ -694,6 +704,18 @@ int32_t special_wall_pair(int32_t attacker,int32_t context,int32_t click_map_ptr
   sc_wall[6]=!!(ench&0x80000000u);
   sc_wall[7]=!!(sc_wall[3]&0x10);
   (void)click_map_ptr;
+  return 0;
+}
+
+__attribute__((export_name("phase_wall_pair")))
+int32_t phase_wall_pair(int32_t attacker,int32_t context,int32_t click_map_ptr,
+                        int32_t special_map_ptr){
+  special_wall_pair(attacker,context,click_map_ptr,special_map_ptr);
+  for(int i=0;i<8;i++)ph_wall[i]=sc_wall[i];
+  ph_wall[8]=sc_wall[0]&&!sc_wall[1];
+  ph_wall[9]=ph_wall[8]&&!sc_wall[7]?ph_chance(8,0):0;
+  ph_wall[10]=ph_wall[8]&&!sc_wall[7]?ph_chance(8-sc_wall[5],0):0;
+  ph_wall[11]=sc_wall[0]; // Wall of Fire applies damage to the attacker's record.
   return 0;
 }
 

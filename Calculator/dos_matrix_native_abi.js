@@ -402,12 +402,17 @@ function dosNativePhaseMatch(wasm, transport, clickIndexPointer, specialIndexPoi
     [b, a, 0, 1, bx, by, ax, ay],
   ];
   const count = wasm.phase_call_word_count();
-  if (count !== 32) throw new Error('Native phase descriptor version mismatch');
+  if (count !== 35 || wasm.phase_wall_word_count() !== 12)
+    throw new Error('Native phase descriptor version mismatch');
   if (calls.mask) wasm.phase_fear_pair(a, b, transport.contextPointer,
     specialIndexPointer, Number(!!click[2]));
   const fear = calls.mask ? Array.from(new Int32Array(wasm.memory.buffer,
     wasm.phase_fear_result_ptr(), 4)) : [0, 0, 0, 0];
-  return { mask: calls.mask, fear, wall: calls.wall,
+  wasm.phase_wall_pair(a, transport.contextPointer, clickIndexPointer,
+    specialIndexPointer);
+  const wall = Array.from(new Int32Array(wasm.memory.buffer,
+    wasm.phase_wall_result_ptr(), 12));
+  return { mask: calls.mask, fear, wall,
     phases: slots.map((slot, index) => {
       if (!(calls.mask & (1 << index))) return null;
       wasm.phase_call_pair(...slot.slice(0, 2), transport.contextPointer,

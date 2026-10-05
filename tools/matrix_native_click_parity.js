@@ -70,6 +70,22 @@ async function main(){
           if(mismatches.length<12)mismatches.push({ai,bi,phaseFearDifference:fearDifference,
             expected:fearExpected,actual:native.fear,rawFear:[pair.a.dos.fear,pair.b.dos.fear],
             ranged:pair.a.dos.exchange?.ranged});}
+        const wall=pair.a.dos.wallOfFire;
+        const liveWall=wall&&!wall.exit;
+        const wallExpected=[Number(!!wall),wall?.exit
+          ?wall.exit.startsWith('Righteousness')?1:2:0,
+          liveWall?wall.attack_strength:0,liveWall?wall.attack_flags:0,
+          liveWall?wall.defense:0,liveWall?wall.to_block:0,
+          Number(!!(liveWall&&wall.invulnerability)),
+          Number(!!(liveWall&&wall.automatic)),Number(!!liveWall),
+          liveWall&&!wall.automatic?numer(dosHitChance(0)):0,
+          liveWall&&!wall.automatic?numer(dosBlockChance(wall.to_block)):0,
+          Number(!!wall)];
+        const wallDifference=wallExpected.findIndex((value,i)=>value!==native.wall[i]);
+        phaseCompared++;
+        if(wallDifference>=0){phaseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,phaseWallDifference:wallDifference,
+            expected:wallExpected,actual:native.wall,wall});}
         const slots=[pair.a.dos.calls.ranged,pair.a.dos.calls.shared,
           pair.b.dos.calls.shared,pair.a.dos.calls.melee,pair.b.dos.calls.melee];
         for(let slot=0;slot<slots.length;slot++){
@@ -107,7 +123,12 @@ async function main(){
             Number(!!(imm&&!imm.exit&&imm.automatic)),
             Number(!!(imm&&!imm.exit&&imm.invulnerability)),
             Number(!!(dosCallDelivers(call)&&call.riders?.some(entry=>
-              entry.key==='lifeSteal'&&entry.heals)))];
+              entry.key==='lifeSteal'&&entry.heals))),
+            imm&&!imm.exit&&dosCallDelivers(call)&&!imm.automatic
+              ?numer(dosHitChance(0)):0,
+            imm&&!imm.exit&&dosCallDelivers(call)&&!imm.automatic
+              ?numer(dosBlockChance(imm.to_block)):0,
+            Number(!!(imm&&!imm.exit&&dosCallDelivers(call)))];
           const difference=expected.findIndex((value,i)=>value!==got[i]);
           phaseCompared++;
           if(difference>=0){phaseMismatchCount++;
