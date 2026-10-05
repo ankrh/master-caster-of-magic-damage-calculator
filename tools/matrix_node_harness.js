@@ -1,9 +1,10 @@
 'use strict';
 
 // Runs the shipped matrix pipeline headlessly: `buildMatrixCache` (`Calculator/ui_matrix.js`) and
-// the worker source it builds, with each matrix worker on a `worker_threads` thread. Used by
-// `tools/matrix_native_digest.js` and `tools/matrix_native_parity.js`.
-// Read by whoever runs or changes those two tools.
+// the worker source it builds, with each matrix worker on a `worker_threads` thread, over the
+// matrix workloads below. Used by `tools/matrix_native_digest.js` and
+// `tools/matrix_native_parity.js`; `tools/matrix_profile.js` reads the core workloads.
+// Read by whoever runs or changes those tools.
 //
 // The process's own realm loads index.html's core sources and every page source but `ui.js` (the
 // one with top-level DOM work), so the matrix rows, globals and options come from the page's own
@@ -23,15 +24,40 @@ const { pathToFileURL, fileURLToPath } = require('url');
 const { Worker: ThreadWorker } = require('worker_threads');
 const { calculatorSources, repoRoot } = require('./calculator_sources');
 
-// The matrix workloads, as enchantment keys per side, and the distance the ranged matrix shoots
-// at. `tools/matrix_profile.js` measures the same workloads in Chrome.
+// A workload is the matrix property rows it marks, `{ key, value }` per box (`a`, `b`, `global`),
+// keyed as `matrixPropertyDef` (`Calculator/ui_matrix_properties.js`) keys them. The core
+// workloads are the default run of both tools; `tools/matrix_profile.js` measures them in Chrome.
+// RANGED_DISTANCE is the distance the ranged matrix shoots at where a workload states none.
+const mark = (key, value = true) => Object.freeze({ key, value });
+const workload = ({ a = [], b = [], global = [], modes = ['melee', 'ranged'] }) =>
+  Object.freeze({ a: Object.freeze(a), b: Object.freeze(b), global: Object.freeze(global),
+    modes: Object.freeze(modes) });
 const MATRIX_WORKLOADS = Object.freeze({
-  default: { a: [], b: [] },
-  bless: { a: ['bless'], b: ['bless'] },
-  haste: { a: ['haste'], b: ['haste'] },
-  mixed: { a: ['haste', 'flameBlade'], b: ['bless', 'stoneSkin'] },
+  default: workload({}),
+  bless: workload({ a: [mark('bless')], b: [mark('bless')] }),
+  haste: workload({ a: [mark('haste')], b: [mark('haste')] }),
+  mixed: workload({ a: [mark('haste'), mark('flameBlade')], b: [mark('bless'), mark('stoneSkin')] }),
+  blur: workload({ a: [mark('blur')], b: [mark('blur')] }),
 });
 const RANGED_DISTANCE = 2;
+
+// The value classes the sweep states for each number control, which no control definition
+// carries, from the control's definition and the page's constants. A number control the version
+// offers and this table lacks halts the sweep.
+// - damageTaken: damage within a first figure, damage that removes figures of most units, and
+//   damage that leaves only the larger units standing. A unit it leaves no figure is unsupported
+//   at preparation, so no larger class reaches the native module.
+// - the received bonuses: both bounds and the smallest step either side of 0.
+// - rangedDist: adjacent (1); the first -1 to-hit of BU_ProcessAttack's distance / 3 penalty (3)
+//   and the first -2, which Long Range caps at -1 (6; `native/attack_calls.c`); the last
+//   open-square distance, which lies on the other axis (21), and the first no square pair
+//   realizes (22; `dosOpenSquarePair`). RANGED_DISTANCE is the default.
+const SWEEP_NUMBER_VALUES = Object.freeze({
+  damageTaken: () => [1, 5, 20],
+  enchantment_resistanceToAll: ({ def }) => [def.min, -1, 1, def.max],
+  enchantment_holyBonus: ({ def }) => [def.min, -1, 1, def.max],
+  rangedDist: () => [1, 3, 6, 21, 22],
+});
 
 const THREAD_BOOTSTRAP = `
 const { parentPort, workerData } = require('worker_threads');
@@ -219,7 +245,10 @@ function loadMatrixRealm(version, { workers } = {}) {
   }
   const setters = vm.runInThisContext(`({
     setPropertyState: state => { matrixPropertyState = state; },
+    setMode: mode => { activeMatrixMode = mode; },
     workerPool: () => matrixWorkerPool,
+    // Script-scope constants, which this module's scope cannot name.
+    constants: () => ({ DOS_REQUEST_ORDER, CITY_STATING_GLOBALS, MATRIX_GLOBAL_DEFS }),
   })`);
   loadUnitDatabase(version);
   populateUnitDropdown('aUnit', unitDatabases[version]);
@@ -235,22 +264,148 @@ function loadMatrixRealm(version, { workers } = {}) {
   return realm;
 }
 
+// The matrix candidates of `box` under `mode`, as the page's property search offers them.
+function offeredKeys(setters, box, mode) {
+  setters.setMode(mode);
+  try { return matrixPropertyCandidates(box).map(candidate => candidate.key); }
+  finally { setters.setMode('melee'); }
+}
+
+// The values the sweep states for a control: every value but the off one, or for a number
+// control its SWEEP_NUMBER_VALUES classes.
+function sweepValues(def, constants) {
+  if (def.type === 'bool') return [true];
+  if (def.type === 'select') return def.options.slice(1).map(([value]) => value);
+  const classes = SWEEP_NUMBER_VALUES[def.key];
+  if (!classes) throw new Error(`Matrix harness: number control ${def.key} has no sweep values`);
+  return classes({ def, ...constants });
+}
+
+// The sweep: one workload per value of every control the version's matrix offers, derived from the
+// page's own property lists (`matrixPropertyCandidates`, `MATRIX_GLOBAL_DEFS`).
+// - A unit control is marked on both cards, except a debuff (`DOS_REQUEST_ORDER`), which the
+//   enemy casts: it is marked on card A alone and, separately, on card B alone, so neither side's
+//   curse hides the other's (an attacker in Black Sleep makes no attack, so a Black Sleep on both
+//   cards would never reach the defender's).
+// - A global is marked alone. A city position means something only in a stated city, so each
+//   city statement (each value of a `CITY_STATING_GLOBALS` control) runs with every pair of
+//   positions; a `shownWhen` global (the Strategic defender) runs at each value it can take,
+//   with every city statement and pair.
+// - A workload naming a ranged-only global runs in ranged mode only.
+const matrixSweeps = new Map();
+function matrixSweepWorkloads(version) {
+  if (matrixSweeps.has(version)) return matrixSweeps.get(version);
+  const { setters } = loadMatrixRealm(version);
+  const constants = setters.constants();
+  const { DOS_REQUEST_ORDER, CITY_STATING_GLOBALS, MATRIX_GLOBAL_DEFS } = constants;
+  const order = DOS_REQUEST_ORDER[version];
+  if (!order) throw new Error(`Matrix harness: no request order for ${version}`);
+  const sweep = {};
+  const add = (name, rows) => {
+    if (sweep[name] || MATRIX_WORKLOADS[name]) throw new Error(`Matrix harness: workload ${name} twice`);
+    const modes = rows.global && rows.global.some(row => matrixPropertyDef('global', row.key).rangedOnly)
+      ? ['ranged'] : ['melee', 'ranged'];
+    sweep[name] = workload({ ...rows, modes });
+  };
+  const label = (key, value) => value === true ? key : `${key}=${value}`;
+  const sideKeys = offeredKeys(setters, 'a', 'melee');
+  if (JSON.stringify(offeredKeys(setters, 'b', 'melee')) !== JSON.stringify(sideKeys)) {
+    throw new Error('Matrix harness: the attacker and defender lists offer different controls');
+  }
+  const positions = matrixPropertyDef('a', 'cityPosition').options.map(([value]) => value);
+  for (const key of sideKeys) {
+    if (key === 'cityPosition') continue;
+    const def = matrixPropertyDef('a', key);
+    const debuff = !!def.abil && order.debuffs.includes(def.abil.calcKey);
+    for (const value of sweepValues(def, constants)) {
+      if (debuff) {
+        add(`a.${label(key, value)}`, { a: [mark(key, value)] });
+        add(`b.${label(key, value)}`, { b: [mark(key, value)] });
+      } else add(`ab.${label(key, value)}`, { a: [mark(key, value)], b: [mark(key, value)] });
+    }
+  }
+  const globalKeys = [...new Set([...offeredKeys(setters, 'global', 'melee'),
+    ...offeredKeys(setters, 'global', 'ranged')])];
+  const cityStatements = [];
+  for (const key of globalKeys) {
+    const def = matrixPropertyDef('global', key);
+    for (const value of sweepValues(def, constants)) {
+      if (key in CITY_STATING_GLOBALS) cityStatements.push(mark(key, value));
+      else add(`global.${label(key, value)}`, { global: [mark(key, value)] });
+    }
+  }
+  const dependents = MATRIX_GLOBAL_DEFS.filter(def => def.shownWhen
+    && globalEnchantmentAllowedForVersion(def.key, version));
+  const variants = [[], ...dependents.flatMap(def => sweepValues(def, constants).map(value => [mark(def.key, value)]))];
+  for (const variant of variants) for (const statement of cityStatements) {
+    for (const a of positions) for (const b of positions) {
+      const name = ['city', ...variant.map(row => label(row.key, row.value)),
+        label(statement.key, statement.value), `${a}-${b}`].join('.');
+      add(name, { a: [mark('cityPosition', a)], b: [mark('cityPosition', b)],
+        global: [statement, ...variant] });
+    }
+  }
+  const frozen = Object.freeze(sweep);
+  matrixSweeps.set(version, frozen);
+  return frozen;
+}
+
+// The workload `name`: a core one, or one of the version's sweep.
+function matrixWorkload(version, name) {
+  const found = MATRIX_WORKLOADS[name] || matrixSweepWorkloads(version)[name];
+  if (!found) throw new Error(`Matrix harness: unknown workload ${name}`);
+  return found;
+}
+
+// The `mode:name` runs a tool's command line selects: `--workloads mode:name,...`, or the core
+// workloads in each of their modes, followed with `--sweep` by the sweep's.
+function matrixWorkloadRuns(version, argv) {
+  const index = argv.indexOf('--workloads');
+  const sweep = argv.includes('--sweep');
+  const runs = workloads => Object.entries(workloads)
+    .flatMap(([name, marked]) => marked.modes.map(mode => `${mode}:${name}`));
+  if (index >= 0 && sweep) throw new Error('--sweep and --workloads exclude each other');
+  if (index >= 0 && argv[index + 1] === undefined) throw new Error('--workloads needs a value');
+  const selected = index >= 0 ? argv[index + 1].split(',')
+    : runs(MATRIX_WORKLOADS).concat(sweep ? runs(matrixSweepWorkloads(version)) : []);
+  for (const run of selected) {
+    const [mode, name] = run.split(':');
+    if (!matrixWorkload(version, name).modes.includes(mode)) throw new Error(`Unknown workload ${run}`);
+  }
+  return selected;
+}
+
 // One full matrix run. `deadlineMs` is the per-cell exact deadline: undefined keeps the page's
-// own default, null runs every cell exactly.
+// own default, null runs every cell exactly. Each row the workload marks must be one the matrix
+// offers the version in `mode`, at a value its control offers.
 async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers } = {}) {
   if (!['melee', 'ranged'].includes(mode)) throw new Error(`Matrix harness: unknown mode ${mode}`);
-  const effects = MATRIX_WORKLOADS[settings];
-  if (!effects) throw new Error(`Matrix harness: unknown workload ${settings}`);
   const { trace, setters } = loadMatrixRealm(version, { workers });
+  const marked = matrixWorkload(version, settings);
+  if (!marked.modes.includes(mode)) throw new Error(`Matrix harness: workload ${settings} has no ${mode} run`);
   const state = { a: [], b: [], global: [], _seeded: true };
-  if (mode === 'ranged') state.global.push({ key: 'rangedDist', enabled: true, value: RANGED_DISTANCE });
-  for (const side of ['a', 'b']) for (const key of effects[side]) {
-    const def = abilityUiDefs().find(d => d.source === 'enchantment' && d.key === key);
-    if (!def) throw new Error(`Matrix harness: no enchantment definition for ${key}`);
-    state[side].push({ key: def.uiKey, enabled: true, value: true });
+  for (const box of ['a', 'b', 'global']) {
+    const offered = new Set(offeredKeys(setters, box, mode));
+    for (const { key, value } of marked[box]) {
+      const def = matrixPropertyDef(box, key);
+      if (!def || !(offered.has(key) || def.shownWhen && globalEnchantmentAllowedForVersion(key, version))) {
+        throw new Error(`Matrix harness: ${settings} marks ${box} ${key}, which the ${version} ${mode} matrix does not offer`);
+      }
+      state[box].push({ key, enabled: true, value });
+    }
   }
+  if (mode === 'ranged' && !state.global.some(row => row.key === 'rangedDist')) {
+    state.global.push({ key: 'rangedDist', enabled: true, value: RANGED_DISTANCE });
+  }
+  assertMatrixValuesOffered(state, `Matrix harness workload ${settings}`);
   if (deadlineMs !== undefined && deadlineMs !== null) state.exactTimeoutMs = deadlineMs;
   setters.setPropertyState(state);
+  for (const row of state.global) {
+    const def = matrixPropertyDef('global', row.key);
+    if (def.shownWhen && !def.shownWhen()) {
+      throw new Error(`Matrix harness: ${settings} marks ${row.key} where the matrix does not show it`);
+    }
+  }
   const options = matrixCombatOptions;
   if (deadlineMs === null) {
     globalThis.matrixCombatOptions = matrixMode => {
@@ -312,4 +467,5 @@ function closeMatrixRealm() {
   if (realm) discardMatrixWorkers();
 }
 
-module.exports = { MATRIX_WORKLOADS, RANGED_DISTANCE, runMatrixWorkload, jsMeans, closeMatrixRealm };
+module.exports = { MATRIX_WORKLOADS, RANGED_DISTANCE, matrixWorkloadRuns, runMatrixWorkload, jsMeans,
+  closeMatrixRealm };

@@ -118,14 +118,12 @@ async function main() {
       document.getElementById('gameVersion').value = 'mom_1.31';
       document.getElementById('gameVersion').dispatchEvent(new Event('change'));
       ensureMatrixPropertyStateLoaded();
-      if (mode === 'ranged') {
-        matrixPropertyState.global = matrixPropertyState.global.filter(row => row.key !== 'rangedDist');
-        matrixPropertyState.global.push({ key: 'rangedDist', enabled: true, value: rangedDistance });
-      }
-      for (const side of ['a', 'b']) for (const key of effects[side]) {
-        const def = abilityUiDefs().find(d => d.source === 'enchantment' && d.key === key);
-        if (!def) throw new Error('No enchantment definition for ' + key);
-        matrixPropertyState[side].push({ key: def.uiKey, enabled: true, value: true });
+      const marked = mode === 'ranged' && !effects.global.some(row => row.key === 'rangedDist')
+        ? { ...effects, global: [...effects.global, { key: 'rangedDist', value: rangedDistance }] } : effects;
+      for (const box of ['a', 'b', 'global']) for (const { key, value } of marked[box]) {
+        if (!matrixPropertyDef(box, key)) throw new Error(`No matrix property ${box} ${key}`);
+        matrixPropertyState[box] = matrixPropertyState[box].filter(row => row.key !== key);
+        matrixPropertyState[box].push({ key, enabled: true, value });
       }
       window.profile = null;
       // Optional counterfactual: apply the shipped name predicate before pairing. This is

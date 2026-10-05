@@ -2,9 +2,10 @@
 // (Proposed as a permanent suite; until its TESTS.md entry exists this header schedules it.)
 //
 // The MoM 1.31 matrix's native path against the JavaScript engine port, cell by cell.
-// Run: node tools/matrix_native_parity.js [--workloads melee:default,...] [--js-deadline <ms>|none]
-// The default runs every workload in MATRIX_WORKLOADS (tools/matrix_node_harness.js), melee and
-// ranged, with a 1000 ms JavaScript deadline per cell; `--js-deadline none` compares every cell.
+// Run: node tools/matrix_native_parity.js [--sweep | --workloads melee:default,...] [--js-deadline <ms>|none]
+// The default runs the core workloads (MATRIX_WORKLOADS, tools/matrix_node_harness.js) in each of
+// their modes, with a 1000 ms JavaScript deadline per cell; `--js-deadline none` compares every
+// cell. --sweep adds the sweep of every control the matrix offers (`matrixSweepWorkloads`).
 //
 // The click, attack-call and combat-resolution logic exists twice: the JavaScript port the card
 // runs (`portResolvePrepared`, `resolveCombat`) and the C port the matrix runs
@@ -19,12 +20,11 @@
 // A cell the native solver could not finish exactly, or whose JavaScript resolution exceeds the
 // per-cell deadline, is not compared; such cells are listed and counted, and do not fail the run.
 'use strict';
-const { MATRIX_WORKLOADS, runMatrixWorkload, jsMeans, closeMatrixRealm } = require('./matrix_node_harness');
+const { matrixWorkloadRuns, runMatrixWorkload, jsMeans, closeMatrixRealm } = require('./matrix_node_harness');
 
 // Independent exact computations differ only by floating-point summation order.
 const MEAN_TOLERANCE = 1e-9;
-const DEFAULT_WORKLOADS = Object.keys(MATRIX_WORKLOADS)
-  .flatMap(settings => ['melee', 'ranged'].map(mode => mode + ':' + settings));
+const VERSION = 'mom_1.31';
 const DEFAULT_JS_DEADLINE_MS = 1000;
 
 function argument(name, fallback) {
@@ -73,7 +73,7 @@ function compareCell(cell, js, ranged) {
 }
 
 async function main() {
-  const workloads = argument('--workloads', DEFAULT_WORKLOADS.join(',')).split(',');
+  const workloads = matrixWorkloadRuns(VERSION, process.argv);
   const deadlineText = argument('--js-deadline', String(DEFAULT_JS_DEADLINE_MS));
   const jsDeadlineMs = deadlineText === 'none' ? null : Number(deadlineText);
   if (jsDeadlineMs !== null && !(jsDeadlineMs > 0)) throw new Error('Invalid --js-deadline');
@@ -81,9 +81,8 @@ async function main() {
   try {
     for (const workload of workloads) {
       const [mode, settings] = workload.split(':');
-      if (!['melee', 'ranged'].includes(mode) || !MATRIX_WORKLOADS[settings]) throw new Error(`Unknown workload ${workload}`);
       const start = Date.now();
-      const run = await runMatrixWorkload('mom_1.31', mode, settings, { deadlineMs: null });
+      const run = await runMatrixWorkload(VERSION, mode, settings, { deadlineMs: null });
       const compared = run.cells.filter(cell => cell.native);
       const results = await jsMeans(compared.map(cell => cell.index), { deadlineMs: jsDeadlineMs });
       if (results.length !== compared.length) throw new Error('JS results do not cover the compared cells');
