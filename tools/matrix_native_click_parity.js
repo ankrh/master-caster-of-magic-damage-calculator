@@ -1,4 +1,4 @@
-// INSTRUMENT: F634 developers compare candidate WASM click, plan seed and attack calls with the JS oracle.
+// INSTRUMENT: F634 developers compare candidate WASM click, attack calls and phase fields with the JS oracle.
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path');
 const {chromium}=require('playwright');
@@ -54,7 +54,67 @@ async function main(){
       const sites=DOS_NATIVE_CLICK_SITES;
       const mismatches=[],targeted=[];let compared=0,skipped=0,queryMs=0,nativeMs=0,
         mismatchCount=0,seedCompared=0,seedMismatchCount=0,
-        baseCompared=0,baseMismatchCount=0,specialCompared=0,specialMismatchCount=0;
+        baseCompared=0,baseMismatchCount=0,specialCompared=0,specialMismatchCount=0,
+        phaseCompared=0,phaseMismatchCount=0;
+      const comparePhase=(pair,t,clickIndex,index,ai,bi)=>{
+        if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
+        const native=dosNativePhaseMatch(wasm,t,clickIndex,index,ai,bi);
+        const numer=p=>Math.round(p*512);
+        const context=dosClickContext(pair.a,pair.b,!!pair.a.dos.exchange?.ranged,false);
+        const fearExpected=pair.a.dos.exchange?.ranged?[0,0,0,0]:[
+          Number(!!context.aFear),Number(!!context.bFear),
+          numer(context.bPFear),numer(context.aPFear)];
+        const fearDifference=fearExpected.findIndex((value,i)=>value!==native.fear[i]);
+        phaseCompared++;
+        if(fearDifference>=0){phaseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,phaseFearDifference:fearDifference,
+            expected:fearExpected,actual:native.fear,rawFear:[pair.a.dos.fear,pair.b.dos.fear],
+            ranged:pair.a.dos.exchange?.ranged});}
+        const slots=[pair.a.dos.calls.ranged,pair.a.dos.calls.shared,
+          pair.b.dos.calls.shared,pair.a.dos.calls.melee,pair.b.dos.calls.melee];
+        for(let slot=0;slot<slots.length;slot++){
+          const call=slots[slot],got=native.phases[slot];
+          if(!call||!got){if(!!call!==!!got){phaseMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,slot,phasePresence:true});}continue;}
+          const touch=dosTouchParams(call,false);
+          const gaze=call.gazeKills?dosGazeKillParams(call,false):{
+            stoningActive:call.attack_ranged_type===103||call.attack_ranged_type===104,
+            deathActive:call.attack_ranged_type===104||call.attack_ranged_type===105,
+            stoningReaches:false,stoningFail:0,deathFail:0};
+          const imm=call.immolation;
+          const riderMask=(touch.placed.dispelEvil?1:0)
+            |(touch.placed.stoningTouch?2:0)|(touch.placed.deathTouch?4:0)
+            |(touch.placed.lifeSteal?8:0)|(touch.placed.destruction?16:0)
+            |(touch.placed.poison?32:0);
+          const gazeMask=(gaze.stoningActive?1:0)|(gaze.deathActive?2:0);
+          const gazeReach=(gaze.stoningReaches?1:0)
+            |(call.gazeKills?.some(entry=>entry.key==='deathGaze')?2:0);
+          const expected=[Number(dosCallDelivers(call)),dosCallStrength(call),
+            dosCallDelivers(call)?numer(dosHitChance(call.to_hit)):0,
+            dosCallDelivers(call)?numer(dosBlockChance(call.defender_to_block)):0,
+            dosCallDelivers(call)?Math.max(0,call.defense_special):0,
+            Number(dosCallAutomatic(call)),touch.conventionalKind,touch.poisonKind,
+            touch.poisonStr,numer(touch.poisonFail),numer(touch.stoningFail),
+            numer(touch.deathTouchFail),numer(touch.dispelEvilFail),
+            numer(touch.destructionFail),touch.lifeStealMod??-1,
+            touch.lifeStealRes??-1,riderMask,
+            Number(!!(dosCallDelivers(call)&&call.invulnerability)),
+            dosCallDelivers(call)&&call.blur?numer(mom131RandomFaceChance(10,10)):0,
+            gazeMask,gazeReach,numer(gaze.stoningFail),numer(gaze.deathFail),
+            Number(!!imm),Number(!!imm?.exit),imm&&!imm.exit?imm.attack_strength:0,
+            imm&&!imm.exit?imm.attack_flags:0,imm&&!imm.exit?imm.defense:0,
+            imm&&!imm.exit?imm.to_block:0,
+            Number(!!(imm&&!imm.exit&&imm.automatic)),
+            Number(!!(imm&&!imm.exit&&imm.invulnerability)),
+            Number(!!(dosCallDelivers(call)&&call.riders?.some(entry=>
+              entry.key==='lifeSteal'&&entry.heals)))];
+          const difference=expected.findIndex((value,i)=>value!==got[i]);
+          phaseCompared++;
+          if(difference>=0){phaseMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,slot,phaseDifference:difference,
+              expected:expected[difference],actual:got[difference],call,got});}
+        }
+      };
       const compareSpecial=(pair,t,clickIndex,index,ai,bi)=>{
         if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
         const native=dosNativeSpecialMatchCalls(wasm,t,clickIndex,index,ai,bi);
@@ -198,6 +258,7 @@ async function main(){
         const seed=dosNativePlanSeed(wasm,transport,seedIndices,ai,bi,!!native[2]);
         compareBase(pair,transport,indices,baseIndices,ai,bi);
         compareSpecial(pair,transport,indices,specialIndices,ai,bi);
+        comparePhase(pair,transport,indices,specialIndices,ai,bi);
         const seedDifference=seedMismatch(pair,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -284,6 +345,7 @@ async function main(){
         const seed=dosNativePlanSeed(wasm,t,si,0,0,!!native[2]);
         compareBase(match,t,ti,bci,0,0);
         compareSpecial(match,t,ti,sci,0,0);
+        comparePhase(match,t,ti,sci,0,0);
         const seedDifference=seedMismatch(match,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -358,6 +420,7 @@ async function main(){
       }).length;
       return {setting,mode,compared,skipped,seedCompared,seedMismatchCount,
         baseCompared,baseMismatchCount,specialCompared,specialMismatchCount,
+        phaseCompared,phaseMismatchCount,
         packMs,queryMs,nativeMs,mismatchCount,mismatches,targetedMismatchCount,targeted};
     },{mode:process.argv[2]||'melee',setting:process.argv[3]||'default'});
     console.log(JSON.stringify(result,null,2));

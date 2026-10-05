@@ -476,6 +476,23 @@ enum { SC_ATTRIBS2=BC_FIELD_COUNT, SC_SPEC, SC_POISON, SC_RESIST,
   SC_BLUR_ATTACKER, SC_BLUR_DEFENDER, SC_FIELD_COUNT };
 enum { SC_WORDS=39 };
 static int32_t sc_result[SC_WORDS];
+// Phase projection uses numerators over Random(10)'s 512 equiprobable words.
+// This boundary is deliberately separate from the traced JavaScript click.
+enum { PH_WORDS=32 };
+static int32_t ph_result[PH_WORDS];
+static int ph_chance(int threshold,int greater){
+  int count=0;
+  for(int face=1;face<=10;face++)if(greater?face>threshold:face>=threshold)
+    count+=(512-face)/10+1;
+  return count;
+}
+static int ph_fail(int resistance,int modifier){
+  return ph_chance(resistance+modifier,1);
+}
+__attribute__((export_name("phase_call_result_ptr")))
+int32_t phase_call_result_ptr(void){return (int32_t)(uintptr_t)ph_result;}
+__attribute__((export_name("phase_call_word_count")))
+int32_t phase_call_word_count(void){return PH_WORDS;}
 __attribute__((export_name("special_call_field_count")))
 int32_t special_call_field_count(void){return SC_FIELD_COUNT;}
 __attribute__((export_name("special_call_result_ptr")))
@@ -565,6 +582,58 @@ int32_t special_call_pair(int32_t attacker,int32_t defender,int32_t context,
   return 0;
 }
 
+// Projection of the published BU_ProcessAttack descriptor into the probabilities
+// and gates consumed by the compact phase builder. Null life-steal values use -1.
+__attribute__((export_name("phase_call_pair")))
+int32_t phase_call_pair(int32_t attacker,int32_t defender,int32_t context,
+                        int32_t map_ptr,int32_t mode,int32_t counter,
+                        int32_t ax,int32_t ay,int32_t dx,int32_t dy){
+  special_call_pair(attacker,defender,context,map_ptr,mode,counter,ax,ay,dx,dy);
+  for(int i=0;i<PH_WORDS;i++)ph_result[i]=0;
+  ph_result[14]=ph_result[15]=-1;
+  const int32_t *s=sc_result;
+  int delivers=s[0]==0;
+  ph_result[0]=delivers;
+  ph_result[1]=delivers?(s[26]>=0?s[26]:s[4]):0;
+  ph_result[2]=delivers?(ph_chance(8-s[5],0)
+    +(8-s[5]>10?51:0)):0;
+  ph_result[3]=delivers?ph_chance(8-s[6],0):0;
+  ph_result[4]=delivers?(s[7]>0?s[7]:0):0;
+  ph_result[5]=delivers&&s[26]>=0;
+  ph_result[6]=delivers?s[27]:0;
+  ph_result[7]=(delivers&&(s[21]&32))?s[27]:0;
+  ph_result[8]=delivers?s[28]:0;
+  if(delivers){
+    int mask=s[21];
+    ph_result[9]=(mask&32)?ph_fail(s[33],0):0;
+    ph_result[10]=(mask&2)?ph_fail(s[29],s[23]):0;
+    ph_result[11]=(mask&4)?ph_fail(s[30],s[24]):0;
+    ph_result[12]=(mask&1)?ph_fail(s[31],s[22]):0;
+    ph_result[13]=(mask&16)?ph_fail(s[32],0):0;
+    if(mask&8){
+      ph_result[15]=s[30];
+      if(s[30]+s[25]<10)ph_result[14]=s[25];
+    }
+    ph_result[16]=mask;
+    ph_result[17]=s[34];
+    ph_result[18]=s[35]?ph_chance(10,0):0;
+  }
+  int type=s[10];
+  ph_result[19]=(type==103||type==104?1:0)|(type==104||type==105?2:0);
+  ph_result[20]=s[19];
+  ph_result[21]=(delivers&&(s[19]&1))?ph_fail(s[29],s[20]):0;
+  ph_result[22]=(delivers&&(s[19]&2))?ph_fail(s[30],s[20]):0;
+  ph_result[23]=s[13];
+  ph_result[24]=s[14];
+  if(s[13]&&!s[14]){
+    ph_result[25]=s[38];ph_result[26]=s[37];
+    ph_result[27]=s[15];ph_result[28]=s[16];
+    ph_result[29]=s[17];ph_result[30]=s[18];
+  }
+  ph_result[31]=delivers&&s[36];
+  return 0;
+}
+
 // BU_AttackTarget calls BU_CauseFear in both directions on melee exchanges.
 // Per side: source has Fear, roll reaches target, effective Death resistance.
 static int32_t sc_fear[6];
@@ -586,6 +655,18 @@ int32_t special_fear_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
     out[1]=out[0]&&!(cq_value(target,context,indexes,BC_ATTRIBS)&0x40);
     if(out[1])out[2]=sc_resistance(target,context,indexes,4);
   }
+  return 0;
+}
+static int32_t ph_fear[4];
+__attribute__((export_name("phase_fear_result_ptr")))
+int32_t phase_fear_result_ptr(void){return (int32_t)(uintptr_t)ph_fear;}
+__attribute__((export_name("phase_fear_pair")))
+int32_t phase_fear_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
+                        int32_t ranged){
+  special_fear_pair(a,b,context,map_ptr,ranged);
+  ph_fear[0]=sc_fear[0];ph_fear[1]=sc_fear[3];
+  ph_fear[2]=sc_fear[1]?ph_fail(sc_fear[2],0):0;
+  ph_fear[3]=sc_fear[4]?ph_fail(sc_fear[5],0):0;
   return 0;
 }
 

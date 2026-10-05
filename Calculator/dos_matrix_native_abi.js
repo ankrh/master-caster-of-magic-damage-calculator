@@ -384,6 +384,39 @@ function dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer, specialI
   }) };
 }
 
+// Candidate untraced matrix projection. Probabilities are exact numerators over
+// the 512 Random(10) words; the JavaScript click retains its traced call path.
+function dosNativePhaseMatch(wasm, transport, clickIndexPointer, specialIndexPointer,
+  attackerRow, defenderRow) {
+  const calls = dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer,
+    specialIndexPointer, attackerRow, defenderRow);
+  const click = dosNativeMatchPair(wasm, transport, clickIndexPointer, attackerRow, defenderRow);
+  const a = transport.unitPointers.a[attackerRow];
+  const b = transport.unitPointers.b[defenderRow];
+  const [ax, ay, bx, by] = click.slice(12, 16);
+  const slots = [
+    [a, b, 2, 0, ax, ay, bx, by],
+    [a, b, 1, 0, ax, ay, bx, by],
+    [b, a, 1, 1, bx, by, ax, ay],
+    [a, b, 0, 0, ax, ay, bx, by],
+    [b, a, 0, 1, bx, by, ax, ay],
+  ];
+  const count = wasm.phase_call_word_count();
+  if (count !== 32) throw new Error('Native phase descriptor version mismatch');
+  if (calls.mask) wasm.phase_fear_pair(a, b, transport.contextPointer,
+    specialIndexPointer, Number(!!click[2]));
+  const fear = calls.mask ? Array.from(new Int32Array(wasm.memory.buffer,
+    wasm.phase_fear_result_ptr(), 4)) : [0, 0, 0, 0];
+  return { mask: calls.mask, fear, wall: calls.wall,
+    phases: slots.map((slot, index) => {
+      if (!(calls.mask & (1 << index))) return null;
+      wasm.phase_call_pair(...slot.slice(0, 2), transport.contextPointer,
+        specialIndexPointer, ...slot.slice(2));
+      return Array.from(new Int32Array(wasm.memory.buffer,
+        wasm.phase_call_result_ptr(), count));
+    }) };
+}
+
 const DOS_NATIVE_CLICK_SITES = Object.freeze([
   null, 'Combat_Click_Grid_Square@mom131:0x6D3C1',
   'Combat_Click_Grid_Square@mom131:0x6D1F3',
