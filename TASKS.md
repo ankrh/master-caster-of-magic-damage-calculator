@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c2. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
 | 9.2.5 | **F634.5** | Review and consolidate the finished native matchup/plan implementation. Needs F634.4. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.5. Category: other. |
@@ -152,14 +151,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.3d — Native compact exact plan
-
-*Category: other. Needs F634.3c2.* Construct the compact exact-means plan in WASM from native
-admission and phase parameters, including the existing native seed, without a JavaScript matchup
-or plan query per cell. Compare every plan field and both exact means with the JavaScript
-query/plan and WASM solver on complete supported matrices and targeted mechanism/custom cases.
-Keep matrix routing unchanged until F634.4 and retain non-matrix traced results.
 
 ### F634.4 — Native matrix integration and parity
 

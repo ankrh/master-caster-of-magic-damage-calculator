@@ -50,16 +50,18 @@ globalThis.wasmFrontierMeans=function(plan,wasm,deadline=-1){
     error.wasmDeadline=true;
     throw error;
   }
-  for(const [side,touch,unit] of [[0,D.aTouchMelee,D.a],
-    [1,D.bTouchMelee,D.b]]){
+  const setHeal=(side,touch,unit)=>{
     const active=touch.lifeStealMod!=null,source=unit.dos.healingSource?.battle;
     [source?.Max_Figures||0,source?source.hits-source.Extra_Hits:0,
       active?touch.lifeStealRes+touch.lifeStealMod:0,Number(active)]
       .forEach((value,index)=>wasm.frontier_heal_set(side,index,value));
-  }
+  };
+  setHeal(0,D.aTouchMelee,D.a);
+  setHeal(1,D.bTouchMelee,D.b);
   wasm.frontier_fear_set(Number(D.aFear&&D.bPFear>0),D.bPFear);
   if(plan.ranged){
     const touch=D.aTouchShared;
+    setHeal(0,touch,D.a);
     setAttack(D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,
       D.b,D.bInvulnBonus,D.aHasteRangedRepeat,touch.conventionalKind,
       D.bBlurChance,D.aSharedDoomsB);
@@ -70,6 +72,7 @@ globalThis.wasmFrontierMeans=function(plan,wasm,deadline=-1){
   }else{
     if(D.a.thrownType!=='none'&&D.a.rtb>0){
       const touch=D.aTouchShared;
+      setHeal(0,touch,D.a);
       setAttack(D.a.rtb,D.a.toHitRtb,D.bDefVsAShared,D.bToBlockVsAShared,
         D.b,D.bInvulnBonus,D.aHaste,touch.conventionalKind,
         D.bBlurChance,D.aSharedDoomsB);
@@ -107,6 +110,7 @@ globalThis.wasmFrontierMeans=function(plan,wasm,deadline=-1){
     }
     if(D.hasFirstStrike){
       const touch=D.aTouchMelee;
+      setHeal(0,touch,D.a);
       setAttack(D.a.atk,D.a.toHitMelee,D.bDefVsA,D.bToBlockVsAMelee,
         D.b,D.bInvulnBonus,0,touch.conventionalKind,
         D.bBlurChance,D.aMeleeDoomsB);

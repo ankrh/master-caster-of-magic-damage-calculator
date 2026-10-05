@@ -60,7 +60,7 @@ const TEST_TREE = [
       { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldMeleeNoEffect', 'largeShieldThrown', 'largeShieldArmorPiercing', 'largeShieldFireBreath'] },
       { name: 'Hero starting state', keys: ['heroFixedConstitution131', 'heroConstitutionDemigod131', 'heroRandomConstitution131', 'heroRandomCaster131', 'heroismPredefinedHero131', 'heroEmptyEquipmentMagicWeapon131'] },
       { name: 'Level & Weapon bonuses', keys: ['levelWeaponBonus'] },
-      { name: 'Life steal', keys: ['lifeStealBasic', 'lifeStealDeathImmune', 'lifeStealMagicImmune', 'lifeStealHighRes', 'lifeStealNoMod', 'lifeStealNegativeRes',
+      { name: 'Life steal', keys: ['lifeStealBasic', 'lifeStealRangedMoM131', 'lifeStealDeathImmune', 'lifeStealMagicImmune', 'lifeStealHighRes', 'lifeStealNoMod', 'lifeStealNegativeRes',
         'lifeStealIntegerExtraHitsHasteThrownMoM131', 'lifeStealIntegerHitsMoM131', 'lifeStealIntegerFrontDamageMoM131', 'lifeStealIntegerHitsHasteMoM131',
         'lifeStealIntegerHitsCounterMoM131', 'lifeStealIntegerHitsDeathTouchMoM131',
         'lifeStealIntegerHitsFreshTouchMoM131', 'lifeStealIntegerHitsFreshTouchHasteMoM131',

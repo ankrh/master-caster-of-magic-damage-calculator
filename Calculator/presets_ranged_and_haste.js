@@ -1048,6 +1048,18 @@ definePresets({
     b: { race: 'Barbarian', def:0, res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.586, sdDmgToB: 2.732, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
   },
+  lifeStealRangedMoM131: {
+    desc: 'MoM 1.31 ranged missile Life Steal -3 against Resistance 5. WIZARDS.EXE enumeration checked with tools/mom131_attack_compare.js.',
+    version: V_MOM_131,
+    a: { race:'Barbarian', atk:0, rtbType:'missile', rtb:1, toHitMod:70,
+      hp:10, dosSpecial:{magnitude:3,flags:{stoningTouch:false,deathTouch:false,
+        lifeSteal:true,poison:false,holyBonus:false,resistanceToAll:false}} },
+    b: { race:'Barbarian', def:0,res:5,hp:20 },
+    rangedCheck:true,rangedDist:2,
+    expected:{dmgToA:0,sdDmgToA:0,dmgToB:4.586,sdDmgToB:2.732,
+      healToA:3.586,sdHealToA:2.732,regDmgToB:1,sdRegDmgToB:0,
+      undDmgToB:3.586,sdUndDmgToB:2.732},
+  },
   lifeStealDeathImmune: {
     desc: 'Life Steal vs Death Immunity: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Death Immune — the melee 1 only',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
