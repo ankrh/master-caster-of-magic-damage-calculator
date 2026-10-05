@@ -16,8 +16,11 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.3 | **F634.3** | Move attack-parameter derivation and compact plan construction into WASM. Needs F634.2. Category: other. |
-| 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3. Category: other. |
+| 9.2.3a | **F634.3a** | Port base melee, shared and ranged attack-call parameters to WASM. Needs F634.2. Category: other. |
+| 9.2.3b | **F634.3b** | Port special attack, rider, area and healing call parameters to WASM. Needs F634.3a. Category: other. |
+| 9.2.3c | **F634.3c** | Construct native per-phase click parameters from the attack calls. Needs F634.3b. Category: other. |
+| 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c. Category: other. |
+| 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.4. Category: other. |
 | 10 | **F629** | Optimize measured end-to-end bottlenecks and retune the exact deadline. Needs F628, F631, F632, F633, F634.4 and F635. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
@@ -152,17 +155,40 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### F634.3 — Native attack parameters and compact plan
+### F634.3a — Native base attack calls
 
-*Category: other. Needs F634.2.* Derive MoM 1.31 attack parameters and construct the compact exact
-means plan from the native admitted pair, without a JavaScript matchup or plan query per cell.
-Preserve phase order, healing, rider and refusal semantics. Compare every plan field and exact
-mean against the current JavaScript query/plan and WASM solver on complete supported matrices and
-targeted mechanism/custom cases. Keep non-matrix traced results on their existing path.
+*Category: other. Needs F634.2.* From the native admitted pair and prepared records, derive the
+base melee, shared and ranged `BU_ProcessAttack` call parameters in WASM: attack mode, strength,
+to-hit, defense/block, figure counts and ordinary attack flags. Compare each call descriptor with
+`Calculator/dos_attack.js` over complete supported MoM 1.31 matrices and targeted custom, city,
+first-strike and ranged cases. Leave matrix routing and non-matrix traced results unchanged.
+
+### F634.3b — Native special attack calls
+
+*Category: other. Needs F634.3a.* Extend the native call descriptors with the version's special
+attacks and continuations: thrown, gaze, fear, touch/riders, Immolation, healing and attack-specific
+flags. Compare the complete descriptors and their admission/phase gates against the JavaScript
+port over complete supported matrices and targeted combinations. Leave matrix routing unchanged.
+
+### F634.3c — Native click phase parameters
+
+*Category: other. Needs F634.3b.* Port `dosClickContext`'s per-phase attack, defense, touch, kill,
+area and healing parameter projection to WASM from the native call descriptors. Preserve phase
+order and refusal semantics. Compare every projected field with `Calculator/combat_phases.js`
+over complete supported matrices and targeted mechanism/custom cases; retain the traced JavaScript
+route outside the matrix.
+
+### F634.3d — Native compact exact plan
+
+*Category: other. Needs F634.3c.* Construct the compact exact-means plan in WASM from native
+admission and phase parameters, including the existing native seed, without a JavaScript matchup
+or plan query per cell. Compare every plan field and both exact means with the JavaScript
+query/plan and WASM solver on complete supported matrices and targeted mechanism/custom cases.
+Keep matrix routing unchanged until F634.4 and retain non-matrix traced results.
 
 ### F634.4 — Native matrix integration and parity
 
-*Category: other. Needs F634.3.* Route MoM 1.31 matrix workers through native pair admission, plan
+*Category: other. Needs F634.3d.* Route MoM 1.31 matrix workers through native pair admission, plan
 construction and exact means. Preserve unsupported/refused reasons, sampled fallback, cancellation
 and custom-card behavior; leave browser and UI as JavaScript hosts. Compare complete supported
 matrices and targeted cases with the prior query/solver, then measure per-cell JavaScript/WASM
