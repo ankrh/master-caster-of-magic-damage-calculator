@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.3.1 | **F644** | Native Blur gate reads the defender's controller, not its to-hit. Category: faithfulness. |
-| 10.3.2 | **F645** | Widen the native matrix digest and parity workloads to each enchantment and global condition. Needs F644. Category: other. |
+| 10.3.2 | **F645** | Widen the native matrix digest and parity workloads to each enchantment and global condition. Category: other. |
 | 10.4 | **F639** | Dense fixed-layout native transport from one field list, fail-loud at packing. Needs F645. Category: other. |
 | 10.5 | **F640** | Native solver cleanup: phase parameters as arguments, one row driver, C-owned arena and buffers, named statuses. Needs F639. Category: other. |
 | 10.6 | **F641** | Native sampler in the same module, fed by the native plan. Needs F640. Category: other. |
@@ -164,18 +163,9 @@ caps, means, refusal and exchange notes) is identical before and after, checked 
 the sampler joins the native module; the click/attack-call JS and C ports are kept as a
 stated duplicate guarded by a permanent parity check (proposed in `PROPOSALS.md`).
 
-#### F644 — Native Blur gate
-
-Approved 2026-10-05 by the user in conversation. *Category: faithfulness.* Found in F638: native
-`BU_ProcessAttack`'s Blur side test (`native/attack_calls.c`, the `controller` read beside
-131:0x9A223..0x9A284) reads call-table field `BC_TOHIT` where the JavaScript port reads the
-defender's `controller_idx`. With Blur marked on both sides, 2470 melee cells' native means exceed
-the JavaScript port's; reading the controller agreed on every compared cell in a scratch probe.
-Fix it and confirm against the binary reconstruction which field the engine reads.
-
 #### F645 — Wider native matrix oracle
 
-Approved 2026-10-05 by the user in conversation. *Category: other. Needs F644.* The digest and
+Approved 2026-10-05 by the user in conversation. *Category: other.* The digest and
 parity workloads mark only Bless, Haste, Flame Blade and Stone Skin, so most controls never reach
 the native module. Add workloads marking each MoM 1.31 enchantment and each global condition,
 behind an option on both tools; keep a small core set as the default run. Record a new digest

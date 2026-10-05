@@ -242,9 +242,9 @@ static AttackCall BU_ProcessAttack(const MatrixInput *in,int32_t attacker,int32_
   call.conventional_kind=((call_read(in,attacker,BC_ABILITIES)&0x80)&&!(da&0x20))?1:0;
   call.automatic_damage=(flags&0x10)?((channel&0x10)?strength/2:strength):-1; // 131:0x9A1E6..0x9A1FE
   call.invulnerability=!!(dench&0x80000000u);
-  // Blur (131:0x9A223..0x9A284). The side test reads call-table field 1, the defender's
-  // tohit, where the JavaScript port reads its controller_idx.
-  int32_t controller=call_read(in,defender,BC_TOHIT);
+  // Blur (131:0x9A223..0x9A284). The side test reads the defender's controller_idx
+  // (131:0x9A223, es:[bx+0x35]).
+  int32_t controller=click_read(in,defender,CQ_CONTROLLER);
   int blur=(controller==call_read(in,defender,SC_ATTACK_PLAYER)
       &&call_read(in,defender,SC_BLUR_ATTACKER)>0)
     ||(controller==call_read(in,defender,SC_DEFEND_PLAYER)
