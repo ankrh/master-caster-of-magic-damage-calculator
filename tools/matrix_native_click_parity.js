@@ -1,0 +1,188 @@
+// INSTRUMENT: F634.2 developers compare the candidate WASM click query with the JS oracle.
+'use strict';
+const http=require('http'),fs=require('fs'),path=require('path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((request,response)=>{
+  const url=request.url.split('?')[0];
+  const filename=path.resolve(root,'.'+decodeURIComponent(url==='/'?'/index.html':url));
+  if(!filename.startsWith(root+path.sep)){response.writeHead(403).end();return;}
+  fs.readFile(filename,(error,data)=>{
+    if(error){response.writeHead(404).end();return;}
+    response.setHeader('Content-Type',filename.endsWith('.js')?'application/javascript':
+      filename.endsWith('.wasm')?'application/wasm':'text/html');response.end(data);
+  });
+});
+async function main(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  try{
+    const page=await browser.newPage();
+    await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+    const result=await page.evaluate(async ({mode,setting})=>{
+      document.getElementById('gameVersion').value='mom_1.31';
+      document.getElementById('gameVersion').dispatchEvent(new Event('change'));
+      ensureMatrixPropertyStateLoaded();
+      if(mode==='ranged'){
+        matrixPropertyState.global=matrixPropertyState.global.filter(row=>row.key!=='rangedDist');
+        matrixPropertyState.global.push({key:'rangedDist',enabled:true,value:2});
+      }
+      const effects=setting==='mixed'
+        ?{a:['haste','flameBlade'],b:['bless','stoneSkin']}
+        :{a:setting==='default'?[]:[setting],b:setting==='default'?[]:[setting]};
+      for(const side of ['a','b'])for(const key of effects[side]){
+        const def=abilityUiDefs().find(d=>d.source==='enchantment'&&d.key===key);
+        if(!def)throw Error('Unknown mark '+key);
+        matrixPropertyState[side].push({key:def.uiKey,enabled:true,value:true});
+      }
+      const selectedA=selectedMatrixUnitRow('a'),selectedB=selectedMatrixUnitRow('b');
+      const aCandidates=[...predefinedMatrixUnitRows('a',matrixEnchantmentRows('a')),selectedA];
+      const bCandidates=[...predefinedMatrixUnitRows('b',matrixEnchantmentRows('b')),selectedB];
+      const globals=matrixGlobalsForSide('a',mode,'mom_1.31');
+      const context=dosCreatePreparationContext(selectedA.state,selectedB.state,globals);
+      const aRows=aCandidates.map(row=>dosPrepareUnit(row.state,'a',context));
+      const bRows=bCandidates.map(row=>dosPrepareUnit(row.state,'b',context));
+      const wasm=(await WebAssembly.instantiate(await (await fetch('Calculator/combat_wasm_frontier.wasm')).arrayBuffer(),
+        {env:{frontier_clock_now:()=>performance.now()}})).instance.exports;
+      const packStart=performance.now();
+      const transport=dosNativeAbiTransport(aRows,bRows,context,wasm);
+      const indices=dosNativeClickIndexTable(transport,wasm);
+      const packMs=performance.now()-packStart;
+      const sites=DOS_NATIVE_CLICK_SITES;
+      const mismatches=[],targeted=[];let compared=0,skipped=0,queryMs=0,nativeMs=0,
+        mismatchCount=0;
+      for(let ai=0;ai<aRows.length;ai++)for(let bi=0;bi<bRows.length;bi++){
+        if(!aRows[ai].supported||!bRows[bi].supported){skipped++;continue;}
+        let start=performance.now();
+        const pair=portResolvePrepared({a:aRows[ai],b:bRows[bi]},{matrixMeans:true});
+        queryMs+=performance.now()-start;
+        if(!pair.supported){skipped++;continue;}
+        start=performance.now();
+        const native=dosNativeMatchPair(wasm,transport,indices,ai,bi);
+        nativeMs+=performance.now()-start;
+        if(pair.run.entryRefusal||pair.run.click.positionRefusal){
+          compared++;
+          const expectedStatus=pair.run.entryRefusal?5:4;
+          if(native[0]!==expectedStatus){
+            mismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,
+              expectedStatus,entry:pair.run.entryRefusal,position:pair.run.click.positionRefusal,
+              native});
+          }
+          continue;
+        }
+        const {a,b}=pair.run.squares;
+        const attack=pair.run.attack;
+        const expectedSite=attack.attack?.decided||attack.attack?.refused||attack.stopped;
+        const actualSite=sites[native[1]];
+        const ranged=attack.attack?.ranged_attack===1;
+        const g=pair.run.g;
+        const check=Check_Attack_Ranged(g,0,1);
+        const image=[g.BATTLE_UNIT[0].Image_Effect,g.BATTLE_UNIT[1].Image_Effect];
+        const cell=g.combat_grid[b[1]].cell[b[0]];
+        const rangedGate=pair.a.dos.refusal?.site==='BU_AttackTarget@mom131:0x992EF';
+        const wallOfFire=!!pair.a.dos.wallOfFire;
+        compared++;
+        if(actualSite!==expectedSite||!!native[2]!==ranged
+            ||native[12]!==a[0]||native[13]!==a[1]
+            ||native[14]!==b[0]||native[15]!==b[1]
+            ||native[3]!==check||native[4]!==cell
+            ||native[5]!==image[0]||native[6]!==image[1]
+            ||!!(native[11]&1)!==rangedGate
+            ||!!(native[11]&2)!==wallOfFire){
+          mismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,expectedSite,actualSite,
+            expectedRanged:ranged,check,image,cell,rangedGate,wallOfFire,native});
+        }
+      }
+      for(const name of ['cityWallGateMelee131','hiddenWallCrusher131',
+        'cityWallIntact131','cityWallDamaged131','cityWallInnerSquareMeleeRefused131',
+        'cityWallBothInside131','cityWallStrategicDefenderA131',
+        'waterWalkingRefused131','navalCityRefused131','invisibleRangedRefusedMoM131',
+        'cityWallOfFireFlyingAttacker131','cityWallOfDarknessRanged131',
+        'casterCustomMagicRangedMoM131',
+        'wallOfFireLifeStealHealMoM131']){
+        const fixture=PRESETS[name];
+        if(!fixture)continue;
+        const cards=presetToCardState(name,structuredClone(fixture),
+          {version:'mom_1.31',origin:'authored'});
+        const p=portPrepareCards(cards.a,cards.b,cards.globals);
+        if(!p.a.supported||!p.b.supported){targeted.push({name,prepared:false});continue;}
+        const match=portResolvePrepared(p,{matrixMeans:true});
+        if(!match.supported){targeted.push({name,unsupported:match.unsupported});continue;}
+        const t=dosNativeAbiTransport([p.a],[p.b],p.a.context,wasm);
+        const ti=dosNativeClickIndexTable(t,wasm);
+        const native=dosNativeMatchPair(wasm,t,ti,0,0);
+        const decoded=dosNativeAdmission(wasm,t,ti,0,0,[p.a],[p.b]);
+        if(match.run.entryRefusal||match.run.click.positionRefusal){
+          const expectedStatus=match.run.entryRefusal?5:4;
+          targeted.push({name,expectedStatus,actualStatus:native[0],
+            expectedRefusal:match.a.dos.refusal,
+            actualRefusal:decoded.refusal,
+            entryOrPositionRefusal:match.run.entryRefusal||match.run.click.positionRefusal,
+            native});continue;
+        }
+        const {a,b}=match.run.squares;
+        const attack=match.run.attack;
+        const expectedSite=attack.attack?.decided||attack.attack?.refused||attack.stopped;
+        const g=match.run.g;
+        const expectedCheck=Check_Attack_Ranged(g,0,1);
+        const expectedImages=[g.BATTLE_UNIT[0].Image_Effect,
+          g.BATTLE_UNIT[1].Image_Effect];
+        const expectedCell=g.combat_grid[b[1]].cell[b[0]];
+        const expectedIntactWall=!!Combat_Grid_Cell_Has_City_Wall(g,b[0],b[1]);
+        targeted.push({name,squares:match.run.squares,expectedSite,
+          actualSite:sites[native[1]],expectedRanged:attack.attack?.ranged_attack===1,
+          actualRanged:!!native[2],expectedWallOfFire:!!match.a.dos.wallOfFire,
+          actualWallOfFire:decoded.click.wallOfFire,
+          expectedCheck,expectedImages,expectedCell,expectedIntactWall,
+          expectedRefusal:match.a.dos.refusal,actualRefusal:decoded.refusal,native});
+      }
+      {
+        const name='vortexOnGate131',fixture=PRESETS.cityWallGateMelee131;
+        const cards=presetToCardState(name,structuredClone(fixture),
+          {version:'mom_1.31',origin:'authored'});
+        const prepared=portPrepareCards(cards.a,cards.b,cards.globals);
+        const a={...prepared.a,g:{...prepared.a.g,vortices:[{cgx:8,cgy:12}]}};
+        const p={a,b:prepared.b};
+        const match=portResolvePrepared(p,{matrixMeans:true});
+        const t=dosNativeAbiTransport([a],[p.b],a.context,wasm);
+        const ti=dosNativeClickIndexTable(t,wasm);
+        const native=dosNativeMatchPair(wasm,t,ti,0,0);
+        const attack=match.run.attack;
+        const expectedSite=attack.attack?.decided||attack.attack?.refused||attack.stopped;
+        const bs=match.run.squares.b;
+        const g=match.run.g;
+        targeted.push({name,squares:match.run.squares,expectedSite,
+          actualSite:sites[native[1]],expectedRanged:attack.attack?.ranged_attack===1,
+          actualRanged:!!native[2],expectedWallOfFire:!!match.a.dos.wallOfFire,
+          actualWallOfFire:!!(native[11]&2),expectedCheck:Check_Attack_Ranged(g,0,1),
+          expectedImages:[g.BATTLE_UNIT[0].Image_Effect,g.BATTLE_UNIT[1].Image_Effect],
+          expectedCell:g.combat_grid[bs[1]].cell[bs[0]],
+          expectedIntactWall:!!Combat_Grid_Cell_Has_City_Wall(g,bs[0],bs[1]),
+          expectedRefusal:match.a.dos.refusal,actualRefusal:null,native});
+      }
+      const targetedMismatchCount=targeted.filter(item=>{
+        if(item.unsupported)return false;
+        if(item.expectedStatus!==undefined)return item.expectedStatus!==item.actualStatus
+          ||item.expectedRefusal?.test!==item.actualRefusal?.test
+          ||item.expectedRefusal?.site!==item.actualRefusal?.site;
+        return item.expectedSite!==item.actualSite
+          ||item.expectedRanged!==item.actualRanged
+          ||item.expectedWallOfFire!==item.actualWallOfFire
+          ||item.expectedRefusal?.site!==item.actualRefusal?.site
+          ||item.expectedCheck!==item.native[3]
+          ||item.expectedCell!==item.native[4]
+          ||item.expectedImages[0]!==item.native[5]
+          ||item.expectedImages[1]!==item.native[6]
+          ||item.expectedIntactWall!==!!item.native[10]
+          ||item.squares.a[0]!==item.native[12]||item.squares.a[1]!==item.native[13]
+          ||item.squares.b[0]!==item.native[14]||item.squares.b[1]!==item.native[15];
+      }).length;
+      return {setting,mode,compared,skipped,packMs,queryMs,nativeMs,
+        mismatchCount,mismatches,targetedMismatchCount,targeted};
+    },{mode:process.argv[2]||'melee',setting:process.argv[3]||'default'});
+    console.log(JSON.stringify(result,null,2));
+  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

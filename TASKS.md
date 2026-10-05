@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.2 | **F634.2** | Move MoM 1.31 pair admission and refusal queries into WASM. Needs F634.1. Category: other. |
 | 9.2.3 | **F634.3** | Move attack-parameter derivation and compact plan construction into WASM. Needs F634.2. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3. Category: other. |
 | 9.3 | **F635** | Use persistent workers, parallel JavaScript unit preparation and a simple core-based worker policy. Needs F634.4. Category: other. |
@@ -152,15 +151,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.2 — Native pair admission
-
-*Category: other. Needs F634.1.* Execute MoM 1.31 participation, position/visibility, click,
-targeting, wall and refusal queries from the compact prepared input in WASM. Return structured
-unsupported and refusal reasons, not only a yes/no flag. Compare selected squares, attack choice,
-refusal and query facts with the JavaScript port over complete supported melee/ranged matrices and
-targeted city-wall, hidden, gate, vortex and custom-unit cases. Keep the JavaScript path as the
-oracle and leave matrix routing unchanged.
 
 ### F634.3 — Native attack parameters and compact plan
 

@@ -1,4 +1,4 @@
-// Numeric input for a future MoM 1.31 native matchup. The page still resolves pairs in JS.
+// Numeric input and isolated MoM 1.31 native admission. The page still resolves pairs in JS.
 'use strict';
 
 const DOS_NATIVE_ABI_VERSION = 1;
@@ -183,4 +183,119 @@ function dosNativeAbiTransport(aRows, bRows, context, wasm) {
     b: units.b.map(values => write(unitSchema, values)) };
   return { version: DOS_NATIVE_ABI_VERSION, unitSchema, contextSchema,
     contextPointer, unitPointers, bytes: nextPointer - wasm.abi_heap_base() };
+}
+
+// Field order consumed by the candidate native click query. The F634.1 packed
+// rows remain the source: the index table only resolves their schema names.
+const DOS_NATIVE_CLICK_FIELDS = Object.freeze([
+  'battle.status', 'battle.controller_idx', 'battle.movement_points',
+  'battle.ranged_type', 'battle.ranged', 'battle.melee', 'battle.Move_Flags',
+  'battle.Abilities', 'battle.Attribs_1', 'battle.Combat_Effects',
+  'battle.enchantments', 'battle.item_enchantments', 'unit.enchantments',
+  'row.Move_Flags', 'frame.battlefield.walled',
+  'frame.battlefield.wall_of_darkness',
+  'frame.DGROUP._combat_attacker_player',
+  'frame.DGROUP._combat_defender_player', 'frame.DGROUP.g_C436',
+  ...Array.from({ length: 16 }, (_, i) => `frame.battlefield.walls[${i}]`),
+  'globals.rangedCheck', 'globals.rangedDist', 'globals.cityWalls',
+  'globals.wallOfFire', 'globals.wallOfDarkness', 'globals.heavenlyLight',
+  'globals.cloudOfShadow', 'globals.realmWard', 'globals.spellWard',
+  'sides.a.cityPosition', 'sides.b.cityPosition',
+  'unit.type', 'frame.special_type_word', 'entry.battle.UNKNOWN_12',
+  'entry.battle.Move_Flags', 'entry.battle.Abilities',
+  'entry.unit.enchantments', 'entry.unit.type',
+  'battle.Confusion_State', 'frame.DGROUP.g_C51C',
+  'frame.battlefield.wall_of_fire',
+]);
+
+function dosNativeClickIndexTable(transport, wasm) {
+  if (wasm.admit_click_field_count() !== DOS_NATIVE_CLICK_FIELDS.length) {
+    throw new Error('Native click field count differs from JavaScript schema');
+  }
+  const unit = new Map(transport.unitSchema.map((field, i) => [field, i]));
+  const shared = new Map(transport.contextSchema.map((field, i) => [field, i]));
+  const indices = new Int32Array(DOS_NATIVE_CLICK_FIELDS.length * 2);
+  DOS_NATIVE_CLICK_FIELDS.forEach((field, i) => {
+    indices[2 * i] = unit.get(field) ?? -1;
+    indices[2 * i + 1] = shared.get(field) ?? -1;
+  });
+  const pointer = wasm.abi_heap_base() + transport.bytes;
+  dosNativeAbiWriteWasm(wasm, indices, pointer);
+  return pointer;
+}
+
+function dosNativeClickAt(wasm, transport, indexPointer, attackerRow, defenderRow,
+  ax, ay, bx, by) {
+  const a = transport.unitPointers.a[attackerRow];
+  const b = transport.unitPointers.b[defenderRow];
+  if (a === null || b === null) throw new Error('Native click requires supported prepared rows');
+  wasm.admit_click_pair(a, b, transport.contextPointer, indexPointer, ax, ay, bx, by);
+  return Array.from(new Int32Array(wasm.memory.buffer, wasm.admit_click_result_ptr(), 12));
+}
+
+function dosNativeMatchPair(wasm, transport, indexPointer, attackerRow, defenderRow) {
+  const a = transport.unitPointers.a[attackerRow];
+  const b = transport.unitPointers.b[defenderRow];
+  if (a === null || b === null) throw new Error('Native matchup requires supported prepared rows');
+  wasm.admit_match_pair(a, b, transport.contextPointer, indexPointer);
+  return Array.from(new Int32Array(wasm.memory.buffer, wasm.admit_match_result_ptr(), 17));
+}
+
+const DOS_NATIVE_CLICK_SITES = Object.freeze([
+  null, 'Combat_Click_Grid_Square@mom131:0x6D3C1',
+  'Combat_Click_Grid_Square@mom131:0x6D1F3',
+  'Combat_Click_Grid_Square@mom131:0x6D209',
+  'Combat_Click_Grid_Square@mom131:0x6D299',
+  'Combat_Click_Grid_Square@mom131:0x6D2ED',
+  'Combat_Click_Grid_Square@mom131:0x6D30F',
+  'Combat_Click_Grid_Square@mom131:0x6D36A',
+  'Combat_Click_Grid_Square@mom131:0x6D3A9',
+  'Battle_Unit_Attack@mom131:0x9ADD0',
+  'Battle_Unit_Attack@mom131:0x9AE23',
+  'Battle_Unit_Attack@mom131:0x9AE55',
+  'Battle_Unit_Attack@mom131:0x9AE5C',
+  'Battle_Unit_Attack@mom131:0x9AE8E',
+  'Battle_Unit_Attack@mom131:0x9AEC0',
+  'Battle_Unit_Attack@mom131:0x9AEE1',
+  'Battle_Unit_Attack@mom131:0x9AECF',
+  'Battle_Unit_Attack@mom131:0x9B20E',
+  'Battle_Unit_Attack@mom131:0x9B229',
+  'Battle_Unit_Attack@mom131:0x9B23B',
+  'Battle_Unit_Attack@mom131:0x9B28F',
+  null, 'FUN_75D93@mom131:0x75E39', 'FUN_9E979@mom131:0x9EA99',
+  'FUN_7B750@mom131:0x7B750',
+  'FUN_75D93@mom131:0x75FF5',
+  null, null, null,
+]);
+
+function dosNativeAdmission(wasm, transport, indexPointer, attackerRow, defenderRow,
+  aRows, bRows) {
+  const a = aRows[attackerRow], b = bRows[defenderRow];
+  const unsupported = [...new Set([a, b].flatMap(p => p.supported ? [] : p.unsupported))];
+  if (unsupported.length) return { supported: false, unsupported };
+  const result = dosNativeMatchPair(wasm, transport, indexPointer, attackerRow, defenderRow);
+  const [status, code, ranged, rangedCheck, clickedCell, imageA, imageB, distance,
+    targetX, targetY, intactWall, queryFlags, ax, ay, bx, by, candidateCount] = result;
+  const rangedGate = !!(queryFlags & 1);
+  const site = DOS_NATIVE_CLICK_SITES[code];
+  if (code && ![21, 27, 28].includes(code) && !site) {
+    throw new Error(`Native admission: unknown site code ${code}`);
+  }
+  const refusal = status === 0 && !rangedGate ? null : rangedGate
+    ? { kind: 'ranged gate', code: 26, test: 'BU_AttackTarget',
+      site: 'BU_AttackTarget@mom131:0x992EF' } : {
+    kind: ['attack', 'click', 'wall', 'ranged', 'position', 'entry'][status],
+    code, site: site || null,
+    test: status === 1 ? 'Combat_Click_Grid_Square'
+      : status === 2 || status === 3 ? 'Battle_Unit_Attack'
+        : status === 4 ? code === 27 ? 'city positions' : 'combat grid distance'
+          : code === 21 ? 'Sailing with a stated city'
+            : code === 22 || code === 25 ? 'FUN_75D93'
+              : code === 23 ? 'FUN_9E979' : 'Combat_Ended',
+  };
+  return { supported: true, refusal,
+    squares: candidateCount ? { a: [ax, ay], b: [bx, by] } : null,
+    click: { site: site || null, ranged: !!ranged, rangedCheck, clickedCell,
+      imageEffects: [imageA, imageB], distance, target: [targetX, targetY],
+      intactWall: !!intactWall, wallOfFire: !!(queryFlags & 2), candidateCount } };
 }
