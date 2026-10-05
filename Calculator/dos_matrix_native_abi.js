@@ -1,4 +1,4 @@
-// Numeric input and isolated MoM 1.31 native admission and plan seed.
+// Numeric input and isolated MoM 1.31 native click context and plan seed.
 // The page still resolves pairs and constructs full plans in JS.
 'use strict';
 
@@ -388,48 +388,27 @@ function dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer, specialI
   }) };
 }
 
-// Candidate untraced matrix projection. Probabilities are exact numerators over
-// the 512 Random(10) words; the JavaScript click retains its traced call path.
-function dosNativePhaseMatch(wasm, transport, clickIndexPointer, specialIndexPointer,
-  seedIndexPointer, attackerRow, defenderRow) {
-  const calls = dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer,
-    specialIndexPointer, attackerRow, defenderRow);
-  const click = dosNativeMatchPair(wasm, transport, clickIndexPointer, attackerRow, defenderRow);
+// The untraced native click context is one snapshot, so admission, cross-side
+// effects, phase order and healing inputs cannot be mixed across pair queries.
+function dosNativeClickContextSnapshot(wasm, transport, clickIndexPointer,
+  specialIndexPointer, seedIndexPointer, attackerRow, defenderRow) {
   const a = transport.unitPointers.a[attackerRow];
   const b = transport.unitPointers.b[defenderRow];
-  const [ax, ay, bx, by] = click.slice(12, 16);
-  const slots = [
-    [a, b, 2, 0, ax, ay, bx, by],
-    [a, b, 1, 0, ax, ay, bx, by],
-    [b, a, 1, 1, bx, by, ax, ay],
-    [a, b, 0, 0, ax, ay, bx, by],
-    [b, a, 0, 1, bx, by, ax, ay],
-  ];
-  const count = wasm.phase_call_word_count();
-  if (count !== 35 || wasm.phase_wall_word_count() !== 12
-      || wasm.phase_state_word_count() !== 32)
-    throw new Error('Native phase descriptor version mismatch');
-  if (calls.mask) wasm.phase_fear_pair(a, b, transport.contextPointer,
-    specialIndexPointer, Number(!!click[2]));
-  const fear = calls.mask ? Array.from(new Int32Array(wasm.memory.buffer,
-    wasm.phase_fear_result_ptr(), 4)) : [0, 0, 0, 0];
-  wasm.phase_wall_pair(a, transport.contextPointer, clickIndexPointer,
-    specialIndexPointer);
-  const wall = Array.from(new Int32Array(wasm.memory.buffer,
-    wasm.phase_wall_result_ptr(), 12));
-  if (wasm.phase_state_pair(a, b, transport.contextPointer, clickIndexPointer,
-      specialIndexPointer, seedIndexPointer) !== 0)
-    throw new Error('Native phase state query failed');
-  const state = Array.from(new Int32Array(wasm.memory.buffer,
-    wasm.phase_state_result_ptr(), 32));
-  return { mask: calls.mask, fear, wall, state,
-    phases: slots.map((slot, index) => {
-      if (!(calls.mask & (1 << index))) return null;
-      wasm.phase_call_pair(...slot.slice(0, 2), transport.contextPointer,
-        specialIndexPointer, ...slot.slice(2));
-      return Array.from(new Int32Array(wasm.memory.buffer,
-        wasm.phase_call_result_ptr(), count));
-    }) };
+  if (a === null || b === null) throw new Error('Native context requires supported rows');
+  const count = wasm.click_context_word_count();
+  if (count !== 240 || wasm.phase_call_word_count() !== 35)
+    throw new Error('Native click context descriptor version mismatch');
+  const mask = wasm.click_context_pair(a, b, transport.contextPointer,
+    clickIndexPointer, specialIndexPointer, seedIndexPointer);
+  if (mask < 0) throw new Error('Native click context query failed');
+  const words = new Int32Array(wasm.memory.buffer,
+    wasm.click_context_result_ptr(), count);
+  return { admission: Array.from(words.slice(0, 17)),
+    fear: Array.from(words.slice(17, 21)),
+    wall: Array.from(words.slice(21, 33)),
+    state: Array.from(words.slice(33, 65)), mask,
+    phases: Array.from({length:5}, (_, slot) => mask & (1 << slot)
+      ? Array.from(words.slice(65 + slot * 35, 65 + (slot + 1) * 35)) : null) };
 }
 
 const DOS_NATIVE_CLICK_SITES = Object.freeze([

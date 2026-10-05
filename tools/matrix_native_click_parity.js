@@ -58,7 +58,12 @@ async function main(){
         phaseCompared=0,phaseMismatchCount=0;
       const comparePhase=(pair,t,clickIndex,index,seedIndex,ai,bi)=>{
         if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
-        const native=dosNativePhaseMatch(wasm,t,clickIndex,index,seedIndex,ai,bi);
+        const native=dosNativeClickContextSnapshot(wasm,t,clickIndex,index,seedIndex,ai,bi);
+        const admission=dosNativeMatchPair(wasm,t,clickIndex,ai,bi);
+        const admissionDifference=admission.findIndex((value,i)=>value!==native.admission[i]);
+        if(admissionDifference>=0){phaseMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,admissionDifference,
+            expected:admission[admissionDifference],actual:native.admission[admissionDifference]});}
         const numer=p=>Math.round(p*512);
         const context=dosClickContext(pair.a,pair.b,!!pair.a.dos.exchange?.ranged,false);
         const fearExpected=pair.a.dos.exchange?.ranged?[0,0,0,0]:[
@@ -118,6 +123,83 @@ async function main(){
         if(stateDifference>=0){phaseMismatchCount++;
           if(mismatches.length<12)mismatches.push({ai,bi,phaseStateDifference:stateDifference,
             expected:stateExpected,actual:native.state});}
+        // Check the cross-call scalar context that dosClickContext assembles,
+        // including which delivered call supplies each target's defenses.
+        const ranged=!!pair.a.dos.exchange?.ranged;
+        const [volley,aJoint,bJoint,aMelee,bMelee]=native.phases;
+        const aShared=ranged?volley:aJoint;
+        const delivered=call=>call&&call[0]?call:null;
+        const againstA=delivered(bMelee)||delivered(bJoint);
+        const againstB=delivered(aMelee)||delivered(aShared);
+        const aGaze=!ranged&&aJoint&&aJoint[19]?aJoint:null;
+        const bGaze=bJoint&&bJoint[19]?bJoint:null;
+        const numerOrZero=(call,index)=>call?call[index]:0;
+        const contextActual={
+          aAtk:numerOrZero(aMelee,1),bAtk:numerOrZero(bMelee,1),
+          aRtb:numerOrZero(aShared,1),bRtb:numerOrZero(bJoint,1),
+          aHitMelee:numerOrZero(aMelee,2),bHitMelee:numerOrZero(bMelee,2),
+          aHitRtb:numerOrZero(aShared,2),bHitRtb:numerOrZero(bJoint,2),
+          aGazeRanged:aGaze&&aGaze[19]!==3?aGaze[1]:0,
+          aGazeDoom:aGaze&&aGaze[19]===3?aGaze[1]:0,
+          bGazeRanged:bGaze&&bGaze[19]!==3?bGaze[1]:0,
+          bGazeDoom:bGaze&&bGaze[19]===3?bGaze[1]:0,
+          firstStrike:native.state[23],aHaste:native.state[24],
+          bHaste:native.state[25],aHasteRangedRepeat:native.state[26],
+          aBlackSleep:native.state[27],bBlackSleep:native.state[28],
+          aMeleeDoomsB:numerOrZero(aMelee,5),
+          bMeleeDoomsA:numerOrZero(bMelee,5),
+          aSharedDoomsB:numerOrZero(aShared,5),
+          aInvulnBonus:againstA&&againstA[17]?2:0,
+          bInvulnBonus:againstB&&againstB[17]?2:0,
+          aBlur:numerOrZero(againstA,18),bBlur:numerOrZero(againstB,18),
+          bBlockAMelee:numerOrZero(aMelee,3),
+          bBlockAShared:numerOrZero(aShared,3),
+          aBlockBMelee:numerOrZero(bMelee,3),
+          aBlockBShared:numerOrZero(bJoint,3),
+          bDefAMelee:numerOrZero(aMelee,4),
+          bDefAShared:numerOrZero(aShared,4),
+          aDefBMelee:numerOrZero(bMelee,4),
+          aDefBShared:numerOrZero(bJoint,4),
+          aFear:native.fear[0],bFear:native.fear[1],
+          bPFear:native.fear[2],aPFear:native.fear[3],
+        };
+        const contextExpected={
+          aAtk:context.a.atk,bAtk:context.b.atk,
+          aRtb:context.a.rtb,bRtb:context.b.rtb,
+          aHitMelee:numer(context.a.toHitMelee),
+          bHitMelee:numer(context.b.toHitMelee),
+          aHitRtb:numer(context.a.toHitRtb),bHitRtb:numer(context.b.toHitRtb),
+          aGazeRanged:context.a.effectiveGazeRanged,
+          aGazeDoom:context.a.effectiveDoomGaze,
+          bGazeRanged:context.b.effectiveGazeRanged,
+          bGazeDoom:context.b.effectiveDoomGaze,
+          firstStrike:Number(!!context.hasFirstStrike),
+          aHaste:Number(!!context.aHaste),bHaste:Number(!!context.bHaste),
+          aHasteRangedRepeat:Number(!!context.aHasteRangedRepeat),
+          aBlackSleep:Number(!!context.aBlackSleep),
+          bBlackSleep:Number(!!context.bBlackSleep),
+          aMeleeDoomsB:Number(!!context.aMeleeDoomsB),
+          bMeleeDoomsA:Number(!!context.bMeleeDoomsA),
+          aSharedDoomsB:Number(!!context.aSharedDoomsB),
+          aInvulnBonus:context.aInvulnBonus,bInvulnBonus:context.bInvulnBonus,
+          aBlur:numer(context.aBlurChance),bBlur:numer(context.bBlurChance),
+          bBlockAMelee:numer(context.bToBlockVsAMelee),
+          bBlockAShared:numer(context.bToBlockVsAShared),
+          aBlockBMelee:numer(context.aToBlockVsBMelee),
+          aBlockBShared:numer(context.aToBlockVsBShared),
+          bDefAMelee:context.bDefVsA,bDefAShared:context.bDefVsAShared,
+          aDefBMelee:context.aDefVsB,aDefBShared:context.aDefVsBShared,
+          aFear:Number(!!context.aFear),bFear:Number(!!context.bFear),
+          bPFear:numer(context.bPFear),aPFear:numer(context.aPFear),
+        };
+        for(const key of Object.keys(contextExpected)){
+          phaseCompared++;
+          if(contextExpected[key]!==contextActual[key]){
+            phaseMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,contextField:key,
+              expected:contextExpected[key],actual:contextActual[key]});
+          }
+        }
         for(let slot=0;slot<slots.length;slot++){
           const call=slots[slot],got=native.phases[slot];
           if(!call||!got){if(!!call!==!!got){phaseMismatchCount++;

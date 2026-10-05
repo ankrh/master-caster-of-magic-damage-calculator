@@ -809,6 +809,43 @@ int32_t phase_state_pair(int32_t a,int32_t b,int32_t context,
   return 0;
 }
 
+// One untraced snapshot owns the complete native click admission and the
+// phase inputs. Offsets are checked by the JavaScript ABI before decoding.
+enum { CTX_WORDS=17+4+12+32+5*PH_WORDS };
+static int32_t ctx_result[CTX_WORDS];
+__attribute__((export_name("click_context_word_count")))
+int32_t click_context_word_count(void){return CTX_WORDS;}
+__attribute__((export_name("click_context_result_ptr")))
+int32_t click_context_result_ptr(void){return (int32_t)(uintptr_t)ctx_result;}
+__attribute__((export_name("click_context_pair")))
+int32_t click_context_pair(int32_t a,int32_t b,int32_t context,
+                           int32_t click_map_ptr,int32_t special_map_ptr,
+                           int32_t seed_map_ptr){
+  for(int i=0;i<CTX_WORDS;i++)ctx_result[i]=0;
+  if(phase_state_pair(a,b,context,click_map_ptr,special_map_ptr,seed_map_ptr))
+    return -1;
+  for(int i=0;i<17;i++)ctx_result[i]=cq_match[i];
+  for(int i=0;i<32;i++)ctx_result[33+i]=ph_state[i];
+  int mask=bc_match[0];
+  if(mask){
+    phase_fear_pair(a,b,context,special_map_ptr,cq_match[2]);
+    for(int i=0;i<4;i++)ctx_result[17+i]=ph_fear[i];
+  }
+  phase_wall_pair(a,context,click_map_ptr,special_map_ptr);
+  for(int i=0;i<12;i++)ctx_result[21+i]=ph_wall[i];
+  int ax=cq_match[12],ay=cq_match[13],bx=cq_match[14],by=cq_match[15];
+  int slots[5][8]={{a,b,2,0,ax,ay,bx,by},{a,b,1,0,ax,ay,bx,by},
+    {b,a,1,1,bx,by,ax,ay},{a,b,0,0,ax,ay,bx,by},
+    {b,a,0,1,bx,by,ax,ay}};
+  for(int slot=0;slot<5;slot++)if(mask&(1<<slot)){
+    int *s=slots[slot];
+    phase_call_pair(s[0],s[1],context,special_map_ptr,s[2],s[3],
+      s[4],s[5],s[6],s[7]);
+    for(int i=0;i<PH_WORDS;i++)ctx_result[65+slot*PH_WORDS+i]=ph_result[i];
+  }
+  return mask;
+}
+
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
 static double frontier_deadline=-1;
