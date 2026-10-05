@@ -468,6 +468,154 @@ int32_t base_call_pair(int32_t attacker,int32_t defender,int32_t context,
 #undef D
 }
 
+// Supplemental BU_ProcessAttack descriptor. The first 13 words are the base
+// call; the remaining words encode spell, gaze and per-figure continuations.
+// Masks keep placement distinct from a zero-probability resistance roll.
+enum { SC_ATTRIBS2=BC_FIELD_COUNT, SC_SPEC, SC_POISON, SC_RESIST,
+  SC_MUTATIONS, SC_CHARMED, SC_ATTACK_PLAYER, SC_DEFEND_PLAYER,
+  SC_BLUR_ATTACKER, SC_BLUR_DEFENDER, SC_FIELD_COUNT };
+enum { SC_WORDS=39 };
+static int32_t sc_result[SC_WORDS];
+__attribute__((export_name("special_call_field_count")))
+int32_t special_call_field_count(void){return SC_FIELD_COUNT;}
+__attribute__((export_name("special_call_result_ptr")))
+int32_t special_call_result_ptr(void){return (int32_t)(uintptr_t)sc_result;}
+static int sc_resistance(int32_t defender,int32_t context,const int32_t *indexes,
+                         int realm){
+  int ench=cq_value(defender,context,indexes,BC_UNIT_ENCHANTMENTS)
+    |cq_value(defender,context,indexes,BC_ENCHANTMENTS)
+    |cq_value(defender,context,indexes,BC_ITEM_ENCHANTMENTS);
+  int attribs=cq_value(defender,context,indexes,BC_ATTRIBS);
+  int resistance=cq_value(defender,context,indexes,SC_RESIST);
+  if(cq_value(defender,context,indexes,SC_CHARMED))resistance+=30;
+  if((attribs&0x20)&&realm>=0)resistance+=30;
+  if((ench&0x40000000)&&(realm==2||realm==4))resistance+=30;
+  if(realm==2||realm==0){
+    if(ench&0x400)resistance+=10;
+    else if(ench&0x200)resistance+=3;
+  }
+  if((ench&0x02000000)&&(realm==2||realm==4))resistance+=3;
+  if((ench&0x40000)&&realm>=0)resistance+=5;
+  return resistance;
+}
+__attribute__((export_name("special_call_pair")))
+int32_t special_call_pair(int32_t attacker,int32_t defender,int32_t context,
+                          int32_t map_ptr,int32_t mode,int32_t counter,
+                          int32_t ax,int32_t ay,int32_t dx,int32_t dy){
+  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
+#define SA(field) cq_value(attacker,context,indexes,field)
+#define SD(field) cq_value(defender,context,indexes,field)
+  for(int i=0;i<SC_WORDS;i++)sc_result[i]=0;
+  base_call_pair(attacker,defender,context,map_ptr,mode,counter,ax,ay,dx,dy);
+  for(int i=0;i<13;i++)sc_result[i]=bc_result[i];
+  if(bc_result[0]==1||bc_result[0]==2)return 0;
+  int da=SD(BC_ATTRIBS),flags=bc_result[8],channel=bc_result[9],type=bc_result[10];
+  int dench=SD(BC_UNIT_ENCHANTMENTS)|SD(BC_ENCHANTMENTS)|SD(BC_ITEM_ENCHANTMENTS);
+  int spec=SA(SC_SPEC);if(spec<0)spec=-spec;
+  // Fireball is called before the gaze loops and before the strength abort.
+  if(!(da&0x20)&&(SA(SC_ATTRIBS2)&8)){
+    sc_result[13]=1;
+    if(dench&0x40000000)sc_result[14]=1;
+    else{
+      sc_result[15]=bc_defense(defender,context,indexes,0x26,0x21,0x1000,2);
+      sc_result[16]=SD(BC_TOBLOCK);
+      sc_result[17]=!!(SD(BC_EFFECTS)&0x40);
+      sc_result[18]=!!(dench&0x80000000u);
+      sc_result[37]=0x3000|(sc_result[17]?0x10:0);
+      sc_result[38]=4;
+    }
+  }
+  if(!(da&0x20)){
+    if((type==103||type==104)&&!(da&2))sc_result[19]|=1;
+    if((type==104||type==105)&&!(da&0x40))sc_result[19]|=2;
+  }
+  sc_result[20]=-spec;
+  sc_result[29]=sc_resistance(defender,context,indexes,0);
+  sc_result[30]=sc_resistance(defender,context,indexes,4);
+  sc_result[31]=sc_resistance(defender,context,indexes,3);
+  sc_result[32]=sc_resistance(defender,context,indexes,2);
+  sc_result[33]=sc_resistance(defender,context,indexes,-1);
+  if(bc_result[0]==3)return 0;
+  if(!(da&0x20)){
+    if((flags&0x800)&&(SD(BC_RACE)==0x12||SD(BC_RACE)==0x14)){
+      sc_result[21]|=1;sc_result[22]=-4-((SD(SC_MUTATIONS)&0x20)?5:0);
+    }
+    if((flags&0x80)&&!(da&2)){
+      sc_result[21]|=2;sc_result[23]=-spec-((channel&0x80)?1:0);
+    }
+    if((flags&0x200)&&!(da&0x40)){
+      sc_result[21]|=4;sc_result[24]=-spec-((channel&0x200)?3:0);
+    }
+    if((flags&8)&&!(da&0x40)){
+      sc_result[21]|=8;sc_result[25]=-spec;sc_result[36]=1;
+    }
+    if(flags&0x20)sc_result[21]|=16;
+  }
+  if((SA(BC_ATTACK_FLAGS)&4)&&!(da&0x80))sc_result[21]|=32;
+  sc_result[26]=(flags&0x10)?((channel&0x10)?bc_result[4]/2:bc_result[4]):-1;
+  sc_result[27]=((SA(BC_ABILITIES)&0x80)&&!(da&0x20))?1:0;
+  sc_result[28]=(sc_result[21]&32)?SA(SC_POISON):0;
+  sc_result[34]=!!(dench&0x80000000u);
+  int controller=SD(CQ_CONTROLLER);
+  int blur=(controller==SD(SC_ATTACK_PLAYER)&&SD(SC_BLUR_ATTACKER)>0)
+    ||(controller==SD(SC_DEFEND_PLAYER)&&SD(SC_BLUR_DEFENDER)>0);
+  sc_result[35]=blur&&!(da&8);
+#undef SA
+#undef SD
+  return 0;
+}
+
+// BU_AttackTarget calls BU_CauseFear in both directions on melee exchanges.
+// Per side: source has Fear, roll reaches target, effective Death resistance.
+static int32_t sc_fear[6];
+__attribute__((export_name("special_fear_result_ptr")))
+int32_t special_fear_result_ptr(void){return (int32_t)(uintptr_t)sc_fear;}
+__attribute__((export_name("special_fear_pair")))
+int32_t special_fear_pair(int32_t a,int32_t b,int32_t context,int32_t map_ptr,
+                          int32_t ranged){
+  const int32_t *indexes=(const int32_t *)(uintptr_t)map_ptr;
+  int32_t units[2]={a,b};
+  for(int side=0;side<2;side++){
+    int32_t source=units[side],target=units[1-side],*out=&sc_fear[side*3];
+    for(int i=0;i<3;i++)out[i]=0;
+    if(ranged)continue;
+    int ench=cq_value(source,context,indexes,BC_UNIT_ENCHANTMENTS)
+      |cq_value(source,context,indexes,BC_ENCHANTMENTS)
+      |cq_value(source,context,indexes,BC_ITEM_ENCHANTMENTS);
+    out[0]=!!((cq_value(source,context,indexes,SC_ATTRIBS2)&0x20)||(ench&8));
+    out[1]=out[0]&&!(cq_value(target,context,indexes,BC_ATTRIBS)&0x40);
+    if(out[1])out[2]=sc_resistance(target,context,indexes,4);
+  }
+  return 0;
+}
+
+// Check_Wall_Of_Fire_Attack's Fireball continuation. Presence is the native
+// click's wall-crossing gate; the spell then applies its own immunity gates.
+static int32_t sc_wall[8];
+__attribute__((export_name("special_wall_result_ptr")))
+int32_t special_wall_result_ptr(void){return (int32_t)(uintptr_t)sc_wall;}
+__attribute__((export_name("special_wall_pair")))
+int32_t special_wall_pair(int32_t attacker,int32_t context,int32_t click_map_ptr,
+                          int32_t special_map_ptr){
+  for(int i=0;i<8;i++)sc_wall[i]=0;
+  if(cq_match[0]!=0||cq_match[2]||!(cq_match[11]&2))return 0;
+  sc_wall[0]=1;
+  const int32_t *indexes=(const int32_t *)(uintptr_t)special_map_ptr;
+  int ench=cq_value(attacker,context,indexes,BC_UNIT_ENCHANTMENTS)
+    |cq_value(attacker,context,indexes,BC_ENCHANTMENTS)
+    |cq_value(attacker,context,indexes,BC_ITEM_ENCHANTMENTS);
+  if(ench&0x40000000){sc_wall[1]=1;return 0;}
+  if(cq_value(attacker,context,indexes,BC_ATTRIBS)&0x20){sc_wall[1]=2;return 0;}
+  sc_wall[2]=5;
+  sc_wall[3]=0x3000|((cq_value(attacker,context,indexes,BC_EFFECTS)&0x40)?0x10:0);
+  sc_wall[4]=bc_defense(attacker,context,indexes,0x26,0x21,0x1000,2);
+  sc_wall[5]=cq_value(attacker,context,indexes,BC_TOBLOCK);
+  sc_wall[6]=!!(ench&0x80000000u);
+  sc_wall[7]=!!(sc_wall[3]&0x10);
+  (void)click_map_ptr;
+  return 0;
+}
+
 // Five fixed slots: A ranged, A shared, B shared, A melee, B melee.
 // The low five bits mark calls reached by BU_AttackTarget for the admitted click.
 static int32_t bc_match[1+5*13];

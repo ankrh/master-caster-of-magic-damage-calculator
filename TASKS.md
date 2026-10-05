@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9.2.3b | **F634.3b** | Port special attack, rider, area and healing call parameters to WASM. Needs F634.3a. Category: other. |
 | 9.2.3c | **F634.3c** | Construct native per-phase click parameters from the attack calls. Needs F634.3b. Category: other. |
 | 9.2.3d | **F634.3d** | Construct the native compact exact plan and prove plan/mean parity. Needs F634.3c. Category: other. |
 | 9.2.4 | **F634.4** | Route matrix workers through the native pipeline and prove full parity and cost. Needs F634.3d. Category: other. |
@@ -153,13 +152,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F634.3b — Native special attack calls
-
-*Category: other. Needs F634.3a.* Extend the native call descriptors with the version's special
-attacks and continuations: thrown, gaze, fear, touch/riders, Immolation, healing and attack-specific
-flags. Compare the complete descriptors and their admission/phase gates against the JavaScript
-port over complete supported matrices and targeted combinations. Leave matrix routing unchanged.
 
 ### F634.3c — Native click phase parameters
 

@@ -74,6 +74,9 @@ function dosNativeAbiUnitValues(prepared) {
   const healing = dosCreateHealingSource(g, prepared.battle, prepared.row);
   const { build, ...healingValues } = healing;
   dosNativeAbiWalk(healingValues, 'healing', values);
+  const source = g._UNITS[prepared.battle.unit_idx];
+  values.set('unit.heroCharmed', source.Hero_Slot > HERO_SLOT_NONE
+    && !!(dosHeroRecord(g, source.owner_idx, source.type).abilities & HA_CHARMED) ? 1 : 0);
   values.set('side', prepared.side === 'a' ? 0 : prepared.side === 'b' ? 1
     : (() => { throw new Error('Native matchup ABI: invalid side'); })());
   return values;
@@ -292,6 +295,36 @@ const DOS_NATIVE_BASE_CALL_FIELDS = Object.freeze([
   ...Array.from({ length: 16 }, (_, i) => `frame.battlefield.walls[${i}]`),
 ]);
 
+// Supplemental BU_ProcessAttack fields read from the prepared records. The
+// base descriptor and this table share the same packed unit/context transport.
+const DOS_NATIVE_SPECIAL_CALL_FIELDS = Object.freeze([
+  ...DOS_NATIVE_BASE_CALL_FIELDS,
+  'battle.Attribs_2', 'battle.Spec_Att_Attrib', 'battle.Poison_Strength',
+  'battle.resist', 'unit.mutations', 'unit.heroCharmed',
+  'frame.DGROUP._combat_attacker_player',
+  'frame.DGROUP._combat_defender_player',
+  'frame.combat_enchantments.CE[28]', 'frame.combat_enchantments.CE[29]',
+]);
+
+function dosNativeSpecialCallIndexTable(transport, wasm) {
+  if (wasm.special_call_field_count() !== DOS_NATIVE_SPECIAL_CALL_FIELDS.length)
+    throw new Error('Native special call field count differs from JavaScript schema');
+  const unit = new Map(transport.unitSchema.map((field, i) => [field, i]));
+  const shared = new Map(transport.contextSchema.map((field, i) => [field, i]));
+  const indices = new Int32Array(DOS_NATIVE_SPECIAL_CALL_FIELDS.length * 2);
+  DOS_NATIVE_SPECIAL_CALL_FIELDS.forEach((field, i) => {
+    indices[2 * i] = unit.get(field) ?? -1;
+    indices[2 * i + 1] = shared.get(field) ?? -1;
+    if (indices[2 * i] < 0 && indices[2 * i + 1] < 0)
+      throw new Error(`Native special call lacks ${field}`);
+  });
+  const pointer = wasm.abi_heap_base() + transport.bytes
+    + (DOS_NATIVE_CLICK_FIELDS.length + DOS_NATIVE_PLAN_FIELDS.length
+      + DOS_NATIVE_BASE_CALL_FIELDS.length) * 2 * Int32Array.BYTES_PER_ELEMENT;
+  dosNativeAbiWriteWasm(wasm, indices, pointer);
+  return pointer;
+}
+
 function dosNativeBaseCallIndexTable(transport, wasm) {
   if (wasm.base_call_field_count() !== DOS_NATIVE_BASE_CALL_FIELDS.length)
     throw new Error('Native base call field count differs from JavaScript schema');
@@ -321,6 +354,34 @@ function dosNativeBaseMatchCalls(wasm, transport, clickIndexPointer, baseIndexPo
   const words = new Int32Array(wasm.memory.buffer, wasm.base_match_result_ptr(), 66);
   return { mask: words[0], calls: Array.from({ length: 5 }, (_, i) =>
     Array.from(words.slice(1 + i * 13, 1 + (i + 1) * 13))) };
+}
+
+function dosNativeSpecialMatchCalls(wasm, transport, clickIndexPointer, specialIndexPointer,
+  attackerRow, defenderRow) {
+  const base = dosNativeBaseMatchCalls(wasm, transport, clickIndexPointer,
+    specialIndexPointer, attackerRow, defenderRow);
+  const click = dosNativeMatchPair(wasm, transport, clickIndexPointer, attackerRow, defenderRow);
+  const a = transport.unitPointers.a[attackerRow];
+  const b = transport.unitPointers.b[defenderRow];
+  const [ax, ay, bx, by] = click.slice(12, 16);
+  wasm.special_fear_pair(a, b, transport.contextPointer, specialIndexPointer,
+    Number(!!click[2]));
+  const fear = Array.from(new Int32Array(wasm.memory.buffer, wasm.special_fear_result_ptr(), 6));
+  wasm.special_wall_pair(a, transport.contextPointer, clickIndexPointer, specialIndexPointer);
+  const wall = Array.from(new Int32Array(wasm.memory.buffer, wasm.special_wall_result_ptr(), 8));
+  const slots = [
+    [a, b, 2, 0, ax, ay, bx, by],
+    [a, b, 1, 0, ax, ay, bx, by],
+    [b, a, 1, 1, bx, by, ax, ay],
+    [a, b, 0, 0, ax, ay, bx, by],
+    [b, a, 0, 1, bx, by, ax, ay],
+  ];
+  return { mask: base.mask, fear, wall, calls: slots.map((slot, index) => {
+    if (!(base.mask & (1 << index))) return null;
+    wasm.special_call_pair(...slot.slice(0, 2), transport.contextPointer,
+      specialIndexPointer, ...slot.slice(2));
+    return Array.from(new Int32Array(wasm.memory.buffer, wasm.special_call_result_ptr(), 39));
+  }) };
 }
 
 const DOS_NATIVE_CLICK_SITES = Object.freeze([

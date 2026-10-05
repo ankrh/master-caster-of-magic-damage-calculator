@@ -1,4 +1,4 @@
-// INSTRUMENT: F634 developers compare candidate WASM click, plan seed and base attack calls with the JS oracle.
+// INSTRUMENT: F634 developers compare candidate WASM click, plan seed and attack calls with the JS oracle.
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path');
 const {chromium}=require('playwright');
@@ -49,11 +49,87 @@ async function main(){
       const indices=dosNativeClickIndexTable(transport,wasm);
       const seedIndices=dosNativePlanIndexTable(transport,wasm);
       const baseIndices=dosNativeBaseCallIndexTable(transport,wasm);
+      const specialIndices=dosNativeSpecialCallIndexTable(transport,wasm);
       const packMs=performance.now()-packStart;
       const sites=DOS_NATIVE_CLICK_SITES;
       const mismatches=[],targeted=[];let compared=0,skipped=0,queryMs=0,nativeMs=0,
         mismatchCount=0,seedCompared=0,seedMismatchCount=0,
-        baseCompared=0,baseMismatchCount=0;
+        baseCompared=0,baseMismatchCount=0,specialCompared=0,specialMismatchCount=0;
+      const compareSpecial=(pair,t,clickIndex,index,ai,bi)=>{
+        if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
+        const native=dosNativeSpecialMatchCalls(wasm,t,clickIndex,index,ai,bi);
+        const wall=pair.a.dos.wallOfFire;
+        const wallExpected=[Number(!!wall),wall?.exit
+          ?wall.exit.startsWith('Righteousness')?1:2:0,
+          wall&&!wall.exit?wall.attack_strength:0,
+          wall&&!wall.exit?wall.attack_flags:0,
+          wall&&!wall.exit?wall.defense:0,
+          wall&&!wall.exit?wall.to_block:0,
+          Number(!!(wall&&!wall.exit&&wall.invulnerability)),
+          Number(!!(wall&&!wall.exit&&wall.automatic))];
+        if(wallExpected.some((value,i)=>value!==native.wall[i])){
+          specialMismatchCount++;
+          if(mismatches.length<12)mismatches.push({ai,bi,wallExpected,
+            wallActual:native.wall,wall});
+        }
+        specialCompared++;
+        if(native.mask && !pair.a.dos.exchange?.ranged){
+          const fears=[pair.a.dos.fear,pair.b.dos.fear];
+          for(let side=0;side<2;side++){
+            const expected=[Number(!!fears[side]?.fears),Number(!!fears[side]?.roll),
+              fears[side]?.roll?.resistance||0];
+            const actual=native.fear.slice(side*3,side*3+3);
+            specialCompared++;
+            if(expected.some((value,i)=>value!==actual[i])){
+              specialMismatchCount++;
+              if(mismatches.length<12)mismatches.push({ai,bi,side,fearExpected:expected,
+                fearActual:actual});
+            }
+          }
+        }
+        const slots=[pair.a.dos.calls.ranged,pair.a.dos.calls.shared,
+          pair.b.dos.calls.shared,pair.a.dos.calls.melee,pair.b.dos.calls.melee];
+        for(let slot=0;slot<5;slot++){
+          const call=slots[slot],got=native.calls[slot];
+          if(!call||!got)continue;
+          const attacker=pair.run.g.BATTLE_UNIT[slot===2||slot===4?1:0];
+          const defender=pair.run.g.BATTLE_UNIT[slot===2||slot===4?0:1];
+          const g=pair.run.g,imm=call.immolation;
+          const res=realm=>Combat_Effective_Resistance(g,defender,realm);
+          const rider=key=>call.riders?.find(entry=>entry.key===key);
+          const mask=(rider('dispelEvil')?1:0)|(rider('stoningTouch')?2:0)
+            |(rider('deathTouch')?4:0)|(rider('lifeSteal')?8:0)
+            |(rider('destruction')?16:0)|(call.poison?32:0);
+          const gaze=(call.gazeKills?.some(entry=>entry.key==='stoningGaze')?1:0)
+            |(call.gazeKills?.some(entry=>entry.key==='deathGaze')?2:0);
+          const expected={13:Number(!!imm),14:Number(!!imm?.exit),
+            15:imm&&!imm.exit?imm.defense:0,16:imm&&!imm.exit?imm.to_block:0,
+            17:Number(!!(imm&&!imm.exit&&imm.automatic)),
+            18:Number(!!(imm&&!imm.exit&&imm.invulnerability)),
+            19:gaze,20:-Math.abs(attacker.Spec_Att_Attrib),
+            21:mask,22:rider('dispelEvil')?.save_modifier||0,
+            23:rider('stoningTouch')?.save_modifier||0,
+            24:rider('deathTouch')?.save_modifier||0,
+            25:rider('lifeSteal')?.save_modifier||0,
+            26:call.automatic_damage??-1,27:call.conventional_kind,
+            28:call.poison?.rolls||0,29:res(sbr_Nature),30:res(sbr_Death),
+            31:res(sbr_Life),32:res(sbr_Chaos),33:res(sbr_NONE),
+            34:Number(!!call.invulnerability),35:Number(!!call.blur),
+            36:Number(!!rider('lifeSteal')?.heals),
+            37:imm&&!imm.exit?imm.attack_flags:0,
+            38:imm&&!imm.exit?imm.attack_strength:0};
+          const indices=call.exit?call.exit.startsWith('attack strength 0')
+            ?[13,14,15,16,17,18,19,20,29,30,31,32,33,37,38]:[]
+            :Object.keys(expected).map(Number);
+          const difference=indices.find(i=>expected[i]!==got[i]);
+          specialCompared++;
+          if(difference!==undefined){
+            specialMismatchCount++;
+            if(mismatches.length<12)mismatches.push({ai,bi,slot,specialDifference:difference,
+              expected:expected[difference],actual:got[difference],call,got});
+          }
+        }
+      };
       const compareBase=(pair,t,clickIndex,index,ai,bi)=>{
         if(pair.run.entryRefusal||pair.run.click.positionRefusal)return;
         const nativeMatch=dosNativeBaseMatchCalls(wasm,t,clickIndex,index,ai,bi);
@@ -121,6 +197,7 @@ async function main(){
         nativeMs+=performance.now()-start;
         const seed=dosNativePlanSeed(wasm,transport,seedIndices,ai,bi,!!native[2]);
         compareBase(pair,transport,indices,baseIndices,ai,bi);
+        compareSpecial(pair,transport,indices,specialIndices,ai,bi);
         const seedDifference=seedMismatch(pair,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -171,7 +248,25 @@ async function main(){
         'firstStrikeKillsBeforeCounter','firstStrikeMultiFig',
         'firstStrikeNoKillUnchanged','firstStrikeIgnoredOnRanged',
         'lifeStealFirstStrikeHasteFearFiguresMoM131',
-        'wallOfFireLifeStealHealMoM131']){
+        'wallOfFireLifeStealHealMoM131',
+        'destructionFiguresMoM131','destructionGaze131',
+        'blackChannelsCastUndeadDispelEvilMoM131',
+        'vertigoImmolationDefenseMoM','createUndeadPoisonMoM131',
+        'createUndeadDeathGazeRegularMoM131',
+        'charmedPoisonMoM','chaosSpawnPoisonGazeMom',
+        'stoningTouchNegativeResistMoM131','stoningTouchMeleeAtkZeroMoM',
+        'lifeStealIntegerHitsGazeImmolationMoM131',
+        'lifeStealIntegerExtraHitsHasteThrownMoM131',
+        'immolationMelee','immolationRangedMoM','immolationWithThrown',
+        'immolationMagicImmunity','immolationRighteousness',
+        'immolationFireImmunity','immolationAtkZeroNoFire',
+        'blessCauseFear','blessCauseFearImmune','blessLifeSteal',
+        'righteousnessCauseFear','righteousnessLifeStealDrain',
+        'righteousnessDeathGaze','righteousnessStoningGazeNotBlocked',
+        'dispelEvilBasicDC','dispelEvilUndead','dispelEvilMagicImmune',
+        'dispelEvilThrown','dispelEvilRanged',
+        'createUndeadConventionalMoM131','createUndeadMagicImmunityMoM131',
+        'deathTouchMultiFig','stoningTouchMeleeAtkZeroMoM']){
         const fixture=PRESETS[name];
         if(!fixture)continue;
         const cards=presetToCardState(name,structuredClone(fixture),
@@ -184,9 +279,11 @@ async function main(){
         const ti=dosNativeClickIndexTable(t,wasm);
         const si=dosNativePlanIndexTable(t,wasm);
         const bci=dosNativeBaseCallIndexTable(t,wasm);
+        const sci=dosNativeSpecialCallIndexTable(t,wasm);
         const native=dosNativeMatchPair(wasm,t,ti,0,0);
         const seed=dosNativePlanSeed(wasm,t,si,0,0,!!native[2]);
         compareBase(match,t,ti,bci,0,0);
+        compareSpecial(match,t,ti,sci,0,0);
         const seedDifference=seedMismatch(match,seed);
         seedCompared++;
         if(seedDifference>=0){
@@ -260,7 +357,7 @@ async function main(){
           ||item.squares.b[0]!==item.native[14]||item.squares.b[1]!==item.native[15];
       }).length;
       return {setting,mode,compared,skipped,seedCompared,seedMismatchCount,
-        baseCompared,baseMismatchCount,
+        baseCompared,baseMismatchCount,specialCompared,specialMismatchCount,
         packMs,queryMs,nativeMs,mismatchCount,mismatches,targetedMismatchCount,targeted};
     },{mode:process.argv[2]||'melee',setting:process.argv[3]||'default'});
     console.log(JSON.stringify(result,null,2));
