@@ -1,6 +1,6 @@
-// Combat phase builders in isolation: the distributions each phase returns and the
-// invariants they must keep. A unit here is a MoM 1.31 card run through the engine port
-// (`portResolve131`), because combat resolution reads the port's attack calls.
+// The native card's phase rows, riders and chains on MoM 1.31 probe clicks (`portResolve131`,
+// the card as the page computes it, `dosNativeCard`), and the two sinks of one native plan: the
+// card's distributions (`native_card_resolve`) and the matrix's means (`native_plan_solve`).
 
 'use strict';
 
@@ -8,6 +8,34 @@ const {
   evalInContext, assert, assertEqual, assertClose, assertSameKeyList, assertIs,
   assertStrictArrayEqual, portClick131, portResolve131,
 } = require('./assertions');
+
+// The matrix's means against the card's distributions, on the same prepared pair: the matrix
+// worker's calls (`Calculator/ui_matrix_worker.js`) on the engine module the card resolved with.
+// An admitted plan's two terminal means are the expectations of the card's two published totals,
+// and its caps are the card's remaining HP; a refused plan's admission is the card's refusal.
+function nativeSinkAgreement(ctx, card) {
+  const wasm = ctx.dosEngineRoutines();
+  const { a, b } = card.prepared;
+  const transport = ctx.dosNativeTransport([a], [b], a.context, wasm);
+  const cell = ctx.dosNativeCellResultReader(wasm);
+  const { pair: PAIR, solve: SOLVE } = evalInContext(ctx, 'DOS_NATIVE_STATUS');
+  const pair = wasm.native_plan_pair(transport.unitPointers.a[0], transport.unitPointers.b[0],
+    transport.contextPointer);
+  const { result } = card;
+  if (pair === PAIR.REFUSED) {
+    return { refused: true, same: JSON.stringify(ctx.dosNativeRefusalView(cell.admission(), a, b))
+      === JSON.stringify(result.refusal) && !!result.refusal };
+  }
+  if (pair !== PAIR.ADMITTED) throw new Error(`nativeSinkAgreement: pair status ${pair}`);
+  const solve = wasm.native_plan_solve(-1);
+  if (solve !== SOLVE.OK) throw new Error(`nativeSinkAgreement: solve status ${solve}`);
+  const means = cell.means();
+  const expected = [ctx.expectedDamage(result.totalDmgToA), ctx.expectedDamage(result.totalDmgToB)];
+  const [aRemHP, bRemHP] = cell.caps();
+  return { refused: false, means, expected, caps: aRemHP === result.aRemHP && bRemHP === result.bRemHP,
+    same: !result.refusal && means.every((mean, side) => Math.abs(mean - expected[side]) <= 1e-12
+      * Math.max(1, Math.abs(expected[side]))) };
+}
 
 function runPhaseChecks(ctx) {
   // The zero-strength abort is 1.31's dispatcher gate. A gaze can admit combat for a zero-melee
@@ -21,350 +49,46 @@ function runPhaseChecks(ctx) {
     { figs: 2, hp: 10, abilities: { deathImmunity: true } }).totalDmgToB[11], 1,
   'B7 MoM 1.31 zero-strength melee abort leaves only the gaze-carried common touch');
 
-  const tiny = evalInContext(ctx, 'convolveDists([1 - 1e-20, 1e-20], [1])');
-  assert(tiny[1] > 0,
-    'distribution convolution retains nonzero support below the old cutoff');
-  // Signed synthetic input checks the helper's marginal against its own paths,
-  // without assigning a new card damage expectation.
-  const signedMarginal = evalInContext(ctx, `(() => {
-    const sourceState = mom131CellState({ damage: [0, 0, 0], front_figure_damage: 0,
-      Cur_Figures: 1, Extra_Hits: 0, hits: 1 }, [0, 0, 0], []);
-    const immDist = [1]; immDist.offset = -3;
-    const out = calcMeleeTouchOutcome(null, 1, false, 0, 1, 0, 0,
-      { sourceState, targetHP: 1, lifeStealMod: null, immDist,
-        conventionalKind: DMG_REGULAR, poisonKind: DMG_REGULAR }, 0, 0, false);
-    return [...out.outcomes].every(path =>
-      out.damageDist[path.damage - distributionOffset(out.damageDist)] === path.probability);
-  })()`);
-  assert(signedMarginal, 'melee marginal preserves the signed values of its retained paths');
-
-  const attackModes = evalInContext(ctx, `(() => {
-    const record = { damage: [0, 0, 0], front_figure_damage: 0,
-      Cur_Figures: 2, Extra_Hits: 0, hits: 4 };
-    const sourceState = mom131CellState(record, [0, 0, 0], {});
-    const spec = { sourceState, targetHP: 4, lifeStealMod: null,
-      conventionalKind: DMG_REGULAR, poisonKind: DMG_UNDEATH,
-      poisonStr: 1, poisonFail: 0.5, stoningFail: 0.5, deathTouchFail: 0.5,
-      immDist: Object.assign([0.5, 0.5], {offset: -2}) };
-    const full = convolveTouchAttacks([0.5, 0.5], 2,
-      {...spec, kernels: createCombatKernels(false)});
-    const kernels = createCombatKernels(true);
-    const compact = convolveTouchAttacks([0.5, 0.5], 2, {...spec, kernels});
-    const categories = result => {
-      const map = new Map();
-      for (const o of result.outcomes) {
-        const key = [o.normalDamage, o.undeadDamage, o.irrecoverableDamage].join();
-        map.set(key, (map.get(key) || 0) + o.probability);
-      }
-      return map;
-    };
-    const expected = categories(full), actual = categories(compact);
-    const otherSource = mom131CellState(record, [0, 0, 0], {});
-    const sourceResult = convolveTouchAttacks([0.5, 0.5], 2,
-      {...spec, kernels, sourceState: otherSource});
-    const pending = mom131CellState(record, [1, 0, 0], sourceState.heals);
-    const pendingResult = convolveTouchAttacks([0.5, 0.5], 2,
-      {...spec, kernels, sourceState: pending});
-    const shifted = convolveTouchAttacks(Object.assign([0.5, 0.5], {offset: -3}),
-      2, {...spec, kernels});
-    return {
-      same: expected.size === actual.size && [...expected].every(([k,p]) => actual.get(k) === p),
-      smaller: [...compact.outcomes].length < [...full.outcomes].length,
-      source: [...sourceResult.outcomes].every(o => o.state.heals === otherSource.heals),
-      pending: [...pendingResult.outcomes].every(o => o.state.pending[0] === 1),
-      offset: expectedDamage(shifted.dist) - expectedDamage(compact.dist),
-      riders: [...full.outcomes].some(o => o.riders.poison > 0 && o.riders.immolation < 0),
-    };
-  })()`);
-  assert(attackModes.same && attackModes.smaller,
-    'category aggregation preserves the joint native damage buckets while eliminating rider histories');
-  assert(attackModes.source && attackModes.pending,
-    'attack reuse distinguishes healing preparations and pending damage');
-  assertClose(attackModes.offset, -3, 'attack reuse distinguishes signed PMF offsets', 1e-12);
-  assert(attackModes.riders, 'full attacks retain separate signed rider histories');
-
-  const conditional = evalInContext(ctx, `(() => {
-    const source = mom131CellState({ damage: [0, 0, 0], front_figure_damage: 0,
-      Cur_Figures: 2, Extra_Hits: 0, hits: 4 }, [1, 0, 0], {});
-    const restored = mom131CellState({...source.record, hits: 5}, source.pending, source.heals);
-    const outcomes = assembleTouchOutcomes([
-      {dist: [0.25, 0.75], category: 'normalDamage', rider: 'melee'},
-      {dist: [0.5, 0.5], category: 'irrecoverableDamage', rider: 'stoningTouch'},
-    ], [
-      {state: source, probability: 0.2, rawDrain: 0, healedDamage: 0},
-      {state: source, probability: 0.3, rawDrain: 2, healedDamage: 0},
-      {state: restored, probability: 0.5, rawDrain: 3, healedDamage: 2},
-    ], source, {melee: true, stoningTouch: true, lifeSteal: true}, false);
-    const draws = [...outcomes];
-    const branches = outcomes.groups.flatMap(group => group.branches);
-    const marginal = outcomeMetricDist(outcomes, 'damage');
-    const independent = [0];
-    for (const draw of draws) addDistProbability(independent, draw.damage, draw.probability);
-    return {
-      groups: outcomes.groups.length, expanded: draws.length,
-      shared: branches.every(branch => branch.distribution === branches[0].distribution),
-      noStateCopies: branches[0].distribution.every(draw => !Object.hasOwn(draw, 'state')),
-      correlated: draws.every(draw => draw.undeadDamage === draw.rawDrain
-        && draw.riders.lifeSteal === draw.rawDrain
-        && (draw.state === restored) === (draw.healedDamage === 2)
-        && draw.damage === draw.normalDamage + draw.undeadDamage + draw.irrecoverableDamage),
-      same: marginal.every((p, i) => Math.abs(p - independent[i]) < 1e-12),
-    };
-  })()`);
-  assertEqual(conditional.groups, 2, 'healing paths group by the continuation native state');
-  assertEqual(conditional.expanded, 12, 'conditional branches retain all independent damage draws');
-  assert(conditional.shared && conditional.noStateCopies,
-    'healing branches share independent damage storage without record copies per damage draw');
-  assert(conditional.correlated && conditional.same,
-    'conditional marginals preserve category, drain, healing and native-state correlations');
-
-  const repeated = evalInContext(ctx, `(() => {
-    const source = mom131CellState({damage: [0, 0, 0], front_figure_damage: 0,
-      Cur_Figures: 2, Extra_Hits: 0, hits: 4}, [2, 0, 0], {});
-    const healed = mom131CellState({...source.record, Cur_Figures: 3}, source.pending, source.heals);
-    const components = [
-      {dist: Object.assign([0.25, 0.75], {offset: -1}), category: 'normalDamage', rider: 'melee'},
-      {dist: [1 - 1e-20, 1e-20], category: 'irrecoverableDamage', rider: 'stoningTouch'},
-    ];
-    const first = assembleTouchOutcomes(components, [
-      {state: source, probability: 0.2, rawDrain: 0, healedDamage: 0},
-      {state: source, probability: 0.3, rawDrain: 2, healedDamage: 0},
-      {state: healed, probability: 0.5, rawDrain: 3, healedDamage: 2},
-    ], source, {melee: true, stoningTouch: true, lifeSteal: true}, false);
-    // The same source record can carry different retained fear counts.
-    first.groups[0].figures = 1;
-    first.groups[1].figures = 2;
-    const next = group => assembleTouchOutcomes([
-      {dist: [0.5, 0.5], category: 'normalDamage', rider: 'melee'},
-    ], [{state: group.state, probability: 1, rawDrain: group.figures,
-      healedDamage: group.state.record.Cur_Figures - 2}], group.state,
-      {melee: true, lifeSteal: true}, false);
-    let calls = 0;
-    const actual = convolveConditionalAttacks(first, group => {calls++; return next(group);},
-      createCombatKernels(false));
-    const joint = outcomes => {
-      const map = new Map();
-      for (const o of outcomes) {
-        const key = JSON.stringify([mom131CellStateKey(o.state), o.figures,
-          ...ATTACK_OUTCOME_METRICS.map(k => o[k] || 0),
-          ...TOUCH_RIDER_KEYS.map(k => o.riders[k] || 0),
-          ...SOURCE_RIDER_KEYS.map(k => o.sourceRiders[k] || 0)]);
-        map.set(key, (map.get(key) || 0) + o.probability);
-      }
-      return map;
-    };
-    const expanded = [];
-    for (const a of first) for (const b of next(a)) {
-      expanded.push({state: b.state, figures: a.figures,
-        probability: a.probability * b.probability,
-        damage: a.damage + b.damage, normalDamage: a.normalDamage + b.normalDamage,
-        undeadDamage: a.undeadDamage + b.undeadDamage,
-        irrecoverableDamage: a.irrecoverableDamage + b.irrecoverableDamage,
-        rawDrain: a.rawDrain + b.rawDrain, healedDamage: a.healedDamage + b.healedDamage,
-        riders: mergeRiderMaps(a.riders, b.riders),
-        sourceRiders: mergeRiderMaps(a.sourceRiders, b.sourceRiders)});
+  // One plan, two sinks: each phase kind the card publishes, run once into the matrix's means.
+  const special = (magnitude, ...flags) => ({ dosSpecial: { magnitude,
+    flags: Object.fromEntries(flags.map(flag => [flag, true])) } });
+  const sinkProbes = [
+    ['melee exchange', { figs: 4, atk: 5, hp: 3 }, { figs: 6, def: 3, atk: 2, hp: 2 }],
+    ['thrown with touch riders', { figs: 2, atk: 2, hp: 10, rtbType: 'thrown', rtb: 3,
+      abilities: { dispelEvil: true }, ...special(3, 'stoningTouch', 'deathTouch', 'poison') },
+    { figs: 2, atk: 1, res: 5, hp: 6, identity: { baseRace: 'Chaos', baseFantastic: true } }],
+    ['First Strike and Haste', { figs: 2, atk: 3, hp: 10,
+      abilities: { firstStrike: true, haste: true } }, { figs: 3, atk: 2, res: 5, hp: 8 }],
+    ['both gazes', { atk: 1, hp: 10, rtbType: 'gaze_multiple', rtb: 1, dosSpecial: { magnitude: 3 } },
+      { figs: 4, atk: 1, res: 5, hp: 10, rtbType: 'gaze_stoning', rtb: 1,
+        dosSpecial: { magnitude: 2 } }],
+    ['Life Steal healing before the counter', { figs: 2, atk: 4, hp: 5,
+      abilities: { firstStrike: true }, ...special(3, 'lifeSteal') },
+    { figs: 2, atk: 3, res: 2, hp: 10, ...special(4, 'deathTouch') }],
+    ['Cause Fear', { figs: 2, atk: 3, hp: 10, abilities: { fear: true } },
+      { figs: 4, atk: 2, res: 3, hp: 5 }],
+    ['ranged volley', { atk: 1, hp: 10, rtbType: 'missile', rtb: 4, abilities: { haste: true } },
+      { figs: 3, def: 2, hp: 4 }, { rangedCheck: true, rangedDist: '2' }],
+    ['Wall of Fire', { figs: 2, atk: 3, hp: 10, cityPosition: 'outside' },
+      { figs: 2, atk: 2, hp: 10, cityPosition: 'wall' },
+      { cityWalls: 'intact', wallOfFire: true }],
+    ['refused click', { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
+      { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' }],
+  ];
+  const refusedSinks = [];
+  for (const [label, aFields, bFields, globals] of sinkProbes) {
+    const sinks = nativeSinkAgreement(ctx, portClick131(ctx, aFields, bFields, globals || {}));
+    if (sinks.refused) {
+      refusedSinks.push(label);
+      assert(sinks.same, `the matrix plan refuses the ${label} with the card's refusal`);
+      continue;
     }
-    const expected = joint(expanded), observed = joint(actual);
-    return {calls, groups: first.groups.length,
-      same: expected.size === observed.size && [...expected].every(([key, p]) =>
-        Math.abs(observed.get(key) - p) <= Math.abs(p) * 1e-12),
-      tiny: [...observed.values()].some(p => p > 0 && p < 1e-20)};
-  })()`);
-  assertEqual(repeated.calls, repeated.groups, 'repeats resolve once per native state and fear group');
-  assert(repeated.same && repeated.tiny,
-    'conditional convolution preserves the full state/category/fear/rider joint and tiny signed outcomes');
-
-  const boundaries = evalInContext(ctx, `(() => {
-    const record = {damage: [0, 0, 0], front_figure_damage: 0,
-      Cur_Figures: 2, Extra_Hits: 0, hits: 4};
-    const a = mom131CellState(record, [0, 0, 0], {});
-    const b = mom131CellState(record, [0, 0, 0], {});
-    const make = means => {
-      const frontier = {pools: {a: makeStatePool(a.heals), b: makeStatePool(b.heals)},
-        states: new Map(), means, caps: {a: 8, b: 8}};
-      const path = {aState: a, bState: b, probability: 1, historyWeight: 1,
-        histories: FRONTIER_METRICS.map(() => 0)};
-      for (const metric of FRONTIER_METRICS) path[metric] = 0;
-      addFrontierState(frontier, path);
-      return frontier;
-    };
-    const compute = (alive, _target, _cap, {sourceState, targetState}) => {
-      const outcomes = [];
-      for (let category = 0; category < 2; category++) for (let history = 0; history < 2; history++) {
-        const state = mom131CellState({...sourceState.record,
-          hits: sourceState.record.hits + category}, sourceState.pending, sourceState.heals);
-        const normalDamage = category * alive;
-        const undeadDamage = targetState.pending[0] > 0 ? category : 0;
-        outcomes.push({state, probability: 0.25, normalDamage, undeadDamage,
-          irrecoverableDamage: 0, damage: normalDamage + undeadDamage,
-          rawDrain: history + category, healedDamage: history - category,
-          riders: {melee: normalDamage, lifeSteal: undeadDamage},
-          sourceRiders: {lifeSteal: history - category}});
-      }
-      const groups = new Map();
-      for (const outcome of outcomes) {
-        const {state, ...draw} = outcome;
-        addConditionalAttackGroup(groups, state, [{probability: 1, shift: {}, distribution: [draw]}]);
-      }
-      return {outcomes: conditionalAttackOutcomes([...groups.values()]),
-        ridersPresent: ['melee','lifeSteal'], sourceRidersPresent: ['lifeSteal']};
-    };
-    const phases = [{source:'a',target:'b',compute},
-      {source:'a',target:'a',appliesToRecord:true,compute:()=>({dist:[0.4,0.6]})},
-      {source:'b',target:'a',compute}];
-    const explicitPhase = (input, phase) => {
-      const result = emptyFrontier(input);
-      for (const path of input.states.values()) {
-        const sourceState = path[phase.source+'State'], targetState = path[phase.target+'State'];
-        const out = phase.compute(healingStateAlive(sourceState), healingStateAlive(targetState),
-          healingStateRemainingHp(targetState), {sourceState,targetState});
-        for (const outcome of outcomePaths(out,sourceState)) {
-          let next = applySourceOutcome(path,phase.source,outcome);
-          next = applyTargetOutcome(next,phase.target,outcome,phase.appliesToRecord);
-          addFrontierState(result,weightFrontierBranch(next,outcome.probability));
-        }
-      }
-      return result;
-    };
-    const signature = joint => {
-      const result = new Map();
-      for (const path of joint.states.values()) {
-        const key = mom131CellStateKey(path.aState)+'/'+mom131CellStateKey(path.bState);
-        result.set(key, path.probability);
-        for (const metric of FRONTIER_METRICS) eachFrontierMetric(path,metric,(v,p)=>{
-          result.set(key+'/'+metric+'/'+v,p);
-        });
-      }
-      return result;
-    };
-    let actual=make(false), expected=make(false), means=make(true), exact=true;
-    for (const phase of phases) {
-      actual=applyDamagePhase(actual,phase).joint;
-      expected=explicitPhase(expected,phase);
-      means=applyDamagePhase(means,phase).joint;
-      const x=signature(actual), y=signature(expected);
-      exact &&= x.size===y.size && [...x].every(([key,p])=>Math.abs(p-y.get(key))<1e-12);
-    }
-    const out=compute(2,2,8,{sourceState:a,targetState:b}).outcomes;
-    return {exact, compressed:phaseBoundaryTransitions(out).length < [...out].length,
-      means: ['aDamageTaken','bDamageTaken'].every(key=>
-        JSON.stringify(jointMetricDist(means,key))===JSON.stringify(jointMetricDist(actual,key)))};
-  })()`);
-  assert(boundaries.exact, 'every intermediate native-state joint and conditional history matches explicit phase expansion');
-  assert(boundaries.compressed, 'phase boundaries eliminate output-only drain and healing histories');
-  assert(boundaries.means, 'means preserve the multiphase damage distributions before terminal integration');
-
-  // Output-mode equivalence is a solver property: synthetic kernels isolate history
-  // weighting, native signed category stores, caps and terminal variable elimination.
-  const terminalModes = evalInContext(ctx, `(() => {
-    function groupAttackOutcomes(outcomes) {
-      const groups = new Map();
-      for (const outcome of outcomes) {
-        const { state, figures, ...draw } = outcome;
-        const key = \`\${mom131CellStateKey(state)}|\${figures === undefined ? '' : figures}\`;
-        if (!groups.has(key)) addConditionalAttackGroup(groups, state,
-          [{ probability: 1, shift: {}, distribution: [] }], figures);
-        groups.get(key).branches[0].distribution.push(draw);
-      }
-      return conditionalAttackOutcomes([...groups.values()]);
-    }
-
-    const record = { damage: [0, 0, 0], front_figure_damage: 0,
-      Cur_Figures: 2, Extra_Hits: 0, hits: 4 };
-    const a = mom131CellState(record, [32760, -32760, 0], {});
-    const b = mom131CellState(record, [0, 0, 0], {});
-    const make = means => {
-      const joint = { pools: { a: makeStatePool(a.heals), b: makeStatePool(b.heals) },
-        states: new Map(), means, caps: { a: 8, b: 8 } };
-      const path = { aState: a, bState: b, probability: 1, historyWeight: 1,
-        histories: [new Map([[0, 0.4], [7, 0.6]]), 2, 0, 0, 0, 0] };
-      for (const key of FRONTIER_METRICS) path[key] = 0;
-      addFrontierState(joint, path);
-      return joint;
-    };
-    const outcome = (state, damage, probability) => ({ state, damage, normalDamage: damage,
-      undeadDamage: 0, irrecoverableDamage: 0, rawDrain: damage % 3,
-      healedDamage: state.record.hits - 4, probability });
-    const healedB = mom131CellState({ ...record, hits: 5 }, b.pending, b.heals);
-    const counter = { compute: () => ({ outcomes: groupAttackOutcomes([outcome(b, 1, 0.2), outcome(b, 10, 0.3),
-      outcome(healedB, 2, 0.1), outcome(healedB, 20, 0.4)]) }) };
-    let calls = 0;
-    const strike = { compute: (_a, _b, _cap, context) => {
-      calls++;
-      const healedA = mom131CellState({ ...record, hits: 6 }, a.pending, a.heals);
-      return { outcomes: groupAttackOutcomes([outcome(healedA, 1, 0.25),
-        outcome(healedA, context.targetState.record.hits * 3, 0.75)]) };
-    } };
-    const input = make(false), explicit = emptyFrontier(input);
-    for (const path of input.states.values()) {
-      for (const c of counter.compute().outcomes) {
-        for (const s of strike.compute(0, 0, 0, {targetState: c.state}).outcomes) {
-          let next = applySourceOutcome(applySourceOutcome(path, 'b', c), 'a', s);
-          next = applyTargetOutcome(applyTargetOutcome(next, 'a', c), 'b', s);
-          addFrontierState(explicit, weightFrontierBranch(next, c.probability * s.probability));
-        }
-      }
-    }
-    calls = 0;
-    const full = applySimultaneousPair(input, counter, strike);
-    const fullCalls = calls; calls = 0;
-    const means = applySimultaneousPair(make(true), counter, strike);
-    const same = ['a', 'b'].every(side => Math.abs(means.means[side] - expectedDamage(
-      jointMetricDist(full.joint, side + 'DamageTaken', value => shownDamage(value, 8)))) < 1e-12);
-    const closeDist = (a, b) => {
-      const keys = new Set([...a.map((_,i) => i + distributionOffset(a)),
-        ...b.map((_,i) => i + distributionOffset(b))]);
-      return [...keys].every(k => Math.abs(distributionProbabilityAt(a,k)
-        - distributionProbabilityAt(b,k)) < 1e-12);
-    };
-    const exact = FRONTIER_METRICS.every(key => closeDist(
-      jointMetricDist(explicit, key), jointMetricDist(full.joint, key)))
-      && ['a', 'b'].every(side => {
-        const expected = jointCombatHealingCategoryDists(explicit, side);
-        const actual = jointCombatHealingCategoryDists(full.joint, side);
-        return Object.keys(expected).every(key => closeDist(expected[key], actual[key]));
-      });
-    // A zero-hit healed source is admissible until positive terminal damage is booked.
-    const zeroStrike = { compute: () => ({ outcomes: groupAttackOutcomes([outcome(
-      mom131CellState({ ...record, hits: 0 }, a.pending, a.heals), 0, 1)]) }) };
-    const support = [];
-    for (const mode of [false, true]) {
-      try {
-        const result = applySimultaneousPair(make(mode), counter, zeroStrike);
-        if (!mode) jointCombatHealingStateMeans(result.joint, 'a');
-        support.push(null);
-      } catch (error) { support.push(error.combatSupportGap ? error.message : 'wrong error'); }
-    }
-    return { same, exact, fullCalls, meanCalls: calls, terminalStates: means.joint.states.size,
-      sameSupport: support[0] !== null && support[0] === support[1] };
-  })()`);
-  assert(terminalModes.same, 'terminal means preserve weighted history, caps and signed category widths');
-  assert(terminalModes.exact, 'terminal elimination preserves exact damage, healing and native category marginals');
-  assert(terminalModes.fullCalls === 2 && terminalModes.meanCalls === 2,
-    'both output modes integrate counter outcomes by the state read by the next strike');
-  assertEqual(terminalModes.terminalStates, 0, 'means never materialize the terminal joint');
-  assert(terminalModes.sameSupport, 'terminal integration retains native zero-hit support gaps');
-
-  const rangedClick = portClick131(ctx, {rtbType:'missile', rtb:1}, {hp:4},
-    {rangedCheck:true, rangedDist:'2'});
-  const rangedModes = evalInContext(ctx, `(a,b) => {
-    const original = convolveTouchAttacks;
-    try {
-      convolveTouchAttacks = (_dist,_figures,spec) => {
-        const dist = Object.assign([1],{offset:40000});
-        return {dist, healedDamageDist:[1], rawDrainEV:0, ridersPresent:[], sourceRidersPresent:[],
-          outcomes: conditionalAttackOutcomes([{state:spec.sourceState, branches:[{
-            probability:1, shift:{}, distribution:[{probability:1,damage:40000,
-              normalDamage:40000,undeadDamage:0,irrecoverableDamage:0}]}]}])};
-      };
-      const full=resolveCombat(a,b,{version:'mom_1.31'});
-      const means=resolveCombat(a,b,{version:'mom_1.31',outputMode:'means'});
-      return expectedDamage(full.totalDmgToB)===means.meanDmgToB
-        && expectedDamage(full.totalDmgToB)>0 && full.bPostCombatStateMean.regularDamage===0;
-    } finally { convolveTouchAttacks=original; }
-  }`)(rangedClick.a,rangedClick.b);
-  assert(rangedModes, 'ranged output modes retain volley totals separately from signed native category booking');
-
+    assert(sinks.same, `the matrix means of the ${label} are the card's expected totals `
+      + `(${sinks.means} against ${sinks.expected})`);
+    assert(sinks.caps, `the matrix caps of the ${label} are the card's remaining HP`);
+  }
+  assertSameKeyList(refusedSinks, ['refused click'],
+    'only the refused probe is refused by both sinks');
 }
 
 // F222.2 / F222.3: the per-rider histograms each combat phase emits. One key per rider that
@@ -434,7 +158,7 @@ function runRiderHistogramChecks(ctx) {
     }
   };
 
-  // MoM 1.31 through the engine port (`portResolve131`): the touch riders are the card's special
+  // MoM 1.31 through the native card (`portResolve131`): the touch riders are the card's special
   // block, a gaze its shared slot's type, and To Hit a whole step.
   const portSpecial = (magnitude, ...flags) => ({ dosSpecial: { magnitude,
     flags: Object.fromEntries(flags.map(flag => [flag, true])) } });
@@ -604,9 +328,9 @@ function runRiderHistogramChecks(ctx) {
       'F222 mom_1.31 Poison is outside the DOS Magic-Immunity gate and still emits');
   }
   {
-    // Life Steal is the one DOS rider with a source-side histogram (R2), and it runs the DOS
-    // healing record (`calcDosLifeStealHealOutcomes`). One attacking figure keeps the drain's
-    // outcome list small; First Strike is what gives the run a row.
+    // Life Steal is the one DOS rider with a source-side histogram (R2), the HP its heals
+    // restore (`Battle_Unit_Heal`). One attacking figure keeps the drain's outcome list small;
+    // First Strike is what gives the run a row.
     const portDrain = portResolve131(ctx,
       { atk: 4, def: 1, hp: 10, figs: 1, abilities: { firstStrike: true },
         ...portSpecial(3, 'lifeSteal') },
@@ -703,11 +427,12 @@ function runRiderChainChecks(ctx) {
     poison: null,
   };
 
-  // MoM 1.31 reads its chains back from the ported attack routines (`dos_run.js`,
-  // `dosAttackCall`): each resistance chain is the values `Combat_Effective_Resistance` logged in
-  // the one call that produced the rider's figure, so it starts from the record's `resist`, runs
-  // continuously, names only that routine's sites, and ends on the resistance the rider rolled
-  // against. Dispel Evil is MoM's Life-realm rider; no DOS card places Destruction.
+  // MoM 1.31 reads its chains back from the engine module's click trace
+  // (`dosNativeClickChains`, `dos_native.js`): each resistance chain is the values
+  // `Combat_Effective_Resistance` traced in the one call that produced the rider's figure, so it
+  // starts from the record's `resist`, runs continuously, names only that routine's sites, and
+  // ends on the resistance the rider rolled against. Dispel Evil is MoM's Life-realm rider; no
+  // DOS card places Destruction.
   const portChainAttacker = { atk: 4, def: 1, hp: 4, figs: 1, abilities: { dispelEvil: true },
     dosSpecial: { magnitude: 2, flags: { stoningTouch: true, deathTouch: true, poison: true } } };
   const portChainTarget = { figs: 1, atk: 1, def: 5, res: 8, hp: 4,
@@ -722,12 +447,11 @@ function runRiderChainChecks(ctx) {
   };
   {
     const click = portClick131(ctx, portChainAttacker, portChainTarget);
-    const result = ctx.resolveCombat(click.a, click.b,
-      { version: 'mom_1.31', isRanged: false, wallOfFire: false, riderChains: true });
+    const { result } = click;
     // The figure each rider rolled against, as the attack call published it.
-    const rolled = Object.fromEntries(click.a.dos.calls.melee.riders
+    const rolled = Object.fromEntries(result.click.a.calls.melee.riders
       .map(roll => [roll.key, roll.resistance]));
-    rolled.poison = click.a.dos.calls.melee.poison.resistance;
+    rolled.poison = result.click.a.calls.melee.poison.resistance;
     rolled.lifeStealHeal = rolled.lifeSteal;
     let sawResistanceChain = false;
     for (const { phase, rider } of allRiders(result)) {
@@ -762,7 +486,7 @@ function runRiderChainChecks(ctx) {
   {
     const click = portClick131(ctx, { atk: 1, hp: 4, abilities: { fear: true } },
       { figs: 1, atk: 1, res: 5, hp: 4, abilities: { magicImmunity: true } });
-    const chain = click.a.dos.fear.roll.chain;
+    const chain = click.result.click.a.fear.roll.chain;
     assertEqual(chain.realm, 'death', 'F222.5 mom_1.31 the Cause Fear roll is a Death roll');
     assertEqual(chain.chain.base, 5, 'F222.5 mom_1.31 the fear chain starts at the record 5');
     assertEqual(chain.chain.entries.map(entry => entry.site).join(),
@@ -839,32 +563,29 @@ function runRiderChainChecks(ctx) {
 
 // --- life-steal-healing, migrated out of Playwright by F268.5 ---
 //
-// Tag: regression.  Anchor: F57.  The ported heal, `Battle_Unit_Heal`, on a record stated to hold
-// the probe's damage: the corpus's healing fixtures all heal an *undamaged* attacker, so the
-// heal's category order and its Extra Hits arm are reached only here.
+// Tag: regression.  Anchor: F57.  The heal, `Battle_Unit_Heal`, in the engine module
+// (native/shared_routines.c), on a record stated to hold the probe's damage: the corpus's healing
+// fixtures all heal an *undamaged* attacker, so the heal's category order and its Extra Hits arm
+// are reached only here.
 function runLifeStealHealingChecks(ctx) {
-  // MoM 1.31 heals through the port: `Battle_Unit_Heal(0, amount, 1)` on the attacker's battle
-  // record of a click, stated to hold the probe's damage, figures and Extra Hits first. The
-  // card's Hits are the record's hits the rebuild starts from.
-  const portHeal = ({ figures, hits, damage, Cur_Figures, front_figure_damage, Extra_Hits },
-    amount) => {
-    const { g } = portClick131(ctx, { figs: figures, hp: hits, atk: 1 }, { atk: 1 }).run;
-    const bu = g.BATTLE_UNIT[0];
-    const state = evalInContext(ctx, 'putStated');
-    damage.forEach((kind, i) => state(bu, 'damage', kind, 'the probe', i));
-    state(bu, 'Cur_Figures', Cur_Figures, 'the probe');
-    state(bu, 'front_figure_damage', front_figure_damage, 'the probe');
-    state(bu, 'Extra_Hits', Extra_Hits, 'the probe');
-    evalInContext(ctx, 'Battle_Unit_Heal')(g, 0, amount, 1);
-    return bu;
+  // MoM 1.31's `Battle_Unit_Heal(0, amount, 1)` on a battle record of the probe's figures, damage,
+  // Extra Hits and hits (`dosRoutineCall`, `dos_native.js`): the record words the shared routines
+  // exchange, and the figure count its restore reads.
+  const routine = (name, args, record, operand) => {
+    const call = evalInContext(ctx, 'dosRoutineCall')(name, args, record, operand);
+    evalInContext(ctx, 'dosRoutineStatus')(call.result, `${name} reaches a native gap`);
+    return call.record;
   };
+  const portHeal = ({ figures, hits, damage, Cur_Figures, front_figure_damage, Extra_Hits },
+    amount) => routine('native_battle_unit_heal', [figures, amount, 1],
+    { damage, Cur_Figures, front_figure_damage, Extra_Hits, hits });
 
   // [LSH-7] F57 — the record heals its regular bucket before its undead bucket, and never its
   // irreversible one.
   const momCategory = portHeal({ figures: 3, hits: 10, damage: [6, 4, 2], Cur_Figures: 2,
     front_figure_damage: 2, Extra_Hits: 0 }, 8);
   assertStrictArrayEqual(momCategory.damage, [0, 2, 2],
-    '[LSH-7] F57 mom_1.31 the ported heal empties the regular bucket, then takes from the undead '
+    '[LSH-7] F57 mom_1.31 the native heal empties the regular bucket, then takes from the undead '
     + 'bucket, and never heals the irreversible one');
   assertIs(momCategory.Cur_Figures, 3, '[LSH-7] F57 mom_1.31 the healed figures are restored');
   assertIs(momCategory.front_figure_damage, 4,
@@ -879,7 +600,8 @@ function runLifeStealHealingChecks(ctx) {
   assertIs(momExtra.Extra_Hits, 5, '[LSH-9] F57 and banks the surplus as Extra Hits');
   assertIs(momExtra.hits, 15, '[LSH-9] F57 which the rebuild adds to the hits of the record');
 
-  const damaged = evalInContext(ctx, 'mom131CellApplyDamage')({ damage: [0, 0, 0],
+  // `BU_ApplyDamage` with the damage pending (131:0x87389), on a record whose hits exceed a byte.
+  const damaged = routine('native_bu_apply_damage', [1], { damage: [0, 0, 0],
     Cur_Figures: 1, front_figure_damage: 0, Extra_Hits: 201, hits: 300 }, [170, 0, 0]);
   assertIs(damaged.front_figure_damage, 170,
     'damage cells retain front-figure damage above the signed-byte range');

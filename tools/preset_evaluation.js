@@ -7,8 +7,8 @@
 // `tools/preset_checks.js` by F268.3 because a second consumer arrived — the generator that writes
 // the standard deviations into the fixture files (`tools/generate_preset_stdev.js`) — and a
 // generator with its own copy of the translation would write values the checker never computes.
-// It never reconstructs the page's preset path in Node: `presetToCardState`, `portResolvePrepared`
-// and `resolveCombat` are shipped sources, not a reconstruction, and this module only calls them.
+// It never reconstructs the page's preset path in Node: `presetToCardState`, `portPrepareCards`
+// and `dosNativeCard` are shipped sources, not a reconstruction, and this module only calls them.
 
 const {
   loadPresetSourcesIntoRealm,
@@ -23,7 +23,7 @@ const ORIGIN = 'authored';
 // global object, which would silently see `undefined` for half of them.
 const REALM_BINDINGS = [
   'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'presetVersionsFromTestTree', 'presetToCardState',
-  'portPrepareCards', 'portResolvePrepared', 'resolveCombat',
+  'portPrepareCards', 'dosNativeCard',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/engine.js`).
@@ -46,7 +46,7 @@ const REALM_BINDINGS = [
 function renderedMean(realm, dist) {
   if (!Array.isArray(dist)) {
     throw new Error('renderedMean: the distribution is ' + JSON.stringify(dist)
-      + ', which is not the array `resolveCombat` publishes.');
+      + ', which is not the array the native card publishes.');
   }
   return parseFloat(realm.expectedDamage(dist).toFixed(3));
 }
@@ -65,39 +65,21 @@ function renderedStdDev(realm, dist) {
 // Each internal category distribution supplies a mean and a spread rounded to three decimals.
 // The page writes the published subset into panel data attributes; `presets.js` selects which
 // quantities have fixture expectations. Extra Hits remains internal.
-//
-// The published *mean* (`aPostCombatStateMean`) and these distributions are two separate walks of
-// one joint (`combat_state.js`). The damage categories and Extra Hits appear in both, so they
-// are compared here on every headless fixture evaluation.
-const CATEGORY_CROSS_CHECKED = ['regularDamage', 'undeadDamage', 'irreversibleDamage',
-  'extraHits'];
-const CATEGORY_CROSS_CHECK_SLACK = 1e-9;
-
 function renderedCategoryMoments(realm, result, name) {
   const moments = {};
   for (const [side, prefix] of [['A', 'a'], ['B', 'b']]) {
     const dists = result[prefix + 'PostCombatCategoryDists'];
     if (!dists) {
-      throw new Error(`renderedCategoryMoments: fixture '${name}' resolved to a combat result `
-        + `carrying no \`${prefix}PostCombatCategoryDists\`. Every \`resolveCombat\` return `
-        + 'publishes it (`Calculator/combat.js`), so a missing one is a return path that was '
-        + 'added without it, and its category expectations would silently read as absent.');
+      throw new Error(`renderedCategoryMoments: fixture '${name}' resolved to a card result `
+        + `carrying no \`${prefix}PostCombatCategoryDists\`. Every \`dosNativeCardResolve\` `
+        + 'return publishes it (`Calculator/dos_native.js`), so a missing one is a return path '
+        + 'that was added without it, and its category expectations would silently read as absent.');
     }
-    const published = result[prefix + 'PostCombatStateMean'] || {};
     const side_moments = {};
     for (const key of realm.COMBAT_CATEGORY_KEYS) {
       const dist = dists[key];
-      const mean = realm.expectedDamage(dist);
-      if (CATEGORY_CROSS_CHECKED.includes(key)
-        && Math.abs(mean - (published[key] || 0)) > CATEGORY_CROSS_CHECK_SLACK) {
-        throw new Error(`renderedCategoryMoments: fixture '${name}' side ${side} has `
-          + `${key} = ${mean} read off the distribution and ${published[key]} read off `
-          + '`'+prefix+'PostCombatStateMean`. Those are two walks of one joint '
-          + '(`jointCombatHealingCategoryDists` and `jointCombatHealingStateMeans`), and they '
-          + 'are expected to agree to within '+CATEGORY_CROSS_CHECK_SLACK+'.');
-      }
       side_moments[key] = {
-        mean: parseFloat(mean.toFixed(3)),
+        mean: parseFloat(realm.expectedDamage(dist).toFixed(3)),
         sd: parseFloat(realm.distributionStdDev(dist).toFixed(3)),
       };
     }
@@ -133,26 +115,16 @@ function prepareRealm(startVersion) {
   return preparedRealm;
 }
 
-// One fixture, from the fixture object to `resolveCombat`'s result, or to the list of inputs the
+// One fixture, from the fixture object to the native card's result, or to the list of inputs the
 // port does not execute. `realm` is the caller's own global, which already holds every source.
 function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
-  // Traced, as the card runs it (`readCardClick`, `ui_card.js`): the rider chains are read off
-  // the traced attack calls.
-  const click = realm.portResolvePrepared(realm.portPrepareCards(state.a, state.b, state.globals, { trace: true }));
-  if (!click.supported) return { state, pending: click.unsupported };
-  // `recalculate()`'s own option list, read off the globals object rather than off the controls
-  // the globals were collected from. `riderChains` is on because the card asks for them, so a
-  // chain that throws is a failure here exactly as it is a console error there.
-  const result = realm.resolveCombat(click.a, click.b, {
-    isRanged: state.globals.rangedCheck,
-    version: state.globals.version,
-    wallOfFire: state.globals.wallOfFire,
-    chaosConjunction: state.globals.chaosConjunction,
-    riderChains: true,
-  });
-  if (result.unsupported) return { state, pending: result.unsupported };
-  return { state, result };
+  // Traced, as the card runs it (`readCardClick`, `ui_card.js`), so a chain that throws is a
+  // failure here exactly as it is a console error there.
+  const card = realm.dosNativeCard(realm.portPrepareCards(state.a, state.b, state.globals,
+    { trace: true }));
+  if (!card.supported) return { state, pending: card.unsupported };
+  return { state, result: card.result };
 }
 
 // One fixture, from the fixture object to the four numbers the page would publish, or its

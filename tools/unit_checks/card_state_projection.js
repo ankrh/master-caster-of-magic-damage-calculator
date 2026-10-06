@@ -1,8 +1,9 @@
 'use strict';
 
 // The translation of card state into engine state, and the support table, exercised in the
-// headless core context: `portResolvePrepared` and `dosTranslatePreparation` (`Calculator/dos_run.js`,
-// `dos_translate.js`, `data-scope="core"`) run on hand-built card states with no DOM and no page
+// headless core context: `portPrepareCards`, `dosTranslatePreparation` and the native card
+// (`Calculator/dos_run.js`, `dos_translate.js`, `dos_native.js`, `data-scope="core"`) run on
+// hand-built card states with no DOM and no page
 // collector. The matrix's roster rows are also held here to the card's own roster statement,
 // because the translation takes a card state and the matrix is a second author of one.
 
@@ -48,8 +49,8 @@ function handBuiltCardState(prefix, modernSpecialKeys) {
 function handBuiltGlobals(version) {
   return {
     version,
-    nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false, chaosSurge: 0,
-    chaosSurgeHeld: false, rangedCheck: false, rangedDist: 1, warpReality: false,
+    nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false, chaosSurge: '0',
+    chaosSurgeHeld: false, rangedCheck: false, rangedDist: '1', warpReality: false,
     chaosConjunction: false,
     hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
     strategicDefender: 'b', realmWard: 'none', spellWard: 'none', heavenlyLight: false,
@@ -661,7 +662,7 @@ function runPreparedMatrixChecks(ctx) {
     });
   }`);
   for (const changes of [{}, { strategicDefender: 'a' }, { heavenlyLight: true },
-    { cityWalls: 'damaged', wallOfFire: true, rangedCheck: true, rangedDist: 3 }]) {
+    { cityWalls: 'damaged', wallOfFire: true, rangedCheck: true, rangedDist: '3' }]) {
     const globals = { ...handBuiltGlobals('mom_1.31'), ...changes };
     const attackers = makeStates('a'), defenders = makeStates('b');
     attackers[0].abilities.enchantment_holyBonus = 2;
@@ -672,17 +673,22 @@ function runPreparedMatrixChecks(ctx) {
     const preparedA = attackers.map(state => read('dosPrepareUnit')(state, 'a', context));
     const preparedB = defenders.map(state => read('dosPrepareUnit')(state, 'b', context));
     const snapshot = JSON.stringify([preparedA, preparedB]);
+    const card = read('dosNativeCard');
+    const outcomes = read('dosPreparedRequestOutcomes');
+    // A distribution's offset is a property of its array, which JSON would drop.
+    const distributions = (key, value) => Array.isArray(value) && value.offset !== undefined
+      ? { offset: value.offset, bins: [...value] } : value;
+    const signature = result => JSON.stringify({ a: result.a, b: result.b, result: result.result,
+      supported: result.supported, unsupported: result.unsupported }, distributions);
     for (const a of preparedA) for (const b of preparedB) {
-      const first = read('portResolvePrepared')({ a, b });
-      const signature = result => JSON.stringify({ a: result.a, b: result.b,
-        supported: result.supported, unsupported: result.unsupported,
-        requests: result.run && result.run.requests });
-      assertEqual(signature(read('portResolvePrepared')({ a, b })), signature(first),
-        'reusing prepared units preserves views, attack parameters and request outcomes');
-      if (first.supported) {
-        const keys = first.run.requests.map(r => `${r.side}:${r.key}`);
+      const first = card({ a, b });
+      assertEqual(signature(card({ a, b })), signature(first),
+        'reusing prepared units preserves the stat views and the resolved click');
+      if (a.supported && b.supported) {
+        const requests = outcomes(a, b);
+        const keys = requests.map(r => `${r.side}:${r.key}`);
         assertEqual(new Set(keys).size, keys.length, 'a matchup publishes each request once');
-        assertEqual(first.run.requests.filter(r => r.key === 'prayer').length, 1,
+        assertEqual(requests.filter(r => r.key === 'prayer').length, 1,
           'a cross-side combat enchantment has one canonical outcome');
       }
     }
@@ -769,7 +775,9 @@ function runCardStateProjectionChecks(ctx) {
   // object, so every symbol below is read by evaluating its name.
   const read = expression => evalInContext(ctx, expression);
   const portPrepareCards = read('portPrepareCards');
-  const portResolvePrepared = read('portResolvePrepared');
+  const dosNativeCard = read('dosNativeCard');
+  // The card the page computes from two card states and the globals.
+  const cardOf = (a, b, globals, options) => dosNativeCard(portPrepareCards(a, b, globals, options));
   const translate = (state, side, globals) => read('dosTranslatePreparation')(state, side,
     read('dosCreatePreparationContext')(state, state, globals));
 
@@ -793,7 +801,7 @@ function runCardStateProjectionChecks(ctx) {
   // The symbols the translation reads, named individually so a partial regression says which.
   for (const symbol of ['abilityUiDefs', 'modernAttackRecord', 'abilityVersionGated',
     'subgroupAllowedForVersion', 'globalEnchantmentAllowedForVersion', 'versionGatedClearedValue',
-    'portPrepareCards', 'portResolvePrepared', 'dosTranslatePreparation']) {
+    'portPrepareCards', 'dosNativeCard', 'dosTranslatePreparation']) {
     assertEqual(read(`typeof ${symbol}`), 'function',
       `${symbol} is callable in the core context (data-scope="core")`);
   }
@@ -804,7 +812,7 @@ function runCardStateProjectionChecks(ctx) {
 
   // Every version either executes the click or names why not, and MoM 1.31 executes this one.
   for (const version of read('ENGINE_VERSIONS')) {
-    const click = portResolvePrepared(portPrepareCards(cardState('a'), cardState('b'), handBuiltGlobals(version)));
+    const click = cardOf(cardState('a'), cardState('b'), handBuiltGlobals(version));
     if (version === 'mom_1.31') {
       assertEqual(click.supported, true, 'a plain custom click is inside the MoM 1.31 support table');
       assertEqual(click.a.hp, 4, "the published attacker carries the card's hit points");
@@ -858,8 +866,8 @@ function runCardStateProjectionChecks(ctx) {
 
   // The support table: an input outside it is listed, not thrown.
   const refused = (overrides, globals, pattern, what) => {
-    const click = portResolvePrepared(portPrepareCards(cardState('a', overrides), cardState('b'),
-      { ...handBuiltGlobals('mom_1.31'), ...globals }));
+    const click = cardOf(cardState('a', overrides), cardState('b'),
+      { ...handBuiltGlobals('mom_1.31'), ...globals });
     assert(!click.supported && click.unsupported.some(reason => pattern.test(reason)),
       `${what} is unsupported and named (${JSON.stringify(click.unsupported)})`);
   };
@@ -877,24 +885,28 @@ function runCardStateProjectionChecks(ctx) {
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
   // *Rulings*): the store takes the odd byte when that player is not the attacker (131:0x827DB).
   for (const [defender, slots] of [['b', '1/0'], ['a', '0/1']]) {
-    const lit = portResolvePrepared(portPrepareCards(cardState('a'), cardState('b'),
-      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender }));
-    assertEqual(`${lit.run.g.combat_enchantments.CE[0]}/${lit.run.g.combat_enchantments.CE[1]}`,
-      slots, `True Light with card ${defender} the strategic defender fills player 0's byte`);
+    const lit = portPrepareCards(cardState('a'), cardState('b'),
+      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender });
+    for (const side of ['a', 'b']) {
+      const CE = lit[side].g.combat_enchantments.CE;
+      assertEqual(`${CE[0]}/${CE[1]}`, slots, `True Light with card ${defender} the strategic `
+        + `defender fills player 0's byte in card ${side}'s preparation`);
+    }
   }
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
   // Damage Taken is the damage at the click (CLAUDE.md, *Rulings*): the unit loads undamaged, the
   // preparation passes' Regeneration heal (`Battle_Unit_Heal`, 131:0x6CB4D) finds nothing to
   // heal, and `BU_ApplyDamage` then applies the card's damage.
   const hydra = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Hydra' }, {})");
-  const hydraClick = portResolvePrepared(portPrepareCards({ ...hydra.a, dmg: '89' }, cardState('b'),
-    handBuiltGlobals('mom_1.31'), { trace: true }));
+  const hydraPrepared = portPrepareCards({ ...hydra.a, dmg: '89' }, cardState('b'),
+    handBuiltGlobals('mom_1.31'), { trace: true });
+  const hydraClick = dosNativeCard(hydraPrepared);
   assertEqual(hydraClick.supported, true, 'a regenerating unit at maximum HP - 1 is executed');
-  assertEqual(hydraClick.run.g._UNITS[0].Damage, 0, 'the unit enters the combat undamaged');
-  const hydraBu = hydraClick.run.preparedUnits.a.battle;
+  assertEqual(hydraPrepared.a.unit.Damage, 0, 'the unit enters the combat undamaged');
+  const hydraBu = hydraPrepared.a.battle;
   assertEqual(`${hydraBu.Cur_Figures}/${hydraBu.front_figure_damage}/${hydraClick.a.dmg}`, '1/9/89',
     "the record holds the card's Damage Taken at the click: one figure with 1 hit point");
-  assertEqual(hydraClick.run.preparedUnits.a.log.filter(entry => entry.record === hydraBu && entry.field === 'damage'
+  assertEqual(hydraPrepared.a.log.filter(entry => entry.record === hydraBu && entry.field === 'damage'
     && entry.index === 0 && entry.before !== entry.after)
     .map(entry => `${entry.site} ${entry.before}>${entry.after}`).join(),
   'BU_ApplyDamage@mom131:0x8743F 0>89', 'the one damage write is the ported BU_ApplyDamage');
@@ -913,27 +925,26 @@ function runCardStateProjectionChecks(ctx) {
   assertEqual(innateRow.Abilities, 0x0002, 'Large Shield states Abilities 0x0002');
   assertEqual(innate.g._UNITS[0].mutations, 0x20, 'Undead states _UNITS.mutations 0x20');
   const paladins = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Paladins' }, {})");
-  const unmarked = portResolvePrepared(portPrepareCards({ ...paladins.a, abilities: { ...paladins.a.abilities,
-    firstStrike: false } }, cardState('b'), handBuiltGlobals('mom_1.31')));
+  const unmarked = cardOf({ ...paladins.a, abilities: { ...paladins.a.abilities,
+    firstStrike: false } }, cardState('b'), handBuiltGlobals('mom_1.31'));
   assert(!unmarked.supported && unmarked.unsupported.some(r => /differs from the Paladins row's/.test(r)),
     'a roster card whose innate controls differ from its row is unsupported and named');
   const bears = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'War Bears' }, {})");
-  assertEqual(portResolvePrepared(portPrepareCards(bears.a, cardState('b'), handBuiltGlobals('mom_1.31'))).supported,
+  assertEqual(cardOf(bears.a, cardState('b'), handBuiltGlobals('mom_1.31')).supported,
     true, 'a roster row inside the support table is executed');
-  const edited = portResolvePrepared(portPrepareCards({ ...bears.a, atk: '9' }, cardState('b'),
-    handBuiltGlobals('mom_1.31')));
+  const edited = cardOf({ ...bears.a, atk: '9' }, cardState('b'), handBuiltGlobals('mom_1.31'));
   assert(!edited.supported && edited.unsupported.some(r => /Melee 9 differs/.test(r)),
     'a roster card whose numbers differ from its row is unsupported and named');
 
   // Fail-loud: a value outside what its control offers halts rather than reading as unsupported.
-  assert(haltsWith(() => portResolvePrepared(portPrepareCards(cardState('a', { toBlkMod: '70' }), cardState('b'),
-    handBuiltGlobals('mom_1.31'))), /To block 70, which no DOS card offers/),
+  assert(haltsWith(() => cardOf(cardState('a', { toBlkMod: '70' }), cardState('b'),
+    handBuiltGlobals('mom_1.31')), /To block 70, which no DOS card offers/),
   'a DOS To block other than the 0 the gating pass states halts');
-  assert(haltsWith(() => portResolvePrepared(portPrepareCards(cardState('a', { level: 'legendary' }), cardState('b'),
-    handBuiltGlobals('mom_1.31'))), /level "legendary"/), 'an unknown level halts');
+  assert(haltsWith(() => cardOf(cardState('a', { level: 'legendary' }), cardState('b'),
+    handBuiltGlobals('mom_1.31')), /level "legendary"/), 'an unknown level halts');
   const broken = handBuiltGlobals('mom_1.31');
   delete broken.version;
-  assert(haltsWith(() => portResolvePrepared(portPrepareCards(cardState('a'), cardState('b'), broken)), /no version/),
+  assert(haltsWith(() => cardOf(cardState('a'), cardState('b'), broken), /no version/),
     'globals stating no version halt');
 
   runMatrixRosterParityChecks();

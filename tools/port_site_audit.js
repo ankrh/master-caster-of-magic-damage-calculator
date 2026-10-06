@@ -17,9 +17,10 @@
 //     `native/*.c`, the site `R@mom131:<address>` (`DOS_NATIVE_TRACE_SITES`,
 //     `Calculator/dos_native.js`), must stand inside the C function named `R` and resolve, and
 //     every site the declaration lists must stand somewhere in `native/`.
-//   - Executed. The fixture corpus is run through the port with tracing on, and every site the
-//     write log records must be one the static half collected. A write whose site the static half
-//     cannot see is a site this check would otherwise pass without reading.
+//   - Executed. The fixture corpus is run as the card runs it, preparation traced and the click
+//     resolved by the native card (`dosNativeCard`), and every site the preparations' write logs
+//     and the click's native trace record must be one the static half collected. A write whose
+//     site the static half cannot see is a site this check would otherwise pass without reading.
 //
 // Usage: node tools/port_site_audit.js [--list]
 
@@ -232,7 +233,10 @@ function nativeSites(sites) {
   return found;
 }
 
-// --- The executed sites: the fixture corpus through the port, traced ---
+// --- The executed sites: the fixture corpus as the card runs it, traced ---
+//
+// The click's trace is the one native_card_resolve leaves in the routine area, read after
+// dosNativeCard returns; a site code the declaration does not list halts.
 
 function executedSites(ctx) {
   const run = expression => vm.runInContext(expression, ctx);
@@ -243,11 +247,17 @@ function executedSites(ctx) {
     for (const [name, preset] of Object.entries(PRESETS)) {
       const state = presetToCardState(name, preset,
         { version: ${JSON.stringify(defaultSelectedVersion())}, presetVersions });
-      const click = portResolvePrepared(portPrepareCards(state.a, state.b, state.globals, { trace: true }));
-      if (!click.supported) continue;
+      const prepared = portPrepareCards(state.a, state.b, state.globals, { trace: true });
+      if (!dosNativeCard(prepared).supported) continue;
       supported++;
-      for (const entry of [...click.run.preparedUnits.a.log, ...click.run.preparedUnits.b.log, ...click.run.log]) {
+      for (const entry of [...prepared.a.log, ...prepared.b.log]) {
         if (!entry.site.startsWith('stated:')) sites.add(entry.site);
+      }
+      for (const entry of dosNativeTrace(dosEngineRoutines())) {
+        if (entry.kind !== DOS_NATIVE_TRACE_KIND.STORE && entry.kind !== DOS_NATIVE_TRACE_KIND.VALUE) continue;
+        const site = DOS_NATIVE_TRACE_SITES[entry.site];
+        if (!site) throw new Error(name + ': the native trace names site code ' + entry.site + ', which DOS_NATIVE_TRACE_SITES does not declare.');
+        sites.add(site);
       }
     }
     return { sites: [...sites], supported };

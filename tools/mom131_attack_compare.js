@@ -1,14 +1,12 @@
-// INSTRUMENT: MoM 1.31 fixture attack PMFs, the calculator's card (resolveCombat, or with --card native the native card resolve) beside WIZARDS.EXE's own BU_AttackTarget (tools/mom131_attack_oracle.py). Read by whoever implements a new kind of MoM 1.31 damage.
+// INSTRUMENT: MoM 1.31 fixture attack PMFs, the calculator's card (the native card, dosNativeCard) beside WIZARDS.EXE's own BU_AttackTarget (tools/mom131_attack_oracle.py). Read by whoever implements a new kind of MoM 1.31 damage.
 'use strict';
 
 // For each named MoM 1.31 fixture, map both cards onto an engine state with
 // tools/mom131_oracle_compare.js's mapping (`specFor`, whose conventions, skips and cast requests
 // apply here unchanged), run the game's own attack over it, and set the total damage each side
-// takes beside the calculator's `totalDmgToA` / `totalDmgToB` (the engine port's records through
-// `resolveCombat`). A fixture the port does not execute yet is skipped as pending. It reports; it
-// asserts nothing. `--card native` takes the calculator's side from the native card instead
-// (`dosNativeCardResolve`, `Calculator/dos_native.js`) on the same traced preparation, whose
-// decoded result carries the same fields; `--card js` (the default) is the JavaScript port's.
+// takes beside the calculator's `totalDmgToA` / `totalDmgToB` (the card's traced preparation
+// resolved by the engine module, `resolvePreset`, `tools/preset_evaluation.js`). A fixture the
+// port does not execute yet is skipped as pending. It reports; it asserts nothing.
 //
 // The engine's totals are uncapped (the attacker's with its Wall of Fire damage, and a refused
 // attack's none: the oracle's header); they are capped here at the HP the target had entering the
@@ -54,7 +52,7 @@
 //
 // Usage: node tools/mom131_attack_compare.js fixtureName ... | --all
 //          [--mode auto|enumerate|sample] [--samples N] [--seconds S] [--seed S] [--max-runs N]
-//          [--cache DIR | --no-cache] [--card js|native] [--json]
+//          [--cache DIR | --no-cache] [--json]
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
 const { execFileSync } = require('child_process');
@@ -62,7 +60,6 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const vm = require('vm');
 const { prepareRealm, resolvePreset, ORIGIN } = require('./preset_evaluation');
 const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_compare');
 
@@ -123,20 +120,6 @@ function attackState(state, spec) {
   if (candidates) spec.attack.cell_candidates = candidates;
   else spec.attack.cells = cells;
   return null;
-}
-
-// One fixture through the native card: both cards prepared as the card prepares them, traced,
-// and the click resolved by the engine module. A card the preparation or the module does not
-// execute is pending, as resolvePreset's is.
-function resolveNativePreset(realm, name, preset, options) {
-  const state = realm.presetToCardState(name, preset, options);
-  const prepared = realm.portPrepareCards(state.a, state.b, state.globals, { trace: true });
-  const unsupported = [...new Set([prepared.a, prepared.b]
-    .flatMap(p => p.supported ? [] : p.unsupported))];
-  if (unsupported.length) return { state, pending: unsupported };
-  const result = vm.runInThisContext('dosNativeCardResolve')(prepared.a, prepared.b);
-  if (result.unsupported) return { state, pending: result.unsupported };
-  return { state, result };
 }
 
 function option(args, name, fallback) {
@@ -328,11 +311,7 @@ function main() {
   if (!['auto', 'enumerate', 'sample'].includes(mode)) throw new Error(`--mode ${mode}`);
   const samples = Number(option(args, '--samples', mode === 'auto' ? AUTO_SAMPLES : 20000));
   const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
-  const card = option(args, '--card', 'js');
-  if (!['js', 'native'].includes(card)) throw new Error(`--card ${card}`);
-  const resolve = card === 'native' ? resolveNativePreset : resolvePreset;
-  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache',
-    '--card']);
+  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache']);
   const all = args.includes('--all');
   const { realm, presetVersions } = prepareRealm(VERSION);
   useRealm(realm);
@@ -345,7 +324,7 @@ function main() {
     const preset = realm.PRESETS[name];
     if (!preset) throw new Error(`no fixture ${name}`);
     if ((preset.version || presetVersions[name]) !== VERSION) throw new Error(`${name} is not ${VERSION}`);
-    const { state, result, pending } = resolve(realm, name, preset,
+    const { state, result, pending } = resolvePreset(realm, name, preset,
       { origin: ORIGIN, version: VERSION });
     if (pending) { report.push({ name, skip: `pending: ${pending.join('; ')}` }); continue; }
     const r = specFor(state);
@@ -392,7 +371,7 @@ function main() {
   }
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
   const count = (f) => report.filter(f).length;
-  console.log(`MoM 1.31 fixtures, ${card} card: ${names.length}; agree ${count(r => r.agree)}; `
+  console.log(`MoM 1.31 fixtures: ${names.length}; agree ${count(r => r.agree)}; `
     + `disagree ${count(r => r.sides && !r.agree)}; oracle errors ${count(r => r.error)}; `
     + `skipped ${count(r => r.skip)}; records disagree ${count(r => r.sides && !r.recordsAgree)}`);
   const timed = report.filter(r => r.timing);

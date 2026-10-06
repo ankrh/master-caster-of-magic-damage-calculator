@@ -1,9 +1,9 @@
-// Scope: asserts on the engine port's records and translation, and on the combat helpers in
-// isolation (phase builders, the attack-specific steps, the To-Block context).
+// Scope: asserts on the engine port's records and translation, and on the native card's click,
+// phase rows, riders and chains on probe cards.
 // Run: node tools/node_unit_checks.js
 //
 // It does not evaluate PRESETS: `tools/preset_checks.js` does, through the same calls the page
-// makes (`presetToCardState`, `portResolvePrepared`, `resolveCombat`). Which suite carries which
+// makes (`presetToCardState`, `portPrepareCards`, `dosNativeCard`). Which suite carries which
 // claim over the corpus is `TESTS.md`'s to say.
 //
 // The suites themselves live one per check family in tools/unit_checks/; this entry point owns

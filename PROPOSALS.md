@@ -67,3 +67,87 @@ Text:
 - Only it can fail: **the numbers the shipped page renders.** Everything after the card states are
   collected — `readCardClick`, `recalculate`, `renderDistPanel` — is reached by no Node runner,
   and a defect there moves a number while every card-state field still matches. It
+
+Document: TESTS.md
+Section: 1. preset-checks
+Change: deletion
+Text:
+- Only it can fail: a wrong number anywhere in the fixture corpus, headlessly. For each
+  fixture it runs `presetToCardState`, the translation into engine state, the engine port and
+  `resolveCombat`. It compares each side's total-damage mean and standard deviation, rounded as
+  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002,
+  plus the per-damage-category and healing moments where a fixture states them. A fixture the engine
+  port does not execute because preparation or matchup inputs are unsupported is pending:
+
+Document: TESTS.md
+Section: 1. preset-checks
+Change: addition
+Text:
+- Only it can fail: a wrong number anywhere in the fixture corpus, headlessly. For each
+  fixture it runs `presetToCardState`, the translation into engine state, the engine port's
+  preparation and the native card (`dosNativeCard`). It compares each side's total-damage mean and
+  standard deviation, rounded as `renderDistPanel` publishes them, against the fixture's
+  `expected` block at tolerance 0.002, plus the per-damage-category and healing moments where a
+  fixture states them. A fixture the card does not compute, because preparation inputs are
+  unsupported or the engine module cannot resolve the click, is pending:
+
+Document: TESTS.md
+Section: 2. node-unit-checks
+Change: deletion
+Text:
+- Only it can fail: the engine port's records and translation and the combat helpers in
+  isolation, headless, in a `vm` context built from `index.html`'s script manifest — the claims
+  about internal structure that no published number reaches. It evaluates no preset itself.
+
+Document: TESTS.md
+Section: 2. node-unit-checks
+Change: addition
+Text:
+- Only it can fail: the engine port's records and translation, and the native card's click on
+  probe cards, headless, in a `vm` context built from `index.html`'s script manifest — the claims
+  about internal structure that no published number reaches. It evaluates no preset itself.
+
+Document: TESTS.md
+Section: 2. node-unit-checks (family table)
+Change: deletion
+Text:
+| `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the engine port returns |
+| `phases` | each phase builder's distribution, and INV-1 on every one it publishes |
+| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, the refusal combat resolution reads off them, and the native matrix sampler |
+
+Document: TESTS.md
+Section: 2. node-unit-checks (family table)
+Change: addition
+Text:
+| `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
+| `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
+| `resolution_steps` | the MoM 1.31 attack calls and refusals the native card publishes, the native admission against the JavaScript port's full click, and the native plan's deadline and sampling |
+
+Document: TESTS.md
+Section: 3. citations
+Change: deletion
+Text:
+  that routine's reconstruction annotates for that build; every site the fixture corpus
+  writes through is one the check read.
+
+Document: TESTS.md
+Section: 3. citations
+Change: addition
+Text:
+  that routine's reconstruction annotates for that build; every site the fixture corpus's
+  traced preparations write through, and every site the native card's click trace names, is one
+  the check read.
+
+Document: TESTS.md
+Section: 5. preset-equivalence-gate
+Change: deletion
+Text:
+  moments for it, and the gate checks that it renders moments for exactly the fixtures
+  the preparation and matchup stages execute in Node, and compares those.
+
+Document: TESTS.md
+Section: 5. preset-equivalence-gate
+Change: addition
+Text:
+  moments for it, and the gate checks that it renders moments for exactly the fixtures
+  the card computes in Node, and compares those.

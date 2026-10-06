@@ -1,10 +1,10 @@
 // INV-2's calculation half: a control hidden for a version cannot move the result. The result is
-// the engine port's (`portResolvePrepared`, `dos_run.js`), and what stands between a hidden control
-// and the port is the version-gating pass (`applyVersionGating` / `applyGlobalVersionGating`,
+// the card's (`dosNativeCard`, `dos_native.js`), and what stands between a hidden control and the
+// port is the version-gating pass (`applyVersionGating` / `applyGlobalVersionGating`,
 // `card_state.js`). For every version, every hidden ability control and every disallowed global
-// is set on a card state; the gating pass must clear it to its off value, and the click it
-// leaves must resolve exactly as the unset click does: the same unsupported list, or — for a
-// supported MoM 1.31 click — the same published records.
+// is set on a card state; the gating pass must clear it to its off value, and the card it
+// leaves must be exactly the unset card: the same unsupported list, or — for a supported MoM
+// 1.31 click — the same stat views and resolved click.
 //
 // No preset can reach these inputs, because `updateTypeVisibility` clears a version-gated control
 // before anything reads it, so the check is a sweep rather than a fixture.
@@ -23,12 +23,14 @@ function valuesFor(def) {
   return [];
 }
 
-// What a click resolves to, as one comparable string: the reasons it is unsupported, or both
-// published records.
-function clickDigest(click) {
-  return click.supported
-    ? JSON.stringify({ a: click.a, b: click.b })
-    : JSON.stringify({ unsupported: click.unsupported });
+// What a card is, as one comparable string: the reasons it is unsupported, or both stat views
+// and the resolved click. A distribution's offset is a property of its array, which JSON drops.
+function cardDigest(card) {
+  const distributions = (key, value) => Array.isArray(value) && value.offset !== undefined
+    ? { offset: value.offset, bins: [...value] } : value;
+  return card.supported
+    ? JSON.stringify({ a: card.a, b: card.b, result: card.result }, distributions)
+    : JSON.stringify({ unsupported: card.unsupported });
 }
 
 function runHiddenControlGatingChecks(ctx) {
@@ -63,15 +65,15 @@ function runHiddenControlGatingChecks(ctx) {
     const globals = read(`presetGlobals({}, ${JSON.stringify(version)}, `
       + `{ a: presetDefaultCardState('a', ${JSON.stringify(version)}), `
       + `b: presetDefaultCardState('b', ${JSON.stringify(version)}) })`);
-    const resolve = (a, b, g) => ctx.portResolvePrepared(ctx.portPrepareCards(
+    const resolve = (a, b, g) => ctx.dosNativeCard(ctx.portPrepareCards(
       applyVersionGating(a, version), applyVersionGating(b, version), applyGlobalVersionGating(g)));
     const baseline = resolve(states.a, states.b, globals);
-    const baseDigest = clickDigest(baseline);
+    const baseDigest = cardDigest(baseline);
     const probe = (label, a, b, g) => {
       probes += 1;
       const click = resolve(a, b, g);
       if (click.supported) supportedProbes += 1;
-      if (clickDigest(click) !== baseDigest) leaks.push(`${version}|${label}`);
+      if (cardDigest(click) !== baseDigest) leaks.push(`${version}|${label}`);
     };
 
     for (const [uiKey, defs] of defsByUiKey) {
@@ -112,8 +114,8 @@ function runHiddenControlGatingChecks(ctx) {
 
     if (version === 'mom_1.31') {
       assertEqual(baseline.supported, true,
-        'The unset MoM 1.31 default click is one the engine port executes, so the sweep compares '
-        + 'published records there and not only unsupported lists');
+        'The unset MoM 1.31 default click is one the card computes, so the sweep compares '
+        + 'stat views and resolved clicks there and not only unsupported lists');
     }
   }
 
@@ -123,8 +125,7 @@ function runHiddenControlGatingChecks(ctx) {
     'The version-gating pass clears every hidden ability control, disallowed global and MoM armor '
     + 'to its off value');
   assertSameKeyList(leaks.sort(), [],
-    'A control hidden for a version does not move what the engine port resolves the click to '
-    + '(INV-2)');
+    'A control hidden for a version does not move what the card computes (INV-2)');
 }
 
 module.exports = { runHiddenControlGatingChecks };

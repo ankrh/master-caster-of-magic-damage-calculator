@@ -2154,7 +2154,7 @@ definePresets({
     a: { race: 'Barbarian', atk: 7, toHitMod: 70, hp: 10, abilities: { createUndead: true } },
     b: { race: 'Barbarian', figs: 3, atk: 0, hp: 3 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000,
-      regDmgToB: 0, sdRegDmgToB: 0.000, undDmgToB: 7, sdUndDmgToB: 0.000 },
+      regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 7.000, sdUndDmgToB: 0.000 },
   },
   createUndeadPoisonMoM131: {
     desc: 'Create Undead also colours Poison: four Poison rolls against Resistance 0 all fail, giving four undeath damage. A magic weapon bypasses Weapon Immunity, but Invulnerability absorbs the one conventional die (combat.c 131:0x9A348..0x9A36A).',
@@ -2162,7 +2162,7 @@ definePresets({
     a: { race: 'Barbarian', atk: 1, toHitMod: 70, weapon: 'magic', hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk: 0, hp: 10, res: 0, abilities: { invulnerability: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000,
-      regDmgToB: 0, sdRegDmgToB: 0.000, undDmgToB: 4, sdUndDmgToB: 0.000 },
+      regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 4.000, sdUndDmgToB: 0.000 },
   },
   createUndeadMagicImmunityMoM131: {
     desc: 'Magic Immunity supplies the raw 0x20 bit which blocks Create Undead routing in 1.31. Conventional 2 and Poison 4 therefore remain regular damage: Poison checks no realm, so Magic Immunity does not stop its four failed saves at Resistance 0 (combat.c 131:0x9A348..0x9A36A, 0x9A4FA..0x9A528).',
@@ -2177,7 +2177,7 @@ definePresets({
     a: { race: 'Barbarian', atk: 2, toHitMod: 70, hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk: 0, hp: 10, res: 0, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000,
-      regDmgToB: 0, sdRegDmgToB: 0.000, undDmgToB: 6, sdUndDmgToB: 0.000 },
+      regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 6.000, sdUndDmgToB: 0.000 },
   },
   createUndeadDeathGazeRegularMoM131: {
     desc: 'Create Undead does not recolour Death Gaze: its failed save writes local_damage[0] directly (combat.c 131:0x99EAE). One target figure of 10 hits at Resistance 0 takes 10 regular damage from the kill loop and 1 undeath damage from the gaze conventional die at 100% To Hit. Both category accumulators remain uncapped; the published total is capped at 10.',
@@ -2185,7 +2185,7 @@ definePresets({
     a: { race: 'Barbarian', atk: 0, toHitMod: 70, hp: 10, rtb: 1, rtbType: 'gaze_death', abilities: { createUndead: true } },
     b: { race: 'Barbarian', atk: 0, hp: 10, res: 0 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000,
-      undDmgToB: 1, sdUndDmgToB: 0.000 },
+      undDmgToB: 1.000, sdUndDmgToB: 0.000 },
   },
   regenerationDamageAtClickMoM131: {
     desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',

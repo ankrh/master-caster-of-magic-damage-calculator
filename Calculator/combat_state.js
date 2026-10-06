@@ -473,7 +473,6 @@ function jointCombatHealingStateMeans(joint, side) {
 // --- The categories as distributions ----------------------------------------------------------
 //
 // The category distributions and `jointCombatHealingStateMeans` read the same per-path record.
-// `tools/preset_evaluation.js` compares each distribution's mean with the published mean.
 const COMBAT_CATEGORY_KEYS = ['regularDamage', 'undeadDamage', 'irreversibleDamage',
   'extraHits', 'healedDamage'];
 

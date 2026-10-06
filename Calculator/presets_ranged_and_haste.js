@@ -1056,9 +1056,7 @@ definePresets({
         lifeSteal:true,poison:false,holyBonus:false,resistanceToAll:false}} },
     b: { race:'Barbarian', def:0,res:5,hp:20 },
     rangedCheck:true,rangedDist:2,
-    expected:{dmgToA:0,sdDmgToA:0,dmgToB:4.586,sdDmgToB:2.732,
-      healToA:3.586,sdHealToA:2.732,regDmgToB:1,sdRegDmgToB:0,
-      undDmgToB:3.586,sdUndDmgToB:2.732},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.586, sdDmgToB: 2.732, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
   },
   lifeStealDeathImmune: {
     desc: 'Life Steal vs Death Immunity: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Death Immune — the melee 1 only',

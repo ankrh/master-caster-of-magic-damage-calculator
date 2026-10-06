@@ -1,7 +1,9 @@
 // INSTRUMENT: exact combat resolution timings and means; read by calculator maintainers.
 'use strict';
 const { performance } = require('perf_hooks');
-const { realm } = require('./preset_evaluation').prepareRealm('mom_1.31');
+// The JavaScript port's click and resolution, which the fixture runner's realm no longer binds.
+const realm = { ...require('./preset_evaluation').prepareRealm('mom_1.31').realm,
+  ...require('vm').runInThisContext('({ portResolvePrepared, resolveCombat })') };
 let construction;
 let storedDistributions;
 const assemble = globalThis.assembleTouchOutcomes;

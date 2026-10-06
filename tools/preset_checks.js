@@ -11,12 +11,13 @@
 //
 // ## Pending fixtures
 //
-// A fixture runs through `presetToCardState`, the engine port (`portResolvePrepared`) and
-// `resolveCombat`, the calls the page makes (`tools/preset_evaluation.js`). A fixture whose inputs
-// its version's support table does not cover is **pending**: listed and counted per version with
-// the inputs that kept it out, neither passed nor failed. Coverage shrinks only by an edit to a
-// support table (`Calculator/dos_translate.js`) or to the reasons the run adds after it
-// (`portResolvePrepared`, `Calculator/dos_run.js`).
+// A fixture runs through `presetToCardState`, the engine port's preparation (`portPrepareCards`)
+// and the native card (`dosNativeCard`), the calls the page makes (`tools/preset_evaluation.js`).
+// A fixture whose inputs its version's support table does not cover is **pending**: listed and
+// counted per version with the inputs that kept it out, neither passed nor failed. Coverage
+// shrinks only by an edit to a support table (`Calculator/dos_translate.js`) or to the reasons
+// preparation and the native card add after it (`Calculator/dos_run.js`,
+// `Calculator/dos_native.js`).
 //
 // ## Execution model
 //

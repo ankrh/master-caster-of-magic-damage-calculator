@@ -4,8 +4,8 @@
 // For every fixture whose version resolves to mom_1.31, map each card onto a MoM 1.31 engine
 // state, run WIZARDS.EXE's own Load_Battle_Unit / Calc_Battlefield_Bonuses / BU_Construct /
 // BU_Apply_Battlefield_Effects over it (tools/mom131_oracle.py), and set each battle record beside
-// the one the engine port (`portResolvePrepared`, `Calculator/dos_run.js`) leaves at the click,
-// field by field. It reports; it asserts nothing.
+// the one the engine port's preparation (`portPrepareCards`, `Calculator/dos_run.js`) leaves, the
+// record the click is made with, field by field. It reports; it asserts nothing.
 //
 // The mapping below is this instrument's own reading of the card, not the port's translation: it
 // is built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
@@ -15,7 +15,7 @@
 // before believing it. Besides the raw roster table, the binding it takes from the calculator is the request order
 // (`DOS_REQUEST_ORDER`, `Calculator/dos_translate.js`), an assumed cast order the project
 // CLAUDE.md makes a ruling, whose single home that is. A card using anything the mapping does not
-// state is skipped, and the skip reason is printed. A fixture the port does not execute (its
+// state is skipped, and the skip reason is printed. A fixture the port does not prepare (its
 // translation is unsupported) is listed as pending with the port's reasons; `--oracle-only`
 // still runs the oracle over the fixtures this mapping covers.
 //
@@ -211,7 +211,7 @@ let realmRef = null;
 function useRealm(realm) {
   const vm = require('vm');
   realmRef = { ...realm, ...vm.runInThisContext(
-    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue, DOS_REQUEST_ORDER, dosUnitTypeTable, MV_SAILING })') };
+    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue, DOS_REQUEST_ORDER, dosUnitTypeTable, MV_SAILING, dosPreparedRequestOutcomes })') };
 }
 
 // The card's ability controls that are on, by source, as calc keys.
@@ -399,9 +399,9 @@ function specFor(state) {
   return { spec };
 }
 
-// The port's battle record for side `side` at the click, as the oracle names its fields.
-function portRecord(click, side) {
-  const bu = click.run.g.BATTLE_UNIT[click.run.click.units[side]];
+// The port's prepared battle record for side `side`, as the oracle names its fields.
+function portRecord(prepared, side) {
+  const bu = prepared[side].battle;
   const out = {};
   for (const field of COMPARED) {
     if (Array.isArray(bu[field])) bu[field].forEach((v, k) => { out[`${field}[${k}]`] = v; });
@@ -457,11 +457,13 @@ function main() {
   const pending = [];
   for (const name of names) {
     const state = realm.presetToCardState(name, realm.PRESETS[name], { origin: ORIGIN, version: VERSION });
-    const click = realm.portResolvePrepared(realm.portPrepareCards(state.a, state.b, state.globals));
-    if (!click.supported && !oracleOnly) { pending.push({ name, reasons: click.unsupported }); continue; }
+    const prepared = realm.portPrepareCards(state.a, state.b, state.globals);
+    const unsupported = [...new Set([prepared.a, prepared.b]
+      .flatMap(p => p.supported ? [] : p.unsupported))];
+    if (unsupported.length && !oracleOnly) { pending.push({ name, reasons: unsupported }); continue; }
     const r = specFor(state);
     if (r.skip) { (skipped[r.skip] = skipped[r.skip] || []).push(name); continue; }
-    jobs.push({ name, click, spec: r.spec });
+    jobs.push({ name, prepared: unsupported.length ? null : prepared, spec: r.spec });
   }
   const out = jobs.length ? execFileSync('python', [path.join(__dirname, 'mom131_oracle.py'), '-'],
     { input: JSON.stringify(jobs.map(j => j.spec)), maxBuffer: 1 << 28 }).toString() : '[]';
@@ -471,10 +473,13 @@ function main() {
   jobs.forEach((job, i) => {
     const res = results[i];
     if (res.error) { report.push({ name: job.name, error: res.error }); return; }
-    if (!job.click.supported) { report.push({ name: job.name, oracle: res.units }); return; }
+    if (!job.prepared) { report.push({ name: job.name, oracle: res.units }); return; }
     const sides = {};
-    ['a', 'b'].forEach((side, k) => { sides[side] = compareSide(portRecord(job.click, side), res.units[k]); });
-    if (job.spec.requests) sides.casts = compareCasts(job.click.run.requests, job.spec.requests, res.casts);
+    ['a', 'b'].forEach((side, k) => { sides[side] = compareSide(portRecord(job.prepared, side), res.units[k]); });
+    if (job.spec.requests) {
+      sides.casts = compareCasts(realmRef.dosPreparedRequestOutcomes(job.prepared.a, job.prepared.b),
+        job.spec.requests, res.casts);
+    }
     report.push({ name: job.name, spec: job.spec, sides,
       agree: Object.values(sides).every(rows => rows.every(r => r.ok)) });
   });

@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.10 | **F657** | Node suites cutover to the native card. Category: other. |
-| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F657. Category: other. |
+| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Needs F658. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F658. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -191,16 +190,9 @@ Decided (user, 2026-10-06):
 - The sampler keeps its own copies of the record-update arithmetic (`native/sampler.c` `alive`,
   `remaining`, `heal`) instead of calling the shared routines.
 
-#### F657 — Node cutover
-
-*Category: other.* The fixture runner, the stdev generator, the game comparers, the
-executed port-site audit and the node-unit families run on the native card; families that test
-JavaScript internals are rewritten to the native contract. Done: `npm test` green with the same
-pass and pending counts and unchanged moments. `TESTS.md` wording goes to `PROPOSALS.md`.
-
 #### F658 — Delete the JavaScript combat port
 
-*Category: other. Needs F657 and the user's merge of their proposals.* Delete the
+*Category: other. Needs the user's merge of their proposals.* Delete the
 JavaScript click, attack-call and resolution port, its scaffolds and the instruments whose subject
 is gone; withdraw the duplicate-port, matrix-native-parity and `resolution_steps` proposals. Done:
 `npm test` and the active UI suites green, no reference to deleted symbols, card digest equal to

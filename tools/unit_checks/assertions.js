@@ -85,10 +85,10 @@ function assertSameKeyList(actual, expected, message) {
   }
 }
 
-// A MoM 1.31 click through the engine port, from compact card fields. Each side is a custom card
+// A MoM 1.31 card side from compact card fields. Each side is a custom card
 // (`presetDefaultCardState`) with the stated fields over it: numbers as the card's text fields,
 // `abilities` as control values, `dosSpecial` as the special block and `identity` over the
-// card's identity. The click is traced, as the card runs it, so the rider chains are published.
+// card's identity.
 function portCard131(ctx, prefix, fields = {}) {
   const state = evalInContext(ctx,
     `presetDefaultCardState(${JSON.stringify(prefix)}, 'mom_1.31')`);
@@ -117,24 +117,26 @@ function portGlobals131(overrides = {}) {
   };
 }
 
+// A MoM 1.31 card as the page computes it (`dosNativeCard`, `Calculator/dos_native.js`), from
+// compact card fields: both cards prepared, traced as the card prepares them, and the click
+// resolved by the engine module. `{ supported, prepared, a, b, result }`; a card the port does
+// not compute halts.
 function portClick131(ctx, aFields, bFields, globals = {}) {
-  const click = ctx.portResolvePrepared(ctx.portPrepareCards(portCard131(ctx, 'a', aFields), portCard131(ctx, 'b', bFields),
-    portGlobals131(globals), { trace: true }));
-  if (!click.supported) {
-    throw new Error(`portClick131: the port does not execute the click: ${click.unsupported.join('; ')}`);
+  const card = ctx.dosNativeCard(ctx.portPrepareCards(portCard131(ctx, 'a', aFields),
+    portCard131(ctx, 'b', bFields), portGlobals131(globals), { trace: true }));
+  if (!card.supported) {
+    throw new Error(`portClick131: the card is not computed: ${card.unsupported.join('; ')}`);
   }
-  return click;
+  return card;
 }
 
-// `resolveCombat` over a `portClick131` click, as the card calls it. A ranged click stands two
-// squares off by default: at adjacency the engine chooses the exchange (`Battle_Unit_Attack`),
-// and 1.31's distance penalty is nil below three squares.
+// The resolved click of a `portClick131` card. A ranged click stands two squares off by default:
+// at adjacency the engine chooses the exchange (`Battle_Unit_Attack`), and 1.31's distance
+// penalty is nil below three squares.
 function portResolve131(ctx, aFields, bFields, opts = {}) {
   const isRanged = !!opts.isRanged;
-  const click = portClick131(ctx, aFields, bFields,
-    { rangedCheck: isRanged, rangedDist: String(opts.distance || (isRanged ? 2 : 1)) });
-  return ctx.resolveCombat(click.a, click.b,
-    { version: 'mom_1.31', isRanged, wallOfFire: false, riderChains: opts.riderChains !== false });
+  return portClick131(ctx, aFields, bFields,
+    { rangedCheck: isRanged, rangedDist: String(opts.distance || (isRanged ? 2 : 1)) }).result;
 }
 
 // A primitive export would freeze at zero, so the total is read through a function.

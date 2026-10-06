@@ -144,11 +144,12 @@ function runWriteLogChecks(ctx) {
 
   // The hover chain is that log read back per displayed stat (`dosStatChains`, `dos_run.js`).
   const chains = run(`(() => {
-    const click = portResolvePrepared(portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals,
-      { trace: true }));
-    const plain = portResolvePrepared(portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals));
-    const bu = click.run.preparedUnits.a.battle;
-    const log = click.run.preparedUnits.a.log;
+    const prepared = portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals,
+      { trace: true });
+    const click = portPreparedStats(prepared);
+    const plain = portPreparedStats(portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals));
+    const bu = prepared.a.battle;
+    const log = prepared.a.log;
     const melee = click.a.modifierTraces.melee;
     const toHit = click.a.modifierTraces.toHitMelee;
     const strip = chain => ({ base: chain.base, result: chain.result, unit: chain.unit,
@@ -184,12 +185,12 @@ function runWriteLogChecks(ctx) {
   assertEqual(chains.keys.join(), ['defense', 'fantastic', 'figures', 'hits', 'melee', 'race',
     'resistance', 'toBlock', 'toHitMelee', 'toHitShared'].join(),
     'a unit with no ranged type has a chain for every displayed stat but the shared attack');
-  assertEqual(chains.untraced, 0, 'an untraced click publishes no chains');
+  assertEqual(chains.untraced, 0, 'an untraced preparation publishes no chains');
   // Visibility is a property of post-load execution, not final/base inequality.
   ctx.__probeCards.a = slicedCard(ctx, 'a', { atk: '4', hp: '4', level: 'normal',
     toHitMod: '20' });
   const visibility = run(`(() => {
-    const resolve = (a, globals = __probeCards.globals) => portResolvePrepared(portPrepareCards(a,
+    const resolve = (a, globals = __probeCards.globals) => portPreparedStats(portPrepareCards(a,
       __probeCards.b, globals, { trace: true }));
     const plain = resolve(__probeCards.a);
     const elite = resolve({ ...__probeCards.a, level: 'elite' });

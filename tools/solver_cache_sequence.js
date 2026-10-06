@@ -11,7 +11,9 @@ const { performance } = require('perf_hooks');
 const [mode = 'cache', outputMode = 'means'] = process.argv.slice(2);
 if (!['timing', 'cache'].includes(mode) || !['means', 'full'].includes(outputMode)
     || process.argv.length > 4) throw new Error('Expected [timing|cache] [means|full]');
-const { realm } = require('./preset_evaluation').prepareRealm('mom_1.31');
+// The JavaScript port's click and resolution, which the fixture runner's realm no longer binds.
+const realm = { ...require('./preset_evaluation').prepareRealm('mom_1.31').realm,
+  ...vm.runInThisContext('({ portResolvePrepared, resolveCombat })') };
 const native = vm.runInThisContext(`({dosCreatePreparationContext,dosPrepareUnit,
   dosPreparedTransport,dosRestorePreparedTransport,LIFE_STEAL_KERNELS,mom131CellStateKey})`);
 const sequence = require('./solver_sequence_setup')(realm);
