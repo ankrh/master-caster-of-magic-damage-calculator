@@ -16,8 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.10 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
-| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.1 | **F648** | One generated declaration for the native interface and a shared module loader. Category: other. |
 | 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F648. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
@@ -29,6 +27,8 @@ functioning 1.31 calculator.
 | 11.9 | **F656** | Page cutover to the native card. Needs F654. Category: other. |
 | 11.10 | **F657** | Node suites cutover to the native card. Needs F654. Category: other. |
 | 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F655, F656, F657. Category: other. |
+| 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Needs F658. Category: other. |
+| 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F658. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -161,14 +161,14 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 
 ### F647 — Probability-pruning measurement
 
-Approved 2026-10-06 by the user in conversation. *Category: other.* An instrument, changing no
+Approved 2026-10-06 by the user in conversation. *Category: other. Needs F658.* An instrument, changing no
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
 ### F630 — Final correctness and performance acceptance
 
-*Category: other.* Validate the complete supported MoM 1.31 workload against
+*Category: other. Needs F658.* Validate the complete supported MoM 1.31 workload against
 the reference solver and authoritative cases, using existing suites and fixtures under
 TESTS.md. Run repeated full matrices against the target above, retaining input/source
 identities and reporting variation, startup and exact/sample coverage. If the target is
@@ -192,7 +192,7 @@ Decided (user, 2026-10-06):
   precomputes per-unit values and calls exported C record kernels.
 - The page loads the module from a base64 `<script>` build product (`fetch` fails under
   `file://`), compiles it once at startup and hands the compiled module to the matrix worker.
-- F630 runs before this sequence, with the JavaScript port as its reference.
+- F647 and F630 run after F658, on the native port.
 - The module root becomes `native/engine.c` and the product `Calculator/dos_engine.wasm` (with its
   script form).
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
