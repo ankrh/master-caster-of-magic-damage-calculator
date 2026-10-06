@@ -17,10 +17,9 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.7 | **F654** | Pre-cutover acceptance of the native card against the JavaScript port and the game. Category: other. |
-| 11.8 | **F655** | Move PROVENANCE anchors from the replaced JavaScript into `native/`. Category: documentation. |
 | 11.9 | **F656** | Page cutover to the native card. Needs F654. Category: other. |
 | 11.10 | **F657** | Node suites cutover to the native card. Needs F654. Category: other. |
-| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F655, F656, F657. Category: other. |
+| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F656, F657. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Needs F658. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F658. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -177,7 +176,7 @@ attack-call and resolution port, for the card as well as the matrix; preparation
 JavaScript. The JavaScript port is the oracle until F658 deletes it; every native refactor keeps
 the default (core) run of `tools/matrix_native_digest.js` identical; the full `--sweep` runs only
 with the user's approval (user, 2026-10-06). Rows run serially
-(one checked-in module), except F655 beside F654 and F656 beside F657.
+(one checked-in module), except F656 beside F657.
 
 Decided (user, 2026-10-06):
 - `npm test` has no guard against a stale checked-in module.
@@ -201,11 +200,6 @@ workloads; `tools/mom131_attack_compare.js` on native output for the fixtures th
 changed (user, 2026-10-06); card latency against JavaScript
 on the worst fixtures; a native card digest baseline. Disagreements are filed, not fixed.
 
-#### F655 — PROVENANCE anchors into native
-
-*Category: documentation.* Move the PROVENANCE and ENGINE-CLAIM anchors on the replaced
-JavaScript to the C that implements them, rebinding the manifest. Done: citations green.
-
 #### F656 — Page cutover
 
 *Category: other. Needs F654.* The page computes the card natively; the worker shares the
@@ -220,7 +214,7 @@ pass and pending counts and unchanged moments. `TESTS.md` wording goes to `PROPO
 
 #### F658 — Delete the JavaScript combat port
 
-*Category: other. Needs F655, F656, F657, and the user's merge of their proposals.* Delete the
+*Category: other. Needs F656, F657, and the user's merge of their proposals.* Delete the
 JavaScript click, attack-call and resolution port, its scaffolds and the instruments whose subject
 is gone; withdraw the duplicate-port, matrix-native-parity and `resolution_steps` proposals. Done:
 `npm test` and the active UI suites green, no reference to deleted symbols, card digest equal to
