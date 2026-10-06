@@ -35,7 +35,6 @@ const retainCells = process.env.MATRIX_PROFILE_CELLS === '1';
 const retainValues = process.env.MATRIX_PROFILE_VALUES === '1';
 const staticDisplay = process.env.MATRIX_PROFILE_STATIC_DISPLAY === '1';
 const profileSubcalls = process.env.MATRIX_PROFILE_SUBCALLS === '1';
-const profileTransportShape = process.env.MATRIX_PROFILE_TRANSPORT_SHAPE === '1';
 const deadline = process.env.MATRIX_PROFILE_DEADLINE_MS;
 if (deadline !== undefined && deadline !== 'exact' && (!Number.isFinite(Number(deadline)) || Number(deadline) < 0)) throw Error('Invalid deadline');
 if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid MATRIX_PROFILE_TIMEOUT_MS');
@@ -83,9 +82,6 @@ async function main() {
       res.setHeader('Content-Type', filename.endsWith('.js') ? 'application/javascript' : filename.endsWith('.css') ? 'text/css' : 'text/html');
       if (batchSize && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString().replace(/const MATRIX_CELL_BATCH_SIZE = \d+;/, 'const MATRIX_CELL_BATCH_SIZE = ' + Number(batchSize) + ';'));
       if (filename.endsWith(path.sep + 'ui_matrix_worker.js')) data = Buffer.from(profiledWorkerHandler(data.toString()));
-      if (process.env.MATRIX_PROFILE_DEDUP === '0' && filename.endsWith(path.sep + 'ui_matrix.js')) data = Buffer.from(data.toString()
-        .replace('attackers.map(row => sharePreparedFields(row.prepared))', 'attackers.map(row => row.prepared)')
-        .replace('defenders.map(row => sharePreparedFields(row.prepared))', 'defenders.map(row => row.prepared)'));
       res.end(data);
     });
   });
@@ -106,7 +102,7 @@ async function main() {
     const pageLoadStart = Date.now();
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     output.freshPageLoadMs = Date.now() - pageLoadStart;
-    await page.evaluate(({ mode, effects, rangedDistance, prefilter, retainCells, retainValues, profileSubcalls, profileTransportShape, deadline, staticDisplay }) => {
+    await page.evaluate(({ mode, effects, rangedDistance, prefilter, retainCells, retainValues, profileSubcalls, deadline, staticDisplay }) => {
       if (staticDisplay) {
         const liveRender = renderMatrixTable;
         renderMatrixTable = function(...args) {
@@ -143,24 +139,10 @@ async function main() {
           return filterMeleeMatrixIndexes(rows.map((_,i)=>i), rows, prefilter.toLowerCase().split(',')).map(i=>rows[i]);
         };
       }
-      for (const name of ['dosTranslatePreparation', 'dosPrepareUnit', 'dosPreparedTransport']) {
+      for (const name of ['dosTranslatePreparation', 'dosPrepareUnit', 'dosNativeInputImage']) {
         const original = window[name];
         window[name] = function(...args) {
           const start = performance.now();
-          if (name === 'dosPreparedTransport' && profileTransportShape && window.profile) {
-            const rows=[...(args[0].attackers||[]),...(args[0].defenders||[])].filter(row=>row.supported);
-            if(rows.length){
-              const keys=Object.keys(rows[0].g).map(key=>({key,bytes:JSON.stringify(rows[0].g[key])?.length||0}))
-                .filter(entry=>entry.bytes>1000).sort((a,b)=>b.bytes-a.bytes).slice(0,12);
-              for(const entry of keys){
-                const counts=new Map();
-                for(const row of rows){const value=JSON.stringify(row.g[entry.key]);
-                  counts.set(value,(counts.get(value)||0)+1);}
-                entry.unique=counts.size;entry.maxShared=Math.max(...counts.values());
-              }
-              window.profile.transportShape={rows:rows.length,keys};
-            }
-          }
           try { return original(...args); }
           finally { const p = window.profile; if (p) {
             const entry = p.functions[name] ||= { calls:0, ms:0 };
@@ -186,8 +168,7 @@ async function main() {
             nativeSampleMs:0,nativeSampleCalls:0,
             subcalls:{},top:[],cellTimings:[]});
           if (${profileSubcalls}) for(const name of ['dosTranslatePreparation','dosPrepareNativeUnit',
-            'dosStatChains','dosFreezePrepared','dosPreparedTransport','dosRestorePreparedTransport',
-            'dosNativeTransport']){
+            'dosStatChains','dosFreezePrepared','dosNativePreparedUnit','dosNativeInputLoad']){
             const original=self[name];
             let depth=0;
             self[name]=function(...args){
@@ -316,9 +297,8 @@ async function main() {
             }
             window.profile.postMs += performance.now() - start;
             if (message.type === 'initialize') {
-              const value = message.preparations.value;
-              window.profile.dimensions = [value.attackers.length, message.opts.totalDefenders];
-              window.profile.totalCells = value.attackers.length * message.opts.totalDefenders;
+              window.profile.dimensions = [message.attackers.length, message.opts.totalDefenders];
+              window.profile.totalCells = message.attackers.length * message.opts.totalDefenders;
             }
           }
         }
@@ -399,8 +379,9 @@ async function main() {
         p.slowResolution = p.slowResolution.map(e => ({...e, a:matrixCache.rows[Math.floor(e.cell / matrixCache.defenders.length)].info.label,b:matrixCache.defenders[e.cell % matrixCache.defenders.length].label}));
         p.hardwareConcurrency = navigator.hardwareConcurrency;
         p.workers = p.workerStartupMs.length;
-        p.lifeStealRoster = matrixCache.defenders.filter(d => d.prepared.supported &&
-          (d.prepared.battle.attack_attributes & ATT_LIFE_STEAL)).map(d => d.label);
+        p.lifeStealRoster = matrixCache.defenders.filter(d => d.preparation.supported &&
+          (dosNativeUnitValue(d.preparation.unit, 'battle.attack_attributes') & ATT_LIFE_STEAL))
+          .map(d => d.label);
         if (retainCells) {
           p.cellTimings.sort((a,b) => a.cell-b.cell);
           for (const entry of p.cellTimings) {
@@ -422,7 +403,7 @@ async function main() {
         window.profile=null;
         return p;
       };
-    }, { mode, effects: MATRIX_WORKLOADS[settings], rangedDistance: RANGED_DISTANCE, prefilter, retainCells, retainValues, profileSubcalls, profileTransportShape, deadline, staticDisplay });
+    }, { mode, effects: MATRIX_WORKLOADS[settings], rangedDistance: RANGED_DISTANCE, prefilter, retainCells, retainValues, profileSubcalls, deadline, staticDisplay });
     output.timeoutSetting=await page.evaluate(()=>matrixCombatOptions('melee').exactTimeoutMs);
     // Let the version selector's queued main-card recalculation finish before timing a matrix.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

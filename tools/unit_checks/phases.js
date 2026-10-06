@@ -23,8 +23,9 @@ function nativeSinkAgreement(ctx, card) {
     transport.contextPointer);
   const { result } = card;
   if (pair === PAIR.REFUSED) {
-    return { refused: true, same: JSON.stringify(ctx.dosNativeRefusalView(cell.admission(), a, b))
-      === JSON.stringify(result.refusal) && !!result.refusal };
+    return { refused: true,
+      same: JSON.stringify(ctx.dosNativeRefusalView(cell.admission(), a.context))
+        === JSON.stringify(result.refusal) && !!result.refusal };
   }
   if (pair !== PAIR.ADMITTED) throw new Error(`nativeSinkAgreement: pair status ${pair}`);
   const solve = wasm.native_plan_solve(-1);

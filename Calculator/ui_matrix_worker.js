@@ -12,20 +12,29 @@
 //
 // Each request carries an `id`, and the handler answers it with exactly one reply carrying the same
 // id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`.
-let preparations, opts, matrixWasm, nativeCell, nativeTransport;
+//
+// `prepare` returns each prepared unit as its packed NativeUnit (`dosNativePreparedUnit`), and
+// `initialize` brings the matrix's input region as bytes (`dosNativeInputImage`), the context the
+// rows were prepared under, which a refusal is explained with, and each row's support, with the
+// reasons of a row the port does not prepare.
+let matrixContext, matrixRows, opts, matrixWasm, nativeCell, nativeTransport;
 function matrixInitialize(message) {
-  preparations = dosRestorePreparedTransport(message.preparations);
+  matrixContext = message.context;
+  matrixRows = { a: message.attackers, b: message.defenders };
   opts = message.opts;
   nativeTransport = null;
   if (opts.version !== 'mom_1.31') return { type: 'ready' };
   try {
     matrixWasm = dosEngineAdopt(message.engine);
     nativeCell = dosNativeCellResultReader(matrixWasm);
-    const attackers = preparations.attackers;
-    const defenders = preparations.defenders;
-    const supported = [...attackers, ...defenders].find(row => row.supported);
-    if (supported) {
-      nativeTransport = dosNativeTransport(attackers, defenders, supported.context, matrixWasm);
+    if (message.input) nativeTransport = dosNativeInputLoad(matrixWasm, message.input);
+    for (const side of ['a', 'b']) {
+      const rows = matrixRows[side];
+      const pointers = nativeTransport ? nativeTransport.unitPointers[side] : rows.map(() => null);
+      if (pointers.length !== rows.length
+          || rows.some((row, i) => row.supported !== (pointers[i] !== null))) {
+        throw new Error('the packed units do not match the supported rows');
+      }
     }
     return { type: 'ready', deadlineMs:opts.exactTimeoutMs };
   } catch (error) {
@@ -37,8 +46,9 @@ self.onmessage = function(e) {
   if (type === 'prepare') {
     const { context, items, engine } = e.data;
     dosEngineAdopt(engine);
-    const prepared = items.map(({ state, side }) => dosPrepareUnit(state, side, context));
-    self.postMessage({ id, type: 'prepared', prepared:dosPreparedTransport(prepared) });
+    const prepared = items.map(({ state, side }) =>
+      dosNativePreparedUnit(dosPrepareUnit(state, side, context)));
+    self.postMessage({ id, type: 'prepared', prepared });
     return;
   }
   if (type === 'initialize') {
@@ -82,7 +92,7 @@ self.onmessage = function(e) {
     const admission = status === PAIR.REFUSED || !!nativeCell.ranged() !== isRanged
       ? nativeCell.admission() : null;
     if (status === PAIR.REFUSED) {
-      const refusal = dosNativeRefusalView(admission, attacker, defender);
+      const refusal = dosNativeRefusalView(admission, matrixContext);
       if (!refusal) throw new Error('Native refusal lacks an explanation');
       refused[index] = true;
       notes[index] = refusal.message;
@@ -120,8 +130,8 @@ self.onmessage = function(e) {
     const cell = start + index;
     const attackerIndex = Math.floor(cell / opts.totalDefenders);
     const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
-    const attacker = preparations.attackers[attackerIndex];
-    const defender = preparations.defenders[defenderIndex];
+    const attacker = matrixRows.a[attackerIndex];
+    const defender = matrixRows.b[defenderIndex];
     return nativeRatio(index, attackerIndex, defenderIndex, attacker, defender);
   });
   self.postMessage({ id, type: 'cells', start, count, ratios, reasons, notes, sampled, refused });

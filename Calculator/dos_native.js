@@ -190,7 +190,7 @@ const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
 //
 // The module reads one NativeUnit per prepared unit and one NativeContext per matrix.
 // DOS_NATIVE_UNIT and DOS_NATIVE_CONTEXT declare every field it reads, once: tools/build_native.js
-// generates their C structs from them, and dosNativeTransport packs them.
+// generates their C structs from them, and dosNativeUnitBytes and dosNativeInputImage pack them.
 // A record field takes its C type from the width and signedness DOS_RECORD_LAYOUTS states and
 // holds the values a store into the record can leave (portRecordFieldValue); any other field
 // states its type and how its source value is encoded. Each struct lays its members out as C does,
@@ -367,45 +367,121 @@ function dosNativePack(struct, source, view, base) {
   }
 }
 
-// Packs the context and each supported prepared unit into the input region the module reserves for
-// them: the context, then the units. An unsupported row has no struct and a null pointer.
-function dosNativeTransport(aRows, bRows, context, wasm) {
+// Whether `value` is a byte array or buffer of this or another realm: a structured clone or a
+// `vm` context makes its own.
+function dosNativeIsBytes(value, kind = 'Uint8Array') {
+  return Object.prototype.toString.call(value) === `[object ${kind}]`;
+}
+
+// The packed NativeUnit of the supported MoM 1.31 prepared unit `prepared` (dosPrepareUnit).
+function dosNativeUnitBytes(prepared) {
+  if (!prepared.supported || prepared.context.globals.version !== 'mom_1.31') {
+    throw new Error('Native matrix input: a NativeUnit packs a supported MoM 1.31 unit only');
+  }
+  const view = new DataView(new ArrayBuffer(DOS_NATIVE_UNIT.size));
+  dosNativePack(DOS_NATIVE_UNIT, prepared, view, 0);
+  return new Uint8Array(view.buffer);
+}
+
+// A prepared unit as a matrix worker returns it to the page: its packed NativeUnit, or the
+// reasons the port does not prepare it.
+function dosNativePreparedUnit(prepared) {
+  return prepared.supported ? { supported: true, unit: dosNativeUnitBytes(prepared) }
+    : { supported: false, unsupported: prepared.unsupported };
+}
+
+// The value of the scalar field whose source path is `path` (`battle.ranged`) in the packed
+// NativeUnit `unit`.
+function dosNativeUnitValue(unit, path) {
+  if (!dosNativeIsBytes(unit) || unit.length !== DOS_NATIVE_UNIT.size) {
+    throw new Error('Native matrix input: the unit is not one packed NativeUnit.');
+  }
+  const find = (struct, base) => {
+    for (const member of struct.members) {
+      const at = base + member.offset;
+      const found = member.members ? find(member, at)
+        : member.path === path && !member.count && !member.struct && !member.read
+          ? { member, at } : null;
+      if (found) return found;
+    }
+    return null;
+  };
+  const found = find(DOS_NATIVE_UNIT, 0);
+  if (!found) throw new Error(`Native matrix input: NativeUnit has no scalar field ${path}.`);
+  const get = DOS_NATIVE_TYPES[found.member.type].set.replace(/^set/, 'get');
+  return new DataView(unit.buffer, unit.byteOffset, unit.length)[get](found.at, true);
+}
+
+// The offset of the first unit in the input region: the context's NativeContext, padded to a
+// NativeUnit's alignment.
+const DOS_NATIVE_INPUT_UNITS_START = Math.ceil(DOS_NATIVE_CONTEXT.size / DOS_NATIVE_UNIT.align)
+  * DOS_NATIVE_UNIT.align;
+
+// The input region's bytes: the NativeContext of `context`, then the packed NativeUnits of
+// `aUnits` and `bUnits` (dosNativeUnitBytes) in order. A row the port does not prepare is null
+// there, and has no struct and a null offset.
+function dosNativeInputImage(context, aUnits, bUnits) {
+  if (!context.supported || context.globals.version !== 'mom_1.31') {
+    throw new Error('Native matrix input requires a supported MoM 1.31 context');
+  }
+  const units = [...aUnits, ...bUnits].filter(unit => unit !== null);
+  const bytes = new Uint8Array(DOS_NATIVE_INPUT_UNITS_START + units.length * DOS_NATIVE_UNIT.size);
+  dosNativePack(DOS_NATIVE_CONTEXT, context, new DataView(bytes.buffer), 0);
+  let next = DOS_NATIVE_INPUT_UNITS_START;
+  const place = rows => rows.map(unit => {
+    if (unit === null) return null;
+    if (!dosNativeIsBytes(unit) || unit.length !== DOS_NATIVE_UNIT.size) {
+      throw new Error('Native matrix input: a unit is not one packed NativeUnit.');
+    }
+    bytes.set(unit, next);
+    next += DOS_NATIVE_UNIT.size;
+    return next - DOS_NATIVE_UNIT.size;
+  });
+  return { bytes: bytes.buffer, offsets: { a: place(aUnits), b: place(bUnits) } };
+}
+
+// Copies the input region's bytes `image` (dosNativeInputImage) into the region the module
+// reserves, and returns the context's pointer and each row's unit pointer, null where the row has
+// no struct. An image whose offsets do not place its units one after another from
+// DOS_NATIVE_INPUT_UNITS_START, a's then b's, filling its bytes, halts.
+function dosNativeInputLoad(wasm, image) {
   if ((wasm.native_input_layout() >>> 0) !== DOS_NATIVE_INPUT_LAYOUT) {
     throw new Error('Native matrix input: the module was built from another declaration of its '
       + 'input (tools/build_native.js).');
   }
-  if (!context.supported || context.globals.version !== 'mom_1.31') {
-    throw new Error('Native matrix input requires a supported MoM 1.31 context');
+  const { bytes, offsets } = image;
+  if (!dosNativeIsBytes(bytes, 'ArrayBuffer') || !offsets || !Array.isArray(offsets.a)
+      || !Array.isArray(offsets.b)) {
+    throw new Error('Native matrix input: the image is not bytes and offsets.');
   }
-  let size = Math.ceil(DOS_NATIVE_CONTEXT.size / DOS_NATIVE_UNIT.align) * DOS_NATIVE_UNIT.align;
-  const place = rows => rows.map(row => {
-    if (!row.supported) return null;
-    if (row.context.globals.version !== 'mom_1.31') {
-      throw new Error('Native matrix input supports MoM 1.31 only');
-    }
-    size += DOS_NATIVE_UNIT.size;
-    return size - DOS_NATIVE_UNIT.size;
-  });
-  const offsets = { a: place(aRows), b: place(bRows) };
-  const view = new DataView(new ArrayBuffer(size));
-  dosNativePack(DOS_NATIVE_CONTEXT, context, view, 0);
-  for (const [side, rows] of [['a', aRows], ['b', bRows]]) {
-    rows.forEach((row, i) => {
-      if (offsets[side][i] !== null) dosNativePack(DOS_NATIVE_UNIT, row, view, offsets[side][i]);
-    });
+  const placed = [...offsets.a, ...offsets.b].filter(offset => offset !== null);
+  if (bytes.byteLength !== DOS_NATIVE_INPUT_UNITS_START + placed.length * DOS_NATIVE_UNIT.size
+      || placed.some((offset, k) =>
+        offset !== DOS_NATIVE_INPUT_UNITS_START + k * DOS_NATIVE_UNIT.size)) {
+    throw new Error('Native matrix input: the image\'s offsets do not place its units.');
   }
+  const size = bytes.byteLength;
   const base = wasm.native_input_reserve(size);
   if (!base) throw new Error(`Native matrix input: the module cannot reserve ${size} bytes`);
   if (base % Math.max(DOS_NATIVE_CONTEXT.align, DOS_NATIVE_UNIT.align)) {
     throw new Error('Native matrix input: the input region is misaligned');
   }
-  new Uint8Array(wasm.memory.buffer, base, size).set(new Uint8Array(view.buffer));
+  new Uint8Array(wasm.memory.buffer, base, size).set(new Uint8Array(bytes));
   const pointer = offset => offset === null ? null : base + offset;
   return { contextPointer: base, unitPointers: { a: offsets.a.map(pointer),
     b: offsets.b.map(pointer) } };
 }
 
-function dosNativeRefusalView(admission, aPrepared, bPrepared) {
+// Packs the context and each supported prepared unit of `aRows` and `bRows` into the input
+// region the module reserves (dosNativeInputImage, dosNativeInputLoad).
+function dosNativeTransport(aRows, bRows, context, wasm) {
+  const unit = row => row.supported ? dosNativeUnitBytes(row) : null;
+  return dosNativeInputLoad(wasm, dosNativeInputImage(context, aRows.map(unit), bRows.map(unit)));
+}
+
+// The refusal the admission `admission` reports, explained, for a pair prepared under `context`
+// (dosCreatePreparationContext); null where it reports none.
+function dosNativeRefusalView(admission, context) {
   const refusal=admission.refusal;
   if(!refusal)return null;
   const site=refusal.site;
@@ -429,7 +505,6 @@ function dosNativeRefusalView(admission, aPrepared, bPrepared) {
     return {test:refusal.test,site,message};
   }
   if(refusal.kind==='position'){
-    const context=aPrepared.context;
     const city=globalsStateCity(context.globals);
     const distance=context.globals.rangedCheck
       ?dosInteger(context.globals.rangedDist,'Ranged attack distance'):1;
@@ -963,7 +1038,7 @@ function dosNativeAttackCall(c, target, chains) {
 // BU_AttackTarget calls BU_CauseFear with A as the source alone, so B has no Cause Fear check.
 function dosNativeCardClick(card, admission, refused, chains, a, b) {
   const target = card.target;
-  const refusal = refused ? dosNativeRefusalView(admission, a, b) : null;
+  const refusal = refused ? dosNativeRefusalView(admission, a.context) : null;
   const exchange = refusal ? null : dosClickExchange({ attack: {
     ranged_attack: admission.click.ranged ? ST_TRUE : 0, decided: admission.click.site } });
   const calls = { a: {}, b: {} };

@@ -1,9 +1,9 @@
 // Boundary: the module's interface header and its input region. JavaScript packs the NativeUnit
-// and NativeContext structs (dosNativeTransport, Calculator/dos_native.js) into the region
-// native_input_reserve returns. The header, native/dos_native.h, is generated from the JavaScript
-// declarations by tools/build_native.js: the structs, the statuses, the engine constants and flag
-// words the module reads, the admission's codes, the shared routines' record words and area, and
-// the trace's vocabulary.
+// and NativeContext structs (dosNativeInputImage, Calculator/dos_native.js) and copies them into
+// the region native_input_reserve returns (dosNativeInputLoad). The header, native/dos_native.h,
+// is generated from the JavaScript declarations by tools/build_native.js: the structs, the
+// statuses, the engine constants and flag words the module reads, the admission's codes, the
+// shared routines' record words and area, and the trace's vocabulary.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 #include "dos_native.h"
 
@@ -25,7 +25,7 @@ extern unsigned char __heap_base;
 static uint32_t input_start,input_end;
 
 // Reserves `bytes` of input and returns where they start, or 0 where memory cannot hold them. A
-// reservation replaces the one before it; dosNativeTransport makes one per transport.
+// reservation replaces the one before it; dosNativeInputLoad makes one per load.
 __attribute__((export_name("native_input_reserve")))
 int32_t native_input_reserve(uint32_t bytes){
   uint64_t start=((uint64_t)(uintptr_t)&__heap_base+7)&~7ull;

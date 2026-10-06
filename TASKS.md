@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.11 | **F668** | Matrix workers receive packed unit structs, not prepared object graphs. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -148,16 +147,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F668 — Packed matrix transport
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07: the
-ranged unenchanted matrix solves in 91 ms of module time but takes 1.5–1.7 s, most of it in
-`dosFreezePrepared`, structured cloning and `postMessage` of prepared object graphs that every
-worker receives whole. Workers instead receive the packed `NativeUnit` and `NativeContext`
-bytes and the small per-row data the cell handler reads (support, unsupported reasons, what
-`dosNativeRefusalView` needs). The matrix core digest stays identical; report elapsed time
-before and after.
 
 ### F647 — Probability-pruning measurement
 

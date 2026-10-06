@@ -520,36 +520,6 @@ function dosFreezePrepared(value, seen = new Set()) {
   return Object.freeze(value);
 }
 
-// Structured clone retains graph identity but omits non-enumerable record layouts.
-// Carry references to those records alongside the graph so the receiver can restore
-// its local layout definitions without translating or preparing the units again.
-function dosPreparedTransport(value) {
-  const layouts = [];
-  const families = new Map(Object.entries(DOS_LAYOUTS).map(([name, layout]) => [layout, name]));
-  const seen = new Set();
-  function visit(record) {
-    if (!record || typeof record !== 'object' || seen.has(record)) return;
-    seen.add(record);
-    if (record.__layout) {
-      const family = families.get(record.__layout);
-      if (!family) throw new Error('Preparation transport: unknown native record layout.');
-      layouts.push({ record, family });
-    }
-    for (const child of Object.values(record)) visit(child);
-  }
-  visit(value);
-  return { value, layouts };
-}
-
-function dosRestorePreparedTransport({ value, layouts }) {
-  for (const { record, family } of layouts) {
-    const layout = DOS_LAYOUTS[family];
-    if (!layout) throw new Error(`Preparation transport: unknown native record family ${family}.`);
-    Object.defineProperty(record, '__layout', { value: layout });
-  }
-  return dosFreezePrepared(value);
-}
-
 // The `unit_types` row of persistent unit `unitIndex`.
 function dosUnitTypeFor(g, unitIndex) {
   return g.unit_types[g._UNITS[unitIndex].type];

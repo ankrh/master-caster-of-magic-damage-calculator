@@ -315,24 +315,11 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     card.dosSpecial.flags.lifeSteal = true;
     writeCardStateToControls('b', card, 'matrix healing transport');
     const NativeWorker = Worker;
-    const preparations = [];
+    const initializations = [];
     const dispatchKeys = [];
-    const source = matrixWorkerSource;
-    matrixWorkerBlobUrl = null;
-    matrixWorkerSource = () => source() + `
-      const transport = dosNativeTransport;
-      dosNativeTransport = function(aRows, bRows, context, wasm) {
-        const rows = [...aRows, ...bRows];
-        if (!rows.every(row => Object.isFrozen(row))) throw new Error('Mutable preparation');
-        const before = JSON.stringify(rows);
-        const result = transport(aRows, bRows, context, wasm);
-        if (before !== JSON.stringify(rows)) throw new Error('Packing changed preparations');
-        return result;
-      };
-    `;
     window.Worker = class extends NativeWorker {
       postMessage(message) {
-        if (message.type === 'initialize') preparations.push(message.preparations);
+        if (message.type === 'initialize') initializations.push(message);
         else if (message.start !== undefined) dispatchKeys.push(Object.keys(message));
         super.postMessage(message);
       }
@@ -340,12 +327,11 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), 'melee');
     discardMatrixWorkers();
     window.Worker = NativeWorker;
-    matrixWorkerSource = source;
-    matrixWorkerBlobUrl = null;
+    const globals = matrixGlobalsForSide('a', 'melee', version);
     let maxDifference = 0;
     let annotationsMatch = true;
     for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
-      const card = dosNativeCard({ a: row.info.prepared, b: defender.prepared });
+      const card = dosNativeCard(portPrepareCards(row.info.state, defender.state, globals));
       if (!card.supported) {
         annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(card.unsupported);
         continue;
@@ -361,16 +347,21 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
       const actual = row.cells[index].ratio;
       if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
     }
-    return { maxDifference, annotationsMatch, initializations: preparations.length, dispatchKeys,
-      selectedRowsOnly: [...preparations[0].value.attackers,
-        ...preparations[0].value.defenders].filter(p => p.supported).every(p =>
-        p.row && !('unit_types' in p.g) && !('unit_types_bytes' in p.g)),
-      sharedContext: preparations[0].value.attackers.every(a =>
-        preparations[0].value.defenders.every(b => a.context === b.context)) };
+    // The worker receives the packed input region and each row's support, not a prepared unit.
+    const [initialization] = initializations;
+    const rows = [...initialization.attackers, ...initialization.defenders];
+    return { maxDifference, annotationsMatch, initializations: initializations.length, dispatchKeys,
+      initializationKeys: Object.keys(initialization).sort().join(','),
+      packedInput: initialization.input.bytes instanceof ArrayBuffer
+        && rows.some(row => row.supported),
+      supportOnly: rows.every(row => row.supported
+        ? Object.keys(row).join(',') === 'supported'
+        : Object.keys(row).join(',') === 'supported,unsupported') };
   });
   expect(healingTransport.initializations).toBe(1);
-  expect(healingTransport.selectedRowsOnly).toBe(true);
-  expect(healingTransport.sharedContext).toBe(true);
+  expect(healingTransport.initializationKeys).toBe('attackers,context,defenders,engine,id,input,opts,type');
+  expect(healingTransport.packedInput).toBe(true);
+  expect(healingTransport.supportOnly).toBe(true);
   expect(healingTransport.annotationsMatch).toBe(true);
   expect(healingTransport.dispatchKeys.every(keys => keys.sort().join(',') === 'count,id,start,type')).toBe(true);
   expect(healingTransport.maxDifference).toBeLessThan(1e-9);
@@ -389,7 +380,8 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
         : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] };
       const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
       const cell = cache.rows[0].cells[0];
-      const card = dosNativeCard({ a: cache.rows[0].info.prepared, b: cache.defenders[0].prepared });
+      const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
+        cache.defenders[0].state, matrixGlobalsForSide('a', mode, version)));
       reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
         expectedNote: card.supported ? card.result.refusal.message : null });
     }
@@ -646,9 +638,8 @@ test('matrix cell batches retain identities out of order, discard late replies a
         }
         if (message.type === 'prepare') {
           const prepared = message.items.map(item =>
-            dosPrepareUnit(item.state, item.side, message.context));
-          setTimeout(() => this.onmessage({data:{id:message.id, type:'prepared',
-            prepared:dosPreparedTransport(prepared)}}), 0);
+            dosNativePreparedUnit(dosPrepareUnit(item.state, item.side, message.context)));
+          setTimeout(() => this.onmessage({data:{id:message.id, type:'prepared', prepared}}), 0);
           return;
         }
         if (message.type === 'initialize') {

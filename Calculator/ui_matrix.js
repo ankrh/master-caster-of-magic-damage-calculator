@@ -401,6 +401,9 @@ function matrixWorkerRequest(worker, message, run) {
   });
 }
 
+// Prepares each distinct row once, spread over the workers, and gives every row its preparation
+// as the worker returns it (`dosNativePreparedUnit`): its packed NativeUnit, or the reasons the
+// port does not prepare it.
 async function matrixPrepareRows(groups, context, workers, run, engine) {
   const distinct = new Map();
   const jobs = [];
@@ -418,10 +421,13 @@ async function matrixPrepareRows(groups, context, workers, run, engine) {
   const replies = await Promise.all(workers.map((worker, index) =>
     matrixWorkerRequest(worker, {type:'prepare', context, items:portions[index], engine}, run)));
   if (run.cancelled) throw run.cancelError;
-  const prepared = replies.flatMap(reply => dosRestorePreparedTransport(reply.prepared)
-    .map(value => value.supported ? dosFreezePrepared({...value, context}) : value));
+  const prepared = replies.flatMap(reply => reply.prepared);
+  if (prepared.length !== jobs.length) {
+    throw new Error(`Matrix preparation returned ${prepared.length} units for ${jobs.length} `
+      + 'rows.');
+  }
   for (const [, rows] of groups) for (const row of rows) {
-    row.prepared = prepared[row.preparationIndex];
+    row.preparation = prepared[row.preparationIndex];
     delete row.preparationIndex;
   }
 }
@@ -530,9 +536,20 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   // The engine module the page compiled at startup (dosEngineModule), which each worker
   // instantiates for its preparation and its cells.
   let engine = null;
+  let attackers, input;
   try {
     engine = await dosEngineModule();
     await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run, engine);
+    // The ranged roster filter reads the prepared unit's own ranged attack. The selected
+    // card remains visible, with any refusal or unsupported reason on its cells.
+    attackers = candidateAttackers.filter(row => row === selectedAttacker || !isRangedMatrix
+      || !row.preparation.supported
+      || (dosConventionalRangedType(dosNativeUnitValue(row.preparation.unit, 'battle.ranged_type'))
+        && dosNativeUnitValue(row.preparation.unit, 'battle.ranged') > 0));
+    // The input region every worker loads: the context and the rows' packed units.
+    const unit = row => row.preparation.supported ? row.preparation.unit : null;
+    input = [...attackers, ...defenders].some(row => row.preparation.supported)
+      ? dosNativeInputImage(context, attackers.map(unit), defenders.map(unit)) : null;
   } catch (error) {
     run.release();
     if (matrixActiveRun === run) {
@@ -541,11 +558,6 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     }
     throw error;
   }
-  // The ranged roster filter reads the prepared unit's own ranged attack. The selected
-  // card remains visible, with any refusal or unsupported reason on its cells.
-  const attackers = candidateAttackers.filter(row => row === selectedAttacker || !isRangedMatrix
-    || !row.prepared.supported || (dosConventionalRangedType(row.prepared.battle.ranged_type)
-      && row.prepared.battle.ranged > 0));
 
   const rows = attackers.map((attackerInfo, attackerIndex) => ({
     attackerIndex,
@@ -568,49 +580,11 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     mode: matrixMode,
   };
   if (display.ready) display.ready(cache);
-  // The native loader has already used the complete unit-type table. Matchup queries
-  // and healing rebuilds read the selected rows carried by each preparation, so workers
-  // need neither the decoded roster nor its raw bytes.
-  const sharedPreparedFields = {
-    battlefield:[],
-  };
-  const fieldsToShare = isRangedMatrix ? [] : Object.keys(sharedPreparedFields);
-  function sameImmutable(a,b) {
-    if (Object.is(a,b)) return true;
-    if (!a || !b || typeof a !== 'object' || typeof b !== 'object'
-        || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
-    if (Array.isArray(a) && a.length !== b.length) return false;
-    const keysA = Object.getOwnPropertyNames(a);
-    const keysB = Object.getOwnPropertyNames(b);
-    if (keysA.length !== keysB.length) return false;
-    for (let i=0;i<keysA.length;i++) {
-      const key=keysA[i];
-      if (key !== keysB[i] || (key === '__layout'
-        ? a[key] !== b[key] : !sameImmutable(a[key],b[key]))) return false;
-    }
-    return true;
-  }
-  function sharePreparedFields(prepared) {
-    if (!prepared.g) return prepared;
-    const g={...prepared.g};
-    delete g.unit_types;
-    delete g.unit_types_bytes;
-    for (const key of fieldsToShare) {
-      const value=g[key];
-      if (!value) continue;
-      const bank=sharedPreparedFields[key];
-      const canonical=bank.find(candidate=>sameImmutable(candidate,value));
-      if (canonical) g[key]=canonical;
-      else bank.push(value);
-    }
-    return Object.freeze({...prepared,g:Object.freeze(g)});
-  }
-  const attackerPreparations = attackers.map(row => sharePreparedFields(row.prepared));
-  const defenderPreparations = defenders.map(row => sharePreparedFields(row.prepared));
-  // Every worker gets the compact prepared graph and pulls from one work queue.
-  const sharedPreparations = dosPreparedTransport({
-    attackers:attackerPreparations,defenders:defenderPreparations,
-  });
+  // Every worker gets the input region, the context and each row's support, and pulls from one
+  // work queue.
+  const support = row => row.preparation.supported ? { supported: true } : row.preparation;
+  const initialization = { context, input, attackers: attackers.map(support),
+    defenders: defenders.map(support) };
   // Each worker is initialized and then takes batches from one queue until it is empty. The run
   // completes when every cell has its result, without waiting for a worker whose initialization
   // has not answered by then; that request is dropped and its reply discarded.
@@ -631,8 +605,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       else resolve();
     }
     async function work(worker) {
-      await matrixWorkerRequest(worker, { type: 'initialize', engine,
-        preparations:sharedPreparations,
+      await matrixWorkerRequest(worker, { type: 'initialize', engine, ...initialization,
         opts:{...opts,totalDefenders:defenders.length,defenderOffset:0} }, run);
       while (nextCell < totalCells) {
         const start = nextCell;
