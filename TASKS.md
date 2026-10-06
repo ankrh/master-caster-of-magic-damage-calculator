@@ -202,7 +202,10 @@ on the worst fixtures; a native card digest baseline. Disagreements are filed, n
 
 #### F656 — Page cutover
 
-*Category: other. Needs F654.* The page computes the card natively; the worker shares the
+*Category: other. Needs F654.* The page computes the card natively; the decoder stops copying
+`resolveCombat`'s presentation quirks (user, 2026-10-06), e.g. a phase row stating 0 for a side
+already destroyed (the Wall of Fire row's defender, the thrown and attacker-gaze rows' attacker),
+ranged and refused results lacking destroy fields, a refusal stating total HP; the worker shares the
 loader. Done: all eight active UI suites pass. Contract wording for the page goes to `PROPOSALS.md`.
 
 #### F657 — Node cutover
