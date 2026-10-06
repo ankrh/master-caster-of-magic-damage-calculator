@@ -47,11 +47,12 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 
 - Command: `node tools/preset_checks.js`
 - Only it can fail: a wrong number anywhere in the fixture corpus, headlessly. For each
-  fixture it runs `presetToCardState`, the translation into engine state, the engine port and
-  `resolveCombat`. It compares each side's total-damage mean and standard deviation, rounded as
-  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002,
-  plus the per-damage-category and healing moments where a fixture states them. A fixture the engine
-  port does not execute because preparation or matchup inputs are unsupported is pending:
+  fixture it runs `presetToCardState`, the translation into engine state, the engine port's
+  preparation and the native card (`dosNativeCard`). It compares each side's total-damage mean and
+  standard deviation, rounded as `renderDistPanel` publishes them, against the fixture's
+  `expected` block at tolerance 0.002, plus the per-damage-category and healing moments where a
+  fixture states them. A fixture the card does not compute, because preparation inputs are
+  unsupported or the engine module cannot resolve the click, is pending:
   listed and counted, neither passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
   is checked halts.
 - **What the corpus cannot see.** It compares two moments, so: two distributions with the same first
@@ -64,8 +65,8 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 ## 2. node-unit-checks
 
 - Command: `node tools/node_unit_checks.js`; `--only <suite>` runs one hosted suite alone.
-- Only it can fail: the engine port's records and translation and the combat helpers in
-  isolation, headless, in a `vm` context built from `index.html`'s script manifest — the claims
+- Only it can fail: the engine port's records and translation, and the native card's click on
+  probe cards, headless, in a `vm` context built from `index.html`'s script manifest — the claims
   about internal structure that no published number reaches. It evaluates no preset itself.
 - **The families are named individually, one row per file.** An aggregate entry cannot see its own
   contents grow.
@@ -75,10 +76,10 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `card_state_projection` | the translation of card state into engine state, and the support table, in the headless core context |
 | `engine_records` | record field widths and wrap, and the write log the hover chain reads back |
 | `backlog_checks` | the behaviour each settled backlog item fixed |
-| `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the engine port returns |
-| `phases` | each phase builder's distribution, and INV-1 on every one it publishes |
+| `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
+| `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
 | `preset_applier` | `presetToCardState` over the corpus, control-free |
-| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, the refusal combat resolution reads off them, and the native matrix sampler |
+| `resolution_steps` | the MoM 1.31 attack calls and refusals the native card publishes, and the native plan's deadline and sampling |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
 
 ## 3. citations
@@ -89,8 +90,9 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   shipped `.CAS` script resolves under `Reference docs/CAS citation grammar.md` — label and text
   anchors finding their landmark, and a line-list locator failing outright.
   Every engine-write site in the port stands in the routine it names, and names an address
-  that routine's reconstruction annotates for that build; every site the fixture corpus
-  writes through is one the check read.
+  that routine's reconstruction annotates for that build; every site the fixture corpus's
+  traced preparations write through, and every site the native card's click trace names, is one
+  the check read.
 
 ## 4. comment-quotations
 
@@ -108,8 +110,8 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 
 - Command: `npx playwright test tests/preset-equivalence-gate.spec.js`
 - Only it can fail: **the numbers the shipped page renders.** Everything after the card states are
-  collected — `readCardClick`, `recalculate`, `resolveCombat`, `renderDistPanel` — is reached by
-  no Node runner, and a defect there moves a number while every card-state field still matches. It
+  collected — `readCardClick`, `recalculate`, `renderDistPanel` — is reached by no Node runner,
+  and a defect there moves a number while every card-state field still matches. It
   applies and recalculates all fixtures, reads the rendered moments off the `.avg` span, and
   compares them to the same `expected` blocks. It also compares the card states and globals the
   page and Node build from each fixture, field by field, and carries the page's own preset harness
@@ -117,7 +119,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   sample rather than listing it and halts if the vocabulary goes uncovered).
   A fixture the engine port does not execute is pending, as in entry 1: the page renders no
   moments for it, and the gate checks that it renders moments for exactly the fixtures
-  the preparation and matchup stages execute in Node, and compares those.
+  the card computes in Node, and compares those.
 - What no suite can fail: a wrong rule inside `Calculator/card_state.js`, which both realms run and
   which moves both equally. The fixtures' authored means are the authority; no suite is.
 

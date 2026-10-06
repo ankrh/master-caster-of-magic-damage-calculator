@@ -146,11 +146,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   globals' controls, and a marked effect is applied as a request after the combat loads. Which
   side is the computer player is not known, so a restriction the engine places only on the
   computer's choice of spell or target is not applied; the spell's own admission is.
-- The attacker has movement left at the click. Movement is out of scope, so an engine store of a
-  unit's movement points whose routine is not reconstructed (MoM 1.31 `Battle_Unit_Moves2`,
-  `0x9F12D`, stored by the preparation pass at `0x6C6C7`) is taken to leave some, and the click
-  handler's test of them (MoM 1.31 `0x6D299`) passes unless a ported store leaves none, such as
-  the preparation pass's store for a unit in Black Sleep (`0x6C9CF`).
+- The attacker has movement left at the click. Movement is out of scope, so an engine movement
+  computation whose result is not established (MoM 1.31 `Battle_Unit_Moves2`'s ordinary path,
+  `0x9F151`, whose Endurance term reads an unwritten frame word; stored by the preparation pass
+  at `0x6C6C7`) is taken to leave some, and the click handler's test of them (MoM 1.31
+  `0x6D299`) passes unless a ported store leaves none, such as the preparation pass's store for a
+  unit in Black Sleep (`0x6C9CF`) or `Battle_Unit_Moves2`'s return while `Web_HP` is positive.
 - A custom card's unit that has a ranged attack and no Caster flag is stated with 4 ammunition, the
   number the roster's shot-using units carry; a roster unit keeps its own. The engine's ammunition
   tests then run as written.
