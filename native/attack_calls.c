@@ -324,7 +324,9 @@ static int BU_AttackTarget(const NativeContext *ctx,const NativeUnit *a,const Na
       click->target);                                                          // 131:0x99670
     if(t->wall_of_fire.called)click->query_flags|=QUERY_WALL_OF_FIRE;
     attack_target_call(ctx,unit,admission->square,t,SLOT_A_MELEE);
-    attack_target_call(ctx,unit,admission->square,t,SLOT_B_MELEE);
+    // The counterattack block runs only for a defender not in Black Sleep (combat.c:4755).
+    if(!(b->battle.Combat_Effects&0x40))                                       // 131:0x9975E
+      attack_target_call(ctx,unit,admission->square,t,SLOT_B_MELEE);
     t->fear=BU_CauseFear(a,b);
   }
   for(int side=0;side<2;side++)

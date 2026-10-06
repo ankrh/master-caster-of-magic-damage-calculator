@@ -38,8 +38,7 @@ static Plan plan_sample_row(int slot,int haste,int reread,int area_active){
     .gazeStone=plan_words(p->kill.kill_fail),.gazeDeath=plan_words(p->kill.death_fail)};
 }
 // The sampler's input for the admitted plan. A Black-Sleeping attacker's click is refused; a
-// Black-Sleeping defender's counter row has no strength and no Immolation call, as resolveCombat
-// gates them (Calculator/combat.js).
+// Black-Sleeping defender makes no counterattack call, so its counter row is the zero phase.
 static void plan_sample_input(Input *in){
   const NativePlan *plan=&native_plan;
   *in=(Input){0};
@@ -58,8 +57,7 @@ static void plan_sample_input(Input *in){
     return;
   }
   in->melee=plan_sample_row(SLOT_A_MELEE,plan->haste[0],1,1);
-  in->counter=plan_sample_row(SLOT_B_MELEE,plan->haste[1],0,!plan->black_sleep[1]);
-  if(plan->black_sleep[1])in->counter.strength=0;
+  in->counter=plan_sample_row(SLOT_B_MELEE,plan->phase[SLOT_B_MELEE].attack.haste,0,1);
   if(plan->thrown){
     in->hasThrown=1;
     in->thrown=plan_sample_row(SLOT_A_SHARED,plan->haste[0],0,1);

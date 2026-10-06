@@ -104,7 +104,8 @@ function resolveSupportedCombat(a, b, opts) {
   // ENGINE-CLAIM[resolveHaste]
   const aHaste = D.aHaste;
   const bHaste = D.bHaste;
-  const bCounterHaste = bHaste;
+  // The defender's Haste repeat is inside the counterattack block (131:0x99857).
+  const bCounterHaste = bHaste && D.bCounterattacks;
 
   // Compute alive figures and remaining HP
   const aState = remainingUnitState(a);
@@ -130,8 +131,9 @@ function resolveSupportedCombat(a, b, opts) {
     };
   };
 
-  // The target's Black Sleep adds Doom to an attack call. A Black-Sleeping defender
-  // gets no melee counterattack (131:0x9975E).
+  // The target's Black Sleep adds Doom to an attack call. A Black-Sleeping defender's
+  // counterattack block is not run (131:0x9975E), so the port publishes no counterattack call
+  // (`D.bCounterattacks`).
   // PROVENANCE[resolveBlackSleep]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0
   // ENGINE-CLAIM[resolveBlackSleep]
   const aBlackSleep = D.aBlackSleep;
@@ -186,7 +188,9 @@ function resolveSupportedCombat(a, b, opts) {
   const aFear = D.aFear;
   const bFear = D.bFear;
   const bPFear = D.bPFear; // A's fear on B
-  const bFearedByA = aFear; // A can fear B (an immune B shows the phase with 0 feared)
+  // A can fear B (an immune B shows the phase with 0 feared) only at the counterattack
+  // block's call (131:0x997FB).
+  const bFearedByA = aFear && D.bCounterattacks;
   const aFearBug = aFear && bPFear > 0; // v1.31 self-fear bug #2: bypasses immunity
   // B has Cause Fear but v1.31 bug #1 silences it — still show the phase.
   const showFearNoop = bFear;
@@ -278,7 +282,8 @@ function resolveSupportedCombat(a, b, opts) {
 
   if (!isRanged) {
     // The MoM 1.31 caller dispatches ordinary melee without a melee-strength gate;
-    // it independently gates the defender's counterattack on Black Sleep and Figs > 0.
+    // it independently gates the defender's counterattack block on Black Sleep, which the
+    // published calls carry (`D.bCounterattacks`), and its call on Figs > 0.
     // BU_ProcessAttack's strength abort ends only that individual call.
     // PROVENANCE[resolveMeleeAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
     // ENGINE-CLAIM[resolveMeleeAdmission]
@@ -296,13 +301,12 @@ function resolveSupportedCombat(a, b, opts) {
     const aGazeKill = D.aGazeKill;
     const bGazeKill = D.bGazeKill;
 
-    // Read each phase's Immolation call from dosClickContext; the defender's melee
-    // flag additionally checks the Black Sleep value already read above.
+    // Read each phase's Immolation call from dosClickContext.
     const aImmWithThrown = !!D.aImm.thrown;
     const aImmWithGaze   = !!D.aImm.gaze;
     const bImmWithGaze   = !!D.bImm.gaze;
     const aImmWithMelee  = !!D.aImm.melee;
-    const bImmWithMelee  = !!D.bImm.melee && !bBlackSleep;
+    const bImmWithMelee  = !!D.bImm.melee;
 
     // Per-cell fear distributions take the living count and B's record figure
     // count separately. The latter bounds BU_CauseFear's rolls; its failed count
@@ -330,20 +334,22 @@ function resolveSupportedCombat(a, b, opts) {
       bBlurChance,
     };
     const meleePhase = buildMeleePhase({ ...meleeStrike, aHaste });
-    const counterPhase = buildCounterPhase({
-      a,
-      b,
-      bImmSpell: bImmWithMelee ? D.bImm.melee : null,
-      aInvulnBonus,
-      bFearForCell,
-      bDoomsA: bMeleeDoomsA,
-      bBlackSleep,
-      aDefVsB,
-      aToBlockVsBMelee,
-      bTouch: bTouchM,
-      aBlurChance,
-      bCounterHaste,
-    });
+    // A click without the counterattack block makes no counterattack call.
+    const counterPhase = !D.bCounterattacks
+      ? { kind: 'damage', source: 'b', target: 'a', compute: () => ({ dist: [1] }) }
+      : buildCounterPhase({
+        a,
+        b,
+        bImmSpell: bImmWithMelee ? D.bImm.melee : null,
+        aInvulnBonus,
+        bFearForCell,
+        bDoomsA: bMeleeDoomsA,
+        aDefVsB,
+        aToBlockVsBMelee,
+        bTouch: bTouchM,
+        aBlurChance,
+        bCounterHaste,
+      });
     const wofPhase = wallOfFireActive ? buildWallOfFirePhase(D.wallOfFire) : null;
 
     const aGazePhase = buildAttackerGazePhase(aGazeActiveP, {

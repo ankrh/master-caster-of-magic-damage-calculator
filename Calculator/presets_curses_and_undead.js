@@ -186,6 +186,32 @@ definePresets({
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
+  // BU_AttackTarget runs a Black-Sleeping defender's whole counterattack block not at all
+  // (131:0x9975E): no counterattack call, so none of its riders or its Immolation call.
+  blackSleepSkipsCounterPoisonMoM131: {
+    desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Giant Spiders. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Spiders\' Poison is never rolled and the attacker takes nothing; the Spearmen\'s melee is automatic Doom damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    aUnitName: 'Barbarian Spearmen',
+    bUnitName: 'Giant Spiders',
+    b: { abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.000, sdDmgToB: 0.000 },
+  },
+  blackSleepSkipsCounterStoningTouchMoM131: {
+    desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Cockatrices. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Cockatrices\' Stoning Touch is never rolled and the attacker takes nothing. The published total is capped at the four figures\' 12 HP; the record books the uncapped 16 as regular damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    aUnitName: 'Barbarian Spearmen',
+    bUnitName: 'Cockatrices',
+    b: { abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000, regDmgToB: 16.000, sdRegDmgToB: 0.000 },
+  },
+  blackSleepSkipsCounterImmolationMoM131: {
+    desc: 'MoM 1.31 Barbarian Spearmen attack a Black-Sleeping Doom Bat. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the counterattack\'s Immolation call is never made and the attacker takes nothing. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    aUnitName: 'Barbarian Spearmen',
+    bUnitName: 'Doom Bat',
+    b: { abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.000, sdDmgToB: 0.000 },
+  },
 
   // --- Melee-exchange admission (the contrast to Black Sleep's refusal above) ---
   // Attack strength admits nothing: `BU_AttackTarget`'s melee entry has no strength gate in any

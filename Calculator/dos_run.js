@@ -875,7 +875,11 @@ function dosAttackParameters(run) {
       dosSpellDefenseChain(wallOfFire, dosSplitSpellValues(burn.values).spell);
     }
     calls.a.melee = dosAttackCall(g, trace, A, B, am_Melee, BU_PA_OWN_ATTACK);
-    calls.b.melee = dosAttackCall(g, trace, B, A, am_Melee, BU_PA_COUNTERATTACK);
+    // The counterattack block, its Cause Fear call and its Haste repeat, runs only for a defender
+    // not in Black Sleep (`combat.c`:4755-4807).
+    if (!(g.BATTLE_UNIT[B].Combat_Effects & BUE_BLACK_SLEEP)) {                // 131:0x9975E
+      calls.b.melee = dosAttackCall(g, trace, B, A, am_Melee, BU_PA_COUNTERATTACK);
+    }
     fear.a = dosFearCheck(g, trace, A, B);
     fear.b = dosFearCheck(g, trace, B, A);
   }

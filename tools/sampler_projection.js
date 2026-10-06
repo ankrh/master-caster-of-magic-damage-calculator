@@ -20,7 +20,7 @@ function prepareCombatSample(click, card, runtime) {
   const plan = (strength,hit,defense,block,invulnerability,blur,touch,haste,reread) =>
     ({strength,hit,defense,block,invulnerability,blur,touch,haste,reread});
   const melee = plan(d.a.atk,d.a.toHitMelee,d.bDefVsA,d.bToBlockVsAMelee,d.bInvulnBonus,d.bBlurChance,d.aTouchMelee,d.aHaste,true);
-  const counter = plan(d.bBlackSleep ? 0 : d.b.atk,d.b.toHitMelee,d.aDefVsB,d.aToBlockVsBMelee,d.aInvulnBonus,d.aBlurChance,d.bTouchMelee,d.bHaste,false);
+  const counter = plan(d.b.atk,d.b.toHitMelee,d.aDefVsB,d.aToBlockVsBMelee,d.aInvulnBonus,d.aBlurChance,d.bTouchMelee,d.bHaste && d.bCounterattacks,false);
   const thrown = d.a.thrownType !== 'none' && d.a.rtb > 0
     ? plan(d.a.rtb,d.a.toHitRtb,d.bDefVsAShared,d.bToBlockVsAShared,d.bInvulnBonus,d.bBlurChance,d.aTouchShared,d.aHaste,false) : null;
   const area = spell => {
@@ -36,7 +36,7 @@ function prepareCombatSample(click, card, runtime) {
     d.bInvulnBonus,d.bBlurChance,d.aTouchShared,
     d.aHasteRangedRepeat && d.a.rtb>0,false) : null;
   if(volley) volley.area=area(d.aImm.ranged);
-  melee.area=area(d.aImm.melee); counter.area=area(d.bBlackSleep?null:d.bImm.melee);
+  melee.area=area(d.aImm.melee); counter.area=area(d.bImm.melee);
   if(thrown) thrown.area=area(d.aImm.thrown);
   const gaze = (call,unit,kill,defense,block,inv,blur,spell,sleep) => {
     if(sleep || !call || !(kill.stoningActive || kill.deathActive

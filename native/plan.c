@@ -166,8 +166,9 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   int haste[ATTACK_SLOT_COUNT]={t->side[0].haste_ranged_repeat,plan->haste[0],0,
     plan->haste[0]&&!plan->first_strike,plan->haste[1]};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
-    if(!t->made[slot])continue;
     int source=ATTACK_SLOTS[slot].source,on=last[1-source];
+    // A call not made is the phase of no strikes; its descriptor still names the target's hits.
+    if(!t->made[slot]){plan->phase[slot].attack.hp=t->side[1-source].record[6];continue;}
     const AttackCall *target_call=on>=0?&t->call[on]:0;
     int on_delivers=target_call&&call_delivers(target_call);
     int invulnerability=on_delivers&&target_call->invulnerability?2:0;
@@ -242,9 +243,9 @@ static SolveStatus plan_solve(double deadline,double mean[2]){
     if((status=frontier_run(&(FrontierStep){.kind=STEP_FIRST_STRIKE,.phase=&first,
         .fear=&fear})))return status;
   }
+  // A click without the counterattack call (a Black-Sleeping defender, BU_AttackTarget) has the
+  // zero phase in its slot: no strength, riders, Immolation or Life Steal.
   FrontierPhase strike[2]={plan->phase[SLOT_A_MELEE],plan->phase[SLOT_B_MELEE]};
-  // A Black-Sleeping defender's counterattack has no strength; its Immolation is not gated.
-  if(plan->black_sleep[1])strike[1].attack.strength=0;
   int healing=strike[0].heal.active||strike[1].heal.active;
   return frontier_run(&(FrontierStep){
     .kind=healing?STEP_HEALING_EXCHANGE_MEANS:STEP_EXCHANGE_MEANS,

@@ -427,7 +427,6 @@ function buildCounterPhase(params) {
     aInvulnBonus,
     bFearForCell,
     bDoomsA,
-    bBlackSleep,
     aDefVsB,
     aToBlockVsBMelee,
     bTouch,
@@ -451,7 +450,7 @@ function buildCounterPhase(params) {
       // ENGINE-CLAIM[phaseCounterFear]
       const bFear = bFearForCell(sAlive, callTargetFigures(context.sourceState));
       const o = calcMeleeTouchOutcome(bFear, sAlive, bDoomsA,
-        bBlackSleep ? 0 : b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
+        b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
         { ...dosTouchSpec(bTouch), kernels: b.kernels, targetHP: tgt.hp, immDist: bImmMDist,
           sourceState: context.sourceState },
         aInvulnBonus, aBlurChance, bCounterHaste ? 'sameFigures' : false);
@@ -667,6 +666,9 @@ function dosClickContext(a, b, isRanged, wantChains) {
     aHasteRangedRepeat: a.dos.hasteRangedRepeat,
     aBlackSleep: a.dos.blackSleep,
     bBlackSleep: b.dos.blackSleep,
+    // Whether the click runs the counterattack block: its melee call is published exactly when
+    // `BU_AttackTarget`'s Black Sleep gate admits it (131:0x9975E, `dosAttackParameters`).
+    bCounterattacks: !isRanged && !!bMelee,
     aMeleeDoomsB: dosCallAutomatic(aMelee),
     bMeleeDoomsA: dosCallAutomatic(bMelee),
     aSharedDoomsB: dosCallAutomatic(aShared),
