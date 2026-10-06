@@ -16,7 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
+| 10.9 | **F646** | A Black-Sleeping defender skips its whole counterattack, touch riders and Immolation included, in the JavaScript and native ports. Category: faithfulness. |
+| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F646. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -148,9 +149,23 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+### F646 — Black-Sleeping defender's counterattack
+
+Approved 2026-10-06 by the user in conversation. *Category: faithfulness.* `BU_AttackTarget` skips
+the defender's whole counterattack block when the defender is in Black Sleep (`Reference docs/DOS
+reconstructed/combat.c`, the gate at 131:0x9975E). Two defects, found in F645 and F641:
+- The native exact solver still applies a sleeping defender's Immolation (`native/plan.c`,
+  `plan_solve`, which zeroes the counter strike's strength but leaves its area active): 106
+  `melee:b.blackSleep` cells with Doom Bat defenders, mean to the attacker too high.
+- Both ports, and the sampler, still apply a sleeping defender's touch riders (poison and the
+  like), e.g. Barbarian Spearmen against sleeping Giant Spiders; also Nagas, Manticores and Chaos
+  Spawn.
+Re-derive the gate's extent from the reconstruction, fix the JavaScript port with fixtures, fix the
+native plan to match, and record a new native digest baseline.
+
 ### F630 — Final correctness and performance acceptance
 
-*Category: other. Needs F629 and F633.* Validate the complete supported MoM 1.31 workload against
+*Category: other. Needs F646.* Validate the complete supported MoM 1.31 workload against
 the reference solver and authoritative cases, using existing suites and fixtures under
 TESTS.md. Run repeated full matrices against the target above, retaining input/source
 identities and reporting variation, startup and exact/sample coverage. If the target is

@@ -108,3 +108,10 @@ Section: 2. node-unit-checks (the `resolution_steps` row of the family table)
 Change: addition
 Text:
 | `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, the refusal combat resolution reads off them, and the matrix module's sampling of an admitted plan |
+
+Document: CLAUDE.md
+Section: Architecture
+Change: addition
+Text:
+The MoM 1.31 matrix requires WebAssembly: when the native module cannot load, the matrix run fails
+with an error rather than falling back to JavaScript.
