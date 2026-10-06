@@ -85,14 +85,6 @@ Text:
 | `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, the refusal combat resolution reads off them, and the native matrix sampler |
 
 Document: TESTS.md
-Section: 2. node-unit-checks (family table)
-Change: addition
-Text:
-| `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
-| `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
-| `resolution_steps` | the MoM 1.31 attack calls and refusals the native card publishes, the native admission against the JavaScript port's full click, and the native plan's deadline and sampling |
-
-Document: TESTS.md
 Section: 3. citations
 Change: deletion
 Text:
@@ -120,3 +112,11 @@ Change: addition
 Text:
   moments for it, and the gate checks that it renders moments for exactly the fixtures
   the card computes in Node, and compares those.
+
+Document: TESTS.md
+Section: 2. node-unit-checks (family table)
+Change: addition
+Text:
+| `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
+| `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
+| `resolution_steps` | the MoM 1.31 attack calls and refusals the native card publishes, and the native plan's deadline and sampling |
