@@ -18,8 +18,8 @@ functioning 1.31 calculator.
 |---|---|---|
 | 10.10 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
-| 11.1 | **F648** | One generated declaration for the native interface and a shared module loader. Needs D2, D6. Category: other. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F648 and D1. Category: faithfulness. |
+| 11.1 | **F648** | One generated declaration for the native interface and a shared module loader. Category: other. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F648. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -184,31 +184,30 @@ JavaScript. The JavaScript port is the oracle until F658 deletes it; every nativ
 `tools/matrix_native_digest.js --sweep` identical unless its row says otherwise. Rows run serially
 (one checked-in module), except F655 beside F654 and F656 beside F657.
 
-Decided (user, 2026-10-06): `npm test` has no guard against a stale checked-in module; the
-modern versions' native port is not assumed to reuse the DOS port (F463).
-
-Open decisions (user):
-- **D1** Routines preparation shares with the click (`Range_To_Battle_Unit`, the city-wall
-  predicates, `Combat_Effective_Resistance`, `Battle_Unit_Heal`, `BU_ApplyDamage`): only in C,
-  with preparation precomputing per-unit values and calling exported C record kernels, or a
-  declared small dual implementation.
-- **D2** How the page loads the module (the page supports `file://`, where `fetch` fails).
-- **D4** Whether F630 runs before this sequence, with the JavaScript port as its reference.
-- **D6** New names for the module and its root (`native/matrix.c`, `combat_wasm_frontier.wasm`).
-- **D7** Whether the card stays exact with no deadline and no sampling, a capacity failure being
-  unsupported.
+Decided (user, 2026-10-06):
+- `npm test` has no guard against a stale checked-in module.
+- The modern versions' native port is not assumed to reuse the DOS port (F463).
+- Routines preparation shares with the click (`Range_To_Battle_Unit`, the city-wall predicates,
+  `Combat_Effective_Resistance`, `Battle_Unit_Heal`, `BU_ApplyDamage`) live only in C: preparation
+  precomputes per-unit values and calls exported C record kernels.
+- The page loads the module from a base64 `<script>` build product (`fetch` fails under
+  `file://`), compiles it once at startup and hands the compiled module to the matrix worker.
+- F630 runs before this sequence, with the JavaScript port as its reference.
+- The module root becomes `native/engine.c` and the product `Calculator/dos_engine.wasm` (with its
+  script form).
+- The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
 #### F648 — Native interface declaration and loader
 
-*Category: other. Needs D2, D6.* Generate the C header from one JavaScript declaration: input
+*Category: other.* Generate the C header from one JavaScript declaration: input
 structs, card-result layout, statuses, record constants and flag words (replacing the magic numbers
 in `native/`), a build enum and the site table. One module loader serves the page, the matrix worker
 and Node realms. Done: `--check` clean, matrix digest identical, `npm test` green.
 
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F648 and D1.* Apply D1 so each routine preparation shares with the
-click has one implementation. Done: preset-checks unchanged, write-log checks pass with their sites,
+*Category: faithfulness. Needs F648.* Each routine preparation shares with the click has one
+implementation, in C. Done: preset-checks unchanged, write-log checks pass with their sites,
 matrix digest identical, matrix parity sweep clean.
 
 #### F650 — Native value traces
@@ -254,7 +253,7 @@ JavaScript to the C that implements them, rebinding the manifest. Done: citation
 
 #### F656 — Page cutover
 
-*Category: other. Needs F654.* The page computes the card natively per D2; the worker shares the
+*Category: other. Needs F654.* The page computes the card natively; the worker shares the
 loader. Done: all eight active UI suites pass. Contract wording for the page goes to `PROPOSALS.md`.
 
 #### F657 — Node cutover
