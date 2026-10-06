@@ -792,6 +792,36 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
 
+  // --- Web (Webbed: the web destroyed, its remnants left) ---
+  webbedFlyingDefenderMoM131: {
+    desc: 'F663. Webbed on a MoM 1.31 defender that flies by Chaos Channels\' Wings: card a\'s wizard casts Web through the target screen and the class-14 store (`Combat_Effects` |= BUE_WEB, 131:0x82520), and the destroyed web leaves `Web_HP` 0 with BUE_WEB still set. `Battle_Unit_Is_Flying` then answers false (131:0x76434), so the ground attacker\'s melee click is admitted and deals 3 at 100% against no defence (without Webbed: 0, `ccFlightCastMoM131`).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { ccFlight: true, webbed: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  webbedFlyingAttackerMoM131: {
+    desc: 'F663. Webbed on a MoM 1.31 attacker that flies by Chaos Channels\' Wings, against a flying defender: card b\'s wizard casts Web on card a\'s unit, which the screen read with the caster\'s side as its player admits (CLAUDE.md, *Rulings*). The remnant leaves the attacker grounded (131:0x76434), so `BU_Can_Reach_Target` refuses a melee click on a flyer by a unit with no ranged attack (131:0x6D30F) and nothing is dealt (without Webbed: 3.0).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { ccFlight: true, webbed: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { ccFlight: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+  },
+  webbedAttackerHasMovementMoM131: {
+    desc: 'F663. Webbed on a MoM 1.31 attacker, against a ground defender. Web\'s store and its cast\'s `Battle_Unit_Moves2` leave no movement while `Web_HP` is positive (131:0x8255B, 0x9F145), which the click handler refuses (131:0x6D299); the destroyed web states what a later round\'s preparation pass leaves, `Web_HP` 0 and the ordinary movement store (131:0x6C6C7), so the click is made and deals 3 at 100% against no defence.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { ccFlight: true, webbed: true } },
+    b: { race: 'Barbarian', def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  webbedNonCorporealRefusedMoM131: {
+    desc: 'F663. Webbed on a Non-Corporeal MoM 1.31 defender that flies by Chaos Channels\' Wings: the target screen\'s Web body refuses a target with `Abilities` & 0x0800 (131:0x860AF), so no Web state is written, the defender still flies, and the ground attacker\'s melee click is refused: nothing is dealt (without Non-Corporeal: 3.0, `webbedFlyingDefenderMoM131`).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { nonCorporeal: true, ccFlight: true, webbed: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+  },
+
   // --- Vertigo ---
   vertigoCastDefenseMoM131: {
     desc: 'C03.D.b. The admitted DOS cast writes BUE_VERTIGO 0x0001 into Combat_Effects. MoM recalculation removes the defender\'s sole defense die, leaving one attack die at 30% for 0.300 damage.',

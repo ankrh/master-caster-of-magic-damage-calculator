@@ -59,6 +59,7 @@ const ENCHANTMENT_DEFS = [
     { key: 'eldritchWeapon', label: 'Eldritch Weapon', type: 'bool', match: 'EldritchWeapon', group: 'Enchantments', subgroup: 'MoM only', realm: 'chaos', tooltip: "Versions: MoM 1.31 & 1.60\nTarget's To Block reduced by 10% against this unit's melee,\nmissile, and thrown attacks.\nUpgrades a normal melee weapon to magic (melee bypasses Weapon\nImmunity); ranged/thrown attacks stay non-magical." },
     { key: 'giantStrength', label: 'Giant Strength', type: 'bool', match: 'GiantStrength', group: 'Enchantments', subgroup: 'MoM only', realm: 'nature', tooltip: 'Versions: MoM 1.31 & 1.60\n+1 melee and +1 thrown.' },
     { key: 'stoneSkin', label: 'Stone Skin', type: 'bool', match: 'StoneSkin', group: 'Enchantments', subgroup: 'MoM only', realm: 'nature', tooltip: 'Versions: MoM 1.31 & 1.60\n+1 defense.\nDoes not stack with Iron Skin.' },
+    { key: 'webbed', label: 'Webbed', type: 'bool', group: 'Enchantments', subgroup: 'MoM only', exceptVersions: ['mom_cp_'], realm: 'nature', tooltip: "Versions: MoM 1.31\nThe enemy wizard's Web landed and its web has since been destroyed;\nonly the remnants remain. Non-Corporeal units are unaffected.\nThe unit cannot fly for the rest of the battle." },
   ]),
   // Enchantments — CoM, CoM2 & Warlord (added in CoM, kept in CoM2) — visual order: life → death → chaos → nature → sorcery
   ...realmLinear([
@@ -265,6 +266,7 @@ const MOM131_ENCHANTMENT_TOOLTIPS = {
   eldritchWeapon: 'Reduces target To Block by 10% against melee, missile and\nthrown attacks. Upgrades normal weapons to magic,\nbypassing Weapon Immunity.',
   giantStrength: '+1 positive melee and +1 thrown strength.',
   stoneSkin: '+1 defense. Iron Skin supersedes it.',
+  webbed: 'The enemy wizard’s Web landed, and its web has since been\ndestroyed, so only the remnants remain.\nNon-Corporeal units are unaffected; Magic Immunity does not protect.\nThe unit cannot fly for the rest of the battle: it attacks and is\nattacked as a ground unit, including across city walls.',
 };
 for (const def of ENCHANTMENT_DEFS) {
   if (Object.hasOwn(MOM131_ENCHANTMENT_TOOLTIPS, def.key)) {

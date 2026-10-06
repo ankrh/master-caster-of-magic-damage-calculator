@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1.4 | **F663** | A Webbed unit control for MoM 1.31. Category: faithfulness. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F663. Category: faithfulness. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -176,7 +175,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F649–F658, F663)
+## Native-only combat port (F649–F658)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -197,19 +196,9 @@ Decided (user, 2026-10-06):
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
-#### F663 — Webbed control
-
-Approved 2026-10-06 by the user in conversation. *Category: faithfulness.* A per-unit control
-stating that Web landed on the card's unit and that the web was destroyed in an earlier round, so
-only its remnants remain (user, 2026-10-06). Apply it as a request through Web's own class-14 store
-under the Rulings for curses, then state `Web_HP` 0; port what the click and the combat-start passes
-then read (`Reference docs/DOS reconstructed/F662.web.evidence.md`), including Web's target-screen
-admission. The remnants grounding a flyer is the spell's documented effect. Add fixtures with game
-evidence, and a matrix workload so the native parity check covers the flying test.
-
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F663.* Each routine preparation shares with the click has one
+*Category: faithfulness.* Each routine preparation shares with the click has one
 implementation, in C. `Battle_Unit_Heal` (MoM 1.31) is its direct stores plus `hits` set to the
 click's hits minus the click's `Extra_Hits` plus the new `Extra_Hits`: its rebuild moves nothing
 else on any record the calculator constructs, at Life Steal's heal and the preparation pass's

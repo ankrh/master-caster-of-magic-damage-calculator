@@ -317,7 +317,7 @@ const FUN_6D18C = portRoutine('FUN_6D18C', (g, idx) => {
   put(D, 'g_C582', idx, 'FUN_6D18C@mom131:0x6D1A6');
 });
 
-// The movement points the preparation pass states for `Battle_Unit_Moves2`'s store, and a custom
+// The movement points `Battle_Unit_Moves2`'s movement computation is taken to return, and a custom
 // card's row states as its Move_Halves (`dosTranslateCard`): a positive half-point count
 // satisfying the click handler's movement test (`combat.c`, section F442, 131:0x6D299).
 const DOS_MOVEMENT_LEFT = 1;
@@ -346,12 +346,7 @@ const FUN_6C5C7 = portRoutine('FUN_6C5C7', (g) => {
     if (bu.status !== 0) continue;                             // 131:0x6C67E..0x6C692
     BU_Construct(g, bu);                                       // 131:0x6C695..0x6C6A7
     BU_Apply_Battlefield_Effects(g, bu);                       // 131:0x6C6AE..0x6C6C0
-    // 131:0x6C6C7..0x6C6DD: `movement_points = Battle_Unit_Moves2(si)`, whose 1.31 body
-    // (0x9F12D) is not reconstructed. Movement is out of scope (CLAUDE.md, *Purpose and scope*),
-    // and the click handler's test that the attacker has movement left (131:0x6D299) is the one
-    // read of the store on the ported path, so the store is stated as leaving some.
-    putStated(bu, 'movement_points', DOS_MOVEMENT_LEFT,
-      'scope:movement is out of scope; the unit has movement left');
+    put(bu, 'movement_points', Battle_Unit_Moves2(g, si), S + '0x6C6DD'); // 131:0x6C6C7..0x6C6DD
     put(bu, 'action', 0, S + '0x6C6EE');
     if ((CE[0x10] !== 0 && bu.controller_idx === D._combat_defender_player)
         || (CE[0x11] !== 0 && bu.controller_idx === D._combat_attacker_player)) { // 131:0x6C6F4..0x6C73B
@@ -1341,7 +1336,7 @@ const FUN_774FB = portRoutine('FUN_774FB', (g) => {
 // its class's island runs. The screen is read with the caster's side as its player (CLAUDE.md,
 // *Rulings*: the target screen): its test of the target's `controller_idx` against player 0
 // (131:0x85F0F) is the test against the caster's player. The classes ported are the ones the
-// support table admits: class 1 for Haste (F313.D), class 14 for Mind Storm (F250.3, F325),
+// support table admits: class 1 for Haste (F313.D), class 14 for Mind Storm and Web (F250.3, F325, F662),
 // classes 13 and 16 for Weakness, Black Sleep, Vertigo and Shatter (A32, F322, F323, F324),
 // class 5 for Warp Creature (F250.3 warp, F471), and class 0x0A for the combat enchantments
 // (F402). The caster's routine (131:0x831CB, not reconstructed) sends a class-0x0A or 0x15
@@ -1374,12 +1369,17 @@ const TARGET_TYPE_OWN_UNIT = 0x14;
 const TARGET_TYPE_OWN_NORMAL = 0x15;
 const TARGET_TYPE_OWN_HERO = 0x17;
 
-// `Battle_Unit_Moves2(idx)` (03E0:003E, 131:0x9F12D) is not reconstructed. Movement is out of
-// scope, so what it returns is taken to be some movement left (CLAUDE.md, *Rulings*: the
-// attacker has movement left), as the preparation pass's store of it is (`FUN_6C5C7`).
-function dosBattleUnitMoves2() {
-  return DOS_MOVEMENT_LEFT;
-}
+// --- Battle_Unit_Moves2(bu_idx) -- unitcalc.c, MoM 1.31 body (F662) ---
+// 03E0:003E, 131:0x9F12D. It writes nothing and makes no calls. While the unit's signed `Web_HP`
+// is positive it returns 0. Otherwise it returns the movement computation, whose Endurance term
+// reads a frame word most paths never write (F662.web.evidence.md, *`Battle_Unit_Moves2`
+// notes*). Movement is out of scope, so that return is taken to be some movement left
+// (CLAUDE.md, *Rulings*: the attacker has movement left).
+const Battle_Unit_Moves2 = portRoutine('Battle_Unit_Moves2', (g, bu_idx) => {
+  dosAssertBuild(g, 'Battle_Unit_Moves2');
+  if (g.BATTLE_UNIT[bu_idx].Web_HP > 0) return 0;                // 131:0x9F138..0x9F14E
+  return DOS_MOVEMENT_LEFT;                                      // 131:0x9F151..0x9F3DC
+});
 
 // The die the curse Ruling states for a cast's resistance roll (CLAUDE.md, *Rulings*: a unit curse
 // is assumed to have succeeded its resistance roll and landed, except where an immunity guarantees
@@ -1464,25 +1464,33 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
       if (T === TARGET_TYPE_ENEMY_NORMAL && bu.race < RACE_FIRST_FANTASTIC) {      // 0x85F46
         DI = ST_TRUE;                                            // 131:0x85F4D
       }
-      if ([0x49, 0x40, 0x7A, 0x05, 0x51].includes(spell_idx)) {  // 131:0x85F50..0x860DD
+      if ([0x49, 0x40, 0x7A, 0x51].includes(spell_idx)) {        // 131:0x85F50..0x8603D, 0x860DA
         portNotPorted(`the target screen's spell ${spell_idx} probe body (131:0x85F55..0x86127)`);
+      }
+      // Web's two bodies (`combat.c`, section F662); their refusal message calls are opaque.
+      if (spell_idx === SPELL_WEB && (bu.Abilities & UA_NONCORPOREAL)) { // 131:0x86094..0x860AD
+        clear('131:0x860AF');
       }
       if (type === SPELL_CLASS_SPECIAL_CURSE || type === SPELL_CLASS_MUNDANE_CURSE
           || type === SPELL_CLASS_MENTAL_CURSE) {                // 131:0x86128..0x86162
-        if (spell_idx === 0x05) portNotPorted('the target screen\'s spell 5 body (131:0x8616C)');
-        // 131:0x861DE..0x8620C: the word is sign-extended (CWD) against the record's two words.
-        const effects = bu.Combat_Effects;
-        const high = effects & 0x8000 ? 0xFFFF : 0;
-        if ((effects & dosSpellField(g, spell_idx, 'effect_lo'))
-            | (high & dosSpellField(g, spell_idx, 'effect_hi'))) {
-          clear('131:0x8620E');
+        if (spell_idx === SPELL_WEB) {                           // 131:0x86167..0x8616A
+          // Both outcomes jump past the existing-effect and realm tests (131:0x861DB -> 0x862F6).
+          if (bu.Web_HP > 0) clear('131:0x86181');               // 131:0x8616C..0x8617F
         } else {
-          const realm = dosSpellField(g, spell_idx, 'magic_realm');
-          if (realm === sbr_Sorcery && (bu.Attribs_1 & USA_IMMUNITY_ILLUSION)) { // 0x86278, 0x8628D
-            clear('131:0x86295');
-          }
-          if (realm === sbr_Death && (bu.Attribs_1 & USA_IMMUNITY_DEATH)) {     // 0x862CD, 0x862E2
-            clear('131:0x862EA');
+          // 131:0x861DE..0x8620C: the word is sign-extended (CWD) against the record's two words.
+          const effects = bu.Combat_Effects;
+          const high = effects & 0x8000 ? 0xFFFF : 0;
+          if ((effects & dosSpellField(g, spell_idx, 'effect_lo'))
+              | (high & dosSpellField(g, spell_idx, 'effect_hi'))) {
+            clear('131:0x8620E');
+          } else {
+            const realm = dosSpellField(g, spell_idx, 'magic_realm');
+            if (realm === sbr_Sorcery && (bu.Attribs_1 & USA_IMMUNITY_ILLUSION)) { // 0x86278, 0x8628D
+              clear('131:0x86295');
+            }
+            if (realm === sbr_Death && (bu.Attribs_1 & USA_IMMUNITY_DEATH)) {     // 0x862CD, 0x862E2
+              clear('131:0x862EA');
+            }
           }
         }
       }
@@ -1575,7 +1583,7 @@ const F402_Resolve_Combat_Enchantment = portRoutine('F402_Resolve_Combat_Enchant
       const bu = g.BATTLE_UNIT[i];
       if (bu.status !== bus_Active) continue;                    // 131:0x82805..0x8281A
       let moves_matched = 0;                                     // 131:0x8281D
-      let saved_moves = dosBattleUnitMoves2(g, i);               // 131:0x82822..0x8282B
+      let saved_moves = Battle_Unit_Moves2(g, i);                // 131:0x82822..0x8282B
       if (bu.movement_points === saved_moves) {                  // 131:0x8282E..0x82844
         moves_matched = 1;                                       // 131:0x82846
       } else {
@@ -1584,13 +1592,18 @@ const F402_Resolve_Combat_Enchantment = portRoutine('F402_Resolve_Combat_Enchant
       BU_Construct(g, bu);                                       // 131:0x82876
       BU_Apply_Battlefield_Effects(g, bu);                       // 131:0x82890
       if (moves_matched === 1) {                                 // 131:0x82897..0x8289B
-        put(bu, 'movement_points', dosBattleUnitMoves2(g, i), S + '0x828B6');
+        put(bu, 'movement_points', Battle_Unit_Moves2(g, i), S + '0x828B6');
       } else {
         put(bu, 'movement_points', saved_moves, S + '0x828CD');
       }
     }
     return true;                                                 // 131:0x828E0 -> 0x82F61
   });
+
+// Web's stores (`combat.c`, section F250.3): `Web_HP` 0x0C (`F250_MT_UNKNOWN_33_VALUE`) and
+// `action` 4 (`F250_MT_UNKNOWN_54_VALUE`).
+const DOS_WEB_HP = 0x0C;
+const DOS_WEB_ACTION = 4;
 
 // --- F250_MT_fragment_notation: the class-14 island -- combat.c, section F250.3 ---
 // The resolver's class-14 body (131:0x82451..0x8262D) and its old-build tail, entered from the
@@ -1603,7 +1616,7 @@ const F250_MT_fragment_notation = portRoutine('F250_MT_fragment_notation',
     const S = 'F250_MT_fragment_notation@mom131:';
     const bu = g.BATTLE_UNIT[target_idx];
     let accepted = true;
-    if ((bu.Attribs_1 & USA_IMMUNITY_MAGIC) && spell_idx !== 0x05) { // 131:0x8245E..0x82469
+    if ((bu.Attribs_1 & USA_IMMUNITY_MAGIC) && spell_idx !== SPELL_WEB) { // 131:0x8245E..0x82469
       accepted = false;                                          // 131:0x8246B
     } else {
       const realm = dosSpellField(g, spell_idx, 'magic_realm');
@@ -1624,12 +1637,14 @@ const F250_MT_fragment_notation = portRoutine('F250_MT_fragment_notation',
     Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x824D5..0x824EA
     put(bu, 'Combat_Effects', bu.Combat_Effects | dosSpellField(g, spell_idx, 'effect_lo'),
       S + '0x82520');                                            // 131:0x824FA..0x8251F
-    if (spell_idx === 0x05) {                                    // 131:0x82524..0x82527
-      portNotPorted('the class-14 spell-5 stores (131:0x82529..0x8255B)');
+    if (spell_idx === SPELL_WEB) {                               // 131:0x82524..0x82527
+      put(bu, 'Web_HP', DOS_WEB_HP, S + '0x82536');
+      put(bu, 'action', DOS_WEB_ACTION, S + '0x82548');
+      put(bu, 'movement_points', 0, S + '0x8255B');
     }
     dosOpaqueCall('131:0x82560..0x8256A');                       // 00E0:001A, 0318:0020, 0008:0503
     // The old-build tail (131:0x8256F..0x82619): byte +0x07 kept around the rebuild.
-    let local_16 = dosBattleUnitMoves2(g, target_idx);          // 131:0x82570, 0x82576
+    let local_16 = Battle_Unit_Moves2(g, target_idx);          // 131:0x82570, 0x82576
     let local_18 = 0;                                            // 131:0x82579
     if (bu.movement_points === local_16) {                       // 131:0x8258B..0x82593
       local_18 = 1;                                              // 131:0x82595
@@ -1639,12 +1654,28 @@ const F250_MT_fragment_notation = portRoutine('F250_MT_fragment_notation',
     BU_Construct(g, bu);                                         // 131:0x825C3
     BU_Apply_Battlefield_Effects(g, bu);                         // 131:0x825DC
     if (local_18 === 1) {                                        // 131:0x825E3..0x825E7
-      put(bu, 'movement_points', dosBattleUnitMoves2(g, target_idx), S + '0x825FF'); // 0x825EA
+      put(bu, 'movement_points', Battle_Unit_Moves2(g, target_idx), S + '0x825FF'); // 0x825EA
     } else {
       put(bu, 'movement_points', local_16, S + '0x82615');
     }
     return true;                                                 // 131:0x82619 -> 0x8262A
   });
+
+// --- The Webbed control's destroyed web ---
+// The control states that Web landed on the unit and that its web was destroyed in an earlier
+// round, so only its remnants remain (user, 2026-10-06). A web a preparation pass breaks is left
+// with `Web_HP` 0 (`FUN_6C5C7`, 131:0x6C956, 0x6C97B), and nothing clears `BUE_WEB`
+// (F662.web.evidence.md, *What survives the web's destruction*). The rounds before the click are
+// not simulated (CLAUDE.md, *Rulings*), so this states what the pass of a round after the break
+// leaves: `Web_HP` 0, `action` 0 (131:0x6C6EE), and `movement_points` its `Battle_Unit_Moves2`
+// store (131:0x6C6C7..0x6C6DD), which with `Web_HP` 0 takes its ordinary path.
+const DOS_DESTROYED_WEB = 'control:Webbed (the web was destroyed in an earlier round)';
+function dosStateDestroyedWeb(g, target_idx) {
+  const bu = g.BATTLE_UNIT[target_idx];
+  putStated(bu, 'Web_HP', 0, DOS_DESTROYED_WEB);
+  putStated(bu, 'action', 0, DOS_DESTROYED_WEB);
+  putStated(bu, 'movement_points', Battle_Unit_Moves2(g, target_idx), DOS_DESTROYED_WEB);
+}
 
 // --- Spell_Resistance_Modifier(spell_idx) -- combat.c, section F470 ---
 // The per-record resistance modifier at 131:0x84DF8. Twenty independent tests, each storing
@@ -1708,13 +1739,13 @@ const F322_F323_after_successful_class13_common_tail = portRoutine(
     const S = 'F322_F323_after_successful_class13_common_tail@mom131:';
     const bu = g.BATTLE_UNIT[target_idx];
     dosOpaqueCall('131:0x82384..0x8238E');                       // 00E0:001A, 0318:0020, 0008:0503
-    let saved_movement = dosBattleUnitMoves2(g, target_idx);     // 131:0x82393..0x8239A
+    let saved_movement = Battle_Unit_Moves2(g, target_idx);      // 131:0x82393..0x8239A
     const was_at_full_movement = bu.movement_points === saved_movement; // 131:0x8239D..0x823BE
     if (!was_at_full_movement) saved_movement = bu.movement_points; // 131:0x823C0..0x823D2
     BU_Construct(g, bu);                                         // 131:0x823E7
     BU_Apply_Battlefield_Effects(g, bu);                         // 131:0x82400
     if (was_at_full_movement) {                                  // 131:0x82407..0x8240B
-      put(bu, 'movement_points', dosBattleUnitMoves2(g, target_idx), S + '0x82423');
+      put(bu, 'movement_points', Battle_Unit_Moves2(g, target_idx), S + '0x82423');
     } else {
       put(bu, 'movement_points', saved_movement, S + '0x82439');
     }
@@ -1755,7 +1786,7 @@ const F471_Resolve_Class5 = portRoutine('F471_Resolve_Class5',
     if (margin > 0) {                                            // 131:0x82D9C..0x82DA0
       stored = Warp_Creature_Writer(g, target_idx, draw);        // 131:0x82DA2..0x82DA8
     }
-    let moves = dosBattleUnitMoves2(g, target_idx);              // 131:0x82DA9..0x82DB0
+    let moves = Battle_Unit_Moves2(g, target_idx);               // 131:0x82DA9..0x82DB0
     let full = 0;                                                // 131:0x82DB3
     if (bu.movement_points === moves) {                          // 131:0x82DB8..0x82DCD
       full = 1;                                                  // 131:0x82DCF
@@ -1765,7 +1796,7 @@ const F471_Resolve_Class5 = portRoutine('F471_Resolve_Class5',
     BU_Construct(g, bu);                                         // 131:0x82DFD
     BU_Apply_Battlefield_Effects(g, bu);                         // 131:0x82E16
     if (full === 1) {                                            // 131:0x82E1D..0x82E21
-      put(bu, 'movement_points', dosBattleUnitMoves2(g, target_idx), S + '0x82E39');
+      put(bu, 'movement_points', Battle_Unit_Moves2(g, target_idx), S + '0x82E39');
     } else {
       put(bu, 'movement_points', moves, S + '0x82E4F');
     }
@@ -1837,7 +1868,7 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
       put(bu, 'enchantments', (bu.enchantments | mask) >>> 0, S + '0x82673');
     }
     dosOpaqueCall('131:0x826BA..0x826C4');                       // 00E0:001A, 0318:0020, 0008:0503
-    let local_16 = dosBattleUnitMoves2(g, target_idx);          // 131:0x826C9
+    let local_16 = Battle_Unit_Moves2(g, target_idx);          // 131:0x826C9
     let local_18 = ST_FALSE;                                     // 131:0x826D3
     if (bu.movement_points === local_16) {                       // 131:0x826E5
       local_18 = ST_TRUE;                                        // 131:0x826EF

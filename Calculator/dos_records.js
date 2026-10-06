@@ -714,6 +714,7 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 // read: the class (`type`, +0x15), the realm (+0x17), the eligibility byte (+0x18) and the effect
 // words (+0x20, +0x22). A byte no ported read of that record needs is `null`, and reading it halts.
 //   - 67, Mind Storm: F250.3.mind-truesight.evidence.md, *Packet* (the MoM 1.31 record's bytes).
+//   - 5, Web: F662.web.evidence.md, *Result* and *Inputs and packet* (the record's bytes).
 //   - 70, Haste: F313.D.evidence.md, *Result* (the record and its effect words, which the Haste
 //     path does not read) and `combat.c` section F313.D (`SPELLDAT_CLASS_UNKNOWN_01`, its class).
 //   - 162, Weakness: F322.evidence.md, *Named record and live-table binding*.
@@ -738,6 +739,7 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 // `eligibility` is the byte the spellbook builder tests (F405.spell-eligibility.evidence.md, *The
 // spellbook builder*): a record is in the overland book when it is 0..4 and not 5, and in the
 // combat book when it is not 1 or 5.
+const SPELL_WEB = 0x05;
 const SPELL_VERTIGO = 0x35;
 const SPELL_MIND_STORM = 0x43;
 const SPELL_HASTE_131 = 0x46;
@@ -797,6 +799,8 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0001, effect_hi: 0x0000 }),
   [SPELL_MIND_STORM]: Object.freeze({ name: 'Mind Storm', type: SPELL_CLASS_MENTAL_CURSE,
     magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0008, effect_hi: 0x0000 }),
+  [SPELL_WEB]: Object.freeze({ name: 'Web', type: SPELL_CLASS_MENTAL_CURSE,
+    magic_realm: sbr_Nature, eligibility: -2, effect_lo: 0x1000, effect_hi: 0x0000 }),
   [SPELL_HASTE_131]: Object.freeze({ name: 'Haste', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: null, eligibility: -1, effect_lo: 0x0800, effect_hi: 0x0000 }),
   [SPELL_SHATTER]: Object.freeze({ name: 'Shatter', type: SPELL_CLASS_MUNDANE_CURSE,

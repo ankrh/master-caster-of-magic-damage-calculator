@@ -258,7 +258,8 @@ function dosRunOverlandRequests(g, requests, unitRecords) {
 // 0x83CBF), and the side it addresses is the caster's own or the enemy's as for a unit target.
 // A marked global's request (`side` null) is a combat enchantment its caster player casts.
 // A request the screen refuses writes nothing, and its outcome names the site that left the
-// screen's validity clear; one the resolver refuses stores nothing.
+// screen's validity clear; one the resolver refuses stores nothing. A stored request marked
+// `destroyedWeb` (the Webbed control) is then given its destroyed web (`dosStateDestroyedWeb`).
 const DOS_NO_TARGET = 0x63;
 function dosRunRequests(g, requests, click) {
   const outcomes = [];
@@ -284,6 +285,7 @@ function dosRunRequests(g, requests, click) {
     }
     const stored = Spell_Resolve(g, request.spell, screen.target,
       DOS_CASTER_WIZARD_BASE + caster, request.draw);
+    if (stored && request.destroyedWeb) dosStateDestroyedWeb(g, screen.target);
     outcomes.push({ ...request, caster, stored });
   }
   return outcomes;

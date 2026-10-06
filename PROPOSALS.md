@@ -30,3 +30,24 @@ Text:
 - A change under `native/`, to `Calculator/dos_native.js` or to the matrix worker also
   runs entry 14 with `--sweep`. A change to the JavaScript click, attack-call or resolution port
   runs entry 14's default workloads.
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+- The attacker has movement left at the click. Movement is out of scope, so an engine store of a
+  unit's movement points whose routine is not reconstructed (MoM 1.31 `Battle_Unit_Moves2`,
+  `0x9F12D`, stored by the preparation pass at `0x6C6C7`) is taken to leave some, and the click
+  handler's test of them (MoM 1.31 `0x6D299`) passes unless a ported store leaves none, such as
+  the preparation pass's store for a unit in Black Sleep (`0x6C9CF`).
+
+Document: CLAUDE.md
+Section: Rulings
+Change: addition
+Text:
+- The attacker has movement left at the click. Movement is out of scope, so an engine movement
+  computation whose result is not established (MoM 1.31 `Battle_Unit_Moves2`'s ordinary path,
+  `0x9F151`, whose Endurance term reads an unwritten frame word; stored by the preparation pass
+  at `0x6C6C7`) is taken to leave some, and the click handler's test of them (MoM 1.31
+  `0x6D299`) passes unless a ported store leaves none, such as the preparation pass's store for a
+  unit in Black Sleep (`0x6C9CF`) or `Battle_Unit_Moves2`'s return while `Web_HP` is positive.

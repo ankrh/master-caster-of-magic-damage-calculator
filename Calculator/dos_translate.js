@@ -251,6 +251,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       blackSleep: Object.freeze({ spell: SPELL_BLACK_SLEEP, beneficial: false }),
       vertigo: Object.freeze({ spell: SPELL_VERTIGO, beneficial: false }),
       shatter: Object.freeze({ spell: SPELL_SHATTER, beneficial: false }),
+      // Webbed states Web cast and its web destroyed since (`dosStateDestroyedWeb`).
+      webbed: Object.freeze({ spell: SPELL_WEB, beneficial: false, destroyedWeb: true }),
       warpAttack: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 }),
       warpDefense: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 }),
       warpResist: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 }),
@@ -325,8 +327,10 @@ const DOS_REQUEST_ORDER = Object.freeze({
     // 0x9096E), which roll no resistance check, then Warp Creature's Resistance outcome (0,
     // 0x90AC9), which rolls one; then the curses whose admission rolls against resistance.
     // True Light and Darkness, which lower a Death or a Life unit's resistance (0x905F5,
-    // 0x904AB), are buffs and come before every debuff.
-    debuffs: Object.freeze(['blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep',
+    // 0x904AB), are buffs and come before every debuff. Webbed, which rolls no resistance check,
+    // comes first: the other debuffs are taken to be cast after its web was destroyed, so their
+    // stores, such as Black Sleep's movement (131:0x8237F), follow its stated state.
+    debuffs: Object.freeze(['webbed', 'blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep',
       'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpReality']),
   }),
 });
@@ -707,7 +711,7 @@ function dosTranslateCard(state, table, version, side) {
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };
     // The row's movement is some movement left (conventions above), as `Battle_Unit_Moves2`'s
-    // store is stated (`DOS_MOVEMENT_LEFT`, `dos_combat.js`).
+    // movement computation is taken to return (`DOS_MOVEMENT_LEFT`, `dos_combat.js`).
     values.Move_Halves = DOS_MOVEMENT_LEFT;
     // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); without a
     // Caster bit the row carries 4 ammunition (CLAUDE.md, *Rulings*), and otherwise none.

@@ -98,6 +98,7 @@ const TEST_TREE = [
       { name: 'Warp Reality', keys: ['warpRealityBasic', 'warpRealityChaosExempt', 'warpRealityChaosRaceMoM131', 'warpRealityChaosRaceCP160', 'warpRealityChaosRaceCoM1', 'warpRealityChaosChannelsExempt', 'warpRealityChaosChannelsUndeadExemptCoM2', 'warpRealityChaosExemptAtBlockWarlord', 'warpRealityDoesNotReachImmolationWarlord', 'warpRealityDoesNotReachImmolationMoM', 'warpRealityMagicImmunityNotExempt', 'warpRealityBothSides', 'warpRealityFloorAt10', 'warpRealityRanged'] },
       { name: 'Weakness', keys: ['weaknessMeleePenalty', 'weaknessMissileRangedPenalty', 'weaknessThrownNotAffected131', 'weaknessBoulderNotAffected'] },
       { name: 'Weapon Immunity', keys: ['weaponImmunityMelee', 'weaponImmunityMagicWeapon', 'weaponImmunityFantastic', 'weaponImmunityHero', 'weaponImmunityCounter', 'weaponImmunityThrown131', 'weaponImmunityRangedMissile', 'weaponImmunityRangedMagic'] },
+      { name: 'Web', keys: ['webbedFlyingDefenderMoM131', 'webbedFlyingAttackerMoM131', 'webbedAttackerHasMovementMoM131', 'webbedNonCorporealRefusedMoM131'] },
       { name: 'Wraith Form', keys: ['wraithFormGrantsWeaponImmunity', 'wraithFormBypassesWIMoM'] },
     ],
   },

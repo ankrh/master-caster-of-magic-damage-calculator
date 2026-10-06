@@ -71,6 +71,8 @@
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires
 //     or Blur is cast by the marked unit's own player, and a marked curse or Black Prayer by the
 //     other player; a unit spell targets the marked unit;
+//   - a marked Webbed is a Web cast by the other player, whose web the oracle then states
+//     destroyed in an earlier round (tools/mom131_oracle.py, *Cast requests*);
 //   - a marked True Light, Darkness or Warp Reality global is cast by player 0 (the project
 //     CLAUDE.md's Ruling on the globals frame's combat enchantments);
 //   - where both cards mark one spell, card a's request comes first;
@@ -169,11 +171,14 @@ const SPELLS = {
   weakness: ['Weakness', ENEMY], blackSleep: ['Black Sleep', ENEMY],
   warpAttack: ['Warp Creature', ENEMY, 1], warpDefense: ['Warp Creature', ENEMY, 2],
   warpResist: ['Warp Creature', ENEMY, 3],
+  webbed: ['Web', ENEMY],
   ccFlight: ['Chaos Channels', OWN, 1], ccFireBreath: ['Chaos Channels', OWN, 2],
   ccDefense: ['Chaos Channels', OWN, 3],
   metalFires: ['Metal Fires', OWN], prayer: ['Prayer', OWN], highPrayer: ['High Prayer', OWN],
   blur: ['Blur', OWN], blackPrayer: ['Black Prayer', ENEMY],
 };
+// The requests whose web was destroyed in an earlier round (the oracle's "destroyed_web").
+const DESTROYED_WEB = new Set(['webbed']);
 // The globals cast as combat enchantments, by player 0.
 const GLOBAL_SPELLS = { trueLight: 'True Light', darkness: 'Darkness', warpReality: 'Warp Reality' };
 const GLOBAL_CASTER = 0;
@@ -373,6 +378,7 @@ function specFor(state) {
       const request = { spell, target: UNIT[side],
         caster: addresses === OWN ? OWNER[side] : 1 - OWNER[side], key: k, side };
       if (draw !== undefined) request.draw = draw;
+      if (DESTROYED_WEB.has(k)) request.destroyed_web = true;
       requests.push(request);
     }
   }

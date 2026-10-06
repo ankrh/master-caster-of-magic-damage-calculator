@@ -361,7 +361,8 @@ class Machine:
 # A spec's "requests" are casts, each run through the game's own admission and store, in the
 # spec's order: {"spell": record index or SPELLDAT name, "target": unit index (omitted for a
 # combat enchantment), "caster": the casting player, "draw": the face a Random(3) the cast draws
-# is answered with (Warp Creature's outcome, Chaos Channels' option)}. The spell table is
+# is answered with (Warp Creature's outcome, Chaos Channels' option), "destroyed_web": true for a
+# Web whose web was destroyed in an earlier round (the calculator's Webbed control)}. The spell table is
 # SPELLDAT.LBX's records, loaded at the far pointer DS:0x912C as the game's loader leaves it
 # (F322, *Named record and live-table binding*; path and md5 from the binaries table).
 #
@@ -390,6 +391,11 @@ class Machine:
 #     words, and a combat cast nothing a stat routine reads; the port's Warp writer then stores
 #     nothing and its caller rebuilds the target from the state the last rebuild left.
 # Any other Random call during a cast halts: no request the port makes draws one.
+#
+# A "destroyed_web" request states, after a combat cast that set BUE_WEB, what the preparation
+# pass of a round after the web broke leaves (the calculator's convention for its Webbed control,
+# `dosStateDestroyedWeb`): Web_HP 0 (the pass's floor, 131:0x6C97B), action 0 (0x6C6EE), and
+# movement_points the game's own Battle_Unit_Moves2 (0x9F12D) of the unit (0x6C6C7..0x6C6DD).
 #
 # The human-UI loops are scripted, as the click mode states the grid (tools/mom131_attack_oracle.py):
 #   - the combat screen `0x85BF7` (far 0388:002A, called as the caster routine calls it at
@@ -430,6 +436,8 @@ CURSE_DIE = 10                    # the curse Ruling's face
 OVERLAND_CAST = 0xB29D4           # far 0438:0034
 TARGET_SCREEN = 0x85BF7           # far 0388:002A
 SPELL_RESOLVE = 0x81DBE           # far 0378:0048
+BATTLE_UNIT_MOVES2 = 0x9F12D      # far 03E0:003E
+BUE_WEB = 0x1000                  # Combat_Effects: Web's effect word (SPELLDAT record 5 +0x20)
 DS_PLAYER_SPELL = 0x9F1C          # player word: the spell being cast (131:0xB2A03)
 DS_GRID_ROWS = 0xC524             # the combat grid's near row pointers (F442)
 GRID_ROWS, GRID_WIDTH, GRID_EMPTY = 22, 21, 0xFE
@@ -522,6 +530,7 @@ class Casts:
                 'spell': s, 'name': rec[:SPELL_NAME_LEN].split(b'\0')[0].decode('latin-1'),
                 'class': rec[SPELL_CLASS], 'target': None if target is None else num(target),
                 'caster': num(r['caster']), 'draw': r.get('draw'),
+                'destroyed_web': bool(r.get('destroyed_web')),
                 'overland': eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK})
         self.outcomes = [None] * len(requests)
         # Scripted callees: file offset -> the answer, given the cast in progress.
@@ -687,6 +696,13 @@ class Casts:
             square = (m.r16(m.ds(REQUEST_SQUARE)), m.r16(m.ds(REQUEST_SQUARE + 2)))
         self.call(SPELL_RESOLVE, cast['spell'], target, CASTER_WIZARD_BASE + cast['caster'],
                   square[0], square[1], 0, 1)
+        if cast['destroyed_web']:
+            bu = self.bu_base + BU_STRIDE * cast['target']
+            if m.r16(bu + BU_FIELDS['Combat_Effects'][0]) & BUE_WEB:
+                m.w8(bu + BU_FIELDS['Web_HP'][0], 0)
+                m.w16(bu + BU_FIELDS['action'][0], 0)
+                moves = self.call(BATTLE_UNIT_MOVES2, cast['target'])
+                m.w8(bu + BU_FIELDS['movement_points'][0], moves & 0xFF)
         return None
 
 
