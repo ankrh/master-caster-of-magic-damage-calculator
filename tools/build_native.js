@@ -6,7 +6,7 @@
 // The header, native/matrix_input.h, is generated from DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT and
 // DOS_NATIVE_STATUS (Calculator/dos_matrix_native_abi.js), the one declaration of the fields the
 // module reads and of the statuses it returns.
-// WASM_CC names the compiler, Zig 0.15.2 (`zig cc`). Another compiler or version emits different
+// WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
 // code, so the build halts on any other. Builds carry no debug information, which would embed the
 // source and output paths, so a product depends only on the sources, the flags and the compiler.
 'use strict';
@@ -18,7 +18,7 @@ const vm = require('vm');
 const { spawnSync } = require('child_process');
 const { loadCalculatorContext } = require('./calculator_sources');
 
-const ZIG_VERSION = '0.15.2';
+const ZIG_VERSION = '0.17.0';
 const root = path.resolve(__dirname, '..');
 
 // The sampler's shipped variant: JSF32 high-nine-bit dice, binomial alias tables from eight dice.
@@ -35,9 +35,9 @@ function samplerFlags({ defines = SAMPLER_DEFINES, simd = true, fastMath = false
     '-Wl,--no-entry', '-Wl,--export=__heap_base', '-Wl,--export-memory', '-Wl,-z,stack-size=65536'];
 }
 
-// The matrix module: one translation unit (native/matrix.c), so LTO adds nothing; SIMD speeds its
-// sampler and leaves its exact solve unchanged.
-const MATRIX_FLAGS = Object.freeze(['-target', 'wasm32-freestanding', '-O3', '-g0', '-msimd128',
+// The matrix module: one translation unit (native/matrix.c), so LTO adds nothing. Built without
+// SIMD: with Zig 0.17.0, -msimd128 slows its sampler and leaves its exact solve unchanged.
+const MATRIX_FLAGS = Object.freeze(['-target', 'wasm32-freestanding', '-O3', '-g0',
   ...defineFlags(SAMPLER_DEFINES), '-nostdlib', '-Wl,--no-entry', '-Wl,--export-memory']);
 const MATRIX_PRODUCT = { source: 'native/matrix.c', product: 'Calculator/combat_wasm_frontier.wasm',
   flags: MATRIX_FLAGS };

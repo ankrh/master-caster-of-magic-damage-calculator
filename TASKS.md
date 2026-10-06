@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.8 | **F643** | Build the native module with the newest Zig release, installed outside Temp. Category: other. |
-| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629, F633 and F643. Category: other. |
+| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629 and F633. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -149,26 +148,9 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### Native matrix structure
-
-Approved 2026-10-05 by the user in conversation. Elegance first; performance follows in F630.
-Each row preserves every matrix result: the native per-cell output (status, admission words,
-caps, means, refusal and exchange notes) is identical before and after, checked with
-`tools/matrix_native_digest.js --sweep`. User decisions, 2026-10-05: the 1.31 matrix requires WASM;
-the click/attack-call JS and C ports are kept as a stated duplicate guarded by a permanent parity
-check (proposed in `PROPOSALS.md`).
-
-#### F643 — Newest Zig for the native build
-
-Approved 2026-10-05 by the user in conversation. *Category: other.* Install the newest
-Zig release from ziglang.org under `%LOCALAPPDATA%\Programs\zig\<version>`, pin it in
-`tools/build_native.js`, rebuild the product and update every reference to the pinned version.
-The native digest must stay identical. Measure the module's exact and sampled speed against the
-previous build and report it; whether `-msimd128` still helps is measured here too.
-
 ### F630 — Final correctness and performance acceptance
 
-*Category: other. Needs F629, F633 and F643.* Validate the complete supported MoM 1.31 workload against
+*Category: other. Needs F629 and F633.* Validate the complete supported MoM 1.31 workload against
 the reference solver and authoritative cases, using existing suites and fixtures under
 TESTS.md. Run repeated full matrices against the target above, retaining input/source
 identities and reporting variation, startup and exact/sample coverage. If the target is
