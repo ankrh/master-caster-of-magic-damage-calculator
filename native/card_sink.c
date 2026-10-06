@@ -331,10 +331,9 @@ int32_t native_card_result_size(void){return (int32_t)sizeof native_card;}
 
 // Publishes the card result of a run that ended on `status`, for the click records `seed`, their
 // units' figure counts `max_figures` and summon tests `post_elimination`, and the click's flags
-// `click_flags`, `slot_flags` and `slot_type`. The bins stay in the arena until the next run.
+// `click_flags` and `slot_flags`. The bins stay in the arena until the next run.
 static void card_publish(SolveStatus status,const int32_t seed[2][10],const int32_t *max_figures,
-  const int32_t *post_elimination,int32_t click_flags,const int32_t *slot_flags,
-  const int32_t *slot_type){
+  const int32_t *post_elimination,int32_t click_flags,const int32_t *slot_flags){
   if(!status)status=card_riders_finish();
   native_card=(NativeCardResult){.status=status};
   if(status)return;
@@ -342,10 +341,7 @@ static void card_publish(SolveStatus status,const int32_t seed[2][10],const int3
   for(int j=0;j<card.phase_count;j++)native_card.phase_kind[j]=card.phase_kind[j];
   for(int i=0;i<2*CARD_PHASE_CAP;i++)native_card.rider_present[i]=(int32_t)card.rider_present[i];
   native_card.click_flags=click_flags;
-  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
-    native_card.slot_flags[slot]=slot_flags[slot];
-    native_card.slot_type[slot]=slot_type[slot];
-  }
+  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)native_card.slot_flags[slot]=slot_flags[slot];
   for(int side=0;side<2;side++){
     native_card.figures[side]=max_figures[side];
     native_card.hits[side]=seed[side][REC_HITS];

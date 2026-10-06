@@ -16,9 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.6 | **F653** | Native card attack calls, explanations and chains. Category: other. |
-| 11.7 | **F654** | Pre-cutover acceptance of the native card against the JavaScript port and the game. Needs F653. Category: other. |
-| 11.8 | **F655** | Move PROVENANCE anchors from the replaced JavaScript into `native/`. Needs F653. Category: documentation. |
+| 11.7 | **F654** | Pre-cutover acceptance of the native card against the JavaScript port and the game. Category: other. |
+| 11.8 | **F655** | Move PROVENANCE anchors from the replaced JavaScript into `native/`. Category: documentation. |
 | 11.9 | **F656** | Page cutover to the native card. Needs F654. Category: other. |
 | 11.10 | **F657** | Node suites cutover to the native card. Needs F654. Category: other. |
 | 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F655, F656, F657. Category: other. |
@@ -171,7 +170,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F653–F658)
+## Native-only combat port (F654–F658)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -195,23 +194,16 @@ Decided (user, 2026-10-06):
 - The sampler keeps its own copies of the record-update arithmetic (`native/sampler.c` `alive`,
   `remaining`, `heal`) instead of calling the shared routines.
 
-#### F653 — Native card calls, explanations and chains
-
-*Category: other.* Published attack calls per slot, refusal and exchange site codes, and
-rider rows referencing native and prepared chains; split the prepared stat view from the click
-output. Done: the whole decoded card result deep-equals `portResolvePrepared` + `resolveCombat` for
-every supported fixture.
-
 #### F654 — Native card acceptance
 
-*Category: other. Needs F653.* Card parity over the corpus and the default (core) matrix
+*Category: other.* Card parity over the corpus and the default (core) matrix
 workloads; `tools/mom131_attack_compare.js` on native output for the fixtures this sequence added or
 changed (user, 2026-10-06); card latency against JavaScript
 on the worst fixtures; a native card digest baseline. Disagreements are filed, not fixed.
 
 #### F655 — PROVENANCE anchors into native
 
-*Category: documentation. Needs F653.* Move the PROVENANCE and ENGINE-CLAIM anchors on the replaced
+*Category: documentation.* Move the PROVENANCE and ENGINE-CLAIM anchors on the replaced
 JavaScript to the C that implements them, rebinding the manifest. Done: citations green.
 
 #### F656 — Page cutover

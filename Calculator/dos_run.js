@@ -761,36 +761,54 @@ function dosAttackParameters(run) {
   return { a: sideParameters('a'), b: sideParameters('b') };
 }
 
-// Both published views reuse the matchup's attack parameters and each preparation's stat
-// chains.
+// --- The prepared stat view ---
+//
+// One prepared unit's displayed stats, read off its battle record as preparation left it, which
+// is the record the click is made with, and its stat chains (`dosStatChains`). No click is made:
+// the page's modified display and the ranged control read it, and the click's own output is
+// combat resolution's.
+function dosPreparedStatView(prepared) {
+  const bu = prepared.battle;
+  const token = dosRangedTypeToken(bu.ranged_type);
+  const damage = dosBattleDamage(bu);
+  return {
+    figs: bu.Max_Figures,
+    atk: bu.melee,
+    rtb: bu.ranged_type === RAT_NONE ? 0 : bu.ranged,
+    def: bu.defense,
+    res: bu.resist,
+    hp: bu.hits,
+    rangedType: dosConventionalRangedType(bu.ranged_type) ? token : 'none',
+    thrownType: bu.ranged_type >= RAT_THROWN && bu.ranged_type <= RAT_LIGHTNING_BREATH
+      ? token : 'none',
+    unitType: dosUnitTypeToken(bu),
+    isHero: false,
+    // The type byte `Battle_Unit_Is_Summoned_Creature` reads (131:0x9F0B6..0x9F0D8).
+    unittype: prepared.unit.type,
+    dmg: damage,
+    totalDamage: damage,
+    irrecoverableDamage: bu.damage[DMG_IRREVERSIBLE] & 0xFF,
+    undeadDamage: bu.damage[DMG_UNDEATH] & 0xFF,
+    baseBonusHp: 0,
+    modifierTraces: prepared.modifierTraces,
+  };
+}
+
+// Both cards' prepared stat views (`dosPreparedStatView`), or the reasons either card is not
+// prepared.
+function portPreparedStats({ a, b }) {
+  const unsupported = [...new Set([a, b].flatMap(p => p.supported ? [] : p.unsupported))];
+  if (unsupported.length) return { supported: false, unsupported };
+  return { supported: true, a: dosPreparedStatView(a), b: dosPreparedStatView(b) };
+}
+
+// Both published views are each preparation's stat view and the matchup's attack parameters.
 function dosCombatUnitViews(run) {
   const { g, click, parameters } = run;
   const view = side => {
-    const idx = click.units[side];
-    const bu = g.BATTLE_UNIT[idx];
-    const unit = g._UNITS[bu.unit_idx];
-    const row = dosUnitTypeFor(g, bu.unit_idx);
-    const token = dosRangedTypeToken(bu.ranged_type);
-    const damage = dosBattleDamage(bu);
+    const bu = g.BATTLE_UNIT[click.units[side]];
     return {
-      figs: bu.Max_Figures,
-      atk: bu.melee,
-      rtb: bu.ranged_type === RAT_NONE ? 0 : bu.ranged,
-      def: bu.defense,
-      res: bu.resist,
-      hp: bu.hits,
-      rangedType: dosConventionalRangedType(bu.ranged_type) ? token : 'none',
-      thrownType: bu.ranged_type >= RAT_THROWN && bu.ranged_type <= RAT_LIGHTNING_BREATH
-        ? token : 'none',
-      unitType: dosUnitTypeToken(bu),
-      isHero: false,
-      // The type byte `Battle_Unit_Is_Summoned_Creature` reads (131:0x9F0B6..0x9F0D8).
-      unittype: unit.type,
-      dmg: damage,
-      totalDamage: damage,
-      irrecoverableDamage: bu.damage[DMG_IRREVERSIBLE] & 0xFF,
-      undeadDamage: bu.damage[DMG_UNDEATH] & 0xFF,
-      baseBonusHp: 0,
+      ...dosPreparedStatView(run.preparedUnits[side]),
       // What combat resolution reads of the engine for this side: the attack calls it makes and
       // the tests `BU_AttackTarget` itself makes on the records (`combat.c`:4221).
       dos: {
@@ -802,7 +820,6 @@ function dosCombatUnitViews(run) {
           && call.riders.some(rider => rider.key === 'lifeSteal' && rider.heals))
           ? Object.freeze({ Max_Figures: bu.Max_Figures }) : null,
       },
-      modifierTraces: run.preparedUnits[side].modifierTraces,
     };
   };
   return { a: view('a'), b: view('b') };

@@ -58,10 +58,10 @@ function buildDefaultCalculatorState(version) {
     selections[prefix] = unit ? String(unit.id) : 'custom';
   }
   const globals = applyGlobalVersionGating(presetGlobals({ rangedCheck: true }, version, states));
-  // An unsupported click publishes no attacker record, so the page keeps the ranged tick.
-  // Otherwise its derived attacker decides the same withdrawal updateTypeVisibility applies.
-  const click = portResolvePrepared(portPrepareCards(states.a, states.b, globals));
-  if (click.supported && !hasConventionalRangedAttack(click.a)) globals.rangedCheck = false;
+  // An unprepared card publishes no attacker record, so the page keeps the ranged tick.
+  // Otherwise its prepared attacker decides the same withdrawal updateTypeVisibility applies.
+  const stats = portPreparedStats(portPrepareCards(states.a, states.b, globals));
+  if (stats.supported && !hasConventionalRangedAttack(stats.a)) globals.rangedCheck = false;
   return { version, ...states, selections, globals,
     matrix: { a: [], b: [], global: [], _seeded: false } };
 }

@@ -588,7 +588,10 @@ function renderEngineExchangeNote(exchange, isRanged) {
 
 function recalculate() {
   rememberCardNumbers();
-  const click = readCardClick();
+  // The prepared stat views feed the card's stats; the click, combat resolution.
+  const prepared = readCardPreparation();
+  const stats = portPreparedStats(prepared);
+  const click = stats.supported ? portResolvePrepared(prepared) : stats;
   if (!click.supported) {
     updateModifiedDisplay('a', null);
     updateModifiedDisplay('b', null);
@@ -598,12 +601,11 @@ function recalculate() {
   }
   const { a, b } = click;
 
-  applyPanelRealmClass('panelA', a.unitType);
-  applyPanelRealmClass('panelB', b.unitType);
+  applyPanelRealmClass('panelA', stats.a.unitType);
+  applyPanelRealmClass('panelB', stats.b.unitType);
 
-  // Update modified displays using the already-computed stats (no redundant reads)
-  updateModifiedDisplay('a', a);
-  updateModifiedDisplay('b', b);
+  updateModifiedDisplay('a', stats.a);
+  updateModifiedDisplay('b', stats.b);
 
   // The ranged-mode control follows the attacker's derived ranged attack: `updateTypeVisibility`
   // withdraws it in the same interaction as any edit that leaves the attacker without one, and
@@ -613,10 +615,10 @@ function recalculate() {
   // asked for, as ranged it fires a volley from an attack the record does not have. So it halts
   // (CLAUDE.md, *Architecture*: fail loud on out-of-range values) rather than picking one.
   const isRanged = document.getElementById('rangedCheck').checked;
-  if (isRanged && !hasConventionalRangedAttack(a)) {
-    const carried = a.modernAttacks
-      ? `modernAttacks.ranged = ${JSON.stringify(a.modernAttacks.ranged || null)}`
-      : `shared slot type ${JSON.stringify(a.rangedType)} strength ${a.rtb}`;
+  if (isRanged && !hasConventionalRangedAttack(stats.a)) {
+    const carried = stats.a.modernAttacks
+      ? `modernAttacks.ranged = ${JSON.stringify(stats.a.modernAttacks.ranged || null)}`
+      : `shared slot type ${JSON.stringify(stats.a.rangedType)} strength ${stats.a.rtb}`;
     throw new Error('recalculate: ranged mode is ticked while the attacker\'s derived record '
       + `carries no conventional ranged attack (${carried}). The control is expected to have been `
       + 'cleared and disabled by updateTypeVisibility before this point.');
@@ -640,8 +642,10 @@ function recalculate() {
     return;
   }
 
-  const aFirstFigRem = a.hp > 0 && a.dmg % a.hp !== 0 ? a.hp - (a.dmg % a.hp) : a.hp;
-  const bFirstFigRem = b.hp > 0 && b.dmg % b.hp !== 0 ? b.hp - (b.dmg % b.hp) : b.hp;
+  const aFirstFigRem = stats.a.hp > 0 && stats.a.dmg % stats.a.hp !== 0
+    ? stats.a.hp - (stats.a.dmg % stats.a.hp) : stats.a.hp;
+  const bFirstFigRem = stats.b.hp > 0 && stats.b.dmg % stats.b.hp !== 0
+    ? stats.b.hp - (stats.b.dmg % stats.b.hp) : stats.b.hp;
 
   renderBreakdownGrid(result.phases);
   if (result.refusal) renderRefusedClick(result.refusal);

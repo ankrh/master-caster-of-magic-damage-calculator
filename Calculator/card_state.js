@@ -1641,15 +1641,15 @@ function presetToCardState(name, preset, options = {}) {
   };
   const globals = applyGlobalVersionGating(presetGlobals(preset, version, gated));
 
-  // The ranged-mode withdrawal and the two asserts. The click is run under the globals as the
-  // fixture stated them — which is the record `updateTypeVisibility` asks — and the tick survives
-  // only if side a's published record carries a conventional ranged attack. A click the port
-  // does not execute publishes no record, so its tick stays as stated and it is not asserted.
-  const click = portResolvePrepared(portPrepareCards(gated.a, gated.b, globals));
-  if (click.supported) {
-    const held = globals.rangedCheck && hasConventionalRangedAttack(click.a);
+  // The ranged-mode withdrawal and the two asserts. The cards are prepared under the globals as
+  // the fixture stated them — which is the record `updateTypeVisibility` asks — and the tick
+  // survives only if side a's prepared record carries a conventional ranged attack. A card the
+  // port does not prepare publishes no record, so its tick stays as stated and it is not asserted.
+  const stats = portPreparedStats(portPrepareCards(gated.a, gated.b, globals));
+  if (stats.supported) {
+    const held = globals.rangedCheck && hasConventionalRangedAttack(stats.a);
     globals.rangedCheck = held;
-    assertPresetRangedMode(name, preset, origin, { held, describeSideA: () => click.a });
+    assertPresetRangedMode(name, preset, origin, { held, describeSideA: () => stats.a });
   }
 
   return { version, a: gated.a, b: gated.b, globals };

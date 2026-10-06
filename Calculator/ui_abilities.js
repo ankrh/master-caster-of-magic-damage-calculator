@@ -606,10 +606,10 @@ function updateTypeVisibility() {
   // `updateGlobalEnchantmentVisibility` above.
   updateGlobalEnchantmentVisibility(version);
 
-  // The attacker's published record decides; a click the port does not execute publishes none,
+  // The attacker's prepared record decides; a card the port does not prepare publishes none,
   // and then the control stays as the user left it.
-  const click = readCardClick();
-  const hasRanged = !click.supported || hasConventionalRangedAttack(click.a);
+  const stats = readCardStats(undefined, false);
+  const hasRanged = !stats.supported || hasConventionalRangedAttack(stats.a);
   const rangedCheckLabel = document.getElementById('rangedCheckLabel');
   const rangedCheck = document.getElementById('rangedCheck');
   const rangedDist = document.getElementById('rangedDist');

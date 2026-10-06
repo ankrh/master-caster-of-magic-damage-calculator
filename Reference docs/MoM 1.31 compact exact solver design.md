@@ -7,9 +7,11 @@ for MoM 1.31 matrix cells; `resolveCombat` remains the reference, and
 the reference path. The module runs the same phase sequence once more into a card sink
 (`native/card_sink.c`, `native_card_resolve`), which publishes the card's totals, phase
 marginals, destroyed probabilities, categories, Life Steal, each phase's rider histograms, the
-Cause Fear figures removed and the flags its labels are built from (`Calculator/card_labels.js`);
-`tools/native_card_parity.js` compares it with `resolveCombat`. Hover chains are not yet
-native. The study sections below measured a
+Cause Fear figures removed and the flags its labels are built from (`Calculator/card_labels.js`),
+beside its click's `BU_AttackTarget` calls (`AttackTarget`) and their trace, from which
+`dosNativeCardResolve` decodes the click's calls, refusal, exchange and the riders' hover chains;
+`tools/native_card_parity.js` compares the whole result with `resolveCombat` and
+`portResolvePrepared`. The study sections below measured a
 JavaScript implementation, `Calculator/combat_compact_frontier.js`, since deleted;
 they record their measured scopes, not current production coverage.
 The native module keeps the solver's buffers in an arena emptied before each cell

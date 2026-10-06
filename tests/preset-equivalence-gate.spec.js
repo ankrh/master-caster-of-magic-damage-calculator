@@ -37,9 +37,9 @@ const pageWalk = ({ names, walkSource }) => {
     const b = collectCardState('b');
     // The rendered means, read where `runTests` reads them. `applyPreset` has just recalculated,
     // so this costs nothing here and closes what comparing *inputs* cannot see: everything the
-    // page does after collecting the card states — `readCardClick` handing them to the engine
-    // port, `recalculate` wiring the combat arguments, `resolveCombat`, and `renderDistPanel`
-    // computing the mean it prints. A defect there moves a number while every card-state field
+    // page does after collecting the card states — `readCardPreparation` handing them to the
+    // engine port, `recalculate` wiring the combat arguments, `resolveCombat`, and
+    // `renderDistPanel` computing the mean it prints. A defect there moves a number while every card-state field
     // still matches.
     // A click the port does not execute renders no damage panel (`renderUnsupportedClick`), so
     // its entry carries `null`, and the gate checks that set against Node's.

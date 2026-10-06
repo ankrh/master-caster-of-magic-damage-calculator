@@ -211,8 +211,8 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
 // Calculator/dos_native.js). It packs a battle record and an operand into the routine area,
 // calls, and reads back the record the routine left and its trace, which it replays on its own
 // engine record. A record routine returns its SolveStatus, with SOLVE_CAPACITY where its trace
-// outgrew the area and SOLVE_INVALID_DESCRIPTOR where its record outgrew 32 bits. A traced pair
-// (native_trace_pair, native/plan.c) leaves its trace in the same area.
+// outgrew the area and SOLVE_INVALID_DESCRIPTOR where its record outgrew 32 bits. A card click
+// (native_card_resolve, native/plan.c) leaves its trace in the same area.
 static struct {
   int32_t record[REC_WORDS];
   int32_t operand[ROUTINE_OPERAND_WORDS];

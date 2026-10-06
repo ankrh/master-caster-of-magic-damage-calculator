@@ -377,14 +377,26 @@ function writeGlobalsToControls(globals) {
   }
 }
 
-// The click the two cards and the globals state, through the engine port: `{ supported: false,
-// unsupported }`, or both sides' published records. Two steps with one home each:
-// `collectCardState`/`collectGlobals` read the controls, and `portResolvePrepared` (`dos_run.js`,
-// `data-scope="core"`) translates and runs what they hold, as a caller that builds the card
-// states without controls does. The card shows each stat's chain, so the run is traced.
+// The two cards and the globals prepared through the engine port (`portPrepareCards`,
+// `dos_run.js`, `data-scope="core"`): `collectCardState`/`collectGlobals` read the controls, and
+// the port translates and prepares what they hold, as a caller that builds the card states
+// without controls does. The card shows each stat's chain, so the preparation is traced unless
+// `trace` is false.
+function readCardPreparation(overrides, trace = true) {
+  return portPrepareCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides),
+    { trace });
+}
+
+// Both cards' prepared stat views, made without a click (`portPreparedStats`, `dos_run.js`):
+// `{ supported: false, unsupported }`, or each side's displayed stats and their chains.
+function readCardStats(overrides, trace = true) {
+  return portPreparedStats(readCardPreparation(overrides, trace));
+}
+
+// The click the two prepared cards make (`portResolvePrepared`, `dos_run.js`): `{ supported:
+// false, unsupported }`, or both sides' published records.
 function readCardClick(overrides) {
-  return portResolvePrepared(portPrepareCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides),
-    { trace: true }));
+  return portResolvePrepared(readCardPreparation(overrides));
 }
 
 // `hasConventionalRangedAttack` moved to `card_state.js` (`data-scope="core"`) with the preset

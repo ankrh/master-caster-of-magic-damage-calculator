@@ -58,7 +58,7 @@ static int call_strength(const AttackCall *c){
 static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
   int exit=spell->called&&(spell->exit||enclosing_exit);
   return (FrontierArea){
-    .strength=exit?0:spell->strength,
+    .strength=exit?0:spell->attack_strength,
     .defense=exit?0:(spell->defense>0?spell->defense:0),
     .invulnerability=spell->invulnerability,.automatic=spell->automatic,.exit=exit,
     .hit=!spell->called||exit?0:words_probability(hit_words(0)),
@@ -79,9 +79,9 @@ typedef struct {
   int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
   int32_t refused;               // a refused click's plan: its records alone
   int32_t counterattacks;        // B's counterattack call is made
-  // The card's flags (CARD_CLICK_*, CARD_SLOT_*), each slot's attack_ranged_type, and each side's
-  // summon test (native_card_resolve).
-  int32_t click_flags,slot_flags[ATTACK_SLOT_COUNT],slot_type[ATTACK_SLOT_COUNT];
+  // The card's flags (CARD_CLICK_*, CARD_SLOT_*) and each side's summon test
+  // (native_card_resolve).
+  int32_t click_flags,slot_flags[ATTACK_SLOT_COUNT];
   int32_t post_elimination[2];
 } NativePlan;
 static NativePlan native_plan;
@@ -219,7 +219,6 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
     plan->slot_flags[slot]=plan_slot_flags(c,&plan->phase[slot]);
-    plan->slot_type[slot]=c->attack_ranged_type;
   }
   plan->counterattacks=t->made[SLOT_B_MELEE];
   plan->click_flags=(plan->first_strike?CARD_CLICK_FIRST_STRIKE:0)
@@ -246,11 +245,12 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
 }
 
 // The matchup of the units packed at `a` and `b` under the context packed at `context`, its
-// BU_AttackTarget calls traced into `trace`. Returns PAIR_ADMITTED for an admitted plan,
-// PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for a pointer that names no packed
-// struct or a matchup past the square-pair capacity. A separate status means the solver never
-// invents a zero plan.
-static int32_t plan_pair(int32_t a,int32_t b,int32_t context,Trace *trace){
+// BU_AttackTarget calls stated in `target` and traced into `trace`. Returns PAIR_ADMITTED for an
+// admitted plan, PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for a pointer that names
+// no packed struct or a matchup past the square-pair capacity. A separate status means the solver
+// never invents a zero plan.
+static int32_t plan_pair(int32_t a,int32_t b,int32_t context,AttackTarget *target,
+                         Trace *trace){
   const NativeUnit *unit_a=native_input_at(a,sizeof(NativeUnit));
   const NativeUnit *unit_b=native_input_at(b,sizeof(NativeUnit));
   const NativeContext *ctx=native_input_at(context,sizeof(NativeContext));
@@ -259,23 +259,16 @@ static int32_t plan_pair(int32_t a,int32_t b,int32_t context,Trace *trace){
   if(!unit_a||!unit_b||!ctx)return PAIR_INVALID_INPUT;
   if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return PAIR_INVALID_INPUT;
   if(native_cell.admission.click.status!=CLICK_ATTACK)return PAIR_REFUSED;
-  AttackTarget target;
-  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,&target,trace))return PAIR_REFUSED;
-  plan_build(unit_a,unit_b,&target,native_cell.admission.click.ranged);
+  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,target,trace))return PAIR_REFUSED;
+  plan_build(unit_a,unit_b,target,native_cell.admission.click.ranged);
   native_plan_admitted=1;
   return PAIR_ADMITTED;
 }
 // The matrix's pair, untraced.
 __attribute__((export_name("native_plan_pair")))
 int32_t native_plan_pair(int32_t a,int32_t b,int32_t context){
-  return plan_pair(a,b,context,0);
-}
-// The same pair with its BU_AttackTarget calls traced into the routine area's trace
-// (dosNativeClickChains, Calculator/dos_native.js).
-__attribute__((export_name("native_trace_pair")))
-int32_t native_trace_pair(int32_t a,int32_t b,int32_t context){
-  routine_area.trace.count=0;
-  return plan_pair(a,b,context,&routine_area.trace);
+  AttackTarget target;
+  return plan_pair(a,b,context,&target,0);
 }
 
 // Runs the step `s` as the phase of kind `kind` (CARD_PHASE_*): on a card run its marginals,
@@ -364,20 +357,32 @@ static int Battle_Unit_Is_Summoned_Creature(const NativeUnit *unit){
   return 0;
 }
 
+// The card click's BU_AttackTarget calls (AttackTarget, declared by DOS_NATIVE_CLICK_STRUCTS in
+// Calculator/dos_native.js, which decodes them: dosNativeCardClick). A refused click states its
+// sides alone.
+static AttackTarget native_card_target;
+__attribute__((export_name("native_card_target_ptr")))
+int32_t native_card_target_ptr(void){return (int32_t)(uintptr_t)&native_card_target;}
+__attribute__((export_name("native_card_target_size")))
+int32_t native_card_target_size(void){return (int32_t)sizeof native_card_target;}
+
 // The card click of the units packed at `a` and `b` under the context packed at `context`: the
-// pair's admission into the cell result (native_plan_pair), and the card result of its plan run
+// pair's admission into the cell result (native_plan_pair), its BU_AttackTarget calls into
+// native_card_target, traced into the routine area's trace, and the card result of its plan run
 // once into the card sink, exactly, with no deadline (NativeCardResult, native/card_sink.c). A
 // refused click's card result is its records'. Returns the pair status; the card result's status
 // is the run's, SOLVE_CAPACITY where memory cannot hold the frontier.
 __attribute__((export_name("native_card_resolve")))
 int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
   native_card=(NativeCardResult){.status=SOLVE_INVALID_DESCRIPTOR};
-  int32_t pair=plan_pair(a,b,context,0);
+  native_card_target=(AttackTarget){0};
+  routine_area.trace.count=0;
+  int32_t pair=plan_pair(a,b,context,&native_card_target,&routine_area.trace);
   if(pair==PAIR_INVALID_INPUT)return pair;
   if(pair==PAIR_REFUSED){
-    const AttackSide side[2]={
-      attack_side(native_input_at(a,sizeof(NativeUnit)),0),
-      attack_side(native_input_at(b,sizeof(NativeUnit)),0)};
+    AttackSide *side=native_card_target.side;
+    side[0]=attack_side(native_input_at(a,sizeof(NativeUnit)),0);
+    side[1]=attack_side(native_input_at(b,sizeof(NativeUnit)),0);
     plan_seed(&native_plan,side);
     native_plan.refused=1;
   }
@@ -388,6 +393,6 @@ int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
   double unused[2]={0,0};
   SolveStatus status=plan_run(&native_plan,1,-1,unused);
   card_publish(status,native_plan.seed,native_plan.max_figures,native_plan.post_elimination,
-    native_plan.click_flags,native_plan.slot_flags,native_plan.slot_type);
+    native_plan.click_flags,native_plan.slot_flags);
   return pair;
 }

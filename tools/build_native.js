@@ -6,7 +6,8 @@
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js:
 // the input structs, the statuses, the engine constants, the admission's codes, the shared
 // routines' record words and area, the trace's kinds, quantities, routines, sites and attack
-// slots, and the card result with its riders, flags and the summon test's types. The module ships
+// slots, the click's call structs and exits, and the card result with its riders, flags and the
+// summon test's types. The module ships
 // as the script Calculator/dos_engine.wasm.js, which holds dos_engine.wasm as base64 (the loader is
 // dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -52,11 +53,16 @@ const HEADER = 'native/dos_native.h';
 
 // The C declaration of one laid-out member of `struct`, each field's comment naming its source,
 // and the asserts of its offsets from the struct's start; its group starts at `base`. `types` is
-// DOS_NATIVE_TYPES, which names each type's C type.
+// DOS_NATIVE_TYPES, which names each type's C type. A member of a struct type names its typedef,
+// whose own asserts state its fields.
 function memberLines(types, member, struct, prefix, indent, base) {
   const path = prefix ? `${prefix}.${member.name}` : member.name;
   const offset = base + member.offset;
   const assert = `_Static_assert(__builtin_offsetof(${struct},${path})==${offset},"${struct}.${path}");`;
+  if (member.struct) {
+    const declaration = `${indent}${member.struct.name} ${member.name}${member.count ? `[${member.count}]` : ''};`;
+    return { lines: [`${declaration.padEnd(40)} // ${member.path}`], asserts: [assert] };
+  }
   if (member.members) {
     const inner = member.members.map(field => memberLines(types, field, struct, path, indent + '  ',
       offset));
@@ -84,8 +90,9 @@ function constantLine(name, value, flag) {
 function nativeHeader() {
   const context = loadCalculatorContext();
   const { types, structs, layout, statuses, flags, values, clicks, sites, queries, recordWords, area,
-    kinds, quantities, routines, slots, cardMetrics, cardPhases, cardRiders, cardSlotFlags,
-    cardClickFlags, summonTypes, cardIndex, card } = vm.runInContext(
+    kinds, quantities, routines, slots, attackExits, spellExits, clickStructs, cardMetrics,
+    cardPhases, cardRiders, cardSlotFlags, cardClickFlags, summonTypes, cardIndex, card } =
+  vm.runInContext(
     '({ types: DOS_NATIVE_TYPES, structs: [DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT], '
     + 'layout: DOS_NATIVE_INPUT_LAYOUT, '
     + 'statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES, '
@@ -93,6 +100,8 @@ function nativeHeader() {
     + 'recordWords: DOS_NATIVE_RECORD_WORDS, area: DOS_NATIVE_ROUTINE_AREA, '
     + 'kinds: DOS_NATIVE_TRACE_KINDS, quantities: DOS_NATIVE_QUANTITIES, '
     + 'routines: DOS_NATIVE_TRACE_ROUTINES, slots: DOS_NATIVE_ATTACK_SLOTS, '
+    + 'attackExits: DOS_NATIVE_ATTACK_EXITS, spellExits: DOS_NATIVE_SPELL_EXITS, '
+    + 'clickStructs: DOS_NATIVE_CLICK_STRUCTS, '
     + 'cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES, '
     + 'cardRiders: DOS_NATIVE_CARD_RIDERS, cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS, '
     + 'cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS, summonTypes: DOS_NATIVE_SUMMON_TYPES, '
@@ -158,6 +167,13 @@ function nativeHeader() {
     "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
     `enum { ${slots.map(([side, call], code) => `SLOT_${identifier(side).toUpperCase()}_`
       + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`);
+  // The click's call structs, each a typedef after those it holds, and their exits.
+  out.push('', "// BU_ProcessAttack's and Apply_Battle_Unit_Damage_From_Spell's early returns "
+    + '(DOS_NATIVE_ATTACK_EXITS, DOS_NATIVE_SPELL_EXITS).',
+  ...[['ATTACK_EXIT', attackExits], ['SPELL_EXIT', spellExits]].map(([prefix, exits]) =>
+    `enum { ${exits.map(([name], code) => `${prefix}_${identifier(name)} = ${code}`).join(', ')} };`),
+  "// The click's call structs (DOS_NATIVE_CLICK_STRUCTS).");
+  for (const struct of clickStructs) out.push(...structLines(struct));
   // The card result: its metrics, phases and riders, each table an enum in its order, its flag
   // bits, the summon test's types, its indices, and its struct. A camelCase name is upper snake
   // case in C.

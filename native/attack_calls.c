@@ -1,14 +1,11 @@
 // Attack calls: BU_AttackTarget for the admitted click, its BU_ProcessAttack calls, its Fear and
 // Wall of Fire continuations and the record tests it makes, each ported up to its rolls as
 // Calculator/dos_attack.js ports them. The JavaScript BU_AttackTarget is dosAttackParameters
-// (Calculator/dos_run.js); the functions here carry the routines' names.
+// (Calculator/dos_run.js); the functions here carry the routines' names. The structs the calls
+// are stated in (ResistanceRoll, SpellCall, AttackCall, CauseFear, AttackSide, AttackTarget) and
+// their early returns (ATTACK_EXIT_*, SPELL_EXIT_*) are declared in Calculator/dos_native.js
+// (DOS_NATIVE_CLICK_STRUCTS), which decodes the card's (dosNativeCardClick).
 // Part of the engine module; included by native/engine.c, not compiled alone.
-
-// BU_ProcessAttack's early returns.
-enum { ATTACK_EXIT_NONE, ATTACK_EXIT_FIGURES, ATTACK_EXIT_FLYING_DEFENDER,
-  ATTACK_EXIT_STRENGTH };
-// Apply_Battle_Unit_Damage_From_Spell's early returns.
-enum { SPELL_EXIT_NONE, SPELL_EXIT_RIGHTEOUSNESS, SPELL_EXIT_MAGIC_IMMUNITY };
 
 // Battle_Unit_Attack_Magic_Realm (combat.c:2714; 131:0x9A7A9..0x9A848). Key 0 is the melee
 // channel, which takes the realm from the race.
@@ -99,26 +96,24 @@ static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int i
   }
   return defense;
 }
-// One resistance roll a call reaches: its save modifier and the target's effective resistance.
-typedef struct { int32_t reached,save_modifier,resistance; } ResistanceRoll;
-static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int realm,
+// One resistance roll a call reaches: its save modifier, the realm it asks, the target's
+// effective resistance, and the damage kind a failure books.
+static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int realm,int kind,
                                       Trace *trace){
   uint32_t ench=merged_enchantments(target);
-  return (ResistanceRoll){1,modifier,ROUTINE_CALL(trace,Combat_Effective_Resistance,
-    target->battle.resist,target->battle.Attribs_1,ench,target->hero_charmed,realm,trace)};
+  return (ResistanceRoll){.reached=1,.save_modifier=modifier,.magic_realm=realm,
+    .resistance=ROUTINE_CALL(trace,Combat_Effective_Resistance,target->battle.resist,
+      target->battle.Attribs_1,ench,target->hero_charmed,realm,trace),.damage_kind=kind};
 }
 
-// A Fireball call of Apply_Battle_Unit_Damage_From_Spell, up to its rolls: whether it is made,
-// its early return, and otherwise its strength, the defense and To Block of the target's rolls,
-// whether its damage is automatic, and Invulnerability's 2 after each defense roll.
-typedef struct {
-  int32_t called,exit,strength,defense,to_block,automatic,invulnerability;
-} SpellCall;
 // Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball (SPELL_FIREBALL_*, its
-// SPELLDAT record), with the caller's strength override; 0 keeps the record's strength.
+// SPELLDAT record), with the caller's strength override; 0 keeps the record's strength. Up to its
+// rolls: its early return, and otherwise its strength, flags, the defense and To Block of the
+// target's rolls, whether its damage is automatic, and Invulnerability's 2 after each defense
+// roll. Its damage is booked as regular damage (131:0x8737B..0x87381).
 static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
                                                      int strength_override,Trace *trace){
-  SpellCall call={.called=1};
+  SpellCall call={.called=1,.damage_kind=DMG_REGULAR};
   int realm=SPELL_FIREBALL_MAGIC_REALM;
   uint32_t ench=merged_enchantments(target);
   if((ench&UE_RIGHTEOUSNESS)&&(realm==sbr_Chaos||realm==sbr_Death)){         // 131:0x870D4..0x870FE
@@ -130,34 +125,24 @@ static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
   int flags=SPELL_FIREBALL_ATTRIBUTES;
   call.to_block=target->battle.toblock;                                       // 131:0x87144..0x87156
   if(flags&ATT_ELDRITCH_WEAPON)call.to_block--;                                // 131:0x8715E
-  call.strength=strength_override>0?strength_override:SPELL_FIREBALL_STRENGTH; // 131:0x8717E
+  call.attack_strength=strength_override>0?strength_override:SPELL_FIREBALL_STRENGTH; // 131:0x8717E
   call.defense=ROUTINE_CALL(trace,Battle_Unit_Defense_Special,target,
     SPELL_DAMAGE_RANGED_TYPE_MOM,SPELL_FIREBALL_IMMUNITIES,flags,realm,trace); // 131:0x871BB
   if(flags&ATT_AREA)flags|=ATT_DAMAGE_LIMIT;                                   // 131:0x871E2
   if(target->battle.Combat_Effects&BUE_BLACK_SLEEP)flags|=ATT_AUTOMATIC_DAMAGE; // 131:0x87214
+  call.attack_flags=flags;
   call.automatic=!!(flags&ATT_AUTOMATIC_DAMAGE);
   call.invulnerability=!!(ench&UE_INVULNERABILITY);
   return call;
 }
 
-// One BU_ProcessAttack call up to its rolls. On an early return only what the routine made
-// before it is stated.
-typedef struct {
-  int32_t exit;
-  int32_t attack_strength,to_hit,defender_to_block,defense_special,attack_ranged_type;
-  SpellCall immolation;
-  ResistanceRoll stoning_gaze,death_gaze;
-  ResistanceRoll dispel_evil,stoning_touch,death_touch,life_steal,destruction,poison;
-  int32_t poison_strength;
-  int32_t automatic_damage;      // -1 when the damage is not automatic
-  int32_t conventional_kind,invulnerability,blur;
-} AttackCall;
-// BU_ProcessAttack (combat.c:4870) of `attacker` on `defender` from `at` to `to`. Each value its
+// BU_ProcessAttack (combat.c:4870) of `attacker` on `defender` from `at` to `to`, up to its
+// rolls. On an early return only what the routine made before it is stated. Each value its
 // `defense_special` local takes is traced.
 static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *attacker,
                                    const NativeUnit *defender,int mode,int counter,
                                    Square at,Square to,Trace *trace){
-  AttackCall call={0};
+  AttackCall call={.attack_mode=mode,.counterattack_flag=counter};
   if(attacker->battle.Cur_Figures<=0){call.exit=ATTACK_EXIT_FIGURES;return call;} // 131:0x99A89
   int type=attacker->battle.ranged_type,flags=attacker->battle.attack_attributes;
   int channel,strength,realm;
@@ -199,7 +184,8 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
     call.exit=ATTACK_EXIT_FLYING_DEFENDER;return call;                         // 131:0x99D2F
   }
   call.attack_ranged_type=type;call.attack_strength=strength;call.to_hit=tohit;
-  call.defender_to_block=block;
+  call.defender_to_block=block;call.attack_magic_realm=realm;call.attack_immunities=immunities;
+  call.channel_attack_flags=channel;
   int da=defender->battle.Attribs_1;
   int spec=attacker->battle.Spec_Att_Attrib;if(spec<0)spec=-spec;
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99D3F..0x99D47
@@ -207,11 +193,12 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
       call.immolation=ROUTINE_CALL(trace,Apply_Battle_Unit_Damage_From_Spell,defender,
         MOM_IMMOLATION_STRENGTH,trace);                                        // 131:0x99D5E..0x99D70
     if((type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE)&&!(da&USA_IMMUNITY_STONING))
-      call.stoning_gaze=resistance_roll(defender,-spec,sbr_Nature,trace);
+      call.stoning_gaze=resistance_roll(defender,-spec,sbr_Nature,DMG_IRREVERSIBLE,trace);
     if((type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE)&&!(da&USA_IMMUNITY_DEATH))
-      call.death_gaze=resistance_roll(defender,-spec,sbr_Death,trace);
+      call.death_gaze=resistance_roll(defender,-spec,sbr_Death,DMG_REGULAR,trace);
   }
   if(defender->battle.Combat_Effects&BUE_BLACK_SLEEP)flags|=ATT_DOOM_DAMAGE;   // 131:0x99EBD..0x99ECB
+  call.attack_flags=flags;
   if(strength<=0){call.exit=ATTACK_EXIT_STRENGTH;return call;}                 // 131:0x99ED4
   int defense=ROUTINE_CALL(trace,Battle_Unit_Defense_Special,defender,type,immunities,flags,
     realm,trace);
@@ -232,16 +219,18 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D
     if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death))
       call.dispel_evil=resistance_roll(defender,
-        -4-((defender->unit.mutations&UM_UNDEAD)?5:0),sbr_Life,trace);
+        -4-((defender->unit.mutations&UM_UNDEAD)?5:0),sbr_Life,DMG_IRREVERSIBLE,trace);
     if((flags&ATT_STONING_TOUCH)&&!(da&USA_IMMUNITY_STONING))
       call.stoning_touch=resistance_roll(defender,
-        -spec-((channel&ATT_STONING_TOUCH)?1:0),sbr_Nature,trace);
+        -spec-((channel&ATT_STONING_TOUCH)?1:0),sbr_Nature,DMG_IRREVERSIBLE,trace);
     if((flags&ATT_DEATH_TOUCH)&&!(da&USA_IMMUNITY_DEATH))
       call.death_touch=resistance_roll(defender,-spec-((channel&ATT_DEATH_TOUCH)?3:0),sbr_Death,
-        trace);
+        DMG_REGULAR,trace);
+    // The margin Combat_Resistance_Check returns is undeath damage (131:0x9A188..0x9A196).
     if((flags&ATT_LIFE_STEAL)&&!(da&USA_IMMUNITY_DEATH))
-      call.life_steal=resistance_roll(defender,-spec,sbr_Death,trace);
-    if(flags&ATT_DESTRUCTION)call.destruction=resistance_roll(defender,0,sbr_Chaos,trace);
+      call.life_steal=resistance_roll(defender,-spec,sbr_Death,DMG_UNDEATH,trace);
+    if(flags&ATT_DESTRUCTION)
+      call.destruction=resistance_roll(defender,0,sbr_Chaos,DMG_IRREVERSIBLE,trace);
   }
   call.conventional_kind=((attacker->battle.Abilities&UA_CREATE_UNDEAD)
     &&!(da&USA_CREATE_UNDEAD_BLOCK_131))?DMG_UNDEATH:DMG_REGULAR;
@@ -257,20 +246,20 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
       &&defender->combat_enchantments.CE[0x1D]>0);
   call.blur=blur&&!(da&USA_IMMUNITY_ILLUSION);
   if((attacker->battle.attack_attributes&ATT_POISON)&&!(da&USA_IMMUNITY_POISON)){ // 131:0x9A2D8..0x9A303
-    call.poison=resistance_roll(defender,0,sbr_NONE,trace);
+    call.poison=resistance_roll(defender,0,sbr_NONE,call.conventional_kind,trace);
     call.poison_strength=attacker->battle.Poison_Strength;
   }
   return call;
 }
 
-// BU_CauseFear (combat.c:2800; 131:0x9BB63..0x9BC0E) up to its per-figure roll.
-typedef struct { int32_t fears; ResistanceRoll roll; } CauseFear;
+// BU_CauseFear (combat.c:2800; 131:0x9BB63..0x9BC0E) up to its per-figure roll, which books no
+// damage kind.
 static CauseFear BU_CauseFear(const NativeUnit *source,const NativeUnit *target,Trace *trace){
   CauseFear fear={0};
   fear.fears=!!((source->battle.Attribs_2&USA2_CAUSE_FEAR)
     ||(merged_enchantments(source)&UE_CLOAK_OF_FEAR));
   if(fear.fears&&!(target->battle.Attribs_1&USA_IMMUNITY_DEATH))
-    fear.roll=resistance_roll(target,0,sbr_Death,trace);
+    fear.roll=resistance_roll(target,0,sbr_Death,0,trace);
   return fear;
 }
 
@@ -288,17 +277,6 @@ static SpellCall Check_Wall_Of_Fire_Attack(const NativeUnit *attacker,Square fro
     MOM_WALL_OF_FIRE_STRENGTH,trace);                                          // 131:0x9EE6C
 }
 
-// One side's record at the click and the tests BU_AttackTarget makes on it (dosAttackParameters'
-// sideParameters, dosCellRecordOf).
-typedef struct {
-  int32_t record[7];             // damage[3], front_figure_damage, Cur_Figures, Extra_Hits, hits
-  int32_t max_figures;
-  int32_t first_strike;          // 131:0x9969A
-  int32_t negate_first_strike;   // 131:0x996B3
-  int32_t haste;                 // 131:0x9935C, 0x9996C
-  int32_t black_sleep;           // 131:0x9975E
-  int32_t haste_ranged_repeat;
-} AttackSide;
 // BU_AttackTarget's MoM 1.31 Haste repeat gate on a ranged exchange (dosHasteRangedRepeat;
 // 131:0x9935C..0x993F3), with battle unit 3's ranged type taken as not magic (CLAUDE.md,
 // Rulings).
@@ -306,6 +284,10 @@ static int haste_ranged_repeat(const NativeUnit *unit){
   return (unit->battle.Attribs_1&USA_CASTER_MASK)?((unit->battle.mana&255)>MOM_HASTE_MANA_FLOOR)
     :(unit->battle.ammo>1);
 }
+// One side's record at the click (REC_WORDS) and the tests BU_AttackTarget makes on it
+// (dosAttackParameters' sideParameters, dosCellRecordOf): First Strike (131:0x9969A), Negate
+// First Strike (131:0x996B3), Haste (131:0x9935C, 0x9996C), Black Sleep (131:0x9975E) and the
+// ranged Haste repeat's gate.
 static AttackSide attack_side(const NativeUnit *unit,int ranged_attacker){
   AttackSide side={.record={unit->battle.damage[0],unit->battle.damage[1],
     unit->battle.damage[2],unit->battle.front_figure_damage,unit->battle.Cur_Figures,
@@ -329,15 +311,9 @@ static const struct { int source,mode,counterattack; } ATTACK_SLOTS[ATTACK_SLOT_
   {0,am_Melee,0},               // First Strike 131:0x9972A, 0x99939, Haste 0x9999D
   {1,am_Melee,1},               // 131:0x99823, Haste 0x99876
 };
-typedef struct {
-  AttackSide side[2];
-  int32_t made[ATTACK_SLOT_COUNT];
-  AttackCall call[ATTACK_SLOT_COUNT];
-  SpellCall wall_of_fire;
-  // 1.31 calls BU_CauseFear(attacker, defender) at each of its sites (131:0x996CA, 0x997FB,
-  // 0x998D6).
-  CauseFear fear;
-} AttackTarget;
+// AttackTarget holds each side, the calls made by slot, the Wall of Fire call and the Cause Fear
+// check: 1.31 calls BU_CauseFear(attacker, defender) at each of its sites (131:0x996CA, 0x997FB,
+// 0x998D6).
 static void attack_target_call(const NativeContext *ctx,const NativeUnit *const unit[2],
                                const Square square[2],AttackTarget *t,int slot,Trace *trace){
   int s=ATTACK_SLOTS[slot].source;

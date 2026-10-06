@@ -280,6 +280,8 @@ const Battle_Unit_Defense_Special = portRoutine('Battle_Unit_Defense_Special',
 // damage at, are the target record's `Cur_Figures`, `front_figure_damage` and `hits` when the
 // call is made (131:0x8711A..0x8712C, 0x871CB..0x871E2, 0x872B4); combat resolution reads them
 // off the joint cell (`dosSpellDamageDist`, `combat_phases.js`).
+const DOS_SPELL_EXIT_RIGHTEOUSNESS = 'Righteousness against a Chaos or Death spell (131:0x870FE)';
+const DOS_SPELL_EXIT_MAGIC_IMMUNITY = 'Magic Immunity (131:0x87113)';
 const Apply_Battle_Unit_Damage_From_Spell = portRoutine('Apply_Battle_Unit_Damage_From_Spell',
   (g, spell_idx, battle_unit_idx, attack_strength_override) => {
     dosAssertBuild(g, 'Apply_Battle_Unit_Damage_From_Spell');
@@ -290,10 +292,10 @@ const Apply_Battle_Unit_Damage_From_Spell = portRoutine('Apply_Battle_Unit_Damag
       damage_kind: DMG_REGULAR, exit: null };
     if ((enchantments & UE_RIGHTEOUSNESS)                          // 131:0x870D4
         && (magic_realm === sbr_Chaos || magic_realm === sbr_Death)) { // 131:0x870E9, 0x870FE
-      return { ...call, exit: 'Righteousness against a Chaos or Death spell (131:0x870FE)' };
+      return { ...call, exit: DOS_SPELL_EXIT_RIGHTEOUSNESS };
     }
     if (bu.Attribs_1 & USA_IMMUNITY_MAGIC) {                       // 131:0x87113
-      return { ...call, exit: 'Magic Immunity (131:0x87113)' };
+      return { ...call, exit: DOS_SPELL_EXIT_MAGIC_IMMUNITY };
     }
     let attack_flags = dosSpellField(g, spell_idx, 'attributes');  // 131:0x8712F..0x87141
     let to_block = bu.toblock;                                     // 131:0x87144..0x87156
@@ -332,7 +334,9 @@ const Apply_Battle_Unit_Damage_From_Spell = portRoutine('Apply_Battle_Unit_Damag
 // returning; otherwise the frame's figures and, per rider block the per-figure loop reaches, the
 // roll it makes. `immolation` is the Immolation spell call it makes on the defender ahead of the
 // gaze kill loops (131:0x99D6B), or null.
+const BU_PA_EXIT_FIGURES = 'Figs <= 0 (131:0x99A89)';
 const BU_PA_EXIT_FLYING_DEFENDER = 'a flying defender out of reach (131:0x99D2F)';
+const BU_PA_EXIT_STRENGTH = 'attack strength 0 (131:0x99ED4)';
 const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
   (g, attacker_idx, Figs, defender_idx, attack_mode, counterattack_flag, SpFx) => {
     dosAssertBuild(g, 'BU_ProcessAttack');
@@ -343,7 +347,7 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
     const defender_all_enchantments = dosMergedEnchantments(g, D);
     let attack_strength = 0;                                       // 131:0x99A4C
     let to_hit = A.tohit;
-    if (Figs <= 0) return { ...call, exit: 'Figs <= 0 (131:0x99A89)' };
+    if (Figs <= 0) return { ...call, exit: BU_PA_EXIT_FIGURES };
     let attack_flags = A.attack_attributes;
     let defender_to_block = D.toblock;
     const attack_immunities = Battle_Unit_Attack_Immunities(g, attacker_idx, attack_mode);
@@ -418,7 +422,7 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
     if (attack_strength <= 0) {                                    // 131:0x99ECE..0x99ED2
       // The gaze kill loops above have run; nothing after them does.
       return { ...call, attack_ranged_type, immolation, gazeKills,
-        exit: 'attack strength 0 (131:0x99ED4)' };
+        exit: BU_PA_EXIT_STRENGTH };
     }
     let defense_special = portValue('defense', Battle_Unit_Defense_Special(g, defender_idx,
       attack_ranged_type, attack_immunities, attack_flags, attack_magic_realm), S + '0x99EEC');

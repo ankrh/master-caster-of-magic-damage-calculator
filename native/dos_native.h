@@ -424,6 +424,143 @@ enum {
 // BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).
 enum { SLOT_A_RANGED = 0, SLOT_A_SHARED = 1, SLOT_B_SHARED = 2, SLOT_A_MELEE = 3, SLOT_B_MELEE = 4, ATTACK_SLOT_COUNT = 5 };
 
+// BU_ProcessAttack's and Apply_Battle_Unit_Damage_From_Spell's early returns (DOS_NATIVE_ATTACK_EXITS, DOS_NATIVE_SPELL_EXITS).
+enum { ATTACK_EXIT_NONE = 0, ATTACK_EXIT_FIGURES = 1, ATTACK_EXIT_FLYING_DEFENDER = 2, ATTACK_EXIT_STRENGTH = 3 };
+enum { SPELL_EXIT_NONE = 0, SPELL_EXIT_RIGHTEOUSNESS = 1, SPELL_EXIT_MAGIC_IMMUNITY = 2 };
+// The click's call structs (DOS_NATIVE_CLICK_STRUCTS).
+
+typedef struct {
+  int32_t reached;                       // whether the call makes the roll
+  int32_t save_modifier;                 // the roll's save modifier
+  int32_t magic_realm;                   // the realm the roll asks
+  int32_t resistance;                    // the target's effective resistance
+  int32_t damage_kind;                   // the damage kind a failure books
+} ResistanceRoll;
+_Static_assert(sizeof(ResistanceRoll)==20,"ResistanceRoll size");
+_Static_assert(__builtin_offsetof(ResistanceRoll,reached)==0,"ResistanceRoll.reached");
+_Static_assert(__builtin_offsetof(ResistanceRoll,save_modifier)==4,"ResistanceRoll.save_modifier");
+_Static_assert(__builtin_offsetof(ResistanceRoll,magic_realm)==8,"ResistanceRoll.magic_realm");
+_Static_assert(__builtin_offsetof(ResistanceRoll,resistance)==12,"ResistanceRoll.resistance");
+_Static_assert(__builtin_offsetof(ResistanceRoll,damage_kind)==16,"ResistanceRoll.damage_kind");
+
+typedef struct {
+  int32_t called;                        // whether the call is made
+  int32_t exit;                          // its early return, SPELL_EXIT_*
+  int32_t damage_kind;                   // the damage kind it books
+  int32_t attack_strength;               // its strength
+  int32_t attack_flags;                  // the flags its loop reads
+  int32_t defense;                       // the defense of the target's rolls
+  int32_t to_block;                      // the To Block of the target's rolls
+  int32_t automatic;                     // whether its damage is automatic
+  int32_t invulnerability;               // whether Invulnerability takes 2 off each roll
+} SpellCall;
+_Static_assert(sizeof(SpellCall)==36,"SpellCall size");
+_Static_assert(__builtin_offsetof(SpellCall,called)==0,"SpellCall.called");
+_Static_assert(__builtin_offsetof(SpellCall,exit)==4,"SpellCall.exit");
+_Static_assert(__builtin_offsetof(SpellCall,damage_kind)==8,"SpellCall.damage_kind");
+_Static_assert(__builtin_offsetof(SpellCall,attack_strength)==12,"SpellCall.attack_strength");
+_Static_assert(__builtin_offsetof(SpellCall,attack_flags)==16,"SpellCall.attack_flags");
+_Static_assert(__builtin_offsetof(SpellCall,defense)==20,"SpellCall.defense");
+_Static_assert(__builtin_offsetof(SpellCall,to_block)==24,"SpellCall.to_block");
+_Static_assert(__builtin_offsetof(SpellCall,automatic)==28,"SpellCall.automatic");
+_Static_assert(__builtin_offsetof(SpellCall,invulnerability)==32,"SpellCall.invulnerability");
+
+typedef struct {
+  int32_t attack_mode;                   // the attack mode, am_*
+  int32_t counterattack_flag;            // BU_PA_OWN_ATTACK or BU_PA_COUNTERATTACK
+  int32_t exit;                          // its early return, ATTACK_EXIT_*
+  int32_t attack_strength;               // its strength
+  int32_t to_hit;                        // its To Hit
+  int32_t attack_flags;                  // its attack flags
+  int32_t channel_attack_flags;          // its channel's attack flags
+  int32_t attack_ranged_type;            // its ranged type
+  int32_t attack_magic_realm;            // its realm
+  int32_t attack_immunities;             // the immunities it is scored against
+  int32_t defender_to_block;             // the defender's To Block
+  int32_t defense_special;               // the defense its rolls are made against
+  SpellCall immolation;                  // its Immolation call
+  ResistanceRoll stoning_gaze;           // its stoningGaze roll
+  ResistanceRoll death_gaze;             // its deathGaze roll
+  ResistanceRoll dispel_evil;            // its dispelEvil roll
+  ResistanceRoll stoning_touch;          // its stoningTouch roll
+  ResistanceRoll death_touch;            // its deathTouch roll
+  ResistanceRoll life_steal;             // its lifeSteal roll
+  ResistanceRoll destruction;            // its destruction roll
+  ResistanceRoll poison;                 // its poison roll
+  int32_t poison_strength;               // the Poison rolls
+  int32_t automatic_damage;              // its automatic damage, or -1
+  int32_t conventional_kind;             // the kind its conventional damage books
+  int32_t invulnerability;               // whether Invulnerability takes 2 off each roll
+  int32_t blur;                          // whether Blur negates hits
+} AttackCall;
+_Static_assert(sizeof(AttackCall)==264,"AttackCall size");
+_Static_assert(__builtin_offsetof(AttackCall,attack_mode)==0,"AttackCall.attack_mode");
+_Static_assert(__builtin_offsetof(AttackCall,counterattack_flag)==4,"AttackCall.counterattack_flag");
+_Static_assert(__builtin_offsetof(AttackCall,exit)==8,"AttackCall.exit");
+_Static_assert(__builtin_offsetof(AttackCall,attack_strength)==12,"AttackCall.attack_strength");
+_Static_assert(__builtin_offsetof(AttackCall,to_hit)==16,"AttackCall.to_hit");
+_Static_assert(__builtin_offsetof(AttackCall,attack_flags)==20,"AttackCall.attack_flags");
+_Static_assert(__builtin_offsetof(AttackCall,channel_attack_flags)==24,"AttackCall.channel_attack_flags");
+_Static_assert(__builtin_offsetof(AttackCall,attack_ranged_type)==28,"AttackCall.attack_ranged_type");
+_Static_assert(__builtin_offsetof(AttackCall,attack_magic_realm)==32,"AttackCall.attack_magic_realm");
+_Static_assert(__builtin_offsetof(AttackCall,attack_immunities)==36,"AttackCall.attack_immunities");
+_Static_assert(__builtin_offsetof(AttackCall,defender_to_block)==40,"AttackCall.defender_to_block");
+_Static_assert(__builtin_offsetof(AttackCall,defense_special)==44,"AttackCall.defense_special");
+_Static_assert(__builtin_offsetof(AttackCall,immolation)==48,"AttackCall.immolation");
+_Static_assert(__builtin_offsetof(AttackCall,stoning_gaze)==84,"AttackCall.stoning_gaze");
+_Static_assert(__builtin_offsetof(AttackCall,death_gaze)==104,"AttackCall.death_gaze");
+_Static_assert(__builtin_offsetof(AttackCall,dispel_evil)==124,"AttackCall.dispel_evil");
+_Static_assert(__builtin_offsetof(AttackCall,stoning_touch)==144,"AttackCall.stoning_touch");
+_Static_assert(__builtin_offsetof(AttackCall,death_touch)==164,"AttackCall.death_touch");
+_Static_assert(__builtin_offsetof(AttackCall,life_steal)==184,"AttackCall.life_steal");
+_Static_assert(__builtin_offsetof(AttackCall,destruction)==204,"AttackCall.destruction");
+_Static_assert(__builtin_offsetof(AttackCall,poison)==224,"AttackCall.poison");
+_Static_assert(__builtin_offsetof(AttackCall,poison_strength)==244,"AttackCall.poison_strength");
+_Static_assert(__builtin_offsetof(AttackCall,automatic_damage)==248,"AttackCall.automatic_damage");
+_Static_assert(__builtin_offsetof(AttackCall,conventional_kind)==252,"AttackCall.conventional_kind");
+_Static_assert(__builtin_offsetof(AttackCall,invulnerability)==256,"AttackCall.invulnerability");
+_Static_assert(__builtin_offsetof(AttackCall,blur)==260,"AttackCall.blur");
+
+typedef struct {
+  int32_t fears;                         // whether the source causes Fear
+  ResistanceRoll roll;                   // the per-figure roll
+} CauseFear;
+_Static_assert(sizeof(CauseFear)==24,"CauseFear size");
+_Static_assert(__builtin_offsetof(CauseFear,fears)==0,"CauseFear.fears");
+_Static_assert(__builtin_offsetof(CauseFear,roll)==4,"CauseFear.roll");
+
+typedef struct {
+  int32_t record[7];                     // the record words DOS_NATIVE_RECORD_WORDS
+  int32_t max_figures;                   // Max_Figures
+  int32_t first_strike;                  // First Strike
+  int32_t negate_first_strike;           // Negate First Strike
+  int32_t haste;                         // Haste
+  int32_t black_sleep;                   // Black Sleep
+  int32_t haste_ranged_repeat;           // the ranged Haste repeat's gate
+} AttackSide;
+_Static_assert(sizeof(AttackSide)==52,"AttackSide size");
+_Static_assert(__builtin_offsetof(AttackSide,record)==0,"AttackSide.record");
+_Static_assert(__builtin_offsetof(AttackSide,max_figures)==28,"AttackSide.max_figures");
+_Static_assert(__builtin_offsetof(AttackSide,first_strike)==32,"AttackSide.first_strike");
+_Static_assert(__builtin_offsetof(AttackSide,negate_first_strike)==36,"AttackSide.negate_first_strike");
+_Static_assert(__builtin_offsetof(AttackSide,haste)==40,"AttackSide.haste");
+_Static_assert(__builtin_offsetof(AttackSide,black_sleep)==44,"AttackSide.black_sleep");
+_Static_assert(__builtin_offsetof(AttackSide,haste_ranged_repeat)==48,"AttackSide.haste_ranged_repeat");
+
+typedef struct {
+  AttackSide side[2];                    // each side
+  int32_t made[5];                       // whether each slot's call is made
+  AttackCall call[5];                    // each slot's call
+  SpellCall wall_of_fire;                // the Wall of Fire call
+  CauseFear fear;                        // A's Cause Fear check on B
+} AttackTarget;
+_Static_assert(sizeof(AttackTarget)==1504,"AttackTarget size");
+_Static_assert(__builtin_offsetof(AttackTarget,side)==0,"AttackTarget.side");
+_Static_assert(__builtin_offsetof(AttackTarget,made)==104,"AttackTarget.made");
+_Static_assert(__builtin_offsetof(AttackTarget,call)==124,"AttackTarget.call");
+_Static_assert(__builtin_offsetof(AttackTarget,wall_of_fire)==1444,"AttackTarget.wall_of_fire");
+_Static_assert(__builtin_offsetof(AttackTarget,fear)==1480,"AttackTarget.fear");
+
 // The card result's metrics (DOS_NATIVE_CARD_METRICS), phases (DOS_NATIVE_CARD_PHASES)
 // and riders (DOS_NATIVE_CARD_RIDERS).
 enum { CARD_METRIC_DAMAGE = 0, CARD_METRIC_REGULAR = 1, CARD_METRIC_UNDEAD = 2, CARD_METRIC_IRREVERSIBLE = 3, CARD_METRIC_EXTRA_HITS = 4, CARD_METRIC_RAW_DRAIN = 5, CARD_METRIC_HEALED = 6, CARD_METRIC_COUNT = 7 };
@@ -455,13 +592,12 @@ typedef struct {
   int32_t post_elimination[2];           // each side's summon test
   int32_t click_flags;                   // the click's CARD_CLICK_* bits
   int32_t slot_flags[5];                 // each attack slot's CARD_SLOT_* bits
-  int32_t slot_type[5];                  // each attack slot's attack_ranged_type
   int32_t rider_present[18];             // each record's placed riders per striking side
   int32_t dist_low[212];                 // each distribution's lowest value
   int32_t dist_count[212];               // each distribution's bins
   int32_t dist_bins[212];                // each distribution's bins' address
 } NativeCardResult;
-_Static_assert(sizeof(NativeCardResult)==2896,"NativeCardResult size");
+_Static_assert(sizeof(NativeCardResult)==2880,"NativeCardResult size");
 _Static_assert(__builtin_offsetof(NativeCardResult,destroyed)==0,"NativeCardResult.destroyed");
 _Static_assert(__builtin_offsetof(NativeCardResult,status)==160,"NativeCardResult.status");
 _Static_assert(__builtin_offsetof(NativeCardResult,phase_count)==164,"NativeCardResult.phase_count");
@@ -472,8 +608,7 @@ _Static_assert(__builtin_offsetof(NativeCardResult,damage)==220,"NativeCardResul
 _Static_assert(__builtin_offsetof(NativeCardResult,post_elimination)==228,"NativeCardResult.post_elimination");
 _Static_assert(__builtin_offsetof(NativeCardResult,click_flags)==236,"NativeCardResult.click_flags");
 _Static_assert(__builtin_offsetof(NativeCardResult,slot_flags)==240,"NativeCardResult.slot_flags");
-_Static_assert(__builtin_offsetof(NativeCardResult,slot_type)==260,"NativeCardResult.slot_type");
-_Static_assert(__builtin_offsetof(NativeCardResult,rider_present)==280,"NativeCardResult.rider_present");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==352,"NativeCardResult.dist_low");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1200,"NativeCardResult.dist_count");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2048,"NativeCardResult.dist_bins");
+_Static_assert(__builtin_offsetof(NativeCardResult,rider_present)==260,"NativeCardResult.rider_present");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==332,"NativeCardResult.dist_low");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1180,"NativeCardResult.dist_count");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2028,"NativeCardResult.dist_bins");
