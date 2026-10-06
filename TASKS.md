@@ -180,7 +180,8 @@ experimental implementations and task-scoped scaffolding when their comparisons 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
 JavaScript. The JavaScript port is the oracle until F658 deletes it; every native refactor keeps
-`tools/matrix_native_digest.js --sweep` identical unless its row says otherwise. Rows run serially
+the default (core) run of `tools/matrix_native_digest.js` identical; the full `--sweep` runs only
+with the user's approval (user, 2026-10-06). Rows run serially
 (one checked-in module), except F655 beside F654 and F656 beside F657.
 
 Decided (user, 2026-10-06):
@@ -240,7 +241,7 @@ every supported fixture.
 
 #### F654 — Native card acceptance
 
-*Category: other. Needs F653.* Card parity over the corpus and the matrix default and `--sweep`
+*Category: other. Needs F653.* Card parity over the corpus and the default (core) matrix
 workloads; `tools/mom131_attack_compare.js --all` on native output; card latency against JavaScript
 on the worst fixtures; a native card digest baseline. Disagreements are filed, not fixed.
 
