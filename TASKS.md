@@ -16,6 +16,10 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.08 | **F665** | The exact solver's strike and Life Steal healing distributions are cached per solve, and their descriptor checks move to the plan. Category: other. |
+| 11.09 | **F666** | Matrix solves carry each side's damage in the frontier row instead of history lists. Category: other. |
+| 11.10 | **F667** | Matrix means of the final exchange are computed by damage added, with running totals in place of the outcome-pair loop. Needs F665. Category: other. |
+| 11.11 | **F668** | Matrix workers receive packed unit structs, not prepared object graphs. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -147,6 +151,46 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
+
+### F665 — Cached strike and healing distributions
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07 on the
+exact Haste melee matrix (Node harness): `heal_paths` is 62% of the module's CPU time, and
+it is called 397,000 times on 3,486 distinct inputs; `strike_outcomes` 1,406,536 times on
+63,742. Cache both per solve in the arena, keyed on what each reads; a cached healed record
+excludes the pending words, which pass through unchanged. The card run may bypass the cache.
+Move the builders' descriptor checks to one check when the plan is built. The matrix core
+digest and the card digest stay identical.
+
+### F666 — Damage in the frontier row
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07 on the
+core melee matrices: in a matrix solve every row's damage history per side holds exactly one
+entry. Key matrix rows on each side's damage and drop the means sink's history lists; the
+card keeps its six histories. The matrix core digest and the card digest stay identical.
+
+### F667 — Matrix means by damage added
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07: the
+worst cell (Death Knights against Gorgons, Haste on both sides) makes 8.95 million
+`terminal_add` calls, on 1.10 million distinct (row, side, damage added). For the means sink,
+collapse each strike's outcomes to their total and evaluate the capped expectation against
+the last strike's running sums of probability and probability × damage, so the pair loop
+becomes linear. A category's pending damage never reaches the 16-bit word bound (user,
+2026-10-07): state that bound as a fail-loud check, with no wrap fallback path. The card path
+is unchanged. Summation order changes the means' last bits, so compare against the baseline
+within 1e-12 rather than by digest equality; extending `tools/matrix_native_digest.js`'s
+compare with that tolerance is part of the row.
+
+### F668 — Packed matrix transport
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07: the
+ranged unenchanted matrix solves in 91 ms of module time but takes 1.5–1.7 s, most of it in
+`dosFreezePrepared`, structured cloning and `postMessage` of prepared object graphs that every
+worker receives whole. Workers instead receive the packed `NativeUnit` and `NativeContext`
+bytes and the small per-row data the cell handler reads (support, unsupported reasons, what
+`dosNativeRefusalView` needs). The matrix core digest stays identical; report elapsed time
+before and after.
 
 ### F647 — Probability-pruning measurement
 
