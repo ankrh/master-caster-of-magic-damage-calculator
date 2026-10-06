@@ -100,14 +100,15 @@ static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
     int fears=frontier.card&&p->riders;
     for(int failed=0;failed<=rolled;failed++)if(fear_pmf[failed]>0){
       int k=figures-failed;if(k<0)k=0;
-      int32_t bank,current;
+      const FrontierOutcome *outcomes;
+      int32_t current;
       if((status=strike_outcomes(p,p->attack.hp,row->side[target],k,p->attack.haste+1,
-          &bank,&current)))return status;
+          &outcomes,&current)))return status;
       double weight=card.row_mass*fear_pmf[failed];
       if((present&&(status=card_riders(source,present,weight)))
         ||(fears&&(status=card_fear(source,figures-k,weight))))return status;
       for(int d=0;d<current;d++){
-        FrontierOutcome out=scratch.touch[bank].at[d];
+        FrontierOutcome out=outcomes[d];
         out.probability*=fear_pmf[failed];
         if((status=outcome_add(&scratch.mix,&count,&out)))return status;
       }
@@ -182,15 +183,16 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
   for(int kb=0;kb<=b_figures;kb++){
     double fear_b=scratch.counter_fear.at[kb];
     if(fear_b==0)continue;
-    int32_t b_bank,b_count,b_heals;
+    const FrontierOutcome *b_outcomes;
+    int32_t b_count,b_heals;
     int b_repeats=b->attack.haste+1;
     if((status=strike_outcomes(b,(int)row->side[0][6],row->side[0],kb,b_repeats,
-        &b_bank,&b_count))||
+        &b_outcomes,&b_count))||
       (status=buffer_fit(scratch.counter,b_count)))return status;
     if((b_present&&(status=card_riders(1,b_present,card.row_mass*fear_b)))
       ||(frontier.card&&b->riders&&(status=card_fear(1,b_figures-kb,card.row_mass*fear_b))))
       return status;
-    for(int d=0;d<b_count;d++)scratch.counter.at[d]=scratch.touch[b_bank].at[d];
+    for(int d=0;d<b_count;d++)scratch.counter.at[d]=b_outcomes[d];
     if((status=heal_paths(&b->heal,row->side[1],kb*b_repeats,&b_heals))||
       (status=buffer_fit(scratch.counter_paths,b_heals)))return status;
     for(int i=0;i<b_heals;i++)scratch.counter_paths.at[i]=scratch.heal[0].at[i];
@@ -240,18 +242,19 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
         double fear_a=mode==2?(ka==a_figures?1:0)
           :fear_weight(fear,a_figures,a_rolled,ka);
         if(fear_a==0)continue;
-        int32_t first_bank,first_count,first_heals;
+        const FrontierOutcome *first_outcomes;
+        int32_t first_count,first_heals;
         // The counter's Life Steal heals B's record (131:0x9A196) before A's strike and its repeat
         // (131:0x9999D) reach it, so their target is B as the counter left it.
         // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
         // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
         if((status=strike_outcomes(a,(int)bpath.state[6],bpath.state,ka,1,
-            &first_bank,&first_count))||
+            &first_outcomes,&first_count))||
           (status=buffer_fit(scratch.first,first_count)))return status;
         if((a_present&&(status=capture_keep()))
           ||(frontier.card&&(status=card_fear(0,a_figures-ka,
             card.row_mass*b_probability*fear_a))))return status;
-        for(int d=0;d<first_count;d++)scratch.first.at[d]=scratch.touch[first_bank].at[d];
+        for(int d=0;d<first_count;d++)scratch.first.at[d]=first_outcomes[d];
         if((status=heal_paths(&a->heal,row->side[0],ka,&first_heals))||
           (status=buffer_fit(scratch.first_paths,first_heals)))return status;
         for(int i=0;i<first_heals;i++)scratch.first_paths.at[i]=scratch.heal[0].at[i];
@@ -312,23 +315,24 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
         }
         for(int g=0;g<raw_count;g++){
           TerminalRawGroup group=scratch.raw.at[g];
-          int32_t second_bank=0,second_count;
+          // A repeat of no figures books nothing.
+          static const FrontierOutcome no_strike={{0,0,0},1};
+          const FrontierOutcome *second_outcomes;
+          int32_t second_count;
           if(group.figures==0){
-            if((status=buffer_fit(scratch.touch[0],1)))return status;
-            scratch.touch[0].at[0]=(FrontierOutcome){{0,0,0},1};
+            second_outcomes=&no_strike;
             second_count=1;
             if(a_present&&(status=capture_reset()))return status;
           }else if((status=strike_outcomes(a,(int)bpath.state[6],bpath.state,group.figures,1,
-              &second_bank,&second_count)))return status;
+              &second_outcomes,&second_count)))return status;
           double p=b_probability*fear_a*group.probability;
           if(a_present&&(status=card_riders_pair(0,a_present,card.row_mass*p)))return status;
-          const FrontierOutcome *first_outcomes=scratch.first.at,
-            *second_outcomes=scratch.touch[second_bank].at;
+          const FrontierOutcome *first_kept=scratch.first.at;
           for(int d1=0;d1<first_count;d1++)
-            if(first_outcomes[d1].probability>0)
+            if(first_kept[d1].probability>0)
             for(int d2=0;d2<second_count;d2++)
               if(second_outcomes[d2].probability>0){
-              const FrontierOutcome *first_out=&first_outcomes[d1];
+              const FrontierOutcome *first_out=&first_kept[d1];
               const FrontierOutcome *second_out=&second_outcomes[d2];
               if((status=terminal_add(s,row,1,bpath.state,
                   first_out->kind[0]+second_out->kind[0],

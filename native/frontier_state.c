@@ -1,5 +1,6 @@
-// Frontier state: the record transitions, the phase descriptors, and the frontier's rows, histories
-// and scratch buffers, all in the arena (native/arena.c) and emptied per run by frontier_start.
+// Frontier state: the record transitions, the phase descriptors, and the frontier's rows, histories,
+// scratch buffers and build caches, all in the arena (native/arena.c) and emptied per run by
+// frontier_start.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
@@ -125,6 +126,22 @@ typedef struct {int32_t figures;int64_t raw;double probability;} TerminalRawGrou
 typedef BUFFER(double) Doubles;
 typedef BUFFER(FrontierOutcome) Outcomes;
 typedef BUFFER(HealPath) HealPaths;
+// A heal path as the heal cache keeps it: the healed record without its pending damage.
+typedef struct { int64_t record[REC_WORDS],raw; double probability; } HealedRecord;
+
+// A build cache (native/frontier_steps.c): each distinct key, CACHE_KEY_WORDS words of what its
+// build reads and zero elsewhere, names the `count` results from `start` of its build's pool. The
+// entries are found through `slots`, an open-addressed table of `slot_count` entry indices + 1
+// that starts at CACHE_FIRST_SLOTS and doubles before it is half full.
+#define CACHE_KEY_WORDS 10
+#define CACHE_FIRST_SLOTS 64
+typedef struct { int64_t key[CACHE_KEY_WORDS]; int32_t start,count; } CacheEntry;
+typedef struct {
+  BUFFER(CacheEntry) entries;
+  int32_t *slots;
+  int32_t count,slot_count;
+} Cache;
+
 typedef struct {
   Doubles dist,work,next;                   // a damage distribution and its convolution
   Doubles hit_pmf,block_pmf,single,chain,blur[3]; // attack_build
@@ -142,8 +159,62 @@ typedef struct {
   // (capture_reset), a copy of an earlier strike's, and a convolution's work.
   Doubles capture[CARD_RIDER_TARGETS],first_capture[CARD_RIDER_TARGETS],capture_work;
   int32_t capture_width[CARD_RIDER_TARGETS],first_width[CARD_RIDER_TARGETS];
+  // The strike and heal caches (native/frontier_steps.c), their pools of results, and the run's
+  // distinct strike phases, which the strike keys index.
+  Cache strike_cache,heal_cache;
+  Outcomes strike_pool;
+  BUFFER(HealedRecord) heal_pool;
+  BUFFER(FrontierPhase) strike_phases;
+  int32_t strike_pool_count,heal_pool_count,strike_phase_count;
 } Scratch;
 static Scratch scratch;
+
+static uint32_t cache_hash(const int64_t *key){
+  uint32_t h=2166136261u;
+  for(int i=0;i<CACHE_KEY_WORDS;i++){
+    uint64_t value=(uint64_t)key[i];
+    h=(h^(uint32_t)value)*16777619u;
+    h=(h^(uint32_t)(value>>32))*16777619u;
+  }
+  return h;
+}
+// The entry of `key` in `cache`, or 0 where it holds none.
+static const CacheEntry *cache_find(const Cache *cache,const int64_t *key){
+  if(!cache->slot_count)return 0;
+  int32_t mask=cache->slot_count-1,slot=(int32_t)(cache_hash(key)&(uint32_t)mask);
+  for(;cache->slots[slot];slot=(slot+1)&mask){
+    const CacheEntry *entry=&cache->entries.at[cache->slots[slot]-1];
+    int same=1;
+    for(int i=0;i<CACHE_KEY_WORDS;i++)if(entry->key[i]!=key[i]){same=0;break;}
+    if(same)return entry;
+  }
+  return 0;
+}
+// Adds to `cache`, which holds no entry of `key`, the entry naming `count` results from `start`.
+static SolveStatus cache_add(Cache *cache,const int64_t *key,int32_t start,int32_t count){
+  SolveStatus status=buffer_fit(cache->entries,(int64_t)cache->count+1);
+  if(status)return status;
+  if(((int64_t)cache->count+1)*2>cache->slot_count){
+    int64_t grown=cache->slot_count?(int64_t)cache->slot_count*2:CACHE_FIRST_SLOTS;
+    if(grown>INT32_MAX)return SOLVE_CAPACITY;
+    int32_t *slots=arena_allocate((uint64_t)grown*sizeof *slots),mask=(int32_t)grown-1;
+    if(!slots)return SOLVE_CAPACITY;
+    for(int32_t i=0;i<=mask;i++)slots[i]=0;
+    for(int32_t n=0;n<cache->count;n++){
+      int32_t slot=(int32_t)(cache_hash(cache->entries.at[n].key)&(uint32_t)mask);
+      while(slots[slot])slot=(slot+1)&mask;
+      slots[slot]=n+1;
+    }
+    cache->slots=slots;cache->slot_count=(int32_t)grown;
+  }
+  CacheEntry *entry=&cache->entries.at[cache->count];
+  for(int i=0;i<CACHE_KEY_WORDS;i++)entry->key[i]=key[i];
+  entry->start=start;entry->count=count;
+  int32_t mask=cache->slot_count-1,slot=(int32_t)(cache_hash(key)&(uint32_t)mask);
+  while(cache->slots[slot])slot=(slot+1)&mask;
+  cache->slots[slot]=++cache->count;
+  return SOLVE_OK;
+}
 
 static int frontier_deadline_hit(void){
   return frontier.deadline>=0&&frontier_clock_now()>=frontier.deadline;

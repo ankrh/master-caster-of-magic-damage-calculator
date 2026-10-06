@@ -16,9 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.08 | **F665** | The exact solver's strike and Life Steal healing distributions are cached per solve, and their descriptor checks move to the plan. Category: other. |
 | 11.09 | **F666** | Matrix solves carry each side's damage in the frontier row instead of history lists. Category: other. |
-| 11.10 | **F667** | Matrix means of the final exchange are computed by damage added, with running totals in place of the outcome-pair loop. Needs F665. Category: other. |
+| 11.10 | **F667** | Matrix means of the final exchange are computed by damage added, with running totals in place of the outcome-pair loop. Category: other. |
 | 11.11 | **F668** | Matrix workers receive packed unit structs, not prepared object graphs. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -151,16 +150,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F665 — Cached strike and healing distributions
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07 on the
-exact Haste melee matrix (Node harness): `heal_paths` is 62% of the module's CPU time, and
-it is called 397,000 times on 3,486 distinct inputs; `strike_outcomes` 1,406,536 times on
-63,742. Cache both per solve in the arena, keyed on what each reads; a cached healed record
-excludes the pending words, which pass through unchanged. The card run may bypass the cache.
-Move the builders' descriptor checks to one check when the plan is built. The matrix core
-digest and the card digest stay identical.
 
 ### F666 — Damage in the frontier row
 

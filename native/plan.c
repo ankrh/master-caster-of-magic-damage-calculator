@@ -86,6 +86,7 @@ typedef struct {
   FrontierPhase phase[ATTACK_SLOT_COUNT];
   int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
   int32_t refused;               // a refused click's plan: its records alone
+  int32_t invalid;               // a descriptor holds a value its build cannot take
   int32_t counterattacks;        // B's counterattack call is made
   // The card's flags (CARD_CLICK_*, CARD_SLOT_*) and each side's summon test
   // (native_card_resolve).
@@ -257,6 +258,10 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     plan->delivers[slot]=call_delivers(&t->call[slot]);
     plan->slot_flags[slot]=plan_slot_flags(c,&plan->phase[slot]);
   }
+  // The builds' descriptor checks, once for the plan (native/frontier_steps.c).
+  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)
+    if(!phase_valid(&plan->phase[slot]))plan->invalid=1;
+  if(plan->wall_of_fire&&!area_valid(&plan->wall))plan->invalid=1;
   plan->counterattacks=t->made[SLOT_B_MELEE];
   plan->click_flags=(plan->first_strike?CARD_CLICK_FIRST_STRIKE:0)
     |(plan->haste[0]?CARD_CLICK_HASTE_A:0)|(plan->haste[1]?CARD_CLICK_HASTE_B:0)
@@ -331,6 +336,7 @@ static SolveStatus plan_phase_run(int kind,const FrontierStep *s,int fear,int op
 // refused click's plan, and a Black-Sleeping attacker's, has only the terminal pass of its
 // records.
 static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,double mean[2]){
+  if(plan->invalid)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=frontier_start(plan->seed,deadline,card_run);
   if(status)return status;
   if(frontier_deadline_hit())return SOLVE_DEADLINE;

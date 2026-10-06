@@ -1,6 +1,8 @@
 // Frontier transitions: the strike builds (attack, touch riders, Area spells and Life Steal's
-// healing paths) and the rows of the attack, area, First Strike and gaze steps.
+// healing paths), their caches, and the rows of the attack, area, First Strike and gaze steps.
 // Part of the engine module; included by native/engine.c, not compiled alone.
+// The builds take a plan's descriptors as checked once when the plan is built (phase_valid and
+// area_valid, below; plan_build, native/plan.c); each build checks only the values its row supplies.
 static void binomial(int n,double p,double *out){
   for(int k=0;k<=n;k++)out[k]=0;
   out[0]=1;
@@ -21,13 +23,32 @@ static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutco
   list->at[(*count)++]=*out;
   return SOLVE_OK;
 }
+
+// The descriptors the builds can take.
+static int probability_valid(double p){return __builtin_isfinite(p)&&p>=0&&p<=1;}
+// An Area spell call the build reaches only where it does not exit.
+static int area_valid(const FrontierArea *a){
+  return a->exit||(a->strength>=0&&a->defense>=0&&a->invulnerability>=0&&a->invulnerability<=1&&
+    a->automatic>=0&&a->automatic<=1&&probability_valid(a->hit)&&probability_valid(a->block));
+}
+// An attack call's strike, Immolation call where it makes one, and heal where it drains.
+static int phase_valid(const FrontierPhase *p){
+  const FrontierAttack *a=&p->attack;
+  const FrontierTouch *t=&p->touch;
+  return a->strength>=0&&a->defense>=0&&a->invulnerability>=0&&a->haste>=0&&a->haste<=1&&
+    a->automatic>=0&&a->automatic<=1&&a->kind>=DMG_REGULAR&&a->kind<=DMG_UNDEATH&&
+    probability_valid(a->hit)&&probability_valid(a->block)&&probability_valid(a->blur)&&
+    t->poison_strength>=0&&t->poison_kind>=DMG_REGULAR&&t->poison_kind<=DMG_UNDEATH&&
+    probability_valid(t->poison_fail)&&probability_valid(t->stoning_fail)&&
+    probability_valid(t->death_fail)&&probability_valid(t->dispel_fail)&&
+    probability_valid(t->destruction_fail)&&
+    (!p->area_active||area_valid(&p->area))&&(!p->heal.active||p->heal.max_figures>0);
+}
 // Adds `rolls` rolls failing with probability `fail`, each charging `stride` to category `kind`,
 // to the `*count` outcomes in scratch.touch[*bank]; on the card, captured as rider `rider`.
 static SolveStatus touch_component(int32_t *count,int32_t *bank,int kind,int stride,int rolls,
                                    double fail,int rider){
   if(rolls==0||fail==0)return SOLVE_OK;
-  if(rolls<0||kind<DMG_REGULAR||kind>DMG_IRREVERSIBLE||stride<0||
-    !__builtin_isfinite(fail)||fail<0||fail>1)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(scratch.rider_pmf,(int64_t)rolls+1);
   if(status)return status;
   double *pmf=scratch.rider_pmf.at;
@@ -46,14 +67,7 @@ static SolveStatus touch_component(int32_t *count,int32_t *bank,int kind,int str
 // The damage distribution of `strikes` per-figure attacks of `a` against a target of `hp` hits, in
 // scratch.dist, `*width` entries of it.
 static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32_t *width){
-  if(a->strength<0||a->defense<0||
-    hp<=0||a->invulnerability<0||a->hit<0||a->hit>1||a->block<0||a->block>1||
-    !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
-    !__builtin_isfinite(a->blur)||a->blur<0||a->blur>1||
-    a->haste<0||a->haste>1||
-    a->automatic<0||a->automatic>1||
-    a->kind<DMG_REGULAR||a->kind>DMG_UNDEATH||strikes<0)
-    return SOLVE_INVALID_DESCRIPTOR;
+  if(hp<=0||strikes<0)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status;
   if(strikes==0){
     if((status=buffer_fit(scratch.dist,1)))return status;
@@ -165,8 +179,7 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
     scratch.touch[0].at[(*count)++]=out;
   }
   if(strikes<=0)return SOLVE_OK;
-  if(t->poison_strength<0||t->poison_kind<DMG_REGULAR||t->poison_kind>DMG_UNDEATH||
-    target_hp<=0)return SOLVE_INVALID_DESCRIPTOR;
+  if(target_hp<=0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=touch_component(count,bank,t->poison_kind,1,strikes*t->poison_strength,
       t->poison_fail,CARD_RIDER_POISON))||
     (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->stoning_fail,
@@ -202,10 +215,6 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
     if((status=buffer_fit(scratch.dist,1)))return status;
     scratch.dist.at[0]=1;*width=1;return SOLVE_OK;
   }
-  if(a->strength<0||a->defense<0||
-    a->invulnerability<0||a->invulnerability>1||a->automatic<0||a->automatic>1||
-    !__builtin_isfinite(a->hit)||!__builtin_isfinite(a->block)||
-    a->hit<0||a->hit>1||a->block<0||a->block>1)return SOLVE_INVALID_DESCRIPTOR;
   if((status=buffer_fit(scratch.hit_pmf,(int64_t)a->strength+1))||
     (status=buffer_fit(scratch.block_pmf,(int64_t)a->defense+1))||
     (status=buffer_fit(scratch.area_single,(int64_t)a->strength+1))||
@@ -344,13 +353,84 @@ static SolveStatus touch_add_area(const FrontierArea *area,const int64_t *target
 }
 // The outcomes of `figures` figures of `p` each striking `repeats` times at the target record
 // `target`, overflowing at `hp` hits: the attack and touch riders, then Immolation's calls. They
-// are in scratch.touch[*bank], `*count` of them.
-static SolveStatus strike_outcomes(const FrontierPhase *p,int hp,const int64_t *target,
-                                   int figures,int repeats,int32_t *bank,int32_t *count){
+// are at `*outcomes` in scratch.touch, `*count` of them.
+static SolveStatus strike_build(const FrontierPhase *p,int hp,const int64_t *target,int figures,
+                                int repeats,const FrontierOutcome **outcomes,int32_t *count){
+  int32_t bank;
   SolveStatus status=touch_build(&p->attack,&p->touch,hp,figures*repeats,(int)target[6],
-    bank,count);
-  if(status||figures<=0||!p->area_active)return status;
-  return touch_add_area(&p->area,target,repeats,bank,count);
+    &bank,count);
+  if(!status&&figures>0&&p->area_active)
+    status=touch_add_area(&p->area,target,repeats,&bank,count);
+  if(!status)*outcomes=scratch.touch[bank].at;
+  return status;
+}
+
+// --- The strike and heal caches ---
+// A run builds the same strike and the same heal paths from many rows. Each build's results are
+// kept for the run (frontier_start empties them), keyed on what the build reads, and a build of a
+// key already kept takes the kept results, in their order. The card run builds every strike,
+// which captures its riders as it builds (native/card_sink.c).
+
+static int same_bits(double x,double y){
+  uint64_t a,b;
+  __builtin_memcpy(&a,&x,sizeof a);__builtin_memcpy(&b,&y,sizeof b);
+  return a==b;
+}
+// Whether the strikes of `x` and `y` read the same descriptors.
+static int strike_phase_same(const FrontierPhase *x,const FrontierPhase *y){
+  const FrontierAttack *a=&x->attack,*b=&y->attack;
+  const FrontierTouch *t=&x->touch,*u=&y->touch;
+  const FrontierArea *e=&x->area,*f=&y->area;
+  return a->strength==b->strength&&a->defense==b->defense&&
+    a->invulnerability==b->invulnerability&&a->kind==b->kind&&a->automatic==b->automatic&&
+    same_bits(a->hit,b->hit)&&same_bits(a->block,b->block)&&same_bits(a->blur,b->blur)&&
+    t->poison_strength==u->poison_strength&&t->poison_kind==u->poison_kind&&
+    same_bits(t->poison_fail,u->poison_fail)&&same_bits(t->stoning_fail,u->stoning_fail)&&
+    same_bits(t->death_fail,u->death_fail)&&same_bits(t->dispel_fail,u->dispel_fail)&&
+    same_bits(t->destruction_fail,u->destruction_fail)&&x->area_active==y->area_active&&
+    (!x->area_active||(e->strength==f->strength&&e->defense==f->defense&&
+      e->invulnerability==f->invulnerability&&e->automatic==f->automatic&&e->exit==f->exit&&
+      same_bits(e->hit,f->hit)&&same_bits(e->block,f->block)));
+}
+// The index of `p`'s strike among the run's distinct strike phases, which it joins where new.
+static SolveStatus strike_phase_index(const FrontierPhase *p,int64_t *index){
+  for(int32_t n=0;n<scratch.strike_phase_count;n++)
+    if(strike_phase_same(&scratch.strike_phases.at[n],p)){*index=n;return SOLVE_OK;}
+  SolveStatus status=buffer_fit(scratch.strike_phases,(int64_t)scratch.strike_phase_count+1);
+  if(status)return status;
+  scratch.strike_phases.at[scratch.strike_phase_count]=*p;
+  *index=scratch.strike_phase_count++;
+  return SOLVE_OK;
+}
+// strike_build's outcomes, at `*outcomes`, `*count` of them, which hold until the next strike is
+// built. Its key: the strike phase, `hp` and the strikes; the target's hits where a figure
+// strikes; and where Immolation is called, the calls and the target's front figure damage and
+// figures.
+static SolveStatus strike_outcomes(const FrontierPhase *p,int hp,const int64_t *target,
+                                   int figures,int repeats,const FrontierOutcome **outcomes,
+                                   int32_t *count){
+  if(frontier.card)return strike_build(p,hp,target,figures,repeats,outcomes,count);
+  int64_t key[CACHE_KEY_WORDS]={0};
+  SolveStatus status=strike_phase_index(p,&key[0]);
+  if(status)return status;
+  int64_t strikes=(int64_t)figures*repeats;
+  int area=figures>0&&p->area_active&&repeats>0&&target[4]>0;
+  key[1]=hp;key[2]=strikes;
+  if(strikes>0)key[3]=target[6];
+  if(area){key[4]=repeats;key[5]=target[3];key[6]=target[4];}
+  const CacheEntry *kept=cache_find(&scratch.strike_cache,key);
+  if(kept){
+    *outcomes=scratch.strike_pool.at+kept->start;*count=kept->count;
+    return SOLVE_OK;
+  }
+  const FrontierOutcome *built;
+  int32_t start=scratch.strike_pool_count;
+  if((status=strike_build(p,hp,target,figures,repeats,&built,count))||
+    (status=buffer_fit(scratch.strike_pool,(int64_t)start+*count)))return status;
+  for(int32_t n=0;n<*count;n++)scratch.strike_pool.at[start+n]=built[n];
+  scratch.strike_pool_count=start+*count;
+  *outcomes=scratch.strike_pool.at+start;
+  return cache_add(&scratch.strike_cache,key,start,*count);
 }
 
 static SolveStatus heal_path_add(int bank,int32_t *count,const int64_t *state,int64_t raw,
@@ -369,20 +449,13 @@ static SolveStatus heal_path_add(int bank,int32_t *count,const int64_t *state,in
   path->raw=raw;path->probability=p;
   return SOLVE_OK;
 }
-// Life Steal's healing paths of `figures` drains by `heal`'s source from its record `initial`:
-// each path's healed source record, its summed raw drain and its probability, in
-// scratch.heal[0], `*count` of them. An inactive heal has the one path that changes nothing.
-static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,int figures,
+// Life Steal's healing paths of `figures` drains by the active `heal`'s source from its record
+// `initial`: each path's healed source record, its summed raw drain and its probability, in
+// scratch.heal[0], `*count` of them.
+static SolveStatus heal_build(const FrontierHeal *heal,const int64_t *initial,int figures,
                               int32_t *count){
   SolveStatus status;
-  if(!heal->active){
-    if((status=buffer_fit(scratch.heal[0],1)))return status;
-    HealPath *path=&scratch.heal[0].at[0];
-    for(int i=0;i<10;i++)path->state[i]=initial[i];
-    path->raw=0;path->probability=1;
-    *count=1;return SOLVE_OK;
-  }
-  if(figures<0||heal->max_figures<=0)return SOLVE_INVALID_DESCRIPTOR;
+  if(figures<0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=buffer_fit(scratch.heal[0],1)))return status;
   int32_t paths=1,bank=0;
   for(int i=0;i<10;i++)scratch.heal[0].at[0].state[i]=initial[i];
@@ -410,6 +483,46 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
   }
   *count=paths;
   return SOLVE_OK;
+}
+// heal_build's paths, in scratch.heal[0], `*count` of them; an inactive heal has the one path that
+// changes nothing. Battle_Unit_Heal reads and writes the record and not its pending damage, which
+// each path keeps from `initial`: the key is the heal, `figures` and the record.
+static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,int figures,
+                              int32_t *count){
+  SolveStatus status;
+  if(!heal->active){
+    if((status=buffer_fit(scratch.heal[0],1)))return status;
+    HealPath *path=&scratch.heal[0].at[0];
+    for(int i=0;i<10;i++)path->state[i]=initial[i];
+    path->raw=0;path->probability=1;
+    *count=1;return SOLVE_OK;
+  }
+  int64_t key[CACHE_KEY_WORDS]={heal->max_figures,heal->eff_res,figures};
+  for(int i=0;i<REC_WORDS;i++)key[3+i]=initial[i];
+  const CacheEntry *kept=cache_find(&scratch.heal_cache,key);
+  if(kept){
+    if((status=buffer_fit(scratch.heal[0],kept->count)))return status;
+    for(int32_t n=0;n<kept->count;n++){
+      const HealedRecord *healed=&scratch.heal_pool.at[kept->start+n];
+      HealPath *path=&scratch.heal[0].at[n];
+      for(int i=0;i<REC_WORDS;i++)path->state[i]=healed->record[i];
+      for(int i=REC_WORDS;i<10;i++)path->state[i]=initial[i];
+      path->raw=healed->raw;path->probability=healed->probability;
+    }
+    *count=kept->count;
+    return SOLVE_OK;
+  }
+  int32_t start=scratch.heal_pool_count;
+  if((status=heal_build(heal,initial,figures,count))||
+    (status=buffer_fit(scratch.heal_pool,(int64_t)start+*count)))return status;
+  for(int32_t n=0;n<*count;n++){
+    const HealPath *path=&scratch.heal[0].at[n];
+    HealedRecord *healed=&scratch.heal_pool.at[start+n];
+    for(int i=0;i<REC_WORDS;i++)healed->record[i]=path->state[i];
+    healed->raw=path->raw;healed->probability=path->probability;
+  }
+  scratch.heal_pool_count=start+*count;
+  return cache_add(&scratch.heal_cache,key,start,*count);
 }
 
 // Fear's chance that `k` of `figures` figures strike when `rolled` figures roll, from
@@ -473,8 +586,9 @@ static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,in
   // ENGINE-CLAIM[resolveRangedHaste]
   int figures=(int)applied[4],repeats=p->attack.haste+1;
   const int64_t *target=before->side[s->target];
-  int32_t bank,count,heals;
-  SolveStatus status=strike_outcomes(p,(int)target[6],target,figures,repeats,&bank,&count);
+  const FrontierOutcome *outcomes;
+  int32_t count,heals;
+  SolveStatus status=strike_outcomes(p,(int)target[6],target,figures,repeats,&outcomes,&count);
   if(!status)status=heal_paths(&p->heal,before->side[s->source],figures*repeats,&heals);
   if(status)return status;
   // On the card the strike's riders, where a figure makes it.
@@ -484,8 +598,8 @@ static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,in
     const HealPath *healed=&scratch.heal[0].at[h];
     if(present&&(status=card_rider_heal(s->source,present,healed->state,healed->raw,
         card.row_mass*healed->probability)))return status;
-    for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0){
-      FrontierOutcome out=scratch.touch[bank].at[d];
+    for(int d=0;d<count;d++)if(outcomes[d].probability>0){
+      FrontierOutcome out=outcomes[d];
       out.kind[DMG_UNDEATH]+=healed->raw;
       out.probability*=healed->probability;
       if((status=frontier_expand(src,dst,before,s->target,0,&out,-1,-1,s->source,healed)))
@@ -539,8 +653,9 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
   for(int k=0;k<=figures;k++){
     double draw=fear_weight(fear,figures,rolled,k);
     if(draw==0)continue;
-    int32_t bank,count,heals;
-    status=strike_outcomes(p,(int)before->side[1][6],before->side[1],k,1,&bank,&count);
+    const FrontierOutcome *outcomes;
+    int32_t count,heals;
+    status=strike_outcomes(p,(int)before->side[1][6],before->side[1],k,1,&outcomes,&count);
     if(!status)status=heal_paths(&p->heal,before->side[0],k,&heals);
     if(status)return status;
     uint32_t present=0;
@@ -554,8 +669,8 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
       const HealPath *healed=&scratch.heal[0].at[h];
       if(present&&(status=card_rider_heal(0,present,healed->state,healed->raw,
           card.row_mass*draw*healed->probability)))return status;
-      for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0){
-        FrontierOutcome out=scratch.touch[bank].at[d];
+      for(int d=0;d<count;d++)if(outcomes[d].probability>0){
+        FrontierOutcome out=outcomes[d];
         out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=draw*healed->probability;
         if((status=frontier_expand(src,dst,before,1,0,&out,k,(int32_t)before->side[0][4],0,
@@ -601,9 +716,10 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   SolveStatus status;
   if((status=buffer_fit(scratch.stoning_pmf,(int64_t)target_figures+1))||
     (status=buffer_fit(scratch.death_pmf,(int64_t)target_figures+1)))return status;
-  int32_t bank,count,heals;
+  const FrontierOutcome *outcomes;
+  int32_t count,heals;
   status=strike_outcomes(p,(int)before->side[target][6],before->side[target],source_figures,1,
-    &bank,&count);
+    &outcomes,&count);
   if(status)return status;
   double *stoning=scratch.stoning_pmf.at,*death=scratch.death_pmf.at;
   // Each kill loop rolls once per target figure and charges hits per failure
@@ -625,12 +741,12 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
           card.row_mass*healed->probability)))return status;
     }
   }
-  for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0)
+  for(int d=0;d<count;d++)if(outcomes[d].probability>0)
     for(int k=0;k<=target_figures;k++)if(stoning[k]>0)
       for(int j=0;j<=target_figures;j++)if(death[j]>0)
       for(int h=0;h<heals;h++){
         const HealPath *healed=&scratch.heal[0].at[h];
-        FrontierOutcome out=scratch.touch[bank].at[d];
+        FrontierOutcome out=outcomes[d];
         out.probability*=stoning[k]*death[j];
         // A call reaching the Stoning Gaze loop rolls over the target's record figures and adds its
         // hits to local_damage[2] (kill_kind), before the per-attacker-figure loop.
