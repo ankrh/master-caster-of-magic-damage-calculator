@@ -6,8 +6,7 @@
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
 // their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
 // computed by the native matrix module; a module that fails to load fails the matrix.
-let preparations, opts, matrixWasm, nativeCell, nativeTransport, nativeClickMap, nativePlanMap,
-  nativeSpecialMap, nativeInputEnd;
+let preparations, opts, matrixWasm, nativeCell, nativeTransport;
 self.onmessage = function(e) {
   if (e.data.type === 'prepare') {
     const { context, items } = e.data;
@@ -32,12 +31,7 @@ self.onmessage = function(e) {
       const supported = [...attackers, ...defenders].find(row => row.supported);
       nativeTransport = null;
       if (supported) {
-        nativeTransport = dosNativeAbiTransport(attackers, defenders,
-          supported.context, matrixWasm);
-        nativeClickMap = dosNativeClickIndexTable(nativeTransport, matrixWasm);
-        nativePlanMap = dosNativePlanIndexTable(nativeTransport, matrixWasm);
-        nativeSpecialMap = dosNativeSpecialCallIndexTable(nativeTransport, matrixWasm);
-        nativeInputEnd = nativeSpecialMap + DOS_NATIVE_SPECIAL_CALL_FIELDS.length * 8;
+        nativeTransport = dosNativeTransport(attackers, defenders, supported.context, matrixWasm);
       }
       self.postMessage({ type: 'ready', deadlineMs:opts.exactTimeoutMs });
     }).catch(error => {
@@ -74,8 +68,7 @@ self.onmessage = function(e) {
     const status = matrixWasm.native_plan_pair(
       nativeTransport.unitPointers.a[attackerIndex],
       nativeTransport.unitPointers.b[defenderIndex],
-      nativeTransport.contextPointer, nativeClickMap, nativeSpecialMap,
-      nativePlanMap, nativeInputEnd);
+      nativeTransport.contextPointer, nativeTransport.inputEnd);
     if (status !== 0 && status !== 1)
       throw new Error('Native plan rejected valid prepared rows: status '+status);
     const admission = status === 1 || !!nativeCell.ranged() !== isRanged

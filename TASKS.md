@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.4 | **F639** | Dense fixed-layout native transport from one field list, fail-loud at packing. Category: other. |
-| 10.5 | **F640** | Native solver cleanup: phase parameters as arguments, one row driver, C-owned arena and buffers, named statuses. Needs F639. Category: other. |
+| 10.5 | **F640** | Native solver cleanup: phase parameters as arguments, one row driver, C-owned arena and buffers, named statuses. Category: other. |
 | 10.6 | **F641** | Native sampler in the same module, fed by the native plan. Needs F640. Category: other. |
 | 10.7 | **F642** | Matrix worker replies are matched to their requests, so a late `ready` cannot be taken as the next run's reply. Category: other. |
 | 10.8 | **F643** | Build the native modules with the newest Zig release, installed outside Temp. Needs F641. Category: other. |
@@ -153,7 +152,7 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-### Native matrix structure (F639–F641)
+### Native matrix structure (F640–F641)
 
 Approved 2026-10-05 by the user in conversation. Elegance first; performance follows in F630.
 Each row preserves every matrix result: the native per-cell output (status, admission words,
@@ -162,15 +161,9 @@ caps, means, refusal and exchange notes) is identical before and after, checked 
 the sampler joins the native module; the click/attack-call JS and C ports are kept as a
 stated duplicate guarded by a permanent parity check (proposed in `PROPOSALS.md`).
 
-#### F639 — Dense native transport
-
-*Category: other.* Replace the sparse bitmap row ABI and its per-query index
-tables with fixed-layout unit and context structs packed from one declared field list.
-Absent, null or out-of-range fields halt at packing instead of reading as zero.
-
 #### F640 — Native solver cleanup
 
-*Category: other. Needs F639.* Pass phase parameters as arguments instead of global setters
+*Category: other.* Pass phase parameters as arguments instead of global setters
 and save/restore swaps; drive every frontier step through one row driver; merge the step and
 terminal-means variants where semantics coincide; replace the grow functions and pointer resets
 with generic buffers on a C-owned arena (JS and C no longer share `__heap_base`); name the

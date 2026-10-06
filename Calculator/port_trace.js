@@ -108,12 +108,15 @@ function portWrapToField(value, field, where) {
   return wrapped;
 }
 
-// Deliberate HP deviation: preserve these calculated values while keeping the
-// binary layout intact for decoding game evidence. Also used by combat cells.
-function portRecordFieldValue(value, layout, fieldName, where) {
-  const integerHP = DOS_RECORD_LAYOUTS.binary === 'mom131' && layout.family === 'BATTLE_UNIT'
+// Deliberate HP deviation: these fields hold their calculated integers, while the layout keeps the
+// binary's width for decoding game evidence. Also read by combat cells and the native matrix input.
+function portIntegerHPField(family, fieldName) {
+  return DOS_RECORD_LAYOUTS.binary === 'mom131' && family === 'BATTLE_UNIT'
     && ['hits', 'Extra_Hits', 'front_figure_damage'].includes(fieldName);
-  if (integerHP) {
+}
+
+function portRecordFieldValue(value, layout, fieldName, where) {
+  if (portIntegerHPField(layout.family, fieldName)) {
     if (!Number.isSafeInteger(value)) {
       throw new Error(`put: ${portDiagnostic(where)} would store ${value}, which is not a safe integer.`);
     }

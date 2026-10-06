@@ -58,12 +58,7 @@ async function main(){
           {env:{frontier_clock_now:()=>performance.now()}});
         globalThis.accWasm=instance.instance.exports;
         globalThis.accCell=dosNativeCellResultReader(accWasm);
-        const transport=dosNativeAbiTransport(accRows.a,accRows.b,context,accWasm);
-        const click=dosNativeClickIndexTable(transport,accWasm);
-        const plan=dosNativePlanIndexTable(transport,accWasm);
-        const special=dosNativeSpecialCallIndexTable(transport,accWasm);
-        globalThis.accNative={transport,click,plan,special,
-          inputEnd:special+DOS_NATIVE_SPECIAL_CALL_FIELDS.length*8};
+        globalThis.accTransport=dosNativeTransport(accRows.a,accRows.b,context,accWasm);
         return {attackers:attackers.length,defenders:defenders.length,wasmBytes:bytes.byteLength};
       },cohort.setting);
       if(setup.attackers!==184||setup.defenders!==184)throw Error('Unexpected matrix dimensions');
@@ -76,9 +71,9 @@ async function main(){
           if(accRows.attackers[ai].label!==request.a||
             accRows.defenders[bi].label!==request.b)
             throw Error('Cell identity mismatch '+request.index);
-          const {transport,click,plan,special,inputEnd}=accNative;
+          const transport=accTransport;
           const status=accWasm.native_plan_pair(transport.unitPointers.a[ai],
-            transport.unitPointers.b[bi],transport.contextPointer,click,special,plan,inputEnd);
+            transport.unitPointers.b[bi],transport.contextPointer,transport.inputEnd);
           if(status!==0)throw Error('Sampled cell native plan status '+status+' '+request.index);
           const caps=accCell.caps();
           const exactStart=performance.now();

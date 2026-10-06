@@ -129,13 +129,13 @@ static PlanPhase plan_phase(const AttackTarget *t,int slot,int invulnerability,i
 }
 
 // Build the plan from the admitted click's BU_AttackTarget calls.
-static void plan_build(const MatrixInput *in,int32_t a,int32_t b,const AttackTarget *t,
+static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarget *t,
                        int ranged,uint32_t input_end){
   NativePlan *plan=&native_plan;
   *plan=(NativePlan){0};
   plan->input_end=input_end;
   plan->ranged=ranged;
-  const int32_t unit[2]={a,b};
+  const NativeUnit *const unit[2]={a,b};
   for(int side=0;side<2;side++){
     const AttackSide *s=&t->side[side];
     for(int i=0;i<7;i++)plan->seed[side][i]=s->record[i];
@@ -150,8 +150,8 @@ static void plan_build(const MatrixInput *in,int32_t a,int32_t b,const AttackTar
   plan->wall=spell_area(&t->wall_of_fire,0);
   plan->fear_active=t->fear.fears;
   plan->fear=words_probability(fail_words(&t->fear.roll));
-  // The healing source is each unit's independently prepared snapshot (dosHealingSource), read
-  // where one of its calls drains with Life Steal.
+  // The healing source is each unit's prepared record, which dosHealingSource copies, read where
+  // one of its calls drains with Life Steal.
   int life_steal[2]={0,0};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)if(t->made[slot]){
     const AttackCall *c=&t->call[slot];
@@ -159,9 +159,8 @@ static void plan_build(const MatrixInput *in,int32_t a,int32_t b,const AttackTar
   }
   FrontierHeal heal[2]={{0},{0}};
   for(int side=0;side<2;side++)if(life_steal[side]){
-    heal[side].max_figures=call_read(in,unit[side],SC_HEAL_MAX);
-    heal[side].base_hits=call_read(in,unit[side],SC_HEAL_HITS)
-      -call_read(in,unit[side],SC_HEAL_EXTRA);
+    heal[side].max_figures=unit[side]->battle.Max_Figures;
+    heal[side].base_hits=unit[side]->battle.hits-unit[side]->battle.Extra_Hits;
   }
   // A target's Invulnerability and Blur are those of the last call made against it.
   int last[2]={-1,-1};
@@ -194,20 +193,23 @@ static void plan_build(const MatrixInput *in,int32_t a,int32_t b,const AttackTar
   }
 }
 
-// Returns 0 for an admitted plan, 1 for a semantic refusal, -1 for invalid
-// packed input. A separate status means the solver never invents a zero plan.
+// The matchup of the units packed at `a` and `b` under the context packed at `context`;
+// `input_end` is the end of the packed input, past which the solver allocates. Returns 0 for an
+// admitted plan, 1 for a semantic refusal, -1 for a pointer that names no packed struct or a
+// matchup past the square-pair capacity. A separate status means the solver never invents a zero
+// plan.
 __attribute__((export_name("native_plan_pair")))
-int32_t native_plan_pair(int32_t a,int32_t b,int32_t context,
-                         int32_t click_map_ptr,int32_t special_map_ptr,
-                         int32_t seed_map_ptr,int32_t input_end){
-  const MatrixInput in={context,(const int32_t *)(uintptr_t)click_map_ptr,
-    (const int32_t *)(uintptr_t)seed_map_ptr,(const int32_t *)(uintptr_t)special_map_ptr};
+int32_t native_plan_pair(int32_t a,int32_t b,int32_t context,int32_t input_end){
+  const NativeUnit *unit_a=native_input_at(a,sizeof(NativeUnit));
+  const NativeUnit *unit_b=native_input_at(b,sizeof(NativeUnit));
+  const NativeContext *ctx=native_input_at(context,sizeof(NativeContext));
   native_cell=(NativeCellResult){0};
-  if(match_prepared_units(&in,a,b,&native_cell.admission))return -1;
+  if(!unit_a||!unit_b||!ctx)return -1;
+  if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return -1;
   if(native_cell.admission.click.status!=CLICK_ATTACK)return 1;
   AttackTarget target;
-  if(BU_AttackTarget(&in,a,b,&native_cell.admission,&target))return 1;
-  plan_build(&in,a,b,&target,native_cell.admission.click.ranged,(uint32_t)input_end);
+  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,&target))return 1;
+  plan_build(unit_a,unit_b,&target,native_cell.admission.click.ranged,(uint32_t)input_end);
   return 0;
 }
 
