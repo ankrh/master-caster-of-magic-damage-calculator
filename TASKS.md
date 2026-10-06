@@ -16,9 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.7 | **F642** | Matrix worker replies are matched to their requests, so a late `ready` cannot be taken as the next run's reply. Category: other. |
 | 10.8 | **F643** | Build the native module with the newest Zig release, installed outside Temp. Category: other. |
-| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629, F633, F642 and F643. Category: other. |
+| 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F629, F633 and F643. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -159,16 +158,6 @@ caps, means, refusal and exchange notes) is identical before and after, checked 
 the click/attack-call JS and C ports are kept as a stated duplicate guarded by a permanent parity
 check (proposed in `PROPOSALS.md`).
 
-#### F642 — Matrix worker reply matching
-
-Approved 2026-10-05 by the user in conversation. *Category: other.* Found in F636:
-`matrixWorkerRequest` (`Calculator/ui_matrix.js`) resolves with whatever message the worker sends
-next. A worker whose `initialize` reply arrives after a fast run has finished hands that late
-`ready` to the next run's `prepare` request, which throws "Matrix worker returned an unexpected
-preparation." Reproduced in Node with two back-to-back runs; `tools/matrix_node_harness.js` works
-around it by awaiting outstanding replies, and that workaround goes with the fix. Match each reply
-to its request; preserve cancellation and worker reuse.
-
 #### F643 — Newest Zig for the native build
 
 Approved 2026-10-05 by the user in conversation. *Category: other.* Install the newest
@@ -179,7 +168,7 @@ previous build and report it; whether `-msimd128` still helps is measured here t
 
 ### F630 — Final correctness and performance acceptance
 
-*Category: other. Needs F629, F633, F642 and F643.* Validate the complete supported MoM 1.31 workload against
+*Category: other. Needs F629, F633 and F643.* Validate the complete supported MoM 1.31 workload against
 the reference solver and authoritative cases, using existing suites and fixtures under
 TESTS.md. Run repeated full matrices against the target above, retaining input/source
 identities and reporting variation, startup and exact/sample coverage. If the target is

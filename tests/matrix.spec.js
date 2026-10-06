@@ -370,7 +370,7 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
   expect(healingTransport.selectedRowsOnly).toBe(true);
   expect(healingTransport.sharedContext).toBe(true);
   expect(healingTransport.annotationsMatch).toBe(true);
-  expect(healingTransport.dispatchKeys.every(keys => keys.length === 2 && keys.includes('start') && keys.includes('count'))).toBe(true);
+  expect(healingTransport.dispatchKeys.every(keys => keys.sort().join(',') === 'count,id,start,type')).toBe(true);
   expect(healingTransport.maxDifference).toBeLessThan(1e-9);
   const annotations = await page.evaluate(async () => {
     const version = document.getElementById('gameVersion').value;
@@ -619,7 +619,10 @@ test('stored matrix elemental selections migrate independently and preserve disa
 });
 
 
-test('matrix cell batches retain identities out of order and reject failed transport', async ({ page }) => {
+// The fake workers answer like `ui_matrix_worker.js`, each reply echoing its request's id. The
+// second run holds worker 1's `ready` until that worker's next request, so the run completes on
+// worker 0 and the late `ready` arrives just before the third run's preparation reply.
+test('matrix cell batches retain identities out of order, discard late replies and reject failed transport', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 3 });
@@ -629,20 +632,28 @@ test('matrix cell batches retain identities out of order and reject failed trans
     const workers = [];
     const arrivals = [];
     let broken = false;
+    let holdReady = false;
     window.Worker = class {
       constructor() { this.initializations = 0; this.batches = []; workers.push(this); }
       terminate() { this.stopped = true; }
       postMessage(message) {
+        if (this.heldReady) {
+          const held = this.heldReady;
+          this.heldReady = null;
+          setTimeout(() => this.onmessage({ data: held }), 0);
+        }
         if (message.type === 'prepare') {
           const prepared = message.items.map(item =>
             dosPrepareUnit(item.state, item.side, message.context));
-          setTimeout(() => this.onmessage({data:{type:'prepared',
+          setTimeout(() => this.onmessage({data:{id:message.id, type:'prepared',
             prepared:dosPreparedTransport(prepared)}}), 0);
           return;
         }
         if (message.type === 'initialize') {
           this.initializations++;
-          setTimeout(() => this.onmessage({ data: { type: 'ready' } }), 0);
+          const ready = { id: message.id, type: 'ready' };
+          if (holdReady && this === workers[1]) this.heldReady = ready;
+          else setTimeout(() => this.onmessage({ data: ready }), 0);
           return;
         }
         this.batches.push(message);
@@ -660,26 +671,41 @@ test('matrix cell batches retain identities out of order and reject failed trans
         }, message.start === 0 ? 30 : 0);
       }
     };
+    const identities = cache => cache.rows.flatMap(row => row.cells).every((cell, i) =>
+      cell.ratio === i && cell.unsupported[0] === 'reason ' + i && cell.note === 'note ' + i);
     try {
       const cache = await buildMatrixCache({}, {}, 'melee');
-      const cells = cache.rows.flatMap(row => row.cells);
-      const firstWorkers = workers.slice();
-      const firstBatches = firstWorkers.flatMap(w => w.batches);
+      const total = cache.rows.flatMap(row => row.cells).length;
+      const batches = workers.flatMap(w => w.batches);
+      const before = workers.map(w => w.batches.length);
+      holdReady = true;
+      const held = await buildMatrixCache({}, {}, 'melee');
+      holdReady = false;
+      const heldBatches = workers.map((w, i) => w.batches.length - before[i]);
+      const heldPending = !!workers[1].heldReady;
+      let lateFailure = null;
+      let late = null;
+      try { late = await buildMatrixCache({}, {}, 'melee'); } catch (error) { lateFailure = error.message; }
+      const initializations = workers.map(w => w.initializations);
       broken = true;
       let failure;
       try { await buildMatrixCache({}, {}, 'melee'); } catch (error) { failure = error.message; }
-      return { identities: cells.every((cell, i) => cell.ratio === i
-          && cell.unsupported[0] === 'reason ' + i && cell.note === 'note ' + i),
-        arrivals, initializations: firstWorkers.map(w => w.initializations),
-        batches: firstBatches, total: cells.length,
+      return { identities: identities(cache), heldIdentities: identities(held),
+        lateIdentities: late && identities(late), lateFailure, heldPending,
+        heldBatches, arrivals, initializations, batches, total,
         allStopped: workers.every(w => w.stopped), failure };
     } finally { window.Worker = NativeWorker; }
   });
   expect(report.identities).toBe(true);
   expect(report.arrivals[0]).not.toBe(0);
-  expect(report.initializations).toEqual([2, 2]);
   expect(report.batches.reduce((sum, b) => sum + b.count, 0)).toBe(report.total);
-  expect(report.batches.every(b => Object.keys(b).sort().join(',') === 'count,start')).toBe(true);
+  expect(report.batches.every(b => Object.keys(b).sort().join(',') === 'count,id,start,type')).toBe(true);
+  expect(report.heldIdentities).toBe(true);
+  expect(report.heldPending).toBe(true);
+  expect(report.heldBatches[1]).toBe(0);
+  expect(report.lateFailure).toBeNull();
+  expect(report.lateIdentities).toBe(true);
+  expect(report.initializations).toEqual([3, 3]);
   expect(report.allStopped).toBe(true);
   expect(report.failure).toContain('could not be deserialized');
   expectNoConsoleErrors(errors);

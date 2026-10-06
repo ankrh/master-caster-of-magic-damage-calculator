@@ -453,7 +453,8 @@ async function main() {
       } catch (error) {
         if (!error.message.startsWith('Profile exceeded ')) throw error;
         const pending = await page.evaluate(() => {
-          const batches = window.profileWorkers.filter(w => w.pendingBatch).map(w => w.pendingBatch);
+          const batches = window.profileWorkers.flatMap(w => [...w.requests.values()])
+            .filter(r => r.message.type === 'cells').map(({ message: { start, count } }) => ({ start, count }));
           const cellTimings = window.profile.cellTimings;
           window.profileWorkers[0].onmessageerror();
           window.profile = null;

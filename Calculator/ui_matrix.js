@@ -330,7 +330,7 @@ function matrixWorkerCount(totalCells) {
 function matrixWorkers(count) {
   if (!matrixWorkerBlobUrl) matrixWorkerBlobUrl = URL.createObjectURL(
     new Blob([matrixWorkerSource()], { type: 'text/javascript' }));
-  while (matrixWorkerPool.length < count) matrixWorkerPool.push(new Worker(matrixWorkerBlobUrl));
+  while (matrixWorkerPool.length < count) matrixWorkerPool.push(matrixWorker());
   return matrixWorkerPool.slice(0, count);
 }
 
@@ -339,23 +339,63 @@ function discardMatrixWorkers() {
   matrixWorkerPool = [];
 }
 
+// The reply type that answers each request type (`ui_matrix_worker.js`).
+const MATRIX_WORKER_REPLIES = Object.freeze({ prepare:'prepared', initialize:'ready', cells:'cells' });
+let matrixWorkerRequestId = 0;
+
+// A pool worker routes each reply to the request whose id it carries (`worker.requests`). A
+// reply that answers no waiting request is discarded: it answers a request of a run that has
+// settled, such as an initialization the worker finished after the other workers had computed
+// every cell. A worker error, or a reply that could not be deserialized, fails every request
+// the worker has waiting; a worker error with none waiting is thrown.
+function matrixWorker() {
+  const worker = new Worker(matrixWorkerBlobUrl);
+  worker.requests = new Map();
+  const failWaiting = error => {
+    for (const request of [...worker.requests.values()]) request.reject(error);
+  };
+  worker.onmessage = event => {
+    const request = worker.requests.get(event.data.id);
+    if (request) request.answer(event.data);
+  };
+  worker.onerror = event => {
+    const error = new Error(`Matrix worker error: ${event.message || 'unknown'} at ${event.filename || 'worker'}:${event.lineno || 0}`);
+    if (!worker.requests.size) throw error;
+    failWaiting(error);
+  };
+  worker.onmessageerror = () => failWaiting(new Error('Matrix worker result could not be deserialized.'));
+  return worker;
+}
+
+// Sends `message` to `worker` and resolves with its reply. The request waits in `run.pending`
+// until it is answered: cancelling the run rejects it, and settling the run drops it.
 function matrixWorkerRequest(worker, message, run) {
+  const id = ++matrixWorkerRequestId;
+  const expected = MATRIX_WORKER_REPLIES[message.type];
+  if (!expected) throw new Error(`Matrix worker request has an unknown type ${message.type}`);
   return new Promise((resolve, reject) => {
-    const fail = error => {
-      run.pending.delete(fail);
-      worker.onmessage = worker.onerror = worker.onmessageerror = null;
-      reject(error);
+    const request = {
+      message,
+      drop() {
+        worker.requests.delete(id);
+        run.pending.delete(request);
+      },
+      reject(error) {
+        request.drop();
+        reject(error);
+      },
+      answer(reply) {
+        request.drop();
+        if (reply.type === 'error') reject(new Error(reply.message));
+        else if (reply.type !== expected) {
+          reject(new Error(`Matrix worker answered ${message.type} with ${reply.type}.`));
+        } else resolve(reply);
+      },
     };
-    run.pending.add(fail);
-    worker.onmessage = event => {
-      run.pending.delete(fail);
-      worker.onmessage = worker.onerror = worker.onmessageerror = null;
-      resolve(event.data);
-    };
-    worker.onerror = event => fail(new Error(`Matrix worker error: ${event.message || 'unknown'}`));
-    worker.onmessageerror = () => fail(new Error('Matrix worker result could not be deserialized.'));
-    try { worker.postMessage(message); }
-    catch (error) { fail(error); }
+    worker.requests.set(id, request);
+    run.pending.add(request);
+    try { worker.postMessage({ ...message, id }); }
+    catch (error) { request.reject(error); }
   });
 }
 
@@ -376,11 +416,8 @@ async function matrixPrepareRows(groups, context, workers, run) {
   const replies = await Promise.all(workers.map((worker, index) =>
     matrixWorkerRequest(worker, {type:'prepare', context, items:portions[index]}, run)));
   if (run.cancelled) throw run.cancelError;
-  const prepared = replies.flatMap(reply => {
-    if (reply.type !== 'prepared') throw new Error('Matrix worker returned an unexpected preparation.');
-    return dosRestorePreparedTransport(reply.prepared).map(value => value.supported
-      ? dosFreezePrepared({...value, context}) : value);
-  });
+  const prepared = replies.flatMap(reply => dosRestorePreparedTransport(reply.prepared)
+    .map(value => value.supported ? dosFreezePrepared({...value, context}) : value));
   for (const [, rows] of groups) for (const row of rows) {
     row.prepared = prepared[row.preparationIndex];
     delete row.preparationIndex;
@@ -472,14 +509,17 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const { version } = opts;
   const isRangedMatrix = matrixMode === 'ranged';
   const globals = matrixGlobalsForSide('a', matrixMode, version);
+  // `pending` holds the run's requests still waiting for a reply (`matrixWorkerRequest`).
   const run = { pending:new Set(), cancelled:false, cancelError:null, cancel() {
     if (this.cancelled) return;
     this.cancelled = true;
     this.cancelError = new Error('Matrix calculation cancelled');
     this.cancelError.matrixCancelled = true;
     discardMatrixWorkers();
-    for (const reject of [...this.pending]) reject(this.cancelError);
+    for (const request of [...this.pending]) request.reject(this.cancelError);
     if (matrixActiveRun === this) matrixActiveRun = null;
+  }, release() {
+    for (const request of [...this.pending]) request.drop();
   } };
   matrixActiveRun = run;
   const allDefenders = predefinedMatrixUnitRows('b', defenderEnchantments);
@@ -492,6 +532,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   try {
     await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run);
   } catch (error) {
+    run.release();
     if (matrixActiveRun === run) {
       discardMatrixWorkers();
       matrixActiveRun = null;
@@ -568,81 +609,58 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const sharedPreparations = dosPreparedTransport({
     attackers:attackerPreparations,defenders:defenderPreparations,
   });
+  // Each worker is initialized and then takes batches from one queue until it is empty. The run
+  // completes when every cell has its result, without waiting for a worker whose initialization
+  // has not answered by then; that request is dropped and its reply discarded.
   await new Promise((resolve, reject) => {
     const totalCells = attackers.length * defenders.length;
     let nextCell = 0;
     let completedCells = 0;
     let settled = false;
-    function fail(error) {
+    function settle(error) {
       if (settled) return;
       settled = true;
-      discardMatrixWorkers();
-      if (matrixActiveRun === run) matrixActiveRun = null;
-      reject(error);
-    }
-    run.pending.add(fail);
-    function dispatchNext(worker) {
-      if (nextCell >= totalCells) return false;
-      const start = nextCell;
-      const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
-      nextCell += count;
-      worker.pendingBatch = { start, count };
-      worker.postMessage({ start, count });
-      return true;
-    }
-
-    try {
-      for (const worker of workers) {
-        worker.onmessage = (e) => {
-          try {
-            if (settled) return;
-            if (e.data.type === 'error') throw new Error(e.data.message);
-            if (e.data.type === 'ready') { dispatchNext(worker); return; }
-            const { start, count, ratios, reasons, notes, sampled, refused } = e.data;
-            if (!worker.pendingBatch || start !== worker.pendingBatch.start || count !== worker.pendingBatch.count
-                || ratios.length !== count || reasons.length !== count || notes.length !== count
-                || sampled.length !== count || refused.length !== count) {
-              throw new Error('Matrix worker returned an unexpected cell batch.');
-            }
-            worker.pendingBatch = null;
-            const changedCells = [];
-            for (let i = 0; i < count; i++) {
-              const row = Math.floor((start + i) / defenders.length);
-              const col = (start + i) % defenders.length;
-              const cell = rows[row].cells[col];
-              cell.ratio = ratios[i];
-              cell.unsupported = reasons[i];
-              cell.note = notes[i];
-              cell.sampled = sampled[i];
-              cell.refused = refused[i];
-              rows[row].completedCells++;
-              changedCells.push({ row, col });
-            }
-            completedCells += count;
-            if (display.batch) display.batch(changedCells, completedCells, totalCells);
-            if (completedCells === totalCells) {
-              settled = true;
-              run.pending.delete(fail);
-              workers.forEach(w => { w.onmessage = w.onerror = w.onmessageerror = null; });
-              if (matrixActiveRun === run) matrixActiveRun = null;
-              resolve();
-            } else {
-              dispatchNext(worker);
-            }
-          } catch (error) { fail(error); }
-        };
-        worker.onerror = (err) => {
-          if (settled) return;
-          const error = new Error(`Matrix worker error: ${err.message || 'unknown'} at ${err.filename || 'worker'}:${err.lineno || 0}`);
-          console.error(error);
-          fail(error);
-        };
-        worker.onmessageerror = () => fail(new Error('Matrix worker result could not be deserialized.'));
-        worker.postMessage({ type: 'initialize',
-          preparations:sharedPreparations,
-          opts:{...opts,totalDefenders:defenders.length,defenderOffset:0} });
+      run.release();
+      if (matrixActiveRun === run) {
+        if (error) discardMatrixWorkers();
+        matrixActiveRun = null;
       }
-    } catch (error) { fail(error); }
+      if (error) reject(error);
+      else resolve();
+    }
+    async function work(worker) {
+      await matrixWorkerRequest(worker, { type: 'initialize',
+        preparations:sharedPreparations,
+        opts:{...opts,totalDefenders:defenders.length,defenderOffset:0} }, run);
+      while (nextCell < totalCells) {
+        const start = nextCell;
+        const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
+        nextCell += count;
+        const { ratios, reasons, notes, sampled, refused } =
+          await matrixWorkerRequest(worker, { type: 'cells', start, count }, run);
+        if (ratios.length !== count || reasons.length !== count || notes.length !== count
+            || sampled.length !== count || refused.length !== count) {
+          throw new Error('Matrix worker returned an unexpected cell batch.');
+        }
+        const changedCells = [];
+        for (let i = 0; i < count; i++) {
+          const row = Math.floor((start + i) / defenders.length);
+          const col = (start + i) % defenders.length;
+          const cell = rows[row].cells[col];
+          cell.ratio = ratios[i];
+          cell.unsupported = reasons[i];
+          cell.note = notes[i];
+          cell.sampled = sampled[i];
+          cell.refused = refused[i];
+          rows[row].completedCells++;
+          changedCells.push({ row, col });
+        }
+        completedCells += count;
+        if (display.batch) display.batch(changedCells, completedCells, totalCells);
+        if (completedCells === totalCells) settle();
+      }
+    }
+    for (const worker of workers) work(worker).catch(settle);
   });
 
   return cache;

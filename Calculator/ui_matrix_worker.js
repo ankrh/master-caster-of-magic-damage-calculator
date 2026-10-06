@@ -7,39 +7,50 @@
 // their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
 // computed by the native matrix module, exactly or, where the exact solve stops, from samples of
 // the same plan; a module that fails to load fails the matrix.
+//
+// Each request carries an `id`, and the handler answers it with exactly one reply carrying the same
+// id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`.
+// Initializations run one after another, so one that is still loading the module when the next
+// arrives finishes, and answers, before the next replaces the preparations.
 let preparations, opts, matrixWasm, nativeCell, nativeTransport;
+let initializations = Promise.resolve();
+function matrixInitialize(message) {
+  preparations = dosRestorePreparedTransport(message.preparations);
+  opts = message.opts;
+  nativeTransport = null;
+  if (opts.version !== 'mom_1.31') return Promise.resolve({ type: 'ready' });
+  const load = matrixWasm ? Promise.resolve(null) : fetch(opts.wasmUrl).then(response => {
+    if (!response.ok) throw new Error('WASM fetch '+response.status);
+    return response.arrayBuffer();
+  }).then(bytes => WebAssembly.instantiate(bytes,
+    {env:{frontier_clock_now:()=>performance.now()}}));
+  return load.then(instance => {
+    if (instance) matrixWasm = instance.instance.exports;
+    nativeCell = dosNativeCellResultReader(matrixWasm);
+    const attackers = preparations.attackers;
+    const defenders = preparations.defenders;
+    const supported = [...attackers, ...defenders].find(row => row.supported);
+    if (supported) {
+      nativeTransport = dosNativeTransport(attackers, defenders, supported.context, matrixWasm);
+    }
+    return { type: 'ready', deadlineMs:opts.exactTimeoutMs };
+  }).catch(error => ({ type: 'error', message: 'Matrix native module: '+error.message }));
+}
 self.onmessage = function(e) {
-  if (e.data.type === 'prepare') {
+  const { id, type } = e.data;
+  if (type === 'prepare') {
     const { context, items } = e.data;
     const prepared = items.map(({ state, side }) => dosPrepareUnit(state, side, context));
-    self.postMessage({ type: 'prepared', prepared:dosPreparedTransport(prepared) });
+    self.postMessage({ id, type: 'prepared', prepared:dosPreparedTransport(prepared) });
     return;
   }
-  if (e.data.type === 'initialize') {
-    preparations = dosRestorePreparedTransport(e.data.preparations);
-    opts = e.data.opts;
-    if (opts.version !== 'mom_1.31') { self.postMessage({ type: 'ready' }); return; }
-    const load = matrixWasm ? Promise.resolve(null) : fetch(opts.wasmUrl).then(response => {
-      if (!response.ok) throw new Error('WASM fetch '+response.status);
-      return response.arrayBuffer();
-    }).then(bytes => WebAssembly.instantiate(bytes,
-      {env:{frontier_clock_now:()=>performance.now()}}));
-    load.then(instance => {
-      if (instance) matrixWasm = instance.instance.exports;
-      nativeCell = dosNativeCellResultReader(matrixWasm);
-      const attackers = preparations.attackers;
-      const defenders = preparations.defenders;
-      const supported = [...attackers, ...defenders].find(row => row.supported);
-      nativeTransport = null;
-      if (supported) {
-        nativeTransport = dosNativeTransport(attackers, defenders, supported.context, matrixWasm);
-      }
-      self.postMessage({ type: 'ready', deadlineMs:opts.exactTimeoutMs });
-    }).catch(error => {
-      self.postMessage({ type: 'error', message: 'Matrix native module: '+error.message });
-    });
+  if (type === 'initialize') {
+    initializations = initializations.then(() => matrixInitialize(e.data))
+      .catch(error => ({ type: 'error', message: 'Matrix worker initialization: '+error.message }))
+      .then(reply => self.postMessage({ id, ...reply }));
     return;
   }
+  if (type !== 'cells') throw new Error('Matrix worker: unknown request '+type);
   const { start, count } = e.data;
   const isRanged = opts.isRanged;
   const reasons = new Array(count).fill(null);
@@ -132,5 +143,5 @@ self.onmessage = function(e) {
       ? nativeRatio(index, attackerIndex, defenderIndex, attacker, defender)
       : resolvedRatio(index, attacker, defender);
   });
-  self.postMessage({ start, count, ratios, reasons, notes, sampled, refused });
+  self.postMessage({ id, type: 'cells', start, count, ratios, reasons, notes, sampled, refused });
 };

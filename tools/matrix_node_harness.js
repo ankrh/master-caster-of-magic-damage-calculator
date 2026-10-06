@@ -209,8 +209,6 @@ function loadMatrixRealm(version, { workers } = {}) {
       const source = blobs.has(href) ? blobs.get(href) : fs.readFileSync(fileURLToPath(href), 'utf8');
       this.onmessage = this.onerror = this.onmessageerror = null;
       this.harnessReplies = [];
-      this.initializing = 0;
-      this.idle = [];
       this.thread = new ThreadWorker(THREAD_BOOTSTRAP, { eval: true,
         workerData: { source, filename: href, hook: TRACE_HOOK } });
       threads.add(this.thread);
@@ -225,7 +223,6 @@ function loadMatrixRealm(version, { workers } = {}) {
           trace.push(...data.harnessTrace);
           delete data.harnessTrace;
         }
-        if (data && data.type === 'ready' && --this.initializing === 0) this.idle.splice(0).forEach(resolve => resolve());
         if (this.onmessage) this.onmessage({ data });
       });
       this.thread.on('error', error => {
@@ -233,14 +230,7 @@ function loadMatrixRealm(version, { workers } = {}) {
         else throw error;
       });
     }
-    postMessage(message) {
-      if (message.type === 'initialize') this.initializing++;
-      this.thread.postMessage(message);
-    }
-    // Resolves once every initialization this worker was sent has answered.
-    initialized() {
-      return this.initializing ? new Promise(resolve => this.idle.push(resolve)) : Promise.resolve();
-    }
+    postMessage(message) { this.thread.postMessage(message); }
     terminate() { threads.delete(this.thread); this.thread.terminate(); }
   });
   for (const file of [...core, ...page.filter(file => file !== 'Calculator/ui.js')]) {
@@ -425,9 +415,6 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
     cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
   } finally { globalThis.matrixCombatOptions = options; }
   const elapsedMs = performance.now() - start;
-  // A worker whose initialization outlasts the whole run answers `ready` after it; wait for
-  // that answer, so the next run's preparation request does not receive it.
-  await Promise.all(setters.workerPool().map(worker => worker.initialized()));
   const defenders = cache.defenders.length;
   const native = new Map();
   for (const entry of trace.splice(0)) {
