@@ -5,11 +5,16 @@
 // fixture, on the same prepared units: the refusal; each side's total-damage distribution, every
 // bin within TOLERANCE, and its mean and spread; the destroyed probabilities; Life Steal's drained
 // and healed expectations; the post-combat category means and distributions; each side's HP,
-// figures and remaining HP; and each damage phase row's two marginals and destroyed
-// probabilities, in order. The JavaScript port omits a plain exchange row whose riders are only
-// the base rolls (resolveCombat); the native exchange row it omits is counted, not compared. A
-// fixture either port leaves unsupported counts as unsupported and must be unsupported in both.
-// Labels, riders, Cause Fear rows, attack labels and the elimination transition are not compared.
+// figures, remaining HP and elimination transition; and every phase row, in order: its label,
+// and either its Cause Fear figures removed, or its two marginals, destroyed probabilities,
+// attack labels and riders, each rider's key, side, quantity and histogram (its hover chains are
+// F653's); and a ranged volley's riders and attack labels. A fixture either port leaves
+// unsupported counts as unsupported and must be unsupported in both.
+// Documented divergence: the JavaScript port publishes a Cause Fear check of B on A (`bFear`,
+// resolveCombat) that MoM 1.31's BU_AttackTarget never makes, so the native card has no Cause Fear
+// row or label of it. Where B causes fear, the JavaScript rows are compared without it: its no-op
+// Defender Cause Fear row dropped, its Cause Fear label read as Attacker Cause Fear, and its
+// exchange row omitted where only that row kept it; a fixture the adjustment changes is listed.
 // resolveCombat tests a Black-Sleeping attacker before the click's refusal, so it publishes no
 // refusal where the engine refuses the click (Combat_Click_Grid_Square, 131:0x6D299, after the
 // preparation pass's Black Sleep store; CLAUDE.md, Rulings) and states each side's figure HP where
@@ -24,7 +29,8 @@ const TOLERANCE = 1e-9;
 loadPresetSourcesIntoRealm();
 const realm = vm.runInThisContext(`({ PRESETS, TEST_TREE, presetVersionsFromTestTree,
   presetToCardState, portPrepareCards, portResolvePrepared, resolveCombat, dosNativeCardResolve,
-  distributionOffset, distributionStdDev, expectedDamage, COMBAT_CATEGORY_KEYS })`);
+  distributionOffset, distributionStdDev, expectedDamage, COMBAT_CATEGORY_KEYS,
+  dosResistanceFailChance })`);
 
 // The bins of `dist` as value -> probability.
 function bins(dist) {
@@ -54,7 +60,43 @@ function exactDiffers(x, y) {
   return Object.is(x, y) || (Number.isNaN(x) && Number.isNaN(y)) ? null : `${x} vs ${y}`;
 }
 
-function compare(name, js, native, counts, sleeping) {
+// The rows resolveCombat publishes without its Cause Fear check of B on A (the documented
+// divergence above), and whether that changes them.
+function withoutDefenderFear(js, click) {
+  const rows = js.phases || [];
+  const ranged = !!(click.a.dos.exchange && click.a.dos.exchange.ranged);
+  if (ranged || !(click.b.dos.fear && click.b.dos.fear.fears)) return { rows, changed: false };
+  const aFear = click.a.dos.fear;
+  const selfFear = !!(aFear && aFear.fears && aFear.roll
+    && realm.dosResistanceFailChance(aFear.roll) > 0);
+  if (selfFear) return { rows, changed: false };
+  let adjusted = rows.filter(row => !(row.mode === 'feared' && row.label === 'Defender Cause Fear'))
+    .map(row => row.mode === 'feared' && row.label === 'Cause Fear'
+      ? { ...row, label: 'Attacker Cause Fear' } : row);
+  const firstStrike = adjusted.some(row => row.attackLabels
+    && row.attackLabels.def === 'First Strike');
+  const exchange = adjusted[adjusted.length - 1];
+  const counterHasted = click.b.dos.haste && !!click.b.dos.calls.melee;
+  if (!firstStrike && exchange && adjusted.length === 1 && !click.a.dos.haste && !counterHasted
+      && (exchange.riders || []).every(rider => rider.key === 'melee')) adjusted = [];
+  return { rows: adjusted, changed: JSON.stringify(adjusted.map(row => row.label))
+    !== JSON.stringify(rows.map(row => row.label)) };
+}
+
+// The differences between two rider row lists; a row's hover chains are not compared.
+function ridersDiffer(at, mine, theirs, check) {
+  mine = mine || [];
+  theirs = theirs || [];
+  check(`${at} rider keys`, exactDiffers(mine.map(r => `${r.key}/${r.side}/${r.quantity}`).join(),
+    theirs.map(r => `${r.key}/${r.side}/${r.quantity}`).join()));
+  mine.forEach((rider, k) => {
+    if (theirs[k] && theirs[k].key === rider.key) {
+      check(`${at} rider ${rider.key}/${rider.side}`, distDiffers(rider.dist, theirs[k].dist));
+    }
+  });
+}
+
+function compare(name, js, native, counts, sleeping, click) {
   const failures = [];
   const check = (what, why) => { if (why) failures.push(`${what}: ${why}`); };
   const shadowed = sleeping && !js.refusal && !!native.refusal;
@@ -81,35 +123,47 @@ function compare(name, js, native, counts, sleeping) {
     for (const key of shadowed ? ['RemHP', 'Alive'] : ['RemHP', 'HP', 'Alive']) {
       check(p + key, exactDiffers(js[p + key], native[p + key]));
     }
+    check(`${p}PostElimination`, exactDiffers(JSON.stringify(js[`${p}PostElimination`]),
+      JSON.stringify(native[`${p}PostElimination`])));
   }
-  const jsRows = (js.phases || []).filter(row => row.mode !== 'feared');
+  const { rows: jsRows, changed } = withoutDefenderFear(js, click);
+  if (changed) counts.defenderFearDivergence.push(name);
   const nativeRows = native.phases || [];
-  // The exchange is the native sequence's last phase, so the row the JavaScript port omits is the
-  // last native row; it omits none after a First Strike.
-  const omitted = nativeRows.length === jsRows.length + 1
-    && nativeRows[nativeRows.length - 1].kind === 'exchange'
-    && !nativeRows.some(row => row.kind === 'first_strike');
-  if (omitted) counts.omittedExchangeRows++;
-  else check('phase rows', exactDiffers(jsRows.length, nativeRows.length));
+  check('phases', exactDiffers(jsRows.length ? 'rows' : 'null', native.phases ? 'rows' : 'null'));
+  check('phase rows', exactDiffers(jsRows.length, nativeRows.length));
   jsRows.forEach((row, j) => {
     const theirs = nativeRows[j];
     if (!theirs) return;
     counts.phaseRows++;
-    const at = `phase ${j} (${row.label} / ${theirs.kind})`;
+    const at = `phase ${j} (${row.label} / ${theirs.label})`;
+    check(`${at} label`, exactDiffers(row.label, theirs.label));
+    check(`${at} mode`, exactDiffers(row.mode, theirs.mode));
     check(`${at} atkDist`, distDiffers(row.atkDist, theirs.atkDist));
     check(`${at} defDist`, distDiffers(row.defDist, theirs.defDist));
+    if (row.mode === 'feared') { counts.fearRows++; return; }
     for (const key of ['atkDestroyPct', 'defDestroyPct']) {
       check(`${at} ${key}`, numberDiffers(row[key], theirs[key]));
     }
     for (const key of ['atkHP', 'atkHPper', 'atkFigs', 'defHP', 'defHPper', 'defFigs']) {
       check(`${at} ${key}`, exactDiffers(row[key], theirs[key]));
     }
+    check(`${at} attackLabels`, exactDiffers(JSON.stringify(row.attackLabels),
+      JSON.stringify(theirs.attackLabels)));
+    counts.riderRows += (row.riders || []).length;
+    ridersDiffer(at, row.riders, theirs.riders, check);
   });
+  check('ranged riders present', exactDiffers(!!js.riders, !!native.riders));
+  if (js.riders) {
+    counts.riderRows += js.riders.length;
+    ridersDiffer('ranged', js.riders, native.riders, check);
+    check('ranged attackLabels', exactDiffers(JSON.stringify(js.attackLabels),
+      JSON.stringify(native.attackLabels)));
+  }
   return failures;
 }
 
 const counts = { fixtures: 0, pending: 0, compared: 0, refused: 0, unsupported: 0, phaseRows: 0,
-  omittedExchangeRows: 0, sleepShadowsRefusal: [], mismatched: 0 };
+  fearRows: 0, riderRows: 0, sleepShadowsRefusal: [], defenderFearDivergence: [], mismatched: 0 };
 const failures = [];
 const timings = [];
 const presetVersions = realm.presetVersionsFromTestTree(realm.TEST_TREE);
@@ -140,7 +194,7 @@ for (const [name, preset] of Object.entries(realm.PRESETS)) {
   }
   counts.compared++;
   if (js.refusal) counts.refused++;
-  const found = compare(name, js, native, counts, !!click.a.dos.blackSleep);
+  const found = compare(name, js, native, counts, !!click.a.dos.blackSleep, click);
   if (found.length) { counts.mismatched++; failures.push({ name, failures: found }); }
 }
 

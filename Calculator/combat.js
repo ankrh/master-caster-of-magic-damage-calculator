@@ -1,6 +1,6 @@
 // --- Combat Resolution: resolveCombat ---
 // The phase pipeline itself. Loaded last of the combat sources; every helper it calls lives
-// in the combat_*.js files listed before it in index.html.
+// in the combat_*.js files listed before it in index.html, and its row labels in card_labels.js.
 
 // Resolve a full combat exchange between attacker and defender.
 // All inputs are plain objects — no DOM access.
@@ -408,7 +408,7 @@ function resolveSupportedCombat(a, b, opts) {
       joint = r.joint;
       if (meansOnly) return;
       const thrownLabel = thrownPhaseLabel({
-        thrownType: a.thrownType,
+        rangedType: D.aShared.attack_ranged_type,
         hasted: aHaste && a.rtb > 0,
         poisonTouch: thrownTouch.poisonFail > 0,
         stoningTouch: thrownTouch.stoningFail > 0,
@@ -422,7 +422,7 @@ function resolveSupportedCombat(a, b, opts) {
         atkDist: [1], atkHP: aRemHP, atkHPper: a.hp, atkFigs: aAlive,
         defDist: r.marginal, defHP: bRemHP, defHPper: b.hp, defFigs: bAlive,
         atkDestroyPct: 0,
-        attackLabels: { def: thrownAttackName(a.thrownType, aHaste && a.rtb > 0) },
+        attackLabels: { def: thrownAttackName(D.aShared.attack_ranged_type, aHaste && a.rtb > 0) },
         riders: phaseRiderRows(r, 'def', 'atk',
           rowRiderChains(thrownTouch.chains, aDoomsB ? null : defChains.bDefForThrown,
             bImmChain)),

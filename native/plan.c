@@ -78,6 +78,11 @@ typedef struct {
   FrontierPhase phase[ATTACK_SLOT_COUNT];
   int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
   int32_t refused;               // a refused click's plan: its records alone
+  int32_t counterattacks;        // B's counterattack call is made
+  // The card's flags (CARD_CLICK_*, CARD_SLOT_*), each slot's attack_ranged_type, and each side's
+  // summon test (native_card_resolve).
+  int32_t click_flags,slot_flags[ATTACK_SLOT_COUNT],slot_type[ATTACK_SLOT_COUNT];
+  int32_t post_elimination[2];
 } NativePlan;
 static NativePlan native_plan;
 // Whether native_plan is the last pair's admitted plan.
@@ -130,7 +135,37 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
     .kill_hp=hits,.kill_kind=DMG_IRREVERSIBLE,
     .death_fail=words_probability(delivers?fail_words(&c->death_gaze):0),
     .doom_strength=doom?strength:0};
+  // The riders the call places: its base roll, its Immolation call, a gaze's Stoning kill loop
+  // where reached, and the rolls a delivering call reaches, Poison where it rolls (dosTouchParams,
+  // dosGazeKillParams, Calculator/combat_phases.js).
+  p.riders=1u<<CARD_RIDER_MELEE;
+  if(c->immolation.called)p.riders|=1u<<CARD_RIDER_IMMOLATION;
+  if(gaze&&c->stoning_gaze.reached)p.riders|=1u<<CARD_RIDER_STONING_GAZE;
+  if(delivers){
+    if(c->dispel_evil.reached)p.riders|=1u<<CARD_RIDER_DISPEL_EVIL;
+    if(c->stoning_touch.reached)p.riders|=1u<<CARD_RIDER_STONING_TOUCH;
+    if(c->death_touch.reached)p.riders|=1u<<CARD_RIDER_DEATH_TOUCH;
+    if(c->life_steal.reached)
+      p.riders|=1u<<CARD_RIDER_LIFE_STEAL|1u<<CARD_RIDER_LIFE_STEAL_HEAL;
+    if(c->destruction.reached)p.riders|=1u<<CARD_RIDER_DESTRUCTION;
+    if(c->poison.reached&&c->poison_strength>0)p.riders|=1u<<CARD_RIDER_POISON;
+  }
   return p;
+}
+// The card's flags of a made call `c` and its phase `p`: its strength, and which of its rolls can
+// fail and which spell it makes.
+static int32_t plan_slot_flags(const AttackCall *c,const FrontierPhase *p){
+  int32_t flags=CARD_SLOT_MADE;
+  if(call_strength(c)>0)flags|=CARD_SLOT_STRENGTH;
+  if(p->riders>>CARD_RIDER_POISON&1)flags|=CARD_SLOT_POISON_ROLLS;
+  if(p->touch.poison_fail>0)flags|=CARD_SLOT_POISON_FAILS;
+  if(p->touch.stoning_fail>0)flags|=CARD_SLOT_STONING_TOUCH_FAILS;
+  if(p->touch.death_fail>0)flags|=CARD_SLOT_DEATH_TOUCH_FAILS;
+  if(p->touch.dispel_fail>0)flags|=CARD_SLOT_DISPEL_EVIL_FAILS;
+  if(p->touch.destruction_fail>0)flags|=CARD_SLOT_DESTRUCTION_FAILS;
+  if(p->heal.active)flags|=CARD_SLOT_LIFE_STEAL_DRAINS;
+  if(p->area_active)flags|=CARD_SLOT_IMMOLATION;
+  return flags;
 }
 
 // A new plan of the click records `side` and their units' states, and each side's remaining HP
@@ -183,7 +218,15 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     int blur=call_delivers(c)&&c->blur?random10_words(D10_SIDES,0):0;
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
+    plan->slot_flags[slot]=plan_slot_flags(c,&plan->phase[slot]);
+    plan->slot_type[slot]=c->attack_ranged_type;
   }
+  plan->counterattacks=t->made[SLOT_B_MELEE];
+  plan->click_flags=(plan->first_strike?CARD_CLICK_FIRST_STRIKE:0)
+    |(plan->haste[0]?CARD_CLICK_HASTE_A:0)|(plan->haste[1]?CARD_CLICK_HASTE_B:0)
+    |(plan->counterattacks?CARD_CLICK_COUNTERATTACKS:0)|(plan->fear_active?CARD_CLICK_FEAR:0)
+    |(plan->fear>0?CARD_CLICK_FEAR_FAILS:0)
+    |(t->side[0].haste_ranged_repeat?CARD_CLICK_HASTE_RANGED_REPEAT:0);
   if(t->made[SLOT_A_SHARED]){
     const AttackCall *c=&t->call[SLOT_A_SHARED];
     int type=c->attack_ranged_type;
@@ -235,10 +278,14 @@ int32_t native_trace_pair(int32_t a,int32_t b,int32_t context){
   return plan_pair(a,b,context,&routine_area.trace);
 }
 
-// Runs the step `s` as the phase of kind `kind` (CARD_PHASE_*): on a card run its marginals and
-// destroyed probabilities are that phase record's (native/card_sink.c).
-static SolveStatus plan_phase_run(int kind,const FrontierStep *s){
-  SolveStatus status=frontier.card?card_phase(kind):SOLVE_OK;
+// Runs the step `s` as the phase of kind `kind` (CARD_PHASE_*): on a card run its marginals,
+// riders and destroyed probabilities are that phase record's (native/card_sink.c). Where `fear`
+// is a Cause Fear record's kind, that record opens before it where `open`, and the step's Fear
+// draws fill it.
+static SolveStatus plan_phase_run(int kind,const FrontierStep *s,int fear,int open){
+  SolveStatus status=SOLVE_OK;
+  if(frontier.card&&fear>=0)status=card_fear_phase(fear,open);
+  if(!status&&frontier.card)status=card_phase(kind);
   return status?status:frontier_run(s);
 }
 
@@ -257,24 +304,31 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   const FrontierFear fear={.active=plan->fear_active&&plan->fear>0,.probability=plan->fear};
   if(plan->ranged){
     status=plan_phase_run(CARD_PHASE_RANGED,&(FrontierStep){.kind=STEP_ATTACK,.source=0,
-      .target=1,.phase=&plan->phase[SLOT_A_RANGED]});
+      .target=1,.phase=&plan->phase[SLOT_A_RANGED]},-1,0);
     return status?status:frontier_run(&direct);
   }
   if(plan->thrown&&(status=plan_phase_run(CARD_PHASE_THROWN,&(FrontierStep){.kind=STEP_ATTACK,
-      .source=0,.target=1,.phase=&plan->phase[SLOT_A_SHARED]})))return status;
+      .source=0,.target=1,.phase=&plan->phase[SLOT_A_SHARED]},-1,0)))return status;
   for(int side=0;side<2;side++)if(plan->gaze[side]&&(status=plan_phase_run(
       side?CARD_PHASE_GAZE_B:CARD_PHASE_GAZE_A,&(FrontierStep){
       .kind=STEP_GAZE,.source=side,.target=1-side,
-      .phase=&plan->phase[side?SLOT_B_SHARED:SLOT_A_SHARED]})))return status;
+      .phase=&plan->phase[side?SLOT_B_SHARED:SLOT_A_SHARED]},-1,0)))return status;
   // Wall of Fire burns the attacker, applied at once.
   if(plan->wall_of_fire&&(status=plan_phase_run(CARD_PHASE_WALL_OF_FIRE,&(FrontierStep){
-      .kind=STEP_AREA,.target=0,.immediate=1,.area=&plan->wall})))return status;
+      .kind=STEP_AREA,.target=0,.immediate=1,.area=&plan->wall},-1,0)))return status;
+  // The card's Cause Fear records: the First Strike block's draw where a B figure can fail it,
+  // which removes A's figures; and the exchange's draws where A's Fear meets a counterattack, or
+  // without First Strike where a B figure can fail it (resolveCombat, Calculator/combat.js).
+  // The FS step's `mode` is the card's only: whether the block has a Haste repeat.
   if(plan->first_strike){
     FrontierPhase first=plan->phase[SLOT_A_MELEE];
     first.attack.haste=0;
     if((status=plan_phase_run(CARD_PHASE_FIRST_STRIKE,&(FrontierStep){.kind=STEP_FIRST_STRIKE,
-        .phase=&first,.fear=&fear})))return status;
+        .phase=&first,.fear=&fear,.mode=plan->haste[0]?2:1},CARD_PHASE_FEAR_FIRST_STRIKE,
+        plan->fear_active&&plan->fear>0)))return status;
   }
+  int exchange_fear=plan->fear_active
+    &&(plan->counterattacks||(!plan->first_strike&&plan->fear>0));
   // A click without the counterattack call (a Black-Sleeping defender, BU_AttackTarget) has the
   // zero phase in its slot: no strength, riders, Immolation or Life Steal.
   FrontierPhase strike[2]={plan->phase[SLOT_A_MELEE],plan->phase[SLOT_B_MELEE]};
@@ -282,7 +336,8 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   status=plan_phase_run(CARD_PHASE_EXCHANGE,&(FrontierStep){
     .kind=healing?STEP_HEALING_EXCHANGE:STEP_EXCHANGE,
     .fear=&fear,.strike={&strike[0],&strike[1]},.cap={cap[0],cap[1]},
-    .mode=plan->first_strike?(plan->haste[0]?2:1):0,.mean=mean});
+    .mode=plan->first_strike?(plan->haste[0]?2:1):0,.mean=mean},CARD_PHASE_FEAR_EXCHANGE,
+    exchange_fear);
   // The exchange ends the click: its destroyed probabilities are the click's.
   if(!status&&frontier.card)for(int side=0;side<2;side++)
     card.destroyed[CARD_DESTROYED_PHASE+2*(card.phase_count-1)+side]=card.destroyed[side];
@@ -298,6 +353,15 @@ int32_t native_plan_solve(double deadline){
     native_cell.mean[1]=mean[1];
   }
   return status;
+}
+
+// Battle_Unit_Is_Summoned_Creature, the summon test BU_ApplyDamage makes on a unit left with no
+// figure (dosCombatSummonPredicateMatches, Calculator/combat.js): the persistent unit's type
+// against SUMMON_PREDICATE_TYPES (131:0x9F0B2..0x9F12C).
+static int Battle_Unit_Is_Summoned_Creature(const NativeUnit *unit){
+  static const int types[SUMMON_PREDICATE_COUNT]=SUMMON_PREDICATE_TYPES;
+  for(int i=0;i<SUMMON_PREDICATE_COUNT;i++)if(unit->unit.type==types[i])return 1;
+  return 0;
 }
 
 // The card click of the units packed at `a` and `b` under the context packed at `context`: the
@@ -317,8 +381,13 @@ int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
     plan_seed(&native_plan,side);
     native_plan.refused=1;
   }
+  const NativeUnit *const unit[2]={native_input_at(a,sizeof(NativeUnit)),
+    native_input_at(b,sizeof(NativeUnit))};
+  for(int side=0;side<2;side++)
+    native_plan.post_elimination[side]=Battle_Unit_Is_Summoned_Creature(unit[side]);
   double unused[2]={0,0};
   SolveStatus status=plan_run(&native_plan,1,-1,unused);
-  card_publish(status,native_plan.seed,native_plan.max_figures);
+  card_publish(status,native_plan.seed,native_plan.max_figures,native_plan.post_elimination,
+    native_plan.click_flags,native_plan.slot_flags,native_plan.slot_type);
   return pair;
 }

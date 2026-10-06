@@ -68,7 +68,8 @@ typedef struct {
   double death_fail;
   int32_t doom_strength;
 } FrontierKill;
-// One attack call's descriptors.
+// One attack call's descriptors, and the riders it places (CARD_RIDER_* bits), which only the
+// card reads (native/card_sink.c); a call not made places none.
 typedef struct {
   FrontierAttack attack;
   FrontierTouch touch;
@@ -76,6 +77,7 @@ typedef struct {
   int32_t area_active;
   FrontierHeal heal;
   FrontierKill kill;
+  uint32_t riders;
 } FrontierPhase;
 // Cause Fear: whether A causes it, and a B figure's chance of failing its roll.
 typedef struct { int32_t active; double probability; } FrontierFear;
@@ -128,6 +130,10 @@ typedef struct {
   HealPaths heal[2];                        // heal paths, in two banks
   HealPaths counter_paths,first_paths;
   BUFFER(TerminalRawGroup) raw;
+  // On the card: each target rider's damage distribution, by value, in the strike last built
+  // (capture_reset), a copy of an earlier strike's, and a convolution's work.
+  Doubles capture[CARD_RIDER_TARGETS],first_capture[CARD_RIDER_TARGETS],capture_work;
+  int32_t capture_width[CARD_RIDER_TARGETS],first_width[CARD_RIDER_TARGETS];
 } Scratch;
 static Scratch scratch;
 

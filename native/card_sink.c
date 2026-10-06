@@ -3,9 +3,10 @@
 // publishes (NativeCardResult, declared by DOS_NATIVE_CARD_RESULT in Calculator/dos_native.js).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 // The frontier's steps call it where they book an outcome (frontier_expand), finish a bank
-// (frontier_finish) and, in the terminal passes, where each side's final record and histories are
-// known (native/terminal.c). Every distribution is a sum of row probabilities times outcome
-// probabilities; nothing is sampled and nothing is pruned.
+// (frontier_finish), build a strike's components and draw its Fear and heals (the riders and
+// Cause Fear records, below), and, in the terminal passes, where each side's final record and
+// histories are known (native/terminal.c). Every distribution is a sum of row probabilities times
+// outcome probabilities; nothing is sampled and nothing is pruned.
 
 // A distribution over the integers from `low`: `count` bins in `bins`.
 typedef struct { BUFFER(double) bins; int64_t low; int32_t count; } CardDist;
@@ -13,6 +14,9 @@ static struct {
   CardDist dist[CARD_DIST_COUNT];
   double destroyed[CARD_DESTROYED_COUNT];
   int32_t phase_count,phase_kind[CARD_PHASE_CAP];
+  // Each record's placed riders per striking side, and the open Cause Fear record (-1 for none).
+  uint32_t rider_present[2*CARD_PHASE_CAP];
+  int32_t fear_record;
   // The row frontier_run is on: its probability, and each side's remaining HP on it.
   double row_mass;
   int64_t row_remaining[2];
@@ -29,7 +33,7 @@ static SolveStatus remaining_hp(const int64_t *record,int64_t *hp){
   return SOLVE_OK;
 }
 
-static void card_start(void){card=(typeof(card)){0};}
+static void card_start(void){card=(typeof(card)){.fear_record=-1};}
 
 // Adds `p` at `value` of distribution `index`, growing it at either end.
 static SolveStatus card_add(int index,int64_t value,double p){
@@ -66,6 +70,150 @@ static int64_t card_shown(int64_t damage,int64_t cap){
 static SolveStatus card_phase(int kind){
   if(card.phase_count>=CARD_PHASE_CAP)return SOLVE_INVALID_DESCRIPTOR;
   card.phase_kind[card.phase_count++]=kind;
+  return SOLVE_OK;
+}
+
+// Opens the Cause Fear record of kind `kind` where `open`, which the next step's Fear draws fill
+// (card_fear); otherwise the next step fills none.
+static SolveStatus card_fear_phase(int kind,int open){
+  card.fear_record=-1;
+  if(!open)return SOLVE_OK;
+  SolveStatus status=card_phase(kind);
+  if(!status)card.fear_record=card.phase_count-1;
+  return status;
+}
+// A Fear draw of probability `weight` (the row's and the draw's) that removes `removed` figures of
+// `side` from its strike, into the open Cause Fear record's marginal on that side.
+static SolveStatus card_fear(int side,int64_t removed,double weight){
+  if(card.fear_record<0||!(weight>0))return SOLVE_OK;
+  return card_add(CARD_DIST_PHASE+2*card.fear_record+side,removed,weight);
+}
+
+// --- Riders ---
+// The strike builds capture each target rider's distribution as they build its components
+// (touch_build, touch_component, touch_add_area and gaze_row, native/frontier_steps.c): in
+// scratch.capture, by value. The step then tallies the capture (card_riders), weighted by the
+// probability of its row and of the strike's own draws (its Fear, the heals before it), into the
+// open record's riders of the striking side; given those, each rider's value is independent of
+// the strike's other components, so the weighted sum is its marginal. Life Steal's two riders are
+// tallied from the strike's heal paths (card_rider_heal).
+
+// Each capture the rider at 0 with certainty.
+static SolveStatus capture_reset(void){
+  for(int key=0;key<CARD_RIDER_TARGETS;key++){
+    SolveStatus status=buffer_fit(scratch.capture[key],1);
+    if(status)return status;
+    scratch.capture[key].at[0]=1;
+    scratch.capture_width[key]=1;
+  }
+  return SOLVE_OK;
+}
+// Captures rider `key` as the `width` probabilities `dist`, entry k at the value k * stride.
+static SolveStatus capture_set(int key,const double *dist,int64_t width,int64_t stride){
+  int64_t span=(width-1)*stride+1;
+  if(width<1||stride<0||span>INT32_MAX)return SOLVE_CAPACITY;
+  SolveStatus status=buffer_fit(scratch.capture[key],span);
+  if(status)return status;
+  double *at=scratch.capture[key].at;
+  for(int64_t v=0;v<span;v++)at[v]=0;
+  for(int64_t k=0;k<width;k++)at[k*stride]+=dist[k];
+  scratch.capture_width[key]=(int32_t)span;
+  return SOLVE_OK;
+}
+// Adds to rider `key`'s capture an independent component of the `width` probabilities `dist`,
+// entry k at the value k * stride + shift.
+static SolveStatus capture_convolve(int key,const double *dist,int64_t width,int64_t stride,
+                                    int64_t shift){
+  int64_t had=scratch.capture_width[key],span=had+(width-1)*stride+shift;
+  if(width<1||stride<0||shift<0||span>INT32_MAX)return SOLVE_CAPACITY;
+  SolveStatus status=buffer_fit(scratch.capture_work,span);
+  if(!status)status=buffer_fit(scratch.capture[key],span);
+  if(status)return status;
+  double *work=scratch.capture_work.at;
+  const double *at=scratch.capture[key].at;
+  for(int64_t v=0;v<span;v++)work[v]=0;
+  for(int64_t i=0;i<had;i++)if(at[i]>0)
+    for(int64_t k=0;k<width;k++)if(dist[k]>0)work[i+k*stride+shift]+=at[i]*dist[k];
+  for(int64_t v=0;v<span;v++)scratch.capture[key].at[v]=work[v];
+  scratch.capture_width[key]=(int32_t)span;
+  return SOLVE_OK;
+}
+// Keeps the capture as the first of two strikes whose riders add (card_riders_pair).
+static SolveStatus capture_keep(void){
+  for(int key=0;key<CARD_RIDER_TARGETS;key++){
+    int32_t width=scratch.capture_width[key];
+    SolveStatus status=buffer_fit(scratch.first_capture[key],width);
+    if(status)return status;
+    for(int32_t v=0;v<width;v++)scratch.first_capture[key].at[v]=scratch.capture[key].at[v];
+    scratch.first_width[key]=width;
+  }
+  return SOLVE_OK;
+}
+
+// The riders the strike of `p` on the target record `target` places: its call's, less Immolation
+// where the target has no figure for the spell to strike (touch_add_area).
+static uint32_t card_present(const FrontierPhase *p,const int64_t *target){
+  return p->riders&~(target[REC_CUR_FIGURES]>0?0u:1u<<CARD_RIDER_IMMOLATION);
+}
+static int card_rider_dist(int record,int source,int key){
+  return CARD_DIST_RIDER+(2*record+source)*CARD_RIDER_COUNT+key;
+}
+// The captured target riders `present` of a strike by `source`, of probability `weight`, into the
+// open record, which they mark placed; with `pair`, each the sum of the kept first strike's
+// (capture_keep) and the capture's. Life Steal's drain is its heal paths' (card_rider_heal).
+static SolveStatus card_strike_riders(int source,uint32_t present,double weight,int pair){
+  int record=card.phase_count-1;
+  card.rider_present[2*record+source]|=present;
+  if(!(weight>0))return SOLVE_OK;
+  for(int key=0;key<CARD_RIDER_TARGETS;key++)if(key!=CARD_RIDER_LIFE_STEAL&&present>>key&1){
+    const double *at=scratch.capture[key].at,*first=scratch.first_capture[key].at;
+    int32_t width=scratch.capture_width[key],first_width=pair?scratch.first_width[key]:1;
+    int index=card_rider_dist(record,source,key);
+    for(int32_t f=0;f<first_width;f++){
+      double before=pair?first[f]:1;
+      if(!(before>0))continue;
+      for(int32_t v=0;v<width;v++)if(at[v]>0){
+        SolveStatus status=card_add(index,f+v,weight*before*at[v]);
+        if(status)return status;
+      }
+    }
+  }
+  return SOLVE_OK;
+}
+static SolveStatus card_riders(int source,uint32_t present,double weight){
+  return card_strike_riders(source,present,weight,0);
+}
+static SolveStatus card_riders_pair(int source,uint32_t present,double weight){
+  return card_strike_riders(source,present,weight,1);
+}
+// A heal path of the strike by `source`, of probability `weight`, leaving the source's record
+// `state` after `raw` drained, into the open record's Life Steal riders where `present` places
+// them: the drain on the target, and on the source the HP the heals restored (its remaining HP on
+// `state` less its remaining HP on the row).
+static SolveStatus card_rider_heal(int source,uint32_t present,const int64_t *state,int64_t raw,
+                                   double weight){
+  if(!(present>>CARD_RIDER_LIFE_STEAL&1)||!(weight>0))return SOLVE_OK;
+  int64_t healed;
+  if(remaining_hp(state,&healed))return SOLVE_NATIVE_GAP;
+  int record=card.phase_count-1;
+  SolveStatus status=card_add(card_rider_dist(record,source,CARD_RIDER_LIFE_STEAL),raw,weight);
+  return status?status:card_add(card_rider_dist(record,source,CARD_RIDER_LIFE_STEAL_HEAL),
+    healed-card.row_remaining[source],weight);
+}
+// Each placed rider's mass on the rows that did not make its strike, at 0.
+static SolveStatus card_riders_finish(void){
+  for(int record=0;record<card.phase_count;record++)for(int source=0;source<2;source++)
+    for(int key=0;key<CARD_RIDER_COUNT;key++)
+      if(card.rider_present[2*record+source]>>key&1){
+        int index=card_rider_dist(record,source,key);
+        const CardDist *d=&card.dist[index];
+        double total=0;
+        for(int32_t i=0;i<d->count;i++)total+=d->bins.at[i];
+        if(1-total>1e-12){
+          SolveStatus status=card_add(index,0,1-total);
+          if(status)return status;
+        }
+      }
   return SOLVE_OK;
 }
 
@@ -181,17 +329,28 @@ int32_t native_card_result_ptr(void){return (int32_t)(uintptr_t)&native_card;}
 __attribute__((export_name("native_card_result_size")))
 int32_t native_card_result_size(void){return (int32_t)sizeof native_card;}
 
-// Publishes the card result of a run that ended on `status`, for the click records `seed` and
-// their units' figure counts `max_figures`. The bins stay in the arena until the next run.
-static void card_publish(SolveStatus status,const int32_t seed[2][10],const int32_t *max_figures){
+// Publishes the card result of a run that ended on `status`, for the click records `seed`, their
+// units' figure counts `max_figures` and summon tests `post_elimination`, and the click's flags
+// `click_flags`, `slot_flags` and `slot_type`. The bins stay in the arena until the next run.
+static void card_publish(SolveStatus status,const int32_t seed[2][10],const int32_t *max_figures,
+  const int32_t *post_elimination,int32_t click_flags,const int32_t *slot_flags,
+  const int32_t *slot_type){
+  if(!status)status=card_riders_finish();
   native_card=(NativeCardResult){.status=status};
   if(status)return;
   native_card.phase_count=card.phase_count;
   for(int j=0;j<card.phase_count;j++)native_card.phase_kind[j]=card.phase_kind[j];
+  for(int i=0;i<2*CARD_PHASE_CAP;i++)native_card.rider_present[i]=(int32_t)card.rider_present[i];
+  native_card.click_flags=click_flags;
+  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
+    native_card.slot_flags[slot]=slot_flags[slot];
+    native_card.slot_type[slot]=slot_type[slot];
+  }
   for(int side=0;side<2;side++){
     native_card.figures[side]=max_figures[side];
     native_card.hits[side]=seed[side][REC_HITS];
     native_card.damage[side]=(seed[side][0]&255)+(seed[side][1]&255)+(seed[side][2]&255);
+    native_card.post_elimination[side]=post_elimination[side];
   }
   for(int i=0;i<CARD_DIST_COUNT;i++){
     native_card.dist_low[i]=(int32_t)card.dist[i].low;

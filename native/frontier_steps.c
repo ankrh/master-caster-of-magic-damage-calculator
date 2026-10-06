@@ -22,9 +22,9 @@ static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutco
   return SOLVE_OK;
 }
 // Adds `rolls` rolls failing with probability `fail`, each charging `stride` to category `kind`,
-// to the `*count` outcomes in scratch.touch[*bank].
+// to the `*count` outcomes in scratch.touch[*bank]; on the card, captured as rider `rider`.
 static SolveStatus touch_component(int32_t *count,int32_t *bank,int kind,int stride,int rolls,
-                                   double fail){
+                                   double fail,int rider){
   if(rolls==0||fail==0)return SOLVE_OK;
   if(rolls<0||kind<DMG_REGULAR||kind>DMG_IRREVERSIBLE||stride<0||
     !__builtin_isfinite(fail)||fail<0||fail>1)return SOLVE_INVALID_DESCRIPTOR;
@@ -32,6 +32,7 @@ static SolveStatus touch_component(int32_t *count,int32_t *bank,int kind,int str
   if(status)return status;
   double *pmf=scratch.rider_pmf.at;
   binomial(rolls,fail,pmf);
+  if(frontier.card&&(status=capture_set(rider,pmf,(int64_t)rolls+1,stride)))return status;
   int32_t next=1-*bank,next_count=0;
   for(int n=0;n<*count;n++)for(int k=0;k<=rolls;k++)if(pmf[k]>0){
     FrontierOutcome out=scratch.touch[*bank].at[n];
@@ -135,11 +136,14 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
   return SOLVE_OK;
 }
 // The ordinary roll and independent non-healing touch riders of `strikes` strikes against a
-// target of `target_hp` hits share one native category joint, in scratch.touch[*bank].
+// target of `target_hp` hits share one native category joint, in scratch.touch[*bank]. On the
+// card each component is also captured as its rider (native/card_sink.c), the roll as `melee`.
 static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,int hp,int strikes,
                                int target_hp,int32_t *bank,int32_t *count){
   int32_t width;
-  SolveStatus status=attack_build(a,hp,strikes,&width);
+  SolveStatus status=frontier.card?capture_reset():SOLVE_OK;
+  if(!status)status=attack_build(a,hp,strikes,&width);
+  if(!status&&frontier.card)status=capture_set(CARD_RIDER_MELEE,scratch.dist.at,width,1);
   if(status)return status;
   *count=0;*bank=0;
   for(int d=0;d<width;d++)if(scratch.dist.at[d]>0){
@@ -152,12 +156,15 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
   if(t->poison_strength<0||t->poison_kind<DMG_REGULAR||t->poison_kind>DMG_UNDEATH||
     target_hp<=0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=touch_component(count,bank,t->poison_kind,1,strikes*t->poison_strength,
-      t->poison_fail))||
-    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->stoning_fail))||
-    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->dispel_fail))||
-    (status=touch_component(count,bank,DMG_REGULAR,target_hp,strikes,t->death_fail))||
+      t->poison_fail,CARD_RIDER_POISON))||
+    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->stoning_fail,
+      CARD_RIDER_STONING_TOUCH))||
+    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->dispel_fail,
+      CARD_RIDER_DISPEL_EVIL))||
+    (status=touch_component(count,bank,DMG_REGULAR,target_hp,strikes,t->death_fail,
+      CARD_RIDER_DEATH_TOUCH))||
     (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,
-      t->destruction_fail)))
+      t->destruction_fail,CARD_RIDER_DESTRUCTION)))
     return status;
   return SOLVE_OK;
 }
@@ -284,7 +291,8 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
   return SOLVE_OK;
 }
 // Adds `repeats` calls of the Area spell `area` on the target record `target` to the `*count`
-// outcomes in scratch.touch[*bank], as regular damage.
+// outcomes in scratch.touch[*bank], as regular damage; on the card, their sum captured as
+// Immolation.
 static SolveStatus touch_add_area(const FrontierArea *area,const int64_t *target,int repeats,
                                   int32_t *bank,int32_t *count){
   if(repeats<=0||target[4]<=0)return SOLVE_OK;
@@ -292,6 +300,12 @@ static SolveStatus touch_add_area(const FrontierArea *area,const int64_t *target
   SolveStatus status=area_build(area,target,&area_count);
   if(status)return status;
   const double *dist=scratch.dist.at;
+  if(frontier.card){
+    status=capture_set(CARD_RIDER_IMMOLATION,dist,area_count,1);
+    for(int repeat=1;!status&&repeat<repeats;repeat++)
+      status=capture_convolve(CARD_RIDER_IMMOLATION,dist,area_count,1,0);
+    if(status)return status;
+  }
   for(int repeat=0;repeat<repeats;repeat++){
     int32_t next=1-*bank,next_count=0;
     for(int n=0;n<*count;n++)for(int d=0;d<area_count;d++)
@@ -405,7 +419,8 @@ typedef struct {
   const FrontierArea *area;
   const FrontierFear *fear;
   const FrontierPhase *strike[2];  // each side's melee in the exchange
-  int32_t cap[2],mode;             // the terminal passes; `mode` is the exchanges' (terminal.c)
+  int32_t cap[2],mode;             // the terminal passes; `mode` is the exchanges' (terminal.c),
+                                   // and on the card the First Strike block's (first_strike_row)
   double *mean;                    // the means sink's output
 } FrontierStep;
 
@@ -423,8 +438,13 @@ static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,in
   SolveStatus status=strike_outcomes(p,(int)target[6],target,figures,repeats,&bank,&count);
   if(!status)status=heal_paths(&p->heal,before->side[s->source],figures*repeats,&heals);
   if(status)return status;
+  // On the card the strike's riders, where a figure makes it.
+  uint32_t present=frontier.card&&figures>0?card_present(p,target):0;
+  if(present&&(status=card_riders(s->source,present,card.row_mass)))return status;
   for(int h=0;h<heals;h++){
     const HealPath *healed=&scratch.heal[0].at[h];
+    if(present&&(status=card_rider_heal(s->source,present,healed->state,healed->raw,
+        card.row_mass*healed->probability)))return status;
     for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0){
       FrontierOutcome out=scratch.touch[bank].at[d];
       out.kind[DMG_UNDEATH]+=healed->raw;
@@ -450,7 +470,10 @@ static SolveStatus area_row(const FrontierStep *s,const FrontierRow *before,int 
 // First Strike's figure read is distinct from BU_ApplyDamage's living count.
 // Fear is sampled once here; the chosen k is retained on each frontier row for
 // Haste's second First Strike block attack after the counterattack. With Life Steal, each
-// branch writes A's healed record.
+// branch writes A's healed record. On the card each draw's figures removed fill the open Cause
+// Fear record, and its strike's riders the First Strike record: where the block strikes with
+// figures, or with Haste (`mode` 2) where the draw leaves it some, as resolveCombat tallies them
+// (applyFsBlockNoHaste, applyFsBlockHaste, Calculator/combat_state.js).
 static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *before,int src,
                                     int dst){
   const FrontierPhase *p=s->phase;
@@ -470,8 +493,17 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
     status=strike_outcomes(p,(int)before->side[1][6],before->side[1],k,1,&bank,&count);
     if(!status)status=heal_paths(&p->heal,before->side[0],k,&heals);
     if(status)return status;
+    uint32_t present=0;
+    if(frontier.card){
+      double weight=card.row_mass*draw;
+      if((status=card_fear(0,figures-k,weight)))return status;
+      if(s->mode==2?k>0:figures>0)present=card_present(p,before->side[1]);
+      if(present&&(status=card_riders(0,present,weight)))return status;
+    }
     for(int h=0;h<heals;h++){
       const HealPath *healed=&scratch.heal[0].at[h];
+      if(present&&(status=card_rider_heal(0,present,healed->state,healed->raw,
+          card.row_mass*draw*healed->probability)))return status;
       for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0){
         FrontierOutcome out=scratch.touch[bank].at[d];
         out.kind[DMG_UNDEATH]+=healed->raw;
@@ -495,7 +527,11 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   if(record_apply(before->side[target],applied))return SOLVE_NATIVE_GAP;
   int64_t target_cap=applied[4]*applied[6]-applied[3];
   int target_figures=(int)before->side[target][4];
-  // Kill loops read record figures; the call itself stops at exhausted HP.
+  // Kill loops read record figures; the call itself stops at exhausted HP. On the card the
+  // gaze's riders are tallied where it strikes: the touch riders and Immolation, Stoning's kills,
+  // and the base roll with Death's kills and Doom.
+  uint32_t present=frontier.card&&source_figures>0&&target_cap>0
+    ?card_present(p,before->side[target]):0;
   if(source_figures<=0||target_cap<=0)source_figures=target_figures=0;
   SolveStatus status;
   if((status=buffer_fit(scratch.stoning_pmf,(int64_t)target_figures+1))||
@@ -508,6 +544,18 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   binomial(target_figures,p->kill.kill_fail,stoning);
   binomial(target_figures,p->kill.death_fail,death);
   if((status=heal_paths(&p->heal,before->side[source],source_figures,&heals)))return status;
+  if(present){
+    int64_t hits=before->side[target][6];
+    if((status=capture_set(CARD_RIDER_STONING_GAZE,stoning,target_figures+1,hits))||
+      (status=capture_convolve(CARD_RIDER_MELEE,death,target_figures+1,hits,
+        (int64_t)source_figures*p->kill.doom_strength))||
+      (status=card_riders(source,present,card.row_mass)))return status;
+    for(int h=0;h<heals;h++){
+      const HealPath *healed=&scratch.heal[0].at[h];
+      if((status=card_rider_heal(source,present,healed->state,healed->raw,
+          card.row_mass*healed->probability)))return status;
+    }
+  }
   for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0)
     for(int k=0;k<=target_figures;k++)if(stoning[k]>0)
       for(int j=0;j<=target_figures;j++)if(death[j]>0)

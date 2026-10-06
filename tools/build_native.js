@@ -6,7 +6,7 @@
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js:
 // the input structs, the statuses, the engine constants, the admission's codes, the shared
 // routines' record words and area, the trace's kinds, quantities, routines, sites and attack
-// slots, and the card result. The module ships
+// slots, and the card result with its riders, flags and the summon test's types. The module ships
 // as the script Calculator/dos_engine.wasm.js, which holds dos_engine.wasm as base64 (the loader is
 // dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -84,7 +84,8 @@ function constantLine(name, value, flag) {
 function nativeHeader() {
   const context = loadCalculatorContext();
   const { types, structs, layout, statuses, flags, values, clicks, sites, queries, recordWords, area,
-    kinds, quantities, routines, slots, cardMetrics, cardPhases, cardIndex, card } = vm.runInContext(
+    kinds, quantities, routines, slots, cardMetrics, cardPhases, cardRiders, cardSlotFlags,
+    cardClickFlags, summonTypes, cardIndex, card } = vm.runInContext(
     '({ types: DOS_NATIVE_TYPES, structs: [DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT], '
     + 'layout: DOS_NATIVE_INPUT_LAYOUT, '
     + 'statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES, '
@@ -93,6 +94,8 @@ function nativeHeader() {
     + 'kinds: DOS_NATIVE_TRACE_KINDS, quantities: DOS_NATIVE_QUANTITIES, '
     + 'routines: DOS_NATIVE_TRACE_ROUTINES, slots: DOS_NATIVE_ATTACK_SLOTS, '
     + 'cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES, '
+    + 'cardRiders: DOS_NATIVE_CARD_RIDERS, cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS, '
+    + 'cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS, summonTypes: DOS_NATIVE_SUMMON_TYPES, '
     + 'cardIndex: DOS_NATIVE_CARD_INDEX, card: DOS_NATIVE_CARD_RESULT })',
     context);
   const twice = Object.keys(flags).filter(name => name in values);
@@ -155,13 +158,28 @@ function nativeHeader() {
     "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
     `enum { ${slots.map(([side, call], code) => `SLOT_${identifier(side).toUpperCase()}_`
       + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`);
-  // The card result: its metrics and phases, each table an enum in its order, its indices, and
-  // its struct.
-  out.push('', "// The card result's metrics (DOS_NATIVE_CARD_METRICS) and phases (DOS_NATIVE_CARD_PHASES).",
-    `enum { ${cardMetrics.map((name, code) => `CARD_METRIC_${identifier(name).toUpperCase()} = ${code}`)
+  // The card result: its metrics, phases and riders, each table an enum in its order, its flag
+  // bits, the summon test's types, its indices, and its struct. A camelCase name is upper snake
+  // case in C.
+  const upper = name => identifier(name).replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+  const bits = (prefix, names) => `enum { ${names.map((name, bit) =>
+    `${prefix}_${upper(name)} = 1u << ${bit}`).join(', ')} };`;
+  if (!summonTypes.every(type => Number.isInteger(type) && type >= 0 && type <= 0xff)) {
+    throw new Error('Native summon test types are not unit type bytes');
+  }
+  out.push('', "// The card result's metrics (DOS_NATIVE_CARD_METRICS), phases (DOS_NATIVE_CARD_PHASES)",
+    '// and riders (DOS_NATIVE_CARD_RIDERS).',
+    `enum { ${cardMetrics.map((name, code) => `CARD_METRIC_${upper(name)} = ${code}`)
       .join(', ')}, CARD_METRIC_COUNT = ${cardMetrics.length} };`,
-    `enum { ${cardPhases.map((name, code) => `CARD_PHASE_${identifier(name).toUpperCase()} = ${code}`)
+    `enum { ${cardPhases.map((name, code) => `CARD_PHASE_${upper(name)} = ${code}`)
       .join(', ')} };`,
+    `enum { ${cardRiders.map((name, code) => `CARD_RIDER_${upper(name)} = ${code}`)
+      .join(', ')}, CARD_RIDER_COUNT = ${cardRiders.length} };`,
+    "// The card result's slot and click flag bits (DOS_NATIVE_CARD_SLOT_FLAGS, DOS_NATIVE_CARD_CLICK_FLAGS).",
+    bits('CARD_SLOT', cardSlotFlags), bits('CARD_CLICK', cardClickFlags),
+    "// The unit types BU_ApplyDamage's summon test names (DOS_NATIVE_SUMMON_TYPES).",
+    `#define SUMMON_PREDICATE_COUNT ${summonTypes.length}`,
+    `#define SUMMON_PREDICATE_TYPES { ${summonTypes.join(', ')} }`,
     "// The card result's indices (DOS_NATIVE_CARD_INDEX).",
     ...Object.entries(cardIndex).map(([name, value]) => constantLine(name, value, false)),
     ...structLines(card));

@@ -72,6 +72,7 @@ const excludedJavaScript = new Map([
   ['Calculator/engine.js', 'generic probability and damage-distribution math'],
   ['Calculator/dos_native.js', 'native engine interface declarations, numeric transport of prepared records, the module loader and the calls of the shared routines; no stat formulas'],
   ['Calculator/dos_engine.wasm.js', 'generated native engine module (base64)'],
+  ['Calculator/card_labels.js', 'the card\'s phase and attack labels; presentation, no formulas'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
   ['Calculator/steps.js', 'engine versions and their named sets'],
   ['Calculator/card_state.js', 'card control state, unit identity and version gating'],

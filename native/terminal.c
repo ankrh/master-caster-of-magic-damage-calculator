@@ -1,9 +1,10 @@
 // Terminal passes: the rows of the passes that read the frontier into the run's sink, with and
 // without Life Steal in the final melee exchange. Each pass is one implementation for both sinks:
 // the means sink weighs each side's capped damage history into its mean, and the card sink
-// (native/card_sink.c) takes the same outcomes as distributions, with each side's final record.
-// Where the card needs a side's healed record that the means aggregate away, the card reads it at
-// the loop the means already run over that record, so the means' arithmetic is not reordered.
+// (native/card_sink.c) takes the same outcomes as distributions, with each side's final record,
+// and each strike's riders and Fear draws where the strike is made. Where the card needs a side's
+// healed record that the means aggregate away, the card reads it at the loop the means already
+// run over that record, so the means' arithmetic is not reordered.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 // The exchanges' `mode` is 0 for an ordinary exchange, 1 after a First Strike without Haste (A
 // does not strike again), and 2 after one with Haste (A's repeat reads its retained Fear draw).
@@ -84,11 +85,18 @@ static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
     double *fear_pmf=scratch.fear_pmf.at;
     binomial(rolled,fear->probability,fear_pmf);
     int32_t count=0;
+    // On the card: the source's strike riders where it strikes with figures, and the figures
+    // each Fear draw removes from a strike that is made, into the open Cause Fear record.
+    uint32_t present=frontier.card&&figures>0?card_present(p,row->side[target]):0;
+    int fears=frontier.card&&p->riders;
     for(int failed=0;failed<=rolled;failed++)if(fear_pmf[failed]>0){
       int k=figures-failed;if(k<0)k=0;
       int32_t bank,current;
       if((status=strike_outcomes(p,p->attack.hp,row->side[target],k,p->attack.haste+1,
           &bank,&current)))return status;
+      double weight=card.row_mass*fear_pmf[failed];
+      if((present&&(status=card_riders(source,present,weight)))
+        ||(fears&&(status=card_fear(source,figures-k,weight))))return status;
       for(int d=0;d<current;d++){
         FrontierOutcome out=scratch.touch[bank].at[d];
         out.probability*=fear_pmf[failed];
@@ -148,6 +156,9 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
   binomial(b_rolled,fear->probability,scratch.fear_pmf.at);
   for(int kb=0;kb<=b_figures;kb++)
     scratch.counter_fear.at[kb]=fear_weight(fear,b_figures,b_rolled,kb);
+  // On the card: B's counter riders where it strikes with figures, each Fear draw's figures removed
+  // from a counter that is made, and below A's riders and draws likewise.
+  uint32_t b_present=frontier.card&&b_figures>0?card_present(b,row->side[0]):0;
   for(int kb=0;kb<=b_figures;kb++){
     double fear_b=scratch.counter_fear.at[kb];
     if(fear_b==0)continue;
@@ -156,6 +167,9 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
     if((status=strike_outcomes(b,(int)row->side[0][6],row->side[0],kb,b_repeats,
         &b_bank,&b_count))||
       (status=buffer_fit(scratch.counter,b_count)))return status;
+    if((b_present&&(status=card_riders(1,b_present,card.row_mass*fear_b)))
+      ||(frontier.card&&b->riders&&(status=card_fear(1,b_figures-kb,card.row_mass*fear_b))))
+      return status;
     for(int d=0;d<b_count;d++)scratch.counter.at[d]=scratch.touch[b_bank].at[d];
     if((status=heal_paths(&b->heal,row->side[1],kb*b_repeats,&b_heals))||
       (status=buffer_fit(scratch.counter_paths,b_heals)))return status;
@@ -164,6 +178,8 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
     for(int bh=0;bh<b_heals;bh++){
       HealPath bpath=scratch.counter_paths.at[bh];
       double b_probability=fear_b*bpath.probability;
+      if(b_present&&(status=card_rider_heal(1,b_present,bpath.state,bpath.raw,
+          card.row_mass*b_probability)))return status;
       for(int db=0;db<b_count;db++)
         if(counter[db].probability>0){
         const FrontierOutcome *bout=&counter[db];
@@ -193,6 +209,8 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
       if(a_rolled<0)return SOLVE_INVALID_DESCRIPTOR;
       if((status=buffer_fit(scratch.fear_pmf,(int64_t)a_rolled+1)))return status;
       binomial(a_rolled,fear->probability,scratch.fear_pmf.at);
+      // A's strike riders, its first strike's kept to add to its repeat's.
+      uint32_t a_present=frontier.card&&a_figures>0?card_present(a,bpath.state):0;
       for(int ka=0;ka<=a_figures;ka++){
         double fear_a=mode==2?(ka==a_figures?1:0)
           :fear_weight(fear,a_figures,a_rolled,ka);
@@ -201,6 +219,9 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
         if((status=strike_outcomes(a,(int)bpath.state[6],bpath.state,ka,1,
             &first_bank,&first_count))||
           (status=buffer_fit(scratch.first,first_count)))return status;
+        if((a_present&&(status=capture_keep()))
+          ||(frontier.card&&(status=card_fear(0,a_figures-ka,
+            card.row_mass*b_probability*fear_a))))return status;
         for(int d=0;d<first_count;d++)scratch.first.at[d]=scratch.touch[first_bank].at[d];
         if((status=heal_paths(&a->heal,row->side[0],ka,&first_heals))||
           (status=buffer_fit(scratch.first_paths,first_heals)))return status;
@@ -231,7 +252,9 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
               int64_t healed;
               if(remaining_hp(second->state,&healed))return SOLVE_NATIVE_GAP;
               if((status=card_heal_histories(row,0,first.raw+second->raw,
-                  healed-card.row_remaining[0],a_probability)))return status;
+                  healed-card.row_remaining[0],a_probability))
+                ||(status=card_rider_heal(0,a_present,second->state,first.raw+second->raw,
+                  card.row_mass*a_probability)))return status;
             }
             // The counter was pending while A healed. Validate its native
             // application against the healed A record before finalizing it; on the card it is
@@ -258,9 +281,11 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
             if((status=buffer_fit(scratch.touch[0],1)))return status;
             scratch.touch[0].at[0]=(FrontierOutcome){{0,0,0},1};
             second_count=1;
+            if(a_present&&(status=capture_reset()))return status;
           }else if((status=strike_outcomes(a,(int)bpath.state[6],bpath.state,group.figures,1,
               &second_bank,&second_count)))return status;
           double p=b_probability*fear_a*group.probability;
+          if(a_present&&(status=card_riders_pair(0,a_present,card.row_mass*p)))return status;
           const FrontierOutcome *first_outcomes=scratch.first.at,
             *second_outcomes=scratch.touch[second_bank].at;
           for(int d1=0;d1<first_count;d1++)

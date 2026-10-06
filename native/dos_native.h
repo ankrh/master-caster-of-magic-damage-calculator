@@ -424,36 +424,56 @@ enum {
 // BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).
 enum { SLOT_A_RANGED = 0, SLOT_A_SHARED = 1, SLOT_B_SHARED = 2, SLOT_A_MELEE = 3, SLOT_B_MELEE = 4, ATTACK_SLOT_COUNT = 5 };
 
-// The card result's metrics (DOS_NATIVE_CARD_METRICS) and phases (DOS_NATIVE_CARD_PHASES).
+// The card result's metrics (DOS_NATIVE_CARD_METRICS), phases (DOS_NATIVE_CARD_PHASES)
+// and riders (DOS_NATIVE_CARD_RIDERS).
 enum { CARD_METRIC_DAMAGE = 0, CARD_METRIC_REGULAR = 1, CARD_METRIC_UNDEAD = 2, CARD_METRIC_IRREVERSIBLE = 3, CARD_METRIC_EXTRA_HITS = 4, CARD_METRIC_RAW_DRAIN = 5, CARD_METRIC_HEALED = 6, CARD_METRIC_COUNT = 7 };
-enum { CARD_PHASE_RANGED = 0, CARD_PHASE_THROWN = 1, CARD_PHASE_GAZE_A = 2, CARD_PHASE_GAZE_B = 3, CARD_PHASE_WALL_OF_FIRE = 4, CARD_PHASE_FIRST_STRIKE = 5, CARD_PHASE_EXCHANGE = 6 };
+enum { CARD_PHASE_RANGED = 0, CARD_PHASE_THROWN = 1, CARD_PHASE_GAZE_A = 2, CARD_PHASE_GAZE_B = 3, CARD_PHASE_WALL_OF_FIRE = 4, CARD_PHASE_FEAR_FIRST_STRIKE = 5, CARD_PHASE_FIRST_STRIKE = 6, CARD_PHASE_FEAR_EXCHANGE = 7, CARD_PHASE_EXCHANGE = 8 };
+enum { CARD_RIDER_IMMOLATION = 0, CARD_RIDER_STONING_GAZE = 1, CARD_RIDER_DISPEL_EVIL = 2, CARD_RIDER_STONING_TOUCH = 3, CARD_RIDER_DEATH_TOUCH = 4, CARD_RIDER_LIFE_STEAL = 5, CARD_RIDER_DESTRUCTION = 6, CARD_RIDER_POISON = 7, CARD_RIDER_MELEE = 8, CARD_RIDER_LIFE_STEAL_HEAL = 9, CARD_RIDER_COUNT = 10 };
+// The card result's slot and click flag bits (DOS_NATIVE_CARD_SLOT_FLAGS, DOS_NATIVE_CARD_CLICK_FLAGS).
+enum { CARD_SLOT_MADE = 1u << 0, CARD_SLOT_STRENGTH = 1u << 1, CARD_SLOT_POISON_ROLLS = 1u << 2, CARD_SLOT_POISON_FAILS = 1u << 3, CARD_SLOT_STONING_TOUCH_FAILS = 1u << 4, CARD_SLOT_DEATH_TOUCH_FAILS = 1u << 5, CARD_SLOT_DISPEL_EVIL_FAILS = 1u << 6, CARD_SLOT_DESTRUCTION_FAILS = 1u << 7, CARD_SLOT_LIFE_STEAL_DRAINS = 1u << 8, CARD_SLOT_IMMOLATION = 1u << 9 };
+enum { CARD_CLICK_FIRST_STRIKE = 1u << 0, CARD_CLICK_HASTE_A = 1u << 1, CARD_CLICK_HASTE_B = 1u << 2, CARD_CLICK_COUNTERATTACKS = 1u << 3, CARD_CLICK_FEAR = 1u << 4, CARD_CLICK_FEAR_FAILS = 1u << 5, CARD_CLICK_HASTE_RANGED_REPEAT = 1u << 6 };
+// The unit types BU_ApplyDamage's summon test names (DOS_NATIVE_SUMMON_TYPES).
+#define SUMMON_PREDICATE_COUNT 6
+#define SUMMON_PREDICATE_TYPES { 158, 169, 187, 191, 192, 194 }
 // The card result's indices (DOS_NATIVE_CARD_INDEX).
-#define CARD_PHASE_CAP 7
+#define CARD_PHASE_CAP 9
 #define CARD_DIST_PHASE 14
-#define CARD_DIST_COUNT 28
+#define CARD_DIST_RIDER 32
+#define CARD_DIST_COUNT 212
 #define CARD_DESTROYED_PHASE 2
-#define CARD_DESTROYED_COUNT 16
+#define CARD_DESTROYED_COUNT 20
+#define CARD_RIDER_TARGETS 9
 
 typedef struct {
-  double destroyed[16];                  // the destroyed probabilities
+  double destroyed[20];                  // the destroyed probabilities
   int32_t status;                        // the solve status
   int32_t phase_count;                   // the phase records
-  int32_t phase_kind[7];                 // each phase record's CARD_PHASE_*
+  int32_t phase_kind[9];                 // each phase record's CARD_PHASE_*
   int32_t figures[2];                    // each side's Max_Figures
   int32_t hits[2];                       // each side's hits
   int32_t damage[2];                     // each side's summed damage kinds
-  int32_t dist_low[28];                  // each distribution's lowest value
-  int32_t dist_count[28];                // each distribution's bins
-  int32_t dist_bins[28];                 // each distribution's bins' address
+  int32_t post_elimination[2];           // each side's summon test
+  int32_t click_flags;                   // the click's CARD_CLICK_* bits
+  int32_t slot_flags[5];                 // each attack slot's CARD_SLOT_* bits
+  int32_t slot_type[5];                  // each attack slot's attack_ranged_type
+  int32_t rider_present[18];             // each record's placed riders per striking side
+  int32_t dist_low[212];                 // each distribution's lowest value
+  int32_t dist_count[212];               // each distribution's bins
+  int32_t dist_bins[212];                // each distribution's bins' address
 } NativeCardResult;
-_Static_assert(sizeof(NativeCardResult)==528,"NativeCardResult size");
+_Static_assert(sizeof(NativeCardResult)==2896,"NativeCardResult size");
 _Static_assert(__builtin_offsetof(NativeCardResult,destroyed)==0,"NativeCardResult.destroyed");
-_Static_assert(__builtin_offsetof(NativeCardResult,status)==128,"NativeCardResult.status");
-_Static_assert(__builtin_offsetof(NativeCardResult,phase_count)==132,"NativeCardResult.phase_count");
-_Static_assert(__builtin_offsetof(NativeCardResult,phase_kind)==136,"NativeCardResult.phase_kind");
-_Static_assert(__builtin_offsetof(NativeCardResult,figures)==164,"NativeCardResult.figures");
-_Static_assert(__builtin_offsetof(NativeCardResult,hits)==172,"NativeCardResult.hits");
-_Static_assert(__builtin_offsetof(NativeCardResult,damage)==180,"NativeCardResult.damage");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==188,"NativeCardResult.dist_low");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==300,"NativeCardResult.dist_count");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==412,"NativeCardResult.dist_bins");
+_Static_assert(__builtin_offsetof(NativeCardResult,status)==160,"NativeCardResult.status");
+_Static_assert(__builtin_offsetof(NativeCardResult,phase_count)==164,"NativeCardResult.phase_count");
+_Static_assert(__builtin_offsetof(NativeCardResult,phase_kind)==168,"NativeCardResult.phase_kind");
+_Static_assert(__builtin_offsetof(NativeCardResult,figures)==204,"NativeCardResult.figures");
+_Static_assert(__builtin_offsetof(NativeCardResult,hits)==212,"NativeCardResult.hits");
+_Static_assert(__builtin_offsetof(NativeCardResult,damage)==220,"NativeCardResult.damage");
+_Static_assert(__builtin_offsetof(NativeCardResult,post_elimination)==228,"NativeCardResult.post_elimination");
+_Static_assert(__builtin_offsetof(NativeCardResult,click_flags)==236,"NativeCardResult.click_flags");
+_Static_assert(__builtin_offsetof(NativeCardResult,slot_flags)==240,"NativeCardResult.slot_flags");
+_Static_assert(__builtin_offsetof(NativeCardResult,slot_type)==260,"NativeCardResult.slot_type");
+_Static_assert(__builtin_offsetof(NativeCardResult,rider_present)==280,"NativeCardResult.rider_present");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==352,"NativeCardResult.dist_low");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1200,"NativeCardResult.dist_count");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2048,"NativeCardResult.dist_bins");

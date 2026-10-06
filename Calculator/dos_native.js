@@ -2,8 +2,8 @@
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
 // its statuses, the engine constants and flag words its C reads, the admission's codes, the
 // shared routines' record words and area, and the trace's vocabulary. The rest of the file packs
-// the input, reads the cell result, loads the module, calls the shared routines and decodes the
-// trace.
+// the input, reads the cell result, decodes the card result, loads the module, calls the shared
+// routines and decodes the trace.
 'use strict';
 
 // --- The native statuses ---
@@ -508,23 +508,56 @@ function dosNativeAdmissionResult(result) {
 //   heals restored, each heal measured with the side's pending damage applied.
 // - DOS_NATIVE_CARD_PHASES: the phases the sequence runs, each at most once, in its order. A
 //   phase's marginal on a side is its damage to that side, capped at the side's remaining HP on
-//   entry to the phase; a side the phase does not strike has none (no bins).
+//   entry to the phase; a side the phase does not strike has none (no bins). The two Cause Fear
+//   records are the figures A's Fear removes, on each side, from the strikes of the record after
+//   them: the First Strike block's draw, which removes A's own figures, and the exchange's draws,
+//   which remove B's counterattacking figures and, without First Strike, A's.
+// - DOS_NATIVE_CARD_RIDERS: the riders of a phase's strikes, in the page's display order. Each
+//   record has a distribution per rider for each striking side: its strikes' uncapped damage
+//   booked by that rider (`melee` the base roll, with a gaze's Death kills and Doom; `lifeSteal`
+//   the raw drain), or `lifeStealHeal`, the HP its heals restored to the striking side, each heal
+//   measured with that side's pending damage applied. A row that does not make the strike folds
+//   in at 0. `rider_present` marks, per record j and striking side s at 2 * j + s, the riders its
+//   strikes place (bit CARD_RIDER_<name>).
+// - DOS_NATIVE_CARD_SLOT_FLAGS: per attack slot (DOS_NATIVE_ATTACK_SLOTS), bit i of `slot_flags`
+//   is flag i: the call is made, its strength is positive, and which of its rolls can fail and
+//   which spell it makes; `slot_type` is the call's attack_ranged_type.
+// - DOS_NATIVE_CARD_CLICK_FLAGS: bit i of `click_flags` is flag i, BU_AttackTarget's tests on the
+//   click: First Strike, each side's Haste, the counterattack call, A's Cause Fear and whether a B
+//   figure can fail it, and the ranged Haste repeat's gate.
 // Distribution i is `dist_count[i]` probabilities of the values from `dist_low[i]` up, at the
-// address `dist_bins[i]`: side s's metric m at s * CARD_METRIC_COUNT + m, and phase record j's
-// marginal on side s at CARD_DIST_PHASE + 2 * j + s. `destroyed` holds each side's probability of
-// having no figure standing at the end of the click (index s) and after phase record j
+// address `dist_bins[i]`: side s's metric m at s * CARD_METRIC_COUNT + m, phase record j's
+// marginal on side s at CARD_DIST_PHASE + 2 * j + s, and its rider r of striking side s at
+// CARD_DIST_RIDER + (2 * j + s) * CARD_RIDER_COUNT + r. `destroyed` holds each side's probability
+// of having no figure standing at the end of the click (index s) and after phase record j
 // (CARD_DESTROYED_PHASE + 2 * j + s). `figures`, `hits` and `damage` are each side's Max_Figures,
-// hits and summed damage kinds at the click. `status` is the solve's (DOS_NATIVE_STATUS.solve).
+// hits and summed damage kinds at the click; `post_elimination` whether each side's unit is one
+// BU_ApplyDamage's summon test names (SUMMON_PREDICATE_TYPES). `status` is the solve's
+// (DOS_NATIVE_STATUS.solve).
 const DOS_NATIVE_CARD_METRICS = Object.freeze(['damage', 'regular', 'undead', 'irreversible',
   'extra_hits', 'raw_drain', 'healed']);
 const DOS_NATIVE_CARD_PHASES = Object.freeze(['ranged', 'thrown', 'gaze_a', 'gaze_b',
-  'wall_of_fire', 'first_strike', 'exchange']);
+  'wall_of_fire', 'fear_first_strike', 'first_strike', 'fear_exchange', 'exchange']);
+const DOS_NATIVE_CARD_RIDERS = Object.freeze(['immolation', 'stoningGaze', 'dispelEvil',
+  'stoningTouch', 'deathTouch', 'lifeSteal', 'destruction', 'poison', 'melee', 'lifeStealHeal']);
+const DOS_NATIVE_CARD_SLOT_FLAGS = Object.freeze(['made', 'strength', 'poison_rolls',
+  'poison_fails', 'stoning_touch_fails', 'death_touch_fails', 'dispel_evil_fails',
+  'destruction_fails', 'life_steal_drains', 'immolation']);
+const DOS_NATIVE_CARD_CLICK_FLAGS = Object.freeze(['first_strike', 'haste_a', 'haste_b',
+  'counterattacks', 'fear', 'fear_fails', 'haste_ranged_repeat']);
+// The unit types MoM 1.31's summon test names (dosCombatSummonPredicateMatches,
+// Calculator/combat.js), declared to C as SUMMON_PREDICATE_TYPES.
+const DOS_NATIVE_SUMMON_TYPES = DOS_COMBAT_SUMMON_PREDICATE_TYPES['mom_1.31'];
 const DOS_NATIVE_CARD_INDEX = (() => {
   const phases = DOS_NATIVE_CARD_PHASES.length;
+  const riders = DOS_NATIVE_CARD_RIDERS.length;
   const distPhase = 2 * DOS_NATIVE_CARD_METRICS.length;
+  const distRider = distPhase + 2 * phases;
   return Object.freeze({ CARD_PHASE_CAP: phases, CARD_DIST_PHASE: distPhase,
-    CARD_DIST_COUNT: distPhase + 2 * phases, CARD_DESTROYED_PHASE: 2,
-    CARD_DESTROYED_COUNT: 2 + 2 * phases });
+    CARD_DIST_RIDER: distRider, CARD_DIST_COUNT: distRider + 2 * phases * riders,
+    CARD_DESTROYED_PHASE: 2, CARD_DESTROYED_COUNT: 2 + 2 * phases,
+    // The riders before lifeStealHeal are the target's; it is the striking side's.
+    CARD_RIDER_TARGETS: DOS_NATIVE_CARD_RIDERS.indexOf('lifeStealHeal') });
 })();
 const DOS_NATIVE_CARD_RESULT = (() => {
   const { CARD_PHASE_CAP, CARD_DIST_COUNT, CARD_DESTROYED_COUNT } = DOS_NATIVE_CARD_INDEX;
@@ -536,6 +569,14 @@ const DOS_NATIVE_CARD_RESULT = (() => {
     field('figures', 'int32', 'each side\'s Max_Figures', 2),
     field('hits', 'int32', 'each side\'s hits', 2),
     field('damage', 'int32', 'each side\'s summed damage kinds', 2),
+    field('post_elimination', 'int32', 'each side\'s summon test', 2),
+    field('click_flags', 'int32', 'the click\'s CARD_CLICK_* bits'),
+    field('slot_flags', 'int32', 'each attack slot\'s CARD_SLOT_* bits',
+      DOS_NATIVE_ATTACK_SLOTS.length),
+    field('slot_type', 'int32', 'each attack slot\'s attack_ranged_type',
+      DOS_NATIVE_ATTACK_SLOTS.length),
+    field('rider_present', 'int32', 'each record\'s placed riders per striking side',
+      2 * CARD_PHASE_CAP),
     field('dist_low', 'int32', 'each distribution\'s lowest value', CARD_DIST_COUNT),
     field('dist_count', 'int32', 'each distribution\'s bins', CARD_DIST_COUNT),
     field('dist_bins', 'int32', 'each distribution\'s bins\' address', CARD_DIST_COUNT),
@@ -570,13 +611,111 @@ function dosNativeCardRead(wasm) {
   return result;
 }
 
+// The click flags of a card result (DOS_NATIVE_CARD_CLICK_FLAGS) and each attack slot's flags
+// (DOS_NATIVE_CARD_SLOT_FLAGS) with its ranged type, by slot name (DOS_NATIVE_ATTACK_SLOTS).
+function dosNativeCardFlags(card) {
+  const bits = (word, names) => Object.fromEntries(names.map((name, bit) =>
+    [name, !!(word & (1 << bit))]));
+  const slots = {};
+  DOS_NATIVE_ATTACK_SLOTS.forEach(([side, call], slot) => {
+    slots[side + call[0].toUpperCase() + call.slice(1)] = {
+      ...bits(card.slot_flags[slot], DOS_NATIVE_CARD_SLOT_FLAGS), type: card.slot_type[slot] };
+  });
+  return { click: bits(card.click_flags, DOS_NATIVE_CARD_CLICK_FLAGS), slots };
+}
+
+// The rider rows of card result record `j`'s strikes by side `source` (0 for A), in the page's
+// order (DOS_NATIVE_CARD_RIDERS): each placed rider's histogram, under the target for damage and
+// under the striking side for Life Steal's healing (phaseRiderRows, Calculator/combat_state.js).
+function dosNativeCardRiderRows(card, j, source) {
+  const { CARD_DIST_RIDER, CARD_RIDER_TARGETS } = DOS_NATIVE_CARD_INDEX;
+  const present = card.rider_present[2 * j + source];
+  const [own, other] = source === 0 ? ['atk', 'def'] : ['def', 'atk'];
+  const rows = [];
+  DOS_NATIVE_CARD_RIDERS.forEach((key, r) => {
+    if (!(present & (1 << r))) return;
+    const dist = card.dists[CARD_DIST_RIDER
+      + (2 * j + source) * DOS_NATIVE_CARD_RIDERS.length + r];
+    if (!dist) throw new Error(`Native card: placed rider ${key} has no distribution.`);
+    rows.push(r < CARD_RIDER_TARGETS ? { key, side: other, quantity: 'targetHp', dist }
+      : { key, side: own, quantity: 'sourceHp', dist });
+  });
+  return rows;
+}
+
+// The label and attack labels of a card result phase row of kind `kind`, from the click's flags
+// (dosNativeCardFlags), by the card's label builders (Calculator/card_labels.js), as resolveCombat
+// names its rows.
+function dosNativeCardRowLabels(kind, { click, slots }) {
+  const touch = slot => ({ poisonTouch: slot.poison_fails, stoningTouch: slot.stoning_touch_fails,
+    deathTouch: slot.death_touch_fails, dispelEvil: slot.dispel_evil_fails,
+    lifeSteal: slot.life_steal_drains, destruction: slot.destruction_fails });
+  const either = (x, y) => Object.fromEntries(Object.keys(x).map(key => [key, x[key] || y[key]]));
+  const gaze = slot => ({
+    stoningGaze: slot.type === RAT_STONING_GAZE || slot.type === RAT_MULTIPLE_GAZE,
+    deathGaze: slot.type === RAT_MULTIPLE_GAZE || slot.type === RAT_DEATH_GAZE,
+    doomGaze: slot.type === RAT_MULTIPLE_GAZE && slot.strength });
+  const gazeName = slot => {
+    const g = gaze(slot);
+    return gazeLabel(g.stoningGaze, g.deathGaze, g.doomGaze);
+  };
+  const counterHasted = click.haste_b && click.counterattacks;
+  const { aShared, bShared, aMelee, bMelee } = slots;
+  const melee = { ...either(touch(aMelee), touch(bMelee)),
+    immolation: aMelee.immolation || bMelee.immolation };
+  const aFearBug = click.fear && click.fear_fails;
+  const bFearedByA = click.fear && click.counterattacks;
+  switch (kind) {
+    case 'thrown': {
+      const hasted = click.haste_a && aShared.strength;
+      return { label: thrownPhaseLabel({ rangedType: aShared.type, hasted, ...touch(aShared),
+        immolation: aShared.immolation }),
+        attackLabels: { def: thrownAttackName(aShared.type, hasted) } };
+    }
+    case 'gaze_a':
+      return { label: gazePhaseLabel('Attacker', { ...gaze(aShared), ...touch(aShared),
+        immolation: aShared.immolation }), attackLabels: { def: gazeName(aShared) } };
+    case 'gaze_b':
+      return { label: gazePhaseLabel('Defender', { ...gaze(bShared), ...touch(bShared),
+        immolation: bShared.immolation }), attackLabels: { atk: gazeName(bShared) } };
+    case 'wall_of_fire':
+      return { label: 'Wall of Fire', attackLabels: { atk: 'Wall of Fire' } };
+    case 'fear_first_strike':
+      return { label: 'Defender Cause Fear' };
+    case 'fear_exchange':
+      return { label: click.first_strike || !aFearBug ? 'Attacker Cause Fear'
+        : bFearedByA ? 'Cause Fear' : 'Defender Cause Fear' };
+    case 'first_strike':
+      return { label: firstStrikeBreakdownLabel({ ...touch(aMelee),
+        immolation: aMelee.immolation }), attackLabels: { def: FIRST_STRIKE_ATTACK_NAME } };
+    case 'exchange':
+      if (click.first_strike && click.haste_a) {
+        return { label: secondStrikeCounterBreakdownLabel({ ...melee, counterHasted }),
+          attackLabels: { def: secondStrikeAttackName(true),
+            atk: counterAttackName(counterHasted) } };
+      }
+      if (click.first_strike) {
+        return { label: counterBreakdownLabel({ counterHasted, ...touch(bMelee),
+          immolation: bMelee.immolation }),
+          attackLabels: { atk: counterAttackName(counterHasted) } };
+      }
+      return { label: meleeBreakdownLabel({ hasted: click.haste_a, counterHasted, ...melee,
+        poisonTouch: aMelee.poison_rolls || bMelee.poison_rolls }),
+        attackLabels: { def: meleeAttackName(click.haste_a),
+          atk: counterAttackName(counterHasted) } };
+  }
+  throw new Error(`Native card: phase kind ${kind} has no label.`);
+}
+
 // The card click of the prepared units `a` and `b` resolved by the engine module, decoded into the
 // fields `resolveCombat` (Calculator/combat.js) returns for it: the refusal, the totals, the
 // destroyed probabilities, Life Steal's expectations, the post-combat category means and
-// distributions, each side's HP figures, and a phase row per phase record with its two marginals
-// and destroyed probabilities. A phase row carries its native `kind` in place of its label and
-// riders, and the exchange row is published whatever its riders. A solve that runs out of memory
-// or reaches a native support gap is unsupported; any other status halts.
+// distributions, each side's HP figures and elimination transition, and a phase row per phase
+// record, labelled, with its two marginals, destroyed probabilities and riders, or for a Cause
+// Fear record its figures removed; a ranged exchange carries its volley's riders. The exchange row
+// without First Strike is published only where a row precedes it, either side's strike is
+// hasted, or it carries a rider beyond the base rolls (resolveCombat). A solve that runs out of
+// memory or reaches a native support gap is unsupported; any other status halts.
 function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   const transport = dosNativeTransport([a], [b], a.context, wasm);
   const pair = wasm.native_card_resolve(transport.unitPointers.a[0], transport.unitPointers.b[0],
@@ -628,6 +767,12 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   };
   const totals = { totalDmgToA: metric(0, 'damage'), totalDmgToB: metric(1, 'damage') };
   const units = (aHP, bHP) => ({ aRemHP, aHP, aAlive: alive(0), bRemHP, bHP, bAlive: alive(1) });
+  // BU_ApplyDamage's summon test and the store it makes once the unit has no figure.
+  const elimination = side => card.post_elimination[side] ? {
+    predicate: 'Battle_Unit_Is_Summoned_Creature',
+    transition: { when: 'Cur_Figures === 0', writes: { wp: 9 } } } : null;
+  common.aPostElimination = elimination(0);
+  common.bPostElimination = elimination(1);
   // resolveCombat's refused click states each side's total HP as its HP.
   if (pair === PAIR.REFUSED) {
     return { refusal: dosNativeRefusalView(cell.admission(), a, b), phases: null, ...totals,
@@ -635,22 +780,44 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   }
   const kinds = card.phase_kind.slice(0, card.phase_count)
     .map(kind => DOS_NATIVE_CARD_PHASES[kind]);
-  // A Black-Sleeping attacker runs no phase; the ranged exchange publishes no phase rows.
-  if (!kinds.length || kinds[0] === 'ranged') {
+  // A Black-Sleeping attacker runs no phase.
+  if (!kinds.length) {
     return { phases: null, ...totals, ...common, ...units(card.hits[0], card.hits[1]) };
   }
+  const flags = dosNativeCardFlags(card);
+  // The ranged exchange publishes no phase rows: its volley's riders are the result's.
+  if (kinds[0] === 'ranged') {
+    const hasted = flags.click.haste_ranged_repeat && flags.slots.aRanged.strength
+      && alive(0) > 0 && bRemHP > 0;
+    return { phases: null, riders: dosNativeCardRiderRows(card, 0, 0),
+      attackLabels: { def: hasted ? 'Hasted Ranged' : 'Ranged' }, ...totals, ...common,
+      ...units(card.hits[0], card.hits[1]) };
+  }
   const destroyed = (j, side) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + side];
-  const phases = kinds.map((kind, j) => ({ kind,
-    atkDist: card.dists[CARD_DIST_PHASE + 2 * j] || [1], atkHP: aRemHP, atkHPper: card.hits[0],
-    atkFigs: alive(0),
-    defDist: card.dists[CARD_DIST_PHASE + 2 * j + 1] || [1], defHP: bRemHP,
-    defHPper: card.hits[1], defFigs: alive(1),
-    // resolveCombat's rows: the thrown and attacker gaze rows state no attacker destroyed, the
-    // Wall of Fire row no defender destroyed.
-    atkDestroyPct: kind === 'thrown' || kind === 'gaze_a' ? 0 : destroyed(j, 0),
-    defDestroyPct: kind === 'wall_of_fire' ? 0 : destroyed(j, 1) }));
-  return { phases, ...totals, aDestroyPct: card.destroyed[0], bDestroyPct: card.destroyed[1],
-    ...common, ...units(card.hits[0], card.hits[1]) };
+  const dist = (j, side) => card.dists[CARD_DIST_PHASE + 2 * j + side] || [1];
+  const phases = [];
+  kinds.forEach((kind, j) => {
+    const labels = dosNativeCardRowLabels(kind, flags);
+    if (kind === 'fear_first_strike' || kind === 'fear_exchange') {
+      phases.push({ label: labels.label, mode: 'feared', atkDist: dist(j, 0),
+        defDist: dist(j, 1) });
+      return;
+    }
+    const riders = [...dosNativeCardRiderRows(card, j, 0), ...dosNativeCardRiderRows(card, j, 1)];
+    if (kind === 'exchange' && !flags.click.first_strike && !phases.length && !flags.click.haste_a
+        && !(flags.click.haste_b && flags.click.counterattacks)
+        && riders.every(rider => rider.key === 'melee')) return;
+    phases.push({ label: labels.label,
+      atkDist: dist(j, 0), atkHP: aRemHP, atkHPper: card.hits[0], atkFigs: alive(0),
+      defDist: dist(j, 1), defHP: bRemHP, defHPper: card.hits[1], defFigs: alive(1),
+      attackLabels: labels.attackLabels, riders,
+      // resolveCombat's rows: the thrown and attacker gaze rows state no attacker destroyed, the
+      // Wall of Fire row no defender destroyed.
+      atkDestroyPct: kind === 'thrown' || kind === 'gaze_a' ? 0 : destroyed(j, 0),
+      defDestroyPct: kind === 'wall_of_fire' ? 0 : destroyed(j, 1) });
+  });
+  return { phases: phases.length ? phases : null, ...totals, aDestroyPct: card.destroyed[0],
+    bDestroyPct: card.destroyed[1], ...common, ...units(card.hits[0], card.hits[1]) };
 }
 
 // --- The module loader ---
