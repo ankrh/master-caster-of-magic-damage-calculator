@@ -204,7 +204,7 @@ pass and pending counts and unchanged moments. `TESTS.md` wording goes to `PROPO
 JavaScript click, attack-call and resolution port, its scaffolds and the instruments whose subject
 is gone; withdraw the duplicate-port, matrix-native-parity and `resolution_steps` proposals. Done:
 `npm test` and the active UI suites green, no reference to deleted symbols, card digest equal to
-F654's baseline.
+F656's baseline (recorded after its presentation fixes).
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
