@@ -3,7 +3,9 @@
 // Runs the shipped matrix pipeline headlessly: `buildMatrixCache` (`Calculator/ui_matrix.js`) and
 // the worker source it builds, with each matrix worker on a `worker_threads` thread, over the
 // matrix workloads below. Used by `tools/matrix_native_digest.js` and
-// `tools/matrix_native_parity.js`; `tools/matrix_profile.js` reads the core workloads.
+// `tools/matrix_native_parity.js`, and for its card states and pair sample by
+// `tools/native_card_parity.js` and `tools/native_card_digest.js`; `tools/matrix_profile.js`
+// reads the core workloads.
 // Read by whoever runs or changes those tools.
 //
 // The process's own realm loads index.html's core sources and every page source but `ui.js` (the
@@ -410,6 +412,10 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
     cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
   } finally { globalThis.matrixCombatOptions = options; }
   const elapsedMs = performance.now() - start;
+  // The card states and globals each cell's pair is prepared from, as the card would take them.
+  const cards = { attackers: cache.rows.map(row => row.info.state),
+    defenders: cache.defenders.map(row => row.state),
+    globals: matrixGlobalsForSide('a', mode, version) };
   const defenders = cache.defenders.length;
   const native = new Map();
   for (const entry of trace.splice(0)) {
@@ -426,7 +432,58 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
       native: traced || null });
   }));
   return { mode, settings, deadlineMs, elapsedMs,
-    dimensions: [cache.rows.length, defenders], cells };
+    dimensions: [cache.rows.length, defenders], cells, cards };
+}
+
+// The cell `cell` of `run` with the two card states and the globals of its pair.
+function cardPair(run, cell) {
+  const defenders = run.dimensions[1];
+  return { cell, a: run.cards.attackers[Math.floor(cell.index / defenders)],
+    b: run.cards.defenders[cell.index % defenders], globals: run.cards.globals };
+}
+
+// The cells of `run` whose index is `offset` modulo `every`, each as its card pair (`cardPair`):
+// a deterministic sample of the matrix's pairs for a card-level tool. CARD_SAMPLE_EVERY is the
+// card tools' default, a prime so that the sample walks the defender columns.
+const CARD_SAMPLE_EVERY = 13;
+function sampledCardPairs(run, every, offset = 0) {
+  if (!Number.isInteger(every) || every < 1) throw new Error(`Matrix harness: sample every ${every}`);
+  return run.cells.filter(cell => cell.index % every === offset % every)
+    .map(cell => cardPair(run, cell));
+}
+
+// A function preparing a card pair's two cards as `portPrepareCards` (`Calculator/dos_run.js`)
+// prepares them, traced, in whichever realm of this process holds the calculator sources: one
+// context per pair of City positions and globals, and each distinct row once, since preparation
+// reads no state of the other card (CLAUDE.md, *Architecture*). It holds one workload's rows at
+// a time: a pair of another workload empties it.
+function cardPairPreparer() {
+  const { dosCreatePreparationContext, dosPrepareUnit } =
+    vm.runInThisContext('({ dosCreatePreparationContext, dosPrepareUnit })');
+  let workload = null, contexts = new Map(), rows = new Map();
+  return pair => {
+    if (workload !== pair.workload) {
+      workload = pair.workload;
+      contexts = new Map();
+      rows = new Map();
+    }
+    const key = JSON.stringify([pair.a.cityPosition, pair.b.cityPosition, pair.globals]);
+    let context = contexts.get(key);
+    if (!context) {
+      context = dosCreatePreparationContext(pair.a, pair.b, pair.globals);
+      contexts.set(key, context);
+    }
+    const prepare = (state, side) => {
+      const rowKey = `${key} ${side} ${JSON.stringify(state)}`;
+      let prepared = rows.get(rowKey);
+      if (!prepared) {
+        prepared = dosPrepareUnit(state, side, context, { trace: true });
+        rows.set(rowKey, prepared);
+      }
+      return prepared;
+    };
+    return { a: prepare(pair.a, 'a'), b: prepare(pair.b, 'b') };
+  };
 }
 
 // The JS port's means for `cells`, computed on the workers that hold the last run's preparations.
@@ -454,4 +511,4 @@ function closeMatrixRealm() {
 }
 
 module.exports = { MATRIX_WORKLOADS, RANGED_DISTANCE, matrixWorkloadRuns, runMatrixWorkload, jsMeans,
-  closeMatrixRealm };
+  CARD_SAMPLE_EVERY, cardPair, sampledCardPairs, cardPairPreparer, loadMatrixRealm, closeMatrixRealm };
