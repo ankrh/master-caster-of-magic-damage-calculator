@@ -194,6 +194,8 @@ Decided (user, 2026-10-06):
 - The module root becomes `native/engine.c`, delivered as the one script product
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
+- The sampler keeps its own copies of the record-update arithmetic (`native/sampler.c` `alive`,
+  `remaining`, `heal`) instead of calling the shared routines.
 
 #### F651 — One plan run, two sinks
 
@@ -221,7 +223,8 @@ every supported fixture.
 #### F654 — Native card acceptance
 
 *Category: other. Needs F653.* Card parity over the corpus and the default (core) matrix
-workloads; `tools/mom131_attack_compare.js --all` on native output; card latency against JavaScript
+workloads; `tools/mom131_attack_compare.js` on native output for the fixtures this sequence added or
+changed (user, 2026-10-06); card latency against JavaScript
 on the worst fixtures; a native card digest baseline. Disagreements are filed, not fixed.
 
 #### F655 — PROVENANCE anchors into native
