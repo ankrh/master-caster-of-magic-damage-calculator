@@ -642,7 +642,6 @@ const CHECK_RANGED_DARKNESS = 2;
 // `combat.c`, section F442: the click handler's grid bytes, the player whose clicks show the
 // ranged-refusal messages, and the city's gate, the square `BU_Can_Melee_Across_City_Wall` exempts.
 const CMB_GRID_WALL_CELL = 0x63;
-const CMB_GRID_MOVE_TARGET = -1;
 const HUMAN_PLAYER_IDX = 0;
 // `combat.c`, section F544: the fill's background byte 0xFE (131:0x6D56C), as the handler reads
 // it sign-extended, and the Abilities bit its wall-cell pass tests (Wall Crusher, 131:0x6D5B1).

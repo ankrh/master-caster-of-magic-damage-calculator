@@ -2,8 +2,7 @@
 // matrix's solve and the card's resolve that run it, and the cell result the JavaScript worker
 // reads.
 // Part of the engine module; included by native/engine.c, not compiled alone.
-// The plan is combat resolution's numeric projection of the attack calls (the JavaScript
-// projection is dosClickContext and its helpers, Calculator/combat_phases.js) into the solver's
+// The plan is combat resolution's numeric projection of the attack calls into the solver's
 // own descriptors, so a cell needs one admission/plan call and one solve call, and a cell whose
 // solve stops one sample call (native/plan_sample.c). A card click needs one resolve call.
 
@@ -24,7 +23,7 @@ __attribute__((export_name("native_cell_result_size")))
 int32_t native_cell_result_size(void){return (int32_t)sizeof native_cell;}
 
 // Random(D10_SIDES)'s faces as numerators over its MOM131_RANDOM_WORDS equiprobable words
-// (mom131RandomFaceChance): face f has (MOM131_RANDOM_WORDS-f)/D10_SIDES+1.
+// (Calculator/engine.js): face f has (MOM131_RANDOM_WORDS-f)/D10_SIDES+1.
 // The words of the faces at least `threshold`, or above it when `greater`.
 static int random10_words(int threshold,int greater){
   int count=0;
@@ -32,21 +31,19 @@ static int random10_words(int threshold,int greater){
     count+=(MOM131_RANDOM_WORDS-face)/D10_SIDES+1;
   return count;
 }
-// CMB_AttackRoll counts a d10 at least ROLL_TARGET_BASE - to_hit, and always counts its top face
-// (dosHitChance).
+// CMB_AttackRoll counts a d10 at least ROLL_TARGET_BASE - to_hit, and always counts its top face.
 // PROVENANCE[phaseHitRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:881150149b6fcaddd2698f7b
 // ENGINE-CLAIM[phaseHitRoll]
 static int hit_words(int to_hit){
   return random10_words(ROLL_TARGET_BASE-to_hit,0)
     +(ROLL_TARGET_BASE-to_hit>D10_SIDES?(MOM131_RANDOM_WORDS-D10_SIDES)/D10_SIDES+1:0);
 }
-// CMB_DefenseRoll counts a d10 at least ROLL_TARGET_BASE - to_block (dosBlockChance).
+// CMB_DefenseRoll counts a d10 at least ROLL_TARGET_BASE - to_block.
 // Defense below 1 rolls no dice (131:0x98FA6..0x98FC1).
 // PROVENANCE[phaseBlockRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:7cfe6bf43ec5e2a8156d7fa8
 // ENGINE-CLAIM[phaseBlockRoll]
 static int block_words(int to_block){return random10_words(ROLL_TARGET_BASE-to_block,0);}
-// Combat_Resistance_Check fails when the d10 exceeds resistance plus the save modifier
-// (dosResistanceFailChance).
+// Combat_Resistance_Check fails when the d10 exceeds resistance plus the save modifier.
 // PROVENANCE[phaseResistanceRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:15:0156ae3b61d6f7c5b6a5f25f
 // ENGINE-CLAIM[phaseResistanceRoll]
 static int fail_words(const ResistanceRoll *roll){
@@ -54,13 +51,12 @@ static int fail_words(const ResistanceRoll *roll){
 }
 static double words_probability(int words){return (double)words/MOM131_RANDOM_WORDS;}
 
-// A call delivers when it has no exit; its automatic damage overrides its strength
-// (dosCallDelivers, dosCallStrength).
+// A call delivers when it has no exit; its automatic damage overrides its strength.
 static int call_delivers(const AttackCall *c){return c->exit==ATTACK_EXIT_NONE;}
 static int call_strength(const AttackCall *c){
   return call_delivers(c)?(c->automatic_damage>=0?c->automatic_damage:c->attack_strength):0;
 }
-// A Fireball call as an Area step (dosSpellDamageDist's parameters). `enclosing_exit` is the
+// A Fireball call as an Area step. `enclosing_exit` is the
 // exit of the attack that made the call: it books nothing of the spell.
 // BU_ProcessAttack's Immolation call writes local_damage before the strength <= 0 exit; the
 // per-Figs loop flushes those buckets into damage_types, so that early exit books none of the
@@ -101,7 +97,7 @@ static NativePlan native_plan;
 static int32_t native_plan_admitted;
 
 // Gaze kill loops: Stoning (1) for the Stoning and multiple gazes, Death (2) for the multiple and
-// Death gazes (dosGazeKillParams).
+// Death gazes.
 static int gaze_kill_loops(int type){
   return (type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE?1:0)
     |(type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE?2:0);
@@ -165,8 +161,7 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
     .death_fail=words_probability(delivers?fail_words(&c->death_gaze):0),
     .doom_strength=doom?strength:0};
   // The riders the call places: its base roll, its Immolation call, a gaze's Stoning kill loop
-  // where reached, and the rolls a delivering call reaches, Poison where it rolls (dosTouchParams,
-  // dosGazeKillParams, Calculator/combat_phases.js).
+  // where reached, and the rolls a delivering call reaches, Poison where it rolls.
   p.riders=1u<<CARD_RIDER_MELEE;
   if(c->immolation.called)p.riders|=1u<<CARD_RIDER_IMMOLATION;
   if(gaze&&c->stoning_gaze.reached)p.riders|=1u<<CARD_RIDER_STONING_GAZE;
@@ -256,7 +251,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     // PROVENANCE[phaseInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:10:7a62d6a6df99730726b1d29b
     // ENGINE-CLAIM[phaseInvulnerability]
     int invulnerability=call_delivers(c)&&c->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0;
-    // Blur negates a hit on the top face (mom131RandomFaceChance(10, 10), dosClickContext).
+    // Blur negates a hit on the top face of Random(D10_SIDES).
     int blur=call_delivers(c)&&c->blur?random10_words(D10_SIDES,0):0;
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
@@ -368,7 +363,7 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
       .kind=STEP_AREA,.target=0,.immediate=1,.area=&plan->wall},-1,0)))return status;
   // The card's Cause Fear records: the First Strike block's draw where a B figure can fail it,
   // which removes A's figures; and the exchange's draws where A's Fear meets a counterattack, or
-  // without First Strike where a B figure can fail it (resolveCombat, Calculator/combat.js).
+  // without First Strike where a B figure can fail it.
   // The FS step's `mode` is the card's only: whether the block has a Haste repeat.
   if(plan->first_strike){
     FrontierPhase first=plan->phase[SLOT_A_MELEE];
@@ -406,7 +401,7 @@ int32_t native_plan_solve(double deadline){
 }
 
 // Battle_Unit_Is_Summoned_Creature, the summon test BU_ApplyDamage makes on a unit left with no
-// figure (dosCombatSummonPredicateMatches, Calculator/combat.js): the persistent unit's type
+// figure: the persistent unit's type
 // against SUMMON_PREDICATE_TYPES (131:0x9F0B2..0x9F12C).
 // The types are five SPELLDAT unit_type words and Demon's literal 169; their raw records and
 // extraction are in Reference docs/DOS reconstructed/G06.R.1.evidence.md, Spell-table words.

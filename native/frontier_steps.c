@@ -511,8 +511,7 @@ static SolveStatus area_row(const FrontierStep *s,const FrontierRow *before,int 
 // Haste's second First Strike block attack after the counterattack. With Life Steal, each
 // branch writes A's healed record. On the card each draw's figures removed fill the open Cause
 // Fear record, and its strike's riders the First Strike record: where the block strikes with
-// figures, or with Haste (`mode` 2) where the draw leaves it some, as resolveCombat tallies them
-// (applyFsBlockNoHaste, applyFsBlockHaste, Calculator/combat_state.js).
+// figures, or with Haste (`mode` 2) where the draw leaves it some.
 static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *before,int src,
                                     int dst){
   const FrontierPhase *p=s->phase;

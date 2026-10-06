@@ -240,7 +240,7 @@ test('a click the port does not execute shows no chain, and a visible chain foll
 
 // F222.5: the same presentation on the per-rider histograms inside a phase row. Each rider's name
 // span carries the chain of the effective resistance or effective defense its roll used
-// (`dosAttackCall`, `dos_run.js`), headed by the realm the roll named, because one defender has one
+// (`dosNativeClickChains`, `dos_native.js`), headed by the realm the roll named, because one defender has one
 // effective resistance per realm its attacker's riders name, and this matchup has three at once.
 async function riderChainTooltips(page) {
   return page.evaluate(() => Object.fromEntries(

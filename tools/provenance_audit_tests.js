@@ -5,30 +5,9 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const {
-  commentSources, computeVerifiedBinding, discoverEngineClaimSites, discoverFormulaSites, hasImplementationWrite,
+  commentSources, computeVerifiedBinding, discoverEngineClaimSites, hasImplementationWrite,
   makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments, validateBindings,
 } = require('./provenance_audit');
-
-const sample = [
-  "statStep({ id: 'literal-step', apply: u => { u.def += 1; } });",
-  "attackSpecificStep('resolution-step', true, () => {});",
-  "traceBasePreparation('base-prep', 'Base prep', before, after);",
-  "addChanceDelta('chance-literal', source, 'c', 1, fields, 10);",
-  '// STAT-FORMULA[table-case]',
-  "case 'elite': return { atk: 2 };",
-  '// STAT-FORMULA[chance-event]',
-  'addChanceContribution(`chance:${event.id}`, event.source, event.phase, event.order, deltas);',
-  '// STAT-FORMULA[chance-projection]',
-  'const chanceSteps = chanceContributions.map(item => statStep({',
-].join('\n');
-assert.deepStrictEqual(
-  discoverFormulaSites('synthetic.js', sample).map(site => site.id).sort(),
-  [
-    'base-prep', 'chance-event', 'chance-literal', 'chance-projection',
-    'literal-step', 'resolution-step', 'table-case',
-  ],
-  'all supported source-authored formula declarations must be discovered',
-);
 
 const comments = readProvenanceComments('synthetic.js', [
   '// PROVENANCE[x]: UNVERIFIED versions=all; gap=missing reconstruction; pointer=Reference docs/Caster binary/x.pas',
@@ -51,7 +30,7 @@ assert(hasImplementationWrite('if (value > 0) ((int8_t far *)bu)[field]--;'),
 assert(hasImplementationWrite('if (active) Apply_Battle_Unit_Damage_From_Spell(spell, target, local_damage, strength);'),
   'the DOS spell helper call must count as its documented damage-array out-parameter write');
 assert(hasImplementationWrite('if (active) defense_special = DEF_SPECIAL_FULL;'),
-  'a reconstructed local result assignment must count as formula arithmetic');
+  'a reconstructed local result assignment must count as a write');
 assert(!hasImplementationWrite('if (active) return bu->ranged == 2;'),
   'a reconstructed-C equality comparison must not count as a write');
 assert(!hasImplementationWrite('if (active) return ((int8_t far *)bu)[field] == 2;'),
@@ -140,9 +119,8 @@ assert.throws(
 fs.rmSync(temporaryRoot, { recursive: true, force: true });
 
 const result = runAudit();
-assert(result.sites > 0, 'repository audit must find formula or claim sites');
-assert.strictEqual(result.sites, result.verified + result.unverified);
-assert.strictEqual(result.sites, result.formulas + result.claims);
+assert(result.claims > 0, 'repository audit must find engine claim sites');
+assert.strictEqual(result.claims, result.verified + result.unverified);
 
 const generatedManifest = JSON.parse(require('child_process').execFileSync(process.execPath,
   [path.join(__dirname, 'generate_provenance_manifest.js')], {
@@ -158,15 +136,15 @@ const validBinding = computeVerifiedBinding(
   ['com2_1.05.11', 'com2_warlord_1.5.12.9'],
   ['Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87'],
 );
-assert.strictEqual(validBinding, reviewedDestinyBinding, 'reviewed formula binding must match');
+assert.strictEqual(validBinding, reviewedDestinyBinding, 'reviewed claim binding must match');
 const unrelatedBinding = computeVerifiedBinding(
   ['com2_1.05.11', 'com2_warlord_1.5.12.9'],
   ['Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:43a163f18b24d003ce1baa22'],
 );
 assert.notStrictEqual(unrelatedBinding, reviewedDestinyBinding,
-  'wrong-but-code-shaped source range must fail the formula-specific binding');
+  'wrong-but-code-shaped source range must fail the claim-specific binding');
 
-// Explicit prose claims bind the same reviewed source metadata as a numeric formula.
+// An explicit prose claim binds reviewed source metadata.
 const claimSource = 'Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87';
 const claimLines = [
   '// The engine applies this gated transform.',
@@ -174,7 +152,7 @@ const claimLines = [
   '// ENGINE-CLAIM[exampleClaim]',
   'const result = readEngineRecord();',
 ];
-const claimSites = discoverFormulaSites('claim.js', claimLines.join('\n'));
+const claimSites = discoverEngineClaimSites('claim.js', claimLines.join('\n'));
 const claimComments = readProvenanceComments('claim.js', claimLines);
 assert.deepStrictEqual(discoverEngineClaimSites('port.js', [
   "case 'elite': return 2;",
@@ -182,7 +160,7 @@ assert.deepStrictEqual(discoverEngineClaimSites('port.js', [
   "const label = 'ENGINE-CLAIM[stringContent]';",
   '// See ENGINE-CLAIM[prosePointer].',
 ].join('\n')), [{ id: 'portReadOnlyClaim', kind: 'engine claim', line: 2, file: 'port.js' }],
-'port prose discovers only explicit claim markers, without applying formula rules to switches');
+'prose discovers only explicit claim markers');
 assert.deepStrictEqual(require('./comment_citation_census').SOURCES, commentSources,
   'provenance, census and quotation checks share the source population');
 assert.ok(commentSources.includes('native/attack_calls.c')
@@ -196,20 +174,19 @@ assert.deepStrictEqual(require('./comment_citation_census').parseCommentBlocks('
 assert.deepStrictEqual(claimSites.map(site => site.kind), ['engine claim']);
 const claimAudit = validateBindings(claimSites, claimComments, { exampleClaim: reviewedDestinyBinding });
 assert.strictEqual(claimAudit.claims, 1);
-assert.strictEqual(claimAudit.formulas, 0);
 assert.strictEqual(claimAudit.verified, 1);
 assert.throws(() => validateBindings(claimSites, claimComments, {}),
-  /lacks a formula-specific anchor manifest entry/,
+  /lacks a claim-specific anchor manifest entry/,
   'an engine claim needs its own reviewed source binding');
 assert.throws(() => validateBindings(claimSites, claimComments, { exampleClaim: unrelatedBinding }),
-  /differs from its reviewed formula-specific anchor/,
+  /differs from its reviewed claim-specific anchor/,
   'a wrong-but-resolvable source binding cannot verify a prose claim');
 assert.throws(() => validateBindings(claimSites, [], {}), /has no PROVENANCE comment/,
   'a claim marker without its binding must fail');
-assert.throws(() => validateBindings([], claimComments, {}), /has no formula\/claim site/,
+assert.throws(() => validateBindings([], claimComments, {}), /has no engine claim site/,
   'a binding without its claim marker must fail');
 assert.throws(() => validateBindings(
-  discoverFormulaSites('claim.js', `${claimLines.join('\n')}\n// ENGINE-CLAIM[exampleClaim]`),
+  discoverEngineClaimSites('claim.js', `${claimLines.join('\n')}\n// ENGINE-CLAIM[exampleClaim]`),
   claimComments, {}), /duplicate engine claim site/,
   'two independently editable claims cannot share one binding');
 assert.throws(() => validateBindings(claimSites, [...claimComments, ...claimComments], {}),
@@ -217,7 +194,4 @@ assert.throws(() => validateBindings(claimSites, [...claimComments, ...claimComm
 assert.throws(() => validateBindings(claimSites, [{ ...claimComments[0], line: 25 }], {}),
   /is not adjacent/, 'a distant binding must not cover an unrelated claim');
 
-assert.throws(() => discoverFormulaSites('synthetic.js', "case 'elite': return { atk: 2 };"),
-  /stat-table case needs an adjacent STAT-FORMULA id/);
-
-console.log(`Provenance tooling checks passed; ${result.formulas} formulas and ${result.claims} engine claims.`);
+console.log(`Provenance tooling checks passed; ${result.claims} engine claims.`);

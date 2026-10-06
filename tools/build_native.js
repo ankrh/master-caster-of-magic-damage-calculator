@@ -3,6 +3,8 @@
 // compiler.
 //   node tools/build_native.js            rewrites every product
 //   node tools/build_native.js --check    fails if any checked-in product differs from a rebuild
+// `npm test` neither rebuilds nor checks the products (user, 2026-10-06): a change under native/
+// or to the declarations in Calculator/dos_native.js is followed by a rebuild and its --check.
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js:
 // the input structs, the statuses, the engine constants, the admission's codes, the shared
 // routines' record words and area, the trace's kinds, quantities, routines, sites and attack
@@ -26,18 +28,9 @@ const ZIG_VERSION = '0.17.0';
 const root = path.resolve(__dirname, '..');
 
 // The sampler's shipped variant: JSF32 high-nine-bit dice, binomial alias tables from eight dice.
-// The engine module is built with it; the sampler's instrument builds default to it.
+// The engine module is built with it.
 const SAMPLER_DEFINES = Object.freeze({ RNG: 3, BINOMIAL: 2, BIN_MIN_N: 8 });
 const defineFlags = defines => Object.entries(defines).map(([key, value]) => `-D${key}=${value}`);
-
-// The sampler's standalone instrument build (native/sampler_instrument.c), with its own variant.
-function samplerFlags({ defines = SAMPLER_DEFINES, simd = true, fastMath = false } = {}) {
-  return ['-target', 'wasm32-freestanding', '-O3', '-g0', '-flto',
-    ...(simd ? ['-msimd128'] : ['-fno-vectorize', '-fno-slp-vectorize']), ...(fastMath ? ['-ffast-math'] : []),
-    ...defineFlags(defines),
-    '-nostdlib', '-fno-stack-protector',
-    '-Wl,--no-entry', '-Wl,--export=__heap_base', '-Wl,--export-memory', '-Wl,-z,stack-size=65536'];
-}
 
 // The engine module: one translation unit (native/engine.c), so LTO adds nothing. Built without
 // SIMD: with Zig 0.17.0, -msimd128 slows its sampler and leaves its exact solve unchanged.
@@ -273,5 +266,5 @@ function main() {
   }
 }
 
-module.exports = { ZIG_VERSION, SAMPLER_DEFINES, ENGINE_FLAGS, samplerFlags, compile };
+module.exports = { ZIG_VERSION, SAMPLER_DEFINES, ENGINE_FLAGS, compile };
 if (require.main === module) main();

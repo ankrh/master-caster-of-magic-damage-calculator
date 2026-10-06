@@ -155,8 +155,7 @@ const DOS_NATIVE_ROUTINE_AREA = Object.freeze({ operandWords: 16, traceCap: 1024
 //   `<routine>@mom131:<address>`, is PORT_SITE_<routine>_<address>, numbered in this order
 //   (DOS_NATIVE_TRACE_SITES).
 // - DOS_NATIVE_ATTACK_SLOTS, SLOT_<side>_<call>: BU_AttackTarget's distinct BU_ProcessAttack calls,
-//   in its order, by the calling side and the call the JavaScript port publishes it as
-//   (dosAttackParameters, Calculator/dos_run.js).
+//   in its order, by the calling side and the call the card publishes it as (dosNativeCardClick).
 const DOS_NATIVE_TRACE_KINDS = Object.freeze(['STORE', 'VALUE', 'ENTER', 'LEAVE', 'SLOT']);
 const DOS_NATIVE_TRACE_KIND = Object.freeze(Object.fromEntries(
   DOS_NATIVE_TRACE_KINDS.map((name, code) => [name, code])));
@@ -555,8 +554,17 @@ const DOS_NATIVE_CARD_SLOT_FLAGS = Object.freeze(['made', 'strength', 'poison_ro
   'destruction_fails', 'life_steal_drains', 'immolation']);
 const DOS_NATIVE_CARD_CLICK_FLAGS = Object.freeze(['first_strike', 'haste_a', 'haste_b',
   'counterattacks', 'fear', 'fear_fails', 'haste_ranged_repeat']);
-// The unit types MoM 1.31's summon test names (dosCombatSummonPredicateMatches,
-// Calculator/combat.js), declared to C as SUMMON_PREDICATE_TYPES.
+// The DOS summon predicate (`Battle_Unit_Is_Summoned_Creature`) compares the persistent unit type
+// against five SPELLDAT unit_type words and Demon's literal 169 (131:0x9F0B2..0x9F12C). The 1.31
+// words are 158, 187, 191, 192 and 194; their raw records and extraction are in
+// Reference docs/DOS reconstructed/G06.R.1.evidence.md, *Spell-table words*. A supplied
+// combat-summoned label does not substitute for this type test.
+const DOS_COMBAT_SUMMON_PREDICATE_TYPES = Object.freeze({
+  'mom_1.31': Object.freeze([158, 169, 187, 191, 192, 194]),
+  'mom_cp_1.60.00': Object.freeze([158, 169, 187, 191, 192, 194]),
+  'com_6.08': Object.freeze([153, 169, 187, 191, 192, 194]),
+});
+// MoM 1.31's, declared to C as SUMMON_PREDICATE_TYPES.
 const DOS_NATIVE_SUMMON_TYPES = DOS_COMBAT_SUMMON_PREDICATE_TYPES['mom_1.31'];
 const DOS_NATIVE_CARD_INDEX = (() => {
   const phases = DOS_NATIVE_CARD_PHASES.length;
@@ -599,8 +607,8 @@ const DOS_NATIVE_CARD_RESULT = (() => {
 // tools/build_native.js declares the exit tables to C as enums (ATTACK_EXIT_<name>,
 // SPELL_EXIT_<name>) and each struct of DOS_NATIVE_CLICK_STRUCTS as a typedef, in this order.
 // - DOS_NATIVE_ATTACK_EXITS, DOS_NATIVE_SPELL_EXITS: BU_ProcessAttack's and
-//   Apply_Battle_Unit_Damage_From_Spell's early returns, each with the exit the port names it by,
-//   null for none (Calculator/dos_attack.js).
+//   Apply_Battle_Unit_Damage_From_Spell's early returns (native/attack_calls.c), each with the
+//   exit the card names it by, null for none.
 // - DOS_NATIVE_ATTACK_ROLLS: the resistance rolls a BU_ProcessAttack call can reach, in the order
 //   it makes their Combat_Effective_Resistance queries, each with the list the call publishes it
 //   in; its member is its name in snake case.
@@ -614,12 +622,13 @@ const DOS_NATIVE_CARD_RESULT = (() => {
 //   side: First Strike, Negate First Strike, Haste, Black Sleep and the ranged Haste repeat's
 //   gate); AttackTarget (each side; each slot's call and whether it is made; the Wall of Fire
 //   call; A's Cause Fear check on B).
-const DOS_NATIVE_ATTACK_EXITS = Object.freeze([['NONE', null], ['FIGURES', BU_PA_EXIT_FIGURES],
-  ['FLYING_DEFENDER', BU_PA_EXIT_FLYING_DEFENDER], ['STRENGTH', BU_PA_EXIT_STRENGTH]]
-  .map(Object.freeze));
+const DOS_NATIVE_ATTACK_EXITS = Object.freeze([['NONE', null],
+  ['FIGURES', 'Figs <= 0 (131:0x99A89)'],
+  ['FLYING_DEFENDER', 'a flying defender out of reach (131:0x99D2F)'],
+  ['STRENGTH', 'attack strength 0 (131:0x99ED4)']].map(Object.freeze));
 const DOS_NATIVE_SPELL_EXITS = Object.freeze([['NONE', null],
-  ['RIGHTEOUSNESS', DOS_SPELL_EXIT_RIGHTEOUSNESS], ['MAGIC_IMMUNITY', DOS_SPELL_EXIT_MAGIC_IMMUNITY]]
-  .map(Object.freeze));
+  ['RIGHTEOUSNESS', 'Righteousness against a Chaos or Death spell (131:0x870FE)'],
+  ['MAGIC_IMMUNITY', 'Magic Immunity (131:0x87113)']].map(Object.freeze));
 const DOS_NATIVE_ATTACK_EXIT = Object.freeze(Object.fromEntries(
   DOS_NATIVE_ATTACK_EXITS.map(([name], code) => [name, code])));
 const DOS_NATIVE_ATTACK_ROLLS = Object.freeze([['stoningGaze', 'gazeKills'],
@@ -754,7 +763,7 @@ function dosNativeCardFlags(card) {
 
 // The rider rows of card result record `j`'s strikes by side `source` (0 for A), in the page's
 // order (DOS_NATIVE_CARD_RIDERS): each placed rider's histogram, under the target for damage and
-// under the striking side for Life Steal's healing (phaseRiderRows, Calculator/combat_state.js).
+// under the striking side for Life Steal's healing.
 function dosNativeCardRiderRows(card, j, source) {
   const { CARD_DIST_RIDER, CARD_RIDER_TARGETS } = DOS_NATIVE_CARD_INDEX;
   const present = card.rider_present[2 * j + source];
@@ -847,8 +856,8 @@ function dosNativeChainRecord(quantity, realm, chain) {
   return { quantity, realm, chain };
 }
 
-// A Fireball call (SpellCall) on battle unit `target`, in the shape the port publishes
-// Apply_Battle_Unit_Damage_From_Spell's (Calculator/dos_attack.js), with the defense chain
+// A Fireball call (SpellCall) on battle unit `target`, as the card publishes
+// Apply_Battle_Unit_Damage_From_Spell's, with the defense chain
 // `chain` of the call's Battle_Unit_Defense_Special, which an early return makes none of. Null
 // for a call not made.
 function dosNativeSpellCall(spell, target, chain) {
@@ -874,7 +883,7 @@ function dosNativeSpellCall(spell, target, chain) {
     defenseChain: dosNativeChainRecord('defense', null, chain) };
 }
 
-// A resistance roll (ResistanceRoll) with its chain, `chain`, as the port publishes it.
+// A resistance roll (ResistanceRoll) with its chain, `chain`, as the card publishes it.
 function dosNativeRoll(roll, chain) {
   const realm = DOS_REALM_NAMES[roll.magic_realm];
   if (realm === undefined) throw new Error(`Native card click: realm ${roll.magic_realm}.`);
@@ -887,9 +896,8 @@ function dosNativeRoll(roll, chain) {
     chain: dosNativeChainRecord('resistance', realm, chain) };
 }
 
-// One BU_ProcessAttack call (AttackCall) on battle unit `target`, in the shape the port publishes
-// it (BU_ProcessAttack, Calculator/dos_attack.js; dosAttackCall, Calculator/dos_run.js), with its
-// chains `chains` (dosNativeClickChains): the defense chain on the call, each reached roll's
+// One BU_ProcessAttack call (AttackCall) on battle unit `target`, as the card publishes it, with
+// its chains `chains` (dosNativeClickChains): the defense chain on the call, each reached roll's
 // resistance chain, paired in query order, on the roll, and the Immolation call's own. An early
 // return states what the routine made before it.
 function dosNativeAttackCall(c, target, chains) {
@@ -948,9 +956,8 @@ function dosNativeAttackCall(c, target, chains) {
 
 // The card click of the prepared units `a` and `b`, decoded from the card result `card` (its
 // AttackTarget), the cell result's admission `admission`, whether the pair was refused, and the
-// trace's chains (dosNativeClickChains), into each side's half of what the port publishes for
-// combat resolution (`dos`, dosCombatUnitViews, Calculator/dos_run.js): the calls the side makes
-// by slot name, its Cause Fear check, BU_AttackTarget's tests on it, its record at the click and
+// trace's chains (dosNativeClickChains), into each side's half of the click the card publishes
+// (`result.click`): the calls the side makes by slot name, its Cause Fear check, BU_AttackTarget's tests on it, its record at the click and
 // its healing source, and on A the refusal, the exchange and the Wall of Fire call. MoM 1.31's
 // BU_AttackTarget calls BU_CauseFear with A as the source alone, so B has no Cause Fear check.
 function dosNativeCardClick(card, admission, refused, chains, a, b) {
@@ -997,7 +1004,7 @@ function dosNativeCardClick(card, admission, refused, chains, a, b) {
 }
 
 // The hover chains of the riders side `source`'s strikes place in a card row of kind `kind`, by
-// rider key, as resolveCombat attaches them (rowRiderChains, Calculator/combat_phases.js): each
+// rider key: each
 // roll's resistance chain on its rider, Life Steal's on its healing too; on the base-roll slot
 // a gaze's Death kill chain and the call's defense chain, which an automatic-damage call, or a
 // gaze that makes no conventional roll, does not consult; a gaze's Stoning kill chain on its
@@ -1031,7 +1038,8 @@ function dosNativeRowChains(kind, source, click) {
       else base.push(kill.chain);
     }
     // A gaze consults Defense where it has a conventional strength and its target is not
-    // asleep (gazeConsultsDefense, Calculator/combat_special_attacks.js).
+    // asleep: Black Sleep makes its damage automatic (131:0x99EBD), and Multiple Gaze's is
+    // automatic already.
     consults = delivers(call) && call.attack_ranged_type !== RAT_MULTIPLE_GAZE
       && call.attack_strength > 0 && !other.blackSleep;
   }
@@ -1050,6 +1058,13 @@ function dosNativeRidersWithChains(rows, kind, source, click) {
   return rows.map(row => chains[row.key] && chains[row.key].length
     ? { ...row, chains: chains[row.key], chainSubject: subject } : row);
 }
+
+// The post-combat category distributions each side's result publishes (`aPostCombatCategoryDists`,
+// `bPostCombatCategoryDists`), by key, with the card metric each is read from
+// (DOS_NATIVE_CARD_METRICS).
+const COMBAT_CATEGORY_METRICS = Object.freeze({ regularDamage: 'regular', undeadDamage: 'undead',
+  irreversibleDamage: 'irreversible', extraHits: 'extra_hits', healedDamage: 'healed' });
+const COMBAT_CATEGORY_KEYS = Object.freeze(Object.keys(COMBAT_CATEGORY_METRICS));
 
 // The card click of the prepared units `a` and `b` resolved by the engine module, decoded into
 // what the page renders: the refusal, the totals, each side's probability of having no figure
@@ -1095,16 +1110,15 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   const [aRemHP, bRemHP] = cell.caps();
   const click = dosNativeCardClick(card, cell.admission(), pair === PAIR.REFUSED,
     dosNativeClickChains(dosNativeTrace(wasm)), a, b);
-  // remainingUnitState (Calculator/combat_phases.js) of each side's click record.
+  // Each side's living figures at the click: Max_Figures less the figures its damage removes.
   const alive = side => Math.max(0,
     card.figures[side] - Math.floor(card.damage[side] / card.hits[side]));
   const stateMean = side => ({ irreversibleDamage: expectedDamage(metric(side, 'irreversible')),
     undeadDamage: expectedDamage(metric(side, 'undead')),
     regularDamage: expectedDamage(metric(side, 'regular')),
     extraHits: expectedDamage(metric(side, 'extra_hits')) });
-  const categoryDists = side => ({ regularDamage: metric(side, 'regular'),
-    undeadDamage: metric(side, 'undead'), irreversibleDamage: metric(side, 'irreversible'),
-    extraHits: metric(side, 'extra_hits'), healedDamage: metric(side, 'healed') });
+  const categoryDists = side => Object.fromEntries(Object.entries(COMBAT_CATEGORY_METRICS)
+    .map(([key, name]) => [key, metric(side, name)]));
   const common = {
     aLifeStealExpected: expectedDamage(metric(0, 'healed')),
     aLifeStealRawExpected: expectedDamage(metric(0, 'raw_drain')),
@@ -1419,9 +1433,8 @@ function dosRoutineReplay(call, bu) {
 // resistance chain of each Combat_Effective_Resistance query in query order, and the defense chain
 // of its Immolation spell call; the defense chain of the Wall of Fire call; and the resistance
 // chain of the attacker's Cause Fear check. A call that returns before a figure has no chain for
-// it. The chains have the shape the JavaScript port publishes (dosValueChain,
-// Calculator/dos_run.js). The trace replays on a routine stack of its own from call serial 0, as
-// BU_AttackTarget's port runs (dosFinishClick).
+// it. The chains have the stat chains' shape (dosValueChain, Calculator/dos_run.js). The trace
+// replays on a routine stack of its own from call serial 0.
 function dosNativeClickChains(entries) {
   const KIND = DOS_NATIVE_TRACE_KIND;
   const groups = [];

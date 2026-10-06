@@ -1872,12 +1872,10 @@ and at `0x99EF6` decrements the *local* `[bp-0x1e]` copy of `defender_toblock` â
 melee to-hit penalty re-reads the struct field instead, so Eldritch Weapon affects the defense
 roll only.
 
-The calculator models this correctly, as a flat âˆ’10% per carrier in
-`applyPairToHitModifiers` (`combat_phases.js`) gated to `mom_1.31`, floored at 10%. The floor is right:
-`CMB_AttackRoll`'s `|| die_roll == 10` clause guarantees a 10% hit chance regardless of how
-negative the to-hit goes. Note the implementation encodes the *symptom* per named ability
-rather than the *mechanism*; that is equivalent only because Lucky and Prayer are the sole
-To Block sources in 1.31, so adding any new one would need this revisited.
+The calculator ports the mechanism: `BU_ProcessAttack`'s melee arm takes the defender's To Block
+off the To Hit (`native/attack_calls.c`), and `CMB_AttackRoll`'s `|| die_roll == 10` clause
+guarantees a 10% hit chance regardless of how negative the to-hit goes (`hit_words`,
+`native/plan.c`).
 
 ### Blur
 
@@ -1939,9 +1937,9 @@ still `Random(10)`, the success sentinel merely moved from `==10` to `==1`.
 So CoM 1's rate is 20%, Invisibility alone grants the same 20%, the two together cap at 30%
 (`mov cx, 0x1E`), and no equivalent invisibility branch exists in either MoM build.
 
-The calculator's `blurSurvivingDist` (`engine.js`) is exactly the 1.31 loop's distribution; the
-MoM 1.31 port reads whether Blur applies off the ported attack call (`BU_ProcessAttack`,
-`dos_attack.js`).
+The calculator's Blur distribution (`attack_build`, `native/frontier_steps.c`) is exactly the 1.31
+loop's; the MoM 1.31 port reads whether Blur applies off the ported attack call (`BU_ProcessAttack`,
+`native/attack_calls.c`).
 
 The entire block and its surrounding attack/defence ordering are reconstructed in R6.2c. Full
 evidence: `DOS reconstructed/R6.2c.evidence.md`.

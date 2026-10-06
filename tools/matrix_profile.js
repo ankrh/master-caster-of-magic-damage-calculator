@@ -7,7 +7,8 @@
 // Timeout coverage is the last completed-batch snapshot (sent at most every 500 ms and at completion).
 // No assertions or game expectations. Runtime wrappers collect timing without changing calculation inputs.
 // MATRIX_PROFILE_CPU=1 additionally saves a Chrome main-thread CPU profile in the temp directory.
-// MATRIX_PROFILE_CELLS=1 retains every cell's query/resolve timings, including unsupported queries.
+// MATRIX_PROFILE_CELLS=1 retains the native pair, solve and sample timings of every prepared cell.
+// MATRIX_PROFILE_SUBCALLS=1 also times the worker's preparation subroutines.
 // MATRIX_PROFILE_VALUES=1 retains every cell's ratio, reason, note and sampled flag for parity checks.
 // MATRIX_PROFILE_STATIC_DISPLAY=1 renders once after calculation, without live cell or progress updates.
 // MATRIX_PROFILE_DEADLINE_MS overrides the matrix deadline; "exact" disables the fallback.
@@ -39,21 +40,23 @@ const deadline = process.env.MATRIX_PROFILE_DEADLINE_MS;
 if (deadline !== undefined && deadline !== 'exact' && (!Number.isFinite(Number(deadline)) || Number(deadline) < 0)) throw Error('Invalid deadline');
 if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid MATRIX_PROFILE_TIMEOUT_MS');
 
-// The served matrix worker handler, timing the native pair and solve calls into the worker's
-// `stats` (declared by the profiled worker source) and recording the cell in flight.
+// The served matrix worker handler, timing the native pair, solve and sample calls into the
+// worker's `stats` (declared by the profiled worker source) and recording the cell in flight. The
+// pair call is the cell's query: the click's admission and the plan.
 function profiledWorkerHandler(text) {
   const patch = (source, target, replacement) => {
     if (source.split(target).length !== 2) throw new Error(`Profile patch target not found once: ${target}`);
     return source.replace(target, replacement);
   };
-  return patch(patch(text, 'if (instance) matrixWasm = instance.instance.exports;',
-    `if (instance) { matrixWasm = {...instance.instance.exports};
+  return patch(patch(text, 'matrixWasm = dosEngineAdopt(message.engine);',
+    `{ matrixWasm = {...dosEngineAdopt(message.engine)};
           const sampleCell=dosNativeCellResultReader(matrixWasm);
           for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve'],
               ['native_plan_sample','nativeSample']]){
             const value=matrixWasm[key];matrixWasm[key]=(...args)=>{
               const t=performance.now(),result=value(...args),ms=performance.now()-t;
               stats[name+'Ms']+=ms;stats[name+'Calls']++;
+              if(name==='nativePair'){stats.queryMs+=ms;stats.queries++;}
               if(name==='nativePair' && ${retainCells}) stats.cellTimings.push({
                 cell:stats.currentCell,queryMs:ms,resolveMs:null,supported:result===0});
               if(name==='nativeSample' && ${retainCells}) Object.assign(
@@ -140,7 +143,7 @@ async function main() {
           return filterMeleeMatrixIndexes(rows.map((_,i)=>i), rows, prefilter.toLowerCase().split(',')).map(i=>rows[i]);
         };
       }
-      for (const name of ['dosTranslatePreparation', 'dosPrepareUnit', 'dosPreparedTransport', 'dosMatchPreparedUnits', 'dosCombatUnitViews', 'mom131CellLifeStealHeal']) {
+      for (const name of ['dosTranslatePreparation', 'dosPrepareUnit', 'dosPreparedTransport']) {
         const original = window[name];
         window[name] = function(...args) {
           const start = performance.now();
@@ -181,9 +184,10 @@ async function main() {
             wasmAllocations:0,wasmMemoryGrows:0,
             nativePairMs:0,nativePairCalls:0,nativeSolveMs:0,nativeSolveCalls:0,
             nativeSampleMs:0,nativeSampleCalls:0,
-            unsupportedCells:0,refusedCells:0,subcalls:{},top:[],cellTimings:[]});
-          if (${profileSubcalls}) for(const name of ['dosCopyPreparedValue','dosFinishClick','dosCombatUnitViews',
-            'dosOpenSquarePair','dosPreparedRequestOutcomes','dosMatchPreparedUnits']){
+            subcalls:{},top:[],cellTimings:[]});
+          if (${profileSubcalls}) for(const name of ['dosTranslatePreparation','dosPrepareNativeUnit',
+            'dosStatChains','dosFreezePrepared','dosPreparedTransport','dosRestorePreparedTransport',
+            'dosNativeTransport']){
             const original=self[name];
             let depth=0;
             self[name]=function(...args){
@@ -199,23 +203,6 @@ async function main() {
               }
             };
           }
-          const originalQuery = portResolvePrepared;
-          portResolvePrepared = function(pair,options) {
-            const t = performance.now();
-            const result = originalQuery(pair,options);
-            const ms = performance.now()-t;
-            stats.queryMs += ms; stats.queries++;
-            if (!result.supported) stats.unsupportedCells++;
-            else if (result.a?.dos?.refusal) stats.refusedCells++;
-            if (${retainCells}) {
-              const last=stats.cellTimings[stats.cellTimings.length-1];
-              if(last?.cell===stats.currentCell) Object.assign(last,{jsQueryMs:ms,
-                supported:result.supported});
-              else stats.cellTimings.push({cell:stats.currentCell,queryMs:ms,
-                resolveMs:null,supported:result.supported});
-            }
-            return result;
-          };
           // The worker instantiates the module the page compiled (dosEngineInstance).
           const originalInstance=dosEngineInstance;
           dosEngineInstance=function(module){
@@ -245,6 +232,10 @@ async function main() {
           this.addEventListener('message', e => {
             const p = window.profile; if (!p || !e.data.profile) return;
             const s = e.data.profile;
+            for(const [name,entry] of Object.entries(s.subcalls)){
+              const target=p.workerSubcalls[name] ||= {calls:0,ms:0};
+              target.calls+=entry.calls;target.ms+=entry.ms;
+            }
             const w = p.workerBreakdown[this.profileIndex] ||= {index:this.profileIndex,
               queryMs:0,exactSuccessMs:0,exactAbortedMs:0,sampleMs:0,
               exactCells:0,abortedCells:0,sampledCells:0,completedCells:0,
@@ -290,10 +281,6 @@ async function main() {
             p.wasmMemoryGrows+=s.wasmMemoryGrows;
             for(const key of ['nativePairMs','nativePairCalls','nativeSolveMs','nativeSolveCalls',
               'nativeSampleMs','nativeSampleCalls'])p[key]+=s[key];
-            for(const [name,entry] of Object.entries(s.subcalls)){
-              const target=p.workerSubcalls[name] ||= {calls:0,ms:0};
-              target.calls+=entry.calls;target.ms+=entry.ms;
-            }
             if (retainCells) p.cellTimings.push(...s.cellTimings);
             p.workerResolveMs += s.exactSuccessMs+s.exactAbortedMs+s.exactUnsupportedMs;
             p.workerCells += s.exactSuccessCells+s.exactAbortedCells+s.exactUnsupportedCells;

@@ -16,9 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Category: other. |
-| 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Needs F658. Category: other. |
-| 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F658. Category: other. |
+| 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
+| 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -26,10 +25,10 @@ functioning 1.31 calculator.
 | 16 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. Deferred until the user starts those versions. |
 | 17 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. Deferred until the user starts those versions. |
 | 18 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448, F449, F450. Category: faithfulness. |
-| 19 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452, F451 and F658. Category: faithfulness. |
+| 19 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F451. Category: faithfulness. |
 | 20 | **F454** | CP 1.60 requests, including the 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
 | 21 | **F455** | CoM 1 stat side, including the CoM-only routines. Needs F452. Category: faithfulness. |
-| 22 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455, F451 and F658. Category: faithfulness. |
+| 22 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455 and F451. Category: faithfulness. |
 | 23 | **F457** | CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows; decide where Guardian Spirit's node path belongs. Needs F456. Category: faithfulness. |
 | 24 | **C07.d.D** | CP 1.60 and CoM 1 Immolation casts, native carriers and damage consumers, within F454 and F457. The 1.31 half is complete; the old cast/chain migration machinery is retired. Category: faithfulness. |
 | 25 | **F330** | CP 1.60 and CoM 1 Vertigo admission, resistance and continuation, within F454 and F457. The 1.31 half is complete. Category: faithfulness. |
@@ -53,11 +52,11 @@ functioning 1.31 calculator.
 | 43 | **F415** | Modern city-build rule from `races.ini`, `buildings.ini` and `UNITS.INI` in the modern translator. Needs F460. Category: faithfulness. |
 | 44 | **F461** | `RecalculateUnits` and its compiled callees on CoM2. Needs F460. Category: faithfulness. |
 | 45 | **F462** | CoM2 base `.CAS` labels at `RecalculateUnits`' `RunScript` sites. Needs F461. Category: faithfulness. |
-| 46 | **F463** | CoM2 click, attack calls and resolution (`ApplyAttack`, `PerformAttacks` and their helpers) in native code. Needs F462 and F658. Category: faithfulness. |
+| 46 | **F463** | CoM2 click, attack calls and resolution (`ApplyAttack`, `PerformAttacks` and their helpers) in native code. Needs F462. Category: faithfulness. |
 | 47 | **F464** | CoM2 requests through `ValidUnitSpellTarget`, `CombatSpellEffect` and the overland store, with the absorbed CoM2 rows. Needs F463. Category: faithfulness. |
 | 48 | **F465** | Warlord INI data and script labels on the stat side. Needs F462. Category: faithfulness. |
 | 49 | **F466** | Warlord requests with the absorbed Warlord rows; `wallOfFireBoost` goes. Needs F465, F463. Category: faithfulness. |
-| 50 | **F467** | Warlord click, attack calls and resolution in native code. Needs F466 and F658. Category: faithfulness. |
+| 50 | **F467** | Warlord click, attack calls and resolution in native code. Needs F466. Category: faithfulness. |
 | 51 | **C13.a** | Base CoM2 Discipline group-15 cast, native carrier and continuation. Category: faithfulness. Split out of C13. |
 | 52 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Category: faithfulness. Split out of C13. |
 | 53 | **C13.c** | Warlord Conjuring Pact admission, combat source, Creature Binding branch and continuation. Category: faithfulness. Split out of C13. |
@@ -151,52 +150,20 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 
 ### F647 — Probability-pruning measurement
 
-Approved 2026-10-06 by the user in conversation. *Category: other. Needs F658.* An instrument, changing no
+Approved 2026-10-06 by the user in conversation. *Category: other.* An instrument, changing no
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
 ### F630 — Final correctness and performance acceptance
 
-*Category: other. Needs F658.* Validate the complete supported MoM 1.31 workload against
+*Category: other.* Validate the complete supported MoM 1.31 workload against
 the reference solver and authoritative cases, using existing suites and fixtures under
 TESTS.md. Run repeated full matrices against the target above, retaining input/source
 identities and reporting variation, startup and exact/sample coverage. If the target is
 missed, identify and address the measured remaining bottleneck; do not declare completion
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
-
-## Native-only combat port (F654–F658)
-
-Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
-attack-call and resolution port, for the card as well as the matrix; preparation stays in
-JavaScript. The JavaScript port is the oracle until F658 deletes it; every native refactor keeps
-the default (core) run of `tools/matrix_native_digest.js` identical; the full `--sweep` runs only
-with the user's approval (user, 2026-10-06). Rows run serially
-(one checked-in module).
-
-Decided (user, 2026-10-06):
-- `npm test` has no guard against a stale checked-in module.
-- The modern versions' native port is not assumed to reuse the DOS port (F463).
-- Routines preparation shares with the click (`Range_To_Battle_Unit`, the city-wall predicates,
-  `Combat_Effective_Resistance`, `Battle_Unit_Heal`, `BU_ApplyDamage`) live only in C: preparation
-  precomputes per-unit values and calls exported C record kernels.
-- The page loads the module from a base64 `<script>` build product (`fetch` fails under
-  `file://`), compiles it once at startup and hands the compiled module to the matrix worker.
-- F647 and F630 run after F658, on the native port.
-- The module root becomes `native/engine.c`, delivered as the one script product
-  `Calculator/dos_engine.wasm.js`.
-- The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
-- The sampler keeps its own copies of the record-update arithmetic (`native/sampler.c` `alive`,
-  `remaining`, `heal`) instead of calling the shared routines.
-
-#### F658 — Delete the JavaScript combat port
-
-*Category: other. Needs the user's merge of their proposals.* Delete the
-JavaScript click, attack-call and resolution port, its scaffolds and the instruments whose subject
-is gone; withdraw the duplicate-port, matrix-native-parity and `resolution_steps` proposals. Done:
-`npm test` and the active UI suites green, no reference to deleted symbols, card digest equal to
-F656's baseline (recorded after its presentation fixes).
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
@@ -241,12 +208,12 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F452 — CP 1.60 stat side
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Give the ported routines their `CP160` branches on the modelled path, following `Reference docs/DOS reconstructed/unitcalc.c` and `combat.c`. Include the relocated Holy Weapon tail in `BU_Apply_Specials`. Add the per-build constant aliases to `dos_records.js` from those reconstructions' constant tables, and a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight its dice to match. Needs F448, F449, F450.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Give the ported routines their `CP160` branches on the modelled path, following `Reference docs/DOS reconstructed/unitcalc.c` and `combat.c`. Include the relocated Holy Weapon tail in `BU_Apply_Specials`. Add the per-build constant aliases to `dos_records.js` from those reconstructions' constant tables, and a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`, `Calculator/engine.js`; `random10_words`, `native/plan.c`) and weight its dice to match. Needs F448, F449, F450.
 Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
 
 ## F453 — CP 1.60 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with F451's instrument. Needs F452, F451 and F658.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with F451's instrument. Needs F452 and F451.
 Also (user, 2026-09-30, from F490): sweep the CP 1.60 fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`, `applyPairToHitModifiers`).
 
 ## F454 — CP 1.60 requests
@@ -262,7 +229,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F456 — CoM 1 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F453 for CoM 1. Check with F451's instrument. Needs F455, F451 and F658.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F453 for CoM 1. Check with F451's instrument. Needs F455 and F451.
 Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`, `applyPairToHitModifiers`).
 
 ## F457 — CoM 1 requests
@@ -285,7 +252,7 @@ Approved 2026-09-28 by the user in conversation. Category: **binary reconstructi
 
 ## F460 — modern records and translator
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Implement the modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables (`Reference docs/CoM2 data tables.md`), a modern translator and a CoM2 support table admitting a plain-unit click. Use `modern_*.js` files for the compiled routines shared by CoM2 and Warlord, whose common executable is identified in `Reference docs/Caster binary/README.md`; their INI data and scripts remain version-specific as CLAUDE.md's *Architecture* requires. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight the modern dice to match. Needs F459.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Implement the modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables (`Reference docs/CoM2 data tables.md`), a modern translator and a CoM2 support table admitting a plain-unit click. Use `modern_*.js` files for the compiled routines shared by CoM2 and Warlord, whose common executable is identified in `Reference docs/Caster binary/README.md`; their INI data and scripts remain version-specific as CLAUDE.md's *Architecture* requires. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`MOM131_RANDOM_WORDS`, `Calculator/engine.js`; `random10_words`, `native/plan.c`) and weight the modern dice to match. Needs F459.
 
 ## F415 — modern city-build rule
 
@@ -306,7 +273,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F463 — CoM2 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CoM2's click, attack calls and resolution (`ApplyAttack`, `PerformAttacks` and their helpers, `Reference docs/Caster binary/Combat.*.pas`) are ported in native code, not JavaScript. Whether they share the DOS port's plan, solver or output code or stand as a parallel implementation is decided when the port starts, by which is more elegant; neither is assumed. The modern gaze rider exclusion has one home there (formerly F153). Needs F462 and F658.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CoM2's click, attack calls and resolution (`ApplyAttack`, `PerformAttacks` and their helpers, `Reference docs/Caster binary/Combat.*.pas`) are ported in native code, not JavaScript. Whether they share the DOS port's plan, solver or output code or stand as a parallel implementation is decided when the port starts, by which is more elegant; neither is assumed. The modern gaze rider exclusion has one home there (formerly F153). Needs F462.
 
 ## F464 — CoM2 requests
 
@@ -324,7 +291,7 @@ Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on Warlord 
 
 ## F467 — Warlord combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F463 for Warlord. Needs F466 and F658. Re-scoped 2026-09-30 by the user: the step runner is already gone (F501).
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F463 for Warlord. Needs F466. Re-scoped 2026-09-30 by the user: the step runner is already gone (F501).
 
 ## F330 — DOS Vertigo admission, resistance and continuation fidelity
 

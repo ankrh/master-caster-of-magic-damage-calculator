@@ -1,7 +1,8 @@
 // Shared routines: the engine routines unit preparation shares with the click, implemented once,
-// here. The click's layers call them on the transported records; the JavaScript port calls them
-// through the routine exports at the end of this file, which the routines of the same names in
-// Calculator/dos_attack.js wrap, so preparation and the click execute the same statements.
+// here. The click's layers call them on the transported records; unit preparation calls
+// Combat_Effective_Resistance, Battle_Unit_Heal and BU_ApplyDamage through the routine exports at
+// the end of this file, which the routines of the same names in Calculator/dos_attack.js wrap, so
+// preparation and the click execute the same statements.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The signed word a 16-bit store or local leaves.
@@ -207,7 +208,7 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
 
 // --- The routine exports ---
 //
-// The JavaScript port calls the routines above through these (dosRoutineCall,
+// Unit preparation calls the routines above through these (dosRoutineCall,
 // Calculator/dos_native.js). It packs a battle record and an operand into the routine area,
 // calls, and reads back the record the routine left and its trace, which it replays on its own
 // engine record. A record routine returns its SolveStatus, with SOLVE_CAPACITY where its trace

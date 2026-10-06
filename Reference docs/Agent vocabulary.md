@@ -70,8 +70,9 @@ the sequence and its own trace entry (`CLAUDE.md`, *Architecture*).
 
 ### run
 
-**1. One click.** `dos_run.js`: load, requests, and the records each side publishes. Attacker and
-defender are computed in the same run.
+**1. One click.** Each side's preparation (`dos_run.js`: load, requests and the records it
+publishes) and the native card's click (`dosNativeCard`, `dos_native.js`). Attacker and defender
+are computed in the same run.
 
 **2. A process invocation** — "fail a run", "re-run the sweep". The sense in *gate* (2).
 

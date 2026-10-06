@@ -1,7 +1,7 @@
 // --- The card's phase labels ---
-// The names the card gives its phase rows and their attacks, built from the flags the click
-// publishes: the JavaScript port's (resolveCombat, Calculator/combat.js) and the engine module's
-// (dosNativeCardResolve, Calculator/dos_native.js). Presentation only: no number is computed here.
+// The names the card gives its phase rows and their attacks, built from the flags the engine
+// module's click publishes (dosNativeCardResolve, Calculator/dos_native.js). Presentation only:
+// no number is computed here.
 
 // --- Attack names ---
 // The name of the ordinary attack roll a phase makes. `melee` is the base-roll slot in every

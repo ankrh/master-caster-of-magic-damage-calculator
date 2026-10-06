@@ -55,7 +55,8 @@
 //     1.31 roster's three Caster rows carry (Efreet and Djinn; Arch Angel carries `USA_CASTER_40`).
 //     The card has one control where the engine has two bits. Which bit a unit carries moves only
 //     its `mana_max` (UC:2387-2392) and the `mana` copied from it, which the one ported read,
-//     the Haste ranged repeat's `mana > 6` (`dosHasteRangedRepeat`), passes at either;
+//     the Haste ranged repeat's `mana > 6` (`haste_ranged_repeat`, native/attack_calls.c),
+//     passes at either;
 //   - fixed city settings determine the preparation city's records (CLAUDE.md, *Rulings*).
 //     Preparation uses grid word 1, selecting none of the terrain tests. Matchup admission
 //     reads either roster's Sailing bit separately; its water grid word is 0, labelled Ocean
@@ -78,20 +79,20 @@
 //     `0xD8FC8` rather than case 3 (131:0xD8AA4, 0xD8B07). The two cases write `walled` and
 //     `walls[]` alike (F413) and differ only in stores the port does not make (F426), so no
 //     ported read depends on which. Damaged walls are the twelve outer `walls[]` words 2, Wall
-//     Crusher's damage (CLAUDE.md, *Rulings*), which `dosFinishClick` states after the combat start
-//     leaves them 1;
+//     Crusher's damage (CLAUDE.md, *Rulings*), which the native click's admission states after
+//     the combat start leaves them 1 (native/click_admission.c);
 //   - positions (CLAUDE.md, *Rulings*): with no city, the attacker stands at (0, 0) and the
 //     defender `distance` squares along x where it fits, or y for distance 21, outside the city's
 //     4x4 (cgx 5..8, cgy 10..13). A distance beyond the grid's extent is refused. In a
 //     city each unit stands on a square of the kind its card's City position names: outside the
 //     4x4, one of its twelve outer squares, or one of its inner four. The pairs of such squares
 //     at the click's distance are taken in row order over the combat grid, the defender's square
-//     first and then the attacker's (`dosCitySquarePairs`), and the two stand on the first pair
-//     on which the engine's click handler reaches its `BU_AttackTarget` call, or on the first
-//     pair when none does (`dosFinishClick`, `dos_run.js`). The handler's wall test exempts the
+//     first and then the attacker's, and the two stand on the first pair on which the engine's
+//     click handler reaches its `BU_AttackTarget` call, or on the first pair when none does
+//     (native/click_admission.c). The handler's wall test exempts the
 //     gate (8,12) (`BU_Can_Melee_Across_City_Wall`, 131:0x87DC5), so a melee from outside on a
 //     defender on a wall square is made there. Where no pair exists, the click is refused and
-//     deals no damage to either side (`dos_run.js`). The engine's own placement (`0x87823`,
+//     deals no damage to either side. The engine's own placement (`0x87823`,
 //     which reads battlefield `+0x14F2`, 131:0x87A24) is not ported. The attacker's target
 //     square is the defender's: the click is on the defender;
 //   - the builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record, and
@@ -360,91 +361,10 @@ function dosRangedTypeToken(rangedType) {
   throw new Error(`dosRangedTypeToken: ranged_type ${rangedType} has no card token.`);
 }
 
-// The pairs of squares of a city combat (conventions above): `{ a, b }`, in row order over the
-// combat grid of the defender's square and then of the attacker's, of the kinds the cards' City
-// positions name, whose `Range_To_Battle_Unit` distance is the click's.
+// The City positions' kinds, as the refusal of a city combat with no pair of squares of those
+// kinds at the click's distance names them (`dosNativeRefusalView`, `dos_native.js`).
 const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
   wall: 'on a wall square', inner: 'on an inner square' });
-
-function dosCitySquareKind(cgx, cgy) {
-  if (cgx < CITY_WALL_BOX_CGX_FIRST || cgx > CITY_WALL_BOX_CGX_LAST
-      || cgy < CITY_WALL_BOX_CGY_FIRST || cgy > CITY_WALL_BOX_CGY_LAST) return 'outside';
-  if ((cgx === WALL_PATCH_X_FIRST || cgx === WALL_PATCH_X_LAST)
-      && (cgy === WALL_PATCH_Y_FIRST || cgy === WALL_PATCH_Y_LAST)) return 'inner';
-  return 'wall';
-}
-
-// Rectangles partition the categories read by the native wall-box, wall-cell and gate
-// tests (combat.c, F413/F442). A Chebyshev-distance shell has four axis-aligned faces;
-// intersecting each face with two rectangles supplies its first row-ordered witness.
-// No combat-grid square pairs are enumerated.
-function dosCityPositionRegions(kind) {
-  const x0 = CITY_WALL_BOX_CGX_FIRST, x1 = CITY_WALL_BOX_CGX_LAST;
-  const y0 = CITY_WALL_BOX_CGY_FIRST, y1 = CITY_WALL_BOX_CGY_LAST;
-  if (kind === 'outside') return [[0, 0, COMBAT_GRID_WIDTH - 1, y0 - 1],
-    [0, y0, x0 - 1, y1], [x1 + 1, y0, COMBAT_GRID_WIDTH - 1, y1],
-    [0, y1 + 1, COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1]];
-  if (kind === 'inner') return [[x0 + 1, y0 + 1, x1 - 1, y1 - 1]];
-  if (kind !== 'wall') throw new Error(`Unknown city position ${kind}.`);
-  const regions = [];
-  const gx = CITY_GATE_CGX, gy = CITY_GATE_CGY;
-  for (const r of [[x0, y0, x1, y0], [x0, y1, x1, y1],
-    [x0, y0 + 1, x0, y1 - 1], [x1, y0 + 1, x1, y1 - 1]]) {
-    if (gx < r[0] || gx > r[2] || gy < r[1] || gy > r[3]) regions.push(r);
-    else {
-      regions.push([gx, gy, gx, gy]);
-      for (const part of [[r[0], r[1], r[2], gy - 1], [r[0], gy + 1, r[2], r[3]],
-        [r[0], gy, gx - 1, gy], [gx + 1, gy, r[2], gy]]) {
-        if (part[0] <= part[2] && part[1] <= part[3]) regions.push(part);
-      }
-    }
-  }
-  return regions;
-}
-
-function dosPositionPairOrder(p, q) {
-  return p.b[1] - q.b[1] || p.b[0] - q.b[0] || p.a[1] - q.a[1] || p.a[0] - q.a[0];
-}
-
-function dosRectangleDistancePair(a, b, distance) {
-  const axis = (amin, amax, bmin, bmax, delta) => {
-    if (delta !== null) {
-      const bv = Math.max(bmin, amin - delta);
-      return bv <= Math.min(bmax, amax - delta) ? [bv + delta, bv] : null;
-    }
-    const bv = Math.max(bmin, amin - distance);
-    if (bv > Math.min(bmax, amax + distance)) return null;
-    return [Math.max(amin, bv - distance), bv];
-  };
-  const pairs = [];
-  for (const [dx, dy] of [[distance, null], [-distance, null],
-    [null, distance], [null, -distance]]) {
-    const x = axis(a[0], a[2], b[0], b[2], dx);
-    const y = axis(a[1], a[3], b[1], b[3], dy);
-    if (x && y) pairs.push({ a: [x[0], y[0]], b: [x[1], y[1]] });
-  }
-  return pairs.sort(dosPositionPairOrder)[0] || null;
-}
-
-function* dosCitySquarePairs(attackerPosition, defenderPosition, distance) {
-  const pairs = [];
-  for (const a of dosCityPositionRegions(attackerPosition)) {
-    for (const b of dosCityPositionRegions(defenderPosition)) {
-      const pair = dosRectangleDistancePair(a, b, distance);
-      if (pair) pairs.push(pair);
-    }
-  }
-  yield* pairs.sort(dosPositionPairOrder);
-}
-
-// State a no-city pair at the native Chebyshev distance (`Range_To_Battle_Unit`, combat.c,
-// 131:0x9B53F..0x9B585). The grid's coordinates are 0..20 by 0..21 (F426, battlefield grid
-// writer 131:0xDB876..0xDB890); larger distances have no pair to state.
-function dosOpenSquarePair(distance) {
-  if (distance < COMBAT_GRID_WIDTH) return { a: [0, 0], b: [distance, 0] };
-  if (distance < COMBAT_GRID_ROWS) return { a: [0, 0], b: [0, distance] };
-  return null;
-}
 
 // The off-card contributions stated by each original side (CLAUDE.md, Rulings).
 // Called after the native clear and before its provider scan; the native final fold follows.
@@ -499,6 +419,44 @@ function dosMarkedControls(state) {
     marked.push({ uiKey, key: def.calcKey || def.key, label: def.label || uiKey });
   }
   return marked;
+}
+
+// --- The DOS shared special-value byte ---
+
+// MoM 1.31 Stoning Touch, Death Touch and Life Steal derive their save modifiers from
+// -abs(Spec_Att_Attrib), the signed byte at battle-record +0x15. Holy Bonus and Resistance to
+// All contribute that byte to their controller's maxima (131:0x9A9E7..0x9AA70).
+// Load_Battle_Unit copies it to Poison_Strength (+0x42) when Poison is set, clearing the
+// original except for Multiple Gaze (131:0x8EC27..0x8EC4A). Poison's loop reads the copy.
+// PROVENANCE[specialSharedByte]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:9b2c29f9c80f922be6337abd | Reference docs/DOS reconstructed/combat.c@span:22:8606f1b6c8ad49544a9328a8 | Reference docs/DOS reconstructed/combat.c@span:30:7e5ed5c29daa27913922eaa2 | Reference docs/DOS reconstructed/combat.c@span:19:1cb739b785371b82c2d5d240 | Reference docs/DOS reconstructed/unitcalc.c@span:9:9ffc9a3dc2b8749dcf4a9e15 | Reference docs/DOS reconstructed/combat.c@span:22:843215602c719ec2e4553596
+// ENGINE-CLAIM[specialSharedByte]
+// This list joins those consumers for the card's shared value and flags. Its third element
+// converts that value to each calculator ability's sign. Holy Bonus and Resistance to All
+// here are provided values; the received maxima have separate controls.
+const DOS_SPECIAL_CONSUMERS = [
+  ['stoningTouch', 'Stoning Touch', -1],
+  ['deathTouch', 'Death Touch', -1],
+  ['lifeSteal', 'Life Steal', -1],
+  ['poison', 'Poison Touch', 1],
+  ['holyBonus', 'Holy bonus', 1],
+  ['resistanceToAll', 'Res. to all', 1],
+];
+
+// MoM 1.31 Dispel Evil starts at -4, subtracting another 5 for the target's mutation bit
+// 0x20; Destruction passes 0. Neither reads Spec_Att_Attrib, so neither joins this list.
+// PROVENANCE[specialLiteralModifiers]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:30:9b5996d84f62375dd0a6337d | Reference docs/DOS reconstructed/combat.c@span:17:89b5526f261cd846ceed68ff
+// ENGINE-CLAIM[specialLiteralModifiers]
+
+// MoM 1.31 selects Stoning, Multiple and Death Gaze with ranged_type 103, 104 and 105.
+// Their kill loops use Spec_Att_Attrib; Multiple Gaze also adds the automatic-damage flag.
+// PROVENANCE[specialGazeTypes]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:8:36444bb08a835ae8f530a9dd
+// ENGINE-CLAIM[specialGazeTypes]
+// These keys use the card's shared strength/type input rather than separate DOS controls.
+const DOS_GAZE_KEYS = ['stoningGaze', 'deathGaze', 'doomGaze'];
+
+// CoM2 and Warlord replaced the shared byte with independent per-effect fields.
+function dosSpecialIsActive(version) {
+  return isDOSVersion(version);
 }
 
 // The row fields a card's innate controls and DOS special block state: `{ field: bits }` over
@@ -1002,16 +960,6 @@ function dosUnitTypeTable(version) {
   return DOS_UNIT_TYPE_TABLES[version];
 }
 
-// The combat grid begins unstated; the direct click states its target cell. The
-// retained FUN_6D3EE oracle overwrites every cell before the handler reads it.
-function dosNewCombatGrid() {
-  return Array.from({ length: COMBAT_GRID_ROWS }, () => {
-    const row = dosNewRecord('combat_grid');
-    row.cell.fill(null);
-    return row;
-  });
-}
-
 function dosNewEngineState(build, version, cards) {
   const stride = DOS_LAYOUTS.unit_types.stride;
   const table = dosUnitTypeTable(version);
@@ -1039,11 +987,6 @@ function dosNewEngineState(build, version, cards) {
     leadership_bonus: dosNewRecord('leadership_bonus'),
     receivedBattlefieldBonuses: [],
     grid: dosNewRecord('grid'),
-    combat_grid: dosNewCombatGrid(),
-    move_cost_map: dosNewRecord('move_cost_map'),
-    path_cost: dosNewRecord('path_cost'),
-    g_D144: dosNewRecord('g_D144'),
-    vortices: [],
     nodes: [],
     _CITIES: [],
     table_9CC0: [],

@@ -23,8 +23,8 @@ static struct {
 } card;
 
 // The remaining HP of `record` (REC_WORDS words and its pending damage) with its pending damage
-// applied: Cur_Figures times hits less the front figure's damage, floored at zero
-// (mom131CellRemainingHp). SOLVE_NATIVE_GAP where the application divides by zero hits.
+// applied: Cur_Figures times hits less the front figure's damage, floored at zero.
+// SOLVE_NATIVE_GAP where the application divides by zero hits.
 static SolveStatus remaining_hp(const int64_t *record,int64_t *hp){
   int64_t applied[REC_WORDS];
   if(record_apply(record,applied))return SOLVE_NATIVE_GAP;

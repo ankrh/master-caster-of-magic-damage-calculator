@@ -1,14 +1,12 @@
 // Click admission: the matchup's entry tests, the squares the two units stand on, and card A's
 // click on the defender's square through Combat_Click_Grid_Square and Battle_Unit_Attack up to
-// its BU_AttackTarget call. The JavaScript port of the same steps is dosMatchPreparedUnits,
-// dosFinishClick and dosDirectClick (Calculator/dos_run.js) over the routines of
-// Calculator/dos_attack.js; the functions here carry the same names.
+// its BU_AttackTarget call. The functions here carry the routines' names.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The click's outcome: its status (CLICK_*), site (SITE_*) and query flags (QUERY_*), whose codes
 // native/dos_native.h declares from the tables the JavaScript reader decodes them by
 // (dosNativeAdmissionResult).
-// The clicked grid cell (dosDirectClickedCell): a battle unit's index in the click, the wall mark
+// The clicked grid cell: a battle unit's index in the click, the wall mark
 // CMB_GRID_WALL_CELL, or the fill's background byte CMB_GRID_BACKGROUND.
 enum { CELL_ATTACKER=0, CELL_DEFENDER=1 };
 
@@ -50,8 +48,8 @@ static int ranged_class_fires(int ranged_type){
   return ranged_class>=RAT_CLASS_BOULDER&&ranged_class<=RAT_CLASS_MAGIC;
 }
 // Combat_Grid_Cell_Has_City_Wall at the click on `unit`'s battlefield words. Under a damaged City
-// walls setting each intact word reads WALLS_CELL_DAMAGED: dosFinishClick writes those words
-// before the square search.
+// walls setting each intact word reads WALLS_CELL_DAMAGED, Wall Crusher's damage stated before
+// the square search (CLAUDE.md, Rulings).
 static int click_cell_has_city_wall(const NativeContext *ctx,const NativeUnit *unit,Square s,
                                     Trace *trace){
   const int16_t *walls=unit->battlefield.walls;
@@ -107,7 +105,7 @@ static int Check_Attack_Ranged(const NativeUnit *attacker,const NativeUnit *defe
 }
 
 // The redraw's click-visible Image_Effect of an active unit, with its one opposing witness at
-// `distance` (dosClickImageEffect). Its enchantment set is the battle and unit records'.
+// `distance`. Its enchantment set is the battle and unit records'.
 static int click_image_effect(const NativeUnit *unit,const NativeUnit *other,int distance){
   int effect=unit->battle.Combat_Effects;
   int image=effect&(BUE_WARPED_ATTACK|BUE_WARPED_DEFENSE|BUE_WARPED_RESIST)?F509_IE_WARPED
@@ -122,7 +120,7 @@ static int click_image_effect(const NativeUnit *unit,const NativeUnit *other,int
   }
   return image;
 }
-// FUN_6D3EE's final byte at the defender's square (dosDirectClickedCell).
+// FUN_6D3EE's final byte at the defender's square.
 static int direct_clicked_cell(const NativeUnit *attacker,const NativeUnit *defender,
                                const CombatClick *click,Square from,Square to){
   if(from.cgx==to.cgx&&from.cgy==to.cgy)return CELL_ATTACKER;
@@ -201,7 +199,7 @@ static void Combat_Click_Grid_Square(const NativeContext *ctx,const NativeUnit *
   }else if(!fires){click_stopped(click,SITE_6D3A9);return;}
   Battle_Unit_Attack(attacker,defender,to,click);
 }
-// The click with the units on `from` and `to` (dosDirectClick): the redraw's image effects,
+// The click with the units on `from` and `to`: the redraw's image effects,
 // the clicked cell, and the click handler. Every candidate pair publishes its distance, image
 // effects, wall and Check_Attack_Ranged, whether or not the click reaches Battle_Unit_Attack.
 static CombatClick direct_click(const NativeContext *ctx,const NativeUnit *attacker,
@@ -218,7 +216,7 @@ static CombatClick direct_click(const NativeContext *ctx,const NativeUnit *attac
 }
 
 // The squares (CLAUDE.md, Rulings: positions). A city position names rectangles of squares
-// (dosCityPositionRegions): outside, wall or inner, the wall ring split around the gate.
+// outside, wall or inner, the wall ring split around the gate.
 typedef struct {int x0,y0,x1,y1;} SquareRect;
 typedef struct {Square a,b;} SquarePair;
 enum { SQUARE_PAIR_CAP=512 };
@@ -242,7 +240,7 @@ static int city_position_regions(int kind,SquareRect *r){
   return n;
 }
 // The first coordinate pair on one axis at `delta`, or within `distance` when the axis is
-// unconstrained (dosRectangleDistancePair).
+// unconstrained.
 static int rectangle_axis(int amin,int amax,int bmin,int bmax,int distance,
                           int delta,int unconstrained,int *av,int *bv){
   if(!unconstrained){
@@ -254,14 +252,14 @@ static int rectangle_axis(int amin,int amax,int bmin,int bmax,int distance,
   if(b>min_int(bmax,amax+distance))return 0;
   *av=max_int(amin,b-distance);*bv=b;return 1;
 }
-// The defender's square first, then the attacker's (dosPositionPairOrder).
+// The defender's square first, then the attacker's.
 static int square_pair_before(SquarePair p,SquarePair q){
   if(p.b.cgy!=q.b.cgy)return p.b.cgy<q.b.cgy;
   if(p.b.cgx!=q.b.cgx)return p.b.cgx<q.b.cgx;
   if(p.a.cgy!=q.a.cgy)return p.a.cgy<q.a.cgy;
   return p.a.cgx<q.a.cgx;
 }
-// The ordered candidate pairs for the two city positions (dosCitySquarePairs); -1 past the
+// The ordered candidate pairs for the two city positions; -1 past the
 // capacity.
 static int city_square_pairs(int position_a,int position_b,int distance,SquarePair *pairs){
   SquareRect ar[16],br[16];
@@ -283,7 +281,7 @@ static int city_square_pairs(int position_a,int position_b,int distance,SquarePa
   }
   return count;
 }
-// The no-city pair at the native distance (dosOpenSquarePair).
+// The no-city pair at the native distance.
 static int open_square_pair(int distance,SquarePair *pairs){
   if(distance>=1&&distance<COMBAT_GRID_WIDTH){pairs[0]=(SquarePair){{0,0},{distance,0}};return 1;}
   if(distance==COMBAT_GRID_ROWS-1){pairs[0]=(SquarePair){{0,0},{0,distance}};return 1;}
@@ -293,7 +291,7 @@ static int open_square_pair(int distance,SquarePair *pairs){
 static int admission_refused(ClickAdmission *admission,int status,int site){
   admission->click.status=status;admission->click.site=site;return 0;
 }
-// The matchup of card A's unit `a` with card B's `b` (dosMatchPreparedUnits): its entry tests,
+// The matchup of card A's unit `a` with card B's `b`: its entry tests,
 // then the click on the first candidate pair where it reaches BU_AttackTarget, or on the first
 // pair when none does. Returns -1 past the square-pair capacity, else 0 with the admission
 // stated.

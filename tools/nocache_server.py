@@ -41,7 +41,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     # Threaded: the matrix modal spawns many web workers that importScripts
-    # engine.js/combat.js in parallel; a single-threaded server can stall them.
+    # the core sources in parallel; a single-threaded server can stall them.
     # Host and port are explicit so parallel agent worktrees never have to
     # attach to a server owned by another checkout.
     ThreadingHTTPServer((args.host, args.port), NoCacheHandler).serve_forever()

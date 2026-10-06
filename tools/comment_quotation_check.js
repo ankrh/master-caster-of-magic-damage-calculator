@@ -26,7 +26,7 @@
 //
 // Usage:
 //   node tools/comment_quotation_check.js                  every censused source
-//   node tools/comment_quotation_check.js Calculator/combat.js   one source
+//   node tools/comment_quotation_check.js Calculator/dos_combat.js   one source
 //   node tools/comment_quotation_check.js --all            include EXACT and classified prose
 
 const fs = require('fs');

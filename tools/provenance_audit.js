@@ -1,14 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// R9's durable stat-formula provenance audit. A source-authored transform built with one of the
-// step constructors (statStep() or attackSpecificStep()) must have exactly one adjacent
-// PROVENANCE comment for each literal formula ID at its construction site. Direct formulas which
-// cannot use one of those constructors are declared with STAT-FORMULA and are checked by the same
-// machinery.
-//
-// ENGINE-CLAIM[id] marks source-backed prose at its claim site. It uses the same adjacent
-// PROVENANCE binding as a formula; code documentation without an engine claim needs no marker.
+// The provenance audit of engine claims. ENGINE-CLAIM[id] marks source-backed prose at its claim
+// site, and each claim has exactly one adjacent PROVENANCE[id] comment binding it to its sources;
+// code documentation without an engine claim needs no marker.
 //
 // Reviewed source excerpts may use `path@span:<line-count>:<sha256-prefix>`. The digest locates
 // the exact 1-40-line excerpt wherever it currently lives, so unrelated insertions do not move
@@ -30,18 +25,6 @@ const crypto = require('crypto');
 const repoRoot = path.resolve(__dirname, '..');
 const nativeDirectory = path.join(repoRoot, 'native');
 const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.json');
-// The single home for "which calculator sources carry source-authored stat formulas". The
-// provenance manifest generator and node_unit_checks.js read it from here rather than repeating
-// the list, so splitting a formula-bearing source is one edit. Every other Calculator/*.js must
-// be excluded below or matched by the generated-set pattern in runAudit(), which fails loudly on
-// an unclassified file.
-const calculatorFiles = [
-  'Calculator/combat_special_attacks.js',
-  'Calculator/combat_fear_and_touch.js',
-  'Calculator/combat_state.js',
-  'Calculator/combat_phases.js',
-  'Calculator/combat.js',
-];
 // The native engine module's sources: every C source and header under native/ but the header
 // tools/build_native.js generates.
 const excludedNative = new Map([
@@ -52,13 +35,15 @@ const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
   .filter(file => !excludedNative.has(file)).sort();
 // One population for source-claim comments, the citation census and quotation checks, as
 // repository paths. Port record writes keep their existing site audit; explicit prose claims use
-// ENGINE-CLAIM here.
-const commentSources = calculatorFiles.concat([
+// ENGINE-CLAIM here. The provenance manifest generator and the census read it from here rather
+// than repeating the list. Every other Calculator/*.js must be excluded below or matched by the
+// generated-set pattern in runAudit(), which fails loudly on an unclassified file.
+const commentSources = [
   'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/port_trace.js',
   'Calculator/dos_unitcalc.js', 'Calculator/dos_combat.js', 'Calculator/dos_overland.js',
   'Calculator/dos_attack.js', 'Calculator/dos_translate.js', 'Calculator/dos_run.js',
   'Calculator/dos_heroes.js',
-], nativeSources);
+].concat(nativeSources);
 const excludedJavaScript = new Map([
   ['Calculator/data.js', 'declarative UI/version metadata'],
   ['Calculator/abilities.js', 'declarative UI ability metadata'],
@@ -69,7 +54,7 @@ const excludedJavaScript = new Map([
   ['Calculator/presets.js', 'numeric preset fixtures'],
   ['Calculator/test_tree.js', 'preset browser grouping tree'],
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
-  ['Calculator/engine.js', 'generic probability and damage-distribution math'],
+  ['Calculator/engine.js', 'distribution arrays and their moments'],
   ['Calculator/dos_native.js', 'native engine interface declarations, numeric transport of prepared records, the module loader and the calls of the shared routines; no stat formulas'],
   ['Calculator/dos_engine.wasm.js', 'generated native engine module (base64)'],
   ['Calculator/card_labels.js', 'the card\'s phase and attack labels; presentation, no formulas'],
@@ -83,9 +68,9 @@ const excludedJavaScript = new Map([
   ['Calculator/dos_unitcalc.js', 'engine port: unitcalc.c routines, cited at their write sites'],
   ['Calculator/dos_combat.js', 'engine port: combat.c routines, cited at their write sites'],
   ['Calculator/dos_overland.js', 'engine port: overland.c routines, cited at their write sites'],
-  ['Calculator/dos_attack.js', 'engine port: combat.c attack helpers'],
+  ['Calculator/dos_attack.js', 'engine port: the combat.c routines preparation shares with the click'],
   ['Calculator/dos_translate.js', 'engine port: card state into engine state, the support table'],
-  ['Calculator/dos_run.js', 'engine port: one click, and the published view'],
+  ['Calculator/dos_run.js', 'engine port: unit preparation, its stat chains, and the click messages'],
   ['Calculator/dos_heroes.js', 'native hero starting-state data and stated outcome translation'],
   ['Calculator/ui.js', 'UI rendering, formatting, and page wiring'],
   ['Calculator/ui_abilities.js', 'UI ability controls and version gating'],
@@ -106,7 +91,6 @@ const forbiddenSourceSuffixes = [
   '.md', '.html', '.txt',
 ];
 const provenancePattern = /^\s*\/\/\s*PROVENANCE\[([^\]]+)\]:\s*(.+?)\s*$/;
-const directFormulaPattern = /STAT-FORMULA\[([^\]]+)\]/g;
 const stableSpanPrefixLength = 24;
 const sourceSnapshotCache = new Map();
 
@@ -229,65 +213,11 @@ function makeStableSpanCitation(citation, root = repoRoot) {
   throw new Error(`cannot make a unique stable span (max 40 lines): ${citation}`);
 }
 
-function lineNumberAt(text, offset) {
-  return text.slice(0, offset).split(/\r?\n/).length;
-}
-
 function discoverEngineClaimSites(file, text) {
   return text.split(/\r?\n/).flatMap((line, index) => {
     const claim = /^\s*\/\/\s*ENGINE-CLAIM\[([^\]]+)\]\s*$/.exec(line);
     return claim ? [{ id: claim[1], kind: 'engine claim', line: index + 1, file }] : [];
   });
-}
-
-function discoverFormulaSites(file, text) {
-  const sites = discoverEngineClaimSites(file, text);
-  const patterns = [
-    { kind: 'statStep', regex: /statStep\(\{\s*id:\s*'([^']+)'/g },
-    { kind: 'attackSpecificStep', regex: /attackSpecificStep\(\s*'([^']+)'/g },
-    { kind: 'base preparation', regex: /traceBasePreparation\(\s*'([^']+)'/g },
-    { kind: 'chance delta', regex: /addChanceDelta\(\s*'([^']+)'/g },
-  ];
-  for (const { kind, regex } of patterns) {
-    let match;
-    while ((match = regex.exec(text)) !== null) {
-      sites.push({ id: match[1], kind, line: lineNumberAt(text, match.index), file });
-    }
-  }
-  const lines = text.split(/\r?\n/);
-  function markerNear(lineIndex) {
-    for (let index = Math.max(0, lineIndex - 2); index <= Math.min(lines.length - 1, lineIndex + 1); index++) {
-      const match = /STAT-FORMULA\[([^\]]+)\]/.exec(lines[index]);
-      if (match) return match[1];
-    }
-    return null;
-  }
-  lines.forEach((line, index) => {
-    if (/\bcase\s+'[^']+'\s*:/.test(line)) {
-      const id = markerNear(index);
-      if (!id) fail(`${file}:${index + 1} independently editable stat-table case needs an adjacent STAT-FORMULA id`);
-      sites.push({ id, kind: 'stat table case', line: index + 1, file });
-    }
-    if (/addChanceContribution\(\s*`chance:\$\{event\.id\}`/.test(line)) {
-      const id = markerNear(index);
-      if (!id) fail(`${file}:${index + 1} dynamic chance contribution needs an adjacent STAT-FORMULA id`);
-      sites.push({ id, kind: 'dynamic chance contribution', line: index + 1, file });
-    }
-    if (/chanceContributions\.map\(item\s*=>\s*statStep/.test(line)) {
-      const id = markerNear(index);
-      if (!id) fail(`${file}:${index + 1} dynamic chance projection needs an adjacent STAT-FORMULA id`);
-      sites.push({ id, kind: 'dynamic chance projection', line: index + 1, file });
-    }
-  });
-
-  let match;
-  while ((match = directFormulaPattern.exec(text)) !== null) {
-    const id = match[1];
-    if (!sites.some(site => site.id === id && Math.abs(site.line - lineNumberAt(text, match.index)) <= 3)) {
-      fail(`${file}:${lineNumberAt(text, match.index)} orphan STAT-FORMULA[${id}] marker`);
-    }
-  }
-  return sites;
 }
 
 function readProvenanceComments(file, lines) {
@@ -382,9 +312,9 @@ function runAudit() {
     const file = `Calculator/${entry.name}`;
     // units_*.js are generated rosters and presets_*.js are numeric fixtures cut by ability
     // family; both are open-ended sets, so they are matched rather than listed one by one.
-    if (calculatorFiles.includes(file) || excludedJavaScript.has(file)
+    if (commentSources.includes(file) || excludedJavaScript.has(file)
         || /^Calculator\/(?:units_(?:mom|com|com2|warlord)|presets_[a-z_]+)\.js$/.test(file)) continue;
-    fail(`${file} is not classified as formula-bearing, generated roster, or explicitly excluded`);
+    fail(`${file} is not classified as a comment source, generated roster, or explicitly excluded`);
   }
   const sites = [];
   const comments = [];
@@ -392,8 +322,7 @@ function runAudit() {
     const absolute = path.join(repoRoot, ...file.split('/'));
     const text = fs.readFileSync(absolute, 'utf8');
     const lines = text.split(/\r?\n/);
-    sites.push(...(calculatorFiles.includes(file)
-      ? discoverFormulaSites(file, text) : discoverEngineClaimSites(file, text)));
+    sites.push(...discoverEngineClaimSites(file, text));
     comments.push(...readProvenanceComments(file, lines));
   }
 
@@ -414,29 +343,27 @@ function validateBindings(sites, comments, manifest) {
     commentsById.set(comment.id, comment);
   }
 
-  for (const [id, formulaSites] of sitesById) {
-    if (formulaSites.some(site => site.kind === 'engine claim') && formulaSites.length !== 1) {
-      fail(`duplicate engine claim site ${id}`);
-    }
+  for (const [id, claimSites] of sitesById) {
+    if (claimSites.length !== 1) fail(`duplicate engine claim site ${id}`);
     const comment = commentsById.get(id);
     if (!comment) {
-      const first = formulaSites[0];
-      fail(`${first.file}:${first.line} ${first.kind} formula ${id} has no PROVENANCE comment`);
+      const first = claimSites[0];
+      fail(`${first.file}:${first.line} engine claim ${id} has no PROVENANCE comment`);
     }
-    if (!formulaSites.some(site => site.file === comment.file && Math.abs(site.line - comment.line) <= 14)) {
+    if (!claimSites.some(site => site.file === comment.file && Math.abs(site.line - comment.line) <= 14)) {
       fail(`${comment.file}:${comment.line} PROVENANCE[${id}] is not adjacent (within 14 lines) to its site`);
     }
   }
   const seenVerified = new Set();
   for (const [id, comment] of commentsById) {
-    if (!sitesById.has(id)) fail(`${comment.file}:${comment.line} PROVENANCE[${id}] has no formula/claim site`);
+    if (!sitesById.has(id)) fail(`${comment.file}:${comment.line} PROVENANCE[${id}] has no engine claim site`);
     if (comment.body.startsWith('VERIFIED ')) {
       const parsed = validateVerifiedComment(comment);
       const expected = manifest[id];
-      if (!expected) fail(`${comment.file}:${comment.line} VERIFIED ${id} lacks a formula-specific anchor manifest entry`);
+      if (!expected) fail(`${comment.file}:${comment.line} VERIFIED ${id} lacks a claim-specific anchor manifest entry`);
       const binding = computeVerifiedBinding(parsed.versions, parsed.citations);
       if (binding !== expected) {
-        fail(`${comment.file}:${comment.line} VERIFIED ${id} metadata/source content differs from its reviewed formula-specific anchor`);
+        fail(`${comment.file}:${comment.line} VERIFIED ${id} metadata/source content differs from its reviewed claim-specific anchor`);
       }
       seenVerified.add(id);
     }
@@ -449,15 +376,14 @@ function validateBindings(sites, comments, manifest) {
 
   const unverified = comments.filter(comment => comment.body.startsWith('UNVERIFIED '));
 
-  const claims = [...sitesById.values()].filter(group => group[0].kind === 'engine claim').length;
-  return { sites: sitesById.size, formulas: sitesById.size - claims, claims,
-    verified: comments.length - unverified.length, unverified: unverified.length };
+  return { claims: sitesById.size, verified: comments.length - unverified.length,
+    unverified: unverified.length };
 }
 
 if (require.main === module) {
   try {
     const result = runAudit();
-    console.log(`Provenance audit passed: ${result.formulas} formulas + ${result.claims} engine claims (${result.verified} verified, ${result.unverified} UNVERIFIED).`);
+    console.log(`Provenance audit passed: ${result.claims} engine claims (${result.verified} verified, ${result.unverified} UNVERIFIED).`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
@@ -465,8 +391,8 @@ if (require.main === module) {
 }
 
 module.exports = {
-  calculatorFiles, commentSources, computeVerifiedBinding, discoverEngineClaimSites,
-  discoverFormulaSites, hasImplementationWrite, isReconstructedCodeFence,
+  commentSources, computeVerifiedBinding, discoverEngineClaimSites, hasImplementationWrite,
+  isReconstructedCodeFence,
   makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments,
   validateBindings, validateVerifiedComment,
 };

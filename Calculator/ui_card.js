@@ -479,9 +479,8 @@ function buildModernSpecialCard(prefix) {
 }
 // --- DOS shared special-value block ---
 // The record model this block renders — which effects consume the shared `Spec_Att_Attrib`
-// byte, with what sign, and how `ranged_type` selects the gazes — lives in
-// `combat_special_attacks.js` beside the effects it governs, with its citations. This file
-// builds the controls and marshals their state into it.
+// byte, with what sign, and how `ranged_type` selects the gazes — lives in `dos_translate.js`
+// with its citations. This file builds the controls and marshals their state into it.
 
 // Mirror of updateModernSpecialDuplicates: in the DOS versions these values are on the card,
 // so their ability rows would be a second control for the same state.
@@ -561,8 +560,8 @@ let refreshVisibleTooltipForElement = () => {};
 
 // The chain presentation, for both kinds of chain the engine port publishes: a card stat's, read
 // back from the write log (`dosStatChains`, `dos_run.js`), and a rider histogram's effective
-// resistance or defense, read back from the attack routine that computed it (`dosAttackCall`,
-// `dos_run.js`; `renderRiderPanels`, `ui.js`).
+// resistance or defense, read back from the native trace of the attack routine that computed it
+// (`dosNativeClickChains`, `dos_native.js`; `renderRiderPanels`, `ui.js`).
 function formatTraceValue(value, trace) {
   if (value === '' || value === null || value === undefined) return 'Not set';
   if (trace && trace.unit === 'percent') return String(value) + '%';

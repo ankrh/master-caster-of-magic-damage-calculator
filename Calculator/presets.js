@@ -45,7 +45,7 @@ const PRESET_EXPECTATION_SIDES = [
 // damage as normal, or drop a healing amount from its category, and the total damage does not
 // move — so neither `dmgToB` nor `sdDmgToB` moves either, and the corpus is silent. These pairs
 // break that silence. `metric` names the internal distribution key (`COMBAT_CATEGORY_KEYS`,
-// `Calculator/combat_state.js`); the list below selects the quantities the panel publishes.
+// `Calculator/dos_native.js`); the list below selects the quantities the panel publishes.
 //
 // **A default pair is written as an absence, and an absence is an assertion.** Stating every default
 // in the fixture text adds noise. A pair is written only where it differs from its default, and

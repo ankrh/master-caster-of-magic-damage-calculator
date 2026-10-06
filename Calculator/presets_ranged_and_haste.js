@@ -49,7 +49,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.459 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. Missile is a class `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) charges, as it charges every ranged class but magic; rangedMagicBasic differs only in rtbType and pins 1.000.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. Missile is a class `BU_ProcessAttack`\'s distance penalty (`native/attack_calls.c`) charges, as it charges every ranged class but magic; rangedMagicBasic differs only in rtbType and pins 1.000.',
     },
   },
   rangedBoulderBasic: {
@@ -60,7 +60,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.459 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. Boulder is a class `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) charges, as it charges every ranged class but magic; rangedMagicBasic differs only in rtbType and pins 1.000. longRangeBoulder also carries boulder, so this is not the only fixture that would catch boulder going uncharged.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. Boulder is a class `BU_ProcessAttack`\'s distance penalty (`native/attack_calls.c`) charges, as it charges every ranged class but magic; rangedMagicBasic differs only in rtbType and pins 1.000. longRangeBoulder also carries boulder, so this is not the only fixture that would catch boulder going uncharged.',
     },
   },
   rangedMagicBasic: {
@@ -71,7 +71,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep, and the absence is the subject. The discriminator is rtbType, which candidates() does not enumerate. Magic ranged is the class `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) skips, so it takes none at all; rangedMissileBasic and rangedBoulderBasic differ only in rtbType and pin 0.700.',
+        'Keep, and the absence is the subject. The discriminator is rtbType, which candidates() does not enumerate. Magic ranged is the class `BU_ProcessAttack`\'s distance penalty (`native/attack_calls.c`) skips, so it takes none at all; rangedMissileBasic and rangedBoulderBasic differ only in rtbType and pin 0.700.',
     },
   },
   magicImmunityMagicRanged: {
@@ -105,7 +105,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction. At range 2 the MoM ladder gives -10 * floor(2/3) = 0, so the cap has nothing to clamp and the assertion is that the value stays at 1.000.',
       'a.ability.longRange':
-        'Keep, and the only fixture that pins the Long Range cap in `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) as conditional. A cap that applied at every range would give 0.900 here; longRangeMissile is unmoved by that error.',
+        'Keep, and the only fixture that pins the Long Range cap in `BU_ProcessAttack`\'s distance penalty (`native/attack_calls.c`) as conditional. A cap that applied at every range would give 0.900 here; longRangeMissile is unmoved by that error.',
     },
   },
   // --- Ranged distance penalty version differences ---
@@ -277,7 +277,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000, regDmgToB: 1.701, sdRegDmgToB: 0.458 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. B holds def 1, so a non-AP breath 1 can be blocked and B counters; lightning\'s own AP arm (`BU_ProcessAttack`, dos_attack.js) halves def to 0 for the kill. No one-value sibling exists - fireBreathBasic differs in b.def as well.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. B holds def 1, so a non-AP breath 1 can be blocked and B counters; lightning\'s own AP arm (`BU_ProcessAttack`, native/attack_calls.c) halves def to 0 for the kill. No one-value sibling exists - fireBreathBasic differs in b.def as well.',
     },
   },
   // MoM 1.31 has no Lightning Resist (Reference docs/DOS reconstructed/F412.lightning-resist.evidence.md):
@@ -1431,7 +1431,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
     vacuity: {
       'a.ability.haste':
-        'Keep: Haste cannot repeat this native hero volley. Removing Haste leaves the same single-volley moments; the hero constructor supplies mana but neither Caster unit flags nor ammunition, so dosHasteRangedRepeat refuses the repeat.',
+        'Keep: Haste cannot repeat this native hero volley. Removing Haste leaves the same single-volley moments; the hero constructor supplies mana but neither Caster unit flags nor ammunition, so the Haste repeat gate (`haste_ranged_repeat`, native/attack_calls.c) refuses the repeat.',
     },
   },
   hasteMagicRangedHeroRepeatsMoM160: {
@@ -2076,7 +2076,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the second source of Armor Piercing adds nothing, so removing it leaves the number where it was.',
       'a.ability.armorPiercing':
-        'Keep, and the absence is the rule under test: Lightning Breath already carries Armor Piercing on the thrown path (`BU_ProcessAttack`, dos_attack.js), so the ability is a second source of one flag and Defense is halved once, not twice. Halving twice would take def 2 to 0 and return 3.0 rather than 2.4.',
+        'Keep, and the absence is the rule under test: Lightning Breath already carries Armor Piercing on the thrown path (`BU_ProcessAttack`, native/attack_calls.c), so the ability is a second source of one flag and Defense is halved once, not twice. Halving twice would take def 2 to 0 and return 3.0 rather than 2.4.',
     },
   },
   armorPiercingDefenderCounter: {

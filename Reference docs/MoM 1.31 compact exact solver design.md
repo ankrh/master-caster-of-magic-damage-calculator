@@ -2,18 +2,15 @@
 
 This began as the F624 prototype design for matrix `outputMode: 'means'`. The
 native engine module (`native/engine.c`) implements the frontier
-for MoM 1.31 matrix cells; `resolveCombat` remains the reference, and
-`tools/matrix_native_parity.js` compares the two. The page's card still resolves through
-the reference path. The module runs the same phase sequence once more into a card sink
+for MoM 1.31 matrix cells and the card. The module runs the same phase sequence once more into a card sink
 (`native/card_sink.c`, `native_card_resolve`), which publishes the card's totals, phase
 marginals, destroyed probabilities, categories, Life Steal, each phase's rider histograms, the
 Cause Fear figures removed and the flags its labels are built from (`Calculator/card_labels.js`),
 beside its click's `BU_AttackTarget` calls (`AttackTarget`) and their trace, from which
-`dosNativeCardResolve` decodes the click's calls, refusal, exchange and the riders' hover chains;
-`tools/native_card_parity.js` compares the whole result with `resolveCombat` and
-`portResolvePrepared`. The study sections below measured a
-JavaScript implementation, `Calculator/combat_compact_frontier.js`, since deleted;
-they record their measured scopes, not current production coverage.
+`dosNativeCardResolve` decodes the click's calls, refusal, exchange and the riders' hover chains.
+The study sections below measured JavaScript implementations against the JavaScript click,
+attack-call and resolution port (`resolveCombat`), all since deleted; they record their
+measured scopes, not current production coverage.
 The native module keeps the solver's buffers in an arena emptied before each cell
 (`native/arena.c`); it has no byte budget, and its capacity abort is linear memory
 that cannot grow. Its statuses are `DOS_NATIVE_STATUS`
@@ -22,12 +19,11 @@ plan in the same module (`native/plan_sample.c`).
 
 ## Boundary and combat plan
 
-`portPrepareCards` / `portResolvePrepared` retain card translation, request order,
+`portPrepareCards` and `dosPrepareUnit` retain card translation, request order,
 write traces, support checks and per-unit preparation in JavaScript. For a supported
-pair, compile one numeric plan from `dosClickContext(a, b, dosClickIsRanged(a), false)`.
-Reuse `prepareCombatSample`'s (`tools/sampler_projection.js`) extraction of side records, hit/block probabilities,
-touch gates, area spells, Haste gates, Fear, First Strike and refusal. Do not use the
-sampler's packed input as an opaque exact-solver ABI: the exact plan needs explicit
+pair, the module admits the click (`native/click_admission.c`), states its attack calls
+(`native/attack_calls.c`) and compiles one numeric plan from them (`native/plan.c`). The
+sampler's input is not an opaque exact-solver ABI: the exact plan needs explicit
 phase order, conditional source-state reads, and a reached-support-gap channel.
 
 A plan has a version/schema word; two immutable side descriptors (initial ten-field
@@ -84,7 +80,7 @@ the current PMF tolerance (1e-9). Deterministic merge order and stable accumulat
 should be used for JS/WASM comparison; small floating-point roundoff is acceptable,
 lost branches are not.
 
-Run calls in `resolveCombat` order. Apply Wall of Fire to A's record immediately.
+Run calls in `BU_AttackTarget`'s order. Apply Wall of Fire to A's record immediately.
 For First Strike, use the per-category pending division and retain its Fear sample
 through the repeat. For ordinary melee, compute the counter first; its pending damage
 does not alter A's simultaneous strike, while counter healing can alter B's target
@@ -129,18 +125,12 @@ pair and preserves its deterministic seed and approximation indicator.
 
 ## Shared deterministic transitions
 
-`Calculator/engine.js` is the canonical JavaScript home for MoM 1.31 cell
-application, first-strike figures and signed-word helpers; `Calculator/dos_run.js`
-owns the native Life Steal record transition. `Calculator/combat_state.js` owns
-pending category booking and click-damage history. The sampler's
-`native/sampler.c` is a separate numeric port. Before sharing transition
-logic, isolate the pure operations and compare their complete record outputs and
-support gaps with the existing port and sampler. A WASM prototype may translate
-those operations, with the JavaScript port as its behavior reference. Keep
-the plan compiler and explanations in JavaScript; place a selected compact solver
-beside combat resolution, with the script manifest as its sole source list. The
-F624 comparison must measure ordinary melee parity, allocation and cold/warm
-browser cost before choosing JavaScript or WASM.
+The routines unit preparation shares with the click (`Range_To_Battle_Unit`, the city-wall
+predicates, `Combat_Effective_Resistance`, `Battle_Unit_Heal`, `BU_ApplyDamage`) are
+implemented once, in `native/shared_routines.c`; preparation calls the record routines
+through the module's exports. Pending category booking and the frontier's record transitions
+are `native/frontier_state.c`'s. Admission explanations stay in JavaScript
+(`Calculator/dos_native.js`, `Calculator/dos_run.js`).
 
 ## F624 measured direction
 

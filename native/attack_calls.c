@@ -1,7 +1,7 @@
 // Attack calls: BU_AttackTarget for the admitted click, its BU_ProcessAttack calls, its Fear and
-// Wall of Fire continuations and the record tests it makes, each ported up to its rolls as
-// Calculator/dos_attack.js ports them. The JavaScript BU_AttackTarget is dosAttackParameters
-// (Calculator/dos_run.js); the functions here carry the routines' names. The structs the calls
+// Wall of Fire continuations and the record tests it makes, each ported up to its rolls: each
+// call states what its rolls are made with, and the plan (native/plan.c) takes their exact
+// distributions. The functions here carry the routines' names. The structs the calls
 // are stated in (ResistanceRoll, SpellCall, AttackCall, CauseFear, AttackSide, AttackTarget) and
 // their early returns (ATTACK_EXIT_*, SPELL_EXIT_*) are declared in Calculator/dos_native.js
 // (DOS_NATIVE_CLICK_STRUCTS), which decodes the card's (dosNativeCardClick).
@@ -309,22 +309,22 @@ static SpellCall Check_Wall_Of_Fire_Attack(const NativeUnit *attacker,Square fro
     MOM_WALL_OF_FIRE_STRENGTH,trace);                                          // 131:0x9EE6C
 }
 
-// BU_AttackTarget's MoM 1.31 Haste repeat gate on a ranged exchange (dosHasteRangedRepeat;
-// combat.c:4309-4333, 131:0x9935C..0x993F3): whether the second BU_ProcessAttack call
-// (131:0x9944B) is made. The magic test reads battle unit 3's ranged_type, the index the damage
-// loop leaves (131:0x9936C), which is taken as not magic (CLAUDE.md, Rulings), so the attacker's
-// Caster bits choose the mana branch (131:0x99389) and the rest the ammunition branch. The first
-// volley's call reads neither field, so the gate reads the records as the click finds them. Its
-// stores, mana -= 3 (131:0x993BF..0x993D4) and --ammo (131:0x99405..0x9941A), are not made:
-// nothing in the click reads either field again.
+// BU_AttackTarget's MoM 1.31 Haste repeat gate on a ranged exchange (combat.c:4309-4333,
+// 131:0x9935C..0x993F3): whether the second BU_ProcessAttack call (131:0x9944B) is made. The magic
+// test reads battle unit 3's ranged_type, the index the damage loop leaves (131:0x9936C), which is
+// taken as not magic (CLAUDE.md, Rulings), so the attacker's Caster bits choose the mana branch
+// (131:0x99389) and the rest the ammunition branch. The first volley's call reads neither field,
+// so the gate reads the records as the click finds them. Its stores, mana -= 3
+// (131:0x993BF..0x993D4) and --ammo (131:0x99405..0x9941A), are not made: nothing in the click
+// reads either field again.
 // PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:33:ead97363c25b6d39330c2697 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
 // ENGINE-CLAIM[runRangedHasteGate]
 static int haste_ranged_repeat(const NativeUnit *unit){
   return (unit->battle.Attribs_1&USA_CASTER_MASK)?((unit->battle.mana&255)>MOM_HASTE_MANA_FLOOR)
     :(unit->battle.ammo>1);
 }
-// One side's record at the click (REC_WORDS) and the tests BU_AttackTarget makes on it
-// (dosAttackParameters' sideParameters, dosCellRecordOf): First Strike (131:0x9969A), Negate
+// One side's record at the click (REC_WORDS) and the tests BU_AttackTarget makes on it:
+// First Strike (131:0x9969A), Negate
 // First Strike (131:0x996B3), Haste (131:0x9935C, 0x9996C), Black Sleep (131:0x9975E) and the
 // ranged Haste repeat's gate.
 static AttackSide attack_side(const NativeUnit *unit,int ranged_attacker){

@@ -1,7 +1,6 @@
 // The MoM 1.31 click as the native card publishes it (`dosNativeCard`, `Calculator/dos_native.js`):
-// the attack calls it makes, the refusals it states, its admission against the full-redraw click
-// the JavaScript port keeps as its oracle, and the engine module's deadline and sampling of an
-// admitted plan.
+// the attack calls it makes, the refusals it states, and the engine module's deadline and sampling
+// of an admitted plan.
 
 'use strict';
 
@@ -299,42 +298,16 @@ function runResolutionStepChecks(ctx) {
     { identity: { templateId: 35, baseRace: 'Generic' }, atk: 6, def: 4, res: 4, hp: 10 }).result;
   assert(shipDefender.refusal && shipDefender.refusal.test === 'FUN_9E979',
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
-  // The native admission reads the clicked cell directly; the JavaScript port's full click,
-  // which runs the redraw and the grid fill before the click handler, is its oracle.
+  // Preparation runs the battlefield builder's movement-cost producer before the combat loader.
   const filled = portClick131(ctx,
     { hp: 10, rtb: 1, rtbType: 'magic_c', cityPosition: 'inner', abilities: { ccFlight: true } },
     { hp: 10, cityPosition: 'wall' },
     { cityWalls: 'intact', rangedCheck: true, rangedDist: '2' });
-  const oracle = ctx.dosMatchPreparedUnits(filled.prepared.a, filled.prepared.b,
-    { trace: true, clickOracle: true });
-  const oracleViews = ctx.dosCombatUnitViews(oracle);
-  for (const side of ['a', 'b']) {
-    for (const field of ['refusal', 'exchange', 'calls']) {
-      assertEqual(JSON.stringify(filled.result.click[side][field]),
-        JSON.stringify(oracleViews[side].dos[field]),
-        `MoM 1.31: the native admission preserves the full click's ${side} ${field}`);
-    }
-  }
-  const gridState = oracle.g;
-  const gridWrites = oracle.log.filter(row => row.family === 'combat_grid');
-  assert(gridState.combat_grid.every(row => row.cell.every(Number.isInteger))
-    && gridWrites.length >= gridState.combat_grid.flatMap(row => row.cell).length
-    && gridWrites.every(row => row.stack.includes('FUN_6D3EE')
-      && row.site.startsWith('FUN_6D3EE@mom131:')),
-  'MoM 1.31: oracle click-grid cells retain native fill provenance');
   const preparationLog = filled.prepared.a.log;
   const firstProducer = preparationLog.findIndex(row => row.stack.includes('FUN_DB3C8'));
   const firstLoader = preparationLog.findIndex(row => row.stack.includes('FUN_75D93'));
-  const firstRedraw = oracle.log.findIndex(row => row.stack.includes('FUN_774FB'));
-  const firstFill = oracle.log.findIndex(row => row.stack.includes('FUN_6D3EE'));
-  assert(firstProducer >= 0 && firstLoader > firstProducer && firstRedraw >= 0
-    && firstFill > firstRedraw,
-  'MoM 1.31: native cost producer precedes loader, and redraw precedes grid fill');
-  assert(gridState.move_cost_map.value !== gridState.path_cost.value
-    && gridState.path_cost.value !== gridState.g_D144.value
-    && oracle.log.some(row => row.stack.includes('FUN_DC12F') && row.family === 'path_cost')
-    && oracle.log.some(row => row.stack.includes('FUN_DC12F') && row.family === 'g_D144'),
-  'MoM 1.31: the oracle path runs on distinct cost and parent buffers');
+  assert(firstProducer >= 0 && firstLoader > firstProducer,
+    'MoM 1.31: native cost producer precedes loader');
 }
 
 module.exports = { runResolutionStepChecks };

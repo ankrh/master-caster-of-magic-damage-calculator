@@ -3,7 +3,7 @@
 
 // Census of comment blocks that state engine behavior with nothing to check them against — the
 // measurement behind T8. `node tools/provenance_audit.js` sees a claim only through an adjacent
-// `PROVENANCE[id]`/`STAT-FORMULA[id]`/`ENGINE-CLAIM[id]` anchor. Prose out of anchor range is
+// `PROVENANCE[id]`/`ENGINE-CLAIM[id]` anchor. Prose out of anchor range is
 // unchecked by construction, and prose that names no source at all cannot even be checked by hand.
 //
 // T6 measured the same gap on 2026-08-17 but committed no script, so its block definition is
@@ -12,7 +12,7 @@
 //   * A **block** is a run of consecutive whole-line comments, broken by any non-comment line.
 //     Trailing comments after code are not blocks.
 //   * A **citation line** is one the provenance audit itself would read: a comment whose text
-//     begins `PROVENANCE[id]:`, `STAT-FORMULA[id]` or `ENGINE-CLAIM[id]`. A prose sentence
+//     begins `PROVENANCE[id]:` or `ENGINE-CLAIM[id]`. A prose sentence
 //     that merely mentions an anchor by name is not one — it is a pointer, counted below.
 //   * A **prose line** is any other comment line. A block with none is a bare citation and is
 //     not counted.
@@ -35,7 +35,7 @@
 //   node tools/comment_citation_census.js                    per-file totals
 //   node tools/comment_citation_census.js --list             every unsourced block
 //   node tools/comment_citation_census.js --list --pointer   every pointer block too
-//   node tools/comment_citation_census.js --list Calculator/combat.js   one source
+//   node tools/comment_citation_census.js --list Calculator/dos_combat.js   one source
 
 const fs = require('fs');
 const path = require('path');
@@ -44,7 +44,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const WINDOW = 8;
 
 // A citation the provenance audit reads: the token opens the comment.
-const CITATION_LINE = /^\s*(?:\/\/|\*)?\s*(?:PROVENANCE\[[^\]]+\]:|STAT-FORMULA\[[^\]]+\]|ENGINE-CLAIM\[[^\]]+\])/;
+const CITATION_LINE = /^\s*(?:\/\/|\*)?\s*(?:PROVENANCE\[[^\]]+\]:|ENGINE-CLAIM\[[^\]]+\])/;
 // A prose pointer: names the home of the claim without being an audited anchor — an evidence
 // path, an anchor id, a project document, or a source file the routing table in the root
 // `CLAUDE.md` covers (the DOS reconstruction's `.c`, the Caster `.pas`, a `.CAS` script, an
@@ -61,7 +61,7 @@ const CITATION_LINE = /^\s*(?:\/\/|\*)?\s*(?:PROVENANCE\[[^\]]+\]:|STAT-FORMULA\
 // fewer (`0xff`, `0x0800`) or a zero-padded 8 (`0x00200000`).
 const ADDRESS = /\b0x[0-9A-Fa-f]{5,6}\b|\$[0-9A-Fa-f]{6,8}\b/;
 const POINTER = new RegExp(
-  [/Reference docs\/|Unit rosters\/|PROVENANCE\[|STAT-FORMULA\[|\.(?:pas|CAS|INI|c)\b/.source,
+  [/Reference docs\/|Unit rosters\/|PROVENANCE\[|\.(?:pas|CAS|INI|c)\b/.source,
     ADDRESS.source].join('|'));
 
 // The provenance audit owns the population, as repository paths: the calculator's sources and

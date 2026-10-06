@@ -1,6 +1,13 @@
-// RNG/dice kernels for the matrix sampler (native/sampler.c) and its instrument variants.
-// Algorithm and seed references are listed in tools/solver_rng_study.js. This header shares
-// the combat implementation across variants; it is never in index.html's manifest.
+// RNG/dice kernels for the matrix sampler (native/sampler.c), selected by its RNG define; the
+// engine module ships RNG 3, JSF32 (tools/build_native.js). Reference algorithms:
+// https://prng.di.unimi.it/{xoshiro128plusplus,xoshiro256plusplus,splitmix64}.c
+// https://burtleburtle.net/bob/rand/smallprng.html (jsf32: 27/17, 20 warmups)
+// https://raw.githubusercontent.com/tylov-fork/PractRand/development/src/RNGs/sfc.cpp (sfc32: 21/9/3, 12 warmups)
+// https://www.pcg-random.org/using-pcg-c-basic.html (XSH-RR, initseq=54)
+// https://github.com/DEShawResearch/random123 (Philox2x32-10, Threefry2x32-20)
+// https://gist.github.com/tommyettinger/46a874533244883189143505d203312c (Mulberry32)
+// This header shares the combat implementation across variants; it is never in index.html's
+// manifest.
 #ifndef RNG
 #define RNG 0
 #endif

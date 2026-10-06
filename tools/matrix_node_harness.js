@@ -2,10 +2,9 @@
 
 // Runs the shipped matrix pipeline headlessly: `buildMatrixCache` (`Calculator/ui_matrix.js`) and
 // the worker source it builds, with each matrix worker on a `worker_threads` thread, over the
-// matrix workloads below. Used by `tools/matrix_native_digest.js` and
-// `tools/matrix_native_parity.js`, and for its card states and pair sample by
-// `tools/native_card_parity.js` and `tools/native_card_digest.js`; `tools/matrix_profile.js`
-// reads the core workloads.
+// matrix workloads below. Used by `tools/matrix_native_digest.js`, and for its card states and
+// pair sample by `tools/native_card_digest.js`; `tools/matrix_profile.js` reads the core
+// workloads.
 // Read by whoever runs or changes those tools.
 //
 // The process's own realm loads index.html's core sources and every page source but `ui.js` (the
@@ -54,7 +53,8 @@ const RANGED_DISTANCE = 2;
 // - rangedDist: adjacent (1); the first -1 to-hit of BU_ProcessAttack's distance / 3 penalty (3)
 //   and the first -2, which Long Range caps at -1 (6; `native/attack_calls.c`); the last
 //   open-square distance, which lies on the other axis (21), and the first no square pair
-//   realizes (22; `dosOpenSquarePair`). RANGED_DISTANCE is the default.
+//   realizes (22; `open_square_pair`, `native/click_admission.c`). RANGED_DISTANCE is the
+//   default.
 const SWEEP_NUMBER_VALUES = Object.freeze({
   damageTaken: () => [1, 5, 20],
   enchantment_resistanceToAll: ({ def }) => [def.min, -1, 1, def.max],
@@ -84,7 +84,7 @@ parentPort.on('message', data => {
 `;
 
 // Runs after the worker source, in its realm, so the handler's script-scope bindings
-// (`nativeTransport`, `opts`, `preparations`) are visible here.
+// (`nativeTransport`, `opts`) are visible here.
 const TRACE_HOOK = `
 (() => {
   const trace = [];
@@ -124,37 +124,6 @@ const TRACE_HOOK = `
   self.postMessage = message => {
     if (message && message.ratios) message.harnessTrace = trace.splice(0);
     post(message);
-  };
-  // The JS port's means for given cells, from the prepared rows this worker was initialized with.
-  const production = self.onmessage;
-  self.onmessage = e => {
-    if (e.data.type !== 'harness-js') return production(e);
-    const results = e.data.cells.map(cell => {
-      const attacker = preparations.attackers[Math.floor(cell / opts.totalDefenders)];
-      const defender = preparations.defenders[cell % opts.totalDefenders - opts.defenderOffset];
-      if (!attacker.supported || !defender.supported) return { cell, rowUnsupported: true };
-      const pair = portResolvePrepared({ a: attacker, b: defender }, { matrixMeans: true });
-      if (!pair.supported) return { cell, unsupported: pair.unsupported };
-      const { refusal, exchange } = pair.a.dos;
-      const out = { cell, refusal: refusal ? refusal.message : null,
-        exchange: exchange ? { ranged: exchange.ranged, message: exchange.message } : null };
-      const options = { ...opts, outputMode: 'means' };
-      delete options.exactTimeoutMs;
-      if (e.data.deadlineMs !== null) options.exactTimeoutMs = e.data.deadlineMs;
-      const start = performance.now();
-      try {
-        const result = resolveCombat(pair.a, pair.b, options);
-        if (result.unsupported) out.resolutionUnsupported = result.unsupported;
-        else Object.assign(out, { means: [result.meanDmgToA, result.meanDmgToB],
-          caps: [result.aRemHP, result.bRemHP] });
-      } catch (error) {
-        if (!(error instanceof CombatDeadlineExceeded)) throw error;
-        out.deadline = true;
-      }
-      out.ms = performance.now() - start;
-      return out;
-    });
-    post({ harnessJs: results });
   };
 })();
 `;
@@ -205,7 +174,6 @@ function loadMatrixRealm(version, { workers } = {}) {
       const href = new URL(url, baseURI).href;
       const source = blobs.has(href) ? blobs.get(href) : fs.readFileSync(fileURLToPath(href), 'utf8');
       this.onmessage = this.onerror = this.onmessageerror = null;
-      this.harnessReplies = [];
       this.thread = new ThreadWorker(THREAD_BOOTSTRAP, { eval: true,
         workerData: { source, filename: href, hook: TRACE_HOOK } });
       threads.add(this.thread);
@@ -215,7 +183,6 @@ function loadMatrixRealm(version, { workers } = {}) {
           else throw new Error(data.harnessWorkerError);
           return;
         }
-        if (data && data.harnessJs) { this.harnessReplies.shift()(data.harnessJs); return; }
         if (data && data.harnessTrace) {
           trace.push(...data.harnessTrace);
           delete data.harnessTrace;
@@ -237,7 +204,6 @@ function loadMatrixRealm(version, { workers } = {}) {
   const setters = vm.runInThisContext(`({
     setPropertyState: state => { matrixPropertyState = state; },
     setMode: mode => { activeMatrixMode = mode; },
-    workerPool: () => matrixWorkerPool,
     // Script-scope constants, which this module's scope cannot name.
     constants: () => ({ DOS_REQUEST_ORDER, CITY_STATING_GLOBALS, MATRIX_GLOBAL_DEFS }),
   })`);
@@ -486,29 +452,9 @@ function cardPairPreparer() {
   };
 }
 
-// The JS port's means for `cells`, computed on the workers that hold the last run's preparations.
-async function jsMeans(cellIndexes, { deadlineMs = null, chunk = 4, onProgress } = {}) {
-  const pool = realm.setters.workerPool();
-  if (!pool.length) throw new Error('Matrix harness: no workers hold a run');
-  const results = [];
-  let next = 0;
-  await Promise.all(pool.map(async worker => {
-    while (next < cellIndexes.length) {
-      const cells = cellIndexes.slice(next, next += chunk);
-      const reply = await new Promise(resolve => {
-        worker.harnessReplies.push(resolve);
-        worker.postMessage({ type: 'harness-js', cells, deadlineMs });
-      });
-      results.push(...reply);
-      if (onProgress) onProgress(results.length, cellIndexes.length);
-    }
-  }));
-  return results.sort((x, y) => x.cell - y.cell);
-}
-
 function closeMatrixRealm() {
   if (realm) discardMatrixWorkers();
 }
 
-module.exports = { MATRIX_WORKLOADS, RANGED_DISTANCE, matrixWorkloadRuns, runMatrixWorkload, jsMeans,
+module.exports = { MATRIX_WORKLOADS, RANGED_DISTANCE, matrixWorkloadRuns, runMatrixWorkload,
   CARD_SAMPLE_EVERY, cardPair, sampledCardPairs, cardPairPreparer, loadMatrixRealm, closeMatrixRealm };

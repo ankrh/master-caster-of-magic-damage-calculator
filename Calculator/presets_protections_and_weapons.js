@@ -536,7 +536,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.992, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.resistMagic':
-        'Keep, and the absence is the rule under test: `Combat_Effective_Resistance` adds the +5 only for a realm of Nature or above (131:0x9913B..0x99143), and `BU_ProcessAttack` (both dos_attack.js) reads Poison\'s resistance with no realm, `sbr_NONE` (131:0x9A30F..0x9A315). Drop that realm test and res 5 + 5 = 10 puts Poison 4 out of reach for the melee 1 alone. resistMagicBlocks is the same defender against a realm-carrying Stoning Touch and pins 3.689, so the write itself is live in this version. Poison is the live half here.',
+        'Keep, and the absence is the rule under test: `Combat_Effective_Resistance` adds the +5 only for a realm of Nature or above (131:0x9913B..0x99143), and `BU_ProcessAttack` (native/shared_routines.c, native/attack_calls.c) reads Poison\'s resistance with no realm, `sbr_NONE` (131:0x9A30F..0x9A315). Drop that realm test and res 5 + 5 = 10 puts Poison 4 out of reach for the melee 1 alone. resistMagicBlocks is the same defender against a realm-carrying Stoning Touch and pins 3.689, so the write itself is live in this version. Poison is the live half here.',
     },
   },
 
@@ -1323,7 +1323,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.012, sdDmgToB: 1.448 },
     vacuity: {
       'a.ability.wraithForm':
-        'Keep, and the absence is the rule under test: the bypass is a CoM-family rule, so MoM 1.31 leaves the weapon normal: the Wraith Form block of `BU_Apply_Specials` (dos_unitcalc.js, 131:0x8F39A..0x8F3D3) makes no `Weapon_Plus1` write, so `Battle_Unit_Attack_Immunities` still sets the Weapon Immunity bit and `Battle_Unit_Defense_Special` (both dos_attack.js) floors the enemy defence at 10. wraithFormBypassesWICoM2 is the same card in CoM 2 and pins 10.000, which is what such a write would give here. The enchantment is not dead in this version - its defensive half, the Weapon Immunity the same block grants (131:0x8F3C2), is live, which wraithFormGrantsWeaponImmunity pins. Weapon Immunity is the live half here.',
+        'Keep, and the absence is the rule under test: the bypass is a CoM-family rule, so MoM 1.31 leaves the weapon normal: the Wraith Form block of `BU_Apply_Specials` (dos_unitcalc.js, 131:0x8F39A..0x8F3D3) makes no `Weapon_Plus1` write, so `Battle_Unit_Attack_Immunities` still sets the Weapon Immunity bit and `Battle_Unit_Defense_Special` (both native/attack_calls.c) floors the enemy defence at 10. wraithFormBypassesWICoM2 is the same card in CoM 2 and pins 10.000, which is what such a write would give here. The enchantment is not dead in this version - its defensive half, the Weapon Immunity the same block grants (131:0x8F3C2), is live, which wraithFormGrantsWeaponImmunity pins. Weapon Immunity is the live half here.',
     },
   },
   wraithFormBypassesWICoM2: {
@@ -1865,7 +1865,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.001 },
     vacuity: {
       'a.ability.ccFireBreath':
-        'Keep. Inert as a consequence of the assertion: Fire Immunity has already closed the channel the grant writes, so removing the grant cannot move the number. The grant sets the shared slot\'s type to fire at the MoM strength 2 (the `UM_CHAOS_CHANNELS_BREATH` block of `BU_Apply_Specials`, dos_unitcalc.js, 131:0x8F720..0x8F738), `Battle_Unit_Attack_Immunities` puts Fire Immunity\'s bit among a fire breath\'s attack immunities (131:0x991D0, 0x991D2), and `Battle_Unit_Defense_Special` (both dos_attack.js) returns Defence 50 for a defender carrying a bit of them (131:0x9A652..0x9A66E, 0x9A78D) - the breath contributes 0 either way and only the melee 1 lands. Fire Immunity is the live half: ccFireBreathBasic states the same two units without it (spelling `version: V_MOM_131` where this fixture inherits mom_1.31 from its group) and pins 3.000.',
+        'Keep. Inert as a consequence of the assertion: Fire Immunity has already closed the channel the grant writes, so removing the grant cannot move the number. The grant sets the shared slot\'s type to fire at the MoM strength 2 (the `UM_CHAOS_CHANNELS_BREATH` block of `BU_Apply_Specials`, dos_unitcalc.js, 131:0x8F720..0x8F738), `Battle_Unit_Attack_Immunities` puts Fire Immunity\'s bit among a fire breath\'s attack immunities (131:0x991D0, 0x991D2), and `Battle_Unit_Defense_Special` (both native/attack_calls.c) returns Defence 50 for a defender carrying a bit of them (131:0x9A652..0x9A66E, 0x9A78D) - the breath contributes 0 either way and only the melee 1 lands. Fire Immunity is the live half: ccFireBreathBasic states the same two units without it (spelling `version: V_MOM_131` where this fixture inherits mom_1.31 from its group) and pins 3.000.',
     },
   },
   ccBypassWeaponImmunity: {
@@ -1875,7 +1875,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. The Chaos Channels armor block of `BU_Apply_Specials` has made this attacker a Chaos creature (`bu->race = rt_Chaos`, 131:0x8F6FE), so the preparation pass\'s rebuild (`FUN_6C5C7`, dos_combat.js) finds the race already written and its `BU_Construct` (dos_unitcalc.js) raises the attacker\'s `Weapon_Plus1` to 1 (131:0x8F270). `Battle_Unit_Attack_Immunities` then sets no Weapon Immunity bit, so `Battle_Unit_Defense_Special`\'s Weapon Immunity test never fires and 1.31\'s floor of 10 (131:0x9A784, both dos_attack.js) never runs - Defence stays 0 and the melee 3 lands whole. Removing the flag reaches the same 3.000 with no Weapon Immunity on the defender for that test to match. Chaos Channels is the live half here; its own +6 Defence lands on the attacker, which never has to defend on this card.',
+        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. The Chaos Channels armor block of `BU_Apply_Specials` has made this attacker a Chaos creature (`bu->race = rt_Chaos`, 131:0x8F6FE), so the preparation pass\'s rebuild (`FUN_6C5C7`, dos_combat.js) finds the race already written and its `BU_Construct` (dos_unitcalc.js) raises the attacker\'s `Weapon_Plus1` to 1 (131:0x8F270). `Battle_Unit_Attack_Immunities` then sets no Weapon Immunity bit, so `Battle_Unit_Defense_Special`\'s Weapon Immunity test never fires and 1.31\'s floor of 10 (131:0x9A784, both native/attack_calls.c) never runs - Defence stays 0 and the melee 3 lands whole. Removing the flag reaches the same 3.000 with no Weapon Immunity on the defender for that test to match. Chaos Channels is the live half here; its own +6 Defence lands on the attacker, which never has to defend on this card.',
     },
   },
   ccNodeAuraChaos: {
@@ -2002,7 +2002,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the 1.31 enemy penalty is melee-only, and the defender\'s Lucky is the only feature the fixture adds. Its own four writes (131:0x8EF6F, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
       'b.ability.lucky':
-        'Keep, and the absence is the rule under test: the 1.31 penalty is the defender\'s To Block, which Lucky raises, coming off the attacker\'s To Hit in the melee arm of `BU_ProcessAttack` (dos_attack.js) and nowhere else, where the Invisibility decrement after both arms reaches every attack mode, so a missile attacker is outside it and the 30% base To Hit stands. Give the ranged arm the same subtraction and this reads 0.199 - the value its melee twin luckyEnemyMeleePenalty131 pins against the same Lucky defender.',
+        'Keep, and the absence is the rule under test: the 1.31 penalty is the defender\'s To Block, which Lucky raises, coming off the attacker\'s To Hit in the melee arm of `BU_ProcessAttack` (native/attack_calls.c) and nowhere else, where the Invisibility decrement after both arms reaches every attack mode, so a missile attacker is outside it and the 30% base To Hit stands. Give the ranged arm the same subtraction and this reads 0.199 - the value its melee twin luckyEnemyMeleePenalty131 pins against the same Lucky defender.',
     },
   },
   luckyEnemyPenaltyRemovedPatched: {
@@ -2062,7 +2062,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Large Shield is a ranged-only bonus, so the only feature the fixture adds cannot move the 3.7.',
       'b.ability.largeShield':
-        'Keep, and the absence is the rule under test: the Large Shield term of `Battle_Unit_Defense_Special` is gated on an attack other than the melee channel, and the melee arm of `BU_ProcessAttack` is the one caller that passes that channel (both dos_attack.js), so Defence stays 1 and 4 - 0.3 = 3.7. Drop the melee test and MoM\'s +2 (`MOM_LARGE_SHIELD_DEFENSE`) makes it three dice, 4 - 0.9 = 3.1, which is what its ranged twin largeShieldRangedMissile pins against the same Defence-1 Large Shield defender.',
+        'Keep, and the absence is the rule under test: the Large Shield term of `Battle_Unit_Defense_Special` is gated on an attack other than the melee channel, and the melee arm of `BU_ProcessAttack` is the one caller that passes that channel (both native/attack_calls.c), so Defence stays 1 and 4 - 0.3 = 3.7. Drop the melee test and MoM\'s +2 (`MOM_LARGE_SHIELD_DEFENSE`) makes it three dice, 4 - 0.9 = 3.1, which is what its ranged twin largeShieldRangedMissile pins against the same Defence-1 Large Shield defender.',
     },
   },
   largeShieldThrown: {
@@ -2151,7 +2151,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep. Inert as a consequence of the assertion: the claim is that 1.31 lets the defender\'s own Illusion Immunity switch its Blur off, so the Blur has to be worth nothing. the Blur test in `BU_ProcessAttack` (dos_attack.js) reads the *defender\'s* flag, so the side\'s 10% Blur never arms, leaving all 10 hits to land. Illusion Immunity is the live half. Move that test to the attacker, who carries none, and the Blur survives - blurIllImmDefenderFixed is this fixture with `version` alone changed to CP 1.60 and pins 9.000, the round 9 rather than blurBasicMoM131\'s 9.083 because only 1.31\'s Blur skips the roll after a success (`blurSurvivingDist`, engine.js).',
+        'Keep. Inert as a consequence of the assertion: the claim is that 1.31 lets the defender\'s own Illusion Immunity switch its Blur off, so the Blur has to be worth nothing. the Blur test in `BU_ProcessAttack` (native/attack_calls.c) reads the *defender\'s* flag, so the side\'s 10% Blur never arms, leaving all 10 hits to land. Illusion Immunity is the live half. Move that test to the attacker, who carries none, and the Blur survives - blurIllImmDefenderFixed is this fixture with `version` alone changed to CP 1.60 and pins 9.000, the round 9 rather than blurBasicMoM131\'s 9.083 because only 1.31\'s Blur skips the roll after a success (`attack_build`, native/frontier_steps.c).',
     },
   },
   blurIllImmAtkBugV131: {
@@ -2187,7 +2187,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep, and the absence is the rule under test: Blur is cast into its side byte and read for the defender (`dos_attack.js`, 131:0x9A223..0x9A284), but automatic damage is not filtered by it, so the total is the full strike of 10. Black Sleep is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.086.',
+        'Keep, and the absence is the rule under test: Blur is cast into its side byte and read for the defender (`native/attack_calls.c`, 131:0x9A223..0x9A284), but automatic damage is not filtered by it, so the total is the full strike of 10. Black Sleep is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.086.',
     },
   },
   invisToHitMoM: {

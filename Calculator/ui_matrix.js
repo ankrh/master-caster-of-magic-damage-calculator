@@ -572,7 +572,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   // and healing rebuilds read the selected rows carried by each preparation, so workers
   // need neither the decoded roster nor its raw bytes.
   const sharedPreparedFields = {
-    battlefield:[],combat_grid:[],
+    battlefield:[],
   };
   const fieldsToShare = isRangedMatrix ? [] : Object.keys(sharedPreparedFields);
   function sameImmutable(a,b) {

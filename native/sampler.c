@@ -1,10 +1,11 @@
 // The matrix sampler: complete clicks sampled with the game's dice. The engine module includes it
-// (native/engine.c), which states its variant and feeds it from the plan (native/plan_sample.c);
-// the instruments build it standalone with their own variants (native/sampler_instrument.c).
+// (native/engine.c), which states its variant and feeds it from the plan (native/plan_sample.c).
 // The RNG, PACK, LANES, RNG_BUFFER, BINOMIAL and COVERAGE defines select variants.
 // Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
-// Sequencing follows combat_state.js applySimultaneousPair/applyFsBlockHaste/NoHaste;
+// Sequencing follows the exact solve's steps (native/frontier_steps.c);
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
+// It keeps its own copies of the record-update arithmetic (alive, remaining, heal) rather than
+// calling the shared routines (native/shared_routines.c; user, 2026-10-06).
 // It defines no exports and names nothing the engine module's earlier layers or header define.
 typedef unsigned int u32;
 typedef long long i64;
@@ -34,8 +35,8 @@ INLINE void prepare_count(i64 n,i64 threshold) {
 }
 #endif
 static Input input;
-// Optional branch census; compiled out of timing builds. Bit positions are decoded
-// by solver_mechanism_workload.js. Bits describe executed arms, never selected flags.
+// Optional branch census, compiled in by COVERAGE. Bits describe executed arms, never selected
+// flags.
 #if COVERAGE
 static u32 coverage;
 #define OBSERVE(bit) (coverage |= 1u << (bit))

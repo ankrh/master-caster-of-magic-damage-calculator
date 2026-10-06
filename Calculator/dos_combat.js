@@ -2,8 +2,8 @@
 //
 // `Calc_Battlefield_Bonuses` and the MoM 1.31 combat-start path: the combat routine's entry to
 // its loop (F399), the unit loader, the all-unit preparation pass, the non-input side turn, the
-// combat-entry writers F424 reconstructed, the battlefield builder (F425, F426), and the redraw's
-// `Image_Effect` pass (F509). Conventions
+// combat-entry writers F424 reconstructed, the battlefield builder (F425, F426) and its cost grids
+// (F571), the redraw's `Image_Effect` values (F509), and the combat casts. Conventions
 // are `dos_unitcalc.js`'s: `g` is the engine's global data, every record write goes through `put`
 // with the reconstruction's address, and only the MoM 1.31 arm is ported.
 //
@@ -425,190 +425,6 @@ const FUN_7A80A = portRoutine('FUN_7A80A', (g, side) => {
   }
 });
 
-// --- Movement-grid selectors -- combat.c, section F544 ---
-const FUN_75B58 = portRoutine('FUN_75B58', (g, battle_unit_idx) => {
-  const flags = g.BATTLE_UNIT[battle_unit_idx].Move_Flags;
-  if (flags & 0x08) return 2;                                  // 131:0x75B72
-  if (flags & 0x04) return 5;                                  // 131:0x75B8D
-  if (flags & 0x20) { /* 131:0x75BA1: empty arm */ }
-  else if (flags & 0x40) { /* 131:0x75BB9: empty arm */ }
-  else if (flags & 0x02) return 4;                             // 131:0x75BD8
-  return 1;                                                   // 131:0x75BDD
-});
-
-const FUN_6D8B4 = portRoutine('FUN_6D8B4', (g, battle_unit_idx) => {
-  const flags = g.BATTLE_UNIT[battle_unit_idx].Move_Flags;
-  if (flags & 0x10) return 6;                                  // 131:0x6D8CE
-  if (flags & 0x80) return 7;                                  // 131:0x6D8E7
-  return 0;                                                   // 131:0x6D8EC
-});
-
-const Set_Movement_Cost_Map = portRoutine('Set_Movement_Cost_Map', (g, battle_unit_idx) => {
-  const bf = g.battlefield;
-  let move_kind = FUN_75B58(g, battle_unit_idx);                // 131:0x6CB75
-  let row = FUN_6D8B4(g, battle_unit_idx);                     // 131:0x6CB81
-  if (row > 0) move_kind = row;                               // 131:0x6CB85
-  let source;
-  switch (move_kind) {
-    case 0: case 1: source = bf.grid_0738; break;               // 131:0x6CBB0
-    case 2: case 6: case 7: source = bf.grid_0906; break;       // 131:0x6CC5F
-    case 3: source = bf.grid_0AD4; break;                      // 131:0x6CBC8
-    case 4: source = bf.grid_0CA2; break;                      // 131:0x6CBD4
-    case 5:
-      for (row = 0; row < COMBAT_GRID_ROWS; row++) {
-        for (let col = 0; col < COMBAT_GRID_WIDTH; col++) {
-          const k = row * COMBAT_GRID_WIDTH + col;
-          put(g.move_cost_map, 'value', bf.grid_0CA2[k] > bf.grid_0738[k]
-            ? bf.grid_0738[k] : bf.grid_0CA2[k], 'Set_Movement_Cost_Map@mom131:0x6CC45', k);
-        }
-      }
-      return;
-    default: return;                                          // 131:0x6CC62
-  }
-  for (let k = 0; k < COMBAT_GRID_ROWS * COMBAT_GRID_WIDTH; k++) {
-    put(g.move_cost_map, 'value', source[k], 'Set_Movement_Cost_Map@mom131:0x6CBB0', k);
-  }
-});
-
-const Update_Move_Map_City_Area_Restrictions = portRoutine('Update_Move_Map_City_Area_Restrictions',
-  (g, battle_unit_idx) => {
-    const bf = g.battlefield;
-    const bu = g.BATTLE_UNIT[battle_unit_idx];
-    const S = 'Update_Move_Map_City_Area_Restrictions@mom131:';
-    if (bf.walled === 1) {
-      if (bf.walls[0] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E565', 215);
-      if (bf.walls[3] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E57A', 218);
-      if (bf.walls[12] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E58F', 278);
-      if (bf.walls[15] === 1) put(g.move_cost_map, 'value', 255, S + '0x9E5A4', 281);
-    }
-    if (bf.unknown_14F2 !== 2) put(g.move_cost_map, 'value', 255, S + '0x9E5B9', 237);
-    if ((bu.Move_Flags & 0x08) || (bu.Move_Flags & 0x10) || (bu.Move_Flags & 0x80)
-        || (bu.Abilities & 0x0800) || (bf.walled !== 1 && bf.city_enchantments[8] === 0)) {
-      // 131:0x9E5CC..0x9E637: jump to the tail.
-    } else if (Battle_Unit_In_City_Wall_Box(g, battle_unit_idx)) { // 131:0x9E63F
-      for (let x = 0; x < 4; x++) {
-        for (let y = 0; y < 4; y++) {
-          if (x === 3 && y === 2 && bf.city_enchantments[8] === 0) continue; // 131:0x9E66A
-          if (bf.walls[y * 4 + x] !== 1 && bf.city_enchantments[8] <= 0) continue; // 131:0x9E693
-          if (x === 0) {
-            put(g.move_cost_map, 'value', 255, S + '0x9E6AA', (10 + y) * 21 + 4);
-            if (y === 0) put(g.move_cost_map, 'value', 255, S + '0x9E6B6', 193);
-            if (y === 3) put(g.move_cost_map, 'value', 255, S + '0x9E6C4', 298);
-          }
-          if (y === 0) put(g.move_cost_map, 'value', 255, S + '0x9E6D1', 194 + x);
-          if (x === 3) {
-            put(g.move_cost_map, 'value', 255, S + '0x9E6EB', (10 + y) * 21 + 9);
-            if (y === 0) put(g.move_cost_map, 'value', 255, S + '0x9E6F7', 198);
-            if (y === 3) put(g.move_cost_map, 'value', 255, S + '0x9E705', 303);
-          }
-          if (y === 3) put(g.move_cost_map, 'value', 255, S + '0x9E713', 299 + x);
-        }
-      }
-    } else {
-      for (let x = 0; x < 4; x++) {
-        for (let y = 0; y < 4; y++) {
-          if (x === 3 && y === 2 && bf.city_enchantments[8] === 0) continue; // 131:0x9E74A
-          if (bf.walls[y * 4 + x] === 1 || bf.city_enchantments[8] > 0) {
-            put(g.move_cost_map, 'value', 255, S + '0x9E784', (10 + y) * 21 + 5 + x);
-          }
-        }
-      }
-    }
-    // 131:0x9E7A2 tests Abilities with immediate0: the tail's body is unreachable.
-  });
-
-// --- Path grid -- combat.c, section F544 ---
-// DGROUP's three signed-word neighbour tables at0x70C8,0x70D8,0x70E8.
-const DOS_PATH_NEIGHBOURS = Object.freeze({
-  inner: Object.freeze([-20, 20, 22, -22, -21, 21, -1, 1]),
-  left: Object.freeze([-20, -1000, 22, -1000, -21, 21, -1000, 1]),
-  right: Object.freeze([-1000, 20, -1000, -22, -21, 21, -1, -1000]),
-});
-
-const FUN_DC12F = portRoutine('FUN_DC12F', (g, start_cgx, start_cgy, budget) => {
-  const S = 'FUN_DC12F@mom131:';
-  const costs = g.path_cost.value;
-  const parents = g.g_D144.value;
-  const move = g.move_cost_map.value;
-  put(g.DGROUP, 'path_length', 0, S + '0xDC137');
-  for (let k = 0; k < 462; k++) put(g.g_D144, 'value', k, S + '0xDC152', k);
-  for (let k = 0; k < 462; k++) put(g.path_cost, 'value', 255, S + '0xDC16C', k);
-  put(g.path_cost, 'value', 0, S + '0xDC18A', start_cgy * 21 + start_cgx);
-  let changed = 1;
-  while (changed === 1) {                                     // 131:0xDC3A3
-    changed = 0;                                              // 131:0xDC195
-    for (let cell = 0, row = 0; row < 20; cell++, row++) {
-      let cell_cost = move[cell];
-      if (cell_cost !== 255) {
-        const prev_parent = parents[cell];
-        for (let d = 0; d < 8; d++) {
-          const n = cell + DOS_PATH_NEIGHBOURS.left[d];        // 131:0xDC1D5
-          if (n >= 0 && n < 462) {
-            const nbr_cost = costs[n];
-            if (nbr_cost !== 255) {
-              const new_cost = (nbr_cost + cell_cost) & 255;   // 131:0xDC202
-              if (costs[cell] > new_cost) {
-                put(g.g_D144, 'value', n, S + '0xDC21F', cell);
-                put(g.path_cost, 'value', new_cost, S + '0xDC22A', cell);
-                if (parents[cell] !== prev_parent) changed = 1; // 131:0xDC23D
-              }
-            }
-          }
-        }
-      }
-      cell++;                                                 // 131:0xDC248
-      for (let col = 0; col < 19; cell++, col++) {
-        cell_cost = move[cell];
-        if (cell_cost !== 255) {
-          const prev_parent = parents[cell];
-          for (let d = 0; d < 8; d++) {
-            const n = cell + DOS_PATH_NEIGHBOURS.inner[d];     // 131:0xDC278
-            if (n >= 0 && n < 462) {
-              const nbr_cost = costs[n];
-              if (nbr_cost !== 255) {
-                const new_cost = (nbr_cost + cell_cost) & 255; // 131:0xDC2A5
-                if (costs[cell] > new_cost) {
-                  put(g.g_D144, 'value', n, S + '0xDC2C2', cell);
-                  put(g.path_cost, 'value', new_cost, S + '0xDC2CD', cell);
-                  if (parents[cell] !== prev_parent) changed = 1; // 131:0xDC2E0
-                }
-              }
-            }
-          }
-        }
-      }
-      cell_cost = move[cell];
-      if (cell_cost !== 255) {
-        const prev_parent = parents[cell];
-        for (let d = 0; d < 8; d++) {
-          const n = cell + DOS_PATH_NEIGHBOURS.right[d];       // 131:0xDC321
-          if (n >= 0 && n < 462) {
-            const nbr_cost = costs[n];
-            if (nbr_cost !== 255) {
-              const new_cost = (nbr_cost + cell_cost) & 255;   // 131:0xDC34E
-              if (costs[cell] > new_cost) {
-                put(g.g_D144, 'value', n, S + '0xDC36B', cell);
-                put(g.path_cost, 'value', new_cost, S + '0xDC376', cell);
-                if (parents[cell] !== prev_parent) changed = 1; // 131:0xDC389
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  for (let y = 0; y < 22; y++) {
-    for (let x = 0; x < 21; x++) {
-      const cell = y * 21 + x;
-      put(g.g_D144, 'value', 0, S + '0xDC3D1', cell);
-      if (costs[cell] !== 255) {
-        const cost_before = costs[cell] - move[cell];          // 131:0xDC3FC
-        if (budget > cost_before) put(g.g_D144, 'value', 1, S + '0xDC411', cell);
-      }
-    }
-  }
-});
-
 // --- Battlefield cost grids -- combat.c, section F571 ---
 const FUN_DB3C8 = portRoutine('FUN_DB3C8', (g) => {
   const bf = g.battlefield;
@@ -702,67 +518,6 @@ const FUN_DB3C8 = portRoutine('FUN_DB3C8', (g) => {
       put(bf, 'grid_0CA2', 255, S + '0xDB7C0', 237);
     }
   }
-});
-
-// --- The combat grid fill -- combat.c, section F544 ---
-const FUN_6D3EE = portRoutine('FUN_6D3EE', (g) => {
-  const D = g.DGROUP;
-  const bf = g.battlefield;
-  const bu = g.BATTLE_UNIT[D.g_C582];
-  const S = 'FUN_6D3EE@mom131:';
-  Set_Movement_Cost_Map(g, D.g_C582);                         // 131:0x6D3FB
-  for (let i = 0; i < D._combat_total_unit_count; i++) {
-    const unit = g.BATTLE_UNIT[i];
-    if (unit.status === bus_Active) {
-      put(g.move_cost_map, 'value', 255, S + '0x6D44C', unit.cgy * 21 + unit.cgx);
-    }
-  }
-  for (let i = 0; i < D.g_D152; i++) {
-    const vortex = g.vortices[i];
-    put(g.move_cost_map, 'value', 255, S + '0x6D492', vortex.cgy * 21 + vortex.cgx);
-  }
-  if (bf.unknown_14F2 !== 0) put(g.move_cost_map, 'value', 255, S + '0x6D4B1', 237);
-  if (bf.walled === 1 || bf.city_enchantments[8] > 0) {
-    Update_Move_Map_City_Area_Restrictions(g, D.g_C582);        // 131:0x6D4D2
-  }
-  let budget_fixed = 0;
-  const move_kind = FUN_6D8B4(g, D.g_C582);                    // 131:0x6D4E7
-  if (move_kind === 6 || move_kind === 7) budget_fixed = 1;
-  // 131:0x6D509..0x6D553: dead local reads and Unit_Moves2's discarded return.
-  // Unit_Moves2 (unitcalc.c, R6.5c) only reads records and locals; it has no stores or calls.
-  dosOpaqueCall('Unit_Moves2');                               // 131:0x6D529
-  for (let row = 0; row < 22; row++) {
-    for (let i = 0; i < 21; i++) put(g.combat_grid[row], 'cell', 254, S + '0x6D56C', i);
-  }
-  if (bf.walled === 1 && bu.controller_idx === D._combat_attacker_player
-      && (bu.Abilities & UA_WALL_CRUSHER)) {
-    for (let row = 0; row < 22; row++) {
-      for (let i = 0; i < 21; i++) {
-        if (Combat_Grid_Cell_Has_City_Wall(g, i, row) === 1) {
-          put(g.combat_grid[row], 'cell', 99, S + '0x6D5DF', i);
-        }
-      }
-    }
-  }
-  for (let i = 0; i < D._combat_total_unit_count; i++) {
-    const unit = g.BATTLE_UNIT[i];
-    if (unit.status === bus_Active && unit.Image_Effect !== 5) {
-      put(g.combat_grid[unit.cgy], 'cell', i, S + '0x6D653', unit.cgx);
-    }
-  }
-  let budget = 0;
-  if (budget_fixed === 0) budget = bu.movement_points;
-  else if (bu.movement_points > 0) budget = 20;
-  FUN_DC12F(g, bu.cgx, bu.cgy, budget);                       // 131:0x6D6C2
-  for (let row = 0; row < 22; row++) {
-    const row_base = row * 21;
-    for (let i = 0; i < 21; i++) {
-      if (g.g_D144.value[row_base + i] === 1) {
-        put(g.combat_grid[row], 'cell', 255, S + '0x6D6FD', i);
-      }
-    }
-  }
-  put(g.combat_grid[bu.cgy], 'cell', D.g_C582, S + '0x6D744', bu.cgx);
 });
 
 // --- The battlefield builder: combat.c, sections F425 and F426 ---
@@ -1192,9 +947,9 @@ const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => 
   } else {
     FUN_6D18C(g, D._combat_total_unit_count - l_32);           // 131:0x6B41B..0x6B422
   }
-  // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617. The redraw's
-  // The direct click derives their clicked-cell result on its stated squares;
-  // `dosFinishClick` retains the redraw and fill as a comparison oracle.
+  // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617. The native
+  // click's admission derives the redraw's and the fill's clicked-cell result on its stated
+  // squares (native/click_admission.c).
   dosOpaqueCall('screen setup');
   return { ended: -1 };
 });
@@ -1204,9 +959,8 @@ const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => 
 // Every call of the redraw `0x767A0` near-calls the per-unit pass `0x774FB` at 131:0x767AF
 // (F509, *The pass `0x774FB`*), which writes each active unit's `Image_Effect` (`+0x60`). The
 // click's grid fill reads it (`0x6D3EE`, 131:0x6D61B): a unit whose value is 5 gets no index on
-// its square. The pass's draw calls, `0x7B9EA` (writes `+0x50` only) and `0x7C12F` (writes
-// `Always_Animate` and `Move_Bob`) write nothing a ported routine reads (F509, *Writers of
-// `+0x60`*; F399, *Census of the path's callees*), and are no-ops.
+// its square. The native click's admission computes both from the two prepared units
+// (native/click_admission.c), with these values (DOS_NATIVE_VALUES, `dos_native.js`).
 
 // 0x7BE3B's reveal range: an enemy active unit at `Range_To_Battle_Unit` below it sees the unit
 // (131:0x7BF95..0x7BF99, signed).
@@ -1217,116 +971,6 @@ const F509_IE_BLACK_SLEEP = 1;
 const F509_IE_WARPED = 3;
 const F509_IE_INVISIBLE_SEEN = 4;
 const F509_IE_INVISIBLE_HIDDEN = 5;
-// 0x7BFC0's effect overlay masks the records above do not name (`combat.c`'s `BUE_CONFUSION`,
-// and the exe name->mask records 0x2D292 and 0x2D2E2), and its no-overlay return (131:0x7C127).
-const F509_BUE_CONFUSION = 0x0002;
-const F509_BUE_WHIRLWIND = 0x0004;
-const F509_BUE_MIND_TWIST = 0x0400;
-const F509_FX_NONE = -1;
-
-// --- Update_Sees_Illusions() -- combat.c, section R6.5a ---
-// Whether each side has an active unit with Illusions Immunity: `_attacker_sees_illusions` from
-// the `_combat_attacker_player` side's units, `_defender_sees_illusions` from the defender's.
-const Update_Sees_Illusions = portRoutine('Update_Sees_Illusions', (g) => {
-  const D = g.DGROUP;
-  const S = 'Update_Sees_Illusions@mom131:';
-  put(D, '_attacker_sees_illusions', ST_FALSE, S + '0x7BDA3');
-  put(D, '_defender_sees_illusions', ST_FALSE, S + '0x7BDA9');
-  for (let i = 0; i < D._combat_total_unit_count; i++) {       // 131:0x7BDAF, 0x7BE2F..0x7BE34
-    const bu = g.BATTLE_UNIT[i];
-    if (bu.status !== bus_Active) continue;                    // 131:0x7BDC0
-    if (bu.controller_idx === D._combat_attacker_player) {     // 131:0x7BDD4
-      if (bu.Attribs_1 & USA_IMMUNITY_ILLUSION) {              // 131:0x7BDEC
-        put(D, '_attacker_sees_illusions', ST_TRUE, S + '0x7BDF4');
-      }
-    } else if (bu.controller_idx === D._combat_defender_player) { // 131:0x7BE09
-      if (bu.Attribs_1 & USA_IMMUNITY_ILLUSION) {              // 131:0x7BE21
-        put(D, '_defender_sees_illusions', ST_TRUE, S + '0x7BE29');
-      }
-    }
-  }
-});
-
-// --- FUN_7BE3B(bu_idx) -- combat.c, section F509: an invisible unit, seen or hidden ---
-const FUN_7BE3B = portRoutine('FUN_7BE3B', (g, bu_idx) => {
-  const D = g.DGROUP;
-  const S = 'FUN_7BE3B@mom131:';
-  const bu = g.BATTLE_UNIT[bu_idx];
-  const ctrl = bu.controller_idx;                              // 131:0x7BE46..0x7BE58
-  const ench = (bu.enchantments | g._UNITS[bu.unit_idx].enchantments) >>> 0; // 131:0x7BE5B..0x7BE9A
-  if (!(ench & UE_INVISIBILITY)                                // 131:0x7BEA2..0x7BEB1
-      && !(bu.Abilities & UA_INVISIBILITY)) {                  // 131:0x7BEB3..0x7BEC6
-    return;                                                    // 131:0x7BEC8
-  }
-  let seen = 0;                                                // 131:0x7BECB
-  if (ctrl === D._combat_defender_player                       // 131:0x7BED0..0x7BED7
-      && D._attacker_sees_illusions === ST_TRUE) {             // 131:0x7BED9..0x7BEDE
-    seen = 1;                                                  // 131:0x7BEE0
-    put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BEF2');
-  }
-  if (ctrl === D._combat_attacker_player                       // 131:0x7BEF8..0x7BEFF
-      && D._defender_sees_illusions === ST_TRUE) {             // 131:0x7BF01..0x7BF06
-    seen = 1;                                                  // 131:0x7BF08
-    put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BF1A');
-  }
-  if (ctrl === D.g_C436) {                                     // 131:0x7BF20..0x7BF27
-    seen = 1;                                                  // 131:0x7BF29
-    put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BF3B');
-  }
-  if (seen !== 0) return;                                      // 131:0x7BF41..0x7BF45
-  put(bu, 'Image_Effect', F509_IE_INVISIBLE_HIDDEN, S + '0x7BF54');
-  for (let di = 0; di < D._combat_total_unit_count; di++) {    // 131:0x7BF5A, 0x7BFB3..0x7BFB8
-    const other = g.BATTLE_UNIT[di];
-    if (other.status !== bus_Active) continue;                 // 131:0x7BF5E..0x7BF70
-    if (other.controller_idx === ctrl) continue;               // 131:0x7BF72..0x7BF87
-    if (Range_To_Battle_Unit(g, bu_idx, di) < F509_SEEN_RANGE) { // 131:0x7BF89..0x7BF99
-      put(bu, 'Image_Effect', F509_IE_INVISIBLE_SEEN, S + '0x7BFAD');
-    }
-  }
-});
-
-// --- FUN_7BFC0(bu_idx) -- combat.c, section F509: the effect overlay ---
-// Returns the overlay the pass draws; it is never stored in `Image_Effect`.
-const FUN_7BFC0 = portRoutine('FUN_7BFC0', (g, bu_idx) => {
-  const S = 'FUN_7BFC0@mom131:';
-  const bu = g.BATTLE_UNIT[bu_idx];
-  const effects = bu.Combat_Effects;
-  if (effects & BUE_BLACK_SLEEP) {                             // 131:0x7BFC6..0x7BFD9
-    put(bu, 'Image_Effect', F509_IE_BLACK_SLEEP, S + '0x7BFE8');
-  }
-  if ((effects & BUE_WARPED_ATTACK) || (effects & BUE_WARPED_DEFENSE)
-      || (effects & BUE_WARPED_RESIST)) {                      // 131:0x7BFEE..0x7C02B
-    put(bu, 'Image_Effect', F509_IE_WARPED, S + '0x7C03A');
-  }
-  if (effects & BUE_VERTIGO) return 0;                         // 131:0x7C040..0x7C057
-  if (effects & F509_BUE_CONFUSION) return 1;                  // 131:0x7C05A..0x7C072
-  if (effects & F509_BUE_WHIRLWIND) return 2;                  // 131:0x7C074..0x7C08C
-  if (effects & BUE_MIND_STORM) return 3;                      // 131:0x7C08E..0x7C0A6
-  if (effects & BUE_SHATTER) return 4;                         // 131:0x7C0A8..0x7C0C0
-  if (effects & BUE_WEAKNESS) return 5;                        // 131:0x7C0C2..0x7C0DA
-  if (effects & F509_BUE_MIND_TWIST) return 6;                 // 131:0x7C0DD..0x7C0F5
-  if ((effects & BUE_WEB) && bu.Web_HP > 0) return 7;          // 131:0x7C0F8..0x7C124
-  return F509_FX_NONE;                                         // 131:0x7C127..0x7C12A
-});
-
-// --- FUN_774FB() -- combat.c, section F509: the redraw's per-unit pass ---
-const FUN_774FB = portRoutine('FUN_774FB', (g) => {
-  const D = g.DGROUP;
-  dosOpaqueCall('FUN_D7E27, FUN_D65CA, FUN_D663D');           // 131:0x77503..0x7750D, draws
-  Update_Sees_Illusions(g);                                    // 131:0x77512
-  for (let si = 0; si < D._combat_total_unit_count; si++) {    // 131:0x77517, 0x77705..0x7770C
-    const bu = g.BATTLE_UNIT[si];
-    if (bu.status !== bus_Active) continue;                    // 131:0x7751C..0x77530
-    // 131:0x77533..0x7758E: the figure counts the draw loop reads.
-    put(bu, 'Image_Effect', F509_IE_NONE, 'FUN_774FB@mom131:0x775A0');
-    dosOpaqueCall('FUN_7B9EA');                           // 131:0x775A6
-    dosOpaqueCall('FUN_7C12F');                           // 131:0x775AD
-    FUN_7BFC0(g, si);                                     // 131:0x775B4; the overlay is drawn
-    FUN_7BE3B(g, si);                                     // 131:0x775BE
-    // 131:0x775C5..0x77702: the figures and the effect overlay are drawn.
-  }
-  dosOpaqueCall('FUN_D7ED5, FUN_D78AA, FUN_D66B0, FUN_49897'); // 131:0x7770F..0x7771E, draws
-});
 
 // --- A player's combat cast on one battle unit: the target screen and the resolver ---
 //
@@ -1348,10 +992,10 @@ const FUN_774FB = portRoutine('FUN_774FB', (g) => {
 // continuation makes (00E0:001A 0x1278A, 0318:0020 0x767A0, 0008:0503 0x6DC3), the cast exit's
 // two (131:0x82F61, 0x82F66), the resolver prefix's callees and the screen's calls write no
 // field a ported routine reads except the redraw's: `Image_Effect`, and the two reveal words its
-// `Update_Sees_Illusions` writes. The direct click derives the same visibility from the prepared
-// pair; the retained oracle redraw rewrites both words and every active unit's `Image_Effect`
-// (`FUN_774FB`, `dosFinishClick`). A defender that is not active is not clicked, so an earlier redraw's writes reach nothing (F399, *Census of the
-// path's callees*; F509, *The pass `0x774FB`*). The census also finds that
+// `Update_Sees_Illusions` writes. The native click's admission derives the same visibility from
+// the prepared pair (native/click_admission.c). A defender that is not active is not clicked, so
+// an earlier redraw's writes reach nothing (F399, *Census of the path's callees*; F509, *The pass
+// `0x774FB`*). The census also finds that
 // `Spell_Resistance_Modifier` (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E,
 // 131:0x9F12D) write nothing.
 // The helper `0000:0787` (0x3187) the resistance calls go through copies the battle record onto

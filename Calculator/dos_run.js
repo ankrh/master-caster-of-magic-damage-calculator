@@ -1,4 +1,4 @@
-// --- One click through the DOS engine port ---
+// --- Unit preparation through the DOS engine port ---
 //
 // Unit preparation runs combat entry on a single-unit translation
 // (`dos_translate.js`): the combat routine's entry, its loader, the preparation passes and any
@@ -14,11 +14,9 @@
 // and *Rulings*), and taking the damage last leaves the unit with the card's damage at the
 // click.
 //
-// The click is card a's unit clicking card b's square, through the click handler
-// (`Combat_Click_Grid_Square`, `dos_attack.js`), whose tests decide whether an attack is made and
-// which exchange it is. `dosCombatUnitViews` publishes each side at the click for combat
-// resolution: its records' figures, and the attack calls the click makes, ported up to their
-// rolls.
+// The click itself, card a's unit clicking card b's square, its attack calls and their
+// resolution are the native module's (`dosNativeCard`, `dos_native.js`). This file also holds
+// the stat chains of a prepared unit and the messages the native card's click is explained by.
 
 
 // The engine's entry and stated damage, before the pair's positions and targeting queries.
@@ -63,160 +61,6 @@ function dosPrepareNativeUnit(translation) {
     }
   }
   return { g, click, requests: [...overland, ...requests], unsupported };
-}
-
-// The redraw's only click-visible result is whether the defender gets a grid index.
-// With exactly two active units, its illusion scan has at most one opposing witness.
-function dosClickImageEffect(g, unit, other) {
-  if (unit.status !== bus_Active) return unit.Image_Effect;
-  const enchantments = (unit.enchantments | g._UNITS[unit.unit_idx].enchantments) >>> 0;
-  if (!(enchantments & UE_INVISIBILITY) && !(unit.Abilities & UA_INVISIBILITY)) {
-    if (unit.Combat_Effects & (BUE_WARPED_ATTACK | BUE_WARPED_DEFENSE | BUE_WARPED_RESIST)) {
-      return F509_IE_WARPED;
-    }
-    return unit.Combat_Effects & BUE_BLACK_SLEEP ? F509_IE_BLACK_SLEEP : F509_IE_NONE;
-  }
-  const sameSide = unit.controller_idx === other.controller_idx;
-  const seenByIllusions = !sameSide && other.status === bus_Active
-    && !!(other.Attribs_1 & USA_IMMUNITY_ILLUSION);
-  const seenByProximity = !sameSide && other.status === bus_Active
-    && dosEngineRoutines().native_range_to_battle_unit(unit.cgx, unit.cgy, other.cgx, other.cgy)
-      < F509_SEEN_RANGE;
-  return seenByIllusions || unit.controller_idx === g.DGROUP.g_C436 || seenByProximity
-    ? F509_IE_INVISIBLE_SEEN : F509_IE_INVISIBLE_HIDDEN;
-}
-
-// FUN_6D3EE's final byte at the defender's square. An active visible defender
-// overwrites a wall mark, and the movement pass cannot overwrite an occupied cell.
-function dosDirectClickedCell(g, attackerIndex, defenderIndex) {
-  const attacker = g.BATTLE_UNIT[attackerIndex];
-  const defender = g.BATTLE_UNIT[defenderIndex];
-  if (attacker.cgx === defender.cgx && attacker.cgy === defender.cgy) return attackerIndex;
-  if (defender.status === bus_Active && defender.Image_Effect !== F509_IE_INVISIBLE_HIDDEN) {
-    return defenderIndex;
-  }
-  if (g.battlefield.walled === ST_TRUE
-      && attacker.controller_idx === g.DGROUP._combat_attacker_player
-      && (attacker.Abilities & UA_WALL_CRUSHER)
-      && Combat_Grid_Cell_Has_City_Wall(g, defender.cgx, defender.cgy) === ST_TRUE) {
-    return CMB_GRID_WALL_CELL;
-  }
-  // The click handler treats either empty grid byte alike. A move target cannot
-  // be the clicked occupied square, even when an invisible unit is omitted.
-  return 254;
-}
-
-function dosDirectClick(g, attackerIndex, defenderIndex) {
-  const attacker = g.BATTLE_UNIT[attackerIndex];
-  const defender = g.BATTLE_UNIT[defenderIndex];
-  putStated(attacker, 'Image_Effect', dosClickImageEffect(g, attacker, defender),
-    'direct click: image effect from the two prepared units');
-  putStated(defender, 'Image_Effect', dosClickImageEffect(g, defender, attacker),
-    'direct click: image effect from the two prepared units');
-  putStated(g.combat_grid[defender.cgy], 'cell',
-    dosDirectClickedCell(g, attackerIndex, defenderIndex),
-    'direct click: clicked cell from visibility and wall state', defender.cgx);
-  return Combat_Click_Grid_Square(g, attackerIndex, defender.cgx, defender.cgy);
-}
-
-function dosFinishClick(prepared, options = {}) {
-  const { g, click, unsupported } = prepared;
-  if (prepared.entryRefusal) {
-    const log = portTraceLog();
-    portTraceBegin(false);
-    return dosPublishAttackParameters({ ...prepared, log, traced: !!options.trace });
-  }
-  // The squares. Movement is out of scope, so the two units stand where the translation's
-  // conventions put them (`dos_translate.js`): with no city, the attacker at the origin and the
-  // defender `distance` squares along an axis that fits the grid; in a city, on the first pair
-  // of squares of the kinds the
-  // cards' City positions name on which the click handler reaches its `BU_AttackTarget` call, each
-  // pair tried on the records as they stand and then taken back (`portDryRun`), or on the first
-  // pair when none does. Where no pair exists the click is refused (`dosCombatUnitViews`) and
-// nothing reads a square. Damaged walls use the outer `walls[]` words 2, as the translation's
-// City walls convention states (`dos_translate.js`).
-  const attacker = g.BATTLE_UNIT[click.units.a];
-  const defender = g.BATTLE_UNIT[click.units.b];
-  if (click.wallsWord === 2) {
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 4; col++) {
-        if (g.battlefield.walls[dosWallIndex(row, col)] !== WALLS_CELL_UNKNOWN_1) continue;
-        putStated(g.battlefield, 'walls', 2, 'globals:city walls (damaged by Wall Crusher)',
-          dosWallIndex(row, col));
-      }
-    }
-  }
-  // The full port remains available as a comparison oracle. Production queries
-  // read the clicked cell directly from the two prepared records.
-  const clickable = !click.positionRefusal && !unsupported.length;
-  // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
-  const place = pair => {
-    for (const side of ['a', 'b']) {
-      const [cgx, cgy] = pair[side];
-      const bu = g.BATTLE_UNIT[click.units[side]];
-      putStated(bu, 'cgx', cgx, 'cards:city positions and attack distance');
-      putStated(bu, 'cgy', cgy, 'cards:city positions and attack distance');
-    }
-  };
-  const clickOn = () => options.clickOracle
-    ? Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy)
-    : dosDirectClick(g, click.units.a, click.units.b);
-// A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
-// F549). It makes no BU_AttackTarget call; candidate selection seeks a unit attack.
-  let squares = null;
-  if (!click.positions && !click.positionRefusal) {
-    squares = click.openSquares;
-    place(squares);
-  } else if (!click.positionRefusal) {
-    for (const pair of dosCitySquarePairs(click.positions.a, click.positions.b, click.distance)) {
-      if (!squares) squares = pair;
-      if (!clickable || unsupported.length) break;
-      const reached = portDryRun(() => {
-        place(pair);
-        if (options.clickOracle) {
-          FUN_774FB(g);
-          FUN_6D3EE(g);
-        }
-        const trial = clickOn();
-        return !!trial.attack && !trial.attack.refused && !trial.attack.wall;
-      });
-      if (reached) {
-        squares = pair;
-        break;
-      }
-    }
-    place(squares);
-  }
-  if (options.clickOracle && clickable && !unsupported.length) {
-    FUN_774FB(g);
-    const visibleDefender = defender.status === bus_Active && defender.Image_Effect !== 5;
-    const distinctSquare = attacker.cgx !== defender.cgx || attacker.cgy !== defender.cgy;
-    // Combat_Click_Grid_Square reads only the clicked grid cell (131:0x6D1B6).
-    // FUN_6D3EE places the visible defender there (131:0x6D653), marks occupied
-    // movement cells 255 (131:0x6D44C), and its path pass cannot overwrite one
-    // (FUN_DC12F, 131:0xDC1D5..0xDC389; 131:0x6D6FD). Matrix means consume only
-    // the published attack facts; traced and ordinary queries run the full redraw.
-    if (options.matrixMeans && !options.trace && !PORT_TRACE.undo && !PORT_TRACE.values
-        && !click.positions && visibleDefender && distinctSquare
-        && g.DGROUP.g_D152 === 0 && g.battlefield.walled !== ST_TRUE) {
-      putStated(g.combat_grid[defender.cgy], 'cell', click.units.b,
-        'matrix:visible active defender occupies the clicked grid square', defender.cgx);
-    } else {
-      FUN_6D3EE(g);
-    }
-  }
-  let attack = null;
-  if (clickable && !unsupported.length) attack = clickOn();
-  const log = portTraceLog();
-  portTraceBegin(false);
-  return dosPublishAttackParameters({ ...prepared, squares, attack, log, traced: !!options.trace });
-}
-
-// Materialize the immutable attack queries once, after targeting. Their value chains own
-// their entries; later preparation or tracing cannot change a published matchup.
-function dosPublishAttackParameters(run) {
-  return { ...run, parameters: run.unsupported.length ? null
-    : dosFreezePrepared(dosAttackParameters(run)) };
 }
 
 // --- The overland requests: each marked cast through the overland target screen and writer ---
@@ -390,22 +234,11 @@ function dosStatChains(run, bu, row) {
   return chains;
 }
 
-// --- The attack calls of the click ---
+// --- The native card's click explained ---
 //
-// The calls `BU_AttackTarget` (`combat.c`:4221) makes for this click, each ported up to its rolls
-// (`BU_ProcessAttack`, `dos_attack.js`), and the Cause Fear checks it makes. Which calls it makes
-// depends on the joint state only through their figure counts, which combat resolution supplies
-// per cell; the calls themselves are the ones listed here, for the ranged flag
-// `Battle_Unit_Attack` passes (`dosClickExchange`):
-//   - a ranged exchange: the attacker's `am_Ranged` call (131:0x9932C), unless the ranged gate
-//     refuses it (`dosAttackTargetRangedGate`);
-//   - a melee exchange: the attacker's `am_ThrownOrBreath` call when its `ranged_type` is Thrown or
-//     above (131:0x994A0..0x994C5); the defender's `am_ThrownOrBreath` counterattack when it is
-//     not asleep and its `ranged_type` is a gaze (131:0x99574..0x9962A); the attacker's melee
-//     (131:0x99934, and 131:0x99715 for First Strike); the defender's melee counterattack
-//     (131:0x9981F); and `BU_CauseFear` in both directions (131:0x996CA, 0x997FB, 0x998D6).
-//     Between the gaze counterattack and the melee it calls `Check_Wall_Of_Fire_Attack` on the
-//     attacker (131:0x99670), whose Fireball call is ported up to its rolls.
+// What the native card (`dosNativeCardClick`, `dos_native.js`) explains its click with: the
+// value chains of the figures its attack calls compute, and the messages of the click
+// handler's, `Battle_Unit_Attack`'s and `BU_AttackTarget`'s tests.
 //
 // `SpFx` is 1: `BU_AttackTarget`'s one caller pushes `mov ax, 1; push ax` as its last argument
 // (131:0x9AF2E..0x9AF31, ahead of the call at 0x9AF40), so the Cause Fear and the Life Steal
@@ -455,79 +288,8 @@ function dosSplitSpellValues(values) {
     rest: values.filter(entry => !entry.stack.includes(DOS_SPELL_ROUTINE)) };
 }
 
-// A spell call's defense chain, from the values its `Battle_Unit_Defense_Special` call logged.
-// A call that returns before that call has none.
-function dosSpellDefenseChain(spell, values) {
-  const defense = values.filter(entry => entry.quantity === 'defense');
-  if (spell.exit) {
-    if (defense.length) {
-      throw new Error(`dosSpellDefenseChain: the ${spell.spell} call returned early `
-        + `(${spell.exit}) and logged a defense.`);
-    }
-    return;
-  }
-  const chain = dosValueChain(defense);
-  if (chain.result !== spell.defense) {
-    throw new Error(`dosSpellDefenseChain: the ${spell.spell} defense chain ends on `
-      + `${chain.result}, and the call used ${spell.defense}.`);
-  }
-  spell.defenseChain = { quantity: 'defense', realm: null, chain };
-}
-
-// One `BU_ProcessAttack` call, with its chains when `trace`: the defense chain on the call, and
-// each roll's resistance chain on the roll. The rolls are listed in the order the routine makes
-// their resistance queries (`combat.c`, `BU_ProcessAttack`): the gaze kills, the rider blocks,
-// then Poison. The Immolation call's
-// own defense chain is on it.
-function dosAttackCall(g, trace, attacker, defender, attack_mode, counterattack) {
-  const { value: call, values: collected } = portCollectValues(trace, () => BU_ProcessAttack(g,
-    attacker, g.BATTLE_UNIT[attacker].Cur_Figures, defender, attack_mode, counterattack,
-    DOS_CLICK_SPFX));
-  const { spell: spellValues, rest: values } = dosSplitSpellValues(collected);
-  if (trace && call.immolation) dosSpellDefenseChain(call.immolation, spellValues);
-  const rolls = [...(call.gazeKills || []), ...(call.riders || []),
-    ...(call.poison ? [call.poison] : [])];
-  for (const roll of rolls) roll.realm = DOS_REALM_NAMES[roll.magic_realm];
-  if (trace) {
-    const chains = dosResistanceChains(values);
-    if (chains.length !== rolls.length) {
-      throw new Error(`dosAttackCall: the call made ${chains.length} resistance queries for `
-        + `${rolls.length} rolls.`);
-    }
-    rolls.forEach((roll, k) => {
-      if (chains[k].result !== roll.resistance) {
-        throw new Error(`dosAttackCall: a ${roll.key || 'Poison'} chain ends on `
-          + `${chains[k].result}, and the roll used ${roll.resistance}.`);
-      }
-      roll.chain = { quantity: 'resistance', realm: roll.realm, chain: chains[k] };
-    });
-    const defense = values.filter(entry => entry.quantity === 'defense');
-    if (defense.length) {
-      const chain = dosValueChain(defense);
-      if (chain.result !== call.defense_special) {
-        throw new Error(`dosAttackCall: the defense chain ends on ${chain.result}, and the call `
-          + `used ${call.defense_special}.`);
-      }
-      call.defenseChain = { quantity: 'defense', realm: null, chain };
-    }
-  }
-  return call;
-}
-
-function dosFearCheck(g, trace, source, target) {
-  const { value: fear, values } = portCollectValues(trace, () => BU_CauseFear(g, source, target));
-  if (fear.roll) {
-    fear.roll.realm = DOS_REALM_NAMES[fear.roll.magic_realm];
-    if (trace) {
-      const [chain] = dosResistanceChains(values);
-      fear.roll.chain = { quantity: 'resistance', realm: fear.roll.realm, chain };
-    }
-  }
-  return fear;
-}
-
 // The damage a battle record holds, and a check that its figure count and front-figure damage
-// say the same: the combat readers take the unit's remaining hit points from the one total.
+// say the same: the stat view publishes the one total.
 function dosBattleDamage(bu) {
   const total = bu.damage.reduce((sum, kind) => sum + (kind & 0xFF), 0);
   if ((bu.Max_Figures - bu.Cur_Figures) * bu.hits + bu.front_figure_damage !== total
@@ -539,23 +301,6 @@ function dosBattleDamage(bu) {
   return total;
 }
 
-// --- The record combat resolution carries ---
-//
-// `BU_ProcessAttack` heals its attacker by each Life Steal roll's margin when `SpFx` is set:
-// `Battle_Unit_Heal(attacker, i, 1)` (`combat.c`:5236, 131:0x9A196), whose stores and rebuild
-// move only the record words the shared routines exchange (`Battle_Unit_Heal`,
-// native/shared_routines.c). Combat resolution carries those words per joint cell
-// (`mom131CellState`, `engine.js`) and heals them there, so a later read of the record in the same
-// click sees the heal, and the click's own records are left as they stand.
-function dosCellRecordOf(bu) {
-  const record = {};
-  for (const [field, index] of DOS_NATIVE_RECORD_WORDS) {
-    if (index === undefined) record[field] = bu[field];
-    else (record[field] = record[field] || [])[index] = bu[field][index];
-  }
-  return record;
-}
-
 // Why `Check_Attack_Ranged` (131:0x876C0) does not report the defender visible.
 const DOS_CHECK_RANGED_REASONS = Object.freeze({
   [CHECK_RANGED_INVISIBLE]: 'the defender is invisible, and the attacker has neither True Sight '
@@ -564,7 +309,7 @@ const DOS_CHECK_RANGED_REASONS = Object.freeze({
 });
 
 // Why the click handler made no `Battle_Unit_Attack` call, by the test after which it stopped
-// (`Combat_Click_Grid_Square`, `dos_attack.js`).
+// (`Combat_Click_Grid_Square`, native/click_admission.c).
 const DOS_CLICK_STOPPED_REASONS = Object.freeze({
   'Combat_Click_Grid_Square@mom131:0x6D3C1': 'the clicked cell holds no unit: the defender is '
     + 'invisible and no unit of the attacker\'s side has Illusions Immunity or stands within one '
@@ -604,8 +349,10 @@ const DOS_EXCHANGE_DECIDED = Object.freeze({
 // A site's address as the messages cite it: `131:0x6D30F`.
 function dosSiteAddress(site) { return site.slice(site.indexOf('@') + 1).replace(/^mom/, ''); }
 
-// The refused click, when the click reaches no `BU_AttackTarget` call: the handler's test, or
-// `Battle_Unit_Attack`'s refusal or wall target. Null when it reaches the call.
+// The refused click, when the click reaches no `BU_AttackTarget` call: the handler's test
+// (`{ attack: null, stopped: site }`), or `Battle_Unit_Attack`'s refusal
+// (`{ attack: { refused: site, ranged_block } }`) or wall target
+// (`{ attack: { wall: true, admitted, decided: site } }`). Null when it reaches the call.
 function dosClickRefusal(attack) {
   if (!attack.attack) {
     const why = DOS_CLICK_STOPPED_REASONS[attack.stopped];
@@ -637,7 +384,8 @@ function dosClickRefusal(attack) {
   return null;
 }
 
-// The exchange the click makes: `Battle_Unit_Attack`'s ranged flag, and why.
+// The exchange the click makes: `Battle_Unit_Attack`'s ranged flag and the statement that
+// decided it (`{ attack: { ranged_attack, decided: site } }`), and why.
 function dosClickExchange(attack) {
   const { ranged_attack, decided } = attack.attack;
   const why = DOS_EXCHANGE_DECIDED[decided];
@@ -671,96 +419,12 @@ function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
       + `131:0x992F9): ${why}.` };
 }
 
-// `BU_AttackTarget`'s 1.31 Haste repeat gate on a ranged exchange (`combat.c`:4309-4333): whether
-// the second `BU_ProcessAttack` call (131:0x9944B) is made. The magic test reads battle unit 3's
-// `ranged_type`, the index the damage loop leaves (131:0x9936C), which is taken as not magic
-// (CLAUDE.md, *Rulings*), so the attacker's Caster bits choose the mana branch (131:0x99389)
-// and the rest the ammunition branch. The first volley's call reads neither field, so the gate
-// reads the records as the click finds them. Its stores, `mana -= 3` (131:0x993BF..0x993D4) and
-// `--ammo` (131:0x99405..0x9941A), are not made: nothing in the click reads either field again.
-function dosHasteRangedRepeat(attacker) {
-  if (!(attacker.Combat_Effects & BUE_HASTE)) return false;                  // 131:0x9935C
-  const slot3Magic = false;                                                  // 131:0x9936C
-  if (slot3Magic || (attacker.Attribs_1 & USA_CASTER_MASK)) {                // 131:0x99389..0x9939C
-    return (attacker.mana & 0xFF) > MOM_HASTE_MANA_FLOOR;                    // 131:0x993AB
-  }
-  return attacker.ammo > 1;                                                  // 131:0x993F3
-}
-
-// Read the native attack parameters from the records at the click. These queries neither
-// rebuild unit stats nor generate healing transitions.
-function dosAttackParameters(run) {
-  const { g, click } = run;
-  const trace = run.traced;
-  const A = click.units.a;
-  const B = click.units.b;
-  const calls = { a: {}, b: {} };
-  const fear = { a: null, b: null };
-  let refusal = run.entryRefusal || (click.positionRefusal
-    ? { test: click.positions ? 'city positions' : 'combat grid distance', site: null,
-      message: `Attack refused: ${click.positionRefusal} (CLAUDE.md, *Rulings*: positions).` }
-    : dosClickRefusal(run.attack));
-  let exchange = null;
-  let wallOfFire = null;
-  if (!refusal) {
-    exchange = dosClickExchange(run.attack);
-// `BU_AttackTarget` asks `Check_Attack_Ranged` on every call (131:0x992CF), and tests it on a
-    // ranged exchange alone.
-    const ranged_attack_check = Check_Attack_Ranged(g, A, B);
-    if (exchange.ranged) refusal = dosAttackTargetRangedGate(g.BATTLE_UNIT[A], ranged_attack_check);
-    if (refusal) exchange = null;
-  }
-  if (refusal) {
-    // The click makes no attack call.
-  } else if (exchange.ranged) {
-    calls.a.ranged = dosAttackCall(g, trace, A, B, am_Ranged, BU_PA_OWN_ATTACK);
-  } else {
-    if (g.BATTLE_UNIT[A].ranged_type >= RAT_THROWN) {
-      calls.a.shared = dosAttackCall(g, trace, A, B, am_ThrownOrBreath, BU_PA_OWN_ATTACK);
-    }
-    if (!(g.BATTLE_UNIT[B].Combat_Effects & BUE_BLACK_SLEEP)
-        && g.BATTLE_UNIT[B].ranged_type >= RAT_STONING_GAZE) {
-      calls.b.shared = dosAttackCall(g, trace, B, A, am_ThrownOrBreath, BU_PA_COUNTERATTACK);
-    }
-    const burn = portCollectValues(trace,
-      () => Check_Wall_Of_Fire_Attack(g, A));                     // 131:0x99669..0x99670
-    wallOfFire = burn.value;
-    if (trace && wallOfFire) {
-      dosSpellDefenseChain(wallOfFire, dosSplitSpellValues(burn.values).spell);
-    }
-    calls.a.melee = dosAttackCall(g, trace, A, B, am_Melee, BU_PA_OWN_ATTACK);
-    // The counterattack block, its Cause Fear call and its Haste repeat, runs only for a defender
-    // not in Black Sleep (`combat.c`:4755-4807).
-    if (!(g.BATTLE_UNIT[B].Combat_Effects & BUE_BLACK_SLEEP)) {                // 131:0x9975E
-      calls.b.melee = dosAttackCall(g, trace, B, A, am_Melee, BU_PA_COUNTERATTACK);
-    }
-    fear.a = dosFearCheck(g, trace, A, B);
-    fear.b = dosFearCheck(g, trace, B, A);
-  }
-  const sideParameters = side => {
-    const bu = g.BATTLE_UNIT[click.units[side]];
-    return {
-      calls: calls[side],
-      fear: fear[side],
-      firstStrike: !!(bu.attack_attributes & ATT_FIRST_STRIKE),        // 131:0x9968E
-      negateFirstStrike: !!(bu.Abilities & UA_NEGATE_FIRST_STRIKE),    // 131:0x996A9
-      haste: !!(bu.Combat_Effects & BUE_HASTE),                        // 131:0x99364, 0x99862
-      hasteRangedRepeat: side === 'a' && !!exchange && exchange.ranged && dosHasteRangedRepeat(bu),
-      blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
-      refusal: side === 'a' ? refusal : null,
-      exchange: side === 'a' ? exchange : null,
-      wallOfFire: side === 'a' ? wallOfFire : null,
-    };
-  };
-  return { a: sideParameters('a'), b: sideParameters('b') };
-}
-
 // --- The prepared stat view ---
 //
 // One prepared unit's displayed stats, read off its battle record as preparation left it, which
 // is the record the click is made with, and its stat chains (`dosStatChains`). No click is made:
 // the page's modified display and the ranged control read it, and the click's own output is
-// combat resolution's.
+// the native card's.
 function dosPreparedStatView(prepared) {
   const bu = prepared.battle;
   const token = dosRangedTypeToken(bu.ranged_type);
@@ -796,29 +460,6 @@ function portPreparedStats({ a, b }) {
   return { supported: true, a: dosPreparedStatView(a), b: dosPreparedStatView(b) };
 }
 
-// Both published views are each preparation's stat view and the matchup's attack parameters.
-function dosCombatUnitViews(run) {
-  const { g, click, parameters } = run;
-  const view = side => {
-    const bu = g.BATTLE_UNIT[click.units[side]];
-    return {
-      ...dosPreparedStatView(run.preparedUnits[side]),
-      // What combat resolution reads of the engine for this side: the attack calls it makes and
-      // the tests `BU_AttackTarget` itself makes on the records (`combat.c`:4221).
-      dos: {
-        ...parameters[side],
-        // The record combat resolution carries per joint cell, and, where one of the side's
-        // calls heals it, the heal's one other input, the unit's figure count.
-        record: dosCellRecordOf(bu),
-        healingSource: Object.values(parameters[side].calls).some(call => call && call.riders
-          && call.riders.some(rider => rider.key === 'lifeSteal' && rider.heals))
-          ? Object.freeze({ Max_Figures: bu.Max_Figures }) : null,
-      },
-    };
-  };
-  return { a: view('a'), b: view('b') };
-}
-
 // Preparation and matchup are separate stages. Matrices share one fixed context and call
 // dosPrepareUnit once per distinct row; the single calculator prepares its two cards here.
 function portPrepareCards(stateA, stateB, globals, options = {}) {
@@ -827,16 +468,8 @@ function portPrepareCards(stateA, stateB, globals, options = {}) {
     b: dosPrepareUnit(stateB, 'b', context, options) };
 }
 
-function portResolvePrepared({ a, b }, options = {}) {
-  const run = dosMatchPreparedUnits(a, b,
-    { trace: !!(a.traced || b.traced), matrixMeans: !!options.matrixMeans,
-      clickOracle: !!options.clickOracle });
-  if (!run.supported) return run;
-  return { supported: true, run, ...dosCombatUnitViews(run) };
-}
-
 // Copy existing engine records, retaining their layouts and integer HP values. These are
-// snapshots of the native writes, not new stat calculations. The click mutates only its copy.
+// snapshots of the native writes, not new stat calculations.
 function dosCopyPreparedValue(value) {
   if (!value || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map(dosCopyPreparedValue);
@@ -868,7 +501,7 @@ function dosPrepareUnit(state, side, context, options = {}) {
     run.traced = !!options.trace;
     return dosFreezePrepared({ supported: true, side, context, g, battle, unit,
       row, entry: g.preparationEntry, requests: run.requests, log: run.log, traced: run.traced,
-      modifierTraces: dosStatChains(run, battle, row), record: dosCellRecordOf(battle) });
+      modifierTraces: dosStatChains(run, battle, row) });
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false, unsupported: [error.message] };
@@ -917,112 +550,9 @@ function dosRestorePreparedTransport({ value, layouts }) {
   return dosFreezePrepared(value);
 }
 
-// A matchup owns only working copies. The prepared records and their stat write chains
-// remain untouched, including when admission refuses the click.
-function dosMatchPreparedUnits(a, b, options = {}) {
-  const unsupported = [...new Set([a, b].flatMap(p => p.supported ? [] : p.unsupported))];
-  if (unsupported.length) return { supported: false, unsupported };
-  if (a.side !== 'a' || b.side !== 'b' || a.context !== b.context) {
-    throw new Error('Matchup requires opposite sides of the same fixed preparation context.');
-  }
-  portTraceBegin(!!options.trace);
-  try {
-    const context = a.context;
-    const globals = context.globals;
-    // The unit-type table is immutable input. The per-unit arrays are constructed below,
-    // and preparation-only state is not part of the click. Copy only the remaining working
-    // state; copying the entire roster and then discarding unit snapshots costs every cell.
-    // The click reads each selected unit's type row through unitTypeByUnit. A direct
-    // calculator result retains the full table for callers that run native routines on
-    // its returned records; matrix workers omit it after preparation.
-    const { unit_types, unit_types_bytes, BATTLE_UNIT, _UNITS,
-      unitPreparation, preparationEntry, ...working } = a.g;
-    const g = { ...dosCopyPreparedValue(working),
-      ...(unit_types ? { unit_types } : {}),
-      ...(unit_types_bytes ? { unit_types_bytes } : {}) };
-    const units = { a: 0, b: 1 };
-    g.BATTLE_UNIT = [dosCopyPreparedValue(a.battle), dosCopyPreparedValue(b.battle)];
-    g._UNITS = [dosCopyPreparedValue(a.unit), dosCopyPreparedValue(b.unit)];
-    g.unitTypeByUnit = [a.row, b.row];
-    for (const [side, p] of [['a', a], ['b', b]]) {
-      const idx = units[side];
-      putStated(g.BATTLE_UNIT[idx], 'unit_idx', idx, 'translation:prepared matchup unit index');
-      g.players[idx] = dosCopyPreparedValue(p.g.players[idx]);
-      g._HEROES2[idx] = dosCopyPreparedValue(p.g._HEROES2[idx]);
-    }
-    // Each card's combat enchantments are cast in its own unit's preparation, and the globals' in
-    // both; the combat's one array holds them all, which the click reads for Blur
-    // (`BU_ProcessAttack`, 131:0x9A223..0x9A284).
-    const CE = g.combat_enchantments.CE;
-    b.g.combat_enchantments.CE.forEach((value, slot) => {
-      if (value === 0 || value === CE[slot]) return;
-      if (CE[slot] !== 0) {
-        throw new Error(`Matchup: combat enchantment slot ${slot} is ${CE[slot]} in card a's `
-          + `preparation and ${value} in card b's.`);
-      }
-      putStated(g.combat_enchantments, 'CE', value, 'translation:card b\'s preparation', slot);
-    });
-    putStated(g.DGROUP, '_combat_total_unit_count', 2, 'translation:two prepared units');
-    putStated(g.DGROUP, 'g_C582', units.a, 'ruling:card A makes the click');
-    const city = globalsStateCity(globals);
-    const water = !!((a.row.Move_Flags | b.row.Move_Flags) & MV_SAILING);
-    const distance = globals.rangedCheck ? dosInteger(globals.rangedDist, 'Ranged attack distance') : 1;
-    if (distance < 1) throw new Error(`Matchup: Ranged attack distance ${distance} is below 1.`);
-    const positions = city ? { a: context.sides.a.cityPosition, b: context.sides.b.cityPosition } : null;
-    const openSquares = positions ? null : dosOpenSquarePair(distance);
-    const positionRefusal = positions
-      ? (dosCitySquarePairs(positions.a, positions.b, distance).next().done
-        ? `no square ${DOS_CITY_POSITION_NAMES[positions.a]} lies ${distance} squares from one ${DOS_CITY_POSITION_NAMES[positions.b]}` : null)
-      : !openSquares ? `no pair of combat grid squares realizes distance ${distance}: columns 0..${COMBAT_GRID_WIDTH - 1} `
-          + `and rows 0..${COMBAT_GRID_ROWS - 1} allow at most distance `
-          + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)} `
-          + '(Range_To_Battle_Unit, 131:0x9B53F..0x9B585; grid bounds, 131:0xDB876..0xDB890)'  : null;
-    const click = { attacker: 'a', distance, positions, openSquares, positionRefusal,
-      wallsWord: dosSupportTable(globals.version).cityWalls[globals.cityWalls], units };
-    let entryRefusal = null;
-    const specialUnit = g.BATTLE_UNIT.find(bu => dosLoaderSpecialUnit(g, bu));
-    if (city && water) {
-      entryRefusal = { test: 'Sailing with a stated city', site: null,
-        message: 'Attack refused: Sailing cannot participate with the stated city walls or city enchantments (CLAUDE.md, deliberate deviations).' };
-    } else if (specialUnit) {
-      entryRefusal = { test: 'FUN_75D93', site: specialUnit.controller_idx === g.DGROUP._combat_attacker_player
-        ? 'FUN_75D93@mom131:0x75E39' : 'FUN_75D93@mom131:0x75FF5',
-        message: 'Attack refused: the combat loader excludes the special transport unit (131:0x75E39 or 0x75FF5), leaving a side without a combat participant.' };
-    } else if (water) {
-      // FUN_75D93 calls FUN_9E979 before the combat-start passes and combat requests
-      // (combat.c, F399/F424, 131:0x76242..0x76250). Query those loaded snapshots.
-      const finalBattle = g.BATTLE_UNIT, finalUnits = g._UNITS;
-      g.BATTLE_UNIT = [dosCopyPreparedValue(a.entry.battle), dosCopyPreparedValue(b.entry.battle)];
-      g._UNITS = [dosCopyPreparedValue(a.entry.unit), dosCopyPreparedValue(b.entry.unit)];
-      g.BATTLE_UNIT.forEach((bu, i) => putStated(bu, 'unit_idx', i, 'translation:loaded matchup unit index'));
-      putStated(g.grid, 'square', 0, 'ruling:Sailing without a city states water');
-      FUN_9E979(g, g.DGROUP._combat_attacker_player);
-      FUN_9E979(g, g.DGROUP._combat_defender_player);
-      if (g.BATTLE_UNIT.some(bu => bu.status !== bus_Active)) {
-        entryRefusal = { test: 'FUN_9E979', site: 'FUN_9E979@mom131:0x9EA99',
-          message: 'Attack refused: the loaded unit fails the native water-participation test (131:0x9E979), leaving a side without a combat participant.' };
-      }
-      g.BATTLE_UNIT = finalBattle;
-      g._UNITS = finalUnits;
-    }
-    if (!entryRefusal && FUN_7B750(g) !== -1) {
-      entryRefusal = { test: 'Combat_Ended', site: 'FUN_7B750@mom131:0x7B750',
-        message: 'Attack refused: the native end-of-combat test leaves no opposing participants before the click (131:0x7B750).' };
-    }
-    const prepared = { g, click, unsupported: [], entryRefusal,
-      preparedUnits: { a, b }, requests: dosPreparedRequestOutcomes(a, b) };
-    return { supported: true, ...dosFinishClick(prepared, options) };
-  } catch (error) {
-    if (!error.combatSupportGap) throw error;
-    return { supported: false, unsupported: [error.message] };
-  } finally {
-    portTraceBegin(false);
-  }
-}
-
-// Custom rows retain their native category identity independently of the opposing row.
+// The `unit_types` row of persistent unit `unitIndex`.
 function dosUnitTypeFor(g, unitIndex) {
-  return g.unitTypeByUnit ? g.unitTypeByUnit[unitIndex] : g.unit_types[g._UNITS[unitIndex].type];
+  return g.unit_types[g._UNITS[unitIndex].type];
 }
 
 // Publish each request once, preserving the declared order without replaying its native stores.
