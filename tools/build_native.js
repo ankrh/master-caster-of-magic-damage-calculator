@@ -27,15 +27,10 @@ const { loadCalculatorContext } = require('./calculator_sources');
 const ZIG_VERSION = '0.17.0';
 const root = path.resolve(__dirname, '..');
 
-// The sampler's shipped variant: JSF32 high-nine-bit dice, binomial alias tables from eight dice.
-// The engine module is built with it.
-const SAMPLER_DEFINES = Object.freeze({ RNG: 3, BINOMIAL: 2, BIN_MIN_N: 8 });
-const defineFlags = defines => Object.entries(defines).map(([key, value]) => `-D${key}=${value}`);
-
 // The engine module: one translation unit (native/engine.c), so LTO adds nothing. Built without
 // SIMD: with Zig 0.17.0, -msimd128 slows its sampler and leaves its exact solve unchanged.
 const ENGINE_FLAGS = Object.freeze(['-target', 'wasm32-freestanding', '-O3', '-g0',
-  ...defineFlags(SAMPLER_DEFINES), '-nostdlib', '-Wl,--no-entry', '-Wl,--export-memory']);
+  '-nostdlib', '-Wl,--no-entry', '-Wl,--export-memory']);
 // `module` is the file the module is linked as, which names it; `product` is its script form.
 const ENGINE_PRODUCT = Object.freeze({ source: 'native/engine.c', module: 'dos_engine.wasm',
   product: 'Calculator/dos_engine.wasm.js', flags: ENGINE_FLAGS });
@@ -266,5 +261,5 @@ function main() {
   }
 }
 
-module.exports = { ZIG_VERSION, SAMPLER_DEFINES, ENGINE_FLAGS, compile };
+module.exports = { ZIG_VERSION, ENGINE_FLAGS, compile };
 if (require.main === module) main();

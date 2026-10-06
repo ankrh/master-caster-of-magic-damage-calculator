@@ -362,7 +362,7 @@ enum { QUERY_RANGED_GATE = 1, QUERY_WALL_OF_FIRE = 2 };
 // The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).
 enum { REC_DAMAGE = 0, REC_FRONT_FIGURE_DAMAGE = 3, REC_CUR_FIGURES = 4, REC_EXTRA_HITS = 5, REC_HITS = 6, REC_WORDS = 7 };
 // The shared routines' area (DOS_NATIVE_ROUTINE_AREA).
-#define ROUTINE_OPERAND_WORDS 16
+#define ROUTINE_OPERAND_WORDS 3
 #define TRACE_CAP 1024
 
 // The trace's entry kinds (DOS_NATIVE_TRACE_KINDS).

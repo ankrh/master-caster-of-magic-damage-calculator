@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.11 | **F664** | Remove the native code nothing calls: three `shared_routines.c` exports and the sampler's unused variant switches and `trace_output`. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -155,14 +154,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F664 — Dead native code
-
-Approved 2026-10-06 by the user in conversation. *Category: other.* After F658, nothing calls
-`native_range_to_battle_unit`, `native_battle_unit_in_city_wall_box` and
-`native_combat_grid_cell_has_city_wall` (`native/shared_routines.c` exports), and no tool builds
-`native/sampler.c`'s RNG/PACK/LANES/BINOMIAL/COVERAGE variants or reads its `trace_output`.
-Remove them and rebuild; the matrix core digest and the card digest stay identical.
 
 ### F630 — Final correctness and performance acceptance
 

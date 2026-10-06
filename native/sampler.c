@@ -1,7 +1,5 @@
 // The matrix sampler: complete clicks sampled with the game's dice. The engine module includes it
-// (native/engine.c), which states its variant and feeds it from the plan (native/plan_sample.c).
-// The RNG, PACK, LANES, RNG_BUFFER, BINOMIAL and COVERAGE defines select variants.
-// Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
+// (native/engine.c) and feeds it from the plan (native/plan_sample.c).
 // Sequencing follows the exact solve's steps (native/frontier_steps.c);
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
 // It keeps its own copies of the record-update arithmetic (alive, remaining, heal) rather than
@@ -21,46 +19,22 @@ typedef struct {
   Area area; i64 gazeStone,gazeDeath;
 } Plan;
 typedef struct { Side a,b; Plan melee,counter,thrown,aGaze,bGaze,volley; Area wall; i64 hasThrown,firstStrike,fear,refused,hasAGaze,hasBGaze,ranged; } Input;
-typedef struct { i64 damage[3], healing, drain; } Outcome;
+typedef struct { i64 damage[3]; } Outcome;
 #include "sampler_rng.h"
+#include "sampler_binomial.h"
 // count() has an int32 dice ABI; validate before narrowing the wide phase plan.
 INLINE int sample_count(Random *r,i64 n,i64 threshold) {
   if(n<0 || n>2147483647 || threshold<0 || threshold>512)__builtin_trap();
   return count(r,(int)n,(int)threshold);
 }
-#if BINOMIAL
 INLINE void prepare_count(i64 n,i64 threshold) {
   if(n<0 || n>2147483647 || threshold<0 || threshold>512)__builtin_trap();
   bin_prepare((int)n,(int)threshold);
 }
-#endif
 static Input input;
-// Optional branch census, compiled in by COVERAGE. Bits describe executed arms, never selected
-// flags.
-#if COVERAGE
-static u32 coverage;
-#define OBSERVE(bit) (coverage |= 1u << (bit))
-#else
-#define OBSERVE(bit) ((void)0)
-#endif
-// sums A/B, squared sums A/B, product, destruction A/B, healing A/B, drain A/B, draws.
-static double result[12];
-// Optional diagnostic events, off while trace_output is null: sample, event, side, amount, HP
-// before/after, nine native/pending state fields, and base HP. Events retain integer values exactly.
-static double *trace_output;
-static int trace_capacity,trace_size,trace_samples,trace_sample;
-static const Side *trace_a;
-INLINE void trace_state(int event,const Side *s,i64 amount,i64 before,i64 after) {
-  if(!trace_output || trace_sample>=trace_samples)return;
-  if(trace_size>=trace_capacity)__builtin_trap();
-  double *r=trace_output+16*trace_size++;
-  r[0]=trace_sample;r[1]=event;r[2]=s==trace_a?0:1;r[3]=amount;r[4]=before;r[5]=after;
-  for(int k=0;k<9;k++)r[6+k]=(double)s->s[k];r[15]=(double)s->base;
-}
 
-// Prepares the binomial tables the input's dice counts use; without BINOMIAL there are none.
+// Prepares the binomial tables the input's dice counts use.
 static void sample_prepare(void) {
-#if BINOMIAL
   bin_reset();
   for(int f=1;f<=input.b.maximum;f++) prepare_count(f,input.fear);
   const Plan *plans[6]={&input.melee,&input.counter,&input.thrown,&input.aGaze,&input.bGaze,&input.volley};
@@ -78,7 +52,6 @@ static void sample_prepare(void) {
       prepare_count(f,p->death); prepare_count(f,p->destruction);
     }
   }
-#endif
 }
 INLINE i64 min(i64 a,i64 b) { return a<b?a:b; }
 INLINE i64 max(i64 a,i64 b) { return a>b?a:b; }
@@ -116,7 +89,6 @@ INLINE void heal(Side *s,i64 amount) {
 // Apply_Battle_Unit_Damage_From_Spell Area arm (131:0x871C6..0x87381).
 INLINE i64 area_damage(const Area *p,const Side *target,Random *rng) {
   if(!p->active || target->s[FIGS]<=0) return 0;
-  if(p==&input.wall) OBSERVE(6); else OBSERVE(19);
   i64 hp=target->base+target->s[EXTRA],front=target->s[FRONT],debt=front,total=0;
   for(int f=0;f<target->s[FIGS];f++) {
     i64 value=p->automatic?p->strength:max(0,sample_count(rng,p->strength,p->hit)-sample_count(rng,p->defense,p->block)-p->invuln);
@@ -127,25 +99,16 @@ INLINE i64 area_damage(const Area *p,const Side *target,Random *rng) {
   return max(0,sample_word(total-front));
 }
 INLINE void strike(const Plan *p,i64 figures,i64 hp,Side *source,Outcome *out,Random *rng,const Side *target) {
-  if(figures>0) {
-    if(p==&input.melee) OBSERVE(0);
-    if(p==&input.counter) OBSERVE(1);
-    if(p==&input.thrown) OBSERVE(2);
-    if(p==&input.aGaze) OBSERVE(3);
-    if(p==&input.bGaze) OBSERVE(4);
-    if(p==&input.volley) OBSERVE(5);
-  }
   if(figures>0) out->damage[0]+=area_damage(&p->area,target,rng);
-  if(p->gazeStone) { OBSERVE(21); out->damage[2]+=sample_count(rng,max(0,target->s[FIGS]),p->gazeStone)*hp; }
-  if(p->gazeDeath) { OBSERVE(22); out->damage[0]+=sample_count(rng,max(0,target->s[FIGS]),p->gazeDeath)*hp; }
+  if(p->gazeStone) out->damage[2]+=sample_count(rng,max(0,target->s[FIGS]),p->gazeStone)*hp;
+  if(p->gazeDeath) out->damage[0]+=sample_count(rng,max(0,target->s[FIGS]),p->gazeDeath)*hp;
   i64 conventional=0;
-  if(p->automatic) { OBSERVE(10); conventional=figures*p->strength; }
+  if(p->automatic) conventional=figures*p->strength;
   else if(p->strength>0) for(int f=0;f<figures;f++) {
     int hits=sample_count(rng,p->strength,p->hit);
-    if(p->blur) for(int i=0;i<hits;i++) { OBSERVE(11); if(random_word(rng)<(u32)p->blur) hits--; }
+    if(p->blur) for(int i=0;i<hits;i++) if(random_word(rng)<(u32)p->blur) hits--;
     if(hits>0 && hp<=0)__builtin_trap();
     while(hits>0) {
-      if(p->invuln) OBSERVE(12);
       i64 net=max(0,hits-sample_count(rng,p->defense,p->block)-p->invuln);
       if(net<hp) { conventional+=net; break; }
       conventional+=hp; hits=net-hp;
@@ -153,24 +116,18 @@ INLINE void strike(const Plan *p,i64 figures,i64 hp,Side *source,Outcome *out,Ra
   }
   out->damage[p->kind]+=conventional;
   if(figures<=0) return;
-  if(p->poisonStr>0 && p->poisonFail>0) { OBSERVE(13); out->damage[p->poisonKind]+=sample_count(rng,figures*p->poisonStr,p->poisonFail); }
-  if(p->stone>0) { OBSERVE(14); out->damage[2]+=sample_count(rng,figures,p->stone)*hp; }
-  if(p->dispel>0) { OBSERVE(15); out->damage[2]+=sample_count(rng,figures,p->dispel)*hp; }
-  if(p->death>0) { OBSERVE(16); out->damage[0]+=sample_count(rng,figures,p->death)*hp; }
+  if(p->poisonStr>0 && p->poisonFail>0) out->damage[p->poisonKind]+=sample_count(rng,figures*p->poisonStr,p->poisonFail);
+  if(p->stone>0) out->damage[2]+=sample_count(rng,figures,p->stone)*hp;
+  if(p->dispel>0) out->damage[2]+=sample_count(rng,figures,p->dispel)*hp;
+  if(p->death>0) out->damage[0]+=sample_count(rng,figures,p->death)*hp;
   if(p->steal) for(int f=0;f<figures;f++) {
-    OBSERVE(17);
     i64 amount=max(0,(int)(random_word(rng)%10)+1-p->resistance-p->modifier);
-    i64 before=remaining(source);
     heal(source,amount);
-    trace_state(1,source,amount,before,remaining(source));
-    out->healing+=remaining(source)-before;
-    out->drain+=amount; out->damage[1]+=amount;
+    out->damage[1]+=amount;
   }
-  if(p->destruction>0) { OBSERVE(18); out->damage[2]+=sample_count(rng,figures,p->destruction)*hp; }
+  if(p->destruction>0) out->damage[2]+=sample_count(rng,figures,p->destruction)*hp;
 }
 INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Random *rng,int thrown,i64 forcedFigures,int noRepeat) {
-  trace_state(2,source,0,0,0);
-  trace_state(2,target,0,0,0);
   *out=(Outcome){0};
   i64 figures=forcedFigures>=0?forcedFigures:alive(source),oldFigures=source->s[FIGS];
   if(figures<=0) return;
@@ -179,7 +136,6 @@ INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Ran
   if(p->haste && !noRepeat) {
     i64 repeat=p->reread?max(0,figures+source->s[FIGS]-oldFigures):figures;
     if(thrown || p->steal || (repeat>0 && (p->strength>0 || p->iterates))) {
-      OBSERVE(9);
       strike(p,repeat,hp,source,out,rng,target);
     }
   }
@@ -187,24 +143,16 @@ INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Ran
 INLINE void book(Side *s,const Outcome *o) {
   for(int k=0;k<3;k++) s->s[PENDING+k]=sample_word(s->s[PENDING+k]+o->damage[k]);
 }
-// The generator state a run starts from and leaves, and the logical dice its last run drew.
-static Random saved_rng;
-static u64 last_draws;
-static void sample_seed(u32 seed) { random_init(&saved_rng,seed); }
-// Runs `samples` clicks of `input` from saved_rng into `result`; `histogram` and `raw`, when not
-// null, receive each sample's damage bins and its 26 diagnostic values.
-static void sample_run(int samples,u32 *histogram,double *raw) {
-#if COVERAGE
-  coverage=0;
-#endif
-  Random rng=saved_rng;
-  double sa=0,sb=0,ssa=0,ssb=0,product=0,deadA=0,deadB=0,healA=0,healB=0,drainA=0,drainB=0;
+// Runs `samples` clicks of `input` with the generator seeded by `seed`, and leaves each side's
+// damage summed over them in `sum`.
+static void sample_run(u32 seed,int samples,double sum[2]) {
+  Random rng;
+  random_init(&rng,seed);
+  double sa=0,sb=0;
   for(int i=0;i<samples;i++) {
     Side a=input.a,b=input.b;
-    trace_sample=i;trace_a=&a;trace_state(0,&a,0,0,0);trace_state(0,&b,0,0,0);
     Outcome thrown={0},melee={0},counter={0};
-    i64 fsHealing=0,fsDrain=0,wallDamage=0,gazeHealA=0,gazeHealB=0,gazeDrainA=0,gazeDrainB=0;
-    if(input.refused) OBSERVE(20);
+    i64 wallDamage=0;
     if(!input.refused && input.ranged) {
       if(alive(&a)>0 && remaining(&b)>0) {
         phase(&input.volley,&a,&b,&melee,&rng,1,-1,0); book(&b,&melee);
@@ -213,11 +161,9 @@ static void sample_run(int samples,u32 *histogram,double *raw) {
       if(input.hasThrown) { phase(&input.thrown,&a,&b,&thrown,&rng,1,-1,0); book(&b,&thrown); }
       if(input.hasAGaze && alive(&a)>0 && remaining(&b)>0) {
         phase(&input.aGaze,&a,&b,&melee,&rng,1,-1,0);book(&b,&melee);
-        gazeHealA=melee.healing;gazeDrainA=melee.drain;
       }
       if(input.hasBGaze && alive(&b)>0 && remaining(&a)>0) {
         phase(&input.bGaze,&b,&a,&counter,&rng,1,-1,0);book(&a,&counter);
-        gazeHealB=counter.healing;gazeDrainB=counter.drain;
       }
       // Immediate BU_ApplyDamage at 131:0x9EE79; pending attack categories stay separate.
       wallDamage=area_damage(&input.wall,&a,&rng);
@@ -228,24 +174,22 @@ static void sample_run(int samples,u32 *histogram,double *raw) {
       }
       i64 figures,oldFigures=a.s[FIGS];
       if(input.firstStrike) {
-        OBSERVE(7);
         int lost=0;
         if(a.base+a.s[EXTRA]==0)__builtin_trap();
         for(int k=0;k<3;k++) lost=sample_word(lost+a.s[PENDING+k]/(a.base+a.s[EXTRA]));
         figures=max(0,sample_word(a.s[FIGS]-lost));
-        if(input.fear) { OBSERVE(8); figures=max(0,figures-sample_count(&rng,b.s[FIGS],input.fear)); }
+        if(input.fear) figures=max(0,figures-sample_count(&rng,b.s[FIGS],input.fear));
         phase(&input.melee,&a,&b,&melee,&rng,0,figures,1); book(&b,&melee);
-        fsHealing=melee.healing; fsDrain=melee.drain;
       } else figures=0;
       int counterFigures=alive(&b);
-      if(counterFigures>0 && input.fear) { OBSERVE(8); counterFigures=max(0,counterFigures-sample_count(&rng,b.s[FIGS],input.fear)); }
+      if(counterFigures>0 && input.fear) counterFigures=max(0,counterFigures-sample_count(&rng,b.s[FIGS],input.fear));
       phase(&input.counter,&b,&a,&counter,&rng,0,counterFigures,0);
       melee=(Outcome){0};
       if(input.firstStrike) {
-        if(input.melee.haste) { OBSERVE(9); phase(&input.melee,&a,&b,&melee,&rng,0,max(0,figures+a.s[FIGS]-oldFigures),1); }
+        if(input.melee.haste) phase(&input.melee,&a,&b,&melee,&rng,0,max(0,figures+a.s[FIGS]-oldFigures),1);
       } else {
         figures=alive(&a);
-        if(figures>0 && input.fear) { OBSERVE(8); figures=max(0,figures-sample_count(&rng,b.s[FIGS],input.fear)); }
+        if(figures>0 && input.fear) figures=max(0,figures-sample_count(&rng,b.s[FIGS],input.fear));
         phase(&input.melee,&a,&b,&melee,&rng,0,figures,0);
       }
       book(&a,&counter); book(&b,&melee);
@@ -253,23 +197,7 @@ static void sample_run(int samples,u32 *histogram,double *raw) {
     i64 da=min(a.cap,max(0,a.s[6]+a.s[7]+a.s[8]+wallDamage));
     // Ranged publishes the raw volley before the signed category stores.
     i64 db=min(b.cap,max(0,input.ranged?melee.damage[0]+melee.damage[1]+melee.damage[2]:b.s[6]+b.s[7]+b.s[8]));
-    sa+=da; sb+=db; ssa+=(double)da*da; ssb+=(double)db*db; product+=(double)da*db;
-    deadA+=alive(&a)<=0; deadB+=alive(&b)<=0;
-    healA+=thrown.healing+melee.healing+fsHealing+gazeHealA; healB+=counter.healing+gazeHealB;
-    drainA+=thrown.drain+melee.drain+fsDrain+gazeDrainA; drainB+=counter.drain+gazeDrainB;
-    if(histogram) { histogram[(u32)da]++; histogram[(u32)(a.cap+1+db)]++; }
-    trace_state(3,&a,0,0,0);trace_state(3,&b,0,0,0);
-    if(raw) {
-      double *r=raw+26*i;r[0]=da;r[1]=db;
-      r[2]=thrown.healing+melee.healing+fsHealing+gazeHealA;r[3]=counter.healing+gazeHealB;
-      r[4]=thrown.drain+melee.drain+fsDrain+gazeDrainA;r[5]=counter.drain+gazeDrainB;
-      r[6]=alive(&a)<=0;r[7]=alive(&b)<=0;
-      for(int k=0;k<9;k++){r[8+k]=a.s[k];r[17+k]=b.s[k];}
-    }
+    sa+=da; sb+=db;
   }
-  last_draws=rng.draws;saved_rng=rng;saved_rng.draws=0;
-  result[0]=sa; result[1]=sb; result[2]=ssa; result[3]=ssb; result[4]=product;
-  result[5]=deadA; result[6]=deadB; result[7]=healA; result[8]=healB;
-  result[9]=drainA; result[10]=drainB; result[11]=(double)rng.draws;
+  sum[0]=sa; sum[1]=sb;
 }
-

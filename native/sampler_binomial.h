@@ -1,20 +1,16 @@
-// Binomial dice counts for the matrix sampler (native/sampler.c), selected by BINOMIAL.
-// BINOMIAL=1: inverse CDF; 2: Walker/Vose alias lookup. BIN_MIN_N leaves shorter batches per-die.
-// Only count() is replaced. Sequential Life Steal, Blur and combat transitions stay in the shared sampler.
+// Binomial dice counts for the matrix sampler (native/sampler.c): a Walker/Vose alias lookup for a
+// count of BIN_MIN_N to BIN_MAX_N dice whose table sample_prepare built, and the dice one by one
+// otherwise. Sequential Life Steal, Blur and combat transitions stay in the sampler.
 // Tables use the binomial law at threshold/512, not a normal/Poisson approximation.
 // Uniforms have 53 bits.
-#ifndef BIN_MIN_N
-#define BIN_MIN_N 0
-#endif
+#define BIN_MIN_N 8
 #define BIN_MAX_N 128
 #define BIN_MAX_TABLES 64
 typedef struct { int n,t; double value[BIN_MAX_N+1]; u32 alias[BIN_MAX_N+1]; } BinTable;
 static BinTable bin_storage[BIN_MAX_TABLES];
 static unsigned short bin_index[513][BIN_MAX_N+1];
 static int bin_size;
-static u64 bin_generation;
 INLINE void bin_reset(void) {
-  bin_generation++;
   // Clear only populated directory entries, not the entire reserved directory.
   for(int i=0;i<bin_size;i++)bin_index[bin_storage[i].t][bin_storage[i].n]=0;
   bin_size=0;
@@ -37,11 +33,6 @@ INLINE void bin_prepare(int n,int t) {
   }
   double total=0;for(int k=0;k<=n;k++)total+=table->value[k];
   for(int k=0;k<=n;k++)table->value[k]/=total;
-#if BINOMIAL == 1
-  double cdf=0;
-  for(int k=0;k<=n;k++) { cdf+=table->value[k];table->value[k]=cdf; }
-  table->value[n]=1.0;
-#else
   int small[BIN_MAX_N+1],large[BIN_MAX_N+1],ns=0,nl=0;
   for(int k=0;k<=n;k++) {
     table->value[k]*=n+1;
@@ -54,33 +45,19 @@ INLINE void bin_prepare(int n,int t) {
   }
   while(nl) { int k=large[--nl];table->value[k]=1.0;table->alias[k]=(u32)k; }
   while(ns) { int k=small[--ns];table->value[k]=1.0;table->alias[k]=(u32)k; }
-#endif
 }
 INLINE double bin_uniform(Random *r) {
-#if BITS == 64
-  return (double)(next_output(r)>>11)*0x1p-53;
-#else
   u32 a=next_output(r)>>5,b=next_output(r)>>6;
   return ((double)a*67108864.0+(double)b)*0x1p-53;
-#endif
 }
 INLINE int count(Random *r,int n,int threshold) {
   if(n<0 || threshold<0 || threshold>512)__builtin_trap();
   if(n<BIN_MIN_N || n>BIN_MAX_N)return dice_count(r,n,threshold);
   if(n && threshold && threshold<512 && !bin_index[threshold][n])return dice_count(r,n,threshold);
-  r->draws+=(u64)n; // Logical dice replaced, not physical PRNG outputs consumed.
   if(n==0 || threshold==0)return 0;
   if(threshold==512)return n;
-
   unsigned int index=bin_index[threshold][n];if(!index)__builtin_trap();
   const BinTable *table=&bin_storage[index-1];
-  double u=bin_uniform(r);
-#if BINOMIAL == 1
-  int lo=0,hi=n;
-  while(lo<hi) { int mid=(lo+hi)/2;if(u<table->value[mid])hi=mid;else lo=mid+1; }
-  return lo;
-#else
-  double x=u*(n+1);int column=(int)x;
+  double x=bin_uniform(r)*(n+1);int column=(int)x;
   return x-column<table->value[column]?column:(int)table->alias[column];
-#endif
 }

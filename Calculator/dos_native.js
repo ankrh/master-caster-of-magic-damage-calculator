@@ -138,7 +138,7 @@ const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
 // REC_<FIELD>, and the area's sizes as macros.
 const DOS_NATIVE_RECORD_WORDS = Object.freeze([['damage', 0], ['damage', 1], ['damage', 2],
   ['front_figure_damage'], ['Cur_Figures'], ['Extra_Hits'], ['hits']].map(Object.freeze));
-const DOS_NATIVE_ROUTINE_AREA = Object.freeze({ operandWords: 16, traceCap: 1024 });
+const DOS_NATIVE_ROUTINE_AREA = Object.freeze({ operandWords: 3, traceCap: 1024 });
 
 // --- The trace ---
 //

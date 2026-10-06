@@ -2,9 +2,8 @@
 
 ## Interface
 
-The engine module includes the sampler (`native/sampler.c`) with its shipped variant
-(`tools/build_native.js`): JSF32, 20 warm-up steps, high-nine-bit dice and 53-bit alias
-uniforms for independent counts of at least eight dice. It feeds the sampler from the cell's
+The engine module includes the sampler (`native/sampler.c`): JSF32, 20 warm-up steps,
+high-nine-bit dice and 53-bit alias uniforms for independent counts of at least eight dice. It feeds the sampler from the cell's
 native plan (`native/plan_sample.c`). Matrix cells use 100,000 samples after cooperative exact
 cancellation; their stable input-derived seed and `≈` marker also apply to CSV exports.
 The per-cell exact time limit is saved with matrix settings. Detailed card results remain exact.
@@ -63,20 +62,13 @@ The safety bounds come from executable port paths, not just the editable control
   maximum. Thus HP is below `8*(baseHP + totalDrain/Max_Figures)`, conservatively below
   2^28 for supported cards. This also bounds conventional loops, kill products and raw
   category sums safely within int64 and exact integer-to-Number conversion.
-- For mean-only chunks, the implementation checks a wider initial-state envelope and a
-  damage cap of 1,000,000. At most 4096 samples keep total-damage squared sums below 2^53.
-  Healing telescopes within each strike; at most five source strikes, 127 stored figures
-  and the conservative HP bound keep its linear sums below 2^53 too. Other states use raw
-  checked integers and BigInt accumulation instead. Final sums/products use BigInt; variances
-  subtract exact integers before conversion, avoiding cancellation and diagnostic clamping.
+- The sampler sums each side's capped damage in a double. A cap is below 2^31 and a cell takes
+  at most 2^22 samples (`PLAN_SAMPLE_LIMIT`, `native/plan_sample.c`), so the sums stay exact.
 
 The binomial directory holds up to 64 tables of at most 128 dice. Larger counts, an exhausted
 cache, and counts not prebuilt for an unusual First Strike count use ordinary dice. Neither
-limit restricts supported combat. Tables are reused for an unchanged packed plan and cache generation. A different plan or
-external table reset rebuilds them deterministically; a fresh instance rebuilds the same
-tables, so restoring RNG bytes preserves consumption without serializing tables.
-Logical dice are accumulated exactly across chunks; the per-chunk C counter is reset without
-changing generator state.
+limit restricts supported combat. Each sampled cell rebuilds its tables from its plan
+(`sample_prepare`), so the same plan always samples with the same tables.
 
 ## Validation evidence and limits
 

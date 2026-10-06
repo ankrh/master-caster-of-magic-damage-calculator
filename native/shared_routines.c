@@ -264,19 +264,3 @@ int32_t native_combat_effective_resistance(int32_t resist,int32_t attribs,uint32
   return Combat_Effective_Resistance(resist,attribs,enchantments,hero_charmed,realm,
     &routine_area.trace);
 }
-__attribute__((export_name("native_range_to_battle_unit")))
-int32_t native_range_to_battle_unit(int32_t first_cgx,int32_t first_cgy,int32_t second_cgx,
-                                    int32_t second_cgy){
-  return Range_To_Battle_Unit((Square){first_cgx,first_cgy},(Square){second_cgx,second_cgy});
-}
-__attribute__((export_name("native_battle_unit_in_city_wall_box")))
-int32_t native_battle_unit_in_city_wall_box(int32_t cgx,int32_t cgy){
-  return Battle_Unit_In_City_Wall_Box((Square){cgx,cgy});
-}
-// Combat_Grid_Cell_Has_City_Wall, on the walls[] words of the operand's first sixteen.
-__attribute__((export_name("native_combat_grid_cell_has_city_wall")))
-int32_t native_combat_grid_cell_has_city_wall(int32_t walled,int32_t cgx,int32_t cgy){
-  int16_t walls[16];
-  for(int i=0;i<16;i++)walls[i]=(int16_t)routine_area.operand[i];
-  return Combat_Grid_Cell_Has_City_Wall(walled,walls,(Square){cgx,cgy});
-}

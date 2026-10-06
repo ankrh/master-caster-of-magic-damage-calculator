@@ -83,9 +83,9 @@ void native_plan_sample(int32_t samples){
   const unsigned char *bytes=(const unsigned char *)&input;
   for(unsigned i=0;i<sizeof input;i++)seed=(seed^bytes[i])*16777619u;
   sample_prepare();
-  sample_seed(seed);
-  sample_run(samples,0,0);
+  double sum[2];
+  sample_run(seed,samples,sum);
   native_cell.sample_seed=seed;
-  native_cell.mean[0]=result[0]/samples;
-  native_cell.mean[1]=result[1]/samples;
+  native_cell.mean[0]=sum[0]/samples;
+  native_cell.mean[1]=sum[1]/samples;
 }
