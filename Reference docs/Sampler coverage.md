@@ -7,14 +7,16 @@ realm. `prepareCards` consumes the production card pair and globals; `preparePre
 preset adapter. It retains the prepared units, published click, context and native initial
 states. Unsupported preparation remains unsupported; a supported refusal retains its reason.
 
-`tools/solver_wasm_study.js:createStudy()` builds the shared C kernel (`native/sampler.c`) and exposes
+`tools/solver_wasm_study.js:createStudy()` builds the shared C kernel (`native/sampler.c`) standalone
+through its instrument root (`native/sampler_instrument.c`) and exposes
 `prepareInput(input)` for that boundary, plus `prepare(presetOrStudyCase)`. Its default build
 uses JSF32, 20 warm-up steps, high-nine-bit dice and 53-bit alias uniforms for independent
 counts of at least eight dice. `defines` selects experimental builds; `defines:{}` selects
 the Mulberry32 per-die scalar comparison. `WASM_CC` names Zig, as `tools/build_native.js` requires.
-`Calculator/combat_sampler.js` owns input lowering, the Wasm ABI and sampling adapter;
-the study calls those same functions. `tools/build_native.js` generates the checked-in
-kernel script for the static page. Matrix cells use 100,000 samples after cooperative exact
+`tools/sampler_projection.js` owns the studies' input lowering from the JavaScript click, the Wasm
+ABI and sampling adapter. The shipped matrix module includes the same kernel with the shipped
+variant (`tools/build_native.js`) and feeds it from its native plan (`native/plan_sample.c`).
+Matrix cells use 100,000 samples after cooperative exact
 cancellation; their stable input-derived seed and `≈` marker also apply to CSV exports.
 The per-cell exact time limit is saved with matrix settings. Detailed card results remain exact.
 

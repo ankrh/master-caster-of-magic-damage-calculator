@@ -9,7 +9,7 @@ function integer(value, minimum, maximum, name) {
   return value;
 }
 
-// JSF32 matches native/sampler_rng.h RNG=3, LANES=1, PACK=0, BUFFER=0.
+// JSF32 matches native/sampler_rng.h RNG=3, LANES=1, PACK=0, RNG_BUFFER=0.
 function createRandom(seed, saved, cutoff = 8) {
   integer(seed, 0, 0xffffffff, 'seed');
   integer(cutoff, 0, Number.MAX_SAFE_INTEGER, 'cutoff');

@@ -10,28 +10,24 @@
 // O3 + LTO inline the phase helpers; SIMD vectorizes individual dice, not sample distributions.
 const fs = require('fs'), os = require('os'), path = require('path');
 const {SAMPLER_DEFINES,samplerFlags,compile} = require('./build_native');
-function pack(prepared) {
-  return require('vm').runInThisContext('packCombatSample')(prepared);
-}
+const {createCombatSampler,packCombatSample:pack} = require('./sampler_projection');
 
-// Builds native/sampler.c with the shipped flags (tools/build_native.js); the defaults are the
-// shipped variant.
+// Builds the sampler's instrument root, native/sampler_instrument.c (tools/build_native.js); the
+// defaults are the shipped variant.
 function build({fastMath=process.env.WASM_FAST_MATH==='1',defines=SAMPLER_DEFINES,simd=true}={}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),'solver-wasm-'));
-  return {...compile('native/sampler.c',samplerFlags({defines,simd,fastMath}),'sampler.wasm',directory),fastMath};
+  return {...compile('native/sampler_instrument.c',samplerFlags({defines,simd,fastMath}),'sampler.wasm',directory),fastMath};
 }
 async function createStudy({wasmPath,fastMath,scalarStudy,...buildOptions}={}) {
   const compilation = wasmPath ? {output:wasmPath} : build({fastMath,...buildOptions});
   const bytes=fs.readFileSync(compilation.output);
   const kernelId=require('crypto').createHash('sha256').update(bytes).digest('hex');
   const scalar=scalarStudy || require('./solver_scalar_study').createStudy();
-  const shared = require('vm').runInThisContext('({createCombatSampler,packCombatSample})');
-  const {sample, wasm} = shared.createCombatSampler(bytes);
+  const {sample, wasm} = createCombatSampler(bytes);
   for(const name of ['run_chunk','rng_ptr','trace_configure','draws_low','draws_high',
     ...(wasm.prepare_binomial?['bin_epoch']:[])]) {
     if(typeof wasm[name]!=='function')throw Error('Obsolete sampler ABI; rebuild the Wasm binary (missing '+name+')');
   }
-  const pack = shared.packCombatSample;
   return {compilation,kernelId,scalar,wasm,prepare:scalar.prepare,prepareInput:scalar.prepareInput,sample,createSession(prepared,options) {
     return require('./solver_wasm_session').createSession({kernelId,sample,pack},prepared,options);
   }};

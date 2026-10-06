@@ -95,4 +95,16 @@ Document: CLAUDE.md
 Section: Architecture (after the paragraph on `units_<version>.js` build products)
 Change: addition
 Text:
-`Calculator/combat_wasm_frontier.wasm`, `Calculator/combat_sampler_kernel.js` and `native/matrix_input.h` are build products of `tools/build_native.js` (the header from the field lists and the status declaration `DOS_NATIVE_STATUS` in `Calculator/dos_matrix_native_abi.js`, the modules from `native/`), compiled with the Zig version it names; `--check` verifies them. A wrong value is fixed in `native/` or those declarations, never in the output.
+`Calculator/combat_wasm_frontier.wasm` and `native/matrix_input.h` are build products of `tools/build_native.js` (the header from the field lists and the status declaration `DOS_NATIVE_STATUS` in `Calculator/dos_matrix_native_abi.js`, the module from `native/`), compiled with the Zig version it names; `--check` verifies them. A wrong value is fixed in `native/` or those declarations, never in the output.
+
+Document: TESTS.md
+Section: 2. node-unit-checks (the `resolution_steps` row of the family table)
+Change: deletion
+Text:
+| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, and the refusal combat resolution reads off them |
+
+Document: TESTS.md
+Section: 2. node-unit-checks (the `resolution_steps` row of the family table)
+Change: addition
+Text:
+| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, the refusal combat resolution reads off them, and the matrix module's sampling of an admitted plan |

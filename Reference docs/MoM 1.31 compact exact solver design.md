@@ -10,14 +10,15 @@ they record their measured scopes, not current production coverage.
 The native module keeps the solver's buffers in an arena emptied before each cell
 (`native/arena.c`); it has no byte budget, and its capacity abort is linear memory
 that cannot grow. Its statuses are `DOS_NATIVE_STATUS`
-(`Calculator/dos_matrix_native_abi.js`).
+(`Calculator/dos_matrix_native_abi.js`). A cell whose solve aborts is sampled from the same
+plan in the same module (`native/plan_sample.c`).
 
 ## Boundary and combat plan
 
 `portPrepareCards` / `portResolvePrepared` retain card translation, request order,
 write traces, support checks and per-unit preparation in JavaScript. For a supported
 pair, compile one numeric plan from `dosClickContext(a, b, dosClickIsRanged(a), false)`.
-Reuse `prepareCombatSample`'s extraction of side records, hit/block probabilities,
+Reuse `prepareCombatSample`'s (`tools/sampler_projection.js`) extraction of side records, hit/block probabilities,
 touch gates, area spells, Haste gates, Fear, First Strike and refusal. Do not use the
 sampler's packed input as an opaque exact-solver ABI: the exact plan needs explicit
 phase order, conditional source-state reads, and a reached-support-gap channel.

@@ -23,7 +23,7 @@ function sha256(text) {
   return h.map(v=>v.toString(16).padStart(8,'0')).join('');
 }
 function workerSource() {
-  const modules=Object.fromEntries(['solver_mechanism_workload','solver_scalar_study','solver_wasm_study','solver_wasm_session','solver_selector'].map(name=>
+  const modules=Object.fromEntries(['solver_mechanism_workload','solver_scalar_study','solver_wasm_study','solver_wasm_session','solver_selector','sampler_projection'].map(name=>
     ['./'+name,fs.readFileSync(path.join(__dirname,name+'.js'),'utf8')]));
   const sources=require('./calculator_sources').presetSourceFiles().map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n');
   return `const sha256=${sha256.toString()};

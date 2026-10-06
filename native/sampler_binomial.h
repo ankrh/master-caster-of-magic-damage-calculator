@@ -13,7 +13,6 @@ static BinTable bin_storage[BIN_MAX_TABLES];
 static unsigned short bin_index[513][BIN_MAX_N+1];
 static int bin_size;
 static u64 bin_generation;
-EXPORT("bin_epoch") u64 bin_epoch(void) { return bin_generation; }
 INLINE void bin_reset(void) {
   bin_generation++;
   // Clear only populated directory entries, not the entire reserved directory.
@@ -84,12 +83,4 @@ INLINE int count(Random *r,int n,int threshold) {
   double x=u*(n+1);int column=(int)x;
   return x-column<table->value[column]?column:(int)table->alias[column];
 #endif
-}
-EXPORT("bin_table_count") int bin_table_count(void) { return bin_size; }
-EXPORT("bin_table_ptr") BinTable *bin_table_ptr(int i) { if(i<0 || i>=bin_size)__builtin_trap();return &bin_storage[i]; }
-EXPORT("bin_reserved_bytes") int bin_reserved_bytes(void) { return sizeof(bin_storage)+sizeof(bin_index); }
-EXPORT("bin_probe") void bin_probe(int n,int t,int samples,u32 seed,u32 *histogram) {
-  bin_reset();bin_prepare(n,t);Random r;random_init(&r,seed);
-  for(int k=0;k<=n;k++)histogram[k]=0;
-  for(int i=0;i<samples;i++)histogram[count(&r,n,t)]++;
 }

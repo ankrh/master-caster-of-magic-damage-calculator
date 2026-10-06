@@ -13,12 +13,13 @@
 #ifndef LANES
 #define LANES 1
 #endif
-#ifndef BUFFER
-#define BUFFER 0
+#ifndef RNG_BUFFER
+#define RNG_BUFFER 0
 #endif
 // RNG: 0 Mulberry32, 1 xoshiro128++, 2 sfc32, 3 jsf32, 4 xoshiro256++,
 // 5 PCG32 XSH-RR, 6 SplitMix64, 7 Philox2x32-10, 8 Threefry2x32-20.
 // PACK: 0 high nine bits, 1 low-to-high disjoint chunks, 2 continuous 32-bit reservoir.
+// RNG_BUFFER: outputs generated per refill (0 for one at a time); LANES: generator lanes.
 #if RNG == 4 || RNG == 6
 #define BITS 64
 #define DICE 7
@@ -164,8 +165,8 @@ typedef u32 Output;
 #endif
 typedef struct {
   Generator g;
-#if BUFFER > 0
-  Output buffer[BUFFER]; int index;
+#if RNG_BUFFER > 0
+  Output buffer[RNG_BUFFER]; int index;
 #elif LANES == 4
   Output buffer[4]; int index;
 #endif
@@ -181,8 +182,8 @@ typedef struct {
 } Random;
 INLINE void random_init(Random *r,u32 seed) {
   generator_init(&r->g,seed);r->draws=0;
-#if BUFFER > 0
-  r->index=BUFFER;
+#if RNG_BUFFER > 0
+  r->index=RNG_BUFFER;
 #elif LANES == 4
   r->index=4;
 #endif
@@ -191,9 +192,9 @@ INLINE void random_init(Random *r,u32 seed) {
 #endif
 }
 INLINE Output next_output(Random *r) {
-#if BUFFER > 0 || LANES == 4
-#if BUFFER > 0
-#define SIZE BUFFER
+#if RNG_BUFFER > 0 || LANES == 4
+#if RNG_BUFFER > 0
+#define SIZE RNG_BUFFER
 #else
 #define SIZE 4
 #endif
@@ -247,16 +248,3 @@ INLINE int dice_count(Random *r,int n,int threshold) {
 #else
 #define count dice_count
 #endif
-EXPORT("rng_bytes") int rng_bytes(void) { return sizeof(Random); }
-EXPORT("generator_bytes") int generator_bytes(void) { return sizeof(Generator); }
-EXPORT("rng_words") void rng_words(u32 seed,int n,Output *out) {
-  Random r;random_init(&r,seed);
-  for(int i=0;i<n;i++) out[i]=next_output(&r);
-}
-EXPORT("rng_dice") void rng_dice(u32 seed,int n,u32 *out) {
-  Random r;random_init(&r,seed);
-  for(int i=0;i<n;i++) out[i]=random_word(&r);
-}
-EXPORT("rng_bench") u32 rng_bench(u32 seed,int n) {
-  Random r;random_init(&r,seed);return (u32)count(&r,n,153);
-}

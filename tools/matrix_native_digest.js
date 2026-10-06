@@ -4,7 +4,8 @@
 // Runs the shipped matrix headlessly (tools/matrix_node_harness.js) and records, per cell, the page's
 // published value (ratio, unsupported reasons, note, sampled, refused) and the native facts behind it:
 // the pair status, its 17 admission words, the ranged flag, the two caps, the solve status and the
-// two terminal means as exact doubles. The default deadline is `exact`, so no cell is sampled and the
+// two terminal means as exact doubles, and for a sampled cell the sample count, seed and sampled
+// means. The default deadline is `exact`, so no cell is sampled and the
 // output does not depend on timing. Each workload's digest is the SHA-256 of its cell list.
 // The default runs the core workloads (MATRIX_WORKLOADS) in each of their modes; --sweep adds the
 // sweep of every control the matrix offers (`matrixSweepWorkloads`).

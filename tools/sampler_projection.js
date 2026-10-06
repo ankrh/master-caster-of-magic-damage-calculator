@@ -1,5 +1,11 @@
-// Matrix sampling of complete native clicks. The C kernel is native/sampler.c, built by tools/build_native.js.
-function prepareCombatSample(click, card, runtime = {dosClickIsRanged, dosClickContext, dosHitChance, dosBlockChance, dosTouchParams}) {
+// INSTRUMENT: shared sampler input from the JavaScript click, and the sampler instrument build's adapter; read by the solver-study instruments.
+'use strict';
+// The instruments (tools/solver_scalar_study.js, tools/solver_wasm_study.js) project a preset's
+// JavaScript click into the sampler's input and drive the sampler's standalone variants
+// (native/sampler_instrument.c). The shipped matrix samples its native plan instead
+// (native/plan_sample.c).
+// `runtime` supplies the JavaScript port's click helpers (Calculator/combat_phases.js).
+function prepareCombatSample(click, card, runtime) {
   if (!click.supported) throw new Error(JSON.stringify(click.unsupported));
   const ranged = runtime.dosClickIsRanged(click.a);
   const d = runtime.dosClickContext(click.a, click.b, ranged, false);
@@ -152,36 +158,4 @@ function createCombatSampler(bytes) {
   return {sample, wasm};
 }
 
-let matrixCombatSampler = null;
-// Optional speed/accuracy tradeoff measured 2026-10-04: 10,000 samples with a 5 ms
-// exact deadline averaged 10.57 s for the full MoM 1.31 melee matrix, 16.00 s with
-// Haste on both sides (six workers); 100,000 / 60 ms averaged 12.51 / 21.12 s.
-// The 5-7 ms optimum was shallow. The smaller budget has sqrt(10) times the
-// sampling standard error; the shorter deadline samples more cells. Keep 100,000 as the
-// chosen default; reconsider the deadline alongside any future budget change.
-function sampleCombatMeans(a, b, seed, samples = 100000, prepared) {
-  if (!Number.isInteger(samples) || samples < 1 || samples > 0x7fffffff) throw new Error('Invalid sample budget');
-  if (!matrixCombatSampler) {
-    const bytes = Uint8Array.from(atob(COMBAT_SAMPLER_BASE64), c => c.charCodeAt(0));
-    matrixCombatSampler = createCombatSampler(bytes);
-  }
-  const input = prepared || prepareCombatSample({supported:true, a, b});
-  if (seed === undefined) {
-    seed = 2166136261;
-    for (const byte of new Uint8Array(packCombatSample(input).buffer)) seed = Math.imul(seed ^ byte, 16777619) >>> 0;
-  }
-  let rngState, sumA = 0n, sumB = 0n;
-  for (let done = 0; done < samples;) {
-    const count = Math.min(4096, samples - done);
-    const retain = input.sides.some(s => !Number.isSafeInteger(s.cap * s.cap * count));
-    const r = matrixCombatSampler.sample(input, {samples:count, seed, rngState, retain});
-    if (retain) {
-      for (let i = 0; i < count; i++) {
-        sumA += BigInt(r.diagnostics[i*26]); sumB += BigInt(r.diagnostics[i*26+1]);
-      }
-    } else { sumA += BigInt(r.moments[0]); sumB += BigInt(r.moments[1]); }
-    rngState = r.rngState; done += count;
-  }
-  return {meanDmgToA:Number(sumA)/samples, meanDmgToB:Number(sumB)/samples,
-    aRemHP:input.sides[0].cap, bRemHP:input.sides[1].cap, sampled:true, samples, seed};
-}
+module.exports = { prepareCombatSample, packCombatSample, createCombatSampler };

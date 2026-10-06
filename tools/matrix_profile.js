@@ -48,12 +48,17 @@ function profiledWorkerHandler(text) {
   };
   return patch(patch(text, 'if (instance) matrixWasm = instance.instance.exports;',
     `if (instance) { matrixWasm = {...instance.instance.exports};
-          for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve']]){
+          const sampleCell=dosNativeCellResultReader(matrixWasm);
+          for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve'],
+              ['native_plan_sample','nativeSample']]){
             const value=matrixWasm[key];matrixWasm[key]=(...args)=>{
               const t=performance.now(),result=value(...args),ms=performance.now()-t;
               stats[name+'Ms']+=ms;stats[name+'Calls']++;
               if(name==='nativePair' && ${retainCells}) stats.cellTimings.push({
                 cell:stats.currentCell,queryMs:ms,resolveMs:null,supported:result===0});
+              if(name==='nativeSample' && ${retainCells}) Object.assign(
+                stats.cellTimings[stats.cellTimings.length-1],
+                {sampleMs:ms,samples:args[0],sampledMeans:sampleCell.means()});
               if(name==='nativeSolve'){
                 const kind=result?'Aborted':'Success';
                 stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
@@ -170,11 +175,12 @@ async function main() {
           let stats;
           const blank = () => ({start:performance.now(),startCell:0,queryMs:0,queries:0,
             exactSuccessMs:0,exactSuccessCells:0,exactAbortedMs:0,exactAbortedCells:0,
-            exactUnsupportedMs:0,exactUnsupportedCells:0,sampleMs:0,sampled:0,
-            wasmStartupMs:0,nativeStartupMs:0,
+            exactUnsupportedMs:0,exactUnsupportedCells:0,
+            nativeStartupMs:0,
             wasmCells:0,wasmMemoryBytes:0,wasmAllocatedBytes:0,
             wasmAllocations:0,wasmMemoryGrows:0,
             nativePairMs:0,nativePairCalls:0,nativeSolveMs:0,nativeSolveCalls:0,
+            nativeSampleMs:0,nativeSampleCalls:0,
             unsupportedCells:0,refusedCells:0,subcalls:{},top:[],cellTimings:[]});
           if (${profileSubcalls}) for(const name of ['dosCopyPreparedValue','dosFinishClick','dosCombatUnitViews',
             'dosOpenSquarePair','dosPreparedRequestOutcomes','dosMatchPreparedUnits']){
@@ -215,21 +221,6 @@ async function main() {
             const t=performance.now();
             try{return await originalInstantiate.apply(WebAssembly,args);}
             finally{stats.nativeStartupMs+=performance.now()-t;}
-          };
-          const originalSample = sampleCombatMeans;
-          const originalCreateSampler = createCombatSampler;
-          createCombatSampler = function(...args) {
-            const start = performance.now();
-            try { return originalCreateSampler(...args); }
-            finally { stats.wasmStartupMs += performance.now()-start; }
-          };
-          sampleCombatMeans = function(...args) {
-            const start = performance.now(); const result = originalSample(...args);
-            const ms = performance.now()-start; stats.sampleMs += ms; stats.sampled++;
-            if (${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],
-              {sampleMs:ms,samples:result.samples,
-                sampledMeans:[result.meanDmgToA,result.meanDmgToB]});
-            return result;
           };
           const originalHandler = self.onmessage;
           self.onmessage = function(e) { stats=blank(); stats.startCell=e.data.start || 0; originalHandler(e); };
@@ -277,10 +268,10 @@ async function main() {
             w.queryMs+=s.queryMs;
             w.exactSuccessMs+=s.exactSuccessMs;
             w.exactAbortedMs+=s.exactAbortedMs;
-            w.sampleMs+=s.sampleMs;
+            w.sampleMs+=s.nativeSampleMs;
             w.exactCells+=s.exactSuccessCells;
             w.abortedCells+=s.exactAbortedCells;
-            w.sampledCells+=s.sampled;
+            w.sampledCells+=s.nativeSampleCalls;
             w.completedCells+=e.data.count;
             w.lastResultMs=performance.now()-p.start;
             p.workerQueryMs += s.queryMs; p.workerQueries += s.queries;
@@ -288,8 +279,7 @@ async function main() {
               'exactUnsupportedMs','exactUnsupportedCells']) p[key] += s[key];
             p.unsupportedCells += e.data.reasons.filter(reason => reason !== null).length;
             p.refusedCells += e.data.refused.filter(Boolean).length;
-            p.workerSampleMs += s.sampleMs; p.sampledCells += s.sampled;
-            p.wasmStartupMs += s.wasmStartupMs;
+            p.workerSampleMs += s.nativeSampleMs; p.sampledCells += s.nativeSampleCalls;
             p.nativeStartupMs += s.nativeStartupMs;
             p.nativeMemoryBytes=Math.max(p.nativeMemoryBytes,s.nativeMemoryBytes);
             p.wasmCells += s.wasmCells;
@@ -297,7 +287,8 @@ async function main() {
             p.wasmAllocatedBytes=Math.max(p.wasmAllocatedBytes,s.wasmAllocatedBytes);
             p.wasmAllocations+=s.wasmAllocations;
             p.wasmMemoryGrows+=s.wasmMemoryGrows;
-            for(const key of ['nativePairMs','nativePairCalls','nativeSolveMs','nativeSolveCalls'])p[key]+=s[key];
+            for(const key of ['nativePairMs','nativePairCalls','nativeSolveMs','nativeSolveCalls',
+              'nativeSampleMs','nativeSampleCalls'])p[key]+=s[key];
             for(const [name,entry] of Object.entries(s.subcalls)){
               const target=p.workerSubcalls[name] ||= {calls:0,ms:0};
               target.calls+=entry.calls;target.ms+=entry.ms;
@@ -370,9 +361,10 @@ async function main() {
           workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0,
           workerPreparationMs:0, firstBatchMs:null,
           workerStartupMs:[],workerDeadlineOptions:[],
-          slowResolution:[], cellTimings:[], workerSampleMs:0, wasmStartupMs:0,nativeStartupMs:0,
+          slowResolution:[], cellTimings:[], workerSampleMs:0, nativeStartupMs:0,
           wasmCells:0,wasmMemoryBytes:0,wasmAllocatedBytes:0,
           nativeMemoryBytes:0,nativePairMs:0,nativePairCalls:0,nativeSolveMs:0,nativeSolveCalls:0,
+          nativeSampleMs:0,nativeSampleCalls:0,
           wasmAllocations:0,wasmMemoryGrows:0,workerSubcalls:{},sampledCells:0, longTasks:[], functions:{}, heartbeatMaxMs:0, feedbackMs:null,
           buildStart:null,buildEnd:null,firstWorkerAt:null,lastWorkerReadyAt:null,
           workerBreakdown:[] };
@@ -408,7 +400,6 @@ async function main() {
         p.workerStartupElapsedMs = p.lastWorkerReadyAt-p.firstWorkerAt;
         p.buildMs = p.buildEnd-p.buildStart;
         p.mainOtherMs = p.totalMs-p.buildMs-p.renderMs;
-        p.sampleComputeMs = p.workerSampleMs-p.wasmStartupMs;
         p.dialogVisible = document.getElementById('matrixModal').classList.contains('is-open');
         if (staticDisplay) {
           p.renderedPendingCells = document.querySelectorAll('#matrixTableWrap .matrix-cell-pending').length;

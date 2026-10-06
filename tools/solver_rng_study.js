@@ -30,7 +30,7 @@ function variants() {
   const rows=[];
   function add(rng,label,pack=0,group=0,lanes=1,buffer=0,simd=true) {
     rows.push({name:names[rng]+'-'+label,rng,bits:[4,6].includes(rng)?64:32,
-      defines:{RNG:rng,PACK:pack,GROUP:group,LANES:lanes,BUFFER:buffer},simd});
+      defines:{RNG:rng,PACK:pack,GROUP:group,LANES:lanes,RNG_BUFFER:buffer},simd});
   }
   for(let r=0;r<names.length;r++) {
     add(r,'single');add(r,'packed',1);add(r,'grouped',1,1);

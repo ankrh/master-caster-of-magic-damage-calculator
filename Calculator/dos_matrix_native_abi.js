@@ -8,7 +8,8 @@
 // group's; the worker reads them here.
 // - pair: the plan was admitted, refused by the engine, or named no packed input.
 // - solve: the means were published; or memory ran out (CAPACITY) or the deadline passed
-//   (DEADLINE), both resource failures the worker samples instead; or the native record
+//   (DEADLINE), both resource failures on which the worker samples the plan
+//   (`native_plan_sample`) instead; or the native record
 //   arithmetic reached a signed division by zero or a Life Steal restore through zero hits
 //   (NATIVE_GAP), a frontier's mass was not 1 (INVALID_OUTCOME), or the plan held a value its
 //   step cannot take (INVALID_DESCRIPTOR).
@@ -293,13 +294,14 @@ const DOS_NATIVE_CLICK_SITES = Object.freeze([
 ]);
 
 // The native cell result (`NativeCellResult`, native/plan.c): the 17 admission words, each
-// side's remaining HP at the click, then the two terminal means as doubles. The reader checks
-// the module's size of it before reading.
-const DOS_NATIVE_CELL_RESULT = Object.freeze({ admissionWords: 17, capOffset: 68, meanOffset: 80,
-  bytes: 96 });
+// side's remaining HP at the click, a sampled cell's RNG seed, then the two means as doubles,
+// terminal or sampled. The reader checks the module's size of it before reading.
+const DOS_NATIVE_CELL_RESULT = Object.freeze({ admissionWords: 17, capOffset: 68, seedOffset: 76,
+  meanOffset: 80, bytes: 96 });
 
-// Reads `native_plan_pair`'s admission and caps and `native_plan_solve`'s means. Views are made per
-// read, since the module's memory can grow between reads.
+// Reads `native_plan_pair`'s admission and caps, and the means of `native_plan_solve` or
+// `native_plan_sample` with the latter's seed. Views are made per read, since the module's memory
+// can grow between reads.
 function dosNativeCellResultReader(wasm) {
   const layout = DOS_NATIVE_CELL_RESULT;
   if (wasm.native_cell_result_size() !== layout.bytes) {
@@ -314,6 +316,7 @@ function dosNativeCellResultReader(wasm) {
     // Battle_Unit_Attack's ranged flag: admission word 2.
     ranged: () => words()[2],
     caps: () => Array.from(new Int32Array(wasm.memory.buffer, pointer + layout.capOffset, 2)),
+    sampleSeed: () => new Uint32Array(wasm.memory.buffer, pointer + layout.seedOffset, 1)[0],
     means: () => Array.from(new Float64Array(wasm.memory.buffer, pointer + layout.meanOffset, 2)),
   };
 }

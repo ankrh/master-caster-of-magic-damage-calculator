@@ -3,14 +3,17 @@
 // Part of the matrix module; included by native/matrix.c, not compiled alone.
 // The plan is combat resolution's numeric projection of the attack calls (the JavaScript
 // projection is dosClickContext and its helpers, Calculator/combat_phases.js) into the solver's
-// own descriptors, so a cell needs one admission/plan call and one solve call.
+// own descriptors, so a cell needs one admission/plan call and one solve call, and a cell whose
+// solve stops one sample call (native/plan_sample.c).
 
-// The published cell result: the admission, each side's remaining HP at the click and the two
-// terminal means. Its layout is declared again by DOS_NATIVE_CELL_RESULT
-// (dos_matrix_native_abi.js), which compares native_cell_result_size on load.
+// The published cell result: the admission, each side's remaining HP at the click, a sampled
+// cell's RNG seed (native/plan_sample.c) and the two means, terminal or sampled. Its layout is
+// declared again by DOS_NATIVE_CELL_RESULT (dos_matrix_native_abi.js), which compares
+// native_cell_result_size on load.
 typedef struct {
   ClickAdmission admission;
   int32_t cap[2];
+  uint32_t sample_seed;
   double mean[2];
 } NativeCellResult;
 static NativeCellResult native_cell;
@@ -60,6 +63,7 @@ static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
 
 typedef struct {
   int32_t seed[2][10];
+  int32_t max_figures[2];
   int32_t ranged,first_strike,haste[2],black_sleep[2];
   int32_t thrown;                // A's thrown or breath call
   int32_t gaze[2];               // each side's gaze call
@@ -68,8 +72,11 @@ typedef struct {
   double fear;                   // a B figure's chance of failing A's Fear roll
   FrontierArea wall;
   FrontierPhase phase[ATTACK_SLOT_COUNT];
+  int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
 } NativePlan;
 static NativePlan native_plan;
+// Whether native_plan is the last pair's admitted plan.
+static int32_t native_plan_admitted;
 
 // Gaze kill loops: Stoning for types 103 and 104, Death for 104 and 105 (dosGazeKillParams).
 static int gaze_kill_loops(int type){
@@ -131,6 +138,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     int damage=(s->record[0]&255)+(s->record[1]&255)+(s->record[2]&255);
     int cap=s->max_figures*s->record[6]-damage;
     native_cell.cap[side]=cap>0?cap:0;
+    plan->max_figures[side]=s->max_figures;
     plan->haste[side]=s->haste;
     plan->black_sleep[side]=s->black_sleep;
   }
@@ -165,6 +173,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     int invulnerability=on_delivers&&target_call->invulnerability?2:0;
     int blur=on_delivers&&target_call->blur?random10_words(10,0):0;
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
+    plan->delivers[slot]=call_delivers(&t->call[slot]);
   }
   if(t->made[SLOT_A_SHARED]){
     const AttackCall *c=&t->call[SLOT_A_SHARED];
@@ -192,12 +201,14 @@ int32_t native_plan_pair(int32_t a,int32_t b,int32_t context){
   const NativeUnit *unit_b=native_input_at(b,sizeof(NativeUnit));
   const NativeContext *ctx=native_input_at(context,sizeof(NativeContext));
   native_cell=(NativeCellResult){0};
+  native_plan_admitted=0;
   if(!unit_a||!unit_b||!ctx)return PAIR_INVALID_INPUT;
   if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return PAIR_INVALID_INPUT;
   if(native_cell.admission.click.status!=CLICK_ATTACK)return PAIR_REFUSED;
   AttackTarget target;
   if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,&target))return PAIR_REFUSED;
   plan_build(unit_a,unit_b,&target,native_cell.admission.click.ranged);
+  native_plan_admitted=1;
   return PAIR_ADMITTED;
 }
 

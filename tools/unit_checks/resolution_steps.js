@@ -1,9 +1,59 @@
 // The MoM 1.31 attack calls the engine port publishes (`BU_ProcessAttack`,
-// `Calculator/dos_attack.js`), and the refusal combat resolution reads off them.
+// `Calculator/dos_attack.js`), the refusal combat resolution reads off them, and the matrix
+// module's sampling of an admitted plan.
 
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
+const { performance } = require('perf_hooks');
 const { assert, assertEqual, portClick131, portCard131, portGlobals131, evalInContext } = require('./assertions');
+
+// The matrix module's sampling of an admitted plan (`native_plan_sample`, native/plan_sample.c), on
+// which the matrix worker estimates a cell whose exact solve stopped.
+function runNativeSampleChecks(ctx) {
+  const bytes = fs.readFileSync(path.join(__dirname, '..', '..', 'Calculator', 'combat_wasm_frontier.wasm'));
+  const wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes),
+    { env: { frontier_clock_now: () => performance.now() } }).exports;
+  const prepare = (aFields, bFields) => {
+    const a = portCard131(ctx, 'a', aFields);
+    const b = portCard131(ctx, 'b', bFields);
+    const fixed = ctx.dosCreatePreparationContext(a, b, portGlobals131());
+    return [ctx.dosPrepareUnit(a, 'a', fixed), ctx.dosPrepareUnit(b, 'b', fixed)];
+  };
+  const [a0, b0] = prepare({ figs: 4, atk: 5, hp: 3 }, { figs: 6, def: 3, atk: 2, hp: 2 });
+  const [a1, b1] = prepare({ figs: 2, atk: 9, hp: 8 }, { figs: 1, def: 1, atk: 4, hp: 20 });
+  const transport = ctx.dosNativeTransport([a0, a1], [b0, b1], a0.context, wasm);
+  const cell = ctx.dosNativeCellResultReader(wasm);
+  const { pair: PAIR, solve: SOLVE } = evalInContext(ctx, 'DOS_NATIVE_STATUS');
+  const plan = row => assertEqual(wasm.native_plan_pair(transport.unitPointers.a[row],
+    transport.unitPointers.b[row], transport.contextPointer), PAIR.ADMITTED, 'the sampled pair is admitted');
+  const samples = 100000;
+  plan(0);
+  assertEqual(wasm.native_plan_solve(-1), SOLVE.OK, 'the sampled pair solves exactly');
+  const exact = cell.means();
+  wasm.native_plan_sample(samples);
+  const first = { seed: cell.sampleSeed(), means: cell.means() };
+  plan(1);
+  wasm.native_plan_sample(samples);
+  plan(0);
+  wasm.native_plan_sample(samples);
+  assertEqual(cell.sampleSeed(), first.seed, 'a plan samples from its own seed');
+  for (const side of [0, 1]) {
+    assertEqual(cell.means()[side], first.means[side], 'another plan sampled in between leaves the sampled means unchanged');
+    // Damage lies in [0, cap], so its standard deviation is at most cap / 2.
+    assert(Math.abs(first.means[side] - exact[side]) <= 5 * cell.caps()[side] / 2 / Math.sqrt(samples),
+      'the sampled means estimate the exact means');
+  }
+  const traps = call => {
+    try { call(); } catch (error) { return error instanceof WebAssembly.RuntimeError; }
+    return false;
+  };
+  assert(traps(() => wasm.native_plan_sample(0)), 'sampling no samples fails loudly');
+  assertEqual(wasm.native_plan_pair(0, transport.unitPointers.b[0], transport.contextPointer),
+    PAIR.INVALID_INPUT, 'a pointer naming no packed unit is invalid input');
+  assert(traps(() => wasm.native_plan_sample(samples)), 'sampling without an admitted plan fails loudly');
+}
 
 // MoM 1.31's attack calls, as the engine port publishes them (`dosCombatUnitViews`,
 // `Calculator/dos_run.js`): the figures `BU_ProcessAttack` rolls with, from the ported routine.
@@ -26,15 +76,7 @@ function runResolutionStepChecks(ctx) {
   try { ctx.resolveCombat(budgetClick.a, budgetClick.b, {...budgetOptions, exactTimeoutMs:-1}); }
   catch (_) { failed = true; }
   assert(failed, 'invalid timeout fails loudly');
-  ctx.performance = require('perf_hooks').performance;
-  ctx.atob = atob;
-  const sampleInput = ctx.prepareCombatSample(budgetClick);
-  const sampleKernel = ctx.createCombatSampler(Buffer.from(evalInContext(ctx, 'COMBAT_SAMPLER_BASE64'), 'base64'));
-  const wholeSample = sampleKernel.sample(sampleInput, {samples:100000, seed:61501});
-  const chunkedSample = ctx.sampleCombatMeans(budgetClick.a, budgetClick.b, 61501);
-  assertEqual(chunkedSample.meanDmgToA, wholeSample.stats[0].mean, 'bounded matrix sampling preserves the attacker mean across RNG chunks');
-  assertEqual(chunkedSample.meanDmgToB, wholeSample.stats[1].mean, 'bounded matrix sampling preserves the defender mean across RNG chunks');
-  assertEqual(chunkedSample.samples, 100000, 'matrix fallback consumes the fixed sample budget');
+  runNativeSampleChecks(ctx);
   const makeMatch = (af, bf, gf = {}) => {
     const a = portCard131(ctx, 'a', { hp: 10, ...af });
     const b = portCard131(ctx, 'b', { hp: 10, ...bf });

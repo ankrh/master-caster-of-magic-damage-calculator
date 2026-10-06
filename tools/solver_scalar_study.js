@@ -69,7 +69,7 @@ function createStudy() {
     const click = runtime.portResolvePrepared(runtime.portPrepareCards(card.a, card.b, card.globals));
     return prepareClick(click, card);
   }
-  const prepareClick = (click, card) => vm.runInThisContext('prepareCombatSample')(click, card, runtime);
+  const prepareClick = (click, card) => require('./sampler_projection').prepareCombatSample(click, card, runtime);
   function sample(prepared, {samples=100000,seed=1,histograms=false,retain=false,auditHeals=false}={}) {
     if (!Number.isSafeInteger(samples) || samples < 1) throw new Error('Invalid sample count');
     if (!Number.isInteger(seed) || seed < 0 || seed > 0xFFFFFFFF) throw new Error('Invalid seed');

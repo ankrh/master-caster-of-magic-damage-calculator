@@ -1,14 +1,14 @@
-// The matrix sampler: complete clicks sampled with the game's dice, shipped as the base64 bytes in
-// Calculator/combat_sampler_kernel.js and built by tools/build_native.js. The RNG, PACK, LANES,
-// BUFFER, BINOMIAL and COVERAGE defines select variants; tools/build_native.js states the shipped
-// ones, and tools/solver_wasm_study.js builds the instrument variants from this same source.
+// The matrix sampler: complete clicks sampled with the game's dice. The matrix module includes it
+// (native/matrix.c), which states its variant and feeds it from the plan (native/plan_sample.c);
+// the instruments build it standalone with their own variants (native/sampler_instrument.c).
+// The RNG, PACK, LANES, RNG_BUFFER, BINOMIAL and COVERAGE defines select variants.
 // Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
 // Sequencing follows combat_state.js applySimultaneousPair/applyFsBlockHaste/NoHaste;
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
+// It defines no exports and names nothing the matrix module's earlier layers define.
 typedef unsigned int u32;
 typedef long long i64;
 typedef unsigned long long u64;
-#define EXPORT(name) __attribute__((export_name(name)))
 #define INLINE static __attribute__((always_inline)) inline
 enum { FIGS=3, FRONT=4, EXTRA=5, PENDING=6 };
 typedef struct { i64 s[9], base, maximum, cap; } Side;
@@ -39,21 +39,16 @@ static Input input;
 #if COVERAGE
 static u32 coverage;
 #define OBSERVE(bit) (coverage |= 1u << (bit))
-EXPORT("coverage") u32 observed_coverage(void) { return coverage; }
 #else
 #define OBSERVE(bit) ((void)0)
 #endif
 // sums A/B, squared sums A/B, product, destruction A/B, healing A/B, drain A/B, draws.
 static double result[12];
-// Optional diagnostic events: sample, event, side, amount, HP before/after,
-// nine native/pending state fields, and base HP. Events retain integer values exactly.
+// Optional diagnostic events, off while trace_output is null: sample, event, side, amount, HP
+// before/after, nine native/pending state fields, and base HP. Events retain integer values exactly.
 static double *trace_output;
 static int trace_capacity,trace_size,trace_samples,trace_sample;
 static const Side *trace_a;
-EXPORT("trace_configure") void trace_configure(double *output,int capacity,int samples) {
-  trace_output=output;trace_capacity=capacity;trace_samples=samples;trace_size=0;
-}
-EXPORT("trace_count") int trace_count(void) {return trace_size;}
 INLINE void trace_state(int event,const Side *s,i64 amount,i64 before,i64 after) {
   if(!trace_output || trace_sample>=trace_samples)return;
   if(trace_size>=trace_capacity)__builtin_trap();
@@ -62,11 +57,9 @@ INLINE void trace_state(int event,const Side *s,i64 amount,i64 before,i64 after)
   for(int k=0;k<9;k++)r[6+k]=(double)s->s[k];r[15]=(double)s->base;
 }
 
-EXPORT("input_ptr") Input *input_ptr(void) { return &input; }
-EXPORT("result_ptr") double *result_ptr(void) { return result; }
-EXPORT("input_bytes") int input_bytes(void) { return sizeof(Input); }
+// Prepares the binomial tables the input's dice counts use; without BINOMIAL there are none.
+static void sample_prepare(void) {
 #if BINOMIAL
-EXPORT("prepare_binomial") void prepare_binomial(void) {
   bin_reset();
   for(int f=1;f<=input.b.maximum;f++) prepare_count(f,input.fear);
   const Plan *plans[6]={&input.melee,&input.counter,&input.thrown,&input.aGaze,&input.bGaze,&input.volley};
@@ -84,24 +77,24 @@ EXPORT("prepare_binomial") void prepare_binomial(void) {
       prepare_count(f,p->death); prepare_count(f,p->destruction);
     }
   }
-}
 #endif
+}
 INLINE i64 min(i64 a,i64 b) { return a<b?a:b; }
 INLINE i64 max(i64 a,i64 b) { return a>b?a:b; }
-INLINE int word(i64 x) { u32 low=(u32)x&65535u; return low>=32768u?(int)low-65536:(int)low; }
+INLINE int sample_word(i64 x) { u32 low=(u32)x&65535u; return low>=32768u?(int)low-65536:(int)low; }
 INLINE int byte_signed(i64 x) { u32 low=(u32)x&255u;return low>=128u?(int)low-256:(int)low; }
 INLINE i64 alive(const Side *s) {
-  int total=word(s->s[6]+s->s[7]+s->s[8]);
+  int total=sample_word(s->s[6]+s->s[7]+s->s[8]);
   if(total<=0 || s->s[FIGS]<=0) return s->s[FIGS];
-  total=word(total+s->s[FRONT]);
+  total=sample_word(total+s->s[FRONT]);
   if(total>0 && s->base+s->s[EXTRA]==0)__builtin_trap();
   return total>0?max(0,byte_signed(s->s[FIGS]-min(s->s[FIGS],total/(s->base+s->s[EXTRA])))):s->s[FIGS];
 }
 INLINE i64 remaining(const Side *s) {
-  i64 hp=s->base+s->s[EXTRA], total=word(s->s[6]+s->s[7]+s->s[8]);
+  i64 hp=s->base+s->s[EXTRA], total=sample_word(s->s[6]+s->s[7]+s->s[8]);
   i64 figures=s->s[FIGS],front=s->s[FRONT];
   if(total>0 && figures>0) {
-    total=word(total+front);
+    total=sample_word(total+front);
     if(total>0) { if(!hp)__builtin_trap();figures=max(0,byte_signed(figures-min(figures,total/hp))); front=total%hp; }
   }
   return max(0,figures*hp-front);
@@ -126,11 +119,11 @@ INLINE i64 area_damage(const Area *p,const Side *target,Random *rng) {
   i64 hp=target->base+target->s[EXTRA],front=target->s[FRONT],debt=front,total=0;
   for(int f=0;f<target->s[FIGS];f++) {
     i64 value=p->automatic?p->strength:max(0,sample_count(rng,p->strength,p->hit)-sample_count(rng,p->defense,p->block)-p->invuln);
-    if(f==0 && debt>=0) {value=word(value+debt);debt=0;}
-    if(debt<0) {debt=word(debt+value);value=max(0,debt);if(debt>0) debt=0;}
-    total=word(total+min(hp,value));
+    if(f==0 && debt>=0) {value=sample_word(value+debt);debt=0;}
+    if(debt<0) {debt=sample_word(debt+value);value=max(0,debt);if(debt>0) debt=0;}
+    total=sample_word(total+min(hp,value));
   }
-  return max(0,word(total-front));
+  return max(0,sample_word(total-front));
 }
 INLINE void strike(const Plan *p,i64 figures,i64 hp,Side *source,Outcome *out,Random *rng,const Side *target) {
   if(figures>0) {
@@ -191,15 +184,15 @@ INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Ran
   }
 }
 INLINE void book(Side *s,const Outcome *o) {
-  for(int k=0;k<3;k++) s->s[PENDING+k]=word(s->s[PENDING+k]+o->damage[k]);
+  for(int k=0;k<3;k++) s->s[PENDING+k]=sample_word(s->s[PENDING+k]+o->damage[k]);
 }
+// The generator state a run starts from and leaves, and the logical dice its last run drew.
 static Random saved_rng;
 static u64 last_draws;
-EXPORT("draws_low") u32 draws_low(void) {return (u32)last_draws;}
-EXPORT("draws_high") u32 draws_high(void) {return (u32)(last_draws>>32);}
-EXPORT("rng_ptr") Random *rng_ptr(void) { return &saved_rng; }
-EXPORT("seed") void seed_rng(u32 seed) { random_init(&saved_rng,seed); }
-EXPORT("run_chunk") void run_chunk(int samples,u32 *histogram,double *raw) {
+static void sample_seed(u32 seed) { random_init(&saved_rng,seed); }
+// Runs `samples` clicks of `input` from saved_rng into `result`; `histogram` and `raw`, when not
+// null, receive each sample's damage bins and its 26 diagnostic values.
+static void sample_run(int samples,u32 *histogram,double *raw) {
 #if COVERAGE
   coverage=0;
 #endif
@@ -228,8 +221,8 @@ EXPORT("run_chunk") void run_chunk(int samples,u32 *histogram,double *raw) {
       // Immediate BU_ApplyDamage at 131:0x9EE79; pending attack categories stay separate.
       wallDamage=area_damage(&input.wall,&a,&rng);
       if(wallDamage>0 && a.s[FIGS]>0) {
-        a.s[0]=word(a.s[0]+wallDamage)>200?200:(a.s[0]+wallDamage)&255;
-        int total=word(wallDamage+a.s[FRONT]);
+        a.s[0]=sample_word(a.s[0]+wallDamage)>200?200:(a.s[0]+wallDamage)&255;
+        int total=sample_word(wallDamage+a.s[FRONT]);
         if(total>0) {i64 hp=a.base+a.s[EXTRA];if(!hp)__builtin_trap();a.s[FIGS]=max(0,byte_signed(a.s[FIGS]-min(a.s[FIGS],total/hp)));a.s[FRONT]=total%hp;}
       }
       i64 figures,oldFigures=a.s[FIGS];
@@ -237,8 +230,8 @@ EXPORT("run_chunk") void run_chunk(int samples,u32 *histogram,double *raw) {
         OBSERVE(7);
         int lost=0;
         if(a.base+a.s[EXTRA]==0)__builtin_trap();
-        for(int k=0;k<3;k++) lost=word(lost+a.s[PENDING+k]/(a.base+a.s[EXTRA]));
-        figures=max(0,word(a.s[FIGS]-lost));
+        for(int k=0;k<3;k++) lost=sample_word(lost+a.s[PENDING+k]/(a.base+a.s[EXTRA]));
+        figures=max(0,sample_word(a.s[FIGS]-lost));
         if(input.fear) { OBSERVE(8); figures=max(0,figures-sample_count(&rng,b.s[FIGS],input.fear)); }
         phase(&input.melee,&a,&b,&melee,&rng,0,figures,1); book(&b,&melee);
         fsHealing=melee.healing; fsDrain=melee.drain;
@@ -279,6 +272,3 @@ EXPORT("run_chunk") void run_chunk(int samples,u32 *histogram,double *raw) {
   result[9]=drainA; result[10]=drainB; result[11]=(double)rng.draws;
 }
 
-EXPORT("run") void run(int samples,u32 seed,u32 *histogram,double *raw) {
-  seed_rng(seed); run_chunk(samples,histogram,raw);
-}

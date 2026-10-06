@@ -5,7 +5,8 @@
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
 // their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
-// computed by the native matrix module; a module that fails to load fails the matrix.
+// computed by the native matrix module, exactly or, where the exact solve stops, from samples of
+// the same plan; a module that fails to load fails the matrix.
 let preparations, opts, matrixWasm, nativeCell, nativeTransport;
 self.onmessage = function(e) {
   if (e.data.type === 'prepare') {
@@ -51,14 +52,6 @@ self.onmessage = function(e) {
     const pctA = aRemHP > 0 ? meanA / aRemHP : 0;
     return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
   };
-  // An exact calculation that stopped is estimated from 100,000 samples of the pair view.
-  const sampledRatio = (index, pair, cause) => {
-    const prepared = prepareCombatSample(pair, null);
-    const result = sampleCombatMeans(pair.a, pair.b, undefined, 100000, prepared);
-    sampled[index] = true;
-    notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '+cause+'. Rare outcomes may be missed.'].filter(Boolean).join(' ');
-    return ratio(result.meanDmgToA, result.meanDmgToB, result.aRemHP, result.bRemHP);
-  };
   const nativeRatio = (index, attackerIndex, defenderIndex, attacker, defender) => {
     if (!attacker.supported || !defender.supported) {
       reasons[index] = [...new Set([attacker, defender].flatMap(row =>
@@ -100,12 +93,17 @@ self.onmessage = function(e) {
     }
     if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE)
       throw new Error('Unexpected native solve status '+solveStatus);
-    // An aborted exact cell needs the ordinary pair view for the sampler.
-    const pair = portResolvePrepared({a:attacker,b:defender},{matrixMeans:true});
-    if (!pair.supported) throw new Error('Native plan admitted an unsupported pair');
-    return sampledRatio(index, pair,
-      solveStatus === SOLVE.CAPACITY ? 'used its memory budget' : 'reached its time limit');
+    // An exact calculation that stopped is estimated from 100,000 samples of the same plan.
+    matrixWasm.native_plan_sample(100000);
+    const [meanA, meanB] = nativeCell.means();
+    sampled[index] = true;
+    notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '
+      +(solveStatus === SOLVE.CAPACITY ? 'used its memory budget' : 'reached its time limit')
+      +'. Rare outcomes may be missed.'].filter(Boolean).join(' ');
+    return ratio(meanA, meanB, aRemHP, bRemHP);
   };
+  // A version the native module does not run has no sampler, so its exact calculation runs
+  // without a deadline.
   const resolvedRatio = (index, attacker, defender) => {
     const pair = portResolvePrepared({ a: attacker, b: defender }, { matrixMeans: true });
     if (!pair.supported) {
@@ -116,13 +114,8 @@ self.onmessage = function(e) {
     refused[index] = !!refusal;
     notes[index] = refusal ? refusal.message
       : exchange && exchange.ranged !== isRanged ? exchange.message : null;
-    let result;
-    try {
-      result = resolveCombat(pair.a, pair.b, { ...opts, outputMode:'means' });
-    } catch (error) {
-      if (!(error instanceof CombatDeadlineExceeded)) throw error;
-      return sampledRatio(index, pair, 'reached its time limit');
-    }
+    const result = resolveCombat(pair.a, pair.b,
+      { ...opts, exactTimeoutMs: undefined, outputMode:'means' });
     if (result.unsupported) {
       reasons[index] = result.unsupported;
       return null;

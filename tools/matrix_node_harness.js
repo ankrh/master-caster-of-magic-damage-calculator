@@ -12,9 +12,9 @@
 // a fresh page's (`buildDefaultCalculatorState`). A worker thread runs the page's worker
 // source unchanged, with `importScripts` and `fetch` reading the repository's files.
 //
-// The thread hook records the native per-cell facts through the production boundary: the pair and
-// solve exports, whose calls it wraps, and the cell result reader (`dosNativeCellResultReader`,
-// `Calculator/dos_matrix_native_abi.js`).
+// The thread hook records the native per-cell facts through the production boundary: the pair,
+// solve and sample exports, whose calls it wraps, and the cell result reader
+// (`dosNativeCellResultReader`, `Calculator/dos_matrix_native_abi.js`).
 
 const fs = require('fs');
 const os = require('os');
@@ -116,6 +116,10 @@ const TRACE_HOOK = `
       current.solve = status;
       if (status === 0) current.means = cell.means();
       return status;
+    };
+    exports.native_plan_sample = samples => {
+      raw.native_plan_sample(samples);
+      current.sample = { samples, seed: cell.sampleSeed(), means: cell.means() };
     };
     return { module: result.module, instance: { exports } };
   };
