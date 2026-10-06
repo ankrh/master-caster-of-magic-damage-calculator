@@ -921,6 +921,9 @@ document.querySelectorAll('.abil-item').forEach(item => {
 
 // Initial load
 initStateFromSources();
+// The engine module, compiled once without blocking the page; the matrix hands it to its workers
+// (buildMatrixCache, ui_matrix.js).
+dosEngineModule();
 
 // --- Shared tooltip presentation ---
 (function initTooltip() {

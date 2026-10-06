@@ -498,8 +498,6 @@ function matrixCombatOptions(matrixMode) {
     exactTimeoutMs: matrixExactTimeout(),
     wallOfFire: !!matrixGlobalValue('wallOfFire'),
     chaosConjunction: !!matrixGlobalValue('chaosConjunction'),
-    wasmUrl: document.getElementById('gameVersion').value === 'mom_1.31'
-      ? new URL('Calculator/combat_wasm_frontier.wasm', document.baseURI).href : null,
   };
 }
 
@@ -529,8 +527,12 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const context = dosCreatePreparationContext(selectedAttacker.state, selectedDefender.state, globals);
   const candidateAttackers = [...predefinedMatrixUnitRows('a', attackerEnchantments), selectedAttacker];
   const workers = matrixWorkers(matrixWorkerCount(candidateAttackers.length * defenders.length));
+  // The engine module the page compiled at startup (dosEngineModule), which each worker
+  // instantiates.
+  let engine = null;
   try {
     await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run);
+    if (version === 'mom_1.31') engine = await dosEngineModule();
   } catch (error) {
     run.release();
     if (matrixActiveRun === run) {
@@ -629,7 +631,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       else resolve();
     }
     async function work(worker) {
-      await matrixWorkerRequest(worker, { type: 'initialize',
+      await matrixWorkerRequest(worker, { type: 'initialize', engine,
         preparations:sharedPreparations,
         opts:{...opts,totalDefenders:defenders.length,defenderOffset:0} }, run);
       while (nextCell < totalCells) {

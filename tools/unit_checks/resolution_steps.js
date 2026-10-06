@@ -1,20 +1,15 @@
 // The MoM 1.31 attack calls the engine port publishes (`BU_ProcessAttack`,
-// `Calculator/dos_attack.js`), the refusal combat resolution reads off them, and the matrix
+// `Calculator/dos_attack.js`), the refusal combat resolution reads off them, and the engine
 // module's sampling of an admitted plan.
 
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const { performance } = require('perf_hooks');
 const { assert, assertEqual, portClick131, portCard131, portGlobals131, evalInContext } = require('./assertions');
 
-// The matrix module's sampling of an admitted plan (`native_plan_sample`, native/plan_sample.c), on
+// The engine module's sampling of an admitted plan (`native_plan_sample`, native/plan_sample.c), on
 // which the matrix worker estimates a cell whose exact solve stopped.
 function runNativeSampleChecks(ctx) {
-  const bytes = fs.readFileSync(path.join(__dirname, '..', '..', 'Calculator', 'combat_wasm_frontier.wasm'));
-  const wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes),
-    { env: { frontier_clock_now: () => performance.now() } }).exports;
+  const wasm = ctx.dosEngineInstance(ctx.dosEngineModuleNow());
   const prepare = (aFields, bFields) => {
     const a = portCard131(ctx, 'a', aFields);
     const b = portCard131(ctx, 'b', bFields);
@@ -45,8 +40,10 @@ function runNativeSampleChecks(ctx) {
     assert(Math.abs(first.means[side] - exact[side]) <= 5 * cell.caps()[side] / 2 / Math.sqrt(samples),
       'the sampled means estimate the exact means');
   }
+  // The module is instantiated in the calculator's context, whose WebAssembly it traps with.
+  const RuntimeError = evalInContext(ctx, 'WebAssembly.RuntimeError');
   const traps = call => {
-    try { call(); } catch (error) { return error instanceof WebAssembly.RuntimeError; }
+    try { call(); } catch (error) { return error instanceof RuntimeError; }
     return false;
   };
   assert(traps(() => wasm.native_plan_sample(0)), 'sampling no samples fails loudly');

@@ -23,7 +23,7 @@ async function main(){
       if(error){res.writeHead(404).end();return;}
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':
-        file.endsWith('.wasm')?'application/wasm':file.endsWith('.css')?'text/css':'text/html');
+        file.endsWith('.css')?'text/css':'text/html');
       res.end(data);
     });
   });
@@ -53,13 +53,11 @@ async function main(){
         globalThis.accRows={attackers,defenders,
           a:attackers.map(row=>dosPrepareUnit(row.state,'a',context)),
           b:defenders.map(row=>dosPrepareUnit(row.state,'b',context))};
-        const bytes=await (await fetch('/Calculator/combat_wasm_frontier.wasm')).arrayBuffer();
-        const instance=await WebAssembly.instantiate(bytes,
-          {env:{frontier_clock_now:()=>performance.now()}});
-        globalThis.accWasm=instance.instance.exports;
+        globalThis.accWasm=dosEngineInstance(await dosEngineModule());
         globalThis.accCell=dosNativeCellResultReader(accWasm);
         globalThis.accTransport=dosNativeTransport(accRows.a,accRows.b,context,accWasm);
-        return {attackers:attackers.length,defenders:defenders.length,wasmBytes:bytes.byteLength};
+        return {attackers:attackers.length,defenders:defenders.length,
+          wasmBytes:dosEngineBytes().byteLength};
       },cohort.setting);
       if(setup.attackers!==184||setup.defenders!==184)throw Error('Unexpected matrix dimensions');
       const rows=[];

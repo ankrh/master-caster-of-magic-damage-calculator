@@ -510,7 +510,8 @@ const RAT_DEATH_GAZE = 105;
 const RAT_RANGED_FLOOR = 0;
 // Match the signed division in `combat.c`, `Battle_Unit_Attack_Immunities`
 // (131:0x99218, 0x99235): integer division of the signed byte truncates toward zero.
-function RAT_CLASS(value) { return Math.trunc(value / 10); }
+const RAT_CLASS_DIVISOR = 10;
+function RAT_CLASS(value) { return Math.trunc(value / RAT_CLASS_DIVISOR); }
 
 const HERO_SLOT_NONE = -1;
 // Hero records: R6.1f's BU_Apply_Hero_Abilities reads owner*4 through DS:0x9232,

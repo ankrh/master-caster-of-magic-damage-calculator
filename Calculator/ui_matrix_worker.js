@@ -5,27 +5,20 @@
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
 // their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
-// computed by the native matrix module, exactly or, where the exact solve stops, from samples of
-// the same plan; a module that fails to load fails the matrix.
+// computed by the native engine module, exactly or, where the exact solve stops, from samples of
+// the same plan. The worker instantiates the module the page compiled (`engine` of `initialize`,
+// `dosEngineInstance`); a module that fails to instantiate fails the matrix.
 //
 // Each request carries an `id`, and the handler answers it with exactly one reply carrying the same
 // id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`.
-// Initializations run one after another, so one that is still loading the module when the next
-// arrives finishes, and answers, before the next replaces the preparations.
 let preparations, opts, matrixWasm, nativeCell, nativeTransport;
-let initializations = Promise.resolve();
 function matrixInitialize(message) {
   preparations = dosRestorePreparedTransport(message.preparations);
   opts = message.opts;
   nativeTransport = null;
-  if (opts.version !== 'mom_1.31') return Promise.resolve({ type: 'ready' });
-  const load = matrixWasm ? Promise.resolve(null) : fetch(opts.wasmUrl).then(response => {
-    if (!response.ok) throw new Error('WASM fetch '+response.status);
-    return response.arrayBuffer();
-  }).then(bytes => WebAssembly.instantiate(bytes,
-    {env:{frontier_clock_now:()=>performance.now()}}));
-  return load.then(instance => {
-    if (instance) matrixWasm = instance.instance.exports;
+  if (opts.version !== 'mom_1.31') return { type: 'ready' };
+  try {
+    if (!matrixWasm) matrixWasm = dosEngineInstance(message.engine);
     nativeCell = dosNativeCellResultReader(matrixWasm);
     const attackers = preparations.attackers;
     const defenders = preparations.defenders;
@@ -34,7 +27,9 @@ function matrixInitialize(message) {
       nativeTransport = dosNativeTransport(attackers, defenders, supported.context, matrixWasm);
     }
     return { type: 'ready', deadlineMs:opts.exactTimeoutMs };
-  }).catch(error => ({ type: 'error', message: 'Matrix native module: '+error.message }));
+  } catch (error) {
+    return { type: 'error', message: 'Matrix native module: '+error.message };
+  }
 }
 self.onmessage = function(e) {
   const { id, type } = e.data;
@@ -45,9 +40,10 @@ self.onmessage = function(e) {
     return;
   }
   if (type === 'initialize') {
-    initializations = initializations.then(() => matrixInitialize(e.data))
-      .catch(error => ({ type: 'error', message: 'Matrix worker initialization: '+error.message }))
-      .then(reply => self.postMessage({ id, ...reply }));
+    let reply;
+    try { reply = matrixInitialize(e.data); }
+    catch (error) { reply = { type: 'error', message: 'Matrix worker initialization: '+error.message }; }
+    self.postMessage({ id, ...reply });
     return;
   }
   if (type !== 'cells') throw new Error('Matrix worker: unknown request '+type);

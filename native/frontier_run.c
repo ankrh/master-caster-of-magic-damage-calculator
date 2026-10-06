@@ -1,5 +1,5 @@
 // The row driver: every step and terminal pass is one run over the current frontier's rows.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
+// Part of the engine module; included by native/engine.c, not compiled alone.
 // A switch over the step kind, rather than a transition function pointer, keeps each step's
 // parameters in the one typed FrontierStep and its checks beside its row.
 

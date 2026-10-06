@@ -1,6 +1,6 @@
 // Frontier state: the record transitions, the phase descriptors, and the frontier's rows, histories
 // and scratch buffers, all in the arena (native/arena.c) and emptied per cell by frontier_start.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
+// Part of the engine module; included by native/engine.c, not compiled alone.
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
 
@@ -28,7 +28,7 @@ static SolveStatus record_apply(const int64_t *record, int64_t *applied) {
   if (total <= 0 || record[4] <= 0) return SOLVE_OK;
   for (int i = 0; i < 3; i++) {
     int64_t sum_word = word(record[i] + record[7+i]);
-    applied[i] = sum_word > 200 ? 200 : (uint8_t)(record[i] + record[7+i]);
+    applied[i] = sum_word > BU_DAMAGE_CEILING ? BU_DAMAGE_CEILING : (uint8_t)(record[i] + record[7+i]);
   }
   total = word(total + record[3]);
   if (total > 0) {

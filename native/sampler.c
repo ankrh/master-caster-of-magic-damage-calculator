@@ -1,11 +1,11 @@
-// The matrix sampler: complete clicks sampled with the game's dice. The matrix module includes it
-// (native/matrix.c), which states its variant and feeds it from the plan (native/plan_sample.c);
+// The matrix sampler: complete clicks sampled with the game's dice. The engine module includes it
+// (native/engine.c), which states its variant and feeds it from the plan (native/plan_sample.c);
 // the instruments build it standalone with their own variants (native/sampler_instrument.c).
 // The RNG, PACK, LANES, RNG_BUFFER, BINOMIAL and COVERAGE defines select variants.
 // Phase branches, native healing quirks and output accumulation are shared by every RNG/count variant.
 // Sequencing follows combat_state.js applySimultaneousPair/applyFsBlockHaste/NoHaste;
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
-// It defines no exports and names nothing the matrix module's earlier layers define.
+// It defines no exports and names nothing the engine module's earlier layers or header define.
 typedef unsigned int u32;
 typedef long long i64;
 typedef unsigned long long u64;

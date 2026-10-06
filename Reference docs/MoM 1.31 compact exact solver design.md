@@ -1,7 +1,7 @@
 # MoM 1.31 compact exact solver design
 
 This began as the F624 prototype design for matrix `outputMode: 'means'`. The
-native matrix module (`native/matrix.c`) implements the frontier
+native engine module (`native/engine.c`) implements the frontier
 for MoM 1.31 matrix cells; `resolveCombat` remains the reference, and
 `tools/matrix_native_parity.js` compares the two. Full card distributions and hover
 chains continue through the reference path. The study sections below measured a
@@ -10,7 +10,7 @@ they record their measured scopes, not current production coverage.
 The native module keeps the solver's buffers in an arena emptied before each cell
 (`native/arena.c`); it has no byte budget, and its capacity abort is linear memory
 that cannot grow. Its statuses are `DOS_NATIVE_STATUS`
-(`Calculator/dos_matrix_native_abi.js`). A cell whose solve aborts is sampled from the same
+(`Calculator/dos_native.js`). A cell whose solve aborts is sampled from the same
 plan in the same module (`native/plan_sample.c`).
 
 ## Boundary and combat plan

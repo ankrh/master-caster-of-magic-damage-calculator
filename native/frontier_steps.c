@@ -1,6 +1,6 @@
 // Frontier transitions: the strike builds (attack, touch riders, Area spells and Life Steal's
 // healing paths) and the rows of the attack, area, First Strike and gaze steps.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
+// Part of the engine module; included by native/engine.c, not compiled alone.
 static void binomial(int n,double p,double *out){
   for(int k=0;k<=n;k++)out[k]=0;
   out[0]=1;
@@ -26,7 +26,7 @@ static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutco
 static SolveStatus touch_component(int32_t *count,int32_t *bank,int kind,int stride,int rolls,
                                    double fail){
   if(rolls==0||fail==0)return SOLVE_OK;
-  if(rolls<0||kind<0||kind>2||stride<0||
+  if(rolls<0||kind<DMG_REGULAR||kind>DMG_IRREVERSIBLE||stride<0||
     !__builtin_isfinite(fail)||fail<0||fail>1)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(scratch.rider_pmf,(int64_t)rolls+1);
   if(status)return status;
@@ -51,7 +51,7 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
     !__builtin_isfinite(a->blur)||a->blur<0||a->blur>1||
     a->haste<0||a->haste>1||
     a->automatic<0||a->automatic>1||
-    a->kind<0||a->kind>1||strikes<0)
+    a->kind<DMG_REGULAR||a->kind>DMG_UNDEATH||strikes<0)
     return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status;
   if(strikes==0){
@@ -149,14 +149,15 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
     scratch.touch[0].at[(*count)++]=out;
   }
   if(strikes<=0)return SOLVE_OK;
-  if(t->poison_strength<0||t->poison_kind<0||t->poison_kind>1||
+  if(t->poison_strength<0||t->poison_kind<DMG_REGULAR||t->poison_kind>DMG_UNDEATH||
     target_hp<=0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=touch_component(count,bank,t->poison_kind,1,strikes*t->poison_strength,
       t->poison_fail))||
-    (status=touch_component(count,bank,2,target_hp,strikes,t->stoning_fail))||
-    (status=touch_component(count,bank,2,target_hp,strikes,t->dispel_fail))||
-    (status=touch_component(count,bank,0,target_hp,strikes,t->death_fail))||
-    (status=touch_component(count,bank,2,target_hp,strikes,t->destruction_fail)))
+    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->stoning_fail))||
+    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->dispel_fail))||
+    (status=touch_component(count,bank,DMG_REGULAR,target_hp,strikes,t->death_fail))||
+    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,
+      t->destruction_fail)))
     return status;
   return SOLVE_OK;
 }
@@ -188,7 +189,7 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
       binomial(a->strength,a->hit,hit_pmf);
       binomial(a->defense,a->block,block_pmf);
       for(int h=0;h<=a->strength;h++)for(int b=0;b<=a->defense;b++){
-        int net=h-b-(a->invulnerability?2:0);if(net<0)net=0;
+        int net=h-b-(a->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0);if(net<0)net=0;
         area_single[net]+=hit_pmf[h]*block_pmf[b];
       }
     }
@@ -260,7 +261,7 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
   double *dist=scratch.dist.at,*work=scratch.work.at,*next=scratch.next.at;
   for(int d=0;d<=a->strength;d++)area_single[d]=area_top[d]=0;
   for(int h=0;h<=a->strength;h++)for(int b=0;b<=a->defense;b++){
-    int net=h-b-(a->invulnerability?2:0);if(net<0)net=0;
+    int net=h-b-(a->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0);if(net<0)net=0;
     int full=net<hits?net:(int)hits;
     int top=net<hits-front?net:(int)(hits-front);
     double p=hit_pmf[h]*block_pmf[b];
@@ -296,7 +297,7 @@ static SolveStatus touch_add_area(const FrontierArea *area,const int64_t *target
     for(int n=0;n<*count;n++)for(int d=0;d<area_count;d++)
       if(dist[d]>0){
         FrontierOutcome out=scratch.touch[*bank].at[n];
-        out.kind[0]+=d;
+        out.kind[DMG_REGULAR]+=d;
         out.probability*=dist[d];
         if((status=outcome_add(&scratch.touch[next],&next_count,&out)))return status;
       }
@@ -351,13 +352,16 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
   scratch.heal[0].at[0].raw=0;scratch.heal[0].at[0].probability=1;
   for(int figure=0;figure<figures;figure++){
     int32_t next_count=0,next_bank=1-bank;
-    for(int n=0;n<paths;n++)for(int face=1;face<=10;face++){
+    for(int n=0;n<paths;n++)for(int face=1;face<=D10_SIDES;face++){
       const HealPath *prior=&scratch.heal[bank].at[n];
       int64_t raw=face-heal->eff_res;if(raw<0)raw=0;
       int64_t state[10];
       for(int i=0;i<10;i++)state[i]=prior->state[i];
       if((status=record_heal(state,raw,heal->max_figures,heal->base_hits)))return status;
-      double p=prior->probability*(face<=2?52.0:51.0)/512.0;
+      // The face's words of MOM131_RANDOM_WORDS: one more for the faces up to the remainder.
+      double p=prior->probability*(face<=MOM131_RANDOM_WORDS%D10_SIDES
+        ?(double)(MOM131_RANDOM_WORDS/D10_SIDES+1):(double)(MOM131_RANDOM_WORDS/D10_SIDES))
+        /MOM131_RANDOM_WORDS;
       if((status=heal_path_add(next_bank,&next_count,state,prior->raw+raw,p)))return status;
     }
     bank=next_bank;paths=next_count;
@@ -420,7 +424,7 @@ static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,in
     const HealPath *healed=&scratch.heal[0].at[h];
     for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0){
       FrontierOutcome out=scratch.touch[bank].at[d];
-      out.kind[1]+=healed->raw;
+      out.kind[DMG_UNDEATH]+=healed->raw;
       out.probability*=healed->probability;
       if((status=frontier_expand(src,dst,before,s->target,0,&out,-1,-1,s->source,
           healed->state)))return status;
@@ -467,7 +471,7 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
       const HealPath *healed=&scratch.heal[0].at[h];
       for(int d=0;d<count;d++)if(scratch.touch[bank].at[d].probability>0){
         FrontierOutcome out=scratch.touch[bank].at[d];
-        out.kind[1]+=healed->raw;
+        out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=draw*healed->probability;
         if((status=frontier_expand(src,dst,before,1,0,&out,k,(int32_t)before->side[0][4],0,
             healed->state)))return status;
@@ -509,9 +513,9 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
         FrontierOutcome out=scratch.touch[bank].at[d];
         out.probability*=stoning[k]*death[j];
         out.kind[p->kill.kill_kind]+=(int64_t)k*before->side[target][6];
-        out.kind[0]+=(int64_t)j*before->side[target][6]+
+        out.kind[DMG_REGULAR]+=(int64_t)j*before->side[target][6]+
           (int64_t)source_figures*p->kill.doom_strength;
-        out.kind[1]+=healed->raw;
+        out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=healed->probability;
         if((status=frontier_expand(src,dst,before,target,0,&out,-1,-1,source,healed->state)))
           return status;

@@ -1,12 +1,12 @@
 // Plan sample: the admitted plan (native/plan.c) mapped to the sampler's input (native/sampler.c),
 // and the export that samples it for a cell whose exact solve stopped.
-// Part of the matrix module; included by native/matrix.c after the plan and the sampler.
+// Part of the engine module; included by native/engine.c after the plan and the sampler.
 
-// The sampler's thresholds are words of Random's 512. A plan probability is words/512, so the
-// product is exact.
+// The sampler's thresholds are words of Random's MOM131_RANDOM_WORDS. A plan probability is
+// words/MOM131_RANDOM_WORDS, so the product is exact.
 static i64 plan_words(double probability){
-  double words=probability*512;
-  if(!(words>=0&&words<=512)||words!=(double)(i64)words)__builtin_trap();
+  double words=probability*MOM131_RANDOM_WORDS;
+  if(!(words>=0&&words<=MOM131_RANDOM_WORDS)||words!=(double)(i64)words)__builtin_trap();
   return (i64)words;
 }
 // An Area spell call the sampler makes: none where it was not called, is not active or exits.
@@ -14,7 +14,7 @@ static Area plan_sample_area(const FrontierArea *area,int active){
   if(!active||area->exit)return (Area){0};
   return (Area){.strength=area->strength,.hit=plan_words(area->hit),.defense=area->defense,
     .block=plan_words(area->block),.automatic=area->automatic,
-    .invuln=area->invulnerability?2:0,.active=1};
+    .invuln=area->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0,.active=1};
 }
 // One call's sampler row: its phase's attack, touch riders, Life Steal drain, gaze kill loops and
 // Immolation (`area_active`), with the Haste repeat the sampler's sequence reads (`haste`, and

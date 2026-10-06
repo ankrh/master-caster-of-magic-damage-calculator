@@ -1,11 +1,14 @@
-// The MoM 1.31 native matrix module's input, its statuses, and the reader of its cell result.
+// The MoM 1.31 native engine module's interface and its loader. tools/build_native.js generates the
+// module's C header, native/dos_native.h, from the declarations here: the module's input structs,
+// its statuses, the engine constants and flag words its C reads, and the admission's codes. The
+// rest of the file packs the input, reads the cell result and loads the module.
 'use strict';
 
 // --- The native statuses ---
 //
 // What `native_plan_pair` and `native_plan_solve` return. tools/build_native.js declares them to C
-// as the PairStatus and SolveStatus enums (native/matrix_input.h), each name prefixed with its
-// group's; the worker reads them here.
+// as the PairStatus and SolveStatus enums, each name prefixed with its group's; the worker reads
+// them here.
 // - pair: the plan was admitted, refused by the engine, or named no packed input.
 // - solve: the means were published; or memory ran out (CAPACITY) or the deadline passed
 //   (DEADLINE), both resource failures on which the worker samples the plan
@@ -19,11 +22,112 @@ const DOS_NATIVE_STATUS = Object.freeze({
     INVALID_DESCRIPTOR: 4, DEADLINE: 5 }),
 });
 
+// --- The engine constants ---
+//
+// The constants and flag words the module's C reads, each from its home in the engine port
+// (dos_records.js, dos_combat.js, engine.js). tools/build_native.js declares each to C as a macro
+// of the same name: DOS_NATIVE_FLAGS as unsigned hexadecimal, DOS_NATIVE_VALUES as signed
+// decimal. A name the port does not have (SPELL_FIREBALL_*) is a field of a record it states.
+const DOS_NATIVE_FLAGS = Object.freeze({
+  UE_CLOAK_OF_FEAR, UE_RESIST_ELEMENTS, UE_ELEMENTAL_ARMOR, UE_INVISIBILITY, UE_WIND_WALKING,
+  UE_FLIGHT, UE_RESIST_MAGIC, UE_TRUE_SIGHT, UE_BLESS, UE_RIGHTEOUSNESS, UE_INVULNERABILITY,
+  USA_IMMUNITY_FIRE, USA_IMMUNITY_STONING, USA_IMMUNITY_MISSILES, USA_IMMUNITY_ILLUSION,
+  USA_IMMUNITY_MAGIC, USA_IMMUNITY_DEATH, USA_IMMUNITY_POISON, USA_IMMUNITY_WEAPON, USA_CASTER_MASK,
+  USA_CREATE_UNDEAD_BLOCK_131,
+  USA2_IMMOLATION, USA2_CAUSE_FEAR,
+  UA_LARGE_SHIELD, UA_WALL_CRUSHER, UA_INVISIBILITY, UA_CREATE_UNDEAD, UA_LONG_RANGE,
+  UA_NONCORPOREAL, UA_WIND_WALKING, UA_NEGATE_FIRST_STRIKE,
+  MV_SAILING, MV_SWIMMING, MV_FLYING, MV_TELEPORT, MV_MERGING,
+  BUE_BLACK_SLEEP, BUE_WARPED_ATTACK, BUE_WARPED_DEFENSE, BUE_WARPED_RESIST, BUE_UNKNOWN_0400,
+  BUE_HASTE,
+  UM_UNDEAD,
+  ATT_ARMOR_PIERCING, ATT_FIRST_STRIKE, ATT_POISON, ATT_LIFE_STEAL, ATT_DOOM_DAMAGE,
+  ATT_AUTOMATIC_DAMAGE, ATT_DESTRUCTION, ATT_ILLUSIONARY, ATT_STONING_TOUCH, ATT_DEATH_TOUCH,
+  ATT_DISPEL_EVIL, ATT_AREA, ATT_DAMAGE_LIMIT, ATT_ELDRITCH_WEAPON,
+  SPELL_FIREBALL_IMMUNITIES: DOS_SPELL_DATA_131[SPELL_FIREBALL].immunities,
+  SPELL_FIREBALL_ATTRIBUTES: DOS_SPELL_DATA_131[SPELL_FIREBALL].attributes,
+});
+const DOS_NATIVE_VALUES = Object.freeze({
+  bus_Active, RACE_FIRST_FANTASTIC, RACE_REALM_BIAS, rt_Chaos, rt_Death,
+  RAT_MELEE_CHANNEL, RAT_RANGED_FLOOR, RAT_CLASS_DIVISOR, RAT_CLASS_BOULDER, RAT_CLASS_MISSILE,
+  RAT_CLASS_MAGIC, RAT_ROCK, RAT_CANNON, RAT_BOW, RAT_SLING, RAT_UNKNOWN, RAT_LIGHTNING,
+  RAT_FIREBALL, RAT_SORCERY, RAT_DEATH_BOLT, RAT_ICE_BOLT, RAT_PRIEST_SHAMAN, RAT_DROW, RAT_SPRITE,
+  RAT_NATURE_BOLT, RAT_THROWN, RAT_FIRE_BREATH, RAT_LIGHTNING_BREATH, RAT_STONING_GAZE,
+  RAT_MULTIPLE_GAZE, RAT_DEATH_GAZE,
+  am_Melee, am_ThrownOrBreath, am_Ranged,
+  sbr_NONE, sbr_Nature, sbr_Sorcery, sbr_Chaos, sbr_Life, sbr_Death, sbr_Arcane,
+  D10_SIDES, ROLL_TARGET_BASE, MOM131_RANDOM_WORDS,
+  DEF_SPECIAL_NONE, DEF_SPECIAL_WEAPON_IMMUNITY, DEF_SPECIAL_FULL, MOM_DEFENSE_SPECIAL_VALUE,
+  MOM_WEAPON_IMMUNITY_FLOOR, MOM_LARGE_SHIELD_DEFENSE, MOM_BLESS_DEFENSE,
+  MOM_ELEMENTAL_ARMOR_DEFENSE, MOM_RESIST_ELEMENTS_DEFENSE,
+  MOM_RANGED_DISTANCE_DIVISOR, LONG_RANGE_DISTANCE_PENALTY, MOM_HASTE_MANA_FLOOR,
+  SPELL_DAMAGE_RANGED_TYPE_MOM, INVULNERABILITY_DAMAGE_REDUCTION, MOM_IMMOLATION_STRENGTH,
+  MOM_WALL_OF_FIRE_STRENGTH,
+  SPELL_FIREBALL_STRENGTH: DOS_SPELL_DATA_131[SPELL_FIREBALL].strength,
+  SPELL_FIREBALL_MAGIC_REALM: DOS_SPELL_DATA_131[SPELL_FIREBALL].magic_realm,
+  DMG_REGULAR, DMG_UNDEATH, DMG_IRREVERSIBLE, BU_DAMAGE_CEILING,
+  CHECK_RANGED_VISIBLE, CHECK_RANGED_INVISIBLE, CHECK_RANGED_DARKNESS,
+  CMB_GRID_WALL_CELL, CMB_GRID_BACKGROUND,
+  COMBAT_GRID_WIDTH, COMBAT_GRID_ROWS, CITY_WALL_BOX_CGX_FIRST, CITY_WALL_BOX_CGX_LAST,
+  CITY_WALL_BOX_CGY_FIRST, CITY_WALL_BOX_CGY_LAST, WALL_PATCH_X_FIRST, WALL_PATCH_X_LAST,
+  WALL_PATCH_Y_FIRST, WALL_PATCH_Y_LAST, WALLS_CELL_UNKNOWN_1, CITY_GATE_CGX, CITY_GATE_CGY,
+  F509_SEEN_RANGE, F509_IE_NONE, F509_IE_BLACK_SLEEP, F509_IE_WARPED, F509_IE_INVISIBLE_SEEN,
+  F509_IE_INVISIBLE_HIDDEN,
+});
+
+// --- The admission's codes ---
+//
+// The words `native_plan_pair` leaves in the cell result (`CombatClick`, native/click_admission.c)
+// that name a status, a site or a test; tools/build_native.js declares each table to C as an enum
+// in its order, and dosNativeAdmissionResult decodes the words by it.
+// - DOS_NATIVE_CLICK_STATUS: the click's status, CLICK_<name>, and the refusal kind it reports.
+// - DOS_NATIVE_SITES: the site code, SITE_<name>, and the engine site it names, or null for a
+//   code named by a ruling or deviation. The ranged gate's code is the reader's only: the module
+//   reports the gate in the query flags.
+// - DOS_NATIVE_QUERY: the query flags, QUERY_<name>, which BU_AttackTarget's tests on the admitted
+//   click set.
+const DOS_NATIVE_CLICK_STATUS = Object.freeze({ ATTACK: 'attack', STOPPED: 'click', WALL: 'wall',
+  REFUSED: 'ranged', POSITION: 'position', ENTRY: 'entry' });
+const DOS_NATIVE_SITES = Object.freeze([
+  ['NONE', null],
+  ['6D3C1', 'Combat_Click_Grid_Square@mom131:0x6D3C1'],
+  ['6D1F3', 'Combat_Click_Grid_Square@mom131:0x6D1F3'],
+  ['6D209', 'Combat_Click_Grid_Square@mom131:0x6D209'],
+  ['6D299', 'Combat_Click_Grid_Square@mom131:0x6D299'],
+  ['6D2ED', 'Combat_Click_Grid_Square@mom131:0x6D2ED'],
+  ['6D30F', 'Combat_Click_Grid_Square@mom131:0x6D30F'],
+  ['6D36A', 'Combat_Click_Grid_Square@mom131:0x6D36A'],
+  ['6D3A9', 'Combat_Click_Grid_Square@mom131:0x6D3A9'],
+  ['9ADD0', 'Battle_Unit_Attack@mom131:0x9ADD0'],
+  ['9AE23', 'Battle_Unit_Attack@mom131:0x9AE23'],
+  ['9AE55', 'Battle_Unit_Attack@mom131:0x9AE55'],
+  ['9AE5C', 'Battle_Unit_Attack@mom131:0x9AE5C'],
+  ['9AE8E', 'Battle_Unit_Attack@mom131:0x9AE8E'],
+  ['9AEC0', 'Battle_Unit_Attack@mom131:0x9AEC0'],
+  ['9AEE1', 'Battle_Unit_Attack@mom131:0x9AEE1'],
+  ['9AECF', 'Battle_Unit_Attack@mom131:0x9AECF'],
+  ['9B20E', 'Battle_Unit_Attack@mom131:0x9B20E'],
+  ['9B229', 'Battle_Unit_Attack@mom131:0x9B229'],
+  ['9B23B', 'Battle_Unit_Attack@mom131:0x9B23B'],
+  ['9B28F', 'Battle_Unit_Attack@mom131:0x9B28F'],
+  ['SAILING_CITY', null],                       // CLAUDE.md, deliberate deviations
+  ['75E39', 'FUN_75D93@mom131:0x75E39'],
+  ['9EA99', 'FUN_9E979@mom131:0x9EA99'],
+  ['7B750', 'FUN_7B750@mom131:0x7B750'],
+  ['75FF5', 'FUN_75D93@mom131:0x75FF5'],
+  ['RANGED_GATE', 'BU_AttackTarget@mom131:0x992EF'],
+  ['CITY_POSITIONS', null],                     // CLAUDE.md, Rulings: positions
+  ['GRID_DISTANCE', null],
+].map(entry => Object.freeze(entry)));
+const DOS_NATIVE_SITE = Object.freeze(Object.fromEntries(
+  DOS_NATIVE_SITES.map(([name], code) => [name, code])));
+const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
+
 // --- The native input ---
 //
 // The module reads one NativeUnit per prepared unit and one NativeContext per matrix.
 // DOS_NATIVE_UNIT and DOS_NATIVE_CONTEXT declare every field it reads, once: tools/build_native.js
-// generates their C structs (native/matrix_input.h) from them, and dosNativeTransport packs them.
+// generates their C structs from them, and dosNativeTransport packs them.
 // A record field takes its C type from the width and signedness DOS_RECORD_LAYOUTS states and
 // holds the values a store into the record can leave (portRecordFieldValue); any other field
 // states its type and how its source value is encoded. Each struct lays its members out as C does,
@@ -233,18 +337,19 @@ function dosNativeRefusalView(admission, aPrepared, bPrepared) {
   const site=refusal.site;
   if(refusal.kind==='click')return dosClickRefusal({attack:null,stopped:site});
   if(refusal.kind==='wall')return dosClickRefusal({attack:{wall:true,
-    admitted:refusal.code===20,decided:site}});
+    admitted:refusal.code===DOS_NATIVE_SITE['9B28F'],decided:site}});
   if(refusal.kind==='ranged')return dosClickRefusal({attack:{
     refused:site,ranged_block:admission.click.rangedCheck}});
   if(refusal.kind==='ranged gate')return dosAttackTargetRangedGate(
     {ranged:0},admission.click.rangedCheck);
   if(refusal.kind==='entry'){
+    const loaderExcludes='Attack refused: the combat loader excludes the special transport unit (131:0x75E39 or 0x75FF5), leaving a side without a combat participant.';
     const message={
-      21:'Attack refused: Sailing cannot participate with the stated city walls or city enchantments (CLAUDE.md, deliberate deviations).',
-      22:'Attack refused: the combat loader excludes the special transport unit (131:0x75E39 or 0x75FF5), leaving a side without a combat participant.',
-      23:'Attack refused: the loaded unit fails the native water-participation test (131:0x9E979), leaving a side without a combat participant.',
-      24:'Attack refused: the native end-of-combat test leaves no opposing participants before the click (131:0x7B750).',
-      25:'Attack refused: the combat loader excludes the special transport unit (131:0x75E39 or 0x75FF5), leaving a side without a combat participant.',
+      [DOS_NATIVE_SITE.SAILING_CITY]:'Attack refused: Sailing cannot participate with the stated city walls or city enchantments (CLAUDE.md, deliberate deviations).',
+      [DOS_NATIVE_SITE['75E39']]:loaderExcludes,
+      [DOS_NATIVE_SITE['9EA99']]:'Attack refused: the loaded unit fails the native water-participation test (131:0x9E979), leaving a side without a combat participant.',
+      [DOS_NATIVE_SITE['7B750']]:'Attack refused: the native end-of-combat test leaves no opposing participants before the click (131:0x7B750).',
+      [DOS_NATIVE_SITE['75FF5']]:loaderExcludes,
     }[refusal.code];
     if(!message)throw new Error(`Native refusal lacks entry code ${refusal.code}`);
     return {test:refusal.test,site,message};
@@ -265,33 +370,6 @@ function dosNativeRefusalView(admission, aPrepared, bPrepared) {
   }
   throw new Error(`Native refusal lacks formatter for ${refusal.kind}`);
 }
-
-const DOS_NATIVE_CLICK_SITES = Object.freeze([
-  null, 'Combat_Click_Grid_Square@mom131:0x6D3C1',
-  'Combat_Click_Grid_Square@mom131:0x6D1F3',
-  'Combat_Click_Grid_Square@mom131:0x6D209',
-  'Combat_Click_Grid_Square@mom131:0x6D299',
-  'Combat_Click_Grid_Square@mom131:0x6D2ED',
-  'Combat_Click_Grid_Square@mom131:0x6D30F',
-  'Combat_Click_Grid_Square@mom131:0x6D36A',
-  'Combat_Click_Grid_Square@mom131:0x6D3A9',
-  'Battle_Unit_Attack@mom131:0x9ADD0',
-  'Battle_Unit_Attack@mom131:0x9AE23',
-  'Battle_Unit_Attack@mom131:0x9AE55',
-  'Battle_Unit_Attack@mom131:0x9AE5C',
-  'Battle_Unit_Attack@mom131:0x9AE8E',
-  'Battle_Unit_Attack@mom131:0x9AEC0',
-  'Battle_Unit_Attack@mom131:0x9AEE1',
-  'Battle_Unit_Attack@mom131:0x9AECF',
-  'Battle_Unit_Attack@mom131:0x9B20E',
-  'Battle_Unit_Attack@mom131:0x9B229',
-  'Battle_Unit_Attack@mom131:0x9B23B',
-  'Battle_Unit_Attack@mom131:0x9B28F',
-  null, 'FUN_75D93@mom131:0x75E39', 'FUN_9E979@mom131:0x9EA99',
-  'FUN_7B750@mom131:0x7B750',
-  'FUN_75D93@mom131:0x75FF5',
-  null, null, null,
-]);
 
 // The native cell result (`NativeCellResult`, native/plan.c): the 17 admission words, each
 // side's remaining HP at the click, a sampled cell's RNG seed, then the two means as doubles,
@@ -326,26 +404,79 @@ function dosNativeCellResultReader(wasm) {
 function dosNativeAdmissionResult(result) {
   const [status, code, ranged, rangedCheck, clickedCell, imageA, imageB, distance,
     targetX, targetY, intactWall, queryFlags, ax, ay, bx, by, candidateCount] = result;
-  const rangedGate = !!(queryFlags & 1);
-  const site = DOS_NATIVE_CLICK_SITES[code];
-  if (code && ![21, 27, 28].includes(code) && !site) {
+  const rangedGate = !!(queryFlags & DOS_NATIVE_QUERY.RANGED_GATE);
+  const SITE = DOS_NATIVE_SITE;
+  if (!(code >= 0 && code < DOS_NATIVE_SITES.length) || code === SITE.RANGED_GATE) {
     throw new Error(`Native admission: unknown site code ${code}`);
   }
-  const refusal = status === 0 && !rangedGate ? null : rangedGate
-    ? { kind: 'ranged gate', code: 26, test: 'BU_AttackTarget',
-      site: 'BU_AttackTarget@mom131:0x992EF' } : {
-    kind: ['attack', 'click', 'wall', 'ranged', 'position', 'entry'][status],
-    code, site: site || null,
-    test: status === 1 ? 'Combat_Click_Grid_Square'
-      : status === 2 || status === 3 ? 'Battle_Unit_Attack'
-        : status === 4 ? code === 27 ? 'city positions' : 'combat grid distance'
-          : code === 21 ? 'Sailing with a stated city'
-            : code === 22 || code === 25 ? 'FUN_75D93'
-              : code === 23 ? 'FUN_9E979' : 'Combat_Ended',
+  const site = DOS_NATIVE_SITES[code][1];
+  const kind = Object.values(DOS_NATIVE_CLICK_STATUS)[status];
+  const refusal = kind === DOS_NATIVE_CLICK_STATUS.ATTACK && !rangedGate ? null : rangedGate
+    ? { kind: 'ranged gate', code: SITE.RANGED_GATE, test: 'BU_AttackTarget',
+      site: DOS_NATIVE_SITES[SITE.RANGED_GATE][1] } : {
+    kind, code, site,
+    test: kind === 'click' ? 'Combat_Click_Grid_Square'
+      : kind === 'wall' || kind === 'ranged' ? 'Battle_Unit_Attack'
+        : kind === 'position' ? code === SITE.CITY_POSITIONS ? 'city positions' : 'combat grid distance'
+          : code === SITE.SAILING_CITY ? 'Sailing with a stated city'
+            : code === SITE['75E39'] || code === SITE['75FF5'] ? 'FUN_75D93'
+              : code === SITE['9EA99'] ? 'FUN_9E979' : 'Combat_Ended',
   };
   return { supported: true, refusal,
     squares: candidateCount ? { a: [ax, ay], b: [bx, by] } : null,
-    click: { site: site || null, ranged: !!ranged, rangedCheck, clickedCell,
+    click: { site, ranged: !!ranged, rangedCheck, clickedCell,
       imageEffects: [imageA, imageB], distance, target: [targetX, targetY],
-      intactWall: !!intactWall, wallOfFire: !!(queryFlags & 2), candidateCount } };
+      intactWall: !!intactWall, wallOfFire: !!(queryFlags & DOS_NATIVE_QUERY.WALL_OF_FIRE),
+      candidateCount } };
+}
+
+// --- The module loader ---
+//
+// The module ships as a script, DOS_ENGINE_WASM (Calculator/dos_engine.wasm.js, generated by
+// tools/build_native.js), the base64 text of its bytes: a page opened from file:// cannot fetch
+// it. Every realm loads it through these functions. The page compiles it once at startup, without
+// blocking, and hands the compiled module to each matrix worker, which instantiates it; a Node
+// tool compiles it in its own realm.
+
+// The module's bytes, decoded from DOS_ENGINE_WASM. Whitespace is skipped; any other character
+// outside the base64 alphabet halts.
+function dosEngineBytes() {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const text = DOS_ENGINE_WASM.replace(/\s+/g, '');
+  const padding = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
+  if (text.length % 4) throw new Error('DOS_ENGINE_WASM is not base64: its length is not a multiple of 4');
+  const bytes = new Uint8Array(text.length / 4 * 3 - padding);
+  const sextet = i => {
+    const value = alphabet.indexOf(text[i]);
+    if (value < 0) throw new Error(`DOS_ENGINE_WASM is not base64 at character ${i}`);
+    return value;
+  };
+  for (let i = 0, at = 0; i < text.length; i += 4) {
+    const last = i + 4 === text.length;
+    const word = sextet(i) << 18 | sextet(i + 1) << 12
+      | (last && padding === 2 ? 0 : sextet(i + 2) << 6) | (last && padding ? 0 : sextet(i + 3));
+    bytes[at++] = word >> 16;
+    if (at < bytes.length) bytes[at++] = word >> 8 & 0xff;
+    if (at < bytes.length) bytes[at++] = word & 0xff;
+  }
+  return bytes;
+}
+
+// The compiled module, compiled once per realm, asynchronously.
+let dosEngineCompiled = null;
+function dosEngineModule() {
+  if (!dosEngineCompiled) dosEngineCompiled = WebAssembly.compile(dosEngineBytes());
+  return dosEngineCompiled;
+}
+
+// The compiled module, compiled synchronously, for a Node check that cannot wait on a promise.
+function dosEngineModuleNow() {
+  return new WebAssembly.Module(dosEngineBytes());
+}
+
+// The exports of a new instance of the compiled module `module`. The deadline clock is the
+// realm's: the solver polls it only when `native_plan_solve` is given a deadline.
+function dosEngineInstance(module) {
+  return new WebAssembly.Instance(module,
+    { env: { frontier_clock_now: () => performance.now() } }).exports;
 }

@@ -1,6 +1,6 @@
 // The sampler's instrument build: the sampler (native/sampler.c) standalone, with the exports its
 // instruments read (tools/solver_wasm_study.js builds it; createCombatSampler in
-// tools/sampler_projection.js drives it). The variant defines are the instrument's own; the matrix
+// tools/sampler_projection.js drives it). The variant defines are the instrument's own; the engine
 // module states the shipped variant (tools/build_native.js). Never shipped.
 #include "sampler.c"
 #define EXPORT(name) __attribute__((export_name(name)))

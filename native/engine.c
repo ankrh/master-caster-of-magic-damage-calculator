@@ -1,6 +1,6 @@
-// MoM 1.31 matrix admission, attack calls, plan, exact frontier solver and sampler: the native matrix
-// module, shipped as Calculator/combat_wasm_frontier.wasm and built by tools/build_native.js, which
-// states the sampler's variant (RNG, BINOMIAL, BIN_MIN_N).
+// MoM 1.31 click admission, attack calls, plan, exact frontier solver and sampler: the native engine
+// module, dos_engine.wasm, shipped as Calculator/dos_engine.wasm.js and built by
+// tools/build_native.js, which states the sampler's variant (RNG, BINOMIAL, BIN_MIN_N).
 // A unity build: each layer is included once, in this order, into this one translation unit,
 // so its static state and helpers stay internal and later layers read earlier ones directly.
 #include <stdint.h>

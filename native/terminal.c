@@ -1,6 +1,6 @@
 // Terminal means: the rows of the passes that read the frontier into the two capped means, with
 // and without Life Steal in the final melee exchange.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
+// Part of the engine module; included by native/engine.c, not compiled alone.
 // The exchanges' `mode` is 0 for an ordinary exchange, 1 after a First Strike without Haste (A
 // does not strike again), and 2 after one with Haste (A's repeat reads its retained Fear draw).
 

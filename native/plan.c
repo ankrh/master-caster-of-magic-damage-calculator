@@ -1,6 +1,6 @@
 // Plan: the per-cell plan built from BU_AttackTarget's calls, the solve that runs it, and the cell
 // result the JavaScript worker reads.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
+// Part of the engine module; included by native/engine.c, not compiled alone.
 // The plan is combat resolution's numeric projection of the attack calls (the JavaScript
 // projection is dosClickContext and its helpers, Calculator/combat_phases.js) into the solver's
 // own descriptors, so a cell needs one admission/plan call and one solve call, and a cell whose
@@ -8,7 +8,7 @@
 
 // The published cell result: the admission, each side's remaining HP at the click, a sampled
 // cell's RNG seed (native/plan_sample.c) and the two means, terminal or sampled. Its layout is
-// declared again by DOS_NATIVE_CELL_RESULT (dos_matrix_native_abi.js), which compares
+// declared again by DOS_NATIVE_CELL_RESULT (Calculator/dos_native.js), which compares
 // native_cell_result_size on load.
 typedef struct {
   ClickAdmission admission;
@@ -22,26 +22,29 @@ int32_t native_cell_result_ptr(void){return (int32_t)(uintptr_t)&native_cell;}
 __attribute__((export_name("native_cell_result_size")))
 int32_t native_cell_result_size(void){return (int32_t)sizeof native_cell;}
 
-// Random(10)'s faces as numerators over its 512 equiprobable words: face f has (512-f)/10+1.
+// Random(D10_SIDES)'s faces as numerators over its MOM131_RANDOM_WORDS equiprobable words
+// (mom131RandomFaceChance): face f has (MOM131_RANDOM_WORDS-f)/D10_SIDES+1.
 // The words of the faces at least `threshold`, or above it when `greater`.
 static int random10_words(int threshold,int greater){
   int count=0;
-  for(int face=1;face<=10;face++)if(greater?face>threshold:face>=threshold)
-    count+=(512-face)/10+1;
+  for(int face=1;face<=D10_SIDES;face++)if(greater?face>threshold:face>=threshold)
+    count+=(MOM131_RANDOM_WORDS-face)/D10_SIDES+1;
   return count;
 }
-// CMB_AttackRoll counts a d10 at least 8 - to_hit, and always counts 10 (dosHitChance).
+// CMB_AttackRoll counts a d10 at least ROLL_TARGET_BASE - to_hit, and always counts its top face
+// (dosHitChance).
 static int hit_words(int to_hit){
-  return random10_words(8-to_hit,0)+(8-to_hit>10?51:0);
+  return random10_words(ROLL_TARGET_BASE-to_hit,0)
+    +(ROLL_TARGET_BASE-to_hit>D10_SIDES?(MOM131_RANDOM_WORDS-D10_SIDES)/D10_SIDES+1:0);
 }
-// CMB_DefenseRoll counts a d10 at least 8 - to_block (dosBlockChance).
-static int block_words(int to_block){return random10_words(8-to_block,0);}
+// CMB_DefenseRoll counts a d10 at least ROLL_TARGET_BASE - to_block (dosBlockChance).
+static int block_words(int to_block){return random10_words(ROLL_TARGET_BASE-to_block,0);}
 // Combat_Resistance_Check fails when the d10 exceeds resistance plus the save modifier
 // (dosResistanceFailChance).
 static int fail_words(const ResistanceRoll *roll){
   return roll->reached?random10_words(roll->resistance+roll->save_modifier,1):0;
 }
-static double words_probability(int words){return (double)words/512;}
+static double words_probability(int words){return (double)words/MOM131_RANDOM_WORDS;}
 
 // A call delivers when it has no exit; its automatic damage overrides its strength
 // (dosCallDelivers, dosCallStrength).
@@ -78,19 +81,22 @@ static NativePlan native_plan;
 // Whether native_plan is the last pair's admitted plan.
 static int32_t native_plan_admitted;
 
-// Gaze kill loops: Stoning for types 103 and 104, Death for 104 and 105 (dosGazeKillParams).
+// Gaze kill loops: Stoning (1) for the Stoning and multiple gazes, Death (2) for the multiple and
+// Death gazes (dosGazeKillParams).
 static int gaze_kill_loops(int type){
-  return (type==103||type==104?1:0)|(type==104||type==105?2:0);
+  return (type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE?1:0)
+    |(type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE?2:0);
 }
 static int is_gaze_slot(const AttackTarget *t,int slot){
-  return (slot==SLOT_A_SHARED||slot==SLOT_B_SHARED)&&t->call[slot].attack_ranged_type>=103;
+  return (slot==SLOT_A_SHARED||slot==SLOT_B_SHARED)
+    &&t->call[slot].attack_ranged_type>=RAT_STONING_GAZE;
 }
 static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerability,int blur,
                             int haste,const FrontierHeal *source_heal){
   const AttackCall *c=&t->call[slot];
   int source=ATTACK_SLOTS[slot].source,target=1-source;
   int delivers=call_delivers(c),gaze=is_gaze_slot(t,slot);
-  int strength=call_strength(c),doom=gaze&&c->attack_ranged_type==104;
+  int strength=call_strength(c),doom=gaze&&c->attack_ranged_type==RAT_MULTIPLE_GAZE;
   int hits=t->side[target].record[6];
   FrontierPhase p={0};
   p.attack=(FrontierAttack){
@@ -113,13 +119,13 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   p.area_active=c->immolation.called;
   p.area=spell_area(&c->immolation,!delivers);
   int drain=c->life_steal.resistance+c->life_steal.save_modifier;
-  int drains=delivers&&c->life_steal.reached&&drain<10;
+  int drains=delivers&&c->life_steal.reached&&drain<D10_SIDES;
   p.heal=*source_heal;
   p.heal.eff_res=drains?drain:0;
   p.heal.active=drains;
   p.kill=(FrontierKill){
     .kill_fail=words_probability(delivers?fail_words(&c->stoning_gaze):0),
-    .kill_hp=hits,.kill_kind=2,
+    .kill_hp=hits,.kill_kind=DMG_IRREVERSIBLE,
     .death_fail=words_probability(delivers?fail_words(&c->death_gaze):0),
     .doom_strength=doom?strength:0};
   return p;
@@ -171,23 +177,27 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     if(!t->made[slot]){plan->phase[slot].attack.hp=t->side[1-source].record[6];continue;}
     const AttackCall *target_call=on>=0?&t->call[on]:0;
     int on_delivers=target_call&&call_delivers(target_call);
-    int invulnerability=on_delivers&&target_call->invulnerability?2:0;
-    int blur=on_delivers&&target_call->blur?random10_words(10,0):0;
+    int invulnerability=on_delivers&&target_call->invulnerability
+      ?INVULNERABILITY_DAMAGE_REDUCTION:0;
+    // Blur negates a hit on the top face (mom131RandomFaceChance(10, 10), dosClickContext).
+    int blur=on_delivers&&target_call->blur?random10_words(D10_SIDES,0):0;
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
   }
   if(t->made[SLOT_A_SHARED]){
     const AttackCall *c=&t->call[SLOT_A_SHARED];
     int type=c->attack_ranged_type;
-    plan->thrown=!ranged&&type>=100&&type<=102&&call_strength(c)>0&&!plan->black_sleep[0];
+    plan->thrown=!ranged&&type>=RAT_THROWN&&type<=RAT_LIGHTNING_BREATH&&call_strength(c)>0
+      &&!plan->black_sleep[0];
   }
   for(int side=0;side<2;side++){
     int slot=side?SLOT_B_SHARED:SLOT_A_SHARED;
     if(!t->made[slot])continue;
     const AttackCall *c=&t->call[slot];
     int type=c->attack_ranged_type;
-    if(type<103)continue;
-    int strength=call_delivers(c)?(type==104?c->automatic_damage:c->attack_strength):0;
+    if(type<RAT_STONING_GAZE)continue;
+    int strength=call_delivers(c)?(type==RAT_MULTIPLE_GAZE?c->automatic_damage:c->attack_strength)
+      :0;
     plan->gaze[side]=!plan->black_sleep[side]&&(gaze_kill_loops(type)||strength>0);
   }
 }

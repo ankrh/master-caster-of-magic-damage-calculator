@@ -1,9 +1,10 @@
-// Boundary: the module's statuses and its input region. JavaScript packs the NativeUnit and
-// NativeContext structs (dosNativeTransport, Calculator/dos_matrix_native_abi.js) into the region
-// native_input_reserve returns. Their C declarations and the PairStatus and SolveStatus enums,
-// native/matrix_input.h, are generated from the JavaScript declarations by tools/build_native.js.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
-#include "matrix_input.h"
+// Boundary: the module's interface header and its input region. JavaScript packs the NativeUnit
+// and NativeContext structs (dosNativeTransport, Calculator/dos_native.js) into the region
+// native_input_reserve returns. The header, native/dos_native.h, is generated from the JavaScript
+// declarations by tools/build_native.js: the structs, the statuses, the engine constants and flag
+// words the module reads, and the admission's codes.
+// Part of the engine module; included by native/engine.c, not compiled alone.
+#include "dos_native.h"
 
 __attribute__((export_name("native_input_layout")))
 uint32_t native_input_layout(void){return NATIVE_INPUT_LAYOUT;}

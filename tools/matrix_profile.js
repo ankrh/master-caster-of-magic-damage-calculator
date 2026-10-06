@@ -216,10 +216,11 @@ async function main() {
             }
             return result;
           };
-          const originalInstantiate=WebAssembly.instantiate;
-          WebAssembly.instantiate=async function(...args){
+          // The worker instantiates the module the page compiled (dosEngineInstance).
+          const originalInstance=dosEngineInstance;
+          dosEngineInstance=function(module){
             const t=performance.now();
-            try{return await originalInstantiate.apply(WebAssembly,args);}
+            try{return originalInstance(module);}
             finally{stats.nativeStartupMs+=performance.now()-t;}
           };
           const originalHandler = self.onmessage;

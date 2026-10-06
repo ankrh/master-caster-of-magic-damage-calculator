@@ -3,7 +3,7 @@
 // a block in it; a buffer grows by taking a larger block and copying its items into it, and the
 // block it leaves is reclaimed at the next reset. Memory that cannot grow is SOLVE_CAPACITY, a
 // resource failure on which the matrix worker samples the cell instead.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
+// Part of the engine module; included by native/engine.c, not compiled alone.
 static uint32_t arena_cursor;
 
 // Empties the arena. Every buffer in it must be emptied with it.

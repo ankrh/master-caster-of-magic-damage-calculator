@@ -2,47 +2,47 @@
 // Wall of Fire continuations and the record tests it makes, each ported up to its rolls as
 // Calculator/dos_attack.js ports them. The JavaScript BU_AttackTarget is dosAttackParameters
 // (Calculator/dos_run.js); the functions here carry the routines' names.
-// Part of the matrix module; included by native/matrix.c, not compiled alone.
+// Part of the engine module; included by native/engine.c, not compiled alone.
 
-enum { AM_MELEE, AM_THROWN_OR_BREATH, AM_RANGED };
-// The spell-book realms (sbr_*) the resistance and defense routines take.
-enum { SBR_NONE=-1, SBR_NATURE, SBR_SORCERY, SBR_CHAOS, SBR_LIFE, SBR_DEATH, SBR_ARCANE };
 // BU_ProcessAttack's early returns.
 enum { ATTACK_EXIT_NONE, ATTACK_EXIT_FIGURES, ATTACK_EXIT_FLYING_DEFENDER,
   ATTACK_EXIT_STRENGTH };
 // Apply_Battle_Unit_Damage_From_Spell's early returns.
 enum { SPELL_EXIT_NONE, SPELL_EXIT_RIGHTEOUSNESS, SPELL_EXIT_MAGIC_IMMUNITY };
-// Fireball, the spell Immolation and Wall of Fire cast: its ranged-type key, immunities and
-// attributes (Area), and the two callers' strength overrides.
-enum { FIREBALL_RANGED_TYPE=0x26, FIREBALL_IMMUNITIES=0x21, FIREBALL_ATTRIBUTES=0x1000,
-  IMMOLATION_STRENGTH=4, WALL_OF_FIRE_STRENGTH=5 };
 
 // Battle_Unit_Attack_Magic_Realm (combat.c:2714; 131:0x9A7A9..0x9A848). Key 0 is the melee
 // channel, which takes the realm from the race.
 static int Battle_Unit_Attack_Magic_Realm(int type,int race){
-  if(type==0)return race<15?SBR_NONE:race==15?SBR_ARCANE:race-16;
+  if(type==RAT_MELEE_CHANNEL)return race<RACE_FIRST_FANTASTIC?sbr_NONE
+    :race==RACE_FIRST_FANTASTIC?sbr_Arcane:race-RACE_REALM_BIAS;
   switch(type){
-    case 10:case 11:case 20:case 21:case 22:case 100:return SBR_NONE;
-    case 30:case 31:case 33:case 36:case 101:case 102:case 104:return SBR_CHAOS;
-    case 32:return SBR_SORCERY;
-    case 34:case 35:case 37:case 38:case 103:return SBR_NATURE;
-    case 105:return SBR_DEATH;
-    default:return SBR_NONE;
+    case RAT_ROCK:case RAT_CANNON:case RAT_BOW:case RAT_SLING:case RAT_UNKNOWN:case RAT_THROWN:
+      return sbr_NONE;
+    case RAT_LIGHTNING:case RAT_FIREBALL:case RAT_DEATH_BOLT:case RAT_DROW:case RAT_FIRE_BREATH:
+    case RAT_LIGHTNING_BREATH:case RAT_MULTIPLE_GAZE:return sbr_Chaos;
+    case RAT_SORCERY:return sbr_Sorcery;
+    case RAT_ICE_BOLT:case RAT_PRIEST_SHAMAN:case RAT_SPRITE:case RAT_NATURE_BOLT:
+    case RAT_STONING_GAZE:return sbr_Nature;
+    case RAT_DEATH_GAZE:return sbr_Death;
+    default:return sbr_NONE;
   }
 }
 // Battle_Unit_Attack_Immunities (combat.c:2661; 131:0x99157..0x9928B).
 static int Battle_Unit_Attack_Immunities(const NativeUnit *attacker,int mode){
   int type=attacker->battle.ranged_type,immunities=0;
-  if(attacker->battle.attack_attributes&0x40)immunities|=8;
-  if(mode>AM_MELEE){
-    if(attacker->battle.ranged_attack_attributes&0x40)immunities|=8;
-    if(type/10==2)immunities|=4;
-    if(type==101)immunities|=1;
-    if(type/10==3)immunities|=0x20;
-    if((type/10<3||type/10==100)&&attacker->battle.Weapon_Plus1==0)immunities|=0x100;
+  if(attacker->battle.attack_attributes&ATT_ILLUSIONARY)immunities|=USA_IMMUNITY_ILLUSION;
+  if(mode>am_Melee){
+    if(attacker->battle.ranged_attack_attributes&ATT_ILLUSIONARY)immunities|=USA_IMMUNITY_ILLUSION;
+    if(RAT_CLASS(type)==RAT_CLASS_MISSILE)immunities|=USA_IMMUNITY_MISSILES;
+    if(type==RAT_FIRE_BREATH)immunities|=USA_IMMUNITY_FIRE;
+    if(RAT_CLASS(type)==RAT_CLASS_MAGIC)immunities|=USA_IMMUNITY_MAGIC;
+    // 1.31 divides the type by ten again, so RAT_CLASS(type)==RAT_THROWN never holds
+    // (131:0x99218, 0x99235).
+    if((RAT_CLASS(type)<RAT_CLASS_MAGIC||RAT_CLASS(type)==RAT_THROWN)
+       &&attacker->battle.Weapon_Plus1==0)immunities|=USA_IMMUNITY_WEAPON;
   }else{
-    if(attacker->battle.Weapon_Plus1==0)immunities|=0x100;
-    if(attacker->battle.melee_attack_attributes&0x40)immunities|=8;
+    if(attacker->battle.Weapon_Plus1==0)immunities|=USA_IMMUNITY_WEAPON;
+    if(attacker->battle.melee_attack_attributes&ATT_ILLUSIONARY)immunities|=USA_IMMUNITY_ILLUSION;
   }
   return immunities;
 }
@@ -51,26 +51,28 @@ static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int i
                                        int flags,int realm){
   int attribs=defender->battle.Attribs_1;
   uint32_t ench=merged_enchantments(defender);
-  int defense=defender->battle.defense,special=0;
-  if(immunities&attribs&8)immunities^=8;
-  if(immunities&8)return 0;
-  if((defender->battle.Abilities&2)&&type!=0)defense+=2;
-  if((attribs&immunities)&&type!=0)special=2;
-  if(immunities&attribs&0x100)special=1;
-  if((attribs&0x20)&&realm>SBR_NONE&&type!=0)special=2;
-  if(realm==SBR_CHAOS||realm==SBR_DEATH){
-    if(ench&0x02000000u)defense+=3;
-    if((defender->unit.enchantments|defender->battle.enchantments)&0x40000000u){
-      if(type!=0)special=2;
+  int defense=defender->battle.defense,special=DEF_SPECIAL_NONE;
+  if(immunities&attribs&USA_IMMUNITY_ILLUSION)immunities^=USA_IMMUNITY_ILLUSION;
+  if(immunities&USA_IMMUNITY_ILLUSION)return 0;
+  if((defender->battle.Abilities&UA_LARGE_SHIELD)&&type!=RAT_MELEE_CHANNEL)
+    defense+=MOM_LARGE_SHIELD_DEFENSE;
+  if((attribs&immunities)&&type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
+  if(immunities&attribs&USA_IMMUNITY_WEAPON)special=DEF_SPECIAL_WEAPON_IMMUNITY;
+  if((attribs&USA_IMMUNITY_MAGIC)&&realm>sbr_NONE&&type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
+  if(realm==sbr_Chaos||realm==sbr_Death){
+    if(ench&UE_BLESS)defense+=MOM_BLESS_DEFENSE;
+    if((defender->unit.enchantments|defender->battle.enchantments)&UE_RIGHTEOUSNESS){
+      if(type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
     }
   }
-  if((realm==SBR_CHAOS||realm==SBR_NATURE)&&type!=0){
-    if(ench&0x400u)defense+=10;
-    else if(ench&0x200u)defense+=3;
+  if((realm==sbr_Chaos||realm==sbr_Nature)&&type!=RAT_MELEE_CHANNEL){
+    if(ench&UE_ELEMENTAL_ARMOR)defense+=MOM_ELEMENTAL_ARMOR_DEFENSE;
+    else if(ench&UE_RESIST_ELEMENTS)defense+=MOM_RESIST_ELEMENTS_DEFENSE;
   }
-  if(flags&1)defense/=2;
-  if(special==1&&defense<10)defense=10;
-  return special==2?50:defense;
+  if(flags&ATT_ARMOR_PIERCING)defense/=2;
+  if(special==DEF_SPECIAL_WEAPON_IMMUNITY&&defense<MOM_WEAPON_IMMUNITY_FLOOR)
+    defense=MOM_WEAPON_IMMUNITY_FLOOR;
+  return special==DEF_SPECIAL_FULL?MOM_DEFENSE_SPECIAL_VALUE:defense;
 }
 // Combat_Effective_Resistance (combat.c:2585; 131:0x9903C..0x99146).
 static int Combat_Effective_Resistance(const NativeUnit *target,int realm){
@@ -78,14 +80,14 @@ static int Combat_Effective_Resistance(const NativeUnit *target,int realm){
   int attribs=target->battle.Attribs_1;
   int resistance=target->battle.resist;
   if(target->hero_charmed)resistance+=30;
-  if((attribs&0x20)&&realm>=SBR_NATURE)resistance+=30;
-  if((ench&0x40000000u)&&(realm==SBR_CHAOS||realm==SBR_DEATH))resistance+=30;
-  if(realm==SBR_CHAOS||realm==SBR_NATURE){
-    if(ench&0x400u)resistance+=10;
-    else if(ench&0x200u)resistance+=3;
+  if((attribs&USA_IMMUNITY_MAGIC)&&realm>=sbr_Nature)resistance+=30;
+  if((ench&UE_RIGHTEOUSNESS)&&(realm==sbr_Chaos||realm==sbr_Death))resistance+=30;
+  if(realm==sbr_Chaos||realm==sbr_Nature){
+    if(ench&UE_ELEMENTAL_ARMOR)resistance+=10;
+    else if(ench&UE_RESIST_ELEMENTS)resistance+=3;
   }
-  if((ench&0x02000000u)&&(realm==SBR_CHAOS||realm==SBR_DEATH))resistance+=3;
-  if((ench&0x40000u)&&realm>=SBR_NATURE)resistance+=5;
+  if((ench&UE_BLESS)&&(realm==sbr_Chaos||realm==sbr_Death))resistance+=3;
+  if((ench&UE_RESIST_MAGIC)&&realm>=sbr_Nature)resistance+=5;
   return resistance;
 }
 
@@ -101,21 +103,29 @@ static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int 
 typedef struct {
   int32_t called,exit,strength,defense,to_block,automatic,invulnerability;
 } SpellCall;
-// Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball, a Chaos spell.
-static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,int strength){
+// Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball (SPELL_FIREBALL_*, its
+// SPELLDAT record), with the caller's strength override; 0 keeps the record's strength.
+static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
+                                                     int strength_override){
   SpellCall call={.called=1};
+  int realm=SPELL_FIREBALL_MAGIC_REALM;
   uint32_t ench=merged_enchantments(target);
-  if(ench&0x40000000u){call.exit=SPELL_EXIT_RIGHTEOUSNESS;return call;}       // 131:0x870FE
-  if(target->battle.Attribs_1&0x20){call.exit=SPELL_EXIT_MAGIC_IMMUNITY;return call;} // 131:0x87113
-  int flags=FIREBALL_ATTRIBUTES;
+  if((ench&UE_RIGHTEOUSNESS)&&(realm==sbr_Chaos||realm==sbr_Death)){         // 131:0x870D4..0x870FE
+    call.exit=SPELL_EXIT_RIGHTEOUSNESS;return call;
+  }
+  if(target->battle.Attribs_1&USA_IMMUNITY_MAGIC){                            // 131:0x87113
+    call.exit=SPELL_EXIT_MAGIC_IMMUNITY;return call;
+  }
+  int flags=SPELL_FIREBALL_ATTRIBUTES;
   call.to_block=target->battle.toblock;                                       // 131:0x87144..0x87156
-  call.strength=strength;                                                      // 131:0x8717E
-  call.defense=Battle_Unit_Defense_Special(target,FIREBALL_RANGED_TYPE,
-    FIREBALL_IMMUNITIES,flags,SBR_CHAOS);                                      // 131:0x871BB
-  flags|=0x2000;                                                               // 131:0x871E2
-  if(target->battle.Combat_Effects&0x40)flags|=0x10;                           // 131:0x87214
-  call.automatic=!!(flags&0x10);
-  call.invulnerability=!!(ench&0x80000000u);
+  if(flags&ATT_ELDRITCH_WEAPON)call.to_block--;                                // 131:0x8715E
+  call.strength=strength_override>0?strength_override:SPELL_FIREBALL_STRENGTH; // 131:0x8717E
+  call.defense=Battle_Unit_Defense_Special(target,SPELL_DAMAGE_RANGED_TYPE_MOM,
+    SPELL_FIREBALL_IMMUNITIES,flags,realm);                                    // 131:0x871BB
+  if(flags&ATT_AREA)flags|=ATT_DAMAGE_LIMIT;                                   // 131:0x871E2
+  if(target->battle.Combat_Effects&BUE_BLACK_SLEEP)flags|=ATT_AUTOMATIC_DAMAGE; // 131:0x87214
+  call.automatic=!!(flags&ATT_AUTOMATIC_DAMAGE);
+  call.invulnerability=!!(ench&UE_INVULNERABILITY);
   return call;
 }
 
@@ -141,19 +151,20 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   int channel,strength,realm;
   int tohit=attacker->battle.tohit,block=defender->battle.toblock;
   int immunities=Battle_Unit_Attack_Immunities(attacker,mode);
-  if(mode>AM_MELEE){                                                           // 131:0x99ACA
+  if(mode>am_Melee){                                                           // 131:0x99ACA
     channel=attacker->battle.ranged_attack_attributes;flags|=channel;
     strength=attacker->battle.ranged;
     realm=Battle_Unit_Attack_Magic_Realm(type,attacker->battle.race);
-    if(type==102)flags|=1;
-    if(type==104)flags|=0x10;
-    if(mode==AM_RANGED){
+    if(type==RAT_LIGHTNING_BREATH)flags|=ATT_ARMOR_PIERCING;
+    if(type==RAT_MULTIPLE_GAZE)flags|=ATT_DOOM_DAMAGE;
+    if(mode==am_Ranged){
       if(!Battle_Unit_Has_Ranged_Attack(type))strength=0;                      // 131:0x99BE1
       else{
         tohit+=attacker->battle.ranged_tohit;
-        if(type/10!=3){
-          int penalty=Range_To_Battle_Unit(at,to)/3;
-          if((attacker->battle.Abilities&0x100)&&penalty>0)penalty=1;
+        if(RAT_CLASS(type)!=RAT_CLASS_MAGIC){
+          int penalty=Range_To_Battle_Unit(at,to)/MOM_RANGED_DISTANCE_DIVISOR;
+          if((attacker->battle.Abilities&UA_LONG_RANGE)&&penalty>0)
+            penalty=LONG_RANGE_DISTANCE_PENALTY;
           tohit-=penalty;
         }
       }
@@ -162,53 +173,57 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
     channel=attacker->battle.melee_attack_attributes;flags|=channel;
     strength=attacker->battle.melee;
     tohit+=attacker->battle.melee_tohit-block;
-    realm=Battle_Unit_Attack_Magic_Realm(0,attacker->battle.race);type=0;     // 131:0x99C66
+    realm=Battle_Unit_Attack_Magic_Realm(RAT_MELEE_CHANNEL,attacker->battle.race);
+    type=RAT_MELEE_CHANNEL;                                                    // 131:0x99C66
   }
   uint32_t dench=merged_enchantments(defender);
-  if(((dench&0x8000u)||(defender->battle.Abilities&0x40))
-      &&!(attacker->battle.Attribs_1&8))tohit--;                               // 131:0x99CC4
+  if(((dench&UE_INVISIBILITY)||(defender->battle.Abilities&UA_INVISIBILITY))
+      &&!(attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION))tohit--;          // 131:0x99CC4
   if(counter)tohit-=attacker->battle.Suppression/2;
-  if((defender->battle.Move_Flags&8)&&mode==AM_MELEE
-      &&!(attacker->battle.Move_Flags&8)&&!counter
-      &&attacker->battle.ranged_type<100){
+  if((defender->battle.Move_Flags&MV_FLYING)&&mode==am_Melee
+      &&!(attacker->battle.Move_Flags&MV_FLYING)&&!counter
+      &&attacker->battle.ranged_type<RAT_THROWN){
     call.exit=ATTACK_EXIT_FLYING_DEFENDER;return call;                         // 131:0x99D2F
   }
   call.attack_ranged_type=type;call.attack_strength=strength;call.to_hit=tohit;
   call.defender_to_block=block;
   int da=defender->battle.Attribs_1;
   int spec=attacker->battle.Spec_Att_Attrib;if(spec<0)spec=-spec;
-  if(!(da&0x20)){                                                              // 131:0x99D3F..0x99D47
-    if(attacker->battle.Attribs_2&8)
+  if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99D3F..0x99D47
+    if(attacker->battle.Attribs_2&USA2_IMMOLATION)
       call.immolation=Apply_Battle_Unit_Damage_From_Spell(defender,
-        IMMOLATION_STRENGTH);                                                  // 131:0x99D5E..0x99D70
-    if((type==103||type==104)&&!(da&2))
-      call.stoning_gaze=resistance_roll(defender,-spec,SBR_NATURE);
-    if((type==104||type==105)&&!(da&0x40))
-      call.death_gaze=resistance_roll(defender,-spec,SBR_DEATH);
+        MOM_IMMOLATION_STRENGTH);                                              // 131:0x99D5E..0x99D70
+    if((type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE)&&!(da&USA_IMMUNITY_STONING))
+      call.stoning_gaze=resistance_roll(defender,-spec,sbr_Nature);
+    if((type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE)&&!(da&USA_IMMUNITY_DEATH))
+      call.death_gaze=resistance_roll(defender,-spec,sbr_Death);
   }
-  if(defender->battle.Combat_Effects&0x40)flags|=0x10;                         // 131:0x99EBD..0x99ECB
+  if(defender->battle.Combat_Effects&BUE_BLACK_SLEEP)flags|=ATT_DOOM_DAMAGE;   // 131:0x99EBD..0x99ECB
   if(strength<=0){call.exit=ATTACK_EXIT_STRENGTH;return call;}                 // 131:0x99ED4
   int defense=Battle_Unit_Defense_Special(defender,type,immunities,flags,realm); // 131:0x99EEC
-  if(flags&0x4000)call.defender_to_block--;                                    // 131:0x99EF6
+  if(flags&ATT_ELDRITCH_WEAPON)call.defender_to_block--;                       // 131:0x99EF6
   if(Battle_Unit_In_City_Wall_Box(to)&&!Battle_Unit_In_City_Wall_Box(at)
       &&defender->battlefield.walled)                                          // 131:0x99EFA..0x99F1A
     defense+=Combat_Grid_Cell_Has_City_Wall(ctx,defender,to)?3:1;              // 131:0x99F49, 0x99F4F
   call.defense_special=defense;
-  if(!(da&0x20)){                                                              // 131:0x99F67..0x99F6D
-    if((flags&0x800)&&(defender->battle.race==0x12||defender->battle.race==0x14))
+  if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D
+    if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death))
       call.dispel_evil=resistance_roll(defender,
-        -4-((defender->unit.mutations&0x20)?5:0),SBR_LIFE);
-    if((flags&0x80)&&!(da&2))
-      call.stoning_touch=resistance_roll(defender,-spec-((channel&0x80)?1:0),SBR_NATURE);
-    if((flags&0x200)&&!(da&0x40))
-      call.death_touch=resistance_roll(defender,-spec-((channel&0x200)?3:0),SBR_DEATH);
-    if((flags&8)&&!(da&0x40))
-      call.life_steal=resistance_roll(defender,-spec,SBR_DEATH);
-    if(flags&0x20)call.destruction=resistance_roll(defender,0,SBR_CHAOS);
+        -4-((defender->unit.mutations&UM_UNDEAD)?5:0),sbr_Life);
+    if((flags&ATT_STONING_TOUCH)&&!(da&USA_IMMUNITY_STONING))
+      call.stoning_touch=resistance_roll(defender,
+        -spec-((channel&ATT_STONING_TOUCH)?1:0),sbr_Nature);
+    if((flags&ATT_DEATH_TOUCH)&&!(da&USA_IMMUNITY_DEATH))
+      call.death_touch=resistance_roll(defender,-spec-((channel&ATT_DEATH_TOUCH)?3:0),sbr_Death);
+    if((flags&ATT_LIFE_STEAL)&&!(da&USA_IMMUNITY_DEATH))
+      call.life_steal=resistance_roll(defender,-spec,sbr_Death);
+    if(flags&ATT_DESTRUCTION)call.destruction=resistance_roll(defender,0,sbr_Chaos);
   }
-  call.conventional_kind=((attacker->battle.Abilities&0x80)&&!(da&0x20))?1:0;
-  call.automatic_damage=(flags&0x10)?((channel&0x10)?strength/2:strength):-1; // 131:0x9A1E6..0x9A1FE
-  call.invulnerability=!!(dench&0x80000000u);
+  call.conventional_kind=((attacker->battle.Abilities&UA_CREATE_UNDEAD)
+    &&!(da&USA_CREATE_UNDEAD_BLOCK_131))?DMG_UNDEATH:DMG_REGULAR;
+  call.automatic_damage=(flags&ATT_AUTOMATIC_DAMAGE)
+    ?((channel&ATT_AUTOMATIC_DAMAGE)?strength/2:strength):-1;                  // 131:0x9A1E6..0x9A1FE
+  call.invulnerability=!!(dench&UE_INVULNERABILITY);
   // Blur (131:0x9A223..0x9A284): the defender's side slot of the combat enchantments. The side
   // test reads the defender's controller_idx (131:0x9A223, es:[bx+0x35]).
   int controller=defender->battle.controller_idx;
@@ -216,9 +231,9 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
       &&defender->combat_enchantments.CE[0x1C]>0)
     ||(controller==defender->dgroup._combat_defender_player
       &&defender->combat_enchantments.CE[0x1D]>0);
-  call.blur=blur&&!(da&8);
-  if((attacker->battle.attack_attributes&4)&&!(da&0x80)){                      // 131:0x9A2D8..0x9A303
-    call.poison=resistance_roll(defender,0,SBR_NONE);
+  call.blur=blur&&!(da&USA_IMMUNITY_ILLUSION);
+  if((attacker->battle.attack_attributes&ATT_POISON)&&!(da&USA_IMMUNITY_POISON)){ // 131:0x9A2D8..0x9A303
+    call.poison=resistance_roll(defender,0,sbr_NONE);
     call.poison_strength=attacker->battle.Poison_Strength;
   }
   return call;
@@ -228,9 +243,10 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
 typedef struct { int32_t fears; ResistanceRoll roll; } CauseFear;
 static CauseFear BU_CauseFear(const NativeUnit *source,const NativeUnit *target){
   CauseFear fear={0};
-  fear.fears=!!((source->battle.Attribs_2&0x20)||(merged_enchantments(source)&8));
-  if(fear.fears&&!(target->battle.Attribs_1&0x40))
-    fear.roll=resistance_roll(target,0,SBR_DEATH);
+  fear.fears=!!((source->battle.Attribs_2&USA2_CAUSE_FEAR)
+    ||(merged_enchantments(source)&UE_CLOAK_OF_FEAR));
+  if(fear.fears&&!(target->battle.Attribs_1&USA_IMMUNITY_DEATH))
+    fear.roll=resistance_roll(target,0,sbr_Death);
   return fear;
 }
 
@@ -239,10 +255,10 @@ static CauseFear BU_CauseFear(const NativeUnit *source,const NativeUnit *target)
 static SpellCall Check_Wall_Of_Fire_Attack(const NativeUnit *attacker,Square from,
                                            Square target){
   if(attacker->battlefield.wall_of_fire<=0)return (SpellCall){0};
-  if(attacker->battle.Move_Flags&0x98u)return (SpellCall){0};
+  if(attacker->battle.Move_Flags&(MV_FLYING|MV_TELEPORT|MV_MERGING))return (SpellCall){0};
   if(Battle_Unit_In_City_Wall_Box(from))return (SpellCall){0};
   if(!Battle_Unit_In_City_Wall_Box(target))return (SpellCall){0};
-  return Apply_Battle_Unit_Damage_From_Spell(attacker,WALL_OF_FIRE_STRENGTH);
+  return Apply_Battle_Unit_Damage_From_Spell(attacker,MOM_WALL_OF_FIRE_STRENGTH);
 }
 
 // One side's record at the click and the tests BU_AttackTarget makes on it (dosAttackParameters'
@@ -260,17 +276,18 @@ typedef struct {
 // 131:0x9935C..0x993F3), with battle unit 3's ranged type taken as not magic (CLAUDE.md,
 // Rulings).
 static int haste_ranged_repeat(const NativeUnit *unit){
-  return (unit->battle.Attribs_1&0x6000)?((unit->battle.mana&255)>6):(unit->battle.ammo>1);
+  return (unit->battle.Attribs_1&USA_CASTER_MASK)?((unit->battle.mana&255)>MOM_HASTE_MANA_FLOOR)
+    :(unit->battle.ammo>1);
 }
 static AttackSide attack_side(const NativeUnit *unit,int ranged_attacker){
   AttackSide side={.record={unit->battle.damage[0],unit->battle.damage[1],
     unit->battle.damage[2],unit->battle.front_figure_damage,unit->battle.Cur_Figures,
     unit->battle.Extra_Hits,unit->battle.hits}};
   side.max_figures=unit->battle.Max_Figures;
-  side.first_strike=!!(unit->battle.attack_attributes&0x0002);
-  side.negate_first_strike=!!(unit->battle.Abilities&0x8000);
-  side.haste=!!(unit->battle.Combat_Effects&0x0800);
-  side.black_sleep=!!(unit->battle.Combat_Effects&0x0040);
+  side.first_strike=!!(unit->battle.attack_attributes&ATT_FIRST_STRIKE);
+  side.negate_first_strike=!!(unit->battle.Abilities&UA_NEGATE_FIRST_STRIKE);
+  side.haste=!!(unit->battle.Combat_Effects&BUE_HASTE);
+  side.black_sleep=!!(unit->battle.Combat_Effects&BUE_BLACK_SLEEP);
   side.haste_ranged_repeat=ranged_attacker&&side.haste&&haste_ranged_repeat(unit);
   return side;
 }
@@ -280,11 +297,11 @@ static AttackSide attack_side(const NativeUnit *unit,int ranged_attacker){
 enum { SLOT_A_RANGED, SLOT_A_SHARED, SLOT_B_SHARED, SLOT_A_MELEE, SLOT_B_MELEE,
   ATTACK_SLOT_COUNT };
 static const struct { int source,mode,counterattack; } ATTACK_SLOTS[ATTACK_SLOT_COUNT]={
-  {0,AM_RANGED,0},              // 131:0x99329, Haste 0x9944B
-  {0,AM_THROWN_OR_BREATH,0},    // 131:0x994CA, Haste 0x99540
-  {1,AM_THROWN_OR_BREATH,1},    // 131:0x99635
-  {0,AM_MELEE,0},               // First Strike 131:0x9972A, 0x99939, Haste 0x9999D
-  {1,AM_MELEE,1},               // 131:0x99823, Haste 0x99876
+  {0,am_Ranged,0},              // 131:0x99329, Haste 0x9944B
+  {0,am_ThrownOrBreath,0},      // 131:0x994CA, Haste 0x99540
+  {1,am_ThrownOrBreath,1},      // 131:0x99635
+  {0,am_Melee,0},               // First Strike 131:0x9972A, 0x99939, Haste 0x9999D
+  {1,am_Melee,1},               // 131:0x99823, Haste 0x99876
 };
 typedef struct {
   AttackSide side[2];
@@ -316,16 +333,17 @@ static int BU_AttackTarget(const NativeContext *ctx,const NativeUnit *a,const Na
     }
     attack_target_call(ctx,unit,admission->square,t,SLOT_A_RANGED);
   }else{
-    if(a->battle.ranged_type>=100)                                             // 131:0x99499
+    if(a->battle.ranged_type>=RAT_THROWN)                                      // 131:0x99499
       attack_target_call(ctx,unit,admission->square,t,SLOT_A_SHARED);
-    if(!(b->battle.Combat_Effects&0x40)&&b->battle.ranged_type>=103)           // 131:0x99574..0x99592
+    if(!(b->battle.Combat_Effects&BUE_BLACK_SLEEP)
+       &&b->battle.ranged_type>=RAT_STONING_GAZE)                              // 131:0x99574..0x99592
       attack_target_call(ctx,unit,admission->square,t,SLOT_B_SHARED);
     t->wall_of_fire=Check_Wall_Of_Fire_Attack(a,admission->square[0],
       click->target);                                                          // 131:0x99670
     if(t->wall_of_fire.called)click->query_flags|=QUERY_WALL_OF_FIRE;
     attack_target_call(ctx,unit,admission->square,t,SLOT_A_MELEE);
     // The counterattack block runs only for a defender not in Black Sleep (combat.c:4755).
-    if(!(b->battle.Combat_Effects&0x40))                                       // 131:0x9975E
+    if(!(b->battle.Combat_Effects&BUE_BLACK_SLEEP))                            // 131:0x9975E
       attack_target_call(ctx,unit,admission->square,t,SLOT_B_MELEE);
     t->fear=BU_CauseFear(a,b);
   }

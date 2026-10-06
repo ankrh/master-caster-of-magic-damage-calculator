@@ -10,11 +10,12 @@
 // one with top-level DOM work), so the matrix rows, globals and options come from the page's own
 // functions. The DOM they read is stubbed with a fresh page's values, and the custom rows' cards are
 // a fresh page's (`buildDefaultCalculatorState`). A worker thread runs the page's worker
-// source unchanged, with `importScripts` and `fetch` reading the repository's files.
+// source unchanged, with `importScripts` reading the repository's files, and instantiates the
+// engine module this realm compiles (`dosEngineModule`, `Calculator/dos_native.js`).
 //
 // The thread hook records the native per-cell facts through the production boundary: the pair,
-// solve and sample exports, whose calls it wraps, and the cell result reader
-// (`dosNativeCellResultReader`, `Calculator/dos_matrix_native_abi.js`).
+// solve and sample exports of the instance `dosEngineInstance` returns, whose calls it wraps, and
+// the cell result reader (`dosNativeCellResultReader`).
 
 const fs = require('fs');
 const os = require('os');
@@ -71,11 +72,6 @@ globalThis.importScripts = (...urls) => {
     vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
   }
 };
-globalThis.fetch = async url => {
-  const bytes = fs.readFileSync(fileURLToPath(url));
-  return { ok: true, status: 200,
-    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
-};
 globalThis.postMessage = message => parentPort.postMessage(message);
 vm.runInThisContext(workerData.source, { filename: workerData.filename });
 vm.runInThisContext(workerData.hook, { filename: 'matrix_node_harness hook' });
@@ -91,10 +87,9 @@ const TRACE_HOOK = `
 (() => {
   const trace = [];
   let current = null;
-  const instantiate = WebAssembly.instantiate;
-  WebAssembly.instantiate = async (...args) => {
-    const result = await instantiate.apply(WebAssembly, args);
-    const raw = result.instance.exports;
+  const instance = dosEngineInstance;
+  dosEngineInstance = module => {
+    const raw = instance(module);
     const cell = dosNativeCellResultReader(raw);
     const exports = { ...raw };
     exports.native_plan_pair = (a, b, ...rest) => {
@@ -121,7 +116,7 @@ const TRACE_HOOK = `
       raw.native_plan_sample(samples);
       current.sample = { samples, seed: cell.sampleSeed(), means: cell.means() };
     };
-    return { module: result.module, instance: { exports } };
+    return exports;
   };
   const post = self.postMessage;
   self.postMessage = message => {

@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F648** | One generated declaration for the native interface and a shared module loader. Category: other. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F648. Category: faithfulness. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -197,16 +196,9 @@ Decided (user, 2026-10-06):
   script form).
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
-#### F648 — Native interface declaration and loader
-
-*Category: other.* Generate the C header from one JavaScript declaration: input
-structs, card-result layout, statuses, record constants and flag words (replacing the magic numbers
-in `native/`), a build enum and the site table. One module loader serves the page, the matrix worker
-and Node realms. Done: `--check` clean, matrix digest identical, `npm test` green.
-
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F648.* Each routine preparation shares with the click has one
+*Category: faithfulness.* Each routine preparation shares with the click has one
 implementation, in C. Done: preset-checks unchanged, write-log checks pass with their sites,
 matrix digest identical, matrix parity sweep clean.
 
