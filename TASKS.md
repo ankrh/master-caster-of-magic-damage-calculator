@@ -16,9 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.9 | **F656** | Page cutover to the native card. Category: other. |
-| 11.10 | **F657** | Node suites cutover to the native card. Needs F656. Category: other. |
-| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F656, F657. Category: other. |
+| 11.10 | **F657** | Node suites cutover to the native card. Category: other. |
+| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F657. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Needs F658. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F658. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -175,7 +174,7 @@ attack-call and resolution port, for the card as well as the matrix; preparation
 JavaScript. The JavaScript port is the oracle until F658 deletes it; every native refactor keeps
 the default (core) run of `tools/matrix_native_digest.js` identical; the full `--sweep` runs only
 with the user's approval (user, 2026-10-06). Rows run serially
-(one checked-in module), except F656 beside F657.
+(one checked-in module).
 
 Decided (user, 2026-10-06):
 - `npm test` has no guard against a stale checked-in module.
@@ -192,24 +191,16 @@ Decided (user, 2026-10-06):
 - The sampler keeps its own copies of the record-update arithmetic (`native/sampler.c` `alive`,
   `remaining`, `heal`) instead of calling the shared routines.
 
-#### F656 — Page cutover
-
-*Category: other.* The page computes the card natively; the decoder stops copying
-`resolveCombat`'s presentation quirks (user, 2026-10-06), e.g. a phase row stating 0 for a side
-already destroyed (the Wall of Fire row's defender, the thrown and attacker-gaze rows' attacker),
-ranged and refused results lacking destroy fields, a refusal stating total HP; the worker shares the
-loader. Done: all eight active UI suites pass. Contract wording for the page goes to `PROPOSALS.md`.
-
 #### F657 — Node cutover
 
-*Category: other. Needs F656.* The fixture runner, the stdev generator, the game comparers, the
+*Category: other.* The fixture runner, the stdev generator, the game comparers, the
 executed port-site audit and the node-unit families run on the native card; families that test
 JavaScript internals are rewritten to the native contract. Done: `npm test` green with the same
 pass and pending counts and unchanged moments. `TESTS.md` wording goes to `PROPOSALS.md`.
 
 #### F658 — Delete the JavaScript combat port
 
-*Category: other. Needs F656, F657, and the user's merge of their proposals.* Delete the
+*Category: other. Needs F657 and the user's merge of their proposals.* Delete the
 JavaScript click, attack-call and resolution port, its scaffolds and the instruments whose subject
 is gone; withdraw the duplicate-port, matrix-native-parity and `resolution_steps` proposals. Done:
 `npm test` and the active UI suites green, no reference to deleted symbols, card digest equal to

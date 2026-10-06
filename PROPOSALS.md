@@ -51,3 +51,19 @@ Text:
   at `0x6C6C7`) is taken to leave some, and the click handler's test of them (MoM 1.31
   `0x6D299`) passes unless a ported store leaves none, such as the preparation pass's store for a
   unit in Black Sleep (`0x6C9CF`) or `Battle_Unit_Moves2`'s return while `Web_HP` is positive.
+
+Document: TESTS.md
+Section: 5. preset-equivalence-gate
+Change: deletion
+Text:
+- Only it can fail: **the numbers the shipped page renders.** Everything after the card states are
+  collected — `readCardClick`, `recalculate`, `resolveCombat`, `renderDistPanel` — is reached by
+  no Node runner, and a defect there moves a number while every card-state field still matches. It
+
+Document: TESTS.md
+Section: 5. preset-equivalence-gate
+Change: addition
+Text:
+- Only it can fail: **the numbers the shipped page renders.** Everything after the card states are
+  collected — `readCardClick`, `recalculate`, `renderDistPanel` — is reached by no Node runner,
+  and a defect there moves a number while every card-state field still matches. It

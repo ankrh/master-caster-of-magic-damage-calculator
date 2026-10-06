@@ -53,7 +53,7 @@ for (const version of VERSIONS) {
           supported += 1;
           const traces = click.a.modifierTraces;
           if (!(click.a.unittype === source.templateId
-                && (!source.isHero || !!click.run.g._HEROES2[0][source.heroTypeId])
+                && (!source.isHero || !!click.prepared.a.g._HEROES2[0][source.heroTypeId])
                 && traces.race.base === source.baseRace
                 && traces.race.result === source.baseRace
                 && traces.fantastic.base === source.baseFantastic
@@ -143,7 +143,7 @@ for (const version of VERSIONS) {
 // F121: the card and the matrix state a roster unit's modern attack channels from the same
 // reader, so a record that states no attack is four empty fields on both paths rather than no
 // record on one of them. Matrix rows enter the same boundary as the card: the card state
-// `portResolvePrepared` (`dos_run.js`) is handed.
+// `portPrepareCards` (`dos_run.js`) is handed.
 for (const version of VERSIONS.filter(v => v.startsWith('com2'))) {
   test(`card and matrix read one modern attack record (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);

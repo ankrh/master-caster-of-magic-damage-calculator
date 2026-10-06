@@ -125,8 +125,8 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
 
 // --- Per-rider histograms ---
 // One histogram per rider that contributes damage inside a combat phase, in that phase's row
-// (`CLAUDE.md`, *Input/output contract*). The resolver emits `phase.riders` as
-// `[{ key, side, quantity, dist }]`; this layer only labels and draws it.
+// (`CLAUDE.md`, *Input/output contract*). The card (`dosNativeCardResolve`, `dos_native.js`)
+// emits `phase.riders` as `[{ key, side, quantity, dist }]`; this layer only labels and draws it.
 //
 // `melee` is deliberately absent from the map: it is the base-roll slot in every phase, so its
 // name is the row's own attack and comes from `phase.attackLabels[side]` — "Gaze" in a gaze row,
@@ -149,8 +149,8 @@ const RIDER_SIDE_NAMES = Object.freeze({ atk: 'attacker', def: 'defender' });
 
 // --- The chain a rider histogram shows on hover (F222.5) ---
 //
-// The resolver hands each rider the chain records the attack routines that produced its number
-// logged, in the order they ran (`rowRiderChains`, `combat_phases.js`). This layer only heads and
+// The card hands each rider the chain records the attack routines that produced its number
+// logged, in the order they ran (`dosNativeRowChains`, `dos_native.js`). This layer only heads and
 // formats them, with `formatWriteChainTooltip` (`ui_card.js`) — the same formatter the card's
 // calculated values use, so the two presentations cannot drift.
 //
@@ -220,7 +220,8 @@ function riderDisplayName(row, rider) {
   if (!named) {
     throw new Error(`renderRiderPanels: row ${JSON.stringify(row.label)} carries a melee base-roll `
       + `slot on side ${JSON.stringify(rider.side)} but its attackLabels names no attack for that `
-      + 'side. The resolver states one attack name per side that rolls (Calculator/combat.js).');
+      + 'side. The card states one attack name per side that rolls '
+      + '(dosNativeCardRowLabels, Calculator/dos_native.js).');
   }
   return named;
 }
@@ -376,10 +377,14 @@ function renderBreakdownGrid(phases) {
 
     if (phase.mode === 'feared') {
       // A feared row removes attacking figures and writes to no damage bucket, so it carries no
-      // `riders` key at all; its own two panels are the whole story.
-      const fearOpts = { barColor: '#c080ff', colHeader: 'Feared' };
-      renderDistPanel(panelA, 'Attacker figs feared', phase.atkDist, 0, 0, fearOpts);
-      renderDistPanel(panelB, 'Defender figs feared', phase.defDist, 0, 0, fearOpts);
+      // `riders` key at all; its own two panels are the whole story. Each plots the figures
+      // removed from that side's strike: the failed rolls, capped by the figures still standing
+      // (the strike's `Cur_Figures - Feared_Figures`, 131:0x99939).
+      const fearOpts = { barColor: '#c080ff', colHeader: 'Figures' };
+      renderDistPanel(panelA, 'Attacker figures removed from its strike', phase.atkDist, 0, 0,
+        fearOpts);
+      renderDistPanel(panelB, 'Defender figures removed from its strike', phase.defDist, 0, 0,
+        fearOpts);
     } else {
       // The lead figure's remaining HP is what the "% HP" denominator and the figure-kill ticks
       // are measured against, on the phase panels and the rider panels beneath them alike.
@@ -396,8 +401,8 @@ function renderBreakdownGrid(phases) {
   }
 }
 
-// The ranged volley resolves without a joint, so it has no phase rows at all (`phases: null`)
-// and carries its riders at the top level. They are the only riders in that combat, so they get
+// The ranged volley is the click's one phase, so the card publishes no phase rows for it
+// (`phases: null`) and carries its riders at the top level. They are the only riders in that combat, so they get
 // the breakdown grid to themselves rather than a phase row inside it.
 function renderRangedRiderGrid(result) {
   const grid = document.getElementById('breakdownGrid');
@@ -496,9 +501,9 @@ const COMBAT_CATEGORY_PANEL_ATTRIBUTES = [
 function writeCombatCategoryAttributes(summary, prefix, dists) {
   if (!dists) {
     throw new Error(`writeCombatCategoryAttributes: the combat result carries no `
-      + `\`${prefix}PostCombatCategoryDists\`. Every \`resolveCombat\` return publishes it `
-      + '(`Calculator/combat.js`); without it the corpus would compare four category '
-      + 'expectations against NaN and pass.');
+      + `\`${prefix}PostCombatCategoryDists\`. Every card result publishes it `
+      + '(`dosNativeCardResolve`, `Calculator/dos_native.js`); without it the corpus would '
+      + 'compare four category expectations against NaN and pass.');
   }
   for (const attribute of COMBAT_CATEGORY_PANEL_ATTRIBUTES) {
     const dist = dists[attribute.metric];
@@ -588,18 +593,16 @@ function renderEngineExchangeNote(exchange, isRanged) {
 
 function recalculate() {
   rememberCardNumbers();
-  // The prepared stat views feed the card's stats; the click, combat resolution.
-  const prepared = readCardPreparation();
-  const stats = portPreparedStats(prepared);
-  const click = stats.supported ? portResolvePrepared(prepared) : stats;
-  if (!click.supported) {
+  // The prepared stat views feed the card's stats; the engine module's card, the results.
+  const card = readCardClick();
+  const stats = card.supported ? card : card.stats;
+  if (!stats) {
     updateModifiedDisplay('a', null);
     updateModifiedDisplay('b', null);
-    renderUnsupportedClick(click.unsupported);
+    renderUnsupportedClick(card.unsupported);
     if (!_restoring) scheduleSaveState();
     return;
   }
-  const { a, b } = click;
 
   applyPanelRealmClass('panelA', stats.a.unitType);
   applyPanelRealmClass('panelB', stats.b.unitType);
@@ -624,23 +627,12 @@ function recalculate() {
       + 'cleared and disabled by updateTypeVisibility before this point.');
   }
   const version = document.getElementById('gameVersion').value;
-  const wallOfFire = document.getElementById('wallOfFire').checked;
-  const chaosConjunction = document.getElementById('chaosConjunction').checked;
-
-  const result = resolveCombat(a, b, {
-    isRanged,
-    version,
-    wallOfFire,
-    chaosConjunction,
-    // The card draws the rider histograms, so it asks the queries for the chains that produced
-    // their numbers. The matrix draws none and does not ask.
-    riderChains: true,
-  });
-  if (result.unsupported) {
-    renderUnsupportedClick(result.unsupported);
+  if (!card.supported) {
+    renderUnsupportedClick(card.unsupported);
     if (!_restoring) scheduleSaveState();
     return;
   }
+  const { result } = card;
 
   const aFirstFigRem = stats.a.hp > 0 && stats.a.dmg % stats.a.hp !== 0
     ? stats.a.hp - (stats.a.dmg % stats.a.hp) : stats.a.hp;
@@ -650,7 +642,7 @@ function recalculate() {
   renderBreakdownGrid(result.phases);
   if (result.refusal) renderRefusedClick(result.refusal);
   else if (!result.phases) renderRangedRiderGrid(result);
-  if (a.dos) renderEngineExchangeNote(a.dos.exchange, isRanged);
+  renderEngineExchangeNote(result.click.a.exchange, isRanged);
   renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', result.totalDmgToA, result.aHP, result.aAlive,
     { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: result.aDestroyPct });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', result.totalDmgToB, result.bHP, result.bAlive,

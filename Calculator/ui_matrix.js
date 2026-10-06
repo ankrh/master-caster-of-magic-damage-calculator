@@ -498,8 +498,6 @@ function matrixCombatOptions(matrixMode) {
     isRanged: matrixMode === 'ranged',
     version: document.getElementById('gameVersion').value,
     exactTimeoutMs: matrixExactTimeout(),
-    wallOfFire: !!matrixGlobalValue('wallOfFire'),
-    chaosConjunction: !!matrixGlobalValue('chaosConjunction'),
   };
 }
 

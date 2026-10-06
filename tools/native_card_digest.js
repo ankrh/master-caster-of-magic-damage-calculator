@@ -1,4 +1,4 @@
-// INSTRUMENT: digest of the MoM 1.31 native card's output over the fixture corpus and a deterministic sample of the core matrix workloads' pairs; read by whoever changes the card's native path or its callers and must show its output unchanged (F656-F658 against F654's baseline).
+// INSTRUMENT: digest of the MoM 1.31 native card's output over the fixture corpus and a deterministic sample of the core matrix workloads' pairs; read by whoever changes the card's native path or its callers and must show its output unchanged (F657-F658 against F656's baseline).
 // Run: node tools/native_card_digest.js [--out <file.jsonl.gz>] [--compare <baseline file>]
 //   [--every N] [--no-matrix]
 // Each card is prepared as the page prepares it (`portPrepareCards`, `Calculator/dos_run.js`,

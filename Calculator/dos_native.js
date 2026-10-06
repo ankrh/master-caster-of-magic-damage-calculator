@@ -772,8 +772,7 @@ function dosNativeCardRiderRows(card, j, source) {
 }
 
 // The label and attack labels of a card result phase row of kind `kind`, from the click's flags
-// (dosNativeCardFlags), by the card's label builders (Calculator/card_labels.js), as resolveCombat
-// names its rows.
+// (dosNativeCardFlags), by the card's label builders (Calculator/card_labels.js).
 function dosNativeCardRowLabels(kind, { click, slots }) {
   const touch = slot => ({ poisonTouch: slot.poison_fails, stoningTouch: slot.stoning_touch_fails,
     deathTouch: slot.death_touch_fails, dispelEvil: slot.dispel_evil_fails,
@@ -791,8 +790,6 @@ function dosNativeCardRowLabels(kind, { click, slots }) {
   const { aShared, bShared, aMelee, bMelee } = slots;
   const melee = { ...either(touch(aMelee), touch(bMelee)),
     immolation: aMelee.immolation || bMelee.immolation };
-  const aFearBug = click.fear && click.fear_fails;
-  const bFearedByA = click.fear && click.counterattacks;
   switch (kind) {
     case 'thrown': {
       const hasted = click.haste_a && aShared.strength;
@@ -808,11 +805,11 @@ function dosNativeCardRowLabels(kind, { click, slots }) {
         immolation: bShared.immolation }), attackLabels: { atk: gazeName(bShared) } };
     case 'wall_of_fire':
       return { label: 'Wall of Fire', attackLabels: { atk: 'Wall of Fire' } };
+    // MoM 1.31's BU_AttackTarget calls BU_CauseFear with A as the source alone, so both records
+    // are A's Cause Fear, whichever side's figures it removes.
     case 'fear_first_strike':
-      return { label: 'Defender Cause Fear' };
     case 'fear_exchange':
-      return { label: click.first_strike || !aFearBug ? 'Attacker Cause Fear'
-        : bFearedByA ? 'Cause Fear' : 'Defender Cause Fear' };
+      return { label: 'Attacker Cause Fear' };
     case 'first_strike':
       return { label: firstStrikeBreakdownLabel({ ...touch(aMelee),
         immolation: aMelee.immolation }), attackLabels: { def: FIRST_STRIKE_ATTACK_NAME } };
@@ -1054,17 +1051,17 @@ function dosNativeRidersWithChains(rows, kind, source, click) {
     ? { ...row, chains: chains[row.key], chainSubject: subject } : row);
 }
 
-// The card click of the prepared units `a` and `b` resolved by the engine module, decoded into the
-// fields `resolveCombat` (Calculator/combat.js) returns for it: the refusal, the totals, the
-// destroyed probabilities, Life Steal's expectations, the post-combat category means and
-// distributions, each side's HP figures and elimination transition, and a phase row per phase
-// record, labelled, with its two marginals, destroyed probabilities and riders, or for a Cause
-// Fear record its figures removed; a ranged exchange carries its volley's riders. Each rider row
-// carries its hover chains (dosNativeRowChains). The exchange row without First Strike is
+// The card click of the prepared units `a` and `b` resolved by the engine module, decoded into
+// what the page renders: the refusal, the totals, each side's probability of having no figure
+// standing at the end of the click, Life Steal's expectations, the post-combat category means and
+// distributions, each side's HP figures (remaining HP at the click, hits per figure, living
+// figures) and elimination transition, and a phase row per phase record, labelled, with its two
+// marginals, riders and each side's probability of having no figure standing after it, or for a
+// Cause Fear record its figures removed; a ranged exchange carries its volley's riders. Each rider
+// row carries its hover chains (dosNativeRowChains). The exchange row without First Strike is
 // published only where a row precedes it, either side's strike is hasted, or it carries a rider
-// beyond the base rolls (resolveCombat). `click` is each side's half of the click
-// (dosNativeCardClick). A solve that runs out of memory or reaches a native support gap is
-// unsupported; any other status halts.
+// beyond the base rolls. `click` is each side's half of the click (dosNativeCardClick). A solve
+// that runs out of memory or reaches a native support gap is unsupported; any other status halts.
 function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   const transport = dosNativeTransport([a], [b], a.context, wasm);
   const pair = wasm.native_card_resolve(transport.unitPointers.a[0], transport.unitPointers.b[0],
@@ -1116,8 +1113,12 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
     aPostCombatStateMean: stateMean(0), bPostCombatStateMean: stateMean(1),
     aPostCombatCategoryDists: categoryDists(0), bPostCombatCategoryDists: categoryDists(1),
   };
-  const totals = { totalDmgToA: metric(0, 'damage'), totalDmgToB: metric(1, 'damage') };
-  const units = (aHP, bHP) => ({ aRemHP, aHP, aAlive: alive(0), bRemHP, bHP, bAlive: alive(1) });
+  // Every result states each side's HP figures, its total and its probability of having no
+  // figure standing at the end of the click; a refused click and a Black-Sleeping attacker's
+  // run no phase, and their records stand as the click found them.
+  Object.assign(common, { totalDmgToA: metric(0, 'damage'), totalDmgToB: metric(1, 'damage'),
+    aDestroyPct: card.destroyed[0], bDestroyPct: card.destroyed[1],
+    aRemHP, aHP: card.hits[0], aAlive: alive(0), bRemHP, bHP: card.hits[1], bAlive: alive(1) });
   // BU_ApplyDamage's summon test and the store it makes once the unit has no figure.
   const elimination = side => card.post_elimination[side] ? {
     predicate: 'Battle_Unit_Is_Summoned_Creature',
@@ -1125,17 +1126,11 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   common.aPostElimination = elimination(0);
   common.bPostElimination = elimination(1);
   common.click = click;
-  // resolveCombat's refused click states each side's total HP as its HP.
-  if (pair === PAIR.REFUSED) {
-    return { refusal: click.a.refusal, phases: null, ...totals,
-      ...common, ...units(card.figures[0] * card.hits[0], card.figures[1] * card.hits[1]) };
-  }
+  if (pair === PAIR.REFUSED) return { refusal: click.a.refusal, phases: null, ...common };
   const kinds = card.phase_kind.slice(0, card.phase_count)
     .map(kind => DOS_NATIVE_CARD_PHASES[kind]);
   // A Black-Sleeping attacker runs no phase.
-  if (!kinds.length) {
-    return { phases: null, ...totals, ...common, ...units(card.hits[0], card.hits[1]) };
-  }
+  if (!kinds.length) return { phases: null, ...common };
   const flags = dosNativeCardFlags(card);
   // The ranged exchange publishes no phase rows: its volley's riders are the result's.
   if (kinds[0] === 'ranged') {
@@ -1143,8 +1138,7 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
       && alive(0) > 0 && bRemHP > 0;
     return { phases: null,
       riders: dosNativeRidersWithChains(dosNativeCardRiderRows(card, 0, 0), 'ranged', 'a', click),
-      attackLabels: { def: hasted ? 'Hasted Ranged' : 'Ranged' }, ...totals, ...common,
-      ...units(card.hits[0], card.hits[1]) };
+      attackLabels: { def: hasted ? 'Hasted Ranged' : 'Ranged' }, ...common };
   }
   const destroyed = (j, side) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + side];
   const dist = (j, side) => card.dists[CARD_DIST_PHASE + 2 * j + side] || [1];
@@ -1166,13 +1160,23 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
       atkDist: dist(j, 0), atkHP: aRemHP, atkHPper: card.hits[0], atkFigs: alive(0),
       defDist: dist(j, 1), defHP: bRemHP, defHPper: card.hits[1], defFigs: alive(1),
       attackLabels: labels.attackLabels, riders,
-      // resolveCombat's rows: the thrown and attacker gaze rows state no attacker destroyed, the
-      // Wall of Fire row no defender destroyed.
-      atkDestroyPct: kind === 'thrown' || kind === 'gaze_a' ? 0 : destroyed(j, 0),
-      defDestroyPct: kind === 'wall_of_fire' ? 0 : destroyed(j, 1) });
+      atkDestroyPct: destroyed(j, 0), defDestroyPct: destroyed(j, 1) });
   });
-  return { phases: phases.length ? phases : null, ...totals, aDestroyPct: card.destroyed[0],
-    bDestroyPct: card.destroyed[1], ...common, ...units(card.hits[0], card.hits[1]) };
+  return { phases: phases.length ? phases : null, ...common };
+}
+
+// The card as the page computes it from the prepared cards `prepared` (portPrepareCards,
+// Calculator/dos_run.js): each side's prepared stat view (portPreparedStats) and the click
+// resolved by the engine module (dosNativeCardResolve). Either card unprepared, or a click the
+// module cannot resolve, is `{ supported: false, unsupported, stats }`, `stats` being the stat
+// views where both cards are prepared and null otherwise; else `{ supported: true, prepared, a,
+// b, result }`.
+function dosNativeCard(prepared) {
+  const stats = portPreparedStats(prepared);
+  if (!stats.supported) return { supported: false, unsupported: stats.unsupported, stats: null };
+  const result = dosNativeCardResolve(prepared.a, prepared.b);
+  if (result.unsupported) return { supported: false, unsupported: result.unsupported, stats };
+  return { supported: true, prepared, a: stats.a, b: stats.b, result };
 }
 
 // --- The module loader ---

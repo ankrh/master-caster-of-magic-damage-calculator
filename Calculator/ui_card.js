@@ -393,10 +393,10 @@ function readCardStats(overrides, trace = true) {
   return portPreparedStats(readCardPreparation(overrides, trace));
 }
 
-// The click the two prepared cards make (`portResolvePrepared`, `dos_run.js`): `{ supported:
-// false, unsupported }`, or both sides' published records.
+// The card the two prepared cards make (`dosNativeCard`, `dos_native.js`): both sides' stat views
+// and the click the engine module resolves, or the reasons it is not computed.
 function readCardClick(overrides) {
-  return portResolvePrepared(readCardPreparation(overrides));
+  return dosNativeCard(readCardPreparation(overrides));
 }
 
 // `hasConventionalRangedAttack` moved to `card_state.js` (`data-scope="core"`) with the preset

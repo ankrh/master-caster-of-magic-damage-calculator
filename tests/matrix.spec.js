@@ -320,12 +320,13 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     const source = matrixWorkerSource;
     matrixWorkerBlobUrl = null;
     matrixWorkerSource = () => source() + `
-      const query = portResolvePrepared;
-      portResolvePrepared = function(pair) {
-        if (!Object.isFrozen(pair.a) || !Object.isFrozen(pair.b)) throw new Error('Mutable preparation');
-        const before = JSON.stringify(pair);
-        const result = query(pair);
-        if (before !== JSON.stringify(pair)) throw new Error('Query changed preparations');
+      const transport = dosNativeTransport;
+      dosNativeTransport = function(aRows, bRows, context, wasm) {
+        const rows = [...aRows, ...bRows];
+        if (!rows.every(row => Object.isFrozen(row))) throw new Error('Mutable preparation');
+        const before = JSON.stringify(rows);
+        const result = transport(aRows, bRows, context, wasm);
+        if (before !== JSON.stringify(rows)) throw new Error('Packing changed preparations');
         return result;
       };
     `;
@@ -344,15 +345,16 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     let maxDifference = 0;
     let annotationsMatch = true;
     for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
-      const click = portResolvePrepared({ a: row.info.prepared, b: defender.prepared });
-      if (!click.supported) {
-        annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(click.unsupported);
+      const card = dosNativeCard({ a: row.info.prepared, b: defender.prepared });
+      if (!card.supported) {
+        annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(card.unsupported);
         continue;
       }
-      const { refusal, exchange } = click.a.dos;
+      const { result } = card;
+      const { refusal } = result;
+      const { exchange } = result.click.a;
       const note = refusal ? refusal.message : exchange && exchange.ranged ? exchange.message : null;
       annotationsMatch &&= row.cells[index].note === note;
-      const result = resolveCombat(click.a, click.b, matrixCombatOptions('melee'));
       const a = result.aRemHP > 0 ? expectedDamage(result.totalDmgToA) / result.aRemHP : 0;
       const b = result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
       const ratio = a === 0 ? (b > 0 ? Infinity : 1) : b / a;
@@ -387,9 +389,9 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
         : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] };
       const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
       const cell = cache.rows[0].cells[0];
-      const click = portResolvePrepared({ a: cache.rows[0].info.prepared, b: cache.defenders[0].prepared });
-      reports.push({ mode, kind, cell, expectedReasons: click.unsupported || null,
-        expectedNote: click.supported ? click.a.dos.refusal.message : null });
+      const card = dosNativeCard({ a: cache.rows[0].info.prepared, b: cache.defenders[0].prepared });
+      reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
+        expectedNote: card.supported ? card.result.refusal.message : null });
     }
     return reports;
   });

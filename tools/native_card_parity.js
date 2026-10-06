@@ -25,6 +25,28 @@
 //   preparation pass's Black Sleep store; CLAUDE.md, Rulings) and states each side's figure HP
 //   where a refusal states its total HP (`sleepShadowsRefusal`): the refusal and HP are not
 //   compared there.
+// - The native card states each side's probability of having no figure standing after a phase
+//   on every phase row, where resolveCombat states 0 for the attacker on the thrown and
+//   attacker-gaze rows and for the defender on the Wall of Fire row. Wall of Fire does not strike
+//   the defender, so the expected value there is the defender's on the previous row, or 0
+//   (`wallOfFireDestroyed`); the attacker is struck by neither earlier row, so 0 stays expected.
+// - The native card states the end-of-click destroyed probabilities on a refused, Black-Sleep or
+//   ranged result too, which resolveCombat omits; the expected value is the probability that the
+//   total damage reaches the side's remaining HP (`endDestroyed`).
+// - A refused card states each side's hits per figure as its HP, where resolveCombat states its
+//   total HP (`refusalHP`).
+// - The native card labels every Cause Fear row "Attacker Cause Fear", since MoM 1.31's
+//   BU_AttackTarget calls BU_CauseFear with A as the source alone; resolveCombat labels the row
+//   that removes A's figures "Defender Cause Fear", and a row removing both sides' "Cause Fear"
+//   (`fearLabels`).
+// - The two ports define a Cause Fear row differently (user, 2026-10-06: the native definition
+//   stands). The native card plots the figures removed from each side's strike, the failed rolls
+//   capped by the figures standing after pending damage (the strike's `Cur_Figures -
+//   Feared_Figures`, 131:0x99939); resolveCombat plots the attacker's failed self-fear rolls (the
+//   roll at 131:0x998D6 is unconditional) from fixed figure counts. They differ only where pending
+//   damage leaves fewer attacker figures than failed rolls: on the matrix sample, `melee:blur`
+//   Chaos Spawn -> Basilisk, after the defender's Stoning Gaze. Listed in MATRIX_DIVERGENCES and
+//   reported, not failed.
 // With --matrix it compares the same card on a deterministic sample of the matrix's cell pairs
 // instead: the core workloads (MATRIX_WORKLOADS, tools/matrix_node_harness.js) in each of their
 // modes run headlessly with no exact deadline, and in the n-th workload every cell whose index is
@@ -52,6 +74,9 @@ const { performance } = require('perf_hooks');
 const { loadPresetSourcesIntoRealm } = require('./calculator_sources');
 
 const TOLERANCE = 1e-9;
+// The matrix sample's pairs where the two ports' Cause Fear rows differ by definition (the
+// header's last documented divergence): reported, not failed.
+const MATRIX_DIVERGENCES = new Set(['melee:blur Chaos Spawn -> Basilisk']);
 const VERSION = 'mom_1.31';
 let realm = null;
 function bindRealm() {
@@ -152,8 +177,15 @@ function withoutDefenderFear(js, click) {
     !== JSON.stringify(rows.map(row => row.label)) };
 }
 
+// The probability that the total damage `dist` reaches `remaining` HP.
+function reaches(dist, remaining) {
+  const offset = realm.distributionOffset(dist);
+  return dist.reduce((sum, p, i) => sum + (i + offset >= remaining ? p || 0 : 0), 0);
+}
+
 // The JavaScript port's card result as the native one is published: resolveCombat's result and
-// each side's `dos` half as `click`, with the documented divergences taken out of both.
+// each side's `dos` half as `click`, with the documented divergences taken out of both and the
+// native card's presentation fixes applied to it.
 function expectedOf(name, js, click, native, counts) {
   const expected = { ...js, click: { a: click.a.dos, b: { ...click.b.dos } } };
   const actual = { ...native };
@@ -163,7 +195,31 @@ function expectedOf(name, js, click, native, counts) {
   }
   const { rows, changed } = withoutDefenderFear(js, click);
   if (changed) counts.defenderFearDivergence.push(name);
-  expected.phases = rows.length ? rows : null;
+  let previous = null;
+  expected.phases = rows.length ? rows.map(row => {
+    if (row.mode === 'feared') {
+      if (row.label !== 'Attacker Cause Fear') counts.quirks.fearLabels++;
+      return { ...row, label: 'Attacker Cause Fear' };
+    }
+    let fixed = row;
+    if (row.label === 'Wall of Fire') {
+      const defDestroyPct = previous ? previous.defDestroyPct : 0;
+      if (defDestroyPct !== row.defDestroyPct) counts.quirks.wallOfFireDestroyed++;
+      fixed = { ...row, defDestroyPct };
+    }
+    previous = fixed;
+    return fixed;
+  }) : null;
+  if (js.aDestroyPct === undefined && !js.unsupported) {
+    counts.quirks.endDestroyed++;
+    expected.aDestroyPct = reaches(js.totalDmgToA, js.aRemHP);
+    expected.bDestroyPct = reaches(js.totalDmgToB, js.bRemHP);
+  }
+  if (js.refusal) {
+    counts.quirks.refusalHP++;
+    expected.aHP = click.a.hp;
+    expected.bHP = click.b.hp;
+  }
   if (click.a.dos.blackSleep && !js.refusal && native.refusal) {
     counts.sleepShadowsRefusal.push(name);
     for (const key of ['refusal', 'aHP', 'bHP']) { delete expected[key]; delete actual[key]; }
@@ -174,7 +230,8 @@ function expectedOf(name, js, click, native, counts) {
 function newCounts() {
   return { cards: 0, pending: 0, compared: 0, refused: 0, unsupported: 0, phaseRows: 0,
     riderRows: 0, chainedRiderRows: 0, calls: 0, bFearChecks: 0, sleepShadowsRefusal: [],
-    defenderFearDivergence: [], matrixChecked: 0, mismatched: 0 };
+    defenderFearDivergence: [], documentedDivergence: [], matrixChecked: 0, mismatched: 0,
+    quirks: { fearLabels: 0, wallOfFireDestroyed: 0, endDestroyed: 0, refusalHP: 0 } };
 }
 
 // The card's options for resolveCombat, as recalculate() (Calculator/ui.js) passes them.
@@ -393,7 +450,9 @@ function runShard() {
       counts.matrixChecked++;
       found.push(...matrixDiffers(pair.cell, result.native));
     } else if (pair.cell.native) found.push('the card is unsupported where the matrix ran a native pair');
-    if (found.length) {
+    if (found.length && MATRIX_DIVERGENCES.has(pair.name)) {
+      counts.documentedDivergence.push(`${pair.name}: ${found[0]}`);
+    } else if (found.length) {
       counts.mismatched++;
       failures.push({ name: pair.name, failures: found });
     }
@@ -448,7 +507,10 @@ async function runMatrix() {
   const timings = [];
   for (const shard of shards) {
     for (const [key, value] of Object.entries(shard.counts)) {
-      counts[key] = Array.isArray(value) ? counts[key].concat(value) : counts[key] + value;
+      if (Array.isArray(value)) counts[key] = counts[key].concat(value);
+      else if (typeof value === 'object') {
+        for (const [part, n] of Object.entries(value)) counts[key][part] += n;
+      } else counts[key] += value;
     }
     failures.push(...shard.failures);
     timings.push(...shard.timings);

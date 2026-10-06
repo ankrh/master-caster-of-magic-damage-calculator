@@ -99,7 +99,7 @@ test('a hidden ability does not leak into the result', async ({ page }) => {
     state.abilities.merging = true;
     const clean = readCardClick();
     try {
-      const click = portResolvePrepared(portPrepareCards(state, collectCardState('b'), collectGlobals()));
+      const click = dosNativeCard(portPrepareCards(state, collectCardState('b'), collectGlobals()));
       return { halted: false, same: JSON.stringify(click.unsupported || null)
         === JSON.stringify(clean.unsupported || null) && click.supported === clean.supported };
     } catch (err) {

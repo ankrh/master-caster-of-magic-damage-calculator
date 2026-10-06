@@ -67,6 +67,11 @@ self.onmessage = function(e) {
         row.supported ? [] : row.unsupported))];
       return null;
     }
+    // Only MoM 1.31 has a support table, so no other version prepares a unit.
+    if (opts.version !== 'mom_1.31') {
+      throw new Error('Matrix worker: '+opts.version+' prepared a unit, and only MoM 1.31 has an '
+        +'engine module');
+    }
     const { pair: PAIR, solve: SOLVE } = DOS_NATIVE_STATUS;
     const status = matrixWasm.native_plan_pair(
       nativeTransport.unitPointers.a[attackerIndex],
@@ -111,35 +116,13 @@ self.onmessage = function(e) {
       +'. Rare outcomes may be missed.'].filter(Boolean).join(' ');
     return ratio(meanA, meanB, aRemHP, bRemHP);
   };
-  // A version the native module does not run has no sampler, so its exact calculation runs
-  // without a deadline.
-  const resolvedRatio = (index, attacker, defender) => {
-    const pair = portResolvePrepared({ a: attacker, b: defender }, { matrixMeans: true });
-    if (!pair.supported) {
-      reasons[index] = pair.unsupported;
-      return null;
-    }
-    const { refusal, exchange } = pair.a.dos;
-    refused[index] = !!refusal;
-    notes[index] = refusal ? refusal.message
-      : exchange && exchange.ranged !== isRanged ? exchange.message : null;
-    const result = resolveCombat(pair.a, pair.b,
-      { ...opts, exactTimeoutMs: undefined, outputMode:'means' });
-    if (result.unsupported) {
-      reasons[index] = result.unsupported;
-      return null;
-    }
-    return ratio(result.meanDmgToA, result.meanDmgToB, result.aRemHP, result.bRemHP);
-  };
   const ratios = Array.from({ length: count }, (_, index) => {
     const cell = start + index;
     const attackerIndex = Math.floor(cell / opts.totalDefenders);
     const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
     const attacker = preparations.attackers[attackerIndex];
     const defender = preparations.defenders[defenderIndex];
-    return opts.version === 'mom_1.31'
-      ? nativeRatio(index, attackerIndex, defenderIndex, attacker, defender)
-      : resolvedRatio(index, attacker, defender);
+    return nativeRatio(index, attackerIndex, defenderIndex, attacker, defender);
   });
   self.postMessage({ id, type: 'cells', start, count, ratios, reasons, notes, sampled, refused });
 };
