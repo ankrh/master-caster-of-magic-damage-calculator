@@ -84,7 +84,7 @@ static uint32_t merged_enchantments(const NativeUnit *u){
 static int Battle_Unit_Is_Flying(const NativeUnit *unit){
   int flying=(merged_enchantments(unit)&(UE_WIND_WALKING|UE_FLIGHT))
     ||(unit->row.Move_Flags&MV_FLYING)||(unit->battle.Move_Flags&MV_FLYING);
-  return flying&&!(unit->battle.Combat_Effects&(BUE_UNKNOWN_0400|BUE_BLACK_SLEEP));
+  return flying&&!(unit->battle.Combat_Effects&(BUE_WEB|BUE_BLACK_SLEEP)); // 131:0x76434, 0x7644B
 }
 // BU_Can_Reach_Target (combat.c, section F442; 131:0x76472..0x764B8).
 static int BU_Can_Reach_Target(const NativeUnit *attacker,const NativeUnit *defender){

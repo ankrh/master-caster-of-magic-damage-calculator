@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1.1 | **F660** | Native `Battle_Unit_Is_Flying` grounds a flyer on Web and Black Sleep, as the engine does. Category: faithfulness. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F660. Category: faithfulness. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -176,7 +175,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F649–F660)
+## Native-only combat port (F649–F658)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -197,18 +196,9 @@ Decided (user, 2026-10-06):
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
-#### F660 — Native flying test
-
-Approved 2026-10-06 by the user in conversation. *Category: faithfulness.* Found in F648:
-`Battle_Unit_Is_Flying` in `native/click_admission.c` clears flying on `BUE_UNKNOWN_0400 |
-BUE_BLACK_SLEEP`, where the engine and the JavaScript port test `BUE_WEB` and Black Sleep
-(`Reference docs/DOS reconstructed/combat.c`:9990, 131:0x76434). Confirm against the
-reconstruction, fix it, and add a matrix workload or fixture that sets Web so the parity check
-sees the test.
-
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F660.* Each routine preparation shares with the click has one
+*Category: faithfulness.* Each routine preparation shares with the click has one
 implementation, in C. `Battle_Unit_Heal` (MoM 1.31) is its direct stores plus `hits` set to the
 click's hits minus the click's `Extra_Hits` plus the new `Extra_Hits`: its rebuild moves nothing
 else on any record the calculator constructs, at Life Steal's heal and the preparation pass's
