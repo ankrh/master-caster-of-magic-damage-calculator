@@ -5,9 +5,6 @@
 // Calculator/dos_attack.js; the functions here carry the same names.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
-// A combat grid square.
-typedef struct { int32_t cgx,cgy; } Square;
-
 // The click's outcome: its status (CLICK_*), site (SITE_*) and query flags (QUERY_*), whose codes
 // native/dos_native.h declares from the tables the JavaScript reader decodes them by
 // (dosNativeAdmissionResult).
@@ -36,15 +33,9 @@ typedef struct {
   int32_t candidate_count;
 } ClickAdmission;
 
-static int abs_int(int v){return v<0?-v:v;}
 static int max_int(int a,int b){return a>b?a:b;}
 static int min_int(int a,int b){return a<b?a:b;}
 
-// Range_To_Battle_Unit (combat.c:2776; 131:0x9B53F..0x9B585).
-static int Range_To_Battle_Unit(Square first,Square second){
-  int dx=abs_int(first.cgx-second.cgx),dy=abs_int(first.cgy-second.cgy);
-  return dx>dy?dx:dy;
-}
 // A ranged type's class (RAT_CLASS, Calculator/dos_records.js): C's signed division truncates
 // toward zero, as the engine's does.
 #define RAT_CLASS(ranged_type) ((ranged_type)/RAT_CLASS_DIVISOR)
@@ -58,22 +49,12 @@ static int ranged_class_fires(int ranged_type){
   int ranged_class=RAT_CLASS(ranged_type);
   return ranged_class>=RAT_CLASS_BOULDER&&ranged_class<=RAT_CLASS_MAGIC;
 }
-// Battle_Unit_In_City_Wall_Box (combat.c:3063; 131:0x9EFF6..0x9F045).
-static int Battle_Unit_In_City_Wall_Box(Square s){
-  return s.cgx>=CITY_WALL_BOX_CGX_FIRST&&s.cgx<=CITY_WALL_BOX_CGX_LAST
-    &&s.cgy>=CITY_WALL_BOX_CGY_FIRST&&s.cgy<=CITY_WALL_BOX_CGY_LAST;
-}
-// Combat_Grid_Cell_Has_City_Wall (combat.c:4178; 131:0x9F05D..0x9F0AA), reading `unit`'s
-// battlefield words. A damaged City walls setting reads as no wall: dosFinishClick writes the
-// damaged walls[] words 2 before the square search.
-static int Combat_Grid_Cell_Has_City_Wall(const NativeContext *ctx,const NativeUnit *unit,
-                                          Square s){
-  if(!unit->battlefield.walled||!Battle_Unit_In_City_Wall_Box(s))return 0;
+// Combat_Grid_Cell_Has_City_Wall at the click on `unit`'s battlefield words. A damaged City walls
+// setting reads as no wall: dosFinishClick writes the damaged walls[] words 2 before the square
+// search.
+static int click_cell_has_city_wall(const NativeContext *ctx,const NativeUnit *unit,Square s){
   if(ctx->city_walls==CITY_WALLS_DAMAGED)return 0;
-  if(s.cgx>=WALL_PATCH_X_FIRST&&s.cgx<=WALL_PATCH_X_LAST
-     &&s.cgy>=WALL_PATCH_Y_FIRST&&s.cgy<=WALL_PATCH_Y_LAST)return 0;
-  return unit->battlefield.walls[(s.cgy-CITY_WALL_BOX_CGY_FIRST)*4+s.cgx-CITY_WALL_BOX_CGX_FIRST]
-    ==WALLS_CELL_UNKNOWN_1;
+  return Combat_Grid_Cell_Has_City_Wall(unit->battlefield.walled,unit->battlefield.walls,s);
 }
 // The merged enchantment set the engine's routines test (dosMergedEnchantments): the
 // persistent unit record's, the battle unit's own and its item enchantments.
@@ -101,7 +82,7 @@ static int BU_Can_Melee_Across_City_Wall(const NativeContext *ctx,const NativeUn
   if(!Battle_Unit_In_City_Wall_Box(to))return 1;
   if(Battle_Unit_In_City_Wall_Box(from))return 1;
   if(to.cgx==CITY_GATE_CGX&&to.cgy==CITY_GATE_CGY)return 1;
-  if(!Combat_Grid_Cell_Has_City_Wall(ctx,attacker,to))return 1;
+  if(!click_cell_has_city_wall(ctx,attacker,to))return 1;
   return 0;
 }
 // Check_Attack_Ranged (combat.c:4090; 131:0x876CE..0x87809).
@@ -218,7 +199,7 @@ static CombatClick direct_click(const NativeContext *ctx,const NativeUnit *attac
   click.distance=Range_To_Battle_Unit(from,to);
   click.image_effect[0]=click_image_effect(attacker,defender,click.distance);
   click.image_effect[1]=click_image_effect(defender,attacker,click.distance);
-  click.intact_wall=Combat_Grid_Cell_Has_City_Wall(ctx,attacker,to);
+  click.intact_wall=click_cell_has_city_wall(ctx,attacker,to);
   click.clicked_cell=direct_clicked_cell(attacker,defender,&click,from,to);
   click.ranged_check=Check_Attack_Ranged(attacker,defender,from,to);
   Combat_Click_Grid_Square(ctx,attacker,defender,from,to,&click);

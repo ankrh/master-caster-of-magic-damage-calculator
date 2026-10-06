@@ -6,8 +6,9 @@
 // as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
 // their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
 // computed by the native engine module, exactly or, where the exact solve stops, from samples of
-// the same plan. The worker instantiates the module the page compiled (`engine` of `initialize`,
-// `dosEngineInstance`); a module that fails to instantiate fails the matrix.
+// the same plan. The worker adopts an instance of the module the page compiled (`engine` of
+// `prepare` and `initialize`, `dosEngineAdopt`), which its preparation calls too; a module that
+// fails to instantiate fails the matrix.
 //
 // Each request carries an `id`, and the handler answers it with exactly one reply carrying the same
 // id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`.
@@ -18,7 +19,7 @@ function matrixInitialize(message) {
   nativeTransport = null;
   if (opts.version !== 'mom_1.31') return { type: 'ready' };
   try {
-    if (!matrixWasm) matrixWasm = dosEngineInstance(message.engine);
+    matrixWasm = dosEngineAdopt(message.engine);
     nativeCell = dosNativeCellResultReader(matrixWasm);
     const attackers = preparations.attackers;
     const defenders = preparations.defenders;
@@ -34,7 +35,8 @@ function matrixInitialize(message) {
 self.onmessage = function(e) {
   const { id, type } = e.data;
   if (type === 'prepare') {
-    const { context, items } = e.data;
+    const { context, items, engine } = e.data;
+    dosEngineAdopt(engine);
     const prepared = items.map(({ state, side }) => dosPrepareUnit(state, side, context));
     self.postMessage({ id, type: 'prepared', prepared:dosPreparedTransport(prepared) });
     return;

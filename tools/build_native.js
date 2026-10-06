@@ -4,7 +4,9 @@
 //   node tools/build_native.js            rewrites every product
 //   node tools/build_native.js --check    fails if any checked-in product differs from a rebuild
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js:
-// the input structs, the statuses, the engine constants and the admission's codes. The module ships
+// the input structs, the statuses, the engine constants, the admission's codes and the shared
+// routines' record words and area; and from the shared routines' sites (PORT_NATIVE_SITES,
+// Calculator/port_trace.js). The module ships
 // as the script Calculator/dos_engine.wasm.js, which holds dos_engine.wasm as base64 (the loader is
 // dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -79,10 +81,13 @@ function constantLine(name, value, flag) {
 
 function nativeHeader() {
   const context = loadCalculatorContext();
-  const { structs, layout, statuses, flags, values, clicks, sites, queries } = vm.runInContext(
+  const { structs, layout, statuses, flags, values, clicks, sites, queries, recordWords, area,
+    routineValue, portSites } = vm.runInContext(
     '({ structs: [DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT], layout: DOS_NATIVE_INPUT_LAYOUT, '
     + 'statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES, '
-    + 'clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY })',
+    + 'clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY, '
+    + 'recordWords: DOS_NATIVE_RECORD_WORDS, area: DOS_NATIVE_ROUTINE_AREA, '
+    + 'routineValue: DOS_NATIVE_ROUTINE_VALUE, portSites: PORT_NATIVE_SITES })',
     context);
   const twice = Object.keys(flags).filter(name => name in values);
   if (twice.length) throw new Error(`Native constants declared twice: ${twice.join(', ')}`);
@@ -113,6 +118,21 @@ function nativeHeader() {
       ? `${`  SITE_${name} = ${code},`.padEnd(26)}// ${site}` : `  SITE_${name} = ${code},`),
     '};', '', "// BU_AttackTarget's tests on the admitted click (DOS_NATIVE_QUERY).",
     `enum { ${Object.entries(queries).map(([name, value]) => `QUERY_${name} = ${value}`).join(', ')} };`);
+  // The shared routines' record words, each field named at its first word, and their area.
+  const firstWords = recordWords.map(([field], word) => [field, word])
+    .filter(([field], word) => recordWords.findIndex(([other]) => other === field) === word);
+  out.push('', "// The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).",
+    `enum { ${firstWords.map(([field, word]) => `REC_${field.toUpperCase()} = ${word}`).join(', ')}, `
+      + `REC_WORDS = ${recordWords.length} };`,
+    "// The shared routines' area (DOS_NATIVE_ROUTINE_AREA, DOS_NATIVE_ROUTINE_VALUE).",
+    `#define ROUTINE_OPERAND_WORDS ${area.operandWords}`, `#define ROUTINE_TRACE_CAP ${area.traceCap}`,
+    `#define ROUTINE_VALUE (${routineValue})`,
+    '', "// The sites of the shared routines' statements (PORT_NATIVE_SITES, Calculator/port_trace.js).",
+    'enum {', ...portSites.map((site, code) => {
+      const [routine, address] = site.split('@mom131:');
+      if (!address) throw new Error(`Native site ${site} is not a MoM 1.31 site`);
+      return `  PORT_SITE_${routine}_${address} = ${code},`;
+    }), '};');
   return Buffer.from(out.join('\n') + '\n');
 }
 

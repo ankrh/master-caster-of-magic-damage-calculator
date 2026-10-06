@@ -8,7 +8,7 @@
 // The duplicated transition arithmetic deliberately measures an alternative implementation;
 // it is not a second shipping solver. Reference paths: engine.js, combat_phases.js,
 // combat_fear_and_touch.js, combat_special_attacks.js, combat_state.js, and
-// dos_attack.js:Battle_Unit_Heal. Unsupported phases fail closed.
+// native/shared_routines.c:Battle_Unit_Heal. Unsupported phases fail closed.
 const vm = require('vm');
 const {performance} = require('perf_hooks');
 
@@ -56,7 +56,7 @@ function heal(s, meta, amount) {
 
 function createStudy() {
   require('./calculator_sources').loadPresetSourcesIntoRealm();
-  const runtime = vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,dosClickContext,dosClickIsRanged,resolveCombat,dosLifeStealTransition,dosTouchParams,dosHitChance,dosBlockChance})');
+  const runtime = vm.runInThisContext('({PRESETS,presetToCardState,portPrepareCards,portResolvePrepared,dosClickContext,dosClickIsRanged,resolveCombat,mom131CellLifeStealHeal,mom131CellState,dosTouchParams,dosHitChance,dosBlockChance})');
   const cases = require('./solver_comparison_study').severeCases(runtime);
   function prepareInput(input) {
     if (!input.supported) throw new Error(JSON.stringify(input.unsupported));
@@ -137,7 +137,7 @@ function createStudy() {
       if (t.lifeStealMod != null) for (let f=0;f<figures;f++) {
         const amount = Math.max(0,randomWord()%10+1-t.lifeStealRes-t.lifeStealMod);
         const before = remaining(source,meta.baseHP);
-        const expected = auditHeals ? runtime.dosLifeStealTransition(meta.healingSource,record(source,meta.baseHP),amount) : null;
+        const expected = auditHeals ? runtime.mom131CellLifeStealHeal(runtime.mom131CellState(record(source,meta.baseHP),[0,0,0],meta.healingSource),amount).state.record : null;
         heal(source,meta,amount);
         if (auditHeals) {
           healCalls++;

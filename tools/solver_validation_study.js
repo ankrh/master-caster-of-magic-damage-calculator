@@ -87,7 +87,8 @@ function diagnostics(actual,expected,n,delta) {
     dkwRadius:Math.sqrt(Math.log(2/delta)/(2*n)),dkwPUpper:Math.min(1,2*Math.exp(-2*n*hist.maxCDF**2))};
 }
 function nativeTraceAudit(result,p) {
-  const transition=require('vm').runInThisContext('dosLifeStealTransition');
+  const {mom131CellLifeStealHeal,mom131CellState}=require('vm').runInThisContext('({mom131CellLifeStealHeal,mom131CellState})');
+  const transition=(source,record,amount)=>mom131CellLifeStealHeal(mom131CellState(record,[0,0,0],source),amount).state.record;
   const states=new Map();let heals=0,mismatches=0;
   for(const event of result.traces) {
     const key=event.sample+':'+event.side,prior=states.get(key);

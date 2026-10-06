@@ -153,8 +153,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   plan->wall=spell_area(&t->wall_of_fire,0);
   plan->fear_active=t->fear.fears;
   plan->fear=words_probability(fail_words(&t->fear.roll));
-  // The healing source is each unit's prepared record, which dosHealingSource copies, read where
-  // one of its calls drains with Life Steal.
+  // A unit one of whose calls drains with Life Steal heals its own record (Battle_Unit_Heal).
   int life_steal[2]={0,0};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)if(t->made[slot]){
     const AttackCall *c=&t->call[slot];
@@ -163,7 +162,6 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   FrontierHeal heal[2]={{0},{0}};
   for(int side=0;side<2;side++)if(life_steal[side]){
     heal[side].max_figures=unit[side]->battle.Max_Figures;
-    heal[side].base_hits=unit[side]->battle.hits-unit[side]->battle.Extra_Hits;
   }
   // A target's Invulnerability and Blur are those of the last call made against it.
   int last[2]={-1,-1};

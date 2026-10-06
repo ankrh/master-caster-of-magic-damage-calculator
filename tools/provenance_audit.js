@@ -60,7 +60,7 @@ const excludedJavaScript = new Map([
   ['Calculator/test_tree.js', 'preset browser grouping tree'],
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
   ['Calculator/engine.js', 'generic probability and damage-distribution math'],
-  ['Calculator/dos_native.js', 'native engine interface declarations, numeric transport of prepared records, and the module loader; no stat formulas'],
+  ['Calculator/dos_native.js', 'native engine interface declarations, numeric transport of prepared records, the module loader and the calls of the shared routines; no stat formulas'],
   ['Calculator/dos_engine.wasm.js', 'generated native engine module (base64)'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
   ['Calculator/steps.js', 'engine versions and their named sets'],

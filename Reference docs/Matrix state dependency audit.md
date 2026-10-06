@@ -10,9 +10,10 @@ change the 100,000-sample fallback.
 ## Native state that survives a boundary
 
 `mom131CellState` has the battle record's three damage categories, front-figure damage,
-`Cur_Figures`, `Extra_Hits`, `hits`, three signed pending damage words, and a prepared
-healing source. Keep the two sides together until the last attack call that can read
-either record. `mom131CellApplied` sums the pending words with signed-word arithmetic,
+`Cur_Figures`, `Extra_Hits`, `hits`, three signed pending damage words, and the healing
+side's `Max_Figures`. Keep the two sides together until the last attack call that can read
+either record. `mom131CellApplied` (`BU_ApplyDamage`, `native/shared_routines.c`) sums the
+pending words with signed-word arithmetic,
 checks `hits === 0` on reached positive damage, caps stored categories separately at
 200, then updates figures and front damage. `mom131FirstStrikeFigures` instead divides
 each pending kind separately by `hits`. Life Steal changes its own source record before

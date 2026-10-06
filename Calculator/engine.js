@@ -273,19 +273,16 @@ function calcResistDmgDist(numRolls, pFail) {
 
 // --- MoM 1.31: the battle record a joint cell carries ---
 //
-// A MoM 1.31 cell carries each side's battle record as the engine port holds it: the fields
-// `Battle_Unit_Heal` writes and a later read in the same click can see, which are the damage
-// kinds, the front figure's damage, the figure count, Extra_Hits and the rebuilt hits
-// (`MOM131_CELL_RECORD_FIELDS`). Beside it the cell carries `pending`, the damage the click has
-// dealt the side so far, by kind. `BU_AttackTarget` collects each call's damage in its two arrays
-// and writes none of it to a record (`combat.c`:4221-4640), so within a click the record moves
-// only through Life Steal's heal (131:0x9A196), which the port runs: `heals` is that side's
-// own-source context for native healing (`dosLifeStealTransition`, `dos_run.js`). The figures
-// and hit points a call sees are the record with the pending damage taken off: `Cur_Figures - (damage + front) /
-// hits`, the arithmetic `BU_AttackTarget` makes for a call's figures (131:0x995CA, 0x9979C) and
-// `BU_ApplyDamage` makes when the damage lands (131:0x8747E..0x87500).
-const MOM131_CELL_RECORD_FIELDS = Object.freeze(['damage', 'front_figure_damage', 'Cur_Figures',
-  'Extra_Hits', 'hits']);
+// A MoM 1.31 cell carries each side's battle record as the engine port holds it: the words the
+// shared record routines read and write (`DOS_NATIVE_RECORD_WORDS`, `dos_native.js`), which are
+// the damage kinds, the front figure's damage, the figure count, Extra_Hits and hits. Beside it
+// the cell carries `pending`, the damage the click has dealt the side so far, by kind.
+// `BU_AttackTarget` collects each call's damage in its two arrays and writes none of it to a
+// record (`combat.c`:4221-4640), so within a click the record moves only through Life Steal's
+// heal (131:0x9A196): `heals` is that side's healing context, the unit's `Max_Figures`
+// (`dosCombatUnitViews`, `dos_run.js`). The figures and hit points a call sees are the record with
+// the pending damage applied as `BU_ApplyDamage` applies it (131:0x8747E..0x87500), the
+// arithmetic `BU_AttackTarget` makes for a call's figures (131:0x995CA, 0x9979C).
 
 // The attack arrays and arithmetic locals are signed words (`combat.c`: int16_t;
 // BU_ApplyDamage 131:0x8739D..0x873A8 and BU_ProcessAttack 131:0x9A3B4..0x9A3C6).
@@ -306,7 +303,7 @@ function isMoM131CellState(state) {
   return !!(state && state.engine === 'mom131');
 }
 
-// The record's identity for native healing transitions and combat cells.
+// The record's identity for combat cells.
 function mom131RecordKey(record) {
   return [...record.damage, record.front_figure_damage, record.Cur_Figures, record.Extra_Hits,
     record.hits].join(',');
@@ -326,34 +323,13 @@ function mom131CellStateKey(state) {
   return `mom131,${mom131RecordKey(state.record)},${state.pending.join(',')}`;
 }
 
-// The record with the pending damage applied, as `BU_ApplyDamage` applies it: each kind
-// saturated at 200, and the figures and front figure from the unsaturated sum (131:0x873F8,
-// 0x8747E, 0x874D3, 0x87500).
+// The record with the pending damage applied by `BU_ApplyDamage` (native/shared_routines.c), the
+// unit active while a figure stands.
 function mom131CellApplied(state) {
-  const { record, pending } = state;
-  let total = pending.reduce((sum, kind) => mom131AttackWord(sum + kind), 0);
-  // BU_ApplyDamage returns before the category stores for a nonpositive sum or inactive unit.
-  if (total <= 0 || record.Cur_Figures <= 0) {
-    return { ...record, damage: record.damage.slice() };
-  }
-  const stored = (name, value) => portRecordFieldValue(value, DOS_LAYOUTS.BATTLE_UNIT, name,
-    `a damage cell's ${name}`);
-  const damage = record.damage.map((kind, i) => (mom131AttackWord(kind + pending[i]) > 200 ? 200
-    : stored('damage', kind + pending[i])));
-  let Cur_Figures = record.Cur_Figures;
-  let front_figure_damage = record.front_figure_damage;
-  total = mom131AttackWord(total + front_figure_damage);
-  if (total > 0) {
-    if (record.hits === 0) {
-      combatSupportGap('BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.');
-    }
-    Cur_Figures = stored('Cur_Figures', Cur_Figures
-      - Math.min(Cur_Figures, Math.trunc(total / record.hits)));
-    front_figure_damage = stored('front_figure_damage', total % record.hits);
-  }
-  if (Cur_Figures <= 0) Cur_Figures = 0;
-  return { damage, Cur_Figures, front_figure_damage, Extra_Hits: record.Extra_Hits,
-    hits: record.hits };
+  const call = dosRoutineCall('native_bu_apply_damage', [state.record.Cur_Figures > 0 ? 1 : 0],
+    state.record, state.pending);
+  dosRoutineStatus(call.result, 'BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.');
+  return call.record;
 }
 
 // The record `BU_ApplyDamage` leaves when it applies `kinds` to it at once, where the attack
@@ -389,13 +365,16 @@ function mom131CellRemainingHp(state) {
   return Math.max(0, applied.Cur_Figures * applied.hits - applied.front_figure_damage);
 }
 
-// One native heal on the evolving record. The cached transition leaves pending damage
-// untouched; the reported HP gain is measured against this cell's own pending categories.
+// One Life Steal heal of the evolving record: `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196,
+// native/shared_routines.c). The heal leaves pending damage untouched; the reported HP gain is
+// measured against this cell's own pending categories.
 function mom131CellLifeStealHeal(state, amount) {
   const source = state.heals;
-  if (!source) throw new Error('mom131CellLifeStealHeal: the side has no native healing source.');
-  const record = dosLifeStealTransition(source, state.record, amount);
-  const healed = mom131CellState(record, state.pending, source);
+  if (!source) throw new Error('mom131CellLifeStealHeal: the side has no healing context.');
+  const call = dosRoutineCall('native_battle_unit_heal', [source.Max_Figures, amount, 1],
+    state.record);
+  dosRoutineStatus(call.result, 'Battle_Unit_Heal (MoM 1.31 0x7FE11) restores a figure of no hits.');
+  const healed = mom131CellState(call.record, state.pending, source);
   const healedDamage = mom131CellRemainingHp(healed) - mom131CellRemainingHp(state);
   return { state: healed, healedDamage };
 }
@@ -410,8 +389,7 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, initial) {
     cache = new Map();
     LIFE_STEAL_KERNELS.set(initial.heals, cache);
   }
-  // Pending damage changes the displayed HP gain even though native healing leaves it
-  // untouched. Source identity supplies all the fixed fields the native rebuild reads.
+  // Pending damage changes the displayed HP gain even though the heal leaves it untouched.
   const cacheKey = `${numFigs}|${defRes}|${modifier}|${mom131CellStateKey(initial)}`;
   if (cache && cache.has(cacheKey)) return cache.get(cacheKey);
   let paths = new Map();

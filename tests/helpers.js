@@ -67,17 +67,18 @@ async function installVersionScope(page) {
 }
 
 // Budget for the readiness wait, deliberately short of the 30 s test timeout so the
-// diagnosis below has room to run and be reported. `page.goto` resolves on `load` and every
-// calculator source is a classic blocking script, so a healthy load satisfies the predicate
-// the moment `goto` returns: measured worst case is ~350 ms, and ~2 s with six cores busy.
+// diagnosis below has room to run and be reported. `page.goto` resolves on `load`; the page is
+// ready once it has compiled and instantiated the engine module and applied its state
+// (`window.calculatorReady`, `ui.js`).
 const PAGE_READY_TIMEOUT_MS = 15_000;
 
-// Answer "why is window.collectState missing?" before the failure is reported. Left as a
+// Answer "why is the page not ready?" before the failure is reported. Left as a
 // bare timeout the symptom is undiagnosable after the fact — F155 spent a full round on one
 // occurrence and could not name the cause, because Playwright cleans error-context.md on the
 // next invocation and the dev server's log cannot show a request it never accepted. The
-// predicate can only be false if a script did not execute, so what is worth knowing is which
-// fetch failed, what the page reported, and whether the renderer is answering at all.
+// predicate stays false if a script did not execute or the engine module did not load, so what
+// is worth knowing is which fetch failed, what the page reported, and whether the renderer is
+// answering at all.
 async function pageLoadDiagnosis(page, { errors, failedRequests, responseCount }) {
   const limited = (promise, label) => Promise.race([
     promise.catch(err => `unavailable (${String(err).split('\n')[0]})`),
@@ -86,6 +87,7 @@ async function pageLoadDiagnosis(page, { errors, failedRequests, responseCount }
   const state = await limited(page.evaluate(() => ({
     readyState: document.readyState,
     collectState: typeof window.collectState,
+    calculatorReady: window.calculatorReady,
     href: location.href,
     scripts: document.scripts.length,
   })), 'page.evaluate');
@@ -133,11 +135,11 @@ async function openCalculator(page, path = '/') {
   await page.goto(path);
   try {
     await page.waitForFunction(
-      () => typeof window.collectState === 'function', undefined,
+      () => window.calculatorReady === true, undefined,
       { timeout: PAGE_READY_TIMEOUT_MS });
   } catch (err) {
     throw new Error(
-      `openCalculator: window.collectState never appeared within ${PAGE_READY_TIMEOUT_MS} ms.\n`
+      `openCalculator: the page was not ready within ${PAGE_READY_TIMEOUT_MS} ms.\n`
       + await pageLoadDiagnosis(page, { errors, failedRequests, responseCount }));
   }
   expect(gameVersions(), 'the loaded page stays within the selected UI version scope')

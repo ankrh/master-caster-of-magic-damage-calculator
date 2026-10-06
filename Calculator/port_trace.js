@@ -57,11 +57,25 @@ function portDryRun(fn) {
   }
 }
 
+// The sites of the statements the native module executes for the ported routines that declare
+// them, in declaration order: a site's index is its code in the module (PORT_SITE_*,
+// native/dos_native.h, which tools/build_native.js generates from this list), by which the
+// module's trace names it (dosRoutineReplay, `dos_native.js`).
+const PORT_NATIVE_SITES = [];
+
 // A ported routine: `fn` under the routine's engine name, which it pushes on the routine stack
-// for the duration of the call.
-function portRoutine(name, fn) {
+// for the duration of the call. A routine whose statements the native module executes declares
+// their sites as `nativeSites`.
+function portRoutine(name, fn, nativeSites) {
   if (typeof name !== 'string' || !name || typeof fn !== 'function') {
     throw new Error(`portRoutine: expected a routine name and a function, got ${String(name)}.`);
+  }
+  for (const site of nativeSites || []) {
+    if (typeof site !== 'string' || !site.startsWith(`${name}@`) || PORT_NATIVE_SITES.includes(site)) {
+      throw new Error(`portRoutine: ${name} declares the native site ${JSON.stringify(site)}, `
+        + 'which is not one of its own or is declared twice.');
+    }
+    PORT_NATIVE_SITES.push(site);
   }
   const routine = function (...args) {
     PORT_TRACE.stack.push(name);

@@ -1,7 +1,8 @@
 // The MoM 1.31 native engine module's interface and its loader. tools/build_native.js generates the
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
-// its statuses, the engine constants and flag words its C reads, and the admission's codes. The
-// rest of the file packs the input, reads the cell result and loads the module.
+// its statuses, the engine constants and flag words its C reads, the admission's codes, and the
+// shared routines' record words and area. The rest of the file packs the input, reads the cell
+// result, loads the module and calls the shared routines.
 'use strict';
 
 // --- The native statuses ---
@@ -65,7 +66,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   MOM_WALL_OF_FIRE_STRENGTH,
   SPELL_FIREBALL_STRENGTH: DOS_SPELL_DATA_131[SPELL_FIREBALL].strength,
   SPELL_FIREBALL_MAGIC_REALM: DOS_SPELL_DATA_131[SPELL_FIREBALL].magic_realm,
-  DMG_REGULAR, DMG_UNDEATH, DMG_IRREVERSIBLE, BU_DAMAGE_CEILING,
+  DMG_REGULAR, DMG_UNDEATH, DMG_IRREVERSIBLE, BU_DAMAGE_CEILING, TEMP_HITS_DISABLED, ST_TRUE,
   CHECK_RANGED_VISIBLE, CHECK_RANGED_INVISIBLE, CHECK_RANGED_DARKNESS,
   CMB_GRID_WALL_CELL, CMB_GRID_BACKGROUND,
   COMBAT_GRID_WIDTH, COMBAT_GRID_ROWS, CITY_WALL_BOX_CGX_FIRST, CITY_WALL_BOX_CGX_LAST,
@@ -122,6 +123,21 @@ const DOS_NATIVE_SITES = Object.freeze([
 const DOS_NATIVE_SITE = Object.freeze(Object.fromEntries(
   DOS_NATIVE_SITES.map(([name], code) => [name, code])));
 const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
+
+// --- The shared routines' exchange ---
+//
+// The engine routines unit preparation shares with the click execute in the module
+// (native/shared_routines.c), and their ports call it (dosRoutineCall). A record routine reads
+// and writes the battle record words DOS_NATIVE_RECORD_WORDS lists, in the order the module's
+// records carry them: word i is field i here, at its index into an array field. The routine area
+// holds those words, an operand of DOS_NATIVE_ROUTINE_AREA.operandWords words, and the routine's
+// trace of up to traceCap entries, each its record word or DOS_NATIVE_ROUTINE_VALUE for its
+// local, the value and the site code (PORT_NATIVE_SITES, Calculator/port_trace.js).
+// tools/build_native.js declares the words to C as REC_<FIELD>, and the area's sizes as macros.
+const DOS_NATIVE_RECORD_WORDS = Object.freeze([['damage', 0], ['damage', 1], ['damage', 2],
+  ['front_figure_damage'], ['Cur_Figures'], ['Extra_Hits'], ['hits']].map(Object.freeze));
+const DOS_NATIVE_ROUTINE_AREA = Object.freeze({ operandWords: 16, traceCap: 256 });
+const DOS_NATIVE_ROUTINE_VALUE = -1;
 
 // --- The native input ---
 //
@@ -216,13 +232,10 @@ const DOS_NATIVE_UNIT = dosNativeLayout({ name: 'NativeUnit', members: [
     '_combat_defender_player', 'g_C436', 'g_C51C']),
   dosNativeRecord('combat_enchantments', 'g.combat_enchantments', 'combat_enchantments', ['CE']),
   dosNativeField('special_type_word', 'uint16', { path: 'g.special_type_word' }),
-  // Combat_Effective_Resistance's hero test (131:0x9905C..0x990A4).
+  // Combat_Effective_Resistance's hero test (dosHeroCharmed, Calculator/dos_attack.js).
   dosNativeField('hero_charmed', 'uint8', { path: 'the hero record of g._UNITS[battle.unit_idx]',
-    encode: 'flag', read: prepared => {
-      const unit = prepared.g._UNITS[prepared.battle.unit_idx];
-      return unit.Hero_Slot > HERO_SLOT_NONE
-        && !!(dosHeroRecord(prepared.g, unit.owner_idx, unit.type).abilities & HA_CHARMED);
-    } }),
+    encode: 'flag',
+    read: prepared => dosHeroCharmed(prepared.g, prepared.g._UNITS[prepared.battle.unit_idx]) }),
 ] });
 
 const DOS_NATIVE_CONTEXT = dosNativeLayout({ name: 'NativeContext', members: [
@@ -476,7 +489,146 @@ function dosEngineModuleNow() {
 
 // The exports of a new instance of the compiled module `module`. The deadline clock is the
 // realm's: the solver polls it only when `native_plan_solve` is given a deadline.
+function dosEngineImports() {
+  return { env: { frontier_clock_now: () => performance.now() } };
+}
 function dosEngineInstance(module) {
-  return new WebAssembly.Instance(module,
-    { env: { frontier_clock_now: () => performance.now() } }).exports;
+  return new WebAssembly.Instance(module, dosEngineImports()).exports;
+}
+
+// This realm's instance, whose exports the shared routines' ports call (dosEngineRoutines). The
+// page loads it at startup, before it prepares a unit (dosEngineLoad); a matrix worker adopts an
+// instance of the compiled module the page hands it (dosEngineAdopt); any other realm compiles and
+// instantiates the module synchronously the first time a routine is called.
+let dosEngineRealm = null;
+let dosEngineLoading = null;
+function dosEngineLoad() {
+  if (!dosEngineLoading) {
+    dosEngineLoading = dosEngineModule()
+      .then(module => WebAssembly.instantiate(module, dosEngineImports()))
+      .then(instance => { if (!dosEngineRealm) dosEngineRealm = instance.exports; });
+  }
+  return dosEngineLoading;
+}
+function dosEngineAdopt(module) {
+  if (!dosEngineRealm) dosEngineRealm = dosEngineInstance(module);
+  return dosEngineRealm;
+}
+function dosEngineRoutines() {
+  if (dosEngineRealm) return dosEngineRealm;
+  if (dosEngineLoading) {
+    throw new Error('The engine module is still loading (dosEngineLoad): no unit is prepared '
+      + 'before it is ready.');
+  }
+  return dosEngineAdopt(dosEngineModuleNow());
+}
+
+// --- The shared routines' calls ---
+
+// The routine area of `wasm`, as int32 words; the view is remade when the module's memory grows.
+let dosRoutineAreaView = null;
+function dosRoutineArea(wasm) {
+  if (dosRoutineAreaView && dosRoutineAreaView.wasm === wasm
+      && dosRoutineAreaView.words.buffer === wasm.memory.buffer) return dosRoutineAreaView.words;
+  const { operandWords, traceCap } = DOS_NATIVE_ROUTINE_AREA;
+  const size = 4 * (DOS_NATIVE_RECORD_WORDS.length + operandWords + 1 + 3 * traceCap);
+  if (wasm.native_routine_area_size() !== size) {
+    throw new Error('The native routine area differs from its JavaScript layout');
+  }
+  dosRoutineAreaView = { wasm, words: new Int32Array(wasm.memory.buffer,
+    wasm.native_routine_area(), size / 4) };
+  return dosRoutineAreaView.words;
+}
+
+// A word the module takes: a signed 32-bit integer, or with `bits` any 32-bit pattern (an
+// enchantment set); anything else halts.
+function dosRoutineWord(value, what, bits = false) {
+  if (!Number.isInteger(value) || value < -0x80000000 || value > (bits ? 0xffffffff : 0x7fffffff)) {
+    throw new Error(`Native routine: ${what} is ${JSON.stringify(value)}, not a 32-bit integer.`);
+  }
+  return value;
+}
+
+// Calls this realm's export `name` with `args`, on the battle record `record`'s words and the
+// `operand` words where given, and returns its result, the record it leaves (with
+// DOS_NATIVE_RECORD_WORDS' fields, or null) and its trace.
+function dosRoutineCall(name, args, record = null, operand = null) {
+  const wasm = dosEngineRoutines();
+  let area = dosRoutineArea(wasm);
+  const recordWords = DOS_NATIVE_RECORD_WORDS.length;
+  if (record) {
+    DOS_NATIVE_RECORD_WORDS.forEach(([field, index], word) => {
+      area[word] = dosRoutineWord(index === undefined ? record[field] : record[field][index],
+        `the record's ${field}`);
+    });
+  }
+  if (operand) {
+    if (operand.length > DOS_NATIVE_ROUTINE_AREA.operandWords) {
+      throw new Error(`Native routine: ${name}'s operand is ${operand.length} words.`);
+    }
+    for (let i = 0; i < operand.length; i++) {
+      area[recordWords + i] = dosRoutineWord(operand[i], `${name}'s operand word ${i}`);
+    }
+  }
+  const result = wasm[name](...args.map((arg, i) =>
+    dosRoutineWord(arg, `${name}'s argument ${i}`, true)));
+  area = dosRoutineArea(wasm);
+  const at = recordWords + DOS_NATIVE_ROUTINE_AREA.operandWords;
+  const entries = [];
+  for (let k = 0; k < Math.min(area[at], DOS_NATIVE_ROUTINE_AREA.traceCap); k++) {
+    const entry = at + 1 + 3 * k;
+    entries.push({ word: area[entry], value: area[entry + 1], site: area[entry + 2] });
+  }
+  let left = null;
+  if (record) {
+    left = {};
+    DOS_NATIVE_RECORD_WORDS.forEach(([field, index], word) => {
+      if (index === undefined) left[field] = area[word];
+      else (left[field] = left[field] || [])[index] = area[word];
+    });
+  }
+  return { result, record: left, entries };
+}
+
+// A record routine's status: SOLVE_NATIVE_GAP is the support gap `gap` names, and any other
+// status but OK halts.
+function dosRoutineStatus(status, gap) {
+  const SOLVE = DOS_NATIVE_STATUS.solve;
+  if (status === SOLVE.OK) return;
+  if (status === SOLVE.NATIVE_GAP) combatSupportGap(gap);
+  const name = Object.keys(SOLVE).find(key => SOLVE[key] === status);
+  throw new Error(`Native routine: status ${name || status}.`);
+}
+
+// Replays a routine's trace in its port: each store into the engine record `bu` through `put`,
+// and each value of its local through `portValue` as `quantity`, at the site the module names.
+// Returns the call's result, which is the local's last value where it has one; the record ends
+// as the module left it.
+function dosRoutineReplay(call, bu, quantity) {
+  let value;
+  for (const entry of call.entries) {
+    const site = PORT_NATIVE_SITES[entry.site];
+    if (!site) throw new Error(`Native routine: site code ${entry.site} is not declared.`);
+    if (entry.word === DOS_NATIVE_ROUTINE_VALUE) {
+      value = portValue(quantity, entry.value, site);
+      continue;
+    }
+    const [field, index] = DOS_NATIVE_RECORD_WORDS[entry.word] || [];
+    if (!field || !bu) throw new Error(`Native routine: record word ${entry.word} has no field.`);
+    put(bu, field, entry.value, site, index);
+  }
+  if (value !== undefined && value !== call.result) {
+    throw new Error(`Native routine: its local ends on ${value}, and it returns ${call.result}.`);
+  }
+  if (bu) {
+    for (const [field, index] of DOS_NATIVE_RECORD_WORDS) {
+      const held = index === undefined ? bu[field] : bu[field][index];
+      const left = index === undefined ? call.record[field] : call.record[field][index];
+      if (held !== left) {
+        throw new Error(`Native routine: the record's ${field} holds ${held}, and the module `
+          + `left ${left}.`);
+      }
+    }
+  }
+  return call.result;
 }

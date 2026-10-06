@@ -151,31 +151,18 @@ function runResolutionStepChecks(ctx) {
   const healSnapshot = JSON.stringify(healPrepared);
   const healViews = ctx.dosCombatUnitViews(healMatch);
   const healSource = healViews.a.dos.healingSource;
-  const rematch = ctx.dosMatchPreparedUnits(healPrepared.a, healPrepared.b);
-  assert(healSource === ctx.dosCombatUnitViews(rematch).a.dos.healingSource,
-    'matchups share the immutable own-source healing descriptor');
-  assert(!('next' in healSource) && !('battlefield' in healSource) && !('log' in healSource),
-    'the transported healing source contains no transition table, battlefield or trace log');
+  assertEqual(JSON.stringify(healSource), JSON.stringify({ Max_Figures: 1 }),
+    'the healing side carries the heal\'s one input the cell record lacks, its figure count');
+  assert(healViews.b.dos.healingSource === null, 'a side that does not heal carries no healing context');
   const initialRecord = healViews.a.dos.record;
   const cleanHeal = ctx.mom131CellLifeStealHeal(ctx.mom131CellState(initialRecord, [0, 0, 0], healSource), 2);
   const pendingHeal = ctx.mom131CellLifeStealHeal(ctx.mom131CellState(initialRecord, [5, 0, 0], healSource), 2);
-  assert(cleanHeal.state.record === pendingHeal.state.record,
-    'the same native transition is reused across pending-damage states');
+  assertEqual(JSON.stringify(cleanHeal.state.record), JSON.stringify(pendingHeal.state.record),
+    'the heal reads the record, not the pending damage');
   assert(cleanHeal.healedDamage !== pendingHeal.healedDamage,
-    'reported healing gain is computed from each cell pending damage after transition reuse');
-  const clonedSource = structuredClone(healSource);
-  assertEqual(JSON.stringify(ctx.dosLifeStealTransition(clonedSource, initialRecord, 2)),
-    JSON.stringify(cleanHeal.state.record), 'structured cloning preserves the native healing context');
+    'reported healing gain is computed from each cell pending damage');
   assertEqual(JSON.stringify(healPrepared), healSnapshot,
     'native healing and descriptor publication do not mutate either prepared unit');
-  const heroCard = rosterState('Dwarf', 'a');
-  const heroContext = ctx.dosCreatePreparationContext(heroCard, target, portGlobals131());
-  const heroPrepared = ctx.dosPrepareUnit(heroCard, 'a', heroContext);
-  assert(heroPrepared.supported, 'the fixed-talent hero prepares for healing serialization');
-  const heroHealing = ctx.dosCreateHealingSource(heroPrepared.g, heroPrepared.battle);
-  assertEqual(JSON.stringify(ctx.dosLifeStealTransition(structuredClone(heroHealing), heroPrepared.record, 2)),
-    JSON.stringify(ctx.dosLifeStealTransition(heroHealing, heroPrepared.record, 2)),
-    'structured cloning restores hero template and owned-slot layouts for native healing');
 
   const ranged = (aFields, bFields) => portClick131(ctx,
     { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, ...aFields }, { hp: 4, ...bFields },

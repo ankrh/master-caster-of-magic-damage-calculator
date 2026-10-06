@@ -368,11 +368,13 @@ function matrixWorker() {
 }
 
 // Sends `message` to `worker` and resolves with its reply. The request waits in `run.pending`
-// until it is answered: cancelling the run rejects it, and settling the run drops it.
+// until it is answered: cancelling the run rejects it, and settling the run drops it. A request
+// of a run already cancelled is rejected at once.
 function matrixWorkerRequest(worker, message, run) {
   const id = ++matrixWorkerRequestId;
   const expected = MATRIX_WORKER_REPLIES[message.type];
   if (!expected) throw new Error(`Matrix worker request has an unknown type ${message.type}`);
+  if (run.cancelled) return Promise.reject(run.cancelError);
   return new Promise((resolve, reject) => {
     const request = {
       message,
@@ -399,7 +401,7 @@ function matrixWorkerRequest(worker, message, run) {
   });
 }
 
-async function matrixPrepareRows(groups, context, workers, run) {
+async function matrixPrepareRows(groups, context, workers, run, engine) {
   const distinct = new Map();
   const jobs = [];
   for (const [side, rows] of groups) for (const row of rows) {
@@ -414,7 +416,7 @@ async function matrixPrepareRows(groups, context, workers, run) {
     Math.floor(index * jobs.length / workers.length),
     Math.floor((index + 1) * jobs.length / workers.length)));
   const replies = await Promise.all(workers.map((worker, index) =>
-    matrixWorkerRequest(worker, {type:'prepare', context, items:portions[index]}, run)));
+    matrixWorkerRequest(worker, {type:'prepare', context, items:portions[index], engine}, run)));
   if (run.cancelled) throw run.cancelError;
   const prepared = replies.flatMap(reply => dosRestorePreparedTransport(reply.prepared)
     .map(value => value.supported ? dosFreezePrepared({...value, context}) : value));
@@ -528,11 +530,11 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const candidateAttackers = [...predefinedMatrixUnitRows('a', attackerEnchantments), selectedAttacker];
   const workers = matrixWorkers(matrixWorkerCount(candidateAttackers.length * defenders.length));
   // The engine module the page compiled at startup (dosEngineModule), which each worker
-  // instantiates.
+  // instantiates for its preparation and its cells.
   let engine = null;
   try {
-    await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run);
-    if (version === 'mom_1.31') engine = await dosEngineModule();
+    engine = await dosEngineModule();
+    await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run, engine);
   } catch (error) {
     run.release();
     if (matrixActiveRun === run) {

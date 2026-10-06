@@ -80,7 +80,8 @@ function dosClickImageEffect(g, unit, other) {
   const seenByIllusions = !sameSide && other.status === bus_Active
     && !!(other.Attribs_1 & USA_IMMUNITY_ILLUSION);
   const seenByProximity = !sameSide && other.status === bus_Active
-    && Math.max(Math.abs(unit.cgx - other.cgx), Math.abs(unit.cgy - other.cgy)) < F509_SEEN_RANGE;
+    && dosEngineRoutines().native_range_to_battle_unit(unit.cgx, unit.cgy, other.cgx, other.cgy)
+      < F509_SEEN_RANGE;
   return seenByIllusions || unit.controller_idx === g.DGROUP.g_C436 || seenByProximity
     ? F509_IE_INVISIBLE_SEEN : F509_IE_INVISIBLE_HIDDEN;
 }
@@ -540,164 +541,21 @@ function dosBattleDamage(bu) {
   return total;
 }
 
-// --- Life Steal's heal, through the port ---
+// --- The record combat resolution carries ---
 //
 // `BU_ProcessAttack` heals its attacker by each Life Steal roll's margin when `SpFx` is set:
-// `Battle_Unit_Heal(attacker, i, 1)` (`combat.c`:5236, 131:0x9A196). The heal rewrites the
-// record's damage kinds, front-figure damage, figure count and Extra_Hits, and rebuilds it with
-// `BU_Construct` and `BU_Apply_Battlefield_Effects` (131:0x7FEF7, 0x7FF10), so a later read of
-// the record in the same click sees the heal. Combat resolution carries each side's record per
-// joint cell (`mom131CellState`, `engine.js`). A serializable own-unit context lets resolution
-// run the native heal when a transition is reached, including inside a matrix worker.
-//
-// Each heal runs on a copy of the click's record in the side's slot, so the click's own records
-// are left as they stand. The rebuild reproduces every other field of the record, because the
-// preparation passes made the same rebuild before the click; that is checked, not assumed, since
-// the attack calls are published once, from the click's records. The one other field it moves is
-// `Gold_Hits`, the display accumulator `BU_Recompute_Hit_Points` adds Extra_Hits into
-// (131:0x8EAA1), which no attack reads.
-const DOS_HEAL_UNREAD_FIELDS = Object.freeze(['Gold_Hits']);
-
-function dosHealRecordOf(bu) {
+// `Battle_Unit_Heal(attacker, i, 1)` (`combat.c`:5236, 131:0x9A196), whose stores and rebuild
+// move only the record words the shared routines exchange (`Battle_Unit_Heal`,
+// native/shared_routines.c). Combat resolution carries those words per joint cell
+// (`mom131CellState`, `engine.js`) and heals them there, so a later read of the record in the same
+// click sees the heal, and the click's own records are left as they stand.
+function dosCellRecordOf(bu) {
   const record = {};
-  for (const field of MOM131_CELL_RECORD_FIELDS) {
-    record[field] = Array.isArray(bu[field]) ? bu[field].slice() : bu[field];
+  for (const [field, index] of DOS_NATIVE_RECORD_WORDS) {
+    if (index === undefined) record[field] = bu[field];
+    else (record[field] = record[field] || [])[index] = bu[field][index];
   }
   return record;
-}
-
-function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
-  const template = dosNewRecord('BATTLE_UNIT');
-  const scratch = { ...template };
-  const fields = { ...template.__layout.fields };
-  // The heal's byte writes to unread fields have established bits, but no signed numeric
-  // meaning is chosen for them. Keep those bits through the recorder on this scratch record;
-  // dosHealRecordOf retains none of these fields in a combat cell.
-  for (const name of DOS_HEAL_UNREAD_FIELDS) {
-    if (fields[name].sign === null) fields[name] = { ...fields[name], sign: 'bits' };
-  }
-  Object.defineProperty(scratch, '__layout', {
-    value: { ...template.__layout, fields }, enumerable: false });
-  for (const field of Object.values(scratch.__layout.fields)) {
-    const source = field.name in from ? from : clickRecord;
-    const value = source[field.name];
-    if (field.count) {
-      value.forEach((entry, i) => putStated(scratch, field.name, entry, 'a joint cell\'s record', i));
-    } else {
-      putStated(scratch, field.name, value, 'a joint cell\'s record');
-    }
-  }
-  const slot = g.BATTLE_UNIT[idx];
-  g.BATTLE_UNIT[idx] = scratch;
-  try {
-    Battle_Unit_Heal(g, idx, amount, 1);                           // 131:0x9A196
-  } finally {
-    g.BATTLE_UNIT[idx] = slot;
-  }
-  for (const field of Object.keys(scratch)) {
-    if (MOM131_CELL_RECORD_FIELDS.includes(field) || DOS_HEAL_UNREAD_FIELDS.includes(field)) {
-      continue;
-    }
-    if (JSON.stringify(scratch[field]) !== JSON.stringify(clickRecord[field])) {
-      throw new Error(`dosRunLifeStealHeal: the heal's rebuild moved ${field} from `
-        + `${JSON.stringify(clickRecord[field])} to ${JSON.stringify(scratch[field])}, and the `
-        + 'attack calls were published from the click\'s record.');
-    }
-  }
-  return dosHealRecordOf(scratch);
-}
-
-// Only the state read by Battle_Unit_Heal and its constructor/battlefield-effect callees.
-// This plain descriptor survives structured cloning; mutable scratch frames and transitions
-// stay in runtime-local weak caches. No opponent, geometry, trace log or drain bound is stored.
-const DOS_HEALING_SOURCES = new WeakMap();
-const DOS_HEALING_TRANSITIONS = new WeakMap();
-
-function dosCreateHealingSource(g, battle, row = dosUnitTypeFor(g, battle.unit_idx)) {
-  const unit = g._UNITS[battle.unit_idx];
-  const select = (value, names) => Object.fromEntries(names.map(name => [name, value[name]]));
-  const players = {};
-  for (const owner of new Set([PLAYER0_CHAOS_SURGE_PLAYER, unit.owner_idx, battle.controller_idx])) {
-    players[owner] = { famous: g.players[owner].famous,
-      Globals: select(g.players[owner].Globals,
-        [OE_CHAOS_SURGE, OE_HOLY_ARMS, OE_CHARM_OF_LIFE, OE_CRUSADE]) };
-  }
-  const hero = unit.Hero_Slot > HERO_SLOT_NONE ? {
-    template: select(dosHeroRecord(g, unit.owner_idx, unit.type), ['abilities', 'CastingSkill']),
-    slot: { Items: dosHeroSlot(g, unit).Items.slice() },
-  } : null;
-  const bonuses = {};
-  for (const name of ['holy_bonus', 'resistance_to_all', 'leadership_bonus']) {
-    bonuses[name] = { value: { [battle.controller_idx]: g[name].value[battle.controller_idx] } };
-  }
-  return dosFreezePrepared(dosCopyPreparedValue({
-    build: g.build,
-    unit: select(unit, ['type', 'owner_idx', 'Hero_Slot', 'Level', 'enchantments', 'mutations']),
-    row,
-    battle: { ...battle, unit_idx: 0 }, players, hero, bonuses,
-    DGROUP: select(g.DGROUP,
-      ['num_players', '_combat_node_type', '_combat_attacker_player', '_combat_defender_player']),
-    combat_enchantments: { CE: g.combat_enchantments.CE },
-  }));
-}
-
-function dosHealingSource(run, side) {
-  const prepared = run.preparedUnits[side];
-  const battle = prepared.battle;
-  const identity = prepared;
-  if (!DOS_HEALING_SOURCES.has(identity)) {
-    DOS_HEALING_SOURCES.set(identity, dosCreateHealingSource(prepared.g, battle, prepared.row));
-  }
-  return DOS_HEALING_SOURCES.get(identity);
-}
-
-function dosHealingFrame(source) {
-  const g = { build: source.build, DGROUP: source.DGROUP,
-    _UNITS: [source.unit], unit_types: { [source.unit.type]: source.row },
-    BATTLE_UNIT: [source.battle], players: {}, _HEROES2: {},
-    combat_enchantments: source.combat_enchantments, ...source.bonuses };
-  for (const [owner, player] of Object.entries(source.players)) {
-    g.players[owner] = { ...player, Heroes: {} };
-  }
-  if (source.hero) {
-    // Structured cloning omits the non-enumerable native layouts. Restore only the records
-    // whose accessors require them; all other context fields are read without mutation.
-    const hero = Object.assign(dosNewRecord('s_HERO'), source.hero.template);
-    const slot = Object.assign(dosNewRecord('hero_slots'), source.hero.slot);
-    g._HEROES2[source.unit.owner_idx] = { [source.unit.type]: hero };
-    g.players[source.unit.owner_idx].Heroes[source.unit.Hero_Slot] = slot;
-  }
-  return g;
-}
-
-// Pending attack damage does not enter the native heal. It is applied separately when
-// resolution measures the change in remaining HP. An immediate wall burn is already in from.
-function dosLifeStealTransition(source, from, amount) {
-  if (!Number.isSafeInteger(amount) || amount < 0) {
-    throw new Error(`dosLifeStealTransition: invalid heal amount ${amount}.`);
-  }
-  let cache = DOS_HEALING_TRANSITIONS.get(source);
-  if (!cache) {
-    cache = { g: dosHealingFrame(source), next: new Map() };
-    DOS_HEALING_TRANSITIONS.set(source, cache);
-  }
-  const key = mom131RecordKey(from);
-  let next = cache.next.get(key);
-  if (!next) { next = new Map(); cache.next.set(key, next); }
-  if (next.has(amount)) return next.get(amount);
-  let after;
-  try {
-    after = dosRunLifeStealHeal(cache.g, 0, source.battle, from, amount);
-  } catch (error) {
-    if (!/^put: /.test(error.message)) throw error;
-    combatSupportGap(`Life Steal: a heal of ${amount} from the record ${key} halts the port: ${error.message}`);
-  }
-  if (amount === 0 && mom131RecordKey(after) !== key) {
-    throw new Error(`dosLifeStealTransition: a heal of 0 changes the record ${key}.`);
-  }
-  dosFreezePrepared(after);
-  next.set(amount, after);
-  return after;
 }
 
 // Why `Check_Attack_Ranged` (131:0x876C0) does not report the defender visible.
@@ -904,7 +762,7 @@ function dosAttackParameters(run) {
 }
 
 // Both published views reuse the matchup's attack parameters and each preparation's stat
-// chains. The preparedUnits retain each side's private native context for healing rebuilds.
+// chains.
 function dosCombatUnitViews(run) {
   const { g, click, parameters } = run;
   const view = side => {
@@ -937,11 +795,12 @@ function dosCombatUnitViews(run) {
       // the tests `BU_AttackTarget` itself makes on the records (`combat.c`:4221).
       dos: {
         ...parameters[side],
-        // The record combat resolution carries per joint cell, and the port's heals of it.
-        record: dosHealRecordOf(bu),
+        // The record combat resolution carries per joint cell, and, where one of the side's
+        // calls heals it, the heal's one other input, the unit's figure count.
+        record: dosCellRecordOf(bu),
         healingSource: Object.values(parameters[side].calls).some(call => call && call.riders
           && call.riders.some(rider => rider.key === 'lifeSteal' && rider.heals))
-          ? dosHealingSource(run, side) : null,
+          ? Object.freeze({ Max_Figures: bu.Max_Figures }) : null,
       },
       modifierTraces: run.preparedUnits[side].modifierTraces,
     };
@@ -998,7 +857,7 @@ function dosPrepareUnit(state, side, context, options = {}) {
     run.traced = !!options.trace;
     return dosFreezePrepared({ supported: true, side, context, g, battle, unit,
       row, entry: g.preparationEntry, requests: run.requests, log: run.log, traced: run.traced,
-      modifierTraces: dosStatChains(run, battle, row), record: dosHealRecordOf(battle) });
+      modifierTraces: dosStatChains(run, battle, row), record: dosCellRecordOf(battle) });
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false, unsupported: [error.message] };

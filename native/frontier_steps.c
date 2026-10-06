@@ -345,7 +345,7 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
     path->raw=0;path->probability=1;
     *count=1;return SOLVE_OK;
   }
-  if(figures<0||heal->max_figures<=0||heal->base_hits<0)return SOLVE_INVALID_DESCRIPTOR;
+  if(figures<0||heal->max_figures<=0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=buffer_fit(scratch.heal[0],1)))return status;
   int32_t paths=1,bank=0;
   for(int i=0;i<10;i++)scratch.heal[0].at[0].state[i]=initial[i];
@@ -357,7 +357,8 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
       int64_t raw=face-heal->eff_res;if(raw<0)raw=0;
       int64_t state[10];
       for(int i=0;i<10;i++)state[i]=prior->state[i];
-      if((status=record_heal(state,raw,heal->max_figures,heal->base_hits)))return status;
+      // Life Steal's Battle_Unit_Heal(attacker, i, 1) (131:0x9A196).
+      if((status=Battle_Unit_Heal(state,heal->max_figures,raw,1,0)))return status;
       // The face's words of MOM131_RANDOM_WORDS: one more for the faces up to the remainder.
       double p=prior->probability*(face<=MOM131_RANDOM_WORDS%D10_SIDES
         ?(double)(MOM131_RANDOM_WORDS/D10_SIDES+1):(double)(MOM131_RANDOM_WORDS/D10_SIDES))

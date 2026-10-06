@@ -710,7 +710,7 @@ async function main() {
     await page.route('**://plausible.io/**', route =>
       route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
     await page.goto(`${BASE_URL}/index.html`);
-    await page.waitForFunction(() => typeof window.collectState === 'function');
+    await page.waitForFunction(() => window.calculatorReady === true);
     const total = await page.evaluate(installSweep);
 
     // Pass 1 — the suite's own numbers, measured the way runTests measures them.

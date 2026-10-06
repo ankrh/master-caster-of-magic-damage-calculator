@@ -74,27 +74,11 @@ static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int i
     defense=MOM_WEAPON_IMMUNITY_FLOOR;
   return special==DEF_SPECIAL_FULL?MOM_DEFENSE_SPECIAL_VALUE:defense;
 }
-// Combat_Effective_Resistance (combat.c:2585; 131:0x9903C..0x99146).
-static int Combat_Effective_Resistance(const NativeUnit *target,int realm){
-  uint32_t ench=merged_enchantments(target);
-  int attribs=target->battle.Attribs_1;
-  int resistance=target->battle.resist;
-  if(target->hero_charmed)resistance+=30;
-  if((attribs&USA_IMMUNITY_MAGIC)&&realm>=sbr_Nature)resistance+=30;
-  if((ench&UE_RIGHTEOUSNESS)&&(realm==sbr_Chaos||realm==sbr_Death))resistance+=30;
-  if(realm==sbr_Chaos||realm==sbr_Nature){
-    if(ench&UE_ELEMENTAL_ARMOR)resistance+=10;
-    else if(ench&UE_RESIST_ELEMENTS)resistance+=3;
-  }
-  if((ench&UE_BLESS)&&(realm==sbr_Chaos||realm==sbr_Death))resistance+=3;
-  if((ench&UE_RESIST_MAGIC)&&realm>=sbr_Nature)resistance+=5;
-  return resistance;
-}
-
 // One resistance roll a call reaches: its save modifier and the target's effective resistance.
 typedef struct { int32_t reached,save_modifier,resistance; } ResistanceRoll;
 static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int realm){
-  return (ResistanceRoll){1,modifier,Combat_Effective_Resistance(target,realm)};
+  return (ResistanceRoll){1,modifier,Combat_Effective_Resistance(target->battle.resist,
+    target->battle.Attribs_1,merged_enchantments(target),target->hero_charmed,realm,0)};
 }
 
 // A Fireball call of Apply_Battle_Unit_Damage_From_Spell, up to its rolls: whether it is made,
@@ -204,7 +188,7 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   if(flags&ATT_ELDRITCH_WEAPON)call.defender_to_block--;                       // 131:0x99EF6
   if(Battle_Unit_In_City_Wall_Box(to)&&!Battle_Unit_In_City_Wall_Box(at)
       &&defender->battlefield.walled)                                          // 131:0x99EFA..0x99F1A
-    defense+=Combat_Grid_Cell_Has_City_Wall(ctx,defender,to)?3:1;              // 131:0x99F49, 0x99F4F
+    defense+=click_cell_has_city_wall(ctx,defender,to)?3:1;              // 131:0x99F49, 0x99F4F
   call.defense_special=defense;
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D
     if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death))
@@ -262,7 +246,7 @@ static SpellCall Check_Wall_Of_Fire_Attack(const NativeUnit *attacker,Square fro
 }
 
 // One side's record at the click and the tests BU_AttackTarget makes on it (dosAttackParameters'
-// sideParameters, dosHealRecordOf).
+// sideParameters, dosCellRecordOf).
 typedef struct {
   int32_t record[7];             // damage[3], front_figure_damage, Cur_Figures, Extra_Hits, hits
   int32_t max_figures;

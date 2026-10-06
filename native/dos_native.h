@@ -128,6 +128,8 @@
 #define DMG_UNDEATH 1
 #define DMG_IRREVERSIBLE 2
 #define BU_DAMAGE_CEILING 200
+#define TEMP_HITS_DISABLED 0
+#define ST_TRUE 1
 #define CHECK_RANGED_VISIBLE 0
 #define CHECK_RANGED_INVISIBLE 1
 #define CHECK_RANGED_DARKNESS 2
@@ -355,3 +357,33 @@ enum {
 
 // BU_AttackTarget's tests on the admitted click (DOS_NATIVE_QUERY).
 enum { QUERY_RANGED_GATE = 1, QUERY_WALL_OF_FIRE = 2 };
+
+// The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).
+enum { REC_DAMAGE = 0, REC_FRONT_FIGURE_DAMAGE = 3, REC_CUR_FIGURES = 4, REC_EXTRA_HITS = 5, REC_HITS = 6, REC_WORDS = 7 };
+// The shared routines' area (DOS_NATIVE_ROUTINE_AREA, DOS_NATIVE_ROUTINE_VALUE).
+#define ROUTINE_OPERAND_WORDS 16
+#define ROUTINE_TRACE_CAP 256
+#define ROUTINE_VALUE (-1)
+
+// The sites of the shared routines' statements (PORT_NATIVE_SITES, Calculator/port_trace.js).
+enum {
+  PORT_SITE_Combat_Effective_Resistance_0x9903C = 0,
+  PORT_SITE_Combat_Effective_Resistance_0x990A6 = 1,
+  PORT_SITE_Combat_Effective_Resistance_0x990B6 = 2,
+  PORT_SITE_Combat_Effective_Resistance_0x990D5 = 3,
+  PORT_SITE_Combat_Effective_Resistance_0x990F5 = 4,
+  PORT_SITE_Combat_Effective_Resistance_0x9910B = 5,
+  PORT_SITE_Combat_Effective_Resistance_0x9912A = 6,
+  PORT_SITE_Combat_Effective_Resistance_0x99143 = 7,
+  PORT_SITE_Battle_Unit_Heal_0x7FD73 = 8,
+  PORT_SITE_Battle_Unit_Heal_0x7FD99 = 9,
+  PORT_SITE_Battle_Unit_Heal_0x7FDEC = 10,
+  PORT_SITE_Battle_Unit_Heal_0x7FE00 = 11,
+  PORT_SITE_Battle_Unit_Heal_0x7FE58 = 12,
+  PORT_SITE_Battle_Unit_Heal_0x7FEC8 = 13,
+  PORT_SITE_Battle_Unit_Heal_0x7FF10 = 14,
+  PORT_SITE_BU_ApplyDamage_0x87409 = 15,
+  PORT_SITE_BU_ApplyDamage_0x8743F = 16,
+  PORT_SITE_BU_ApplyDamage_0x874D3 = 17,
+  PORT_SITE_BU_ApplyDamage_0x87500 = 18,
+};

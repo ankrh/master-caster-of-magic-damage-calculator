@@ -13,18 +13,11 @@ if (!['timing', 'cache'].includes(mode) || !['means', 'full'].includes(outputMod
     || process.argv.length > 4) throw new Error('Expected [timing|cache] [means|full]');
 const { realm } = require('./preset_evaluation').prepareRealm('mom_1.31');
 const native = vm.runInThisContext(`({dosCreatePreparationContext,dosPrepareUnit,
-  dosPreparedTransport,dosRestorePreparedTransport,LIFE_STEAL_KERNELS,
-  DOS_HEALING_TRANSITIONS,mom131RecordKey,mom131CellStateKey})`);
+  dosPreparedTransport,dosRestorePreparedTransport,LIFE_STEAL_KERNELS,mom131CellStateKey})`);
 const sequence = require('./solver_sequence_setup')(realm);
 const {names} = sequence;
 let counts;
 if (mode === 'cache') {
-  const heal = globalThis.dosLifeStealTransition;
-  globalThis.dosLifeStealTransition = (source, from, amount) => {
-    const hit = native.DOS_HEALING_TRANSITIONS.get(source)?.next.get(native.mom131RecordKey(from))?.has(amount);
-    counts[hit ? 'nativeHits' : 'nativeMisses']++;
-    return heal(source, from, amount);
-  };
   const kernel = globalThis.calcDosLifeStealHealOutcomes;
   globalThis.calcDosLifeStealHealOutcomes = (figures, res, modifier, state) => {
     const key = `${figures}|${res}|${modifier}|${native.mom131CellStateKey(state)}`;
@@ -34,16 +27,13 @@ if (mode === 'cache') {
   };
 }
 function retained(sources) {
-  let kernelEntries = 0, kernelOutcomes = 0, nativeRecords = 0, nativeTransitions = 0;
+  let kernelEntries = 0, kernelOutcomes = 0;
   for (const source of sources) {
     const kernels = native.LIFE_STEAL_KERNELS.get(source);
     kernelEntries += kernels?.size || 0;
     for (const outcomes of kernels?.values() || []) kernelOutcomes += outcomes.length;
-    const transitions = native.DOS_HEALING_TRANSITIONS.get(source)?.next;
-    nativeRecords += transitions?.size || 0;
-    for (const values of transitions?.values() || []) nativeTransitions += values.size;
   }
-  return {sources:sources.size, kernelEntries, kernelOutcomes, nativeRecords, nativeTransitions};
+  return {sources:sources.size, kernelEntries, kernelOutcomes};
 }
 const sources = new Set();
 const rows = [];
@@ -52,7 +42,7 @@ for (const index of [0, 1, 2, 0]) {
   const click = sequence.click(index);
   if (!click.supported) throw new Error(JSON.stringify(click.unsupported));
   for (const side of ['a','b']) if (click[side].dos.healingSource) sources.add(click[side].dos.healingSource);
-  counts = {nativeHits:0,nativeMisses:0,kernelHits:0,kernelMisses:0};
+  counts = {kernelHits:0,kernelMisses:0};
   global.gc?.();
   const before = process.memoryUsage();
   const start = performance.now();

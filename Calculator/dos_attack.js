@@ -13,15 +13,18 @@
 // every resistance roll the rider, its save modifier, realm, the target's effective resistance
 // and the damage kind a failure books. Combat resolution (`dos_run.js`, `dosCombatUnitViews`)
 // calls it once per attack call the click makes and reads nothing else of the attack.
+//
+// The routines unit preparation shares with the click (`Range_To_Battle_Unit`, the two city-wall
+// predicates, `Combat_Effective_Resistance`, `Battle_Unit_Heal` and `BU_ApplyDamage`) execute in
+// the native module (native/shared_routines.c). Their ports here call it (`dosRoutineCall`,
+// `dos_native.js`) and replay its stores through `put` and its locals through `portValue`.
 
 // --- Range_To_Battle_Unit(first_idx, second_idx) -- combat.c:2776 [R6.2] ---
 const Range_To_Battle_Unit = portRoutine('Range_To_Battle_Unit', (g, first_idx, second_idx) => {
   const first = g.BATTLE_UNIT[first_idx];
   const second = g.BATTLE_UNIT[second_idx];
-  const dx = Math.abs(first.cgx - second.cgx);                 // call at 131:0x9B53F
-  const dy = Math.abs(first.cgy - second.cgy);                 // call at 131:0x9B56D
-  if (dx > dy) return dx;                                      // 131:0x9B57C, 0x9B57E
-  return dy;                                                   // 131:0x9B585
+  return dosEngineRoutines().native_range_to_battle_unit(first.cgx, first.cgy,
+    second.cgx, second.cgy);
 });
 
 // --- Battle_Unit_Has_Ranged_Attack(battle_unit_idx) -- combat.c:2788 [R6.2] ---
@@ -35,35 +38,15 @@ const Battle_Unit_Has_Ranged_Attack = portRoutine('Battle_Unit_Has_Ranged_Attack
 // Whether the unit's current square is in the city's 4x4. Far `03E0:0052` resolves to it.
 const Battle_Unit_In_City_Wall_Box = portRoutine('Battle_Unit_In_City_Wall_Box', (g, idx) => {
   const bu = g.BATTLE_UNIT[idx];
-  if (bu.cgx < CITY_WALL_BOX_CGX_FIRST) return 0;              // 131:0x9EFF6..0x9EFFB
-  if (bu.cgy < CITY_WALL_BOX_CGY_FIRST) return 0;              // 131:0x9EFFD..0x9F00F
-  if (bu.cgx > CITY_WALL_BOX_CGX_LAST) return 0;               // 131:0x9F011..0x9F023
-  if (bu.cgy > CITY_WALL_BOX_CGY_LAST) return 0;               // 131:0x9F025..0x9F037
-  return 1;                                                    // 131:0x9F039..0x9F045
+  return dosEngineRoutines().native_battle_unit_in_city_wall_box(bu.cgx, bu.cgy);
 });
 
 // --- Combat_Grid_Cell_Has_City_Wall(cgx, cgy) -- combat.c:4178 [F413] ---
 // Whether a square of the 4x4 other than the inner four carries an intact wall.
 // Far `03E0:0057` resolves to it.
 const Combat_Grid_Cell_Has_City_Wall = portRoutine('Combat_Grid_Cell_Has_City_Wall',
-  (g, cgx, cgy) => {
-    const bf = g.battlefield;
-    if (bf.walled !== ST_TRUE) return ST_FALSE;                // 131:0x9F05D
-    if (cgx < CITY_WALL_BOX_CGX_FIRST || cgx > CITY_WALL_BOX_CGX_LAST) { // 131:0x9F062, 0x9F067
-      return ST_FALSE;
-    }
-    if (cgy < CITY_WALL_BOX_CGY_FIRST || cgy > CITY_WALL_BOX_CGY_LAST) { // 131:0x9F06C, 0x9F071
-      return ST_FALSE;
-    }
-    if ((cgx === WALL_PATCH_X_FIRST || cgx === WALL_PATCH_X_LAST)      // 131:0x9F076, 0x9F07B
-        && (cgy === WALL_PATCH_Y_FIRST || cgy === WALL_PATCH_Y_LAST)) { // 131:0x9F080, 0x9F085
-      return ST_FALSE;
-    }
-    // Row stride 8 bytes, column stride 2 (131:0x9F087..0x9F0A5).
-    const word = bf.walls[dosWallIndex(cgy - CITY_WALL_BOX_CGY_FIRST,
-      cgx - CITY_WALL_BOX_CGX_FIRST)];
-    return word === WALLS_CELL_UNKNOWN_1 ? ST_TRUE : ST_FALSE;  // 131:0x9F09F..0x9F0AA
-  });
+  (g, cgx, cgy) => dosRoutineCall('native_combat_grid_cell_has_city_wall',
+    [g.battlefield.walled, cgx, cgy], null, g.battlefield.walls).result);
 
 // The merged 32-bit enchantment set the attack routines test: the persistent unit record's,
 // the battle unit's own and its item enchantments (`combat.c`, `BU_ProcessAttack`,
@@ -97,44 +80,29 @@ const Check_Attack_Ranged = portRoutine('Check_Attack_Ranged', (g, attacker_idx,
   return result;
 });
 
+// Whether the unit whose persistent record is `unit` is a hero whose owner's hero record has
+// Charmed: Combat_Effective_Resistance's hero test (131:0x9905A..0x990A4).
+function dosHeroCharmed(g, unit) {
+  // ENGINE-CLAIM[heroCharmedResistance]
+  // PROVENANCE[heroCharmedResistance]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
+  return unit.Hero_Slot > HERO_SLOT_NONE                           // 131:0x9905A
+    && !!(dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_CHARMED); // 131:0x9905C..0x990A4
+}
+
 // --- Combat_Effective_Resistance(target, magic_realm) -- combat.c:2585 [R6.2d] ---
-// The engine passes the target by value; nothing here writes it.
+// The engine passes the target by value; nothing here writes it. Each value its local takes is
+// logged through `portValue`, so the chain of a returned resistance is read back from it.
 const Combat_Effective_Resistance = portRoutine('Combat_Effective_Resistance',
   (g, target, magic_realm) => {
     dosAssertBuild(g, 'Combat_Effective_Resistance');
-    const S = 'Combat_Effective_Resistance@mom131:';
-    const enchantments = dosMergedEnchantments(g, target);       // 131:0x99015..0x99039
-    let resistance = portValue('resistance', target.resist, S + '0x9903C');
-    const unit = g._UNITS[target.unit_idx];
-    // ENGINE-CLAIM[heroCharmedResistance]
-    // PROVENANCE[heroCharmedResistance]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
-    if (unit.Hero_Slot > HERO_SLOT_NONE                        // 131:0x9905A
-        && (dosHeroRecord(g, unit.owner_idx, unit.type).abilities & HA_CHARMED)) { // 131:0x9905C..0x990A4
-      resistance = portValue('resistance', resistance + 30, S + '0x990A6');
-    }
-    if ((target.Attribs_1 & USA_IMMUNITY_MAGIC) && magic_realm >= sbr_Nature) { // 131:0x990AE, 0x990B4
-      resistance = portValue('resistance', resistance + 30, S + '0x990B6');
-    }
-    if ((enchantments & UE_RIGHTEOUSNESS)
-        && (magic_realm === sbr_Chaos || magic_realm === sbr_Death)) { // 131:0x990C7..0x990D3
-      resistance = portValue('resistance', resistance + 30, S + '0x990D5');
-    }
-    if (magic_realm === sbr_Chaos || magic_realm === sbr_Nature) {  // 131:0x990D8..0x990E2
-      if (enchantments & UE_ELEMENTAL_ARMOR) {                     // 131:0x990F3
-        resistance = portValue('resistance', resistance + 10, S + '0x990F5');
-      } else if (enchantments & UE_RESIST_ELEMENTS) {              // 131:0x99109
-        resistance = portValue('resistance', resistance + 3, S + '0x9910B');
-      }
-    }
-    if ((enchantments & UE_BLESS)
-        && (magic_realm === sbr_Chaos || magic_realm === sbr_Death)) { // 131:0x9911C..0x99128
-      resistance = portValue('resistance', resistance + 3, S + '0x9912A');
-    }
-    if ((enchantments & UE_RESIST_MAGIC) && magic_realm >= sbr_Nature) { // 131:0x9913B, 0x99141
-      resistance = portValue('resistance', resistance + 5, S + '0x99143');
-    }
-    return resistance;                                             // 131:0x99146
-  });
+    const call = dosRoutineCall('native_combat_effective_resistance', [target.resist,
+      target.Attribs_1, dosMergedEnchantments(g, target),             // 131:0x99015..0x99039
+      dosHeroCharmed(g, g._UNITS[target.unit_idx]) ? 1 : 0, magic_realm]);
+    return dosRoutineReplay(call, null, 'resistance');                 // 131:0x99146
+  }, ['Combat_Effective_Resistance@mom131:0x9903C', 'Combat_Effective_Resistance@mom131:0x990A6',
+    'Combat_Effective_Resistance@mom131:0x990B6', 'Combat_Effective_Resistance@mom131:0x990D5',
+    'Combat_Effective_Resistance@mom131:0x990F5', 'Combat_Effective_Resistance@mom131:0x9910B',
+    'Combat_Effective_Resistance@mom131:0x9912A', 'Combat_Effective_Resistance@mom131:0x99143']);
 
 // --- Combat_Resistance_Check(target, resistance_modifier, magic_realm) -- combat.c:2576 ---
 // The engine's d10 (`Random(D10_SIDES)`, 00B0:00D8 at 131:0x98FF1) is the caller's: `roll` is a
@@ -557,57 +525,18 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
   });
 
 // --- Battle_Unit_Heal(battle_unit_idx, healing, temp_hits) -- combat.c:3451 [R6.5b] ---
+// Its stores, the rebuild's `hits` among them (`Battle_Unit_Heal`, native/shared_routines.c),
+// replay through `put`.
 const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_hits) => {
   dosAssertBuild(g, 'Battle_Unit_Heal');
-  const S = 'Battle_Unit_Heal@mom131:';
-  const bu = g.BATTLE_UNIT[idx];                                   // 131:0x7FCC2
-  const byte = value => value & 0xFF;
-  const healable_damage = byte(bu.damage[DMG_UNDEATH]) + byte(bu.damage[DMG_REGULAR]); // 131:0x7FCC5..0x7FCF2
-  let top_figure_damage = 0;                                       // 131:0x7FCF2
-  if (temp_hits === TEMP_HITS_DISABLED) {                          // 131:0x7FCF7
-    if (healing > healable_damage) healing = healable_damage;      // 131:0x7FCFD, 0x7FD05
-  }
-  const damages = [byte(bu.damage[DMG_REGULAR]), byte(bu.damage[DMG_UNDEATH]),
-    byte(bu.damage[DMG_IRREVERSIBLE])];                            // 131:0x7FD0B..0x7FD4D
-  damages[DMG_REGULAR] -= healing;                                 // 131:0x7FD4D
-  if (damages[DMG_REGULAR] < 0) {                                  // 131:0x7FD53
-    damages[DMG_UNDEATH] += damages[DMG_REGULAR];                  // 131:0x7FD59
-    damages[DMG_REGULAR] = 0;                                      // 131:0x7FD5F
-    if (damages[DMG_UNDEATH] < 0) damages[DMG_UNDEATH] = 0;        // 131:0x7FD64, 0x7FD6A
-  }
-  for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) {             // 131:0x7FD6F, 0x7FD94
-    put(bu, 'damage', byte(damages[i]), S + '0x7FD73', i);          // low byte, 0x7FD73..0x7FD93
-  }
-  // Deliberate HP deviation: retain the subtraction as an integer instead of the
-  // native signed-byte wrap (131:0x7FD99..0x7FDC0). Negative values are surplus healing.
-  put(bu, 'front_figure_damage', bu.front_figure_damage - healing, S + '0x7FD99');
-  if (bu.front_figure_damage < 0) {                                // 131:0x7FDC0
-    top_figure_damage = bu.front_figure_damage;                    // 131:0x7FDD7..0x7FDEC
-    put(bu, 'front_figure_damage', 0, S + '0x7FDEC');
-    for (;;) {                                                     // 131:0x7FDFE, 0x7FE50
-      if (top_figure_damage >= 0) break;                           // 131:0x7FE26
-      if (bu.Max_Figures <= bu.Cur_Figures) break;                 // 131:0x7FE2C..0x7FE52
-      put(bu, 'Cur_Figures', bu.Cur_Figures + 1, S + '0x7FE00');
-      top_figure_damage += bu.hits;                                // 131:0x7FE11..0x7FE26
-    }
-    if (top_figure_damage > 0) {                                   // 131:0x7FE52
-      put(bu, 'front_figure_damage', top_figure_damage, S + '0x7FE58');
-    }
-  }
-  if (temp_hits === TEMP_HITS_DISABLED) {                          // 131:0x7FE6C
-    if (top_figure_damage < 0) top_figure_damage = 0;              // 131:0x7FE72, 0x7FE78
-  }
-  top_figure_damage = Math.abs(top_figure_damage);                 // 131:0x7FE7D..0x7FE89
-  if (bu.Max_Figures <= top_figure_damage) {                       // 131:0x7FE89..0x7FEA0
-    const extra_per_figure = Math.trunc(top_figure_damage / bu.Max_Figures); // 131:0x7FEA0..0x7FEC8
-    // CLAUDE.md, Deliberate deviations: accumulated Extra_Hits retains its integer sum.
-    put(bu, 'Extra_Hits', bu.Extra_Hits + extra_per_figure, S + '0x7FEC8');
-  }
-  // 131:0x7FEE2..0x7FEF7 and 0x7FF29..0x7FF3D save and restore `movement_points` around the
-  // rebuild. Movement is out of scope and the ported rebuild does not store it.
-  BU_Construct(g, bu);                                             // 131:0x7FEF7..0x7FF10
-  BU_Apply_Battlefield_Effects(g, bu);                             // 131:0x7FF10..0x7FF29
-});
+  const bu = g.BATTLE_UNIT[idx];
+  const call = dosRoutineCall('native_battle_unit_heal', [bu.Max_Figures, healing, temp_hits], bu);
+  dosRoutineStatus(call.result, 'Battle_Unit_Heal (MoM 1.31 0x7FE11) restores a figure of no hits.');
+  dosRoutineReplay(call, bu);
+}, ['Battle_Unit_Heal@mom131:0x7FD73', 'Battle_Unit_Heal@mom131:0x7FD99',
+  'Battle_Unit_Heal@mom131:0x7FDEC', 'Battle_Unit_Heal@mom131:0x7FE00',
+  'Battle_Unit_Heal@mom131:0x7FE58', 'Battle_Unit_Heal@mom131:0x7FEC8',
+  'Battle_Unit_Heal@mom131:0x7FF10']);
 
 // --- Check_Wall_Of_Fire_Attack(battle_unit_idx) -- combat.c:3083 [R6.2e] ---
 // Returns null where the routine returns without burning the unit, and otherwise its Fireball
@@ -632,40 +561,22 @@ const Check_Wall_Of_Fire_Attack = portRoutine('Check_Wall_Of_Fire_Attack', (g, i
 });
 
 // --- BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f] ---
-// Up to the return of a unit left with a figure standing. The tail that eliminates a unit
+// Up to the return of a unit left with a figure standing (`BU_ApplyDamage`,
+// native/shared_routines.c), whose stores replay through `put`. The tail that eliminates a unit
 // (131:0x8751B..0x876B5: `Eliminated_Opponent`, the summon test and the status by damage kind)
 // is not ported.
 const BU_ApplyDamage = portRoutine('BU_ApplyDamage', (g, idx, damage_types) => {
   dosAssertBuild(g, 'BU_ApplyDamage');
-  const S = 'BU_ApplyDamage@mom131:';
   const bu = g.BATTLE_UNIT[idx];
-  let total = 0;
-  for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) {
-    total = mom131AttackWord(total + damage_types[i]);             // 131:0x873AF
-  }
-  if (total <= 0) return;                                          // 131:0x873B7
-  if (bu.status !== bus_Active) return;                            // 131:0x873CE
-  for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) {             // 131:0x87447
-    if (mom131AttackWord((bu.damage[i] & 0xFF) + damage_types[i]) > BU_DAMAGE_CEILING) { // 131:0x873F8
-      put(bu, 'damage', BU_DAMAGE_CEILING, S + '0x87409', i);
-    } else {
-      put(bu, 'damage', ((bu.damage[i] & 0xFF) + (damage_types[i] & 0xFF)) & 0xFF, S + '0x8743F', i);
-    }
-  }
-  total = mom131AttackWord(total + bu.front_figure_damage);
-  if (total > 0) {                                                 // 131:0x87464
-    if (bu.hits === 0) {
-      combatSupportGap('BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.');
-    }
-    // Two signed divide idioms, `cwd / idiv`: C's truncating `/` and `%`.
-    let figures_lost = Math.trunc(total / bu.hits);                // 131:0x8747E
-    if (bu.Cur_Figures < figures_lost) figures_lost = bu.Cur_Figures;
-    put(bu, 'Cur_Figures', bu.Cur_Figures - figures_lost, S + '0x874D3');
-    put(bu, 'front_figure_damage', total % bu.hits, S + '0x87500');
-  }
-  if (bu.Cur_Figures > 0) return;                                  // 131:0x87518
-  portNotPorted('BU_ApplyDamage\'s elimination tail (131:0x8751B..0x876B5)');
-});
+  const call = dosRoutineCall('native_bu_apply_damage', [bu.status === bus_Active ? 1 : 0],
+    bu, damage_types);
+  dosRoutineStatus(call.result, 'BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.');
+  dosRoutineReplay(call, bu);
+  // A call that returned before its stores (131:0x873B7, 0x873CE) makes no figure test.
+  if (!call.entries.length || bu.Cur_Figures > 0) return;          // 131:0x87518
+  portNotPorted("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
+}, ['BU_ApplyDamage@mom131:0x87409', 'BU_ApplyDamage@mom131:0x8743F',
+  'BU_ApplyDamage@mom131:0x874D3', 'BU_ApplyDamage@mom131:0x87500']);
 
 // --- The click on a combat square: combat.c, section F442 ---
 //

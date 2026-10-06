@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Category: faithfulness. |
-| 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
+| 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
 | 11.6 | **F653** | Native card attack calls, explanations and chains. Needs F652. Category: other. |
@@ -175,7 +174,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F649–F658)
+## Native-only combat port (F650–F658)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -197,20 +196,9 @@ Decided (user, 2026-10-06):
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
-#### F649 — Shared routines single-sourced
-
-*Category: faithfulness.* Each routine preparation shares with the click has one
-implementation, in C. `Battle_Unit_Heal` (MoM 1.31) is its direct stores plus `hits` set to the
-click's hits minus the click's `Extra_Hits` plus the new `Extra_Hits`: its rebuild moves nothing
-else on any record the calculator constructs, at Life Steal's heal and the preparation pass's
-alike (`Reference docs/DOS reconstructed/F659.heal-rebuild.evidence.md`). The JavaScript rebuild
-path, its moved-field check and the healing-source state (`dosCreateHealingSource`,
-`dosHealingFrame`) are deleted. Done: preset-checks unchanged, write-log checks pass with their sites,
-matrix digest identical, matrix parity sweep clean.
-
 #### F650 — Native value traces
 
-*Category: other. Needs F649.* A C trace recorder (sites with per-build addresses, routine stack and
+*Category: other.* A C trace recorder (sites with per-build addresses, routine stack and
 call serials, runtime flag) emitting the click's hover chains, which JavaScript decodes into the
 chain shape the page shows. The port-site, citation, comment-census and quotation audits read
 `native/`. Done: every defense chain the JavaScript port publishes over the corpus equals native's;

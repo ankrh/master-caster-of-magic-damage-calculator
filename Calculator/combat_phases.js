@@ -131,8 +131,8 @@ function dosCallAutomatic(call) {
   return dosCallDelivers(call) && call.automatic_damage !== null;
 }
 
-// Use the target cell's current record hits as the PMF's per-figure HP. Life Steal's
-// published heal table can rebuild that field (`dosRunLifeStealHeal`, dos_run.js).
+// Use the target cell's current record hits as the PMF's per-figure HP. Life Steal's heal
+// moves that field (`Battle_Unit_Heal`, native/shared_routines.c).
 function cellTarget(unit, context) {
   const hits = context.targetState.record.hits;
   return hits === unit.hp ? unit : { ...unit, hp: hits };

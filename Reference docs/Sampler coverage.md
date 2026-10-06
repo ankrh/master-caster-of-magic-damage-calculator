@@ -112,14 +112,14 @@ comparison for the C translation, not an independent game oracle.
 | Ordinary/First Strike/Haste | Simultaneous pending categories; signed per-category First Strike division; Negate First Strike; stored versus projected figures; reused fear and source restoration | `combat_state.js`, `combat.js`, `engine.js` |
 | Fear/Black Sleep | Both native attacker/self-fear and defender-fear applications use the published target record count; sleep/automatic and repeat gates use the calls | `combat_fear_and_touch.js`, `combat_phases.js` |
 | Conventional damage | Native hit/block thresholds, repeated defense at figure boundaries, Invulnerability; ordered shrinking Blur loop; automatic damage | `engine.js`, `dos_attack.js:BU_ProcessAttack` |
-| Touch/healing | Poison, Stoning, Dispel Evil, Death Touch, Life Steal, Destruction; three categories; sequential native heal and positive-surplus restoration; pending damage survives healing | `combat_fear_and_touch.js`, `dos_attack.js:Battle_Unit_Heal`, `dos_run.js:dosRunLifeStealHeal` |
+| Touch/healing | Poison, Stoning, Dispel Evil, Death Touch, Life Steal, Destruction; three categories; sequential native heal and positive-surplus restoration; pending damage survives healing | `combat_fear_and_touch.js`, `native/shared_routines.c:Battle_Unit_Heal`, `engine.js:mom131CellLifeStealHeal` |
 | Thrown/breath/gaze | Both gaze directions, independent kill loops, rolled/automatic strengths, touch riders, target HP and retained figures; Haste where published | `combat_special_attacks.js`, `combat_phases.js`, `combat.js` |
 | Immolation/Wall of Fire | Area signed-word accumulation, front-figure debt, no-booking exits, retained target state at each call; immediate wall commit separate from pending attack damage | `dosSpellDamageDist`, `mom131CellApplyDamage` |
 | Physical/magic ranged | Published distance/wall/targeting modifiers, touch/Immolation, resource-qualified Haste repeat; raw volley total before signed category booking | `dos_run.js:dosHasteRangedRepeat`, `combat_phases.js`, `combat.js` |
 
-Initial damage is the port's regular starting damage. Healing's rebuilt non-HP fields are
-stationary under the published own-unit context, as checked by `dosRunLifeStealHeal`; its
-unread Gold_Hits field is not part of a combat cell. Source gaps remain the port's gaps.
+Initial damage is the port's regular starting damage. Healing's rebuild moves only `hits`
+(`Reference docs/DOS reconstructed/F659.heal-rebuild.evidence.md`); its unread Gold_Hits
+field is not part of a combat cell. Source gaps remain the port's gaps.
 For example, the all-special Multiple Gaze magnitude-127 audit input on either side halted
 in preparation at the existing unresolved `Gold_Resist=-2` store (F398), before sampling.
 

@@ -4,14 +4,8 @@
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
 
-static int64_t word(int64_t value) {
-  uint16_t bits = (uint16_t)value;
-  return (int16_t)bits;
-}
-
-// A side's record on a frontier row: damage[3], front damage, figures, extra hits, hits,
-// pending[3]. A transition reads or writes the record it is given; the first seven fields are the
-// applied record.
+// A side's record on a frontier row: the battle record (REC_WORDS words, native/shared_routines.c),
+// then its pending damage, REC_WORDS + 0..2. A transition reads or writes the record it is given.
 
 // The three category additions narrow separately at the attack's word stores.
 static void record_book(int64_t *record, int64_t normal, int64_t undead, int64_t irreversible) {
@@ -20,32 +14,17 @@ static void record_book(int64_t *record, int64_t normal, int64_t undead, int64_t
   record[9] = word(record[9] + irreversible);
 }
 
-// Applies `record`'s pending damage into `applied`. SOLVE_NATIVE_GAP where it reaches the native
-// signed division by zero.
+// Applies `record`'s pending damage into `applied` through BU_ApplyDamage, the unit active while
+// a figure stands: the elimination tail sets aside a unit left with none (131:0x8751B..0x876B5).
+// SOLVE_NATIVE_GAP where it reaches the native signed division by zero.
 static SolveStatus record_apply(const int64_t *record, int64_t *applied) {
-  for (int i = 0; i < 7; i++) applied[i] = record[i];
-  int64_t total = word(word(word(record[7] + record[8]) + record[9]));
-  if (total <= 0 || record[4] <= 0) return SOLVE_OK;
-  for (int i = 0; i < 3; i++) {
-    int64_t sum_word = word(record[i] + record[7+i]);
-    applied[i] = sum_word > BU_DAMAGE_CEILING ? BU_DAMAGE_CEILING : (uint8_t)(record[i] + record[7+i]);
-  }
-  total = word(total + record[3]);
-  if (total > 0) {
-    if (record[6] == 0) return SOLVE_NATIVE_GAP;
-    int64_t killed = total / record[6];
-    if (killed > record[4]) killed = record[4];
-    applied[4] = (int8_t)(record[4] - killed);
-    applied[3] = total % record[6];
-  }
-  if (applied[4] <= 0) applied[4] = 0;
-  return SOLVE_OK;
+  for (int i = 0; i < REC_WORDS; i++) applied[i] = record[i];
+  return BU_ApplyDamage(applied, record + REC_WORDS, applied[REC_CUR_FIGURES] > 0, 0);
 }
 // Whether record_apply would reach the division by zero, where its applied record is unused.
 static int record_divides_by_zero(const int64_t *record){
-  if(record[4]<=0||record[6]!=0)return 0;
-  int64_t total=word(word(word(record[7]+record[8])+record[9]));
-  return total>0&&word(total+record[3])>0;
+  int64_t applied[REC_WORDS];
+  return record_apply(record,applied)==SOLVE_NATIVE_GAP;
 }
 
 // First Strike's figure read, distinct from BU_ApplyDamage's living count. SOLVE_NATIVE_GAP where
@@ -55,38 +34,6 @@ static SolveStatus record_first_figures(const int64_t *record, int64_t *figures)
   int64_t lost = 0;
   for (int i = 7; i < 10; i++) lost = word(lost + record[i] / record[6]);
   *figures = word(record[4] - lost);
-  return SOLVE_OK;
-}
-
-// Life Steal calls Battle_Unit_Heal with temp_hits=1. This ports its direct
-// category, figure restoration and surplus-HP stores. The constructor and
-// battlefield recalculation continuation remain outside this primitive.
-// SOLVE_NATIVE_GAP where it would restore figures of zero hits.
-static SolveStatus record_heal(int64_t *record, int64_t amount, int64_t max_figures,
-                               int64_t base_hits) {
-  if(amount<0||max_figures<=0)return SOLVE_INVALID_DESCRIPTOR;
-  int64_t regular=(uint8_t)record[0]-amount;
-  int64_t undead=(uint8_t)record[1];
-  if(regular<0){undead+=regular;regular=0;if(undead<0)undead=0;}
-  record[0]=(uint8_t)regular;
-  record[1]=(uint8_t)undead;
-  record[2]=(uint8_t)record[2];
-  int64_t top=0;
-  record[3]-=amount;
-  if(record[3]<0){
-    top=record[3];record[3]=0;
-    while(top<0&&max_figures>record[4]){
-      if(record[6]<=0)return SOLVE_NATIVE_GAP;
-      record[4]=(int8_t)(record[4]+1);
-      top+=record[6];
-    }
-    if(top>0)record[3]=top;
-  }
-  if(top<0)top=-top;
-  if(max_figures<=top){
-    record[5]+=top/max_figures;
-  }
-  record[6]=base_hits+record[5];
   return SOLVE_OK;
 }
 
@@ -112,8 +59,8 @@ typedef struct {
   int32_t strength, defense, invulnerability, automatic, exit;
   double hit, block;
 } FrontierArea;
-// Life Steal's healing source and drain.
-typedef struct { int32_t max_figures,base_hits,eff_res,active; } FrontierHeal;
+// Life Steal's heal of its source, a unit of `max_figures` figures, and its drain.
+typedef struct { int32_t max_figures,eff_res,active; } FrontierHeal;
 // A gaze call's Stoning and Death kill loops and Doom damage.
 typedef struct {
   double kill_fail;

@@ -176,7 +176,7 @@ async function openPersistent(page, path = '/') {
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   await installVersionScope(page);
   await page.goto(path);
-  await page.waitForFunction(() => typeof window.collectState === 'function');
+  await page.waitForFunction(() => window.calculatorReady === true);
   return errors;
 }
 
@@ -215,7 +215,7 @@ test('page state survives a reload via localStorage', async ({ browser }) => {
   // Real reload: the persistent opener never installed a localStorage-clearing
   // init script, so the blob is read back on load.
   await page.reload();
-  await page.waitForFunction(() => typeof window.collectState === 'function');
+  await page.waitForFunction(() => window.calculatorReady === true);
 
   const state2 = await page.evaluate(() => collectState());
   expect(state2).toEqual(state);
@@ -251,7 +251,7 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   expect(dirty).not.toEqual(freshBlob); // sanity: we actually changed something
 
   await page.click('#resetBtn');
-  await page.waitForFunction(() => typeof window.collectState === 'function');
+  await page.waitForFunction(() => window.calculatorReady === true);
 
   const afterReset = await page.evaluate(() => collectState());
   expect(afterReset).toEqual(freshBlob);
@@ -281,7 +281,7 @@ async function reloadWithSavedBlob(page, version, edits, mutation) {
     try { localStorage.setItem('pageState_v2', JSON.stringify(seed)); } catch (e) {}
   }, blob);
   await page.reload();
-  await page.waitForFunction(() => typeof window.collectState === 'function');
+  await page.waitForFunction(() => window.calculatorReady === true);
 }
 
 function reloadWithSavedValue(page, version, edits, retiredId, retiredValue) {
