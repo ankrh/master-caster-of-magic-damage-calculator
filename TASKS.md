@@ -17,7 +17,9 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.1.2 | **F661** | Preparation reads only the unit's own card and the battlefield settings, not the opposing card's. Category: other. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F661. Category: faithfulness. |
+| 11.1.3 | **F662** | Reconstruct MoM 1.31 Web's combat cast and every click-time read of its record state. Method B. Category: binary reconstruction. |
+| 11.1.4 | **F663** | A Webbed unit control for MoM 1.31. Needs F662. Category: faithfulness. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F661 and F663. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -176,7 +178,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F649–F661)
+## Native-only combat port (F649–F663)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -208,9 +210,26 @@ that cannot, so a unit is prepared from its own card and the battlefield setting
 can, with the read that needs it, instead of dropping it. Done: fixtures and the native digest
 sweep unchanged.
 
+#### F662 — Web's combat cast
+
+Approved 2026-10-06 by the user in conversation. *Category: binary reconstruction.* No input can
+put Web on a unit, so the engine's Web test in `Battle_Unit_Is_Flying` (131:0x76434) is never
+exercised. Reconstruct, under Method B, what MoM 1.31's Web cast writes to the target's record
+(`Combat_Effects` `BUE_WEB`, `Web_HP`, anything else) and every read of that state reachable at the
+click or in the combat-start passes (`Reference docs/DOS reconstructed/combat.c` reads `Web_HP` at
+131:0x6C85D and 131:0x7C10D). Skip what the reconstruction already covers.
+
+#### F663 — Webbed control
+
+Approved 2026-10-06 by the user in conversation. *Category: faithfulness. Needs F662.* A per-unit
+control stating that Web landed on the card's unit, applied as a request through Web's own store
+under the Rulings for curses. State any input the cast leaves open (e.g. the web's remaining HP at
+the click). Add fixtures with game evidence, and a matrix workload so the native parity check
+covers the flying test.
+
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F661.* Each routine preparation shares with the click has one
+*Category: faithfulness. Needs F661 and F663.* Each routine preparation shares with the click has one
 implementation, in C. `Battle_Unit_Heal` (MoM 1.31) is its direct stores plus `hits` set to the
 click's hits minus the click's `Extra_Hits` plus the new `Extra_Hits`: its rebuild moves nothing
 else on any record the calculator constructs, at Life Steal's heal and the preparation pass's
