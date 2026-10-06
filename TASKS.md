@@ -16,7 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Category: faithfulness. |
+| 11.1.2 | **F661** | Preparation reads only the unit's own card and the battlefield settings, not the opposing card's. Category: other. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F661. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -175,7 +176,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F649–F658)
+## Native-only combat port (F649–F661)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -196,9 +197,20 @@ Decided (user, 2026-10-06):
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
+#### F661 — Preparation independent of the opposing card
+
+Approved 2026-10-06 by the user in conversation. *Category: other.* `dosCreatePreparationContext`
+(`Calculator/dos_translate.js`) passes the opposing card's combat enchantments (MoM 1.31: Prayer,
+High Prayer, Metal Fires, Blur, Black Prayer), its wizard globals (Holy Arms, Charm of Life,
+Crusade) and its City position into each unit's preparation. Establish whether any of them can
+change the unit's prepared record or a value the click reads from that unit's frame; drop the ones
+that cannot, so a unit is prepared from its own card and the battlefield settings. Report any that
+can, with the read that needs it, instead of dropping it. Done: fixtures and the native digest
+sweep unchanged.
+
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness.* Each routine preparation shares with the click has one
+*Category: faithfulness. Needs F661.* Each routine preparation shares with the click has one
 implementation, in C. `Battle_Unit_Heal` (MoM 1.31) is its direct stores plus `hits` set to the
 click's hits minus the click's `Extra_Hits` plus the new `Extra_Hits`: its rebuild moves nothing
 else on any record the calculator constructs, at Life Steal's heal and the preparation pass's
