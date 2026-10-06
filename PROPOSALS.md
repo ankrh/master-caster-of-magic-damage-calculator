@@ -4,11 +4,11 @@ Document: CLAUDE.md
 Section: Architecture
 Change: addition
 Text:
-The MoM 1.31 matrix's native module (`native/`) deliberately duplicates the JavaScript click,
+The MoM 1.31 native engine module (`native/`) deliberately duplicates the JavaScript click,
 attack-call and resolution port, and the matrix has no JavaScript fallback. The JavaScript port is
 the reference: when they disagree, fix the native port unless the JavaScript port is shown wrong
 against the binary. `npm test` neither rebuilds nor checks the native build products; after changing
-`native/` or the declarations in `Calculator/dos_matrix_native_abi.js`, run
+`native/` or the declarations in `Calculator/dos_native.js`, run
 `node tools/build_native.js` and its `--check`.
 
 Document: TESTS.md
@@ -27,6 +27,6 @@ Document: TESTS.md
 Section: Select validation from what changed
 Change: addition
 Text:
-- A change under `native/`, to `Calculator/dos_matrix_native_abi.js` or to the matrix worker also
+- A change under `native/`, to `Calculator/dos_native.js` or to the matrix worker also
   runs entry 14 with `--sweep`. A change to the JavaScript click, attack-call or resolution port
   runs entry 14's default workloads.

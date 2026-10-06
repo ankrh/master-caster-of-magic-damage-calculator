@@ -16,7 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Category: faithfulness. |
+| 11.1 | **F659** | Establish from the reconstruction which record fields Life Steal's heal rebuild can change. Category: binary reconstruction. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F659. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -175,7 +176,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F648–F658)
+## Native-only combat port (F649–F659)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -192,13 +193,24 @@ Decided (user, 2026-10-06):
 - The page loads the module from a base64 `<script>` build product (`fetch` fails under
   `file://`), compiles it once at startup and hands the compiled module to the matrix worker.
 - F647 and F630 run after F658, on the native port.
-- The module root becomes `native/engine.c` and the product `Calculator/dos_engine.wasm` (with its
-  script form).
+- The module root becomes `native/engine.c`, delivered as the one script product
+  `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
+
+#### F659 — Life Steal heal rebuild
+
+Approved 2026-10-06 by the user in conversation. *Category: binary reconstruction.* Life Steal's
+`Battle_Unit_Heal` (131:0x9A196) rebuilds the record with `BU_Construct` and
+`BU_Apply_Battlefield_Effects` (131:0x7FEF7, 0x7FF10). The JavaScript port runs that rebuild on
+every heal and halts if it moves any field but the HP fields and `Gold_Hits`; the native module
+performs only the direct stores. Establish from the reconstruction whether anything the heal
+changes can reach a field the rebuild writes, and record the finding as evidence. Gaps in the
+reconstruction go through Method B. If the rebuild provably moves no other field, F649 keeps only
+the direct stores and deletes the rebuild path and its healing-source state.
 
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness.* Each routine preparation shares with the click has one
+*Category: faithfulness. Needs F659.* Each routine preparation shares with the click has one
 implementation, in C. Done: preset-checks unchanged, write-log checks pass with their sites,
 matrix digest identical, matrix parity sweep clean.
 
@@ -215,7 +227,8 @@ citations green; matrix digest identical with tracing off.
 *Category: other. Needs F650.* One phase sequence serves the matrix-means sink and a card sink; the
 terminal exchange can enumerate outcomes; frontier histories carry the card's metrics. The card sink
 publishes totals, per-phase capped marginals, destroy probabilities, category distributions and Life
-Steal drained and healed. Add a native-card parity scaffold against `resolveCombat`. Done: every
+Steal drained and healed. The card-result layout is declared in `Calculator/dos_native.js` and
+generated into `native/dos_native.h`. Add a native-card parity scaffold against `resolveCombat`. Done: every
 supported fixture bin-equal within 1e-9 on these outputs; matrix digest identical.
 
 #### F652 — Native card riders and phases
