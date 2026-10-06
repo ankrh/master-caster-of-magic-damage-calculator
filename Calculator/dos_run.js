@@ -1078,6 +1078,18 @@ function dosMatchPreparedUnits(a, b, options = {}) {
       g.players[idx] = dosCopyPreparedValue(p.g.players[idx]);
       g._HEROES2[idx] = dosCopyPreparedValue(p.g._HEROES2[idx]);
     }
+    // Each card's combat enchantments are cast in its own unit's preparation, and the globals' in
+    // both; the combat's one array holds them all, which the click reads for Blur
+    // (`BU_ProcessAttack`, 131:0x9A223..0x9A284).
+    const CE = g.combat_enchantments.CE;
+    b.g.combat_enchantments.CE.forEach((value, slot) => {
+      if (value === 0 || value === CE[slot]) return;
+      if (CE[slot] !== 0) {
+        throw new Error(`Matchup: combat enchantment slot ${slot} is ${CE[slot]} in card a's `
+          + `preparation and ${value} in card b's.`);
+      }
+      putStated(g.combat_enchantments, 'CE', value, 'translation:card b\'s preparation', slot);
+    });
     putStated(g.DGROUP, '_combat_total_unit_count', 2, 'translation:two prepared units');
     putStated(g.DGROUP, 'g_C582', units.a, 'ruling:card A makes the click');
     const city = globalsStateCity(globals);

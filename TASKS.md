@@ -16,10 +16,9 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1.2 | **F661** | Preparation reads only the unit's own card and the battlefield settings, not the opposing card's. Category: other. |
 | 11.1.3 | **F662** | Reconstruct MoM 1.31 Web's combat cast and every click-time read of its record state. Method B. Category: binary reconstruction. |
 | 11.1.4 | **F663** | A Webbed unit control for MoM 1.31. Needs F662. Category: faithfulness. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F661 and F663. Category: faithfulness. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F663. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -199,17 +198,6 @@ Decided (user, 2026-10-06):
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
-#### F661 — Preparation independent of the opposing card
-
-Approved 2026-10-06 by the user in conversation. *Category: other.* `dosCreatePreparationContext`
-(`Calculator/dos_translate.js`) passes the opposing card's combat enchantments (MoM 1.31: Prayer,
-High Prayer, Metal Fires, Blur, Black Prayer), its wizard globals (Holy Arms, Charm of Life,
-Crusade) and its City position into each unit's preparation. Establish whether any of them can
-change the unit's prepared record or a value the click reads from that unit's frame; drop the ones
-that cannot, so a unit is prepared from its own card and the battlefield settings. Report any that
-can, with the read that needs it, instead of dropping it. Done: fixtures and the native digest
-sweep unchanged.
-
 #### F662 — Web's combat cast
 
 Approved 2026-10-06 by the user in conversation. *Category: binary reconstruction.* No input can
@@ -229,7 +217,7 @@ covers the flying test.
 
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F661 and F663.* Each routine preparation shares with the click has one
+*Category: faithfulness. Needs F663.* Each routine preparation shares with the click has one
 implementation, in C. `Battle_Unit_Heal` (MoM 1.31) is its direct stores plus `hits` set to the
 click's hits minus the click's `Extra_Hits` plus the new `Extra_Hits`: its rebuild moves nothing
 else on any record the calculator constructs, at Life Steal's heal and the preparation pass's

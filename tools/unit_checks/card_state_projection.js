@@ -716,11 +716,15 @@ function runStandalonePreparationChecks(ctx) {
       assert(Object.isFrozen(prepared.battle) && Object.isFrozen(prepared.g.unit_types_bytes),
         'prepared native records and private type bytes are immutable');
       const other = make('Galley', side === 'a' ? 'b' : 'a');
-      other.abilities = { ...other.abilities,
-        ...(side === 'a' ? { blackPrayer: true } : { prayer: true }), mindStorm: true };
+      // Each of the opposing card's combat enchantments and wizard conditions differs from the
+      // card the preparation above was made beside.
+      other.abilities = { ...other.abilities, prayer: side === 'a', highPrayer: true,
+        metalFires: true, blur: true, blackPrayer: side === 'b', holyArms: true,
+        charmOfLife: true, crusade: true, mindStorm: true };
       const changed = side === 'a' ? context(a, other, globals) : context(other, b, globals);
       assertEqual(JSON.stringify(prepare(own, side, changed, { trace: true })),
-        JSON.stringify(prepared), 'changing the opponent identity and unit requests preserves all preparation');
+        JSON.stringify(prepared), 'changing the opposing card\'s identity, requests, combat '
+          + 'enchantments and wizard conditions preserves all preparation');
       const trace = prepared.log.filter(e => e.record === prepared.battle);
       assert(trace.some(e => e.stack.includes('Load_Battle_Unit')),
         'standalone preparation preserves the native loader trace');

@@ -307,7 +307,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
 // within each group is an assumed cast order, declared here once and treated as a ruling rather
 // than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the combat
 // loads and the combat requests after it, each in this order. Keys are the effects' calc keys.
-// Where both cards mark one effect, card a's request comes first; that too is an assumed order.
+// A unit's preparation runs its own card's requests and the marked globals'; where both cards mark
+// one effect, the published outcomes list card a's first (`dosPreparedRequestOutcomes`).
 // The support table's `requests` and `globalRequests` are the ones the port executes.
 const DOS_REQUEST_ORDER = Object.freeze({
   'mom_1.31': Object.freeze({
@@ -686,7 +687,7 @@ function dosTranslateCard(state, table, version, side) {
         + `${decoded.Spec_Att_Attrib}`);
     }
   } else {
-    // The row index is chosen once both cards are known (`dosCustomUnitTypes`).
+    // The row index is the side's (`DOS_CUSTOM_UNIT_TYPES`, `dosTranslatePreparation`).
     type = null;
     const layout = DOS_LAYOUTS.unit_types;
     if (!(identity.baseRace in DOS_RACE_BYTES)) {
@@ -755,15 +756,14 @@ function dosTranslateCard(state, table, version, side) {
   };
 }
 
-// The click's requests, in the request list's order: a card's `{ key, side, spell, beneficial }`,
+// One unit's requests, in the request list's order: its card's `{ key, side, spell, beneficial }`,
 // with `draw` for a Warp Creature outcome, and a marked global's `{ key, side: null, spell,
 // caster }`.
-function dosOrderedRequests(version, table, cards, globalKeys) {
+function dosOrderedRequests(version, table, card, side, globalKeys) {
   const order = DOS_REQUEST_ORDER[version];
   const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
   const requests = [];
-  const marked = [...globalKeys, ...cards.a.requests.map(control => control.key),
-    ...cards.b.requests.map(control => control.key)];
+  const marked = [...globalKeys, ...card.requests.map(control => control.key)];
   for (const key of marked) {
     if (!listed.includes(key)) {
       throw new Error(`Preparation: the ${version} request list does not place '${key}'.`);
@@ -773,18 +773,16 @@ function dosOrderedRequests(version, table, cards, globalKeys) {
     if (globalKeys.includes(key)) {
       requests.push({ key, side: null, ...table.globalRequests[key] });
     }
-    for (const side of ['a', 'b']) {
-      const control = cards[side].requests.find(marked => marked.key === key);
-      if (control) {
-        requests.push({ key, side, ...table.requests[control.uiKey] });
-      }
+    const control = card.requests.find(marked => marked.key === key);
+    if (control) {
+      requests.push({ key, side, ...table.requests[control.uiKey] });
     }
   }
   return requests;
 }
 
 // Translate one unit and the fixed battlefield settings into the native loader's records.
-function dosTranslateUnitState(cards, side, globals) {
+function dosTranslateUnitState(card, side, globals) {
   const version = globals.version;
   const table = dosSupportTable(version);
   if (!(globals.cityWalls in table.cityWalls)) {
@@ -818,10 +816,10 @@ function dosTranslateUnitState(cards, side, globals) {
   // The city, inferred from the controls that state one (conventions above).
   const wallsWord = table.cityWalls[globals.cityWalls];
   const inCity = globalsStateCity(globals);
-  reasons.push(...cards.a.reasons, ...cards.b.reasons);
+  reasons.push(...card.reasons);
   if (reasons.length) return { supported: false, unsupported: reasons };
 
-  const g = dosNewEngineState(table.build, version, [cards.a, cards.b]);
+  const g = dosNewEngineState(table.build, version, [card]);
   const defenderPlayer = globals.strategicDefender === 'a' ? 0 : 1;
   const attackerPlayer = 1 - defenderPlayer;
   // The combat square and the prepared unit standing on it. The attacker's unit is the combat
@@ -832,13 +830,9 @@ function dosTranslateUnitState(cards, side, globals) {
   putStated(g.grid, 'square', 1, 'convention:preparation has no opponent-dependent terrain');
   for (const [name, i] of Object.entries(DOS_CARD_UNIT)) {
     const unit = g._UNITS[i];
-    const card = cards[name];
     if (name !== side) {
       putStated(unit, 'wx', -1, 'translation:no other unit is present during preparation');
       putStated(unit, 'owner_idx', i, 'convention:card side');
-      for (const index of card.wizardGlobals) {
-        putStated(g.players[i], 'Globals', 1, `fixed side ${name}:owning wizard`, index);
-      }
       continue;
     }
     putStated(unit, 'wx', square.wx, 'convention:combat square');
@@ -938,45 +932,29 @@ function dosTranslateUnitState(cards, side, globals) {
   }
   g.unitPreparation = true;
   return {
-    supported: true, cards, g, side,
+    supported: true, g, side,
     args: { L: attackerPlayer, S: defenderPlayer,
       list: DOS_CARD_UNIT[side] !== attackerPlayer ? [] : [attackerPlayer], square },
     click: { units: { [side]: 0 } },
     unitRecords: { [side]: DOS_CARD_UNIT[side] },
-    clickDamage: { [side]: cards[side].unit.damage },
-    requests: dosOrderedRequests(version, table, cards, globalKeys),
+    clickDamage: { [side]: card.unit.damage },
+    requests: dosOrderedRequests(version, table, card, side, globalKeys),
   };
 }
 
-// Fixed side settings carry no unit identity, innate ability, or unit-targeted request.
-// Combat enchantments still execute in the shared request order: F402's store recalculates
-// every active unit, even when its caster is the other side.
-function dosIsCombatEnchantmentControl(table, control) {
-  const request = table.requests[control.uiKey];
-  if (!request) return false;
-  const type = dosSpellField({ build: table.build }, request.spell, 'type');
-  return type === SPELL_CLASS_UNKNOWN_0A || type === SPELL_CLASS_UNKNOWN_15;
-}
-
+// The fixed settings both sides' preparations and their matchup share: the globals, and each
+// card's City position, which only the matchup reads (CLAUDE.md, *Rulings*: City positions).
 function dosCreatePreparationContext(stateA, stateB, globals) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('Preparation: globals state no version.');
   }
   const table = dosSupportTable(globals.version);
   if (!table) return { supported: false, unsupported: [`${globals.version} is not ported yet`] };
-  const sides = {};
-  for (const [side, state] of [['a', stateA], ['b', stateB]]) {
-    const controls = dosMarkedControls(state);
-    sides[side] = {
-      cityPosition: state.cityPosition,
-      wizardGlobals: controls.filter(c => c.uiKey in table.wizardGlobals)
-        .map(c => table.wizardGlobals[c.uiKey]),
-      requests: controls.filter(c => dosIsCombatEnchantmentControl(table, c)),
-    };
-  }
-  return dosFreezePrepared({ supported: true, globals: dosCopyPreparedValue(globals), sides });
+  return dosFreezePrepared({ supported: true, globals: dosCopyPreparedValue(globals),
+    sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } } });
 }
 
+// One unit, prepared from its own card and the globals: no state of the other card enters it.
 function dosTranslatePreparation(state, side, context) {
   if (!context.supported) return context;
   if (!(side in DOS_CARD_UNIT)) throw new Error(`Preparation: unknown side ${side}.`);
@@ -987,15 +965,7 @@ function dosTranslatePreparation(state, side, context) {
     card.type = DOS_CUSTOM_UNIT_TYPES[globals.version][card.fantastic ? 'fantastic' : 'normal']
       [DOS_CARD_UNIT[side]];
   }
-  const cards = {};
-  for (const name of ['a', 'b']) {
-    const fixed = context.sides[name];
-    cards[name] = name === side ? { ...card, wizardGlobals: fixed.wizardGlobals,
-      requests: [...card.requests.filter(c => !dosIsCombatEnchantmentControl(table, c)),
-        ...fixed.requests] }
-      : { ...fixed, reasons: [], row: null, roster: true, unit: { damage: 0 } };
-  }
-  return dosTranslateUnitState(cards, side, globals);
+  return dosTranslateUnitState(card, side, globals);
 }
 
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:
