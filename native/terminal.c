@@ -1,6 +1,6 @@
 // Terminal passes: the rows of the passes that read the frontier into the run's sink, with and
 // without Life Steal in the final melee exchange. Each pass is one implementation for both sinks:
-// the means sink weighs each side's capped damage history into its mean, and the card sink
+// the means sink weighs each side's capped damage on the row into its mean, and the card sink
 // (native/card_sink.c) takes the same outcomes as distributions, with each side's final record,
 // and each strike's riders and Fear draws where the strike is made. Where the card needs a side's
 // healed record that the means aggregate away, the card reads it at the loop the means already
@@ -9,21 +9,22 @@
 // The exchanges' `mode` is 0 for an ordinary exchange, 1 after a First Strike without Haste (A
 // does not strike again), and 2 after one with Haste (A's repeat reads its retained Fear draw).
 
-// Ranged and already-resolved phase frontiers have no terminal exchange: each history's damage,
-// capped, weighs into its side's mean, and its mass into `mass`. On the card each side's record
-// on the row is final.
+// Ranged and already-resolved phase frontiers have no terminal exchange: each side's damage on the
+// row, capped, weighs into its mean, and the row's probability into `mass`. On the card each damage
+// history's mass goes into `mass`, and each side's record on the row is final.
 static SolveStatus direct_row(const FrontierStep *s,const FrontierRow *row,double *mass){
   int src=frontier.current;
   for(int side=0;side<2;side++){
     int32_t cap=s->cap[side];
-    for(int h=row->hist_head[side];h;h=frontier.hist[src].at[h].next){
-      const FrontierHist *hist=&frontier.hist[src].at[h];
-      int64_t shown=hist->damage;
+    if(!frontier.card){
+      int64_t shown=row->damage[side];
       if(shown<0)shown=0;if(shown>cap)shown=cap;
-      if(!frontier.card)s->mean[side]+=hist->mass*(double)shown;
-      mass[side]+=hist->mass;
+      s->mean[side]+=row->mass*(double)shown;
+      mass[side]+=row->mass;
+      continue;
     }
-    if(!frontier.card)continue;
+    for(int h=row->hist_head[side];h;h=frontier.hist[src].at[h].next)
+      mass[side]+=frontier.hist[src].at[h].mass;
     SolveStatus status;
     if((status=card_history(row,side,0,1,cap))||(status=card_heal_histories(row,side,0,0,1))||
       (status=card_final(side,row->side[side],card.row_mass)))return status;
@@ -31,8 +32,8 @@ static SolveStatus direct_row(const FrontierStep *s,const FrontierRow *row,doubl
   return SOLVE_OK;
 }
 // Books the outcome (`normal`, `undead`, `irreversible`) of probability `p` against `target`'s
-// record `state` and weighs the row's target history, shifted by it and capped at `cap`, into
-// the target's mean. On the card the outcome goes to the card sink (card_terminal) with the
+// record `state` and weighs the target's damage on the row, shifted by it and capped at `cap`,
+// into the target's mean. On the card the outcome goes to the card sink (card_terminal) with the
 // target's remaining HP on entry, `entry`, and, where `final`, as the target's final record.
 // SOLVE_NATIVE_GAP where the booked record reaches the native division by zero.
 static SolveStatus terminal_add(const FrontierStep *s,const FrontierRow *row,int target,
@@ -51,19 +52,16 @@ static SolveStatus terminal_add(const FrontierStep *s,const FrontierRow *row,int
   int64_t shift=(n0-state[7])+(n1-state[8])+(n2-state[9]);
   if(frontier.card)return card_terminal(row,target,state,n0,n1,n2,normal+undead+irreversible,
     shift,p,cap,entry,final);
-  for(int h=row->hist_head[target];h;h=frontier.hist[frontier.current].at[h].next){
-    const FrontierHist *hist=&frontier.hist[frontier.current].at[h];
-    int64_t shown=hist->damage+shift;
-    if(shown<0)shown=0;if(shown>cap)shown=cap;
-    s->mean[target]+=hist->mass*p*(double)shown;
-  }
+  int64_t shown=row->damage[target]+shift;
+  if(shown<0)shown=0;if(shown>cap)shown=cap;
+  s->mean[target]+=row->mass*p*(double)shown;
   return SOLVE_OK;
 }
 // Factorized terminal exchange when neither attack changes its source record.
-// Both sides read the same pre-exchange row; each pending-damage history stays
-// conditional on that row. A First Strike row retains its sampled Fear count
-// through Haste; ordinary bilateral Fear makes one native sample per call. On the card each
-// target's booked record is final, and neither side's healing histories move.
+// Both sides read the same pre-exchange row, and each side's damage on it. A First Strike row
+// retains its sampled Fear count through Haste; ordinary bilateral Fear makes one native sample
+// per call. On the card each target's booked record is final, and neither side's healing
+// histories move.
 static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
   const FrontierFear *fear=s->fear;
   for(int source=0;source<2;source++){
@@ -144,17 +142,16 @@ static SolveStatus terminal_raw_add(int32_t *count,int figures,int64_t raw,doubl
 static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow *row){
   const FrontierFear *fear=s->fear;
   const FrontierPhase *a=s->strike[0],*b=s->strike[1];
-  int src=frontier.current,mode=s->mode;
+  int mode=s->mode;
   SolveStatus status;
   if(mode==1&&frontier.card){
     // A does not strike again: its healing histories stay the row's.
     if((status=card_history(row,1,0,1,s->cap[1]))||(status=card_heal_histories(row,0,0,0,1))||
       (status=card_add(card_phase_dist(1),0,card.row_mass)))return status;
-  }else if(mode==1)for(int h=row->hist_head[1];h;h=frontier.hist[src].at[h].next){
-    const FrontierHist *hist=&frontier.hist[src].at[h];
-    int64_t shown=hist->damage;
+  }else if(mode==1){
+    int64_t shown=row->damage[1];
     if(shown<0)shown=0;if(shown>s->cap[1])shown=s->cap[1];
-    s->mean[1]+=hist->mass*(double)shown;
+    s->mean[1]+=row->mass*(double)shown;
   }
   int64_t applied[7];
   // The counter (B on A, 131:0x99823) is made before the melee (A on B, 0x99939). Neither call

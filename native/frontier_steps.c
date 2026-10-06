@@ -555,7 +555,7 @@ typedef enum {
   STEP_AREA,            // the Area spell `area` on `target`, pending or `immediate`
   STEP_FIRST_STRIKE,    // A's First Strike `phase` on B, drawing `fear` once
   STEP_GAZE,            // the gaze `phase` of `source` on `target`
-  STEP_DIRECT,          // the terminal pass of the rows' histories (`cap`)
+  STEP_DIRECT,          // the terminal pass of the rows' damage (`cap`)
   STEP_EXCHANGE,        // the terminal exchange of the `strike`s, without Life Steal
   STEP_HEALING_EXCHANGE, // the terminal exchange with Life Steal on either side
 } StepKind;

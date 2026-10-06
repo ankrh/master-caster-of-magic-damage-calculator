@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.09 | **F666** | Matrix solves carry each side's damage in the frontier row instead of history lists. Category: other. |
 | 11.10 | **F667** | Matrix means of the final exchange are computed by damage added, with running totals in place of the outcome-pair loop. Category: other. |
 | 11.11 | **F668** | Matrix workers receive packed unit structs, not prepared object graphs. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
@@ -150,13 +149,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F666 — Damage in the frontier row
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07 on the
-core melee matrices: in a matrix solve every row's damage history per side holds exactly one
-entry. Key matrix rows on each side's damage and drop the means sink's history lists; the
-card keeps its six histories. The matrix core digest and the card digest stay identical.
 
 ### F667 — Matrix means by damage added
 

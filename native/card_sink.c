@@ -222,7 +222,7 @@ static SolveStatus card_riders_finish(void){
 }
 
 // The frontier's history metrics: each side's damage, then each side's raw drain, then each
-// side's healed HP (FRONTIER_CARD_METRICS, native/frontier_state.c), as card metrics.
+// side's healed HP (FRONTIER_CARD_HISTORIES, native/frontier_state.c), as card metrics.
 static int card_history_metric(int history){
   static const int metric[3]={CARD_METRIC_DAMAGE,CARD_METRIC_RAW_DRAIN,CARD_METRIC_HEALED};
   return card_side_dist(history&1,metric[history>>1]);

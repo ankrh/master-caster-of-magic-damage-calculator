@@ -91,26 +91,27 @@ typedef struct {
 // Cause Fear: whether A causes it, and a B figure's chance of failing its roll.
 typedef struct { int32_t active; double probability; } FrontierFear;
 
-// The frontier: two banks of rows, each with its histories. A step reads the current bank and
-// builds the other, hashing its rows as it inserts them. A row's histories are each conditional on
-// the row: each side's damage, which the means read; on the card (native/card_sink.c) also each
-// side's Life Steal raw drain, then each side's healed HP (FRONTIER_CARD_HISTORIES).
-#define FRONTIER_MEANS_HISTORIES 2
+// The frontier: two banks of rows. A step reads the current bank and builds the other, hashing its
+// rows as it inserts them. On the means' run a row is keyed on each side's damage as well as its
+// records, so a row holds one damage per side, and carries its probability. On the card's run
+// (native/card_sink.c) a row instead carries histories, each conditional on the row: each side's
+// damage, then each side's Life Steal raw drain, then each side's healed HP.
 #define FRONTIER_CARD_HISTORIES 6
 typedef struct {
   int64_t side[2][10];
   int32_t fear_k, origin_figs;
-  int32_t hist_head[FRONTIER_CARD_HISTORIES];
+  int64_t damage[2];                         // the means' run: zero on the card's
+  double mass;                               // the means' run
+  int32_t hist_head[FRONTIER_CARD_HISTORIES]; // the card's run
 } FrontierRow;
 typedef struct { int32_t next; int64_t damage; double mass; } FrontierHist;
 typedef struct {
   BUFFER(FrontierRow) rows[2];
-  BUFFER(FrontierHist) hist[2];   // a bank's histories from index 1; 0 ends a list
+  BUFFER(FrontierHist) hist[2];   // the card's: a bank's histories from index 1; 0 ends a list
   int32_t row_count[2],hist_count[2];
   BUFFER(int32_t) hash;           // the building bank's row index + 1 per slot, 0 when empty
   int32_t current;
   int32_t card;                   // the card sink's run (native/card_sink.c), not the means'
-  int32_t histories;              // the rows' histories: FRONTIER_*_HISTORIES
   double deadline;                // negative for none
   uint64_t add_work;              // terminal_add calls, which poll the deadline every 4096
   uint32_t raw_work;              // terminal_raw_add calls, likewise
@@ -222,8 +223,8 @@ static int frontier_deadline_hit(void){
 
 static uint32_t frontier_key_hash(const FrontierRow *row) {
   uint32_t h=2166136261u;
-  for(int side=0;side<2;side++)for(int i=0;i<10;i++){
-    uint64_t value=(uint64_t)row->side[side][i];
+  for(int side=0;side<2;side++)for(int i=0;i<11;i++){
+    uint64_t value=(uint64_t)(i<10?row->side[side][i]:row->damage[side]);
     h=(h^(uint32_t)value)*16777619u;
     h=(h^(uint32_t)(value>>32))*16777619u;
   }
@@ -233,8 +234,10 @@ static uint32_t frontier_key_hash(const FrontierRow *row) {
 }
 static int frontier_same(const FrontierRow *a,const FrontierRow *b){
   if(a->fear_k!=b->fear_k||a->origin_figs!=b->origin_figs)return 0;
-  for(int side=0;side<2;side++)for(int i=0;i<10;i++)
-    if(a->side[side][i]!=b->side[side][i])return 0;
+  for(int side=0;side<2;side++){
+    if(a->damage[side]!=b->damage[side])return 0;
+    for(int i=0;i<10;i++)if(a->side[side][i]!=b->side[side][i])return 0;
+  }
   return 1;
 }
 static int32_t frontier_slot(const FrontierRow *row){
@@ -275,12 +278,11 @@ static SolveStatus card_transition(int target,const FrontierOutcome *out,int hea
                                    const HealPath *heal,int64_t *shift);
 static SolveStatus card_destroyed(int bank);
 
-// Empties the arena and the frontier, and seeds the current bank with the click's records. A
-// `card` run feeds the card sink and carries its histories.
+// Empties the arena and the frontier, and seeds the current bank with the click's records, no
+// damage and probability 1. A `card` run feeds the card sink and carries its histories.
 static SolveStatus frontier_start(const int32_t seed[2][10],double deadline,int card_run){
   arena_reset();
-  frontier=(Frontier){.deadline=deadline,.card=card_run,
-    .histories=card_run?FRONTIER_CARD_HISTORIES:FRONTIER_MEANS_HISTORIES};
+  frontier=(Frontier){.deadline=deadline,.card=card_run};
   scratch=(Scratch){0};
   if(card_run)card_start();
   SolveStatus status=buffer_fit(frontier.rows[0],1);
@@ -288,9 +290,11 @@ static SolveStatus frontier_start(const int32_t seed[2][10],double deadline,int 
   FrontierRow *row=&frontier.rows[0].at[0];
   for(int side=0;side<2;side++)for(int i=0;i<10;i++)row->side[side][i]=seed[side][i];
   row->fear_k=-1;row->origin_figs=-1;
+  row->damage[0]=row->damage[1]=0;row->mass=1;
   for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)row->hist_head[m]=0;
   frontier.row_count[0]=1;
-  for(int m=0;m<frontier.histories;m++)if((status=frontier_add_hist(0,0,m,0,1)))return status;
+  if(card_run)for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)
+    if((status=frontier_add_hist(0,0,m,0,1)))return status;
   return SOLVE_OK;
 }
 
@@ -336,6 +340,10 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
     for(int i=7;i<10;i++)next.side[target][i]=record[i];
     shift=record[7]+record[8]+record[9]-old_pending;
   }
+  // On the means' run the target's damage moves by the shift and keys the row, and the branch's
+  // probability joins the row's.
+  double mass=before->mass*out->probability;
+  if(!frontier.card){next.damage[target]=before->damage[target]+shift;next.mass=mass;}
   int32_t mask=frontier.hash.capacity-1,slot=frontier_slot(&next);
   int32_t index;
   while(frontier.hash.at[slot]){
@@ -343,7 +351,9 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
     if(frontier_same(&frontier.rows[dst].at[index],&next))break;
     slot=(slot+1)&mask;
   }
-  if(!frontier.hash.at[slot]){
+  if(frontier.hash.at[slot]){
+    if(!frontier.card)frontier.rows[dst].at[index].mass+=mass;
+  }else{
     SolveStatus status=buffer_fit(frontier.rows[dst],(int64_t)frontier.row_count[dst]+1);
     if(!status)status=frontier_hash_fit(dst,(int64_t)frontier.row_count[dst]+1);
     if(status)return status;
@@ -353,32 +363,35 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
     frontier.rows[dst].at[index]=next;
     frontier.hash.at[slot]=index+1;
   }
-  // Each history's shift: the target's damage, and on the card the heal's source's raw drain and
-  // healed HP.
+  if(!frontier.card)return SOLVE_OK;
+  // Each card history's shift: the target's damage, and the heal's source's raw drain and healed
+  // HP.
   int64_t history_shift[FRONTIER_CARD_HISTORIES]={0};
   history_shift[target]=shift;
-  if(frontier.card){
-    SolveStatus status=card_transition(target,out,heal_source,heal,history_shift);
-    if(status)return status;
-  }
-  for(int m=0;m<frontier.histories;m++){
+  SolveStatus status=card_transition(target,out,heal_source,heal,history_shift);
+  if(status)return status;
+  for(int m=0;m<FRONTIER_CARD_HISTORIES;m++){
     for(int h=before->hist_head[m];h;h=frontier.hist[src].at[h].next){
       const FrontierHist *prior=&frontier.hist[src].at[h];
-      SolveStatus status=frontier_add_hist(dst,index,m,prior->damage+history_shift[m],
-        prior->mass*out->probability);
-      if(status)return status;
+      if((status=frontier_add_hist(dst,index,m,prior->damage+history_shift[m],
+          prior->mass*out->probability)))return status;
     }
   }
   return SOLVE_OK;
 }
-// Makes the built bank `dst` current once each history's mass is 1; on the card, after its
-// destroyed probabilities.
+// Makes the built bank `dst` current once its mass is 1: the rows' on the means' run, and on the
+// card's each history's, after its destroyed probabilities.
 static SolveStatus frontier_finish(int dst){
   double mass[FRONTIER_CARD_HISTORIES]={0};
-  for(int n=0;n<frontier.row_count[dst];n++)for(int m=0;m<frontier.histories;m++)
-    for(int h=frontier.rows[dst].at[n].hist_head[m];h;h=frontier.hist[dst].at[h].next)
-      mass[m]+=frontier.hist[dst].at[h].mass;
-  for(int m=0;m<frontier.histories;m++)
+  int histories=frontier.card?FRONTIER_CARD_HISTORIES:1;
+  for(int n=0;n<frontier.row_count[dst];n++){
+    const FrontierRow *row=&frontier.rows[dst].at[n];
+    if(!frontier.card){mass[0]+=row->mass;continue;}
+    for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)
+      for(int h=row->hist_head[m];h;h=frontier.hist[dst].at[h].next)
+        mass[m]+=frontier.hist[dst].at[h].mass;
+  }
+  for(int m=0;m<histories;m++)
     if(!__builtin_isfinite(mass[m])||mass[m]<1-1e-9||mass[m]>1+1e-9)
       return SOLVE_INVALID_OUTCOME;
   if(frontier.card){
