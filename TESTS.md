@@ -51,8 +51,8 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   `resolveCombat`. It compares each side's total-damage mean and standard deviation, rounded as
   `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002,
   plus the per-damage-category and healing moments where a fixture states them. A fixture the engine
-  port does not execute (`portResolveCards` returns it unsupported: its version's support table,
-  the translation or the click) is pending: listed and counted, neither passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
+  port does not execute because preparation or matchup inputs are unsupported is pending:
+  listed and counted, neither passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
   is checked halts.
 - **What the corpus cannot see.** It compares two moments, so: two distributions with the same first
   two moments are indistinguishable to it; a zero spread means determinism only to three decimals;
@@ -78,7 +78,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the engine port returns |
 | `phases` | each phase builder's distribution, and INV-1 on every one it publishes |
 | `preset_applier` | `presetToCardState` over the corpus, control-free |
-| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, and the refusal combat resolution reads off them |
+| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, the refusal combat resolution reads off them, and the native matrix sampler |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
 
 ## 3. citations
@@ -117,7 +117,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   sample rather than listing it and halts if the vocabulary goes uncovered).
   A fixture the engine port does not execute is pending, as in entry 1: the page renders no
   moments for it, and the gate checks that it renders moments for exactly the fixtures
-  `portResolveCards` executes in Node, and compares those.
+  the preparation and matchup stages execute in Node, and compares those.
 - What no suite can fail: a wrong rule inside `Calculator/card_state.js`, which both realms run and
   which moves both equally. The fixtures' authored means are the authority; no suite is.
 

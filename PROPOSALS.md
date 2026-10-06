@@ -1,56 +1,5 @@
 <!-- Tier: channel. Agents append; only the user merges, edits or deletes. -->
 
-Document: TESTS.md
-Section: 1. preset-checks
-Change: deletion
-Text:
-  port does not execute (`portResolveCards` returns it unsupported: its version's support table,
-  the translation or the click) is pending: listed and counted, neither passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
-
-Document: TESTS.md
-Section: 1. preset-checks
-Change: addition
-Text:
-  port does not execute because preparation or matchup inputs are unsupported is pending:
-  listed and counted, neither passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
-
-Document: TESTS.md
-Section: 5. preset-equivalence-gate
-Change: deletion
-Text:
-  `portResolveCards` executes in Node, and compares those.
-
-Document: TESTS.md
-Section: 5. preset-equivalence-gate
-Change: addition
-Text:
-  the preparation and matchup stages execute in Node, and compares those.
-
-
-Document: CLAUDE.md
-Section: Architecture
-Change: deletion
-Text:
-Results are exact distributions computed in closed form.
-
-Document: CLAUDE.md
-Section: Architecture
-Change: addition
-Text:
-Detailed card results are exact distributions computed in closed form.
-
-Document: CLAUDE.md
-Section: Architecture
-Change: deletion
-Text:
-No probability pruning or sampling approximation is permitted.
-
-Document: CLAUDE.md
-Section: Architecture
-Change: addition
-Text:
-A matrix cell that does not resolve exactly within the deadline is sampled and marked as an estimate.
-
 Document: CLAUDE.md
 Section: Architecture
 Change: addition
@@ -61,24 +10,6 @@ the reference: when they disagree, fix the native port unless the JavaScript por
 against the binary. `npm test` neither rebuilds nor checks the native build products; after changing
 `native/` or the declarations in `Calculator/dos_matrix_native_abi.js`, run
 `node tools/build_native.js` and its `--check`.
-
-Document: CLAUDE.md
-Section: Architecture
-Change: deletion
-Text:
-The calculator is a single static page. No build step, no bundler, no framework, no runtime
-dependencies: every source loads through a plain `<script src>` tag in `index.html`. The
-calculation layer holds no DOM references and loads headlessly. `index.html`'s `<script>` tags are
-the single source manifest, and each tag's scope marks whether the source is calculation or page.
-
-Document: CLAUDE.md
-Section: Architecture
-Change: addition
-Text:
-The calculator is a single static page. No build step, no bundler, no framework, no runtime
-dependencies: every source has a `<script src>` tag in `index.html`. The calculation layer holds no
-DOM references and loads headlessly. `index.html`'s `<script>` tags are the single source manifest,
-and each tag's scope marks whether the source is calculation, page or matrix worker.
 
 Document: TESTS.md
 Section: new section after 13. dos-derivation-tools
@@ -99,15 +30,3 @@ Text:
 - A change under `native/`, to `Calculator/dos_matrix_native_abi.js` or to the matrix worker also
   runs entry 14 with `--sweep`. A change to the JavaScript click, attack-call or resolution port
   runs entry 14's default workloads.
-
-Document: TESTS.md
-Section: 2. node-unit-checks (the `resolution_steps` row of the family table)
-Change: deletion
-Text:
-| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, and the refusal combat resolution reads off them |
-
-Document: TESTS.md
-Section: 2. node-unit-checks (the `resolution_steps` row of the family table)
-Change: addition
-Text:
-| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, the refusal combat resolution reads off them, and the native matrix sampler |

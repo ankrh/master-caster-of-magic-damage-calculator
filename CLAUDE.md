@@ -259,7 +259,7 @@ The three DOS builds share one port of each routine, with the reconstruction's `
 at the sites where the builds' code differs. CoM2 and Warlord share the routines of their one
 `Caster.exe`, and each has its own script functions and INI data.
 
-Results are exact distributions computed in closed form. The state carried through an attack is a
+Detailed card results are exact distributions computed in closed form. The state carried through an attack is a
 joint distribution over (damage to attacker, damage to defender), with living figure counts
 recomputed per cell before each phase. Phases are not independent and must not be computed
 separately and summed.
@@ -268,7 +268,7 @@ For matrix means, the solver may compute the required expectations directly from
 exact native transition kernels rather than materializing full joint and marginal distributions.
 State aggregation and variable elimination must preserve every distinction that can affect a
 later transition or requested output, including correlations, phase order and native arithmetic.
-No probability pruning or sampling approximation is permitted.
+A matrix cell that does not resolve exactly within the deadline is sampled and marked as an estimate.
 
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
@@ -296,9 +296,9 @@ cannot be a fixture: page-layer behaviour, layout, or console errors. A reproduc
 named deliberate deviation are each carried by fixtures, not by a suite of their own.
 
 The calculator is a single static page. No build step, no bundler, no framework, no runtime
-dependencies: every source loads through a plain `<script src>` tag in `index.html`. The
-calculation layer holds no DOM references and loads headlessly. `index.html`'s `<script>` tags are
-the single source manifest, and each tag's scope marks whether the source is calculation or page.
+dependencies: every source has a `<script src>` tag in `index.html`. The calculation layer holds no
+DOM references and loads headlessly. `index.html`'s `<script>` tags are the single source manifest,
+and each tag's scope marks whether the source is calculation, page or matrix worker.
 
 `Calculator/units_<version>.js` and `Calculator/unit_types_mom131.js` are build products of the
 generators under `tools/`. A wrong value is fixed in the generator or in its source data, never in
