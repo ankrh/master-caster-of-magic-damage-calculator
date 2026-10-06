@@ -16,9 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.7 | **F654** | Pre-cutover acceptance of the native card against the JavaScript port and the game. Category: other. |
-| 11.9 | **F656** | Page cutover to the native card. Needs F654. Category: other. |
-| 11.10 | **F657** | Node suites cutover to the native card. Needs F654. Category: other. |
+| 11.9 | **F656** | Page cutover to the native card. Category: other. |
+| 11.10 | **F657** | Node suites cutover to the native card. Needs F656. Category: other. |
 | 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F656, F657. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Needs F658. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Needs F658. Category: other. |
@@ -193,16 +192,9 @@ Decided (user, 2026-10-06):
 - The sampler keeps its own copies of the record-update arithmetic (`native/sampler.c` `alive`,
   `remaining`, `heal`) instead of calling the shared routines.
 
-#### F654 — Native card acceptance
-
-*Category: other.* Card parity over the corpus and the default (core) matrix
-workloads; `tools/mom131_attack_compare.js` on native output for the fixtures this sequence added or
-changed (user, 2026-10-06); card latency against JavaScript
-on the worst fixtures; a native card digest baseline. Disagreements are filed, not fixed.
-
 #### F656 — Page cutover
 
-*Category: other. Needs F654.* The page computes the card natively; the decoder stops copying
+*Category: other.* The page computes the card natively; the decoder stops copying
 `resolveCombat`'s presentation quirks (user, 2026-10-06), e.g. a phase row stating 0 for a side
 already destroyed (the Wall of Fire row's defender, the thrown and attacker-gaze rows' attacker),
 ranged and refused results lacking destroy fields, a refusal stating total HP; the worker shares the
@@ -210,7 +202,7 @@ loader. Done: all eight active UI suites pass. Contract wording for the page goe
 
 #### F657 — Node cutover
 
-*Category: other. Needs F654.* The fixture runner, the stdev generator, the game comparers, the
+*Category: other. Needs F656.* The fixture runner, the stdev generator, the game comparers, the
 executed port-site audit and the node-unit families run on the native card; families that test
 JavaScript internals are rewritten to the native contract. Done: `npm test` green with the same
 pass and pending counts and unchanged moments. `TESTS.md` wording goes to `PROPOSALS.md`.
