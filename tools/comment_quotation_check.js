@@ -26,7 +26,7 @@
 //
 // Usage:
 //   node tools/comment_quotation_check.js                  every censused source
-//   node tools/comment_quotation_check.js combat.js        one source
+//   node tools/comment_quotation_check.js Calculator/combat.js   one source
 //   node tools/comment_quotation_check.js --all            include EXACT and classified prose
 
 const fs = require('fs');
@@ -82,7 +82,7 @@ function loadCorpus() {
 
 // The census's block definition, flattened: consecutive whole-line comments, `//` stripped.
 function commentBlocks(file) {
-  const lines = fs.readFileSync(path.join(repoRoot, 'Calculator', file), 'utf8').split(/\r?\n/);
+  const lines = fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8').split(/\r?\n/);
   return parseCommentBlocks(file, lines).map(b => ({ start: b.start,
     text: b.text.map(line => line.replace(/^(?:\/\/|\/\*|\*)\s?/, '')).join(' ') }));
 }

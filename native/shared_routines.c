@@ -10,21 +10,38 @@ static int64_t word(int64_t value){
   return (int16_t)bits;
 }
 
-// A routine's trace: each record store it makes and each value its local takes, in its order,
-// with the statement's site (PORT_SITE_*, native/dos_native.h). `word` is the record word
-// stored (REC_*), or ROUTINE_VALUE for the local. A routine called with no trace lists nothing.
-// Past ROUTINE_TRACE_CAP entries only the count grows, which the routine exports report.
-typedef struct { int32_t word,value,site; } RoutineEntry;
-typedef struct { int32_t count; RoutineEntry entry[ROUTINE_TRACE_CAP]; } RoutineTrace;
-static void routine_trace(RoutineTrace *trace,int word,int64_t value,int site){
+// --- The trace ---
+//
+// What a traced run of the module's routines did, in its order: each record store a routine makes
+// (TRACE_STORE, the record word REC_*), each value a routine's local takes (TRACE_VALUE, its
+// quantity QUANTITY_*), each call of a traced routine and its return (TRACE_ENTER and TRACE_LEAVE,
+// the routine PORT_ROUTINE_*) and, before each of BU_AttackTarget's attack calls, the call's slot
+// (TRACE_SLOT, SLOT_*). A store or value names its statement's site (PORT_SITE_*). The kinds,
+// quantities, routines, sites and slots are declared in Calculator/dos_native.js
+// (DOS_NATIVE_TRACE_*, DOS_NATIVE_ATTACK_SLOTS), which decodes the trace (dosNativeReplay,
+// dosNativeClickChains). A routine run without a trace (a null `trace`, as the matrix runs them)
+// lists nothing, at one test per statement. Past TRACE_CAP entries only the count grows.
+typedef struct { int32_t kind,code,value,site; } TraceEntry;
+typedef struct { int32_t count; TraceEntry entry[TRACE_CAP]; } Trace;
+static void trace_entry(Trace *trace,int kind,int code,int64_t value,int site){
   if(!trace)return;
-  if(trace->count<ROUTINE_TRACE_CAP)trace->entry[trace->count]=(RoutineEntry){word,(int32_t)value,site};
+  if(trace->count<TRACE_CAP)trace->entry[trace->count]=(TraceEntry){kind,code,(int32_t)value,site};
   trace->count++;
 }
+static void trace_value(Trace *trace,int quantity,int64_t value,int site){
+  trace_entry(trace,TRACE_VALUE,quantity,value,site);
+}
+// A call of the traced routine `routine` with its arguments, between its enter and its leave.
+// Its arguments are evaluated after the enter, so none of them is itself a traced call.
+#define ROUTINE_CALL(trace,routine,...) ({                                                      \
+  trace_entry((trace),TRACE_ENTER,PORT_ROUTINE_##routine,0,-1);                                  \
+  __typeof__(routine(__VA_ARGS__)) routine_result_=routine(__VA_ARGS__);                          \
+  trace_entry((trace),TRACE_LEAVE,PORT_ROUTINE_##routine,0,-1);                                  \
+  routine_result_; })
 // A store of `value` into word `word` of the battle record `record` at `site`.
-static void record_store(int64_t *record,int word,int64_t value,int site,RoutineTrace *trace){
+static void record_store(int64_t *record,int word,int64_t value,int site,Trace *trace){
   record[word]=value;
-  routine_trace(trace,word,value,site);
+  trace_entry(trace,TRACE_STORE,word,value,site);
 }
 
 // --- The battle record: REC_WORDS words in the order of DOS_NATIVE_RECORD_WORDS ---
@@ -39,7 +56,7 @@ static void record_store(int64_t *record,int word,int64_t value,int site,Routine
 // no figure is the one it sets aside. SOLVE_NATIVE_GAP where it reaches the signed division by
 // zero hits (131:0x8747E).
 static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,int active,
-                                  RoutineTrace *trace){
+                                  Trace *trace){
   int64_t total=0;
   for(int i=0;i<3;i++)total=word(total+damage_types[i]);                       // 131:0x873AF
   if(total<=0)return SOLVE_OK;                                                 // 131:0x873B7
@@ -74,7 +91,7 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
 // not on the record. SOLVE_NATIVE_GAP where it would restore a figure of no hits;
 // SOLVE_INVALID_DESCRIPTOR for a negative heal or a unit of no figures.
 static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t healing,
-                                    int temp_hits,RoutineTrace *trace){
+                                    int temp_hits,Trace *trace){
   if(healing<0||max_figures<=0)return SOLVE_INVALID_DESCRIPTOR;
   int64_t healable=(uint8_t)record[REC_DAMAGE+DMG_UNDEATH]
     +(uint8_t)record[REC_DAMAGE+DMG_REGULAR];                                  // 131:0x7FCC5..0x7FCF2
@@ -153,37 +170,37 @@ static int Combat_Grid_Cell_Has_City_Wall(int walled,const int16_t *walls,Square
 // `enchantments`, and which is or is not a hero with Charmed. The engine passes the target by
 // value; nothing here writes it.
 static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantments,
-                                       int hero_charmed,int realm,RoutineTrace *trace){
+                                       int hero_charmed,int realm,Trace *trace){
   int resistance=resist;
-  routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x9903C);
+  trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x9903C);
   if(hero_charmed){                                                            // 131:0x9905A..0x990A4
     resistance+=30;
-    routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990A6);
+    trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990A6);
   }
   if((attribs&USA_IMMUNITY_MAGIC)&&realm>=sbr_Nature){                         // 131:0x990AE, 0x990B4
     resistance+=30;
-    routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990B6);
+    trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990B6);
   }
   if((enchantments&UE_RIGHTEOUSNESS)&&(realm==sbr_Chaos||realm==sbr_Death)){   // 131:0x990C7..0x990D3
     resistance+=30;
-    routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990D5);
+    trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990D5);
   }
   if(realm==sbr_Chaos||realm==sbr_Nature){                                     // 131:0x990D8..0x990E2
     if(enchantments&UE_ELEMENTAL_ARMOR){                                       // 131:0x990F3
       resistance+=10;
-      routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990F5);
+      trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x990F5);
     }else if(enchantments&UE_RESIST_ELEMENTS){                                 // 131:0x99109
       resistance+=3;
-      routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x9910B);
+      trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x9910B);
     }
   }
   if((enchantments&UE_BLESS)&&(realm==sbr_Chaos||realm==sbr_Death)){           // 131:0x9911C..0x99128
     resistance+=3;
-    routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x9912A);
+    trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x9912A);
   }
   if((enchantments&UE_RESIST_MAGIC)&&realm>=sbr_Nature){                       // 131:0x9913B, 0x99141
     resistance+=5;
-    routine_trace(trace,ROUTINE_VALUE,resistance,PORT_SITE_Combat_Effective_Resistance_0x99143);
+    trace_value(trace,QUANTITY_RESISTANCE,resistance,PORT_SITE_Combat_Effective_Resistance_0x99143);
   }
   return resistance;                                                           // 131:0x99146
 }
@@ -194,11 +211,12 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
 // Calculator/dos_native.js). It packs a battle record and an operand into the routine area,
 // calls, and reads back the record the routine left and its trace, which it replays on its own
 // engine record. A record routine returns its SolveStatus, with SOLVE_CAPACITY where its trace
-// outgrew the area and SOLVE_INVALID_DESCRIPTOR where its record outgrew 32 bits.
+// outgrew the area and SOLVE_INVALID_DESCRIPTOR where its record outgrew 32 bits. A traced pair
+// (native_trace_pair, native/plan.c) leaves its trace in the same area.
 static struct {
   int32_t record[REC_WORDS];
   int32_t operand[ROUTINE_OPERAND_WORDS];
-  RoutineTrace trace;
+  Trace trace;
 } routine_area;
 
 __attribute__((export_name("native_routine_area")))
@@ -211,7 +229,7 @@ static void routine_record_load(int64_t *record){
   for(int i=0;i<REC_WORDS;i++)record[i]=routine_area.record[i];
 }
 static int32_t routine_record_unload(const int64_t *record,SolveStatus status){
-  if(routine_area.trace.count>ROUTINE_TRACE_CAP)return SOLVE_CAPACITY;
+  if(routine_area.trace.count>TRACE_CAP)return SOLVE_CAPACITY;
   for(int i=0;i<REC_WORDS;i++){
     if(record[i]<INT32_MIN||record[i]>INT32_MAX)return SOLVE_INVALID_DESCRIPTOR;
     routine_area.record[i]=(int32_t)record[i];

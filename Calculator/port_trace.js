@@ -57,34 +57,44 @@ function portDryRun(fn) {
   }
 }
 
-// The sites of the statements the native module executes for the ported routines that declare
-// them, in declaration order: a site's index is its code in the module (PORT_SITE_*,
-// native/dos_native.h, which tools/build_native.js generates from this list), by which the
-// module's trace names it (dosRoutineReplay, `dos_native.js`).
-const PORT_NATIVE_SITES = [];
+// A call of the routine `name` and its return: the routine stack and its call serials. A ported
+// routine makes them (`portRoutine`), and so does the replay of a native module's trace
+// (`dosNativeReplay`, `dos_native.js`), whose calls the module makes.
+function portEnter(name) {
+  PORT_TRACE.stack.push(name);
+  PORT_TRACE.calls.push(++PORT_TRACE.serial);
+}
+function portLeave() {
+  PORT_TRACE.stack.pop();
+  PORT_TRACE.calls.pop();
+}
+
+// Runs `fn` on a routine stack of its own, from call serial 0, and returns what it returns; the
+// stack and serial are restored after.
+function portTraceIsolated(fn) {
+  const saved = { stack: PORT_TRACE.stack, calls: PORT_TRACE.calls, serial: PORT_TRACE.serial };
+  PORT_TRACE.stack = [];
+  PORT_TRACE.calls = [];
+  PORT_TRACE.serial = 0;
+  try {
+    return fn();
+  } finally {
+    Object.assign(PORT_TRACE, saved);
+  }
+}
 
 // A ported routine: `fn` under the routine's engine name, which it pushes on the routine stack
-// for the duration of the call. A routine whose statements the native module executes declares
-// their sites as `nativeSites`.
-function portRoutine(name, fn, nativeSites) {
+// for the duration of the call.
+function portRoutine(name, fn) {
   if (typeof name !== 'string' || !name || typeof fn !== 'function') {
     throw new Error(`portRoutine: expected a routine name and a function, got ${String(name)}.`);
   }
-  for (const site of nativeSites || []) {
-    if (typeof site !== 'string' || !site.startsWith(`${name}@`) || PORT_NATIVE_SITES.includes(site)) {
-      throw new Error(`portRoutine: ${name} declares the native site ${JSON.stringify(site)}, `
-        + 'which is not one of its own or is declared twice.');
-    }
-    PORT_NATIVE_SITES.push(site);
-  }
   const routine = function (...args) {
-    PORT_TRACE.stack.push(name);
-    PORT_TRACE.calls.push(++PORT_TRACE.serial);
+    portEnter(name);
     try {
       return fn(...args);
     } finally {
-      PORT_TRACE.stack.pop();
-      PORT_TRACE.calls.pop();
+      portLeave();
     }
   };
   Object.defineProperty(routine, 'name', { value: name });

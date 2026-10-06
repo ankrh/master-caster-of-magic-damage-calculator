@@ -1,8 +1,9 @@
 // The MoM 1.31 native engine module's interface and its loader. tools/build_native.js generates the
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
-// its statuses, the engine constants and flag words its C reads, the admission's codes, and the
-// shared routines' record words and area. The rest of the file packs the input, reads the cell
-// result, loads the module and calls the shared routines.
+// its statuses, the engine constants and flag words its C reads, the admission's codes, the
+// shared routines' record words and area, and the trace's vocabulary. The rest of the file packs
+// the input, reads the cell result, loads the module, calls the shared routines and decodes the
+// trace.
 'use strict';
 
 // --- The native statuses ---
@@ -72,6 +73,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   COMBAT_GRID_WIDTH, COMBAT_GRID_ROWS, CITY_WALL_BOX_CGX_FIRST, CITY_WALL_BOX_CGX_LAST,
   CITY_WALL_BOX_CGY_FIRST, CITY_WALL_BOX_CGY_LAST, WALL_PATCH_X_FIRST, WALL_PATCH_X_LAST,
   WALL_PATCH_Y_FIRST, WALL_PATCH_Y_LAST, WALLS_CELL_UNKNOWN_1, CITY_GATE_CGX, CITY_GATE_CGY,
+  WALLS_CELL_DAMAGED: DOS_SUPPORT_TABLES['mom_1.31'].cityWalls.damaged,
   F509_SEEN_RANGE, F509_IE_NONE, F509_IE_BLACK_SLEEP, F509_IE_WARPED, F509_IE_INVISIBLE_SEEN,
   F509_IE_INVISIBLE_HIDDEN,
 });
@@ -130,14 +132,58 @@ const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
 // (native/shared_routines.c), and their ports call it (dosRoutineCall). A record routine reads
 // and writes the battle record words DOS_NATIVE_RECORD_WORDS lists, in the order the module's
 // records carry them: word i is field i here, at its index into an array field. The routine area
-// holds those words, an operand of DOS_NATIVE_ROUTINE_AREA.operandWords words, and the routine's
-// trace of up to traceCap entries, each its record word or DOS_NATIVE_ROUTINE_VALUE for its
-// local, the value and the site code (PORT_NATIVE_SITES, Calculator/port_trace.js).
-// tools/build_native.js declares the words to C as REC_<FIELD>, and the area's sizes as macros.
+// holds those words, an operand of DOS_NATIVE_ROUTINE_AREA.operandWords words, and the module's
+// trace (below) of up to traceCap entries. tools/build_native.js declares the words to C as
+// REC_<FIELD>, and the area's sizes as macros.
 const DOS_NATIVE_RECORD_WORDS = Object.freeze([['damage', 0], ['damage', 1], ['damage', 2],
   ['front_figure_damage'], ['Cur_Figures'], ['Extra_Hits'], ['hits']].map(Object.freeze));
-const DOS_NATIVE_ROUTINE_AREA = Object.freeze({ operandWords: 16, traceCap: 256 });
-const DOS_NATIVE_ROUTINE_VALUE = -1;
+const DOS_NATIVE_ROUTINE_AREA = Object.freeze({ operandWords: 16, traceCap: 1024 });
+
+// --- The trace ---
+//
+// A traced run of the module's routines lists, in its order, entries of four words: the kind,
+// a code, a value and a site code (`TraceEntry`, native/shared_routines.c). tools/build_native.js
+// declares each table here to C as an enum in its order.
+// - DOS_NATIVE_TRACE_KINDS, TRACE_<kind>: a record store (code: its record word), a value of a
+//   routine's local (code: its quantity), a traced routine's call and return (code: the
+//   routine), and the slot of BU_AttackTarget's next attack call (code: the slot).
+// - DOS_NATIVE_QUANTITIES, QUANTITY_<name>: what a routine's local builds, the name portValue
+//   logs it under.
+// - DOS_NATIVE_TRACE_ROUTINES, PORT_ROUTINE_<routine>: the routines whose calls the module
+//   traces, each with the MoM 1.31 addresses of its traced statements. Each statement's site,
+//   `<routine>@mom131:<address>`, is PORT_SITE_<routine>_<address>, numbered in this order
+//   (DOS_NATIVE_TRACE_SITES).
+// - DOS_NATIVE_ATTACK_SLOTS, SLOT_<side>_<call>: BU_AttackTarget's distinct BU_ProcessAttack calls,
+//   in its order, by the calling side and the call the JavaScript port publishes it as
+//   (dosAttackParameters, Calculator/dos_run.js).
+const DOS_NATIVE_TRACE_KINDS = Object.freeze(['STORE', 'VALUE', 'ENTER', 'LEAVE', 'SLOT']);
+const DOS_NATIVE_TRACE_KIND = Object.freeze(Object.fromEntries(
+  DOS_NATIVE_TRACE_KINDS.map((name, code) => [name, code])));
+const DOS_NATIVE_QUANTITIES = Object.freeze(['resistance', 'defense']);
+const DOS_NATIVE_TRACE_ROUTINES = Object.freeze([
+  ['Check_Attack_Ranged', []],
+  ['Range_To_Battle_Unit', []],
+  ['Battle_Unit_In_City_Wall_Box', []],
+  ['Combat_Grid_Cell_Has_City_Wall', []],
+  ['Combat_Effective_Resistance', ['0x9903C', '0x990A6', '0x990B6', '0x990D5', '0x990F5',
+    '0x9910B', '0x9912A', '0x99143']],
+  ['Battle_Unit_Heal', ['0x7FD73', '0x7FD99', '0x7FDEC', '0x7FE00', '0x7FE58', '0x7FEC8',
+    '0x7FF10']],
+  ['BU_ApplyDamage', ['0x87409', '0x8743F', '0x874D3', '0x87500']],
+  ['Battle_Unit_Has_Ranged_Attack', []],
+  ['Battle_Unit_Attack_Immunities', []],
+  ['Battle_Unit_Attack_Magic_Realm', []],
+  ['Battle_Unit_Defense_Special', ['0x9A5F2', '0x9A62F', '0x9A64F', '0x9A6D3', '0x9A750',
+    '0x9A766', '0x9A770', '0x9A784', '0x9A78D']],
+  ['Apply_Battle_Unit_Damage_From_Spell', []],
+  ['BU_ProcessAttack', ['0x99EEC', '0x99F49', '0x99F4F']],
+  ['BU_CauseFear', []],
+  ['Check_Wall_Of_Fire_Attack', []],
+].map(([routine, addresses]) => Object.freeze([routine, Object.freeze(addresses)])));
+const DOS_NATIVE_TRACE_SITES = Object.freeze(DOS_NATIVE_TRACE_ROUTINES.flatMap(([routine,
+  addresses]) => addresses.map(address => `${routine}@mom131:${address}`)));
+const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
+  ['b', 'shared'], ['a', 'melee'], ['b', 'melee']].map(Object.freeze));
 
 // --- The native input ---
 //
@@ -531,7 +577,7 @@ function dosRoutineArea(wasm) {
   if (dosRoutineAreaView && dosRoutineAreaView.wasm === wasm
       && dosRoutineAreaView.words.buffer === wasm.memory.buffer) return dosRoutineAreaView.words;
   const { operandWords, traceCap } = DOS_NATIVE_ROUTINE_AREA;
-  const size = 4 * (DOS_NATIVE_RECORD_WORDS.length + operandWords + 1 + 3 * traceCap);
+  const size = 4 * (DOS_NATIVE_RECORD_WORDS.length + operandWords + 1 + 4 * traceCap);
   if (wasm.native_routine_area_size() !== size) {
     throw new Error('The native routine area differs from its JavaScript layout');
   }
@@ -547,6 +593,25 @@ function dosRoutineWord(value, what, bits = false) {
     throw new Error(`Native routine: ${what} is ${JSON.stringify(value)}, not a 32-bit integer.`);
   }
   return value;
+}
+
+// The trace the last traced call of `wasm` left in its routine area. A trace that outgrew the
+// area halts.
+function dosNativeTrace(wasm) {
+  const area = dosRoutineArea(wasm);
+  const at = DOS_NATIVE_RECORD_WORDS.length + DOS_NATIVE_ROUTINE_AREA.operandWords;
+  const count = area[at];
+  if (count > DOS_NATIVE_ROUTINE_AREA.traceCap) {
+    throw new Error(`Native trace: ${count} entries outgrew the area's `
+      + `${DOS_NATIVE_ROUTINE_AREA.traceCap}.`);
+  }
+  const entries = [];
+  for (let k = 0; k < count; k++) {
+    const entry = at + 1 + 4 * k;
+    entries.push({ kind: area[entry], code: area[entry + 1], value: area[entry + 2],
+      site: area[entry + 3] });
+  }
+  return entries;
 }
 
 // Calls this realm's export `name` with `args`, on the battle record `record`'s words and the
@@ -573,12 +638,6 @@ function dosRoutineCall(name, args, record = null, operand = null) {
   const result = wasm[name](...args.map((arg, i) =>
     dosRoutineWord(arg, `${name}'s argument ${i}`, true)));
   area = dosRoutineArea(wasm);
-  const at = recordWords + DOS_NATIVE_ROUTINE_AREA.operandWords;
-  const entries = [];
-  for (let k = 0; k < Math.min(area[at], DOS_NATIVE_ROUTINE_AREA.traceCap); k++) {
-    const entry = at + 1 + 3 * k;
-    entries.push({ word: area[entry], value: area[entry + 1], site: area[entry + 2] });
-  }
   let left = null;
   if (record) {
     left = {};
@@ -587,7 +646,7 @@ function dosRoutineCall(name, args, record = null, operand = null) {
       else (left[field] = left[field] || [])[index] = area[word];
     });
   }
-  return { result, record: left, entries };
+  return { result, record: left, entries: dosNativeTrace(wasm) };
 }
 
 // A record routine's status: SOLVE_NATIVE_GAP is the support gap `gap` names, and any other
@@ -600,23 +659,52 @@ function dosRoutineStatus(status, gap) {
   throw new Error(`Native routine: status ${name || status}.`);
 }
 
-// Replays a routine's trace in its port: each store into the engine record `bu` through `put`,
-// and each value of its local through `portValue` as `quantity`, at the site the module names.
-// Returns the call's result, which is the local's last value where it has one; the record ends
-// as the module left it.
-function dosRoutineReplay(call, bu, quantity) {
+// Replays trace entries on this realm's routine stack (port_trace.js): a call and its return
+// through portEnter and portLeave, each value of a routine's local through portValue under its
+// quantity, and each store into the engine record `bu` through `put`, at the site the module
+// names. A slot entry is handed to `onSlot`. Returns the last value replayed.
+function dosNativeReplay(entries, bu = null, onSlot = null) {
+  const KIND = DOS_NATIVE_TRACE_KIND;
+  const routine = code => {
+    const declared = DOS_NATIVE_TRACE_ROUTINES[code];
+    if (!declared) throw new Error(`Native trace: routine code ${code} is not declared.`);
+    return declared[0];
+  };
+  const site = code => {
+    const declared = DOS_NATIVE_TRACE_SITES[code];
+    if (!declared) throw new Error(`Native trace: site code ${code} is not declared.`);
+    return declared;
+  };
   let value;
-  for (const entry of call.entries) {
-    const site = PORT_NATIVE_SITES[entry.site];
-    if (!site) throw new Error(`Native routine: site code ${entry.site} is not declared.`);
-    if (entry.word === DOS_NATIVE_ROUTINE_VALUE) {
-      value = portValue(quantity, entry.value, site);
-      continue;
+  for (const entry of entries) {
+    if (entry.kind === KIND.ENTER) portEnter(routine(entry.code));
+    else if (entry.kind === KIND.LEAVE) {
+      const name = routine(entry.code);
+      if (PORT_TRACE.stack[PORT_TRACE.stack.length - 1] !== name) {
+        throw new Error(`Native trace: ${name} returns inside `
+          + `${PORT_TRACE.stack[PORT_TRACE.stack.length - 1] || 'no call'}.`);
+      }
+      portLeave();
     }
-    const [field, index] = DOS_NATIVE_RECORD_WORDS[entry.word] || [];
-    if (!field || !bu) throw new Error(`Native routine: record word ${entry.word} has no field.`);
-    put(bu, field, entry.value, site, index);
+    else if (entry.kind === KIND.VALUE) {
+      const quantity = DOS_NATIVE_QUANTITIES[entry.code];
+      if (!quantity) throw new Error(`Native trace: quantity code ${entry.code} is not declared.`);
+      value = portValue(quantity, entry.value, site(entry.site));
+    } else if (entry.kind === KIND.STORE) {
+      const [field, index] = DOS_NATIVE_RECORD_WORDS[entry.code] || [];
+      if (!field || !bu) throw new Error(`Native trace: record word ${entry.code} has no field.`);
+      put(bu, field, entry.value, site(entry.site), index);
+    } else if (entry.kind === KIND.SLOT && onSlot) onSlot(entry.code);
+    else throw new Error(`Native trace: entry kind ${entry.kind} is not expected here.`);
   }
+  return value;
+}
+
+// Replays a shared routine's trace in its port, on the engine record `bu` where the routine has
+// one. Returns the call's result, which is the local's last value where it has one; the record
+// ends as the module left it.
+function dosRoutineReplay(call, bu) {
+  const value = dosNativeReplay(call.entries, bu);
   if (value !== undefined && value !== call.result) {
     throw new Error(`Native routine: its local ends on ${value}, and it returns ${call.result}.`);
   }
@@ -631,4 +719,62 @@ function dosRoutineReplay(call, bu, quantity) {
     }
   }
   return call.result;
+}
+
+// --- The click's value chains ---
+//
+// The chains of the figures BU_AttackTarget's calls compute, from the module's trace of the
+// matchup of the prepared units `a` and `b` (native_trace_pair): for each attack call made, by
+// its side and call (DOS_NATIVE_ATTACK_SLOTS), the defense chain of its Battle_Unit_Defense_Special
+// call, the resistance chain of each Combat_Effective_Resistance query in query order, and the
+// defense chain of its Immolation spell call; the defense chain of the Wall of Fire call; and the
+// resistance chain of the attacker's Cause Fear check. A call that returns before a figure has no
+// chain for it. The chains have the shape the JavaScript port publishes (dosValueChain,
+// Calculator/dos_run.js). The trace replays on a routine stack of its own from call serial 0, as
+// BU_AttackTarget's port runs (dosFinishClick). Returns the pair status and the chains.
+function dosNativeClickChains(a, b, wasm = dosEngineRoutines()) {
+  const transport = dosNativeTransport([a], [b], a.context, wasm);
+  const status = wasm.native_trace_pair(transport.unitPointers.a[0], transport.unitPointers.b[0],
+    transport.contextPointer);
+  const KIND = DOS_NATIVE_TRACE_KIND;
+  const groups = [];
+  let depth = 0;
+  let slot = null;
+  for (const entry of dosNativeTrace(wasm)) {
+    if (entry.kind === KIND.SLOT) { slot = entry.code; continue; }
+    if (depth === 0) {
+      if (entry.kind !== KIND.ENTER) {
+        throw new Error(`Native click trace: entry kind ${entry.kind} outside a routine call.`);
+      }
+      groups.push({ routine: DOS_NATIVE_TRACE_ROUTINES[entry.code][0], slot, entries: [] });
+      slot = null;
+    }
+    groups[groups.length - 1].entries.push(entry);
+    if (entry.kind === KIND.ENTER) depth++;
+    else if (entry.kind === KIND.LEAVE) depth--;
+  }
+  if (depth !== 0) throw new Error('Native click trace: a routine call does not return.');
+  const chains = { status, calls: { a: {}, b: {} }, wallOfFire: null, fear: null };
+  const chainOf = values => (values.length ? dosValueChain(values) : null);
+  const defense = values => values.filter(entry => entry.quantity === 'defense');
+  portTraceIsolated(() => {
+    for (const group of groups) {
+      const { values } = portCollectValues(true, () => dosNativeReplay(group.entries));
+      const { spell, rest } = dosSplitSpellValues(values);
+      if (group.routine === 'BU_ProcessAttack') {
+        const [side, call] = DOS_NATIVE_ATTACK_SLOTS[group.slot] || [];
+        if (!side) throw new Error(`Native click trace: attack call slot ${group.slot}.`);
+        chains.calls[side][call] = { defense: chainOf(defense(rest)),
+          resistance: dosResistanceChains(rest), immolation: chainOf(defense(spell)) };
+      } else if (group.routine === 'Check_Wall_Of_Fire_Attack') {
+        chains.wallOfFire = chainOf(defense(spell));
+      } else if (group.routine === 'BU_CauseFear') {
+        chains.fear = dosResistanceChains(values)[0] || null;
+      } else if (group.routine !== 'Check_Attack_Ranged' || values.length) {
+        throw new Error(`Native click trace: ${group.routine} is not one of BU_AttackTarget's `
+          + 'traced calls.');
+      }
+    }
+  });
+  return chains;
 }

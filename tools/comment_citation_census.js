@@ -35,7 +35,7 @@
 //   node tools/comment_citation_census.js                    per-file totals
 //   node tools/comment_citation_census.js --list             every unsourced block
 //   node tools/comment_citation_census.js --list --pointer   every pointer block too
-//   node tools/comment_citation_census.js --list combat.js   one source
+//   node tools/comment_citation_census.js --list Calculator/combat.js   one source
 
 const fs = require('fs');
 const path = require('path');
@@ -64,9 +64,9 @@ const POINTER = new RegExp(
   [/Reference docs\/|Unit rosters\/|PROVENANCE\[|STAT-FORMULA\[|\.(?:pas|CAS|INI|c)\b/.source,
     ADDRESS.source].join('|'));
 
-// The provenance audit owns the population; quotation checks use this same census and parser.
-const SOURCES = require('./provenance_audit.js').commentSources
-  .map((p) => p.replace(/^Calculator\//, ''));
+// The provenance audit owns the population, as repository paths: the calculator's sources and
+// the native module's. Quotation checks use this same census and parser.
+const SOURCES = require('./provenance_audit.js').commentSources;
 
 function parseCommentBlocks(file, lines) {
   const blocks = [];
@@ -91,7 +91,7 @@ function parseCommentBlocks(file, lines) {
 }
 
 function scan(file) {
-  const lines = fs.readFileSync(path.join(repoRoot, 'Calculator', file), 'utf8').split(/\r?\n/);
+  const lines = fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8').split(/\r?\n/);
   const blocks = parseCommentBlocks(file, lines);
   const kept = blocks.filter((b) => b.prose > 0);
   for (const b of kept) {
@@ -134,7 +134,7 @@ function main() {
     }
   }
   if (list) console.log('');
-  const row = (r) => `${String(r[0]).padEnd(28)} ${String(r[1]).padStart(6)} ${String(r[2]).padStart(6)} `
+  const row = (r) => `${String(r[0]).padEnd(40)} ${String(r[1]).padStart(6)} ${String(r[2]).padStart(6)} `
     + `${String(r[3]).padStart(8)} ${String(r[4]).padStart(7)} ${String(r[5]).padStart(9)} ${String(r[6]).padStart(11)}`;
   console.log(row(['source', 'blocks', 'multi', 'anchored', 'pointer', 'unsourced', 'unsourcedKB']));
   for (const r of rows) console.log(row(r));

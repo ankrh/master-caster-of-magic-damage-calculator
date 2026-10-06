@@ -2,7 +2,8 @@
 // and NativeContext structs (dosNativeTransport, Calculator/dos_native.js) into the region
 // native_input_reserve returns. The header, native/dos_native.h, is generated from the JavaScript
 // declarations by tools/build_native.js: the structs, the statuses, the engine constants and flag
-// words the module reads, and the admission's codes.
+// words the module reads, the admission's codes, the shared routines' record words and area, and
+// the trace's vocabulary.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 #include "dos_native.h"
 

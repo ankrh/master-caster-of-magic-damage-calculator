@@ -1,22 +1,22 @@
 [
   {
-    "file": "combat_fear_and_touch.js",
+    "file": "Calculator/combat_fear_and_touch.js",
     "quote": "this matchup does not have it"
   },
   {
-    "file": "combat_fear_and_touch.js",
+    "file": "Calculator/combat_fear_and_touch.js",
     "quote": "it rolled zero"
   },
   {
-    "file": "combat_state.js",
+    "file": "Calculator/combat_state.js",
     "quote": "this value is certain"
   },
   {
-    "file": "combat.js",
+    "file": "Calculator/combat.js",
     "quote": "Hasted 2nd Strike + Counter"
   },
   {
-    "file": "dos_translate.js",
+    "file": "Calculator/dos_translate.js",
     "quote": "approve B, but we need to make sure that all resistance-reducing curses land first"
   }
 ]

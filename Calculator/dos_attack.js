@@ -17,7 +17,8 @@
 // The routines unit preparation shares with the click (`Range_To_Battle_Unit`, the two city-wall
 // predicates, `Combat_Effective_Resistance`, `Battle_Unit_Heal` and `BU_ApplyDamage`) execute in
 // the native module (native/shared_routines.c). Their ports here call it (`dosRoutineCall`,
-// `dos_native.js`) and replay its stores through `put` and its locals through `portValue`.
+// `dos_native.js`) and replay its stores through `put` and its locals through `portValue`, at the
+// sites the module's trace names (`DOS_NATIVE_TRACE_ROUTINES`, `dos_native.js`).
 
 // --- Range_To_Battle_Unit(first_idx, second_idx) -- combat.c:2776 [R6.2] ---
 const Range_To_Battle_Unit = portRoutine('Range_To_Battle_Unit', (g, first_idx, second_idx) => {
@@ -98,11 +99,8 @@ const Combat_Effective_Resistance = portRoutine('Combat_Effective_Resistance',
     const call = dosRoutineCall('native_combat_effective_resistance', [target.resist,
       target.Attribs_1, dosMergedEnchantments(g, target),             // 131:0x99015..0x99039
       dosHeroCharmed(g, g._UNITS[target.unit_idx]) ? 1 : 0, magic_realm]);
-    return dosRoutineReplay(call, null, 'resistance');                 // 131:0x99146
-  }, ['Combat_Effective_Resistance@mom131:0x9903C', 'Combat_Effective_Resistance@mom131:0x990A6',
-    'Combat_Effective_Resistance@mom131:0x990B6', 'Combat_Effective_Resistance@mom131:0x990D5',
-    'Combat_Effective_Resistance@mom131:0x990F5', 'Combat_Effective_Resistance@mom131:0x9910B',
-    'Combat_Effective_Resistance@mom131:0x9912A', 'Combat_Effective_Resistance@mom131:0x99143']);
+    return dosRoutineReplay(call, null);                               // 131:0x99146
+  });
 
 // --- Combat_Resistance_Check(target, resistance_modifier, magic_realm) -- combat.c:2576 ---
 // The engine's d10 (`Random(D10_SIDES)`, 00B0:00D8 at 131:0x98FF1) is the caller's: `roll` is a
@@ -533,10 +531,7 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
   const call = dosRoutineCall('native_battle_unit_heal', [bu.Max_Figures, healing, temp_hits], bu);
   dosRoutineStatus(call.result, 'Battle_Unit_Heal (MoM 1.31 0x7FE11) restores a figure of no hits.');
   dosRoutineReplay(call, bu);
-}, ['Battle_Unit_Heal@mom131:0x7FD73', 'Battle_Unit_Heal@mom131:0x7FD99',
-  'Battle_Unit_Heal@mom131:0x7FDEC', 'Battle_Unit_Heal@mom131:0x7FE00',
-  'Battle_Unit_Heal@mom131:0x7FE58', 'Battle_Unit_Heal@mom131:0x7FEC8',
-  'Battle_Unit_Heal@mom131:0x7FF10']);
+});
 
 // --- Check_Wall_Of_Fire_Attack(battle_unit_idx) -- combat.c:3083 [R6.2e] ---
 // Returns null where the routine returns without burning the unit, and otherwise its Fireball
@@ -575,8 +570,7 @@ const BU_ApplyDamage = portRoutine('BU_ApplyDamage', (g, idx, damage_types) => {
   // A call that returned before its stores (131:0x873B7, 0x873CE) makes no figure test.
   if (!call.entries.length || bu.Cur_Figures > 0) return;          // 131:0x87518
   portNotPorted("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
-}, ['BU_ApplyDamage@mom131:0x87409', 'BU_ApplyDamage@mom131:0x8743F',
-  'BU_ApplyDamage@mom131:0x874D3', 'BU_ApplyDamage@mom131:0x87500']);
+});
 
 // --- The click on a combat square: combat.c, section F442 ---
 //

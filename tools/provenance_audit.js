@@ -28,6 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const repoRoot = path.resolve(__dirname, '..');
+const nativeDirectory = path.join(repoRoot, 'native');
 const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.json');
 // The single home for "which calculator sources carry source-authored stat formulas". The
 // provenance manifest generator and node_unit_checks.js read it from here rather than repeating
@@ -41,14 +42,23 @@ const calculatorFiles = [
   'Calculator/combat_phases.js',
   'Calculator/combat.js',
 ];
-// One population for source-claim comments, the citation census and quotation checks. Port
-// record writes keep their existing site audit; explicit prose claims use ENGINE-CLAIM here.
+// The native engine module's sources: every C source and header under native/ but the header
+// tools/build_native.js generates.
+const excludedNative = new Map([
+  ['native/dos_native.h', 'generated from Calculator/dos_native.js by tools/build_native.js'],
+]);
+const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
+  .filter(entry => entry.isFile() && /\.[ch]$/.test(entry.name)).map(entry => `native/${entry.name}`)
+  .filter(file => !excludedNative.has(file)).sort();
+// One population for source-claim comments, the citation census and quotation checks, as
+// repository paths. Port record writes keep their existing site audit; explicit prose claims use
+// ENGINE-CLAIM here.
 const commentSources = calculatorFiles.concat([
   'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/port_trace.js',
   'Calculator/dos_unitcalc.js', 'Calculator/dos_combat.js', 'Calculator/dos_overland.js',
   'Calculator/dos_attack.js', 'Calculator/dos_translate.js', 'Calculator/dos_run.js',
   'Calculator/dos_heroes.js',
-]);
+], nativeSources);
 const excludedJavaScript = new Map([
   ['Calculator/data.js', 'declarative UI/version metadata'],
   ['Calculator/abilities.js', 'declarative UI ability metadata'],

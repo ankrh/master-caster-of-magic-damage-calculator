@@ -13,7 +13,10 @@
 //     literals (`'0x..'`) of the routine that declares it. Each must stand inside the routine it
 //     names, and each must resolve. A bare address in a routine with no prefix, or a prefix naming
 //     a routine other than the one it stands in, is a site whose form this check cannot read, and
-//     fails.
+//     fails. The native module's sites are read the same way: every `PORT_SITE_<R>_<address>` in
+//     `native/*.c`, the site `R@mom131:<address>` (`DOS_NATIVE_TRACE_SITES`,
+//     `Calculator/dos_native.js`), must stand inside the C function named `R` and resolve, and
+//     every site the declaration lists must stand somewhere in `native/`.
 //   - Executed. The fixture corpus is run through the port with tracing on, and every site the
 //     write log records must be one the static half collected. A write whose site the static half
 //     cannot see is a site this check would otherwise pass without reading.
@@ -29,6 +32,7 @@ const { defaultSelectedVersion, loadPresetContext } = require('./calculator_sour
 const repoRoot = path.resolve(__dirname, '..');
 const reconstructionDir = path.join(repoRoot, 'Reference docs', 'DOS reconstructed');
 const calculatorDir = path.join(repoRoot, 'Calculator');
+const nativeDir = path.join(repoRoot, 'native');
 
 // The build tokens a site names, and the token the reconstruction's annotations use for them.
 const BUILD_ANNOTATION = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1' });
@@ -184,10 +188,53 @@ function portSites() {
   return sites;
 }
 
+// --- The native module: every site token, attributed to the C function it stands in ---
+
+// The C function definitions of `blanked` text: name and extent, signature to closing brace.
+function cFunctions(blanked) {
+  const functions = [];
+  const def = /^[A-Za-z_][^;{}()\n]*?\b([A-Za-z_]\w*)\s*\(/gm;
+  let m;
+  while ((m = def.exec(blanked))) {
+    const open = m.index + m[0].length - 1;
+    const close = matchPair(blanked, open, '(', ')');
+    let k = close;
+    while (k < blanked.length && /\s/.test(blanked[k])) k++;
+    if (blanked[k] !== '{') continue;
+    functions.push({ name: m[1], start: m.index, end: matchPair(blanked, k, '{', '}') });
+  }
+  return functions;
+}
+
+// Adds every native site to `sites` (site -> [file:line, ...]) and returns them. The module is
+// MoM 1.31's, so its sites name that build.
+const NATIVE_SITE_RE = /\bPORT_SITE_([A-Za-z_]\w*)_(0x[0-9A-F]+)\b/g;
+function nativeSites(sites) {
+  const found = new Set();
+  for (const file of fs.readdirSync(nativeDir).filter(f => f.endsWith('.c')).sort()) {
+    const rel = `native/${file}`;
+    const text = fs.readFileSync(path.join(nativeDir, file), 'utf8');
+    const { blanked } = blankC(text);
+    const functions = cFunctions(blanked);
+    const lineOf = offset => text.slice(0, offset).split('\n').length;
+    for (const m of blanked.matchAll(NATIVE_SITE_RE)) {
+      const site = `${m[1]}@mom131:${m[2]}`;
+      const where = `${rel}:${lineOf(m.index)}`;
+      const inside = functions.find(f => m.index > f.start && m.index < f.end);
+      if (!inside || inside.name !== m[1]) {
+        fail(`${where}: the site ${site} stands in ${inside ? inside.name : 'no C function'}.`);
+      }
+      found.add(site);
+      if (!sites.has(site)) sites.set(site, []);
+      sites.get(site).push(where);
+    }
+  }
+  return found;
+}
+
 // --- The executed sites: the fixture corpus through the port, traced ---
 
-function executedSites() {
-  const ctx = loadPresetContext();
+function executedSites(ctx) {
   const run = expression => vm.runInContext(expression, ctx);
   const outcome = run(`(() => {
     const sites = new Set();
@@ -213,6 +260,14 @@ function main() {
   const list = process.argv.includes('--list');
   const index = reconstructionIndex();
   const sites = portSites();
+  const ctx = loadPresetContext();
+  const native = nativeSites(sites);
+  for (const site of vm.runInContext('DOS_NATIVE_TRACE_SITES', ctx)) {
+    if (!native.has(site)) {
+      fail(`Calculator/dos_native.js declares the native site ${site}, which no statement in `
+        + 'native/ carries.');
+    }
+  }
   let resolved = 0;
   for (const [site, where] of [...sites].sort()) {
     const [, routine, build, address] = SITE_RE.exec(site);
@@ -233,7 +288,7 @@ function main() {
   }
   let executed = { sites: [], supported: 0 };
   try {
-    executed = executedSites();
+    executed = executedSites(ctx);
   } catch (err) {
     fail(`The corpus run halted: ${String((err && err.message) || err)}`);
   }
@@ -242,7 +297,7 @@ function main() {
       fail(`The corpus logs a write at ${site}, which no site literal in the port states.`);
     }
   }
-  console.log(`port_site_audit: ${sites.size} write sites, ${resolved} resolved; `
+  console.log(`port_site_audit: ${sites.size} write sites (${native.size} native), ${resolved} resolved; `
     + `${executed.sites.length} executed over ${executed.supported} supported fixtures.`);
   if (failures.length) {
     for (const message of failures) console.error(`  FAIL ${message}`);

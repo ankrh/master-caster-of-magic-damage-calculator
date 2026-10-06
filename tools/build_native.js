@@ -4,9 +4,9 @@
 //   node tools/build_native.js            rewrites every product
 //   node tools/build_native.js --check    fails if any checked-in product differs from a rebuild
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js:
-// the input structs, the statuses, the engine constants, the admission's codes and the shared
-// routines' record words and area; and from the shared routines' sites (PORT_NATIVE_SITES,
-// Calculator/port_trace.js). The module ships
+// the input structs, the statuses, the engine constants, the admission's codes, the shared
+// routines' record words and area, and the trace's kinds, quantities, routines, sites and attack
+// slots. The module ships
 // as the script Calculator/dos_engine.wasm.js, which holds dos_engine.wasm as base64 (the loader is
 // dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -82,12 +82,13 @@ function constantLine(name, value, flag) {
 function nativeHeader() {
   const context = loadCalculatorContext();
   const { structs, layout, statuses, flags, values, clicks, sites, queries, recordWords, area,
-    routineValue, portSites } = vm.runInContext(
+    kinds, quantities, routines, slots } = vm.runInContext(
     '({ structs: [DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT], layout: DOS_NATIVE_INPUT_LAYOUT, '
     + 'statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES, '
     + 'clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY, '
     + 'recordWords: DOS_NATIVE_RECORD_WORDS, area: DOS_NATIVE_ROUTINE_AREA, '
-    + 'routineValue: DOS_NATIVE_ROUTINE_VALUE, portSites: PORT_NATIVE_SITES })',
+    + 'kinds: DOS_NATIVE_TRACE_KINDS, quantities: DOS_NATIVE_QUANTITIES, '
+    + 'routines: DOS_NATIVE_TRACE_ROUTINES, slots: DOS_NATIVE_ATTACK_SLOTS })',
     context);
   const twice = Object.keys(flags).filter(name => name in values);
   if (twice.length) throw new Error(`Native constants declared twice: ${twice.join(', ')}`);
@@ -124,15 +125,28 @@ function nativeHeader() {
   out.push('', "// The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).",
     `enum { ${firstWords.map(([field, word]) => `REC_${field.toUpperCase()} = ${word}`).join(', ')}, `
       + `REC_WORDS = ${recordWords.length} };`,
-    "// The shared routines' area (DOS_NATIVE_ROUTINE_AREA, DOS_NATIVE_ROUTINE_VALUE).",
-    `#define ROUTINE_OPERAND_WORDS ${area.operandWords}`, `#define ROUTINE_TRACE_CAP ${area.traceCap}`,
-    `#define ROUTINE_VALUE (${routineValue})`,
-    '', "// The sites of the shared routines' statements (PORT_NATIVE_SITES, Calculator/port_trace.js).",
-    'enum {', ...portSites.map((site, code) => {
-      const [routine, address] = site.split('@mom131:');
-      if (!address) throw new Error(`Native site ${site} is not a MoM 1.31 site`);
-      return `  PORT_SITE_${routine}_${address} = ${code},`;
-    }), '};');
+    "// The shared routines' area (DOS_NATIVE_ROUTINE_AREA).",
+    `#define ROUTINE_OPERAND_WORDS ${area.operandWords}`, `#define TRACE_CAP ${area.traceCap}`);
+  // The trace's vocabulary: each table an enum in its order.
+  const identifier = name => {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`Native trace name ${name} is not a C identifier`);
+    return name;
+  };
+  const addresses = routines.flatMap(([routine, list]) => list.map(address => {
+    if (!/^0x[0-9A-F]+$/.test(address)) throw new Error(`Native site ${routine}@${address} is not an address`);
+    return `PORT_SITE_${identifier(routine)}_${address}`;
+  }));
+  out.push('', "// The trace's entry kinds (DOS_NATIVE_TRACE_KINDS).",
+    `enum { ${kinds.map((kind, code) => `TRACE_${identifier(kind)} = ${code}`).join(', ')} };`,
+    "// The quantities a routine's local builds (DOS_NATIVE_QUANTITIES).",
+    `enum { ${quantities.map((name, code) => `QUANTITY_${identifier(name).toUpperCase()} = ${code}`).join(', ')} };`,
+    '// The traced routines (DOS_NATIVE_TRACE_ROUTINES).', 'enum {',
+    ...routines.map(([routine], code) => `  PORT_ROUTINE_${identifier(routine)} = ${code},`), '};',
+    '// The sites of their traced statements, each <routine>@mom131:<address> (DOS_NATIVE_TRACE_SITES).',
+    'enum {', ...addresses.map((name, code) => `  ${name} = ${code},`), '};',
+    "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
+    `enum { ${slots.map(([side, call], code) => `SLOT_${identifier(side).toUpperCase()}_`
+      + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`);
   return Buffer.from(out.join('\n') + '\n');
 }
 

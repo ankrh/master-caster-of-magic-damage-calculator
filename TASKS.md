@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Category: other. |
-| 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
+| 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
 | 11.6 | **F653** | Native card attack calls, explanations and chains. Needs F652. Category: other. |
 | 11.7 | **F654** | Pre-cutover acceptance of the native card against the JavaScript port and the game. Needs F653. Category: other. |
@@ -174,7 +173,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F650–F658)
+## Native-only combat port (F651–F658)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -196,17 +195,9 @@ Decided (user, 2026-10-06):
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
-#### F650 — Native value traces
-
-*Category: other.* A C trace recorder (sites with per-build addresses, routine stack and
-call serials, runtime flag) emitting the click's hover chains, which JavaScript decodes into the
-chain shape the page shows. The port-site, citation, comment-census and quotation audits read
-`native/`. Done: every defense chain the JavaScript port publishes over the corpus equals native's;
-citations green; matrix digest identical with tracing off.
-
 #### F651 — One plan run, two sinks
 
-*Category: other. Needs F650.* One phase sequence serves the matrix-means sink and a card sink; the
+*Category: other.* One phase sequence serves the matrix-means sink and a card sink; the
 terminal exchange can enumerate outcomes; frontier histories carry the card's metrics. The card sink
 publishes totals, per-phase capped marginals, destroy probabilities, category distributions and Life
 Steal drained and healed. The card-result layout is declared in `Calculator/dos_native.js` and

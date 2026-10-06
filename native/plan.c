@@ -200,12 +200,12 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   }
 }
 
-// The matchup of the units packed at `a` and `b` under the context packed at `context`. Returns
-// PAIR_ADMITTED for an admitted plan, PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for
-// a pointer that names no packed struct or a matchup past the square-pair capacity. A separate
-// status means the solver never invents a zero plan.
-__attribute__((export_name("native_plan_pair")))
-int32_t native_plan_pair(int32_t a,int32_t b,int32_t context){
+// The matchup of the units packed at `a` and `b` under the context packed at `context`, its
+// BU_AttackTarget calls traced into `trace`. Returns PAIR_ADMITTED for an admitted plan,
+// PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for a pointer that names no packed
+// struct or a matchup past the square-pair capacity. A separate status means the solver never
+// invents a zero plan.
+static int32_t plan_pair(int32_t a,int32_t b,int32_t context,Trace *trace){
   const NativeUnit *unit_a=native_input_at(a,sizeof(NativeUnit));
   const NativeUnit *unit_b=native_input_at(b,sizeof(NativeUnit));
   const NativeContext *ctx=native_input_at(context,sizeof(NativeContext));
@@ -215,10 +215,22 @@ int32_t native_plan_pair(int32_t a,int32_t b,int32_t context){
   if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return PAIR_INVALID_INPUT;
   if(native_cell.admission.click.status!=CLICK_ATTACK)return PAIR_REFUSED;
   AttackTarget target;
-  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,&target))return PAIR_REFUSED;
+  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,&target,trace))return PAIR_REFUSED;
   plan_build(unit_a,unit_b,&target,native_cell.admission.click.ranged);
   native_plan_admitted=1;
   return PAIR_ADMITTED;
+}
+// The matrix's pair, untraced.
+__attribute__((export_name("native_plan_pair")))
+int32_t native_plan_pair(int32_t a,int32_t b,int32_t context){
+  return plan_pair(a,b,context,0);
+}
+// The same pair with its BU_AttackTarget calls traced into the routine area's trace
+// (dosNativeClickChains, Calculator/dos_native.js).
+__attribute__((export_name("native_trace_pair")))
+int32_t native_trace_pair(int32_t a,int32_t b,int32_t context){
+  routine_area.trace.count=0;
+  return plan_pair(a,b,context,&routine_area.trace);
 }
 
 // The terminal means of the plan into `mean`. The plan's numeric fields are the only combat input

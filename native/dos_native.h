@@ -148,6 +148,7 @@
 #define WALLS_CELL_UNKNOWN_1 1
 #define CITY_GATE_CGX 8
 #define CITY_GATE_CGY 12
+#define WALLS_CELL_DAMAGED 2
 #define F509_SEEN_RANGE 2
 #define F509_IE_NONE 0
 #define F509_IE_BLACK_SLEEP 1
@@ -360,12 +361,33 @@ enum { QUERY_RANGED_GATE = 1, QUERY_WALL_OF_FIRE = 2 };
 
 // The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).
 enum { REC_DAMAGE = 0, REC_FRONT_FIGURE_DAMAGE = 3, REC_CUR_FIGURES = 4, REC_EXTRA_HITS = 5, REC_HITS = 6, REC_WORDS = 7 };
-// The shared routines' area (DOS_NATIVE_ROUTINE_AREA, DOS_NATIVE_ROUTINE_VALUE).
+// The shared routines' area (DOS_NATIVE_ROUTINE_AREA).
 #define ROUTINE_OPERAND_WORDS 16
-#define ROUTINE_TRACE_CAP 256
-#define ROUTINE_VALUE (-1)
+#define TRACE_CAP 1024
 
-// The sites of the shared routines' statements (PORT_NATIVE_SITES, Calculator/port_trace.js).
+// The trace's entry kinds (DOS_NATIVE_TRACE_KINDS).
+enum { TRACE_STORE = 0, TRACE_VALUE = 1, TRACE_ENTER = 2, TRACE_LEAVE = 3, TRACE_SLOT = 4 };
+// The quantities a routine's local builds (DOS_NATIVE_QUANTITIES).
+enum { QUANTITY_RESISTANCE = 0, QUANTITY_DEFENSE = 1 };
+// The traced routines (DOS_NATIVE_TRACE_ROUTINES).
+enum {
+  PORT_ROUTINE_Check_Attack_Ranged = 0,
+  PORT_ROUTINE_Range_To_Battle_Unit = 1,
+  PORT_ROUTINE_Battle_Unit_In_City_Wall_Box = 2,
+  PORT_ROUTINE_Combat_Grid_Cell_Has_City_Wall = 3,
+  PORT_ROUTINE_Combat_Effective_Resistance = 4,
+  PORT_ROUTINE_Battle_Unit_Heal = 5,
+  PORT_ROUTINE_BU_ApplyDamage = 6,
+  PORT_ROUTINE_Battle_Unit_Has_Ranged_Attack = 7,
+  PORT_ROUTINE_Battle_Unit_Attack_Immunities = 8,
+  PORT_ROUTINE_Battle_Unit_Attack_Magic_Realm = 9,
+  PORT_ROUTINE_Battle_Unit_Defense_Special = 10,
+  PORT_ROUTINE_Apply_Battle_Unit_Damage_From_Spell = 11,
+  PORT_ROUTINE_BU_ProcessAttack = 12,
+  PORT_ROUTINE_BU_CauseFear = 13,
+  PORT_ROUTINE_Check_Wall_Of_Fire_Attack = 14,
+};
+// The sites of their traced statements, each <routine>@mom131:<address> (DOS_NATIVE_TRACE_SITES).
 enum {
   PORT_SITE_Combat_Effective_Resistance_0x9903C = 0,
   PORT_SITE_Combat_Effective_Resistance_0x990A6 = 1,
@@ -386,4 +408,18 @@ enum {
   PORT_SITE_BU_ApplyDamage_0x8743F = 16,
   PORT_SITE_BU_ApplyDamage_0x874D3 = 17,
   PORT_SITE_BU_ApplyDamage_0x87500 = 18,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A5F2 = 19,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A62F = 20,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A64F = 21,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A6D3 = 22,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A750 = 23,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A766 = 24,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A770 = 25,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A784 = 26,
+  PORT_SITE_Battle_Unit_Defense_Special_0x9A78D = 27,
+  PORT_SITE_BU_ProcessAttack_0x99EEC = 28,
+  PORT_SITE_BU_ProcessAttack_0x99F49 = 29,
+  PORT_SITE_BU_ProcessAttack_0x99F4F = 30,
 };
+// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).
+enum { SLOT_A_RANGED = 0, SLOT_A_SHARED = 1, SLOT_B_SHARED = 2, SLOT_A_MELEE = 3, SLOT_B_MELEE = 4, ATTACK_SLOT_COUNT = 5 };

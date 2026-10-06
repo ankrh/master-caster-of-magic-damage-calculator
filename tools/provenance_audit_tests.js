@@ -184,9 +184,11 @@ assert.deepStrictEqual(discoverEngineClaimSites('port.js', [
   '// See ENGINE-CLAIM[prosePointer].',
 ].join('\n')), [{ id: 'portReadOnlyClaim', kind: 'engine claim', line: 2, file: 'port.js' }],
 'port prose discovers only explicit claim markers, without applying formula rules to switches');
-assert.deepStrictEqual(require('./comment_citation_census').SOURCES,
-  commentSources.map(file => file.replace(/^Calculator\//, '')),
+assert.deepStrictEqual(require('./comment_citation_census').SOURCES, commentSources,
   'provenance, census and quotation checks share the source population');
+assert.ok(commentSources.includes('native/attack_calls.c')
+  && !commentSources.includes('native/dos_native.h'),
+  "the population reads the native module's hand-written sources, not its generated header");
 const bareClaim = '// PROVENANCE[x]: UNVERIFIED versions=mom131; gap="unknown source"; pointer=Reference docs/x';
 assert.deepStrictEqual(require('./comment_citation_census').parseCommentBlocks('synthetic.js', [
   '// A source quote "split', '// across lines".', 'const n = 1;', bareClaim,

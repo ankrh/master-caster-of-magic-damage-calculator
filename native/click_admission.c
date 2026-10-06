@@ -49,12 +49,18 @@ static int ranged_class_fires(int ranged_type){
   int ranged_class=RAT_CLASS(ranged_type);
   return ranged_class>=RAT_CLASS_BOULDER&&ranged_class<=RAT_CLASS_MAGIC;
 }
-// Combat_Grid_Cell_Has_City_Wall at the click on `unit`'s battlefield words. A damaged City walls
-// setting reads as no wall: dosFinishClick writes the damaged walls[] words 2 before the square
-// search.
-static int click_cell_has_city_wall(const NativeContext *ctx,const NativeUnit *unit,Square s){
-  if(ctx->city_walls==CITY_WALLS_DAMAGED)return 0;
-  return Combat_Grid_Cell_Has_City_Wall(unit->battlefield.walled,unit->battlefield.walls,s);
+// Combat_Grid_Cell_Has_City_Wall at the click on `unit`'s battlefield words. Under a damaged City
+// walls setting each intact word reads WALLS_CELL_DAMAGED: dosFinishClick writes those words
+// before the square search.
+static int click_cell_has_city_wall(const NativeContext *ctx,const NativeUnit *unit,Square s,
+                                    Trace *trace){
+  const int16_t *walls=unit->battlefield.walls;
+  int16_t damaged[16];
+  if(ctx->city_walls==CITY_WALLS_DAMAGED){
+    for(int i=0;i<16;i++)damaged[i]=walls[i]==WALLS_CELL_UNKNOWN_1?WALLS_CELL_DAMAGED:walls[i];
+    walls=damaged;
+  }
+  return ROUTINE_CALL(trace,Combat_Grid_Cell_Has_City_Wall,unit->battlefield.walled,walls,s);
 }
 // The merged enchantment set the engine's routines test (dosMergedEnchantments): the
 // persistent unit record's, the battle unit's own and its item enchantments.
@@ -82,19 +88,20 @@ static int BU_Can_Melee_Across_City_Wall(const NativeContext *ctx,const NativeUn
   if(!Battle_Unit_In_City_Wall_Box(to))return 1;
   if(Battle_Unit_In_City_Wall_Box(from))return 1;
   if(to.cgx==CITY_GATE_CGX&&to.cgy==CITY_GATE_CGY)return 1;
-  if(!click_cell_has_city_wall(ctx,attacker,to))return 1;
+  if(!click_cell_has_city_wall(ctx,attacker,to,0))return 1;
   return 0;
 }
 // Check_Attack_Ranged (combat.c:4090; 131:0x876CE..0x87809).
 static int Check_Attack_Ranged(const NativeUnit *attacker,const NativeUnit *defender,
-                               Square from,Square to){
+                               Square from,Square to,Trace *trace){
   uint32_t ae=merged_enchantments(attacker),de=merged_enchantments(defender);
   int result=CHECK_RANGED_VISIBLE;
   if(!((ae&UE_TRUE_SIGHT)||(attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION))
       &&((de&UE_INVISIBILITY)||(defender->battle.Abilities&UA_INVISIBILITY)))
     result=CHECK_RANGED_INVISIBLE;
   if(attacker->battlefield.wall_of_darkness&&!(ae&UE_TRUE_SIGHT)
-      &&Battle_Unit_In_City_Wall_Box(to)&&!Battle_Unit_In_City_Wall_Box(from))
+      &&ROUTINE_CALL(trace,Battle_Unit_In_City_Wall_Box,to)
+      &&!ROUTINE_CALL(trace,Battle_Unit_In_City_Wall_Box,from))
     result=CHECK_RANGED_DARKNESS;
   return result;
 }
@@ -199,9 +206,9 @@ static CombatClick direct_click(const NativeContext *ctx,const NativeUnit *attac
   click.distance=Range_To_Battle_Unit(from,to);
   click.image_effect[0]=click_image_effect(attacker,defender,click.distance);
   click.image_effect[1]=click_image_effect(defender,attacker,click.distance);
-  click.intact_wall=click_cell_has_city_wall(ctx,attacker,to);
+  click.intact_wall=click_cell_has_city_wall(ctx,attacker,to,0);
   click.clicked_cell=direct_clicked_cell(attacker,defender,&click,from,to);
-  click.ranged_check=Check_Attack_Ranged(attacker,defender,from,to);
+  click.ranged_check=Check_Attack_Ranged(attacker,defender,from,to,0);
   Combat_Click_Grid_Square(ctx,attacker,defender,from,to,&click);
   return click;
 }
