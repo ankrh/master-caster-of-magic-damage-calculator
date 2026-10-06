@@ -73,11 +73,20 @@ static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
     if(record_apply(row->side[source],applied))return SOLVE_NATIVE_GAP;
     int figures=(int)applied[4];
     if(source==0&&s->mode==1)figures=0;
+    // The repeat after a First Strike with Haste reuses Feared_Figures: it subtracts the same local
+    // without another BU_CauseFear call (131:0x99996), the row's retained draw.
+    // PROVENANCE[resolveFirstStrikeFearReuse]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:e1390492fcea3ecd3481da5e | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
+    // ENGINE-CLAIM[resolveFirstStrikeFearReuse]
     if(source==0&&s->mode==2){
       if(row->fear_k<0||row->origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;
       figures=row->fear_k+(int)row->side[0][4]-row->origin_figs;
       if(figures<0)figures=0;
     }
+    // The living count (`figures`) and B's record figure count (`rolled`) are separate: the latter
+    // bounds BU_CauseFear's rolls, and its failed count comes off the striking count at the
+    // caller's subtraction.
+    // PROVENANCE[resolveFearFigureBounds]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:4d383df2cd78159fb82d9d6d | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
+    // ENGINE-CLAIM[resolveFearFigureBounds]
     int rolled=(fear->active&&!(source==0&&s->mode!=0))?(int)row->side[1][4]:0;
     if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
     SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
@@ -147,6 +156,13 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
     s->mean[1]+=hist->mass*(double)shown;
   }
   int64_t applied[7];
+  // The counter (B on A, 131:0x99823) is made before the melee (A on B, 0x99939). Neither call
+  // sees the other's damage, which stays pending, but the counter's Life Steal heals B's record
+  // (131:0x9A196) before the melee reads it, so the melee's target is B as the counter left it.
+  // A's melee figures are counted after the counter from A's record and the gaze counter's
+  // damage alone (Feared_Figures, 131:0x998F3), neither of which the counter changes.
+  // PROVENANCE[stateCounterBeforeMelee]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:27:4e9d30b247207a03ac463531 | Reference docs/DOS reconstructed/combat.c@span:27:d4a7e975b6bfd718bb6073e3 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+  // ENGINE-CLAIM[stateCounterBeforeMelee]
   if(record_apply(row->side[1],applied))return SOLVE_NATIVE_GAP;
   int b_figures=(int)applied[4];
   int b_rolled=fear->active?(int)row->side[1][4]:0;
@@ -154,6 +170,10 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
   if((status=buffer_fit(scratch.fear_pmf,(int64_t)b_rolled+1))||
     (status=buffer_fit(scratch.counter_fear,(int64_t)b_figures+1)))return status;
   binomial(b_rolled,fear->probability,scratch.fear_pmf.at);
+  // The counterattack subtracts BU_CauseFear(attacker, defender) from the defender's remaining
+  // Figs (131:0x997FB..0x99800).
+  // PROVENANCE[phaseCounterFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:8d850c29e94dcf12a2986840
+  // ENGINE-CLAIM[phaseCounterFear]
   for(int kb=0;kb<=b_figures;kb++)
     scratch.counter_fear.at[kb]=fear_weight(fear,b_figures,b_rolled,kb);
   // On the card: B's counter riders where it strikes with figures, each Fear draw's figures removed
@@ -200,6 +220,11 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
       if(mode==1)continue;
       if(record_apply(row->side[0],applied))return SOLVE_NATIVE_GAP;
       int a_figures=(int)applied[4];
+      // After a First Strike with Haste, A's repeat reads Cur_Figures again and takes off the First
+      // Strike's Feared_Figures (131:0x9996C..0x9999D): the draw the row retained, plus the figures
+      // the First Strike's heals restored to A's record.
+      // PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+      // ENGINE-CLAIM[stateFirstStrikeFearReuse]
       if(mode==2){
         if(row->fear_k<0||row->origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;
         a_figures=row->fear_k+(int)row->side[0][4]-row->origin_figs;
@@ -216,6 +241,10 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
           :fear_weight(fear,a_figures,a_rolled,ka);
         if(fear_a==0)continue;
         int32_t first_bank,first_count,first_heals;
+        // The counter's Life Steal heals B's record (131:0x9A196) before A's strike and its repeat
+        // (131:0x9999D) reach it, so their target is B as the counter left it.
+        // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
+        // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
         if((status=strike_outcomes(a,(int)bpath.state[6],bpath.state,ka,1,
             &first_bank,&first_count))||
           (status=buffer_fit(scratch.first,first_count)))return status;
@@ -232,6 +261,13 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
         int32_t raw_count=0;
         for(int ah=0;ah<first_heals;ah++){
           HealPath first=scratch.first_paths.at[ah];
+          // The attacker's Haste repeat reads Cur_Figures again and takes off the first strike's
+          // Feared_Figures (131:0x9996C..0x9999D), which counted the fear failures and the
+          // pending damage's figures before the heals: it strikes with the first strike's
+          // figures plus those the heals restored. The counterattacker's repeat passes the first
+          // strike's Figs again (131:0x99876), so B's repeats above add no restored figure.
+          // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+          // ENGINE-CLAIM[touchRepeatFigures]
           int second_figures=mode==0&&a->attack.haste
             ?ka+(int)first.state[4]-(int)row->side[0][4]:0;
           if(second_figures<0)second_figures=0;

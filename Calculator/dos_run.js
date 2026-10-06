@@ -161,8 +161,6 @@ function dosFinishClick(prepared, options = {}) {
   const clickOn = () => options.clickOracle
     ? Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy)
     : dosDirectClick(g, click.units.a, click.units.b);
-// ENGINE-CLAIM[runWallCellArm]
-// PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
 // A wall-cell byte sends the click to `Battle_Unit_Attack`'s wall arm (`combat.c`, section
 // F549). It makes no BU_AttackTarget call; candidate selection seeks a unit attack.
   let squares = null;
@@ -673,8 +671,6 @@ function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
       + `131:0x992F9): ${why}.` };
 }
 
-// ENGINE-CLAIM[runRangedHasteGate]
-// PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:33:ead97363c25b6d39330c2697 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
 // `BU_AttackTarget`'s 1.31 Haste repeat gate on a ranged exchange (`combat.c`:4309-4333): whether
 // the second `BU_ProcessAttack` call (131:0x9944B) is made. The magic test reads battle unit 3's
 // `ranged_type`, the index the damage loop leaves (131:0x9936C), which is taken as not magic
@@ -708,8 +704,6 @@ function dosAttackParameters(run) {
   let wallOfFire = null;
   if (!refusal) {
     exchange = dosClickExchange(run.attack);
-    // ENGINE-CLAIM[runRangedVisibilityQuery]
-// PROVENANCE[runRangedVisibilityQuery]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:72717cca0c3846faba62d5b3
 // `BU_AttackTarget` asks `Check_Attack_Ranged` on every call (131:0x992CF), and tests it on a
     // ranged exchange alone.
     const ranged_attack_check = Check_Attack_Ranged(g, A, B);

@@ -72,6 +72,10 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
     (status=buffer_fit(scratch.work,outcomes))||
     (status=buffer_fit(scratch.next,outcomes)))return status;
   double *dist=scratch.dist.at,*work=scratch.work.at,*next=scratch.next.at;
+  // Automatic damage jumps to the Poison gate (131:0x9A2D8), past Blur, defense and
+  // Invulnerability; otherwise Blur filters the hits before the defense roll.
+  // PROVENANCE[resolveBlur]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b
+  // ENGINE-CLAIM[resolveBlur]
   if(a->automatic){
     int damage=strikes*strength;
     for(int d=0;d<=damage;d++)dist[d]=0;
@@ -85,6 +89,10 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
   binomial(a->defense,a->block,block_pmf);
   for(int e=0;e<=strength;e++)for(int d=0;d<=strength;d++)chain[e*stride+d]=0;
   chain[0]=1;
+  // Invulnerability subtracts its 2 after each conventional defense roll (131:0x9A2C9); the
+  // automatic branch above bypasses it, and the gaze kill rolls book their damage before it.
+  // PROVENANCE[resolveInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:24:6d5d31acad9fd8f1011fcc59
+  // ENGINE-CLAIM[resolveInvulnerability]
   for(int e=1;e<=strength;e++)for(int b=0;b<=a->defense;b++){
     int net=e-b-a->invulnerability;if(net<0)net=0;
     if(net<hp)chain[e*stride+net]+=block_pmf[b];
@@ -92,6 +100,10 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
       chain[e*stride+hp+d]+=block_pmf[b]*chain[(net-hp)*stride+d];
   }
   for(int d=0;d<=strength;d++)single[d]=0;
+  // Blur's loop drops a hit on each Random(10) of 10, its index climbing against that shrinking
+  // bound (131:0x9A28D..0x9A2A8): `neg` is the distribution of the hits it negates among `h`.
+  // PROVENANCE[phaseBlurRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b
+  // ENGINE-CLAIM[phaseBlurRoll]
   if(a->blur==0){
     for(int d=0;d<=strength;d++)
       for(int h=0;h<=strength;h++)
@@ -163,6 +175,10 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
       CARD_RIDER_DISPEL_EVIL))||
     (status=touch_component(count,bank,DMG_REGULAR,target_hp,strikes,t->death_fail,
       CARD_RIDER_DEATH_TOUCH))||
+    // Each attacking figure's failed Chaos save adds the target record's hits to its irreversible
+    // damage, local_damage[2] (131:0x9A19E..0x9A1E3).
+    // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
+    // ENGINE-CLAIM[touchDestructionBucket]
     (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,
       t->destruction_fail,CARD_RIDER_DESTRUCTION)))
     return status;
@@ -172,6 +188,13 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
 // signed-debt arm carries the native word-valued figure debt and total across
 // iterations, merging equal carry states before the final floor. The distribution is in
 // scratch.dist, `*width` entries of it.
+// Apply_Battle_Unit_Damage_From_Spell makes one Area iteration per Cur_Figures. Automatic
+// damage uses the strength; otherwise it rolls CMB_AttackRoll(strength, 0), subtracts the
+// defense roll and Invulnerability's 2, and floors at 0. The first iteration adds a nonnegative
+// front_figure_damage; the Area limit caps each iteration at hits, and the final total subtracts
+// the record's front_figure_damage (131:0x871C6..0x87381).
+// PROVENANCE[phaseAreaSpell]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:8:c7eba2818c8a1ec2a8b280d8 | Reference docs/DOS reconstructed/combat.c@span:24:8fec43b9d83cadd1f8a05340 | Reference docs/DOS reconstructed/combat.c@span:31:b8b4d3ab896a5f0cf6cfa31d | Reference docs/DOS reconstructed/combat.c@span:7:a37415c9bc80b9f2af4a709d
+// ENGINE-CLAIM[phaseAreaSpell]
 static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_t *width){
   int64_t figures=target[4],front=target[3],hits=target[6];
   SolveStatus status;
@@ -391,6 +414,17 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
 
 // Fear's chance that `k` of `figures` figures strike when `rolled` figures roll, from
 // scratch.fear_pmf; all strike without Fear.
+// BU_CauseFear rolls once per figure of its target's record (Cur_Figures, 131:0x9BBE5..
+// 0x9BC33), the click's pending damage not taken off: the callers' `rolled`. Its caller
+// subtracts the failures from a figure count of its own: the counterattack's living figures
+// (131:0x997FB), or, by 1.31's argument order, the attacker's (131:0x996CA, 0x998D6;
+// Reference docs/MoM binary analysis.md, Cause Fear direction and resistance modifier).
+// PROVENANCE[touchFearDirection]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6 | Reference docs/DOS reconstructed/combat.c@span:34:fcc50c00fd36d0aa28eb44ec
+// ENGINE-CLAIM[touchFearDirection]
+// Failures beyond `figures` leave none: the counterattack's Figs > 0 (131:0x99803), and
+// BU_ProcessAttack's return on its own figures (131:0x99A89).
+// PROVENANCE[touchFearFigureFloor]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6
+// ENGINE-CLAIM[touchFearFigureFloor]
 static double fear_weight(const FrontierFear *fear,int figures,int rolled,int k){
   if(!fear->active)return k==figures?1:0;
   double weight=0;
@@ -432,6 +466,11 @@ static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,in
   const FrontierPhase *p=s->phase;
   int64_t applied[7];
   if(record_apply(before->side[s->source],applied))return SOLVE_NATIVE_GAP;
+  // A volley's Haste repeat is gated on BU_AttackTarget's mana or ammunition branch and
+  // Can_Attack_Again (haste_ranged_repeat, native/attack_calls.c); it strikes with the first
+  // call's figures, its damage and riders joining the first's.
+  // PROVENANCE[resolveRangedHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:0141d4ddac75745296b8cd29 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
+  // ENGINE-CLAIM[resolveRangedHaste]
   int figures=(int)applied[4],repeats=p->attack.haste+1;
   const int64_t *target=before->side[s->target];
   int32_t bank,count,heals;
@@ -479,8 +518,20 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
   const FrontierPhase *p=s->phase;
   const FrontierFear *fear=s->fear;
   int64_t first_figures;
+  // The attacker's figures the block strikes with are its own count (record_first_figures),
+  // where a count of zero or less makes no attack (131:0x99A89).
+  // PROVENANCE[stateFirstStrikeFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:42ce4cfbf613ff3af9e2513b | Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b
+  // ENGINE-CLAIM[stateFirstStrikeFigures]
   if(record_first_figures(before->side[0],&first_figures))return SOLVE_NATIVE_GAP;
   int figures=(int)first_figures;if(figures<0)figures=0;
+  // The block stores BU_CauseFear(attacker, defender) in Feared_Figures before it counts the
+  // strike's figures (131:0x996CA).
+  // PROVENANCE[phaseFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:e1390492fcea3ecd3481da5e
+  // ENGINE-CLAIM[phaseFirstStrikeFear]
+  // That defender-based count comes off the attacker's strike figures; on the card it fills the
+  // Cause Fear record opened before the block.
+  // PROVENANCE[resolveFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
+  // ENGINE-CLAIM[resolveFirstStrikeFear]
   int rolled=fear->active?(int)before->side[1][4]:0;
   if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
@@ -518,6 +569,16 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
 // Conventional or automatic gaze with independent Stoning and Death kill
 // loops. Each failed kill roll charges full target HP. All three components
 // read the same pre-gaze records.
+// 1.31 runs the Stoning and Death Gaze loops independently over the target's unchanged
+// Cur_Figures. Each failed roll adds the target's hits: Stoning to local_damage[2], Death to
+// local_damage[0] (131:0x99D73..0x99EAE). BU_ApplyDamage sums the buckets before dividing by
+// hits and limiting figure loss to Cur_Figures (131:0x87399..0x874D3).
+// PROVENANCE[specialIndependentGazeKills]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:10:aac541683497ff7d56bd6318 | Reference docs/DOS reconstructed/combat.c@span:18:b8651823e3e56408ebfa6f97
+// ENGINE-CLAIM[specialIndependentGazeKills]
+// The kill loops write their damage independently of the conventional defense; Black Sleep
+// adds Doom to the conventional component, whose automatic branch bypasses defense.
+// PROVENANCE[resolveGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:24:6d5d31acad9fd8f1011fcc59 | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
+// ENGINE-CLAIM[resolveGazeDefense]
 static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int src,int dst){
   const FrontierPhase *p=s->phase;
   int source=s->source,target=s->target;
@@ -526,6 +587,11 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   int source_figures=(int)applied[4];
   if(record_apply(before->side[target],applied))return SOLVE_NATIVE_GAP;
   int64_t target_cap=applied[4]*applied[6]-applied[3];
+  // The kill loops, as Cause Fear does (fear_weight), count the target's record Cur_Figures:
+  // BU_AttackTarget keeps the calls' damage pending in its arrays, so that pending damage has not
+  // reduced the record they read.
+  // PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:21:50ae295c7c9e8a31e5298add | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
+  // ENGINE-CLAIM[stateTargetRecordFigures]
   int target_figures=(int)before->side[target][4];
   // Kill loops read record figures; the call itself stops at exhausted HP. On the card the
   // gaze's riders are tallied where it strikes: the touch riders and Immolation, Stoning's kills,
@@ -541,6 +607,10 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
     &bank,&count);
   if(status)return status;
   double *stoning=scratch.stoning_pmf.at,*death=scratch.death_pmf.at;
+  // Each kill loop rolls once per target figure and charges hits per failure
+  // (131:0x99D97..0x99EAE), Stoning and Death apart, for their damage kinds and riders.
+  // PROVENANCE[specialGazeKillDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b
+  // ENGINE-CLAIM[specialGazeKillDamage]
   binomial(target_figures,p->kill.kill_fail,stoning);
   binomial(target_figures,p->kill.death_fail,death);
   if((status=heal_paths(&p->heal,before->side[source],source_figures,&heals)))return status;
@@ -563,6 +633,10 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
         const HealPath *healed=&scratch.heal[0].at[h];
         FrontierOutcome out=scratch.touch[bank].at[d];
         out.probability*=stoning[k]*death[j];
+        // A call reaching the Stoning Gaze loop rolls over the target's record figures and adds its
+        // hits to local_damage[2] (kill_kind), before the per-attacker-figure loop.
+        // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
+        // ENGINE-CLAIM[touchStoningGazeBucket]
         out.kind[p->kill.kill_kind]+=(int64_t)k*before->side[target][6];
         out.kind[DMG_REGULAR]+=(int64_t)j*before->side[target][6]+
           (int64_t)source_figures*p->kill.doom_strength;

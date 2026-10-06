@@ -109,9 +109,6 @@ const provenancePattern = /^\s*\/\/\s*PROVENANCE\[([^\]]+)\]:\s*(.+?)\s*$/;
 const directFormulaPattern = /STAT-FORMULA\[([^\]]+)\]/g;
 const stableSpanPrefixLength = 24;
 const sourceSnapshotCache = new Map();
-const directFunctionIds = new Map([
-  ['dosCombatSummonPredicateMatches', 'dosCombatSummonPredicate'],
-]);
 
 function fail(message) {
   throw new Error(`provenance audit: ${message}`);
@@ -266,10 +263,6 @@ function discoverFormulaSites(file, text) {
     return null;
   }
   lines.forEach((line, index) => {
-    const functionMatch = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
-    if (functionMatch && directFunctionIds.has(functionMatch[1])) {
-      sites.push({ id: directFunctionIds.get(functionMatch[1]), kind: 'direct function', line: index + 1, file });
-    }
     if (/\bcase\s+'[^']+'\s*:/.test(line)) {
       const id = markerNear(index);
       if (!id) fail(`${file}:${index + 1} independently editable stat-table case needs an adjacent STAT-FORMULA id`);

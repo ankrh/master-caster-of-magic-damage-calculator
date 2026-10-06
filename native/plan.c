@@ -34,14 +34,21 @@ static int random10_words(int threshold,int greater){
 }
 // CMB_AttackRoll counts a d10 at least ROLL_TARGET_BASE - to_hit, and always counts its top face
 // (dosHitChance).
+// PROVENANCE[phaseHitRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:881150149b6fcaddd2698f7b
+// ENGINE-CLAIM[phaseHitRoll]
 static int hit_words(int to_hit){
   return random10_words(ROLL_TARGET_BASE-to_hit,0)
     +(ROLL_TARGET_BASE-to_hit>D10_SIDES?(MOM131_RANDOM_WORDS-D10_SIDES)/D10_SIDES+1:0);
 }
 // CMB_DefenseRoll counts a d10 at least ROLL_TARGET_BASE - to_block (dosBlockChance).
+// Defense below 1 rolls no dice (131:0x98FA6..0x98FC1).
+// PROVENANCE[phaseBlockRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:7cfe6bf43ec5e2a8156d7fa8
+// ENGINE-CLAIM[phaseBlockRoll]
 static int block_words(int to_block){return random10_words(ROLL_TARGET_BASE-to_block,0);}
 // Combat_Resistance_Check fails when the d10 exceeds resistance plus the save modifier
 // (dosResistanceFailChance).
+// PROVENANCE[phaseResistanceRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:15:0156ae3b61d6f7c5b6a5f25f
+// ENGINE-CLAIM[phaseResistanceRoll]
 static int fail_words(const ResistanceRoll *roll){
   return roll->reached?random10_words(roll->resistance+roll->save_modifier,1):0;
 }
@@ -55,6 +62,11 @@ static int call_strength(const AttackCall *c){
 }
 // A Fireball call as an Area step (dosSpellDamageDist's parameters). `enclosing_exit` is the
 // exit of the attack that made the call: it books nothing of the spell.
+// BU_ProcessAttack's Immolation call writes local_damage before the strength <= 0 exit; the
+// per-Figs loop flushes those buckets into damage_types, so that early exit books none of the
+// spell damage (131:0x99D6B, 0x99ED4, 0x9A544).
+// PROVENANCE[phaseImmolationBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
+// ENGINE-CLAIM[phaseImmolationBooking]
 static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
   int exit=spell->called&&(spell->exit||enclosing_exit);
   return (FrontierArea){
@@ -106,6 +118,16 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   int strength=call_strength(c),doom=gaze&&c->attack_ranged_type==RAT_MULTIPLE_GAZE;
   int hits=t->side[target].record[6];
   FrontierPhase p={0};
+  // Conventional damage is rolled inside BU_ProcessAttack's Figs loop (131:0x99F5A..0x9A57E).
+  // Automatic damage jumps over the attack rolls, Blur and defense (131:0x9A1E6..0x9A204); the
+  // target's Black Sleep sets that flag (131:0x99EBD), which a gaze's `automatic` reads. The gaze
+  // kill loops run before the Figs loop and consult no defense (`kill` below).
+  // PROVENANCE[specialGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34 | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b | Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:20:c906572ff36f0d0682bbcc6c
+  // ENGINE-CLAIM[specialGazeDefense]
+  // An automatic call's base roll consults no defense, so the card shows no defense chain on it
+  // (dosNativeRowChains, Calculator/dos_native.js).
+  // PROVENANCE[resolveMeleeDoomChain]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
+  // ENGINE-CLAIM[resolveMeleeDoomChain]
   p.attack=(FrontierAttack){
     .strength=doom?0:strength,
     .defense=delivers?(c->defense_special>0?c->defense_special:0):0,
@@ -130,6 +152,13 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   p.heal=*source_heal;
   p.heal.eff_res=drains?drain:0;
   p.heal.active=drains;
+  // BU_ProcessAttack runs the Stoning and Death Gaze loops over the target's unchanged
+  // Cur_Figures; failed saves add hits to local_damage[2] and [0]. Magic Immunity skips both
+  // loops; each loop also tests its own immunity. The strength <= 0 exit follows them, before the
+  // per-Figs loop can flush local_damage (131:0x99D3F..0x99ED4, 0x9A544), so a call that exits
+  // books no kill: its reached roll is placed (the riders below) with no chance of failing.
+  // PROVENANCE[phaseGazeBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:23:b64f541b20c4ed8453756665 | Reference docs/DOS reconstructed/combat.c@span:24:aca86b95ad5185ec9f42760a | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
+  // ENGINE-CLAIM[phaseGazeBooking]
   p.kill=(FrontierKill){
     .kill_fail=words_probability(delivers?fail_words(&c->stoning_gaze):0),
     .kill_hp=hits,.kill_kind=DMG_IRREVERSIBLE,
@@ -190,6 +219,10 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   plan_seed(plan,t->side);
   plan->ranged=ranged;
   const NativeUnit *const unit[2]={a,b};
+  // First Strike needs the attacker's flag and no Negate First Strike on the defender
+  // (131:0x9969A, 0x996B3).
+  // PROVENANCE[resolveFirstStrike]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:417d660211acc935e88cba0f
+  // ENGINE-CLAIM[resolveFirstStrike]
   plan->first_strike=!ranged&&t->side[0].first_strike&&!t->side[1].negate_first_strike;
   plan->wall_of_fire=t->wall_of_fire.called;
   plan->wall=spell_area(&t->wall_of_fire,0);
@@ -205,6 +238,11 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   for(int side=0;side<2;side++)if(life_steal[side]){
     heal[side].max_figures=unit[side]->battle.Max_Figures;
   }
+  // Haste repeats the ranged volley after its resource gate (haste_ranged_repeat), repeats the
+  // thrown or breath call (a gaze call has none: plan_phase), and repeats both the melee and the
+  // counterattack, A's through the First Strike block where A strikes first.
+  // PROVENANCE[resolveHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:0141d4ddac75745296b8cd29 | Reference docs/DOS reconstructed/combat.c@span:15:a4b4bd5d8020c411ecdd2061 | Reference docs/DOS reconstructed/combat.c@span:14:096d6fd9d6459b1e8f5e50b4 | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
+  // ENGINE-CLAIM[resolveHaste]
   int haste[ATTACK_SLOT_COUNT]={t->side[0].haste_ranged_repeat,plan->haste[0],0,
     plan->haste[0]&&!plan->first_strike,plan->haste[1]};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
@@ -213,6 +251,10 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     if(!t->made[slot]){plan->phase[slot].attack.hp=t->side[1-source].record[6];continue;}
     // A delivering call's Invulnerability and Blur are the ones its BU_ProcessAttack read.
     const AttackCall *c=&t->call[slot];
+    // BU_ProcessAttack subtracts 2 for the target's Invulnerability after a defense roll
+    // (131:0x9A2C9; repeated at a figure boundary, 0x9A4BF).
+    // PROVENANCE[phaseInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:10:7a62d6a6df99730726b1d29b
+    // ENGINE-CLAIM[phaseInvulnerability]
     int invulnerability=call_delivers(c)&&c->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0;
     // Blur negates a hit on the top face (mom131RandomFaceChance(10, 10), dosClickContext).
     int blur=call_delivers(c)&&c->blur?random10_words(D10_SIDES,0):0;
@@ -226,6 +268,12 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     |(plan->counterattacks?CARD_CLICK_COUNTERATTACKS:0)|(plan->fear_active?CARD_CLICK_FEAR:0)
     |(plan->fear>0?CARD_CLICK_FEAR_FAILS:0)
     |(t->side[0].haste_ranged_repeat?CARD_CLICK_HASTE_RANGED_REPEAT:0);
+  // The melee branch dispatches the shared thrown, breath or gaze call on ranged_type >=
+  // RAT_THROWN (131:0x99499), independently of melee strength; the thrown phase runs only for a
+  // positive-strength call, as BU_ProcessAttack aborts the call at 131:0x99ED4 after its
+  // preliminary spell and gaze work.
+  // PROVENANCE[resolveThrownAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:71d45ff45a406d63d3b373eb | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveThrownAdmission]
   if(t->made[SLOT_A_SHARED]){
     const AttackCall *c=&t->call[SLOT_A_SHARED];
     int type=c->attack_ranged_type;
@@ -300,6 +348,11 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
       .target=1,.phase=&plan->phase[SLOT_A_RANGED]},-1,0);
     return status?status:frontier_run(&direct);
   }
+  // The frontier carries the living figures between the opening phases. BU_AttackTarget orders
+  // the shared attacker slot, the defender's gaze, Wall of Fire, First Strike, the counterattack,
+  // ordinary melee and the Haste repeat.
+  // PROVENANCE[resolveOpeningOrder]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:28:376e9a0289423769f1fb8c8b | Reference docs/DOS reconstructed/combat.c@span:37:add4fb7fb38667e01ca404aa | Reference docs/DOS reconstructed/combat.c@span:37:3a494cd686fbb20398f2e96e | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8 | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
+  // ENGINE-CLAIM[resolveOpeningOrder]
   if(plan->thrown&&(status=plan_phase_run(CARD_PHASE_THROWN,&(FrontierStep){.kind=STEP_ATTACK,
       .source=0,.target=1,.phase=&plan->phase[SLOT_A_SHARED]},-1,0)))return status;
   for(int side=0;side<2;side++)if(plan->gaze[side]&&(status=plan_phase_run(
@@ -307,6 +360,10 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
       .kind=STEP_GAZE,.source=side,.target=1-side,
       .phase=&plan->phase[side?SLOT_B_SHARED:SLOT_A_SHARED]},-1,0)))return status;
   // Wall of Fire burns the attacker, applied at once.
+  // Check_Wall_Of_Fire_Attack calls Fireball on the attacker, then at once BU_ApplyDamage on its
+  // record (131:0x9EE6C, 0x9EE79).
+  // PROVENANCE[phaseWallOfFireApply]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:34:bdab6d9787f362772e5e8190
+  // ENGINE-CLAIM[phaseWallOfFireApply]
   if(plan->wall_of_fire&&(status=plan_phase_run(CARD_PHASE_WALL_OF_FIRE,&(FrontierStep){
       .kind=STEP_AREA,.target=0,.immediate=1,.area=&plan->wall},-1,0)))return status;
   // The card's Cause Fear records: the First Strike block's draw where a B figure can fail it,
@@ -351,6 +408,10 @@ int32_t native_plan_solve(double deadline){
 // Battle_Unit_Is_Summoned_Creature, the summon test BU_ApplyDamage makes on a unit left with no
 // figure (dosCombatSummonPredicateMatches, Calculator/combat.js): the persistent unit's type
 // against SUMMON_PREDICATE_TYPES (131:0x9F0B2..0x9F12C).
+// The types are five SPELLDAT unit_type words and Demon's literal 169; their raw records and
+// extraction are in Reference docs/DOS reconstructed/G06.R.1.evidence.md, Spell-table words.
+// PROVENANCE[dosCombatSummonPredicate]: UNVERIFIED versions=mom_1.31; gap=the predicate's spell-table words have an evidence home but no implementation-span anchor; pointer=Reference docs/DOS reconstructed/G06.R.1.evidence.md#spell-table-words
+// ENGINE-CLAIM[dosCombatSummonPredicate]
 static int Battle_Unit_Is_Summoned_Creature(const NativeUnit *unit){
   static const int types[SUMMON_PREDICATE_COUNT]=SUMMON_PREDICATE_TYPES;
   for(int i=0;i<SUMMON_PREDICATE_COUNT;i++)if(unit->unit.type==types[i])return 1;
@@ -388,6 +449,11 @@ int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
   }
   const NativeUnit *const unit[2]={native_input_at(a,sizeof(NativeUnit)),
     native_input_at(b,sizeof(NativeUnit))};
+  // After zeroing Cur_Figures, BU_ApplyDamage tests the summon predicate and writes the
+  // persistent unit's wp = 9 (131:0x87536..0x8755B): the card publishes that conditional
+  // transition beside its result.
+  // PROVENANCE[resolveSummonElimination]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:0d4b88daee0dd6fbaec9dab8
+  // ENGINE-CLAIM[resolveSummonElimination]
   for(int side=0;side<2;side++)
     native_plan.post_elimination[side]=Battle_Unit_Is_Summoned_Creature(unit[side]);
   double unused[2]={0,0};

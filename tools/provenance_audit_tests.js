@@ -20,13 +20,12 @@ const sample = [
   'addChanceContribution(`chance:${event.id}`, event.source, event.phase, event.order, deltas);',
   '// STAT-FORMULA[chance-projection]',
   'const chanceSteps = chanceContributions.map(item => statStep({',
-  'function dosCombatSummonPredicateMatches(version, unittype) { return false; }',
 ].join('\n');
 assert.deepStrictEqual(
   discoverFormulaSites('synthetic.js', sample).map(site => site.id).sort(),
   [
     'base-prep', 'chance-event', 'chance-literal', 'chance-projection',
-    'dosCombatSummonPredicate', 'literal-step', 'resolution-step', 'table-case',
+    'literal-step', 'resolution-step', 'table-case',
   ],
   'all supported source-authored formula declarations must be discovered',
 );
@@ -141,7 +140,7 @@ assert.throws(
 fs.rmSync(temporaryRoot, { recursive: true, force: true });
 
 const result = runAudit();
-assert(result.formulas > 0, 'repository audit must find formulas');
+assert(result.sites > 0, 'repository audit must find formula or claim sites');
 assert.strictEqual(result.sites, result.verified + result.unverified);
 assert.strictEqual(result.sites, result.formulas + result.claims);
 

@@ -44,8 +44,6 @@ function dosSpecialIsActive(version) {
 // (131:0x99F5A..0x9A57E). Automatic damage jumps over attack rolls, Blur and defense
 // (131:0x9A1E6..0x9A204); the target's Black Sleep sets that flag (131:0x99EBD).
 // The gaze kill loops run before the Figs loop and consult no defense.
-// PROVENANCE[specialGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34 | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b | Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:20:c906572ff36f0d0682bbcc6c
-// ENGINE-CLAIM[specialGazeDefense]
 // The builder and the base-roll hover chain ask this same predicate about the supplied
 // conventional component. A pure kill or automatic-damage component exposes no defense chain.
 function gazeConsultsDefense(atk, conventionalAsDoom) {
@@ -72,8 +70,6 @@ function buildGazeDist(atk, def, atkAlive, defAlive, defRemHP, deathFail, doomSt
   // Cur_Figures. Each failed roll adds the target's hits: Stoning to local_damage[2], Death
   // to local_damage[0] (131:0x99D73..0x99EAE). BU_ApplyDamage sums the buckets before
   // dividing by hits and limiting figure loss to Cur_Figures (131:0x87399..0x874D3).
-  // PROVENANCE[specialIndependentGazeKills]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:10:aac541683497ff7d56bd6318 | Reference docs/DOS reconstructed/combat.c@span:18:b8651823e3e56408ebfa6f97
-  // ENGINE-CLAIM[specialIndependentGazeKills]
   // Convolve Death here; gazeCallCompute (`combat_phases.js`) routes Stoning through the
   // irreversible-damage rider channel and gives it a separate histogram.
   if (deathFail > 0) {
@@ -85,8 +81,6 @@ function buildGazeDist(atk, def, atkAlive, defAlive, defRemHP, deathFail, doomSt
 // Each MoM 1.31 gaze kill loop rolls once per defending Cur_Figures and charges hits per
 // failure (131:0x99D97..0x99EAE). This PMF sums those independent charges; it leaves Stoning
 // and Death separate so the caller can assign their damage buckets and histograms.
-// PROVENANCE[specialGazeKillDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b
-// ENGINE-CLAIM[specialGazeKillDamage]
 function buildGazeKillDist(def, defAlive, defRemHP, fail) {
   if (defAlive <= 0 || defRemHP <= 0) return [1];
   return calcFigureKillDmgDist(defAlive, fail, def.hp);
@@ -94,8 +88,6 @@ function buildGazeKillDist(def, defAlive, defRemHP, fail) {
 
 // MoM 1.31 automatic damage supplies attack_strength, halved when the channel's automatic
 // flag is set, per Figs iteration; it skips the attack and defense rolls (131:0x9A1E6).
-// PROVENANCE[specialDoomDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34
-// ENGINE-CLAIM[specialDoomDamage]
 // `str` is that supplied per-figure damage. This deterministic PMF puts all mass at figs * str,
 // retaining overkill inside the phase as required by `CLAUDE.md`, *Architecture*.
 function calcDoomDist(figs, str) {

@@ -142,6 +142,10 @@ static void click_stopped(CombatClick *click,int site){
 // ranged block is the pair's Check_Attack_Ranged (131:0x9AD5E), which direct_click states.
 static void Battle_Unit_Attack(const NativeUnit *attacker,const NativeUnit *defender,
                                Square to,CombatClick *click){
+  // A wall-cell byte sends the click to the wall arm (combat.c, section F549), which makes no
+  // BU_AttackTarget call; match_prepared_units seeks a pair whose click is a unit attack.
+  // PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
+  // ENGINE-CLAIM[runWallCellArm]
   if(click->clicked_cell==CMB_GRID_WALL_CELL){                               // 131:0x9AD2C
     click->status=CLICK_WALL;
     if(!(attacker->battle.Abilities&UA_WALL_CRUSHER)){click->site=SITE_9B20E;return;}

@@ -8,6 +8,10 @@ extern double frontier_clock_now(void);
 // then its pending damage, REC_WORDS + 0..2. A transition reads or writes the record it is given.
 
 // The three category additions narrow separately at the attack's word stores.
+// The click's damage stays pending beside the record, by the kind each outcome booked it as:
+// regular, undeath and irreversible (combat.c DMG_*).
+// PROVENANCE[statePendingDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
+// ENGINE-CLAIM[statePendingDamage]
 static void record_book(int64_t *record, int64_t normal, int64_t undead, int64_t irreversible) {
   record[7] = word(record[7] + normal);
   record[8] = word(record[8] + undead);
@@ -17,6 +21,10 @@ static void record_book(int64_t *record, int64_t normal, int64_t undead, int64_t
 // Applies `record`'s pending damage into `applied` through BU_ApplyDamage, the unit active while
 // a figure stands: the elimination tail sets aside a unit left with none (131:0x8751B..0x876B5).
 // SOLVE_NATIVE_GAP where it reaches the native signed division by zero.
+// A row carries each side's battle record: BU_ApplyDamage adds the per-kind damage to it with
+// a ceiling of BU_DAMAGE_CEILING (131:0x873D5..0x8743F).
+// PROVENANCE[resolveDamageRecordCeiling]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:20:37396a12275b9de28f3cfc2f
+// ENGINE-CLAIM[resolveDamageRecordCeiling]
 static SolveStatus record_apply(const int64_t *record, int64_t *applied) {
   for (int i = 0; i < REC_WORDS; i++) applied[i] = record[i];
   return BU_ApplyDamage(applied, record + REC_WORDS, applied[REC_CUR_FIGURES] > 0, 0);
@@ -241,6 +249,10 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
   for(int i=0;i<10;i++)record[i]=before->side[target][i];
   int64_t old_pending=record[7]+record[8]+record[9];
   int64_t shift;
+  // A phase whose damage BU_ApplyDamage applies to the record at once rather than leaving it
+  // pending beside it: the Wall of Fire burn.
+  // PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
+  // ENGINE-CLAIM[stateImmediateWallDamage]
   if(immediate){
     for(int i=0;i<3;i++)record[7+i]=out->kind[i];
     int64_t applied[7];

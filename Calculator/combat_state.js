@@ -293,8 +293,6 @@ function conditionalSourcePath(path, side, group) {
 // record can, so condition on that record before integrating either direction.
 // Full output retains each side's joint native categories and conditional histories,
 // but never constructs the product of independent opposing damage distributions.
-// ENGINE-CLAIM[stateCounterHealBeforeRepeat]
-// PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
 // The counter's Life Steal heals B's record (131:0x9A196) before the repeat
 // (131:0x9999D) strikes it, so the repeat's target is B as the counter left it.
 function accumulateTerminalPair(result, joint, path, counterOut, nextStrike, capA) {
@@ -384,8 +382,6 @@ function applyOutcomeDamageToState(state, outcome) {
     throw new Error('applyOutcomeDamageToState: only a MoM 1.31 cell carries the record the '
       + 'damage is booked beside.');
   }
-  // ENGINE-CLAIM[statePendingDamage]
-  // PROVENANCE[statePendingDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
   // The click's damage stays pending beside the record (`mom131CellState`, `engine.js`), by
   // the kind each outcome booked it as: normal to regular, undead to undeath, irrecoverable to
   // irreversible (`combat.c` DMG_*).
@@ -415,8 +411,6 @@ function applyTargetOutcome(path, side, outcome, immediate = false) {
   };
 }
 
-// ENGINE-CLAIM[stateImmediateWallDamage]
-// PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
 // A MoM 1.31 phase whose damage `BU_ApplyDamage` applies to the record at once rather than
 // leaving it pending beside it (`mom131CellApplyDamage`, `engine.js`): the Wall of Fire burn.
 function applyOutcomeDamageToRecord(state, outcome) {
@@ -437,8 +431,6 @@ function healingStateAlive(state) {
   return mom131CellAlive(state);
 }
 
-// ENGINE-CLAIM[stateFirstStrikeFigures]
-// PROVENANCE[stateFirstStrikeFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:42ce4cfbf613ff3af9e2513b | Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b
 // The attacker's figures a First Strike block's strikes are made with: in MoM 1.31 the block's
 // own count (`mom131FirstStrikeFigures`, `engine.js`), where a count of zero or less makes no
 // attack (131:0x99A89).
@@ -582,8 +574,6 @@ function shownDamage(damage, cap) {
   return Math.min(Math.max(0, damage || 0), Math.max(0, cap || 0));
 }
 
-// ENGINE-CLAIM[stateTargetRecordFigures]
-// PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:21:50ae295c7c9e8a31e5298add | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
 // MoM 1.31's gaze kill loops and Cause Fear count the target's record `Cur_Figures`.
 // `BU_AttackTarget` keeps the attack calls' damage pending in its arrays, so that pending
 // damage has not reduced the target record when these loops read it. The call's own figure
@@ -742,8 +732,6 @@ function frontierDamageMean(path, side, cap) {
   return mean;
 }
 
-// ENGINE-CLAIM[stateCounterBeforeMelee]
-// PROVENANCE[stateCounterBeforeMelee]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:27:4e9d30b247207a03ac463531 | Reference docs/DOS reconstructed/combat.c@span:27:d4a7e975b6bfd718bb6073e3 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Apply a simultaneous pair of damage phases (counter B→A, melee A→B), neither of which sees the
 // other's damage. MoM 1.31 makes the counter (subA, B on A) before the melee (subB, A on B):
 // `BU_AttackTarget` 131:0x99823, then 0x99939. Neither call sees the other's damage, which stays
@@ -789,8 +777,6 @@ function applyFsBlockNoHaste(joint, computes) {
   };
 }
 
-// ENGINE-CLAIM[stateFirstStrikeFearReuse]
-// PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Apply a First-Strike-with-Haste block: FS strike → (counter + 2nd strike simultaneous).
 //   computes:   { aStrikeNoFear, counter }
 //   ctx:        { aFearForCell }

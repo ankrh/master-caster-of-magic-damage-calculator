@@ -2,8 +2,6 @@
 // Fear distributions, and the convolution machinery that turns repeated touch attacks into
 // outcome distributions.
 
-// ENGINE-CLAIM[touchFearDirection]
-// PROVENANCE[touchFearDirection]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6 | Reference docs/DOS reconstructed/combat.c@span:34:fcc50c00fd36d0aa28eb44ec
 // --- Cause Fear ---
 // `BU_CauseFear` rolls once per figure of its target's record (`Cur_Figures`, 131:0x9BBE5..
 // 0x9BC33), the click's pending damage not taken off, and its caller subtracts the failures from
@@ -11,8 +9,6 @@
 // argument order, the attacker's (131:0x996CA, 0x998D6; `Reference docs/MoM binary
 // analysis.md`, *Cause Fear direction and resistance modifier*).
 
-// ENGINE-CLAIM[touchFearFigureFloor]
-// PROVENANCE[touchFearFigureFloor]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6
 // dist[k] = P(k of `figs` attack) after `rolledFigs` fear rolls, each failed with probability
 // `pFear`. Failures beyond `figs` leave none: the counterattack's `Figs > 0` (131:0x99803), and
 // `BU_ProcessAttack`'s return on its own figures (131:0x99A89).
@@ -70,8 +66,6 @@ const TOUCH_RIDER_KEYS = Object.freeze([
   'lifeSteal', 'destruction', 'poison', 'melee',
 ]);
 
-// ENGINE-CLAIM[touchSourceHealing]
-// PROVENANCE[touchSourceHealing]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Source-side rider quantities. Life Steal's healing is not a second view of its drain — the
 // engine heals the attacker's record with it (`Battle_Unit_Heal`) — so it is its own histogram on
 // a source-HP axis.
@@ -234,8 +228,6 @@ function buildTouchAttack(dist, atkFigs, p) {
   let heals = null;
   const finish = () => collapseTouchOutcomes(assembleTouchOutcomes(components, heals,
     p.sourceState, present, !!p.kernels?.meansOnly, p.kernels), !!heals, present);
-  // ENGINE-CLAIM[touchStoningGazeBucket]
-  // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
   // A call reaching the Stoning Gaze loop rolls over the defender's record figures and adds
   // its hits to `local_damage[2]`, before the per-attacker-figure loop. `p.stoningGazeDist`
   // already carries those rolls; `atkFigs` does not count them.
@@ -263,8 +255,6 @@ function buildTouchAttack(dist, atkFigs, p) {
   if (p.lifeStealMod != null) {
     heals = calcDosLifeStealHealOutcomes(atkFigs, p.lifeStealRes, p.lifeStealMod, p.sourceState);
   }
-  // ENGINE-CLAIM[touchDestructionBucket]
-  // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
   // Each attacking figure's failed Chaos save adds the target record's hits to
   // local_damage[2] (131:0x9A19E..0x9A1E3). Admission and resistance come from the port.
   if (p.destructionFail > 0) {
@@ -353,8 +343,6 @@ function repeatTouchAttack(first, baseDist, atkFigs, spec) {
   return { ...collapsed, ridersPresent, sourceRidersPresent };
 }
 
-// ENGINE-CLAIM[touchRepeatFigures]
-// PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // Compute melee + touch-attack damage distribution, weighted over possible
 // unfeared figure counts (Cause Fear).
 // fearDist: array where fearDist[k] = P(k figures attack), or null if no fear active.

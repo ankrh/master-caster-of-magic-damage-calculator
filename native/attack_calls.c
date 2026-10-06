@@ -148,6 +148,10 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   int channel,strength,realm;
   int tohit=attacker->battle.tohit,block=defender->battle.toblock;
   int immunities=ROUTINE_CALL(trace,Battle_Unit_Attack_Immunities,attacker,mode);
+  // Every call other than melee merges the ranged channel's attributes into its flags, a gaze
+  // call's included (131:0x99ACA..0x99AE7).
+  // PROVENANCE[phaseGazeRangedFlags]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:15:07ba7e21f174e7e6ad95ee8b
+  // ENGINE-CLAIM[phaseGazeRangedFlags]
   if(mode>am_Melee){                                                           // 131:0x99ACA
     channel=attacker->battle.ranged_attack_attributes;flags|=channel;
     strength=attacker->battle.ranged;
@@ -188,6 +192,17 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   call.channel_attack_flags=channel;
   int da=defender->battle.Attribs_1;
   int spec=attacker->battle.Spec_Att_Attrib;if(spec<0)spec=-spec;
+  // Before the strength abort (131:0x99ED4) the call makes its Immolation Fireball call, gated by
+  // the source's Immolation and the target's Magic Immunity.
+  // PROVENANCE[resolveImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveImmolation]
+  // A ranged call reaches that gate as the other calls do (131:0x99D57..0x99D70).
+  // PROVENANCE[resolveRangedImmolation]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveRangedImmolation]
+  // The Stoning and Death gaze loops also run before the strength abort (131:0x99D73..0x99ED4),
+  // each behind its own type and immunity gate.
+  // PROVENANCE[resolveGazeBeforeStrength]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:24:6d5d31acad9fd8f1011fcc59 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+  // ENGINE-CLAIM[resolveGazeBeforeStrength]
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99D3F..0x99D47
     if(attacker->battle.Attribs_2&USA2_IMMOLATION)
       call.immolation=ROUTINE_CALL(trace,Apply_Battle_Unit_Damage_From_Spell,defender,
@@ -197,8 +212,16 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
     if((type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE)&&!(da&USA_IMMUNITY_DEATH))
       call.death_gaze=resistance_roll(defender,-spec,sbr_Death,DMG_REGULAR,trace);
   }
+  // The call's automatic-damage flag holds the attacker's stored Doom flag, Multiple Gaze's Doom
+  // addition (131:0x99B55..0x99B61) and the target's Black Sleep (131:0x99EBD..0x99ECB).
+  // Automatic damage bypasses the conventional rolls.
+  // PROVENANCE[resolveDoom]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:24:46869aaa74c5681bd5b16068 | Reference docs/DOS reconstructed/combat.c@span:8:36444bb08a835ae8f530a9dd | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
+  // ENGINE-CLAIM[resolveDoom]
   if(defender->battle.Combat_Effects&BUE_BLACK_SLEEP)flags|=ATT_DOOM_DAMAGE;   // 131:0x99EBD..0x99ECB
   call.attack_flags=flags;
+  // A call that aborts on its strength reaches none of the touch rolls below.
+  // PROVENANCE[resolveRangedTouchAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5 | Reference docs/DOS reconstructed/combat.c@span:23:6cf4a91992e0810411cb9510
+  // ENGINE-CLAIM[resolveRangedTouchAdmission]
   if(strength<=0){call.exit=ATTACK_EXIT_STRENGTH;return call;}                 // 131:0x99ED4
   int defense=ROUTINE_CALL(trace,Battle_Unit_Defense_Special,defender,type,immunities,flags,
     realm,trace);
@@ -234,6 +257,11 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   }
   call.conventional_kind=((attacker->battle.Abilities&UA_CREATE_UNDEAD)
     &&!(da&USA_CREATE_UNDEAD_BLOCK_131))?DMG_UNDEATH:DMG_REGULAR;
+  // Automatic damage supplies the attack strength, halved where the channel's own flag is set,
+  // per Figs iteration, and skips the attack and defense rolls (131:0x9A1E6): attack_build
+  // (native/frontier_steps.c) books it without rolling.
+  // PROVENANCE[specialDoomDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34
+  // ENGINE-CLAIM[specialDoomDamage]
   call.automatic_damage=(flags&ATT_AUTOMATIC_DAMAGE)
     ?((channel&ATT_AUTOMATIC_DAMAGE)?strength/2:strength):-1;                  // 131:0x9A1E6..0x9A1FE
   call.invulnerability=!!(dench&UE_INVULNERABILITY);
@@ -273,13 +301,24 @@ static SpellCall Check_Wall_Of_Fire_Attack(const NativeUnit *attacker,Square fro
   if(target.cgx<CITY_WALL_BOX_CGX_FIRST||target.cgx>CITY_WALL_BOX_CGX_LAST
      ||target.cgy<CITY_WALL_BOX_CGY_FIRST||target.cgy>CITY_WALL_BOX_CGY_LAST)
     return (SpellCall){0};                                                     // 131:0x9EE10..0x9EE5E
+  // Past its square and movement gates, the routine's Fireball call (131:0x9EE6C), which its
+  // BU_ApplyDamage applies at once (plan_run, native/plan.c).
+  // PROVENANCE[resolveWallOfFire]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:37:ff5177e395c761172603e836
+  // ENGINE-CLAIM[resolveWallOfFire]
   return ROUTINE_CALL(trace,Apply_Battle_Unit_Damage_From_Spell,attacker,
     MOM_WALL_OF_FIRE_STRENGTH,trace);                                          // 131:0x9EE6C
 }
 
 // BU_AttackTarget's MoM 1.31 Haste repeat gate on a ranged exchange (dosHasteRangedRepeat;
-// 131:0x9935C..0x993F3), with battle unit 3's ranged type taken as not magic (CLAUDE.md,
-// Rulings).
+// combat.c:4309-4333, 131:0x9935C..0x993F3): whether the second BU_ProcessAttack call
+// (131:0x9944B) is made. The magic test reads battle unit 3's ranged_type, the index the damage
+// loop leaves (131:0x9936C), which is taken as not magic (CLAUDE.md, Rulings), so the attacker's
+// Caster bits choose the mana branch (131:0x99389) and the rest the ammunition branch. The first
+// volley's call reads neither field, so the gate reads the records as the click finds them. Its
+// stores, mana -= 3 (131:0x993BF..0x993D4) and --ammo (131:0x99405..0x9941A), are not made:
+// nothing in the click reads either field again.
+// PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:33:ead97363c25b6d39330c2697 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
+// ENGINE-CLAIM[runRangedHasteGate]
 static int haste_ranged_repeat(const NativeUnit *unit){
   return (unit->battle.Attribs_1&USA_CASTER_MASK)?((unit->battle.mana&255)>MOM_HASTE_MANA_FLOOR)
     :(unit->battle.ammo>1);
@@ -330,8 +369,16 @@ static int BU_AttackTarget(const NativeContext *ctx,const NativeUnit *a,const Na
   *t=(AttackTarget){0};
   const NativeUnit *const unit[2]={a,b};
   CombatClick *click=&admission->click;
+  // BU_AttackTarget asks Check_Attack_Ranged on every call (131:0x992CF), and tests it on a
+  // ranged exchange alone.
+  // PROVENANCE[runRangedVisibilityQuery]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:72717cca0c3846faba62d5b3
+  // ENGINE-CLAIM[runRangedVisibilityQuery]
   int ranged_check=ROUTINE_CALL(trace,Check_Attack_Ranged,a,b,admission->square[0],
     admission->square[1],trace);                                               // 131:0x992CF
+  // The ranged arm makes its am_Ranged call and returns before the melee and counterattack
+  // dispatch (131:0x99329, 0x9944B, 0x9946E).
+  // PROVENANCE[resolveRangedDispatch]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:ace0fbea26a904a3f39c8312 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
+  // ENGINE-CLAIM[resolveRangedDispatch]
   if(click->ranged){                                                           // 131:0x992D9
     if(a->battle.ranged<=0||ranged_check!=CHECK_RANGED_VISIBLE){               // 131:0x992EF, 0x992F9
       click->query_flags|=QUERY_RANGED_GATE;return 1;
@@ -346,10 +393,24 @@ static int BU_AttackTarget(const NativeContext *ctx,const NativeUnit *a,const Na
     t->wall_of_fire=ROUTINE_CALL(trace,Check_Wall_Of_Fire_Attack,a,admission->square[0],
       click->target,trace);                                                    // 131:0x99670
     if(t->wall_of_fire.called)click->query_flags|=QUERY_WALL_OF_FIRE;
+    // Ordinary melee is dispatched without a melee-strength gate; the counterattack block is gated
+    // on the defender's Black Sleep, and each call on its own figures (131:0x99A89).
+    // BU_ProcessAttack's strength abort ends only that call.
+    // PROVENANCE[resolveMeleeAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
+    // ENGINE-CLAIM[resolveMeleeAdmission]
     attack_target_call(ctx,unit,admission->square,t,SLOT_A_MELEE,trace);
     // The counterattack block runs only for a defender not in Black Sleep (combat.c:4755).
+    // The target's Black Sleep also adds Doom to each call on it (BU_ProcessAttack, 131:0x99EBD).
+    // PROVENANCE[resolveBlackSleep]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0
+    // ENGINE-CLAIM[resolveBlackSleep]
     if(!(b->battle.Combat_Effects&BUE_BLACK_SLEEP))                            // 131:0x9975E
       attack_target_call(ctx,unit,admission->square,t,SLOT_B_MELEE,trace);
+    // The First Strike, ordinary melee and counterattack each call BU_CauseFear(attacker,
+    // defender): the failed defender figures reduce the attacker's melee count too, so the
+    // attacker's Death Immunity cannot prevent that self-fear, and the defender is never the
+    // source of Fear.
+    // PROVENANCE[resolveFearDirections]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071 | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8
+    // ENGINE-CLAIM[resolveFearDirections]
     t->fear=ROUTINE_CALL(trace,BU_CauseFear,a,b,trace);
   }
   for(int side=0;side<2;side++)
