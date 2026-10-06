@@ -49,7 +49,7 @@ Document: CLAUDE.md
 Section: Architecture
 Change: addition
 Text:
-No probability pruning is permitted. Matrix cells first attempt exact resolution with a configurable cooperative deadline, then fall back to 100,000 complete-click samples when the deadline is reached. Sampled results are identified as estimates. The default deadline is selected by measured full-matrix completion time.
+A matrix cell that does not resolve exactly within the deadline is sampled and marked as an estimate.
 
 Document: CLAUDE.md
 Section: Architecture

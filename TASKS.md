@@ -16,7 +16,19 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 10.10 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
+| 11.1 | **F648** | One generated declaration for the native interface and a shared module loader. Needs D2, D3, D6. Category: other. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F648 and D1. Category: faithfulness. |
+| 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
+| 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
+| 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
+| 11.6 | **F653** | Native card attack calls, explanations and chains. Needs F652. Category: other. |
+| 11.7 | **F654** | Pre-cutover acceptance of the native card against the JavaScript port and the game. Needs F653. Category: other. |
+| 11.8 | **F655** | Move PROVENANCE anchors from the replaced JavaScript into `native/`. Needs F653. Category: documentation. |
+| 11.9 | **F656** | Page cutover to the native card. Needs F654. Category: other. |
+| 11.10 | **F657** | Node suites cutover to the native card. Needs F654. Category: other. |
+| 11.11 | **F658** | Delete the JavaScript click, attack-call and resolution port. Needs F655, F656, F657. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -148,6 +160,13 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+### F647 — Probability-pruning measurement
+
+Approved 2026-10-06 by the user in conversation. *Category: other.* An instrument, changing no
+calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
+rows below a mass threshold would save and how far the means move, for a range of thresholds and
+pruning sites. Report the trade-off; adopting pruning is a separate decision.
+
 ### F630 — Final correctness and performance acceptance
 
 *Category: other.* Validate the complete supported MoM 1.31 workload against
@@ -157,6 +176,102 @@ identities and reporting variation, startup and exact/sample coverage. If the ta
 missed, identify and address the measured remaining bottleneck; do not declare completion
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
+
+## Native-only combat port (F648–F658)
+
+Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
+attack-call and resolution port, for the card as well as the matrix; preparation stays in
+JavaScript. The JavaScript port is the oracle until F658 deletes it; every native refactor keeps
+`tools/matrix_native_digest.js --sweep` identical unless its row says otherwise. Rows run serially
+(one checked-in module), except F655 beside F654 and F656 beside F657.
+
+Open decisions (user):
+- **D1** Routines preparation shares with the click (`Range_To_Battle_Unit`, the city-wall
+  predicates, `Combat_Effective_Resistance`, `Battle_Unit_Heal`, `BU_ApplyDamage`): only in C,
+  with preparation precomputing per-unit values and calling exported C record kernels, or a
+  declared small dual implementation.
+- **D2** How the page loads the module (the page supports `file://`, where `fetch` fails).
+- **D3** How `npm test` notices a stale checked-in module (source hash, `--check`, or not at all).
+- **D4** Whether F630 runs before this sequence, with the JavaScript port as its reference.
+- **D5** The modern versions' click port: a separate `Caster.exe` routines layer over the shared
+  solver.
+- **D6** New names for the module and its root (`native/matrix.c`, `combat_wasm_frontier.wasm`).
+- **D7** Whether the card stays exact with no deadline and no sampling, a capacity failure being
+  unsupported.
+
+#### F648 — Native interface declaration and loader
+
+*Category: other. Needs D2, D3, D6.* Generate the C header from one JavaScript declaration: input
+structs, card-result layout, statuses, record constants and flag words (replacing the magic numbers
+in `native/`), a build enum and the site table. One module loader serves the page, the matrix worker
+and Node realms. Done: `--check` clean, matrix digest identical, `npm test` green.
+
+#### F649 — Shared routines single-sourced
+
+*Category: faithfulness. Needs F648 and D1.* Apply D1 so each routine preparation shares with the
+click has one implementation. Done: preset-checks unchanged, write-log checks pass with their sites,
+matrix digest identical, matrix parity sweep clean.
+
+#### F650 — Native value traces
+
+*Category: other. Needs F649.* A C trace recorder (sites with per-build addresses, routine stack and
+call serials, runtime flag) emitting the click's hover chains, which JavaScript decodes into the
+chain shape the page shows. The port-site, citation, comment-census and quotation audits read
+`native/`. Done: every defense chain the JavaScript port publishes over the corpus equals native's;
+citations green; matrix digest identical with tracing off.
+
+#### F651 — One plan run, two sinks
+
+*Category: other. Needs F650.* One phase sequence serves the matrix-means sink and a card sink; the
+terminal exchange can enumerate outcomes; frontier histories carry the card's metrics. The card sink
+publishes totals, per-phase capped marginals, destroy probabilities, category distributions and Life
+Steal drained and healed. Add a native-card parity scaffold against `resolveCombat`. Done: every
+supported fixture bin-equal within 1e-9 on these outputs; matrix digest identical.
+
+#### F652 — Native card riders and phases
+
+*Category: other. Needs F651.* Per-phase rider histograms (gated-off omitted, gated-on-but-zero
+kept), Fear figures removed, Life Steal source HP, and phase kinds and label flags, decoded by the
+label builders moved to JavaScript presentation. Done: rider rows and labels deep-equal the
+JavaScript port over the corpus.
+
+#### F653 — Native card calls, explanations and chains
+
+*Category: other. Needs F652.* Published attack calls per slot, refusal and exchange site codes, and
+rider rows referencing native and prepared chains; split the prepared stat view from the click
+output. Done: the whole decoded card result deep-equals `portResolvePrepared` + `resolveCombat` for
+every supported fixture.
+
+#### F654 — Native card acceptance
+
+*Category: other. Needs F653.* Card parity over the corpus and the matrix default and `--sweep`
+workloads; `tools/mom131_attack_compare.js --all` on native output; card latency against JavaScript
+on the worst fixtures; a native card digest baseline. Disagreements are filed, not fixed.
+
+#### F655 — PROVENANCE anchors into native
+
+*Category: documentation. Needs F653.* Move the PROVENANCE and ENGINE-CLAIM anchors on the replaced
+JavaScript to the C that implements them, rebinding the manifest. Done: citations green.
+
+#### F656 — Page cutover
+
+*Category: other. Needs F654.* The page computes the card natively per D2; the worker shares the
+loader. Done: all eight active UI suites pass. Contract wording for the page goes to `PROPOSALS.md`.
+
+#### F657 — Node cutover
+
+*Category: other. Needs F654.* The fixture runner, the stdev generator, the game comparers, the
+executed port-site audit and the node-unit families run on the native card; families that test
+JavaScript internals are rewritten to the native contract. Done: `npm test` green with the same
+pass and pending counts and unchanged moments. `TESTS.md` wording goes to `PROPOSALS.md`.
+
+#### F658 — Delete the JavaScript combat port
+
+*Category: other. Needs F655, F656, F657, and the user's merge of their proposals.* Delete the
+JavaScript click, attack-call and resolution port, its scaffolds and the instruments whose subject
+is gone; withdraw the duplicate-port, matrix-native-parity and `resolution_steps` proposals. Done:
+`npm test` and the active UI suites green, no reference to deleted symbols, card digest equal to
+F654's baseline.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
