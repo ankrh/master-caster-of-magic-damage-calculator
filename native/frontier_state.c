@@ -113,7 +113,8 @@ typedef struct {
   int32_t current;
   int32_t card;                   // the card sink's run (native/card_sink.c), not the means'
   double deadline;                // negative for none
-  uint64_t add_work;              // terminal_add calls, which poll the deadline every 4096
+  uint64_t add_work;              // terminal_add calls and the means' expectations (terminal.c),
+                                  // which poll the deadline every 4096
   uint32_t raw_work;              // terminal_raw_add calls, likewise
 } Frontier;
 static Frontier frontier;
@@ -129,14 +130,23 @@ typedef BUFFER(FrontierOutcome) Outcomes;
 typedef BUFFER(HealPath) HealPaths;
 // A heal path as the heal cache keeps it: the healed record without its pending damage.
 typedef struct { int64_t record[REC_WORDS],raw; double probability; } HealedRecord;
+// A strike's outcomes as the means' terminal passes read them (native/terminal.c): collapsed to
+// their total damage, the `width` totals from `low`, whose bins start at `bins` in
+// scratch.total_bins, and each category's least and greatest damage among them. A bin holds its
+// total's probability, and the running sums from the lowest total up to and including it of
+// probability (`below`) and probability × total (`moment`), and of the probability of every
+// higher total (`above`). Only outcomes of nonzero probability are counted.
+typedef struct { int64_t low,kind_min[3],kind_max[3]; int32_t bins,width; } StrikeTotals;
+typedef struct { double probability,below,moment,above; } TotalBin;
 
 // A build cache (native/frontier_steps.c): each distinct key, CACHE_KEY_WORDS words of what its
-// build reads and zero elsewhere, names the `count` results from `start` of its build's pool. The
+// build reads and zero elsewhere, names the `count` results from `start` of its build's pool, and
+// in the strike cache the index + 1 of their totals (strike_totals), 0 until they are made. The
 // entries are found through `slots`, an open-addressed table of `slot_count` entry indices + 1
 // that starts at CACHE_FIRST_SLOTS and doubles before it is half full.
 #define CACHE_KEY_WORDS 10
 #define CACHE_FIRST_SLOTS 64
-typedef struct { int64_t key[CACHE_KEY_WORDS]; int32_t start,count; } CacheEntry;
+typedef struct { int64_t key[CACHE_KEY_WORDS]; int32_t start,count,totals; } CacheEntry;
 typedef struct {
   BUFFER(CacheEntry) entries;
   int32_t *slots;
@@ -162,11 +172,14 @@ typedef struct {
   int32_t capture_width[CARD_RIDER_TARGETS],first_width[CARD_RIDER_TARGETS];
   // The strike and heal caches (native/frontier_steps.c), their pools of results, and the run's
   // distinct strike phases, which the strike keys index.
+  // The means' run also keeps each strike's totals, and their bins.
   Cache strike_cache,heal_cache;
   Outcomes strike_pool;
   BUFFER(HealedRecord) heal_pool;
   BUFFER(FrontierPhase) strike_phases;
-  int32_t strike_pool_count,heal_pool_count,strike_phase_count;
+  BUFFER(StrikeTotals) totals;
+  BUFFER(TotalBin) total_bins;
+  int32_t strike_pool_count,heal_pool_count,strike_phase_count,totals_count,total_bin_count;
 } Scratch;
 static Scratch scratch;
 
@@ -210,7 +223,7 @@ static SolveStatus cache_add(Cache *cache,const int64_t *key,int32_t start,int32
   }
   CacheEntry *entry=&cache->entries.at[cache->count];
   for(int i=0;i<CACHE_KEY_WORDS;i++)entry->key[i]=key[i];
-  entry->start=start;entry->count=count;
+  entry->start=start;entry->count=count;entry->totals=0;
   int32_t mask=cache->slot_count-1,slot=(int32_t)(cache_hash(key)&(uint32_t)mask);
   while(cache->slots[slot])slot=(slot+1)&mask;
   cache->slots[slot]=++cache->count;

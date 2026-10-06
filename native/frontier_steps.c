@@ -402,14 +402,11 @@ static SolveStatus strike_phase_index(const FrontierPhase *p,int64_t *index){
   *index=scratch.strike_phase_count++;
   return SOLVE_OK;
 }
-// strike_build's outcomes, at `*outcomes`, `*count` of them, which hold until the next strike is
-// built. Its key: the strike phase, `hp` and the strikes; the target's hits where a figure
-// strikes; and where Immolation is called, the calls and the target's front figure damage and
-// figures.
-static SolveStatus strike_outcomes(const FrontierPhase *p,int hp,const int64_t *target,
-                                   int figures,int repeats,const FrontierOutcome **outcomes,
-                                   int32_t *count){
-  if(frontier.card)return strike_build(p,hp,target,figures,repeats,outcomes,count);
+// The strike cache's entry, by index, of strike_build's outcomes on the means' run. Its key: the
+// strike phase, `hp` and the strikes; the target's hits where a figure strikes; and where
+// Immolation is called, the calls and the target's front figure damage and figures.
+static SolveStatus strike_entry(const FrontierPhase *p,int hp,const int64_t *target,int figures,
+                                int repeats,int32_t *index){
   int64_t key[CACHE_KEY_WORDS]={0};
   SolveStatus status=strike_phase_index(p,&key[0]);
   if(status)return status;
@@ -419,18 +416,76 @@ static SolveStatus strike_outcomes(const FrontierPhase *p,int hp,const int64_t *
   if(strikes>0)key[3]=target[6];
   if(area){key[4]=repeats;key[5]=target[3];key[6]=target[4];}
   const CacheEntry *kept=cache_find(&scratch.strike_cache,key);
-  if(kept){
-    *outcomes=scratch.strike_pool.at+kept->start;*count=kept->count;
-    return SOLVE_OK;
-  }
+  if(kept){*index=(int32_t)(kept-scratch.strike_cache.entries.at);return SOLVE_OK;}
   const FrontierOutcome *built;
-  int32_t start=scratch.strike_pool_count;
-  if((status=strike_build(p,hp,target,figures,repeats,&built,count))||
-    (status=buffer_fit(scratch.strike_pool,(int64_t)start+*count)))return status;
-  for(int32_t n=0;n<*count;n++)scratch.strike_pool.at[start+n]=built[n];
-  scratch.strike_pool_count=start+*count;
-  *outcomes=scratch.strike_pool.at+start;
-  return cache_add(&scratch.strike_cache,key,start,*count);
+  int32_t start=scratch.strike_pool_count,count;
+  if((status=strike_build(p,hp,target,figures,repeats,&built,&count))||
+    (status=buffer_fit(scratch.strike_pool,(int64_t)start+count)))return status;
+  for(int32_t n=0;n<count;n++)scratch.strike_pool.at[start+n]=built[n];
+  scratch.strike_pool_count=start+count;
+  *index=scratch.strike_cache.count;
+  return cache_add(&scratch.strike_cache,key,start,count);
+}
+// strike_build's outcomes, at `*outcomes`, `*count` of them, which hold until the next strike is
+// built.
+static SolveStatus strike_outcomes(const FrontierPhase *p,int hp,const int64_t *target,
+                                   int figures,int repeats,const FrontierOutcome **outcomes,
+                                   int32_t *count){
+  if(frontier.card)return strike_build(p,hp,target,figures,repeats,outcomes,count);
+  int32_t index;
+  SolveStatus status=strike_entry(p,hp,target,figures,repeats,&index);
+  if(status)return status;
+  const CacheEntry *kept=&scratch.strike_cache.entries.at[index];
+  *outcomes=scratch.strike_pool.at+kept->start;*count=kept->count;
+  return SOLVE_OK;
+}
+// The totals of strike_outcomes' outcomes, on the means' run, made once per strike cache entry;
+// SOLVE_INVALID_OUTCOME for a strike with no outcome of nonzero probability.
+static SolveStatus strike_totals(const FrontierPhase *p,int hp,const int64_t *target,int figures,
+                                 int repeats,StrikeTotals *totals){
+  int32_t index;
+  SolveStatus status=strike_entry(p,hp,target,figures,repeats,&index);
+  if(status)return status;
+  CacheEntry *entry=&scratch.strike_cache.entries.at[index];
+  if(entry->totals){*totals=scratch.totals.at[entry->totals-1];return SOLVE_OK;}
+  const FrontierOutcome *outcomes=scratch.strike_pool.at+entry->start;
+  StrikeTotals made={0};
+  int64_t high=0;
+  int any=0;
+  for(int32_t n=0;n<entry->count;n++)if(outcomes[n].probability>0){
+    const int64_t *kind=outcomes[n].kind;
+    int64_t total=kind[0]+kind[1]+kind[2];
+    if(!any||total<made.low)made.low=total;
+    if(!any||total>high)high=total;
+    for(int i=0;i<3;i++){
+      if(!any||kind[i]<made.kind_min[i])made.kind_min[i]=kind[i];
+      if(!any||kind[i]>made.kind_max[i])made.kind_max[i]=kind[i];
+    }
+    any=1;
+  }
+  if(!any)return SOLVE_INVALID_OUTCOME;
+  if(high-made.low+1>INT32_MAX)return SOLVE_CAPACITY;
+  made.width=(int32_t)(high-made.low+1);
+  made.bins=scratch.total_bin_count;
+  if((status=buffer_fit(scratch.total_bins,(int64_t)made.bins+made.width))||
+    (status=buffer_fit(scratch.totals,(int64_t)scratch.totals_count+1)))return status;
+  TotalBin *bins=scratch.total_bins.at+made.bins;
+  for(int32_t i=0;i<made.width;i++)bins[i]=(TotalBin){0,0,0,0};
+  for(int32_t n=0;n<entry->count;n++)if(outcomes[n].probability>0){
+    const int64_t *kind=outcomes[n].kind;
+    bins[kind[0]+kind[1]+kind[2]-made.low].probability+=outcomes[n].probability;
+  }
+  double below=0,moment=0,above=0;
+  for(int32_t i=0;i<made.width;i++){
+    below+=bins[i].probability;moment+=bins[i].probability*(double)(made.low+i);
+    bins[i].below=below;bins[i].moment=moment;
+  }
+  for(int32_t i=made.width-1;i>=0;i--){bins[i].above=above;above+=bins[i].probability;}
+  scratch.total_bin_count=made.bins+made.width;
+  scratch.totals.at[scratch.totals_count]=made;
+  entry->totals=++scratch.totals_count;
+  *totals=made;
+  return SOLVE_OK;
 }
 
 static SolveStatus heal_path_add(int bank,int32_t *count,const int64_t *state,int64_t raw,

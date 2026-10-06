@@ -17,8 +17,9 @@
 //   (`native_plan_sample`) instead and the card, which has no deadline, reports the click
 //   unsupported; or the native record
 //   arithmetic reached a signed division by zero or a Life Steal restore through zero hits
-//   (NATIVE_GAP), a frontier's mass was not 1 (INVALID_OUTCOME), or the plan held a value its
-//   step cannot take (INVALID_DESCRIPTOR).
+//   (NATIVE_GAP), a frontier's mass was not 1 or the means' terminal pass met an outcome whose
+//   pending damage leaves its 16-bit word (INVALID_OUTCOME), or the plan held a value its step
+//   cannot take (INVALID_DESCRIPTOR).
 const DOS_NATIVE_STATUS = Object.freeze({
   pair: Object.freeze({ INVALID_INPUT: -1, ADMITTED: 0, REFUSED: 1 }),
   solve: Object.freeze({ OK: 0, CAPACITY: 1, NATIVE_GAP: 2, INVALID_OUTCOME: 3,

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.10 | **F667** | Matrix means of the final exchange are computed by damage added, with running totals in place of the outcome-pair loop. Category: other. |
 | 11.11 | **F668** | Matrix workers receive packed unit structs, not prepared object graphs. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -149,19 +148,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F667 — Matrix means by damage added
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Measured 2026-10-07: the
-worst cell (Death Knights against Gorgons, Haste on both sides) makes 8.95 million
-`terminal_add` calls, on 1.10 million distinct (row, side, damage added). For the means sink,
-collapse each strike's outcomes to their total and evaluate the capped expectation against
-the last strike's running sums of probability and probability × damage, so the pair loop
-becomes linear. A category's pending damage never reaches the 16-bit word bound (user,
-2026-10-07): state that bound as a fail-loud check, with no wrap fallback path. The card path
-is unchanged. Summation order changes the means' last bits, so compare against the baseline
-within 1e-12 rather than by digest equality; extending `tools/matrix_native_digest.js`'s
-compare with that tolerance is part of the row.
 
 ### F668 — Packed matrix transport
 
