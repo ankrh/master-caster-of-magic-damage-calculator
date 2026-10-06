@@ -15,7 +15,8 @@
  * F470's routine 0x84DF8, F471's Warp Creature target-screen bodies and resolver
  * class-5 case, F402's resolver class-0x0A/0x15 case (the combat-enchantment store) and
  * its prefix tail, F468's MoM 1.31 Raise Dead, Animate Dead and their arrival animation, and
- * F423's first subunit of MoM 1.31 0x831CB, the first call of a non-input side turn.
+ * F423's first subunit of MoM 1.31 0x831CB, the first call of a non-input side turn, and
+ * F662's MoM 1.31 target-screen bodies for Web (spell index 5).
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
@@ -26,8 +27,8 @@
  * F426.battlefield-walls.evidence.md, F442.click-handler.evidence.md,
  * F549.wall-arm.evidence.md, F572.wall-exit.evidence.md,
  * F470.spell-adjustment.evidence.md, F471.warp-target-type.evidence.md,
- * F402.combat-enchantment-store.evidence.md, F468.raise-animate-dead.evidence.md, and
- * F423.first-action.evidence.md. Overlay operands
+ * F402.combat-enchantment-store.evidence.md, F468.raise-animate-dead.evidence.md,
+ * F423.first-action.evidence.md, and F662.web.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -6945,7 +6946,7 @@ L86167:
 
     /*
      * Boundary at 0x08616C is fallthrough, not an executed jump. 131:0x08616C 160:= com1:=
-     * The excluded spell-5 body has no assumed rejoin.
+     * The spell-5 body [0x08616C,0x0861DE) is section F662 below; it always leaves through 0x0862F6.
      */
     FALLTHROUGH_TO(0x08616C); /* 131:0x08616C 160:= com1:= */
 
@@ -7338,7 +7339,7 @@ L8603D:
 L86094:
     CMP16(SI, F250_4_SPELL_ID5_EXTERNAL);  /*131:0x86094 160:= com1:=*/
     if (!ZF) goto L860DA;  /*131:0x86097 160:= com1:=*/
-    EXIT_TO(0x86099);
+    EXIT_TO(0x86099); /* spell-5 body [0x86099,0x860DA): section F662; falls through to 0x860DA */
 
 L860DA:
     CMP16(SI, P1_3_SPELL_ID_UNKNOWN_51);  /*131:0x860DA 160:= com1:=*/
@@ -7615,6 +7616,73 @@ L85C60:
 #endif
 
 }
+
+/* ===========================================================================
+ * F662 -- MoM 1.31 player target screen, the two spell-index-5 (Web) bodies that the
+ * F250.4/P1.3 splice above leaves at EXIT_TO(0x86099) and FALLTHROUGH_TO(0x08616C).
+ * Method B merge; ledgers, trace and conditions: F662.web.evidence.md.
+ * SI is the live spell index, DI the live admission flag tested at 0x868C9, and
+ * [bp-0x0C] the selected battle-unit index. The far calls are opaque whole-state
+ * transitions; their operands are listed in push order. A refusal is the DI = 0 store;
+ * that DI is still 0 at 0x868C9 assumes the opaque calls between preserve it.
+ * ======================================================================== */
+#if (BUILD == MOM131)
+#define F662_UA_NONCORPOREAL        0x0800  /* BATTLE_UNIT.Abilities; unitcalc.c UA_NONCORPOREAL; refusal text MESSAGE.LBX 0x47; test 131:0x860A7 */
+#define F662_SPELL_WEB              0x0005  /* SPELLDAT record 5 "Web"; cmp si,5 131:0x86094, 0x86167 */
+#define F662_MESSAGE_LBX_NAME       0x5B40  /* DS string "message" 131:0x860C4 */
+#define F662_MESSAGE_ENTRY_0        0x0000  /* push 0 131:0x860C1 */
+#define F662_MESSAGE_REC_NONCORP_WEB 0x0047 /* MESSAGE.LBX record 0x47 "Non-Corporeal creatures are not affected by Web" 131:0x860B9 */
+#define F662_MESSAGE_ARG_UNKNOWN_1  0x0001  /* push 1 131:0x860B5 */
+#define F662_MESSAGE_REC_SIZE       0x0096  /* push 0x96; MESSAGE.LBX record size 150 131:0x860B1 */
+#define F662_ARG_UNKNOWN_0          0x0000  /* push 0 131:0x86195 */
+#define F662_NAME_BUFFER_BP         (-0x28) /* lea ax,[bp-0x28] 131:0x86198 */
+/* Frame notation: the word at SS:[BP+d] of the target screen's activation, and its offset. */
+#define F662_FRAME_WORD(d)          (*(int16_t _ss *)(_BP + (d)))
+#define F662_FRAME_ADDR(d)          ((uint16_t)(_BP + (d)))
+#define F662_DS_WORD(a)             (*(uint16_t near *)(a))
+
+void F662_target_screen_web_bodies(void)
+{
+L86094:
+    if (SI != F662_SPELL_WEB)                                       /* 131:0x86094..0x86097 */
+        goto L860DA;
+    if ((_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Abilities & F662_UA_NONCORPOREAL) == 0)
+        goto L860DA;                                                /* 131:0x86099..0x860AD */
+    DI = 0;                                                         /* 131:0x860AF */
+    opaque_far_call(0x0050, 0x09FF, F662_MESSAGE_REC_SIZE, F662_MESSAGE_ARG_UNKNOWN_1,
+                    F662_MESSAGE_REC_NONCORP_WEB, F250_4_BUFFER_C7FC,
+                    F662_MESSAGE_ENTRY_0, F662_MESSAGE_LBX_NAME);   /* 131:0x860B1..0x860CD, call 0x860C8 */
+    opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);           /* 131:0x860D0..0x860D9, call 0x860D4 */
+    /* falls through to the spell-0x51 probe at 0x860DA (P1.3 splice above) */
+L860DA:
+    ;
+
+L86167:
+    /* Reached from the class filter for SPELLDAT +0x15 = 0x0D, 0x10 or 0x0E. */
+    if (SI != F662_SPELL_WEB)                                       /* 131:0x86167..0x8616A */
+        goto L861DE;
+    if ((int8_t)_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Web_HP > 0) { /* 131:0x8616C..0x8617F */
+        DI = 0;                                                     /* 131:0x86181 */
+        opaque_far_call(0x0048, 0x00E1,
+                        F662_DS_WORD(DS_SPELL_DATA_TABLE + 2),
+                        (uint16_t)(F662_DS_WORD(DS_SPELL_DATA_TABLE) + SI * F250_4_SPELL_STRIDE),
+                        F662_ARG_UNKNOWN_0,
+                        F662_FRAME_ADDR(F662_NAME_BUFFER_BP));          /* 131:0x86183..0x861A1, call 0x8619C */
+        opaque_far_call(0x0000, 0x3C37, F250_4_DATA_5B48,
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861A4..0x861B2, call 0x861AC */
+        opaque_far_call(0x0000, 0x3BFE, F662_FRAME_ADDR(F662_NAME_BUFFER_BP),
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861B3..0x861C1, call 0x861BB */
+        opaque_far_call(0x0000, 0x3BFE, F250_4_DATA_5B5F,
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861C2..0x861D0, call 0x861CA */
+        opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);       /* 131:0x861D1..0x861DA, call 0x861D5 */
+    }
+    /* Both outcomes skip the existing-effect test and the realm tests at 0x861DE..0x862F6. */
+    goto L862F6;                                                    /* 131:0x861DB; 0x862F6 -> 0x8675C -> 0x868C9 */
+L861DE:     /* C3 in the splice above */
+L862F6:     /* the join, 0x862F6 -> 0x8675C */
+    ;
+}
+#endif
 
 /* ===========================================================================
  * F313.D -- DOS Haste named player cast (MoM 1.31, CP 1.60, CoM 1).
