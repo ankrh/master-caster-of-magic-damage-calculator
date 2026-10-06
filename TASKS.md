@@ -16,9 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F659** | Establish from the reconstruction which record fields Life Steal's heal rebuild can change. Category: binary reconstruction. |
 | 11.1.1 | **F660** | Native `Battle_Unit_Is_Flying` grounds a flyer on Web and Black Sleep, as the engine does. Category: faithfulness. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F659 and F660. Category: faithfulness. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F660. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -177,7 +176,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F649–F659)
+## Native-only combat port (F649–F660)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -198,17 +197,6 @@ Decided (user, 2026-10-06):
   `Calculator/dos_engine.wasm.js`.
 - The card stays exact: no deadline, no sampling; a capacity failure is unsupported.
 
-#### F659 — Life Steal heal rebuild
-
-Approved 2026-10-06 by the user in conversation. *Category: binary reconstruction.* Life Steal's
-`Battle_Unit_Heal` (131:0x9A196) rebuilds the record with `BU_Construct` and
-`BU_Apply_Battlefield_Effects` (131:0x7FEF7, 0x7FF10). The JavaScript port runs that rebuild on
-every heal and halts if it moves any field but the HP fields and `Gold_Hits`; the native module
-performs only the direct stores. Establish from the reconstruction whether anything the heal
-changes can reach a field the rebuild writes, and record the finding as evidence. Gaps in the
-reconstruction go through Method B. If the rebuild provably moves no other field, F649 keeps only
-the direct stores and deletes the rebuild path and its healing-source state.
-
 #### F660 — Native flying test
 
 Approved 2026-10-06 by the user in conversation. *Category: faithfulness.* Found in F648:
@@ -220,8 +208,13 @@ sees the test.
 
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F659 and F660.* Each routine preparation shares with the click has one
-implementation, in C. Done: preset-checks unchanged, write-log checks pass with their sites,
+*Category: faithfulness. Needs F660.* Each routine preparation shares with the click has one
+implementation, in C. `Battle_Unit_Heal` (MoM 1.31) is its direct stores plus `hits` set to the
+click's hits minus the click's `Extra_Hits` plus the new `Extra_Hits`: its rebuild moves nothing
+else on any record the calculator constructs, at Life Steal's heal and the preparation pass's
+alike (`Reference docs/DOS reconstructed/F659.heal-rebuild.evidence.md`). The JavaScript rebuild
+path, its moved-field check and the healing-source state (`dosCreateHealingSource`,
+`dosHealingFrame`) are deleted. Done: preset-checks unchanged, write-log checks pass with their sites,
 matrix digest identical, matrix parity sweep clean.
 
 #### F650 — Native value traces

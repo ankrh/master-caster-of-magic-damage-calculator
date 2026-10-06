@@ -75,6 +75,7 @@ vocabulary matches.
 | `F404.target-screen.evidence.md` | MoM 1.31 player target screen for an overland unit enchantment: the class-1/15 case of the overland cast routine `0xB29D4` (the own-mask test and fourteen spell-specific tests, each forcing a re-pick), the normal-unit helper `0x986BD`, and the Chaos Channels routine `0xA4EEE`; ledgers (source in `overland.c`) |
 | `F404b.target-picker.evidence.md` | MoM 1.31 overland target picker `0x50200` the F404 screen calls: its owner test against `g_BD8C`, the map-cell table builder `0x4DCE7`, the stack popup `0x5EC80`, the city collector `0x4533A`, what it returns and writes; ledgers (source in `overland.c`) |
 | `F405.spell-eligibility.evidence.md` | MoM 1.31 spellbook lists: the builder `0x90C20`'s test of SPELLDAT `+0x18` per mode, the mode each caller passes, which list is the overland and which the combat book, the page builders, and the unit-enchantment records the port reads; ledgers (source in `overland.c`) |
+| `F659.heal-rebuild.evidence.md` | MoM 1.31 `Battle_Unit_Heal`'s rebuild (`BU_Construct`, `BU_Apply_Battlefield_Effects`): it moves only `hits` and `Gold_Hits` beyond the heal's direct stores, and the controller changes that would break this (no source change) |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.
