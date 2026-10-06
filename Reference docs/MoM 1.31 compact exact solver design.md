@@ -3,8 +3,11 @@
 This began as the F624 prototype design for matrix `outputMode: 'means'`. The
 native engine module (`native/engine.c`) implements the frontier
 for MoM 1.31 matrix cells; `resolveCombat` remains the reference, and
-`tools/matrix_native_parity.js` compares the two. Full card distributions and hover
-chains continue through the reference path. The study sections below measured a
+`tools/matrix_native_parity.js` compares the two. The page's card still resolves through
+the reference path. The module runs the same phase sequence once more into a card sink
+(`native/card_sink.c`, `native_card_resolve`), which publishes the card's totals, phase
+marginals, destroyed probabilities, categories and Life Steal; `tools/native_card_parity.js`
+compares it with `resolveCombat`. Rider histograms and hover chains are not yet native. The study sections below measured a
 JavaScript implementation, `Calculator/combat_compact_frontier.js`, since deleted;
 they record their measured scopes, not current production coverage.
 The native module keeps the solver's buffers in an arena emptied before each cell
@@ -68,7 +71,8 @@ pending words after native narrowing; immediate Wall of Fire contributes its own
 damage. A row's history masses sum to its row mass. The published contribution is
 `min(max(0, accumulated damage), initial remaining HP)` at the terminal boundary;
 the uncapped mean is not a substitute. Phase distributions, rider labels, raw drain
-and healed-HP output histories are omitted. Native categories, pending words and
+and healed-HP output histories are omitted; the card run carries the raw drain and
+healed-HP histories too. Native categories, pending words and
 healed records remain. Branch probabilities multiply exactly as the current kernels
 do; no pruning, quantization, sampling, or probability threshold is allowed.
 Track total frontier mass and reject nonfinite/negative mass or a final mass outside

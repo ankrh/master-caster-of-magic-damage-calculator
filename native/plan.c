@@ -1,10 +1,11 @@
-// Plan: the per-cell plan built from BU_AttackTarget's calls, the solve that runs it, and the cell
-// result the JavaScript worker reads.
+// Plan: the per-cell plan built from BU_AttackTarget's calls, its phase sequence (plan_run), the
+// matrix's solve and the card's resolve that run it, and the cell result the JavaScript worker
+// reads.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 // The plan is combat resolution's numeric projection of the attack calls (the JavaScript
 // projection is dosClickContext and its helpers, Calculator/combat_phases.js) into the solver's
 // own descriptors, so a cell needs one admission/plan call and one solve call, and a cell whose
-// solve stops one sample call (native/plan_sample.c).
+// solve stops one sample call (native/plan_sample.c). A card click needs one resolve call.
 
 // The published cell result: the admission, each side's remaining HP at the click, a sampled
 // cell's RNG seed (native/plan_sample.c) and the two means, terminal or sampled. Its layout is
@@ -76,6 +77,7 @@ typedef struct {
   FrontierArea wall;
   FrontierPhase phase[ATTACK_SLOT_COUNT];
   int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
+  int32_t refused;               // a refused click's plan: its records alone
 } NativePlan;
 static NativePlan native_plan;
 // Whether native_plan is the last pair's admitted plan.
@@ -131,23 +133,28 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   return p;
 }
 
+// A new plan of the click records `side` and their units' states, and each side's remaining HP
+// at the click into the cell result.
+static void plan_seed(NativePlan *plan,const AttackSide side[2]){
+  *plan=(NativePlan){0};
+  for(int k=0;k<2;k++){
+    const AttackSide *s=&side[k];
+    for(int i=0;i<7;i++)plan->seed[k][i]=s->record[i];
+    int damage=(s->record[0]&255)+(s->record[1]&255)+(s->record[2]&255);
+    int cap=s->max_figures*s->record[6]-damage;
+    native_cell.cap[k]=cap>0?cap:0;
+    plan->max_figures[k]=s->max_figures;
+    plan->haste[k]=s->haste;
+    plan->black_sleep[k]=s->black_sleep;
+  }
+}
 // Build the plan from the admitted click's BU_AttackTarget calls.
 static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarget *t,
                        int ranged){
   NativePlan *plan=&native_plan;
-  *plan=(NativePlan){0};
+  plan_seed(plan,t->side);
   plan->ranged=ranged;
   const NativeUnit *const unit[2]={a,b};
-  for(int side=0;side<2;side++){
-    const AttackSide *s=&t->side[side];
-    for(int i=0;i<7;i++)plan->seed[side][i]=s->record[i];
-    int damage=(s->record[0]&255)+(s->record[1]&255)+(s->record[2]&255);
-    int cap=s->max_figures*s->record[6]-damage;
-    native_cell.cap[side]=cap>0?cap:0;
-    plan->max_figures[side]=s->max_figures;
-    plan->haste[side]=s->haste;
-    plan->black_sleep[side]=s->black_sleep;
-  }
   plan->first_strike=!ranged&&t->side[0].first_strike&&!t->side[1].negate_first_strike;
   plan->wall_of_fire=t->wall_of_fire.called;
   plan->wall=spell_area(&t->wall_of_fire,0);
@@ -163,22 +170,17 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   for(int side=0;side<2;side++)if(life_steal[side]){
     heal[side].max_figures=unit[side]->battle.Max_Figures;
   }
-  // A target's Invulnerability and Blur are those of the last call made against it.
-  int last[2]={-1,-1};
-  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)
-    if(t->made[slot])last[1-ATTACK_SLOTS[slot].source]=slot;
   int haste[ATTACK_SLOT_COUNT]={t->side[0].haste_ranged_repeat,plan->haste[0],0,
     plan->haste[0]&&!plan->first_strike,plan->haste[1]};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
-    int source=ATTACK_SLOTS[slot].source,on=last[1-source];
+    int source=ATTACK_SLOTS[slot].source;
     // A call not made is the phase of no strikes; its descriptor still names the target's hits.
     if(!t->made[slot]){plan->phase[slot].attack.hp=t->side[1-source].record[6];continue;}
-    const AttackCall *target_call=on>=0?&t->call[on]:0;
-    int on_delivers=target_call&&call_delivers(target_call);
-    int invulnerability=on_delivers&&target_call->invulnerability
-      ?INVULNERABILITY_DAMAGE_REDUCTION:0;
+    // A delivering call's Invulnerability and Blur are the ones its BU_ProcessAttack read.
+    const AttackCall *c=&t->call[slot];
+    int invulnerability=call_delivers(c)&&c->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0;
     // Blur negates a hit on the top face (mom131RandomFaceChance(10, 10), dosClickContext).
-    int blur=on_delivers&&target_call->blur?random10_words(D10_SIDES,0):0;
+    int blur=call_delivers(c)&&c->blur?random10_words(D10_SIDES,0):0;
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
   }
@@ -233,53 +235,90 @@ int32_t native_trace_pair(int32_t a,int32_t b,int32_t context){
   return plan_pair(a,b,context,&routine_area.trace);
 }
 
-// The terminal means of the plan into `mean`. The plan's numeric fields are the only combat input
-// here; the frontier steps retain the exact state and correlation semantics.
-static SolveStatus plan_solve(double deadline,double mean[2]){
-  const NativePlan *plan=&native_plan;
-  SolveStatus status=frontier_start(plan->seed,deadline);
+// Runs the step `s` as the phase of kind `kind` (CARD_PHASE_*): on a card run its marginals and
+// destroyed probabilities are that phase record's (native/card_sink.c).
+static SolveStatus plan_phase_run(int kind,const FrontierStep *s){
+  SolveStatus status=frontier.card?card_phase(kind):SOLVE_OK;
+  return status?status:frontier_run(s);
+}
+
+// The plan's phase sequence, run once over the frontier into its sink: the matrix's terminal means
+// into `mean`, or on a `card_run` the card sink's distributions. The plan's numeric fields are the
+// only combat input here; the frontier steps retain the exact state and correlation semantics. A
+// refused click's plan, and a Black-Sleeping attacker's, has only the terminal pass of its
+// records.
+static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,double mean[2]){
+  SolveStatus status=frontier_start(plan->seed,deadline,card_run);
   if(status)return status;
   if(frontier_deadline_hit())return SOLVE_DEADLINE;
   const int32_t *cap=native_cell.cap;
-  if(plan->black_sleep[0])return SOLVE_OK;
+  const FrontierStep direct={.kind=STEP_DIRECT,.cap={cap[0],cap[1]},.mean=mean};
+  if(plan->refused||plan->black_sleep[0])return frontier_run(&direct);
   const FrontierFear fear={.active=plan->fear_active&&plan->fear>0,.probability=plan->fear};
   if(plan->ranged){
-    status=frontier_run(&(FrontierStep){.kind=STEP_ATTACK,.source=0,.target=1,
-      .phase=&plan->phase[SLOT_A_RANGED]});
-    return status?status:frontier_run(&(FrontierStep){.kind=STEP_DIRECT_MEANS,
-      .cap={cap[0],cap[1]},.mean=mean});
+    status=plan_phase_run(CARD_PHASE_RANGED,&(FrontierStep){.kind=STEP_ATTACK,.source=0,
+      .target=1,.phase=&plan->phase[SLOT_A_RANGED]});
+    return status?status:frontier_run(&direct);
   }
-  if(plan->thrown&&(status=frontier_run(&(FrontierStep){.kind=STEP_ATTACK,.source=0,.target=1,
-      .phase=&plan->phase[SLOT_A_SHARED]})))return status;
-  for(int side=0;side<2;side++)if(plan->gaze[side]&&(status=frontier_run(&(FrontierStep){
+  if(plan->thrown&&(status=plan_phase_run(CARD_PHASE_THROWN,&(FrontierStep){.kind=STEP_ATTACK,
+      .source=0,.target=1,.phase=&plan->phase[SLOT_A_SHARED]})))return status;
+  for(int side=0;side<2;side++)if(plan->gaze[side]&&(status=plan_phase_run(
+      side?CARD_PHASE_GAZE_B:CARD_PHASE_GAZE_A,&(FrontierStep){
       .kind=STEP_GAZE,.source=side,.target=1-side,
       .phase=&plan->phase[side?SLOT_B_SHARED:SLOT_A_SHARED]})))return status;
   // Wall of Fire burns the attacker, applied at once.
-  if(plan->wall_of_fire&&(status=frontier_run(&(FrontierStep){.kind=STEP_AREA,.target=0,
-      .immediate=1,.area=&plan->wall})))return status;
+  if(plan->wall_of_fire&&(status=plan_phase_run(CARD_PHASE_WALL_OF_FIRE,&(FrontierStep){
+      .kind=STEP_AREA,.target=0,.immediate=1,.area=&plan->wall})))return status;
   if(plan->first_strike){
     FrontierPhase first=plan->phase[SLOT_A_MELEE];
     first.attack.haste=0;
-    if((status=frontier_run(&(FrontierStep){.kind=STEP_FIRST_STRIKE,.phase=&first,
-        .fear=&fear})))return status;
+    if((status=plan_phase_run(CARD_PHASE_FIRST_STRIKE,&(FrontierStep){.kind=STEP_FIRST_STRIKE,
+        .phase=&first,.fear=&fear})))return status;
   }
   // A click without the counterattack call (a Black-Sleeping defender, BU_AttackTarget) has the
   // zero phase in its slot: no strength, riders, Immolation or Life Steal.
   FrontierPhase strike[2]={plan->phase[SLOT_A_MELEE],plan->phase[SLOT_B_MELEE]};
   int healing=strike[0].heal.active||strike[1].heal.active;
-  return frontier_run(&(FrontierStep){
-    .kind=healing?STEP_HEALING_EXCHANGE_MEANS:STEP_EXCHANGE_MEANS,
+  status=plan_phase_run(CARD_PHASE_EXCHANGE,&(FrontierStep){
+    .kind=healing?STEP_HEALING_EXCHANGE:STEP_EXCHANGE,
     .fear=&fear,.strike={&strike[0],&strike[1]},.cap={cap[0],cap[1]},
     .mode=plan->first_strike?(plan->haste[0]?2:1):0,.mean=mean});
+  // The exchange ends the click: its destroyed probabilities are the click's.
+  if(!status&&frontier.card)for(int side=0;side<2;side++)
+    card.destroyed[CARD_DESTROYED_PHASE+2*(card.phase_count-1)+side]=card.destroyed[side];
+  return status;
 }
 // Solves the last admitted plan; on SOLVE_OK the cell result holds the two means.
 __attribute__((export_name("native_plan_solve")))
 int32_t native_plan_solve(double deadline){
   double mean[2]={0,0};
-  SolveStatus status=plan_solve(deadline,mean);
+  SolveStatus status=plan_run(&native_plan,0,deadline,mean);
   if(status==SOLVE_OK){
     native_cell.mean[0]=mean[0];
     native_cell.mean[1]=mean[1];
   }
   return status;
+}
+
+// The card click of the units packed at `a` and `b` under the context packed at `context`: the
+// pair's admission into the cell result (native_plan_pair), and the card result of its plan run
+// once into the card sink, exactly, with no deadline (NativeCardResult, native/card_sink.c). A
+// refused click's card result is its records'. Returns the pair status; the card result's status
+// is the run's, SOLVE_CAPACITY where memory cannot hold the frontier.
+__attribute__((export_name("native_card_resolve")))
+int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
+  native_card=(NativeCardResult){.status=SOLVE_INVALID_DESCRIPTOR};
+  int32_t pair=plan_pair(a,b,context,0);
+  if(pair==PAIR_INVALID_INPUT)return pair;
+  if(pair==PAIR_REFUSED){
+    const AttackSide side[2]={
+      attack_side(native_input_at(a,sizeof(NativeUnit)),0),
+      attack_side(native_input_at(b,sizeof(NativeUnit)),0)};
+    plan_seed(&native_plan,side);
+    native_plan.refused=1;
+  }
+  double unused[2]={0,0};
+  SolveStatus status=plan_run(&native_plan,1,-1,unused);
+  card_publish(status,native_plan.seed,native_plan.max_figures);
+  return pair;
 }

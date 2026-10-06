@@ -5,8 +5,8 @@
 //   node tools/build_native.js --check    fails if any checked-in product differs from a rebuild
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js:
 // the input structs, the statuses, the engine constants, the admission's codes, the shared
-// routines' record words and area, and the trace's kinds, quantities, routines, sites and attack
-// slots. The module ships
+// routines' record words and area, the trace's kinds, quantities, routines, sites and attack
+// slots, and the card result. The module ships
 // as the script Calculator/dos_engine.wasm.js, which holds dos_engine.wasm as base64 (the loader is
 // dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -51,17 +51,19 @@ const BASE64_LINE = 100;
 const HEADER = 'native/dos_native.h';
 
 // The C declaration of one laid-out member of `struct`, each field's comment naming its source,
-// and the asserts of its offsets from the struct's start; its group starts at `base`.
-function memberLines(member, struct, prefix, indent, base) {
+// and the asserts of its offsets from the struct's start; its group starts at `base`. `types` is
+// DOS_NATIVE_TYPES, which names each type's C type.
+function memberLines(types, member, struct, prefix, indent, base) {
   const path = prefix ? `${prefix}.${member.name}` : member.name;
   const offset = base + member.offset;
   const assert = `_Static_assert(__builtin_offsetof(${struct},${path})==${offset},"${struct}.${path}");`;
   if (member.members) {
-    const inner = member.members.map(field => memberLines(field, struct, path, indent + '  ', offset));
+    const inner = member.members.map(field => memberLines(types, field, struct, path, indent + '  ',
+      offset));
     return { lines: [`${indent}struct {`, ...inner.flatMap(field => field.lines),
       `${indent}} ${member.name};`], asserts: [assert, ...inner.flatMap(field => field.asserts)] };
   }
-  const declaration = `${indent}${member.type}_t ${member.name}${member.count ? `[${member.count}]` : ''};`;
+  const declaration = `${indent}${types[member.type].c} ${member.name}${member.count ? `[${member.count}]` : ''};`;
   return { lines: [`${declaration.padEnd(40)} // ${member.path}`], asserts: [assert] };
 }
 
@@ -81,14 +83,17 @@ function constantLine(name, value, flag) {
 
 function nativeHeader() {
   const context = loadCalculatorContext();
-  const { structs, layout, statuses, flags, values, clicks, sites, queries, recordWords, area,
-    kinds, quantities, routines, slots } = vm.runInContext(
-    '({ structs: [DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT], layout: DOS_NATIVE_INPUT_LAYOUT, '
+  const { types, structs, layout, statuses, flags, values, clicks, sites, queries, recordWords, area,
+    kinds, quantities, routines, slots, cardMetrics, cardPhases, cardIndex, card } = vm.runInContext(
+    '({ types: DOS_NATIVE_TYPES, structs: [DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT], '
+    + 'layout: DOS_NATIVE_INPUT_LAYOUT, '
     + 'statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES, '
     + 'clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY, '
     + 'recordWords: DOS_NATIVE_RECORD_WORDS, area: DOS_NATIVE_ROUTINE_AREA, '
     + 'kinds: DOS_NATIVE_TRACE_KINDS, quantities: DOS_NATIVE_QUANTITIES, '
-    + 'routines: DOS_NATIVE_TRACE_ROUTINES, slots: DOS_NATIVE_ATTACK_SLOTS })',
+    + 'routines: DOS_NATIVE_TRACE_ROUTINES, slots: DOS_NATIVE_ATTACK_SLOTS, '
+    + 'cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES, '
+    + 'cardIndex: DOS_NATIVE_CARD_INDEX, card: DOS_NATIVE_CARD_RESULT })',
     context);
   const twice = Object.keys(flags).filter(name => name in values);
   if (twice.length) throw new Error(`Native constants declared twice: ${twice.join(', ')}`);
@@ -98,11 +103,14 @@ function nativeHeader() {
     ...Object.entries(flags).map(([name, value]) => constantLine(name, value, true)),
     ...Object.entries(values).map(([name, value]) => constantLine(name, value, false)), '',
     `#define NATIVE_INPUT_LAYOUT 0x${layout.toString(16).padStart(8, '0').toUpperCase()}u`];
-  for (const struct of structs) {
-    const members = struct.members.map(member => memberLines(member, struct.name, '', '  ', 0));
-    out.push('', 'typedef struct {', ...members.flatMap(member => member.lines), `} ${struct.name};`,
+  const structLines = struct => {
+    const members = struct.members.map(member => memberLines(types, member, struct.name, '', '  ', 0));
+    return ['', 'typedef struct {', ...members.flatMap(member => member.lines), `} ${struct.name};`,
       `_Static_assert(sizeof(${struct.name})==${struct.size},"${struct.name} size");`,
-      ...members.flatMap(member => member.asserts));
+      ...members.flatMap(member => member.asserts)];
+  };
+  for (const struct of structs) {
+    out.push(...structLines(struct));
     for (const member of struct.members.filter(member => member.tokens)) {
       out.push(`// ${member.path}`, `enum { ${member.tokens.map(token =>
         `${member.name}_${token}`.toUpperCase()).join(', ')} };`);
@@ -147,6 +155,16 @@ function nativeHeader() {
     "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
     `enum { ${slots.map(([side, call], code) => `SLOT_${identifier(side).toUpperCase()}_`
       + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`);
+  // The card result: its metrics and phases, each table an enum in its order, its indices, and
+  // its struct.
+  out.push('', "// The card result's metrics (DOS_NATIVE_CARD_METRICS) and phases (DOS_NATIVE_CARD_PHASES).",
+    `enum { ${cardMetrics.map((name, code) => `CARD_METRIC_${identifier(name).toUpperCase()} = ${code}`)
+      .join(', ')}, CARD_METRIC_COUNT = ${cardMetrics.length} };`,
+    `enum { ${cardPhases.map((name, code) => `CARD_PHASE_${identifier(name).toUpperCase()} = ${code}`)
+      .join(', ')} };`,
+    "// The card result's indices (DOS_NATIVE_CARD_INDEX).",
+    ...Object.entries(cardIndex).map(([name, value]) => constantLine(name, value, false)),
+    ...structLines(card));
   return Buffer.from(out.join('\n') + '\n');
 }
 

@@ -423,3 +423,37 @@ enum {
 };
 // BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).
 enum { SLOT_A_RANGED = 0, SLOT_A_SHARED = 1, SLOT_B_SHARED = 2, SLOT_A_MELEE = 3, SLOT_B_MELEE = 4, ATTACK_SLOT_COUNT = 5 };
+
+// The card result's metrics (DOS_NATIVE_CARD_METRICS) and phases (DOS_NATIVE_CARD_PHASES).
+enum { CARD_METRIC_DAMAGE = 0, CARD_METRIC_REGULAR = 1, CARD_METRIC_UNDEAD = 2, CARD_METRIC_IRREVERSIBLE = 3, CARD_METRIC_EXTRA_HITS = 4, CARD_METRIC_RAW_DRAIN = 5, CARD_METRIC_HEALED = 6, CARD_METRIC_COUNT = 7 };
+enum { CARD_PHASE_RANGED = 0, CARD_PHASE_THROWN = 1, CARD_PHASE_GAZE_A = 2, CARD_PHASE_GAZE_B = 3, CARD_PHASE_WALL_OF_FIRE = 4, CARD_PHASE_FIRST_STRIKE = 5, CARD_PHASE_EXCHANGE = 6 };
+// The card result's indices (DOS_NATIVE_CARD_INDEX).
+#define CARD_PHASE_CAP 7
+#define CARD_DIST_PHASE 14
+#define CARD_DIST_COUNT 28
+#define CARD_DESTROYED_PHASE 2
+#define CARD_DESTROYED_COUNT 16
+
+typedef struct {
+  double destroyed[16];                  // the destroyed probabilities
+  int32_t status;                        // the solve status
+  int32_t phase_count;                   // the phase records
+  int32_t phase_kind[7];                 // each phase record's CARD_PHASE_*
+  int32_t figures[2];                    // each side's Max_Figures
+  int32_t hits[2];                       // each side's hits
+  int32_t damage[2];                     // each side's summed damage kinds
+  int32_t dist_low[28];                  // each distribution's lowest value
+  int32_t dist_count[28];                // each distribution's bins
+  int32_t dist_bins[28];                 // each distribution's bins' address
+} NativeCardResult;
+_Static_assert(sizeof(NativeCardResult)==528,"NativeCardResult size");
+_Static_assert(__builtin_offsetof(NativeCardResult,destroyed)==0,"NativeCardResult.destroyed");
+_Static_assert(__builtin_offsetof(NativeCardResult,status)==128,"NativeCardResult.status");
+_Static_assert(__builtin_offsetof(NativeCardResult,phase_count)==132,"NativeCardResult.phase_count");
+_Static_assert(__builtin_offsetof(NativeCardResult,phase_kind)==136,"NativeCardResult.phase_kind");
+_Static_assert(__builtin_offsetof(NativeCardResult,figures)==164,"NativeCardResult.figures");
+_Static_assert(__builtin_offsetof(NativeCardResult,hits)==172,"NativeCardResult.hits");
+_Static_assert(__builtin_offsetof(NativeCardResult,damage)==180,"NativeCardResult.damage");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==188,"NativeCardResult.dist_low");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==300,"NativeCardResult.dist_count");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==412,"NativeCardResult.dist_bins");

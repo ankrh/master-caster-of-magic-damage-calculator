@@ -1,5 +1,5 @@
 // Frontier state: the record transitions, the phase descriptors, and the frontier's rows, histories
-// and scratch buffers, all in the arena (native/arena.c) and emptied per cell by frontier_start.
+// and scratch buffers, all in the arena (native/arena.c) and emptied per run by frontier_start.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
@@ -80,12 +80,16 @@ typedef struct {
 // Cause Fear: whether A causes it, and a B figure's chance of failing its roll.
 typedef struct { int32_t active; double probability; } FrontierFear;
 
-// The frontier: two banks of rows, each with its two damage histories. A step reads the current
-// bank and builds the other, hashing its rows as it inserts them.
+// The frontier: two banks of rows, each with its histories. A step reads the current bank and
+// builds the other, hashing its rows as it inserts them. A row's histories are each conditional on
+// the row: each side's damage, which the means read; on the card (native/card_sink.c) also each
+// side's Life Steal raw drain, then each side's healed HP (FRONTIER_CARD_HISTORIES).
+#define FRONTIER_MEANS_HISTORIES 2
+#define FRONTIER_CARD_HISTORIES 6
 typedef struct {
   int64_t side[2][10];
   int32_t fear_k, origin_figs;
-  int32_t hist_head[2];
+  int32_t hist_head[FRONTIER_CARD_HISTORIES];
 } FrontierRow;
 typedef struct { int32_t next; int64_t damage; double mass; } FrontierHist;
 typedef struct {
@@ -94,6 +98,8 @@ typedef struct {
   int32_t row_count[2],hist_count[2];
   BUFFER(int32_t) hash;           // the building bank's row index + 1 per slot, 0 when empty
   int32_t current;
+  int32_t card;                   // the card sink's run (native/card_sink.c), not the means'
+  int32_t histories;              // the rows' histories: FRONTIER_*_HISTORIES
   double deadline;                // negative for none
   uint64_t add_work;              // terminal_add calls, which poll the deadline every 4096
   uint32_t raw_work;              // terminal_raw_add calls, likewise
@@ -178,20 +184,29 @@ static SolveStatus frontier_add_hist(int bank,int row,int side,int64_t damage,do
   return SOLVE_OK;
 }
 
-// Empties the arena and the frontier, and seeds the current bank with the click's records.
-static SolveStatus frontier_start(const int32_t seed[2][10],double deadline){
+// The card sink's hooks (native/card_sink.c).
+static void card_start(void);
+static SolveStatus card_transition(int target,const FrontierOutcome *out,int heal_source,
+                                   const HealPath *heal,int64_t *shift);
+static SolveStatus card_destroyed(int bank);
+
+// Empties the arena and the frontier, and seeds the current bank with the click's records. A
+// `card` run feeds the card sink and carries its histories.
+static SolveStatus frontier_start(const int32_t seed[2][10],double deadline,int card_run){
   arena_reset();
-  frontier=(Frontier){.deadline=deadline};
+  frontier=(Frontier){.deadline=deadline,.card=card_run,
+    .histories=card_run?FRONTIER_CARD_HISTORIES:FRONTIER_MEANS_HISTORIES};
   scratch=(Scratch){0};
+  if(card_run)card_start();
   SolveStatus status=buffer_fit(frontier.rows[0],1);
   if(status)return status;
   FrontierRow *row=&frontier.rows[0].at[0];
   for(int side=0;side<2;side++)for(int i=0;i<10;i++)row->side[side][i]=seed[side][i];
   row->fear_k=-1;row->origin_figs=-1;
-  row->hist_head[0]=row->hist_head[1]=0;
+  for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)row->hist_head[m]=0;
   frontier.row_count[0]=1;
-  if((status=frontier_add_hist(0,0,0,0,1)))return status;
-  return frontier_add_hist(0,0,1,0,1);
+  for(int m=0;m<frontier.histories;m++)if((status=frontier_add_hist(0,0,m,0,1)))return status;
+  return SOLVE_OK;
 }
 
 // Empties bank `dst` for a step to build.
@@ -205,16 +220,17 @@ static SolveStatus frontier_begin(int dst){
 // Books `out` against `target`'s record on the row `before` of bank `src` and merges the result
 // into bank `dst`: pending, or applied at once when `immediate`. A First Strike branch retains its
 // Fear draw (`fear_k` and `origin_figs`, unless negative); a Life Steal branch writes the healed
-// record `healed` of side `heal_source` (unless negative).
+// record of its path `heal` of side `heal_source` (unless negative), whose raw drain and healed HP
+// shift the source's card histories.
 static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int target,
   int immediate,const FrontierOutcome *out,int32_t fear_k,int32_t origin_figs,
-  int32_t heal_source,const int64_t *healed){
+  int32_t heal_source,const HealPath *heal){
   if(out->probability==0)return SOLVE_OK;
   FrontierRow next=*before;
-  next.hist_head[0]=next.hist_head[1]=0;
+  for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)next.hist_head[m]=0;
   if(fear_k>=0){next.fear_k=fear_k;next.origin_figs=origin_figs;}
-  if(heal_source>=0&&heal_source<2&&healed)
-    for(int i=0;i<10;i++)next.side[heal_source][i]=healed[i];
+  if(heal_source>=0&&heal_source<2&&heal)
+    for(int i=0;i<10;i++)next.side[heal_source][i]=heal->state[i];
   int64_t record[10];
   for(int i=0;i<10;i++)record[i]=before->side[target][i];
   int64_t old_pending=record[7]+record[8]+record[9];
@@ -248,26 +264,38 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
     frontier.rows[dst].at[index]=next;
     frontier.hash.at[slot]=index+1;
   }
-  for(int side=0;side<2;side++){
-    int64_t side_shift=side==target?shift:0;
-    for(int h=before->hist_head[side];h;h=frontier.hist[src].at[h].next){
+  // Each history's shift: the target's damage, and on the card the heal's source's raw drain and
+  // healed HP.
+  int64_t history_shift[FRONTIER_CARD_HISTORIES]={0};
+  history_shift[target]=shift;
+  if(frontier.card){
+    SolveStatus status=card_transition(target,out,heal_source,heal,history_shift);
+    if(status)return status;
+  }
+  for(int m=0;m<frontier.histories;m++){
+    for(int h=before->hist_head[m];h;h=frontier.hist[src].at[h].next){
       const FrontierHist *prior=&frontier.hist[src].at[h];
-      SolveStatus status=frontier_add_hist(dst,index,side,prior->damage+side_shift,
+      SolveStatus status=frontier_add_hist(dst,index,m,prior->damage+history_shift[m],
         prior->mass*out->probability);
       if(status)return status;
     }
   }
   return SOLVE_OK;
 }
-// Makes the built bank `dst` current once each side's mass is 1.
+// Makes the built bank `dst` current once each history's mass is 1; on the card, after its
+// destroyed probabilities.
 static SolveStatus frontier_finish(int dst){
-  double mass[2]={0,0};
-  for(int n=0;n<frontier.row_count[dst];n++)for(int side=0;side<2;side++)
-    for(int h=frontier.rows[dst].at[n].hist_head[side];h;h=frontier.hist[dst].at[h].next)
-      mass[side]+=frontier.hist[dst].at[h].mass;
-  for(int side=0;side<2;side++)
-    if(!__builtin_isfinite(mass[side])||mass[side]<1-1e-9||mass[side]>1+1e-9)
+  double mass[FRONTIER_CARD_HISTORIES]={0};
+  for(int n=0;n<frontier.row_count[dst];n++)for(int m=0;m<frontier.histories;m++)
+    for(int h=frontier.rows[dst].at[n].hist_head[m];h;h=frontier.hist[dst].at[h].next)
+      mass[m]+=frontier.hist[dst].at[h].mass;
+  for(int m=0;m<frontier.histories;m++)
+    if(!__builtin_isfinite(mass[m])||mass[m]<1-1e-9||mass[m]>1+1e-9)
       return SOLVE_INVALID_OUTCOME;
+  if(frontier.card){
+    SolveStatus status=card_destroyed(dst);
+    if(status)return status;
+  }
   frontier.current=dst;
   return SOLVE_OK;
 }

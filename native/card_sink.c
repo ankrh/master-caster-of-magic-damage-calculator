@@ -1,0 +1,202 @@
+// Card sink: the card's distributions, accumulated as the plan's phase sequence (plan_run,
+// native/plan.c) runs over the frontier in card mode, and the card result native_card_resolve
+// publishes (NativeCardResult, declared by DOS_NATIVE_CARD_RESULT in Calculator/dos_native.js).
+// Part of the engine module; included by native/engine.c, not compiled alone.
+// The frontier's steps call it where they book an outcome (frontier_expand), finish a bank
+// (frontier_finish) and, in the terminal passes, where each side's final record and histories are
+// known (native/terminal.c). Every distribution is a sum of row probabilities times outcome
+// probabilities; nothing is sampled and nothing is pruned.
+
+// A distribution over the integers from `low`: `count` bins in `bins`.
+typedef struct { BUFFER(double) bins; int64_t low; int32_t count; } CardDist;
+static struct {
+  CardDist dist[CARD_DIST_COUNT];
+  double destroyed[CARD_DESTROYED_COUNT];
+  int32_t phase_count,phase_kind[CARD_PHASE_CAP];
+  // The row frontier_run is on: its probability, and each side's remaining HP on it.
+  double row_mass;
+  int64_t row_remaining[2];
+} card;
+
+// The remaining HP of `record` (REC_WORDS words and its pending damage) with its pending damage
+// applied: Cur_Figures times hits less the front figure's damage, floored at zero
+// (mom131CellRemainingHp). SOLVE_NATIVE_GAP where the application divides by zero hits.
+static SolveStatus remaining_hp(const int64_t *record,int64_t *hp){
+  int64_t applied[REC_WORDS];
+  if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
+  int64_t value=applied[REC_CUR_FIGURES]*applied[REC_HITS]-applied[REC_FRONT_FIGURE_DAMAGE];
+  *hp=value>0?value:0;
+  return SOLVE_OK;
+}
+
+static void card_start(void){card=(typeof(card)){0};}
+
+// Adds `p` at `value` of distribution `index`, growing it at either end.
+static SolveStatus card_add(int index,int64_t value,double p){
+  CardDist *d=&card.dist[index];
+  SolveStatus status;
+  if(!d->count){
+    if((status=buffer_fit(d->bins,1)))return status;
+    d->low=value;d->count=1;d->bins.at[0]=0;
+  }else if(value<d->low){
+    int64_t shift=d->low-value,count=d->count+shift;
+    if(count>INT32_MAX)return SOLVE_CAPACITY;
+    if((status=buffer_fit(d->bins,count)))return status;
+    for(int64_t i=d->count-1;i>=0;i--)d->bins.at[i+shift]=d->bins.at[i];
+    for(int64_t i=0;i<shift;i++)d->bins.at[i]=0;
+    d->low=value;d->count=(int32_t)count;
+  }else if(value-d->low>=d->count){
+    int64_t count=value-d->low+1;
+    if(count>INT32_MAX)return SOLVE_CAPACITY;
+    if((status=buffer_fit(d->bins,count)))return status;
+    for(int64_t i=d->count;i<count;i++)d->bins.at[i]=0;
+    d->count=(int32_t)count;
+  }
+  d->bins.at[value-d->low]+=p;
+  return SOLVE_OK;
+}
+static int card_side_dist(int side,int metric){return side*CARD_METRIC_COUNT+metric;}
+static int card_phase_dist(int side){return CARD_DIST_PHASE+2*(card.phase_count-1)+side;}
+static int64_t card_shown(int64_t damage,int64_t cap){
+  if(damage<0)damage=0;
+  return damage>cap?cap:damage;
+}
+
+// Opens the phase record of kind `kind` (CARD_PHASE_*), which the steps after it fill.
+static SolveStatus card_phase(int kind){
+  if(card.phase_count>=CARD_PHASE_CAP)return SOLVE_INVALID_DESCRIPTOR;
+  card.phase_kind[card.phase_count++]=kind;
+  return SOLVE_OK;
+}
+
+// The frontier's history metrics: each side's damage, then each side's raw drain, then each
+// side's healed HP (FRONTIER_CARD_METRICS, native/frontier_state.c), as card metrics.
+static int card_history_metric(int history){
+  static const int metric[3]={CARD_METRIC_DAMAGE,CARD_METRIC_RAW_DRAIN,CARD_METRIC_HEALED};
+  return card_side_dist(history&1,metric[history>>1]);
+}
+
+// Readies the row `row` of the current bank: its probability, the mass of its first history,
+// and each side's remaining HP.
+static SolveStatus card_row(const FrontierRow *row){
+  card.row_mass=0;
+  for(int32_t h=row->hist_head[0];h;h=frontier.hist[frontier.current].at[h].next)
+    card.row_mass+=frontier.hist[frontier.current].at[h].mass;
+  for(int side=0;side<2;side++)
+    if(remaining_hp(row->side[side],&card.row_remaining[side]))return SOLVE_NATIVE_GAP;
+  return SOLVE_OK;
+}
+
+// An outcome `out` booked against `target` on the current row: the phase's capped marginal, and
+// the shifts of the Life Steal path `heal` of `heal_source` (unless negative) in the source's
+// raw drain and healed histories (`shift`, indexed by history).
+static SolveStatus card_transition(int target,const FrontierOutcome *out,int heal_source,
+                                   const HealPath *heal,int64_t *shift){
+  int64_t damage=out->kind[0]+out->kind[1]+out->kind[2];
+  SolveStatus status=card_add(card_phase_dist(target),
+    card_shown(damage,card.row_remaining[target]),card.row_mass*out->probability);
+  if(status||heal_source<0||!heal)return status;
+  int64_t healed;
+  if(remaining_hp(heal->state,&healed))return SOLVE_NATIVE_GAP;
+  shift[2+heal_source]=heal->raw;
+  shift[4+heal_source]=healed-card.row_remaining[heal_source];
+  return SOLVE_OK;
+}
+
+// Each side's probability of having no figure standing on the bank `bank`, into the open phase
+// record.
+static SolveStatus card_destroyed(int bank){
+  double *destroyed=&card.destroyed[CARD_DESTROYED_PHASE+2*(card.phase_count-1)];
+  destroyed[0]=destroyed[1]=0;
+  for(int n=0;n<frontier.row_count[bank];n++){
+    const FrontierRow *row=&frontier.rows[bank].at[n];
+    double mass=0;
+    for(int32_t h=row->hist_head[0];h;h=frontier.hist[bank].at[h].next)
+      mass+=frontier.hist[bank].at[h].mass;
+    for(int side=0;side<2;side++){
+      int64_t applied[REC_WORDS];
+      if(record_apply(row->side[side],applied))return SOLVE_NATIVE_GAP;
+      if(applied[REC_CUR_FIGURES]<=0)destroyed[side]+=mass;
+    }
+  }
+  return SOLVE_OK;
+}
+
+// The current row's history `history`, each entry shifted by `shift`, weighted by `weight` and,
+// for a damage history, floored at zero and capped at `cap`, into its side's metric.
+static SolveStatus card_history(const FrontierRow *row,int history,int64_t shift,double weight,
+                                int64_t cap){
+  const FrontierHist *hists=frontier.hist[frontier.current].at;
+  for(int32_t h=row->hist_head[history];h;h=hists[h].next){
+    int64_t value=hists[h].damage+shift;
+    if(history<2)value=card_shown(value,cap);
+    SolveStatus status=card_add(card_history_metric(history),value,hists[h].mass*weight);
+    if(status)return status;
+  }
+  return SOLVE_OK;
+}
+// The current row's raw drain and healed histories of `side`, shifted by `raw` and `healed`.
+static SolveStatus card_heal_histories(const FrontierRow *row,int side,int64_t raw,
+                                       int64_t healed,double weight){
+  SolveStatus status=card_history(row,2+side,raw,weight,0);
+  return status?status:card_history(row,4+side,healed,weight,0);
+}
+
+// A final record of `side` (REC_WORDS words and its pending damage) of probability `p`: the
+// categories and Extra_Hits BU_ApplyDamage leaves, and whether a figure stands.
+static SolveStatus card_final(int side,const int64_t *record,double p){
+  int64_t applied[REC_WORDS];
+  if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
+  SolveStatus status;
+  if((status=card_add(card_side_dist(side,CARD_METRIC_REGULAR),applied[REC_DAMAGE+DMG_REGULAR],p))
+    ||(status=card_add(card_side_dist(side,CARD_METRIC_UNDEAD),applied[REC_DAMAGE+DMG_UNDEATH],p))
+    ||(status=card_add(card_side_dist(side,CARD_METRIC_IRREVERSIBLE),
+      applied[REC_DAMAGE+DMG_IRREVERSIBLE],p))
+    ||(status=card_add(card_side_dist(side,CARD_METRIC_EXTRA_HITS),applied[REC_EXTRA_HITS],p)))
+    return status;
+  if(applied[REC_CUR_FIGURES]<=0)card.destroyed[side]+=p;
+  return SOLVE_OK;
+}
+
+// The terminal outcome (`normal`, `undead`, `irreversible`: the narrowed pending words of `state`,
+// booked; `damage`: their unnarrowed sum, `shift`: the change in its pending total) of probability
+// `p` against `target` on the current row: the target's damage history shifted and capped at
+// `cap`, the phase's marginal capped at the target's remaining HP on entry, `entry`, and, where
+// `final`, the target's final record.
+static SolveStatus card_terminal(const FrontierRow *row,int target,const int64_t *state,
+  int64_t normal,int64_t undead,int64_t irreversible,int64_t damage,int64_t shift,double p,
+  int64_t cap,int64_t entry,int final){
+  SolveStatus status=card_history(row,target,shift,p,cap);
+  if(!status)status=card_add(card_phase_dist(target),card_shown(damage,entry),card.row_mass*p);
+  if(status||!final)return status;
+  int64_t record[REC_WORDS+3];
+  for(int i=0;i<REC_WORDS;i++)record[i]=state[i];
+  record[REC_WORDS]=normal;record[REC_WORDS+1]=undead;record[REC_WORDS+2]=irreversible;
+  return card_final(target,record,card.row_mass*p);
+}
+
+static NativeCardResult native_card;
+__attribute__((export_name("native_card_result_ptr")))
+int32_t native_card_result_ptr(void){return (int32_t)(uintptr_t)&native_card;}
+__attribute__((export_name("native_card_result_size")))
+int32_t native_card_result_size(void){return (int32_t)sizeof native_card;}
+
+// Publishes the card result of a run that ended on `status`, for the click records `seed` and
+// their units' figure counts `max_figures`. The bins stay in the arena until the next run.
+static void card_publish(SolveStatus status,const int32_t seed[2][10],const int32_t *max_figures){
+  native_card=(NativeCardResult){.status=status};
+  if(status)return;
+  native_card.phase_count=card.phase_count;
+  for(int j=0;j<card.phase_count;j++)native_card.phase_kind[j]=card.phase_kind[j];
+  for(int side=0;side<2;side++){
+    native_card.figures[side]=max_figures[side];
+    native_card.hits[side]=seed[side][REC_HITS];
+    native_card.damage[side]=(seed[side][0]&255)+(seed[side][1]&255)+(seed[side][2]&255);
+  }
+  for(int i=0;i<CARD_DIST_COUNT;i++){
+    native_card.dist_low[i]=(int32_t)card.dist[i].low;
+    native_card.dist_count[i]=card.dist[i].count;
+    native_card.dist_bins[i]=(int32_t)(uintptr_t)card.dist[i].bins.at;
+  }
+  for(int i=0;i<CARD_DESTROYED_COUNT;i++)native_card.destroyed[i]=card.destroyed[i];
+}

@@ -386,15 +386,17 @@ static double fear_weight(const FrontierFear *fear,int figures,int rolled,int k)
   return weight;
 }
 
-// A step: one pass over the current frontier's rows (frontier_run, native/frontier_run.c).
+// A step: one pass over the current frontier's rows (frontier_run, native/frontier_run.c). A
+// terminal pass reads the rows into the run's sink: the two capped means (`mean`), or on a card run
+// the card sink's distributions (native/card_sink.c).
 typedef enum {
   STEP_ATTACK,          // `phase` of `source` on `target`, with its Haste repeat
   STEP_AREA,            // the Area spell `area` on `target`, pending or `immediate`
   STEP_FIRST_STRIKE,    // A's First Strike `phase` on B, drawing `fear` once
   STEP_GAZE,            // the gaze `phase` of `source` on `target`
-  STEP_DIRECT_MEANS,    // the capped means of the rows' histories (`cap`, `mean`)
-  STEP_EXCHANGE_MEANS,  // the terminal exchange of the `strike`s, without Life Steal
-  STEP_HEALING_EXCHANGE_MEANS, // the terminal exchange with Life Steal on either side
+  STEP_DIRECT,          // the terminal pass of the rows' histories (`cap`)
+  STEP_EXCHANGE,        // the terminal exchange of the `strike`s, without Life Steal
+  STEP_HEALING_EXCHANGE, // the terminal exchange with Life Steal on either side
 } StepKind;
 typedef struct {
   StepKind kind;
@@ -403,8 +405,8 @@ typedef struct {
   const FrontierArea *area;
   const FrontierFear *fear;
   const FrontierPhase *strike[2];  // each side's melee in the exchange
-  int32_t cap[2],mode;             // the terminal passes; `mode` is terminal_mode's
-  double *mean;
+  int32_t cap[2],mode;             // the terminal passes; `mode` is the exchanges' (terminal.c)
+  double *mean;                    // the means sink's output
 } FrontierStep;
 
 // The non-healing touch riders, Immolation and Life Steal of the attack share one native
@@ -427,8 +429,8 @@ static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,in
       FrontierOutcome out=scratch.touch[bank].at[d];
       out.kind[DMG_UNDEATH]+=healed->raw;
       out.probability*=healed->probability;
-      if((status=frontier_expand(src,dst,before,s->target,0,&out,-1,-1,s->source,
-          healed->state)))return status;
+      if((status=frontier_expand(src,dst,before,s->target,0,&out,-1,-1,s->source,healed)))
+        return status;
     }
   }
   return SOLVE_OK;
@@ -475,7 +477,7 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
         out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=draw*healed->probability;
         if((status=frontier_expand(src,dst,before,1,0,&out,k,(int32_t)before->side[0][4],0,
-            healed->state)))return status;
+            healed)))return status;
       }
     }
   }
@@ -518,7 +520,7 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
           (int64_t)source_figures*p->kill.doom_strength;
         out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=healed->probability;
-        if((status=frontier_expand(src,dst,before,target,0,&out,-1,-1,source,healed->state)))
+        if((status=frontier_expand(src,dst,before,target,0,&out,-1,-1,source,healed)))
           return status;
       }
   return SOLVE_OK;

@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Category: other. |
-| 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
+| 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Category: other. |
 | 11.6 | **F653** | Native card attack calls, explanations and chains. Needs F652. Category: other. |
 | 11.7 | **F654** | Pre-cutover acceptance of the native card against the JavaScript port and the game. Needs F653. Category: other. |
 | 11.8 | **F655** | Move PROVENANCE anchors from the replaced JavaScript into `native/`. Needs F653. Category: documentation. |
@@ -173,7 +172,7 @@ missed, identify and address the measured remaining bottleneck; do not declare c
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
 
-## Native-only combat port (F651–F658)
+## Native-only combat port (F652–F658)
 
 Approved 2026-10-06 by the user in conversation: the native module becomes the only click,
 attack-call and resolution port, for the card as well as the matrix; preparation stays in
@@ -197,18 +196,9 @@ Decided (user, 2026-10-06):
 - The sampler keeps its own copies of the record-update arithmetic (`native/sampler.c` `alive`,
   `remaining`, `heal`) instead of calling the shared routines.
 
-#### F651 — One plan run, two sinks
-
-*Category: other.* One phase sequence serves the matrix-means sink and a card sink; the
-terminal exchange can enumerate outcomes; frontier histories carry the card's metrics. The card sink
-publishes totals, per-phase capped marginals, destroy probabilities, category distributions and Life
-Steal drained and healed. The card-result layout is declared in `Calculator/dos_native.js` and
-generated into `native/dos_native.h`. Add a native-card parity scaffold against `resolveCombat`. Done: every
-supported fixture bin-equal within 1e-9 on these outputs; matrix digest identical.
-
 #### F652 — Native card riders and phases
 
-*Category: other. Needs F651.* Per-phase rider histograms (gated-off omitted, gated-on-but-zero
+*Category: other.* Per-phase rider histograms (gated-off omitted, gated-on-but-zero
 kept), Fear figures removed, Life Steal source HP, and phase kinds and label flags, decoded by the
 label builders moved to JavaScript presentation. Done: rider rows and labels deep-equal the
 JavaScript port over the corpus.

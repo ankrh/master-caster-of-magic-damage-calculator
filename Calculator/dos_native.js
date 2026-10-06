@@ -8,13 +8,14 @@
 
 // --- The native statuses ---
 //
-// What `native_plan_pair` and `native_plan_solve` return. tools/build_native.js declares them to C
-// as the PairStatus and SolveStatus enums, each name prefixed with its group's; the worker reads
-// them here.
+// What `native_plan_pair`, `native_card_resolve` and `native_plan_solve` return, and the card
+// result's status. tools/build_native.js declares them to C as the PairStatus and SolveStatus
+// enums, each name prefixed with its group's; the worker and dosNativeCardResolve read them here.
 // - pair: the plan was admitted, refused by the engine, or named no packed input.
-// - solve: the means were published; or memory ran out (CAPACITY) or the deadline passed
-//   (DEADLINE), both resource failures on which the worker samples the plan
-//   (`native_plan_sample`) instead; or the native record
+// - solve: the means or the card's distributions were published; or memory ran out (CAPACITY) or
+//   the deadline passed (DEADLINE), both resource failures on which the worker samples the plan
+//   (`native_plan_sample`) instead and the card, which has no deadline, reports the click
+//   unsupported; or the native record
 //   arithmetic reached a signed division by zero or a Life Steal restore through zero hits
 //   (NATIVE_GAP), a frontier's mass was not 1 (INVALID_OUTCOME), or the plan held a value its
 //   step cannot take (INVALID_DESCRIPTOR).
@@ -196,12 +197,16 @@ const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
 // sorted by alignment, and the header asserts every offset.
 
 const DOS_NATIVE_TYPES = Object.freeze({
-  int8: Object.freeze({ bytes: 1, min: -0x80, max: 0x7f, set: 'setInt8' }),
-  uint8: Object.freeze({ bytes: 1, min: 0, max: 0xff, set: 'setUint8' }),
-  int16: Object.freeze({ bytes: 2, min: -0x8000, max: 0x7fff, set: 'setInt16' }),
-  uint16: Object.freeze({ bytes: 2, min: 0, max: 0xffff, set: 'setUint16' }),
-  int32: Object.freeze({ bytes: 4, min: -0x80000000, max: 0x7fffffff, set: 'setInt32' }),
-  uint32: Object.freeze({ bytes: 4, min: 0, max: 0xffffffff, set: 'setUint32' }),
+  int8: Object.freeze({ bytes: 1, min: -0x80, max: 0x7f, set: 'setInt8', c: 'int8_t' }),
+  uint8: Object.freeze({ bytes: 1, min: 0, max: 0xff, set: 'setUint8', c: 'uint8_t' }),
+  int16: Object.freeze({ bytes: 2, min: -0x8000, max: 0x7fff, set: 'setInt16', c: 'int16_t' }),
+  uint16: Object.freeze({ bytes: 2, min: 0, max: 0xffff, set: 'setUint16', c: 'uint16_t' }),
+  int32: Object.freeze({ bytes: 4, min: -0x80000000, max: 0x7fffffff, set: 'setInt32',
+    c: 'int32_t' }),
+  uint32: Object.freeze({ bytes: 4, min: 0, max: 0xffffffff, set: 'setUint32', c: 'uint32_t' }),
+  // Output only: the card result's probabilities (DOS_NATIVE_CARD_RESULT).
+  float64: Object.freeze({ bytes: 8, min: -Infinity, max: Infinity, set: 'setFloat64',
+    c: 'double' }),
 });
 
 // How a non-record field's source value becomes its integer; undefined where it has none.
@@ -487,6 +492,165 @@ function dosNativeAdmissionResult(result) {
       imageEffects: [imageA, imageB], distance, target: [targetX, targetY],
       intactWall: !!intactWall, wallOfFire: !!(queryFlags & DOS_NATIVE_QUERY.WALL_OF_FIRE),
       candidateCount } };
+}
+
+// --- The card result ---
+//
+// What `native_card_resolve` publishes for one card click: the plan's phase sequence run once into
+// the card sink (native/card_sink.c), with no deadline and no sampling. tools/build_native.js
+// declares the two tables to C as enums in their order (CARD_METRIC_<name>, CARD_PHASE_<name>),
+// DOS_NATIVE_CARD_INDEX as macros, and the result as the NativeCardResult struct.
+// - DOS_NATIVE_CARD_METRICS: each side's distributions at the end of the click. `damage` is the
+//   published cumulative total, floored at zero and capped at the side's remaining HP at the start
+//   of the attack; `regular`, `undead`, `irreversible` and `extra_hits` are the damage categories
+//   and Extra_Hits of the record BU_ApplyDamage leaves once the click's damage is applied;
+//   `raw_drain` and `healed` are the summed raw drains of the side's Life Steal and the HP its
+//   heals restored, each heal measured with the side's pending damage applied.
+// - DOS_NATIVE_CARD_PHASES: the phases the sequence runs, each at most once, in its order. A
+//   phase's marginal on a side is its damage to that side, capped at the side's remaining HP on
+//   entry to the phase; a side the phase does not strike has none (no bins).
+// Distribution i is `dist_count[i]` probabilities of the values from `dist_low[i]` up, at the
+// address `dist_bins[i]`: side s's metric m at s * CARD_METRIC_COUNT + m, and phase record j's
+// marginal on side s at CARD_DIST_PHASE + 2 * j + s. `destroyed` holds each side's probability of
+// having no figure standing at the end of the click (index s) and after phase record j
+// (CARD_DESTROYED_PHASE + 2 * j + s). `figures`, `hits` and `damage` are each side's Max_Figures,
+// hits and summed damage kinds at the click. `status` is the solve's (DOS_NATIVE_STATUS.solve).
+const DOS_NATIVE_CARD_METRICS = Object.freeze(['damage', 'regular', 'undead', 'irreversible',
+  'extra_hits', 'raw_drain', 'healed']);
+const DOS_NATIVE_CARD_PHASES = Object.freeze(['ranged', 'thrown', 'gaze_a', 'gaze_b',
+  'wall_of_fire', 'first_strike', 'exchange']);
+const DOS_NATIVE_CARD_INDEX = (() => {
+  const phases = DOS_NATIVE_CARD_PHASES.length;
+  const distPhase = 2 * DOS_NATIVE_CARD_METRICS.length;
+  return Object.freeze({ CARD_PHASE_CAP: phases, CARD_DIST_PHASE: distPhase,
+    CARD_DIST_COUNT: distPhase + 2 * phases, CARD_DESTROYED_PHASE: 2,
+    CARD_DESTROYED_COUNT: 2 + 2 * phases });
+})();
+const DOS_NATIVE_CARD_RESULT = (() => {
+  const { CARD_PHASE_CAP, CARD_DIST_COUNT, CARD_DESTROYED_COUNT } = DOS_NATIVE_CARD_INDEX;
+  const field = (name, type, path, count = null) => dosNativeField(name, type, { path, count });
+  return dosNativeLayout({ name: 'NativeCardResult', members: [
+    field('status', 'int32', 'the solve status'),
+    field('phase_count', 'int32', 'the phase records'),
+    field('phase_kind', 'int32', 'each phase record\'s CARD_PHASE_*', CARD_PHASE_CAP),
+    field('figures', 'int32', 'each side\'s Max_Figures', 2),
+    field('hits', 'int32', 'each side\'s hits', 2),
+    field('damage', 'int32', 'each side\'s summed damage kinds', 2),
+    field('dist_low', 'int32', 'each distribution\'s lowest value', CARD_DIST_COUNT),
+    field('dist_count', 'int32', 'each distribution\'s bins', CARD_DIST_COUNT),
+    field('dist_bins', 'int32', 'each distribution\'s bins\' address', CARD_DIST_COUNT),
+    field('destroyed', 'float64', 'the destroyed probabilities', CARD_DESTROYED_COUNT),
+  ] });
+})();
+
+// The card result the last `native_card_resolve` of `wasm` left: each member as an array, or a
+// number where it has no count, and each distribution as the array `addDistProbability` builds,
+// or null where it has no bins. The reader checks the module's size of the result first.
+function dosNativeCardRead(wasm) {
+  if (wasm.native_card_result_size() !== DOS_NATIVE_CARD_RESULT.size) {
+    throw new Error('Native card result size differs from its JavaScript layout');
+  }
+  const base = wasm.native_card_result_ptr();
+  const view = new DataView(wasm.memory.buffer);
+  const result = {};
+  for (const member of DOS_NATIVE_CARD_RESULT.members) {
+    const type = DOS_NATIVE_TYPES[member.type];
+    const get = 'get' + type.set.slice(3);
+    const values = Array.from({ length: member.count || 1 },
+      (_, i) => view[get](base + member.offset + i * type.bytes, true));
+    result[member.name] = member.count ? values : values[0];
+  }
+  result.dists = result.dist_count.map((count, i) => {
+    if (!count) return null;
+    const bins = new Float64Array(wasm.memory.buffer, result.dist_bins[i], count);
+    const dist = [0];
+    for (let k = 0; k < count; k++) addDistProbability(dist, result.dist_low[i] + k, bins[k]);
+    return dist;
+  });
+  return result;
+}
+
+// The card click of the prepared units `a` and `b` resolved by the engine module, decoded into the
+// fields `resolveCombat` (Calculator/combat.js) returns for it: the refusal, the totals, the
+// destroyed probabilities, Life Steal's expectations, the post-combat category means and
+// distributions, each side's HP figures, and a phase row per phase record with its two marginals
+// and destroyed probabilities. A phase row carries its native `kind` in place of its label and
+// riders, and the exchange row is published whatever its riders. A solve that runs out of memory
+// or reaches a native support gap is unsupported; any other status halts.
+function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
+  const transport = dosNativeTransport([a], [b], a.context, wasm);
+  const pair = wasm.native_card_resolve(transport.unitPointers.a[0], transport.unitPointers.b[0],
+    transport.contextPointer);
+  const PAIR = DOS_NATIVE_STATUS.pair;
+  const SOLVE = DOS_NATIVE_STATUS.solve;
+  if (pair !== PAIR.ADMITTED && pair !== PAIR.REFUSED) {
+    throw new Error(`Native card: pair status ${pair}.`);
+  }
+  const card = dosNativeCardRead(wasm);
+  if (card.status === SOLVE.CAPACITY) {
+    return { unsupported: ['The click\'s exact distributions need more memory than the engine '
+      + 'module can hold.'] };
+  }
+  if (card.status === SOLVE.NATIVE_GAP) {
+    return { unsupported: ['The click\'s native record arithmetic reaches a signed division by '
+      + 'zero hits or a Life Steal restore of a figure of no hits.'] };
+  }
+  if (card.status !== SOLVE.OK) {
+    const name = Object.keys(SOLVE).find(key => SOLVE[key] === card.status);
+    throw new Error(`Native card: solve status ${name || card.status}.`);
+  }
+  const metrics = DOS_NATIVE_CARD_METRICS.length;
+  const { CARD_DIST_PHASE, CARD_DESTROYED_PHASE } = DOS_NATIVE_CARD_INDEX;
+  const metric = (side, name) => {
+    const dist = card.dists[side * metrics + DOS_NATIVE_CARD_METRICS.indexOf(name)];
+    if (!dist) throw new Error(`Native card: side ${side} has no ${name} distribution.`);
+    return dist;
+  };
+  const cell = dosNativeCellResultReader(wasm);
+  const [aRemHP, bRemHP] = cell.caps();
+  // remainingUnitState (Calculator/combat_phases.js) of each side's click record.
+  const alive = side => Math.max(0,
+    card.figures[side] - Math.floor(card.damage[side] / card.hits[side]));
+  const stateMean = side => ({ irreversibleDamage: expectedDamage(metric(side, 'irreversible')),
+    undeadDamage: expectedDamage(metric(side, 'undead')),
+    regularDamage: expectedDamage(metric(side, 'regular')),
+    extraHits: expectedDamage(metric(side, 'extra_hits')) });
+  const categoryDists = side => ({ regularDamage: metric(side, 'regular'),
+    undeadDamage: metric(side, 'undead'), irreversibleDamage: metric(side, 'irreversible'),
+    extraHits: metric(side, 'extra_hits'), healedDamage: metric(side, 'healed') });
+  const common = {
+    aLifeStealExpected: expectedDamage(metric(0, 'healed')),
+    aLifeStealRawExpected: expectedDamage(metric(0, 'raw_drain')),
+    bLifeStealExpected: expectedDamage(metric(1, 'healed')),
+    bLifeStealRawExpected: expectedDamage(metric(1, 'raw_drain')),
+    aPostCombatStateMean: stateMean(0), bPostCombatStateMean: stateMean(1),
+    aPostCombatCategoryDists: categoryDists(0), bPostCombatCategoryDists: categoryDists(1),
+  };
+  const totals = { totalDmgToA: metric(0, 'damage'), totalDmgToB: metric(1, 'damage') };
+  const units = (aHP, bHP) => ({ aRemHP, aHP, aAlive: alive(0), bRemHP, bHP, bAlive: alive(1) });
+  // resolveCombat's refused click states each side's total HP as its HP.
+  if (pair === PAIR.REFUSED) {
+    return { refusal: dosNativeRefusalView(cell.admission(), a, b), phases: null, ...totals,
+      ...common, ...units(card.figures[0] * card.hits[0], card.figures[1] * card.hits[1]) };
+  }
+  const kinds = card.phase_kind.slice(0, card.phase_count)
+    .map(kind => DOS_NATIVE_CARD_PHASES[kind]);
+  // A Black-Sleeping attacker runs no phase; the ranged exchange publishes no phase rows.
+  if (!kinds.length || kinds[0] === 'ranged') {
+    return { phases: null, ...totals, ...common, ...units(card.hits[0], card.hits[1]) };
+  }
+  const destroyed = (j, side) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + side];
+  const phases = kinds.map((kind, j) => ({ kind,
+    atkDist: card.dists[CARD_DIST_PHASE + 2 * j] || [1], atkHP: aRemHP, atkHPper: card.hits[0],
+    atkFigs: alive(0),
+    defDist: card.dists[CARD_DIST_PHASE + 2 * j + 1] || [1], defHP: bRemHP,
+    defHPper: card.hits[1], defFigs: alive(1),
+    // resolveCombat's rows: the thrown and attacker gaze rows state no attacker destroyed, the
+    // Wall of Fire row no defender destroyed.
+    atkDestroyPct: kind === 'thrown' || kind === 'gaze_a' ? 0 : destroyed(j, 0),
+    defDestroyPct: kind === 'wall_of_fire' ? 0 : destroyed(j, 1) }));
+  return { phases, ...totals, aDestroyPct: card.destroyed[0], bDestroyPct: card.destroyed[1],
+    ...common, ...units(card.hits[0], card.hits[1]) };
 }
 
 // --- The module loader ---

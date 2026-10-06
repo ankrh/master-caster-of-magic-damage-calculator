@@ -2,7 +2,8 @@
 // the end of the input region (native/boundary.c), emptied before each cell. Every solver buffer is
 // a block in it; a buffer grows by taking a larger block and copying its items into it, and the
 // block it leaves is reclaimed at the next reset. Memory that cannot grow is SOLVE_CAPACITY, a
-// resource failure on which the matrix worker samples the cell instead.
+// resource failure on which the matrix worker samples the cell instead and the card reports the
+// click unsupported (dosNativeCardResolve, Calculator/dos_native.js).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 static uint32_t arena_cursor;
 
