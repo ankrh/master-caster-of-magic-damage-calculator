@@ -73,7 +73,7 @@ async function main(){
             throw Error('Cell identity mismatch '+request.index);
           const transport=accTransport;
           const status=accWasm.native_plan_pair(transport.unitPointers.a[ai],
-            transport.unitPointers.b[bi],transport.contextPointer,transport.inputEnd);
+            transport.unitPointers.b[bi],transport.contextPointer);
           if(status!==0)throw Error('Sampled cell native plan status '+status+' '+request.index);
           const caps=accCell.caps();
           const exactStart=performance.now();

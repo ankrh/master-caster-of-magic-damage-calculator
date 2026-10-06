@@ -1,5 +1,22 @@
-// The MoM 1.31 native matrix module's input, and the reader of its cell result.
+// The MoM 1.31 native matrix module's input, its statuses, and the reader of its cell result.
 'use strict';
+
+// --- The native statuses ---
+//
+// What `native_plan_pair` and `native_plan_solve` return. tools/build_native.js declares them to C
+// as the PairStatus and SolveStatus enums (native/matrix_input.h), each name prefixed with its
+// group's; the worker reads them here.
+// - pair: the plan was admitted, refused by the engine, or named no packed input.
+// - solve: the means were published; or memory ran out (CAPACITY) or the deadline passed
+//   (DEADLINE), both resource failures the worker samples instead; or the native record
+//   arithmetic reached a signed division by zero or a Life Steal restore through zero hits
+//   (NATIVE_GAP), a frontier's mass was not 1 (INVALID_OUTCOME), or the plan held a value its
+//   step cannot take (INVALID_DESCRIPTOR).
+const DOS_NATIVE_STATUS = Object.freeze({
+  pair: Object.freeze({ INVALID_INPUT: -1, ADMITTED: 0, REFUSED: 1 }),
+  solve: Object.freeze({ OK: 0, CAPACITY: 1, NATIVE_GAP: 2, INVALID_OUTCOME: 3,
+    INVALID_DESCRIPTOR: 4, DEADLINE: 5 }),
+});
 
 // --- The native input ---
 //
@@ -171,8 +188,8 @@ function dosNativePack(struct, source, view, base) {
   }
 }
 
-// Packs the context and each supported prepared unit into the module's memory from its input base:
-// the context, then the units. An unsupported row has no struct and a null pointer.
+// Packs the context and each supported prepared unit into the input region the module reserves for
+// them: the context, then the units. An unsupported row has no struct and a null pointer.
 function dosNativeTransport(aRows, bRows, context, wasm) {
   if ((wasm.native_input_layout() >>> 0) !== DOS_NATIVE_INPUT_LAYOUT) {
     throw new Error('Native matrix input: the module was built from another declaration of its '
@@ -180,10 +197,6 @@ function dosNativeTransport(aRows, bRows, context, wasm) {
   }
   if (!context.supported || context.globals.version !== 'mom_1.31') {
     throw new Error('Native matrix input requires a supported MoM 1.31 context');
-  }
-  const base = wasm.native_input_base();
-  if (base % Math.max(DOS_NATIVE_CONTEXT.align, DOS_NATIVE_UNIT.align)) {
-    throw new Error('Native matrix input: the input base is misaligned');
   }
   let size = Math.ceil(DOS_NATIVE_CONTEXT.size / DOS_NATIVE_UNIT.align) * DOS_NATIVE_UNIT.align;
   const place = rows => rows.map(row => {
@@ -202,12 +215,15 @@ function dosNativeTransport(aRows, bRows, context, wasm) {
       if (offsets[side][i] !== null) dosNativePack(DOS_NATIVE_UNIT, row, view, offsets[side][i]);
     });
   }
-  const additional = Math.ceil((base + size - wasm.memory.buffer.byteLength) / 65536);
-  if (additional > 0) wasm.memory.grow(additional);
+  const base = wasm.native_input_reserve(size);
+  if (!base) throw new Error(`Native matrix input: the module cannot reserve ${size} bytes`);
+  if (base % Math.max(DOS_NATIVE_CONTEXT.align, DOS_NATIVE_UNIT.align)) {
+    throw new Error('Native matrix input: the input region is misaligned');
+  }
   new Uint8Array(wasm.memory.buffer, base, size).set(new Uint8Array(view.buffer));
   const pointer = offset => offset === null ? null : base + offset;
   return { contextPointer: base, unitPointers: { a: offsets.a.map(pointer),
-    b: offsets.b.map(pointer) }, inputEnd: base + size };
+    b: offsets.b.map(pointer) } };
 }
 
 function dosNativeRefusalView(admission, aPrepared, bPrepared) {

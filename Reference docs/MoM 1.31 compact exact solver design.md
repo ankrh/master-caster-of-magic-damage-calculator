@@ -7,6 +7,10 @@ for MoM 1.31 matrix cells; `resolveCombat` remains the reference, and
 chains continue through the reference path. The study sections below measured a
 JavaScript implementation, `Calculator/combat_compact_frontier.js`, since deleted;
 they record their measured scopes, not current production coverage.
+The native module keeps the solver's buffers in an arena emptied before each cell
+(`native/arena.c`); it has no byte budget, and its capacity abort is linear memory
+that cannot grow. Its statuses are `DOS_NATIVE_STATUS`
+(`Calculator/dos_matrix_native_abi.js`).
 
 ## Boundary and combat plan
 
@@ -231,12 +235,8 @@ not a physical JavaScript heap limit.
 The matrix worker calls the compact solver for supported MoM 1.31 cells and
 samples exactly 100,000 complete clicks on a deadline or arena abort. It keeps
 the prepared pair for both paths, derives the same deterministic sample seed,
-and marks sampled cells in the table and CSV. Frontier maps are cleared and
-reused between cells; their logical growth is checked during insertion against
-the 64 MiB budget. A new matrix calculation terminates the previous workers;
-only a complete run publishes the cache. The native arena estimate does not
-measure JavaScript object overhead, so physical worker memory remains a
-measurement for F629.
+and marks sampled cells in the table and CSV. A new matrix calculation
+terminates the previous workers; only a complete run publishes the cache.
 
 Chrome completed the full default, Haste and mixed melee and ranged matrices,
 each on a fresh page and a same-page repeat (12 runs). A 60 ms bounded

@@ -4,9 +4,11 @@
 // so its static state and helpers stay internal and later layers read earlier ones directly.
 #include <stdint.h>
 #include "boundary.c"
+#include "arena.c"
 #include "click_admission.c"
 #include "attack_calls.c"
 #include "frontier_state.c"
 #include "frontier_steps.c"
 #include "terminal.c"
+#include "frontier_run.c"
 #include "plan.c"

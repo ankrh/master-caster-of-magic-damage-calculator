@@ -1,22 +1,41 @@
-// Input boundary: the NativeUnit and NativeContext structs JavaScript packs
-// (dosNativeTransport, Calculator/dos_matrix_native_abi.js) from its input base on. Their C
-// declaration, native/matrix_input.h, is generated from the same field lists by
-// tools/build_native.js.
+// Boundary: the module's statuses and its input region. JavaScript packs the NativeUnit and
+// NativeContext structs (dosNativeTransport, Calculator/dos_matrix_native_abi.js) into the region
+// native_input_reserve returns. Their C declarations and the PairStatus and SolveStatus enums,
+// native/matrix_input.h, are generated from the JavaScript declarations by tools/build_native.js.
 // Part of the matrix module; included by native/matrix.c, not compiled alone.
 #include "matrix_input.h"
 
-extern unsigned char __heap_base;
-__attribute__((export_name("native_input_base")))
-int32_t native_input_base(void){return (int32_t)(uintptr_t)&__heap_base;}
 __attribute__((export_name("native_input_layout")))
 uint32_t native_input_layout(void){return NATIVE_INPUT_LAYOUT;}
 
-// The struct of `size` bytes at `pointer`, or 0 where it does not lie aligned between the input
-// base and the end of memory.
+// Grows linear memory to hold its first `end` bytes; 0 where it cannot.
+static int memory_cover(uint64_t end){
+  uint64_t available=(uint64_t)__builtin_wasm_memory_size(0)*65536;
+  if(end<=available)return 1;
+  if(end>UINT32_MAX)return 0;
+  uint64_t pages=(end-available+65535)/65536;
+  return __builtin_wasm_memory_grow(0,(uint32_t)pages)!=(__SIZE_TYPE__)-1;
+}
+
+// The input region, [input_start, input_end), from the heap base. The solver's arena follows it
+// (native/arena.c).
+extern unsigned char __heap_base;
+static uint32_t input_start,input_end;
+
+// Reserves `bytes` of input and returns where they start, or 0 where memory cannot hold them. A
+// reservation replaces the one before it; dosNativeTransport makes one per transport.
+__attribute__((export_name("native_input_reserve")))
+int32_t native_input_reserve(uint32_t bytes){
+  uint64_t start=((uint64_t)(uintptr_t)&__heap_base+7)&~7ull;
+  input_start=input_end=(uint32_t)start;
+  if(!memory_cover(start+bytes))return 0;
+  input_end=(uint32_t)(start+bytes);
+  return (int32_t)start;
+}
+
+// The struct of `size` bytes at `pointer`, or 0 where it does not lie aligned in the input region.
 static const void *native_input_at(int32_t pointer,uint32_t size){
-  uint32_t memory_bytes=(uint32_t)__builtin_wasm_memory_size(0)*65536u;
   uint32_t at=(uint32_t)pointer;
-  if(at<(uint32_t)(uintptr_t)&__heap_base||(at&3u)||at>memory_bytes||size>memory_bytes-at)
-    return 0;
+  if(at<input_start||(at&3u)||at>input_end||size>input_end-at)return 0;
   return (const void *)(uintptr_t)at;
 }

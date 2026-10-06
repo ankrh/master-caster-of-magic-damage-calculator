@@ -58,15 +58,6 @@ static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
     .block=!spell->called||exit?0:words_probability(block_words(spell->to_block))};
 }
 
-// One slot's phase parameters, as the solver's descriptors.
-typedef struct {
-  FrontierAttack attack;
-  FrontierTouch touch;
-  FrontierArea area;
-  int32_t area_active;
-  FrontierHeal heal;
-  FrontierKill kill;
-} PlanPhase;
 typedef struct {
   int32_t seed[2][10];
   int32_t ranged,first_strike,haste[2],black_sleep[2];
@@ -76,8 +67,7 @@ typedef struct {
   int32_t fear_active;           // A causes Fear
   double fear;                   // a B figure's chance of failing A's Fear roll
   FrontierArea wall;
-  PlanPhase phase[ATTACK_SLOT_COUNT];
-  uint32_t input_end;
+  FrontierPhase phase[ATTACK_SLOT_COUNT];
 } NativePlan;
 static NativePlan native_plan;
 
@@ -88,14 +78,14 @@ static int gaze_kill_loops(int type){
 static int is_gaze_slot(const AttackTarget *t,int slot){
   return (slot==SLOT_A_SHARED||slot==SLOT_B_SHARED)&&t->call[slot].attack_ranged_type>=103;
 }
-static PlanPhase plan_phase(const AttackTarget *t,int slot,int invulnerability,int blur,
+static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerability,int blur,
                             int haste,const FrontierHeal *source_heal){
   const AttackCall *c=&t->call[slot];
   int source=ATTACK_SLOTS[slot].source,target=1-source;
   int delivers=call_delivers(c),gaze=is_gaze_slot(t,slot);
   int strength=call_strength(c),doom=gaze&&c->attack_ranged_type==104;
   int hits=t->side[target].record[6];
-  PlanPhase p={0};
+  FrontierPhase p={0};
   p.attack=(FrontierAttack){
     .strength=doom?0:strength,
     .defense=delivers?(c->defense_special>0?c->defense_special:0):0,
@@ -130,10 +120,9 @@ static PlanPhase plan_phase(const AttackTarget *t,int slot,int invulnerability,i
 
 // Build the plan from the admitted click's BU_AttackTarget calls.
 static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarget *t,
-                       int ranged,uint32_t input_end){
+                       int ranged){
   NativePlan *plan=&native_plan;
   *plan=(NativePlan){0};
-  plan->input_end=input_end;
   plan->ranged=ranged;
   const NativeUnit *const unit[2]={a,b};
   for(int side=0;side<2;side++){
@@ -193,109 +182,72 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   }
 }
 
-// The matchup of the units packed at `a` and `b` under the context packed at `context`;
-// `input_end` is the end of the packed input, past which the solver allocates. Returns 0 for an
-// admitted plan, 1 for a semantic refusal, -1 for a pointer that names no packed struct or a
-// matchup past the square-pair capacity. A separate status means the solver never invents a zero
-// plan.
+// The matchup of the units packed at `a` and `b` under the context packed at `context`. Returns
+// PAIR_ADMITTED for an admitted plan, PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for
+// a pointer that names no packed struct or a matchup past the square-pair capacity. A separate
+// status means the solver never invents a zero plan.
 __attribute__((export_name("native_plan_pair")))
-int32_t native_plan_pair(int32_t a,int32_t b,int32_t context,int32_t input_end){
+int32_t native_plan_pair(int32_t a,int32_t b,int32_t context){
   const NativeUnit *unit_a=native_input_at(a,sizeof(NativeUnit));
   const NativeUnit *unit_b=native_input_at(b,sizeof(NativeUnit));
   const NativeContext *ctx=native_input_at(context,sizeof(NativeContext));
   native_cell=(NativeCellResult){0};
-  if(!unit_a||!unit_b||!ctx)return -1;
-  if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return -1;
-  if(native_cell.admission.click.status!=CLICK_ATTACK)return 1;
+  if(!unit_a||!unit_b||!ctx)return PAIR_INVALID_INPUT;
+  if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return PAIR_INVALID_INPUT;
+  if(native_cell.admission.click.status!=CLICK_ATTACK)return PAIR_REFUSED;
   AttackTarget target;
-  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,&target))return 1;
-  plan_build(unit_a,unit_b,&target,native_cell.admission.click.ranged,(uint32_t)input_end);
-  return 0;
+  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,&target))return PAIR_REFUSED;
+  plan_build(unit_a,unit_b,&target,native_cell.admission.click.ranged);
+  return PAIR_ADMITTED;
 }
 
-// Load one slot's descriptors into the solver's state.
-static void plan_load(int slot){
-  const PlanPhase *p=&native_plan.phase[slot];
-  frontier_attack=p->attack;
-  frontier_touch=p->touch;
-  frontier_area=p->area;
-  frontier_immolation_active=p->area_active;
-  int side=ATTACK_SLOTS[slot].source;
-  heal_max_figures[side]=p->heal.max_figures;
-  heal_base_hits[side]=p->heal.base_hits;
-  heal_eff_res[side]=p->heal.eff_res;
-  heal_active[side]=p->heal.active;
-}
-
-// The plan's numeric fields are the only combat input here. The existing
-// frontier transitions retain the exact state and correlation semantics.
-static int32_t plan_solve(double deadline){
+// The terminal means of the plan into `mean`. The plan's numeric fields are the only combat input
+// here; the frontier steps retain the exact state and correlation semantics.
+static SolveStatus plan_solve(double deadline,double mean[2]){
   const NativePlan *plan=&native_plan;
-  for(int side=0;side<2;side++)for(int i=0;i<10;i++)
-    frontier_seed_cell[side][i]=plan->seed[side][i];
-  frontier_reset();
-  if(plan->input_end>frontier_heap_cursor)
-    frontier_heap_cursor=(plan->input_end+7u)&~7u;
-  frontier_work_reset();frontier_set_deadline(deadline);
-  if(frontier_deadline_hit())return 5;
-  int cap_a=native_cell.cap[0],cap_b=native_cell.cap[1];
-  if(plan->black_sleep[0]){
-    frontier_terminal_mean[0]=frontier_terminal_mean[1]=0;
-    return 0;
-  }
-  frontier_fear_active=plan->fear_active&&plan->fear>0;
-  frontier_fear_probability=plan->fear;
+  SolveStatus status=frontier_start(plan->seed,deadline);
+  if(status)return status;
+  if(frontier_deadline_hit())return SOLVE_DEADLINE;
+  const int32_t *cap=native_cell.cap;
+  if(plan->black_sleep[0])return SOLVE_OK;
+  const FrontierFear fear={.active=plan->fear_active&&plan->fear>0,.probability=plan->fear};
   if(plan->ranged){
-    plan_load(SLOT_A_RANGED);
-    int status=heal_active[0]?frontier_step_life(0,1):frontier_step_touch(0,1);
-    return status?status:frontier_direct_means(cap_a,cap_b);
+    status=frontier_run(&(FrontierStep){.kind=STEP_ATTACK,.source=0,.target=1,
+      .phase=&plan->phase[SLOT_A_RANGED]});
+    return status?status:frontier_run(&(FrontierStep){.kind=STEP_DIRECT_MEANS,
+      .cap={cap[0],cap[1]},.mean=mean});
   }
-  int status=0;
-  if(plan->thrown){
-    plan_load(SLOT_A_SHARED);
-    status=heal_active[0]?frontier_step_life(0,1):frontier_step_touch(0,1);
-    if(status)return status;
-  }
-  for(int side=0;side<2;side++)if(plan->gaze[side]){
-    int slot=side?SLOT_B_SHARED:SLOT_A_SHARED;
-    plan_load(slot);
-    const FrontierKill *kill=&plan->phase[slot].kill;
-    frontier_kill_fail=kill->kill_fail;frontier_kill_hp=kill->kill_hp;
-    frontier_kill_kind=kill->kill_kind;
-    frontier_death_fail=kill->death_fail;frontier_doom_strength=kill->doom_strength;
-    status=frontier_step_gaze(side,1-side);
-    if(status)return status;
-  }
-  if(plan->wall_of_fire){
-    frontier_area=plan->wall;
-    status=frontier_step_area(0,1);
-    if(status)return status;
-  }
+  if(plan->thrown&&(status=frontier_run(&(FrontierStep){.kind=STEP_ATTACK,.source=0,.target=1,
+      .phase=&plan->phase[SLOT_A_SHARED]})))return status;
+  for(int side=0;side<2;side++)if(plan->gaze[side]&&(status=frontier_run(&(FrontierStep){
+      .kind=STEP_GAZE,.source=side,.target=1-side,
+      .phase=&plan->phase[side?SLOT_B_SHARED:SLOT_A_SHARED]})))return status;
+  // Wall of Fire burns the attacker, applied at once.
+  if(plan->wall_of_fire&&(status=frontier_run(&(FrontierStep){.kind=STEP_AREA,.target=0,
+      .immediate=1,.area=&plan->wall})))return status;
   if(plan->first_strike){
-    plan_load(SLOT_A_MELEE);frontier_attack.haste=0;
-    status=heal_active[0]?frontier_step_first_life():frontier_step_first();
-    if(status)return status;
+    FrontierPhase first=plan->phase[SLOT_A_MELEE];
+    first.attack.haste=0;
+    if((status=frontier_run(&(FrontierStep){.kind=STEP_FIRST_STRIKE,.phase=&first,
+        .fear=&fear})))return status;
   }
-  for(int side=0;side<2;side++){
-    plan_load(side?SLOT_B_MELEE:SLOT_A_MELEE);
-    frontier_terminal_attack[side]=frontier_attack;
-    frontier_terminal_touch[side]=frontier_touch;
-    frontier_terminal_area[side]=frontier_area;
-    frontier_terminal_area_active[side]=frontier_immolation_active;
-  }
-  if(plan->black_sleep[1])frontier_terminal_attack[1].strength=0;
-  int mode=plan->first_strike?(plan->haste[0]?2:1):0;
-  return heal_active[0]||heal_active[1]
-    ?frontier_terminal_heal_means(cap_a,cap_b,mode)
-    :frontier_terminal_means(cap_a,cap_b,mode);
+  FrontierPhase strike[2]={plan->phase[SLOT_A_MELEE],plan->phase[SLOT_B_MELEE]};
+  // A Black-Sleeping defender's counterattack has no strength; its Immolation is not gated.
+  if(plan->black_sleep[1])strike[1].attack.strength=0;
+  int healing=strike[0].heal.active||strike[1].heal.active;
+  return frontier_run(&(FrontierStep){
+    .kind=healing?STEP_HEALING_EXCHANGE_MEANS:STEP_EXCHANGE_MEANS,
+    .fear=&fear,.strike={&strike[0],&strike[1]},.cap={cap[0],cap[1]},
+    .mode=plan->first_strike?(plan->haste[0]?2:1):0,.mean=mean});
 }
-// Solves the last admitted plan; on status 0 the cell result holds the two means.
+// Solves the last admitted plan; on SOLVE_OK the cell result holds the two means.
 __attribute__((export_name("native_plan_solve")))
 int32_t native_plan_solve(double deadline){
-  int32_t status=plan_solve(deadline);
-  if(status==0){
-    native_cell.mean[0]=frontier_terminal_mean[0];
-    native_cell.mean[1]=frontier_terminal_mean[1];
+  double mean[2]={0,0};
+  SolveStatus status=plan_solve(deadline,mean);
+  if(status==SOLVE_OK){
+    native_cell.mean[0]=mean[0];
+    native_cell.mean[1]=mean[1];
   }
   return status;
 }

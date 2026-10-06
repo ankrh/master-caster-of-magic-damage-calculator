@@ -65,15 +65,16 @@ self.onmessage = function(e) {
         row.supported ? [] : row.unsupported))];
       return null;
     }
+    const { pair: PAIR, solve: SOLVE } = DOS_NATIVE_STATUS;
     const status = matrixWasm.native_plan_pair(
       nativeTransport.unitPointers.a[attackerIndex],
       nativeTransport.unitPointers.b[defenderIndex],
-      nativeTransport.contextPointer, nativeTransport.inputEnd);
-    if (status !== 0 && status !== 1)
+      nativeTransport.contextPointer);
+    if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED)
       throw new Error('Native plan rejected valid prepared rows: status '+status);
-    const admission = status === 1 || !!nativeCell.ranged() !== isRanged
+    const admission = status === PAIR.REFUSED || !!nativeCell.ranged() !== isRanged
       ? nativeCell.admission() : null;
-    if (status === 1) {
+    if (status === PAIR.REFUSED) {
       const refusal = dosNativeRefusalView(admission, attacker, defender);
       if (!refusal) throw new Error('Native refusal lacks an explanation');
       refused[index] = true;
@@ -93,17 +94,17 @@ self.onmessage = function(e) {
     const deadline = opts.exactTimeoutMs === undefined ? -1
       : performance.now() + opts.exactTimeoutMs;
     const solveStatus = matrixWasm.native_plan_solve(deadline);
-    if (solveStatus === 0) {
+    if (solveStatus === SOLVE.OK) {
       const [meanA, meanB] = nativeCell.means();
       return ratio(meanA, meanB, aRemHP, bRemHP);
     }
-    if (solveStatus !== 1 && solveStatus !== 5)
+    if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE)
       throw new Error('Unexpected native solve status '+solveStatus);
     // An aborted exact cell needs the ordinary pair view for the sampler.
     const pair = portResolvePrepared({a:attacker,b:defender},{matrixMeans:true});
     if (!pair.supported) throw new Error('Native plan admitted an unsupported pair');
     return sampledRatio(index, pair,
-      solveStatus === 1 ? 'used its memory budget' : 'reached its time limit');
+      solveStatus === SOLVE.CAPACITY ? 'used its memory budget' : 'reached its time limit');
   };
   const resolvedRatio = (index, attacker, defender) => {
     const pair = portResolvePrepared({ a: attacker, b: defender }, { matrixMeans: true });
