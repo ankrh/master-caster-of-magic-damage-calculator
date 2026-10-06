@@ -17,7 +17,8 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.1 | **F659** | Establish from the reconstruction which record fields Life Steal's heal rebuild can change. Category: binary reconstruction. |
-| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F659. Category: faithfulness. |
+| 11.1.1 | **F660** | Native `Battle_Unit_Is_Flying` grounds a flyer on Web and Black Sleep, as the engine does. Category: faithfulness. |
+| 11.2 | **F649** | Single-source the routines preparation shares with the click. Needs F659 and F660. Category: faithfulness. |
 | 11.3 | **F650** | C value-trace recorder; citation audits read `native/`. Needs F649. Category: other. |
 | 11.4 | **F651** | One plan run with two sinks; native card totals and per-phase distributions. Needs F650. Category: other. |
 | 11.5 | **F652** | Native card riders, Fear, Life Steal and phase descriptors. Needs F651. Category: other. |
@@ -208,9 +209,18 @@ changes can reach a field the rebuild writes, and record the finding as evidence
 reconstruction go through Method B. If the rebuild provably moves no other field, F649 keeps only
 the direct stores and deletes the rebuild path and its healing-source state.
 
+#### F660 — Native flying test
+
+Approved 2026-10-06 by the user in conversation. *Category: faithfulness.* Found in F648:
+`Battle_Unit_Is_Flying` in `native/click_admission.c` clears flying on `BUE_UNKNOWN_0400 |
+BUE_BLACK_SLEEP`, where the engine and the JavaScript port test `BUE_WEB` and Black Sleep
+(`Reference docs/DOS reconstructed/combat.c`:9990, 131:0x76434). Confirm against the
+reconstruction, fix it, and add a matrix workload or fixture that sets Web so the parity check
+sees the test.
+
 #### F649 — Shared routines single-sourced
 
-*Category: faithfulness. Needs F659.* Each routine preparation shares with the click has one
+*Category: faithfulness. Needs F659 and F660.* Each routine preparation shares with the click has one
 implementation, in C. Done: preset-checks unchanged, write-log checks pass with their sites,
 matrix digest identical, matrix parity sweep clean.
 
