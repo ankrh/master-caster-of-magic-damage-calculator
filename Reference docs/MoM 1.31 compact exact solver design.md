@@ -145,9 +145,7 @@ unsupported. Both terminals matched current exact means on all 8,428 eligible
 cells within 1.1e-14. Single-page, single-thread sums over those eligible cells:
 reference 1.99 s, plan compilation 0.56 s, JS terminal 0.015 s, WASM terminal
 0.014 s; WASM instantiation took 15 ms and its linear memory was 1.06 MiB.
-This is a kernel comparison, not a new six-worker full-matrix latency measurement;
-the comparable production baseline is in `Sampler coverage.md` and
-`Matrix performance baseline.json`. First eligible call after page load took about
+This is a kernel comparison, not a six-worker full-matrix latency measurement. First eligible call after page load took about
 0.2 ms to compile, 0.1 ms in JS and 0.3 ms in WASM at Chrome's 0.1 ms clock
 resolution; immediate repeat took about 0.1 ms to compile and less than one clock
 tick in either terminal. Node heap sampling over 1,000 repeated single-figure
