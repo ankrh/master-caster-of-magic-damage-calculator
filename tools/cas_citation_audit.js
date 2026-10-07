@@ -468,8 +468,7 @@ function run(argv) {
     for (const c of staleContinuations) {
       console.log(`  ${c.source}:${c.srcLine}  ${c.file} ${c.ref}`);
     }
-    console.log('  Write a new citation as a label or text anchor (see the grammar). If an F227');
-    console.log("  subtask lowered a script's population, lower its DEPRECATED_BUDGET row to match.");
+    console.log('  Write a new citation as a label or text anchor (see the grammar).');
   }
   if (!bad) {
     console.log(`\nPASS — every in-scope citation resolves; ${dep} deprecated line citations remain,`);
