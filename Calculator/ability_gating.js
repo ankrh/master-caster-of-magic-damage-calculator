@@ -34,20 +34,42 @@ function abilityUiDefs() {
   return abilityUiDefsMemo;
 }
 
-// Selected-version wording is authored explicitly. The original `tooltip` prose
-// stays with its definition as source material for the deferred ports (F270).
+// A version's description of a control is its control table's (`control_tables.js`); a control
+// the table does not offer has none. A version with no table describes every control as
+// unported. The defs' own `tooltip` prose stays with them as source material for the deferred
+// ports (F270).
 const UNPORTED_CONTROL_TOOLTIP = 'Combat calculation is not implemented for this version.\n'
   + 'This control cannot produce a calculated result yet.';
 function controlTooltip(def, version) {
   if (!def) return '';
-  if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
-  if (def.tooltip131 != null) return def.tooltip131;
-  if (def.tooltipAbility) {
-    const granted = abilityDefByKey(def.tooltipAbility);
-    return 'Grants ' + granted.label + '.\n' + controlTooltip(granted, version);
-  }
-  if (abilityVersionGated(def, version)) return '';
-  throw new Error(`Control '${def.key}' has no tooltip for ${version}.`);
+  const table = controlTable(version);
+  if (!table) return UNPORTED_CONTROL_TOOLTIP;
+  const row = table.panel.get(controlDefUiKey(def));
+  return row ? row.tooltip : '';
+}
+
+// A globals-frame control's description, as `controlTooltip` states a card control's.
+function globalControlTooltip(key, version) {
+  const table = controlTable(version);
+  if (!table) return UNPORTED_CONTROL_TOOLTIP;
+  if (!globalEnchantmentAllowedForVersion(key, version)) return '';
+  return table.globals.get(key).tooltip;
+}
+
+// A DOS special block flag's description, as `controlTooltip` states a panel control's.
+function dosSpecialFlagTooltip(key, version) {
+  const table = controlTable(version);
+  if (!table) return UNPORTED_CONTROL_TOOLTIP;
+  const row = table.specialFlags.get(key);
+  if (!row) throw new Error(`dosSpecialFlagTooltip: ${version} offers no special block flag '${key}'.`);
+  return row.tooltip;
+}
+
+// The control key of an `abilityUiDefs` entry. A def without its `uiKey` is a raw definition,
+// whose control key the shared-key rule (`abilityUiDefs`) has not decided yet.
+function controlDefUiKey(def) {
+  if (!def.uiKey) throw new Error(`Control def '${def.key}' carries no uiKey; read it through abilityUiDefs.`);
+  return def.uiKey;
 }
 
 // True if an ability/enchantment whose def carries `subgroup` is available in the
@@ -76,14 +98,18 @@ function subgroupAllowedForVersion(subgroup, version) {
     + `Add it here with the versions it names, or use 'All versions'.`);
 }
 
-// The single home for "does this def exist in this version". Both enchantments and ability tags
-// are gated by their subgroup. A leading `_` only suppresses the rendered heading and is stripped
-// before the version test, so `_MoM only` restricts exactly as `MoM only` does. A def with no
-// subgroup, or one that is nothing but the marker (`_`), resolves to "allowed everywhere".
+// The single home for "does this def exist in this version". A version with a control table
+// (`control_tables.js`) offers exactly the ability and enchantment controls its table has a panel
+// row for. In a version without one, both enchantments and ability tags are gated by their
+// subgroup. A leading `_` only suppresses the rendered heading and is stripped before the version
+// test, so `_MoM only` restricts exactly as `MoM only` does. A def with no subgroup, or one that
+// is nothing but the marker (`_`), resolves to "allowed everywhere".
 // `updateTypeVisibility` applies this, `applyVersionGating` clears by it, the matrix reader
 // (`ui_matrix_properties.js`) gates its three sites on it, and tests/version-gating.spec.js
 // asserts against it — re-deriving the rule in any of those places would let them drift.
 function abilityVersionGated(abil, version) {
+  const table = controlTable(version);
+  if (table) return !table.panel.has(controlDefUiKey(abil));
   const subgroupOk = subgroupAllowedForVersion(abil.subgroup, version);
   const overrideOk = (abil.alsoVersions || []).some(v => version.startsWith(v));
   const exceptOk = !(abil.exceptVersions || []).some(v => version.startsWith(v));
@@ -113,7 +139,16 @@ const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurric
 const GLOBAL_VALUE_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0', realmWard: 'none',
   spellWard: 'none', chaosSurge: '0' });
 
+// A version with a control table (`control_tables.js`) offers exactly the globals it has a row
+// for; the rules below are the other versions'.
 function globalEnchantmentAllowedForVersion(elementId, version) {
+  const table = controlTable(version);
+  if (table) {
+    if (elementId === 'version' || !REQUIRED_GLOBAL_FIELDS.includes(elementId)) {
+      throw new Error(`globalEnchantmentAllowedForVersion: control '${elementId}' is no global.`);
+    }
+    return table.globals.has(elementId);
+  }
   const isMoM = isMoMVersion(version);
   const isWarlord = isWarlordVersion(version);
   switch (elementId) {
@@ -124,14 +159,12 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
     case 'poxHost':   return isWarlord;
     case 'realmWard': return isCoM1Version(version);
     case 'spellWard': return isModernVersion(version);
-    case 'heavenlyLight': return isMoM131Version(version) || isCoM1Version(version)
-      || isModernVersion(version);
-    case 'cloudOfShadow': return isMoM131Version(version);
+    case 'heavenlyLight': return isCoM1Version(version) || isModernVersion(version);
+    case 'cloudOfShadow': return false;
     case 'darkness':        return true;
-    // MoM 1.31 reads player 0's Chaos Surge alone (131:0x8F11C), so it states whether player 0
-    // holds it; the other versions count the wizards holding it.
-    case 'chaosSurge':      return !isMoM131Version(version);
-    case 'chaosSurgeHeld':  return isMoM131Version(version);
+    // These versions count the wizards holding Chaos Surge.
+    case 'chaosSurge':      return true;
+    case 'chaosSurgeHeld':  return false;
     case 'wallOfFire':      return true;
     case 'warpReality':     return true;
     case 'rangedCheck':     return true;

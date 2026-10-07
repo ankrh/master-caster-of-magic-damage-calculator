@@ -41,8 +41,8 @@ const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
 const commentSources = [
   'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/port_trace.js',
   'Calculator/dos_unitcalc.js', 'Calculator/dos_combat.js', 'Calculator/dos_overland.js',
-  'Calculator/dos_attack.js', 'Calculator/dos_translate.js', 'Calculator/dos_run.js',
-  'Calculator/dos_heroes.js',
+  'Calculator/dos_attack.js', 'Calculator/control_tables.js', 'Calculator/dos_translate.js',
+  'Calculator/dos_run.js', 'Calculator/dos_heroes.js',
 ].concat(nativeSources);
 const excludedJavaScript = new Map([
   ['Calculator/data.js', 'declarative UI/version metadata'],
@@ -69,6 +69,7 @@ const excludedJavaScript = new Map([
   ['Calculator/dos_combat.js', 'engine port: combat.c routines, cited at their write sites'],
   ['Calculator/dos_overland.js', 'engine port: overland.c routines, cited at their write sites'],
   ['Calculator/dos_attack.js', 'engine port: the combat.c routines preparation shares with the click'],
+  ['Calculator/control_tables.js', 'the controls each version offers: descriptions, kinds and request order'],
   ['Calculator/dos_translate.js', 'engine port: card state into engine state, the support table'],
   ['Calculator/dos_run.js', 'engine port: unit preparation, its stat chains, and the click messages'],
   ['Calculator/dos_heroes.js', 'native hero starting-state data and stated outcome translation'],

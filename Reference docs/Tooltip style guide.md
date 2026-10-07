@@ -1,14 +1,15 @@
 # Tooltip style guide
 
-Control tooltips describe the selected version's modeled behavior. Ability and enchantment
-strings live with their definitions in `Calculator/abilities.js` and `Calculator/enchantments.js`;
-`controlTooltip` selects explicitly authored version content and shares granted-ability wording.
-Global and card-condition descriptions are shared with matrix rows in `ui_abilities.js`.
+Control tooltips describe the selected version's modeled behavior. A version's ability,
+enchantment, DOS special-flag and globals-frame descriptions are its control table's
+(`Calculator/control_tables.js`), where a spell granting an ability shares that ability's
+wording. Card-condition descriptions are shared with matrix rows in `ui_abilities.js`.
 Do not select sentences by filtering version names from prose.
 
 MoM 1.31 has authored descriptions. Other versions show that combat calculation is not yet
-implemented. The older all-version strings remain source material for their future ports and
-F270's verification; they are not a second active presentation catalog.
+implemented. The older all-version strings in `Calculator/abilities.js` and
+`Calculator/enchantments.js` remain source material for their future ports and F270's
+verification; they are not a second active presentation catalog.
 
 Tooltips render `\n` as line breaks. Keep each line at most 75 characters. Include only relevant
 lines, in this order:

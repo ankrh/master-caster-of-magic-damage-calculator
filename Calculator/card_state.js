@@ -842,11 +842,13 @@ function mom131RosterRowStatement(unit, version) {
   for (const def of abilityUiDefs()) {
     if (def.source !== 'ability') continue;
     const uiKey = cardStateAbilityUiKey(def);
-    const bit = table.innate[uiKey] || table.specialFlags[uiKey];
+    const bit = table.innate[uiKey];
     const marked = bit ? !!(row[bit[0]] & bit[1])
       : uiKey === 'caster' && !!(row.Attribs_1 & table.caster.bits);
     abilities[uiKey] = marked ? rosterMarkedAbilityValue(def) : versionGatedClearedValue(def);
-    if (uiKey in table.specialFlags) dosSpecial.flags[uiKey] = marked;
+  }
+  for (const [key, [field, bit]] of Object.entries(table.specialFlags)) {
+    dosSpecial.flags[key] = !!(row[field] & bit);
   }
   const byte = row.Spec_Att_Attrib;
   const positiveOnly = table.specialFlagsPositiveOnly.filter(key => dosSpecial.flags[key]);

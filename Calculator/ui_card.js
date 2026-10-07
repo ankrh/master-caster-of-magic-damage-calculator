@@ -465,10 +465,13 @@ function buildModernSpecialCard(prefix) {
 // --- DOS shared special-value block ---
 // The record model this block renders — which effects consume the shared `Spec_Att_Attrib`
 // byte, with what sign, and how `ranged_type` selects the gazes — lives in `dos_translate.js`
-// with its citations. This file builds the controls and marshals their state into it.
+// and the version's control table (`control_tables.js`) with its citations. This file builds the
+// controls and marshals their state into it.
 
 // Mirror of updateModernSpecialDuplicates: in the DOS versions these values are on the card,
-// so their ability rows would be a second control for the same state.
+// so their ability rows would be a second control for the same state. A version with a control
+// table does not offer those rows (`abilityVersionGated`), so this hides them only in the DOS
+// versions without one.
 function updateDosSpecialDuplicates(dos) {
   const keys = new Set(DOS_SPECIAL_CONSUMERS.map(([key]) => key));
   // The gazes have no control at all in the DOS versions: the slot's type selects them and
@@ -521,11 +524,10 @@ function buildDosSpecialCard(prefix) {
 }
 
 function buildDosFlagCell(prefix, key, label) {
-  const def = abilityDefByKey(key);
   const cell = document.createElement('span');
   cell.className = 'dos-special-label';
-  if (def && def.tooltip) cell.dataset.tooltip = controlTooltip(def, document.getElementById('gameVersion').value);
-  cell.dataset.tooltipAbilityKey = key;
+  cell.dataset.tooltip = dosSpecialFlagTooltip(key, document.getElementById('gameVersion').value);
+  cell.dataset.tooltipDosFlag = key;
   const chk = document.createElement('input');
   chk.type = 'checkbox';
   chk.id = prefix + 'DosFlag_' + key;

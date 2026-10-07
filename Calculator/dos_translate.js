@@ -4,8 +4,10 @@
 // records. Matchup geometry and participation are queried separately in dos_run.js.
 //
 // **The support table.** Each version has one, below, and it declares every control and value
-// the port executes. An input outside it makes the translation return `unsupported` with the
-// list of what fell outside, rather than throw: the port does not execute it yet. A value that
+// the port executes: its control sections are views of the version's control table
+// (`dosControlSections`; `control_tables.js`), and the rest states the values of the card's and
+// the globals' other fields. An input outside it makes the translation return `unsupported` with
+// the list of what fell outside, rather than throw: the port does not execute it yet. A value that
 // is not a value its control offers still halts. A version with no table is unsupported whole.
 //
 // Translation conventions — statements the card cannot make and the engine needs, each a choice
@@ -125,6 +127,47 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,
   Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20, Undead: 21 });
 
+// The support table's control sections, each a view of the version's control table by control
+// key: the innate row bits, the DOS special block's flags and those stated only for a positive
+// byte, the mutation bits, the Caster bits, the owning wizard's globals and retorts, the received
+// bonuses, and the requests and global requests the port executes.
+function dosControlSections(version) {
+  const rows = CONTROL_TABLES[version];
+  const of = kind => rows.filter(row => row.kind === kind);
+  const byKey = (kind, value) =>
+    Object.freeze(Object.fromEntries(of(kind).map(row => [row.key, value(row)])));
+  const casters = of('caster');
+  if (casters.length !== 1) {
+    throw new Error(`dosControlSections: ${version} states ${casters.length} Caster rows.`);
+  }
+  return {
+    innate: byKey('innate', row => Object.freeze([...row.bit])),
+    specialFlags: byKey('specialFlag', row => Object.freeze([...row.bit])),
+    specialFlagsPositiveOnly: Object.freeze(of('specialFlag').filter(row => row.positiveOnly)
+      .map(row => row.key)),
+    mutations: byKey('mutation', row => row.bits),
+    caster: Object.freeze({ bits: casters[0].bits, custom: casters[0].custom }),
+    wizardGlobals: byKey('wizardGlobal', row => row.index),
+    wizardRetorts: byKey('retort', row => row.byte),
+    receivedBonuses: byKey('receivedBonus', row => row.field),
+    requests: byKey('request', row => Object.freeze({ ...row.request })),
+    globalRequests: byKey('globalRequest', row => Object.freeze({ ...row.request })),
+  };
+}
+
+// `DOS_REQUEST_ORDER`'s entry for a version, below.
+function dosRequestOrder(version) {
+  const calcKeys = new Map(abilityUiDefs().map(def => [def.uiKey, def.calcKey]));
+  const order = Object.fromEntries(REQUEST_GROUPS.map(group => [group, []]));
+  for (const row of controlRequestRows(version)) {
+    const key = row.kind === 'request' ? calcKeys.get(row.key) : row.key;
+    if (!key) throw new Error(`dosRequestOrder: ${version} request '${row.key}' names no control.`);
+    order[row.group].push(key);
+  }
+  return Object.freeze(Object.fromEntries(Object.entries(order)
+    .map(([group, keys]) => [group, Object.freeze(keys)])));
+}
+
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
     build: 'mom131',
@@ -164,178 +207,15 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       realmWard: ['none', 'not a 1.31 city enchantment'],
       spellWard: ['none', 'not a 1.31 city enchantment'],
     }),
-    // Innate ability controls, each the `unit_types` row bit it states
-    // (`unitcalc.c`:68-94, `combat.c`:93-133). A custom card's row carries the marked ones; a
-    // roster card's controls must agree with its row.
-    innate: Object.freeze({
-      fireImmunity: ['Attribs_1', USA_IMMUNITY_FIRE],
-      stoningImmunity: ['Attribs_1', USA_IMMUNITY_STONING],
-      missileImmunity: ['Attribs_1', USA_IMMUNITY_MISSILES],
-      illusionImmunity: ['Attribs_1', USA_IMMUNITY_ILLUSION],
-      coldImmunity: ['Attribs_1', USA_IMMUNITY_COLD],
-      magicImmunity: ['Attribs_1', USA_IMMUNITY_MAGIC],
-      deathImmunity: ['Attribs_1', USA_IMMUNITY_DEATH],
-      poisonImmunity: ['Attribs_1', USA_IMMUNITY_POISON],
-      weaponImmunity: ['Attribs_1', USA_IMMUNITY_WEAPON],
-      lucky: ['Attribs_1', USA_LUCKY],
-      fear: ['Attribs_2', USA2_CAUSE_FEAR],
-      immolation: ['Attribs_2', USA2_IMMOLATION],
-      largeShield: ['Abilities', UA_LARGE_SHIELD],
-      invisibility: ['Abilities', UA_INVISIBILITY],
-      createUndead: ['Abilities', UA_CREATE_UNDEAD],
-      longRange: ['Abilities', UA_LONG_RANGE],
-      nonCorporeal: ['Abilities', UA_NONCORPOREAL],
-      negateFirstStrike: ['Abilities', UA_NEGATE_FIRST_STRIKE],
-      armorPiercing: ['attack_attributes', ATT_ARMOR_PIERCING],
-      firstStrike: ['attack_attributes', ATT_FIRST_STRIKE],
-      illusion: ['attack_attributes', ATT_ILLUSIONARY],
-      dispelEvil: ['attack_attributes', ATT_DISPEL_EVIL],
-      // Destruction uses a literal zero modifier, independent of the shared value.
-      destruction: ['attack_attributes', ATT_DESTRUCTION],
-    }),
-    // The DOS special block's consumers: each flag's bit beside the shared `Spec_Att_Attrib`
-// byte the block's magnitude states (`combat.c`, `BU_ProcessAttack` and
-// `Calc_Battlefield_Bonuses`; `unitcalc.c`, `Load_Battle_Unit`, for Poison).
-    specialFlags: Object.freeze({
-      stoningTouch: ['attack_attributes', ATT_STONING_TOUCH],
-      deathTouch: ['attack_attributes', ATT_DEATH_TOUCH],
-      lifeSteal: ['attack_attributes', ATT_LIFE_STEAL],
-      poison: ['attack_attributes', ATT_POISON],
-      holyBonus: ['Attribs_2', BU_ATTRIBS2_HOLY_BONUS],
-      resistanceToAll: ['Attribs_2', BU_ATTRIBS2_RESIST_ALL],
-    }),
-    // The consumers whose bit is stated only when the signed byte is positive, where the game
-    // sets it. The bits reach a battle record only through Load_Battle_Unit's copy of the unit
-    // type row (`unitcalc.c`, 131:0x8EAC1..0x8EAEA): `scan_mom_binary.py census` finds no other
-    // store to them, nor to the row's fields, and every shipped row carrying one states a byte of
-    // 1 to 15 (`unit_types_mom131.js`). At a byte of 0 the bits are inert (131:0x9A370..0x9A385,
-    // 0x9A9E7, 0x9AA3B); below 0, Poison's would also clear the byte (131:0x8EC27..0x8EC4A).
-    // Stoning Touch, Death Touch and Life Steal roll at -abs of the byte whatever it is
-    // (CB:4958-4984), and the Necromancer row carries Life Steal at 0.
-    specialFlagsPositiveOnly: Object.freeze(['poison', 'holyBonus', 'resistanceToAll']),
-    // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763).
-    mutations: Object.freeze({ undead: UM_UNDEAD }),
-// The Caster control: a roster card marking it names a row carrying either bit
-// (`unitcalc.c`, `USA_CASTER_20` / `USA_CASTER_40`),
-    // and a custom card's row carries `custom` (conventions above).
-    caster: Object.freeze({ bits: USA_CASTER_20 | USA_CASTER_40, custom: USA_CASTER_20 }),
-    // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
-    // Holy Arms (UC:2607), Charm of Life (UC:1622), Crusade (`Calc_Unit_Level`, 131:0x977DC;
-    // `BU_Recompute_Hit_Points`, 131:0x8E8C3). Eternal Night, whose one stat read sets the
-    // Darkness slots (CB:3692-3712, 131:0x9A8E1), is not offered: the Darkness global states that
-    // end state however it was reached, so `Globals[OE_ETERNAL_NIGHT]` is stated 0.
-    wizardGlobals: Object.freeze({ holyArms: OE_HOLY_ARMS, charmOfLife: OE_CHARM_OF_LIFE,
-      crusade: OE_CRUSADE }),
-    // The owning wizard's retorts, each the `players[owner]` byte it states (conventions above).
-    wizardRetorts: Object.freeze({ warlordRetort: 'warlord' }),
-    // Card controls the port does not execute, with the reason.
-    unsupportedControls: Object.freeze({
-      // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
-      doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
-      charmed: 'Charmed is a fixed or stated random hero talent; an arbitrary unit toggle states no native hero record',
-      supernatural: 'Supernatural is offered by CoM 1 and the modern versions, not MoM 1.31',
-    }),
-    receivedBonuses: Object.freeze({
-      enchantment_holyBonus: 'holy_bonus',
-      enchantment_resistanceToAll: 'resistance_to_all',
-    }),
-    // Marked requests the port executes, by card control: the SPELLDAT record cast (dos_records.js)
-    // and whether the spell addresses its caster's own side (a beneficial spell) or the enemy's
-    // (a curse; CLAUDE.md, *Rulings*: the target screen). Whether a request is an overland or a
-    // combat cast is its record's (`dosRequestIsOverland`, `dos_run.js`).
-    // A Warp Creature or Chaos Channels outcome also states the `Random(3)` face its writer draws,
-    // assumed drawn (CLAUDE.md, *Rulings*: a spell whose effect is drawn at random;
-    // `Warp_Creature_Writer`, `Apply_Chaos_Channels`).
-    requests: Object.freeze({
-      haste: Object.freeze({ spell: SPELL_HASTE_131, beneficial: true }),
-      mindStorm: Object.freeze({ spell: SPELL_MIND_STORM, beneficial: false }),
-      weakness: Object.freeze({ spell: SPELL_WEAKNESS, beneficial: false }),
-      blackSleep: Object.freeze({ spell: SPELL_BLACK_SLEEP, beneficial: false }),
-      vertigo: Object.freeze({ spell: SPELL_VERTIGO, beneficial: false }),
-      shatter: Object.freeze({ spell: SPELL_SHATTER, beneficial: false }),
-      // Webbed states Web cast and its web destroyed since (`dosStateDestroyedWeb`).
-      webbed: Object.freeze({ spell: SPELL_WEB, beneficial: false, destroyedWeb: true }),
-      warpAttack: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 }),
-      warpDefense: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 }),
-      warpResist: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 }),
-      // Combat enchantments: a side spell on the card is its side's (the tooltips of Prayer,
-      // High Prayer, Metal Fires and Blur), and Black Prayer's penalty is the enemy's cast.
-      prayer: Object.freeze({ spell: SPELL_PRAYER, beneficial: true }),
-      highPrayer: Object.freeze({ spell: SPELL_HIGH_PRAYER, beneficial: true }),
-      metalFires: Object.freeze({ spell: SPELL_METAL_FIRES, beneficial: true }),
-      blur: Object.freeze({ spell: SPELL_BLUR, beneficial: true }),
-      blackPrayer: Object.freeze({ spell: SPELL_BLACK_PRAYER, beneficial: false }),
-      // Unit enchantments, each on its caster's own unit.
-      resistElements: Object.freeze({ spell: SPELL_RESIST_ELEMENTS, beneficial: true }),
-      elementalArmor: Object.freeze({ spell: SPELL_ELEMENTAL_ARMOR, beneficial: true }),
-      trueSight: Object.freeze({ spell: SPELL_TRUE_SIGHT, beneficial: true }),
-      bless: Object.freeze({ spell: SPELL_BLESS, beneficial: true }),
-      invulnerability: Object.freeze({ spell: SPELL_INVULNERABILITY, beneficial: true }),
-      holyWeapon: Object.freeze({ spell: SPELL_HOLY_WEAPON, beneficial: true }),
-      lionheart: Object.freeze({ spell: SPELL_LIONHEART, beneficial: true }),
-      heroism: Object.freeze({ spell: SPELL_HEROISM, beneficial: true }),
-      holyArmor: Object.freeze({ spell: SPELL_HOLY_ARMOR, beneficial: true }),
-      enchantment_fear: Object.freeze({ spell: SPELL_CLOAK_OF_FEAR, beneficial: true }),
-      enchantment_immolation: Object.freeze({ spell: SPELL_IMMOLATION, beneficial: true }),
-      wraithForm: Object.freeze({ spell: SPELL_WRAITH_FORM, beneficial: true }),
-      flameBlade: Object.freeze({ spell: SPELL_FLAME_BLADE, beneficial: true }),
-      ironSkin: Object.freeze({ spell: SPELL_IRON_SKIN, beneficial: true }),
-      enchantment_invisibility: Object.freeze({ spell: SPELL_INVISIBILITY, beneficial: true }),
-      enchantment_magicImmunity: Object.freeze({ spell: SPELL_MAGIC_IMMUNITY, beneficial: true }),
-      guardianWind: Object.freeze({ spell: SPELL_GUARDIAN_WIND, beneficial: true }),
-      resistMagic: Object.freeze({ spell: SPELL_RESIST_MAGIC, beneficial: true }),
-      righteousness: Object.freeze({ spell: SPELL_RIGHTEOUSNESS, beneficial: true }),
-      blackChannels: Object.freeze({ spell: SPELL_BLACK_CHANNELS, beneficial: true }),
-      eldritchWeapon: Object.freeze({ spell: SPELL_ELDRITCH_WEAPON, beneficial: true }),
-      giantStrength: Object.freeze({ spell: SPELL_GIANT_STRENGTH, beneficial: true }),
-      stoneSkin: Object.freeze({ spell: SPELL_STONE_SKIN, beneficial: true }),
-      berserk: Object.freeze({ spell: SPELL_BERSERK, beneficial: true }),
-      // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor (UC:133-136).
-      ccFlight: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 }),
-      ccFireBreath: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 2 }),
-      ccDefense: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 }),
-    }),
-    // Marked globals the port executes as requests: the combat enchantments the globals frame
-    // states for the whole battlefield, each cast by player 0, the wizard of card a's side
-    // (CLAUDE.md, *Rulings*), through the store (`F402_Resolve_Combat_Enchantment`).
-    globalRequests: Object.freeze({
-      trueLight: Object.freeze({ spell: SPELL_TRUE_LIGHT, caster: 0 }),
-      darkness: Object.freeze({ spell: SPELL_DARKNESS, caster: 0 }),
-      warpReality: Object.freeze({ spell: SPELL_WARP_REALITY, caster: 0 }),
-    }),
+    // The control sections (`dosControlSections`).
+    ...dosControlSections('mom_1.31'),
   }),
 });
 
-// The request list: the marked effects a click attempts, in the groups and the order it attempts
-// them — immunities, then buffs, then debuffs. The calculator has no cast history, so the order
-// within each group is an assumed cast order, declared here once and treated as a ruling rather
-// than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the combat
-// loads and the combat requests after it, each in this order. Keys are the effects' calc keys.
-// A unit's preparation runs its own card's requests and the marked globals'; where both cards mark
-// one effect, the published outcomes list card a's first (`dosPreparedRequestOutcomes`).
-// The support table's `requests` and `globalRequests` are the ones the port executes.
-const DOS_REQUEST_ORDER = Object.freeze({
-  'mom_1.31': Object.freeze({
-    immunities: Object.freeze(['magicImmunity', 'guardianWind']),
-    buffs: Object.freeze(['flameBlade', 'eldritchWeapon', 'immolation', 'holyWeapon',
-      'trueSight', 'resistMagic', 'resistElements', 'elementalArmor', 'haste', 'bless', 'holyArmor',
-      'invulnerability', 'ironSkin', 'lionheart', 'heroism', 'invisibility', 'wraithForm', 'fear',
-      'stoneSkin', 'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight',
-      'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight',
-      'darkness']),
-    // The user's condition on the no-roll-can-land curse Ruling (2026-09-29): "approve B, but we
-    // need to make sure that all resistance-reducing curses land first". The debuffs that lower
-    // a unit's resistance come first: Black Prayer (-2, 131:0x90800) and Mind Storm (-5,
-    // 0x9096E), which roll no resistance check, then Warp Creature's Resistance outcome (0,
-    // 0x90AC9), which rolls one; then the curses whose admission rolls against resistance.
-    // True Light and Darkness, which lower a Death or a Life unit's resistance (0x905F5,
-    // 0x904AB), are buffs and come before every debuff. Webbed, which rolls no resistance check,
-    // comes first: the other debuffs are taken to be cast after its web was destroyed, so their
-    // stores, such as Black Sleep's movement (131:0x8237F), follow its stated state.
-    debuffs: Object.freeze(['webbed', 'blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep',
-      'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpReality']),
-  }),
-});
+// The request list by group, each the version's request rows in the control table's order
+// (`controlRequestRows`, `control_tables.js`): a card control by its calc key, a global by its
+// field. The list, its groups and why it is in that order are the control table's.
+const DOS_REQUEST_ORDER = Object.freeze({ 'mom_1.31': dosRequestOrder('mom_1.31') });
 
 // The card's shared-slot token for a `ranged_type`: for a conventional attack its class, and for
 // a magic attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c`
@@ -406,18 +286,14 @@ function dosFitsField(layout, name, value) {
   return field.sign === 's' ? value >= -span / 2 && value < span / 2 : value >= 0 && value < span;
 }
 
-// The card's ability controls that are not at their off value, as `{uiKey, key, label}`. The
-// DOS special block's consumers and the gazes are left out: the block and the shared slot state
-// them (`dosSpecial`, `rtbType`).
+// The card's ability controls that are not at their off value, as `{uiKey, key}`.
 function dosMarkedControls(state) {
-  const carried = new Set([...DOS_SPECIAL_CONSUMERS.map(([key]) => key), ...DOS_GAZE_KEYS]);
   const marked = [];
   for (const def of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(def);
     if (!(uiKey in state.abilities)) continue;
     if (state.abilities[uiKey] === versionGatedClearedValue(def)) continue;
-    if (def.source === 'ability' && carried.has(def.key) && def.key !== 'doomGaze') continue;
-    marked.push({ uiKey, key: def.calcKey || def.key, label: def.label || uiKey });
+    marked.push({ uiKey, key: def.calcKey || def.key });
   }
   return marked;
 }
@@ -554,11 +430,9 @@ function dosTranslateCard(state, table, version, side) {
     else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.wizardRetorts) wizardRetorts.push(table.wizardRetorts[control.uiKey]);
-    else if (control.uiKey in table.unsupportedControls) {
-      unsupported(`${control.label}: ${table.unsupportedControls[control.uiKey]}`);
-    } else {
+    else {
       throw new Error(`Preparation: side ${side} marks '${control.uiKey}', which the `
-        + `${version} support table does not name.`);
+        + `${version} control table does not offer.`);
     }
   }
   const stated = dosStatedRowBits(state, table, innateKeys);

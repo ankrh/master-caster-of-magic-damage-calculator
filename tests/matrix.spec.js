@@ -166,7 +166,10 @@ test('custom matrix card state keeps provided and received sources independently
           matrixPropertyState[prefix][0].enabled = false;
           const inactive = read();
           reports.push({ version, prefix, mode, provided, received, active, inactive,
-            unchanged: before === JSON.stringify(collectCardState(prefix)) });
+            unchanged: before === JSON.stringify(collectCardState(prefix)),
+            // A version that offers no Holy Bonus ability row carries the provided value in the
+            // special block alone, and the row reads cleared.
+            innateOffered: !abilityVersionGated(abilityDefByKey('holyBonus'), version) });
         }
       }
     }
@@ -175,7 +178,7 @@ test('custom matrix card state keeps provided and received sources independently
   expect(reports).toHaveLength(gameVersions().length * 8);
   for (const row of reports) {
     const label = `${row.version}/${row.prefix}/${row.mode}/${row.provided}/${row.received}`;
-    const common = { innate: row.provided,
+    const common = { innate: row.innateOffered ? row.provided : 0,
       dosSpecial: { magnitude: row.provided, holyBonus: true },
       weapon: false, damage: '2', ranged: row.mode === 'ranged',
       distance: row.mode === 'ranged' ? '7' : '1' };
