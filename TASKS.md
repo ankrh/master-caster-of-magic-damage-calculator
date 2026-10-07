@@ -16,6 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.395 | **F706** | The matrix greys the existing table with a centred progress bar while it calculates and renders once when done. Category: other. |
+| 11.396 | **F707** | `tools/matrix_deadline_study.js` reads what the profiler writes. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -143,9 +145,10 @@ The acceptance workload includes full unenchanted, Haste-on-both-sides and fixed
 mixed-enchantment matrices. The fixed inputs and matrix modes are in
 `tools/matrix_profile.js`.
 Elapsed time runs from Calculate until the complete matrix is usable, including
-preparation and rendering. Repeat without reusing completed matrix results, report
+preparation and rendering; usable means painted (user, 2026-10-07). Repeat without reusing completed matrix results, report
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
-from calculated cells. Missing intended combat coverage cannot count as completion.
+from calculated cells. Missing intended combat coverage cannot count as completion. The heroes with random talent
+picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
 ### F688 — Unit preparation in the native module
@@ -156,6 +159,23 @@ records and recorder, `dos_unitcalc.js`, `dos_combat.js`, `dos_overland.js`, `do
 the native module, so one language holds the whole port and the routine replay seam goes. A
 review (2026-10-07) sized it at 12–15 prompts; size and order it before starting.
 
+### F706 — One matrix render per calculation
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* F630 measured that the main thread rebuilding the whole matrix table on
+every progress update is the bottleneck: rendering once at completion brought fresh-page melee
+Haste from 2.79 s to 1.30 s painted. Progressive cell display is not needed (user, 2026-10-07).
+While a matrix calculates, any existing matrix is greyed with a progress bar overlaid on the middle
+of the matrix frame; the new matrix replaces it in a single render when it is ready (user,
+2026-10-07). Both digests stay identical.
+
+### F707 — The deadline study's inputs
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* F630's agent reports that `tools/matrix_deadline_study.js` reads
+`cellTimings[].cancelled` and `.resolveMs`, which `tools/matrix_profile.js` no longer writes, so it
+reports 0 cancelled cells and a `maxAttemptMs` of -Infinity; `Reference docs/Sampler coverage.md`
+cites its results. Make it read what the profiler writes, and correct the cited results if they
+came from the broken reading.
+
 ### F630 — Final correctness and performance acceptance
 
 *Category: other.* Validate the complete supported MoM 1.31 workload against
@@ -165,9 +185,10 @@ identities and reporting variation, startup and exact/sample coverage. If the ta
 missed, identify and address the measured remaining bottleneck; do not declare completion
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
-Also measure (user, 2026-10-07) the share of matrix time spent by `frontier_begin` clearing the
-whole row hash before every step, and by `dosPrepareUnit` deep-freezing each prepared unit in
-the preparing worker although the matrix only packs it.
+F630's first pass (2026-10-07): correctness suites pass; the target is missed only by fresh-page
+melee Haste and mixed (2.79 s and 2.74 s painted), from the matrix display (F706). The
+`frontier_begin` clear and the deep freeze each cost under 1% of elapsed time. The attack-instrument
+sweep (~55 min uncached) waits for the user's go-ahead (user, 2026-10-07: not now).
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
