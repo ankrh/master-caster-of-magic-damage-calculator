@@ -1,7 +1,7 @@
-// MoM 1.31 engine-record recorder, the translation's engine state, shared routines, click
-// admission, attack calls, plan, exact frontier solver with its matrix-means and card sinks, and
-// sampler: the native engine module, dos_engine.wasm, shipped as Calculator/dos_engine.wasm.js
-// and built by tools/build_native.js.
+// MoM 1.31 engine-record recorder, the translation's engine state, the unit calculation routines,
+// shared routines, click admission, attack calls, plan, exact frontier solver with its matrix-means
+// and card sinks, and sampler: the native engine module, dos_engine.wasm, shipped as
+// Calculator/dos_engine.wasm.js and built by tools/build_native.js.
 // A unity build: each layer is included once, in this order, into this one translation unit,
 // so its static state and helpers stay internal and later layers read earlier ones directly.
 #include <stdint.h>
@@ -9,6 +9,7 @@
 #include "arena.c"
 #include "recorder.c"
 #include "translate.c"
+#include "unitcalc.c"
 #include "shared_routines.c"
 #include "click_admission.c"
 #include "attack_calls.c"

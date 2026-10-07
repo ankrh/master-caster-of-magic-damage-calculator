@@ -13,9 +13,6 @@ enum { CELL_ATTACKER=0, CELL_DEFENDER=1 };
 static int max_int(int a,int b){return a>b?a:b;}
 static int min_int(int a,int b){return a<b?a:b;}
 
-// A ranged type's class (RAT_CLASS, Calculator/dos_records.js): C's signed division truncates
-// toward zero, as the engine's does.
-#define RAT_CLASS(ranged_type) ((ranged_type)/RAT_CLASS_DIVISOR)
 // Battle_Unit_Has_Ranged_Attack (combat.c:2788; 131:0x9BB1E..0x9BB34).
 static int Battle_Unit_Has_Ranged_Attack(int ranged_type){
   return ranged_type>RAT_RANGED_FLOOR&&ranged_type<RAT_THROWN;

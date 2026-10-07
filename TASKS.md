@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.43 | **F688.3** | `dos_unitcalc.js`'s routines in the module. Category: other. |
 | 11.44 | **F688.4** | The combat-start path in the module, with the shared routines on full records. Category: other. |
 | 11.45 | **F688.5** | The combat casts and the combat request runner in the module. Category: other. |
 | 11.46 | **F688.6** | The overland casts and the whole preparation in the module; the differential agrees over the corpus. Category: other. |
@@ -180,11 +179,6 @@ Design (main agent, 2026-10-07, for the user's review):
 - Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
   supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
   packed `NativeUnit`s must be identical.
-
-### F688.3 — Unit calculation routines in the module
-
-*Category: other.* `dos_unitcalc.js`'s routines in C, compared with their JavaScript ports on
-the translated states.
 
 ### F688.4 — Combat start in the module
 

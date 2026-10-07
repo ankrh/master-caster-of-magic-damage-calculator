@@ -1,8 +1,8 @@
 // The MoM 1.31 native engine module's interface and its loader. tools/build_native.js generates the
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
-// its statuses, the engine constants and flag words its C reads, the admission's codes, the
-// shared routines' record words and area, the pending damage words the solver carries after the
-// record words, the trace's vocabulary, the cell result, the card result, the click's call
+// its statuses, the engine constants, flag words and constant tables its C reads, the admission's
+// codes, the shared routines' record words and area, the pending damage words the solver carries
+// after the record words, the trace's vocabulary, the cell result, the card result, the click's call
 // structs, the engine records with their field descriptors, the preparation log and the halt, the
 // shipped unit_types and SPELLDAT tables, and the preparation input and engine state, all
 // collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
@@ -35,22 +35,29 @@ const DOS_NATIVE_STATUS = Object.freeze({
 // --- The engine constants ---
 //
 // The constants and flag words the module's C reads, each from its home in the engine port
-// (dos_records.js, dos_combat.js, engine.js). tools/build_native.js declares each to C as a macro
-// of the same name: DOS_NATIVE_FLAGS as unsigned hexadecimal, DOS_NATIVE_VALUES as signed
-// decimal. A name the port does not have (SPELL_FIREBALL_*) is a field of a record it states.
+// (dos_records.js, dos_unitcalc.js, dos_combat.js, engine.js). tools/build_native.js declares each
+// to C as a macro of the same name: DOS_NATIVE_FLAGS as unsigned hexadecimal, DOS_NATIVE_VALUES
+// as signed decimal. A name the port does not have (SPELL_FIREBALL_*) is a field of a record it states.
 const DOS_NATIVE_FLAGS = Object.freeze({
   UE_CLOAK_OF_FEAR, UE_RESIST_ELEMENTS, UE_ELEMENTAL_ARMOR, UE_INVISIBILITY, UE_WIND_WALKING,
   UE_FLIGHT, UE_RESIST_MAGIC, UE_TRUE_SIGHT, UE_BLESS, UE_RIGHTEOUSNESS, UE_INVULNERABILITY,
+  UE_IMMOLATION, UE_GUARDIAN_WIND, UE_BERSERK, UE_BLACK_CHANNELS, UE_WRAITH_FORM,
+  UE_WATER_WALKING, UE_STONE_SKIN, UE_IRON_SKIN, UE_MAGIC_IMMUNITY, UE_FLAME_BLADE,
+  UE_ELDRITCH_WEAPON, UE_HOLY_WEAPON, UE_HEROISM, UE_LION_HEART, UE_GIANT_STRENGTH, UE_HOLY_ARMOR,
   USA_IMMUNITY_FIRE, USA_IMMUNITY_STONING, USA_IMMUNITY_MISSILES, USA_IMMUNITY_ILLUSION,
   USA_IMMUNITY_MAGIC, USA_IMMUNITY_DEATH, USA_IMMUNITY_POISON, USA_IMMUNITY_WEAPON, USA_CASTER_MASK,
-  USA_CREATE_UNDEAD_BLOCK_131,
+  USA_CREATE_UNDEAD_BLOCK_131, USA_IMMUNITY_COLD, USA_LUCKY, USA_CASTER_20, USA_CASTER_40,
   USA2_IMMOLATION, USA2_CAUSE_FEAR,
   UA_LARGE_SHIELD, UA_WALL_CRUSHER, UA_INVISIBILITY, UA_CREATE_UNDEAD, UA_LONG_RANGE,
-  UA_NONCORPOREAL, UA_WIND_WALKING, UA_NEGATE_FIRST_STRIKE,
+  UA_NONCORPOREAL, UA_WIND_WALKING, UA_NEGATE_FIRST_STRIKE, UA_FANTASTIC,
   MV_SAILING, MV_SWIMMING, MV_FLYING, MV_TELEPORT, MV_MERGING,
   BUE_BLACK_SLEEP, BUE_WARPED_ATTACK, BUE_WARPED_DEFENSE, BUE_WARPED_RESIST, BUE_HASTE,
-  BUE_WEB,
-  UM_UNDEAD,
+  BUE_WEB, BUE_VERTIGO, BUE_MIND_STORM, BUE_SHATTER, BUE_WEAKNESS, BUE_UNKNOWN_0400,
+  UM_UNDEAD, UM_WEAPON_QUALITY_MASK, UM_CHAOS_CHANNELS_ARMOR, UM_CHAOS_CHANNELS_WINGS,
+  UM_CHAOS_CHANNELS_BREATH,
+  HA_CONSTITUTION, HA_SUPER_CONSTITUTION, HA_BLADEMASTER, HA_SUPER_BLADEMASTER, HA_MIGHT,
+  HA_SUPER_MIGHT, HA_ARCANE_POWER, HA_SUPER_ARCANE_POWER, HA_SUPER_AGILITY, HA_LUCKY, HA_NOBLE,
+  HA_AGILITY,
   ATT_ARMOR_PIERCING, ATT_FIRST_STRIKE, ATT_POISON, ATT_LIFE_STEAL, ATT_DOOM_DAMAGE,
   ATT_AUTOMATIC_DAMAGE, ATT_DESTRUCTION, ATT_ILLUSIONARY, ATT_STONING_TOUCH, ATT_DEATH_TOUCH,
   ATT_DISPEL_EVIL, ATT_AREA, ATT_DAMAGE_LIMIT, ATT_ELDRITCH_WEAPON,
@@ -87,7 +94,22 @@ const DOS_NATIVE_VALUES = Object.freeze({
   DOS_BATTLE_UNIT_SLOTS, HUMAN_PLAYER_IDX, PLAYER0_CHAOS_SURGE_PLAYER, OE_CHAOS_SURGE,
   HERO_SLOT_NONE, HERO_ITEM_SLOTS, ITEM_SLOT_EMPTY, CITY_ENCHANT_WALL_OF_FIRE,
   CITY_ENCHANT_WALL_OF_DARKNESS, CITY_ENCHANT_CLOUD_OF_SHADOW, CITY_ENCHANT_HEAVENLY_LIGHT,
+  RAT_NONE, rt_Generic, rt_Nature, rt_Sorcery, rt_Life, OE_CRUSADE, OE_HOLY_ARMS, OE_CHARM_OF_LIFE,
+  UNIT_LEVEL_NORMAL_XP_END, UNIT_LEVEL_HERO_XP_END, UNIT_LEVEL_HEROISM, UNIT_LEVEL_MAX,
+  UT_MAGIC_SPIRIT, SPELL_MAGIC_SPIRIT, BU_TARGET_NONE, BU_PICTURE_UNASSIGNED,
+  BATTLE_UNIT_TYPE_COPY_BYTES, BATTLE_DAMAGE_KIND_COUNT,
+  CMB_NODE_SORCERY, CMB_NODE_NATURE, CMB_NODE_CHAOS,
+  CE_TRUE_LIGHT_ATTACKER, CE_TRUE_LIGHT_DEFENDER, CE_DARKNESS_ATTACKER, CE_DARKNESS_DEFENDER,
+  CE_WARP_REALITY_ATTACKER, CE_WARP_REALITY_DEFENDER, CE_BLACK_PRAYER_ATTACKER,
+  CE_BLACK_PRAYER_DEFENDER, CE_METAL_FIRES_ATTACKER, CE_METAL_FIRES_DEFENDER, CE_PRAYER_ATTACKER,
+  CE_PRAYER_DEFENDER, CE_HIGH_PRAYER_ATTACKER, CE_HIGH_PRAYER_DEFENDER,
+  CE_MASS_INVISIBILITY_ATTACKER, CE_MASS_INVISIBILITY_DEFENDER, CE_PRAYER_ON,
+  CHAOS_CHANNELS_OPTION_WINGS, CHAOS_CHANNELS_OPTION_BREATH, CHAOS_CHANNELS_OPTION_ARMOR,
+  MOM131_CHAOS_BREATH_RANGED_MAX,
 });
+// The engine's constant tables the module's C reads, each from its home in the engine port;
+// tools/build_native.js declares each to C as a static const int32_t array of the same name.
+const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE });
 
 // --- The admission's codes ---
 //
@@ -1122,6 +1144,7 @@ const DOS_NATIVE_ENGINE_STATE = DOS_NATIVE_PREPARATION_STRUCTS[2];
 const DOS_NATIVE_DECLARATIONS = Object.freeze({
   types: DOS_NATIVE_TYPES, input: Object.freeze([DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT]),
   statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES,
+  arrays: DOS_NATIVE_ARRAYS,
   clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY,
   recordWords: DOS_NATIVE_RECORD_WORDS, pendingWords: DOS_NATIVE_PENDING_WORDS,
   kinds: DOS_NATIVE_TRACE_KINDS,

@@ -6,9 +6,9 @@
 // `npm test` neither rebuilds nor checks the products (user, 2026-10-06): a change under native/
 // or to the declarations in Calculator/dos_native.js is followed by a rebuild and its --check.
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js,
-// every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants, the
-// admission's codes, the shared routines' record words and the pending words after them, the
-// trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
+// every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants and
+// constant tables, the admission's codes, the shared routines' record words and the pending words
+// after them, the trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
 // structs, exits and resistance rolls, the cell result, the card result with its riders and
 // flags, the engine records with their field descriptors and selectors, the halt and the
 // preparation log, the shipped unit_types and SPELLDAT tables, and the preparation input and
@@ -94,8 +94,8 @@ function nativeHeader() {
     read.add(name);
     return target[name];
   } });
-  const { types, input, statuses, flags, values, clicks, sites, queries, recordWords, pendingWords,
-    kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, attackRolls,
+  const { types, input, statuses, flags, values, arrays, clicks, sites, queries, recordWords,
+    pendingWords, kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, attackRolls,
     clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
     cardIndex, card, recordFamilies, fieldStores, recordStructs, recordField, recordFields,
     haltKinds, prepLogKinds, prepStructs, unitTypes, spellData, receivedFields,
@@ -109,6 +109,14 @@ function nativeHeader() {
     '// The engine constants (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES).',
     ...Object.entries(flags).map(([name, value]) => constantLine(name, value, true)),
     ...Object.entries(values).map(([name, value]) => constantLine(name, value, false)), '',
+    '// The engine constant tables (DOS_NATIVE_ARRAYS).',
+    ...Object.entries(arrays).map(([name, list]) => {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || !list.length || list.some(value =>
+        !Number.isInteger(value) || value < -0x80000000 || value > 0x7fffffff)) {
+        throw new Error(`Native table ${name} is not a C table of 32-bit integers`);
+      }
+      return `static const int32_t ${name}[${list.length}] = {${list.join(', ')}};`;
+    }), '',
     '// The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).',
     `#define NATIVE_FINGERPRINT 0x${fingerprint.toString(16).padStart(8, '0').toUpperCase()}u`];
   const structLines = struct => {
