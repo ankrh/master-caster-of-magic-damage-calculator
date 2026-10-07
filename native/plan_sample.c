@@ -44,11 +44,9 @@ static void plan_sample_input(Input *in){
   *in=(Input){0};
   for(int side=0;side<2;side++){
     Side *s=side?&in->b:&in->a;
-    const int32_t *r=plan->seed[side];
-    // The applied record: damage[3], figures, front figure damage, Extra_Hits; none pending.
-    s->s[0]=r[0];s->s[1]=r[1];s->s[2]=r[2];
-    s->s[FIGS]=r[4];s->s[FRONT]=r[3];s->s[EXTRA]=r[5];
-    s->base=r[6]-r[5];s->maximum=plan->max_figures[side];s->cap=native_cell.cap[side];
+    // The click record, none pending.
+    for(int i=0;i<SIDE_WORDS;i++)s->record[i]=plan->seed[side][i];
+    s->maximum=plan->max_figures[side];s->cap=native_cell.cap[side];
   }
   in->ranged=plan->ranged;
   in->refused=plan->black_sleep[0];

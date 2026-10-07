@@ -328,9 +328,13 @@ static int haste_ranged_repeat(const NativeUnit *unit){
 // First Strike (131:0x996B3), Haste (131:0x9935C, 0x9996C), Black Sleep (131:0x9975E) and the
 // ranged Haste repeat's gate.
 static AttackSide attack_side(const NativeUnit *unit,int ranged_attacker){
-  AttackSide side={.record={unit->battle.damage[0],unit->battle.damage[1],
-    unit->battle.damage[2],unit->battle.front_figure_damage,unit->battle.Cur_Figures,
-    unit->battle.Extra_Hits,unit->battle.hits}};
+  AttackSide side={.record={
+    [REC_DAMAGE+DMG_REGULAR]=unit->battle.damage[DMG_REGULAR],
+    [REC_DAMAGE+DMG_UNDEATH]=unit->battle.damage[DMG_UNDEATH],
+    [REC_DAMAGE+DMG_IRREVERSIBLE]=unit->battle.damage[DMG_IRREVERSIBLE],
+    [REC_FRONT_FIGURE_DAMAGE]=unit->battle.front_figure_damage,
+    [REC_CUR_FIGURES]=unit->battle.Cur_Figures,[REC_EXTRA_HITS]=unit->battle.Extra_Hits,
+    [REC_HITS]=unit->battle.hits}};
   side.max_figures=unit->battle.Max_Figures;
   side.first_strike=!!(unit->battle.attack_attributes&ATT_FIRST_STRIKE);
   side.negate_first_strike=!!(unit->battle.Abilities&UA_NEGATE_FIRST_STRIKE);

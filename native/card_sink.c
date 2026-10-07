@@ -22,8 +22,8 @@ static struct {
   int64_t row_remaining[2];
 } card;
 
-// The remaining HP of `record` (REC_WORDS words and its pending damage) with its pending damage
-// applied: Cur_Figures times hits less the front figure's damage, floored at zero.
+// The remaining HP of `record` (SIDE_WORDS words: the record and its pending damage) with its
+// pending damage applied: Cur_Figures times hits less the front figure's damage, floored at zero.
 // SOLVE_NATIVE_GAP where the application divides by zero hits.
 static SolveStatus remaining_hp(const int64_t *record,int64_t *hp){
   int64_t applied[REC_WORDS];
@@ -331,8 +331,8 @@ static SolveStatus card_heal_histories(const FrontierRow *row,int side,int64_t r
   return status?status:card_history(row,4+side,healed,weight,0);
 }
 
-// A final record of `side` (REC_WORDS words and its pending damage) of probability `p`: the
-// categories and Extra_Hits BU_ApplyDamage leaves, and whether a figure stands.
+// A final record of `side` (SIDE_WORDS words: the record and its pending damage) of probability
+// `p`: the categories and Extra_Hits BU_ApplyDamage leaves, and whether a figure stands.
 static SolveStatus card_final(int side,const int64_t *record,double p){
   int64_t applied[REC_WORDS];
   if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
@@ -358,9 +358,10 @@ static SolveStatus card_terminal(const FrontierRow *row,int target,const int64_t
   SolveStatus status=card_history(row,target,shift,p,cap);
   if(!status)status=card_add(card_phase_dist(target),card_shown(damage,entry),card.row_mass*p);
   if(status||!final)return status;
-  int64_t record[REC_WORDS+3];
+  int64_t record[SIDE_WORDS];
   for(int i=0;i<REC_WORDS;i++)record[i]=state[i];
-  record[REC_WORDS]=normal;record[REC_WORDS+1]=undead;record[REC_WORDS+2]=irreversible;
+  record[REC_PENDING+DMG_REGULAR]=normal;record[REC_PENDING+DMG_UNDEATH]=undead;
+  record[REC_PENDING+DMG_IRREVERSIBLE]=irreversible;
   return card_final(target,record,card.row_mass*p);
 }
 
@@ -371,8 +372,9 @@ int32_t native_card_result_ptr(void){return (int32_t)(uintptr_t)&native_card;}
 // Publishes the card result of a run that ended on `status`, for the click records `seed`, their
 // units' figure counts `max_figures` and summon tests `post_elimination`, and the click's flags
 // `click_flags` and `slot_flags`. The bins stay in the arena until the next run.
-static void card_publish(SolveStatus status,const int32_t seed[2][10],const int32_t *max_figures,
-  const int32_t *post_elimination,int32_t click_flags,const int32_t *slot_flags){
+static void card_publish(SolveStatus status,const int32_t seed[2][SIDE_WORDS],
+  const int32_t *max_figures,const int32_t *post_elimination,int32_t click_flags,
+  const int32_t *slot_flags){
   if(!status)status=card_riders_finish();
   native_card=(NativeCardResult){.status=status};
   if(status)return;
@@ -384,7 +386,8 @@ static void card_publish(SolveStatus status,const int32_t seed[2][10],const int3
   for(int side=0;side<2;side++){
     native_card.figures[side]=max_figures[side];
     native_card.hits[side]=seed[side][REC_HITS];
-    native_card.damage[side]=(seed[side][0]&255)+(seed[side][1]&255)+(seed[side][2]&255);
+    native_card.damage[side]=(seed[side][REC_DAMAGE+DMG_REGULAR]&255)
+      +(seed[side][REC_DAMAGE+DMG_UNDEATH]&255)+(seed[side][REC_DAMAGE+DMG_IRREVERSIBLE]&255);
     native_card.post_elimination[side]=post_elimination[side];
   }
   for(int i=0;i<CARD_DIST_COUNT;i++){

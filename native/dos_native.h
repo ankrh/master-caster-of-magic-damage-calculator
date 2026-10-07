@@ -157,7 +157,7 @@
 #define F509_IE_INVISIBLE_HIDDEN 5
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xE91622CAu
+#define NATIVE_FINGERPRINT 0x63DDC0D6u
 
 typedef struct {
   struct {
@@ -362,6 +362,9 @@ enum { QUERY_RANGED_GATE = 1, QUERY_WALL_OF_FIRE = 2 };
 
 // The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).
 enum { REC_DAMAGE = 0, REC_FRONT_FIGURE_DAMAGE = 3, REC_CUR_FIGURES = 4, REC_EXTRA_HITS = 5, REC_HITS = 6, REC_WORDS = 7 };
+// The pending damage words the solver's frontier rows and the sampler carry after them, by
+// DMG_* kind (DOS_NATIVE_PENDING_WORDS).
+enum { REC_PENDING = 7, SIDE_WORDS = 10 };
 
 // The trace's entry kinds (DOS_NATIVE_TRACE_KINDS).
 enum { TRACE_STORE = 0, TRACE_VALUE = 1, TRACE_ENTER = 2, TRACE_LEAVE = 3, TRACE_SLOT = 4 };

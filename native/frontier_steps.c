@@ -209,7 +209,8 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
 // PROVENANCE[phaseAreaSpell]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:8:c7eba2818c8a1ec2a8b280d8 | Reference docs/DOS reconstructed/combat.c@span:24:8fec43b9d83cadd1f8a05340 | Reference docs/DOS reconstructed/combat.c@span:31:b8b4d3ab896a5f0cf6cfa31d | Reference docs/DOS reconstructed/combat.c@span:7:a37415c9bc80b9f2af4a709d
 // ENGINE-CLAIM[phaseAreaSpell]
 static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_t *width){
-  int64_t figures=target[4],front=target[3],hits=target[6];
+  int64_t figures=target[REC_CUR_FIGURES],front=target[REC_FRONT_FIGURE_DAMAGE],
+    hits=target[REC_HITS];
   SolveStatus status;
   if(a->exit||figures<=0){
     if((status=buffer_fit(scratch.dist,1)))return status;
@@ -327,7 +328,7 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
 // Immolation.
 static SolveStatus touch_add_area(const FrontierArea *area,const int64_t *target,int repeats,
                                   int32_t *bank,int32_t *count){
-  if(repeats<=0||target[4]<=0)return SOLVE_OK;
+  if(repeats<=0||target[REC_CUR_FIGURES]<=0)return SOLVE_OK;
   int32_t area_count;
   SolveStatus status=area_build(area,target,&area_count);
   if(status)return status;
@@ -357,7 +358,7 @@ static SolveStatus touch_add_area(const FrontierArea *area,const int64_t *target
 static SolveStatus strike_build(const FrontierPhase *p,int hp,const int64_t *target,int figures,
                                 int repeats,const FrontierOutcome **outcomes,int32_t *count){
   int32_t bank;
-  SolveStatus status=touch_build(&p->attack,&p->touch,hp,figures*repeats,(int)target[6],
+  SolveStatus status=touch_build(&p->attack,&p->touch,hp,figures*repeats,(int)target[REC_HITS],
     &bank,count);
   if(!status&&figures>0&&p->area_active)
     status=touch_add_area(&p->area,target,repeats,&bank,count);
@@ -412,10 +413,12 @@ static SolveStatus strike_entry(const FrontierPhase *p,int hp,const int64_t *tar
   SolveStatus status=strike_phase_index(p,&key[0]);
   if(status)return status;
   int64_t strikes=(int64_t)figures*repeats;
-  int area=figures>0&&p->area_active&&repeats>0&&target[4]>0;
+  int area=figures>0&&p->area_active&&repeats>0&&target[REC_CUR_FIGURES]>0;
   key[1]=hp;key[2]=strikes;
-  if(strikes>0)key[3]=target[6];
-  if(area){key[4]=repeats;key[5]=target[3];key[6]=target[4];}
+  if(strikes>0)key[3]=target[REC_HITS];
+  if(area){
+    key[4]=repeats;key[5]=target[REC_FRONT_FIGURE_DAMAGE];key[6]=target[REC_CUR_FIGURES];
+  }
   const CacheEntry *kept=cache_find(&scratch.strike_cache,key);
   if(kept){
     *index=(int32_t)(kept-scratch.strike_cache.entries.at);
@@ -500,13 +503,13 @@ static SolveStatus heal_path_add(int bank,int32_t *count,const int64_t *state,in
     HealPath *old=&scratch.heal[bank].at[n];
     if(old->raw!=raw)continue;
     int same=1;
-    for(int i=0;i<10;i++)if(old->state[i]!=state[i]){same=0;break;}
+    for(int i=0;i<SIDE_WORDS;i++)if(old->state[i]!=state[i]){same=0;break;}
     if(same){old->probability+=p;return SOLVE_OK;}
   }
   SolveStatus status=buffer_fit(scratch.heal[bank],(int64_t)*count+1);
   if(status)return status;
   HealPath *path=&scratch.heal[bank].at[(*count)++];
-  for(int i=0;i<10;i++)path->state[i]=state[i];
+  for(int i=0;i<SIDE_WORDS;i++)path->state[i]=state[i];
   path->raw=raw;path->probability=p;
   return SOLVE_OK;
 }
@@ -519,15 +522,15 @@ static SolveStatus heal_build(const FrontierHeal *heal,const int64_t *initial,in
   if(figures<0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=buffer_fit(scratch.heal[0],1)))return status;
   int32_t paths=1,bank=0;
-  for(int i=0;i<10;i++)scratch.heal[0].at[0].state[i]=initial[i];
+  for(int i=0;i<SIDE_WORDS;i++)scratch.heal[0].at[0].state[i]=initial[i];
   scratch.heal[0].at[0].raw=0;scratch.heal[0].at[0].probability=1;
   for(int figure=0;figure<figures;figure++){
     int32_t next_count=0,next_bank=1-bank;
     for(int n=0;n<paths;n++)for(int face=1;face<=D10_SIDES;face++){
       const HealPath *prior=&scratch.heal[bank].at[n];
       int64_t raw=face-heal->eff_res;if(raw<0)raw=0;
-      int64_t state[10];
-      for(int i=0;i<10;i++)state[i]=prior->state[i];
+      int64_t state[SIDE_WORDS];
+      for(int i=0;i<SIDE_WORDS;i++)state[i]=prior->state[i];
       // Life Steal's Battle_Unit_Heal(attacker, i, 1) (131:0x9A196).
       if((status=Battle_Unit_Heal(state,heal->max_figures,raw,1,0)))return status;
       // The face's words of MOM131_RANDOM_WORDS: one more for the faces up to the remainder.
@@ -576,7 +579,7 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
   if(!heal->active){
     if((status=buffer_fit(scratch.heal[0],1)))return status;
     HealPath *path=&scratch.heal[0].at[0];
-    for(int i=0;i<10;i++)path->state[i]=initial[i];
+    for(int i=0;i<SIDE_WORDS;i++)path->state[i]=initial[i];
     path->raw=0;path->probability=1;
     *count=1;return SOLVE_OK;
   }
@@ -588,7 +591,7 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
     const HealedRecord *healed=&scratch.heal_pool.at[kept->start+n];
     HealPath *path=&scratch.heal[0].at[n];
     for(int i=0;i<REC_WORDS;i++)path->state[i]=healed->record[i];
-    for(int i=REC_WORDS;i<10;i++)path->state[i]=initial[i];
+    for(int i=REC_PENDING;i<SIDE_WORDS;i++)path->state[i]=initial[i];
     path->raw=healed->raw;path->probability=healed->probability;
   }
   *count=kept->count;
@@ -647,18 +650,19 @@ typedef struct {
 // reread and terminal counter healing are the exchanges'.
 static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,int src,int dst){
   const FrontierPhase *p=s->phase;
-  int64_t applied[7];
+  int64_t applied[REC_WORDS];
   if(record_apply(before->side[s->source],applied))return SOLVE_NATIVE_GAP;
   // A volley's Haste repeat is gated on BU_AttackTarget's mana or ammunition branch and
   // Can_Attack_Again (haste_ranged_repeat, native/attack_calls.c); it strikes with the first
   // call's figures, its damage and riders joining the first's.
   // PROVENANCE[resolveRangedHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:0141d4ddac75745296b8cd29 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
   // ENGINE-CLAIM[resolveRangedHaste]
-  int figures=(int)applied[4],repeats=p->attack.haste+1;
+  int figures=(int)applied[REC_CUR_FIGURES],repeats=p->attack.haste+1;
   const int64_t *target=before->side[s->target];
   const FrontierOutcome *outcomes;
   int32_t count,heals;
-  SolveStatus status=strike_outcomes(p,(int)target[6],target,figures,repeats,&outcomes,&count);
+  SolveStatus status=strike_outcomes(p,(int)target[REC_HITS],target,figures,repeats,&outcomes,
+    &count);
   if(!status)status=heal_paths(&p->heal,before->side[s->source],figures*repeats,&heals);
   if(status)return status;
   // On the card the strike's riders, where a figure makes it.
@@ -715,7 +719,7 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
   // Cause Fear record opened before the block.
   // PROVENANCE[resolveFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
   // ENGINE-CLAIM[resolveFirstStrikeFear]
-  int rolled=fear->active?(int)before->side[1][4]:0;
+  int rolled=fear->active?(int)before->side[1][REC_CUR_FIGURES]:0;
   if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
   if(status)return status;
@@ -725,7 +729,8 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
     if(draw==0)continue;
     const FrontierOutcome *outcomes;
     int32_t count,heals;
-    status=strike_outcomes(p,(int)before->side[1][6],before->side[1],k,1,&outcomes,&count);
+    status=strike_outcomes(p,(int)before->side[1][REC_HITS],before->side[1],k,1,&outcomes,
+      &count);
     if(!status)status=heal_paths(&p->heal,before->side[0],k,&heals);
     if(status)return status;
     uint32_t present=0;
@@ -743,8 +748,8 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
         FrontierOutcome out=outcomes[d];
         out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=draw*healed->probability;
-        if((status=frontier_expand(src,dst,before,1,0,&out,k,(int32_t)before->side[0][4],0,
-            healed)))return status;
+        if((status=frontier_expand(src,dst,before,1,0,&out,k,
+            (int32_t)before->side[0][REC_CUR_FIGURES],0,healed)))return status;
       }
     }
   }
@@ -766,17 +771,17 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
 static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int src,int dst){
   const FrontierPhase *p=s->phase;
   int source=s->source,target=s->target;
-  int64_t applied[7];
+  int64_t applied[REC_WORDS];
   if(record_apply(before->side[source],applied))return SOLVE_NATIVE_GAP;
-  int source_figures=(int)applied[4];
+  int source_figures=(int)applied[REC_CUR_FIGURES];
   if(record_apply(before->side[target],applied))return SOLVE_NATIVE_GAP;
-  int64_t target_cap=applied[4]*applied[6]-applied[3];
+  int64_t target_cap=applied[REC_CUR_FIGURES]*applied[REC_HITS]-applied[REC_FRONT_FIGURE_DAMAGE];
   // The kill loops, as Cause Fear does (fear_weight), count the target's record Cur_Figures:
   // BU_AttackTarget keeps the calls' damage pending in its arrays, so that pending damage has not
   // reduced the record they read.
   // PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:21:50ae295c7c9e8a31e5298add | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
   // ENGINE-CLAIM[stateTargetRecordFigures]
-  int target_figures=(int)before->side[target][4];
+  int target_figures=(int)before->side[target][REC_CUR_FIGURES];
   // Kill loops read record figures; the call itself stops at exhausted HP. On the card the
   // gaze's riders are tallied where it strikes: the touch riders and Immolation, Stoning's kills,
   // and the base roll with Death's kills and Doom.
@@ -788,8 +793,8 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
     (status=buffer_fit(scratch.death_pmf,(int64_t)target_figures+1)))return status;
   const FrontierOutcome *outcomes;
   int32_t count,heals;
-  status=strike_outcomes(p,(int)before->side[target][6],before->side[target],source_figures,1,
-    &outcomes,&count);
+  status=strike_outcomes(p,(int)before->side[target][REC_HITS],before->side[target],
+    source_figures,1,&outcomes,&count);
   if(status)return status;
   double *stoning=scratch.stoning_pmf.at,*death=scratch.death_pmf.at;
   // Each kill loop rolls once per target figure and charges hits per failure
@@ -800,7 +805,7 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   binomial(target_figures,p->kill.death_fail,death);
   if((status=heal_paths(&p->heal,before->side[source],source_figures,&heals)))return status;
   if(present){
-    int64_t hits=before->side[target][6];
+    int64_t hits=before->side[target][REC_HITS];
     if((status=capture_set(CARD_RIDER_STONING_GAZE,stoning,target_figures+1,hits))||
       (status=capture_convolve(CARD_RIDER_MELEE,death,target_figures+1,hits,
         (int64_t)source_figures*p->kill.doom_strength))||
@@ -822,8 +827,8 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
         // hits to local_damage[2] (kill_kind), before the per-attacker-figure loop.
         // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
         // ENGINE-CLAIM[touchStoningGazeBucket]
-        out.kind[p->kill.kill_kind]+=(int64_t)k*before->side[target][6];
-        out.kind[DMG_REGULAR]+=(int64_t)j*before->side[target][6]+
+        out.kind[p->kill.kill_kind]+=(int64_t)k*before->side[target][REC_HITS];
+        out.kind[DMG_REGULAR]+=(int64_t)j*before->side[target][REC_HITS]+
           (int64_t)source_figures*p->kill.doom_strength;
         out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=healed->probability;

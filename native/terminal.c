@@ -39,14 +39,16 @@ static SolveStatus terminal_add(const FrontierRow *row,int target,const int64_t 
   frontier.add_work++;
   if((frontier.add_work&4095)==0&&frontier_deadline_hit())return SOLVE_DEADLINE;
   if(p==0)return SOLVE_OK;
-  int64_t n0=word(state[7]+normal);
-  int64_t n1=word(state[8]+undead);
-  int64_t n2=word(state[9]+irreversible);
-  if(state[4]>0&&state[6]==0){
+  const int64_t *pending=state+REC_PENDING;
+  int64_t n0=word(pending[DMG_REGULAR]+normal);
+  int64_t n1=word(pending[DMG_UNDEATH]+undead);
+  int64_t n2=word(pending[DMG_IRREVERSIBLE]+irreversible);
+  if(state[REC_CUR_FIGURES]>0&&state[REC_HITS]==0){
     int64_t total=word(word(word(n0+n1)+n2));
-    if(total>0&&word(total+state[3])>0)return SOLVE_NATIVE_GAP;
+    if(total>0&&word(total+state[REC_FRONT_FIGURE_DAMAGE])>0)return SOLVE_NATIVE_GAP;
   }
-  int64_t shift=(n0-state[7])+(n1-state[8])+(n2-state[9]);
+  int64_t shift=(n0-pending[DMG_REGULAR])+(n1-pending[DMG_UNDEATH])
+    +(n2-pending[DMG_IRREVERSIBLE]);
   return card_terminal(row,target,state,n0,n1,n2,normal+undead+irreversible,shift,p,cap,entry,
     final);
 }
@@ -57,17 +59,19 @@ static SolveStatus terminal_add(const FrontierRow *row,int target,const int64_t 
 // leave the signed word's range is SOLVE_INVALID_OUTCOME, found from each category's least and
 // greatest damage among the outcomes booked together.
 static int pending_fits(const int64_t *state,const int64_t *low,const int64_t *high){
+  const int64_t *pending=state+REC_PENDING;
   for(int i=0;i<3;i++)
-    if(word(state[7+i]+low[i])!=state[7+i]+low[i]||word(state[7+i]+high[i])!=state[7+i]+high[i])
+    if(word(pending[i]+low[i])!=pending[i]+low[i]||word(pending[i]+high[i])!=pending[i]+high[i])
       return 0;
   return 1;
 }
 // Whether booking `added` more pending damage on `state` reaches the native division by zero, as
 // terminal_add finds it, where no pending word wraps.
 static int pending_gap(const int64_t *state,int64_t added){
-  if(state[4]<=0||state[6]!=0)return 0;
-  int64_t total=word(state[7]+state[8]+state[9]+added);
-  return total>0&&word(total+state[3])>0;
+  if(state[REC_CUR_FIGURES]<=0||state[REC_HITS]!=0)return 0;
+  const int64_t *pending=state+REC_PENDING;
+  int64_t total=word(pending[DMG_REGULAR]+pending[DMG_UNDEATH]+pending[DMG_IRREVERSIBLE]+added);
+  return total>0&&word(total+state[REC_FRONT_FIGURE_DAMAGE])>0;
 }
 // Booking `t`'s outcomes, each with `raw` more undeath, on `state`: SOLVE_INVALID_OUTCOME where a
 // pending word would leave its range, and SOLVE_NATIVE_GAP where the booked record reaches the
@@ -77,7 +81,7 @@ static SolveStatus totals_check(const int64_t *state,const StrikeTotals *t,int64
   int64_t high[3]={t->kind_max[0],t->kind_max[1]+raw,t->kind_max[2]};
   if(!pending_fits(state,low,high))return SOLVE_INVALID_OUTCOME;
   const TotalBin *bins=scratch.total_bins.at+t->bins;
-  for(int32_t i=0;state[4]>0&&state[6]==0&&i<t->width;i++)
+  for(int32_t i=0;state[REC_CUR_FIGURES]>0&&state[REC_HITS]==0&&i<t->width;i++)
     if(bins[i].probability>0&&pending_gap(state,t->low+i+raw))return SOLVE_NATIVE_GAP;
   return SOLVE_OK;
 }
@@ -124,7 +128,8 @@ static SolveStatus means_pair(const FrontierStep *s,const FrontierRow *row,int t
   }
   if(!pending_fits(state,low,high))return SOLVE_INVALID_OUTCOME;
   const TotalBin *one=scratch.total_bins.at+first->bins,*two=scratch.total_bins.at+second->bins;
-  for(int32_t i=0;state[4]>0&&state[6]==0&&i<first->width;i++)if(one[i].probability>0)
+  for(int32_t i=0;state[REC_CUR_FIGURES]>0&&state[REC_HITS]==0&&i<first->width;i++)
+    if(one[i].probability>0)
     for(int32_t j=0;j<second->width;j++)
       if(two[j].probability>0&&pending_gap(state,first->low+i+second->low+j+raw))
         return SOLVE_NATIVE_GAP;
@@ -148,9 +153,9 @@ static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
   for(int source=0;source<2;source++){
     int target=1-source,cap=s->cap[target];
     const FrontierPhase *p=s->strike[source];
-    int64_t applied[7];
+    int64_t applied[REC_WORDS];
     if(record_apply(row->side[source],applied))return SOLVE_NATIVE_GAP;
-    int figures=(int)applied[4];
+    int figures=(int)applied[REC_CUR_FIGURES];
     if(source==0&&s->mode==1)figures=0;
     // The repeat after a First Strike with Haste reuses Feared_Figures: it subtracts the same local
     // without another BU_CauseFear call (131:0x99996), the row's retained draw.
@@ -158,7 +163,7 @@ static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
     // ENGINE-CLAIM[resolveFirstStrikeFearReuse]
     if(source==0&&s->mode==2){
       if(row->fear_k<0||row->origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;
-      figures=row->fear_k+(int)row->side[0][4]-row->origin_figs;
+      figures=row->fear_k+(int)row->side[0][REC_CUR_FIGURES]-row->origin_figs;
       if(figures<0)figures=0;
     }
     // The living count (`figures`) and B's record figure count (`rolled`) are separate: the latter
@@ -166,7 +171,7 @@ static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
     // caller's subtraction.
     // PROVENANCE[resolveFearFigureBounds]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:4d383df2cd78159fb82d9d6d | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
     // ENGINE-CLAIM[resolveFearFigureBounds]
-    int rolled=(fear->active&&!(source==0&&s->mode!=0))?(int)row->side[1][4]:0;
+    int rolled=(fear->active&&!(source==0&&s->mode!=0))?(int)row->side[1][REC_CUR_FIGURES]:0;
     if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
     SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
     if(status)return status;
@@ -232,7 +237,8 @@ static SolveStatus repeat_heals(const FrontierHeal *heal,const int64_t *initial,
   // strike's Figs again (131:0x99876), so B's repeats add no restored figure.
   // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
   // ENGINE-CLAIM[touchRepeatFigures]
-  int second_figures=repeat?figures+(int)first->state[4]-(int)initial[4]:0;
+  int second_figures=repeat
+    ?figures+(int)first->state[REC_CUR_FIGURES]-(int)initial[REC_CUR_FIGURES]:0;
   if(second_figures<0)second_figures=0;
   *repeat_figures=second_figures;
   if(second_figures>0)return heal_paths(heal,first->state,second_figures,count);
@@ -282,7 +288,7 @@ static SolveStatus drain_groups(const FrontierHeal *heal,const int64_t *initial,
       const HealPath *second=&scratch.heal[0].at[sh];
       if((status=terminal_raw_add(&merged,second_figures,first->raw+second->raw,
           first->probability*second->probability)))return status;
-      if(second->state[4]<=0||second->state[6]!=0)continue;
+      if(second->state[REC_CUR_FIGURES]<=0||second->state[REC_HITS]!=0)continue;
       int32_t kept=0;
       for(;kept<gaps;kept++){
         const int64_t *old=scratch.gap.at+(int64_t)kept*REC_WORDS;
@@ -338,7 +344,7 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
     if(shown<0)shown=0;if(shown>s->cap[1])shown=s->cap[1];
     s->mean[1]+=row->mass*(double)shown;
   }
-  int64_t applied[7];
+  int64_t applied[REC_WORDS];
   // The counter (B on A, 131:0x99823) is made before the melee (A on B, 0x99939). Neither call
   // sees the other's damage, which stays pending, but the counter's Life Steal heals B's record
   // (131:0x9A196) before the melee reads it, so the melee's target is B as the counter left it.
@@ -347,8 +353,8 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
   // PROVENANCE[stateCounterBeforeMelee]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:27:4e9d30b247207a03ac463531 | Reference docs/DOS reconstructed/combat.c@span:27:d4a7e975b6bfd718bb6073e3 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
   // ENGINE-CLAIM[stateCounterBeforeMelee]
   if(record_apply(row->side[1],applied))return SOLVE_NATIVE_GAP;
-  int b_figures=(int)applied[4];
-  int b_rolled=fear->active?(int)row->side[1][4]:0;
+  int b_figures=(int)applied[REC_CUR_FIGURES];
+  int b_rolled=fear->active?(int)row->side[1][REC_CUR_FIGURES]:0;
   if(b_rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=buffer_fit(scratch.fear_pmf,(int64_t)b_rolled+1))||
     (status=buffer_fit(scratch.counter_fear,(int64_t)b_figures+1)))return status;
@@ -371,9 +377,10 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
     StrikeTotals b_totals;
     int b_repeats=b->attack.haste+1;
     if(frontier.card
-      ?(status=strike_outcomes(b,(int)row->side[0][6],row->side[0],kb,b_repeats,
+      ?(status=strike_outcomes(b,(int)row->side[0][REC_HITS],row->side[0],kb,b_repeats,
         &b_outcomes,&b_count))||(status=buffer_fit(scratch.counter,b_count))
-      :(status=strike_totals(b,(int)row->side[0][6],row->side[0],kb,b_repeats,&b_totals)))
+      :(status=strike_totals(b,(int)row->side[0][REC_HITS],row->side[0],kb,b_repeats,
+        &b_totals)))
       return status;
     if((b_present&&(status=card_riders(1,b_present,card.row_mass*fear_b)))
       ||(frontier.card&&b->riders&&(status=card_fear(1,b_figures-kb,card.row_mass*fear_b))))
@@ -409,7 +416,7 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
       }
       if(mode==1)continue;
       if(record_apply(row->side[0],applied))return SOLVE_NATIVE_GAP;
-      int a_figures=(int)applied[4];
+      int a_figures=(int)applied[REC_CUR_FIGURES];
       // After a First Strike with Haste, A's repeat reads Cur_Figures again and takes off the First
       // Strike's Feared_Figures (131:0x9996C..0x9999D): the draw the row retained, plus the figures
       // the First Strike's heals restored to A's record.
@@ -417,10 +424,10 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
       // ENGINE-CLAIM[stateFirstStrikeFearReuse]
       if(mode==2){
         if(row->fear_k<0||row->origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;
-        a_figures=row->fear_k+(int)row->side[0][4]-row->origin_figs;
+        a_figures=row->fear_k+(int)row->side[0][REC_CUR_FIGURES]-row->origin_figs;
         if(a_figures<0)a_figures=0;
       }
-      int a_rolled=mode==0&&fear->active?(int)bpath.state[4]:0;
+      int a_rolled=mode==0&&fear->active?(int)bpath.state[REC_CUR_FIGURES]:0;
       if(a_rolled<0)return SOLVE_INVALID_DESCRIPTOR;
       if((status=buffer_fit(scratch.fear_pmf,(int64_t)a_rolled+1)))return status;
       binomial(a_rolled,fear->probability,scratch.fear_pmf.at);
@@ -439,9 +446,9 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
         // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
         // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
         if(frontier.card
-          ?(status=strike_outcomes(a,(int)bpath.state[6],bpath.state,ka,1,
+          ?(status=strike_outcomes(a,(int)bpath.state[REC_HITS],bpath.state,ka,1,
             &first_outcomes,&first_count))||(status=buffer_fit(scratch.first,first_count))
-          :(status=strike_totals(a,(int)bpath.state[6],bpath.state,ka,1,&first_totals)))
+          :(status=strike_totals(a,(int)bpath.state[REC_HITS],bpath.state,ka,1,&first_totals)))
           return status;
         if((a_present&&(status=capture_keep()))
           ||(frontier.card&&(status=card_fear(0,a_figures-ka,
@@ -471,8 +478,8 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
                   card.row_mass*a_probability)))return status;
               for(int db=0;db<b_count;db++)
                 if(counter[db].probability>0){
-                int64_t record[10];
-                for(int i=0;i<10;i++)record[i]=second->state[i];
+                int64_t record[SIDE_WORDS];
+                for(int i=0;i<SIDE_WORDS;i++)record[i]=second->state[i];
                 const FrontierOutcome *bout=&counter[db];
                 record_book(record,bout->kind[0],bout->kind[1]+bpath.raw,bout->kind[2]);
                 if(record_divides_by_zero(record))return SOLVE_NATIVE_GAP;
@@ -492,9 +499,9 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
         // against the healed A records: means_add validated it against the row's, whose pending
         // damage each healed record keeps, so only the records drain_groups lists can differ.
         for(int32_t r=0;!frontier.card&&r<record_count;r++){
-          int64_t state[10];
+          int64_t state[SIDE_WORDS];
           for(int i=0;i<REC_WORDS;i++)state[i]=records[(int64_t)r*REC_WORDS+i];
-          for(int i=REC_WORDS;i<10;i++)state[i]=row->side[0][i];
+          for(int i=REC_PENDING;i<SIDE_WORDS;i++)state[i]=row->side[0][i];
           if((status=totals_check(state,&b_totals,bpath.raw)))return status;
         }
         for(int g=0;g<group_count;g++){
@@ -505,7 +512,7 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
             StrikeTotals second_totals;
             if(group.figures==0?(status=means_add(s,row,1,bpath.state,&first_totals,group.raw,p,
                 s->cap[1]))
-              :(status=strike_totals(a,(int)bpath.state[6],bpath.state,group.figures,1,
+              :(status=strike_totals(a,(int)bpath.state[REC_HITS],bpath.state,group.figures,1,
                 &second_totals))||(status=means_pair(s,row,1,bpath.state,&first_totals,
                 &second_totals,group.raw,p,s->cap[1])))return status;
             continue;
@@ -517,7 +524,7 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
             second_outcomes=&no_strike;
             second_count=1;
             if(a_present&&(status=capture_reset()))return status;
-          }else if((status=strike_outcomes(a,(int)bpath.state[6],bpath.state,group.figures,1,
+          }else if((status=strike_outcomes(a,(int)bpath.state[REC_HITS],bpath.state,group.figures,1,
               &second_outcomes,&second_count)))return status;
           if(a_present&&(status=card_riders_pair(0,a_present,card.row_mass*p)))return status;
           const FrontierOutcome *first_kept=scratch.first.at;

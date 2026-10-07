@@ -1,8 +1,9 @@
 // The MoM 1.31 native engine module's interface and its loader. tools/build_native.js generates the
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
 // its statuses, the engine constants and flag words its C reads, the admission's codes, the
-// shared routines' record words and area, the trace's vocabulary, the cell result, the card result
-// and the click's call structs, all collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
+// shared routines' record words and area, the pending damage words the solver carries after the
+// record words, the trace's vocabulary, the cell result, the card result and the click's call
+// structs, all collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
 // The rest of the file packs the input, reads the cell result, decodes the card result and its
 // click, loads the module, calls the shared routines and decodes the trace.
 'use strict';
@@ -139,6 +140,13 @@ const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
 // tools/build_native.js declares the words to C as REC_<FIELD>.
 const DOS_NATIVE_RECORD_WORDS = Object.freeze([['damage', 0], ['damage', 1], ['damage', 2],
   ['front_figure_damage'], ['Cur_Figures'], ['Extra_Hits'], ['hits']].map(Object.freeze));
+// The solver's frontier rows and the sampler carry each side's battle record words followed by
+// the click's pending damage, DOS_NATIVE_PENDING_WORDS: one word per damage kind, at its DMG_*
+// index, which the attack's calls book and BU_ApplyDamage applies to the record.
+// tools/build_native.js declares the first to C as REC_PENDING, and the record words with the
+// pending words as SIDE_WORDS.
+const DOS_NATIVE_PENDING_WORDS = Object.freeze([['pending', 0], ['pending', 1], ['pending', 2]]
+  .map(Object.freeze));
 
 // --- The trace ---
 //
@@ -840,7 +848,8 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   types: DOS_NATIVE_TYPES, input: Object.freeze([DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT]),
   statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES,
   clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY,
-  recordWords: DOS_NATIVE_RECORD_WORDS, kinds: DOS_NATIVE_TRACE_KINDS,
+  recordWords: DOS_NATIVE_RECORD_WORDS, pendingWords: DOS_NATIVE_PENDING_WORDS,
+  kinds: DOS_NATIVE_TRACE_KINDS,
   quantities: DOS_NATIVE_QUANTITIES, routines: DOS_NATIVE_TRACE_ROUTINES,
   slots: DOS_NATIVE_ATTACK_SLOTS, routineStructs: DOS_NATIVE_ROUTINE_STRUCTS,
   attackExits: DOS_NATIVE_ATTACK_EXITS, spellExits: DOS_NATIVE_SPELL_EXITS,

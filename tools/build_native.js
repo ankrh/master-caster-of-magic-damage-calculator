@@ -7,12 +7,12 @@
 // or to the declarations in Calculator/dos_native.js is followed by a rebuild and its --check.
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js,
 // every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants, the
-// admission's codes, the shared routines' record words, the trace's kinds, quantities, routines,
-// sites and attack slots, the routine area, the click's call structs and exits, the cell result,
-// and the card result with its riders, flags and the summon test's types; and their fingerprint
-// (DOS_NATIVE_FINGERPRINT), which the module exports and the loader checks. The module ships
-// as the script Calculator/dos_engine.wasm.js, which holds dos_engine.wasm as base64 (the loader is
-// dosEngineBytes, Calculator/dos_native.js).
+// admission's codes, the shared routines' record words and the pending words after them, the
+// trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
+// structs and exits, the cell result, and the card result with its riders, flags and the summon
+// test's types; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the module exports and the
+// loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
+// dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
 // code, so the build halts on any other. Builds carry no debug information, which would embed the
 // source and output paths, so a product depends only on the sources, the flags and the compiler.
@@ -90,8 +90,8 @@ function nativeHeader() {
     read.add(name);
     return target[name];
   } });
-  const { types, input, statuses, flags, values, clicks, sites, queries, recordWords, kinds,
-    quantities, routines, slots, routineStructs, attackExits, spellExits, clickStructs,
+  const { types, input, statuses, flags, values, clicks, sites, queries, recordWords, pendingWords,
+    kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, clickStructs,
     cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags, summonTypes,
     cardIndex, card } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
@@ -129,12 +129,18 @@ function nativeHeader() {
       ? `${`  SITE_${name} = ${code},`.padEnd(26)}// ${site}` : `  SITE_${name} = ${code},`),
     '};', '', "// BU_AttackTarget's tests on the admitted click (DOS_NATIVE_QUERY).",
     `enum { ${Object.entries(queries).map(([name, value]) => `QUERY_${name} = ${value}`).join(', ')} };`);
-  // The shared routines' record words, each field named at its first word.
-  const firstWords = recordWords.map(([field], word) => [field, word])
-    .filter(([field], word) => recordWords.findIndex(([other]) => other === field) === word);
+  // The shared routines' record words, then the pending words after them, each field named at its
+  // first word.
+  const sideWords = recordWords.concat(pendingWords);
+  const firstWords = sideWords.map(([field], word) => [field, word])
+    .filter(([field], word) => sideWords.findIndex(([other]) => other === field) === word);
+  const fieldWords = (from, to) => firstWords.filter(([, word]) => word >= from && word < to)
+    .map(([field, word]) => `REC_${field.toUpperCase()} = ${word}`).join(', ');
   out.push('', "// The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).",
-    `enum { ${firstWords.map(([field, word]) => `REC_${field.toUpperCase()} = ${word}`).join(', ')}, `
-      + `REC_WORDS = ${recordWords.length} };`);
+    `enum { ${fieldWords(0, recordWords.length)}, REC_WORDS = ${recordWords.length} };`,
+    "// The pending damage words the solver's frontier rows and the sampler carry after them, by",
+    '// DMG_* kind (DOS_NATIVE_PENDING_WORDS).',
+    `enum { ${fieldWords(recordWords.length, sideWords.length)}, SIDE_WORDS = ${sideWords.length} };`);
   // The trace's vocabulary: each table an enum in its order.
   const identifier = name => {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`Native trace name ${name} is not a C identifier`);

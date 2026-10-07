@@ -65,7 +65,7 @@ static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
 }
 
 typedef struct {
-  int32_t seed[2][10];
+  int32_t seed[2][SIDE_WORDS];   // each side's click record, none pending
   int32_t max_figures[2];
   int32_t ranged,first_strike,haste[2],black_sleep[2];
   int32_t thrown;                // A's thrown or breath call
@@ -104,7 +104,7 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   int source=ATTACK_SLOTS[slot].source,target=1-source;
   int delivers=call_delivers(c),gaze=is_gaze_slot(t,slot);
   int strength=call_strength(c),doom=gaze&&c->attack_ranged_type==RAT_MULTIPLE_GAZE;
-  int hits=t->side[target].record[6];
+  int hits=t->side[target].record[REC_HITS];
   FrontierPhase p={0};
   // Conventional damage is rolled inside BU_ProcessAttack's Figs loop (131:0x99F5A..0x9A57E).
   // Automatic damage jumps over the attack rolls, Blur and defense (131:0x9A1E6..0x9A204); the
@@ -190,9 +190,10 @@ static void plan_seed(NativePlan *plan,const AttackSide side[2]){
   *plan=(NativePlan){0};
   for(int k=0;k<2;k++){
     const AttackSide *s=&side[k];
-    for(int i=0;i<7;i++)plan->seed[k][i]=s->record[i];
-    int damage=(s->record[0]&255)+(s->record[1]&255)+(s->record[2]&255);
-    int cap=s->max_figures*s->record[6]-damage;
+    for(int i=0;i<REC_WORDS;i++)plan->seed[k][i]=s->record[i];
+    int damage=(s->record[REC_DAMAGE+DMG_REGULAR]&255)+(s->record[REC_DAMAGE+DMG_UNDEATH]&255)
+      +(s->record[REC_DAMAGE+DMG_IRREVERSIBLE]&255);
+    int cap=s->max_figures*s->record[REC_HITS]-damage;
     native_cell.cap[k]=cap>0?cap:0;
     plan->max_figures[k]=s->max_figures;
     plan->haste[k]=s->haste;
@@ -235,7 +236,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
     int source=ATTACK_SLOTS[slot].source;
     // A call not made is the phase of no strikes; its descriptor still names the target's hits.
-    if(!t->made[slot]){plan->phase[slot].attack.hp=t->side[1-source].record[6];continue;}
+    if(!t->made[slot]){plan->phase[slot].attack.hp=t->side[1-source].record[REC_HITS];continue;}
     // A delivering call's Invulnerability and Blur are the ones its BU_ProcessAttack read.
     const AttackCall *c=&t->call[slot];
     // BU_ProcessAttack subtracts 2 for the target's Invulnerability after a defense roll

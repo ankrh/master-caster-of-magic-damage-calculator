@@ -5,8 +5,9 @@
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
 
-// A side's record on a frontier row: the battle record (REC_WORDS words, native/shared_routines.c),
-// then its pending damage, REC_WORDS + 0..2. A transition reads or writes the record it is given.
+// A side's record on a frontier row: SIDE_WORDS words, the battle record (REC_WORDS words,
+// native/shared_routines.c), then its pending damage by kind, REC_PENDING + DMG_*. A transition
+// reads or writes the record it is given.
 
 // The three category additions narrow separately at the attack's word stores.
 // The click's damage stays pending beside the record, by the kind each outcome booked it as:
@@ -14,9 +15,10 @@ extern double frontier_clock_now(void);
 // PROVENANCE[statePendingDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
 // ENGINE-CLAIM[statePendingDamage]
 static void record_book(int64_t *record, int64_t normal, int64_t undead, int64_t irreversible) {
-  record[7] = word(record[7] + normal);
-  record[8] = word(record[8] + undead);
-  record[9] = word(record[9] + irreversible);
+  int64_t *pending = record + REC_PENDING;
+  pending[DMG_REGULAR] = word(pending[DMG_REGULAR] + normal);
+  pending[DMG_UNDEATH] = word(pending[DMG_UNDEATH] + undead);
+  pending[DMG_IRREVERSIBLE] = word(pending[DMG_IRREVERSIBLE] + irreversible);
 }
 
 // Applies `record`'s pending damage into `applied` through BU_ApplyDamage, the unit active while
@@ -28,7 +30,7 @@ static void record_book(int64_t *record, int64_t normal, int64_t undead, int64_t
 // ENGINE-CLAIM[resolveDamageRecordCeiling]
 static SolveStatus record_apply(const int64_t *record, int64_t *applied) {
   for (int i = 0; i < REC_WORDS; i++) applied[i] = record[i];
-  return BU_ApplyDamage(applied, record + REC_WORDS, applied[REC_CUR_FIGURES] > 0, 0);
+  return BU_ApplyDamage(applied, record + REC_PENDING, applied[REC_CUR_FIGURES] > 0, 0);
 }
 // Whether record_apply would reach the division by zero, where its applied record is unused.
 static int record_divides_by_zero(const int64_t *record){
@@ -39,10 +41,10 @@ static int record_divides_by_zero(const int64_t *record){
 // First Strike's figure read, distinct from BU_ApplyDamage's living count. SOLVE_NATIVE_GAP where
 // it reaches the native signed division by zero.
 static SolveStatus record_first_figures(const int64_t *record, int64_t *figures) {
-  if (record[6] == 0) return SOLVE_NATIVE_GAP;
+  if (record[REC_HITS] == 0) return SOLVE_NATIVE_GAP;
   int64_t lost = 0;
-  for (int i = 7; i < 10; i++) lost = word(lost + record[i] / record[6]);
-  *figures = word(record[4] - lost);
+  for (int i = REC_PENDING; i < SIDE_WORDS; i++) lost = word(lost + record[i] / record[REC_HITS]);
+  *figures = word(record[REC_CUR_FIGURES] - lost);
   return SOLVE_OK;
 }
 
@@ -98,7 +100,7 @@ typedef struct { int32_t active; double probability; } FrontierFear;
 // damage, then each side's Life Steal raw drain, then each side's healed HP.
 #define FRONTIER_CARD_HISTORIES 6
 typedef struct {
-  int64_t side[2][10];
+  int64_t side[2][SIDE_WORDS];
   int32_t fear_k, origin_figs;
   int64_t damage[2];                         // the means' run: zero on the card's
   double mass;                               // the means' run
@@ -123,7 +125,7 @@ _Static_assert(((BUFFER_FIRST_BYTES/sizeof(int32_t))&(BUFFER_FIRST_BYTES/sizeof(
 
 // The builds' scratch buffers.
 typedef struct { int64_t figure_damage,total; double mass; } AreaPath;
-typedef struct { int64_t state[10],raw; double probability; } HealPath;
+typedef struct { int64_t state[SIDE_WORDS],raw; double probability; } HealPath;
 // A's Life Steal healing branches in the healing exchange (native/terminal.c) that leave the same
 // repeat figure count and summed raw drain, merged, with their probability.
 typedef struct { int32_t figures; int64_t raw; double probability; } DrainGroup;
@@ -264,8 +266,8 @@ static int frontier_deadline_hit(void){
 
 static uint32_t frontier_key_hash(const FrontierRow *row) {
   uint32_t h=2166136261u;
-  for(int side=0;side<2;side++)for(int i=0;i<11;i++){
-    uint64_t value=(uint64_t)(i<10?row->side[side][i]:row->damage[side]);
+  for(int side=0;side<2;side++)for(int i=0;i<=SIDE_WORDS;i++){
+    uint64_t value=(uint64_t)(i<SIDE_WORDS?row->side[side][i]:row->damage[side]);
     h=(h^(uint32_t)value)*16777619u;
     h=(h^(uint32_t)(value>>32))*16777619u;
   }
@@ -277,7 +279,7 @@ static int frontier_same(const FrontierRow *a,const FrontierRow *b){
   if(a->fear_k!=b->fear_k||a->origin_figs!=b->origin_figs)return 0;
   for(int side=0;side<2;side++){
     if(a->damage[side]!=b->damage[side])return 0;
-    for(int i=0;i<10;i++)if(a->side[side][i]!=b->side[side][i])return 0;
+    for(int i=0;i<SIDE_WORDS;i++)if(a->side[side][i]!=b->side[side][i])return 0;
   }
   return 1;
 }
@@ -321,7 +323,7 @@ static SolveStatus card_destroyed(int bank);
 
 // Empties the arena and the frontier, and seeds the current bank with the click's records, no
 // damage and probability 1. A `card` run feeds the card sink and carries its histories.
-static SolveStatus frontier_start(const int32_t seed[2][10],double deadline,int card_run){
+static SolveStatus frontier_start(const int32_t seed[2][SIDE_WORDS],double deadline,int card_run){
   arena_reset();
   frontier=(Frontier){.deadline=deadline,.card=card_run};
   scratch=(Scratch){0};
@@ -329,7 +331,7 @@ static SolveStatus frontier_start(const int32_t seed[2][10],double deadline,int 
   SolveStatus status=buffer_fit(frontier.rows[0],1);
   if(status)return status;
   FrontierRow *row=&frontier.rows[0].at[0];
-  for(int side=0;side<2;side++)for(int i=0;i<10;i++)row->side[side][i]=seed[side][i];
+  for(int side=0;side<2;side++)for(int i=0;i<SIDE_WORDS;i++)row->side[side][i]=seed[side][i];
   row->fear_k=-1;row->origin_figs=-1;
   row->damage[0]=row->damage[1]=0;row->mass=1;
   for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)row->hist_head[m]=0;
@@ -360,26 +362,28 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
   for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)next.hist_head[m]=0;
   if(fear_k>=0){next.fear_k=fear_k;next.origin_figs=origin_figs;}
   if(heal_source>=0&&heal_source<2&&heal)
-    for(int i=0;i<10;i++)next.side[heal_source][i]=heal->state[i];
-  int64_t record[10];
-  for(int i=0;i<10;i++)record[i]=before->side[target][i];
-  int64_t old_pending=record[7]+record[8]+record[9];
+    for(int i=0;i<SIDE_WORDS;i++)next.side[heal_source][i]=heal->state[i];
+  int64_t record[SIDE_WORDS];
+  for(int i=0;i<SIDE_WORDS;i++)record[i]=before->side[target][i];
+  int64_t old_pending=record[REC_PENDING+DMG_REGULAR]+record[REC_PENDING+DMG_UNDEATH]
+    +record[REC_PENDING+DMG_IRREVERSIBLE];
   int64_t shift;
   // A phase whose damage BU_ApplyDamage applies to the record at once rather than leaving it
   // pending beside it: the Wall of Fire burn.
   // PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
   // ENGINE-CLAIM[stateImmediateWallDamage]
   if(immediate){
-    for(int i=0;i<3;i++)record[7+i]=out->kind[i];
-    int64_t applied[7];
+    for(int i=0;i<3;i++)record[REC_PENDING+i]=out->kind[i];
+    int64_t applied[REC_WORDS];
     if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
-    for(int i=0;i<7;i++)next.side[target][i]=applied[i];
+    for(int i=0;i<REC_WORDS;i++)next.side[target][i]=applied[i];
     shift=out->kind[0]+out->kind[1]+out->kind[2];
   }else{
     record_book(record,out->kind[0],out->kind[1],out->kind[2]);
     if(record_divides_by_zero(record))return SOLVE_NATIVE_GAP;
-    for(int i=7;i<10;i++)next.side[target][i]=record[i];
-    shift=record[7]+record[8]+record[9]-old_pending;
+    for(int i=REC_PENDING;i<SIDE_WORDS;i++)next.side[target][i]=record[i];
+    shift=record[REC_PENDING+DMG_REGULAR]+record[REC_PENDING+DMG_UNDEATH]
+      +record[REC_PENDING+DMG_IRREVERSIBLE]-old_pending;
   }
   // On the means' run the target's damage moves by the shift and keys the row, and the branch's
   // probability joins the row's.
