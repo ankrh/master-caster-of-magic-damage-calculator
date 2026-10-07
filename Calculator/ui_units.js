@@ -15,7 +15,7 @@ let _activeVersion = null;
 let _restoring = false;
 
 // Version dispatch for the roster. `VERSION_DATA` names all five engine versions, and
-// `normalizeGameVersion` rejects an id the page does not offer before anything reaches here, and
+// `writeCalculatorState` rejects an id the page does not offer before anything reaches here, and
 // `rosterRecordsForVersion` halts on an unmapped id rather than returning an empty roster
 // (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
 // The records themselves are `rosterRecordsForVersion` (`card_state.js`, `data-scope="core"`), so
@@ -264,12 +264,9 @@ function setIdentityControls(prefix, values = {}) {
   if (fantastic) fantastic.checked = !!values.baseFantastic;
   if (race) {
     // A caller that names no race gets `DEFAULT_BASE_RACE`; one that spells the retired
-    // `None / unaligned` value out halts. The halt rather than a second `|| DEFAULT`
-    // substitution is what leaves `migrateRetiredIdentityBaseRace` (`ui_state.js`) the one home
-    // for carrying that value forward: substituting here would make the migration untestable and
-    // give the retired value two defaulting homes to drift apart. Assigning `''` to the select
-    // would leave it at `selectedIndex` -1 anyway, which `readIdentityControls` reads back as a
-    // race this build does not have, so silence is not on offer either.
+    // `None / unaligned` value out halts. Assigning `''` to the select would leave it at
+    // `selectedIndex` -1, which `readIdentityControls` reads back as a race this build does not
+    // have.
     if (values.baseRace === '') {
       throw new TypeError(
         `Base identity for side ${prefix} states base race '', the retired 'None / unaligned' `
@@ -293,37 +290,11 @@ function setIdentityControls(prefix, values = {}) {
   }
 }
 
-function setIdentityControlsFromLegacy(prefix, unitType, race, specialUnit) {
-  const match = /^fantastic_(life|death|chaos|nature|sorcery|arcane)$/.exec(unitType || '');
-  setIdentityControls(prefix, {
-    isHero: unitType === 'hero',
-    baseFantastic: !!match,
-    baseRace: race || (match ? match[1][0].toUpperCase() + match[1].slice(1) : DEFAULT_BASE_RACE),
-    specialUnit: specialUnit || 'none',
-  });
-}
-
-// The DOM writer for the identity a record implies. What that identity *is* is
-// `rosterCardIdentity` (`card_state.js`), which is also the `identity` `applyRosterUnit` puts on
-// the card state, so the controls and a control-free state state the same one.
-function setIdentityControlsFromUnit(prefix, unit, version) {
-  setIdentityControls(prefix, rosterCardIdentity(unit, version));
-}
-
 function setIdentityControlsDisabled(prefix, disabled) {
   for (const field of ['BaseHero', 'BaseFantastic', 'BaseRace', 'SpecialUnit']) {
     const control = identityControl(prefix, field);
     if (control) control.disabled = !!disabled;
   }
-}
-
-function unitTypeFromIdentityControls(prefix) {
-  return legacyUnitTypeFromIdentity(readIdentityControls(prefix));
-}
-
-function syncLegacyUnitTypeControl(prefix, unitType) {
-  const legacy = identityControl(prefix, 'Abil_unitType');
-  if (legacy) legacy.value = unitType || unitTypeFromIdentityControls(prefix);
 }
 
 function populateSpecialUnitOptions(prefix, version, preferred) {
@@ -410,7 +381,7 @@ function setCardStateIdentityRecord(prefix, identity, version) {
   };
 }
 
-function setCustomUnitIdentity(prefix, version, unitType, preserveEditableIdentity) {
+function setCustomUnitIdentity(prefix, version, preserveEditableIdentity) {
   const previous = unitIdentity[prefix] || {};
   const stored = preserveEditableIdentity ? previous : {};
   const controls = readIdentityControls(prefix);
@@ -424,7 +395,6 @@ function setCustomUnitIdentity(prefix, version, unitType, preserveEditableIdenti
     specialUnit: controls.specialUnit || 'none',
     ...(stored.name ? { name: stored.name } : {}),
   };
-  syncLegacyUnitTypeControl(prefix, unitType || unitTypeFromIdentityControls(prefix));
 }
 
 function clearUnitInnateLocks(prefix) {
@@ -476,9 +446,6 @@ function applyUnit(prefix, unitIndex) {
   refreshAbilityFieldVisibility();
 }
 
-// applyValues=false is the state-restore path: rebuild the JS-side unit records and all
-// lock styling for the current selection WITHOUT writing any field values, which on
-// restore may be hand-edited (applyUnit would clobber them).
 // Everything `updateUnitLock` does that writes no field value: the lock styling, the innate-ability
 // marks the current selection implies, the legacy compact token
 // and the loadout lock row. A caller that has already stated the whole card
@@ -497,11 +464,10 @@ function refreshUnitLockDom(prefix) {
     const unit = (unitDatabases[version] || []).find(u => u.id === parseInt(sel.value));
     if (unit) markUnitInnateLocks(prefix, rosterRecordStatement(unit, version).abilities);
   }
-  syncLegacyUnitTypeControl(prefix);
   updateLoadoutLocks(prefix);
 }
 
-function updateUnitLock(prefix, applyValues = true) {
+function updateUnitLock(prefix) {
   const sel = document.getElementById(prefix + 'Unit');
   const fields = sel.closest('.panel').querySelector('.panel-fields');
   const abilContent = document.getElementById(prefix + 'Abilities');
@@ -512,24 +478,13 @@ function updateUnitLock(prefix, applyValues = true) {
   setIdentityControlsDisabled(prefix, !isCustom);
 
   if (!isCustom) {
-    const units = unitDatabases[version] || [];
-    const unit = units.find(u => u.id === parseInt(sel.value));
-    if (applyValues) {
-      const locks = loadoutLockState(prefix);
-      if (locks.level) document.getElementById(prefix + 'Level').value = 'normal';
-      if (locks.weapon) document.getElementById(prefix + 'Weapon').value = 'normal';
-      applyUnit(prefix, parseInt(sel.value));
-    } else if (unit) {
-      setRosterUnitRecords(prefix, unit, version);
-      setIdentityControlsFromUnit(prefix, unit, version);
-      populateSpecialUnitOptions(prefix, version, specialUnitForRoster(version, unit));
-    }
+    const locks = loadoutLockState(prefix);
+    if (locks.level) document.getElementById(prefix + 'Level').value = 'normal';
+    if (locks.weapon) document.getElementById(prefix + 'Weapon').value = 'normal';
+    applyUnit(prefix, parseInt(sel.value));
   } else {
-    // On restore, keep the identity record applyFullState installed from the blob (synthetic
-    // test units rely on it).
     populateSpecialUnitOptions(prefix, version);
-    const preserveCustomIdentity = !applyValues;
-    setCustomUnitIdentity(prefix, version, null, preserveCustomIdentity);
+    setCustomUnitIdentity(prefix, version, false);
     updateCustomLevelState(prefix);
   }
   refreshUnitLockDom(prefix);

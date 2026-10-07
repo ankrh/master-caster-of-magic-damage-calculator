@@ -186,8 +186,7 @@ function collectGlobals(overrides) {
 }
 
 // The writer counterpart. A modern-only projectile token has no spelling in the shared-slot
-// select, so assigning one left the control holding a value no `<option>` offers — the blank the
-// restore boundary now rejects (`ui_state.js`, `assertRestoredValuesAreOffered`). The modern card
+// select, so assigning one would leave the control holding a value no `<option>` offers. The modern card
 // states those through its own selector, which the reader above prefers over this slot anyway. A
 // token neither family has is a caller error rather than something to write blank.
 //
@@ -307,13 +306,11 @@ function writeCardStateToControls(prefix, state, source) {
   const ids = cardStateControlValues(prefix, state, version, source);
 
   // Identity first: the option lists the base-race and special-unit selectors offer are
-  // version-scoped and have to exist before the values are written, and the legacy compact token
-  // is derived from the record.
+  // version-scoped and have to exist before the values are written.
   setCardStateIdentityRecord(prefix, state.identity, version);
   populateBaseRaceOptions(prefix, version);
   populateSpecialUnitOptions(prefix, version, state.identity.specialUnit);
   setIdentityControls(prefix, state.identity);
-  syncLegacyUnitTypeControl(prefix, legacyUnitTypeFromIdentity(unitIdentity[prefix]));
   // The Level select's option list is version-scoped too.
   populateLevelOptions(prefix, version, state.level);
   refreshHeroControls(prefix, state.hero || defaultCardHeroState());

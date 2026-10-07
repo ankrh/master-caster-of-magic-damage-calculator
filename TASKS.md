@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
 | 11.31 | **F685** | One control table per version. Category: other. |
-| 11.32 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
 | 11.33 | **F687** | The final exchange runs as frontier steps, with sinks that only choose what a row keeps and what they record. Category: other. |
 | 11.34 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.35 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -181,14 +180,6 @@ key, label, tooltip, kind (innate bit, request with spell, beneficial, draw and 
 global, retort, received bonus), with gating as membership and the request order as table
 order. Keys stay stable: saved state and the matrix use them. Size it into steps first if it
 does not fit one prompt; both digests stay identical.
-
-### F686 — Saved state as card states
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Saved state is a map of DOM ids restored by an
-order-sensitive replay through about ten migrations (`Calculator/ui_state.js`). Persist and
-share `{version, a, b, globals, matrix}` as card states, restored through
-`writeCardStateToControls`. Older saved states and share links may stop loading (user,
-2026-10-07); the contract's halt-or-discard rules apply. INV-6 must hold.
 
 ### F687 — The final exchange as frontier steps
 

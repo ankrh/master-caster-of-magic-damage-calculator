@@ -64,6 +64,15 @@ function loadMatrixPropertyStateFromStorage() {
   }
 }
 
+// The retired one-choice side row `elemArmor` migrates to the Resist Elements and Elemental Armor
+// rows, unless the state has those rows itself. The retired selector had exactly these values.
+function retiredElementalSelection(value, source) {
+  if (!['none', 'resistElements', 'elementalArmor'].includes(value)) {
+    throw new TypeError(`${source}: elemArmor='${value}'; expected none, resistElements, elementalArmor`);
+  }
+  return { resistElements: value === 'resistElements', elementalArmor: value === 'elementalArmor' };
+}
+
 // Separate matrix storage and a full-page/share payload use the same migrations and
 // offered-value validation. Copy rows first so restoring never changes the supplied payload.
 function restoreMatrixPropertyState(parsed) {
@@ -96,8 +105,8 @@ function restoreMatrixPropertyState(parsed) {
   // The city's facts are in the global box: a retired side `cityWalls` row (`none`, `1`, `3`,
   // or a retired global row of those values that meant card B's) becomes a side
   // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward or Heavenly Light
-  // row becomes that global's row, as the card state's migrations do
-  // (`migrateRetiredCityWalls`, `migrateRetiredCityEnchantmentMarks`, `ui_state.js`).
+  // row becomes that global's row. An old `3` is a wall square of intact walls, `1` a wall square
+  // of damaged walls, `none` outside; Realm Ward is card B's where both sides name one.
   const oldValues = ['none', '1', '3'];
   const retiredGlobalWalls = global.find(row => row.key === 'cityWalls' && oldValues.includes(row.value));
   if (retiredGlobalWalls) {
@@ -140,8 +149,7 @@ function restoreMatrixPropertyState(parsed) {
     }
     rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
   }
-  // MoM 1.31's Chaos Surge is whether player 0 holds it (`chaosSurgeHeld`), with
-  // the card state's migration (`migrateRetiredDosChanceControls`, `ui_state.js`): a saved
+  // MoM 1.31's Chaos Surge is whether player 0 holds it (`chaosSurgeHeld`): a saved
   // count above 0 states that player 0 holds it. A global row is version-independent (see
   // `matrixGlobalValue`), so the count row is kept for the versions that count, and a saved
   // `chaosSurgeHeld` row is kept as it is.
@@ -150,7 +158,7 @@ function restoreMatrixPropertyState(parsed) {
     global.push({ key: 'chaosSurgeHeld', enabled: surgeRow.enabled, value: true });
   }
   // MoM 1.31 offers no side Eternal Night row: the Darkness global states whether Darkness
-  // holds, with the card state's migration (`migrateRetiredMoM131EternalNight`, `ui_state.js`).
+  // holds.
   // The side rows are version-independent and the other versions keep the control, so this runs
   // only when the state loads under MoM 1.31: an active side row there states Darkness unless
   // the Heavenly Light global stopped it (131:0x9A8F1), and the side rows are dropped.

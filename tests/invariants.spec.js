@@ -110,15 +110,15 @@ test('swap button is involutive and exchanges the two sides', async ({ page }) =
 });
 
 // --- Persistence ---
-test('saved-state default collection preserves the live page and transient interaction', async ({ page }) => {
+test('collecting the saved state preserves the live page and transient interaction', async ({ page }) => {
   const errors = await openCalculator(page);
-  const observed = await page.evaluate((versions) => {
+  const observed = await page.evaluate(() => {
     const search = document.getElementById('aUnitSearch');
     search.value = 'unfinished search';
     search.focus();
     const section = document.querySelector('.abilities-section');
     ABIL_TOGGLE_GROUPS.forEach(group => section.classList.remove(groupHidingClass(group)));
-    const before = collectFullState();
+    const before = collectState();
     const records = JSON.stringify(unitIdentity);
     const className = section.className;
     const result = document.getElementById('breakdownGrid').firstElementChild;
@@ -129,15 +129,11 @@ test('saved-state default collection preserves the live page and transient inter
     observer.observe(document.getElementById('calcMain'), {
       subtree: true, childList: true, attributes: true, characterData: true,
     });
-    for (const version of versions) {
-      delete _defaultIdsCache[version];
-      getDefaultIds(version);
-    }
-    collectState();
+    const after = collectState();
     const changes = observer.takeRecords().length;
     observer.disconnect();
     return {
-      before, after: collectFullState(), changes,
+      before, after, changes,
       recordsUnchanged: records === JSON.stringify(unitIdentity),
       resultUnchanged: result === document.getElementById('breakdownGrid').firstElementChild,
       transientUnchanged: document.activeElement === search && search.value === 'unfinished search'
@@ -145,7 +141,7 @@ test('saved-state default collection preserves the live page and transient inter
       executionUnchanged: _activeVersion === activeVersion && _restoring === restoring
         && _saveTimer === saveTimer,
     };
-  }, gameVersions());
+  });
   expect(observed.after).toEqual(observed.before);
   expect(observed.changes).toBe(0);
   expect(observed.recordsUnchanged).toBe(true);
@@ -155,15 +151,25 @@ test('saved-state default collection preserves the live page and transient inter
   expectNoConsoleErrors(errors);
 });
 
+// Reset writes the default calculator state, and the card's reader reads back exactly that state.
 for (const version of gameVersions()) {
-  test(`saved defaults equal Reset's actual controls for ${version}`, async ({ page }) => {
+  test(`Reset's controls hold the default calculator state for ${version}`, async ({ page }) => {
     const errors = await openCalculator(page);
     const observed = await page.evaluate((version) => {
       resetCalculatorState(version);
-      delete _defaultIdsCache[version];
-      return { projected: getDefaultIds(version), rendered: collectFullState().ids };
+      const built = buildDefaultCalculatorState(version);
+      return {
+        built: { version: built.version, selections: built.selections, a: built.a, b: built.b,
+          globals: globalsControlValues(built.globals) },
+        rendered: {
+          version: document.getElementById('gameVersion').value,
+          selections: { a: document.getElementById('aUnit').value, b: document.getElementById('bUnit').value },
+          a: collectCardState('a'), b: collectCardState('b'),
+          globals: globalsControlValues(collectGlobals()),
+        },
+      };
     }, version);
-    expect(observed.projected).toEqual(observed.rendered);
+    expect(observed.rendered).toEqual(observed.built);
     expectNoConsoleErrors(errors);
   });
 }
@@ -175,9 +181,27 @@ async function openPersistent(page, path = '/') {
   await page.route('**://plausible.io/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   await installVersionScope(page);
+  await installCanonicalState(page);
   await page.goto(path);
   await page.waitForFunction(() => window.calculatorReady === true);
   return errors;
+}
+
+// A state's JSON with every object's keys sorted, for comparing a stored state with a collected one.
+function installCanonicalState(page) {
+  return page.addInitScript(() => {
+    window.canonicalState = value => JSON.stringify(value, (key, node) =>
+      node && typeof node === 'object' && !Array.isArray(node)
+        ? Object.fromEntries(Object.keys(node).sort().map(k => [k, node[k]])) : node);
+  });
+}
+
+// The page state localStorage holds, decoded, or null.
+function storedState(page) {
+  return page.evaluate(() => {
+    const raw = localStorage.getItem(PAGE_STATE_KEY);
+    return raw ? JSON.parse(lzDecode(raw)) : null;
+  });
 }
 
 test('page state survives a reload via localStorage', async ({ browser }) => {
@@ -198,22 +222,18 @@ test('page state survives a reload via localStorage', async ({ browser }) => {
 
   // Wait for the debounced save (~250ms) to land *this* state in localStorage. Waiting on the
   // blob's existence alone returns on any earlier write: the debounce runs 250ms after the last
-  // change, so a stall during setup lands a blob holding only the ids set so far, and the reload
-  // below would restore that instead of the state under test. Requiring the stored ids to equal
-  // the ones just collected still fails if a write is genuinely lost — the wait times out.
+  // change, so a stall during setup lands a state holding only the edits made so far, and the
+  // reload below would restore that instead of the state under test. Requiring the stored state
+  // to equal the one just collected still fails if a write is genuinely lost — the wait times out.
   await page.waitForFunction((expected) => {
-    const raw = localStorage.getItem('pageState_v2');
+    const raw = localStorage.getItem(PAGE_STATE_KEY);
     if (!raw) return false;
-    let ids;
-    try {
-      ids = JSON.parse(raw.charAt(0) === '{' ? raw : lzDecode(raw)).ids;
-    } catch (err) { return false; }
-    const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
-    return canon(ids) === canon(expected);
-  }, state.ids);
+    try { return canonicalState(JSON.parse(lzDecode(raw))) === canonicalState(expected); }
+    catch (err) { return false; }
+  }, state);
 
   // Real reload: the persistent opener never installed a localStorage-clearing
-  // init script, so the blob is read back on load.
+  // init script, so the state is read back on load.
   await page.reload();
   await page.waitForFunction(() => window.calculatorReady === true);
 
@@ -262,67 +282,142 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   await dirtyCtx.close();
 });
 
-// Seed a saved blob that is valid except for the named fields, then reload through the real
-// init path. The blob is written from an init script so the outgoing page's debounced save
-// cannot race it. `mutation` names control ids (`ids`) and/or per-side identity fields
-// (`identity`) — the two carriers a v2 blob restores state through.
+// Seed a saved state that is valid except for the stated paths, then reload through the real
+// init path. The state is written from an init script so the outgoing page's debounced save
+// cannot race it. `mutation` is a list of [path, value] pairs into the collected state; the
+// value `DELETE` deletes the key.
+const DELETE = '__delete__';
 async function reloadWithSavedBlob(page, version, edits, mutation) {
   await setValue(page, 'gameVersion', version);
   for (const [id, value] of Object.entries(edits)) await setValue(page, id, value);
-  const blob = await page.evaluate((m) => {
+  const blob = await page.evaluate(([pairs, remove]) => {
     const seed = collectState();
-    Object.assign(seed.ids, m.ids || {});
-    for (const [prefix, fields] of Object.entries(m.identity || {})) {
-      Object.assign(seed.identity[prefix], fields);
+    for (const [path, value] of pairs) {
+      const parent = path.slice(0, -1).reduce((node, key) => node[key], seed);
+      if (value === remove) delete parent[path[path.length - 1]];
+      else parent[path[path.length - 1]] = value;
     }
     return seed;
-  }, mutation);
-  await page.addInitScript((seed) => {
-    try { localStorage.setItem('pageState_v2', JSON.stringify(seed)); } catch (e) {}
-  }, blob);
+  }, [mutation, DELETE]);
+  const encoded = await page.evaluate((seed) => lzEncode(JSON.stringify(seed)), blob);
+  await page.addInitScript((value) => {
+    try { localStorage.setItem('pageState_v2', value); } catch (e) {}
+  }, encoded);
   await page.reload();
   await page.waitForFunction(() => window.calculatorReady === true);
+  return blob;
 }
 
-function reloadWithSavedValue(page, version, edits, retiredId, retiredValue) {
-  return reloadWithSavedBlob(page, version, edits, { ids: { [retiredId]: retiredValue } });
-}
-
-// A saved state naming an option the build has since removed must halt, not restore a control
-// the user never chose. `magic_c` on the modern ranged select and `beam` on the DOS shared-slot
-// select are real selections from before F93 collapsed the modern projectile
-// vocabulary and removed `beam` from both families' lists. `el.value = x` with no matching
-// <option> clears the selection instead of failing, so the page came back silently disagreeing
-// with the state it was restoring (CLAUDE.md, *Input/output contract*).
-for (const [label, version, edits, retiredId, retiredValue] of [
-  ['modern ranged projectile', 'com2_1.05.11',
-    { aModernRangedType: 'missile', aModernRanged: '5' }, 'aModernRangedType', 'magic_c'],
-  ['DOS shared-slot type', 'mom_1.31',
-    { aRtbType: 'missile', aRtb: '5' }, 'aRtbType', 'beam'],
+// A saved value its control does not offer halts the restore, and the state is discarded rather
+// than restored with a control the user never chose (CLAUDE.md, *Input/output contract*). `beam`
+// on the DOS shared-slot select and `magic_c` on the modern ranged select are real selections an
+// earlier build retired; the others are values no build offered.
+for (const [label, version, edits, path, value, reported] of [
+  ['modern ranged projectile', 'com2_1.05.11', { aModernRangedType: 'missile', aModernRanged: '5' },
+    ['a', 'modernAttacks', 'rangedType'], 'magic_c', ['aModernRangedType', 'magic_c']],
+  ['DOS shared-slot type', 'mom_1.31', { aRtbType: 'missile', aRtb: '5' },
+    ['a', 'rtbType'], 'beam', ['side a', 'beam']],
+  ['global select value', 'mom_1.31', {}, ['globals', 'cityWalls'], 'crumbled',
+    ['#cityWalls', 'crumbled']],
+  ['roster selection', 'mom_1.31', {}, ['selections', 'b'], '99999', ['#bUnit', '99999']],
+  ['card number', 'mom_1.31', { aUnit: 'custom' }, ['a', 'atk'], '7.5', ['#aAtk', '7.5']],
+  ['checkbox value', 'mom_1.31', {}, ['a', 'abilities', 'firstStrike'], 'yes',
+    ['abilities.firstStrike', 'yes']],
 ]) {
-  test(`a saved ${label} this build retired halts the restore`, async ({ browser }) => {
+  test(`a saved ${label} this build does not offer halts the restore`, async ({ browser }) => {
     test.skip(!versionEnabled(version), 'Version remains paused');
     const context = await browser.newContext();
     const page = await context.newPage();
     const errors = await openPersistent(page);
     // This context started with empty localStorage, so this is the fresh-page reference.
     const fresh = await page.evaluate(() => collectState());
-    const freshRetired = await page.locator(`#${retiredId}`).inputValue();
 
-    await reloadWithSavedValue(page, version, edits, retiredId, retiredValue);
+    await reloadWithSavedBlob(page, version, edits, [[path, value]]);
 
     // Clean defaults, rather than the saved version with a blank control in it.
     const restored = await page.evaluate(() => collectState());
     expect(restored).toEqual(fresh);
-    await expect(page.locator(`#${retiredId}`)).toHaveValue(freshRetired);
     // And loud: the report names the control and the value it could not restore.
-    const reported = errors.join('\n');
-    expect(reported).toContain(retiredId);
-    expect(reported).toContain(retiredValue);
+    const report = errors.join('\n');
+    for (const text of reported) expect(report).toContain(text);
 
     await context.close();
   });
 }
+
+// A key this build does not have is ignored, and an ability key the state lacks restores as the
+// control's off value.
+test('a saved state ignores keys this build does not have', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = await openPersistent(page);
+  const seed = await reloadWithSavedBlob(page, 'mom_1.31',
+    { aUnit: 'custom', aAtk: '9', aAbil_firstStrike: true }, [
+    [['retiredTopLevel'], 1],
+    [['a', 'retiredField'], 'x'],
+    [['a', 'abilities', 'retiredAbility'], true],
+    [['globals', 'retiredGlobal'], true],
+    [['a', 'abilities', 'firstStrike'], DELETE],
+  ]);
+  const restored = await page.evaluate(() => collectState());
+  delete seed.retiredTopLevel;
+  delete seed.a.retiredField;
+  delete seed.a.abilities.retiredAbility;
+  delete seed.globals.retiredGlobal;
+  expect(restored).toEqual(seed);
+  await expect(page.locator('#aAtk')).toHaveValue('9');
+  await expect(page.locator('#aAbil_firstStrike')).not.toBeChecked();
+  expectNoConsoleErrors(errors);
+  await context.close();
+});
+
+// A state in a format this build does not restore — every state saved before card states — is
+// reported and discarded: a stored one is removed, and a share link falls back to the
+// recipient's own stored state, on load and when pasted into an open page.
+test('an older saved state and share link are discarded', async ({ browser }) => {
+  const older = { v: 2, ids: { gameVersion: 'mom_1.31', aAtk: '11' },
+    identity: { a: {}, b: {} }, matrix: { a: [], b: [], global: [] } };
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = await openPersistent(page);
+  const fresh = await page.evaluate(() => collectState());
+
+  const encoded = await page.evaluate((blob) => lzEncode(JSON.stringify(blob)), older);
+  await page.addInitScript((value) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('pageState_v2', value);
+  }, encoded);
+  await page.reload();
+  await page.waitForFunction(() => window.calculatorReady === true);
+  expect(await page.evaluate(() => collectState())).toEqual(fresh);
+  expect(errors.join('\n')).toContain('this build restores format 3');
+  const stored = await storedState(page);
+  expect(stored === null || stored.v === 3).toBe(true);
+
+  // The recipient's own state, then an older link on load and pasted into the open page.
+  await setValue(page, 'aAtk', '13');
+  const own = await page.evaluate(() => collectState());
+  await page.waitForFunction((expected) => {
+    const raw = localStorage.getItem(PAGE_STATE_KEY);
+    return !!raw && canonicalState(JSON.parse(lzDecode(raw))) === canonicalState(expected);
+  }, own);
+  const link = await page.evaluate(
+    (blob) => '#s=' + LZString.compressToEncodedURIComponent(JSON.stringify(blob)), older);
+  const page2 = await context.newPage();
+  const errors2 = await openPersistent(page2, '/' + link);
+  expect(await page2.evaluate(() => collectState())).toEqual(own);
+  expect(await page2.evaluate(() => location.hash)).toBe('');
+  expect(errors2.join('\n')).toContain('this build restores format 3');
+  await page2.close();
+
+  errors.length = 0;
+  await page.evaluate((hash) => { location.hash = hash; }, link);
+  await page.waitForFunction(() => location.hash === '');
+  expect(await page.evaluate(() => collectState())).toEqual(own);
+  expect(errors.join('\n')).toContain('this build restores format 3');
+  await context.close();
+});
 
 // Rejecting an unofferable value on the way in is only well-founded if the page never writes one
 // on the way out. The shared-slot select has no spelling for the modern-only projectile tokens, so
@@ -351,36 +446,29 @@ test('no control is left holding a value its own option list does not offer', as
   expectNoConsoleErrors(errors);
 });
 
-// F138 (1). A saved version id this build does not offer used to fall back to
-// DEFAULT_GAME_VERSION, and the blob's default-diff was then expanded against that version's
-// defaults — so every other id came back under a rule set the user never selected. That is a
-// wider substitution than the single control value F123 stopped, and it halts for the same
-// reason (CLAUDE.md, *Input/output contract*).
+// A saved version id this build does not offer halts: substituting another version would
+// reinterpret every other saved value under a rule set the user never selected.
 test('a saved version id this build does not offer halts the restore', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = await openPersistent(page);
   const fresh = await page.evaluate(() => collectState());
 
-  await reloadWithSavedBlob(page, 'mom_1.31', { aAtk: '11' },
-    { ids: { gameVersion: 'com2_0.9.0' } });
+  await reloadWithSavedBlob(page, 'mom_1.31', { aAtk: '11' }, [[['version'], 'com2_0.9.0']]);
 
   const restored = await page.evaluate(() => collectState());
   expect(restored).toEqual(fresh);
   const reported = errors.join('\n');
   expect(reported).toContain('gameVersion');
   expect(reported).toContain('com2_0.9.0');
-  // And the offending blob is discarded, so it cannot re-throw on every reload.
-  const stored = await page.evaluate(() => localStorage.getItem('pageState_v2'));
-  expect(stored === null || !stored.includes('com2_0.9.0')).toBe(true);
+  // And the offending state is discarded, so it cannot re-throw on every reload.
+  const stored = await storedState(page);
+  expect(stored === null || stored.version !== 'com2_0.9.0').toBe(true);
 
   await context.close();
 });
 
-// F138 (2). The v2 identity record is the carrier `applyFullState` actually prefers for the
-// special-unit selector, and F123's offered-value check only reads the `ids` copy. A key this
-// build does not define reached `populateSpecialUnitOptions` and became `none` with nothing
-// raised.
+// A special-unit key this build does not define halts rather than becoming `none`.
 test('a saved special-unit key this build does not define halts the restore', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -388,7 +476,7 @@ test('a saved special-unit key this build does not define halts the restore', as
   const fresh = await page.evaluate(() => collectState());
 
   await reloadWithSavedBlob(page, 'mom_1.31', { aUnit: 'custom', aAtk: '11' },
-    { identity: { a: { specialUnit: 'juggernaut' } } });
+    [[['a', 'identity', 'specialUnit'], 'juggernaut']]);
 
   const restored = await page.evaluate(() => collectState());
   expect(restored).toEqual(fresh);
@@ -466,83 +554,4 @@ test('share link restores the full calculator state', async ({ page, context }) 
 
   expectNoConsoleErrors(errors);
   expectNoConsoleErrors(errors2);
-});
-
-// A retired selector is migrated at the persistence boundary, never during calculation.
-for (const value of ['none', 'resistElements', 'elementalArmor']) {
-  test(`retired elemental selector ${value} migrates through reload and share`, async ({ page }) => {
-    await openCalculator(page);
-    await reloadWithSavedBlob(page, 'mom_1.31', {}, { ids: { aAbil_elemArmor: value } });
-    await expect(page.locator('#aAbil_resistElements')).toBeChecked({ checked: value === 'resistElements' });
-    await expect(page.locator('#aAbil_elementalArmor')).toBeChecked({ checked: value === 'elementalArmor' });
-    const state = await page.evaluate(() => collectState());
-    expect(state.ids).not.toHaveProperty('aAbil_elemArmor');
-    await page.evaluate(() => {
-      document.getElementById('aAbil_resistElements').checked = true;
-      document.getElementById('aAbil_elementalArmor').checked = true;
-      const both = collectState();
-      applyState(both);
-      window.__elementalBoth = both;
-    });
-    expect(await page.evaluate(() => collectState())).toEqual(await page.evaluate(() => window.__elementalBoth));
-    const imported = await page.evaluate((value) => {
-      const blob = collectState();
-      delete blob.ids.aAbil_resistElements;
-      delete blob.ids.aAbil_elementalArmor;
-      blob.ids.aAbil_elemArmor = value;
-      return '#s=' + LZString.compressToEncodedURIComponent(JSON.stringify(blob));
-    }, value);
-    await page.goto('/' + imported);
-    await expect(page.locator('#aAbil_resistElements')).toBeChecked({ checked: value === 'resistElements' });
-    await expect(page.locator('#aAbil_elementalArmor')).toBeChecked({ checked: value === 'elementalArmor' });
-  });
-}
-
-// F308 retired the `Base race / realm` select's `None / unaligned` option and the value `''` with
-// it. The build states a migration rather than accepting that older states stop, and it is asserted
-// here because both halves of the claim are page-layer: the halt it has to get past
-// (`assertRestoredValuesAreOffered`) reads the live option list, and the second carrier
-// (`blob.identity`) is written to the control after that halt has already run, so a migration of
-// the ids alone would restore a blank control with no error anywhere. Neither is a number, so
-// neither can enter as a fixture. Both sources are covered by one case: the share link is imported
-// here, and localStorage reaches the same `applyState`.
-test('a saved base race of the retired None / unaligned value restores as the default race', async ({ page }) => {
-  await openCalculator(page);
-  const link = await page.evaluate(() => {
-    const blob = collectState();
-    blob.ids.aUnit = 'custom';
-    blob.ids.aBaseRace = '';
-    blob.ids.aAtk = '9';
-    blob.identity.a = { isHero: false, baseRace: '', baseFantastic: false, specialUnit: 'none' };
-    return '#s=' + LZString.compressToEncodedURIComponent(JSON.stringify(blob));
-  });
-  await page.goto('/' + link);
-  const expected = await page.evaluate(() => DEFAULT_BASE_RACE);
-  await expect(page.locator('#aBaseRace')).toHaveValue(expected);
-  // The rest of the state survived, so this is the migration and not the discard-and-reset path a
-  // failed restore takes — which would have put the default roster unit back and with it its race.
-  await expect(page.locator('#aAtk')).toHaveValue('9');
-  expect(await page.evaluate(() => unitIdentity['a'].baseRace)).toBe(expected);
-  // Both carriers asserted at the migrator too, the way the sibling case below asserts
-  // `migrateRetiredControlIds`. The restore above cannot tell a migrated record from an
-  // un-migrated one on its own: `setIdentityControls` halts on the retired value, so without the
-  // identity migration the whole state would be discarded rather than come back wrong, and the
-  // `#aAtk` check would catch that — but only as a discard, not as this rule. v1 spells the
-  // field `race`, and a blob carrying no identity at all is left alone.
-  expect(await page.evaluate(() => migrateRetiredIdentityBaseRace(
-    { v: 2, identity: { a: { baseRace: '' }, b: { baseRace: 'Orc' } } })))
-    .toEqual({ a: { baseRace: expected }, b: { baseRace: 'Orc' } });
-  expect(await page.evaluate(() => migrateRetiredIdentityBaseRace(
-    { v: 1, identity: { a: { race: '' } } }))).toEqual({ a: { race: expected } });
-  expect(await page.evaluate(() => migrateRetiredIdentityBaseRace({ v: 2 }))).toBeUndefined();
-  expect(await page.evaluate(() => migrateRetiredControlIds({ aBaseRace: '', bBaseRace: 'Orc' }, 'mom_1.31')))
-    .toEqual({ aBaseRace: expected, bBaseRace: 'Orc' });
-});
-
-test('explicit elemental checkboxes override retired selector values', async ({ page }) => {
-  await openCalculator(page);
-  const result = await page.evaluate(() => migrateRetiredControlIds({
-    aAbil_elemArmor: 'resistElements', aAbil_resistElements: false, aAbil_elementalArmor: true,
-  }, 'mom_1.31'));
-  expect(result).toEqual({ aAbil_resistElements: false, aAbil_elementalArmor: true });
 });

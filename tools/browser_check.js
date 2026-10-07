@@ -245,7 +245,6 @@ async function main() {
         onVersionChange();
         document.getElementById('aToHitMod').value = 20;
         document.getElementById('warpReality').checked = true;
-        document.getElementById('aAbil_unitType').value = 'normal';
         recalculate();
         const el = document.getElementById('aToHitMeleeMod');
         return {
@@ -257,7 +256,6 @@ async function main() {
       'type-suffixes': `(() => {
         document.getElementById('gameVersion').value = 'com2_1.05.11';
         onVersionChange();
-        document.getElementById('aAbil_unitType').value = 'fantastic_chaos';
         updateTypeVisibility();
         const labels = {};
         for (const key of ['flameBlade', 'destiny', 'landLinking', 'lionheart']) {

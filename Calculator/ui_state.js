@@ -4,24 +4,7 @@
 
 
 const DEFAULT_GAME_VERSION = 'mom_1.31';
-const GAME_VERSION_STORAGE_KEY = 'gameVersion_v1';
 
-// A version id from persisted or shared state, if this build offers it. Returns null when it
-// does not, so callers apply their own fallback.
-function normalizeGameVersion(version) {
-  if (typeof version !== 'string' || !version) return null;
-  const sel = document.getElementById('gameVersion');
-  if (!sel) return null;
-  return Array.from(sel.options).some(opt => opt.value === version) ? version : null;
-}
-
-function loadPersistedGameVersion() {
-  try {
-    return normalizeGameVersion(localStorage.getItem(GAME_VERSION_STORAGE_KEY));
-  } catch (err) {
-    return null;
-  }
-}
 const DEFAULT_UNITS = {
   a: 'Hell Hounds',
   b: 'War Bears',
@@ -29,7 +12,8 @@ const DEFAULT_UNITS = {
 
 // The fresh page's state, decided without rendering it. Card defaults, roster statements,
 // loadout locks and version gating are the same transforms the preset and selection paths use.
-// This builder supplies both Reset and the default map saved-state diffs expand against.
+// It has the saved state's shape (`collectState` below): Reset writes it with the writer a
+// restore uses.
 function buildDefaultCalculatorState(version) {
   const units = rosterRecordsForVersion(version);
   const states = {};
@@ -61,25 +45,43 @@ function resetAbilityPanelVisibility() {
 }
 
 function resetCalculatorState(version) {
-  const initialVersion = version || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;
-  const state = buildDefaultCalculatorState(initialVersion);
+  const state = buildDefaultCalculatorState(version || DEFAULT_GAME_VERSION);
   matrixPropertyState = state.matrix;
-  document.getElementById('gameVersion').value = initialVersion;
-  _activeVersion = initialVersion;
-  const units = loadUnitDatabase(initialVersion);
+  writeCalculatorState(state, 'Default calculator state');
+  resetAbilityPanelVisibility();
+  refreshAbilityFieldVisibility();
+  recalculate();
+}
+
+// The one writer of a whole calculator state, shared by Reset and a restore: the version and the
+// roster lists it scopes, the globals frame, then each card's selection and card state through the
+// card's own writer (`writeCardStateToControls`, `ui_card.js`). Once the version's roster lists
+// exist, every value is checked against the control that will hold it before any card or globals
+// control is written (`assertCalculatorStateWritable`).
+function writeCalculatorState(state, source) {
+  if (!isPlainStateObject(state)) {
+    throw new TypeError(`${source} is not a calculator state object.`);
+  }
+  const versionSel = document.getElementById('gameVersion');
+  const offeredVersions = Array.from(versionSel.options).map(option => option.value);
+  if (!offeredVersions.includes(state.version)) {
+    throw new TypeError(`${source} names gameVersion=${JSON.stringify(state.version)}, which this `
+      + `build does not offer (${offeredVersions.join(', ')}).`);
+  }
+  const version = state.version;
+  versionSel.value = version;
+  _activeVersion = version;
+  const units = loadUnitDatabase(version);
   populateUnitDropdown('aUnit', units);
   populateUnitDropdown('bUnit', units);
+  assertCalculatorStateWritable(state, version, source);
   writeGlobalsToControls(state.globals);
   for (const prefix of ['a', 'b']) {
     document.getElementById(prefix + 'Unit').value = state.selections[prefix];
-    writeCardStateToControls(prefix, state[prefix], `Default card state for side ${prefix}`);
+    writeCardStateToControls(prefix, { ...state[prefix], prefix }, `${source}, side ${prefix}`);
     refreshUnitLockDom(prefix);
     syncUnitDisplay(prefix);
   }
-  resetAbilityPanelVisibility();
-  updateTypeVisibility();
-  updateAbilityVisibility();
-  recalculate();
 }
 
 // A swap moves each card's whole state to the other side through the card's own reader and writer
@@ -130,8 +132,7 @@ function findMatchingUnit(units, oldUnit) {
 
 function onVersionChange() {
   const version = document.getElementById('gameVersion').value;
-  // Version is persisted as part of the full page-state blob (pageState_v2) via the
-  // recalculate save hook; no separate gameVersion_v1 write here.
+  // The version is persisted with the rest of the page state, by the recalculate save hook.
   const aUnitSel = document.getElementById('aUnit');
   const bUnitSel = document.getElementById('bUnit');
   const oldAId = aUnitSel.value;
@@ -272,572 +273,222 @@ function applyPreset(name, { origin = 'authored' } = {}) {
   recalculate();
 }
 
-// --- Full page-state persistence (collect / apply) ---
+// --- Saved state and share links ---
+//
+// The saved state is the calculator state in the shape Reset builds (`buildDefaultCalculatorState`):
+// the version, each card's roster selection and card state, the globals frame's controls and the
+// matrix property rows. The card states are read by the card's own reader (`collectCardState`,
+// `ui_card.js`) and restored by the writer Reset uses (`writeCalculatorState`), so the saved state
+// carries what the controls hold and nothing is replayed.
+//
+// A key this build does not have is ignored: a field of the payload, of a card state or of the
+// globals, and an ability key no def names. An ability key a saved card state lacks restores as
+// that control's off value (`abilityControlValueRoundTrip`, `card_state.js`), so the saved card
+// leaves those rows out. Any other value its control does not offer halts, and `tryApplyState`
+// discards the state.
+const PAGE_STATE_VERSION = 3;
 
-// Ids that look like state but aren't: combobox search fields and the preset filter
-// (transient UI), plus any matrix* id (defensive — those live outside #calcMain anyway).
-const STATE_EXCLUDE = new Set([
-  'aUnitSearch', 'bUnitSearch', 'presetSearch',
-  // R8 identity is persisted below. The hidden compact token is only a compatibility
-  // projection for old preset callers and legacy v1 restore.
-  'aAbil_unitType', 'bAbil_unitType',
-]);
-
-const PAGE_STATE_VERSION = 2;
-
-function persistedIdentity(prefix) {
-  const controls = readIdentityControls(prefix);
-  const stored = unitIdentity[prefix] || {};
-  return {
-    isHero: controls.isHero,
-    baseRace: controls.baseRace,
-    baseFantastic: controls.baseFantastic,
-    specialUnit: controls.specialUnit,
-    ...(typeof stored.name === 'string' && stored.name ? { name: stored.name } : {}),
-  };
+function isPlainStateObject(value) {
+  return Object.prototype.toString.call(value) === '[object Object]';
 }
 
-function validatePersistedIdentity(blob) {
-  if (!blob.identity) return;
-  for (const prefix of ['a', 'b']) {
-    const value = blob.identity[prefix];
-    if (value == null) continue;
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw new TypeError(`Invalid ${prefix} identity record`);
-    }
-    if (blob.v === 1) {
-      if (value.race != null && typeof value.race !== 'string') throw new TypeError('Invalid legacy race');
-      if (value.name != null && typeof value.name !== 'string') throw new TypeError('Invalid legacy name');
-      continue;
-    }
-    if (typeof value.isHero !== 'boolean'
-        || typeof value.baseFantastic !== 'boolean'
-        || typeof value.baseRace !== 'string'
-        || typeof value.specialUnit !== 'string'
-        || (value.name != null && typeof value.name !== 'string')) {
-      throw new TypeError(`Invalid R8 ${prefix} identity record`);
-    }
-    // Calculated/live identity and numeric source IDs never cross the persistence boundary.
-    for (const forbidden of ['race', 'fantastic', 'templateId', 'heroTypeId', 'version']) {
-      if (Object.prototype.hasOwnProperty.call(value, forbidden)) {
-        throw new TypeError(`Persisted identity contains calculated/internal field ${forbidden}`);
-      }
+// A card state as it is saved: without its side, which the key states, and without the ability
+// rows at their off value (`versionGatedClearedValue`, `card_state.js`), which restore as off.
+function savedCardState(prefix) {
+  const { prefix: _side, ...state } = collectCardState(prefix);
+  const abilities = {};
+  for (const abil of abilityUiDefs()) {
+    const key = cardStateAbilityUiKey(abil);
+    if (key in state.abilities && state.abilities[key] !== versionGatedClearedValue(abil)) {
+      abilities[key] = state.abilities[key];
     }
   }
+  return { ...state, abilities };
 }
 
-// Snapshot every calculator control as a full id->value map (the lossless representation).
-// gameVersion lives in .version-bar, outside #calcMain, so it's appended explicitly.
-// collectState() derives a smaller default-diffed blob from this for storage/sharing.
-function collectFullState() {
+function collectState() {
   ensureMatrixPropertyStateLoaded();
-  const ids = {};
-  for (const el of calculatorStateControls(document.getElementById('gameVersion').value)) {
-    ids[el.id] = (el.type === 'checkbox') ? el.checked
-      : el.type === 'number' ? cardNumberSnapshot(el) : el.value;
-  }
   return {
     v: PAGE_STATE_VERSION,
-    ids,
-    identity: { a: persistedIdentity('a'), b: persistedIdentity('b') },
+    version: document.getElementById('gameVersion').value,
+    selections: { a: document.getElementById('aUnit').value, b: document.getElementById('bUnit').value },
+    a: savedCardState('a'),
+    b: savedCardState('b'),
+    // The globals frame's controls (`globalsControlValues`, `ui_card.js`): the version is stated
+    // once, above, and `perSide` by the card states' ability rows.
+    globals: globalsControlValues(collectGlobals()),
     matrix: collectMatrixPropertyState(),
   };
 }
 
-// The persistence boundary is shared by live snapshots and default projections. Reading the
-// control inventory does not read its values or change its version-scoped option lists.
-function calculatorStateControls(version) {
-  const els = Array.from(document.querySelectorAll('#calcMain input, #calcMain select'));
-  const gv = document.getElementById('gameVersion');
-  if (gv) els.push(gv);
-  return els.filter(el => el.id && !STATE_EXCLUDE.has(el.id) && !el.id.startsWith('matrix')
-    && !(isDOSVersion(version) && isRetiredDosAbilityControlId(el.id)));
-}
+// The value checks of `writeCalculatorState`, run once the version's roster lists exist and before
+// any card or globals control is written. A check a writer already makes is not repeated here: the Level, base race
+// and special-unit writers check their version-scoped option lists, the shared-slot and modern
+// projectile writers theirs, and `copyCardHeroState` the hero rank and extra talents.
+const CARD_IDS_CHECKED_BY_THEIR_WRITERS = [
+  'Level', 'BaseRace', 'SpecialUnit', 'RtbType', 'ModernRangedType', 'HeroRank',
+];
 
-// A restored value its control does not offer halts the restore, including number fields'
-// integer ranges. `el.value = x` with no matching `<option>` clears the selection instead of
-// failing, which would bring the page back with a blank control the user never chose. Halting is
-// the contract (CLAUDE.md, *Architecture*: fail loud on out-of-range values), and `tryApplyState`
-// turns a throw here into clean defaults, a console report and discarding the offending blob. Any
-// option removal retires values, so the check is general rather than a list of them: a build that
-// wants a retired value carried forward states the migration, as `migrateRetiredMoM131LevelIds`
-// does for the retired MoM 1.31 levels.
-//
-// `gameVersion` (`applyState`) and `aUnit`/`bUnit` (roster selection) are restored by their own
-// code above. The `SpecialUnit` pair's option set is version-scoped and rebuilt after the
-// assignment loop, so its keys are checked against this build's whole vocabulary: a key the
-// build retired halts, while one this version simply disallows keeps its existing clamp. The v2
-// identity record carries the same key on its own and is checked where it is read
-// (`specialUnitAllowed`, `ui_units.js`), so neither carrier can smuggle one past the other.
-// The three controls the generic id loop must not touch: the version and the two roster
-// selectors are restored by the version/roster path above, which rebuilds every other control's
-// option set. The check and the loop skip exactly the same three, so one list states it.
-const IDS_RESTORED_BEFORE_THE_ID_LOOP = ['gameVersion', 'aUnit', 'bUnit'];
-
-function restoredBeforeTheIdLoop(id) {
-  return IDS_RESTORED_BEFORE_THE_ID_LOOP.includes(id);
-}
-
-function assertRestoredValuesAreOffered(ids) {
+function assertCalculatorStateWritable(state, version, source) {
   const offenders = [];
-  for (const [id, val] of Object.entries(ids || {})) {
-    if (restoredBeforeTheIdLoop(id)) continue;
+  const offeredBy = (id, value) => {
     const el = document.getElementById(id);
-    if (!el) continue;
+    if (!el) return;
+    if (el.type === 'checkbox') {
+      if (typeof value !== 'boolean') offenders.push(`#${id}=${describeStatedValue(value)} (offered: true, false)`);
+      return;
+    }
     if (el.type === 'number') {
       const range = cardNumberRange(el);
-      const value = (id === 'aAbil_nightshade' || id === 'bAbil_nightshade')
-        && typeof val === 'boolean' ? Number(val) : val;
-      // A number input sanitizes text it cannot represent (for example, hexadecimal) to
-      // empty. Check that boundary without assigning to the live control during validation.
-      const offeredInput = el.cloneNode(false);
-      offeredInput.value = value;
-      if (numberControlEntry(range, value) === null
-        || numberControlEntry(range, offeredInput.value) === null) {
-        offenders.push(`#${id}=${JSON.stringify(val)} (offered: integers ${range.min} to ${range.max})`);
+      if (numberControlEntry(range, value) === null) {
+        offenders.push(`#${id}=${describeStatedValue(value)} (offered: integers ${range.min} to ${range.max})`);
       }
+      return;
+    }
+    if (el.tagName !== 'SELECT') return;
+    const offered = Array.from(el.options).map(option => option.value);
+    if (typeof value !== 'string' || !offered.includes(value)) {
+      offenders.push(`#${id}=${describeStatedValue(value)} (offered: ${offered.join(', ')})`);
+    }
+  };
+
+  if (!isPlainStateObject(state.selections)) offenders.push('selections (not an object)');
+  if (!isPlainStateObject(state.globals)) {
+    offenders.push('globals (not an object)');
+  } else {
+    for (const [field, value] of Object.entries(globalsControlValues(state.globals))) {
+      offeredBy(field, value);
+    }
+  }
+  for (const prefix of ['a', 'b']) {
+    const card = state[prefix];
+    const selection = isPlainStateObject(state.selections) ? state.selections[prefix] : undefined;
+    const offeredUnits = ['custom', ...(unitComboboxData[prefix] || []).map(unit => unit.id)];
+    const selectionOffered = offeredUnits.includes(selection);
+    if (!selectionOffered) {
+      offenders.push(`#${prefix}Unit=${describeStatedValue(selection)} (a ${version} roster id or custom)`);
+    }
+    if (!isPlainStateObject(card)) {
+      offenders.push(`card ${prefix} (not a card state object)`);
       continue;
     }
-    if (el.tagName !== 'SELECT') continue;
-    const value = String(val);
-    const offered = (id === 'aSpecialUnit' || id === 'bSpecialUnit')
-      ? ['none', ...SPECIAL_UNIT_DEFS.map(def => def.key)]
-      : /^[ab]HeroExtra_/.test(id)
-        ? heroExtraControlDefs().find(def => heroExtraControlId(id[0], def.id) === id)
-          .options.map(([value]) => String(value))
-      : Array.from(el.options).map(opt => opt.value);
-    if (offered.includes(value)) continue;
-    offenders.push(`#${id}='${value}' (offered: ${offered.join(', ')})`);
+    const typeOffenders = cardStateTypeOffenders(prefix, card);
+    offenders.push(...typeOffenders);
+    if (typeOffenders.length || !selectionOffered) continue;
+    const unit = selection === 'custom' ? null
+      : loadUnitDatabase(version).find(record => String(record.id) === selection);
+    const identityOffence = cardIdentityOffence(prefix, card.identity, unit, version);
+    if (identityOffence) offenders.push(identityOffence);
+    const ids = cardStateControlValues(prefix, card, version, `${source}, side ${prefix}`);
+    for (const [id, value] of Object.entries(ids)) {
+      const suffix = id.slice(1);
+      if (CARD_IDS_CHECKED_BY_THEIR_WRITERS.includes(suffix) || suffix.startsWith('HeroExtra_')) continue;
+      // The projection writes checkboxes as booleans; their stated types are checked above.
+      const el = document.getElementById(id);
+      if (el && el.type === 'checkbox') continue;
+      offeredBy(id, value);
+    }
   }
   if (offenders.length) {
-    throw new TypeError(
-      `Saved page state names ${offenders.length} control value${offenders.length === 1 ? '' : 's'} `
+    throw new TypeError(`${source} states ${offenders.length} value${offenders.length === 1 ? '' : 's'} `
       + `this build does not offer: ${offenders.join('; ')}.`);
   }
 }
 
-// Apply a full id->value map. Order is load-bearing (same lesson as applyPreset): version
-// first (repopulates dropdowns + ability panels), then JS-side identity, then every control
-// value (skip-missing for forward-compat), then visibility.
-function applyFullState(blob) {
-  if (!blob || ![1, PAGE_STATE_VERSION].includes(blob.v)) {
-    throw new TypeError('Unsupported page-state version');
+// The stated types of a card state's fields, as `collectCardState` reads them: string scalars, a
+// boolean for each checkbox, an integer or null for a ticked-or-unticked number, an integer for a
+// number. A field of the wrong type would otherwise be coerced on its way into a control.
+function cardStateTypeOffenders(prefix, card) {
+  const offenders = [];
+  const where = field => `card ${prefix} ${field}`;
+  const string = (value, field) => {
+    if (typeof value !== 'string') offenders.push(`${where(field)}=${describeStatedValue(value)} (a string)`);
+  };
+  for (const field of [...REQUIRED_CARD_STATE_FIELDS, ...DOS_TO_HIT_FIELDS,
+    ...MODERN_TO_HIT_FIELDS, 'rtbType']) string(card[field], field);
+  if (!isPlainStateObject(card.modernAttacks)) {
+    offenders.push(`${where('modernAttacks')} (not an object)`);
+  } else {
+    for (const field of ['ranged', 'rangedType', 'thrown', 'fireBreath', 'lightningBreath']) {
+      string(card.modernAttacks[field], `modernAttacks.${field}`);
+    }
   }
-  validatePersistedIdentity(blob);
+  if (!isPlainStateObject(card.abilities)) {
+    offenders.push(`${where('abilities')} (not an object)`);
+  } else {
+    for (const abil of abilityUiDefs()) {
+      const key = cardStateAbilityUiKey(abil);
+      if (!Object.prototype.hasOwnProperty.call(card.abilities, key)) continue;
+      const value = card.abilities[key];
+      const ok = abil.type === 'bool' ? typeof value === 'boolean'
+        : abil.type === 'select' ? typeof value === 'string'
+          : abil.type === 'numcheck' ? value === null || Number.isInteger(value)
+            : Number.isInteger(value);
+      if (!ok) offenders.push(`${where('abilities.' + key)}=${describeStatedValue(value)} (a ${abil.type} value)`);
+    }
+  }
+  const special = card.dosSpecial;
+  if (!isPlainStateObject(special) || !Number.isInteger(special.magnitude)
+      || !isPlainStateObject(special.flags)
+      || !Object.values(special.flags).every(flag => typeof flag === 'boolean')) {
+    offenders.push(`${where('dosSpecial')}=${describeStatedValue(special)} `
+      + '(an integer magnitude and boolean flags)');
+  }
+  const identity = card.identity;
+  if (!isPlainStateObject(identity) || typeof identity.isHero !== 'boolean'
+      || typeof identity.baseFantastic !== 'boolean') {
+    offenders.push(`${where('identity')}=${describeStatedValue(identity)} `
+      + '(an identity with boolean isHero and baseFantastic)');
+  }
+  return offenders;
+}
+
+// A roster card's identity is its record's (`rosterCardIdentity`, `card_state.js`); a custom
+// card's names no template or hero type. Returns the offence, or null.
+function cardIdentityOffence(prefix, identity, unit, version) {
+  const fields = ['templateId', 'heroTypeId', 'isHero', 'baseFantastic', 'baseRace', 'specialUnit', 'name'];
+  if (unit) {
+    const expected = rosterCardIdentity(unit, version);
+    const differing = fields.filter(field => identity[field] !== expected[field]);
+    return differing.length ? `card ${prefix} identity ${describeStatedValue(identity)} is not `
+      + `${rosterRecordLabel(unit)}'s (differs in ${differing.join(', ')})` : null;
+  }
+  return identity.templateId == null && identity.heroTypeId == null ? null
+    : `card ${prefix} identity ${describeStatedValue(identity)} names a roster template on a custom card`;
+}
+
+// Restore a saved state. Its version and payload are checked before anything is written, and the
+// matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`).
+function applyState(blob) {
+  if (!isPlainStateObject(blob) || blob.v !== PAGE_STATE_VERSION) {
+    throw new TypeError(`Saved page state has format ${describeStatedValue(blob && blob.v)}; this `
+      + `build restores format ${PAGE_STATE_VERSION}.`);
+  }
+  if (!isPlainStateObject(blob.matrix)) {
+    throw new TypeError('Saved page state carries no matrix property rows.');
+  }
   const prevRestoring = _restoring;
   _restoring = true;
   try {
-    const versionSel = document.getElementById('gameVersion');
-    const blobVersion = blob.ids && normalizeGameVersion(blob.ids.gameVersion);
-    if (versionSel && blobVersion) {
-      if (versionSel.value !== blobVersion) {
-        versionSel.value = blobVersion;
-      }
-      onVersionChange();
-    }
-    // Restore the version-scoped roster/source selection before any editable controls.
-    // Unknown selections deliberately become Custom rather than leaking a stale source ID.
-    for (const prefix of ['a', 'b']) {
-      const selection = blob.ids && blob.ids[prefix + 'Unit'];
-      const select = document.getElementById(prefix + 'Unit');
-      const units = unitDatabases[versionSel.value] || [];
-      const selectedUnit = selection !== 'custom'
-        ? units.find(unit => String(unit.id) === String(selection)) : null;
-      select.value = selectedUnit ? String(selectedUnit.id) : 'custom';
-      if (selectedUnit) {
-        setRosterUnitRecords(prefix, selectedUnit, versionSel.value);
-      } else {
-        const savedIdentity = blob.identity && blob.identity[prefix];
-        const legacy = blob.v === 1;
-        unitIdentity[prefix] = {
-          ...createCustomUnitIdentity(versionSel.value, legacy ? {
-            baseRace: savedIdentity && savedIdentity.race,
-          } : (savedIdentity || {})),
-          ...(savedIdentity && typeof savedIdentity.name === 'string'
-            ? { name: savedIdentity.name } : {}),
-        };
-      }
-      refreshHeroControls(prefix, heroStateFromControlValues(prefix, blob.ids || {}));
-    }
-    if (blob.ids) {
-      assertRestoredValuesAreOffered(blob.ids);
-      for (const [id, val] of Object.entries(blob.ids)) {
-        if (restoredBeforeTheIdLoop(id)) continue;
-        const el = document.getElementById(id);
-        if (!el) continue; // forward-compat: ignore ids this build no longer has
-        if (el.type === 'checkbox') el.checked = !!val;
-        else if ((id === 'aAbil_nightshade' || id === 'bAbil_nightshade')
-          && typeof val === 'boolean') el.value = val ? 1 : 0;
-        else el.value = val;
-      }
-    }
-    // Populate version-valid options and restore Custom base controls. Predefined controls
-    // are reconstructed authoritatively from the selected roster in updateUnitLock below.
-    for (const prefix of ['a', 'b']) {
-      const isCustom = document.getElementById(prefix + 'Unit').value === 'custom';
-      const savedIdentity = blob.identity && blob.identity[prefix];
-      const preferredSpecial = blob.v === PAGE_STATE_VERSION && savedIdentity
-        ? savedIdentity.specialUnit : document.getElementById(prefix + 'SpecialUnit').value;
-      populateSpecialUnitOptions(prefix, versionSel.value, preferredSpecial);
-      if (isCustom && blob.v === PAGE_STATE_VERSION && savedIdentity) {
-        setIdentityControls(prefix, savedIdentity);
-      } else if (isCustom && !(blob.identityControlsPresent
-          ? blob.identityControlsPresent[prefix]
-          : blob.ids && Object.prototype.hasOwnProperty.call(blob.ids, prefix + 'BaseHero'))) {
-        const legacy = document.getElementById(prefix + 'Abil_unitType');
-        setIdentityControlsFromLegacy(prefix, legacy && legacy.value,
-          savedIdentity && savedIdentity.race);
-      }
-    }
-    // Reflect aUnit/bUnit selections in the combobox search fields, then rebuild the
-    // JS-side unit records (unitIdentity) and lock styling for the restored selection
-    // via the value-preserving path — a plain updateUnitLock would re-run applyUnit and
-    // overwrite the restored, possibly hand-edited, fields.
-    syncUnitDisplay('a');
-    syncUnitDisplay('b');
-    updateUnitLock('a', false);
-    updateUnitLock('b', false);
+    writeCalculatorState(blob, 'Saved page state');
     refreshAbilityFieldVisibility();
-    if (Object.prototype.hasOwnProperty.call(blob, 'matrix')) {
-      matrixPropertyState = restoreMatrixPropertyState(blob.matrix);
-      saveMatrixPropertyState();
-      renderAllMatrixPropLists();
-      if (matrixCache) void renderMatrixSnapshot();
-    }
+    matrixPropertyState = restoreMatrixPropertyState(blob.matrix);
+    saveMatrixPropertyState();
+    renderAllMatrixPropLists();
+    if (matrixCache) void renderMatrixSnapshot();
   } finally {
     _restoring = prevRestoring;
   }
   recalculate();
 }
 
-// Per-version default projection, built without writing any live control, record or render.
-const _defaultIdsCache = {};
-function getDefaultIds(version) {
-  if (_defaultIdsCache[version]) return _defaultIdsCache[version];
-  const state = buildDefaultCalculatorState(version);
-  const projected = {
-    gameVersion: version,
-    ...globalsControlValues(state.globals),
-  };
-  for (const prefix of ['a', 'b']) {
-    projected[prefix + 'Unit'] = state.selections[prefix];
-    Object.assign(projected, cardStateControlValues(prefix, state[prefix], version,
-      `Default card state for side ${prefix}`));
-  }
-  const ids = {};
-  for (const el of calculatorStateControls(version)) {
-    if (!Object.prototype.hasOwnProperty.call(projected, el.id)) {
-      throw new Error(`getDefaultIds: persisted control '${el.id}' has no default-state projection.`);
-    }
-    ids[el.id] = el.type === 'checkbox' ? !!projected[el.id] : String(projected[el.id]);
-  }
-  _defaultIdsCache[version] = ids;
-  return _defaultIdsCache[version];
-}
-
-// Public snapshot for storage/sharing: a default-diffed blob. Only ids differing from the
-// current version's defaults are kept (gameVersion always kept, so applyState knows which
-// default set to expand against). This shrinks the ~400-control map to the handful the user
-// actually changed — small enough that the compressed share URL stays short.
-function collectState() {
-  const full = collectFullState();
-  const defaults = getDefaultIds(full.ids.gameVersion);
-  const ids = {};
-  for (const [id, val] of Object.entries(full.ids)) {
-    if (id === 'gameVersion' || defaults[id] !== val) ids[id] = val;
-  }
-  return { v: full.v, ids, identity: full.identity, matrix: full.matrix };
-}
-
-// The retired one-choice selector `elemArmor` (`<side>Abil_elemArmor`) migrates to the Resist
-// Elements and Elemental Armor checkboxes, unless the payload states the checkbox itself. The
-// retired selector has exactly these values. Shared by card/share and matrix imports.
-function retiredElementalSelection(value, source) {
-  if (!['none', 'resistElements', 'elementalArmor'].includes(value)) {
-    throw new TypeError(`${source}: elemArmor='${value}'; expected none, resistElements, elementalArmor`);
-  }
-  return { resistElements: value === 'resistElements', elementalArmor: value === 'elementalArmor' };
-}
-
-// The `Base race / realm` select's retired `None / unaligned` option, the value `''`. Retiring an
-// offered value obliges the build either to accept that older saved states stop or to state a
-// migration for it (`CLAUDE.md`, *Input/output contract*). This build states the migration: a
-// blank race becomes `DEFAULT_BASE_RACE`, the same substitution the fixture corpus makes.
-//
-// Both carriers, because a base race travels in two: the control value in `ids`, and the v2
-// `identity` record (v1's `identity.<side>.race`), which `applyFullState` writes to the control
-// through `setIdentityControls` *after* `assertRestoredValuesAreOffered` has run. That writer
-// halts on the retired value rather than substituting for it, which is what makes this the one
-// home for carrying the value forward: without the line below, a record still carrying `''` stops
-// the restore and the state is discarded — the outcome this build chose against.
-//
-// One site covers both sources this arrives from: `applyState` is the only caller, and the share
-// link and the localStorage blob both reach it (`importHashState`, `initStateFromSources`).
-function migrateRetiredIdentityBaseRace(blob) {
-  if (!blob.identity) return blob.identity;
-  const migrated = { ...blob.identity };
-  for (const prefix of ['a', 'b']) {
-    const record = migrated[prefix];
-    if (!record || typeof record !== 'object' || Array.isArray(record)) continue;
-    // v1 spells the field `race`; v2 spells it `baseRace`. `validatePersistedIdentity` rejects a
-    // v2 record carrying `race`, so neither blob version has both.
-    const field = blob.v === 1 ? 'race' : 'baseRace';
-    if (record[field] !== '') continue;
-    migrated[prefix] = { ...record, [field]: DEFAULT_BASE_RACE };
-  }
-  return migrated;
-}
-
-function migrateRetiredControlIds(ids, fallbackVersion = '') {
-  const migrated = { ...(ids || {}) };
-  // The `ids` half of the base-race migration above.
-  for (const prefix of ['a', 'b']) {
-    if (migrated[prefix + 'BaseRace'] === '') migrated[prefix + 'BaseRace'] = DEFAULT_BASE_RACE;
-  }
-  // The retired starting healing-category controls: a state that carries them has them
-  // discarded instead of restoring an invisible combat condition.
-  for (const prefix of ['a', 'b']) {
-    for (const suffix of ['IrrecoverableDamage', 'UndeadDamage', 'BaseBonusHp', 'NoHealing']) {
-      delete migrated[prefix + suffix];
-    }
-  }
-  Object.assign(migrated, migrateRetiredCityWalls(migrated));
-  Object.assign(migrated, migrateRetiredCityEnchantmentMarks(migrated));
-  const version = normalizeGameVersion(migrated.gameVersion)
-    || normalizeGameVersion(fallbackVersion) || '';
-  for (const prefix of ['a', 'b']) {
-    const oldId = prefix + 'Abil_elemArmor';
-    if (Object.prototype.hasOwnProperty.call(migrated, oldId)) {
-      const values = retiredElementalSelection(migrated[oldId], `Saved card ${prefix}`);
-      for (const [key, value] of Object.entries(values)) {
-        const def = abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key);
-        const id = abilityControlId(prefix, def);
-        if (!Object.prototype.hasOwnProperty.call(migrated, id)) migrated[id] = value;
-      }
-      delete migrated[oldId];
-    }
-    delete migrated[prefix + 'IdentityPreGolemElemArmor'];
-  }
-  return migrateRetiredDosSpecialIds(migrated, version);
-}
-
-// The retired per-card `City walls` select (`aCityWalls`, `bCityWalls`: `none`, `1`, `3`) and the
-// retired global `cityWalls` select with those values, which stated card B's. Its values
-// named a defense bonus; the replacements state the facts the engine reads: each card's
-// `<side>CityPosition` and the globals' `cityWalls` (None / Damaged / Intact). The migration
-// (`CLAUDE.md`, *Input/output contract*): `3` is a wall square with the walls intact, `1` a wall
-// square with the walls damaged, `none` outside. Where one card said `3` and the other `1`, the
-// walls are intact: both units are then inside, where the engine gives neither a bonus, and
-// intact is the larger value either card stated. An old global of those values is card B's.
-// A payload carrying the current ids keeps them. Shared by the saved state and the share link.
-const RETIRED_CITY_WALLS_VALUES = Object.freeze(['none', '1', '3']);
-function migrateRetiredCityWalls(ids) {
-  const migrated = {};
-  const oldGlobal = RETIRED_CITY_WALLS_VALUES.includes(ids.cityWalls) ? ids.cityWalls : undefined;
-  const old = { a: ids.aCityWalls, b: ids.bCityWalls !== undefined ? ids.bCityWalls : oldGlobal };
-  const walls = new Set();
-  for (const prefix of ['a', 'b']) {
-    if (old[prefix] === undefined) continue;
-    if (!RETIRED_CITY_WALLS_VALUES.includes(old[prefix])) {
-      throw new TypeError(`Saved card ${prefix}: cityWalls='${old[prefix]}'; expected none, 1, 3`);
-    }
-    if (old[prefix] !== 'none') walls.add(old[prefix] === '3' ? 'intact' : 'damaged');
-    if (!Object.prototype.hasOwnProperty.call(ids, prefix + 'CityPosition')) {
-      migrated[prefix + 'CityPosition'] = old[prefix] === 'none' ? 'outside' : 'wall';
-    }
-  }
-  delete ids.aCityWalls;
-  delete ids.bCityWalls;
-  if (oldGlobal !== undefined) delete ids.cityWalls;
-  if (walls.size && !Object.prototype.hasOwnProperty.call(ids, 'cityWalls')) {
-    migrated.cityWalls = walls.has('intact') ? 'intact' : 'damaged';
-  }
-  return migrated;
-}
-
-// The retired card marks of the defending city's enchantments, Realm Ward (CoM 1) and Heavenly
-// Light (`<side>Abil_realmWard`, `<side>Abil_heavenlyLight`), which are globals. They are the
-// city's, so a card's marking states the global: the ward is card B's where both cards name one
-// (the old default defending card), and Heavenly Light is on where either card had it. Old Heavenly Light meant a unit of
-// the defending army; the strategic defender is left as it was stated. A payload carrying the
-// global keeps it.
-function migrateRetiredCityEnchantmentMarks(ids) {
-  const migrated = {};
-  const ward = ['b', 'a'].map(prefix => ids[prefix + 'Abil_realmWard'])
-    .filter(value => value !== undefined && value !== 'none');
-  if (ward.length && !Object.prototype.hasOwnProperty.call(ids, 'realmWard')) {
-    migrated.realmWard = ward[0];
-  }
-  delete ids.aAbil_realmWard;
-  delete ids.bAbil_realmWard;
-  const light = ['a', 'b'].map(prefix => ids[prefix + 'Abil_heavenlyLight'])
-    .filter(value => value !== undefined);
-  if (light.length && !Object.prototype.hasOwnProperty.call(ids, 'heavenlyLight')) {
-    migrated.heavenlyLight = light.some(value => value === true);
-  }
-  delete ids.aAbil_heavenlyLight;
-  delete ids.bAbil_heavenlyLight;
-  return migrated;
-}
-
-// The retired Enchantments `Undead` control (`<side>Abil_enchantment_undead`): Undead is an
-// innate property, locked by the roster data and a template input on a custom unit (user ruling,
-// 2026-09-22). The migration (`CLAUDE.md`, *Input/output contract*): on a custom card a ticked
-// old mark becomes the innate `<side>Abil_undead`, which the old calculation OR'd it with; on a
-// roster card it is dropped, because the roster record owns the innate control. It runs on the
-// merged map, since whether a side is custom is read from its restored `<side>Unit`, resolved
-// the way `applyFullState` resolves it (an id the roster does not hold is Custom).
-function migrateRetiredMarkedUndead(ids, version) {
-  const migrated = { ...ids };
-  for (const prefix of ['a', 'b']) {
-    const oldId = prefix + 'Abil_enchantment_undead';
-    if (!Object.prototype.hasOwnProperty.call(migrated, oldId)) continue;
-    const selection = migrated[prefix + 'Unit'];
-    const custom = selection === 'custom' || !(unitDatabases[version] || [])
-      .some(unit => String(unit.id) === String(selection));
-    if (custom && migrated[oldId] === true) migrated[prefix + 'Abil_undead'] = true;
-    delete migrated[oldId];
-  }
-  return migrated;
-}
-
-// The retired controls of the DOS versions and MoM 1.31 (`Reference docs/Engine port
-// design.md` §7, *Proposed control changes*), each with the saved-state rule stated there:
-//   - DOS: one To hit (`<side>ToHitMod`, the unit type's To_Hit) replaced To hit melee and To hit
-//     rng/thr/breath (`<side>ToHitRtbMod`). Equal values migrate to the one control; unequal
-//     values halt, naming both. Only a state that states the retired id is recognised as old:
-//     one that left it at its default stated only `<side>ToHitMod`, exactly as a current state
-//     does, so it restores that value as the one To hit. Off the DOS versions the retired control
-//     was hidden and unread, and it is dropped;
-//   - DOS: the base To block control (`<side>ToBlkMod`, still the modern record's) went. 0 is
-//     dropped; any other value halts;
-//   - MoM 1.31: the Chaos Surge count (`chaosSurge`) became whether player 0 holds Chaos Surge
-//     (`chaosSurgeHeld`). A count above 0 migrates to true.
-// Combat Summoned (not offered on 1.31) is cleared by the version-gating pass, and Heroism is a
-// new id an older state reads as off. It runs on the merged map, since a value a blob omits is the
-// version's default: `ids` is the blob's own map, which tells a stated value from a default one.
-function migrateRetiredDosChanceControls(merged, ids, defaults, version) {
-  const migrated = { ...merged };
-  const stated = id => Object.prototype.hasOwnProperty.call(ids || {}, id);
-  for (const prefix of ['a', 'b']) {
-    const retired = prefix + 'ToHitRtbMod';
-    const melee = prefix + 'ToHitMod';
-    if (isDOSVersion(version) && stated(retired)) {
-      // The retired control's default was the melee control's: a roster unit seeds both from its
-      // one `to_hit`, and a custom card's are both 0 (`applyRosterUnit`, `UNIT_DEFAULTS`).
-      const rtb = String(ids[retired]);
-      const one = String(migrated[melee]);
-      if (rtb !== one) {
-        throw new TypeError(`Saved card ${prefix}: To hit melee ${one} and To hit rng/thr/breath `
-          + `${rtb} differ; the ${version} card states one To hit.`);
-      }
-    }
-    delete migrated[retired];
-    const block = prefix + 'ToBlkMod';
-    if (isDOSVersion(version) && stated(block)) {
-      if (Number(ids[block]) !== 0) {
-        throw new TypeError(`Saved card ${prefix}: To block ${ids[block]}; the ${version} card `
-          + 'has no base To block.');
-      }
-      migrated[block] = defaults[block];
-    }
-  }
-  if (isMoM131Version(version) && stated('chaosSurge')) {
-    if (!stated('chaosSurgeHeld')) migrated.chaosSurgeHeld = Number(ids.chaosSurge) > 0;
-    migrated.chaosSurge = defaults.chaosSurge;
-  }
-  return migrated;
-}
-
-// MoM 1.31 offers no per-card Eternal Night (`<side>Abil_eternalNight`): the Darkness global
-// states whether Darkness holds, however it was reached. The migration (`CLAUDE.md`, *Input/output
-// contract*): a state that marked Eternal Night on either card had Darkness unless the city's
-// Heavenly Light stopped it (`Calc_Battlefield_Bonuses`, 131:0x9A8F1), so it states Darkness
-// there, and the retired marks are cleared. Other versions keep the control. It runs on the
-// merged map, where the Heavenly Light the state carries has already been migrated.
-function migrateRetiredMoM131EternalNight(merged, version) {
-  if (!isMoM131Version(version)) return merged;
-  const migrated = { ...merged };
-  const marked = ['a', 'b'].some(prefix => migrated[prefix + 'Abil_eternalNight'] === true);
-  if (marked && migrated.heavenlyLight !== true) migrated.darkness = true;
-  for (const prefix of ['a', 'b']) {
-    if (Object.prototype.hasOwnProperty.call(migrated, prefix + 'Abil_eternalNight')) {
-      migrated[prefix + 'Abil_eternalNight'] = false;
-    }
-  }
-  return migrated;
-}
-
-// MoM 1.31's Level control states the base experience, Normal to Elite (`cardLevelOptions`,
-// `card_state.js`). A MoM 1.31 state carrying Ultra Elite or Champion is migrated through
-// `migrateRetiredMoM131Level`: the level becomes Elite and the owning wizard's Warlord retort, and
-// for Champion Crusade, are marked. It runs on the merged map, since the level a blob omits is
-// the version's default.
-function migrateRetiredMoM131LevelIds(merged, version) {
-  if (!isMoM131Version(version)) return merged;
-  const migrated = { ...merged };
-  const markId = (prefix, key) => abilityControlId(prefix,
-    abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key));
-  for (const prefix of ['a', 'b']) {
-    const retired = migrateRetiredMoM131Level(migrated[prefix + 'Level']);
-    if (!retired) continue;
-    migrated[prefix + 'Level'] = retired.level;
-    if (retired.warlordRetort) migrated[markId(prefix, 'warlordRetort')] = true;
-    if (retired.crusade) migrated[markId(prefix, 'crusade')] = true;
-  }
-  return migrated;
-}
-
-// Restore a blob from collectState(): re-expand the default-diff against the blob version's
-// defaults, then apply the full map. Tolerant of full (undiffed) blobs too — legacy
-// localStorage and older share links merge cleanly since their ids already cover everything.
-function applyState(blob) {
-  if (!blob || ![1, PAGE_STATE_VERSION].includes(blob.v)) {
-    throw new TypeError('Unsupported page-state version');
-  }
-  // A saved version id this build does not offer halts, for the same reason an unofferable
-  // control value does (CLAUDE.md, *Architecture*: fail loud on out-of-range values) and more so: the version
-  // selects which default set the blob's diff expands against, so substituting one reinterprets
-  // every other id in the state under a rule set the user never chose. A blob that names no
-  // version at all is a different case — a legacy v1 payload with nothing to be out of range —
-  // and keeps the fallback below.
-  const savedVersion = blob.ids && blob.ids.gameVersion;
-  if (savedVersion && !normalizeGameVersion(savedVersion)) {
-    throw new TypeError(
-      `Saved page state names gameVersion='${savedVersion}', which this build does not offer `
-      + `(${Array.from(document.getElementById('gameVersion').options).map(o => o.value).join(', ')}). `
-      + `Restoring it under another version would reinterpret every other saved value.`);
-  }
-  const version = (blob.ids && normalizeGameVersion(blob.ids.gameVersion))
-    || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;
-  const migratedIds = migrateRetiredControlIds(blob.ids, version);
-  const migratedIdentity = migrateRetiredIdentityBaseRace(blob);
-  const defaults = getDefaultIds(version);
-  const merged = migrateRetiredMoM131LevelIds(migrateRetiredMoM131EternalNight(
-    migrateRetiredDosChanceControls(
-      migrateRetiredMarkedUndead({ ...defaults, ...migratedIds, gameVersion: version }, version),
-      migratedIds, defaults, version), version), version);
-  applyFullState({
-    v: blob.v,
-    ids: merged,
-    identity: migratedIdentity,
-    ...(Object.prototype.hasOwnProperty.call(blob, 'matrix') ? { matrix: blob.matrix } : {}),
-    identityControlsPresent: {
-      a: !!(blob.ids && Object.prototype.hasOwnProperty.call(blob.ids, 'aBaseHero')),
-      b: !!(blob.ids && Object.prototype.hasOwnProperty.call(blob.ids, 'bBaseHero')),
-    },
-  });
-}
-
-// localStorage key for the persisted page-state blob. Supersedes the legacy gameVersion_v1
-// (version now travels inside the blob); gameVersion_v1 is read only for a one-time seed.
+// localStorage key for the persisted page state.
 const PAGE_STATE_KEY = 'pageState_v2';
-const LEGACY_PAGE_STATE_KEY = 'pageState_v1';
 let _saveTimer = null;
 
 // LZ-string (URL-safe variant) for the share-link payload and the localStorage blob. The
-// default-diffed JSON is small and very repetitive, so it compresses to a fraction of its
-// size; the encoded form is safe in both a URL fragment and localStorage.
+// JSON is very repetitive, so it compresses to a fraction of its size; the encoded form is safe
+// in both a URL fragment and localStorage.
 function lzEncode(str) { return LZString.compressToEncodedURIComponent(str); }
 function lzDecode(s) { return LZString.decompressFromEncodedURIComponent(s); }
 
@@ -853,40 +504,29 @@ function scheduleSaveState() {
   }, 250);
 }
 
-// Read the persisted page-state blob, or null if absent/corrupt. Accepts both the compressed
-// form and a legacy plain-JSON blob (which starts with '{') from before compression landed.
-function readLocalState() {
-  for (const key of [PAGE_STATE_KEY, LEGACY_PAGE_STATE_KEY]) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      const blob = JSON.parse(raw.charAt(0) === '{' ? raw : lzDecode(raw));
-      if (blob && [1, PAGE_STATE_VERSION].includes(blob.v)) return { blob, key };
-    } catch (err) {
-      // A corrupt current blob must not prevent a valid legacy state from being imported.
-    }
-  }
-  return null;
-}
-
-// Parse a shared-state blob out of the URL hash (#s=<payload>), or null if absent/bad.
-// Current links use URL-safe LZ tokens. Pre-compression v1 links carried either literal JSON or
-// encodeURIComponent(JSON), so decode the fragment once and recognize that legacy spelling
-// before attempting LZ expansion. A malformed percent escape or invalid LZ/JSON stays a clean
-// null so importHashState can strip the bad link and fall back to recipient localStorage.
-function parseHashState() {
+// A payload decoded from the share-link fragment or localStorage, or null where it does not
+// decode to JSON at all. Which format it states is `applyState`'s question.
+function decodeStatePayload(payload) {
   try {
-    const m = /^#s=(.+)$/.exec(location.hash);
-    if (!m) return null;
-    let payload = m[1];
-    try { payload = decodeURIComponent(payload); } catch (err) { /* try the raw spelling */ }
-    const json = payload.trimStart().startsWith('{') ? payload : lzDecode(payload);
-    if (!json) return null;
-    const blob = JSON.parse(json);
-    return (blob && [1, PAGE_STATE_VERSION].includes(blob.v)) ? blob : null;
+    const json = lzDecode(payload);
+    return json ? JSON.parse(json) : null;
   } catch (err) {
     return null;
   }
+}
+
+// The persisted page state, or null if there is none. A stored value that does not decode is
+// removed, as one that fails to apply is (`initStateFromSources`).
+function readLocalState() {
+  let raw = null;
+  try { raw = localStorage.getItem(PAGE_STATE_KEY); } catch (err) { return null; }
+  if (!raw) return null;
+  const blob = decodeStatePayload(raw);
+  if (blob === null) {
+    console.error('The stored page state does not decode; discarding it.');
+    try { localStorage.removeItem(PAGE_STATE_KEY); } catch (err) { /* ignore */ }
+  }
+  return blob;
 }
 
 // Remove the #s=... hash silently (no reload, no history entry; replaceState fires no
@@ -896,19 +536,10 @@ function stripHash() {
   history.replaceState(null, '', location.pathname + location.search);
 }
 
-// True when the URL fragment is one of our share links (#s=...), valid or not. Foreign
-// fragments (e.g. a future in-page #anchor) don't match, so we never touch them.
-function isShareHash() {
-  return /^#s=/.test(location.hash);
-}
-
-// Apply a state blob during init/import, recovering instead of crashing the page. applyState
-// ends in recalculate(); a blob that is well-formed (passes the v===1 guard) but carries a
-// value this build can't compute — corrupt storage, a <select> option removed in a later
-// version, a hand-crafted link — would throw there, leaving the page half-initialised. Worse,
-// a bad localStorage blob would re-throw on every reload. On failure we log, fall back to
-// clean defaults (resetCalculatorState recalculates), and return false so the caller can
-// discard the offending source.
+// Apply a state during init/import, recovering instead of crashing the page. A state this build
+// cannot restore — an older format, a value a control no longer offers, a hand-edited link — is
+// reported, the page falls back to clean defaults, and false tells the caller to discard the
+// source.
 function tryApplyState(blob) {
   try {
     applyState(blob);
@@ -920,30 +551,37 @@ function tryApplyState(blob) {
   }
 }
 
-// Consume a share-link hash if present: a valid blob is imported and the hash stripped; a
-// malformed #s=... is our own broken link, so strip it too (leaving foreign fragments).
-// Returns true iff a valid state was imported (false on a blob that failed to apply, so the
-// caller falls back to the recipient's own localStorage). Shared by the init path and the
-// live hashchange handler so both stay in step.
+// Consume a share-link hash (#s=<payload>) if present. The hash is dropped whether or not the
+// payload applies; foreign fragments are left alone. Returns true iff a state was imported, so
+// that on false the caller falls back to the recipient's own stored state. Shared by the init
+// path and the live hashchange handler.
 function importHashState() {
-  const fromUrl = parseHashState();
-  if (fromUrl) {
-    stripHash();                 // one-shot import: drop the hash even if applying it fails
-    return tryApplyState(fromUrl);
+  const m = /^#s=(.*)$/.exec(location.hash);
+  if (!m) return false;
+  stripHash();
+  const blob = decodeStatePayload(m[1]);
+  if (blob === null) {
+    console.error('The share link does not decode; it is ignored.');
+    return false;
   }
-  if (isShareHash()) stripHash();
-  return false;
+  return tryApplyState(blob);
 }
 
-// Single init funnel. Tasks B and C plug their sources into the two hook lines so neither
-// has to edit the init path directly.
+// A share link pasted into an open tab, which does not reload the page. A link that does not
+// apply leaves the page in the state it held.
+function importHashStateLive() {
+  if (!/^#s=/.test(location.hash)) return;
+  const held = collectState();
+  if (!importHashState()) tryApplyState(held);
+}
+
 function initStateFromSources() {
-  resetCalculatorState();                 // baseline defaults (existing behavior)
+  resetCalculatorState();
   if (importHashState()) return;
-  const fromLs = readLocalState();
-  if (fromLs && !tryApplyState(fromLs.blob)) {
-    // A persisted blob that throws would re-crash on every reload; discard it.
-    try { localStorage.removeItem(fromLs.key); } catch (e) {}
+  const stored = readLocalState();
+  if (stored !== null && !tryApplyState(stored)) {
+    // A persisted state that throws would re-throw on every reload; discard it.
+    try { localStorage.removeItem(PAGE_STATE_KEY); } catch (e) {}
   }
 }
 

@@ -157,46 +157,6 @@ function runPresetApplierChecks() {
     a: { dosSpecial: { magnitude: 7, flags: {} } } })`) || '').includes('no DOS special block'),
     'A modern fixture cannot state the DOS-only block');
 
-  const restoredDos = evalInContext(context, `(() => {
-    const version = 'mom_1.31';
-    const poison = migrateRetiredDosSpecialIds({ aAbil_poison: '4' }, version);
-    const zeroTouch = migrateRetiredDosSpecialIds({
-      aAbil_stoningTouch: '0', aAbil_stoningTouch_on: true }, version);
-    const gaze = migrateRetiredDosSpecialIds({
-      aRtbType: 'gaze_stoning', aAbil_stoningGaze: '-3', aAbil_stoningGaze_on: true }, version);
-    const explicit = migrateRetiredDosSpecialIds({
-      aDosSpecial: '7', aDosFlag_deathTouch: true, aAbil_poison: '2' }, version);
-    const doom = migrateRetiredDosSpecialIds({
-      aRtbType: 'gaze_multiple', aRtb: '2', aAbil_doomGaze: '0' }, version);
-    const modern = migrateRetiredDosSpecialIds({ aAbil_doomGaze: '2' }, 'com2_1.05.11');
-    return { poison, zeroTouch, gaze, explicit, doom, modern };
-  })()`);
-  assertEqual(restoredDos.poison.aDosSpecial, '4', 'Legacy Poison supplies the shared byte');
-  assertEqual(restoredDos.poison.aDosFlag_poison, true, 'Legacy Poison supplies its flag');
-  assert(!Object.hasOwn(restoredDos.poison, 'aAbil_poison'), 'The retired Poison id is removed');
-  assertEqual(restoredDos.zeroTouch.aDosSpecial, '0', 'A ticked zero keeps magnitude zero');
-  assertEqual(restoredDos.zeroTouch.aDosFlag_stoningTouch, true,
-    'A ticked zero keeps the Stoning Touch flag');
-  assertEqual(restoredDos.gaze.aDosSpecial, '3', 'A legacy gaze supplies the shared byte');
-  assertEqual(restoredDos.gaze.aRtbType, 'gaze_stoning', 'Gaze migration preserves the type');
-  assertEqual(restoredDos.explicit.aDosSpecial, '7', 'An explicit DOS byte takes precedence');
-  assertEqual(restoredDos.explicit.aDosFlag_deathTouch, true,
-    'An explicit DOS flag takes precedence');
-  assert(!Object.hasOwn(restoredDos.explicit, 'aAbil_poison'),
-    'A stale hidden ability id is removed beside an explicit block');
-  assertEqual(restoredDos.doom.aRtb, '2', 'Doom Gaze strength stays in the shared slot');
-  assert(!Object.hasOwn(restoredDos.doom, 'aAbil_doomGaze'),
-    'An inactive DOS Doom Gaze ability id is retired');
-  assert((halts(context, `migrateRetiredDosSpecialIds({ aRtbType: 'gaze_multiple',
-    aRtb: '2', aAbil_doomGaze: '2' }, 'mom_1.31')`) || '').includes('separate Doom Gaze control'),
-    'An active obsolete Doom Gaze halts even when its number matches the shared slot');
-  assertEqual(restoredDos.modern.aAbil_doomGaze, '2',
-    'Modern independent ability values are unchanged');
-  assert((halts(context, `migrateRetiredDosSpecialIds({ aAbil_poison: '4',
-    aAbil_stoningGaze: '-3', aAbil_stoningGaze_on: true }, 'mom_1.31')`) || '')
-    .includes('conflicting special magnitudes'),
-    'Conflicting legacy magnitudes halt rather than taking key order');
-
   // (2) The ranged-mode assert is live, in both directions. The corpus reaches it only on the
   // clicks the port executes; a direction no such fixture reaches is probed with a MoM 1.31
   // custom fixture inside the port's slice, whose side a has no ranged attack.

@@ -504,8 +504,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
 
 // The globals-frame Blazing Eyes holder count `blazingEyes`: a matrix global row states the same
 // card state and globals as a fixture's top-level count. In this family because it already owns
-// the matrix reader's context. The same family also runs the saved-state migrations of
-// `ui_state.js` below, loaded alone, since the page restore itself (`applyState`) needs a page.
+// the matrix reader's context.
 function runBlazingEyesGlobalChecks(context, state) {
   const read = expression => evalInContext(context, expression);
   const version = 'com2_warlord_1.5.12.9';
@@ -539,70 +538,6 @@ function runBlazingEyesGlobalChecks(context, state) {
     'a DOS matrix reads no Blazing Eyes holder from a saved global row');
   state.version = version;
 
-  // The page source alone, with the two core version predicates its migrations read.
-  const pageContext = vm.createContext({ isDOSVersion: read('isDOSVersion'),
-    isMoM131Version: read('isMoM131Version') });
-  vm.runInContext(fs.readFileSync(path.join(repoRoot, 'Calculator', 'ui_state.js'), 'utf8'),
-    pageContext, { filename: 'Calculator/ui_state.js' });
-
-  // F429's retired card `City walls` values and card city enchantments (`ui_state.js`).
-  const migrateWith = name => ids => {
-    const copy = { ...ids };
-    const added = evalInContext(pageContext, name)(copy);
-    return JSON.stringify({ ...copy, ...added });
-  };
-  const walls = migrateWith('migrateRetiredCityWalls');
-  assertEqual(walls({ bCityWalls: '3', x: 1 }),
-    JSON.stringify({ x: 1, bCityPosition: 'wall', cityWalls: 'intact' }),
-    'an old +3 card stands on a wall square, and the walls are intact');
-  assertEqual(walls({ aCityWalls: '1', bCityWalls: 'none' }),
-    JSON.stringify({ aCityPosition: 'wall', bCityPosition: 'outside', cityWalls: 'damaged' }),
-    'an old +1 card stands on a wall square of damaged walls, and an old none card outside');
-  assertEqual(walls({ aCityWalls: '1', bCityWalls: '3' }),
-    JSON.stringify({ aCityPosition: 'wall', bCityPosition: 'wall', cityWalls: 'intact' }),
-    'old +1 and +3 cards resolve to intact walls');
-  assertEqual(walls({ cityWalls: '3' }), JSON.stringify({ bCityPosition: 'wall', cityWalls: 'intact' }),
-    'the older global select was card B\'s');
-  assertEqual(walls({ cityWalls: 'damaged', aCityPosition: 'inner' }),
-    JSON.stringify({ cityWalls: 'damaged', aCityPosition: 'inner' }),
-    'a payload carrying the current ids is untouched');
-  assert(haltsWith(() => evalInContext(pageContext, 'migrateRetiredCityWalls')({ bCityWalls: '2' }),
-    /cityWalls='2'/), 'a value the retired select never offered halts');
-  const marks = migrateWith('migrateRetiredCityEnchantmentMarks');
-  assertEqual(marks({ aAbil_realmWard: 'chaos', bAbil_realmWard: 'life', aAbil_heavenlyLight: true }),
-    JSON.stringify({ realmWard: 'life', heavenlyLight: true }),
-    'card city enchantments become the globals, card B\'s ward first');
-  assertEqual(marks({ aAbil_realmWard: 'none', realmWard: 'death', bAbil_realmWard: 'life' }),
-    JSON.stringify({ realmWard: 'death' }), 'a payload carrying the global keeps it');
-
-  // F410's DOS To hit, DOS To block and MoM 1.31 Chaos Surge migrations (`ui_state.js`), over a
-  // merged map, the blob's own map and the version's defaults.
-  const chance = (ids, version, defaults = { aToHitMod: '0', bToHitMod: '0', aToBlkMod: '0',
-    bToBlkMod: '0', chaosSurge: '0', chaosSurgeHeld: false }) => JSON.stringify(
-    evalInContext(pageContext, 'migrateRetiredDosChanceControls')({ ...defaults, ...ids }, ids,
-      defaults, version));
-  const base131 = { aToHitMod: '0', bToHitMod: '0', aToBlkMod: '0', bToBlkMod: '0',
-    chaosSurge: '0', chaosSurgeHeld: false };
-  assertEqual(chance({ aToHitMod: '20', aToHitRtbMod: '20' }, 'mom_1.31'),
-    JSON.stringify({ ...base131, aToHitMod: '20' }), 'equal DOS To hit values migrate to one');
-  assert(haltsWith(() => chance({ aToHitMod: '20', aToHitRtbMod: '40' }, 'mom_1.31'),
-    /To hit melee 20 and To hit rng\/thr\/breath 40 differ/), 'unequal DOS To hit values halt');
-  for (const version of ['mom_1.31', 'com_6.08']) {
-    assertEqual(chance({ bToHitMod: '20' }, version), JSON.stringify({ ...base131, bToHitMod: '20' }),
-      `${version}: a state stating only a non-default To hit (the current shape) passes unchanged`);
-  }
-  assertEqual(chance({ aToHitRtbMod: '40' }, 'com2_1.05.11'), JSON.stringify(base131),
-    'off the DOS versions the retired control is dropped');
-  assertEqual(chance({ aToBlkMod: '0' }, 'mom_1.31'), JSON.stringify(base131),
-    'a DOS To block of 0 is dropped');
-  assert(haltsWith(() => chance({ bToBlkMod: '20' }, 'mom_cp_1.60.00'), /To block 20/),
-    'a DOS To block other than 0 halts');
-  assertEqual(chance({ aToBlkMod: '20' }, 'com2_1.05.11'),
-    JSON.stringify({ ...base131, aToBlkMod: '20' }), 'the modern To Block is kept');
-  assertEqual(chance({ chaosSurge: '2' }, 'mom_1.31'),
-    JSON.stringify({ ...base131, chaosSurgeHeld: true }), 'a 1.31 Chaos Surge count migrates to true');
-  assertEqual(chance({ chaosSurge: '2' }, 'mom_cp_1.60.00'),
-    JSON.stringify({ ...base131, chaosSurge: '2' }), 'a 1.60 Chaos Surge count is kept');
 }
 
 // Whether `run` halts with a message matching `pattern`.
@@ -758,23 +693,6 @@ function runCardStateProjectionChecks(ctx) {
   const cardOf = (a, b, globals, options) => dosNativeCard(portPrepareCards(a, b, globals, options));
   const translate = (state, side, globals) => read('dosTranslatePreparation')(state, side,
     read('dosCreatePreparationContext')(state, state, globals));
-
-  const migrateSpecial = read('migrateRetiredDosSpecialIds');
-  for (const [id, value, label] of [['aAbil_doomGaze', '4', 'Doom Gaze'],
-    ['bAbil_charmed', true, 'Charmed']]) {
-    assert(haltsWith(() => migrateSpecial({ [id]: value, aDosSpecial: '0' }, 'mom_1.31'),
-      new RegExp('separate ' + label + ' control')),
-    `an obsolete active saved ${label} halts even beside an explicit native special block`);
-  }
-  const inactiveSpecial = migrateSpecial({ aAbil_doomGaze: '0', bAbil_charmed: false,
-    bHeroExtra_charmed: '1', aRtbType: 'gaze_multiple', aRtb: '4' }, 'mom_1.31');
-  assert(!('aAbil_doomGaze' in inactiveSpecial) && !('bAbil_charmed' in inactiveSpecial),
-    'inactive obsolete saved card controls are dropped');
-  assertEqual(inactiveSpecial.bHeroExtra_charmed, '1', 'the native saved Charmed talent is retained');
-  assertEqual(`${inactiveSpecial.aRtbType}/${inactiveSpecial.aRtb}`, 'gaze_multiple/4',
-    'the native saved Multiple Gaze attack is retained');
-  assertEqual(migrateSpecial({ bAbil_charmed: true }, 'mom_cp_1.60.00').bAbil_charmed, true,
-    'the 1.31 Charmed retirement preserves the other MoM build');
 
   // The symbols the translation reads, named individually so a partial regression says which.
   for (const symbol of ['abilityUiDefs', 'abilityVersionGated',

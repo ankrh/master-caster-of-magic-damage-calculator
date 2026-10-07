@@ -300,9 +300,7 @@ function customCardIdentity(values, version, source) {
 
 // A preset fixture's identity. R8 fixtures state `identity` directly; historical fixtures state
 // the compact `unitType` token beside `race` and `specialUnit`, and this is the one-way
-// translation of that token — the same translation `setIdentityControlsFromLegacy`
-// (`ui_units.js`) applies to a v1 saved state. The compact token never overwrites an explicit R8
-// identity.
+// translation of that token. The compact token never overwrites an explicit R8 identity.
 //
 // It lives in this file because what it produces is a *card state* identity: the clamp
 // `customCardIdentity` applies is this file's rule, and applying it here is what makes a fixture
@@ -653,18 +651,8 @@ const DOS_SPECIAL_ABILITY_KEYS = [
   ...DOS_SPECIAL_CONSUMERS.map(([key]) => key), ...DOS_GAZE_KEYS,
 ];
 
-function retiredDosAbilityControlIds(prefix) {
-  return DOS_SPECIAL_ABILITY_KEYS.flatMap(key => [
-    prefix + 'Abil_' + key, prefix + 'Abil_' + key + '_on',
-  ]);
-}
-
-function isRetiredDosAbilityControlId(id) {
-  return ['a', 'b'].some(prefix => retiredDosAbilityControlIds(prefix).includes(id));
-}
-
 // An active obsolete 1.31 control cannot be restored by inventing a shared attack or hero
-// record. Both saved cards and matrix rows use this boundary before dropping inactive values.
+// record. Saved matrix rows use this boundary before dropping inactive values.
 function assertObsoleteMoM131AbilityInactive(key, value, source, enabled = true) {
   let active;
   let replacement;
@@ -686,74 +674,6 @@ function assertObsoleteMoM131AbilityInactive(key, value, source, enabled = true)
     throw new TypeError(`${source}: MoM 1.31 no longer accepts the separate ${abilityDefByKey(key).label}`
       + ` control. ${replacement} This saved state cannot be restored without changing its meaning.`);
   }
-}
-
-// Saved DOS cards predating the dedicated block put the byte in one or more ability controls.
-// Translate only when no dedicated byte/flag was saved; once present, that block owns the value.
-// Conflicting old magnitudes cannot describe one DOS record and halt rather than taking key order.
-function migrateRetiredDosSpecialIds(ids, version) {
-  const migrated = { ...(ids || {}) };
-  if (!isDOSVersion(version)) return migrated;
-  for (const prefix of ['a', 'b']) {
-    if (isMoM131Version(version)) {
-      for (const key of ['doomGaze', 'charmed']) {
-        const id = prefix + 'Abil_' + key;
-        if (Object.prototype.hasOwnProperty.call(migrated, id)) {
-          assertObsoleteMoM131AbilityInactive(key, migrated[id], `Saved card ${prefix}`);
-          delete migrated[id];
-        }
-      }
-    }
-    const explicit = Object.prototype.hasOwnProperty.call(migrated, prefix + 'DosSpecial')
-      || DOS_SPECIAL_CONSUMERS.some(([key]) =>
-        Object.prototype.hasOwnProperty.call(migrated, prefix + 'DosFlag_' + key));
-    if (!explicit) {
-      const magnitudes = new Set();
-      const flags = [];
-      const read = key => {
-        const id = prefix + 'Abil_' + key;
-        const raw = migrated[id] === undefined ? 0 : migrated[id];
-        const value = Number(raw);
-        if (!Number.isInteger(value) || Math.abs(value) > 255) {
-          throw new TypeError(`Saved DOS card ${prefix}: ${id}=${JSON.stringify(raw)}; `
-            + 'expected an integer magnitude in -255..255.');
-        }
-        return value;
-      };
-      const active = key => {
-        const id = prefix + 'Abil_' + key;
-        const onId = id + '_on';
-        if (Object.prototype.hasOwnProperty.call(migrated, onId)) {
-          const on = migrated[onId];
-          if (typeof on !== 'boolean') {
-            throw new TypeError(`Saved DOS card ${prefix}: ${onId}=${JSON.stringify(on)}; `
-              + 'expected a checkbox boolean.');
-          }
-          return on;
-        }
-        return abilityDefByKey(key).type !== 'numcheck'
-          && Object.prototype.hasOwnProperty.call(migrated, id) && read(key) !== 0;
-      };
-      for (const [key] of DOS_SPECIAL_CONSUMERS) {
-        if (!active(key)) continue;
-        flags.push(key);
-        magnitudes.add(Math.abs(read(key)));
-      }
-      for (const key of ['stoningGaze', 'deathGaze']) {
-        if (active(key)) magnitudes.add(Math.abs(read(key)));
-      }
-      if (magnitudes.size > 1) {
-        throw new TypeError(`Saved DOS card ${prefix} states conflicting special magnitudes `
-          + `${Array.from(magnitudes).join(', ')}; one Spec_Att_Attrib byte is expected.`);
-      }
-      if (magnitudes.size) {
-        migrated[prefix + 'DosSpecial'] = String(magnitudes.values().next().value);
-        for (const key of flags) migrated[prefix + 'DosFlag_' + key] = true;
-      }
-    }
-    for (const id of retiredDosAbilityControlIds(prefix)) delete migrated[id];
-  }
-  return migrated;
 }
 
 // The identity a roster record implies, in the two shapes the code needs it. Neither restates the
@@ -1069,8 +989,7 @@ function cardLevelOptions(version) {
 // older states stop). Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with
 // the Warlord retort and Crusade, the mapping the user approved on 2026-09-30. Returns `{ level, warlordRetort, crusade }`
 // for a retired value and null for any other. Every carrier of a 1.31 card's level runs through
-// this one mapping: a saved state or share link (`migrateRetiredMoM131LevelIds`, `ui_state.js`),
-// the matrix state (`migrateRetiredMoM131MatrixLevel`, `ui_matrix_properties.js`), and a switch
+// this one mapping: the matrix state (`migrateRetiredMoM131MatrixLevel`, `ui_matrix_properties.js`), and a switch
 // into MoM 1.31 (`onVersionChange`, `presetToCardState`).
 function migrateRetiredMoM131Level(level) {
   if (level === 'ultra_elite') return { level: 'elite', warlordRetort: true, crusade: false };

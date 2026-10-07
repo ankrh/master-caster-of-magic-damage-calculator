@@ -671,7 +671,7 @@ initMatrixPropCombobox('global');
     control.addEventListener('change', () => {
       const unitSel = document.getElementById(prefix + 'Unit');
       if (unitSel && unitSel.value === 'custom') {
-        setCustomUnitIdentity(prefix, document.getElementById('gameVersion').value, null, true);
+        setCustomUnitIdentity(prefix, document.getElementById('gameVersion').value, true);
       }
       refreshAbilityFieldVisibility();
       updateCustomLevelState(prefix);
@@ -685,8 +685,6 @@ document.getElementById('swapBtn').addEventListener('click', swapAttackerDefende
 document.getElementById('resetBtn').addEventListener('click', () => {
   try {
     localStorage.removeItem(PAGE_STATE_KEY);
-    localStorage.removeItem(LEGACY_PAGE_STATE_KEY);
-    localStorage.removeItem(GAME_VERSION_STORAGE_KEY);
     localStorage.removeItem(MATRIX_FILTER_STORAGE_KEY);
     localStorage.removeItem(MATRIX_STATE_KEY);
   } catch (err) { /* ignore */ }
@@ -739,7 +737,7 @@ document.getElementById('copyLinkBtn').addEventListener('click', () => {
 // A #s= link pasted into an already-open tab is a same-document navigation: the browser
 // doesn't reload, so init never re-runs. Apply it live here instead. The copy button never
 // writes location.hash, so every hashchange here is a genuine incoming navigation.
-window.addEventListener('hashchange', importHashState);
+window.addEventListener('hashchange', importHashStateLive);
 // Delegated: the group toggles are built by buildAbilitiesUI, after this runs.
 document.addEventListener('click', e => {
   const btn = e.target.closest('.toggle-abil-btn');
