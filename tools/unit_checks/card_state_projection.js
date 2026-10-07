@@ -76,7 +76,6 @@ function matrixReaderContext() {
       querySelector: () => null,
       querySelectorAll: () => [],
     },
-    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
     // Page save scheduling is outside these card-state projection claims.
     _restoring: false, scheduleSaveState: () => {},
   };
@@ -314,21 +313,16 @@ function runMatrixRosterParityChecks() {
   runMatrixValueRestoreChecks(context, state);
 }
 
-// F383: the matrix restore halts on a saved value its control does not offer, and discards the
-// blob, as the card's restore does (CLAUDE.md, *Input/output contract*); a row whose key no def
-// names is dropped; every save halts likewise; and the number field's entry refuses an entry
-// outside its range rather than storing it.
+// F383: the matrix restore halts on a saved value its control does not offer, as the card's
+// restore does (CLAUDE.md, *Input/output contract*), so the page state carrying it is discarded
+// (`tryApplyState`); a row whose key no def names is dropped; every save halts likewise; and the
+// number field's entry refuses an entry outside its range rather than storing it.
 function runMatrixValueRestoreChecks(context, state) {
   const read = expression => evalInContext(context, expression);
-  const restore = saved => {
-    vm.runInContext(`__removed = 0; localStorage.getItem = () => ${JSON.stringify(JSON.stringify(
-      { a: [], b: [], global: [], _seeded: true, ...saved }))}; localStorage.removeItem = () => {
-      __removed += 1; };`, context);
-    return read('loadMatrixPropertyStateFromStorage()');
-  };
+  const restore = saved => read('restoreMatrixPropertyState')(
+    { a: [], b: [], global: [], _seeded: true, ...saved });
   const haltsOn = (saved, pattern, what) => {
     assert(haltsWith(() => restore(saved), pattern), `the matrix restore halts on ${what}`);
-    assertEqual(read('__removed'), 1, `the matrix restore discards the blob stating ${what}`);
   };
   state.version = 'com2_1.05.11';
   haltsOn({ global: [{ key: 'nodeAura', enabled: true, value: 'life' }] },
@@ -363,7 +357,6 @@ function runMatrixValueRestoreChecks(context, state) {
     global: [{ key: 'nodeAura', enabled: true, value: 'chaos' }, { key: 'blazingEyes', enabled: true,
       value: 14 }, { key: 'noSuchGlobal', enabled: true, value: 'x' }],
   });
-  assertEqual(read('__removed'), 0, 'a matrix state every control offers is not discarded');
   assertEqual(JSON.stringify([kept.a.map(row => row.key), kept.global.map(row => row.key)]),
     JSON.stringify([['level', 'godsPlayDices'], ['nodeAura', 'blazingEyes']]),
     'the matrix restore drops a row whose key no def names and keeps the others');
@@ -388,7 +381,6 @@ function runMatrixValueRestoreChecks(context, state) {
     assertEqual(entry(box, key, text), expected,
       `the matrix number field's entry '${text}' for ${box} ${key} states ${expected}`);
   }
-  vm.runInContext('localStorage.getItem = () => null; localStorage.removeItem = () => {};', context);
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
 }
 
@@ -401,7 +393,7 @@ function runMatrixValueRestoreChecks(context, state) {
 //   - the row is drawn exactly where allowed (`matrixPropertyRowShown`);
 //   - the globals object the matrix projects is already what `applyGlobalVersionGating` makes of it,
 //     so the card's clearing pass would change nothing.
-// Then the restoration policy: a saved row for a withheld global survives the load unchanged and
+// Then the restoration policy: a saved row for a withheld global survives the restore unchanged and
 // is read again once a version offering it is active; a reader asked for an unknown key halts.
 function runMatrixGlobalAvailabilityChecks(context, state) {
   const read = expression => evalInContext(context, expression);
@@ -453,10 +445,9 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
     'trueLight@com2_1.05.11', 'trueLight@com_6.08',
   ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
 
-  vm.runInContext(`localStorage.getItem = () => ${JSON.stringify(JSON.stringify({
+  const restored = read('restoreMatrixPropertyState')({
     a: [], b: [], global: [{ key: 'hurricane', enabled: true, value: true }], _seeded: true,
-  }))};`, context);
-  const restored = read('loadMatrixPropertyStateFromStorage()');
+  });
   assertEqual(JSON.stringify(restored.global),
     JSON.stringify([{ key: 'hurricane', enabled: true, value: true }]),
     'a saved row for a global some versions withhold is restored unchanged');
@@ -485,7 +476,6 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   assertEqual(syncedStrategic([{ key: 'cityWalls', enabled: true, value: 'intact' }]),
     JSON.stringify({ key: 'strategicDefender', enabled: true, value: 'b' }),
     'city walls bring the Strategic defender row, at card B\'s side');
-  vm.runInContext('localStorage.getItem = () => null;', context);
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
   vm.runInContext("activeMatrixMode = 'melee';", context);
 }

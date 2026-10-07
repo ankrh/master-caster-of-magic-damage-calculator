@@ -307,7 +307,7 @@ function savedCardState(prefix) {
 }
 
 function collectState() {
-  ensureMatrixPropertyStateLoaded();
+  ensureMatrixPropertyStateSeeded();
   return {
     v: PAGE_STATE_VERSION,
     version: document.getElementById('gameVersion').value,
@@ -458,7 +458,8 @@ function cardIdentityOffence(prefix, identity, unit, version) {
 }
 
 // Restore a saved state. Its version and payload are checked before anything is written, and the
-// matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`).
+// matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) against
+// the restored version. The page state is the rows' only storage home.
 function applyState(blob) {
   if (!isPlainStateObject(blob) || blob.v !== PAGE_STATE_VERSION) {
     throw new TypeError(`Saved page state has format ${describeStatedValue(blob && blob.v)}; this `
@@ -473,7 +474,7 @@ function applyState(blob) {
     writeCalculatorState(blob, 'Saved page state');
     refreshAbilityFieldVisibility();
     matrixPropertyState = restoreMatrixPropertyState(blob.matrix);
-    saveMatrixPropertyState();
+    syncMatrixDependentRows();
     renderAllMatrixPropLists();
     if (matrixCache) void renderMatrixSnapshot();
   } finally {

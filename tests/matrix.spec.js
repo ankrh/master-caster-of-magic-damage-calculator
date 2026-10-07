@@ -10,7 +10,7 @@ const MATRIX_ROSTER_LIMIT = 40;
 test('matrix publishes pending cells, batches, and progress before completion', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
-    ensureMatrixPropertyStateLoaded();
+    ensureMatrixPropertyStateSeeded();
     const originalRows = predefinedMatrixUnitRows;
     predefinedMatrixUnitRows = (...args) => originalRows(...args)
       .slice(0, 16);
@@ -56,7 +56,7 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
   test.setTimeout(90000);
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
-    ensureMatrixPropertyStateLoaded();
+    ensureMatrixPropertyStateSeeded();
     const originalRows = predefinedMatrixUnitRows;
     predefinedMatrixUnitRows = (...args) => originalRows(...args).filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));
     Object.defineProperty(navigator, 'hardwareConcurrency', {value:2});
@@ -69,7 +69,10 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
     renderMatrixTable();
     const marks = document.querySelectorAll('.matrix-cell-sampled').length;
     const csv = buildMatrixCsv();
-    const restored = restoreMatrixPropertyState(JSON.parse(localStorage.getItem(MATRIX_STATE_KEY)));
+    // The rows persist in the page state: wait for the debounced save the edit queued.
+    while (_saveTimer) await new Promise(resolve => setTimeout(resolve, 50));
+    const restored = restoreMatrixPropertyState(
+      JSON.parse(lzDecode(localStorage.getItem(PAGE_STATE_KEY))).matrix);
     matrixPropertyState.exactTimeoutMs = 60000;
     const exact = await buildMatrixCache({}, {}, 'melee');
     return {first:first.rows.flatMap(r => r.cells.map(c => ({ratio:c.ratio,sampled:c.sampled,note:c.note}))),
@@ -94,7 +97,7 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
 test('a restarted matrix discards the cancelled worker result', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
-    ensureMatrixPropertyStateLoaded();
+    ensureMatrixPropertyStateSeeded();
     const originalRows = predefinedMatrixUnitRows;
     predefinedMatrixUnitRows = (...args) => originalRows(...args)
       .filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));

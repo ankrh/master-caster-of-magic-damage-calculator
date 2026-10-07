@@ -37,7 +37,7 @@ async function main(){
       const setup=await page.evaluate(async setting=>{
         document.getElementById('gameVersion').value='mom_1.31';
         document.getElementById('gameVersion').dispatchEvent(new Event('change'));
-        ensureMatrixPropertyStateLoaded();
+        ensureMatrixPropertyStateSeeded();
         const effects=setting==='mixed'
           ?{a:['haste','flameBlade'],b:['bless','stoneSkin']}
           :{a:['haste'],b:['haste']};

@@ -49,22 +49,7 @@ function matrixExactTimeout(state = matrixPropertyState) {
   if (!Number.isFinite(value) || value < 0 || value > 60000) throw new Error('Matrix exact time limit must be between 0 and 60000 ms');
   return value;
 }
-const MATRIX_STATE_KEY = 'matrixPropertyState_v1';
-
-function loadMatrixPropertyStateFromStorage() {
-  try {
-    const raw = localStorage.getItem(MATRIX_STATE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return restoreMatrixPropertyState(parsed);
-  } catch (err) {
-    try { localStorage.removeItem(MATRIX_STATE_KEY); } catch (_) { /* Preserve the original error. */ }
-    throw err;
-  }
-}
-
-// Separate matrix storage and a full-page/share payload use the same offered-value validation.
+// The matrix rows of a saved page state (`applyState`, `ui_state.js`), their only storage home.
 // A row whose key no def names is dropped, as a restore ignores a key this build no longer has.
 // Copy rows first so restoring never changes the supplied payload.
 function restoreMatrixPropertyState(parsed) {
@@ -133,15 +118,9 @@ function collectMatrixPropertyState() {
   };
 }
 
+// The rows are stored in the page state (`collectState`, `ui_state.js`), so an edit queues its save.
 function saveMatrixPropertyState() {
-  const state = collectMatrixPropertyState();
-  try {
-    localStorage.setItem(MATRIX_STATE_KEY, JSON.stringify(state));
-  } catch (err) {
-    // Storage may be full or disabled; ignore.
-  }
-  // The full-page snapshot carries these same rows. Queue it for matrix edits too so a
-  // newer separate matrix key cannot be overwritten by an older page payload on reload.
+  collectMatrixPropertyState();
   if (!_restoring) scheduleSaveState();
 }
 
@@ -325,15 +304,10 @@ function seedMatrixPropertyStateFromDOM() {
   saveMatrixPropertyState();
 }
 
-function ensureMatrixPropertyStateLoaded() {
-  if (matrixPropertyState._seeded) return;
-  const loaded = loadMatrixPropertyStateFromStorage();
-  if (loaded) {
-    matrixPropertyState = loaded;
-    syncMatrixDependentRows();
-  } else {
-    seedMatrixPropertyStateFromDOM();
-  }
+// A state Reset builds holds no rows yet: they are seeded from the card the first time they are
+// read. A restored state is already seeded.
+function ensureMatrixPropertyStateSeeded() {
+  if (!matrixPropertyState._seeded) seedMatrixPropertyStateFromDOM();
 }
 
 // The Strategic defender row is shown when the matrix states a city, which belongs to the
@@ -412,8 +386,8 @@ function matrixGlobalOffValue(def) {
 // Restoration policy (U02): a saved global row is version-independent state, like a side
 // enchantment row (`matrixEnchantmentValue` below). Switching version never rewrites
 // `matrixPropertyState` but for a level MoM 1.31 does not offer
-// (`migrateRetiredMoM131MatrixLevel`), and the load (`loadMatrixPropertyStateFromStorage`) runs
-// without a version to test against, so a row for a global the active version withholds is kept, neither
+// (`migrateRetiredMoM131MatrixLevel`), and the restore (`restoreMatrixPropertyState`) applies no
+// version gating, so a row for a global the active version withholds is kept, neither
 // dropped nor a halt: its key is one this build has and its value is one the control offers in
 // the versions that have it. It is read here as the off value and not rendered
 // (`matrixPropertyRowShown`), and it comes back when a version offering it is chosen. A

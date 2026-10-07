@@ -684,7 +684,6 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   try {
     localStorage.removeItem(PAGE_STATE_KEY);
     localStorage.removeItem(MATRIX_FILTER_STORAGE_KEY);
-    localStorage.removeItem(MATRIX_STATE_KEY);
   } catch (err) { /* ignore */ }
   const attackerFilter = document.getElementById('matrixAttackerNameFilter');
   const defenderFilter = document.getElementById('matrixDefenderNameFilter');

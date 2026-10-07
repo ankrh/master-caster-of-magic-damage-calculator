@@ -323,6 +323,8 @@ for (const [label, version, edits, path, value, reported] of [
   ['card number', 'mom_1.31', { aUnit: 'custom' }, ['a', 'atk'], '7.5', ['#aAtk', '7.5']],
   ['checkbox value', 'mom_1.31', {}, ['a', 'abilities', 'firstStrike'], 'yes',
     ['abilities.firstStrike', 'yes']],
+  ['matrix row value', 'mom_1.31', {}, ['matrix', 'global'],
+    [{ key: 'nodeAura', enabled: true, value: 'life' }], ['global nodeAura="life"']],
 ]) {
   test(`a saved ${label} this build does not offer halts the restore`, async ({ browser }) => {
     test.skip(!versionEnabled(version), 'Version remains paused');

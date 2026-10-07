@@ -19,7 +19,6 @@ functioning 1.31 calculator.
 | 11.26 | **F683** | A CoM2/Warlord Magic projectile is an unsupported input instead of a silent `none`; the rest of the row is done. Category: other. |
 | 11.32 | **F685.3** | The globals frame's labels and control lists come from the tables. Category: other. |
 | 11.34 | **F698** | Drop the thrown title's always-true strength condition. Category: other. |
-| 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
 | 11.37 | **F699** | DOS race 21 is labelled "Fantastic, no realm". Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
@@ -178,11 +177,6 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* Every versio
 table (`Calculator/control_tables.js`, F685.2). The globals frame's labels move from `index.html`
 into each version's table, and `GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from
 membership. Both digests stay identical.
-
-### F696 — One home for the matrix rows
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* The matrix rows are saved twice: under `matrixPropertyState_v1` and inside
-the page state (`Calculator/ui_state.js`). Give them one home. INV-6 must hold.
 
 ### F698 — The thrown title's strength condition
 

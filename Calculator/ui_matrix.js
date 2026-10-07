@@ -40,7 +40,7 @@ async function renderMatrixSnapshot() {
   if (versionEl && gameVersion) {
     versionEl.textContent = `Game version: ${gameVersion.selectedOptions[0].textContent}`;
   }
-  ensureMatrixPropertyStateLoaded();
+  ensureMatrixPropertyStateSeeded();
   renderAllMatrixPropLists();
   // The enchantment rows in card-state shape (`uiKey` -> control value): the roster rows overlay
   // them onto the card state `applyRosterUnit` produced.

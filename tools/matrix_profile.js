@@ -121,7 +121,7 @@ async function main() {
       }
       document.getElementById('gameVersion').value = 'mom_1.31';
       document.getElementById('gameVersion').dispatchEvent(new Event('change'));
-      ensureMatrixPropertyStateLoaded();
+      ensureMatrixPropertyStateSeeded();
       const marked = mode === 'ranged' && !effects.global.some(row => row.key === 'rangedDist')
         ? { ...effects, global: [...effects.global, { key: 'rangedDist', value: rangedDistance }] } : effects;
       for (const box of ['a', 'b', 'global']) for (const { key, value } of marked[box]) {
