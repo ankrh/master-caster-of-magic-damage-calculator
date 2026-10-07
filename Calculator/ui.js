@@ -126,24 +126,12 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
 // --- Per-rider histograms ---
 // One histogram per rider that contributes damage inside a combat phase, in that phase's row
 // (`CLAUDE.md`, *Input/output contract*). The card (`dosNativeCardResolve`, `dos_native.js`)
-// emits `phase.riders` as `[{ key, side, quantity, dist }]`; this layer only labels and draws it.
+// emits `phase.riders` as `[{ key, side, quantity, dist }]`; this layer only labels and draws it,
+// each panel by its rider's `panel` name (`DOS_NATIVE_CARD_RIDERS`, `dos_native.js`).
 //
-// `melee` is deliberately absent from the map: it is the base-roll slot in every phase, so its
-// name is the row's own attack and comes from `phase.attackLabels[side]` — "Gaze" in a gaze row,
-// "Thrown" in a Thrown row, "Counter-attack" for the counter half of a simultaneous row.
-const RIDER_LABELS = Object.freeze({
-  immolation: 'Immolation',
-  stoningGaze: 'Stoning Gaze',
-  exorcise: 'Exorcise',
-  dispelEvil: 'Dispel Evil',
-  stoningTouch: 'Stoning Touch',
-  deathTouch: 'Death Touch',
-  lifeSteal: 'Life Steal drain',
-  destruction: 'Destruction',
-  poison: 'Poison Touch',
-  bloodsucker: 'Blood Sucker',
-  lifeStealHeal: 'Life Steal healing',
-});
+// `melee` has no panel name: it is the base-roll slot in every phase, so its name is the row's
+// own attack and comes from `phase.attackLabels[side]` — "Gaze" in a gaze row, "Thrown" in a
+// Thrown row, "Counter-attack" for the counter half of a simultaneous row.
 
 const RIDER_SIDE_NAMES = Object.freeze({ atk: 'attacker', def: 'defender' });
 
@@ -208,13 +196,14 @@ function riderChainTooltip(title, chains, subject) {
 // offending key (`CLAUDE.md`, *Architecture*, the fail-loud rule).
 function riderDisplayName(row, rider) {
   if (rider.key !== 'melee') {
-    const label = RIDER_LABELS[rider.key];
-    if (!label) {
+    const entry = DOS_NATIVE_CARD_RIDERS.find(({ key }) => key === rider.key);
+    if (!entry || !entry.panel) {
       throw new Error(`renderRiderPanels: no display name for rider key ${JSON.stringify(rider.key)} `
         + `in row ${JSON.stringify(row.label)}. Expected one of `
-        + `${Object.keys(RIDER_LABELS).join(', ')}, or melee.`);
+        + `${DOS_NATIVE_CARD_RIDERS.filter(({ panel }) => panel).map(({ key }) => key)
+          .join(', ')}, or melee.`);
     }
-    return label;
+    return entry.panel;
   }
   const named = row.attackLabels && row.attackLabels[rider.side];
   if (!named) {

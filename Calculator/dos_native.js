@@ -658,16 +658,20 @@ function dosNativeAdmissionResult(admission) {
 //   records are the figures A's Fear removes, on each side, from the strikes of the record after
 //   them: the First Strike block's draw, which removes A's own figures, and the exchange's draws,
 //   which remove B's counterattacking figures and, without First Strike, A's.
-// - DOS_NATIVE_CARD_RIDERS: the riders of a phase's strikes, in the page's display order. Each
+// - DOS_NATIVE_CARD_RIDERS: the riders of a phase's strikes, the card's one rider vocabulary, in
+//   the page's display order, which is also the order a phase row's title names them in. Each
 //   record has a distribution per rider for each striking side: its strikes' uncapped damage
 //   booked by that rider (`melee` the base roll, with a gaze's Death kills and Doom; `lifeSteal`
 //   the raw drain), or `lifeStealHeal`, the HP its heals restored to the striking side, each heal
 //   measured with that side's pending damage applied. A row that does not make the strike folds
 //   in at 0. `rider_present` marks, per record j and striking side s at 2 * j + s, the riders its
-//   strikes place (bit CARD_RIDER_<name>).
+//   strikes place (bit CARD_RIDER_<name>). Each rider's `panel` is its histogram's name, and
+//   `title` the name a phase row's title gives it. `melee` has neither: the row's own attack
+//   names it. The title leaves a rider another of its names covers: `stoningGaze`, which the
+//   gaze's attack name covers (gazeLabel, Calculator/card_labels.js), and `lifeStealHeal`, which
+//   `lifeSteal`'s covers.
 // - DOS_NATIVE_CARD_SLOT_FLAGS: per attack slot (DOS_NATIVE_ATTACK_SLOTS), bit i of `slot_flags`
-//   is flag i: the call is made, its strength is positive, and which of its rolls can fail and
-//   which spell it makes.
+//   is flag i: the call is made, and its strength is positive.
 // - DOS_NATIVE_CARD_CLICK_FLAGS: bit i of `click_flags` is flag i, BU_AttackTarget's tests on the
 //   click: First Strike, each side's Haste, the counterattack call, A's Cause Fear and whether a B
 //   figure can fail it, and the ranged Haste repeat's gate.
@@ -684,11 +688,19 @@ const DOS_NATIVE_CARD_METRICS = Object.freeze(['damage', 'regular', 'undead', 'i
   'extra_hits', 'raw_drain', 'healed']);
 const DOS_NATIVE_CARD_PHASES = Object.freeze(['ranged', 'thrown', 'gaze_a', 'gaze_b',
   'wall_of_fire', 'fear_first_strike', 'first_strike', 'fear_exchange', 'exchange']);
-const DOS_NATIVE_CARD_RIDERS = Object.freeze(['immolation', 'stoningGaze', 'dispelEvil',
-  'stoningTouch', 'deathTouch', 'lifeSteal', 'destruction', 'poison', 'melee', 'lifeStealHeal']);
-const DOS_NATIVE_CARD_SLOT_FLAGS = Object.freeze(['made', 'strength', 'poison_rolls',
-  'poison_fails', 'stoning_touch_fails', 'death_touch_fails', 'dispel_evil_fails',
-  'destruction_fails', 'life_steal_drains', 'immolation']);
+const DOS_NATIVE_CARD_RIDERS = Object.freeze([
+  ['immolation', 'Immolation', 'Immolation'],
+  ['stoningGaze', 'Stoning Gaze', null],
+  ['dispelEvil', 'Dispel Evil', 'Dispel Evil'],
+  ['stoningTouch', 'Stoning Touch', 'Stoning Touch'],
+  ['deathTouch', 'Death Touch', 'Death Touch'],
+  ['lifeSteal', 'Life Steal drain', 'Life Steal'],
+  ['destruction', 'Destruction', 'Destruction'],
+  ['poison', 'Poison Touch', 'Poison Touch'],
+  ['melee', null, null],
+  ['lifeStealHeal', 'Life Steal healing', null],
+].map(([key, panel, title]) => Object.freeze({ key, panel, title })));
+const DOS_NATIVE_CARD_SLOT_FLAGS = Object.freeze(['made', 'strength']);
 const DOS_NATIVE_CARD_CLICK_FLAGS = Object.freeze(['first_strike', 'haste_a', 'haste_b',
   'counterattacks', 'fear', 'fear_fails', 'haste_ranged_repeat']);
 // The DOS summon predicate (`Battle_Unit_Is_Summoned_Creature`) compares the persistent unit type
@@ -712,7 +724,7 @@ const DOS_NATIVE_CARD_INDEX = (() => {
     CARD_DIST_RIDER: distRider, CARD_DIST_COUNT: distRider + 2 * phases * riders,
     CARD_DESTROYED_PHASE: 2, CARD_DESTROYED_COUNT: 2 + 2 * phases,
     // The riders before lifeStealHeal are the target's; it is the striking side's.
-    CARD_RIDER_TARGETS: DOS_NATIVE_CARD_RIDERS.indexOf('lifeStealHeal') });
+    CARD_RIDER_TARGETS: DOS_NATIVE_CARD_RIDERS.findIndex(({ key }) => key === 'lifeStealHeal') });
 })();
 const DOS_NATIVE_CARD_RESULT = (() => {
   const { CARD_PHASE_CAP, CARD_DIST_COUNT, CARD_DESTROYED_COUNT } = DOS_NATIVE_CARD_INDEX;
@@ -860,8 +872,9 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   attackRolls: DOS_NATIVE_ATTACK_ROLLS, clickStructs: DOS_NATIVE_CLICK_STRUCTS,
   cellStructs: DOS_NATIVE_CELL_STRUCTS,
   cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES,
-  cardRiders: DOS_NATIVE_CARD_RIDERS, cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS,
-  cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS, summonTypes: DOS_NATIVE_SUMMON_TYPES,
+  cardRiders: DOS_NATIVE_CARD_RIDERS.map(({ key }) => key),
+  cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS, cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS,
+  summonTypes: DOS_NATIVE_SUMMON_TYPES,
   cardIndex: DOS_NATIVE_CARD_INDEX, card: DOS_NATIVE_CARD_RESULT,
 });
 const DOS_NATIVE_FINGERPRINT = (() => {
@@ -951,7 +964,7 @@ function dosNativeCardRiderRows(card, j, source) {
   const present = card.rider_present[2 * j + source];
   const [own, other] = source === 0 ? ['atk', 'def'] : ['def', 'atk'];
   const rows = [];
-  DOS_NATIVE_CARD_RIDERS.forEach((key, r) => {
+  DOS_NATIVE_CARD_RIDERS.forEach(({ key }, r) => {
     if (!(present & (1 << r))) return;
     const dist = card.dists[CARD_DIST_RIDER
       + (2 * j + source) * DOS_NATIVE_CARD_RIDERS.length + r];
@@ -962,38 +975,50 @@ function dosNativeCardRiderRows(card, j, source) {
   return rows;
 }
 
+// The riders card result record `j`'s strikes place, by either side (`rider_present`), as entries
+// of DOS_NATIVE_CARD_RIDERS in its order.
+function dosNativeCardRecordRiders(card, j) {
+  const present = card.rider_present[2 * j] | card.rider_present[2 * j + 1];
+  return DOS_NATIVE_CARD_RIDERS.filter((rider, r) => present & (1 << r));
+}
+
 // The label and attack labels of a card result phase row of kind `kind`, from the click's flags
-// (dosNativeCardFlags), by the card's label builders (Calculator/card_labels.js).
-function dosNativeCardRowLabels(kind, { click, slots }) {
-  const touch = slot => ({ poisonTouch: slot.poison_fails, stoningTouch: slot.stoning_touch_fails,
-    deathTouch: slot.death_touch_fails, dispelEvil: slot.dispel_evil_fails,
-    lifeSteal: slot.life_steal_drains, destruction: slot.destruction_fails });
-  const either = (x, y) => Object.fromEntries(Object.keys(x).map(key => [key, x[key] || y[key]]));
-  const gaze = slot => ({
-    stoningGaze: slot.type === RAT_STONING_GAZE || slot.type === RAT_MULTIPLE_GAZE,
-    deathGaze: slot.type === RAT_MULTIPLE_GAZE || slot.type === RAT_DEATH_GAZE,
-    doomGaze: slot.type === RAT_MULTIPLE_GAZE && slot.strength });
+// (dosNativeCardFlags) and the riders its record places (dosNativeCardRecordRiders), by the card's
+// label builders (Calculator/card_labels.js). The title names each placed rider, so it names
+// every rider panel beneath it; a Stoning gaze kill outside a gaze whose attack name covers it
+// halts.
+function dosNativeCardRowLabels(kind, { click, slots }, riders) {
+  const gazeKinds = slot => ({
+    stoning: slot.type === RAT_STONING_GAZE || slot.type === RAT_MULTIPLE_GAZE,
+    death: slot.type === RAT_MULTIPLE_GAZE || slot.type === RAT_DEATH_GAZE,
+    doom: slot.type === RAT_MULTIPLE_GAZE && slot.strength });
+  const stoningGaze = riders.some(({ key }) => key === 'stoningGaze');
   const gazeName = slot => {
-    const g = gaze(slot);
-    return gazeLabel(g.stoningGaze, g.deathGaze, g.doomGaze);
+    const g = gazeKinds(slot);
+    if (stoningGaze && !g.stoning) {
+      throw new Error(`Native card: a ${kind} row places Stoning Gaze from a gaze of ranged type `
+        + `${slot.type}.`);
+    }
+    return gazeLabel(g.stoning, g.death, g.doom);
   };
+  if (stoningGaze && kind !== 'gaze_a' && kind !== 'gaze_b') {
+    throw new Error(`Native card: a ${kind} row places Stoning Gaze.`);
+  }
   const counterHasted = click.haste_b && click.counterattacks;
-  const { aShared, bShared, aMelee, bMelee } = slots;
-  const melee = { ...either(touch(aMelee), touch(bMelee)),
-    immolation: aMelee.immolation || bMelee.immolation };
+  const { aShared, bShared } = slots;
   switch (kind) {
     case 'thrown': {
-      const hasted = click.haste_a && aShared.strength;
-      return { label: thrownPhaseLabel({ rangedType: aShared.type, hasted, ...touch(aShared),
-        immolation: aShared.immolation }),
-        attackLabels: { def: thrownAttackName(aShared.type, hasted) } };
+      const attack = thrownAttackName(aShared.type, click.haste_a && aShared.strength);
+      return { label: phaseTitle(attack, riders), attackLabels: { def: attack } };
     }
-    case 'gaze_a':
-      return { label: gazePhaseLabel('Attacker', { ...gaze(aShared), ...touch(aShared),
-        immolation: aShared.immolation }), attackLabels: { def: gazeName(aShared) } };
-    case 'gaze_b':
-      return { label: gazePhaseLabel('Defender', { ...gaze(bShared), ...touch(bShared),
-        immolation: bShared.immolation }), attackLabels: { atk: gazeName(bShared) } };
+    case 'gaze_a': {
+      const attack = gazeName(aShared);
+      return { label: phaseTitle('Attacker ' + attack, riders), attackLabels: { def: attack } };
+    }
+    case 'gaze_b': {
+      const attack = gazeName(bShared);
+      return { label: phaseTitle('Defender ' + attack, riders), attackLabels: { atk: attack } };
+    }
     case 'wall_of_fire':
       return { label: 'Wall of Fire', attackLabels: { atk: 'Wall of Fire' } };
     // MoM 1.31's BU_AttackTarget calls BU_CauseFear with A as the source alone, so both records
@@ -1002,23 +1027,22 @@ function dosNativeCardRowLabels(kind, { click, slots }) {
     case 'fear_exchange':
       return { label: 'Attacker Cause Fear' };
     case 'first_strike':
-      return { label: firstStrikeBreakdownLabel({ ...touch(aMelee),
-        immolation: aMelee.immolation }), attackLabels: { def: FIRST_STRIKE_ATTACK_NAME } };
-    case 'exchange':
+      return { label: phaseTitle(FIRST_STRIKE_ATTACK_NAME, riders),
+        attackLabels: { def: FIRST_STRIKE_ATTACK_NAME } };
+    case 'exchange': {
+      const counter = counterAttackName(counterHasted);
       if (click.first_strike && click.haste_a) {
-        return { label: secondStrikeCounterBreakdownLabel({ ...melee, counterHasted }),
-          attackLabels: { def: secondStrikeAttackName(true),
-            atk: counterAttackName(counterHasted) } };
+        const attack = secondStrikeAttackName(true);
+        return { label: phaseTitle(attack, riders, counter),
+          attackLabels: { def: attack, atk: counter } };
       }
       if (click.first_strike) {
-        return { label: counterBreakdownLabel({ counterHasted, ...touch(bMelee),
-          immolation: bMelee.immolation }),
-          attackLabels: { atk: counterAttackName(counterHasted) } };
+        return { label: phaseTitle(counter, riders), attackLabels: { atk: counter } };
       }
-      return { label: meleeBreakdownLabel({ hasted: click.haste_a, counterHasted, ...melee,
-        poisonTouch: aMelee.poison_rolls || bMelee.poison_rolls }),
-        attackLabels: { def: meleeAttackName(click.haste_a),
-          atk: counterAttackName(counterHasted) } };
+      const attack = meleeAttackName(click.haste_a);
+      return { label: phaseTitle(attack, riders, counter),
+        attackLabels: { def: attack, atk: counter } };
+    }
   }
   throw new Error(`Native card: phase kind ${kind} has no label.`);
 }
@@ -1224,7 +1248,7 @@ function dosNativeRowChains(kind, source, click, riderChains) {
   const chains = {};
   const add = (key, chain) => (chains[key] = chains[key] || []).push(chain);
   for (const { riders, chain } of riderChains[source][name] || []) {
-    DOS_NATIVE_CARD_RIDERS.forEach((key, r) => {
+    DOS_NATIVE_CARD_RIDERS.forEach(({ key }, r) => {
       if (riders & (1 << r)) add(key, key === 'stoningGaze' ? { ...chain, riderKey: key } : chain);
     });
   }
@@ -1352,7 +1376,7 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   const dist = (j, side) => card.dists[CARD_DIST_PHASE + 2 * j + side] || [1];
   const phases = [];
   kinds.forEach((kind, j) => {
-    const labels = dosNativeCardRowLabels(kind, flags);
+    const labels = dosNativeCardRowLabels(kind, flags, dosNativeCardRecordRiders(card, j));
     if (kind === 'fear_first_strike' || kind === 'fear_exchange') {
       phases.push({ label: labels.label, mode: 'feared', atkDist: dist(j, 0),
         defDist: dist(j, 1) });

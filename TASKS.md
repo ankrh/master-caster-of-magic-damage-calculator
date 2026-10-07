@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
 | 11.30 | **F684** | MoM 1.31 roster cards are built from the binary `unit_types` rows. Category: other. |
@@ -163,17 +162,6 @@ calculator behaviour: measure, over the matrix workloads, how much matrix time p
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
-### F681 — Titles name every roll made
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* A card phase title names every effect whose roll the
-engine makes, so a title always names the rider panels beneath it (user, 2026-10-07): today
-the plain melee row keys Poison on the roll being reached and every other title keys on whether
-it can fail (`dosNativeCardRowLabels`, `Calculator/dos_native.js`). Derive the titles from the
-native rider presence and retire the `*_FAILS` slot flags if nothing else reads them. One rider
-vocabulary replaces the four spellings (`DOS_NATIVE_CARD_RIDERS`, `RIDER_LABELS`, the label
-parameters in `Calculator/card_labels.js`, and the `touch()` mapping). Check the ranged Haste
-title's extra living-figure condition against the native repeat gate, and report it.
-
 ### F682 — Dead output and state
 
 Approved 2026-10-07 by the user in conversation. *Category: other.* Delete: the card's summon test end to end
@@ -261,7 +249,7 @@ Approved 2026-10-01 by the user in conversation, from the sequence closing block
 
 ## F540 — Warlord Blood Sucker notes
 
-Approved 2026-09-30 by the user in conversation, from the second parallel run. Category: **documentation**. Low priority; waits for the Warlord port. From F525: `bloodsuckerBasicMeleeWarlord`, `bloodsuckerRangedWarlord` and siblings (`Calculator/presets_warlord_effects.js`) cite a Blood Sucker block in `combat_fear_and_touch.js` and a ranged flag in `combat.js` that are gone; `renderLifeStealSummary`'s "(including Bloodsucker)" label and `RIDER_LABELS.bloodsucker` are dead until then.
+Approved 2026-09-30 by the user in conversation, from the second parallel run. Category: **documentation**. Low priority; waits for the Warlord port. From F525: `bloodsuckerBasicMeleeWarlord`, `bloodsuckerRangedWarlord` and siblings (`Calculator/presets_warlord_effects.js`) cite a Blood Sucker block in `combat_fear_and_touch.js` and a ranged flag in `combat.js` that are gone; `renderLifeStealSummary`'s "(including Bloodsucker)" label is dead until then.
 
 ## F521 — modern adjacent ranged/melee choice
 

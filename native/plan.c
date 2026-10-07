@@ -168,20 +168,9 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   }
   return p;
 }
-// The card's flags of a made call `c` and its phase `p`: its strength, and which of its rolls can
-// fail and which spell it makes.
-static int32_t plan_slot_flags(const AttackCall *c,const FrontierPhase *p){
-  int32_t flags=CARD_SLOT_MADE;
-  if(call_strength(c)>0)flags|=CARD_SLOT_STRENGTH;
-  if(p->riders>>CARD_RIDER_POISON&1)flags|=CARD_SLOT_POISON_ROLLS;
-  if(p->touch.poison_fail>0)flags|=CARD_SLOT_POISON_FAILS;
-  if(p->touch.stoning_fail>0)flags|=CARD_SLOT_STONING_TOUCH_FAILS;
-  if(p->touch.death_fail>0)flags|=CARD_SLOT_DEATH_TOUCH_FAILS;
-  if(p->touch.dispel_fail>0)flags|=CARD_SLOT_DISPEL_EVIL_FAILS;
-  if(p->touch.destruction_fail>0)flags|=CARD_SLOT_DESTRUCTION_FAILS;
-  if(p->heal.active)flags|=CARD_SLOT_LIFE_STEAL_DRAINS;
-  if(p->area_active)flags|=CARD_SLOT_IMMOLATION;
-  return flags;
+// The card's flags of a made call `c`: whether its strength is positive.
+static int32_t plan_slot_flags(const AttackCall *c){
+  return CARD_SLOT_MADE|(call_strength(c)>0?CARD_SLOT_STRENGTH:0);
 }
 
 // A new plan of the click records `side` and their units' states, and each side's remaining HP
@@ -248,7 +237,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     int blur=call_delivers(c)&&c->blur?random10_words(D10_SIDES,0):0;
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
-    plan->slot_flags[slot]=plan_slot_flags(c,&plan->phase[slot]);
+    plan->slot_flags[slot]=plan_slot_flags(c);
   }
   // The builds' descriptor checks, once for the plan (native/frontier_steps.c).
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)

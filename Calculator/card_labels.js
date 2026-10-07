@@ -1,7 +1,7 @@
 // --- The card's phase labels ---
-// The names the card gives its phase rows and their attacks, built from the flags the engine
-// module's click publishes (dosNativeCardResolve, Calculator/dos_native.js). Presentation only:
-// no number is computed here.
+// The names the card gives its phase rows and their attacks, built from the flags and riders the
+// engine module's click publishes (dosNativeCardRowLabels, Calculator/dos_native.js).
+// Presentation only: no number is computed here.
 
 // --- Attack names ---
 // The name of the ordinary attack roll a phase makes. `melee` is the base-roll slot in every
@@ -9,8 +9,8 @@
 // damage in a gaze row and the Thrown or Breath roll in a Thrown row; the UI labels it with the
 // row's own attack rather than printing "Melee" there. A row that resolves two directions at once
 // (melee + counter, 2nd strike + counter) names one attack per side, which is why these are
-// per-side names and not one string. The phase-label builders below compose their `label` out of
-// the same functions, so the row heading and the rider panel inside it cannot drift apart.
+// per-side names and not one string. A row's title (phaseTitle) is composed out of the same
+// names, so the row heading and the rider panel inside it cannot drift apart.
 // `rangedType` is the call's attack_ranged_type: RAT_THROWN, RAT_FIRE_BREATH or
 // RAT_LIGHTNING_BREATH.
 function thrownAttackName(rangedType, hasted) {
@@ -36,9 +36,8 @@ function counterAttackName(hasted) {
   return hasted ? 'Hasted Counter-attack' : 'Counter-attack';
 }
 
-// Phase label for a gaze attack given which gaze types are active. Also the gaze row's attack
-// name: the side prefix is added by `gazePhaseLabel`, and a rider panel sits in a column that
-// already states its side.
+// The name of a gaze attack given which gaze types are active. The gaze row's title prefixes it
+// with the side; a rider panel sits in a column that already states its side.
 function gazeLabel(stoning, death, doom) {
   const count = (stoning ? 1 : 0) + (death ? 1 : 0) + (doom ? 1 : 0);
   if (count > 1) return 'Gaze Attack';
@@ -48,86 +47,10 @@ function gazeLabel(stoning, death, doom) {
   return 'Gaze';
 }
 
-function appendBreakdownTouchLabels(label, params) {
-  const {
-    poisonTouch = false,
-    stoningTouch = false,
-    deathTouch = false,
-    dispelEvil = false,
-    lifeSteal = false,
-    destruction = false,
-    immolation = false,
-  } = params;
-  let out = label;
-  if (poisonTouch) out += ' + Poison Touch';
-  if (stoningTouch) out += ' + Stoning Touch';
-  if (deathTouch) out += ' + Death Touch';
-  if (dispelEvil) out += ' + Dispel Evil';
-  if (lifeSteal) out += ' + Life Steal';
-  if (destruction) out += ' + Destruction';
-  if (immolation) out += ' + Immolation';
-  return out;
-}
-
-function thrownPhaseLabel(params) {
-  const {
-    rangedType,
-    hasted,
-    poisonTouch,
-    stoningTouch,
-    deathTouch,
-    dispelEvil,
-    lifeSteal,
-    destruction,
-    immolation,
-  } = params;
-  return appendBreakdownTouchLabels(thrownAttackName(rangedType, hasted),
-    { poisonTouch, stoningTouch, deathTouch, dispelEvil, lifeSteal, destruction, immolation });
-}
-
-function gazePhaseLabel(side, params) {
-  const {
-    stoningGaze,
-    deathGaze,
-    doomGaze,
-    poisonTouch,
-    stoningTouch,
-    deathTouch,
-    dispelEvil,
-    lifeSteal,
-    destruction,
-    immolation,
-  } = params;
-  return appendBreakdownTouchLabels(side + ' ' + gazeLabel(stoningGaze, deathGaze, doomGaze), {
-    poisonTouch,
-    stoningTouch,
-    deathTouch,
-    dispelEvil,
-    lifeSteal,
-    destruction,
-    immolation,
-  });
-}
-
-function firstStrikeBreakdownLabel(params) {
-  return appendBreakdownTouchLabels(FIRST_STRIKE_ATTACK_NAME, params);
-}
-
-function secondStrikeCounterBreakdownLabel(params) {
-  const { counterHasted, ...touchParams } = params;
-  let label = appendBreakdownTouchLabels(secondStrikeAttackName(true), touchParams);
-  label += ' + ' + counterAttackName(counterHasted);
-  return label;
-}
-
-function counterBreakdownLabel(params) {
-  const { counterHasted, ...touchParams } = params;
-  return appendBreakdownTouchLabels(counterAttackName(counterHasted), touchParams);
-}
-
-function meleeBreakdownLabel(params) {
-  const { hasted, counterHasted, ...touchParams } = params;
-  let label = appendBreakdownTouchLabels(meleeAttackName(hasted), touchParams);
-  label += ' + ' + counterAttackName(counterHasted);
-  return label;
+// A phase row's title: the attack `attack` names, each rider of `riders` (entries of
+// DOS_NATIVE_CARD_RIDERS, in its order) that has a title name, and the counterattack `counter`
+// where the row resolves one.
+function phaseTitle(attack, riders, counter = null) {
+  const names = riders.filter(rider => rider.title).map(rider => ' + ' + rider.title).join('');
+  return attack + names + (counter ? ' + ' + counter : '');
 }

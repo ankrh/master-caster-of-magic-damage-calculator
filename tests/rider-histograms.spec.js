@@ -10,7 +10,8 @@
 // Hiding an all-zero panel would look like a tidy-up and would make "immune" and "absent"
 // indistinguishable to the reader, which is the failure mode the rule exists to prevent.
 //
-// Also pinned here: the `melee` base-roll slot is labelled with the row's own attack rather than
+// Also pinned here: a row's title names a rider whose roll is made even where it cannot land;
+// the `melee` base-roll slot is labelled with the row's own attack rather than
 // the literal word "Melee"; Life Steal's healing stays off the shared target-HP axis; and the
 // band wraps instead of overflowing at phone width.
 //
@@ -95,11 +96,15 @@ test('a rider is drawn in the column of the unit whose HP it is', async ({ page 
 test('R5: a gated-on rider that cannot land is drawn with all its mass at 0', async ({ page }) => {
   const errors = await openCalculator(page);
   // stoningHighRes: Stoning -3 against Res 13 leaves effective Res 10, which no petrify roll
-  // can fail. The rider is placed, so it draws.
+  // can fail. The rider is placed, so it draws, and its row's title names it.
   await preset(page, 'stoningHighRes');
-  const stoning = (await riderRows(page)).flatMap(row => row.riders)
+  const rows = await riderRows(page);
+  const stoning = rows.flatMap(row => row.riders)
     .filter(rider => rider.key === 'stoningTouch');
   expect(stoning, 'the placed rider still draws a panel').toHaveLength(1);
+  const titled = rows.filter(row => row.riders.some(rider => rider.key === 'stoningTouch'));
+  expect(titled.map(row => row.label), 'the row title names the rider whose roll is made')
+    .toEqual([expect.stringContaining('Stoning Touch')]);
   expect(stoning[0].name).toBe('Stoning Touch');
   expect(stoning[0].side).toBe('def');
   expect(stoning[0].quantity).toBe('targetHp');
