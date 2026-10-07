@@ -56,7 +56,7 @@ optional offset and trailing statement assertion as a label anchor.
 space after it ends the citation and `UnitCalcPre.CAS:81, OLSpell.CAS:586` is two of them. A line
 number is checkable only against the file's length, and every script is replaced wholesale on each
 mod release, which is what F227 exists to undo. New line-list citations are not written; the audit
-holds the existing count as a ceiling.
+fails any in-scope line-list citation (every script's ceiling is 0).
 
 ### Span — delegated
 

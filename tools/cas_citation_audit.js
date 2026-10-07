@@ -474,7 +474,6 @@ function run(argv) {
   if (!bad) {
     console.log(`\nPASS — every in-scope citation resolves; ${dep} deprecated line citations remain,`);
     console.log('  each script at or under its ceiling.');
-    if (dep) console.log('  F227.3-.6 convert them; `--strict` zeroes every ceiling: the clean-state exit.');
   }
   return bad ? 1 : 0;
 }
