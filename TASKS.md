@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -148,13 +147,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F647 — Probability-pruning measurement
-
-Approved 2026-10-06 by the user in conversation. *Category: other.* An instrument, changing no
-calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
-rows below a mass threshold would save and how far the means move, for a range of thresholds and
-pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
 ### F688 — Unit preparation in the native module
 
