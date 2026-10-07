@@ -16,6 +16,12 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.33 | **F700** | Matrix global labels come from the control tables, with the frame's wording. Category: other. |
+| 11.34 | **F701** | Delete the globals frame's never-shown `data-tooltip` text in `index.html`. Category: other. |
+| 11.35 | **F702** | The matrix name filters move into the page state. Category: other. |
+| 11.36 | **F703** | Delete `tools/matrix_wasm_worker_results.md`. Category: documentation. |
+| 11.37 | **F704** | Delete `tools/build_cas_citation_map.js` if it is dead. Category: other. |
+| 11.38 | **F705** | Closed task ids leave fixture `desc` strings and test titles. Category: other. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
@@ -148,6 +154,46 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
+
+### F700 — Matrix global labels from the control tables
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* `MATRIX_GLOBAL_DEFS` (`Calculator/ui_matrix_properties.js`) hard-codes the
+globals' labels, which each version's control table now holds (`globalControlLabel`,
+`Calculator/ability_gating.js`; F685.3). Read them from the tables, as the matrix's panel rows read
+`controlLabel`. Where the matrix's wording differs ("Ranged distance"), the frame's ("Ranged attack
+distance") wins (user, 2026-10-07). Both digests stay identical.
+
+### F701 — The globals frame's dead tooltips
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* F685.3's agent reports that `refreshControlTooltips` replaces every
+globals-frame `data-tooltip` in `index.html` with the table's on load, or removes it for a withheld
+global, so the markup's text is never shown. Delete it (user, 2026-10-07).
+
+### F702 — Matrix name filters in the page state
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* The matrix name filters are stored outside the page state
+(`MATRIX_FILTER_STORAGE_KEY`, `Calculator/ui_matrix.js`), so share links do not carry them. Move
+them into the page state (user, 2026-10-07). The settings panel's open/closed state is a per-viewer
+convenience and stays where it is. INV-6 must hold.
+
+### F703 — The WASM worker notes
+
+Approved 2026-10-07 by the user in conversation. *Category: documentation.* `tools/matrix_wasm_worker_results.md` is F629's 2026-10-04
+measurement record of a worker that no longer exists; F630 re-measures. Delete it.
+
+### F704 — The CAS citation map builder
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* F697's agent reports that `tools/build_cas_citation_map.js` exists to
+convert stale `.CAS` line citations, that every deprecated-citation budget is now 0, and that
+`tools/cas_citation_audit.js` exports two functions only for it. Verify; if it is dead, delete it
+and those exports.
+
+### F705 — Task ids in fixture descriptions and test titles
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Closed task ids remain in fixture `desc` strings and vacuity "Keep" strings
+(`Calculator/presets_*.js`), assertion messages and test titles (e.g. `tools/unit_checks/phases.js`,
+`test('F43 …')`). State what each checks in the present tense; keep ids that cite evidence or an
+open row.
 
 ### F647 — Probability-pruning measurement
 
