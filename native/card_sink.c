@@ -92,7 +92,9 @@ static SolveStatus card_fear(int side,int64_t removed,double weight){
 // --- Riders ---
 // The strike builds capture each target rider's distribution as they build its components
 // (touch_build, touch_component, touch_add_area and gaze_row, native/frontier_steps.c): in
-// scratch.capture, by value. The step then tallies the capture (card_riders), weighted by the
+// scratch.capture, by value. The strike cache keeps each entry's capture with its outcomes
+// (capture_store), and a strike taken from the cache restores it (capture_restore, strike_entry).
+// The step then tallies the capture (card_riders), weighted by the
 // probability of its row and of the strike's own draws (its Fear, the heals before it), into the
 // open record's riders of the striking side; given those, each rider's value is independent of
 // the strike's other components, so the weighted sum is its marginal. Life Steal's two riders are
@@ -146,6 +148,41 @@ static SolveStatus capture_keep(void){
     if(status)return status;
     for(int32_t v=0;v<width;v++)scratch.first_capture[key].at[v]=scratch.capture[key].at[v];
     scratch.first_width[key]=width;
+  }
+  return SOLVE_OK;
+}
+// Keeps the capture in scratch.capture_pool as a strike cache entry's rider captures, whose index
+// + 1 in scratch.captures is `*kept`.
+static SolveStatus capture_store(int32_t *kept){
+  RiderCaptures made;
+  int64_t end=scratch.capture_pool_count;
+  for(int key=0;key<CARD_RIDER_TARGETS;key++){
+    if(end>INT32_MAX)return SOLVE_CAPACITY;
+    made.start[key]=(int32_t)end;made.width[key]=scratch.capture_width[key];
+    end+=made.width[key];
+  }
+  SolveStatus status;
+  if(end>INT32_MAX)return SOLVE_CAPACITY;
+  if((status=buffer_fit(scratch.capture_pool,end))||
+    (status=buffer_fit(scratch.captures,(int64_t)scratch.captures_count+1)))return status;
+  for(int key=0;key<CARD_RIDER_TARGETS;key++)
+    for(int32_t v=0;v<made.width[key];v++)
+      scratch.capture_pool.at[made.start[key]+v]=scratch.capture[key].at[v];
+  scratch.capture_pool_count=(int32_t)end;
+  scratch.captures.at[scratch.captures_count]=made;
+  *kept=++scratch.captures_count;
+  return SOLVE_OK;
+}
+// Makes the capture the rider captures `kept` (an index + 1 in scratch.captures) capture_store kept.
+static SolveStatus capture_restore(int32_t kept){
+  const RiderCaptures *made=&scratch.captures.at[kept-1];
+  for(int key=0;key<CARD_RIDER_TARGETS;key++){
+    int32_t width=made->width[key];
+    SolveStatus status=buffer_fit(scratch.capture[key],width);
+    if(status)return status;
+    const double *at=scratch.capture_pool.at+made->start[key];
+    for(int32_t v=0;v<width;v++)scratch.capture[key].at[v]=at[v];
+    scratch.capture_width[key]=width;
   }
   return SOLVE_OK;
 }

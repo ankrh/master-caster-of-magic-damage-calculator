@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.15 | **F672** | The card run uses the strike cache, each entry carrying its rider captures. Category: other. |
 | 11.16 | **F673** | Preparation keeps and freezes only what is read after it. Category: other. |
 | 11.17 | **F674** | Delete the dead `g.unitPreparation` branches and the unread cost-grid writes. Category: other. |
 | 11.18 | **F675** | Cheaper record writes in the port's recorder. Category: other. |
@@ -171,13 +170,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F672 — Card strike cache
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* The card run bypasses F665's strike cache because its
-builds capture riders. A review measured (2026-10-07) 13,946 matrix-sampled cards at a 0.018 ms
-median, with the ten slowest at 134–359 ms. Cache each entry's rider captures with it and use
-the cache on the card. The card digest stays identical.
 
 ### F673 — Preparation keeps what is read
 

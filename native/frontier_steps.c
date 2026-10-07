@@ -368,8 +368,8 @@ static SolveStatus strike_build(const FrontierPhase *p,int hp,const int64_t *tar
 // --- The strike and heal caches ---
 // A run builds the same strike and the same heal paths from many rows. Each build's results are
 // kept for the run (frontier_start empties them), keyed on what the build reads, and a build of a
-// key already kept takes the kept results, in their order. The card run builds every strike,
-// which captures its riders as it builds (native/card_sink.c).
+// key already kept takes the kept results, in their order. On the card's run a strike's results
+// include the rider captures its build makes (native/card_sink.c).
 
 static int same_bits(double x,double y){
   uint64_t a,b;
@@ -402,9 +402,10 @@ static SolveStatus strike_phase_index(const FrontierPhase *p,int64_t *index){
   *index=scratch.strike_phase_count++;
   return SOLVE_OK;
 }
-// The strike cache's entry, by index, of strike_build's outcomes on the means' run. Its key: the
-// strike phase, `hp` and the strikes; the target's hits where a figure strikes; and where
-// Immolation is called, the calls and the target's front figure damage and figures.
+// The strike cache's entry, by index, of strike_build's outcomes, and on the card's run the
+// capture its build left: built and kept where new, and otherwise restored from the entry. Its
+// key: the strike phase, `hp` and the strikes; the target's hits where a figure strikes; and
+// where Immolation is called, the calls and the target's front figure damage and figures.
 static SolveStatus strike_entry(const FrontierPhase *p,int hp,const int64_t *target,int figures,
                                 int repeats,int32_t *index){
   int64_t key[CACHE_KEY_WORDS]={0};
@@ -416,22 +417,27 @@ static SolveStatus strike_entry(const FrontierPhase *p,int hp,const int64_t *tar
   if(strikes>0)key[3]=target[6];
   if(area){key[4]=repeats;key[5]=target[3];key[6]=target[4];}
   const CacheEntry *kept=cache_find(&scratch.strike_cache,key);
-  if(kept){*index=(int32_t)(kept-scratch.strike_cache.entries.at);return SOLVE_OK;}
+  if(kept){
+    *index=(int32_t)(kept-scratch.strike_cache.entries.at);
+    return frontier.card?capture_restore(kept->captures):SOLVE_OK;
+  }
   const FrontierOutcome *built;
-  int32_t start=scratch.strike_pool_count,count;
+  int32_t start=scratch.strike_pool_count,count,captures=0;
   if((status=strike_build(p,hp,target,figures,repeats,&built,&count))||
     (status=buffer_fit(scratch.strike_pool,(int64_t)start+count)))return status;
   for(int32_t n=0;n<count;n++)scratch.strike_pool.at[start+n]=built[n];
   scratch.strike_pool_count=start+count;
+  if(frontier.card&&(status=capture_store(&captures)))return status;
   *index=scratch.strike_cache.count;
-  return cache_add(&scratch.strike_cache,key,start,count);
+  if((status=cache_add(&scratch.strike_cache,key,start,count)))return status;
+  scratch.strike_cache.entries.at[*index].captures=captures;
+  return SOLVE_OK;
 }
 // strike_build's outcomes, at `*outcomes`, `*count` of them, which hold until the next strike is
-// built.
+// built; on the card's run with its rider captures in scratch.capture.
 static SolveStatus strike_outcomes(const FrontierPhase *p,int hp,const int64_t *target,
                                    int figures,int repeats,const FrontierOutcome **outcomes,
                                    int32_t *count){
-  if(frontier.card)return strike_build(p,hp,target,figures,repeats,outcomes,count);
   int32_t index;
   SolveStatus status=strike_entry(p,hp,target,figures,repeats,&index);
   if(status)return status;
