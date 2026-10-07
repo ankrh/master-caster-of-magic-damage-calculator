@@ -2,28 +2,16 @@
 // Builds each side's matrix stats, runs cell batches through matrix workers, and renders the
 // table, its CSV export and the modal.
 
+// Calculates the matrix the controls state and renders it once, when every cell has its result.
+// While it calculates, the matrix frame is greyed under a progress bar of cells completed
+// (`setMatrixFrameState`), and `matrixCache` stays the matrix on screen. A calculation that fails
+// leaves the frame greyed with its error; one cancelled without a successor restores the
+// previous matrix.
 async function renderMatrixSnapshot() {
   const displayRun = {};
   matrixDisplayRun = displayRun;
   const startedAt = performance.now();
-  let pendingRender = false;
-  let pendingProgress = null;
-  let pendingTimer = null;
-  function flushDisplay() {
-    pendingTimer = null;
-    if (matrixDisplayRun !== displayRun) return;
-    if (pendingRender) {
-      renderMatrixTable();
-      pendingRender = false;
-      if (matrixDisplayTiming && matrixDisplayTiming.firstResultMs === null)
-        matrixDisplayTiming.firstResultMs = performance.now() - startedAt;
-    }
-    if (pendingProgress) {
-      updateMatrixProgress(...pendingProgress);
-      pendingProgress = null;
-    }
-  }
-  matrixDisplayTiming = { firstResultMs: null, completeMs: null };
+  matrixDisplayTiming = { completeMs: null };
   const titleEl = document.getElementById('matrixTitle');
   const noteEl = document.querySelector('.matrix-modal-note');
   const versionEl = document.getElementById('matrixVersion');
@@ -46,46 +34,79 @@ async function renderMatrixSnapshot() {
   // them onto the card state `applyRosterUnit` produced.
   const attackerEnchantments = matrixEnchantmentRows('a');
   const defenderEnchantments = matrixEnchantmentRows('b');
-  const wrap = document.getElementById('matrixTableWrap');
-  if (wrap) wrap.classList.add('is-loading');
-  try {
-    await buildMatrixCache(attackerEnchantments, defenderEnchantments, activeMatrixMode, {
-      ready(cache) {
-        if (matrixDisplayRun !== displayRun) return;
-        matrixCache = cache;
-        renderMatrixTable();
-        updateMatrixProgress(0, cache.rows.length * cache.defenders.length);
-      },
-      batch(_changedCells, completed, total) {
-        if (matrixDisplayRun !== displayRun) return;
-        pendingRender = true;
-        pendingProgress = [completed, total];
-        if (completed === total) {
-          if (pendingTimer !== null) clearTimeout(pendingTimer);
-          flushDisplay();
-        } else if (matrixDisplayTiming.firstResultMs === null) {
-          flushDisplay();
-        } else if (pendingTimer === null) pendingTimer = setTimeout(flushDisplay, 250);
-      },
+  setMatrixFrameState('calculating');
+  updateMatrixProgress(null, null);
+  // At most one progress write per frame: the batches arrive faster than the page paints.
+  let latestProgress = null;
+  let progressFrame = 0;
+  const progress = (completed, total) => {
+    latestProgress = [completed, total];
+    if (progressFrame) return;
+    progressFrame = requestAnimationFrame(() => {
+      progressFrame = 0;
+      if (matrixDisplayRun === displayRun) updateMatrixProgress(...latestProgress);
     });
+  };
+  try {
+    const cache = await buildMatrixCache(attackerEnchantments, defenderEnchantments,
+      activeMatrixMode, progress);
     if (matrixDisplayRun !== displayRun) return false;
-    if (matrixDisplayTiming) matrixDisplayTiming.completeMs = performance.now() - startedAt;
+    matrixCache = cache;
+    renderMatrixTable();
+    setMatrixFrameState(null);
+    matrixDisplayTiming.completeMs = performance.now() - startedAt;
     return true;
   } catch (error) {
-    if (error.matrixCancelled) return false;
+    if (matrixDisplayRun !== displayRun) return false;
+    if (error.matrixCancelled) {
+      setMatrixFrameState(null);
+      renderMatrixTable();
+      return false;
+    }
+    setMatrixFrameState('failed');
+    updateMatrixProgress(null, null, `Matrix calculation failed: ${error.message}`);
     throw error;
   } finally {
-    if (pendingTimer !== null) clearTimeout(pendingTimer);
-    if (matrixDisplayRun === displayRun && wrap) wrap.classList.remove('is-loading');
+    if (progressFrame) cancelAnimationFrame(progressFrame);
+    if (matrixDisplayRun === displayRun) matrixDisplayRun = null;
   }
 }
 
 let matrixDisplayRun = null;
 let matrixDisplayTiming = null;
 
-function updateMatrixProgress(completed, total) {
+// The matrix frame's state: null shows `matrixCache` as current; 'calculating' and 'failed' grey
+// it as stale under the progress overlay, which takes the pointer, so a stale cell neither shows
+// its tooltip nor applies to the card, and the CSV export is disabled.
+function setMatrixFrameState(state) {
+  const frame = document.getElementById('matrixFrame');
+  frame.classList.toggle('is-calculating', state === 'calculating');
+  frame.classList.toggle('is-failed', state === 'failed');
+  document.getElementById('matrixExportCsv').disabled = state !== null;
+}
+
+function matrixFrameIsStale() {
+  const frame = document.getElementById('matrixFrame');
+  return frame.classList.contains('is-calculating') || frame.classList.contains('is-failed');
+}
+
+// Cells completed of the total; before the cells are counted, the units are being prepared.
+// `message` replaces the count.
+function updateMatrixProgress(completed, total, message) {
   const progress = document.getElementById('matrixProgress');
-  if (progress) progress.textContent = `${completed} / ${total} cells`;
+  const counted = total !== null;
+  const label = message || (counted ? `${completed} / ${total} cells` : 'Preparing units…');
+  progress.querySelector('.matrix-progress-label').textContent = label;
+  progress.querySelector('.matrix-progress-fill').style.transform =
+    `scaleX(${counted && total > 0 ? completed / total : 0})`;
+  progress.setAttribute('aria-valuetext', label);
+  if (counted) {
+    progress.setAttribute('aria-valuemax', String(total));
+    progress.setAttribute('aria-valuenow', String(completed));
+  } else {
+    progress.removeAttribute('aria-valuemax');
+    progress.removeAttribute('aria-valuenow');
+  }
 }
 
 function selectedUnitLabel(prefix) {
@@ -507,7 +528,9 @@ function matrixCombatOptions(matrixMode) {
   };
 }
 
-async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matrixMode, display = {}) {
+// Resolves with the complete matrix. `onProgress(completed, total)`, if given, is called with the
+// cells completed once the cells are counted and after every batch.
+async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matrixMode, onProgress) {
   if (matrixActiveRun) matrixActiveRun.cancel();
   const opts = matrixCombatOptions(matrixMode);
   const { version } = opts;
@@ -562,7 +585,6 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const rows = attackers.map((attackerInfo, attackerIndex) => ({
     attackerIndex,
     info: attackerInfo,
-    completedCells: 0,
     cells: defenders.map((_, defenderIndex) => ({
       defenderIndex,
       ratio: undefined,
@@ -579,7 +601,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     defenders,
     mode: matrixMode,
   };
-  if (display.ready) display.ready(cache);
+  if (onProgress) onProgress(0, attackers.length * defenders.length);
   // Every worker gets the input region, the context and each row's support, and pulls from one
   // work queue.
   const support = row => row.preparation.supported ? { supported: true } : row.preparation;
@@ -617,7 +639,6 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
             || sampled.length !== count || refused.length !== count) {
           throw new Error('Matrix worker returned an unexpected cell batch.');
         }
-        const changedCells = [];
         for (let i = 0; i < count; i++) {
           const row = Math.floor((start + i) / defenders.length);
           const col = (start + i) % defenders.length;
@@ -627,11 +648,9 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           cell.note = notes[i];
           cell.sampled = sampled[i];
           cell.refused = refused[i];
-          rows[row].completedCells++;
-          changedCells.push({ row, col });
         }
         completedCells += count;
-        if (display.batch) display.batch(changedCells, completedCells, totalCells);
+        if (onProgress) onProgress(completedCells, totalCells);
         if (completedCells === totalCells) settle();
       }
     }
@@ -663,8 +682,6 @@ function escHtmlAttr(s) {
 }
 
 function matrixCellPresentation(cell, mode) {
-  if (cell.ratio === undefined) return { className: 'matrix-cell matrix-cell-pending',
-    text: '…', tooltip: 'Pending calculation', background: '', color: '' };
   if (cell.ratio === null) return { className: 'matrix-cell matrix-cell-unsupported',
     text: '—', tooltip: 'Not computed: ' + (cell.unsupported || []).join('; '),
     background: '', color: '' };
@@ -714,7 +731,6 @@ function renderMatrixTable() {
       const atkIdx = parseInt(cell.dataset.atkIdx, 10);
       const defIdx = parseInt(cell.dataset.defIdx, 10);
       if (Number.isNaN(atkIdx) || Number.isNaN(defIdx)) return;
-      if (matrixCache.rows[atkIdx]?.cells[defIdx]?.ratio === undefined) return;
       applyMatrixCellToMain(atkIdx, defIdx);
     });
   }
@@ -814,9 +830,6 @@ function currentMatrixView() {
       viewIndex,
       info: cachedRow.info,
       cells: cachedRow.cells,
-      complete: cachedRow.completedCells === undefined
-        ? cachedRow.cells.every(cell => cell.ratio !== undefined)
-        : cachedRow.completedCells === matrixCache.defenders.length,
       sortKey: isRangedMatrix
         ? rangedMatrixAttackerMeanDamage(cachedRow.cells, defenderIndexes)
         : meleeMatrixAttackerSortKey(cachedRow.cells, defenderIndexes),
@@ -831,8 +844,7 @@ function currentMatrixView() {
       : meleeMatrixDefenderSortKey(matrixRows, defenderIndex),
   }));
   if (sortAttackers) {
-    matrixRows.sort((a, b) => Number(b.complete) - Number(a.complete)
-      || (a.complete ? compareMeleeMatrixSortKeys(b.sortKey, a.sortKey) : 0)
+    matrixRows.sort((a, b) => compareMeleeMatrixSortKeys(b.sortKey, a.sortKey)
       || (a.viewIndex - b.viewIndex));
   }
   if (sortDefenders) {
@@ -1078,8 +1090,10 @@ function initMatrixModal() {
   });
 
   let pendingFilterRender = 0;
+  // A stale matrix is not re-rendered: the calculation in flight renders with the view as it
+  // then stands.
   const renderOpenMatrixTable = () => {
-    if (modal.classList.contains('is-open')) renderMatrixTable();
+    if (modal.classList.contains('is-open') && !matrixFrameIsStale()) renderMatrixTable();
   };
   const scheduleFilterRender = () => {
     clearTimeout(pendingFilterRender);

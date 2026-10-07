@@ -559,10 +559,15 @@
             Sort attackers
           </label>
         </div>
-        <div id="matrixProgress" class="matrix-progress" role="status" aria-live="polite"></div>
       </div>
-      <div class="modal-body">
+      <div id="matrixFrame" class="modal-body matrix-frame">
         <div id="matrixTableWrap" class="matrix-table-wrap"></div>
+        <div id="matrixProgress" class="matrix-progress" role="progressbar" aria-label="Matrix calculation" aria-valuemin="0">
+          <div class="matrix-progress-box">
+            <div class="matrix-progress-track"><div class="matrix-progress-fill"></div></div>
+            <div class="matrix-progress-label"></div>
+          </div>
+        </div>
       </div>
       </div><!-- /modal-scroll -->
     </div><!-- /matrix-main -->

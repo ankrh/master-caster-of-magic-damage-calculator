@@ -7,7 +7,7 @@ const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = 
 // --- Matrix drawers ---
 const MATRIX_ROSTER_LIMIT = 40;
 
-test('matrix publishes pending cells, batches, and progress before completion', async ({ page }) => {
+test('a calculating matrix greys the one shown under a progress bar and renders once', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
     ensureMatrixPropertyStateSeeded();
@@ -16,39 +16,89 @@ test('matrix publishes pending cells, batches, and progress before completion', 
       .slice(0, 16);
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
     matrixPropertyState.exactTimeoutMs = 0;
-    const progress = document.getElementById('matrixProgress');
+    const modal = document.getElementById('matrixModal');
+    modal.classList.add('is-open');
+    const frame = document.getElementById('matrixFrame');
+    const wrap = document.getElementById('matrixTableWrap');
+    const label = frame.querySelector('.matrix-progress-label');
+    const exportBtn = document.getElementById('matrixExportCsv');
+    let renders = 0;
     const observations = [];
-    const record = () => observations.push({
-      progress: progress.textContent,
-      pending: document.querySelectorAll('.matrix-cell-pending').length,
-      rendered: document.querySelectorAll('#matrixTableWrap tbody td').length,
-      order: [...document.querySelectorAll('#matrixTableWrap tbody tr')]
-        .map(row => Number(row.dataset.atkIdx)),
-      expectedOrder: matrixCache ? currentMatrixView().matrixRows.map(row => row.attackerIndex) : [],
+    const record = () => observations.push({ label: label.textContent,
+      calculating: frame.classList.contains('is-calculating'), table: wrap.querySelector('table') });
+    const tableObserver = new MutationObserver(records => {
+      for (const r of records) renders += [...r.addedNodes].filter(n => n.nodeName === 'TABLE').length;
     });
-    const observer = new MutationObserver(record);
-    observer.observe(document.getElementById('matrixTableWrap'),
-      { childList: true, subtree: true, characterData: true, attributes: true });
-    observer.observe(progress, { childList: true, characterData: true });
-    await renderMatrixSnapshot();
-    observer.disconnect();
-    record();
-    return { observations, timing: matrixDisplayTiming,
-      states: [...document.querySelectorAll('#matrixTableWrap tbody td')]
-        .map(cell => cell.className) };
+    tableObserver.observe(wrap, { childList: true });
+    const labelObserver = new MutationObserver(record);
+    labelObserver.observe(label, { childList: true, characterData: true, subtree: true });
+    // The point a stale cell occupies answers the overlay, not the cell.
+    const staleCellHit = () => {
+      const cell = wrap.querySelector('tbody td');
+      const rect = cell.getBoundingClientRect();
+      return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        === cell;
+    };
+    const run = async () => {
+      observations.length = 0;
+      renders = 0;
+      const shown = wrap.querySelector('table');
+      const pending = renderMatrixSnapshot();
+      const during = { calculating: frame.classList.contains('is-calculating'),
+        exportDisabled: exportBtn.disabled, kept: wrap.querySelector('table') === shown,
+        cellHit: shown ? staleCellHit() : null };
+      const result = await pending;
+      return { result, during, renders, observations: observations.map(o =>
+        ({ label: o.label, calculating: o.calculating, kept: o.table === shown })),
+        after: { calculating: frame.classList.contains('is-calculating'),
+          exportDisabled: exportBtn.disabled, cellHit: staleCellHit() } };
+    };
+    const first = await run();
+    const second = await run();
+    // A calculation cancelled by one that is not a snapshot restores the matrix shown.
+    const shown = wrap.querySelector('table');
+    const cancelled = renderMatrixSnapshot();
+    await buildMatrixCache({}, {}, 'melee');
+    const cancel = { result: await cancelled, kept: wrap.querySelector('table') !== null,
+      calculating: frame.classList.contains('is-calculating'), exportDisabled: exportBtn.disabled };
+    // A failed calculation leaves the matrix greyed with its error.
+    const originalEngine = dosEngineModule;
+    dosEngineModule = () => Promise.reject(new Error('probe failure'));
+    let failedWith = null;
+    try { await renderMatrixSnapshot(); } catch (error) { failedWith = error.message; }
+    dosEngineModule = originalEngine;
+    const failure = { failedWith, failed: frame.classList.contains('is-failed'), label: label.textContent,
+      exportDisabled: exportBtn.disabled, cellHit: staleCellHit() };
+    const recovered = await run();
+    tableObserver.disconnect();
+    labelObserver.disconnect();
+    return { first, second, cancel, failure, recovered, timing: matrixDisplayTiming };
   });
-  expect(report.observations.some(s => s.progress === '0 / 289 cells' && s.pending === 289)).toBe(true);
-  const partial = report.observations.find(s => {
-    const completed = Number(s.progress.match(/^(\d+) \/ 289 cells$/)?.[1]);
-    return completed > 0 && completed < 289 && s.pending === 289 - completed;
+  const partial = runReport => runReport.observations.find(o => {
+    const completed = Number(o.label.match(/^(\d+) \/ 289 cells$/)?.[1]);
+    return o.calculating && completed > 0 && completed < 289;
   });
-  expect(partial).toBeDefined();
-  expect(partial.order).toEqual(partial.expectedOrder);
-  expect(report.observations.at(-1).progress).toBe('289 / 289 cells');
-  expect(report.observations.at(-1).pending).toBe(0);
-  expect(report.timing.firstResultMs).toBeGreaterThan(0);
-  expect(report.timing.completeMs).toBeGreaterThan(report.timing.firstResultMs);
-  expect(report.states.every(state => !state.includes('matrix-cell-pending'))).toBe(true);
+  // The first calculation has no matrix to grey: the progress bar is over an empty frame.
+  expect(report.first.during.calculating).toBe(true);
+  expect(report.first.during.exportDisabled).toBe(true);
+  expect(report.first.observations[0].label).toBe('Preparing units…');
+  expect(partial(report.first)).toBeDefined();
+  expect(report.first.result).toBe(true);
+  expect(report.first.renders).toBe(1);
+  expect(report.first.after).toEqual({ calculating: false, exportDisabled: false, cellHit: true });
+  // A later calculation keeps the matrix shown, greyed, until the new one replaces it once.
+  expect(report.second.during).toEqual({ calculating: true, exportDisabled: true, kept: true,
+    cellHit: false });
+  expect(partial(report.second).kept).toBe(true);
+  expect(report.second.renders).toBe(1);
+  expect(report.second.after).toEqual({ calculating: false, exportDisabled: false, cellHit: true });
+  expect(report.cancel).toEqual({ result: false, kept: true, calculating: false,
+    exportDisabled: false });
+  expect(report.failure).toEqual({ failedWith: 'probe failure', failed: true,
+    label: 'Matrix calculation failed: probe failure', exportDisabled: true, cellHit: false });
+  expect(report.recovered.result).toBe(true);
+  expect(report.recovered.after).toEqual({ calculating: false, exportDisabled: false, cellHit: true });
+  expect(report.timing.completeMs).toBeGreaterThan(0);
   expectNoConsoleErrors(errors);
 });
 

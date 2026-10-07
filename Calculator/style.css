@@ -943,13 +943,73 @@ select:disabled[data-tooltip] {
 .matrix-prop-dropdown {
   max-height: 320px;
 }
-.matrix-table-wrap.is-loading {
-  cursor: progress;
+/* While a matrix calculates (or after it fails), the matrix on screen is stale: it is greyed
+   and the progress overlay covers the frame, taking the pointer from the stale cells. */
+.matrix-frame {
+  position: relative;
+}
+.matrix-frame.is-calculating .matrix-table-wrap,
+.matrix-frame.is-failed .matrix-table-wrap {
+  opacity: 0.35;
+  filter: grayscale(1);
 }
 .matrix-progress {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.matrix-frame.is-calculating .matrix-progress,
+.matrix-frame.is-failed .matrix-progress {
+  display: flex;
+}
+.matrix-frame.is-calculating .matrix-progress {
+  cursor: progress;
+}
+.matrix-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(20rem, 100%);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+}
+.matrix-progress-track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.matrix-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.matrix-frame.is-failed .matrix-progress-track {
+  display: none;
+}
+.matrix-progress-label {
   color: var(--muted);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.matrix-frame.is-failed .matrix-progress-label {
+  color: var(--text);
+}
+.matrix-export-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  border-color: var(--border);
+  color: var(--text);
 }
 .matrix-name-filter-box {
   display: flex;
@@ -1105,10 +1165,6 @@ select:disabled[data-tooltip] {
   outline-offset: -2px;
 }
 .matrix-table td.matrix-cell-unsupported {
-  color: var(--muted);
-  font-weight: 400;
-}
-.matrix-table td.matrix-cell-pending {
   color: var(--muted);
   font-weight: 400;
 }

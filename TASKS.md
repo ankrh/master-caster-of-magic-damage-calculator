@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.395 | **F706** | The matrix greys the existing table with a centred progress bar while it calculates and renders once when done. Category: other. |
 | 11.397 | **F708** | `frontier_begin` clears only the hash slots the previous step used. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
@@ -159,15 +158,6 @@ records and recorder, `dos_unitcalc.js`, `dos_combat.js`, `dos_overland.js`, `do
 the native module, so one language holds the whole port and the routine replay seam goes. A
 review (2026-10-07) sized it at 12–15 prompts; size and order it before starting.
 
-### F706 — One matrix render per calculation
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* F630 measured that the main thread rebuilding the whole matrix table on
-every progress update is the bottleneck: rendering once at completion brought fresh-page melee
-Haste from 2.79 s to 1.30 s painted. Progressive cell display is not needed (user, 2026-10-07).
-While a matrix calculates, any existing matrix is greyed with a progress bar overlaid on the middle
-of the matrix frame; the new matrix replaces it in a single render when it is ready (user,
-2026-10-07). Both digests stay identical.
-
 ### F708 — Clear only the used hash slots
 
 Approved 2026-10-07 by the user in conversation. *Category: other.* `frontier_begin`
@@ -186,9 +176,9 @@ identities and reporting variation, startup and exact/sample coverage. If the ta
 missed, identify and address the measured remaining bottleneck; do not declare completion
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
-F630's first pass (2026-10-07): correctness suites pass; the target is missed only by fresh-page
-melee Haste and mixed (2.79 s and 2.74 s painted), from the matrix display (F706). The
-`frontier_begin` clear and the deep freeze each cost under 1% of elapsed time. The attack-instrument
+Measured 2026-10-07 after F706 (i5-9400F, Chrome 154, 5 workers): every acceptance workload
+paints in under 1.6 s, fresh page included; correctness suites pass. The deep freeze costs under
+1% of elapsed time. The attack-instrument
 sweep (~55 min uncached) waits for the user's go-ahead (user, 2026-10-07: not now).
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
