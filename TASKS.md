@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.12 | **F669** | Run the matrix digest's full control sweep once and confirm the 16-bit pending-damage check never fires. Category: other. |
 | 11.13 | **F670** | The base race select offers the selected version's own races. Category: other. |
 | 11.14 | **F671** | The healing exchange keeps Life Steal drain groups per cached heal path and checks once per row. Category: other. |
 | 11.15 | **F672** | The card run uses the strike cache, each entry carrying its rider captures. Category: other. |
@@ -26,7 +25,7 @@ functioning 1.31 calculator.
 | 11.19 | **F676** | One fingerprint over every generated native declaration; the cell result, admission and routine area are generated too. Category: other. |
 | 11.20 | **F677** | Named record words in the native module, and the sampler on the same record layout. Category: other. |
 | 11.21 | **F678** | One attack description: the sampler reads the plan's phases directly. Needs F677. Category: other. |
-| 11.22 | **F679** | One native routine books pending damage and tests the division by zero. Needs F669, F677. Category: other. |
+| 11.22 | **F679** | One native routine books pending damage and tests the division by zero. Needs F677. Category: other. |
 | 11.23 | **F680** | The native module tags each resistance query with its rider; JavaScript attributes chains from the tags. Category: other. |
 | 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
@@ -175,13 +174,6 @@ calculator behaviour: measure, over the matrix workloads, how much matrix time p
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
-### F669 — Sweep check of the pending-damage bound
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Run
-`node tools/matrix_native_digest.js --sweep` once (about 12–15 minutes) and report whether any
-cell returns the status F667's 16-bit pending-damage check gives (`SOLVE_INVALID_OUTCOME`), or
-fails otherwise. A cell that trips the check is a defect to report, not to work around.
-
 ### F670 — Per-version race list
 
 Approved 2026-10-07 by the user in conversation. *Category: other.* `index.html`'s base race select offers every
@@ -272,7 +264,7 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* Pending dama
 in `terminal_add` and in the sampler's `book`, and the division-by-zero test exists in several
 forms (`native/frontier_state.c`, `native/terminal.c`). Under the 16-bit ruling (CLAUDE.md,
 *Architecture*), one routine books pending damage, fails loud at the bound and tests the
-division. Start after F669 reports. The card digest stays identical; matrix means within the
+division. The card digest stays identical; matrix means within the
 tolerance compare.
 
 ### F680 — Native rider tags on resistance queries
