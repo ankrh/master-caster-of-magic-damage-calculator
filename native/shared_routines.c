@@ -16,12 +16,14 @@ static int64_t word(int64_t value){
 // What a traced run of the module's routines did, in its order: each record store a routine makes
 // (TRACE_STORE, the record word REC_*), each value a routine's local takes (TRACE_VALUE, its
 // quantity QUANTITY_*), each call of a traced routine and its return (TRACE_ENTER and TRACE_LEAVE,
-// the routine PORT_ROUTINE_*) and, before each of BU_AttackTarget's attack calls, the call's slot
-// (TRACE_SLOT, SLOT_*). A store or value names its statement's site (PORT_SITE_*). The kinds,
-// quantities, routines, sites and slots are declared in Calculator/dos_native.js
-// (DOS_NATIVE_TRACE_*, DOS_NATIVE_ATTACK_SLOTS), which decodes the trace (dosNativeReplay,
-// dosNativeClickChains). The entry and the trace, TraceEntry and Trace, are declared there too
-// (DOS_NATIVE_ROUTINE_STRUCTS). A routine run without a trace (a null `trace`, as the matrix runs
+// the routine PORT_ROUTINE_*), before each of BU_AttackTarget's attack calls, the call's slot
+// (TRACE_SLOT, SLOT_*), and before each resistance query BU_ProcessAttack makes, its roll and the
+// riders the roll's outcome is booked in (TRACE_ROLL, ATTACK_ROLL_*, CARD_RIDER_* bits). A store
+// or value names its statement's site (PORT_SITE_*). The kinds, quantities, routines, sites,
+// slots, rolls and riders are declared in Calculator/dos_native.js (DOS_NATIVE_TRACE_*,
+// DOS_NATIVE_ATTACK_SLOTS, DOS_NATIVE_ATTACK_ROLLS, DOS_NATIVE_CARD_RIDERS), which decodes the
+// trace (dosNativeReplay, dosNativeClickChains). The entry and the trace, TraceEntry and Trace,
+// are declared there too (DOS_NATIVE_ROUTINE_STRUCTS). A routine run without a trace (a null `trace`, as the matrix runs
 // them) lists nothing, at one test per statement. Past TRACE_CAP entries only the count grows.
 static void trace_entry(Trace *trace,int kind,int code,int64_t value,int site){
   if(!trace)return;

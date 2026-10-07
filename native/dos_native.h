@@ -157,7 +157,7 @@
 #define F509_IE_INVISIBLE_HIDDEN 5
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x63DDC0D6u
+#define NATIVE_FINGERPRINT 0xB885F29Au
 
 typedef struct {
   struct {
@@ -367,7 +367,7 @@ enum { REC_DAMAGE = 0, REC_FRONT_FIGURE_DAMAGE = 3, REC_CUR_FIGURES = 4, REC_EXT
 enum { REC_PENDING = 7, SIDE_WORDS = 10 };
 
 // The trace's entry kinds (DOS_NATIVE_TRACE_KINDS).
-enum { TRACE_STORE = 0, TRACE_VALUE = 1, TRACE_ENTER = 2, TRACE_LEAVE = 3, TRACE_SLOT = 4 };
+enum { TRACE_STORE = 0, TRACE_VALUE = 1, TRACE_ENTER = 2, TRACE_LEAVE = 3, TRACE_SLOT = 4, TRACE_ROLL = 5 };
 // The quantities a routine's local builds (DOS_NATIVE_QUANTITIES).
 enum { QUANTITY_RESISTANCE = 0, QUANTITY_DEFENSE = 1 };
 // The traced routines (DOS_NATIVE_TRACE_ROUTINES).
@@ -462,6 +462,8 @@ _Static_assert(__builtin_offsetof(RoutineArea,trace)==40,"RoutineArea.trace");
 // BU_ProcessAttack's and Apply_Battle_Unit_Damage_From_Spell's early returns (DOS_NATIVE_ATTACK_EXITS, DOS_NATIVE_SPELL_EXITS).
 enum { ATTACK_EXIT_NONE = 0, ATTACK_EXIT_FIGURES = 1, ATTACK_EXIT_FLYING_DEFENDER = 2, ATTACK_EXIT_STRENGTH = 3 };
 enum { SPELL_EXIT_NONE = 0, SPELL_EXIT_RIGHTEOUSNESS = 1, SPELL_EXIT_MAGIC_IMMUNITY = 2 };
+// The resistance rolls a BU_ProcessAttack call can reach (DOS_NATIVE_ATTACK_ROLLS).
+enum { ATTACK_ROLL_STONING_GAZE = 0, ATTACK_ROLL_DEATH_GAZE = 1, ATTACK_ROLL_DISPEL_EVIL = 2, ATTACK_ROLL_STONING_TOUCH = 3, ATTACK_ROLL_DEATH_TOUCH = 4, ATTACK_ROLL_LIFE_STEAL = 5, ATTACK_ROLL_DESTRUCTION = 6, ATTACK_ROLL_POISON = 7, ATTACK_ROLL_COUNT = 8 };
 // The click's call structs (DOS_NATIVE_CLICK_STRUCTS).
 
 typedef struct {

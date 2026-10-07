@@ -106,6 +106,16 @@ static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int 
       target->battle.Attribs_1,ench,target->hero_charmed,realm,trace),.damage_kind=kind};
 }
 
+// A resistance roll BU_ProcessAttack makes, its query tagged in the trace (TRACE_ROLL) with the
+// roll, ATTACK_ROLL_*, and the riders whose histograms its outcome is booked in, CARD_RIDER_*
+// bits. The card attributes the query's chain from the tag (dosNativeClickChains,
+// Calculator/dos_native.js).
+static ResistanceRoll attack_roll(const NativeUnit *target,int modifier,int realm,int kind,
+                                  int roll,uint32_t riders,Trace *trace){
+  trace_entry(trace,TRACE_ROLL,roll,riders,-1);
+  return resistance_roll(target,modifier,realm,kind,trace);
+}
+
 // Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball (SPELL_FIREBALL_*, its
 // SPELLDAT record), with the caller's strength override; 0 keeps the record's strength. Up to its
 // rolls: its early return, and otherwise its strength, flags, the defense and To Block of the
@@ -208,9 +218,11 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
       call.immolation=ROUTINE_CALL(trace,Apply_Battle_Unit_Damage_From_Spell,defender,
         MOM_IMMOLATION_STRENGTH,trace);                                        // 131:0x99D5E..0x99D70
     if((type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE)&&!(da&USA_IMMUNITY_STONING))
-      call.stoning_gaze=resistance_roll(defender,-spec,sbr_Nature,DMG_IRREVERSIBLE,trace);
+      call.stoning_gaze=attack_roll(defender,-spec,sbr_Nature,DMG_IRREVERSIBLE,
+        ATTACK_ROLL_STONING_GAZE,1u<<CARD_RIDER_STONING_GAZE,trace);
     if((type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE)&&!(da&USA_IMMUNITY_DEATH))
-      call.death_gaze=resistance_roll(defender,-spec,sbr_Death,DMG_REGULAR,trace);
+      call.death_gaze=attack_roll(defender,-spec,sbr_Death,DMG_REGULAR,ATTACK_ROLL_DEATH_GAZE,
+        1u<<CARD_RIDER_MELEE,trace);
   }
   // The call's automatic-damage flag holds the attacker's stored Doom flag, Multiple Gaze's Doom
   // addition (131:0x99B55..0x99B61) and the target's Black Sleep (131:0x99EBD..0x99ECB).
@@ -241,19 +253,23 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   call.defense_special=defense;
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D
     if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death))
-      call.dispel_evil=resistance_roll(defender,
-        -4-((defender->unit.mutations&UM_UNDEAD)?5:0),sbr_Life,DMG_IRREVERSIBLE,trace);
+      call.dispel_evil=attack_roll(defender,
+        -4-((defender->unit.mutations&UM_UNDEAD)?5:0),sbr_Life,DMG_IRREVERSIBLE,
+        ATTACK_ROLL_DISPEL_EVIL,1u<<CARD_RIDER_DISPEL_EVIL,trace);
     if((flags&ATT_STONING_TOUCH)&&!(da&USA_IMMUNITY_STONING))
-      call.stoning_touch=resistance_roll(defender,
-        -spec-((channel&ATT_STONING_TOUCH)?1:0),sbr_Nature,DMG_IRREVERSIBLE,trace);
+      call.stoning_touch=attack_roll(defender,
+        -spec-((channel&ATT_STONING_TOUCH)?1:0),sbr_Nature,DMG_IRREVERSIBLE,
+        ATTACK_ROLL_STONING_TOUCH,1u<<CARD_RIDER_STONING_TOUCH,trace);
     if((flags&ATT_DEATH_TOUCH)&&!(da&USA_IMMUNITY_DEATH))
-      call.death_touch=resistance_roll(defender,-spec-((channel&ATT_DEATH_TOUCH)?3:0),sbr_Death,
-        DMG_REGULAR,trace);
+      call.death_touch=attack_roll(defender,-spec-((channel&ATT_DEATH_TOUCH)?3:0),sbr_Death,
+        DMG_REGULAR,ATTACK_ROLL_DEATH_TOUCH,1u<<CARD_RIDER_DEATH_TOUCH,trace);
     // The margin Combat_Resistance_Check returns is undeath damage (131:0x9A188..0x9A196).
     if((flags&ATT_LIFE_STEAL)&&!(da&USA_IMMUNITY_DEATH))
-      call.life_steal=resistance_roll(defender,-spec,sbr_Death,DMG_UNDEATH,trace);
+      call.life_steal=attack_roll(defender,-spec,sbr_Death,DMG_UNDEATH,ATTACK_ROLL_LIFE_STEAL,
+        1u<<CARD_RIDER_LIFE_STEAL|1u<<CARD_RIDER_LIFE_STEAL_HEAL,trace);
     if(flags&ATT_DESTRUCTION)
-      call.destruction=resistance_roll(defender,0,sbr_Chaos,DMG_IRREVERSIBLE,trace);
+      call.destruction=attack_roll(defender,0,sbr_Chaos,DMG_IRREVERSIBLE,ATTACK_ROLL_DESTRUCTION,
+        1u<<CARD_RIDER_DESTRUCTION,trace);
   }
   call.conventional_kind=((attacker->battle.Abilities&UA_CREATE_UNDEAD)
     &&!(da&USA_CREATE_UNDEAD_BLOCK_131))?DMG_UNDEATH:DMG_REGULAR;
@@ -274,7 +290,8 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
       &&defender->combat_enchantments.CE[0x1D]>0);
   call.blur=blur&&!(da&USA_IMMUNITY_ILLUSION);
   if((attacker->battle.attack_attributes&ATT_POISON)&&!(da&USA_IMMUNITY_POISON)){ // 131:0x9A2D8..0x9A303
-    call.poison=resistance_roll(defender,0,sbr_NONE,call.conventional_kind,trace);
+    call.poison=attack_roll(defender,0,sbr_NONE,call.conventional_kind,ATTACK_ROLL_POISON,
+      1u<<CARD_RIDER_POISON,trace);
     call.poison_strength=attacker->battle.Poison_Strength;
   }
   return call;

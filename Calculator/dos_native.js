@@ -155,7 +155,9 @@ const DOS_NATIVE_PENDING_WORDS = Object.freeze([['pending', 0], ['pending', 1], 
 // tools/build_native.js declares each table here to C as an enum in its order.
 // - DOS_NATIVE_TRACE_KINDS, TRACE_<kind>: a record store (code: its record word), a value of a
 //   routine's local (code: its quantity), a traced routine's call and return (code: the
-//   routine), and the slot of BU_AttackTarget's next attack call (code: the slot).
+//   routine), the slot of BU_AttackTarget's next attack call (code: the slot), and the tag of
+//   BU_ProcessAttack's next resistance query (code: its roll, DOS_NATIVE_ATTACK_ROLLS; value: the
+//   riders its outcome is booked in, a bit per DOS_NATIVE_CARD_RIDERS index).
 // - DOS_NATIVE_QUANTITIES, QUANTITY_<name>: what a routine's local builds, the name portValue
 //   logs it under.
 // - DOS_NATIVE_TRACE_ROUTINES, PORT_ROUTINE_<routine>: the routines whose calls the module
@@ -164,7 +166,8 @@ const DOS_NATIVE_PENDING_WORDS = Object.freeze([['pending', 0], ['pending', 1], 
 //   (DOS_NATIVE_TRACE_SITES).
 // - DOS_NATIVE_ATTACK_SLOTS, SLOT_<side>_<call>: BU_AttackTarget's distinct BU_ProcessAttack calls,
 //   in its order, by the calling side and the call the card publishes it as (dosNativeCardClick).
-const DOS_NATIVE_TRACE_KINDS = Object.freeze(['STORE', 'VALUE', 'ENTER', 'LEAVE', 'SLOT']);
+const DOS_NATIVE_TRACE_KINDS = Object.freeze(['STORE', 'VALUE', 'ENTER', 'LEAVE', 'SLOT',
+  'ROLL']);
 const DOS_NATIVE_TRACE_KIND = Object.freeze(Object.fromEntries(
   DOS_NATIVE_TRACE_KINDS.map((name, code) => [name, code])));
 const DOS_NATIVE_QUANTITIES = Object.freeze(['resistance', 'defense']);
@@ -738,14 +741,15 @@ const DOS_NATIVE_CARD_RESULT = (() => {
 //
 // What BU_AttackTarget's calls state for the card click: the AttackTarget `native_card_resolve`
 // leaves at `native_card_target_ptr` (native/plan.c), which native/attack_calls.c fills.
-// tools/build_native.js declares the exit tables to C as enums (ATTACK_EXIT_<name>,
-// SPELL_EXIT_<name>) and each struct of DOS_NATIVE_CLICK_STRUCTS as a typedef, in this order.
+// tools/build_native.js declares the exit and roll tables to C as enums (ATTACK_EXIT_<name>,
+// SPELL_EXIT_<name>, ATTACK_ROLL_<NAME>) and each struct of DOS_NATIVE_CLICK_STRUCTS as a typedef,
+// in this order.
 // - DOS_NATIVE_ATTACK_EXITS, DOS_NATIVE_SPELL_EXITS: BU_ProcessAttack's and
 //   Apply_Battle_Unit_Damage_From_Spell's early returns (native/attack_calls.c), each with the
 //   exit the card names it by, null for none.
-// - DOS_NATIVE_ATTACK_ROLLS: the resistance rolls a BU_ProcessAttack call can reach, in the order
-//   it makes their Combat_Effective_Resistance queries, each with the list the call publishes it
-//   in; its member is its name in snake case.
+// - DOS_NATIVE_ATTACK_ROLLS: the resistance rolls a BU_ProcessAttack call can reach, each with the
+//   list the call publishes it in, in the lists' order; its member is its name in snake case, and
+//   its index the code its query's trace tag names it by (TRACE_ROLL).
 // - DOS_NATIVE_CLICK_STRUCTS: ResistanceRoll (whether the roll is made, its save modifier, the
 //   realm it asks, the effective resistance and the damage kind a failure books); SpellCall (a
 //   Fireball call: whether it is made, its exit, its damage kind and, past its exits, its
@@ -853,7 +857,8 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   quantities: DOS_NATIVE_QUANTITIES, routines: DOS_NATIVE_TRACE_ROUTINES,
   slots: DOS_NATIVE_ATTACK_SLOTS, routineStructs: DOS_NATIVE_ROUTINE_STRUCTS,
   attackExits: DOS_NATIVE_ATTACK_EXITS, spellExits: DOS_NATIVE_SPELL_EXITS,
-  clickStructs: DOS_NATIVE_CLICK_STRUCTS, cellStructs: DOS_NATIVE_CELL_STRUCTS,
+  attackRolls: DOS_NATIVE_ATTACK_ROLLS, clickStructs: DOS_NATIVE_CLICK_STRUCTS,
+  cellStructs: DOS_NATIVE_CELL_STRUCTS,
   cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES,
   cardRiders: DOS_NATIVE_CARD_RIDERS, cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS,
   cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS, summonTypes: DOS_NATIVE_SUMMON_TYPES,
@@ -1075,28 +1080,38 @@ function dosNativeRoll(roll, chain) {
 
 // One BU_ProcessAttack call (AttackCall) on battle unit `target`, as the card publishes it, with
 // its chains `chains` (dosNativeClickChains): the defense chain on the call, each reached roll's
-// resistance chain, paired in query order, on the roll, and the Immolation call's own. An early
-// return states what the routine made before it.
+// resistance chain, the one its query's tag names the roll by, on the roll, and the Immolation
+// call's own. An early return states what the routine made before it. Returns the call and, as
+// `riderChains`, each reached roll's chain with the riders its query's tag names.
 function dosNativeAttackCall(c, target, chains) {
   const EXIT = DOS_NATIVE_ATTACK_EXIT;
   const call = { attack_mode: c.attack_mode, counterattack_flag: c.counterattack_flag,
     exit: dosNativeExit(DOS_NATIVE_ATTACK_EXITS, c.exit, 'attack') };
-  const resistance = chains ? chains.resistance : [];
+  const queries = new Map();
+  for (const query of chains ? chains.resistance : []) {
+    const declared = DOS_NATIVE_ATTACK_ROLLS[query.roll];
+    if (!declared) throw new Error(`Native card click: a query is tagged with roll ${query.roll}.`);
+    if (queries.has(query.roll)) {
+      throw new Error(`Native card click: the call queried twice for its ${declared[0]} roll.`);
+    }
+    queries.set(query.roll, query);
+  }
   if (c.exit === EXIT.FIGURES || c.exit === EXIT.FLYING_DEFENDER) {
-    if (resistance.length || (chains && (chains.defense || chains.immolation))) {
+    if (queries.size || (chains && (chains.defense || chains.immolation))) {
       throw new Error(`Native card click: a call that returned early (${call.exit}) has chains.`);
     }
-    return call;
-  }
-  const reached = DOS_NATIVE_ATTACK_ROLLS.filter(([key]) => c[dosNativeSnakeCase(key)].reached);
-  if (resistance.length !== reached.length) {
-    throw new Error(`Native card click: the call made ${resistance.length} resistance queries `
-      + `for ${reached.length} rolls.`);
+    return { call, riderChains: [] };
   }
   const lists = { gazeKills: [], riders: [], poison: null };
-  reached.forEach(([key, list], k) => {
+  const riderChains = [];
+  DOS_NATIVE_ATTACK_ROLLS.forEach(([key, list], code) => {
     const roll = c[dosNativeSnakeCase(key)];
-    const { chain, ...rest } = dosNativeRoll(roll, resistance[k]);
+    if (!roll.reached) return;
+    const query = queries.get(code);
+    if (!query) throw new Error(`Native card click: the call reached its ${key} roll unqueried.`);
+    queries.delete(code);
+    const { chain, ...rest } = dosNativeRoll(roll, query.chain);
+    riderChains.push({ riders: query.riders, chain });
     if (list === 'poison') {
       lists.poison = { rolls: c.poison_strength, ...rest, damage_kind: roll.damage_kind, chain };
       return;
@@ -1105,14 +1120,18 @@ function dosNativeAttackCall(c, target, chains) {
     lists[list].push({ key, ...rest, damage_kind: roll.damage_kind,
       ...(key === 'lifeSteal' ? { heals: DOS_CLICK_SPFX !== 0 } : {}), chain });
   });
+  if (queries.size) {
+    throw new Error(`Native card click: the call queried for ${[...queries.keys()]
+      .map(code => DOS_NATIVE_ATTACK_ROLLS[code][0]).join(', ')} and reached no such roll.`);
+  }
   const immolation = dosNativeSpellCall(c.immolation, target, chains && chains.immolation);
   if (c.exit === EXIT.STRENGTH) {
     if (lists.riders.length || lists.poison || (chains && chains.defense)) {
       throw new Error('Native card click: a call that returned on its strength reached a roll '
         + 'past it.');
     }
-    return { ...call, attack_ranged_type: c.attack_ranged_type, immolation,
-      gazeKills: lists.gazeKills };
+    return { call: { ...call, attack_ranged_type: c.attack_ranged_type, immolation,
+      gazeKills: lists.gazeKills }, riderChains };
   }
   if (c.exit !== EXIT.NONE) throw new Error(`Native card click: exit ${c.exit} has no shape.`);
   if (!chains || !chains.defense || chains.defense.result !== c.defense_special) {
@@ -1120,7 +1139,7 @@ function dosNativeAttackCall(c, target, chains) {
       + `${chains && chains.defense && chains.defense.result}, and the call used `
       + `${c.defense_special}.`);
   }
-  return { ...call, to_hit: c.to_hit, attack_strength: c.attack_strength,
+  return { call: { ...call, to_hit: c.to_hit, attack_strength: c.attack_strength,
     attack_flags: c.attack_flags, channel_attack_flags: c.channel_attack_flags,
     attack_ranged_type: c.attack_ranged_type, attack_magic_realm: c.attack_magic_realm,
     attack_immunities: c.attack_immunities, defender_to_block: c.defender_to_block,
@@ -1128,28 +1147,32 @@ function dosNativeAttackCall(c, target, chains) {
     gazeKills: lists.gazeKills, riders: lists.riders,
     automatic_damage: c.automatic_damage < 0 ? null : c.automatic_damage,
     conventional_kind: c.conventional_kind, blur: !!c.blur, poison: lists.poison,
-    defenseChain: dosNativeChainRecord('defense', null, chains.defense) };
+    defenseChain: dosNativeChainRecord('defense', null, chains.defense) }, riderChains };
 }
 
 // The card click of the prepared units `a` and `b`, decoded from the card result `card` (its
 // AttackTarget), the cell result's admission `admission`, whether the pair was refused, and the
 // trace's chains (dosNativeClickChains), into each side's half of the click the card publishes
-// (`result.click`): the calls the side makes by slot name, its Cause Fear check, BU_AttackTarget's tests on it, its record at the click and
-// its healing source, and on A the refusal, the exchange and the Wall of Fire call. MoM 1.31's
-// BU_AttackTarget calls BU_CauseFear with A as the source alone, so B has no Cause Fear check.
+// (`click`, published as `result.click`): the calls the side makes by slot name, its Cause Fear
+// check, BU_AttackTarget's tests on it, its record at the click and its healing source, and on A
+// the refusal, the exchange and the Wall of Fire call; and, as `riderChains`, each call's
+// `riderChains` (dosNativeAttackCall) by side and slot name. MoM 1.31's BU_AttackTarget calls
+// BU_CauseFear with A as the source alone, so B has no Cause Fear check.
 function dosNativeCardClick(card, admission, refused, chains, a, b) {
   const target = card.target;
   const refusal = refused ? dosNativeRefusalView(admission, a.context) : null;
   const exchange = refusal ? null : dosClickExchange({ attack: {
     ranged_attack: admission.click.ranged ? ST_TRUE : 0, decided: admission.click.site } });
   const calls = { a: {}, b: {} };
+  const riderChains = { a: {}, b: {} };
   DOS_NATIVE_ATTACK_SLOTS.forEach(([side, call], slot) => {
     const traced = chains.calls[side][call];
     if (!target.made[slot]) {
       if (traced) throw new Error(`Native card click: slot ${side} ${call} is traced, not made.`);
       return;
     }
-    calls[side][call] = dosNativeAttackCall(target.call[slot], side === 'a' ? 1 : 0, traced);
+    ({ call: calls[side][call], riderChains: riderChains[side][call] } =
+      dosNativeAttackCall(target.call[slot], side === 'a' ? 1 : 0, traced));
   });
   const melee = !!exchange && !exchange.ranged;
   const fear = { a: null, b: null };
@@ -1177,18 +1200,17 @@ function dosNativeCardClick(card, admission, refused, chains, a, b) {
       record, healingSource: heals ? { Max_Figures: s.max_figures } : null,
     };
   };
-  return { a: view('a', 0), b: view('b', 1) };
+  return { click: { a: view('a', 0), b: view('b', 1) }, riderChains };
 }
 
 // The hover chains of the riders side `source`'s strikes place in a card row of kind `kind`, by
-// rider key: each
-// roll's resistance chain on its rider, Life Steal's on its healing too; on the base-roll slot
-// a gaze's Death kill chain and the call's defense chain, which an automatic-damage call, or a
-// gaze that makes no conventional roll, does not consult; a gaze's Stoning kill chain on its
-// rider, marked with its key; and on Immolation the defense chain of the first of the striking
-// side's calls to make a defense-rolled Immolation call. A call that returns early has no rider
-// chain.
-function dosNativeRowChains(kind, source, click) {
+// rider key: each resistance chain of the row's call on every rider its query's tag names
+// (`riderChains`, dosNativeCardClick), a Stoning gaze kill's marked with its rider's key; on the
+// base-roll slot, after them, the call's defense chain, which an automatic-damage call, or a gaze
+// that makes no conventional roll, does not consult; and on Immolation the defense chain of the
+// first of the striking side's calls to make a defense-rolled Immolation call. `click` is the
+// published click (dosNativeCardClick).
+function dosNativeRowChains(kind, source, click, riderChains) {
   const own = click[source];
   const other = click[source === 'a' ? 'b' : 'a'];
   const delivers = call => !!call && call.exit === null;
@@ -1196,41 +1218,35 @@ function dosNativeRowChains(kind, source, click) {
     .find(call => delivers(call) && call.immolation && !call.immolation.exit);
   const immolation = firstImmolation && !firstImmolation.immolation.automatic
     ? firstImmolation.immolation.defenseChain : null;
-  const call = kind === 'ranged' ? own.calls.ranged
-    : kind === 'thrown' || kind === 'gaze_a' || kind === 'gaze_b' ? own.calls.shared
-      : own.calls.melee;
+  const name = kind === 'ranged' ? 'ranged'
+    : kind === 'thrown' || kind === 'gaze_a' || kind === 'gaze_b' ? 'shared' : 'melee';
+  const call = own.calls[name];
   const chains = {};
-  if (delivers(call)) {
-    for (const rider of call.riders) {
-      chains[rider.key] = [rider.chain];
-      if (rider.key === 'lifeSteal') chains.lifeStealHeal = [rider.chain];
-    }
-    if (call.poison) chains.poison = [call.poison.chain];
+  const add = (key, chain) => (chains[key] = chains[key] || []).push(chain);
+  for (const { riders, chain } of riderChains[source][name] || []) {
+    DOS_NATIVE_CARD_RIDERS.forEach((key, r) => {
+      if (riders & (1 << r)) add(key, key === 'stoningGaze' ? { ...chain, riderKey: key } : chain);
+    });
   }
-  const base = [];
   let consults = delivers(call) && call.automatic_damage === null;
-  if ((kind === 'gaze_a' || kind === 'gaze_b') && call) {
-    for (const kill of call.gazeKills) {
-      if (kill.key === 'stoningGaze') chains.stoningGaze = [{ ...kill.chain, riderKey: kill.key }];
-      else base.push(kill.chain);
-    }
+  if (kind === 'gaze_a' || kind === 'gaze_b') {
     // A gaze consults Defense where it has a conventional strength and its target is not
     // asleep: Black Sleep makes its damage automatic (131:0x99EBD), and Multiple Gaze's is
     // automatic already.
     consults = delivers(call) && call.attack_ranged_type !== RAT_MULTIPLE_GAZE
       && call.attack_strength > 0 && !other.blackSleep;
   }
-  if (consults) base.push(call.defenseChain);
-  if (base.length) chains.melee = base;
+  if (consults) add('melee', call.defenseChain);
   if (immolation) chains.immolation = [immolation];
   return chains;
 }
 
 // The rider rows `rows` of side `source`'s strikes in a card row of kind `kind`, each with its
-// hover chains where it has any, and the unit they are about, the strikes' target.
-function dosNativeRidersWithChains(rows, kind, source, click) {
+// hover chains where it has any (dosNativeRowChains), and the unit they are about, the strikes'
+// target.
+function dosNativeRidersWithChains(rows, kind, source, click, riderChains) {
   if (!rows.length) return rows;
-  const chains = dosNativeRowChains(kind, source, click);
+  const chains = dosNativeRowChains(kind, source, click, riderChains);
   const subject = source === 'a' ? 'def' : 'atk';
   return rows.map(row => chains[row.key] && chains[row.key].length
     ? { ...row, chains: chains[row.key], chainSubject: subject } : row);
@@ -1285,8 +1301,8 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   };
   const cell = dosNativeCellResultReader(wasm);
   const [aRemHP, bRemHP] = cell.caps();
-  const click = dosNativeCardClick(card, cell.admission(), pair === PAIR.REFUSED,
-    dosNativeClickChains(dosNativeTrace(wasm)), a, b);
+  const { click, riderChains } = dosNativeCardClick(card, cell.admission(),
+    pair === PAIR.REFUSED, dosNativeClickChains(dosNativeTrace(wasm)), a, b);
   // Each side's living figures at the click: Max_Figures less the figures its damage removes.
   const alive = side => Math.max(0,
     card.figures[side] - Math.floor(card.damage[side] / card.hits[side]));
@@ -1328,7 +1344,8 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
     const hasted = flags.click.haste_ranged_repeat && flags.slots.aRanged.strength
       && alive(0) > 0 && bRemHP > 0;
     return { phases: null,
-      riders: dosNativeRidersWithChains(dosNativeCardRiderRows(card, 0, 0), 'ranged', 'a', click),
+      riders: dosNativeRidersWithChains(dosNativeCardRiderRows(card, 0, 0), 'ranged', 'a', click,
+        riderChains),
       attackLabels: { def: hasted ? 'Hasted Ranged' : 'Ranged' }, ...common };
   }
   const destroyed = (j, side) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + side];
@@ -1342,7 +1359,8 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
       return;
     }
     const sideRows = (source, k) =>
-      dosNativeRidersWithChains(dosNativeCardRiderRows(card, j, k), kind, source, click);
+      dosNativeRidersWithChains(dosNativeCardRiderRows(card, j, k), kind, source, click,
+        riderChains);
     const riders = [...sideRows('a', 0), ...sideRows('b', 1)];
     if (kind === 'exchange' && !flags.click.first_strike && !phases.length && !flags.click.haste_a
         && !(flags.click.haste_b && flags.click.counterattacks)
@@ -1563,8 +1581,9 @@ function dosRoutineStatus(status, gap) {
 // Replays trace entries on this realm's routine stack (port_trace.js): a call and its return
 // through portEnter and portLeave, each value of a routine's local through portValue under its
 // quantity, and each store into the engine record `bu` through `put`, at the site the module
-// names. A slot entry is handed to `onSlot`. Returns the last value replayed.
-function dosNativeReplay(entries, bu = null, onSlot = null) {
+// names. Returns the last value replayed. Slot and roll tags are the click decoder's
+// (dosNativeClickChains), and halt here.
+function dosNativeReplay(entries, bu = null) {
   const KIND = DOS_NATIVE_TRACE_KIND;
   const routine = code => {
     const declared = DOS_NATIVE_TRACE_ROUTINES[code];
@@ -1595,8 +1614,7 @@ function dosNativeReplay(entries, bu = null, onSlot = null) {
       const [field, index] = DOS_NATIVE_RECORD_WORDS[entry.code] || [];
       if (!field || !bu) throw new Error(`Native trace: record word ${entry.code} has no field.`);
       put(bu, field, entry.value, site(entry.site), index);
-    } else if (entry.kind === KIND.SLOT && onSlot) onSlot(entry.code);
-    else throw new Error(`Native trace: entry kind ${entry.kind} is not expected here.`);
+    } else throw new Error(`Native trace: entry kind ${entry.kind} is not expected here.`);
   }
   return value;
 }
@@ -1627,29 +1645,48 @@ function dosRoutineReplay(call, bu) {
 // The chains of the figures BU_AttackTarget's calls compute, from the trace `entries` of the card
 // click (native_card_resolve): for each attack call made, by its side and call
 // (DOS_NATIVE_ATTACK_SLOTS), the defense chain of its Battle_Unit_Defense_Special call, the
-// resistance chain of each Combat_Effective_Resistance query in query order, and the defense chain
-// of its Immolation spell call; the defense chain of the Wall of Fire call; and the resistance
-// chain of the attacker's Cause Fear check. A call that returns before a figure has no chain for
-// it. The chains have the stat chains' shape (dosValueChain, Calculator/dos_run.js). The trace
-// replays on a routine stack of its own from call serial 0.
+// resistance chain of each of its Combat_Effective_Resistance queries with the roll and riders
+// the query's tag names (`{ roll, riders, chain }`, TRACE_ROLL), and the defense chain of its
+// Immolation spell call; the defense chain of the Wall of Fire call; and the resistance chain of
+// the attacker's Cause Fear check. A call that returns before a figure has no chain for it. The
+// chains have the stat chains' shape (dosValueChain, Calculator/dos_run.js). The trace replays on
+// a routine stack of its own from call serial 0.
 function dosNativeClickChains(entries) {
   const KIND = DOS_NATIVE_TRACE_KIND;
+  const RESISTANCE = DOS_NATIVE_TRACE_ROUTINES.findIndex(([routine]) =>
+    routine === 'Combat_Effective_Resistance');
   const groups = [];
   let depth = 0;
   let slot = null;
+  // A roll tag, until the query it tags: the entry after it.
+  let tag = null;
   for (const entry of entries) {
     if (entry.kind === KIND.SLOT) { slot = entry.code; continue; }
+    if (entry.kind === KIND.ROLL) {
+      if (depth === 0 || tag) throw new Error('Native click trace: a roll tag tags no query.');
+      tag = { roll: entry.code, riders: entry.value };
+      continue;
+    }
+    if (tag) {
+      if (entry.kind !== KIND.ENTER || entry.code !== RESISTANCE) {
+        throw new Error('Native click trace: a roll tag is not followed by a resistance query.');
+      }
+      groups[groups.length - 1].tags.push(tag);
+      tag = null;
+    }
     if (depth === 0) {
       if (entry.kind !== KIND.ENTER) {
         throw new Error(`Native click trace: entry kind ${entry.kind} outside a routine call.`);
       }
-      groups.push({ routine: DOS_NATIVE_TRACE_ROUTINES[entry.code][0], slot, entries: [] });
+      groups.push({ routine: DOS_NATIVE_TRACE_ROUTINES[entry.code][0], slot, entries: [],
+        tags: [] });
       slot = null;
     }
     groups[groups.length - 1].entries.push(entry);
     if (entry.kind === KIND.ENTER) depth++;
     else if (entry.kind === KIND.LEAVE) depth--;
   }
+  if (tag) throw new Error('Native click trace: a roll tag tags no query.');
   if (depth !== 0) throw new Error('Native click trace: a routine call does not return.');
   const chains = { calls: { a: {}, b: {} }, wallOfFire: null, fear: null };
   const chainOf = values => (values.length ? dosValueChain(values) : null);
@@ -1661,8 +1698,18 @@ function dosNativeClickChains(entries) {
       if (group.routine === 'BU_ProcessAttack') {
         const [side, call] = DOS_NATIVE_ATTACK_SLOTS[group.slot] || [];
         if (!side) throw new Error(`Native click trace: attack call slot ${group.slot}.`);
+        // Each tag stands before its query, so with as many tags as queries the k-th tags the
+        // k-th, the call's chains being in query order.
+        const resistance = dosResistanceChains(rest);
+        if (resistance.length !== group.tags.length) {
+          throw new Error(`Native click trace: ${group.tags.length} roll tags for `
+            + `${resistance.length} resistance queries.`);
+        }
         chains.calls[side][call] = { defense: chainOf(defense(rest)),
-          resistance: dosResistanceChains(rest), immolation: chainOf(defense(spell)) };
+          resistance: group.tags.map((tag, k) => ({ ...tag, chain: resistance[k] })),
+          immolation: chainOf(defense(spell)) };
+      } else if (group.tags.length) {
+        throw new Error(`Native click trace: ${group.routine} has a roll tag.`);
       } else if (group.routine === 'Check_Wall_Of_Fire_Attack') {
         chains.wallOfFire = chainOf(defense(spell));
       } else if (group.routine === 'BU_CauseFear') {

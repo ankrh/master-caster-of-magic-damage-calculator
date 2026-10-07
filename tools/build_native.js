@@ -9,9 +9,9 @@
 // every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants, the
 // admission's codes, the shared routines' record words and the pending words after them, the
 // trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
-// structs and exits, the cell result, and the card result with its riders, flags and the summon
-// test's types; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the module exports and the
-// loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
+// structs, exits and resistance rolls, the cell result, and the card result with its riders,
+// flags and the summon test's types; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
+// module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
 // dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
 // code, so the build halts on any other. Builds carry no debug information, which would embed the
@@ -91,9 +91,9 @@ function nativeHeader() {
     return target[name];
   } });
   const { types, input, statuses, flags, values, clicks, sites, queries, recordWords, pendingWords,
-    kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, clickStructs,
-    cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags, summonTypes,
-    cardIndex, card } = tables;
+    kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, attackRolls,
+    clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
+    summonTypes, cardIndex, card } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
   if (unread.length) throw new Error(`Declarations the header does not emit: ${unread.join(', ')}`);
   const twice = Object.keys(flags).filter(name => name in values);
@@ -174,6 +174,10 @@ function nativeHeader() {
     + '(DOS_NATIVE_ATTACK_EXITS, DOS_NATIVE_SPELL_EXITS).',
   ...[['ATTACK_EXIT', attackExits], ['SPELL_EXIT', spellExits]].map(([prefix, exits]) =>
     `enum { ${exits.map(([name], code) => `${prefix}_${identifier(name)} = ${code}`).join(', ')} };`),
+  "// The resistance rolls a BU_ProcessAttack call can reach (DOS_NATIVE_ATTACK_ROLLS).",
+  `enum { ${attackRolls.map(([key], code) => `ATTACK_ROLL_${identifier(key)
+    .replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()} = ${code}`).join(', ')}, `
+    + `ATTACK_ROLL_COUNT = ${attackRolls.length} };`,
   "// The click's call structs (DOS_NATIVE_CLICK_STRUCTS).");
   for (const struct of clickStructs) out.push(...structLines(struct));
   out.push('',

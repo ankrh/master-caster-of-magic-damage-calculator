@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.23 | **F680** | The native module tags each resistance query with its rider; JavaScript attributes chains from the tags. Category: other. |
 | 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
@@ -163,15 +162,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F680 — Native rider tags on resistance queries
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* `dosNativeRowChains` and the click decoding
-(`Calculator/dos_native.js`) work out again in JavaScript which resistance and defense chain
-belongs to which rider, and pair the attack's resistance queries by position
-(`DOS_NATIVE_ATTACK_ROLLS`). Have the native trace tag each query with its slot and rider where
-BU_ProcessAttack makes it, and attribute the chains from the tags. The card digest, hover text
-included, stays identical.
 
 ### F681 — Titles name every roll made
 
