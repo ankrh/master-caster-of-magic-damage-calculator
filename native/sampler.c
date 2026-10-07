@@ -1,5 +1,7 @@
-// The matrix sampler: complete clicks sampled with the game's dice. The engine module includes it
-// (native/engine.c) and feeds it from the plan (native/plan_sample.c).
+// The matrix sampler: complete clicks sampled with the game's dice, reading the admitted plan's
+// phase descriptors (NativePlan, native/plan.c) directly. The engine module includes it
+// (native/engine.c); its export is native/plan_sample.c's.
+// A roll succeeds where the die's word (random_word) is below its descriptor's words.
 // Sequencing follows the exact solve's steps (native/frontier_steps.c);
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
 // It keeps its own copies of the record-update arithmetic (alive, remaining, heal) rather than
@@ -13,45 +15,53 @@ typedef unsigned long long u64;
 // A side: its record, SIDE_WORDS words (the battle record, then its pending damage by kind,
 // REC_PENDING + DMG_*), its unit's figure count and its damage cap.
 typedef struct { i64 record[SIDE_WORDS], maximum, cap; } Side;
-typedef struct { i64 strength,hit,defense,block,automatic,invuln,active; } Area;
-typedef struct {
-  i64 strength, hit, defense, block, invuln, blur, automatic, kind, poisonKind;
-  i64 poisonStr, poisonFail, stone, dispel, death, destruction, steal, resistance;
-  i64 modifier, haste, reread, iterates;
-  Area area; i64 gazeStone,gazeDeath;
-} Plan;
-typedef struct { Side a,b; Plan melee,counter,thrown,aGaze,bGaze,volley; Area wall; i64 hasThrown,firstStrike,fear,refused,hasAGaze,hasBGaze,ranged; } Input;
 typedef struct { i64 damage[3]; } Outcome;
 #include "sampler_rng.h"
 #include "sampler_binomial.h"
-// count() has an int32 dice ABI; validate before narrowing the wide phase plan.
-INLINE int sample_count(Random *r,i64 n,i64 threshold) {
-  if(n<0 || n>2147483647 || threshold<0 || threshold>512)__builtin_trap();
-  return count(r,(int)n,(int)threshold);
+// count() has an int32 dice ABI; validate the count and the words before narrowing them.
+INLINE int sample_count(Random *r,i64 n,i64 words) {
+  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)__builtin_trap();
+  return count(r,(int)n,(int)words);
 }
-INLINE void prepare_count(i64 n,i64 threshold) {
-  if(n<0 || n>2147483647 || threshold<0 || threshold>512)__builtin_trap();
-  bin_prepare((int)n,(int)threshold);
+INLINE void prepare_count(i64 n,i64 words) {
+  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)__builtin_trap();
+  bin_prepare((int)n,(int)words);
 }
-static Input input;
+// Whether the Area spell call `area`, made where `called`, strikes: it does not exit.
+INLINE int area_strikes(const FrontierArea *area,int called) { return called && !area->exit; }
+// Whether the sampled click makes the call in `slot` of `plan`: the volley, or the melee and the
+// counterattack with the thrown or breath call and each gaze the plan runs.
+INLINE int slot_sampled(const NativePlan *plan,int slot) {
+  if(plan->ranged) return slot==SLOT_A_RANGED;
+  if(slot==SLOT_A_SHARED) return plan->thrown || plan->gaze[0];
+  if(slot==SLOT_B_SHARED) return plan->gaze[1];
+  return slot==SLOT_A_MELEE || slot==SLOT_B_MELEE;
+}
+INLINE void prepare_area(const FrontierArea *area,int called) {
+  if(!area_strikes(area,called)) return;
+  prepare_count(area->strength,area->hit); prepare_count(area->defense,area->block);
+}
 
-// Prepares the binomial tables the input's dice counts use.
-static void sample_prepare(void) {
+// Prepares the binomial tables the dice counts of `plan`'s click use, from its sides at the
+// click, `side`.
+static void sample_prepare(const NativePlan *plan,const Side side[2]) {
   bin_reset();
-  for(int f=1;f<=input.b.maximum;f++) prepare_count(f,input.fear);
-  const Plan *plans[6]={&input.melee,&input.counter,&input.thrown,&input.aGaze,&input.bGaze,&input.volley};
-  prepare_count(input.wall.strength,input.wall.hit);prepare_count(input.wall.defense,input.wall.block);
-  for(int i=0;i<6;i++) {
-    const Plan *p=plans[i];
-    prepare_count(p->strength,p->hit); prepare_count(p->defense,p->block);
-    prepare_count(p->area.strength,p->area.hit);prepare_count(p->area.defense,p->area.block);
-    int maximum=(i==1 || i==4)?input.b.maximum:input.a.maximum;
-    int targets=(i==1 || i==4)?input.a.maximum:input.b.maximum;
-    for(int f=1;f<=targets;f++) {prepare_count(f,p->gazeStone);prepare_count(f,p->gazeDeath);}
-    for(int f=1;f<=maximum;f++) {
-      prepare_count(f*p->poisonStr,p->poisonFail);
-      prepare_count(f,p->stone); prepare_count(f,p->dispel);
-      prepare_count(f,p->death); prepare_count(f,p->destruction);
+  for(int f=1;f<=side[1].maximum;f++) prepare_count(f,plan->fear_active?plan->fear:0);
+  prepare_area(&plan->wall,plan->wall_of_fire);
+  for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++) if(slot_sampled(plan,slot)) {
+    const FrontierPhase *p=&plan->phase[slot];
+    const FrontierAttack *a=&p->attack;
+    const FrontierTouch *t=&p->touch;
+    int source=ATTACK_SLOTS[slot].source;
+    prepare_count(a->strength,a->hit); prepare_count(a->defense,a->block);
+    prepare_area(&p->area,p->area_active);
+    for(int f=1;f<=side[1-source].maximum;f++) {
+      prepare_count(f,p->kill.kill_fail); prepare_count(f,p->kill.death_fail);
+    }
+    for(int f=1;f<=side[source].maximum;f++) {
+      prepare_count(f*t->poison_strength,t->poison_fail);
+      prepare_count(f,t->stoning_fail); prepare_count(f,t->dispel_fail);
+      prepare_count(f,t->death_fail); prepare_count(f,t->destruction_fail);
     }
   }
 }
@@ -97,58 +107,72 @@ INLINE void heal(Side *s,i64 amount) {
   i64 extra=(surplus<0?-surplus:surplus)/s->maximum;
   r[REC_EXTRA_HITS]+=extra; r[REC_HITS]+=extra;
 }
-// Apply_Battle_Unit_Damage_From_Spell Area arm (131:0x871C6..0x87381).
-INLINE i64 area_damage(const Area *p,const Side *target,Random *rng) {
+// Apply_Battle_Unit_Damage_From_Spell Area arm (131:0x871C6..0x87381), of the call `p` made
+// where `called`.
+INLINE i64 area_damage(const FrontierArea *p,int called,const Side *target,Random *rng) {
   const i64 *r=target->record;
-  if(!p->active || r[REC_CUR_FIGURES]<=0) return 0;
+  if(!area_strikes(p,called) || r[REC_CUR_FIGURES]<=0) return 0;
   i64 hp=r[REC_HITS],front=r[REC_FRONT_FIGURE_DAMAGE],debt=front,total=0;
+  i64 invuln=p->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0;
   for(int f=0;f<r[REC_CUR_FIGURES];f++) {
-    i64 value=p->automatic?p->strength:max(0,sample_count(rng,p->strength,p->hit)-sample_count(rng,p->defense,p->block)-p->invuln);
+    i64 value=p->automatic?p->strength:max(0,sample_count(rng,p->strength,p->hit)-sample_count(rng,p->defense,p->block)-invuln);
     if(f==0 && debt>=0) {value=sample_word(value+debt);debt=0;}
     if(debt<0) {debt=sample_word(debt+value);value=max(0,debt);if(debt>0) debt=0;}
     total=sample_word(total+min(hp,value));
   }
   return max(0,sample_word(total-front));
 }
-INLINE void strike(const Plan *p,i64 figures,i64 hp,Side *source,Outcome *out,Random *rng,const Side *target) {
-  if(figures>0) out->damage[0]+=area_damage(&p->area,target,rng);
+// `figures` figures of the call `p` strike `target`: its Immolation call and gaze kill loops, its
+// Doom damage (gaze_row, native/frontier_steps.c), its conventional attack, its touch riders and
+// Life Steal's drain.
+INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcome *out,Random *rng,const Side *target) {
+  const FrontierAttack *a=&p->attack;
+  const FrontierTouch *t=&p->touch;
+  const FrontierKill *k=&p->kill;
+  if(figures>0) out->damage[0]+=area_damage(&p->area,p->area_active,target,rng);
   i64 targets=max(0,target->record[REC_CUR_FIGURES]);
-  if(p->gazeStone) out->damage[2]+=sample_count(rng,targets,p->gazeStone)*hp;
-  if(p->gazeDeath) out->damage[0]+=sample_count(rng,targets,p->gazeDeath)*hp;
+  if(k->kill_fail) out->damage[2]+=sample_count(rng,targets,k->kill_fail)*hp;
+  if(k->death_fail) out->damage[0]+=sample_count(rng,targets,k->death_fail)*hp;
+  out->damage[DMG_REGULAR]+=figures*k->doom_strength;
   i64 conventional=0;
-  if(p->automatic) conventional=figures*p->strength;
-  else if(p->strength>0) for(int f=0;f<figures;f++) {
-    int hits=sample_count(rng,p->strength,p->hit);
-    if(p->blur) for(int i=0;i<hits;i++) if(random_word(rng)<(u32)p->blur) hits--;
+  if(a->automatic) conventional=figures*a->strength;
+  else if(a->strength>0) for(int f=0;f<figures;f++) {
+    int hits=sample_count(rng,a->strength,a->hit);
+    if(a->blur) for(int i=0;i<hits;i++) if(random_word(rng)<(u32)a->blur) hits--;
     if(hits>0 && hp<=0)__builtin_trap();
     while(hits>0) {
-      i64 net=max(0,hits-sample_count(rng,p->defense,p->block)-p->invuln);
+      i64 net=max(0,hits-sample_count(rng,a->defense,a->block)-a->invulnerability);
       if(net<hp) { conventional+=net; break; }
       conventional+=hp; hits=net-hp;
     }
   }
-  out->damage[p->kind]+=conventional;
+  out->damage[a->kind]+=conventional;
   if(figures<=0) return;
-  if(p->poisonStr>0 && p->poisonFail>0) out->damage[p->poisonKind]+=sample_count(rng,figures*p->poisonStr,p->poisonFail);
-  if(p->stone>0) out->damage[2]+=sample_count(rng,figures,p->stone)*hp;
-  if(p->dispel>0) out->damage[2]+=sample_count(rng,figures,p->dispel)*hp;
-  if(p->death>0) out->damage[0]+=sample_count(rng,figures,p->death)*hp;
-  if(p->steal) for(int f=0;f<figures;f++) {
-    i64 amount=max(0,(int)(random_word(rng)%10)+1-p->resistance-p->modifier);
+  if(t->poison_strength>0 && t->poison_fail>0) out->damage[t->poison_kind]+=sample_count(rng,figures*t->poison_strength,t->poison_fail);
+  if(t->stoning_fail>0) out->damage[2]+=sample_count(rng,figures,t->stoning_fail)*hp;
+  if(t->dispel_fail>0) out->damage[2]+=sample_count(rng,figures,t->dispel_fail)*hp;
+  if(t->death_fail>0) out->damage[0]+=sample_count(rng,figures,t->death_fail)*hp;
+  if(p->heal.active) for(int f=0;f<figures;f++) {
+    i64 amount=max(0,(int)(random_word(rng)%10)+1-p->heal.eff_res);
     heal(source,amount);
     out->damage[1]+=amount;
   }
-  if(p->destruction>0) out->damage[2]+=sample_count(rng,figures,p->destruction)*hp;
+  if(t->destruction_fail>0) out->damage[2]+=sample_count(rng,figures,t->destruction_fail)*hp;
 }
-INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Random *rng,int thrown,i64 forcedFigures,int noRepeat) {
+// The call in `slot` of `plan` by `source` on `target`, into `out`: `forcedFigures` figures where
+// that is not negative, else the source's living figures, then the call's Haste repeat unless
+// `noRepeat`. The repeat of A's melee (`reread`) rereads its figures; a thrown, breath, gaze or
+// ranged call (`thrown`), and one that drains, repeats even without strength.
+INLINE void phase(const NativePlan *plan,int slot,Side *source,const Side *target,Outcome *out,Random *rng,int thrown,int reread,i64 forcedFigures,int noRepeat) {
+  const FrontierPhase *p=&plan->phase[slot];
   *out=(Outcome){0};
   i64 figures=forcedFigures>=0?forcedFigures:alive(source),oldFigures=source->record[REC_CUR_FIGURES];
   if(figures<=0) return;
   i64 hp=target->record[REC_HITS];
   strike(p,figures,hp,source,out,rng,target);
-  if(p->haste && !noRepeat) {
-    i64 repeat=p->reread?max(0,figures+source->record[REC_CUR_FIGURES]-oldFigures):figures;
-    if(thrown || p->steal || (repeat>0 && (p->strength>0 || p->iterates))) {
+  if(p->attack.haste && !noRepeat) {
+    i64 repeat=reread?max(0,figures+source->record[REC_CUR_FIGURES]-oldFigures):figures;
+    if(thrown || p->heal.active || (repeat>0 && (p->attack.strength>0 || plan->delivers[slot]))) {
       strike(p,repeat,hp,source,out,rng,target);
     }
   }
@@ -156,31 +180,41 @@ INLINE void phase(const Plan *p,Side *source,const Side *target,Outcome *out,Ran
 INLINE void book(Side *s,const Outcome *o) {
   for(int k=0;k<3;k++) s->record[REC_PENDING+k]=sample_word(s->record[REC_PENDING+k]+o->damage[k]);
 }
-// Runs `samples` clicks of `input` with the generator seeded by `seed`, and leaves each side's
-// damage summed over them in `sum`.
-static void sample_run(u32 seed,int samples,double sum[2]) {
+// Runs `samples` clicks of the admitted `plan` with the generator seeded by `seed`, and leaves each
+// side's damage summed over them in `sum`. A Black-Sleeping attacker's click is refused; a
+// Black-Sleeping defender makes no counterattack call, so its counter slot is the zero phase.
+static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]) {
+  // Each side at the click: its record, none pending, its unit's figure count and its damage cap.
+  Side start[2];
+  for(int side=0;side<2;side++) {
+    for(int i=0;i<SIDE_WORDS;i++) start[side].record[i]=plan->seed[side][i];
+    start[side].maximum=plan->max_figures[side]; start[side].cap=native_cell.cap[side];
+  }
+  sample_prepare(plan,start);
+  i64 fear=plan->fear_active?plan->fear:0;
+  int refused=plan->black_sleep[0];
   Random rng;
   random_init(&rng,seed);
   double sa=0,sb=0;
   for(int i=0;i<samples;i++) {
-    Side a=input.a,b=input.b;
+    Side a=start[0],b=start[1];
     Outcome thrown={0},melee={0},counter={0};
     i64 wallDamage=0;
-    if(!input.refused && input.ranged) {
+    if(!refused && plan->ranged) {
       if(alive(&a)>0 && remaining(&b)>0) {
-        phase(&input.volley,&a,&b,&melee,&rng,1,-1,0); book(&b,&melee);
+        phase(plan,SLOT_A_RANGED,&a,&b,&melee,&rng,1,0,-1,0); book(&b,&melee);
       }
-    } else if(!input.refused) {
-      if(input.hasThrown) { phase(&input.thrown,&a,&b,&thrown,&rng,1,-1,0); book(&b,&thrown); }
-      if(input.hasAGaze && alive(&a)>0 && remaining(&b)>0) {
-        phase(&input.aGaze,&a,&b,&melee,&rng,1,-1,0);book(&b,&melee);
+    } else if(!refused) {
+      if(plan->thrown) { phase(plan,SLOT_A_SHARED,&a,&b,&thrown,&rng,1,0,-1,0); book(&b,&thrown); }
+      if(plan->gaze[0] && alive(&a)>0 && remaining(&b)>0) {
+        phase(plan,SLOT_A_SHARED,&a,&b,&melee,&rng,1,0,-1,0);book(&b,&melee);
       }
-      if(input.hasBGaze && alive(&b)>0 && remaining(&a)>0) {
-        phase(&input.bGaze,&b,&a,&counter,&rng,1,-1,0);book(&a,&counter);
+      if(plan->gaze[1] && alive(&b)>0 && remaining(&a)>0) {
+        phase(plan,SLOT_B_SHARED,&b,&a,&counter,&rng,1,0,-1,0);book(&a,&counter);
       }
       // Immediate BU_ApplyDamage at 131:0x9EE79; pending attack categories stay separate.
       i64 *ar=a.record;
-      wallDamage=area_damage(&input.wall,&a,&rng);
+      wallDamage=area_damage(&plan->wall,plan->wall_of_fire,&a,&rng);
       if(wallDamage>0 && ar[REC_CUR_FIGURES]>0) {
         i64 *regular=&ar[REC_DAMAGE+DMG_REGULAR];
         *regular=sample_word(*regular+wallDamage)>BU_DAMAGE_CEILING?BU_DAMAGE_CEILING:(*regular+wallDamage)&255;
@@ -188,30 +222,31 @@ static void sample_run(u32 seed,int samples,double sum[2]) {
         if(total>0) {i64 hp=ar[REC_HITS];if(!hp)__builtin_trap();ar[REC_CUR_FIGURES]=max(0,byte_signed(ar[REC_CUR_FIGURES]-min(ar[REC_CUR_FIGURES],total/hp)));ar[REC_FRONT_FIGURE_DAMAGE]=total%hp;}
       }
       i64 figures,oldFigures=ar[REC_CUR_FIGURES];
-      if(input.firstStrike) {
+      if(plan->first_strike) {
         int lost=0;
         if(ar[REC_HITS]==0)__builtin_trap();
         for(int k=0;k<3;k++) lost=sample_word(lost+ar[REC_PENDING+k]/ar[REC_HITS]);
         figures=max(0,sample_word(ar[REC_CUR_FIGURES]-lost));
-        if(input.fear) figures=max(0,figures-sample_count(&rng,b.record[REC_CUR_FIGURES],input.fear));
-        phase(&input.melee,&a,&b,&melee,&rng,0,figures,1); book(&b,&melee);
+        if(fear) figures=max(0,figures-sample_count(&rng,b.record[REC_CUR_FIGURES],fear));
+        phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,1); book(&b,&melee);
       } else figures=0;
       int counterFigures=alive(&b);
-      if(counterFigures>0 && input.fear) counterFigures=max(0,counterFigures-sample_count(&rng,b.record[REC_CUR_FIGURES],input.fear));
-      phase(&input.counter,&b,&a,&counter,&rng,0,counterFigures,0);
+      if(counterFigures>0 && fear) counterFigures=max(0,counterFigures-sample_count(&rng,b.record[REC_CUR_FIGURES],fear));
+      phase(plan,SLOT_B_MELEE,&b,&a,&counter,&rng,0,0,counterFigures,0);
       melee=(Outcome){0};
-      if(input.firstStrike) {
-        if(input.melee.haste) phase(&input.melee,&a,&b,&melee,&rng,0,max(0,figures+ar[REC_CUR_FIGURES]-oldFigures),1);
+      if(plan->first_strike) {
+        // The First Strike block's Haste repeat, which the melee phase's own Haste leaves out.
+        if(plan->haste[0]) phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,max(0,figures+ar[REC_CUR_FIGURES]-oldFigures),1);
       } else {
         figures=alive(&a);
-        if(figures>0 && input.fear) figures=max(0,figures-sample_count(&rng,b.record[REC_CUR_FIGURES],input.fear));
-        phase(&input.melee,&a,&b,&melee,&rng,0,figures,0);
+        if(figures>0 && fear) figures=max(0,figures-sample_count(&rng,b.record[REC_CUR_FIGURES],fear));
+        phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,0);
       }
       book(&a,&counter); book(&b,&melee);
     }
     i64 da=min(a.cap,max(0,sample_pending(a.record)+wallDamage));
     // Ranged publishes the raw volley before the signed category stores.
-    i64 db=min(b.cap,max(0,input.ranged?melee.damage[0]+melee.damage[1]+melee.damage[2]:sample_pending(b.record)));
+    i64 db=min(b.cap,max(0,plan->ranged?melee.damage[0]+melee.damage[1]+melee.damage[2]:sample_pending(b.record)));
     sa+=da; sb+=db;
   }
   sum[0]=sa; sum[1]=sb;

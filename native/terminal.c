@@ -176,7 +176,7 @@ static SolveStatus exchange_row(const FrontierStep *s,const FrontierRow *row){
     SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
     if(status)return status;
     double *fear_pmf=scratch.fear_pmf.at;
-    binomial(rolled,fear->probability,fear_pmf);
+    binomial(rolled,words_probability(fear->fail),fear_pmf);
     int32_t count=0;
     // On the card: the source's strike riders where it strikes with figures, and the figures
     // each Fear draw removes from a strike that is made, into the open Cause Fear record.
@@ -358,7 +358,7 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
   if(b_rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=buffer_fit(scratch.fear_pmf,(int64_t)b_rolled+1))||
     (status=buffer_fit(scratch.counter_fear,(int64_t)b_figures+1)))return status;
-  binomial(b_rolled,fear->probability,scratch.fear_pmf.at);
+  binomial(b_rolled,words_probability(fear->fail),scratch.fear_pmf.at);
   // The counterattack subtracts BU_CauseFear(attacker, defender) from the defender's remaining
   // Figs (131:0x997FB..0x99800).
   // PROVENANCE[phaseCounterFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:8d850c29e94dcf12a2986840
@@ -430,7 +430,7 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
       int a_rolled=mode==0&&fear->active?(int)bpath.state[REC_CUR_FIGURES]:0;
       if(a_rolled<0)return SOLVE_INVALID_DESCRIPTOR;
       if((status=buffer_fit(scratch.fear_pmf,(int64_t)a_rolled+1)))return status;
-      binomial(a_rolled,fear->probability,scratch.fear_pmf.at);
+      binomial(a_rolled,words_probability(fear->fail),scratch.fear_pmf.at);
       // A's strike riders, its first strike's kept to add to its repeat's.
       uint32_t a_present=frontier.card&&a_figures>0?card_present(a,bpath.state):0;
       for(int ka=0;ka<=a_figures;ka++){

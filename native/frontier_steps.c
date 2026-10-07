@@ -25,11 +25,10 @@ static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutco
 }
 
 // The descriptors the builds can take.
-static int probability_valid(double p){return __builtin_isfinite(p)&&p>=0&&p<=1;}
 // An Area spell call the build reaches only where it does not exit.
 static int area_valid(const FrontierArea *a){
   return a->exit||(a->strength>=0&&a->defense>=0&&a->invulnerability>=0&&a->invulnerability<=1&&
-    a->automatic>=0&&a->automatic<=1&&probability_valid(a->hit)&&probability_valid(a->block));
+    a->automatic>=0&&a->automatic<=1&&words_valid(a->hit)&&words_valid(a->block));
 }
 // An attack call's strike, Immolation call where it makes one, and heal where it drains.
 static int phase_valid(const FrontierPhase *p){
@@ -37,22 +36,22 @@ static int phase_valid(const FrontierPhase *p){
   const FrontierTouch *t=&p->touch;
   return a->strength>=0&&a->defense>=0&&a->invulnerability>=0&&a->haste>=0&&a->haste<=1&&
     a->automatic>=0&&a->automatic<=1&&a->kind>=DMG_REGULAR&&a->kind<=DMG_UNDEATH&&
-    probability_valid(a->hit)&&probability_valid(a->block)&&probability_valid(a->blur)&&
+    words_valid(a->hit)&&words_valid(a->block)&&words_valid(a->blur)&&
     t->poison_strength>=0&&t->poison_kind>=DMG_REGULAR&&t->poison_kind<=DMG_UNDEATH&&
-    probability_valid(t->poison_fail)&&probability_valid(t->stoning_fail)&&
-    probability_valid(t->death_fail)&&probability_valid(t->dispel_fail)&&
-    probability_valid(t->destruction_fail)&&
+    words_valid(t->poison_fail)&&words_valid(t->stoning_fail)&&
+    words_valid(t->death_fail)&&words_valid(t->dispel_fail)&&
+    words_valid(t->destruction_fail)&&
     (!p->area_active||area_valid(&p->area))&&(!p->heal.active||p->heal.max_figures>0);
 }
-// Adds `rolls` rolls failing with probability `fail`, each charging `stride` to category `kind`,
+// Adds `rolls` rolls failing on `fail` words, each charging `stride` to category `kind`,
 // to the `*count` outcomes in scratch.touch[*bank]; on the card, captured as rider `rider`.
 static SolveStatus touch_component(int32_t *count,int32_t *bank,int kind,int stride,int rolls,
-                                   double fail,int rider){
+                                   int32_t fail,int rider){
   if(rolls==0||fail==0)return SOLVE_OK;
   SolveStatus status=buffer_fit(scratch.rider_pmf,(int64_t)rolls+1);
   if(status)return status;
   double *pmf=scratch.rider_pmf.at;
-  binomial(rolls,fail,pmf);
+  binomial(rolls,words_probability(fail),pmf);
   if(frontier.card&&(status=capture_set(rider,pmf,(int64_t)rolls+1,stride)))return status;
   int32_t next=1-*bank,next_count=0;
   for(int n=0;n<*count;n++)for(int k=0;k<=rolls;k++)if(pmf[k]>0){
@@ -99,8 +98,8 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
   }
   double *hit_pmf=scratch.hit_pmf.at,*block_pmf=scratch.block_pmf.at,
     *single=scratch.single.at,*chain=scratch.chain.at;
-  binomial(strength,a->hit,hit_pmf);
-  binomial(a->defense,a->block,block_pmf);
+  binomial(strength,words_probability(a->hit),hit_pmf);
+  binomial(a->defense,words_probability(a->block),block_pmf);
   for(int e=0;e<=strength;e++)for(int d=0;d<=strength;d++)chain[e*stride+d]=0;
   chain[0]=1;
   // Invulnerability subtracts its 2 after each conventional defense roll (131:0x9A2C9); the
@@ -123,17 +122,18 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
       for(int h=0;h<=strength;h++)
         single[d]+=hit_pmf[h]*chain[h*stride+d];
   }else{
+    double blur=words_probability(a->blur);
     double *prev2=scratch.blur[0].at,*prev1=scratch.blur[1].at,*blur_next=scratch.blur[2].at;
     for(int n=0;n<=stride;n++)
       prev2[n]=prev1[n]=0;
     prev2[0]=1;
-    prev1[0]=1-a->blur;prev1[1]=a->blur;
+    prev1[0]=1-blur;prev1[1]=blur;
     for(int h=0;h<=strength;h++){
       double *neg=h==0?prev2:prev1;
       if(h>=2){
         for(int n=0;n<=stride;n++)blur_next[n]=0;
-        for(int n=0;n<=h-2;n++)blur_next[n+1]+=a->blur*prev2[n];
-        for(int n=0;n<=h-1;n++)blur_next[n]+=(1-a->blur)*prev1[n];
+        for(int n=0;n<=h-2;n++)blur_next[n+1]+=blur*prev2[n];
+        for(int n=0;n<=h-1;n++)blur_next[n]+=(1-blur)*prev1[n];
         for(int n=0;n<=stride;n++){
           prev2[n]=prev1[n];prev1[n]=blur_next[n];
         }
@@ -226,8 +226,8 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
     for(int d=0;d<=a->strength;d++)area_single[d]=0;
     if(a->automatic)area_single[a->strength]=1;
     else{
-      binomial(a->strength,a->hit,hit_pmf);
-      binomial(a->defense,a->block,block_pmf);
+      binomial(a->strength,words_probability(a->hit),hit_pmf);
+      binomial(a->defense,words_probability(a->block),block_pmf);
       for(int h=0;h<=a->strength;h++)for(int b=0;b<=a->defense;b++){
         int net=h-b-(a->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0);if(net<0)net=0;
         area_single[net]+=hit_pmf[h]*block_pmf[b];
@@ -293,8 +293,8 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
     *width=(int32_t)total+1;
     return SOLVE_OK;
   }
-  binomial(a->strength,a->hit,hit_pmf);
-  binomial(a->defense,a->block,block_pmf);
+  binomial(a->strength,words_probability(a->hit),hit_pmf);
+  binomial(a->defense,words_probability(a->block),block_pmf);
   int64_t outcomes=figures*a->strength+1;
   if((status=buffer_fit(scratch.dist,outcomes))||(status=buffer_fit(scratch.work,outcomes))||
     (status=buffer_fit(scratch.next,outcomes)))return status;
@@ -372,11 +372,6 @@ static SolveStatus strike_build(const FrontierPhase *p,int hp,const int64_t *tar
 // key already kept takes the kept results, in their order. On the card's run a strike's results
 // include the rider captures its build makes (native/card_sink.c).
 
-static int same_bits(double x,double y){
-  uint64_t a,b;
-  __builtin_memcpy(&a,&x,sizeof a);__builtin_memcpy(&b,&y,sizeof b);
-  return a==b;
-}
 // Whether the strikes of `x` and `y` read the same descriptors.
 static int strike_phase_same(const FrontierPhase *x,const FrontierPhase *y){
   const FrontierAttack *a=&x->attack,*b=&y->attack;
@@ -384,14 +379,14 @@ static int strike_phase_same(const FrontierPhase *x,const FrontierPhase *y){
   const FrontierArea *e=&x->area,*f=&y->area;
   return a->strength==b->strength&&a->defense==b->defense&&
     a->invulnerability==b->invulnerability&&a->kind==b->kind&&a->automatic==b->automatic&&
-    same_bits(a->hit,b->hit)&&same_bits(a->block,b->block)&&same_bits(a->blur,b->blur)&&
+    a->hit==b->hit&&a->block==b->block&&a->blur==b->blur&&
     t->poison_strength==u->poison_strength&&t->poison_kind==u->poison_kind&&
-    same_bits(t->poison_fail,u->poison_fail)&&same_bits(t->stoning_fail,u->stoning_fail)&&
-    same_bits(t->death_fail,u->death_fail)&&same_bits(t->dispel_fail,u->dispel_fail)&&
-    same_bits(t->destruction_fail,u->destruction_fail)&&x->area_active==y->area_active&&
+    t->poison_fail==u->poison_fail&&t->stoning_fail==u->stoning_fail&&
+    t->death_fail==u->death_fail&&t->dispel_fail==u->dispel_fail&&
+    t->destruction_fail==u->destruction_fail&&x->area_active==y->area_active&&
     (!x->area_active||(e->strength==f->strength&&e->defense==f->defense&&
       e->invulnerability==f->invulnerability&&e->automatic==f->automatic&&e->exit==f->exit&&
-      same_bits(e->hit,f->hit)&&same_bits(e->block,f->block)));
+      e->hit==f->hit&&e->block==f->block));
 }
 // The index of `p`'s strike among the run's distinct strike phases, which it joins where new.
 static SolveStatus strike_phase_index(const FrontierPhase *p,int64_t *index){
@@ -723,7 +718,7 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
   if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
   if(status)return status;
-  binomial(rolled,fear->probability,scratch.fear_pmf.at);
+  binomial(rolled,words_probability(fear->fail),scratch.fear_pmf.at);
   for(int k=0;k<=figures;k++){
     double draw=fear_weight(fear,figures,rolled,k);
     if(draw==0)continue;
@@ -801,8 +796,8 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   // (131:0x99D97..0x99EAE), Stoning and Death apart, for their damage kinds and riders.
   // PROVENANCE[specialGazeKillDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b
   // ENGINE-CLAIM[specialGazeKillDamage]
-  binomial(target_figures,p->kill.kill_fail,stoning);
-  binomial(target_figures,p->kill.death_fail,death);
+  binomial(target_figures,words_probability(p->kill.kill_fail),stoning);
+  binomial(target_figures,words_probability(p->kill.death_fail),death);
   if((status=heal_paths(&p->heal,before->side[source],source_figures,&heals)))return status;
   if(present){
     int64_t hits=before->side[target][REC_HITS];

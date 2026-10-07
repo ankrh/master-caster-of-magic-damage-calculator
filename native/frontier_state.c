@@ -48,35 +48,40 @@ static SolveStatus record_first_figures(const int64_t *record, int64_t *figures)
   return SOLVE_OK;
 }
 
-// The phase descriptors the plan states (native/plan.c) and the steps read.
+// The phase descriptors the plan states (native/plan.c) and the steps and the sampler read.
+// A roll's chance is held as its words: how many of Random's MOM131_RANDOM_WORDS equiprobable
+// words make it (random10_words, native/plan.c). The exact steps read the probability
+// words_probability gives; the sampler compares a die's word with the words (native/sampler.c).
+static int words_valid(int32_t words){return words>=0&&words<=MOM131_RANDOM_WORDS;}
+static double words_probability(int32_t words){return (double)words/MOM131_RANDOM_WORDS;}
 // A joint category outcome: regular, undead and irreversible damage, and its probability.
 typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 // Conventional per-figure attack: strength, target defense and hits, Invulnerability's
 // reduction, Haste repeat, native damage category (0 regular, 1 undead), automatic damage,
-// and the hit, block and Blur probabilities. `hp` is the target's hits at the click: the
+// and the hit, block and Blur words. `hp` is the target's hits at the click: the
 // non-healing exchange's overflow reads it (exchange_row), every other strike the row's hits.
 typedef struct {
   int32_t strength, defense, hp, invulnerability, haste, kind,automatic;
-  double hit, block, blur;
+  int32_t hit, block, blur;
 } FrontierAttack;
 // The independent touch riders: Poison's strength and category, and each rider's failed-roll
-// probability.
+// words.
 typedef struct {
   int32_t poison_strength,poison_kind;
-  double poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail;
+  int32_t poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail;
 } FrontierTouch;
-// An Area spell call: Immolation, Fireball or Wall of Fire.
+// An Area spell call: Immolation, Fireball or Wall of Fire, with its hit and block words.
 typedef struct {
   int32_t strength, defense, invulnerability, automatic, exit;
-  double hit, block;
+  int32_t hit, block;
 } FrontierArea;
 // Life Steal's heal of its source, a unit of `max_figures` figures, and its drain.
 typedef struct { int32_t max_figures,eff_res,active; } FrontierHeal;
-// A gaze call's Stoning and Death kill loops and Doom damage.
+// A gaze call's Stoning and Death kill loops, their failed-roll words, and Doom damage.
 typedef struct {
-  double kill_fail;
+  int32_t kill_fail;
   int32_t kill_hp,kill_kind;
-  double death_fail;
+  int32_t death_fail;
   int32_t doom_strength;
 } FrontierKill;
 // One attack call's descriptors, and the riders it places (CARD_RIDER_* bits), which only the
@@ -90,8 +95,8 @@ typedef struct {
   FrontierKill kill;
   uint32_t riders;
 } FrontierPhase;
-// Cause Fear: whether A causes it, and a B figure's chance of failing its roll.
-typedef struct { int32_t active; double probability; } FrontierFear;
+// Cause Fear: whether A causes it, and a B figure's words of failing its roll.
+typedef struct { int32_t active,fail; } FrontierFear;
 
 // The frontier: two banks of rows. A step reads the current bank and builds the other, hashing its
 // rows as it inserts them. On the means' run a row is keyed on each side's damage as well as its

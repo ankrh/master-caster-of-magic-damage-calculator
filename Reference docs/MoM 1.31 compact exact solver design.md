@@ -22,17 +22,14 @@ plan in the same module (`native/plan_sample.c`).
 `portPrepareCards` and `dosPrepareUnit` retain card translation, request order,
 write traces, support checks and per-unit preparation in JavaScript. For a supported
 pair, the module admits the click (`native/click_admission.c`), states its attack calls
-(`native/attack_calls.c`) and compiles one numeric plan from them (`native/plan.c`). The
-sampler's input is not an opaque exact-solver ABI: the exact plan needs explicit
-phase order, conditional source-state reads, and a reached-support-gap channel.
+(`native/attack_calls.c`) and compiles one numeric plan from them (`native/plan.c`), which
+both the exact solve and the sampler (`native/sampler.c`) read.
 
-A plan has a version/schema word; two immutable side descriptors (initial ten-field
-cells, maximum figures, initial remaining HP, prepared healing-source identity); six
-fixed attack descriptors in sampler order (melee, counter, thrown, A gaze, B gaze,
-ranged volley); a Wall of Fire descriptor; and flags for range, active phases,
-First Strike, Haste, Fear and refusal. An attack descriptor carries integer strength,
-defense, Invulnerability and category ids, probabilities as integer numerators over
-512, touch/resistance/area parameters and native repeat/reread gates. Optional calls
+A plan has each side's click record and maximum figures; one phase descriptor per attack-call
+slot; a Wall of Fire descriptor; and flags for range, active phases, First Strike, Haste, Fear
+and refusal. A phase descriptor carries integer strength, defense, Invulnerability and category
+ids, roll chances as integer words over 512, touch/resistance/area parameters and the Haste
+repeat. Optional calls
 have an explicit presence bit. Keep geometry, admission and explanation strings in
 the JavaScript wrapper, not in the numeric kernel. Preparation of a plan must not
 silently convert a refused or unsupported click to an active one. The intended

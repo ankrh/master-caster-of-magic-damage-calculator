@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.21 | **F678** | One attack description: the sampler reads the plan's phases directly. Category: other. |
 | 11.22 | **F679** | One native routine books pending damage and tests the division by zero. Category: other. |
 | 11.23 | **F680** | The native module tags each resistance query with its rider; JavaScript attributes chains from the tags. Category: other. |
 | 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
@@ -165,14 +164,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F678 — One attack description
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* An attack call becomes a `FrontierPhase` of double
-probabilities (`native/plan.c`), then the sampler's `Plan` of integer thresholds converted back
-by `plan_words` (`native/plan_sample.c`). Carry the integer word counts in the plan and have
-the sampler read the plan's phases directly, deleting its own `Plan`, `Area` and `Input` copies.
-Exact digests stay identical; report sampled changes.
 
 ### F679 — One pending-damage booking
 

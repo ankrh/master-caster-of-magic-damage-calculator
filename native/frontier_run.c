@@ -6,8 +6,7 @@
 static int step_builds_frontier(StepKind kind){return kind<STEP_DIRECT;}
 
 static int fear_valid(const FrontierFear *fear){
-  return fear->active>=0&&fear->active<=1&&__builtin_isfinite(fear->probability)&&
-    fear->probability>=0&&fear->probability<=1;
+  return fear->active>=0&&fear->active<=1&&words_valid(fear->fail);
 }
 // The step's own descriptor checks, made before any row.
 static SolveStatus step_check(const FrontierStep *s){
@@ -22,8 +21,7 @@ static SolveStatus step_check(const FrontierStep *s){
       return !s->phase->attack.haste&&fear_valid(s->fear)?SOLVE_OK:SOLVE_INVALID_DESCRIPTOR;
     case STEP_GAZE:{
       const FrontierKill *k=&s->phase->kill;
-      return sides&&__builtin_isfinite(k->kill_fail)&&k->kill_fail>=0&&k->kill_fail<=1&&
-        __builtin_isfinite(k->death_fail)&&k->death_fail>=0&&k->death_fail<=1&&
+      return sides&&words_valid(k->kill_fail)&&words_valid(k->death_fail)&&
         k->doom_strength>=0&&k->kill_hp>0&&k->kill_kind>=0&&k->kill_kind<=2&&
         !s->phase->attack.haste?SOLVE_OK:SOLVE_INVALID_DESCRIPTOR;
     }

@@ -2,9 +2,10 @@
 // matrix's solve and the card's resolve that run it, and the cell result the JavaScript worker
 // reads.
 // Part of the engine module; included by native/engine.c, not compiled alone.
-// The plan is combat resolution's numeric projection of the attack calls into the solver's
-// own descriptors, so a cell needs one admission/plan call and one solve call, and a cell whose
-// solve stops one sample call (native/plan_sample.c). A card click needs one resolve call.
+// The plan is combat resolution's numeric projection of the attack calls into the descriptors
+// both the exact solve and the sampler (native/sampler.c) read, so a cell needs one
+// admission/plan call and one solve call, and a cell whose solve stops one sample call
+// (native/plan_sample.c). A card click needs one resolve call.
 
 // The published cell result (NativeCellResult, declared by DOS_NATIVE_CELL_STRUCTS in
 // Calculator/dos_native.js): the admission, each side's remaining HP at the click, a sampled
@@ -40,7 +41,6 @@ static int block_words(int to_block){return random10_words(ROLL_TARGET_BASE-to_b
 static int fail_words(const ResistanceRoll *roll){
   return roll->reached?random10_words(roll->resistance+roll->save_modifier,1):0;
 }
-static double words_probability(int words){return (double)words/MOM131_RANDOM_WORDS;}
 
 // A call delivers when it has no exit; its automatic damage overrides its strength.
 static int call_delivers(const AttackCall *c){return c->exit==ATTACK_EXIT_NONE;}
@@ -60,8 +60,8 @@ static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
     .strength=exit?0:spell->attack_strength,
     .defense=exit?0:(spell->defense>0?spell->defense:0),
     .invulnerability=spell->invulnerability,.automatic=spell->automatic,.exit=exit,
-    .hit=!spell->called||exit?0:words_probability(hit_words(0)),
-    .block=!spell->called||exit?0:words_probability(block_words(spell->to_block))};
+    .hit=!spell->called||exit?0:hit_words(0),
+    .block=!spell->called||exit?0:block_words(spell->to_block)};
 }
 
 typedef struct {
@@ -72,7 +72,7 @@ typedef struct {
   int32_t gaze[2];               // each side's gaze call
   int32_t wall_of_fire;
   int32_t fear_active;           // A causes Fear
-  double fear;                   // a B figure's chance of failing A's Fear roll
+  int32_t fear;                  // a B figure's words of failing A's Fear roll
   FrontierArea wall;
   FrontierPhase phase[ATTACK_SLOT_COUNT];
   int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
@@ -122,17 +122,17 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
     .hp=hits,.invulnerability=invulnerability,.haste=gaze?0:haste,
     .kind=delivers?c->conventional_kind:0,
     .automatic=gaze?t->side[target].black_sleep:delivers&&c->automatic_damage>=0,
-    .hit=words_probability(delivers?hit_words(c->to_hit):0),
-    .block=words_probability(delivers?block_words(c->defender_to_block):0),
-    .blur=words_probability(blur)};
+    .hit=delivers?hit_words(c->to_hit):0,
+    .block=delivers?block_words(c->defender_to_block):0,
+    .blur=blur};
   p.touch=(FrontierTouch){
     .poison_strength=delivers?c->poison_strength:0,
     .poison_kind=delivers&&c->poison.reached?c->conventional_kind:0,
-    .poison_fail=words_probability(delivers?fail_words(&c->poison):0),
-    .stoning_fail=words_probability(delivers?fail_words(&c->stoning_touch):0),
-    .death_fail=words_probability(delivers?fail_words(&c->death_touch):0),
-    .dispel_fail=words_probability(delivers?fail_words(&c->dispel_evil):0),
-    .destruction_fail=words_probability(delivers?fail_words(&c->destruction):0)};
+    .poison_fail=delivers?fail_words(&c->poison):0,
+    .stoning_fail=delivers?fail_words(&c->stoning_touch):0,
+    .death_fail=delivers?fail_words(&c->death_touch):0,
+    .dispel_fail=delivers?fail_words(&c->dispel_evil):0,
+    .destruction_fail=delivers?fail_words(&c->destruction):0};
   p.area_active=c->immolation.called;
   p.area=spell_area(&c->immolation,!delivers);
   int drain=c->life_steal.resistance+c->life_steal.save_modifier;
@@ -148,9 +148,9 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   // PROVENANCE[phaseGazeBooking]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:3f6b0100e33b1503e1504157 | Reference docs/DOS reconstructed/combat.c@span:23:b64f541b20c4ed8453756665 | Reference docs/DOS reconstructed/combat.c@span:24:aca86b95ad5185ec9f42760a | Reference docs/DOS reconstructed/combat.c@span:12:765c61dc39c98e7efba714b8 | Reference docs/DOS reconstructed/combat.c@span:18:ccbd40be96f75abedba14a9a
   // ENGINE-CLAIM[phaseGazeBooking]
   p.kill=(FrontierKill){
-    .kill_fail=words_probability(delivers?fail_words(&c->stoning_gaze):0),
+    .kill_fail=delivers?fail_words(&c->stoning_gaze):0,
     .kill_hp=hits,.kill_kind=DMG_IRREVERSIBLE,
-    .death_fail=words_probability(delivers?fail_words(&c->death_gaze):0),
+    .death_fail=delivers?fail_words(&c->death_gaze):0,
     .doom_strength=doom?strength:0};
   // The riders the call places: its base roll, its Immolation call, a gaze's Stoning kill loop
   // where reached, and the rolls a delivering call reaches, Poison where it rolls.
@@ -215,7 +215,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   plan->wall_of_fire=t->wall_of_fire.called;
   plan->wall=spell_area(&t->wall_of_fire,0);
   plan->fear_active=t->fear.fears;
-  plan->fear=words_probability(fail_words(&t->fear.roll));
+  plan->fear=fail_words(&t->fear.roll);
   // A unit one of whose calls drains with Life Steal heals its own record (Battle_Unit_Heal).
   int life_steal[2]={0,0};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)if(t->made[slot]){
@@ -254,6 +254,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)
     if(!phase_valid(&plan->phase[slot]))plan->invalid=1;
   if(plan->wall_of_fire&&!area_valid(&plan->wall))plan->invalid=1;
+  if(!words_valid(plan->fear))plan->invalid=1;
   plan->counterattacks=t->made[SLOT_B_MELEE];
   plan->click_flags=(plan->first_strike?CARD_CLICK_FIRST_STRIKE:0)
     |(plan->haste[0]?CARD_CLICK_HASTE_A:0)|(plan->haste[1]?CARD_CLICK_HASTE_B:0)
@@ -335,7 +336,7 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   const int32_t *cap=native_cell.cap;
   const FrontierStep direct={.kind=STEP_DIRECT,.cap={cap[0],cap[1]},.mean=mean};
   if(plan->refused||plan->black_sleep[0])return frontier_run(&direct);
-  const FrontierFear fear={.active=plan->fear_active&&plan->fear>0,.probability=plan->fear};
+  const FrontierFear fear={.active=plan->fear_active&&plan->fear>0,.fail=plan->fear};
   if(plan->ranged){
     status=plan_phase_run(CARD_PHASE_RANGED,&(FrontierStep){.kind=STEP_ATTACK,.source=0,
       .target=1,.phase=&plan->phase[SLOT_A_RANGED]},-1,0);
