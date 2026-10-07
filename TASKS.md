@@ -17,7 +17,7 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.397 | **F708** | `frontier_begin` clears only the hash slots the previous step used. Category: other. |
-| 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
+| 11.40 | **F630** | The MoM 1.31 attack-instrument sweep over the fixture corpus; the latency target is met. Waits for the user's go-ahead. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
