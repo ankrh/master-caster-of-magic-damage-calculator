@@ -160,7 +160,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 - Only it can fail: the per-rider histogram contract — each contributing rider gets its own
   histogram in its phase's row, plotted in HP on one shared axis, with Cause Fear and Life Steal's
   healing the two deliberate exceptions; a rider gated off is omitted, one gated on but landing with
-  probability zero is drawn with all mass at 0.
+  probability zero is drawn with all mass at 0, and its phase row's title names it.
 
 ## 11. layout
 

@@ -16,11 +16,18 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
-| 11.31 | **F685** | One control table per version. Category: other. |
-| 11.34 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
-| 11.35 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
-| 11.36 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
+| 11.26 | **F683** | Delete the modern branch of `sharedSlotTypeForToken`; the rest of the row is done. Category: other. |
+| 11.31 | **F685.2** | Every version's card-control table, with its own labels; subgroup gating retired. Category: other. |
+| 11.32 | **F685.3** | The globals frame from the tables. Needs F685.2. Category: other. |
+| 11.33 | **F692** | Delete the remaining unread state: `riderKey`, `made`/`fear`/`fear_fails`, the `stats.modernAttacks` branches, `undeadDamage`. Category: other. |
+| 11.34 | **F693** | The "Hasted Ranged" title keys on the native repeat gate alone. Category: faithfulness. |
+| 11.35 | **F695** | Delete the matrix-row migrations in `restoreMatrixPropertyState`. Category: other. |
+| 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
+| 11.37 | **F694** | One native table from attack roll to rider bits. Category: other. |
+| 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
+| 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
+| 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
+| 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -160,25 +167,72 @@ pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
 ### F683 — Paused-version code the ports will not use
 
-Approved 2026-10-07 by the user in conversation. *Category: other.* Delete code that turns inputs into engine stats
-through a model the ports will replace: the modern card-state mirror (`modernSpecial`,
-`cardStateModernSpecialMirror`), `predefinedModernAttacks`, the modern branch of
-`sharedSlotTypeForToken`, the unreachable `unstatableInputs` path, the `enchLightDark` fixture
-field and the modern-only saved-state migrations. Keep control definitions, fixtures, rosters,
-generators, `BUILD` branches, reference docs, tooling, the special-unit vocabulary, the unit-name
-aliases and `wallOfFireBoost`. The report lists every deletion.
+Approved 2026-10-07 by the user in conversation. *Category: other.* The rest of the row is done (`5d1a8d2`). Remains: delete the modern
+branch of `sharedSlotTypeForToken`. The user accepted (2026-10-07) that the CoM2 and Warlord roster
+units with a Magic projectile then no longer select; INV-4's amendment is in `PROPOSALS.md`.
 
-### F685 — One control table per version
+### F685.2 — Every version's card-control table
 
-Approved 2026-10-07 by the user in conversation. *Category: other.* A 1.31 control is described in up to five places: its
-definition (`Calculator/enchantments.js`, `Calculator/abilities.js`), a per-version tooltip map,
-gating by subgroup and `exceptVersions`/`alsoVersions` (`Calculator/ability_gating.js`), the
-support table and `DOS_REQUEST_ORDER` (`Calculator/dos_translate.js`). Gating also works two ways
-(clearing, and a CSS class for the special consumers). Replace them with one table per version:
-key, label, tooltip, kind (innate bit, request with spell, beneficial, draw and group, wizard
-global, retort, received bonus), with gating as membership and the request order as table
-order. Keys stay stable: saved state and the matrix use them. Size it into steps first if it
-does not fit one prompt; both digests stay identical.
+Approved 2026-10-07 by the user in conversation. *Category: other.* Step 2 of one control table per version: key, label, tooltip and kind,
+with gating as membership and the request order as table order. Step 1 (`0f247c0`) built the
+MoM 1.31 table in `Calculator/control_tables.js`. Give every version a table, the paused versions'
+built from today's gating with their unported tooltip. Each table has its own label column
+(user, 2026-10-07); labels leave `ABILITY_DEFS`/`ENCHANTMENT_DEFS` and render per version on a
+switch. Retire `subgroup`, `exceptVersions`/`alsoVersions`, `subgroupAllowedForVersion` and the
+`abil-duplicate-dos` class, and derive `DOS_SPECIAL_CONSUMERS` from each DOS version's table.
+Keys stay stable: saved state and the matrix use them. Both digests stay identical.
+
+### F685.3 — The globals frame from the tables
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* The globals frame's labels move from `index.html` into each version's
+table; the paused-version switch in `globalEnchantmentAllowedForVersion` goes, and
+`GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from membership. Needs F685.2 and may
+be folded into it. Both digests stay identical.
+
+### F692 — Remaining unread state
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* F682's agent reports these unread (re-verify): the Stoning gaze rider
+chain's `riderKey` (`dosNativeRowChains`, `Calculator/dos_native.js`); the slot flag `made` and the
+click flags `fear` and `fear_fails` (`native/plan.c`, `dosNativeCardFlags`); the
+`stats.modernAttacks` branches of `hasConventionalRangedAttack` and `assertPresetRangedMode`
+(`Calculator/card_state.js`) and of `recalculate` (`Calculator/ui.js`); and the stat view's
+`undeadDamage` (`dosPreparedStatView`, `Calculator/dos_run.js`). Delete them.
+
+### F693 — The Hasted Ranged title
+
+Approved 2026-10-07 by the user in conversation. *Category: faithfulness.* The card's "Hasted Ranged" title (`dosNativeCardResolve`,
+`Calculator/dos_native.js`) also requires ranged strength, living figures and defender HP.
+F681's agent reports that MoM 1.31's repeat is gated only by Haste and `Can_Attack_Again`
+(131:0x9935C..0x993F3; `haste_ranged_repeat`, `native/attack_calls.c`). Key the title on the
+native repeat gate alone.
+
+### F695 — Matrix-row migrations
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* `restoreMatrixPropertyState` (`Calculator/ui_matrix_properties.js`) still
+migrates old matrix rows: city walls, Realm Ward and Heavenly Light, `elemArmor`, the Chaos Surge
+count, Eternal Night under 1.31 and the retired side rows. Since F686 older saved states do not
+load (user, 2026-10-07). Delete these migrations; a live version-switch conversion that is not a
+saved-state migration stays.
+
+### F696 — One home for the matrix rows
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* The matrix rows are saved twice: under `matrixPropertyState_v1` and inside
+the page state (`Calculator/ui_state.js`). Give them one home. INV-6 must hold.
+
+### F694 — Attack roll to rider bits
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Which rider a roll's outcome is booked in is stated at the `attack_roll`
+call sites (`native/attack_calls.c`), in the booking code (`native/frontier_steps.c`,
+`native/card_sink.c`) and in `plan_phase`'s riders (`native/plan.c`). Give it one native table from
+`ATTACK_ROLL_*` to rider bits. The card digest stays identical.
+
+### F697 — History in comments, stale WASM notes
+
+Approved 2026-10-07 by the user in conversation. *Category: documentation.* Comments still narrate task history: the `F343.`/`F351.` prefixes,
+"F208 ruling" and "(F196)" in `Calculator/abilities.js` (unless F685.2 rewrote them), and `F260.x`
+attributions in `Calculator/ui_matrix.js` and `Calculator/ui.js`. Make them describe the code as it
+is. `tools/matrix_wasm_optimization_results.md` names routines that no longer exist
+(`terminal_add_mean`, `cell_apply`); correct or delete it.
 
 ### F688 — Unit preparation in the native module
 

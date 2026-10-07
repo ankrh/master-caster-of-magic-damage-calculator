@@ -376,7 +376,7 @@ the state a fresh load has. A share link carries the same state in the URL fragm
 link takes precedence over stored state, and it is one-shot: the fragment is dropped after import,
 so the recipient's later edits save to their own storage.
 
-Restoring a saved state ignores a control id this build no longer has, but halts on a value outside
+Restoring a saved state ignores a key this build no longer has, but halts on a value outside
 the set its control offers. Retiring an option therefore obliges the build either to accept that
 older saved states stop, or to state a migration for the retired value. A state that fails to apply
 is discarded rather than retried: a stored blob is removed so it cannot throw on every reload, and a
