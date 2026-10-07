@@ -276,6 +276,9 @@ truncated within a combat phase: the per-rider accumulators, the per-category ac
 combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total instead reads the engine’s final accumulated damage for the click, floored at zero and capped at the target’s non-negative remaining HP at the start of the attack. A rider histogram is not capped, so in an overkill cell the riders bound their
 phase total rather than summing to it.
 
+A click's pending damage in any one damage category never reaches the 16-bit word bound
+(user, 2026-10-07). Code that relies on this checks it and fails loud; it carries no wrap path.
+
 Fail-loud on out-of-range values. This is a code-design principle, verified by
 inspection; individual halt sites are not each a test. What it prevents is unjustified clamping or
 defaulting of values.

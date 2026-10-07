@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.115 | **F669** | Run the matrix digest's full control sweep once and confirm the 16-bit pending-damage check never fires. Category: other. |
 | 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -155,6 +156,13 @@ calculator behaviour: measure, over the matrix workloads, how much matrix time p
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
+### F669 — Sweep check of the pending-damage bound
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Run
+`node tools/matrix_native_digest.js --sweep` once (about 12–15 minutes) and report whether any
+cell returns the status F667's 16-bit pending-damage check gives (`SOLVE_INVALID_OUTCOME`), or
+fails otherwise. A cell that trips the check is a defect to report, not to work around.
+
 ### F630 — Final correctness and performance acceptance
 
 *Category: other.* Validate the complete supported MoM 1.31 workload against
@@ -164,6 +172,9 @@ identities and reporting variation, startup and exact/sample coverage. If the ta
 missed, identify and address the measured remaining bottleneck; do not declare completion
 from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
 experimental implementations and task-scoped scaffolding when their comparisons close.
+Also measure (user, 2026-10-07) the share of matrix time spent by `frontier_begin` clearing the
+whole row hash before every step, and by `dosPrepareUnit` deep-freezing each prepared unit in
+the preparing worker although the matrix only packs it.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
