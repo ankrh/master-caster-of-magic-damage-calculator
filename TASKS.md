@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.13 | **F670** | The base race select offers the selected version's own races. Category: other. |
 | 11.15 | **F672** | The card run uses the strike cache, each entry carrying its rider captures. Category: other. |
 | 11.16 | **F673** | Preparation keeps and freezes only what is read after it. Category: other. |
 | 11.17 | **F674** | Delete the dead `g.unitPreparation` branches and the unread cost-grid writes. Category: other. |
@@ -172,16 +171,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F670 — Per-version race list
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* `index.html`'s base race select offers every
-version's races; MoM 1.31 translates only the names in `DOS_RACE_BYTES`
-(`Calculator/dos_translate.js`) and throws on the others (Dwarf, Goblin, Hawkmen, Rakhshasa,
-Xuanyuan, Special). The DOS rosters spell Dwarven and Generic, the modern ones Dwarf and
-Special, and Warlord adds four races (checked against `Calculator/units_*.js`, 2026-10-07).
-Offer each version's own races from one source, and delete `ensureBaseRaceOption`
-(`Calculator/ui_units.js`), which adds any string as an option.
 
 ### F672 — Card strike cache
 

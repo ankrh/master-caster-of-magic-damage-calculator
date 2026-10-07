@@ -180,8 +180,9 @@ function onVersionChange() {
 
   // The Level select offers the version's options (`cardLevelOptions`). A level MoM 1.31 does not
   // offer is migrated (`migrateRetiredMoM131Level`), and the marks it adds are restored with the
-  // saved enchantments below.
+  // saved enchantments below. The base-race select offers the version's races.
   for (const prefix of ['a', 'b']) {
+    populateBaseRaceOptions(prefix, version);
     const level = document.getElementById(prefix + 'Level').value;
     const retired = isMoM131Version(version) && migrateRetiredMoM131Level(level);
     if (retired) {

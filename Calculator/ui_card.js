@@ -319,9 +319,11 @@ function writeCardStateToControls(prefix, state, source) {
   const version = document.getElementById('gameVersion').value;
   const ids = cardStateControlValues(prefix, state, version, source);
 
-  // Identity first: the option list the special-unit selector offers is version-scoped and has to
-  // exist before the value is written, and the legacy compact token is derived from the record.
+  // Identity first: the option lists the base-race and special-unit selectors offer are
+  // version-scoped and have to exist before the values are written, and the legacy compact token
+  // is derived from the record.
   setCardStateIdentityRecord(prefix, state.identity, version);
+  populateBaseRaceOptions(prefix, version);
   populateSpecialUnitOptions(prefix, version, state.identity.specialUnit);
   setIdentityControls(prefix, state.identity);
   syncLegacyUnitTypeControl(prefix, legacyUnitTypeFromIdentity(unitIdentity[prefix]));

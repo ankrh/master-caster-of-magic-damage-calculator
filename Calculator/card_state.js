@@ -170,6 +170,18 @@ function statedBaseRace(value, source) {
   return value;
 }
 
+// A stated base race that `version` offers. Anything else halts.
+function offeredBaseRace(value, version, source) {
+  const race = statedBaseRace(value, source);
+  const offered = versionBaseRaces(version);
+  if (!offered.includes(race)) {
+    throw new TypeError(
+      `${source || 'Base identity'} states base race ${JSON.stringify(race)}, which ${version} `
+      + `does not offer (offered: ${offered.join(', ')}).`);
+  }
+  return race;
+}
+
 // The input shape: what a caller states about a unit. `version` is the error context only.
 function createUnitIdentity(values = {}) {
   const version = typeof values.version === 'string' && values.version ? values.version : null;
@@ -262,15 +274,11 @@ function cardStateIdentity(state, version) {
   return createUnitIdentity({ ...identity, version });
 }
 
-// A base race a caller states. A value that is *present* and not a string is a broken fixture: the
-// DOM path used to write it to the `<select>`, which coerced it — an object arrived as the literal
-// string `[object Object]`, was added to the option list by `ensureBaseRaceOption` and stated a
-// race no version has. Halting names the fixture instead (F260.5, found by the GPT
-// review of this subtask).
-//
 // The identity a caller states with the four editable identity fields and nothing else: no source
-// roster, so no template or hero-type id, and the special-unit key clamped to the selected
-// version the way the `Special unit` selector clamps it.
+// roster, so no template or hero-type id, a base race the version offers (`versionBaseRaces`,
+// `data.js`), and the special-unit key clamped to the selected version the way the `Special unit`
+// selector clamps it. A race the version does not offer halts, as `setIdentityControls`
+// (`ui_units.js`) halts on writing it to the `Base race / realm` select.
 //
 // The clamp belongs here because the card state is what the controls hold, and the controls hold
 // the clamped key: `populateSpecialUnitOptions` and `setIdentityControls` (`ui_units.js`) both run
@@ -285,7 +293,7 @@ function customCardIdentity(values, version, source) {
     heroTypeId: null,
     isHero: !!stated.isHero,
     baseFantastic: !!stated.baseFantastic,
-    baseRace: statedBaseRace(stated.baseRace, source),
+    baseRace: offeredBaseRace(stated.baseRace, version, source),
     specialUnit: specialUnitAllowed(version, stated.specialUnit, source)
       ? (stated.specialUnit || 'none') : 'none',
     ...(typeof stated.name === 'string' && stated.name ? { name: stated.name } : {}),

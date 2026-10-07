@@ -112,6 +112,36 @@ const UNIT_NAME_ALIASES = {
 // the ablation defaults in `tools/preset_vacuity_sweep.js` all read it.
 const DEFAULT_BASE_RACE = 'Barbarian';
 
+// The base races a version offers: the races its roster states (`units_<version>.js`, generated
+// from the version's own race table), the races of none of its Fantastic units first and the
+// realms after, each alphabetically. The `Base race / realm` select is built from this list
+// (`populateBaseRaceOptions`, `ui_units.js`), and a card identity stating another race halts
+// (`customCardIdentity`, `card_state.js`).
+const _versionBaseRaces = {};
+function versionBaseRaces(version) {
+  if (_versionBaseRaces[version]) return _versionBaseRaces[version];
+  const roster = VERSION_DATA[version];
+  if (!roster) throw new Error(`versionBaseRaces: '${version}' is not a version this build has.`);
+  const races = new Set();
+  const realms = new Set();
+  for (const unit of Object.values(roster)) {
+    if (typeof unit.baseRace !== 'string' || !unit.baseRace) {
+      throw new TypeError(`versionBaseRaces: ${version} roster unit ${JSON.stringify(unit.name)} `
+        + `states base race ${JSON.stringify(unit.baseRace)}.`);
+    }
+    races.add(unit.baseRace);
+    if (unit.baseFantastic) realms.add(unit.baseRace);
+  }
+  if (!races.has(DEFAULT_BASE_RACE)) {
+    throw new Error(`versionBaseRaces: the ${version} roster states no '${DEFAULT_BASE_RACE}' unit, `
+      + 'so the default base race is not one the version offers.');
+  }
+  const list = [...races].sort((x, y) => (realms.has(x) - realms.has(y))
+    || (x < y ? -1 : x > y ? 1 : 0));
+  _versionBaseRaces[version] = Object.freeze(list);
+  return _versionBaseRaces[version];
+}
+
 const UNIT_DEFAULTS = {
   figs: 1, atk: 0, rtbType: 'none', rtb: 0,
   def: 0, res: 0,

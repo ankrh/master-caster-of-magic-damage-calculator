@@ -942,6 +942,14 @@ function runCardStateProjectionChecks(ctx) {
   'a DOS To block other than the 0 the gating pass states halts');
   assert(haltsWith(() => cardOf(cardState('a', { level: 'legendary' }), cardState('b'),
     handBuiltGlobals('mom_1.31')), /level "legendary"/), 'an unknown level halts');
+  // The base races a DOS version offers come from its roster; each must have the race byte the
+  // translation encodes, or a custom card stating it halts there.
+  const raceBytes = read('DOS_RACE_BYTES');
+  for (const version of read('Object.keys(VERSION_DATA).filter(v => !isModernVersion(v))')) {
+    const missing = read(`versionBaseRaces(${JSON.stringify(version)})`)
+      .filter(race => !Object.prototype.hasOwnProperty.call(raceBytes, race));
+    assertEqual(missing.join(', '), '', `every base race ${version} offers has a DOS race byte`);
+  }
   const broken = handBuiltGlobals('mom_1.31');
   delete broken.version;
   assert(haltsWith(() => cardOf(cardState('a'), cardState('b'), broken), /no version/),

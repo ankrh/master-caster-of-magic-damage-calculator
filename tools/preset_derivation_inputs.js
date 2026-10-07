@@ -151,8 +151,8 @@ const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, v
 }`;
 
 // Build the fixtures inside the calculator context, because everything they state comes from the
-// build's own defs: the ability list, the DOS shared-slot vocabulary, the modern projectile list
-// and the special-unit definitions.
+// build's own defs: the ability list, the DOS shared-slot vocabulary, the modern projectile list,
+// the version's base races and the special-unit definitions.
 function syntheticFixtures(context, selectedVersions = null) {
   const vocabularies = {
     weapon: selectOptions('aWeapon'),
@@ -163,7 +163,6 @@ function syntheticFixtures(context, selectedVersions = null) {
     rtbType: selectOptions('aRtbType'),
     modernRangedType: selectOptions('aModernRangedType'),
     nodeAura: selectOptions('nodeAura'),
-    baseRace: selectOptions('aBaseRace'),
   };
   return runInContext(context, `((vocabularies, variantCount, selectedVersions) => {
     ${ABILITY_VALUE_SOURCE}
@@ -235,7 +234,7 @@ function syntheticFixtures(context, selectedVersions = null) {
             identity: {
               isHero: v === 1,
               baseFantastic: v === 0,
-              baseRace: other(modern ? vocabularies.baseRace.filter(r => r !== '') : Object.keys(DOS_RACE_BYTES), v),
+              baseRace: other(versionBaseRaces(version), v),
               specialUnit: special.length ? special[v % special.length] : 'none',
               name: 'Gate probe ' + version + ' ' + variant + ' ' + index,
             },

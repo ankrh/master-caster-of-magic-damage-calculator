@@ -117,8 +117,8 @@ const DOS_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
 // The ammunition a custom card's shot-using row carries (CLAUDE.md, *Rulings*).
 const DOS_CUSTOM_AMMO = 4;
 
-// Race names the card offers, as `unit_types.race` bytes (`unitcalc.c`:176-190 for the realms;
-// the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit data.txt`).
+// Race names a custom DOS card can state, as `unit_types.race` bytes (`unitcalc.c`:176-190 for the
+// realms; the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit data.txt`).
 const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Draconian: 3, Dwarven: 4, Gnoll: 5, Halfling: 6, 'High Elf': 7, 'High Men': 8,
   Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,

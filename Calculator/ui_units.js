@@ -247,13 +247,22 @@ function readIdentityControls(prefix) {
   };
 }
 
-function ensureBaseRaceOption(prefix, value) {
+// The `Base race / realm` select's options under the version (`versionBaseRaces`, `data.js`). The
+// selected race is kept where the version offers it; otherwise, as on a version switch from a
+// version that has it, the select holds `DEFAULT_BASE_RACE`.
+function populateBaseRaceOptions(prefix, version) {
   const select = identityControl(prefix, 'BaseRace');
-  if (!select || !value || Array.from(select.options).some(opt => opt.value === value)) return;
-  const option = document.createElement('option');
-  option.value = value;
-  option.textContent = value;
-  select.appendChild(option);
+  if (!select) return;
+  const races = versionBaseRaces(version);
+  const current = select.value;
+  select.innerHTML = '';
+  for (const race of races) {
+    const option = document.createElement('option');
+    option.value = race;
+    option.textContent = race;
+    select.appendChild(option);
+  }
+  select.value = races.includes(current) ? current : DEFAULT_BASE_RACE;
 }
 
 function setIdentityControls(prefix, values = {}) {
@@ -276,7 +285,12 @@ function setIdentityControls(prefix, values = {}) {
         + `value. A unit with no race of its own states '${DEFAULT_BASE_RACE}'.`);
     }
     const wanted = values.baseRace == null ? DEFAULT_BASE_RACE : values.baseRace;
-    ensureBaseRaceOption(prefix, wanted);
+    const offered = Array.from(race.options).map(option => option.value);
+    if (!offered.includes(wanted)) {
+      throw new TypeError(
+        `Base identity for side ${prefix} states base race ${JSON.stringify(wanted)}, which `
+        + `#${prefix}BaseRace does not offer (offered: ${offered.join(', ')}).`);
+    }
     race.value = wanted;
   }
   const special = identityControl(prefix, 'SpecialUnit');
