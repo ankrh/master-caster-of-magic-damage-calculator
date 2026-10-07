@@ -4,9 +4,9 @@
 // Part of the engine module; included by native/engine.c, not compiled alone.
 // The frontier's steps call it where they book an outcome (frontier_expand), finish a bank
 // (frontier_finish), build a strike's components and draw its Fear and heals (the riders and
-// Cause Fear records, below), and, in the terminal passes, where each side's final record and
-// histories are known (native/terminal.c). Every distribution is a sum of row probabilities times
-// outcome probabilities; nothing is sampled and nothing is pruned.
+// Cause Fear records, below), and, in the exchange's steps and the terminal pass, where each side's
+// final record and histories are known (native/terminal.c). Every distribution is a sum of row
+// probabilities times outcome probabilities; nothing is sampled and nothing is pruned.
 
 // A distribution over the integers from `low`: `count` bins in `bins`.
 typedef struct { BUFFER(double) bins; int64_t low; int32_t count; } CardDist;

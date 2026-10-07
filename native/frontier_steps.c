@@ -615,17 +615,18 @@ static double fear_weight(const FrontierFear *fear,int figures,int rolled,int k)
   return weight;
 }
 
-// A step: one pass over the current frontier's rows (frontier_run, native/frontier_run.c). A
-// terminal pass reads the rows into the run's sink: the two capped means (`mean`), or on a card run
-// the card sink's distributions (native/card_sink.c).
+// A step: one pass over the current frontier's rows (frontier_run, native/frontier_run.c). A step
+// that builds the next bank keeps rows in it; the others read the rows into the run's sink: the two
+// capped means (`mean`), or on a card run the card sink's distributions (native/card_sink.c). The
+// exchange's steps record into the sink as well (native/terminal.c).
 typedef enum {
   STEP_ATTACK,          // `phase` of `source` on `target`, with its Haste repeat
   STEP_AREA,            // the Area spell `area` on `target`, pending or `immediate`
   STEP_FIRST_STRIKE,    // A's First Strike `phase` on B, drawing `fear` once
   STEP_GAZE,            // the gaze `phase` of `source` on `target`
+  STEP_COUNTER,         // B's counterattack `phase` on A, keeping its rows where `keeps`
   STEP_DIRECT,          // the terminal pass of the rows' damage (`cap`)
-  STEP_EXCHANGE,        // the terminal exchange of the `strike`s, without Life Steal
-  STEP_HEALING_EXCHANGE, // the terminal exchange with Life Steal on either side
+  STEP_MELEE,           // A's melee `phase` on B with its Haste repeat, the exchange's last
 } StepKind;
 typedef struct {
   StepKind kind;
@@ -633,16 +634,18 @@ typedef struct {
   const FrontierPhase *phase;
   const FrontierArea *area;
   const FrontierFear *fear;
-  const FrontierPhase *strike[2];  // each side's melee in the exchange
-  int32_t cap[2],mode;             // the terminal passes; `mode` is the exchanges' (terminal.c),
-                                   // and on the card the First Strike block's (first_strike_row)
+  int32_t cap[2],mode;             // the exchange's and the terminal pass; `mode` is the melee's
+                                   // (terminal.c), and on the card the First Strike block's
+                                   // (first_strike_row)
+  int32_t keeps;                   // the counter keeps its rows (counter_row)
+  int32_t deferred;                // on the card, the counter defers A's bookings (terminal.c)
   double *mean;                    // the means sink's output
 } FrontierStep;
 
 // The non-healing touch riders, Immolation and Life Steal of the attack share one native
 // category joint before the signed-word pending stores; each Life Steal path writes its healed
 // source record. As the thrown and ranged phases use it, with its Haste repeat; melee's figure
-// reread and terminal counter healing are the exchanges'.
+// reread and the counter's healing are the exchange's (native/terminal.c).
 static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,int src,int dst){
   const FrontierPhase *p=s->phase;
   int64_t applied[REC_WORDS];

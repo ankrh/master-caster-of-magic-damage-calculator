@@ -117,7 +117,7 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   p.attack=(FrontierAttack){
     .strength=doom?0:strength,
     .defense=delivers?(c->defense_special>0?c->defense_special:0):0,
-    .hp=hits,.invulnerability=invulnerability,.haste=gaze?0:haste,
+    .invulnerability=invulnerability,.haste=gaze?0:haste,
     .kind=delivers?c->conventional_kind:0,
     .automatic=gaze?t->side[target].black_sleep:delivers&&c->automatic_damage>=0,
     .hit=delivers?hit_words(c->to_hit):0,
@@ -222,8 +222,8 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
     plan->haste[0]&&!plan->first_strike,plan->haste[1]};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
     int source=ATTACK_SLOTS[slot].source;
-    // A call not made is the phase of no strikes; its descriptor still names the target's hits.
-    if(!t->made[slot]){plan->phase[slot].attack.hp=t->side[1-source].record[REC_HITS];continue;}
+    // A call not made is the phase of no strikes.
+    if(!t->made[slot])continue;
     // A delivering call's Invulnerability and Blur are the ones its BU_ProcessAttack read.
     const AttackCall *c=&t->call[slot];
     // BU_ProcessAttack subtracts 2 for the target's Invulnerability after a defense roll
@@ -310,13 +310,14 @@ static SolveStatus plan_phase_run(int kind,const FrontierStep *s,int fear,int op
   return status?status:frontier_run(s);
 }
 
-// The plan's phase sequence, run once over the frontier into its sink: the matrix's terminal means
-// into `mean`, or on a `card_run` the card sink's distributions. The plan's numeric fields are the
+// The plan's phase sequence, run once over the frontier into its sink: the matrix's means into
+// `mean`, or on a `card_run` the card sink's distributions. The plan's numeric fields are the
 // only combat input here; the frontier steps retain the exact state and correlation semantics. A
 // refused click's plan, and a Black-Sleeping attacker's, has only the terminal pass of its
 // records.
 static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,double mean[2]){
   if(plan->invalid)return SOLVE_INVALID_DESCRIPTOR;
+  mean[0]=mean[1]=0;
   SolveStatus status=frontier_start(plan->seed,deadline,card_run);
   if(status)return status;
   if(frontier_deadline_hit())return SOLVE_DEADLINE;
@@ -360,15 +361,19 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   }
   int exchange_fear=plan->fear_active
     &&(plan->counterattacks||(!plan->first_strike&&plan->fear>0));
-  // A click without the counterattack call (a Black-Sleeping defender, BU_AttackTarget) has the
-  // zero phase in its slot: no strength, riders, Immolation or Life Steal.
-  FrontierPhase strike[2]={plan->phase[SLOT_A_MELEE],plan->phase[SLOT_B_MELEE]};
-  int healing=strike[0].heal.active||strike[1].heal.active;
-  status=plan_phase_run(CARD_PHASE_EXCHANGE,&(FrontierStep){
-    .kind=healing?STEP_HEALING_EXCHANGE:STEP_EXCHANGE,
-    .fear=&fear,.strike={&strike[0],&strike[1]},.cap={cap[0],cap[1]},
-    .mode=plan->first_strike?(plan->haste[0]?2:1):0,.mean=mean},CARD_PHASE_FEAR_EXCHANGE,
-    exchange_fear);
+  // The exchange: the counterattack, then A's melee and its Haste repeat (native/terminal.c). A
+  // click without the counterattack call (a Black-Sleeping defender, BU_AttackTarget) has the zero
+  // phase in its slot: no strength, riders, Immolation or Life Steal. The counter keeps its rows
+  // where A's melee reads what it changes: B's record, which its Life Steal heals; and on the card
+  // A's bookings, deferred off A's record where A's melee heals A.
+  const FrontierPhase *counter=&plan->phase[SLOT_B_MELEE],*melee=&plan->phase[SLOT_A_MELEE];
+  int deferred=card_run&&melee->heal.active,keeps=counter->heal.active||deferred;
+  status=plan_phase_run(CARD_PHASE_EXCHANGE,&(FrontierStep){.kind=STEP_COUNTER,.source=1,
+    .target=0,.phase=counter,.fear=&fear,.cap={cap[0],cap[1]},.keeps=keeps,.deferred=deferred,
+    .mean=mean},CARD_PHASE_FEAR_EXCHANGE,exchange_fear);
+  if(!status)status=frontier_run(&(FrontierStep){.kind=STEP_MELEE,.source=0,.target=1,
+    .phase=melee,.fear=&fear,.cap={cap[0],cap[1]},
+    .mode=plan->first_strike?(plan->haste[0]?2:1):0,.deferred=deferred,.mean=mean});
   // The exchange ends the click: its destroyed probabilities are the click's.
   if(!status&&frontier.card)for(int side=0;side<2;side++)
     card.destroyed[CARD_DESTROYED_PHASE+2*(card.phase_count-1)+side]=card.destroyed[side];

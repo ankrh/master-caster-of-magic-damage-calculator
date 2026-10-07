@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
 | 11.31 | **F685** | One control table per version. Category: other. |
-| 11.33 | **F687** | The final exchange runs as frontier steps, with sinks that only choose what a row keeps and what they record. Category: other. |
 | 11.34 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.35 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.36 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
@@ -180,17 +179,6 @@ key, label, tooltip, kind (innate bit, request with spell, beneficial, draw and 
 global, retort, received bonus), with gating as membership and the request order as table
 order. Keys stay stable: saved state and the matrix use them. Size it into steps first if it
 does not fit one prompt; both digests stay identical.
-
-### F687 — The final exchange as frontier steps
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Today `native/terminal.c` resolves the counterattack,
-A's melee and A's Haste repeat with Life Steal in one terminal pass whose loops differ per sink.
-Run them as ordinary frontier steps in BU_AttackTarget's order, with the same transition code
-for both sinks; a sink only chooses what a row keeps (the means may fold a side's capped damage
-into its mean once nothing later changes it) and what it records. The last strike stays a fused
-expectation against the rows. Prototype first: the exact Haste melee matrix may be at most 20%
-slower than before the row (user, 2026-10-07). The card digest stays identical; matrix means
-within the tolerance compare.
 
 ### F688 — Unit preparation in the native module
 
