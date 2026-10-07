@@ -917,7 +917,6 @@ async function swapMatrixSides() {
     const tmp = attackerFilter.value;
     attackerFilter.value = defenderFilter.value;
     defenderFilter.value = tmp;
-    saveMatrixFilters();
   }
   swapAttackerDefender();
   const tmpRows = matrixPropertyState.a;
@@ -1006,42 +1005,46 @@ function initMatrixHeaderScrollRouting() {
   wrap.addEventListener('touchcancel', () => { lastTouch = null; });
 }
 
-const MATRIX_FILTER_STORAGE_KEY = 'matrixNameFilters_v1';
+// The matrix's name filters, by the side whose roster they filter. Their values are page state
+// (`collectState`, `ui_state.js`), saved by the page state's save and written by its writer
+// (`writeCalculatorState`).
+const MATRIX_NAME_FILTER_IDS = { attacker: 'matrixAttackerNameFilter', defender: 'matrixDefenderNameFilter' };
 
-function loadPersistedMatrixFilters() {
-  try {
-    const raw = localStorage.getItem(MATRIX_FILTER_STORAGE_KEY);
-    if (!raw) return { attacker: '', defender: '' };
-    const parsed = JSON.parse(raw);
-    return {
-      attacker: typeof parsed.attacker === 'string' ? parsed.attacker : '',
-      defender: typeof parsed.defender === 'string' ? parsed.defender : '',
-    };
-  } catch (err) {
-    return { attacker: '', defender: '' };
+// The name filters as the page state saves them: an empty filter is left out, as it restores, and
+// the page state leaves the whole object out when both are.
+function collectMatrixNameFilters() {
+  const filters = {};
+  for (const [side, id] of Object.entries(MATRIX_NAME_FILTER_IDS)) {
+    const value = document.getElementById(id).value;
+    if (value) filters[side] = value;
+  }
+  return filters;
+}
+
+// The stated name filters a textarea cannot hold: a filter is a string, and a textarea's value
+// has its line breaks normalised to LF, so a string with a CR is not one it offers. A side the
+// state leaves out is empty; a key that names no side is ignored.
+function matrixNameFilterOffences(filters) {
+  if (filters === undefined) return [];
+  if (!isPlainStateObject(filters)) return [`matrixNameFilters=${describeStatedValue(filters)} (not an object)`];
+  const offences = [];
+  for (const [side, id] of Object.entries(MATRIX_NAME_FILTER_IDS)) {
+    if (!Object.prototype.hasOwnProperty.call(filters, side)) continue;
+    const value = filters[side];
+    if (typeof value !== 'string' || value.includes('\r')) {
+      offences.push(`#${id}=${describeStatedValue(value)} (a string without CR)`);
+    }
+  }
+  return offences;
+}
+
+function writeMatrixNameFilters(filters = {}) {
+  for (const [side, id] of Object.entries(MATRIX_NAME_FILTER_IDS)) {
+    document.getElementById(id).value = filters[side] === undefined ? '' : filters[side];
   }
 }
 
-function saveMatrixFilters() {
-  const attackerEl = document.getElementById('matrixAttackerNameFilter');
-  const defenderEl = document.getElementById('matrixDefenderNameFilter');
-  try {
-    localStorage.setItem(MATRIX_FILTER_STORAGE_KEY, JSON.stringify({
-      attacker: attackerEl ? attackerEl.value : '',
-      defender: defenderEl ? defenderEl.value : '',
-    }));
-  } catch (err) { /* ignore */ }
-}
-
 function resetMeleeMatrixControls() {
-  const persisted = loadPersistedMatrixFilters();
-  const initial = { matrixAttackerNameFilter: persisted.attacker, matrixDefenderNameFilter: persisted.defender };
-  ['matrixAttackerNameFilter', 'matrixDefenderNameFilter'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.value = initial[id];
-    el.defaultValue = initial[id];
-  });
   ['matrixSortDefenders', 'matrixSortAttackers'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -1141,7 +1144,7 @@ function initMatrixModal() {
   });
   [attackerFilter, defenderFilter].forEach(el => {
     if (!el) return;
-    el.addEventListener('input', () => { saveMatrixFilters(); updateMatrixDrawerBadges(); scheduleFilterRender(); });
+    el.addEventListener('input', () => { scheduleSaveState(); updateMatrixDrawerBadges(); scheduleFilterRender(); });
   });
   initMatrixSidePanel();
   initMatrixHeaderScrollRouting();

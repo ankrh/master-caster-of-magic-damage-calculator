@@ -54,10 +54,11 @@ function resetCalculatorState(version) {
 }
 
 // The one writer of a whole calculator state, shared by Reset and a restore: the version and the
-// roster lists it scopes, the globals frame, then each card's selection and card state through the
-// card's own writer (`writeCardStateToControls`, `ui_card.js`). Once the version's roster lists
-// exist, every value is checked against the control that will hold it before any card or globals
-// control is written (`assertCalculatorStateWritable`).
+// roster lists it scopes, the globals frame, the matrix's name filters (`writeMatrixNameFilters`,
+// `ui_matrix.js`), then each card's selection and card state through the card's own writer
+// (`writeCardStateToControls`, `ui_card.js`). Once the version's roster lists exist, every value
+// is checked against the control that will hold it before any control is written
+// (`assertCalculatorStateWritable`).
 function writeCalculatorState(state, source) {
   if (!isPlainStateObject(state)) {
     throw new TypeError(`${source} is not a calculator state object.`);
@@ -76,6 +77,7 @@ function writeCalculatorState(state, source) {
   populateUnitDropdown('bUnit', units);
   assertCalculatorStateWritable(state, version, source);
   writeGlobalsToControls(state.globals);
+  writeMatrixNameFilters(state.matrixNameFilters);
   for (const prefix of ['a', 'b']) {
     document.getElementById(prefix + 'Unit').value = state.selections[prefix];
     writeCardStateToControls(prefix, { ...state[prefix], prefix }, `${source}, side ${prefix}`);
@@ -276,16 +278,18 @@ function applyPreset(name, { origin = 'authored' } = {}) {
 // --- Saved state and share links ---
 //
 // The saved state is the calculator state in the shape Reset builds (`buildDefaultCalculatorState`):
-// the version, each card's roster selection and card state, the globals frame's controls and the
-// matrix property rows. The card states are read by the card's own reader (`collectCardState`,
-// `ui_card.js`) and restored by the writer Reset uses (`writeCalculatorState`), so the saved state
-// carries what the controls hold and nothing is replayed.
+// the version, each card's roster selection and card state, the globals frame's controls, the
+// matrix property rows and the matrix's non-empty name filters. The card states are read by the
+// card's own reader (`collectCardState`, `ui_card.js`) and restored by the writer Reset uses
+// (`writeCalculatorState`), so the saved state carries what the controls hold and nothing is
+// replayed.
 //
 // A key this build does not have is ignored: a field of the payload, of a card state or of the
 // globals, and an ability key no def names. An ability key a saved card state lacks restores as
 // that control's off value (`abilityControlValueRoundTrip`, `card_state.js`), so the saved card
-// leaves those rows out. Any other value its control does not offer halts, and `tryApplyState`
-// discards the state.
+// leaves those rows out; likewise a name filter the state lacks restores as empty
+// (`collectMatrixNameFilters`, `ui_matrix.js`). Any other value its control does not offer halts,
+// and `tryApplyState` discards the state.
 const PAGE_STATE_VERSION = 3;
 
 function isPlainStateObject(value) {
@@ -308,6 +312,7 @@ function savedCardState(prefix) {
 
 function collectState() {
   ensureMatrixPropertyStateSeeded();
+  const matrixNameFilters = collectMatrixNameFilters();
   return {
     v: PAGE_STATE_VERSION,
     version: document.getElementById('gameVersion').value,
@@ -318,6 +323,7 @@ function collectState() {
     // once, above, and `perSide` by the card states' ability rows.
     globals: globalsControlValues(collectGlobals()),
     matrix: collectMatrixPropertyState(),
+    ...(Object.keys(matrixNameFilters).length ? { matrixNameFilters } : {}),
   };
 }
 
@@ -360,6 +366,7 @@ function assertCalculatorStateWritable(state, version, source) {
       offeredBy(field, value);
     }
   }
+  offenders.push(...matrixNameFilterOffences(state.matrixNameFilters));
   for (const prefix of ['a', 'b']) {
     const card = state[prefix];
     const selection = isPlainStateObject(state.selections) ? state.selections[prefix] : undefined;

@@ -217,6 +217,7 @@ test('page state survives a reload via localStorage', async ({ browser }) => {
   await setValue(page, 'aRtbType', 'missile');
   await setValue(page, 'aRtb', '5');
   await setValue(page, 'rangedCheck', true);
+  await setValue(page, 'matrixAttackerNameFilter', 'Life\nBears');
 
   const state = await page.evaluate(() => collectState());
 
@@ -246,6 +247,7 @@ test('page state survives a reload via localStorage', async ({ browser }) => {
   await expect(page.locator('#bDef')).toHaveValue('6');
   await expect(page.locator('#aAbil_firstStrike')).toBeChecked();
   await expect(page.locator('#rangedCheck')).toBeChecked();
+  await expect(page.locator('#matrixAttackerNameFilter')).toHaveValue('Life\nBears');
 
   expectNoConsoleErrors(errors);
   await context.close();
@@ -266,6 +268,7 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   await setValue(page, 'aAtk', '13');
   await setValue(page, 'bRes', '9');
   await setValue(page, 'aAbil_firstStrike', true);
+  await setValue(page, 'matrixDefenderNameFilter', 'Bears');
 
   const dirty = await page.evaluate(() => collectState());
   expect(dirty).not.toEqual(freshBlob); // sanity: we actually changed something
@@ -276,6 +279,7 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   const afterReset = await page.evaluate(() => collectState());
   expect(afterReset).toEqual(freshBlob);
   await expect(page.locator('#gameVersion')).toHaveValue('mom_1.31');
+  await expect(page.locator('#matrixDefenderNameFilter')).toHaveValue('');
 
   expectNoConsoleErrors(freshErrors);
   expectNoConsoleErrors(errors);
@@ -325,6 +329,8 @@ for (const [label, version, edits, path, value, reported] of [
     ['abilities.firstStrike', 'yes']],
   ['matrix row value', 'mom_1.31', {}, ['matrix', 'global'],
     [{ key: 'nodeAura', enabled: true, value: 'life' }], ['global nodeAura="life"']],
+  ['matrix name filter', 'mom_1.31', {}, ['matrixNameFilters'], { attacker: 'Life\r\nBears' },
+    ['#matrixAttackerNameFilter', 'Life\\r\\nBears']],
 ]) {
   test(`a saved ${label} this build does not offer halts the restore`, async ({ browser }) => {
     test.skip(!versionEnabled(version), 'Version remains paused');
@@ -354,11 +360,12 @@ test('a saved state ignores keys this build does not have', async ({ browser }) 
   const page = await context.newPage();
   const errors = await openPersistent(page);
   const seed = await reloadWithSavedBlob(page, 'mom_1.31',
-    { aUnit: 'custom', aAtk: '9', aAbil_firstStrike: true }, [
+    { aUnit: 'custom', aAtk: '9', aAbil_firstStrike: true, matrixDefenderNameFilter: 'Bears' }, [
     [['retiredTopLevel'], 1],
     [['a', 'retiredField'], 'x'],
     [['a', 'abilities', 'retiredAbility'], true],
     [['globals', 'retiredGlobal'], true],
+    [['matrixNameFilters', 'retiredSide'], 'x'],
     [['a', 'abilities', 'firstStrike'], DELETE],
   ]);
   const restored = await page.evaluate(() => collectState());
@@ -366,9 +373,11 @@ test('a saved state ignores keys this build does not have', async ({ browser }) 
   delete seed.a.retiredField;
   delete seed.a.abilities.retiredAbility;
   delete seed.globals.retiredGlobal;
+  delete seed.matrixNameFilters.retiredSide;
   expect(restored).toEqual(seed);
   await expect(page.locator('#aAtk')).toHaveValue('9');
   await expect(page.locator('#aAbil_firstStrike')).not.toBeChecked();
+  await expect(page.locator('#matrixDefenderNameFilter')).toHaveValue('Bears');
   expectNoConsoleErrors(errors);
   await context.close();
 });
@@ -533,6 +542,7 @@ test('share link restores the full calculator state', async ({ page, context }) 
   await setValue(page, 'aRtbType', 'missile');
   await setValue(page, 'aRtb', '4');
   await setValue(page, 'rangedCheck', true);
+  await setValue(page, 'matrixDefenderNameFilter', 'Bears');
 
   const state = await page.evaluate(() => collectState());
   const shareUrl = await page.evaluate(
@@ -553,6 +563,7 @@ test('share link restores the full calculator state', async ({ page, context }) 
   await expect(page2.locator('#bDef')).toHaveValue('7');
   await expect(page2.locator('#aAbil_firstStrike')).toBeChecked();
   await expect(page2.locator('#rangedCheck')).toBeChecked();
+  await expect(page2.locator('#matrixDefenderNameFilter')).toHaveValue('Bears');
 
   expectNoConsoleErrors(errors);
   expectNoConsoleErrors(errors2);

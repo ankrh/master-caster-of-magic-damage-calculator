@@ -681,14 +681,7 @@ initMatrixPropCombobox('global');
 document.getElementById('gameVersion').addEventListener('change', onVersionChange);
 document.getElementById('swapBtn').addEventListener('click', swapAttackerDefender);
 document.getElementById('resetBtn').addEventListener('click', () => {
-  try {
-    localStorage.removeItem(PAGE_STATE_KEY);
-    localStorage.removeItem(MATRIX_FILTER_STORAGE_KEY);
-  } catch (err) { /* ignore */ }
-  const attackerFilter = document.getElementById('matrixAttackerNameFilter');
-  const defenderFilter = document.getElementById('matrixDefenderNameFilter');
-  if (attackerFilter) attackerFilter.value = '';
-  if (defenderFilter) defenderFilter.value = '';
+  try { localStorage.removeItem(PAGE_STATE_KEY); } catch (err) { /* ignore */ }
   resetCalculatorState();
   renderAllMatrixPropLists();
   if (matrixCache) void renderMatrixSnapshot();
