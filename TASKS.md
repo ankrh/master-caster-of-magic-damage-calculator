@@ -17,8 +17,8 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.397 | **F708** | `frontier_begin` clears only the hash slots the previous step used. Category: other. |
-| 11.40 | **F630** | The MoM 1.31 attack-instrument sweep over the fixture corpus; the latency target is met. Waits for the user's go-ahead. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
+| 11.42 | **F709** | The MoM 1.31 attack-instrument sweep over the fixture corpus. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -158,6 +158,14 @@ records and recorder, `dos_unitcalc.js`, `dos_combat.js`, `dos_overland.js`, `do
 the native module, so one language holds the whole port and the routine replay seam goes. A
 review (2026-10-07) sized it at 12–15 prompts; size and order it before starting.
 
+### F709 — Attack-instrument sweep
+
+Approved 2026-10-07 by the user in conversation, to run after F688. *Category: other.* Validate the
+fixture corpus against the game with `node tools/mom131_attack_compare.js --all` (AGENT_WORKFLOW.md,
+*Game evidence for a MoM 1.31 fixture*). On 2026-10-07 the shared cache held no entry for the
+current inputs and the sweep was estimated at about 55 minutes. A disagreement is investigated, not
+re-expected.
+
 ### F708 — Clear only the used hash slots
 
 Approved 2026-10-07 by the user in conversation. *Category: other.* `frontier_begin`
@@ -166,20 +174,6 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* `frontier_be
 native solve CPU (44–60% on ranged) and under 1% of matrix elapsed time. Clear only what the
 previous step used, or make stale slots read as empty; worth doing even for a small gain (user,
 2026-10-07). Both digests stay identical.
-
-### F630 — Final correctness and performance acceptance
-
-*Category: other.* Validate the complete supported MoM 1.31 workload against
-the fixture corpus and the MoM 1.31 attack instrument (user, 2026-10-06), using existing suites and fixtures under
-TESTS.md. Run repeated full matrices against the target above, retaining input/source
-identities and reporting variation, startup and exact/sample coverage. If the target is
-missed, identify and address the measured remaining bottleneck; do not declare completion
-from a microbenchmark, cached result, omitted cells or reduced accuracy. Remove obsolete
-experimental implementations and task-scoped scaffolding when their comparisons close.
-Measured 2026-10-07 after F706 (i5-9400F, Chrome 154, 5 workers): every acceptance workload
-paints in under 1.6 s, fresh page included; correctness suites pass. The deep freeze costs under
-1% of elapsed time. The attack-instrument
-sweep (~55 min uncached) waits for the user's go-ahead (user, 2026-10-07: not now).
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
