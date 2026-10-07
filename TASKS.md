@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.18 | **F675** | Cheaper record writes in the port's recorder. Category: other. |
-| 11.19 | **F676** | One fingerprint over every generated native declaration; the cell result, admission and routine area are generated too. Category: other. |
 | 11.20 | **F677** | Named record words in the native module, and the sampler on the same record layout. Category: other. |
 | 11.21 | **F678** | One attack description: the sampler reads the plan's phases directly. Needs F677. Category: other. |
 | 11.22 | **F679** | One native routine books pending damage and tests the division by zero. Needs F677. Category: other. |
@@ -178,16 +177,6 @@ entry, and `dosStatChains` filtering the whole log once per stat (`Calculator/po
 `Calculator/dos_run.js`). Check sites only while tracing (`tools/port_site_audit.js` checks
 them over the traced corpus), precompile each field's store, share immutable call frames in
 the log, and build the chains in one pass. Both digests stay identical.
-
-### F676 — One fingerprint over the generated declarations
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Only `NativeUnit` and `NativeContext` are
-fingerprinted (`DOS_NATIVE_INPUT_LAYOUT`); an enum reordered without a rebuild passes the size
-checks. The cell result (`NativeCellResult`, `ClickAdmission`, `CombatClick`), the routine area
-and `TraceEntry` are hand-kept twins of `DOS_NATIVE_CELL_RESULT` and the area's size formula
-(`Calculator/dos_native.js`). Generate them from the JavaScript declarations, read them with the
-generic struct reader, and fingerprint every table `tools/build_native.js` emits. Both digests
-stay identical.
 
 ### F677 — Named record words; one record layout
 

@@ -20,10 +20,9 @@ static int64_t word(int64_t value){
 // (TRACE_SLOT, SLOT_*). A store or value names its statement's site (PORT_SITE_*). The kinds,
 // quantities, routines, sites and slots are declared in Calculator/dos_native.js
 // (DOS_NATIVE_TRACE_*, DOS_NATIVE_ATTACK_SLOTS), which decodes the trace (dosNativeReplay,
-// dosNativeClickChains). A routine run without a trace (a null `trace`, as the matrix runs them)
-// lists nothing, at one test per statement. Past TRACE_CAP entries only the count grows.
-typedef struct { int32_t kind,code,value,site; } TraceEntry;
-typedef struct { int32_t count; TraceEntry entry[TRACE_CAP]; } Trace;
+// dosNativeClickChains). The entry and the trace, TraceEntry and Trace, are declared there too
+// (DOS_NATIVE_ROUTINE_STRUCTS). A routine run without a trace (a null `trace`, as the matrix runs
+// them) lists nothing, at one test per statement. Past TRACE_CAP entries only the count grows.
 static void trace_entry(Trace *trace,int kind,int code,int64_t value,int site){
   if(!trace)return;
   if(trace->count<TRACE_CAP)trace->entry[trace->count]=(TraceEntry){kind,code,(int32_t)value,site};
@@ -135,9 +134,6 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
 
 // --- The combat grid ---
 
-// A combat grid square.
-typedef struct { int32_t cgx,cgy; } Square;
-
 // Range_To_Battle_Unit (combat.c:2776; 131:0x9B53F..0x9B585) between two units' squares.
 static int Range_To_Battle_Unit(Square first,Square second){
   int dx=first.cgx-second.cgx,dy=first.cgy-second.cgy;
@@ -213,17 +209,12 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
 // calls, and reads back the record the routine left and its trace, which it replays on its own
 // engine record. A record routine returns its SolveStatus, with SOLVE_CAPACITY where its trace
 // outgrew the area and SOLVE_INVALID_DESCRIPTOR where its record outgrew 32 bits. A card click
-// (native_card_resolve, native/plan.c) leaves its trace in the same area.
-static struct {
-  int32_t record[REC_WORDS];
-  int32_t operand[ROUTINE_OPERAND_WORDS];
-  Trace trace;
-} routine_area;
+// (native_card_resolve, native/plan.c) leaves its trace in the same area (RoutineArea, declared by
+// DOS_NATIVE_ROUTINE_STRUCTS).
+static RoutineArea routine_area;
 
 __attribute__((export_name("native_routine_area")))
 int32_t native_routine_area(void){return (int32_t)(uintptr_t)&routine_area;}
-__attribute__((export_name("native_routine_area_size")))
-int32_t native_routine_area_size(void){return (int32_t)sizeof routine_area;}
 
 static void routine_record_load(int64_t *record){
   routine_area.trace.count=0;

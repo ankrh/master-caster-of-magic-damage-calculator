@@ -1,9 +1,10 @@
 // The MoM 1.31 native engine module's interface and its loader. tools/build_native.js generates the
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
 // its statuses, the engine constants and flag words its C reads, the admission's codes, the
-// shared routines' record words and area, the trace's vocabulary, the card result and the click's
-// call structs. The rest of the file packs the input, reads the cell result, decodes the card
-// result and its click, loads the module, calls the shared routines and decodes the trace.
+// shared routines' record words and area, the trace's vocabulary, the cell result, the card result
+// and the click's call structs, all collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
+// The rest of the file packs the input, reads the cell result, decodes the card result and its
+// click, loads the module, calls the shared routines and decodes the trace.
 'use strict';
 
 // --- The native statuses ---
@@ -82,7 +83,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
 
 // --- The admission's codes ---
 //
-// The words `native_plan_pair` leaves in the cell result (`CombatClick`, native/click_admission.c)
+// The words `native_plan_pair` leaves in the cell result (CombatClick, DOS_NATIVE_CELL_STRUCTS)
 // that name a status, a site or a test; tools/build_native.js declares each table to C as an enum
 // in its order, and dosNativeAdmissionResult decodes the words by it.
 // - DOS_NATIVE_CLICK_STATUS: the click's status, CLICK_<name>, and the refusal kind it reports.
@@ -134,18 +135,16 @@ const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
 // (native/shared_routines.c), and their ports call it (dosRoutineCall). A record routine reads
 // and writes the battle record words DOS_NATIVE_RECORD_WORDS lists, in the order the module's
 // records carry them: word i is field i here, at its index into an array field. The routine area
-// holds those words, an operand of DOS_NATIVE_ROUTINE_AREA.operandWords words, and the module's
-// trace (below) of up to traceCap entries. tools/build_native.js declares the words to C as
-// REC_<FIELD>, and the area's sizes as macros.
+// (DOS_NATIVE_ROUTINE_AREA, below) holds those words, an operand and the module's trace (below).
+// tools/build_native.js declares the words to C as REC_<FIELD>.
 const DOS_NATIVE_RECORD_WORDS = Object.freeze([['damage', 0], ['damage', 1], ['damage', 2],
   ['front_figure_damage'], ['Cur_Figures'], ['Extra_Hits'], ['hits']].map(Object.freeze));
-const DOS_NATIVE_ROUTINE_AREA = Object.freeze({ operandWords: 3, traceCap: 1024 });
 
 // --- The trace ---
 //
 // A traced run of the module's routines lists, in its order, entries of four words: the kind,
-// a code, a value and a site code (`TraceEntry`, native/shared_routines.c). tools/build_native.js
-// declares each table here to C as an enum in its order.
+// a code, a value and a site code (TraceEntry, DOS_NATIVE_ROUTINE_STRUCTS below).
+// tools/build_native.js declares each table here to C as an enum in its order.
 // - DOS_NATIVE_TRACE_KINDS, TRACE_<kind>: a record store (code: its record word), a value of a
 //   routine's local (code: its quantity), a traced routine's call and return (code: the
 //   routine), and the slot of BU_AttackTarget's next attack call (code: the slot).
@@ -204,7 +203,8 @@ const DOS_NATIVE_TYPES = Object.freeze({
   int32: Object.freeze({ bytes: 4, min: -0x80000000, max: 0x7fffffff, set: 'setInt32',
     c: 'int32_t' }),
   uint32: Object.freeze({ bytes: 4, min: 0, max: 0xffffffff, set: 'setUint32', c: 'uint32_t' }),
-  // Output only: the card result's probabilities (DOS_NATIVE_CARD_RESULT).
+  // Output only: the cell result's means and the card result's probabilities
+  // (DOS_NATIVE_CELL_RESULT, DOS_NATIVE_CARD_RESULT).
   float64: Object.freeze({ bytes: 8, min: -Infinity, max: Infinity, set: 'setFloat64',
     c: 'double' }),
 });
@@ -321,27 +321,6 @@ const DOS_NATIVE_CONTEXT = dosNativeLayout({ name: 'NativeContext', members: [
     read: context => ['a', 'b'].map(side => dosNativePath(context, `sides.${side}.cityPosition`)) }),
 ] });
 
-// The text the two layouts and their token lists are fingerprinted from.
-function dosNativeLayoutText(member) {
-  const at = `@${member.offset || 0}`;
-  if (member.members) {
-    return `${member.name}{${member.members.map(dosNativeLayoutText).join(',')}}${at}/${member.size}`;
-  }
-  return `${member.name}:${member.type}${member.count ? `[${member.count}]` : ''}${at}`
-    + (member.tokens ? `=${member.tokens.join('|')}` : '');
-}
-
-// The FNV-1a hash of both layouts. The generated header states it and the module exports it
-// (native_input_layout), so a module built from another declaration halts at transport.
-const DOS_NATIVE_INPUT_LAYOUT = (() => {
-  const text = [DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT].map(dosNativeLayoutText).join(';');
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
-  }
-  return hash;
-})();
-
 // The value at a dotted path of `source`.
 function dosNativePath(source, path) {
   return path.split('.').reduce((value, key) =>
@@ -454,10 +433,6 @@ function dosNativeInputImage(context, aUnits, bUnits) {
 // no struct. An image whose offsets do not place its units one after another from
 // DOS_NATIVE_INPUT_UNITS_START, a's then b's, filling its bytes, halts.
 function dosNativeInputLoad(wasm, image) {
-  if ((wasm.native_input_layout() >>> 0) !== DOS_NATIVE_INPUT_LAYOUT) {
-    throw new Error('Native matrix input: the module was built from another declaration of its '
-      + 'input (tools/build_native.js).');
-  }
   const { bytes, offsets } = image;
   if (!dosNativeIsBytes(bytes, 'ArrayBuffer') || !offsets || !Array.isArray(offsets.a)
       || !Array.isArray(offsets.b)) {
@@ -529,39 +504,104 @@ function dosNativeRefusalView(admission, context) {
   throw new Error(`Native refusal lacks formatter for ${refusal.kind}`);
 }
 
-// The native cell result (`NativeCellResult`, native/plan.c): the 17 admission words, each
-// side's remaining HP at the click, a sampled cell's RNG seed, then the two means as doubles,
-// terminal or sampled. The reader checks the module's size of it before reading.
-const DOS_NATIVE_CELL_RESULT = Object.freeze({ admissionWords: 17, capOffset: 68, seedOffset: 76,
-  meanOffset: 80, bytes: 96 });
+// --- The routine area and the cell result ---
+//
+// tools/build_native.js declares each struct of DOS_NATIVE_ROUTINE_STRUCTS and
+// DOS_NATIVE_CELL_STRUCTS to C as a typedef, in this order, and the routine area's operand and
+// trace sizes as ROUTINE_OPERAND_WORDS and TRACE_CAP; JavaScript reads and writes them through
+// their declared members (dosNativeMemberAt, dosNativeReadMember, dosNativeWriteMember).
+// - DOS_NATIVE_ROUTINE_STRUCTS: TraceEntry (one trace entry, above); Trace (the entry count and up
+//   to TRACE_CAP entries; past the cap only the count grows); RoutineArea (the shared routines'
+//   area, native/shared_routines.c: the record words DOS_NATIVE_RECORD_WORDS, the operand and the
+//   trace).
+// - DOS_NATIVE_CELL_STRUCTS: Square (a combat grid square); CombatClick (one click on the
+//   defender's square, its status, site and query flags coded by the admission's tables above);
+//   ClickAdmission (the matchup's admission: the click on the squares the units stand on, and the
+//   number of candidate square pairs); NativeCellResult (what `native_plan_pair`,
+//   `native_plan_solve` and `native_plan_sample` publish, native/plan.c: the admission, each side's
+//   remaining HP at the click, a sampled cell's RNG seed and the two means, terminal or sampled).
+const DOS_NATIVE_ROUTINE_STRUCTS = (() => {
+  const word = (name, path, count = null) => dosNativeField(name, 'int32', { path, count });
+  const entry = dosNativeLayout({ name: 'TraceEntry', members: [
+    word('kind', 'the entry kind, TRACE_*'),
+    word('code', 'its record word, quantity, routine or slot'),
+    word('value', 'the value stored or taken'),
+    word('site', 'its statement\'s site, PORT_SITE_*'),
+  ] });
+  const trace = dosNativeLayout({ name: 'Trace', members: [
+    word('count', 'the entries listed'),
+    dosNativeStructMember('entry', entry, 'the entries', 1024),
+  ] });
+  const area = dosNativeLayout({ name: 'RoutineArea', members: [
+    word('record', 'the record words DOS_NATIVE_RECORD_WORDS', DOS_NATIVE_RECORD_WORDS.length),
+    word('operand', 'the routine\'s operand', 3),
+    dosNativeStructMember('trace', trace, 'the trace of the last traced call'),
+  ] });
+  return Object.freeze([entry, trace, area]);
+})();
+const DOS_NATIVE_ROUTINE_AREA = DOS_NATIVE_ROUTINE_STRUCTS[2];
+const DOS_NATIVE_CELL_STRUCTS = (() => {
+  const word = (name, path, count = null) => dosNativeField(name, 'int32', { path, count });
+  const square = dosNativeLayout({ name: 'Square', members: [
+    word('cgx', 'the column'), word('cgy', 'the row'),
+  ] });
+  const click = dosNativeLayout({ name: 'CombatClick', members: [
+    word('status', 'the click\'s status, CLICK_*'),
+    word('site', 'the site that decided it, SITE_*'),
+    word('ranged', 'Battle_Unit_Attack\'s ranged flag to BU_AttackTarget'),
+    word('ranged_check', 'Check_Attack_Ranged for the pair'),
+    word('clicked_cell', 'the clicked grid cell'),
+    word('image_effect', 'each unit\'s Image_Effect', 2),
+    word('distance', 'Range_To_Battle_Unit'),
+    dosNativeStructMember('target', square, 'Battle_Unit_Attack\'s cgx, cgy'),
+    word('intact_wall', 'Combat_Grid_Cell_Has_City_Wall on the defender\'s square'),
+    word('query_flags', 'BU_AttackTarget\'s tests, QUERY_*'),
+  ] });
+  const admission = dosNativeLayout({ name: 'ClickAdmission', members: [
+    dosNativeStructMember('click', click, 'the click on the units\' squares'),
+    dosNativeStructMember('square', square, 'each unit\'s square', 2),
+    word('candidate_count', 'the candidate square pairs'),
+  ] });
+  const cell = dosNativeLayout({ name: 'NativeCellResult', members: [
+    dosNativeStructMember('admission', admission, 'the pair\'s admission'),
+    word('cap', 'each side\'s remaining HP at the click', 2),
+    dosNativeField('sample_seed', 'uint32', { path: 'a sampled cell\'s RNG seed' }),
+    dosNativeField('mean', 'float64', { path: 'the two means', count: 2 }),
+  ] });
+  return Object.freeze([square, click, admission, cell]);
+})();
+const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 
 // Reads `native_plan_pair`'s admission and caps, and the means of `native_plan_solve` or
-// `native_plan_sample` with the latter's seed. Views are made per read, since the module's memory
-// can grow between reads.
+// `native_plan_sample` with the latter's seed, each member as it is read. Views are made per
+// read, since the module's memory can grow between reads.
 function dosNativeCellResultReader(wasm) {
-  const layout = DOS_NATIVE_CELL_RESULT;
-  if (wasm.native_cell_result_size() !== layout.bytes) {
-    throw new Error('Native cell result size differs from JavaScript layout');
-  }
   const pointer = wasm.native_cell_result_ptr();
-  const words = () => new Int32Array(wasm.memory.buffer, pointer, layout.admissionWords);
+  const reader = path => {
+    const { offset, member } = dosNativeMemberAt(DOS_NATIVE_CELL_RESULT, path);
+    return () => dosNativeReadMember(new DataView(wasm.memory.buffer), pointer + offset, member);
+  };
+  const admission = reader('admission');
+  const leaves = value => typeof value === 'number' ? [value]
+    : (Array.isArray(value) ? value : Object.values(value)).flatMap(leaves);
   return {
-    // The admission words, as `dosNativeAdmissionResult` decodes them.
-    admissionWords: () => Array.from(words()),
-    admission: () => dosNativeAdmissionResult(words()),
-    // Battle_Unit_Attack's ranged flag: admission word 2.
-    ranged: () => words()[2],
-    caps: () => Array.from(new Int32Array(wasm.memory.buffer, pointer + layout.capOffset, 2)),
-    sampleSeed: () => new Uint32Array(wasm.memory.buffer, pointer + layout.seedOffset, 1)[0],
-    means: () => Array.from(new Float64Array(wasm.memory.buffer, pointer + layout.meanOffset, 2)),
+    // The admission's words in its layout's order.
+    admissionWords: () => leaves(admission()),
+    admission: () => dosNativeAdmissionResult(admission()),
+    ranged: reader('admission.click.ranged'),
+    caps: reader('cap'),
+    sampleSeed: reader('sample_seed'),
+    means: reader('mean'),
   };
 }
 
-// The native plan leaves its admission words in the cell result. Read them for matrix
+// The native plan leaves its admission (ClickAdmission) in the cell result. Read it for matrix
 // explanations without rerunning either the native or JS query.
-function dosNativeAdmissionResult(result) {
-  const [status, code, ranged, rangedCheck, clickedCell, imageA, imageB, distance,
-    targetX, targetY, intactWall, queryFlags, ax, ay, bx, by, candidateCount] = result;
+function dosNativeAdmissionResult(admission) {
+  const { click: { status, site: code, ranged, ranged_check: rangedCheck,
+    clicked_cell: clickedCell, image_effect: imageEffects, distance, target,
+    intact_wall: intactWall, query_flags: queryFlags }, square,
+  candidate_count: candidateCount } = admission;
   const rangedGate = !!(queryFlags & DOS_NATIVE_QUERY.RANGED_GATE);
   const SITE = DOS_NATIVE_SITE;
   if (!(code >= 0 && code < DOS_NATIVE_SITES.length) || code === SITE.RANGED_GATE) {
@@ -581,9 +621,10 @@ function dosNativeAdmissionResult(result) {
               : code === SITE['9EA99'] ? 'FUN_9E979' : 'Combat_Ended',
   };
   return { supported: true, refusal,
-    squares: candidateCount ? { a: [ax, ay], b: [bx, by] } : null,
+    squares: candidateCount ? { a: [square[0].cgx, square[0].cgy],
+      b: [square[1].cgx, square[1].cgy] } : null,
     click: { site, ranged: !!ranged, rangedCheck, clickedCell,
-      imageEffects: [imageA, imageB], distance, target: [targetX, targetY],
+      imageEffects, distance, target: [target.cgx, target.cgy],
       intactWall: !!intactWall, wallOfFire: !!(queryFlags & DOS_NATIVE_QUERY.WALL_OF_FIRE),
       candidateCount } };
 }
@@ -787,36 +828,78 @@ const DOS_NATIVE_CLICK_STRUCTS = (() => {
 })();
 const DOS_NATIVE_ATTACK_TARGET = DOS_NATIVE_CLICK_STRUCTS[DOS_NATIVE_CLICK_STRUCTS.length - 1];
 
-// The struct `struct` at `base` of `view`: each member as a value, an array where it has a count,
-// and a struct member as an object.
+// --- The declarations and their fingerprint ---
+//
+// Every table tools/build_native.js declares to C, under the name it reads it by; the generator
+// reads no other, and halts on one here it does not emit. DOS_NATIVE_FINGERPRINT is the FNV-1a
+// hash of their text, each struct member of a struct type naming its typedef. The generated header
+// states it, the module exports it (native_fingerprint), and the loader halts on a module whose
+// fingerprint differs (dosEngineChecked), so a module built from any other declaration does not
+// load.
+const DOS_NATIVE_DECLARATIONS = Object.freeze({
+  types: DOS_NATIVE_TYPES, input: Object.freeze([DOS_NATIVE_UNIT, DOS_NATIVE_CONTEXT]),
+  statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES,
+  clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY,
+  recordWords: DOS_NATIVE_RECORD_WORDS, kinds: DOS_NATIVE_TRACE_KINDS,
+  quantities: DOS_NATIVE_QUANTITIES, routines: DOS_NATIVE_TRACE_ROUTINES,
+  slots: DOS_NATIVE_ATTACK_SLOTS, routineStructs: DOS_NATIVE_ROUTINE_STRUCTS,
+  attackExits: DOS_NATIVE_ATTACK_EXITS, spellExits: DOS_NATIVE_SPELL_EXITS,
+  clickStructs: DOS_NATIVE_CLICK_STRUCTS, cellStructs: DOS_NATIVE_CELL_STRUCTS,
+  cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES,
+  cardRiders: DOS_NATIVE_CARD_RIDERS, cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS,
+  cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS, summonTypes: DOS_NATIVE_SUMMON_TYPES,
+  cardIndex: DOS_NATIVE_CARD_INDEX, card: DOS_NATIVE_CARD_RESULT,
+});
+const DOS_NATIVE_FINGERPRINT = (() => {
+  const text = JSON.stringify(DOS_NATIVE_DECLARATIONS,
+    (key, value) => key === 'struct' ? value.name : value);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return hash;
+})();
+
+// The member at the dotted path `path` of `struct`, and its offset from the struct's start. A path
+// through a member with a count, or to none, halts.
+function dosNativeMemberAt(struct, path) {
+  let holder = struct;
+  let offset = 0;
+  let member = null;
+  for (const name of path.split('.')) {
+    if (member && member.count) throw new Error(`Native layout: ${path} passes through an array.`);
+    member = holder && holder.members && holder.members.find(candidate => candidate.name === name);
+    if (!member) throw new Error(`Native layout: ${struct.name} has no member ${path}.`);
+    offset += member.offset;
+    holder = member.struct || member;
+  }
+  return { offset, member };
+}
+
+// The member `member` at `at` of `view`: a value, an array where it has a count, and a struct
+// member as an object (dosNativeReadStruct).
+function dosNativeReadMember(view, at, member) {
+  const read = i => {
+    if (member.struct) return dosNativeReadStruct(view, at + i * member.struct.size, member.struct);
+    const type = DOS_NATIVE_TYPES[member.type];
+    return view['get' + type.set.slice(3)](at + i * type.bytes, true);
+  };
+  return member.count ? Array.from({ length: member.count }, (_, i) => read(i)) : read(0);
+}
+
+// The struct `struct` at `base` of `view`, each member read by dosNativeReadMember.
 function dosNativeReadStruct(view, base, struct) {
   const result = {};
   for (const member of struct.members) {
-    const read = i => {
-      if (member.struct) {
-        return dosNativeReadStruct(view, base + member.offset + i * member.struct.size,
-          member.struct);
-      }
-      const type = DOS_NATIVE_TYPES[member.type];
-      return view['get' + type.set.slice(3)](base + member.offset + i * type.bytes, true);
-    };
-    result[member.name] = member.count ? Array.from({ length: member.count }, (_, i) => read(i))
-      : read(0);
+    result[member.name] = dosNativeReadMember(view, base + member.offset, member);
   }
   return result;
 }
 
 // The card result the last `native_card_resolve` of `wasm` left: each member as an array, or a
 // number where it has no count, and each distribution as the array `addDistProbability` builds,
-// or null where it has no bins; and its click's AttackTarget, `target`. The reader checks the
-// module's sizes of both first.
+// or null where it has no bins; and its click's AttackTarget, `target`.
 function dosNativeCardRead(wasm) {
-  if (wasm.native_card_result_size() !== DOS_NATIVE_CARD_RESULT.size) {
-    throw new Error('Native card result size differs from its JavaScript layout');
-  }
-  if (wasm.native_card_target_size() !== DOS_NATIVE_ATTACK_TARGET.size) {
-    throw new Error('Native card click size differs from its JavaScript layout');
-  }
   const view = new DataView(wasm.memory.buffer);
   const result = dosNativeReadStruct(view, wasm.native_card_result_ptr(), DOS_NATIVE_CARD_RESULT);
   result.target = dosNativeReadStruct(view, wasm.native_card_target_ptr(),
@@ -1327,8 +1410,19 @@ function dosEngineModuleNow() {
 function dosEngineImports() {
   return { env: { frontier_clock_now: () => performance.now() } };
 }
+// The exports `exports` of an instance, which halt where the module was built from declarations
+// other than this realm's (DOS_NATIVE_FINGERPRINT).
+function dosEngineChecked(exports) {
+  const built = exports.native_fingerprint() >>> 0;
+  if (built !== DOS_NATIVE_FINGERPRINT) {
+    throw new Error(`The engine module was built from other declarations (fingerprint `
+      + `${built.toString(16)}, the declarations' ${DOS_NATIVE_FINGERPRINT.toString(16)}): `
+      + 'rebuild it with tools/build_native.js.');
+  }
+  return exports;
+}
 function dosEngineInstance(module) {
-  return new WebAssembly.Instance(module, dosEngineImports()).exports;
+  return dosEngineChecked(new WebAssembly.Instance(module, dosEngineImports()).exports);
 }
 
 // This realm's instance, whose exports the shared routines' ports call (dosEngineRoutines). The
@@ -1341,7 +1435,10 @@ function dosEngineLoad() {
   if (!dosEngineLoading) {
     dosEngineLoading = dosEngineModule()
       .then(module => WebAssembly.instantiate(module, dosEngineImports()))
-      .then(instance => { if (!dosEngineRealm) dosEngineRealm = instance.exports; });
+      .then(instance => {
+        const exports = dosEngineChecked(instance.exports);
+        if (!dosEngineRealm) dosEngineRealm = exports;
+      });
   }
   return dosEngineLoading;
 }
@@ -1360,19 +1457,26 @@ function dosEngineRoutines() {
 
 // --- The shared routines' calls ---
 
-// The routine area of `wasm`, as int32 words; the view is remade when the module's memory grows.
+// The routine area's members the calls write and read (DOS_NATIVE_ROUTINE_AREA).
+const DOS_ROUTINE_AREA_MEMBERS = Object.freeze(Object.fromEntries([['record', 'record'],
+  ['operand', 'operand'], ['count', 'trace.count'], ['entry', 'trace.entry']]
+  .map(([key, path]) => [key, dosNativeMemberAt(DOS_NATIVE_ROUTINE_AREA, path)])));
+
+// The routine area of `wasm`: a view of the module's memory and the area's address in it. The
+// view is remade when the module's memory grows.
 let dosRoutineAreaView = null;
 function dosRoutineArea(wasm) {
   if (dosRoutineAreaView && dosRoutineAreaView.wasm === wasm
-      && dosRoutineAreaView.words.buffer === wasm.memory.buffer) return dosRoutineAreaView.words;
-  const { operandWords, traceCap } = DOS_NATIVE_ROUTINE_AREA;
-  const size = 4 * (DOS_NATIVE_RECORD_WORDS.length + operandWords + 1 + 4 * traceCap);
-  if (wasm.native_routine_area_size() !== size) {
-    throw new Error('The native routine area differs from its JavaScript layout');
-  }
-  dosRoutineAreaView = { wasm, words: new Int32Array(wasm.memory.buffer,
-    wasm.native_routine_area(), size / 4) };
-  return dosRoutineAreaView.words;
+      && dosRoutineAreaView.view.buffer === wasm.memory.buffer) return dosRoutineAreaView;
+  dosRoutineAreaView = { wasm, view: new DataView(wasm.memory.buffer),
+    base: wasm.native_routine_area() };
+  return dosRoutineAreaView;
+}
+
+// Writes `value` as element `i` of the scalar member `member` at `at` of `view`.
+function dosNativeWriteMember(view, at, member, i, value) {
+  const type = DOS_NATIVE_TYPES[member.type];
+  view[type.set](at + i * type.bytes, value, true);
 }
 
 // A word the module takes: a signed 32-bit integer, or with `bits` any 32-bit pattern (an
@@ -1387,18 +1491,16 @@ function dosRoutineWord(value, what, bits = false) {
 // The trace the last traced call of `wasm` left in its routine area. A trace that outgrew the
 // area halts.
 function dosNativeTrace(wasm) {
-  const area = dosRoutineArea(wasm);
-  const at = DOS_NATIVE_RECORD_WORDS.length + DOS_NATIVE_ROUTINE_AREA.operandWords;
-  const count = area[at];
-  if (count > DOS_NATIVE_ROUTINE_AREA.traceCap) {
-    throw new Error(`Native trace: ${count} entries outgrew the area's `
-      + `${DOS_NATIVE_ROUTINE_AREA.traceCap}.`);
+  const { view, base } = dosRoutineArea(wasm);
+  const { count: countAt, entry } = DOS_ROUTINE_AREA_MEMBERS;
+  const count = dosNativeReadMember(view, base + countAt.offset, countAt.member);
+  if (count > entry.member.count) {
+    throw new Error(`Native trace: ${count} entries outgrew the area's ${entry.member.count}.`);
   }
   const entries = [];
   for (let k = 0; k < count; k++) {
-    const entry = at + 1 + 4 * k;
-    entries.push({ kind: area[entry], code: area[entry + 1], value: area[entry + 2],
-      site: area[entry + 3] });
+    entries.push(dosNativeReadStruct(view, base + entry.offset + k * entry.member.struct.size,
+      entry.member.struct));
   }
   return entries;
 }
@@ -1408,31 +1510,32 @@ function dosNativeTrace(wasm) {
 // DOS_NATIVE_RECORD_WORDS' fields, or null) and its trace.
 function dosRoutineCall(name, args, record = null, operand = null) {
   const wasm = dosEngineRoutines();
+  const { record: recordAt, operand: operandAt } = DOS_ROUTINE_AREA_MEMBERS;
   let area = dosRoutineArea(wasm);
-  const recordWords = DOS_NATIVE_RECORD_WORDS.length;
   if (record) {
     DOS_NATIVE_RECORD_WORDS.forEach(([field, index], word) => {
-      area[word] = dosRoutineWord(index === undefined ? record[field] : record[field][index],
-        `the record's ${field}`);
+      dosNativeWriteMember(area.view, area.base + recordAt.offset, recordAt.member, word,
+        dosRoutineWord(index === undefined ? record[field] : record[field][index],
+          `the record's ${field}`));
     });
   }
   if (operand) {
-    if (operand.length > DOS_NATIVE_ROUTINE_AREA.operandWords) {
+    if (operand.length > operandAt.member.count) {
       throw new Error(`Native routine: ${name}'s operand is ${operand.length} words.`);
     }
-    for (let i = 0; i < operand.length; i++) {
-      area[recordWords + i] = dosRoutineWord(operand[i], `${name}'s operand word ${i}`);
-    }
+    operand.forEach((value, i) => dosNativeWriteMember(area.view, area.base + operandAt.offset,
+      operandAt.member, i, dosRoutineWord(value, `${name}'s operand word ${i}`)));
   }
   const result = wasm[name](...args.map((arg, i) =>
     dosRoutineWord(arg, `${name}'s argument ${i}`, true)));
   area = dosRoutineArea(wasm);
   let left = null;
   if (record) {
+    const words = dosNativeReadMember(area.view, area.base + recordAt.offset, recordAt.member);
     left = {};
     DOS_NATIVE_RECORD_WORDS.forEach(([field, index], word) => {
-      if (index === undefined) left[field] = area[word];
-      else (left[field] = left[field] || [])[index] = area[word];
+      if (index === undefined) left[field] = words[word];
+      else (left[field] = left[field] || [])[index] = words[word];
     });
   }
   return { result, record: left, entries: dosNativeTrace(wasm) };

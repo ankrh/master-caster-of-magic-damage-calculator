@@ -367,8 +367,6 @@ static SolveStatus card_terminal(const FrontierRow *row,int target,const int64_t
 static NativeCardResult native_card;
 __attribute__((export_name("native_card_result_ptr")))
 int32_t native_card_result_ptr(void){return (int32_t)(uintptr_t)&native_card;}
-__attribute__((export_name("native_card_result_size")))
-int32_t native_card_result_size(void){return (int32_t)sizeof native_card;}
 
 // Publishes the card result of a run that ended on `status`, for the click records `seed`, their
 // units' figure counts `max_figures` and summon tests `post_elimination`, and the click's flags

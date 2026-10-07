@@ -6,21 +6,12 @@
 // own descriptors, so a cell needs one admission/plan call and one solve call, and a cell whose
 // solve stops one sample call (native/plan_sample.c). A card click needs one resolve call.
 
-// The published cell result: the admission, each side's remaining HP at the click, a sampled
-// cell's RNG seed (native/plan_sample.c) and the two means, terminal or sampled. Its layout is
-// declared again by DOS_NATIVE_CELL_RESULT (Calculator/dos_native.js), which compares
-// native_cell_result_size on load.
-typedef struct {
-  ClickAdmission admission;
-  int32_t cap[2];
-  uint32_t sample_seed;
-  double mean[2];
-} NativeCellResult;
+// The published cell result (NativeCellResult, declared by DOS_NATIVE_CELL_STRUCTS in
+// Calculator/dos_native.js): the admission, each side's remaining HP at the click, a sampled
+// cell's RNG seed (native/plan_sample.c) and the two means, terminal or sampled.
 static NativeCellResult native_cell;
 __attribute__((export_name("native_cell_result_ptr")))
 int32_t native_cell_result_ptr(void){return (int32_t)(uintptr_t)&native_cell;}
-__attribute__((export_name("native_cell_result_size")))
-int32_t native_cell_result_size(void){return (int32_t)sizeof native_cell;}
 
 // Random(D10_SIDES)'s faces as numerators over its MOM131_RANDOM_WORDS equiprobable words
 // (Calculator/engine.js): face f has (MOM131_RANDOM_WORDS-f)/D10_SIDES+1.
@@ -425,8 +416,6 @@ static int Battle_Unit_Is_Summoned_Creature(const NativeUnit *unit){
 static AttackTarget native_card_target;
 __attribute__((export_name("native_card_target_ptr")))
 int32_t native_card_target_ptr(void){return (int32_t)(uintptr_t)&native_card_target;}
-__attribute__((export_name("native_card_target_size")))
-int32_t native_card_target_size(void){return (int32_t)sizeof native_card_target;}
 
 // The card click of the units packed at `a` and `b` under the context packed at `context`: the
 // pair's admission into the cell result (native_plan_pair), its BU_AttackTarget calls into

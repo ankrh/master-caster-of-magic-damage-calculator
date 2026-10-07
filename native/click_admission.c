@@ -3,33 +3,12 @@
 // its BU_AttackTarget call. The functions here carry the routines' names.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
-// The click's outcome: its status (CLICK_*), site (SITE_*) and query flags (QUERY_*), whose codes
-// native/dos_native.h declares from the tables the JavaScript reader decodes them by
-// (dosNativeAdmissionResult).
-// The clicked grid cell: a battle unit's index in the click, the wall mark
+// The click (CombatClick) and the matchup's admission (ClickAdmission) are declared in
+// Calculator/dos_native.js (DOS_NATIVE_CELL_STRUCTS), which decodes them
+// (dosNativeAdmissionResult): the click's status (CLICK_*), site (SITE_*) and query flags
+// (QUERY_*), and its clicked grid cell: a battle unit's index in the click, the wall mark
 // CMB_GRID_WALL_CELL, or the fill's background byte CMB_GRID_BACKGROUND.
 enum { CELL_ATTACKER=0, CELL_DEFENDER=1 };
-
-// One click on the defender's square. Its fields are int32 words in the order the JavaScript
-// reader decodes them (dosNativeAdmissionResult).
-typedef struct {
-  int32_t status,site;
-  int32_t ranged;              // Battle_Unit_Attack's ranged flag to BU_AttackTarget
-  int32_t ranged_check;        // Check_Attack_Ranged for the pair
-  int32_t clicked_cell;
-  int32_t image_effect[2];
-  int32_t distance;            // Range_To_Battle_Unit
-  Square target;               // Battle_Unit_Attack's cgx, cgy
-  int32_t intact_wall;         // Combat_Grid_Cell_Has_City_Wall on the defender's square
-  int32_t query_flags;
-} CombatClick;
-// The matchup's admission: the click on the squares the units stand on, and the number of
-// candidate square pairs.
-typedef struct {
-  CombatClick click;
-  Square square[2];
-  int32_t candidate_count;
-} ClickAdmission;
 
 static int max_int(int a,int b){return a>b?a:b;}
 static int min_int(int a,int b){return a<b?a:b;}

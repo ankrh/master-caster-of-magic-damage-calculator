@@ -156,7 +156,8 @@
 #define F509_IE_INVISIBLE_SEEN 4
 #define F509_IE_INVISIBLE_HIDDEN 5
 
-#define NATIVE_INPUT_LAYOUT 0x68A33D01u
+// The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
+#define NATIVE_FINGERPRINT 0xE91622CAu
 
 typedef struct {
   struct {
@@ -361,9 +362,6 @@ enum { QUERY_RANGED_GATE = 1, QUERY_WALL_OF_FIRE = 2 };
 
 // The shared routines' battle record words (DOS_NATIVE_RECORD_WORDS).
 enum { REC_DAMAGE = 0, REC_FRONT_FIGURE_DAMAGE = 3, REC_CUR_FIGURES = 4, REC_EXTRA_HITS = 5, REC_HITS = 6, REC_WORDS = 7 };
-// The shared routines' area (DOS_NATIVE_ROUTINE_AREA).
-#define ROUTINE_OPERAND_WORDS 3
-#define TRACE_CAP 1024
 
 // The trace's entry kinds (DOS_NATIVE_TRACE_KINDS).
 enum { TRACE_STORE = 0, TRACE_VALUE = 1, TRACE_ENTER = 2, TRACE_LEAVE = 3, TRACE_SLOT = 4 };
@@ -423,6 +421,40 @@ enum {
 };
 // BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).
 enum { SLOT_A_RANGED = 0, SLOT_A_SHARED = 1, SLOT_B_SHARED = 2, SLOT_A_MELEE = 3, SLOT_B_MELEE = 4, ATTACK_SLOT_COUNT = 5 };
+
+// The trace entry, the trace and the shared routines' area (DOS_NATIVE_ROUTINE_STRUCTS).
+#define ROUTINE_OPERAND_WORDS 3
+#define TRACE_CAP 1024
+
+typedef struct {
+  int32_t kind;                          // the entry kind, TRACE_*
+  int32_t code;                          // its record word, quantity, routine or slot
+  int32_t value;                         // the value stored or taken
+  int32_t site;                          // its statement's site, PORT_SITE_*
+} TraceEntry;
+_Static_assert(sizeof(TraceEntry)==16,"TraceEntry size");
+_Static_assert(__builtin_offsetof(TraceEntry,kind)==0,"TraceEntry.kind");
+_Static_assert(__builtin_offsetof(TraceEntry,code)==4,"TraceEntry.code");
+_Static_assert(__builtin_offsetof(TraceEntry,value)==8,"TraceEntry.value");
+_Static_assert(__builtin_offsetof(TraceEntry,site)==12,"TraceEntry.site");
+
+typedef struct {
+  int32_t count;                         // the entries listed
+  TraceEntry entry[1024];                // the entries
+} Trace;
+_Static_assert(sizeof(Trace)==16388,"Trace size");
+_Static_assert(__builtin_offsetof(Trace,count)==0,"Trace.count");
+_Static_assert(__builtin_offsetof(Trace,entry)==4,"Trace.entry");
+
+typedef struct {
+  int32_t record[7];                     // the record words DOS_NATIVE_RECORD_WORDS
+  int32_t operand[3];                    // the routine's operand
+  Trace trace;                           // the trace of the last traced call
+} RoutineArea;
+_Static_assert(sizeof(RoutineArea)==16428,"RoutineArea size");
+_Static_assert(__builtin_offsetof(RoutineArea,record)==0,"RoutineArea.record");
+_Static_assert(__builtin_offsetof(RoutineArea,operand)==28,"RoutineArea.operand");
+_Static_assert(__builtin_offsetof(RoutineArea,trace)==40,"RoutineArea.trace");
 
 // BU_ProcessAttack's and Apply_Battle_Unit_Damage_From_Spell's early returns (DOS_NATIVE_ATTACK_EXITS, DOS_NATIVE_SPELL_EXITS).
 enum { ATTACK_EXIT_NONE = 0, ATTACK_EXIT_FIGURES = 1, ATTACK_EXIT_FLYING_DEFENDER = 2, ATTACK_EXIT_STRENGTH = 3 };
@@ -560,6 +592,62 @@ _Static_assert(__builtin_offsetof(AttackTarget,made)==104,"AttackTarget.made");
 _Static_assert(__builtin_offsetof(AttackTarget,call)==124,"AttackTarget.call");
 _Static_assert(__builtin_offsetof(AttackTarget,wall_of_fire)==1444,"AttackTarget.wall_of_fire");
 _Static_assert(__builtin_offsetof(AttackTarget,fear)==1480,"AttackTarget.fear");
+
+// The square, the click, the admission and the cell result (DOS_NATIVE_CELL_STRUCTS).
+
+typedef struct {
+  int32_t cgx;                           // the column
+  int32_t cgy;                           // the row
+} Square;
+_Static_assert(sizeof(Square)==8,"Square size");
+_Static_assert(__builtin_offsetof(Square,cgx)==0,"Square.cgx");
+_Static_assert(__builtin_offsetof(Square,cgy)==4,"Square.cgy");
+
+typedef struct {
+  int32_t status;                        // the click's status, CLICK_*
+  int32_t site;                          // the site that decided it, SITE_*
+  int32_t ranged;                        // Battle_Unit_Attack's ranged flag to BU_AttackTarget
+  int32_t ranged_check;                  // Check_Attack_Ranged for the pair
+  int32_t clicked_cell;                  // the clicked grid cell
+  int32_t image_effect[2];               // each unit's Image_Effect
+  int32_t distance;                      // Range_To_Battle_Unit
+  Square target;                         // Battle_Unit_Attack's cgx, cgy
+  int32_t intact_wall;                   // Combat_Grid_Cell_Has_City_Wall on the defender's square
+  int32_t query_flags;                   // BU_AttackTarget's tests, QUERY_*
+} CombatClick;
+_Static_assert(sizeof(CombatClick)==48,"CombatClick size");
+_Static_assert(__builtin_offsetof(CombatClick,status)==0,"CombatClick.status");
+_Static_assert(__builtin_offsetof(CombatClick,site)==4,"CombatClick.site");
+_Static_assert(__builtin_offsetof(CombatClick,ranged)==8,"CombatClick.ranged");
+_Static_assert(__builtin_offsetof(CombatClick,ranged_check)==12,"CombatClick.ranged_check");
+_Static_assert(__builtin_offsetof(CombatClick,clicked_cell)==16,"CombatClick.clicked_cell");
+_Static_assert(__builtin_offsetof(CombatClick,image_effect)==20,"CombatClick.image_effect");
+_Static_assert(__builtin_offsetof(CombatClick,distance)==28,"CombatClick.distance");
+_Static_assert(__builtin_offsetof(CombatClick,target)==32,"CombatClick.target");
+_Static_assert(__builtin_offsetof(CombatClick,intact_wall)==40,"CombatClick.intact_wall");
+_Static_assert(__builtin_offsetof(CombatClick,query_flags)==44,"CombatClick.query_flags");
+
+typedef struct {
+  CombatClick click;                     // the click on the units' squares
+  Square square[2];                      // each unit's square
+  int32_t candidate_count;               // the candidate square pairs
+} ClickAdmission;
+_Static_assert(sizeof(ClickAdmission)==68,"ClickAdmission size");
+_Static_assert(__builtin_offsetof(ClickAdmission,click)==0,"ClickAdmission.click");
+_Static_assert(__builtin_offsetof(ClickAdmission,square)==48,"ClickAdmission.square");
+_Static_assert(__builtin_offsetof(ClickAdmission,candidate_count)==64,"ClickAdmission.candidate_count");
+
+typedef struct {
+  double mean[2];                        // the two means
+  ClickAdmission admission;              // the pair's admission
+  int32_t cap[2];                        // each side's remaining HP at the click
+  uint32_t sample_seed;                  // a sampled cell's RNG seed
+} NativeCellResult;
+_Static_assert(sizeof(NativeCellResult)==96,"NativeCellResult size");
+_Static_assert(__builtin_offsetof(NativeCellResult,mean)==0,"NativeCellResult.mean");
+_Static_assert(__builtin_offsetof(NativeCellResult,admission)==16,"NativeCellResult.admission");
+_Static_assert(__builtin_offsetof(NativeCellResult,cap)==84,"NativeCellResult.cap");
+_Static_assert(__builtin_offsetof(NativeCellResult,sample_seed)==92,"NativeCellResult.sample_seed");
 
 // The card result's metrics (DOS_NATIVE_CARD_METRICS), phases (DOS_NATIVE_CARD_PHASES)
 // and riders (DOS_NATIVE_CARD_RIDERS).
