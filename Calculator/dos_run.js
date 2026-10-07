@@ -485,6 +485,12 @@ function dosCopyPreparedValue(value) {
 // One actual unit, with a private unit-type table. No opponent record is constructed.
 // The native loader and preparation calls retain their order; participation and targeting
 // are deferred under the preparation/refusal contract.
+//
+// The prepared unit keeps what is read after preparation: its battle and persistent records,
+// its `unit_types` row, the participation snapshot (`entry`), the requests, the write log and
+// its chains, and the parts of the engine state the native packing reads
+// (DOS_NATIVE_ENGINE_PARTS). The rest of the engine state, the private `unit_types` table among
+// it, is left behind.
 function dosPrepareUnit(state, side, context, options = {}) {
   portTraceBegin(!!options.trace);
   try {
@@ -496,12 +502,16 @@ function dosPrepareUnit(state, side, context, options = {}) {
     const battle = g.BATTLE_UNIT[0];
     const unit = g._UNITS[battle.unit_idx];
     const row = g.unit_types[unit.type];
-    g.unit_types_bytes = Array.from(g.unit_types_bytes);
-    run.log = portTraceLog();
-    run.traced = !!options.trace;
-    return dosFreezePrepared({ supported: true, side, context, g, battle, unit,
-      row, entry: g.preparationEntry, requests: run.requests, log: run.log, traced: run.traced,
-      modifierTraces: dosStatChains(run, battle, row) });
+    const kept = {};
+    for (const part of DOS_NATIVE_ENGINE_PARTS) {
+      if (!(part in g)) throw new Error(`dosPrepareUnit: the engine state has no ${part}.`);
+      kept[part] = g[part];
+    }
+    const log = portTraceLog();
+    const traced = !!options.trace;
+    return dosFreezePrepared({ supported: true, side, context, g: kept, battle, unit,
+      row, entry: g.preparationEntry, requests: run.requests, log, traced,
+      modifierTraces: dosStatChains({ log, traced }, battle, row) });
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false, unsupported: [error.message] };
@@ -510,12 +520,14 @@ function dosPrepareUnit(state, side, context, options = {}) {
   }
 }
 
+// Freezes `value` and everything reachable from it. A typed array cannot be frozen, so one
+// reached halts.
 function dosFreezePrepared(value, seen = new Set()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return value;
   seen.add(value);
-  // Typed arrays cannot be frozen. Preparation converts its unit-type bytes to an ordinary
-  // array before freezing them, so matchup queries can share the read-only table.
-  if (ArrayBuffer.isView(value)) return value;
+  if (ArrayBuffer.isView(value)) {
+    throw new Error('dosFreezePrepared: a typed array is reachable, and it cannot be frozen.');
+  }
   for (const child of Object.values(value)) dosFreezePrepared(child, seen);
   return Object.freeze(value);
 }

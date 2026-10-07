@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.16 | **F673** | Preparation keeps and freezes only what is read after it. Category: other. |
 | 11.17 | **F674** | Delete the dead `g.unitPreparation` branches and the unread cost-grid writes. Category: other. |
 | 11.18 | **F675** | Cheaper record writes in the port's recorder. Category: other. |
 | 11.19 | **F676** | One fingerprint over every generated native declaration; the cell result, admission and routine area are generated too. Category: other. |
@@ -170,16 +169,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F673 — Preparation keeps what is read
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* A review measured (2026-10-07) untraced preparation at
-2.6 ms per unit, of which `dosFreezePrepared` (`Calculator/dos_run.js`) took about a third,
-mostly re-walking the already frozen `unit_types` rows of every unit's engine state, and
-`Array.from(g.unit_types_bytes)` another 0.18 ms. Keep and freeze only what is read after
-preparation (the battle and persistent records, the row, the entry snapshot, requests, the
-fields the native packing reads, and the log). Adjust the frozen-output assertion in
-`tools/unit_checks/card_state_projection.js` to what is kept. Both digests stay identical.
 
 ### F674 — Dead preparation branches and cost grids
 

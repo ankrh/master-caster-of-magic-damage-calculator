@@ -299,6 +299,15 @@ const DOS_NATIVE_UNIT = dosNativeLayout({ name: 'NativeUnit', members: [
     read: prepared => dosHeroCharmed(prepared.g, prepared.g._UNITS[prepared.battle.unit_idx]) }),
 ] });
 
+// The parts of a prepared unit's engine state `g` that DOS_NATIVE_UNIT reads: those its paths
+// name, and the `_UNITS` and `_HEROES2` records its hero test reads (dosHeroCharmed,
+// dosHeroRecord). A prepared unit keeps these parts of `g` alone (dosPrepareUnit, dos_run.js).
+const DOS_NATIVE_ENGINE_PARTS = Object.freeze([...new Set([
+  ...(function paths(struct) {
+    return struct.members.flatMap(member => member.members ? paths(member) : [member.path]);
+  })(DOS_NATIVE_UNIT).flatMap(path => path.startsWith('g.') ? [path.split('.')[1]] : []),
+  '_UNITS', '_HEROES2'])]);
+
 const DOS_NATIVE_CONTEXT = dosNativeLayout({ name: 'NativeContext', members: [
   dosNativeField('ranged_check', 'uint8', { path: 'globals.rangedCheck', encode: 'flag' }),
   dosNativeField('ranged_dist', 'int32', { path: 'globals.rangedDist', encode: 'decimal' }),

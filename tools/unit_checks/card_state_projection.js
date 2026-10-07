@@ -194,12 +194,14 @@ function runMatrixRosterParityChecks() {
       { key: 'enchantment_resistanceToAll', enabled: true, value: '3' }],
     global: [], _seeded: true,
   }) + ';', context);
-  const customPrepared = read('portPrepareCards')(customInput('a'), customInput('b'),
+  const customContext = read('dosCreatePreparationContext')(customInput('a'), customInput('b'),
     handBuiltGlobals('mom_1.31'));
-  assert(customPrepared.a.supported && customPrepared.b.supported,
+  const customTranslated = Object.fromEntries(['a', 'b'].map(side =>
+    [side, read('dosTranslatePreparation')(customInput(side), side, customContext)]));
+  assert(customTranslated.a.supported && customTranslated.b.supported,
     'configured custom matrix received bonuses translate');
-  assertEqual(JSON.stringify([...customPrepared.a.g.receivedBattlefieldBonuses,
-    ...customPrepared.b.g.receivedBattlefieldBonuses]), JSON.stringify([
+  assertEqual(JSON.stringify([...customTranslated.a.g.receivedBattlefieldBonuses,
+    ...customTranslated.b.g.receivedBattlefieldBonuses]), JSON.stringify([
     { side: 'a', owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
     { side: 'b', owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
   ]), 'custom matrix received values retain each card original side');
@@ -719,8 +721,18 @@ function runStandalonePreparationChecks(ctx) {
       assert(prepared.supported, 'a standalone native preparation is supported');
       assertEqual(prepared.g.DGROUP._combat_total_unit_count, 1,
         'standalone preparation constructs exactly one actual battle unit');
-      assert(Object.isFrozen(prepared.battle) && Object.isFrozen(prepared.g.unit_types_bytes),
-        'prepared native records and private type bytes are immutable');
+      const reachable = new Set();
+      (function walk(value) {
+        if (!value || typeof value !== 'object' || reachable.has(value)) return;
+        reachable.add(value);
+        Object.values(value).forEach(walk);
+      })(prepared);
+      assert([...reachable].every(value => Object.isFrozen(value)),
+        'everything a prepared unit keeps is immutable');
+      assert(!('unit_types' in prepared.g) && !('unit_types_bytes' in prepared.g)
+        && Object.keys(prepared.g).every(part => read('DOS_NATIVE_ENGINE_PARTS').includes(part)),
+      'a prepared unit keeps only the engine state the native packing reads, and not its '
+        + 'private type table');
       const other = make('Galley', side === 'a' ? 'b' : 'a');
       // Each of the opposing card's combat enchantments and wizard conditions differs from the
       // card the preparation above was made beside.
@@ -849,8 +861,9 @@ function runCardStateProjectionChecks(ctx) {
   const swapped = portPrepareCards(fantastic('a'), { ...skeletons.a }, handBuiltGlobals('mom_1.31'));
   assertEqual(`${swapped.a.unit.type}/${swapped.b.unit.type}`, '165/165',
     'a custom row identity never changes with the opposing roster identity');
-  assertEqual(JSON.stringify(swapped.b.g.unit_types_bytes.slice(165 * 0x24, 166 * 0x24)),
-    JSON.stringify(read('MOM131_UNIT_TYPES')[165].bytes), "the roster preparation keeps its own type bytes");
+  assertEqual(JSON.stringify(swapped.b.row),
+    JSON.stringify(read('dosDecodeUnitTypeRow')(read('MOM131_UNIT_TYPES')[165].bytes)),
+    'the roster preparation keeps its own type row');
   for (const [field, expected] of [['Melee', 5], ['Defense', 3], ['Resist', 7], ['Hits', 9],
     ['Figures', 4], ['Ranged', 2], ['ranged_type', 20], ['To_Hit', 3], ['race', 16],
     ['Abilities', 0x0001]]) {
