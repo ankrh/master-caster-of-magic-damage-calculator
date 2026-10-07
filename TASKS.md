@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 11.26 | **F683** | A CoM2/Warlord Magic projectile is an unsupported input instead of a silent `none`; the rest of the row is done. Category: other. |
 | 11.32 | **F685.3** | The globals frame's labels and control lists come from the tables. Category: other. |
-| 11.34 | **F698** | Drop the thrown title's always-true strength condition. Category: other. |
 | 11.37 | **F699** | DOS race 21 is labelled "Fantastic, no realm". Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
@@ -177,13 +176,6 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* Every versio
 table (`Calculator/control_tables.js`, F685.2). The globals frame's labels move from `index.html`
 into each version's table, and `GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from
 membership. Both digests stay identical.
-
-### F698 — The thrown title's strength condition
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* The thrown title
-(`dosNativeRowLabels`, `Calculator/dos_native.js`) tests `aShared.strength`, which F693's agent
-reports is always true there: `native/plan.c` makes the thrown phase only for positive strength.
-Drop it. The card digest stays identical.
 
 ### F699 — Race 21's label
 

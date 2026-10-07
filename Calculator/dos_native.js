@@ -991,8 +991,9 @@ function dosNativeCardRowLabels(kind, { click, slots }, riders) {
   const counterHasted = click.haste_b && click.counterattacks;
   const { aShared, bShared } = slots;
   switch (kind) {
+    // native/plan.c makes the thrown row only for a positive-strength call (plan_build).
     case 'thrown': {
-      const attack = thrownAttackName(aShared.type, click.haste_a && aShared.strength);
+      const attack = thrownAttackName(aShared.type, click.haste_a);
       return { label: phaseTitle(attack, riders), attackLabels: { def: attack } };
     }
     case 'gaze_a': {
