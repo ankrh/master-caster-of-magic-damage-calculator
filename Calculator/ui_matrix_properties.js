@@ -6,40 +6,39 @@ const MATRIX_WEAPON_OPTIONS = [['normal','Normal'],['magic','Magic'],['mithril',
 const MATRIX_ARMOR_OPTIONS  = [['normal','Normal'],['orihalcon','Orihalcon']];
 const MATRIX_CITY_POSITION_OPTIONS = [['outside','Outside the city'],['wall','Inside, wall square'],['inner','Inside, inner square']];
 
-// The version a global is offered in is not stated here: `globalEnchantmentAllowedForVersion`
-// (`ability_gating.js`), the card's rule, answers it for every key below, and the candidate list,
-// the reader and the rendering all ask it. `rangedOnly` is a matrix-mode rule, not a
+// The version a global is offered in, and its label there, are not stated here:
+// `globalEnchantmentAllowedForVersion` and `globalControlLabel` (`ability_gating.js`), the card's
+// rule and the globals frame's label, answer them for every key below, and the candidate list,
+// the reader and the rendering all ask them. `rangedOnly` is a matrix-mode rule, not a
 // version rule. `shownWhen` marks a row the user does not add: it is stored and shown exactly
 // while the predicate holds, starts at the off value, and is dropped when the predicate fails
 // (`syncMatrixDependentRows`), so a hidden one carries no stored value.
 const MATRIX_GLOBAL_DEFS = [
-  { key: 'trueLight',   label: 'True Light',    type: 'bool' },
-  { key: 'darkness',    label: 'Darkness',      type: 'bool' },
-  { key: 'wallOfFire',  label: 'Wall of Fire',  type: 'bool' },
-  { key: 'wallOfDarkness', label: 'Wall of Darkness', type: 'bool' },
-  { key: 'heavenlyLight', label: 'Heavenly Light', type: 'bool' },
-  { key: 'cloudOfShadow', label: 'Cloud of Shadow', type: 'bool' },
-  { key: 'cityWalls',   label: 'City walls', type: 'select',
+  { key: 'trueLight',   type: 'bool' },
+  { key: 'darkness',    type: 'bool' },
+  { key: 'wallOfFire',  type: 'bool' },
+  { key: 'wallOfDarkness', type: 'bool' },
+  { key: 'heavenlyLight', type: 'bool' },
+  { key: 'cloudOfShadow', type: 'bool' },
+  { key: 'cityWalls',   type: 'select',
     options: [['none','None'],['damaged','Damaged'],['intact','Intact']] },
-  { key: 'strategicDefender', label: 'Strategic defender', type: 'select',
+  { key: 'strategicDefender', type: 'select',
     options: [['b',"Card B's side"],['a',"Card A's side"]],
     shownWhen: () => matrixStrategicDefenderShown() },
-  { key: 'realmWard',   label: 'Realm Ward', type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
-  { key: 'spellWard',   label: 'Spell Ward', type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
-  { key: 'warpReality', label: 'Warp Reality',  type: 'bool' },
-  { key: 'chaosConjunction', label: 'Chaos Conjunction', type: 'bool' },
-  { key: 'hurricane',   label: 'Hurricane',     type: 'bool' },
-  { key: 'poxHost',     label: 'Pox host present', type: 'bool' },
-  { key: 'chaosSurge',  label: 'Chaos Surge enchantments', type: 'num', min: 0, max: 99 },
+  { key: 'realmWard',   type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
+  { key: 'spellWard',   type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
+  { key: 'warpReality', type: 'bool' },
+  { key: 'chaosConjunction', type: 'bool' },
+  { key: 'hurricane',   type: 'bool' },
+  { key: 'poxHost',     type: 'bool' },
+  { key: 'chaosSurge',  type: 'num', min: 0, max: 99 },
   // MoM 1.31: whether player 0 holds Chaos Surge, the globals-frame control of the same id.
-  { key: 'chaosSurgeHeld', label: 'Player 0 holds Chaos Surge', type: 'bool' },
+  { key: 'chaosSurgeHeld', type: 'bool' },
   // A count of holding wizards, the globals-frame control of the same id.
-  { key: 'blazingEyes', label: 'Blazing Eyes / Chaos Embrace holders', type: 'num', min: 0,
-    max: 14 },
-  { key: 'nodeAura',    label: 'Node aura',  type: 'select',
+  { key: 'blazingEyes', type: 'num', min: 0, max: 14 },
+  { key: 'nodeAura',    type: 'select',
     options: [['none','None'],['chaos','Chaos'],['nature','Nature'],['sorcery','Sorcery']] },
-  { key: 'rangedDist',  label: 'Ranged distance', type: 'num', min: 1, max: 99,
-    rangedOnly: true, requiredInRanged: true },
+  { key: 'rangedDist',  type: 'num', min: 1, max: 99, rangedOnly: true, requiredInRanged: true },
 ];
 
 let matrixPropertyState = { a: [], b: [], global: [], _seeded: false };
@@ -129,7 +128,9 @@ function saveMatrixPropertyState() {
 // enchantment whose uiKey matches.
 function matrixPropertyDef(box, key) {
   if (box === 'global') {
-    return MATRIX_GLOBAL_DEFS.find(d => d.key === key) || null;
+    const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
+    return def ? { ...def,
+      label: globalControlLabel(key, document.getElementById('gameVersion').value) } : null;
   }
   if (key === 'level')  return { key: 'level',  label: 'Unit level',  type: 'select',
     options: cardLevelOptions(document.getElementById('gameVersion').value) };
@@ -215,7 +216,7 @@ function matrixPropertyCandidates(box) {
       .filter(d => !d.shownWhen)
       .filter(d => !d.rangedOnly || isRanged)
       .filter(d => globalEnchantmentAllowedForVersion(d.key, version))
-      .map(d => ({ key: d.key, label: d.label }));
+      .map(d => ({ key: d.key, label: globalControlLabel(d.key, version) }));
   }
   const version = document.getElementById('gameVersion').value;
   const list = [

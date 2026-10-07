@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.33 | **F700** | Matrix global labels come from the control tables, with the frame's wording. Category: other. |
 | 11.38 | **F705** | Closed task ids leave fixture `desc` strings and test titles. Category: other. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -150,14 +149,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F700 — Matrix global labels from the control tables
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* `MATRIX_GLOBAL_DEFS` (`Calculator/ui_matrix_properties.js`) hard-codes the
-globals' labels, which each version's control table now holds (`globalControlLabel`,
-`Calculator/ability_gating.js`; F685.3). Read them from the tables, as the matrix's panel rows read
-`controlLabel`. Where the matrix's wording differs ("Ranged distance"), the frame's ("Ranged attack
-distance") wins (user, 2026-10-07). Both digests stay identical.
 
 ### F705 — Task ids in fixture descriptions and test titles
 
