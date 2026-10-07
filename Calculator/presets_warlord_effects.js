@@ -146,7 +146,7 @@ definePresets({
   },
 
   nauseaReachesHeroWarlord: {
-    desc: 'The branch is `IF FANTASTIC(U)` at UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {" and the -10% To Hit / To Defend pair is its ELSE arm, which the block hands to every unit it does not send to creature binding — a hero included, there being no hero test anywhere in the block. So a hero defender takes the penalty exactly as a normal one does: def=1 at 100%-10% = 90% block against atk=1 at 100% hit gives 0.1, the same as the sibling nauseaMinus10ToDefend. A gate that excluded heroes as well as Fantastic units would leave 0 (F175).',
+    desc: 'The branch is `IF FANTASTIC(U)` at UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {" and the -10% To Hit / To Defend pair is its ELSE arm, which the block hands to every unit it does not send to creature binding — a hero included, there being no hero test anywhere in the block. So a hero defender takes the penalty exactly as a normal one does: def=1 at 100%-10% = 90% block against atk=1 at 100% hit gives 0.1, the same as the sibling nauseaMinus10ToDefend. A gate that excluded heroes as well as Fantastic units would leave 0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:1, toBlkMod:70, hp:20, unitType:'hero', abilities: { nausea: true } },
@@ -665,7 +665,7 @@ definePresets({
     expected: { dmgToA: 10.000, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   revenantUndeadTakesTrueLightPenaltyWarlord: {
-    desc: 'A landed Revenant cast stores permanent EncUndead before recalculation, so True Light reduces melee 5 to 4. At 100% hit against Defense 0 that deals 4.0; Death Immunity suppresses Revenant Death Touch so the one-point difference isolates the True Light reader. Before F235 the gate ignored the Revenant cast mark and dealt 5.0.',
+    desc: 'A landed Revenant cast stores permanent EncUndead before recalculation, so True Light reduces melee 5 to 4. At 100% hit against Defense 0 that deals 4.0; Death Immunity suppresses Revenant Death Touch so the one-point difference isolates the True Light reader. A gate that ignored the Revenant cast mark would deal 5.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10, abilities: { revenant: true } },
     b: { race: 'Barbarian', def:0, toBlkMod:70, res:5, hp:20, abilities: { deathImmunity: true } },
@@ -888,21 +888,21 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   angelicGuardiansUsesBaseFantasticGateWarlord: {
-    desc: 'Angelic Guardians grants Exorcise only to a Life-race or non-base-Fantastic unit: `IF ( (GETSTAT(U,SRace,0)=RCLife) %OR (BASEFANTASTIC(U)=0) )` (UnitCalc.CAS!NOANGELICGUARDIAN!). A Combat Summoned unit is base-Fantastic — `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so it is set by template rank (F281) — and its realm is not Life, so the engine withholds the grant and atk 1 is fully blocked for 0. This is the only fixture reaching that refusal through the engine\'s own permanent write rather than a stated unit-type token: angelicGuardiansFantasticChaosNotBuffedWarlord pins the same 0 from `unitType: \'fantastic_chaos\'`, and angelicGuardiansGrantsExorciseRegularWarlord pins 5.000 for the regular unit that does gain it.',
+    desc: 'Angelic Guardians grants Exorcise only to a Life-race or non-base-Fantastic unit: `IF ( (GETSTAT(U,SRace,0)=RCLife) %OR (BASEFANTASTIC(U)=0) )` (UnitCalc.CAS!NOANGELICGUARDIAN!). A Combat Summoned unit is base-Fantastic — `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so it is set by template rank — and its realm is not Life, so the engine withholds the grant and atk 1 is fully blocked for 0. This is the only fixture reaching that refusal through the engine\'s own permanent write rather than a stated unit-type token: angelicGuardiansFantasticChaosNotBuffedWarlord pins the same 0 from `unitType: \'fantastic_chaos\'`, and angelicGuardiansGrantsExorciseRegularWarlord pins 5.000 for the regular unit that does gain it.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { angelicGuardians: true, combatSummoned: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   angelicGuardiansInquisitorsNativeWarlord: {
-    desc: 'Angelic Guardians over a Sancta Basilica Inquisitor (G07.a). Template 231 writes Sanctify and Exorcise -3 at creation (CreateUnit.CAS); Sanctify makes the calculated race Life in combat, so the Angelic Guardians block lowers the existing -3 by 2 + 1 to -6 (UnitCalc.CAS!NOANGELICGUARDIAN!). Four Inquisitors each test Fantastic Res 9: effective 3, fail 70%, so the target survives with 0.3^4 and the damage is 10*(1-0.0081) = 9.919, sd 10*sqrt(0.9919*0.0081) = 0.896. Without the global, -3 gives effective 6 and 10*(1-0.6^4) = 8.704; a -2 regular tier would give -5, effective 4 and 10*(1-0.4^4) = 9.744. The Exorcise rider total is uncapped: 4 * 0.7 * 10 = 28, sd 10*sqrt(4*0.7*0.3) = 9.165. Defense blocks every melee hit.',
+    desc: 'Angelic Guardians over a Sancta Basilica Inquisitor. Template 231 writes Sanctify and Exorcise -3 at creation (CreateUnit.CAS); Sanctify makes the calculated race Life in combat, so the Angelic Guardians block lowers the existing -3 by 2 + 1 to -6 (UnitCalc.CAS!NOANGELICGUARDIAN!). Four Inquisitors each test Fantastic Res 9: effective 3, fail 70%, so the target survives with 0.3^4 and the damage is 10*(1-0.0081) = 9.919, sd 10*sqrt(0.9919*0.0081) = 0.896. Without the global, -3 gives effective 6 and 10*(1-0.6^4) = 8.704; a -2 regular tier would give -5, effective 4 and 10*(1-0.4^4) = 9.744. The Exorcise rider total is uncapped: 4 * 0.7 * 10 = 28, sd 10*sqrt(4*0.7*0.3) = 9.165. Defense blocks every melee hit.',
     version: V_WARLORD, aUnitName: 'High Men Inquisitors',
     a: { abilities: { sanctaBasilica: true, angelicGuardians: true } },
     b: { atk:0, def:100, toBlkMod:70, res:9, hp:10, unitType:'fantastic_nature' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.919, sdDmgToB: 0.896, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 28.000, sdIrrDmgToB: 9.165 },
   },
   angelicGuardiansSpiritLinkedChaosWarlord: {
-    desc: 'Angelic Guardians reads BASEFANTASTIC where its block runs (UnitCalc.CAS!NOANGELICGUARDIAN!), after Spirit Link has cleared the permanent Fantastic flag: `IF BASEFANTASTIC(TU) THEN { ... SETSTAT(TU,AFantastic,1,0); ... }` (OLSpell.CAS). A Spirit-Linked fantastic Chaos unit is therefore base non-Fantastic and gains Exorcise -0 even though its race stays Chaos: vs fantastic Res 5, effRes 5 -> pFail 0.5 x 10 = 5.0. angelicGuardiansFantasticChaosNotBuffedWarlord is the same card without Spirit Link and pins 0. Before G07.a the grant was a post-chain rewrite reading the pre-cast Fantastic flag and gave 0 here.',
+    desc: 'Angelic Guardians reads BASEFANTASTIC where its block runs (UnitCalc.CAS!NOANGELICGUARDIAN!), after Spirit Link has cleared the permanent Fantastic flag: `IF BASEFANTASTIC(TU) THEN { ... SETSTAT(TU,AFantastic,1,0); ... }` (OLSpell.CAS). A Spirit-Linked fantastic Chaos unit is therefore base non-Fantastic and gains Exorcise -0 even though its race stays Chaos: vs fantastic Res 5, effRes 5 -> pFail 0.5 x 10 = 5.0. angelicGuardiansFantasticChaosNotBuffedWarlord is the same card without Spirit Link and pins 0. A post-chain rewrite reading the pre-cast Fantastic flag would give 0 here.',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, unitType:'fantastic_chaos', abilities: { angelicGuardians: true, spiritLink: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature' },
@@ -1367,42 +1367,42 @@ definePresets({
     },
   },
   hierophanyAdmitsBlackSleepMagicImmuneWarlord: {
-    desc: 'F348. Hierophany, then Black Sleep, on an innately Magic-Immune Warlord unit. The Hierophany request is admitted first (the assumed cast order) and its block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Magic Immunity; Black Sleep is group 13, and its admission reads that calculated byte as the `CombatSpellEffect` guard at $5C9D2D does, so it lands: 10 at 30% against defense 0 becomes doom-style 10.000. Read the permanent record instead and it is refused: 3.000.',
+    desc: 'Hierophany, then Black Sleep, on an innately Magic-Immune Warlord unit. The Hierophany request is admitted first (the assumed cast order) and its block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Magic Immunity; Black Sleep is group 13, and its admission reads that calculated byte as the `CombatSpellEffect` guard at $5C9D2D does, so it lands: 10 at 30% against defense 0 becomes doom-style 10.000. Read the permanent record instead and it is refused: 3.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:20, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   hierophanyAdmitsShatterMagicImmuneWarlord: {
-    desc: 'F348. Hierophany, then Shatter ([272], group 13 on Warlord), on an innately Magic-Immune attacker. The admission reads the calculated Magic Immunity Hierophany cleared, and the write routine carries no permanent-record immunity term on the cast path, so Shatter caps melee at 1: 1.000. With either read on the permanent record the curse is refused and melee stays 10: 10.000.',
+    desc: 'Hierophany, then Shatter ([272], group 13 on Warlord), on an innately Magic-Immune attacker. The admission reads the calculated Magic Immunity Hierophany cleared, and the write routine carries no permanent-record immunity term on the cast path, so Shatter caps melee at 1: 1.000. With either read on the permanent record the curse is refused and melee stays 10: 10.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, shatter: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   hierophanyAdmitsWeaknessMagicImmuneWarlord: {
-    desc: 'F348. Hierophany, then Weakness ([162], group 14 on Warlord), on an innately Magic-Immune attacker. With calculated Magic Immunity cleared neither $5C9D2D (which skips group 14) nor T9 of the target tail can refuse it, so melee 10 falls to 7.000. Without Hierophany T9 refuses it (magicImmunityRefusesWeaknessCastWarlord). Read the permanent record and the curse is refused: 10.000.',
+    desc: 'Hierophany, then Weakness ([162], group 14 on Warlord), on an innately Magic-Immune attacker. With calculated Magic Immunity cleared neither $5C9D2D (which skips group 14) nor T9 of the target tail can refuse it, so melee 10 falls to 7.000. Without Hierophany T9 refuses it (magicImmunityRefusesWeaknessCastWarlord). Read the permanent record and the curse is refused: 10.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   magicImmunityRefusesWeaknessCastWarlord: {
-    desc: 'F348. Warlord Weakness is [162] group 14, which the `CombatSpellEffect` Magic Immunity guard $5C9D2D skips. The `ValidUnitSpellTarget` target tail runs (CLAUDE.md: `Immunitycheck` is taken as true), selects group 14 and its T9 ($0053E958..$0053E9B3) refuses on calculated Magic Immunity with no group exemption, so on an innately Magic-Immune card the curse is refused: melee 10 at 100% against defense 0 stays 10.000. Drop T9 and Weakness lands for melee 7: 7.000. The base CoM2 group-13 row is refused by $5C9D2D instead (magicImmunityRefusesWeaknessCastCoM2).',
+    desc: 'Warlord Weakness is [162] group 14, which the `CombatSpellEffect` Magic Immunity guard $5C9D2D skips. The `ValidUnitSpellTarget` target tail runs (CLAUDE.md: `Immunitycheck` is taken as true), selects group 14 and its T9 ($0053E958..$0053E9B3) refuses on calculated Magic Immunity with no group exemption, so on an innately Magic-Immune card the curse is refused: melee 10 at 100% against defense 0 stays 10.000. Drop T9 and Weakness lands for melee 7: 7.000. The base CoM2 group-13 row is refused by $5C9D2D instead (magicImmunityRefusesWeaknessCastCoM2).',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   hierophanyAdmitsWarpAttackMagicImmuneWarlord: {
-    desc: 'C03.M. Hierophany, then a Warp Creature [89] cast drawn on Attack, on an innately Magic-Immune attacker. Hierophany\'s request comes first (the assumed cast order) and its block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Magic Immunity, which is what `CombatSpellEffect`\'s $5C9D2D guard (slot 89 is in its gate) and the tail\'s T9 both read, so Warp lands and melee 10 halves to 5: 1.500. Read the permanent record and the cast is refused: 3.000.',
+    desc: 'Hierophany, then a Warp Creature [89] cast drawn on Attack, on an innately Magic-Immune attacker. Hierophany\'s request comes first (the assumed cast order) and its block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Magic Immunity, which is what `CombatSpellEffect`\'s $5C9D2D guard (slot 89 is in its gate) and the tail\'s T9 both read, so Warp lands and melee 10 halves to 5: 1.500. Read the permanent record and the cast is refused: 3.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, warpAttack: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
   hierophanyAdmitsMindStormIllusionImmuneWarlord: {
-    desc: 'C03.M. Hierophany, then Mind Storm [67] (group 14, Illusion=True), on an innately Illusion-Immune attacker. Hierophany\'s block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Illusion Immunity, which `CombatSpellEffect`\'s $5C9C43 guard and the tail\'s T8 read, so Mind Storm lands and melee 10 falls to 7: 2.100. Read the permanent record and it is refused: 3.000.',
+    desc: 'Hierophany, then Mind Storm [67] (group 14, Illusion=True), on an innately Illusion-Immune attacker. Hierophany\'s block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Illusion Immunity, which `CombatSpellEffect`\'s $5C9C43 guard and the tail\'s T8 read, so Mind Storm lands and melee 10 falls to 7: 2.100. Read the permanent record and it is refused: 3.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { illusionImmunity: true, hierophany: true, mindStorm: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
@@ -1446,7 +1446,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   pillarOfFaithLuckyFantasticWarlord: {
-    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, F341), and the Air Support Doctrine summon clears AFantastic before its own Pillar block, so neither the faith Resistance nor the landed Lucky reaches a permanently Fantastic card. Poison 4 (CoM -1) vs res 5 -> pFail 0.6 over 4 dice = 2.4. pillarOfFaithLuckyPositiveFaithWarlord is the normal card with faith 3 and Lucky (res 9, 0.8); Lucky alone would give res 6 and 2.0.',
+    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, *Rulings*), and the Air Support Doctrine summon clears AFantastic before its own Pillar block, so neither the faith Resistance nor the landed Lucky reaches a permanently Fantastic card. Poison 4 (CoM -1) vs res 5 -> pFail 0.6 over 4 dice = 2.4. pillarOfFaithLuckyPositiveFaithWarlord is the normal card with faith 3 and Lucky (res 9, 0.8); Lucky alone would give res 6 and 2.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities:{poison:4} },
     b: { unitType:'fantastic_nature',def:1,toBlkMod:70,res:5,hp:10,abilities:{pillarOfFaithLucky:true,pillarOfFaithRes:3} },
@@ -1534,7 +1534,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.blazeOfGlory':
-        'Keep, and the absence is the rule under test: the transfer carrying nothing is what the 6.000 asserts. The Blaze of Glory block adds the Ranged field into the Thrown field (`UnitCalc.CAS!IMMUNETOROT!+18 "BLAZETHROWN=GetStat(U,SRanged,0);"`), and that field stands at exactly 0 here — Lionheart\'s compiled block puts +3 on a non-magical Ranged field (`if not Ismagicalranged(U.rangedtype)`, Units.RecalculateUnits.pas) and Weakness takes the same 3 back off it, both ahead of the late script hook\'s transfer. The block\'s other writes have nothing to act on either: a.def is 0, so moving Armor into Melee changes nothing; the Wall Crusher the block grants reaches no resolver in any fixture, since wall breaking is unmodelled (F206); the Armor Piercing the block grants reaches a defender armor already at 0, halved by `effectiveDefense:armorPiercing` (combat_effects.js); and the fixture carries no First Strike to clear. Weakness is the live half, which the sweep measures.',
+        'Keep, and the absence is the rule under test: the transfer carrying nothing is what the 6.000 asserts. The Blaze of Glory block adds the Ranged field into the Thrown field (`UnitCalc.CAS!IMMUNETOROT!+18 "BLAZETHROWN=GetStat(U,SRanged,0);"`), and that field stands at exactly 0 here — Lionheart\'s compiled block puts +3 on a non-magical Ranged field (`if not Ismagicalranged(U.rangedtype)`, Units.RecalculateUnits.pas) and Weakness takes the same 3 back off it, both ahead of the late script hook\'s transfer. The block\'s other writes have nothing to act on either: a.def is 0, so moving Armor into Melee changes nothing; the Wall Crusher the block grants reaches no resolver in any fixture, since wall breaking is unmodelled; the Armor Piercing the block grants reaches a defender armor already at 0, halved by `effectiveDefense:armorPiercing` (combat_effects.js); and the fixture carries no First Strike to clear. Weakness is the live half, which the sweep measures.',
     },
   },
   blazeOfGloryCarriesMindStormRangedPenaltyWarlord: {
@@ -1668,7 +1668,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackChannelsCastUndeadDispelEvilMoM131: {
-    desc: 'C04.D. The Black Channels cast writes UM_UNDEAD 0x20 into the permanent mutation byte (131:0xB374F..0xB3762), and MoM Dispel Evil reads that byte: -4 for a Chaos or Death target, a further -5 when the mutation is set (131:0x99FA4..0x99FCB), so this defender resists at -9 rather than -4. That is the number the row pins, and it is reachable only through the cast on side B, because the mutation byte is what the cast writes. Independent arithmetic: Black Channels gives res 10+1=11, def 0+1=1, hp 10+1=11 on one figure. Dispel Evil fail probability is (10 - (11 - 9))/10 = 0.8, against 0.3 at the unmutated -4. A kill takes the whole 11 hp, so the melee half only contributes in the 0.2 where the target survives: 1 die at the ordinary 30% To Hit past 1 defence die at the ordinary 30% To Block is 0.3*0.7 = 0.21. E = 0.8*11 + 0.2*0.21 = 8.842. E[X^2] = 0.8*121 + 0.2*0.21 = 96.842, so sd = sqrt(96.842 - 8.842^2) = 4.320. Without the mutation write the same card gives 0.3*11 + 0.7*0.21 = 3.447 at sd 4.956. Neither side carries a To Hit or To Block override. The two category rows are the uncapped per-category accumulators rather than a split of the 8.842: the kill books 0.8*11 = 8.800 irreversible at sd 11*sqrt(0.16) = 4.400, and the melee books its whole 0.21 regular at sd sqrt(0.21*0.79) = 0.407, because a rider histogram is not capped and the riders bound the phase total rather than summing to it.',
+    desc: 'The Black Channels cast writes UM_UNDEAD 0x20 into the permanent mutation byte (131:0xB374F..0xB3762), and MoM Dispel Evil reads that byte: -4 for a Chaos or Death target, a further -5 when the mutation is set (131:0x99FA4..0x99FCB), so this defender resists at -9 rather than -4. That is the number the row pins, and it is reachable only through the cast on side B, because the mutation byte is what the cast writes. Independent arithmetic: Black Channels gives res 10+1=11, def 0+1=1, hp 10+1=11 on one figure. Dispel Evil fail probability is (10 - (11 - 9))/10 = 0.8, against 0.3 at the unmutated -4. A kill takes the whole 11 hp, so the melee half only contributes in the 0.2 where the target survives: 1 die at the ordinary 30% To Hit past 1 defence die at the ordinary 30% To Block is 0.3*0.7 = 0.21. E = 0.8*11 + 0.2*0.21 = 8.842. E[X^2] = 0.8*121 + 0.2*0.21 = 96.842, so sd = sqrt(96.842 - 8.842^2) = 4.320. Without the mutation write the same card gives 0.3*11 + 0.7*0.21 = 3.447 at sd 4.956. Neither side carries a To Hit or To Block override. The two category rows are the uncapped per-category accumulators rather than a split of the 8.842: the kill books 0.8*11 = 8.800 irreversible at sd 11*sqrt(0.16) = 4.400, and the melee books its whole 0.21 regular at sd sqrt(0.21*0.79) = 0.407, because a rider histogram is not capped and the riders bound the phase total rather than summing to it.',
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { dispelEvil: true } },
     b: { res:10, hp:10, identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
       abilities: { blackChannels: true } },

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.38 | **F705** | Closed task ids leave fixture `desc` strings and test titles. Category: other. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
@@ -149,13 +148,6 @@ preparation and rendering. Repeat without reusing completed matrix results, repo
 variation and fresh-page startup separately, and distinguish unsupported/refused cells
 from calculated cells. Missing intended combat coverage cannot count as completion.
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F705 — Task ids in fixture descriptions and test titles
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Closed task ids remain in fixture `desc` strings and vacuity "Keep" strings
-(`Calculator/presets_*.js`), assertion messages and test titles (e.g. `tools/unit_checks/phases.js`,
-`test('F43 …')`). State what each checks in the present tense; keep ids that cite evidence or an
-open row.
 
 ### F647 — Probability-pruning measurement
 

@@ -224,7 +224,7 @@ definePresets({
     },
   },
   altarOfTheMoonCustomHuntersNameWarlord: {
-    desc: 'Altar of the Moon (Warlord): a custom card named Gnoll Hunters is not type 210, so it takes no Hunters arm (F340: a script STypeID test matches a custom card by type id, not name). Melee atk 1 vs def 1 at 100% block → 0, and no Poison is written → 0 (the 210 arm\'s Poison 2 vs res 5, eff 4, would add 2 × 0.6 = 1.2; the roster 210 arm is pinned by altarOfTheMoonAfterMilitaryWorkshopHunterPoisonWarlord)',
+    desc: 'Altar of the Moon (Warlord): a custom card named Gnoll Hunters is not type 210, so it takes no Hunters arm (CLAUDE.md, *Rulings*: a script STypeID test matches a custom card by type id, not name). Melee atk 1 vs def 1 at 100% block → 0, and no Poison is written → 0 (the 210 arm\'s Poison 2 vs res 5, eff 4, would add 2 × 0.6 = 1.2; the roster 210 arm is pinned by altarOfTheMoonAfterMilitaryWorkshopHunterPoisonWarlord)',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, race:'Gnoll', name:'Gnoll Hunters', abilities: { altarOfTheMoon: true } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:10 },
@@ -237,7 +237,7 @@ definePresets({
     },
   },
   altarOfTheMoonCustomWitchdoctorsNameWarlord: {
-    desc: 'Altar of the Moon (Warlord): a custom card named Witchdoctors is not type 203, so its Poison 2 survives and no Life Steal is written (F340: matched by type id, not name). Melee atk 1 vs def 1 at 100% block → 0; Poison 2 (1 fig) vs res 5 (eff 4, pFail 0.6) → 2 × 0.6 = 1.2 (the 203 arm would replace it with Life Steal −1: sum(1..6)/10 = 2.1; the roster 203 arm is pinned by altarOfTheMoonRosterWitchdoctorLifeStealWarlord)',
+    desc: 'Altar of the Moon (Warlord): a custom card named Witchdoctors is not type 203, so its Poison 2 survives and no Life Steal is written (CLAUDE.md, *Rulings*: matched by type id, not name). Melee atk 1 vs def 1 at 100% block → 0; Poison 2 (1 fig) vs res 5 (eff 4, pFail 0.6) → 2 × 0.6 = 1.2 (the 203 arm would replace it with Life Steal −1: sum(1..6)/10 = 2.1; the roster 203 arm is pinned by altarOfTheMoonRosterWitchdoctorLifeStealWarlord)',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, race:'Gnoll', name:'Witchdoctors', abilities: { altarOfTheMoon: true, poison: 2 } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:20 },
@@ -451,7 +451,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep, and the absence is the rule under test. The key names the retrain path and a non-Dwarf race: b states `race: \'Barbarian\'` (F308.1), which is the assertion itself - any race that is not Dwarf serves, and the fixture previously stated none. So containsRun looks for \'lava smelter weapon immunity\' and \'lava smelter weapon imm\' against \'lava smelter upgrade retrain non dwarf warlord\' and finds neither, while the one candidate the fixture does have, b.ability.lavaSmelterWeaponImmunity, is live. The gate under test is the retrain path\'s, and it carries no race term: OverlandEndTurn.CAS!NOOUTLANDERWEAPON!+2 "IF (BUILDINGSOWNED(W,BLavaSmelter,0)=0) THEN { GOTO" gates on `BUILDINGSOWNED(W,BLavaSmelter,0)`, a wizard-level ownership test rather than the unit\'s own city, and the Weapon Immunity write at OverlandEndTurn.CAS!NOOUTLANDERWEAPON!+6 "IF (OWNMITHRIL>0) %AND (OWNADAMANTIUM>0) THEN { SETSTAT(U,AWeaponImmunity,1,1); }" asks only for Mithril and Adamantium. lavaSmelterWeaponImmunityWarlord differs only in b.race, stating Dwarf, and expects the same 0; that pair is what a race term added to the gate would break.',
+        'Keep, and the absence is the rule under test. The key names the retrain path and a non-Dwarf race: b states `race: \'Barbarian\'` which is the assertion itself - any race that is not Dwarf serves. So containsRun looks for \'lava smelter weapon immunity\' and \'lava smelter weapon imm\' against \'lava smelter upgrade retrain non dwarf warlord\' and finds neither, while the one candidate the fixture does have, b.ability.lavaSmelterWeaponImmunity, is live. The gate under test is the retrain path\'s, and it carries no race term: OverlandEndTurn.CAS!NOOUTLANDERWEAPON!+2 "IF (BUILDINGSOWNED(W,BLavaSmelter,0)=0) THEN { GOTO" gates on `BUILDINGSOWNED(W,BLavaSmelter,0)`, a wizard-level ownership test rather than the unit\'s own city, and the Weapon Immunity write at OverlandEndTurn.CAS!NOOUTLANDERWEAPON!+6 "IF (OWNMITHRIL>0) %AND (OWNADAMANTIUM>0) THEN { SETSTAT(U,AWeaponImmunity,1,1); }" asks only for Mithril and Adamantium. lavaSmelterWeaponImmunityWarlord differs only in b.race, stating Dwarf, and expects the same 0; that pair is what a race term added to the gate would break.',
     },
   },
   lavaSmelterUpgradeRetrainHeroWarlord: {
@@ -527,7 +527,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   lightningBladeOffRaceNoBreathWarlord: {
-    desc: 'Lightning Blade (Warlord): the Altar of Storm is the Barbarian unique building, and a racial building cannot reach a unit of another race (T05), so an Orc unit gains no Lightning Breath. Melee atk 2 vs def 1 (100% block) → 1 (with the grant, 2 as in lightningBladeGrantsBreathWarlord)',
+    desc: 'Lightning Blade (Warlord): the Altar of Storm is the Barbarian unique building, and a racial building cannot reach a unit of another race (Reference docs/Engine verification evidence.md, D38), so an Orc unit gains no Lightning Breath. Melee atk 2 vs def 1 (100% block) → 1 (with the grant, 2 as in lightningBladeGrantsBreathWarlord)',
     version: V_WARLORD,
     a: { race: 'Orc', atk:2, hitChance:70, hp:10, abilities: { lightningBlade: true } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:30 },
@@ -546,14 +546,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   ludusAgogeResistanceWarlord: {
-    desc: 'Ludus Agoge (Warlord): an Orc unit gains +1 Resistance. Death Gaze vs res 9+1 = 10 → P(die) = 0 → 0 dmg (without the grant, res 9 → P = 0.1 × 10 HP = 1.0 dmg). The resistance grant is isolated here: at P = 0 no figure dies, so the +1 HP grant cannot affect the result. The grant also writes +1 melee at ABase, so the Orc counterattacks for 1 at 30% To Hit → dmgToA 0.3 (F133)',
+    desc: 'Ludus Agoge (Warlord): an Orc unit gains +1 Resistance. Death Gaze vs res 9+1 = 10 → P(die) = 0 → 0 dmg (without the grant, res 9 → P = 0.1 × 10 HP = 1.0 dmg). The resistance grant is isolated here: at P = 0 no figure dies, so the +1 HP grant cannot affect the result. The grant also writes +1 melee at ABase, so the Orc counterattacks for 1 at 30% To Hit → dmgToA 0.3',
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { deathGaze: 0 } },
     b: { res:9, hp:10, race:'Orc', abilities: { ludusAgoge: true } },
     expected: { dmgToA: 0.300, sdDmgToA: 0.458, dmgToB: 0, sdDmgToB: 0.000 },
   },
   ludusAgogeHpWarlord: {
-    desc: 'Ludus Agoge (Warlord): an Orc unit gains +1 HP. Melee 10 (100% hit) vs def 0 → 10 raw, capped at the defender total HP 5+1 = 6 → 6 dmg (without the grant, HP 5 caps it at 5). The grant also writes +1 melee at ABase, so the Orc counterattacks for 1 at 30% To Hit → dmgToA 0.3 (F133)',
+    desc: 'Ludus Agoge (Warlord): an Orc unit gains +1 HP. Melee 10 (100% hit) vs def 0 → 10 raw, capped at the defender total HP 5+1 = 6 → 6 dmg (without the grant, HP 5 caps it at 5). The grant also writes +1 melee at ABase, so the Orc counterattacks for 1 at 30% To Hit → dmgToA 0.3',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:30 },
     b: { atk:0, def:0, toBlkMod:70, hp:5, race:'Orc', abilities: { ludusAgoge: true } },
@@ -584,7 +584,7 @@ definePresets({
     },
   },
   ludusAgogeCustomLegionaryNameWarlord: {
-    desc: 'Ludus Agoge (Warlord): a custom card named Orc Legionary is not type 139 (F340: a script STypeID test matches a custom card by type id, not name), so it takes the ELSE branch and gains +1 Attack. Melee 4+1 = 5 (100% hit) vs def 1 (100% block) → 4 (the 139 branch would leave 3)',
+    desc: 'Ludus Agoge (Warlord): a custom card named Orc Legionary is not type 139 (CLAUDE.md, *Rulings*: a script STypeID test matches a custom card by type id, not name), so it takes the ELSE branch and gains +1 Attack. Melee 4+1 = 5 (100% hit) vs def 1 (100% block) → 4 (the 139 branch would leave 3)',
     version: V_WARLORD,
     a: { atk:4, hitChance:70, hp:10, race:'Orc', name:'Orc Legionary', abilities: { ludusAgoge: true } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:30 },
@@ -694,14 +694,14 @@ definePresets({
     },
   },
   poolOfRepentanceGenericTriremeWarlord: {
-    desc: 'Pool of Repentance (Warlord), roster Trireme (template 35, generic race 14) as defender: by the ruling a generic unit benefits from any ticked racial building (F340), so the Pool\'s +1 Resistance lands: 6+1 = 7. The generic unit\'s conversion to the city race is not modelled. Death Gaze 0 vs res 7 → P(die) = 0.3 × 15 HP = 4.5, sd 15 × sqrt(0.21); the counter (melee 12 at 30%) is fully blocked by def 100 at 100% block (without the grant, res 6 → 6.0)',
+    desc: 'Pool of Repentance (Warlord), roster Trireme (template 35, generic race 14) as defender: by the ruling a generic unit benefits from any ticked racial building (CLAUDE.md, *Rulings*), so the Pool\'s +1 Resistance lands: 6+1 = 7. The generic unit\'s conversion to the city race is not modelled. Death Gaze 0 vs res 7 → P(die) = 0.3 × 15 HP = 4.5, sd 15 × sqrt(0.21); the counter (melee 12 at 30%) is fully blocked by def 100 at 100% block (without the grant, res 6 → 6.0)',
     version: V_WARLORD, bUnitName: 'Trireme',
     a: { race: 'Barbarian', atk:0, def:100, toBlkMod:70, hp:10, abilities: { deathGaze: 0 } },
     b: { abilities: { poolOfRepentance: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.500, sdDmgToB: 6.874 },
   },
   poolOfRepentanceFantasticRakhshasaWarlord: {
-    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, F341), so the Pool of Repentance reaches no permanently Fantastic unit even where the card states the building race. The grant writes nothing: atk 5 (100% hit) vs def 0 → 5 dmg. poolOfRepentanceArmorWarlord differs only in unitType and gains +1 Armor → 4 dmg.',
+    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, *Rulings*), so the Pool of Repentance reaches no permanently Fantastic unit even where the card states the building race. The grant writes nothing: atk 5 (100% hit) vs def 0 → 5 dmg. poolOfRepentanceArmorWarlord differs only in unitType and gains +1 Armor → 4 dmg.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, race:'Rakhshasa', unitType:'fantastic_nature', abilities: { poolOfRepentance: true } },
@@ -933,7 +933,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   artificerMechanicalDefenseWarlord: {
-    desc: 'Artificer (Warlord): mechanical unit gets +1 armor. 5 atk vs 0 def + Artificer → 1 shield at 100% block → 4 dmg. B\'s counterattack is the F142 rule: CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" gates its `SAttack` write on nothing, so B\'s permanent melee 0 becomes 1, and the retort\'s Magic Weapons grant puts it at 30+10 = 40% → 0.4',
+    desc: 'Artificer (Warlord): mechanical unit gets +1 armor. 5 atk vs 0 def + Artificer → 1 shield at 100% block → 4 dmg. B\'s counterattack is the ungated-melee-write rule: CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" gates its `SAttack` write on nothing, so B\'s permanent melee 0 becomes 1, and the retort\'s Magic Weapons grant puts it at 30+10 = 40% → 0.4',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { artificer: true, mechanical: true } },
@@ -956,7 +956,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   artificerFantasticRefusedWarlord: {
-    desc: 'Negative claim, and the absence is the rule under test: the retort block reads the owner of the producing city, and Fantastic units cannot be built in a city (CLAUDE.md, F341; T04), so a permanently Fantastic Mechanical unit takes none of the package. atk 1, 100% hit vs 0 def → 1 dmg; artificerMechanicalMeleeWarlord differs only in unitType and reads 2.',
+    desc: 'Negative claim, and the absence is the rule under test: the retort block reads the owner of the producing city, and Fantastic units cannot be built in a city (CLAUDE.md, *Rulings*), so a permanently Fantastic Mechanical unit takes none of the package. atk 1, 100% hit vs 0 def → 1 dmg; artificerMechanicalMeleeWarlord differs only in unitType and reads 2.',
     version: V_WARLORD,
     a: { unitType:'fantastic_nature', atk:1, hitChance:70, hp:10, abilities: { artificer: true, mechanical: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -986,7 +986,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 0.490 },
   },
   artificerDoomGazeUnchangedWarlord: {
-    desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Artificer block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.4 beside it is the melee the retort does create (F142, CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" ungated, 40% with Magic Weapons). The pre-F139 write gave 6.000 + 0.4.',
+    desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Artificer block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.4 beside it is the melee the retort does create (CreateUnit.CAS!NOLOGISTIC!+10 "SETSTAT(U,SAttack,1,(GetStat(U,SAttack,0)+1));" ungated, 40% with Magic Weapons). A write to it would give 6.000 + 0.4.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:0, hp:10, abilities: { artificer: true, mechanical: true, doomGaze: 5 } },
     b: { race: 'Barbarian', hp:10 },
@@ -1029,7 +1029,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.732 },
   },
   mechanicalExpertRebuildHeroNoBonusWarlord: {
-    desc: 'Rebuild + Mechanical Expert on a hero (Warlord): no To Hit bonus. Rebuild\'s two branches write different records — the non-hero branch writes the permanent Mechanical flag, `SETSTAT(TU,SCustomAttribute,1,1)` (OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);", inside `IF (ISHERO(TU)=0)` at OLSpell.CAS!NOTMARKOFCONQUEROR!+7 "IF (ISHERO(TU)=0) THEN {"), while the hero branch writes the calculated one, `SETSTAT(U,SCustomAttribute,0,1)` (UnitCalcPre.CAS!NOHEROAUGMENT!+5 "SETSTAT(U,SCustomAttribute,0,1);"). Mechanical Expert gates on the permanent record, `IF (GETSTAT(U,SCustomAttribute,1)<>1)` (UnitCalc.CAS!NOTGOBLINCOUNT!+3 "IF (GETSTAT(U,SCustomAttribute,1)<>1) THEN { GOTO"), and no script line reads selector 0 for value 1 at all, so the hero write reaches nothing. atk 10 + Rebuild(+2) = 12 at the base 30% vs 0 def → 3.6 dmg, against the 6.000 mechanicalExpertRebuildMakesMechanicalWarlord takes on the same package without the hero marker (F217.3).',
+    desc: 'Rebuild + Mechanical Expert on a hero (Warlord): no To Hit bonus. Rebuild\'s two branches write different records — the non-hero branch writes the permanent Mechanical flag, `SETSTAT(TU,SCustomAttribute,1,1)` (OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);", inside `IF (ISHERO(TU)=0)` at OLSpell.CAS!NOTMARKOFCONQUEROR!+7 "IF (ISHERO(TU)=0) THEN {"), while the hero branch writes the calculated one, `SETSTAT(U,SCustomAttribute,0,1)` (UnitCalcPre.CAS!NOHEROAUGMENT!+5 "SETSTAT(U,SCustomAttribute,0,1);"). Mechanical Expert gates on the permanent record, `IF (GETSTAT(U,SCustomAttribute,1)<>1)` (UnitCalc.CAS!NOTGOBLINCOUNT!+3 "IF (GETSTAT(U,SCustomAttribute,1)<>1) THEN { GOTO"), and no script line reads selector 0 for value 1 at all, so the hero write reaches nothing. atk 10 + Rebuild(+2) = 12 at the base 30% vs 0 def → 3.6 dmg, against the 6.000 mechanicalExpertRebuildMakesMechanicalWarlord takes on the same package without the hero marker.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hp:10, unitType:'hero', abilities: { rebuild: true, mechanicalExpert: true } },
     b: { race: 'Barbarian', def:0, hp:30 },
@@ -1049,14 +1049,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   rebuildArmorWarlord: {
-    desc: 'Rebuild (Warlord): +2 armor. 5 atk vs 0 def + Rebuild → 2 shields at 100% block → 3 dmg. B\'s counterattack is the F142 rule: OLSpell.CAS!NOTMARKOFCONQUEROR!+9 "SETSTAT(TU,SAttack,1,GETSTAT(TU,SAttack,1)+2);" gates its `SAttack` write on nothing, so B\'s permanent melee 0 becomes 2, at the base 30% → 0.6',
+    desc: 'Rebuild (Warlord): +2 armor. 5 atk vs 0 def + Rebuild → 2 shields at 100% block → 3 dmg. B\'s counterattack is the ungated-melee-write rule: OLSpell.CAS!NOTMARKOFCONQUEROR!+9 "SETSTAT(TU,SAttack,1,GETSTAT(TU,SAttack,1)+2);" gates its `SAttack` write on nothing, so B\'s permanent melee 0 becomes 2, at the base 30% → 0.6',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { rebuild: true } },
     expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   rebuildHeroCcDefenseLionheartWarlord: {
-    desc: 'Rebuild (Warlord): the phase split is `ISHERO`, not unit type. A hero is re-applied at `b` (UnitCalcPre.CAS!NOHEROAUGMENT!+2..+10 ": Hero augmentation effect of Rebuild spell :" "SETSTAT(U,ADeathImmunity,0,1);", inside the hero region opened at UnitCalcPre.CAS!NOVAMPIRISM!+3 "IF ( ISHERO(U) = 0 ) THEN { GOTO"); a non-hero was written permanently when the spell landed (OLSpell.CAS!NOTMARKOFCONQUEROR!+9 "SETSTAT(TU,SAttack,1,GETSTAT(TU,SAttack,1)+2);"), which is the `buffs` phase. Only the permanent write reaches the permanent record Lionheart\'s melee gate reads, so a Chaos-Channelled hero with permanent melee 0 takes Rebuild\'s +2 alone → 2 dmg. While the phase was chosen off the live unit-type token the hero took the non-hero base write, and Lionheart then added 3 more, for 5 dmg (F187).',
+    desc: 'Rebuild (Warlord): the phase split is `ISHERO`, not unit type. A hero is re-applied at `b` (UnitCalcPre.CAS!NOHEROAUGMENT!+2..+10 ": Hero augmentation effect of Rebuild spell :" "SETSTAT(U,ADeathImmunity,0,1);", inside the hero region opened at UnitCalcPre.CAS!NOVAMPIRISM!+3 "IF ( ISHERO(U) = 0 ) THEN { GOTO"); a non-hero was written permanently when the spell landed (OLSpell.CAS!NOTMARKOFCONQUEROR!+9 "SETSTAT(TU,SAttack,1,GETSTAT(TU,SAttack,1)+2);"), which is the `buffs` phase. Only the permanent write reaches the permanent record Lionheart\'s melee gate reads, so a Chaos-Channelled hero with permanent melee 0 takes Rebuild\'s +2 alone → 2 dmg. Choosing the phase off the live unit-type token would give the hero the non-hero base write, and Lionheart would add 3 more, for 5 dmg.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:0, hitChance:70, hp:10, unitType: 'hero', abilities: { rebuild: true, ccDefense: true, lionheart: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1248,14 +1248,14 @@ definePresets({
   // permanently Fantastic unit (F264.1 $0053DCC5). A grant read off the card's mark would give
   // dmgToB 0.
   divineProtectionRefusedFantasticWarlord: {
-    desc: 'C15. Divine Protection refused on a Fantastic unit (spells.ini [278] SpellTypeGroup=15, "Target: friendly regular unit"): no Death Immunity and no Lucky, so the derived record is the unmarked card\'s (res 5, same abilities) and Death Gaze kills the single 10-HP figure half the time, E = 5.0, sd 5.0. Admitted, Death Immunity would block it (0).',
+    desc: 'Divine Protection refused on a Fantastic unit (spells.ini [278] SpellTypeGroup=15, "Target: friendly regular unit"): no Death Immunity and no Lucky, so the derived record is the unmarked card\'s (res 5, same abilities) and Death Gaze kills the single 10-HP figure half the time, E = 5.0, sd 5.0. Admitted, Death Immunity would block it (0).',
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { deathGaze: 0 } },
     b: { unitType: 'fantastic_chaos', res:5, hp:10, abilities: { divineProtection: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.0, sdDmgToB: 5.000 },
   },
   divineProtectionAfterSpiritLinkFantasticWarlord: {
-    desc: 'C15. Order: the overland Spirit Link request clears the permanent Fantastic flag before the combat Divine Protection request is admitted, so the group-15 gate admits it and Death Immunity blocks Death Gaze → 0. The sibling divineProtectionRefusedFantasticWarlord differs only in Spirit Link and measures 5.0.',
+    desc: 'Order: the overland Spirit Link request clears the permanent Fantastic flag before the combat Divine Protection request is admitted, so the group-15 gate admits it and Death Immunity blocks Death Gaze → 0. The sibling divineProtectionRefusedFantasticWarlord differs only in Spirit Link and measures 5.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { deathGaze: 0 } },
     b: { unitType: 'fantastic_chaos', res:5, hp:10, abilities: { divineProtection: true, spiritLink: true } },
@@ -1269,7 +1269,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.6, sdDmgToB: 0.648 },
   },
   luckyStarCreatesMeleeWarlord: {
-    desc: 'F142: a script melee write carries no presence gate, so it creates the attack. `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1))` (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is reached on `LUCKYSTAR<>0` and no other test, and the recompute\'s melee tail is a floor, not a zeroing (Units.RecalculateUnits.pas:2483). Permanent melee 0 → 1 at base 30% vs def 0 → E[dmg] = 0.3. Under the retired dead-slot rule the bonus was discarded and this was 0.000.',
+    desc: 'A script melee write carries no presence gate, so it creates the attack. `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1))` (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is reached on `LUCKYSTAR<>0` and no other test, and the recompute\'s melee tail is a floor, not a zeroing (Units.RecalculateUnits.pas:2483). Permanent melee 0 → 1 at base 30% vs def 0 → E[dmg] = 0.3. Discarding the bonus on a zero melee slot would give 0.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:0, hp:10, abilities: { luckyStar: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
@@ -1299,7 +1299,7 @@ definePresets({
     expected: { dmgToA: 0.300, sdDmgToA: 0.458, dmgToB: 3.0, sdDmgToB: 1.225 },
   },
   luckyStarAuraArmorWarlord: {
-    desc: 'Lucky Star aura (Warlord): defender gains +1 Armor. 3 atk at 100% hit vs base def 1+1 at 100% block → 1 dmg (without the aura bonus, 2). B\'s 0.3 counterattack is the F142 rule: the aura\'s `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is ungated, so B\'s stated melee 0 becomes 1, at the base 30%',
+    desc: 'Lucky Star aura (Warlord): defender gains +1 Armor. 3 atk at 100% hit vs base def 1+1 at 100% block → 1 dmg (without the aura bonus, 2). B\'s 0.3 counterattack is the ungated-melee-write rule: the aura\'s `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is ungated, so B\'s stated melee 0 becomes 1, at the base 30%',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:10, abilities: { luckyStar: true } },
@@ -1323,7 +1323,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.300, sdDmgToB: 0.458 },
   },
   luckyStarDoomGazeUnchangedWarlord: {
-    desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Lucky Star block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.3 beside it is the block\'s ungated `SAttack` write (F142), melee 0 becoming 1 at the base 30%. The pre-F139 write gave 6.000 + 0.3.',
+    desc: 'Exclusion the engine makes: `SDoomGaze` (MASTER.CAS~"SDoomGaze=57;") is an independent record field that the Lucky Star block never names, and the only script write to it is a zeroing in UnitCalc.CAS!IMMUNETOROT!+11 "SETSTAT(U,SDoomGaze,0,0);". Doom Gaze 5 still deals 5.000; the +0.3 beside it is the block\'s ungated `SAttack` write, melee 0 becoming 1 at the base 30%. A write to it would give 6.000 + 0.3.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:0, hp:10, abilities: { luckyStar: true, doomGaze: 5 } },
     b: { race: 'Barbarian', hp:10 },
@@ -1365,14 +1365,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   rebuildDeathImmunityWarlord: {
-    desc: 'Rebuild (Warlord): grants Death Immunity. Death Gaze vs res 5 + Death Immunity → fully blocked, 0 dmg. B\'s 0.6 counterattack is the F142 rule (see rebuildArmorWarlord): permanent melee 0 becomes 2 at 30%',
+    desc: 'Rebuild (Warlord): grants Death Immunity. Death Gaze vs res 5 + Death Immunity → fully blocked, 0 dmg. B\'s 0.6 counterattack is the ungated-melee-write rule (see rebuildArmorWarlord): permanent melee 0 becomes 2 at 30%',
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { deathGaze: 0 } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { rebuild: true } },
     expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 0, sdDmgToB: 0.000 },
   },
   rebuildIllusionImmunityWarlord: {
-    desc: 'Rebuild (Warlord): grants Illusion Immunity. Illusion attack vs def 6 + Rebuild → def stays 6 (not 0), 0 dmg. B\'s 0.6 counterattack is the F142 rule (see rebuildArmorWarlord): permanent melee 0 becomes 2 at 30%',
+    desc: 'Rebuild (Warlord): grants Illusion Immunity. Illusion attack vs def 6 + Rebuild → def stays 6 (not 0), 0 dmg. B\'s 0.6 counterattack is the ungated-melee-write rule (see rebuildArmorWarlord): permanent melee 0 becomes 2 at 30%',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:6, toBlkMod:70, hp:10, abilities: { rebuild: true } },
@@ -1383,14 +1383,14 @@ definePresets({
     },
   },
   rebuildBaseDeathImmunitySkipsCauseFearWarlord: {
-    desc: 'C12.M. A non-hero\'s Rebuild writes Death Immunity to the permanent record — `SETSTAT(TU,ADeathImmunity,1,1)`, selector 1, at OLSpell.CAS!NOTMARKOFCONQUEROR!+13 "SETSTAT(TU,ADeathImmunity,1,1);" — and Cause Fear\'s immunity test reads that record (`BaseUnits + 0xC7` at 0x5B1D1C, `CoM2 binary - combat flow.md`). So the Rebuilt defender is never feared and keeps its counterattack: its permanent melee 0 + 2 at 30% → 0.6. A\'s melee 3 at 100% vs Defense 0 + 2 at 30% → 2.4. Treating the grant as recalculation-only let Cause Fear roll at res 0 − 3, removing the counter for 0.',
+    desc: 'A non-hero\'s Rebuild writes Death Immunity to the permanent record — `SETSTAT(TU,ADeathImmunity,1,1)`, selector 1, at OLSpell.CAS!NOTMARKOFCONQUEROR!+13 "SETSTAT(TU,ADeathImmunity,1,1);" — and Cause Fear\'s immunity test reads that record (`BaseUnits + 0xC7` at 0x5B1D1C, `CoM2 binary - combat flow.md`). So the Rebuilt defender is never feared and keeps its counterattack: its permanent melee 0 + 2 at 30% → 0.6. A\'s melee 3 at 100% vs Defense 0 + 2 at 30% → 2.4. Treating the grant as recalculation-only let Cause Fear roll at res 0 − 3, removing the counter for 0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:3, hitChance:70, hp:10, abilities: { fear: true } },
     b: { race: 'Barbarian', res:0, hp:10, abilities: { rebuild: true } },
     expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 2.400, sdDmgToB: 0.648 },
   },
   rebuildEndsClergyForSanctifyWarlord: {
-    desc: 'C12.M. `SCustomAttribute` is one Custom19 scalar — 1 = Mechanical, 2 = Clergy (MASTER.CAS~"SCustomAttribute=118;") — and Rebuild stores 1 into it on the permanent record (OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);"). Sanctify\'s clergy-Fantastic arm reads that record, `GETSTAT(U,SCustomAttribute,1)=2` (UnitCalcPre.CAS), so a Rebuilt clergy unit is no longer Fantastic, gets no Magic Weapons, and Weapon Immunity\'s +10 Defense holds: melee 6 + 2 + True Light 1 = 9 vs Defense 12 at 100% block → 0. sanctifyClergyFantasticWarlord is the same card without Rebuild, at 5.0; keeping Clergy beside the new Mechanical value would give 9 − 2 = 7.0.',
+    desc: '`SCustomAttribute` is one Custom19 scalar — 1 = Mechanical, 2 = Clergy (MASTER.CAS~"SCustomAttribute=118;") — and Rebuild stores 1 into it on the permanent record (OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);"). Sanctify\'s clergy-Fantastic arm reads that record, `GETSTAT(U,SCustomAttribute,1)=2` (UnitCalcPre.CAS), so a Rebuilt clergy unit is no longer Fantastic, gets no Magic Weapons, and Weapon Immunity\'s +10 Defense holds: melee 6 + 2 + True Light 1 = 9 vs Defense 12 at 100% block → 0. sanctifyClergyFantasticWarlord is the same card without Rebuild, at 5.0; keeping Clergy beside the new Mechanical value would give 9 − 2 = 7.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', figs:1, atk:6, res:5, hp:10, hitChance:70, weapon:'normal', unitType:'normal', abilities: { sanctify: true, clergy: true, rebuild: true } },
     b: { race: 'Barbarian', figs:1, atk:0, def:2, res:5, hp:10, toBlkMod:70, unitType:'normal', abilities: { weaponImmunity: true } },

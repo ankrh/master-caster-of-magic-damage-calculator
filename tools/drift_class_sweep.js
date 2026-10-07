@@ -351,7 +351,7 @@ function main() {
   if (out.predicates) {
     const p = out.predicates;
     L('');
-    L('PREDICATES — one fact written in >= 2 distinct functions (F132\'s shape).  '
+    L('PREDICATES — one fact written in >= 2 distinct functions.  '
       + p.findings.length + ' found, from ' + p.candidates + ' compound tests.');
     for (const f of p.findings) {
       L('');
@@ -373,7 +373,7 @@ function main() {
     }
     const r = out.readers.roster;
     L('');
-    L('READERS/roster — roster-record fields decoded by more than one function (F121\'s shape).  '
+    L('READERS/roster — roster-record fields decoded by more than one function.  '
       + r.multi.length + ' of ' + r.read + ' fields read at all, from a ' + r.vocabulary + '-field record.');
     for (const f of r.multi) {
       L('  ' + f.field.padEnd(20) + f.readers.length + ' readers');

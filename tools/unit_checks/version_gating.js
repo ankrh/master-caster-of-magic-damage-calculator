@@ -122,12 +122,12 @@ function runVersionGateDivergenceChecks(ctx) {
   for (const retired of ['abilityGatedForCard', 'abilityGatedForMatrix', 'ABILITY_VERSION_GATES',
     'subgroupAllowedForVersion']) {
     assert(!new RegExp(String.raw`(function|const)\s+${retired}\b`).test(gatingSource),
-      `ability_gating.js defines no ${retired}: F261 left one gating test, `
+      `ability_gating.js defines no ${retired}: there is one gating test, `
       + 'and a registry or a second function is how the card and the matrix came to disagree');
   }
   assertEqual(applyVersionGating.length, 2,
     'applyVersionGating takes (state, version) and no gate parameter — there is nothing to '
-    + 'select between (F261)');
+    + 'select between');
 
   const matrixSource = fs.readFileSync(path.join(repoRoot, MATRIX_GATE_SITE_FILE), 'utf8');
   assertEqual((matrixSource.match(/\babilityVersionGated\s*\(/g) || []).length,

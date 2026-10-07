@@ -169,7 +169,7 @@ definePresets({
       'a.ability.landLinking':
         'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* race, `bu->race >= RACE_FIRST_FANTASTIC` (com1:0x8F765, `Reference docs/DOS reconstructed/unitcalc.c`), and the Land Link block runs before Mystic Surge\'s race write, so the conversion is not yet visible. Run the two the other way round and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is raiseDeadBeforeLandLinkingCoM, where Raise Dead has already written the Fantastic identity by the time the block reads it and the +2 melee lands for 3.000.',
       'a.ability.mysticSurge':
-        'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. C10.d.D now gives CoM 1 a positive companion fixture, mysticSurgeDefenseBonusCoM1; this row remains the order witness while that row carries the fixed package through the admitted native cast path.',
+        'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. mysticSurgeDefenseBonusCoM1 is the positive CoM 1 companion; this row is the order witness while that row carries the fixed package through the admitted native cast path.',
     },
   },
   landLinkingFantasticMeleeCoM2: {
@@ -187,7 +187,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   landLinkingFantasticDefenseCoM2: {
-    desc: 'Land Linking (CoM2): fantastic creature gets +2 defense. 5 atk at 100% vs def 2 at 100% block gives 3 dmg. The card is also permanently Fantastic - `presetIdentity` (card_state.js) turns `unitType: \'fantastic_nature\'` into `baseFantastic: true` - so it pins the admission choice C09.c.M made: `spells.ini` [16] is SpellTypeGroup=1, not group 15, so a permanently Fantastic target is admitted. Under a group-15 refusal the cast would not land, def would stay 0 and this would be 5.000.',
+    desc: 'Land Linking (CoM2): fantastic creature gets +2 defense. 5 atk at 100% vs def 2 at 100% block gives 3 dmg. The card is also permanently Fantastic - `presetIdentity` (card_state.js) turns `unitType: \'fantastic_nature\'` into `baseFantastic: true` - so it pins the admission: `spells.ini` [16] is SpellTypeGroup=1, not group 15, so a permanently Fantastic target is admitted. Under a group-15 refusal the cast would not land, def would stay 0 and this would be 5.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, unitType: 'fantastic_nature', abilities: { landLinking: true } },
@@ -322,7 +322,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   malnourishedFantasticRefusedWarlord: {
-    desc: 'Negative claim, and the absence is the rule under test: the famine block reads the training city, and Fantastic units cannot be built in a city (CLAUDE.md, F341), so Malnourished writes nothing on a permanently Fantastic card. def 3 stays 3, 5 atk 100% hit, 3 of 5 blocked → 2 dmg; malnourishedDefensePenaltyWarlord differs only in unitType and reads def 1 → 4 dmg.',
+    desc: 'Negative claim, and the absence is the rule under test: the famine block reads the training city, and Fantastic units cannot be built in a city (CLAUDE.md, *Rulings*), so Malnourished writes nothing on a permanently Fantastic card. def 3 stays 3, 5 atk 100% hit, 3 of 5 blocked → 2 dmg; malnourishedDefensePenaltyWarlord differs only in unitType and reads def 1 → 4 dmg.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { unitType:'fantastic_nature', def:3, toBlkMod:70, hp:10, abilities: { malnourished: true } },
@@ -378,35 +378,35 @@ definePresets({
     },
   },
   misleadRefusedDeathImmuneCoM2: {
-    desc: 'F377. Base CoM2 Mislead [230] is group 16 with Death=True (spells.ini:3820), so the target tail\'s T6 and `CombatSpellEffect`\'s Death guard ($5C9CA5) refuse it on this card\'s calculated Death Immunity. No EncMisfortune is written and melee 1 survives: one certain hit, 1.000. misleadMisfortuneNormalMeleeCoM2 is this card without Death Immunity, at 0.000.',
+    desc: 'Base CoM2 Mislead [230] is group 16 with Death=True (spells.ini:3820), so the target tail\'s T6 and `CombatSpellEffect`\'s Death guard ($5C9CA5) refuse it on this card\'s calculated Death Immunity. No EncMisfortune is written and melee 1 survives: one certain hit, 1.000. misleadMisfortuneNormalMeleeCoM2 is this card without Death Immunity, at 0.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { mislead: true, deathImmunity: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   misleadRefusedIllusionImmuneCoM2: {
-    desc: 'F377. Base CoM2 Mislead [230] is group 16 with Illusion=True (spells.ini:3821); group 16 is not the exempt group 4, so the tail\'s T8 and `CombatSpellEffect`\'s $5C9C43 refuse it on calculated Illusion Immunity. Melee 1 survives: 1.000. Admitted, it is 0.000.',
+    desc: 'Base CoM2 Mislead [230] is group 16 with Illusion=True (spells.ini:3821); group 16 is not the exempt group 4, so the tail\'s T8 and `CombatSpellEffect`\'s $5C9C43 refuse it on calculated Illusion Immunity. Melee 1 survives: 1.000. Admitted, it is 0.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { mislead: true, illusionImmunity: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   misleadRefusedMagicImmuneCoM2: {
-    desc: 'F377. Base CoM2 Mislead [230] is group 16 with no NonMagic key (spells.ini:3805-3821), so the tail\'s T9 and `CombatSpellEffect`\'s $5C9D2D (which skips only group 14) refuse it on calculated Magic Immunity. Melee 1 survives: 1.000. Admitted, it is 0.000.',
+    desc: 'Base CoM2 Mislead [230] is group 16 with no NonMagic key (spells.ini:3805-3821), so the tail\'s T9 and `CombatSpellEffect`\'s $5C9D2D (which skips only group 14) refuse it on calculated Magic Immunity. Melee 1 survives: 1.000. Admitted, it is 0.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { mislead: true, magicImmunity: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   liabilityCastAdmittedWarlord: {
-    desc: 'F377. Warlord Liability [230], the same group-16 Death/Illusion record as base CoM2\'s Mislead (spells.ini:4159-4175), admitted on a normal unit with no immunity: EncMisfortune lands and melee 1 drops to 0, so 0.000. The control for liabilityRefusedIllusionImmuneWarlord.',
+    desc: 'Warlord Liability [230], the same group-16 Death/Illusion record as base CoM2\'s Mislead (spells.ini:4159-4175), admitted on a normal unit with no immunity: EncMisfortune lands and melee 1 drops to 0, so 0.000. The control for liabilityRefusedIllusionImmuneWarlord.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { liability: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   liabilityRefusedIllusionImmuneWarlord: {
-    desc: 'F377. Warlord Liability [230] is group 16 with Illusion=True (spells.ini:4175), so the tail\'s T8 and `CombatSpellEffect`\'s $5C9C43 refuse it on calculated Illusion Immunity. Melee 1 survives: 1.000. liabilityCastAdmittedWarlord is this card without the immunity, at 0.000.',
+    desc: 'Warlord Liability [230] is group 16 with Illusion=True (spells.ini:4175), so the tail\'s T8 and `CombatSpellEffect`\'s $5C9C43 refuse it on calculated Illusion Immunity. Melee 1 survives: 1.000. liabilityCastAdmittedWarlord is this card without the immunity, at 0.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { liability: true, illusionImmunity: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -415,7 +415,7 @@ definePresets({
 
   // --- Mystic Surge ---
   mysticSurgeDefenseBonusCoM1: {
-    desc: 'C10.d.D. CoM 1 Mystic Surge through its cast route: the opaque random-grant helper is not sampled, then the fixed battle high-word 0x0020 is stored and the bounded continuation reaches the +2 Defense consumer. Five certain hits against two 30% defense dice deal 4.4 damage.',
+    desc: 'CoM 1 Mystic Surge through its cast route: the opaque random-grant helper is not sampled, then the fixed battle high-word 0x0020 is stored and the bounded continuation reaches the +2 Defense consumer. Five certain hits against two 30% defense dice deal 4.4 damage.',
     version: V_COM,
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
@@ -429,21 +429,21 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
   },
   mysticSurgeDefenseBonusWarlord: {
-    desc: 'C10.d.M. Warlord Mystic Surge through its cast: the [94] group-1 store writes EncMysticSurge = 32 into BaseUnits[].CombatEnchantmentFlags, the draw loop writes nothing (the named deviation), the Transmute tail finds no Adamant/Orihalcon pair, and the recalculation Mystic Surge block gives +2 Defense (Units.RecalculateUnits.pas, $005A016D). Five certain hits against two 30% defense dice deal 4.4 damage; without the block, 5.000 at sd 0.',
+    desc: 'Warlord Mystic Surge through its cast: the [94] group-1 store writes EncMysticSurge = 32 into BaseUnits[].CombatEnchantmentFlags, the draw loop writes nothing (the named deviation), the Transmute tail finds no Adamant/Orihalcon pair, and the recalculation Mystic Surge block gives +2 Defense (Units.RecalculateUnits.pas, $005A016D). Five certain hits against two 30% defense dice deal 4.4 damage; without the block, 5.000 at sd 0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
   },
   mysticSurgeBesideChaosChannelsDefenseWarlord: {
-    desc: 'F371. Warlord Mystic Surge beside a Chaos Channels Defense outcome, through the cast path. The overland [93] request comes first in the assumed cast order and writes EncCCArmor; Mystic Surge then stores EncMysticSurge, and the Doom Mastery completion in its script tail (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`) is false under the CLAUDE.md Doom Mastery ruling, so no other outcome is added. Defense 0 + 3 (Chaos Channels) + 2 (Mystic Surge) = 5: five certain hits against five 30% defense dice deal 3.5. Either write alone gives 4.4 (mysticSurgeDefenseBonusWarlord) or 4.1.',
+    desc: 'Warlord Mystic Surge beside a Chaos Channels Defense outcome, through the cast path. The overland [93] request comes first in the assumed cast order and writes EncCCArmor; Mystic Surge then stores EncMysticSurge, and the Doom Mastery completion in its script tail (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`) is false under the CLAUDE.md Doom Mastery ruling, so no other outcome is added. Defense 0 + 3 (Chaos Channels) + 2 (Mystic Surge) = 5: five certain hits against five 30% defense dice deal 3.5. Either write alone gives 4.4 (mysticSurgeDefenseBonusWarlord) or 4.1.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true, ccDefense: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
   },
   mysticSurgeRefusesShatterCoM2: {
-    desc: 'C10.d.M order case. Mystic Surge is a buff and Shatter a curse, so the phase table attempts Mystic Surge first; its recalculation converts the unit through combat No Heal to race 21, Fantastic ($005A0420). Base CoM2 Shatter [88] is SpellTypeGroup=16, whose normal-unit term reads the calculated Fantastic (F264.1, $0053DD20), so the curse is refused and all 5 melee dice land at 100% against defense 0: 5.000 at sd 0. Attempted in the other order Shatter lands first and caps melee at 1, the 1.000 its fixture without Mystic Surge gives.',
+    desc: 'Order case. Mystic Surge is a buff and Shatter a curse, so the phase table attempts Mystic Surge first; its recalculation converts the unit through combat No Heal to race 21, Fantastic ($005A0420). Base CoM2 Shatter [88] is SpellTypeGroup=16, whose normal-unit term reads the calculated Fantastic (F264.1, $0053DD20), so the curse is refused and all 5 melee dice land at 100% against defense 0: 5.000 at sd 0. Attempted in the other order Shatter lands first and caps melee at 1, the 1.000 its fixture without Mystic Surge gives.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10, abilities: { mysticSurge: true, shatter: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
@@ -479,7 +479,7 @@ definePresets({
     },
   },
   supernaturalFormulaCoM2: {
-    desc: 'Supernatural (CoM2): the blocked-attack minimum is Round(hits × 34 / 100), not round(hits/3). Magic Immunity sets effectiveDefense to 100, so all 28 magic ranged hits are blocked and only the minimum lands: Round(28 × 34/100) = 10, where round(28/3) would give 9. A fully-blocked melee probe can no longer discriminate the two: F32/F34\'s defense-dice cap (Combat.ResolutionHelpers.pas:159-171) holds blocked hits to 15 or fewer, where the formulas agree, and the Defense input is UI-capped at 50. Without Supernatural the same attack deals ~0.',
+    desc: 'Supernatural (CoM2): the blocked-attack minimum is Round(hits × 34 / 100), not round(hits/3). Magic Immunity sets effectiveDefense to 100, so all 28 magic ranged hits are blocked and only the minimum lands: Round(28 × 34/100) = 10, where round(28/3) would give 9. A fully-blocked melee probe cannot discriminate the two: the defense-dice cap (Combat.ResolutionHelpers.pas:159-171) holds blocked hits to 15 or fewer, where the formulas agree, and the Defense input is UI-capped at 50. Without Supernatural the same attack deals ~0.',
     version: V_COM2,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:28, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { supernatural: true } },
     b: { race: 'Barbarian', toBlkMod:70, hp:20, abilities: { magicImmunity: true } },
@@ -562,7 +562,7 @@ definePresets({
   // Warlord's Hierophany, which clears the calculated byte later and leaves the permanent one,
   // lets a number see whether the cast was admitted.
   resistMagicRefusedByInnateMagicImmunityWarlord: {
-    desc: 'F369. Resist Magic [41] on an innately Magic-Immune defender, then Hierophany. The arm refuses Resist Magic on the permanent BaseUnits Magic Immunity byte (SPTAlreadyHasMaxResistance, F368 C13), and Hierophany, a later debuff request, clears only the calculated byte (its `UnitCalc.CAS` block), so Stoning Touch reaches the unit at res 5: effectiveRes 2, fails 80%. Hierophany also halves defense 1 to 0, so the one melee die always lands. E = 0.8*10 + 0.2*1 = 8.200, sd = sqrt(0.8*100 + 0.2*1 - 8.2^2) = 3.600; the melee rider is 1 in every cell and the stoning rider 10 at 80%, which bound the capped total rather than sum to it. Admitting Resist Magic gives res 10, effectiveRes 7, 30%: 3.700, sd 4.124.',
+    desc: 'Resist Magic [41] on an innately Magic-Immune defender, then Hierophany. The arm refuses Resist Magic on the permanent BaseUnits Magic Immunity byte (SPTAlreadyHasMaxResistance, F368 C13), and Hierophany, a later debuff request, clears only the calculated byte (its `UnitCalc.CAS` block), so Stoning Touch reaches the unit at res 5: effectiveRes 2, fails 80%. Hierophany also halves defense 1 to 0, so the one melee die always lands. E = 0.8*10 + 0.2*1 = 8.200, sd = sqrt(0.8*100 + 0.2*1 - 8.2^2) = 3.600; the melee rider is 1 in every cell and the stoning rider 10 at 80%, which bound the capped total rather than sum to it. Admitting Resist Magic gives res 10, effectiveRes 7, 30%: 3.700, sd 4.124.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true, hierophany: true, magicImmunity: true, enchantment_magicImmunity: false } },
@@ -1483,7 +1483,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   flameBladeCombatSummonedRefusedWarlord: {
-    desc: 'Flame Blade is a group-15 record ([281] in Warlord), and group 15 is `SGUnitBuffNormalUnit`, whose gate reads the permanent `BaseUnits[].Fantastic` ($0053DC9A/$0053DCC5, F264.1). A Combat Summoned unit is permanently Fantastic — `CombatSummonUnit` writes the flag at $005CBFF2 unconditionally, before its RecalculateUnits call (F281) — so the cast is refused outright and the unit keeps its bare melee 1.0. flameBladeMeleeWarlord is this same card without Combat Summoned and pins 4.300: the +3 melee and the unconditional SFireBreath += 1 that the admitted combat cast makes. This fixture is what stops the group-15 refusal being reachable only through a stated unit-type token.',
+    desc: 'Flame Blade is a group-15 record ([281] in Warlord), and group 15 is `SGUnitBuffNormalUnit`, whose gate reads the permanent `BaseUnits[].Fantastic` ($0053DC9A/$0053DCC5, F264.1). A Combat Summoned unit is permanently Fantastic — `CombatSummonUnit` writes the flag at $005CBFF2 unconditionally, before its RecalculateUnits call — so the cast is refused outright and the unit keeps its bare melee 1.0. flameBladeMeleeWarlord is this same card without Combat Summoned and pins 4.300: the +3 melee and the unconditional SFireBreath += 1 that the admitted combat cast makes. This fixture is what stops the group-15 refusal being reachable only through a stated unit-type token.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hitRanged:-70, hitThrown:-70, hitBreath:-70, hp:10,
       abilities: { flameBladeWarlord: true, combatSummoned: true } },
@@ -1731,7 +1731,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 4.899, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 6.000, sdIrrDmgToB: 4.899 },
   },
   spiritLinkCastResetsLevelWarlord: {
-    desc: 'Spirit Link’s cast puts a fantastic creature back to Recruit: `SETSTAT(TU,ALevel,1,1)` at OLSpell.CAS!NOTAIRSUPPORT!+10 "SETSTAT(TU,ALevel,1,1);", under the same `IF BASEFANTASTIC(TU)` as the Fantastic clear, and writing the base level "also sets experience to the amount required for that level" (MASTER.CAS~"ALevel=26;"). A marked enchantment is a cast that landed, so the stated Elite is the pre-cast record and the cast discards it, as Rust discards the weapon control\'s material. atk 1, 100% hit vs def 0 → 1.0, where the same card without the enchantment reaches 1.0 by the other route, the level ladder\'s Fantastic exclusion (F245).',
+    desc: 'Spirit Link’s cast puts a fantastic creature back to Recruit: `SETSTAT(TU,ALevel,1,1)` at OLSpell.CAS!NOTAIRSUPPORT!+10 "SETSTAT(TU,ALevel,1,1);", under the same `IF BASEFANTASTIC(TU)` as the Fantastic clear, and writing the base level "also sets experience to the amount required for that level" (MASTER.CAS~"ALevel=26;"). A marked enchantment is a cast that landed, so the stated Elite is the pre-cast record and the cast discards it, as Rust discards the weapon control\'s material. atk 1, 100% hit vs def 0 → 1.0, where the same card without the enchantment reaches 1.0 by the other route, the level ladder\'s Fantastic exclusion.',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, level:'elite', unitType: 'fantastic_nature', abilities: { spiritLink: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
@@ -1740,18 +1740,18 @@ definePresets({
       'a.ability.spiritLink':
         'Keep, and the inertness is the rule under test: the two routes to Recruit meet on this card. With the enchantment the cast’s own level write does it; without it the permanent record stays Fantastic and the level ladder\'s Fantastic exclusion does it instead. Ablating the enchantment therefore cannot move the number, and that it cannot is the claim. a.unitType is the live half: dropped to normal, neither route fires and the Elite ladder row survives for 3.000.',
       'a.level=elite':
-        'Keep for the same reason and from the other side: the field is what the cast discards, so ablating it to normal reaches the same 1.000 by construction. Its presence is what makes the discard visible at all — with the card already at Recruit the step would write the value that stands there. The cast’s Fantastic clear is the live half of badMoonSkipsDestinyPermanentFantasticCoM2’s Warlord sibling and of rustAppliesToSpiritLinkedFantasticWarlord; it is not the loadout gate’s, which reads the record four phases earlier (F262).',
+        'Keep for the same reason and from the other side: the field is what the cast discards, so ablating it to normal reaches the same 1.000 by construction. Its presence is what makes the discard visible at all — with the card already at Recruit the step would write the value that stands there. The cast’s Fantastic clear is the live half of badMoonSkipsDestinyPermanentFantasticCoM2’s Warlord sibling and of rustAppliesToSpiritLinkedFantasticWarlord; it is not the loadout gate’s, which reads the record four phases earlier.',
     },
   },
   apotheosisKeepsWeaponMaterialWarlord: {
-    desc: 'The material is a stored flag the training city writes once, and no block in either engine family gates the read on Fantastic: `Caster.exe` reads `BaseUnits[i].EnchantmentFlags[EncMagic] or EncMithril or EncAdamant` ($00598D91) and the DOS builds `_UNITS[si].mutations & UM_WEAPON_QUALITY_MASK`. Destiny’s permanent identity write, `B.race := 19; B.Fantastic := True` ($0059A390), touches no material flag, so a normal unit that was equipped when it was built stays equipped after the cast: the material is written when the unit is built, before Destiny (F262). Destiny doubles the melee first (atk 1 → 2) and the weapon material adds adamantium’s +2 behind it (→ 4): 100% hit vs def 0 → 4.0. Both named features are live — without Destiny the same card reaches 3.0, without the material 2.0. A gate read after the cast would give 2.0, discarding a material the cast never writes.',
+    desc: 'The material is a stored flag the training city writes once, and no block in either engine family gates the read on Fantastic: `Caster.exe` reads `BaseUnits[i].EnchantmentFlags[EncMagic] or EncMithril or EncAdamant` ($00598D91) and the DOS builds `_UNITS[si].mutations & UM_WEAPON_QUALITY_MASK`. Destiny’s permanent identity write, `B.race := 19; B.Fantastic := True` ($0059A390), touches no material flag, so a normal unit that was equipped when it was built stays equipped after the cast: the material is written when the unit is built, before Destiny. Destiny doubles the melee first (atk 1 → 2) and the weapon material adds adamantium’s +2 behind it (→ 4): 100% hit vs def 0 → 4.0. Both named features are live — without Destiny the same card reaches 3.0, without the material 2.0. A gate read after the cast would give 2.0, discarding a material the cast never writes.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, weapon:'adamantium', abilities: { apotheosis: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   spiritLinkApotheosisKeepsPermanentFantasticWarlord: {
-    desc: 'The two permanent identity writes on one card, and the order between them is what the number measures. Spirit Link’s cast clears the flag once — `SETSTAT(TU,AFantastic,1,0)` (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") — while Apotheosis’ `B.race := 19; B.Fantastic := True` ($0059A390) is a write the recalculation re-makes on every pass, so it stands behind Spirit Link\'s clear and the permanent record the recalculation reads is Fantastic. Bad Moon is the probe: its `(not B.Fantastic)` arm ($005A273C) therefore refuses the unit and the −3 Resistance is never written. res 6 + 2 (Spirit Link’s cast) + 4 (Apotheosis) = 12, Stoning Gaze −3 → effRes 9 → pFail 0.1 against hp 10 × 2 (Apotheosis) = 20 → 2.0. Ordering the two writes the other way round would leave the permanent record non-Fantastic, Bad Moon would land for res 9 → effRes 6 → 0.4 → 8.0, and this is the only fixture in the corpus that marks both (F262).',
+    desc: 'The two permanent identity writes on one card, and the order between them is what the number measures. Spirit Link’s cast clears the flag once — `SETSTAT(TU,AFantastic,1,0)` (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") — while Apotheosis’ `B.race := 19; B.Fantastic := True` ($0059A390) is a write the recalculation re-makes on every pass, so it stands behind Spirit Link\'s clear and the permanent record the recalculation reads is Fantastic. Bad Moon is the probe: its `(not B.Fantastic)` arm ($005A273C) therefore refuses the unit and the −3 Resistance is never written. res 6 + 2 (Spirit Link’s cast) + 4 (Apotheosis) = 12, Stoning Gaze −3 → effRes 9 → pFail 0.1 against hp 10 × 2 (Apotheosis) = 20 → 2.0. Ordering the two writes the other way round would leave the permanent record non-Fantastic, Bad Moon would land for res 9 → effRes 6 → 0.4 → 8.0, and this is the only fixture in the corpus that marks both.',
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { stoningGaze: -3 } },
     b: { res:6, hp:10, unitType: 'fantastic_nature', abilities: { spiritLink: true, apotheosis: true, badMoon: true } },
@@ -1888,28 +1888,28 @@ definePresets({
   // the calculator's inputs, and Doom Mastery is ruled absent (CLAUDE.md). The pair states the refusal, one fixture per
   // build, since both builds ship the one `Caster.exe`.
   ccFireBreathRefusedOnFireBreatherCoM2: {
-    desc: 'C04.M. Chaos Channels cannot draw Breath for a unit with a base Fire Breath (CoM2): `ChaosChannelsEffect` excludes Breath while base firebreath > 0 (F346 $005C4234), so the stated Breath outcome is refused and the unit keeps melee 1 + its own fire breath 3 = 4 at 100%. Admitted, the block would add 4 and deal 8.',
+    desc: 'Chaos Channels cannot draw Breath for a unit with a base Fire Breath (CoM2): `ChaosChannelsEffect` excludes Breath while base firebreath > 0 (F346 $005C4234), so the stated Breath outcome is refused and the unit keeps melee 1 + its own fire breath 3 = 4 at 100%. Admitted, the block would add 4 and deal 8.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRefusedOnFireBreatherWarlord: {
-    desc: 'C04.M. The same refusal on Warlord, which ships the same `Caster.exe`: base firebreath 3 excludes the Breath outcome, so melee 1 + fire breath 3 = 4. Admitted, 8.',
+    desc: 'The same refusal on Warlord, which ships the same `Caster.exe`: base firebreath 3 excludes the Breath outcome, so melee 1 + fire breath 3 = 4. Admitted, 8.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRefusedOnRangedCoM2: {
-    desc: 'C04.M. Chaos Channels cannot draw Breath for a unit with a base ranged attack while `CCRangedFBAllowed` is 0 (F346 $005C4266/$005C4275; both builds\' MODDING.INI:439 ship 0), so the Breath outcome is refused and the melee attack deals 1 at 100%. Admitted, the block would create a fire breath of 4 and deal 5.',
+    desc: 'Chaos Channels cannot draw Breath for a unit with a base ranged attack while `CCRangedFBAllowed` is 0 (F346 $005C4266/$005C4275; both builds\' MODDING.INI:439 ship 0), so the Breath outcome is refused and the melee attack deals 1 at 100%. Admitted, the block would create a fire breath of 4 and deal 5.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { ranged: { strength:2, type:'missile' } }, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   ccFlightRefusedOnFlyerWarlord: {
-    desc: 'C04.M. Chaos Channels cannot draw Flight for a unit whose base record flies (F346 $005C41C7): the Flight outcome is refused, the unit stays a normal Barbarian, and Warp Reality charges its -20% To Hit: 10% of melee 1 = 0.1. Admitted, the unit would be Chaos, exempt, and deal 0.3.',
+    desc: 'Chaos Channels cannot draw Flight for a unit whose base record flies (F346 $005C41C7): the Flight outcome is refused, the unit stays a normal Barbarian, and Warp Reality charges its -20% To Hit: 10% of melee 1 = 0.1. Admitted, the unit would be Chaos, exempt, and deal 0.3.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { flying: true, ccFlight: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1917,35 +1917,35 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
   },
   ccDefenseRefusedFantasticCoM2: {
-    desc: 'C04.M. Spell 93 refuses a permanently Fantastic target (`SPTMustBeNormal`, F346 $0053DD65), so a Fantastic Nature defender marked CC:+Defense keeps Defense 0 and takes the full 3 at 100%. Admitted, its +3 Defense at 100% To Block would stop all 3.',
+    desc: 'Spell 93 refuses a permanently Fantastic target (`SPTMustBeNormal`, F346 $0053DD65), so a Fantastic Nature defender marked CC:+Defense keeps Defense 0 and takes the full 3 at 100%. Admitted, its +3 Defense at 100% To Block would stop all 3.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
     b: { unitType: 'fantastic_nature', def:0, toBlkMod:70, hp:10, abilities: { ccDefense: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   ccDefenseAdmittedNormalCoM2: {
-    desc: 'C04.M. The admitted sibling of ccDefenseRefusedFantasticCoM2: a normal Barbarian defender is not Fantastic, so the [93] request is admitted, the helper writes the overland EncCCArmor, and its +3 Defense at 100% To Block stops all 3 = 0.',
+    desc: 'The admitted sibling of ccDefenseRefusedFantasticCoM2: a normal Barbarian defender is not Fantastic, so the [93] request is admitted, the helper writes the overland EncCCArmor, and its +3 Defense at 100% To Block stops all 3 = 0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { ccDefense: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   ccDefenseBeforeFireBreathCoM2: {
-    desc: 'C04.M. Two outcomes marked together: one [93] cast writes one flag, and once it is in the calculated record spell 93 refuses the next (`SPTAlreadyHasBuff`, F346 $0053E408). The request order is the assumed cast order (CLAUDE.md, *Current stat derivation*), Defense first, so Breath is refused and the unit deals melee 1 at 100% = 1. Both landing would deal 5.',
+    desc: 'Two outcomes marked together: one [93] cast writes one flag, and once it is in the calculated record spell 93 refuses the next (`SPTAlreadyHasBuff`, F346 $0053E408). The request order is the assumed cast order (CLAUDE.md, *Current stat derivation*), Defense first, so Breath is refused and the unit deals melee 1 at 100% = 1. Both landing would deal 5.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   ccDefenseAfterSpiritLinkFantasticWarlord: {
-    desc: 'C04.M. Order (Warlord): the Spirit Link request precedes Chaos Channels, and its OLSpell arm clears the permanent Fantastic that spell 93\'s `SPTMustBeNormal` reads, so the Fantastic Nature defender is admitted, gains +3 Defense and stops all 3 = 0. ccDefenseRefusedFantasticWarlord differs only in Spirit Link and measures 3.',
+    desc: 'Order (Warlord): the Spirit Link request precedes Chaos Channels, and its OLSpell arm clears the permanent Fantastic that spell 93\'s `SPTMustBeNormal` reads, so the Fantastic Nature defender is admitted, gains +3 Defense and stops all 3 = 0. ccDefenseRefusedFantasticWarlord differs only in Spirit Link and measures 3.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
     b: { unitType: 'fantastic_nature', def:0, toBlkMod:70, hp:10, abilities: { spiritLink: true, ccDefense: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   ccDefenseRefusedFantasticWarlord: {
-    desc: 'C04.M. Spell 93 refuses a permanently Fantastic target on Warlord too (same `Caster.exe`, F346 $0053DD65): Defense stays 0 and the defender takes 3.',
+    desc: 'Spell 93 refuses a permanently Fantastic target on Warlord too (same `Caster.exe`, F346 $0053DD65): Defense stays 0 and the defender takes 3.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
     b: { unitType: 'fantastic_nature', def:0, toBlkMod:70, hp:10, abilities: { ccDefense: true } },
@@ -2108,7 +2108,7 @@ definePresets({
   // the key a record carrier, or clearing the card mark the way an admitted cast's key is cleared,
   // would delete the Blur and leave all ten hits standing at 10.000.
   blurCastAdmittedMoM131: {
-    desc: 'G03.D. Blur on a MoM 1.31 card with an established race and a stated To Hit on both sides. 10 attack dice at the stated 100% To Hit against 0 defence dice; B\'s side carries Blur, so each landed hit is negated at 10% under 1.31\'s skip-on-success bug, E[negated] = 0.9174 by the DP recurrence and E[surviving] = 9.083. Deleting the mark — a carrier the key does not have, or a clear of the card mark — returns the row to 10.000.',
+    desc: 'Blur on a MoM 1.31 card with an established race and a stated To Hit on both sides. 10 attack dice at the stated 100% To Hit against 0 defence dice; B\'s side carries Blur, so each landed hit is negated at 10% under 1.31\'s skip-on-success bug, E[negated] = 0.9174 by the DP recurrence and E[surviving] = 9.083. Deleting the mark — a carrier the key does not have, or a clear of the card mark — returns the row to 10.000.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10,
       identity: { baseRace: 'High Men', baseFantastic: false } },

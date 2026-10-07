@@ -509,7 +509,7 @@ definePresets({
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block
   // override.
   shatterCastAdmittedMoM131: {
-    desc: 'C02.D. Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_SHATTER 0x0010 into BATTLE_UNIT.Combat_Effects, the store the class-13/16 resolver writes at 131:0x822E5, and the recompute block at 131:0x90AD1 caps melee 5 at 1 off that bit alone. High Men is a mundane race, byte 8, which is what the class-16 human target type 11 admits (combat.c:1753-1764; the compare is signed). One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500 at sd 1.025, which is the sibling row below.',
+    desc: 'Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_SHATTER 0x0010 into BATTLE_UNIT.Combat_Effects, the store the class-13/16 resolver writes at 131:0x822E5, and the recompute block at 131:0x90AD1 caps melee 5 at 1 off that bit alone. High Men is a mundane race, byte 8, which is what the class-16 human target type 11 admits (combat.c:1753-1764; the compare is signed). One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500 at sd 1.025, which is the sibling row below.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { shatter: true } },
@@ -517,7 +517,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   shatterCastRefusedRealmRaceMoM131: {
-    desc: 'C02.D. The same card with a realm race and the Fantastic flag still clear. The engine\'s class-16 target test is the race byte, not the Fantastic flag - `bu->race < RACE_FIRST_FANTASTIC` at 131:0x85F46..0x85F50 - and Life is byte 0x13, so the cast is refused and no BUE_SHATTER bit is written. Melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. A test of the Fantastic flag instead would admit this non-Fantastic realm race and cap the same card at 0.300.',
+    desc: 'The same card with a realm race and the Fantastic flag still clear. The engine\'s class-16 target test is the race byte, not the Fantastic flag - `bu->race < RACE_FIRST_FANTASTIC` at 131:0x85F46..0x85F50 - and Life is byte 0x13, so the cast is refused and no BUE_SHATTER bit is written. Melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. A test of the Fantastic flag instead would admit this non-Fantastic realm race and cap the same card at 0.300.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10, identity: { baseRace: 'Life', baseFantastic: false },
       abilities: { shatter: true } },
@@ -528,7 +528,7 @@ definePresets({
   // `Combat_Effects` bits: every other DOS Warp card states a To Hit or To Block override and
   // carries no established race. None of these three states a threshold.
   warpAttackCastAdmittedMoM131: {
-    desc: 'C03.D. Warp Attack through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_WARPED_ATTACK 0x0080 into BATTLE_UNIT.Combat_Effects, the word the writer at 0xAE020 ORs (F250.3.warp.evidence.md), and the recompute block at 131:0x90A26 halves melee off that bit alone - `bu->melee -= (bu->melee + 1) / 2`, so 6 becomes 3. Three attack dice at the ordinary 30% To Hit against a defender with 0 defence dice: E = 3*0.3 = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the bit returns the row to the unwarped 6 dice, E = 1.800 at sd 1.122.',
+    desc: 'Warp Attack through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_WARPED_ATTACK 0x0080 into BATTLE_UNIT.Combat_Effects, the word the writer at 0xAE020 ORs (F250.3.warp.evidence.md), and the recompute block at 131:0x90A26 halves melee off that bit alone - `bu->melee -= (bu->melee + 1) / 2`, so 6 becomes 3. Three attack dice at the ordinary 30% To Hit against a defender with 0 defence dice: E = 3*0.3 = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the bit returns the row to the unwarped 6 dice, E = 1.800 at sd 1.122.',
     version: V_MOM_131,
     a: { atk: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { warpAttack: true } },
@@ -536,7 +536,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.896, sdDmgToB: 0.793 },
   },
   warpResistCastAdmittedMoM131: {
-    desc: 'C03.D. The Resistance choice, on its own bit: the handler ORs BUE_WARPED_RESIST 0x0200 and the recompute block at 131:0x90AB0 zeroes `bu->resist` off it. The Resistance 6 becomes 0, so the attacking Stoning Touch at strength 0 faces a roll it cannot pass and the figure is stoned every time - 10 HP, irreversibly, E = 10.000 at sd 0. The melee die own 0.300 is inside that cap rather than added to it. A wrong or missing bit leaves Resistance at 6, and the same card falls to E = 4.180.',
+    desc: 'The Resistance choice, on its own bit: the handler ORs BUE_WARPED_RESIST 0x0200 and the recompute block at 131:0x90AB0 zeroes `bu->resist` off it. The Resistance 6 becomes 0, so the attacking Stoning Touch at strength 0 faces a roll it cannot pass and the figure is stoned every time - 10 HP, irreversibly, E = 10.000 at sd 0. The melee die own 0.300 is inside that cap rather than added to it. A wrong or missing bit leaves Resistance at 6, and the same card falls to E = 4.180.',
     version: V_MOM_131,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -546,7 +546,7 @@ definePresets({
       regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   warpAttackAndDefenseCastOneRecordMoM131: {
-    desc: 'C03.D. Two of the three choices on one record, which is what states that the stores are an OR of distinct bits rather than one carrier being assigned. The engine writer picks one mask per cast - 1.31 by a retrying 1/2/3 map - so two marks state two casts, and both bits must stand afterwards. B is warped in Attack and in Defense: BUE_WARPED_ATTACK takes its melee 6 to 3 (131:0x90A26) and BUE_WARPED_DEFENSE takes its defence 1 to 0 (131:0x90A69, `bu->defense -= (bu->defense + 1) / 2`). The attacker four dice then meet no defence die at all, E = 4*0.3 = 1.200 at sd = sqrt(4*0.3*0.7) = 0.917, and the counterattack is three dice against 0 defence, E = 0.900 at sd 0.794. The defender cannot die first, so the counterattack always happens. Keeping only the Attack bit gives 0.972 against 0.900; keeping only the Defense bit gives 1.200 against 1.800.',
+    desc: 'Two of the three choices on one record, which is what states that the stores are an OR of distinct bits rather than one carrier being assigned. The engine writer picks one mask per cast - 1.31 by a retrying 1/2/3 map - so two marks state two casts, and both bits must stand afterwards. B is warped in Attack and in Defense: BUE_WARPED_ATTACK takes its melee 6 to 3 (131:0x90A26) and BUE_WARPED_DEFENSE takes its defence 1 to 0 (131:0x90A69, `bu->defense -= (bu->defense + 1) / 2`). The attacker four dice then meet no defence die at all, E = 4*0.3 = 1.200 at sd = sqrt(4*0.3*0.7) = 0.917, and the counterattack is three dice against 0 defence, E = 0.900 at sd 0.794. The defender cannot die first, so the counterattack always happens. Keeping only the Attack bit gives 0.972 against 0.900; keeping only the Defense bit gives 1.200 against 1.800.',
     version: V_MOM_131,
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { atk: 6, def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -554,7 +554,7 @@ definePresets({
     expected: { dmgToA: 0.896, sdDmgToA: 0.793, dmgToB: 1.195, sdDmgToB: 0.915 },
   },
   warpCastRefusedMagicImmunityMoM131: {
-    desc: 'C03.D. The refusal arm, which no DOS card had. The witness is an innate Magic Immunity: the MoM 1.31 Sky Drake carries it on its roster template, and the request is refused. Melee 20 and the Lightning Breath rider 20 both survive unwarped, and both roll in the melee phase at 60% To Hit - the base 30% plus the template To Hit 30 - against 0 defence dice: 40 dice, E = 24.000, sd = sqrt(40*0.6*0.4) = 3.098. Admitting the request would halve the melee alone, MoM Warp Attack not reaching a ranged stat, leaving 10 + 20 = 30 dice and E = 18.000. **This number is not a single-mutation witness and is not claimed as one**, for the reason shatterCastRefusedMagicImmunityWarlord states.',
+    desc: 'The refusal arm, which no DOS card had. The witness is an innate Magic Immunity: the MoM 1.31 Sky Drake carries it on its roster template, and the request is refused. Melee 20 and the Lightning Breath rider 20 both survive unwarped, and both roll in the melee phase at 60% To Hit - the base 30% plus the template To Hit 30 - against 0 defence dice: 40 dice, E = 24.000, sd = sqrt(40*0.6*0.4) = 3.098. Admitting the request would halve the melee alone, MoM Warp Attack not reaching a ranged stat, leaving 10 + 20 = 30 dice and E = 18.000. **This number is not a single-mutation witness and is not claimed as one**, for the reason shatterCastRefusedMagicImmunityWarlord states.',
     version: V_MOM_131,
     aUnitName: 'Sky Drake',
     a: { abilities: { warpAttack: true } },
@@ -726,7 +726,7 @@ definePresets({
 
   // --- Mind Storm ---
   mindStormCastMeleeMoM131: {
-    desc: 'C03.D.c. Class-14 Mind Storm ORs 0x0008 into DOS Combat_Effects; 8 melee dice lose 5 and hit at 100%, dealing 3 damage.',
+    desc: 'Class-14 Mind Storm ORs 0x0008 into DOS Combat_Effects; 8 melee dice lose 5 and hit at 100%, dealing 3 damage.',
     version: V_MOM_131,
     a: { atk: 8, toHitMod: 70, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { mindStorm: true } },
@@ -734,7 +734,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   mindStormCastDefenseCP160: {
-    desc: 'C03.D.c. CP 1.60 reads the battle bit and removes five defense dice, so a 30% attack die faces no defense.',
+    desc: 'CP 1.60 reads the battle bit and removes five defense dice, so a 30% attack die faces no defense.',
     version: V_MOM_CP,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -742,7 +742,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   mindStormCastMeleeCoM1: {
-    desc: 'C03.D.c. CoM 1 reads the battle bit and takes 3 from melee; 8 guaranteed dice become 5.',
+    desc: 'CoM 1 reads the battle bit and takes 3 from melee; 8 guaranteed dice become 5.',
     version: V_COM,
     a: { atk: 8, toHitMod: 70, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { mindStorm: true } },
@@ -758,7 +758,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 23.906, sdDmgToB: 3.101 },
   },
   mindStormTargetScreenRefusedIllusionImmunityMoM131: {
-    desc: 'F407. The player target screen refuses Mind Storm (Sorcery) on an Illusion-Immune target before the resolver runs (combat.c 131:0x86295), so B keeps its melee 6 and its counter deals 6 at 100% against no defence; A deals 1. With the curse stored, B would strike for 1. The attack instrument (tools/mom131_attack_compare.js), which casts the curse through WIZARDS.EXE\'s own target screen and resolver, agrees.',
+    desc: 'The player target screen refuses Mind Storm (Sorcery) on an Illusion-Immune target before the resolver runs (combat.c 131:0x86295), so B keeps its melee 6 and its counter deals 6 at 100% against no defence; A deals 1. With the curse stored, B would strike for 1. The attack instrument (tools/mom131_attack_compare.js), which casts the curse through WIZARDS.EXE\'s own target screen and resolver, agrees.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk: 1, toHitMod: 70, def: 0, hp: 20 },
     b: { race: 'Barbarian', atk: 6, toHitMod: 70, def: 0, hp: 20,
@@ -794,28 +794,28 @@ definePresets({
 
   // --- Web (Webbed: the web destroyed, its remnants left) ---
   webbedFlyingDefenderMoM131: {
-    desc: 'F663. Webbed on a MoM 1.31 defender that flies by Chaos Channels\' Wings: card a\'s wizard casts Web through the target screen and the class-14 store (`Combat_Effects` |= BUE_WEB, 131:0x82520), and the destroyed web leaves `Web_HP` 0 with BUE_WEB still set. `Battle_Unit_Is_Flying` then answers false (131:0x76434), so the ground attacker\'s melee click is admitted and deals 3 at 100% against no defence (without Webbed: 0, `ccFlightCastMoM131`).',
+    desc: 'Webbed on a MoM 1.31 defender that flies by Chaos Channels\' Wings: card a\'s wizard casts Web through the target screen and the class-14 store (`Combat_Effects` |= BUE_WEB, 131:0x82520), and the destroyed web leaves `Web_HP` 0 with BUE_WEB still set. `Battle_Unit_Is_Flying` then answers false (131:0x76434), so the ground attacker\'s melee click is admitted and deals 3 at 100% against no defence (without Webbed: 0, `ccFlightCastMoM131`).',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { ccFlight: true, webbed: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   webbedFlyingAttackerMoM131: {
-    desc: 'F663. Webbed on a MoM 1.31 attacker that flies by Chaos Channels\' Wings, against a flying defender: card b\'s wizard casts Web on card a\'s unit, which the screen read with the caster\'s side as its player admits (CLAUDE.md, *Rulings*). The remnant leaves the attacker grounded (131:0x76434), so `BU_Can_Reach_Target` refuses a melee click on a flyer by a unit with no ranged attack (131:0x6D30F) and nothing is dealt (without Webbed: 3.0).',
+    desc: 'Webbed on a MoM 1.31 attacker that flies by Chaos Channels\' Wings, against a flying defender: card b\'s wizard casts Web on card a\'s unit, which the screen read with the caster\'s side as its player admits (CLAUDE.md, *Rulings*). The remnant leaves the attacker grounded (131:0x76434), so `BU_Can_Reach_Target` refuses a melee click on a flyer by a unit with no ranged attack (131:0x6D30F) and nothing is dealt (without Webbed: 3.0).',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { ccFlight: true, webbed: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { ccFlight: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   webbedAttackerHasMovementMoM131: {
-    desc: 'F663. Webbed on a MoM 1.31 attacker, against a ground defender. Web\'s store and its cast\'s `Battle_Unit_Moves2` leave no movement while `Web_HP` is positive (131:0x8255B, 0x9F145), which the click handler refuses (131:0x6D299); the destroyed web states what a later round\'s preparation pass leaves, `Web_HP` 0 and the ordinary movement store (131:0x6C6C7), so the click is made and deals 3 at 100% against no defence.',
+    desc: 'Webbed on a MoM 1.31 attacker, against a ground defender. Web\'s store and its cast\'s `Battle_Unit_Moves2` leave no movement while `Web_HP` is positive (131:0x8255B, 0x9F145), which the click handler refuses (131:0x6D299); the destroyed web states what a later round\'s preparation pass leaves, `Web_HP` 0 and the ordinary movement store (131:0x6C6C7), so the click is made and deals 3 at 100% against no defence.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { ccFlight: true, webbed: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   webbedNonCorporealRefusedMoM131: {
-    desc: 'F663. Webbed on a Non-Corporeal MoM 1.31 defender that flies by Chaos Channels\' Wings: the target screen\'s Web body refuses a target with `Abilities` & 0x0800 (131:0x860AF), so no Web state is written, the defender still flies, and the ground attacker\'s melee click is refused: nothing is dealt (without Non-Corporeal: 3.0, `webbedFlyingDefenderMoM131`).',
+    desc: 'Webbed on a Non-Corporeal MoM 1.31 defender that flies by Chaos Channels\' Wings: the target screen\'s Web body refuses a target with `Abilities` & 0x0800 (131:0x860AF), so no Web state is written, the defender still flies, and the ground attacker\'s melee click is refused: nothing is dealt (without Non-Corporeal: 3.0, `webbedFlyingDefenderMoM131`).',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { nonCorporeal: true, ccFlight: true, webbed: true } },
@@ -824,7 +824,7 @@ definePresets({
 
   // --- Vertigo ---
   vertigoCastDefenseMoM131: {
-    desc: 'C03.D.b. The admitted DOS cast writes BUE_VERTIGO 0x0001 into Combat_Effects. MoM recalculation removes the defender\'s sole defense die, leaving one attack die at 30% for 0.300 damage.',
+    desc: 'The admitted DOS cast writes BUE_VERTIGO 0x0001 into Combat_Effects. MoM recalculation removes the defender\'s sole defense die, leaving one attack die at 30% for 0.300 damage.',
     version: V_MOM_131,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -832,7 +832,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   vertigoLandsAfterBlackPrayerMoM131: {
-    desc: 'F407. The request order casts the resistance reducers before the curses that roll against resistance (user condition, 2026-09-29). B has Resistance 10, and Vertigo\'s modifier is 0 (Spell_Resistance_Modifier, 131:0x84E78), so alone no d10 face exceeds it and the curse is refused, as the no-roll-can-land Ruling says. Black Prayer is cast first: its all-unit rebuild takes 2 from B\'s resistance (131:0x90800), 8 leaves the top face landing, and Vertigo stores BUE_VERTIGO. B\'s melee 4 loses 1 to Black Prayer (131:0x907E2), and its To Hit +7 loses 2 to Vertigo (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400. A\'s one 100% die meets no defence either way. With Vertigo refused the counter would be 3.000. The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'The request order casts the resistance reducers before the curses that roll against resistance (user condition, 2026-09-29). B has Resistance 10, and Vertigo\'s modifier is 0 (Spell_Resistance_Modifier, 131:0x84E78), so alone no d10 face exceeds it and the curse is refused, as the no-roll-can-land Ruling says. Black Prayer is cast first: its all-unit rebuild takes 2 from B\'s resistance (131:0x90800), 8 leaves the top face landing, and Vertigo stores BUE_VERTIGO. B\'s melee 4 loses 1 to Black Prayer (131:0x907E2), and its To Hit +7 loses 2 to Vertigo (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400. A\'s one 100% die meets no defence either way. With Vertigo refused the counter would be 3.000. The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { atk: 4, toHitMod: 70, def: 0, res: 10, hp: 10,
@@ -841,7 +841,7 @@ definePresets({
     expected: { dmgToA: 2.391, sdDmgToA: 0.697, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   vertigoLandsAfterDarknessMoM131: {
-    desc: 'F403. The globals-frame Darkness is a combat enchantment player 0 casts, before every debuff in the request order. B is a Life creature with Resistance 10, so Vertigo alone (modifier 0, 131:0x84E78) has no d10 face that lands and is refused. The all-unit rebuild after the Darkness store takes 1 from a Life unit resistance (131:0x904AB), and 9 lets Vertigo store BUE_VERTIGO. Darkness also takes 1 from the melee 4 of B (131:0x9046D), and Vertigo 2 from its To Hit +7 (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400; with Vertigo refused it would be 3.000. The one 100% die of A meets no defence either way. The attack instrument (tools/mom131_attack_compare.js) agrees, with the cast made by either player.',
+    desc: 'The globals-frame Darkness is a combat enchantment player 0 casts, before every debuff in the request order. B is a Life creature with Resistance 10, so Vertigo alone (modifier 0, 131:0x84E78) has no d10 face that lands and is refused. The all-unit rebuild after the Darkness store takes 1 from a Life unit resistance (131:0x904AB), and 9 lets Vertigo store BUE_VERTIGO. Darkness also takes 1 from the melee 4 of B (131:0x9046D), and Vertigo 2 from its To Hit +7 (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400; with Vertigo refused it would be 3.000. The one 100% die of A meets no defence either way. The attack instrument (tools/mom131_attack_compare.js) agrees, with the cast made by either player.',
     version: V_MOM_131,
     darkness: true,
     a: { race: 'High Men', atk: 1, toHitMod: 70, def: 0, hp: 10 },
@@ -850,7 +850,7 @@ definePresets({
     expected: { dmgToA: 2.391, sdDmgToA: 0.697, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   vertigoCastDefenseCP160: {
-    desc: 'C03.D.b. CP 1.60 reads the same BUE_VERTIGO battle bit and removes the sole defense die: one 30% attack die deals 0.300 damage on average.',
+    desc: 'CP 1.60 reads the same BUE_VERTIGO battle bit and removes the sole defense die: one 30% attack die deals 0.300 damage on average.',
     version: V_MOM_CP,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -1123,7 +1123,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.040, sdDmgToB: 0.197, regDmgToB: 0.040, sdRegDmgToB: 0.197, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   spellLockBattleCastDoesNotBlockExorciseCoM: {
-    desc: 'C10.c.D. CoM 1 casts Spell Lock into BATTLE_UNIT.enchantments, while Exorcise reads only the persistent _UNITS[].enchantments bit. The new battle flag therefore refuses a duplicate cast but does not block Exorcise: one figure is banished for 10 and the 1-point physical hit also lands, totaling 11.000.',
+    desc: 'CoM 1 casts Spell Lock into BATTLE_UNIT.enchantments, while Exorcise reads only the persistent _UNITS[].enchantments bit. The new battle flag therefore refuses a duplicate cast but does not block Exorcise: one figure is banished for 10 and the 1-point physical hit also lands, totaling 11.000.',
     version: V_COM,
     a: { race: 'Barbarian', figs:1, atk:1, toHitMod:70, hp:10, abilities: { exorcise: 1 } },
     b: { race: 'Nature', figs:2, def:0, res:0, hp:10, unitType:'fantastic_nature', abilities: { spellLock:true } },
@@ -1136,7 +1136,7 @@ definePresets({
   // `BU_Apply_Battlefield_Effects`. The Galley is the CoM 1 roster's single-figure unit with a
   // melee attack and no abilities of its own to interfere.
   blazingMarchMeleeCoM1: {
-    desc: 'G03.D. Blazing March on CoM 1, cast on A\'s side. The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
+    desc: 'Blazing March on CoM 1, cast on A\'s side. The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
     version: V_COM,
     aUnitName: 'Galley',
     a: { abilities: { blazingMarch: true } },
@@ -1459,7 +1459,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   bombsGrenadesSapiensLabelKeepsGrantThroughApotheosisWarlord: {
-    desc: 'The `SMultiLabel = 14` arm of the same gate, which bombsGrenadesSkipsApotheosisPermanentFantasticWarlord names and does not measure. `IF (BASEFANTASTIC(U)>0) %AND (GETSTAT(U,SMultiLabel,1)<>14) THEN { GOTO "NOTSAPIENS"; }` (UnitCalcPre.CAS!NOMAGITEKENGINE!+2..+4 "IF (BASEFANTASTIC(U)>0)" "THEN { GOTO") is a conjunction, so a labelled unit keeps the grant however Fantastic the permanent record is. Selector 1 is the base unit (CAS reference, Scripts.TXT:270), so the label is a permanent-record field like the flag beside it (F263). Apotheosis writes `B.Fantastic := True` at $0059A390 and the Sapiens ability supplies the label: melee 1 doubled by Apotheosis is 2, Thrown floor(8 - 4/2) = 6 doubled to 12, and 4 figures at 100% hit against 0 Defense deal (2 + 12) x 4 = 56.0. Dropping the Sapiens ability is exactly the sibling fixture and leaves 8.0; dropping Apotheosis leaves the undoubled 28.0.',
+    desc: 'The `SMultiLabel = 14` arm of the same gate, which bombsGrenadesSkipsApotheosisPermanentFantasticWarlord names and does not measure. `IF (BASEFANTASTIC(U)>0) %AND (GETSTAT(U,SMultiLabel,1)<>14) THEN { GOTO "NOTSAPIENS"; }` (UnitCalcPre.CAS!NOMAGITEKENGINE!+2..+4 "IF (BASEFANTASTIC(U)>0)" "THEN { GOTO") is a conjunction, so a labelled unit keeps the grant however Fantastic the permanent record is. Selector 1 is the base unit (CAS reference, Scripts.TXT:270), so the label is a permanent-record field like the flag beside it. Apotheosis writes `B.Fantastic := True` at $0059A390 and the Sapiens ability supplies the label: melee 1 doubled by Apotheosis is 2, Thrown floor(8 - 4/2) = 6 doubled to 12, and 4 figures at 100% hit against 0 Defense deal (2 + 12) x 4 = 56.0. Dropping the Sapiens ability is exactly the sibling fixture and leaves 8.0; dropping Apotheosis leaves the undoubled 28.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', figs:4, atk:1, hitChance:70, hp:10,
       abilities: { outlanderWizard: true, explosive: true, apotheosis: true, sapiens: true } },
@@ -1556,7 +1556,7 @@ definePresets({
     },
   },
   psychoForceWarlord: {
-    desc: 'Psycho Converter derives Psycho Force: Champion current Res 7 × engine Level 6 / 2 = 21% (`GETSTAT(U,ALevel,0)` counts Recruit as 1, T06); atk 5 at 61% → 3.05.',
+    desc: 'Psycho Converter derives Psycho Force: Champion current Res 7 × engine Level 6 / 2 = 21% (`GETSTAT(U,ALevel,0)` counts Recruit as 1); atk 5 at 61% → 3.05.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, level:'champion', res:4, hp:10, abilities: { outlanderWizard: true, psychoConverter: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
@@ -1578,7 +1578,7 @@ definePresets({
     },
   },
   pneumaFieldStacksLifeStealWarlord: {
-    desc: 'Pneuma Reactor over an existing Life Steal -1: `UnitCalc.CAS!COMBATOVERRIDE!+19..+25 "IF (SPELLSTATE(W,STMagitekPneumaReactor)=2) THEN {" "SETSTAT(U,AFLifeSteal,0,PNEUMA,1);"` takes the value already on the global attack flag record when it is not above 0, so -1 - %I(5/2) = -3: resistance 5 - 3 = 2, d10 above it steals 1..8, mean 36/10 = 3.6 (pneumaFieldWarlord, without the -1, reads 2.8). That record is `attackflags`, which the rider is published from (T04).',
+    desc: 'Pneuma Reactor over an existing Life Steal -1: `UnitCalc.CAS!COMBATOVERRIDE!+19..+25 "IF (SPELLSTATE(W,STMagitekPneumaReactor)=2) THEN {" "SETSTAT(U,AFLifeSteal,0,PNEUMA,1);"` takes the value already on the global attack flag record when it is not above 0, so -1 - %I(5/2) = -3: resistance 5 - 3 = 2, d10 above it steals 1..8, mean 36/10 = 3.6 (pneumaFieldWarlord, without the -1, reads 2.8). That record is `attackflags`, which the rider is published from.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, res:5, hp:10, abilities: { lifeSteal: -1, outlanderWizard: true, pneumaReactor: true } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
@@ -1627,7 +1627,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.500, sdDmgToB: 0.500 },
   },
   militaryDrillingReadsFantasticAtItsOwnRankWarlord: {
-    desc: 'Military Drilling’s permanent Discipline is written under a `BASEFANTASTIC(U)` test (OverlandEndTurn.CAS!NOMAGITEKSCI!+2 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), and the creation entrance reads the record the unit was created with, before Apotheosis has written it: the grant lands, Discipline adds +1 Armor, and Armor 1 + Discipline 1 + Apotheosis 4 = 6 against atk 10 at 100% hit and a 100% block chance for 10 - 6 = 4.0. Reading the finished permanent record instead would close the grant and give 5.0. The two entrances genuinely disagree for an Apotheosised unit — the creation one grants, the every-turn OverlandEndTurn upgrade pass refuses — and the calculator models the creation position (F245, on the user’s ruling).',
+    desc: 'Military Drilling’s permanent Discipline is written under a `BASEFANTASTIC(U)` test (OverlandEndTurn.CAS!NOMAGITEKSCI!+2 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), and the creation entrance reads the record the unit was created with, before Apotheosis has written it: the grant lands, Discipline adds +1 Armor, and Armor 1 + Discipline 1 + Apotheosis 4 = 6 against atk 10 at 100% hit and a 100% block chance for 10 - 6 = 4.0. Reading the finished permanent record instead would close the grant and give 5.0. The two entrances genuinely disagree for an Apotheosised unit — the creation one grants, the every-turn OverlandEndTurn upgrade pass refuses — and the calculator models the creation position (on the user’s ruling).',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:1, toBlkMod:70, hp:60,
@@ -1877,7 +1877,7 @@ definePresets({
   // read is of the record the initial load/constructor/battlefield pass left, which is already
   // Nature.
   shatterRefusedOnSummonedCatapultCoM1: {
-    desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the Construct Catapult rewrite (com1:0x75D65) has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes the ordinary summon branch and keeps a normal weapon for 1.800; this one is not a hero, so it takes the Catapult rewrite with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. The test is made at the cast, not at the recompute block, which A32 finding 6 says carries no race test at all; on the cast path the request is attempted after the initial load/constructor/battlefield pass, so the race it reads is already Nature and the admission refuses. Reading the seed race `Generic` = 14 instead would admit the cast and leave 1 die at 40%, E = 0.400.',
+    desc: 'CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the Construct Catapult rewrite (com1:0x75D65) has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes the ordinary summon branch and keeps a normal weapon for 1.800; this one is not a hero, so it takes the Catapult rewrite with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. The test is made at the cast, not at the recompute block, which A32 finding 6 says carries no race test at all; on the cast path the request is attempted after the initial load/constructor/battlefield pass, so the race it reads is already Nature and the admission refuses. Reading the seed race `Generic` = 14 instead would admit the cast and leave 1 die at 40%, E = 0.400.',
     version: V_COM,
     a: { figs:1, atk:6, toHitMod:0, hp:20,
       identity: { specialUnit:'catapult', baseRace:'Generic' },
@@ -1888,14 +1888,14 @@ definePresets({
   // The DOS Shatter cast's CoM 1 arm, in both directions, on a custom card naming no special
   // unit and so stating no permanent type byte.
   shatterCustomCastCoM1: {
-    desc: 'C02.D on CoM 1. A marked Shatter on a custom card takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and the Shatter recompute caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler through a stated `specialUnit` byte; this pair is the first to reach it with no byte at all.',
+    desc: 'On CoM 1, a marked Shatter on a custom card takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and the Shatter recompute caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler through a stated `specialUnit` byte; this pair is the first to reach it with no byte at all.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { shatter: true } },
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   shatterCustomUndeadRefusedCoM1: {
-    desc: 'The same card with Undead marked. The Undead conversion writes race Death on the calculated record during the initial load/constructor/battlefield pass, so by the time the Shatter request is attempted the class-16 test reads byte 16 and refuses: melee stays 6 at 30%, E = 1.800, sd = 1.122. Beyond stating C02.D\'s CoM 1 refusal this row is what makes `holyWeaponCustomUndeadReadsPermanentCoM1` a measurement rather than an assertion - it is the witness that the calculated record really has turned Fantastic/Death on that identical card, which is why Holy Weapon still being admitted there shows its own gate reading the permanent record instead.',
+    desc: 'The same card with Undead marked. The Undead conversion writes race Death on the calculated record during the initial load/constructor/battlefield pass, so by the time the Shatter request is attempted the class-16 test reads byte 16 and refuses: melee stays 6 at 30%, E = 1.800, sd = 1.122. Beyond stating the CoM 1 refusal this row is what makes `holyWeaponCustomUndeadReadsPermanentCoM1` a measurement rather than an assertion - it is the witness that the calculated record really has turned Fantastic/Death on that identical card, which is why Holy Weapon still being admitted there shows its own gate reading the permanent record instead.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { undead: true, shatter: true } },
     b: { race: 'Barbarian', hp:20 },
@@ -1903,7 +1903,7 @@ definePresets({
   },
   // The same arm of Warp Creature's CoM 1 handler, on a custom card.
   warpAttackCustomCastCoM1: {
-    desc: 'C03.D on CoM 1. Warp Creature\'s attack request is admitted - the immunity refusal is its only term, class 5 having no reconstructed target-class predicate - and the Warp Attack recompute halves melee 6 to 3. Three dice at the ordinary 30%: E = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the write leaves 6 dice for 1.800. `warpAttackCastAdmittedMoM131` states the same handler on 1.31; this is the third build, whose arm C03.D could only check structurally.',
+    desc: 'On CoM 1, Warp Creature\'s attack request is admitted - the immunity refusal is its only term, class 5 having no reconstructed target-class predicate - and the Warp Attack recompute halves melee 6 to 3. Three dice at the ordinary 30%: E = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the write leaves 6 dice for 1.800. `warpAttackCastAdmittedMoM131` states the same handler on 1.31; this row states it on the third build.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { warpAttack: true } },
     b: { race: 'Barbarian', hp:20 },
@@ -1913,28 +1913,28 @@ definePresets({
   // 2; CoM 1 subtracts 3. The immunity pair pins the source's deliberate version split: record
   // 162 takes the Death-Immunity refusal in 1.31/1.60 and bypasses it in CoM 1.
   weaknessCastAdmittedMoM131: {
-    desc: 'C02.D.b. MoM 1.31 Weakness through cast execution: SPELLDAT record 162 writes BUE_WEAKNESS 0x0020 into BATTLE_UNIT.Combat_Effects, and unitcalc.c:3777-3806 subtracts 2 from melee 5. Three dice at 30% against no defence: mean 0.900, sd sqrt(3*0.3*0.7)=0.794.',
+    desc: 'MoM 1.31 Weakness through cast execution: SPELLDAT record 162 writes BUE_WEAKNESS 0x0020 into BATTLE_UNIT.Combat_Effects, and unitcalc.c:3777-3806 subtracts 2 from melee 5. Three dice at 30% against no defence: mean 0.900, sd sqrt(3*0.3*0.7)=0.794.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.896, sdDmgToB: 0.793 },
   },
   weaknessCastAdmittedMoM160: {
-    desc: 'C02.D.b. CP 1.60 uses the same record-162 Combat_Effects 0x0020 store and the same melee -2 consumer as 1.31. Melee 5 becomes 3 dice at 30%: mean 0.900, sd 0.794.',
+    desc: 'CP 1.60 uses the same record-162 Combat_Effects 0x0020 store and the same melee -2 consumer as 1.31. Melee 5 becomes 3 dice at 30%: mean 0.900, sd 0.794.',
     version: V_MOM_CP,
     a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
   weaknessCastAdmittedCoM1: {
-    desc: 'C02.D.b. CoM 1 record 162 writes the same BUE_WEAKNESS 0x0020 battle bit; its consumer subtracts 3 from melee 5. Two dice at 30%: mean 0.600, sd 0.648.',
+    desc: 'CoM 1 record 162 writes the same BUE_WEAKNESS 0x0020 battle bit; its consumer subtracts 3 from melee 5. Two dice at 30%: mean 0.600, sd 0.648.',
     version: V_COM,
     a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
   weaknessDeathImmunityRefusedMoM131: {
-    desc: 'C02.D.b. MoM 1.31 record 162 takes its Death-realm immunity refusal before the Combat_Effects write. Innate Death Immunity leaves melee 5 untouched: five dice at 30%, mean 1.500, sd 1.025.',
+    desc: 'MoM 1.31 record 162 takes its Death-realm immunity refusal before the Combat_Effects write. Innate Death Immunity leaves melee 5 untouched: five dice at 30%, mean 1.500, sd 1.025.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk: 5, hp: 10,
       abilities: { weakness: true, deathImmunity: true } },
@@ -1942,7 +1942,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
   },
   weaknessDeathImmunityBypassedCoM1: {
-    desc: 'C02.D.b. CoM 1 explicitly skips the realm-immunity blocks for spell 0xA2, so Death Immunity does not refuse Weakness. The admitted 0x0020 bit subtracts 3 from melee 5: mean 0.600, sd 0.648.',
+    desc: 'CoM 1 explicitly skips the realm-immunity blocks for spell 0xA2, so Death Immunity does not refuse Weakness. The admitted 0x0020 bit subtracts 3 from melee 5: mean 0.600, sd 0.648.',
     version: V_COM,
     a: { race: 'Barbarian', atk: 5, hp: 10,
       abilities: { weakness: true, deathImmunity: true } },
@@ -1952,21 +1952,21 @@ definePresets({
   // MoM 1.31's Black Sleep group above states the 1.31 cast. These two rows cover the other DOS builds, whose immediate continuations differ even though all three
   // publish the same battle bit directly to combat.
   blackSleepCastAdmittedMoM160: {
-    desc: 'C02.D.c. CP 1.60 record 165 writes BUE_BLACK_SLEEP 0x0040, then runs its local constructor/battlefield continuation. The published bit makes strength 5 exact Doom damage through Defense 5 and suppresses the sleeper counterattack.',
+    desc: 'CP 1.60 record 165 writes BUE_BLACK_SLEEP 0x0040, then runs its local constructor/battlefield continuation. The published bit makes strength 5 exact Doom damage through Defense 5 and suppresses the sleeper counterattack.',
     version: V_MOM_CP,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepCastAdmittedCoM1: {
-    desc: 'C02.D.c. CoM 1 record 165 writes BUE_BLACK_SLEEP 0x0040 and has no local constructor/battlefield rebuild after the common opaque calls. Combat reads the battle bit directly: strength 5 deals exact 5 through Defense 5 and the sleeper cannot counterattack.',
+    desc: 'CoM 1 record 165 writes BUE_BLACK_SLEEP 0x0040 and has no local constructor/battlefield rebuild after the common opaque calls. Combat reads the battle bit directly: strength 5 deals exact 5 through Defense 5 and the sleeper cannot counterattack.',
     version: V_COM,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepDosSpellDamageDoomMoM131: {
-    desc: 'C02.D.c. DOS spell damage reads BUE_BLACK_SLEEP directly: melee strength 1 and Immolation strength 4 both become exact Doom damage through Defense 100, for deterministic total 5.',
+    desc: 'DOS spell damage reads BUE_BLACK_SLEEP directly: melee strength 1 and Immolation strength 4 both become exact Doom damage through Defense 100, for deterministic total 5.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk: 1, toHitMod: 70, hp: 10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def: 100, hp: 10, abilities: { blackSleep: true } },
@@ -1978,84 +1978,84 @@ definePresets({
   // override and a *marked* Magic Immunity, and its Shatter is the refused half. None of these
   // four states a To Hit or To Block override.
   weaknessCastAdmittedCoM2: {
-    desc: 'C02.M.b. Base CoM2 Weakness [162], group 13, writes EncWeakness=13 to the combat layer. Recalculation merges it and subtracts 3 from melee 5, leaving 2 dice at 30% against 0 defence dice: mean 0.600, standard deviation 0.648. Without the cast, mean is 1.500.',
+    desc: 'Base CoM2 Weakness [162], group 13, writes EncWeakness=13 to the combat layer. Recalculation merges it and subtracts 3 from melee 5, leaving 2 dice at 30% against 0 defence dice: mean 0.600, standard deviation 0.648. Without the cast, mean is 1.500.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
   weaknessCastAdmittedWarlord: {
-    desc: 'C02.M.b. Warlord Weakness [162] is group 14 but keeps EncWeakness=13 and combat-only location. The native flag subtracts 3 from melee 5, leaving 2 dice at 30% against 0 defence dice: mean 0.600, standard deviation 0.648.',
+    desc: 'Warlord Weakness [162] is group 14 but keeps EncWeakness=13 and combat-only location. The native flag subtracts 3 from melee 5, leaving 2 dice at 30% against 0 defence dice: mean 0.600, standard deviation 0.648.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
   blackSleepCastAdmittedCoM2: {
-    desc: 'C02.M.c. Combat cast [165] sets EncBlackSleep; the continuation recalculates its aggregate for ApplyAttack. One attacker figure at strength 5 deals 5 exact Doom damage through Defense 5, and the sleeping defender cannot counterattack.',
+    desc: 'Combat cast [165] sets EncBlackSleep; the continuation recalculates its aggregate for ApplyAttack. One attacker figure at strength 5 deals 5 exact Doom damage through Defense 5, and the sleeping defender cannot counterattack.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepCastAdmittedWarlord: {
-    desc: 'C02.M.c. Warlord [165] also writes combat EncBlackSleep and its calculated aggregate; strength 5 gives exact 5 damage through Defense 5 and suppresses the sleeper counterattack.',
+    desc: 'Warlord [165] also writes combat EncBlackSleep and its calculated aggregate; strength 5 gives exact 5 damage through Defense 5 and suppresses the sleeper counterattack.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepRefusedDeathImmuneCoM2: {
-    desc: 'F370. Base CoM2 Black Sleep [165] is group 13 with Death=True (spells.ini:2883), so the target tail\'s T6 ($0053E821..$0053E87C, F347) and `CombatSpellEffect`\'s Death guard ($5C9CA5, F250.2) both refuse it on the calculated Death Immunity byte this innate Death-Immune defender carries. No EncBlackSleep is written, so the defender blocks and counterattacks: five 30% swings against five 30% blocks give 0.558 (sd 0.860), and its counter gives 1.500 (sd 1.025). blackSleepCastAdmittedCoM2 is this card without Death Immunity, at 5.000 and 0.',
+    desc: 'Base CoM2 Black Sleep [165] is group 13 with Death=True (spells.ini:2883), so the target tail\'s T6 ($0053E821..$0053E87C, F347) and `CombatSpellEffect`\'s Death guard ($5C9CA5, F250.2) both refuse it on the calculated Death Immunity byte this innate Death-Immune defender carries. No EncBlackSleep is written, so the defender blocks and counterattacks: five 30% swings against five 30% blocks give 0.558 (sd 0.860), and its counter gives 1.500 (sd 1.025). blackSleepCastAdmittedCoM2 is this card without Death Immunity, at 5.000 and 0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { deathImmunity: true, blackSleep: true } },
     expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0.558, sdDmgToB: 0.860 },
   },
   blackSleepRefusedByCalculatedUndeadWarlord: {
-    desc: 'F370. Warlord Black Sleep [165] is group 13 with Death=True (spells.ini:3216). This defender is innately Undead, and the Undead normalization ($0059FBD0) writes Death Immunity onto the calculated record, which the target tail\'s T6 and `CombatSpellEffect`\'s $5C9CA5 read, so the curse is refused and the defender blocks and counterattacks: 0.558 (sd 0.860) and 1.500 (sd 1.025). blackSleepCastAdmittedWarlord is this card without Undead, at 5.000 and 0.',
+    desc: 'Warlord Black Sleep [165] is group 13 with Death=True (spells.ini:3216). This defender is innately Undead, and the Undead normalization ($0059FBD0) writes Death Immunity onto the calculated record, which the target tail\'s T6 and `CombatSpellEffect`\'s $5C9CA5 read, so the curse is refused and the defender blocks and counterattacks: 0.558 (sd 0.860) and 1.500 (sd 1.025). blackSleepCastAdmittedWarlord is this card without Undead, at 5.000 and 0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { undead: true, blackSleep: true } },
     expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0.558, sdDmgToB: 0.860 },
   },
   vertigoRefusedByCalculatedUndeadCoM2: {
-    desc: 'C03.M. Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target first (the CLAUDE.md Immunitycheck ruling runs the tail), so the refusal would stand without it. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
+    desc: 'Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target first (the CLAUDE.md Immunitycheck ruling runs the tail), so the refusal would stand without it. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { undead: true, vertigo: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
   },
   warpDefenseCastAdmittedCoM2: {
-    desc: 'C03.M. A base CoM2 Warp Creature [89] cast whose `Random(3)` draw landed on index 7: `WarpCreatureEffect` sets `BaseUnits[].CombatEnchantmentFlags[EncWarpDefense]`, the merge folds it into the aggregate and the recalculation\'s Warp Defense arm reads that flag (Units.RecalculateUnits.pas), so Defense 6 becomes 2. Ten 70% swings against 2 defence dice at 30%: 9.400, sd 0.648. Without the flag read Defense 6 stands: 8.200.',
+    desc: 'A base CoM2 Warp Creature [89] cast whose `Random(3)` draw landed on index 7: `WarpCreatureEffect` sets `BaseUnits[].CombatEnchantmentFlags[EncWarpDefense]`, the merge folds it into the aggregate and the recalculation\'s Warp Defense arm reads that flag (Units.RecalculateUnits.pas), so Defense 6 becomes 2. Ten 70% swings against 2 defence dice at 30%: 9.400, sd 0.648. Without the flag read Defense 6 stands: 8.200.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 10, hitChance: 70, hp: 10 },
     b: { race: 'Barbarian', def: 6, hp: 20, abilities: { warpDefense: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.400, sdDmgToB: 0.648 },
   },
   shatterCastAdmittedCoM2: {
-    desc: 'C02.M. Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
+    desc: 'Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 5, hp: 10, unitType: 'normal', abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   shatterCastRefusedFantasticCoM2: {
-    desc: 'C02.M. The same card as a Fantastic unit. Base CoM2 ships Shatter as spells.ini [88] with SpellTypeGroup=16, SGUnitCurseNormalUnit, whose gate reads the calculated Units[u].Fantastic ($0053DD20, F264.1) and writes SPTMustBeNormal, so the curse never lands and melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. The Warlord row below is the same card on the build that regroups the spell, and it is capped.',
+    desc: 'The same card as a Fantastic unit. Base CoM2 ships Shatter as spells.ini [88] with SpellTypeGroup=16, SGUnitCurseNormalUnit, whose gate reads the calculated Units[u].Fantastic ($0053DD20, F264.1) and writes SPTMustBeNormal, so the curse never lands and melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. The Warlord row below is the same card on the build that regroups the spell, and it is capped.',
     version: V_COM2,
     a: { atk: 5, hp: 10, unitType: 'fantastic_chaos', abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
   shatterCastAdmittedFantasticWarlord: {
-    desc: 'C02.M. The Fantastic card again, on Warlord, where it is capped rather than refused. Warlord moves Shatter to spells.ini [272] with SpellTypeGroup=13 and gives [88] to Rust, so the spell never reaches the group-16 normal-unit arm at all (F264.1, *The group-16 spell set*, which states this outright). Melee 5 caps to 1: one die at 30% against 0 defence dice, E = 0.300, sd = 0.458. Giving Warlord the [88] record of base CoM2 instead would restore the group-16 gate and return this row to the refused 1.500.',
+    desc: 'The Fantastic card again, on Warlord, where it is capped rather than refused. Warlord moves Shatter to spells.ini [272] with SpellTypeGroup=13 and gives [88] to Rust, so the spell never reaches the group-16 normal-unit arm at all (F264.1, *The group-16 spell set*, which states this outright). Melee 5 caps to 1: one die at 30% against 0 defence dice, E = 0.300, sd = 0.458. Giving Warlord the [88] record of base CoM2 instead would restore the group-16 gate and return this row to the refused 1.500.',
     version: V_WARLORD,
     a: { atk: 5, hp: 10, unitType: 'fantastic_chaos', abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   shatterCastRefusedMagicImmunityWarlord: {
-    desc: 'C02.M. The only modern Shatter card that reaches cast execution with an immunity standing on the target, and the only Warlord one of any kind. The witness is an innate Magic Immunity: the Warlord Sky Drake carries it on its roster template, and Warlord is the build where the target class does not refuse first, [272] being SpellTypeGroup=13. The admission is refused. Melee 28 and lightning breath 21 both survive unshattered: 49 dice at 60% To Hit - the base 30% plus the to_hit 30 the template states - against 0 defence dice, E = 29.400, sd = sqrt(49*0.6*0.4) = 3.429. **This number is not a single-mutation witness and is not claimed as one.** Admitting the request would shatter both, to 2 dice at 60% = 1.200. What distinguishes an admitted request that writes nothing from a refused one is structural rather than numeric.',
+    desc: 'The only modern Shatter card that reaches cast execution with an immunity standing on the target, and the only Warlord one of any kind. The witness is an innate Magic Immunity: the Warlord Sky Drake carries it on its roster template, and Warlord is the build where the target class does not refuse first, [272] being SpellTypeGroup=13. The admission is refused. Melee 28 and lightning breath 21 both survive unshattered: 49 dice at 60% To Hit - the base 30% plus the to_hit 30 the template states - against 0 defence dice, E = 29.400, sd = sqrt(49*0.6*0.4) = 3.429. **This number is not a single-mutation witness and is not claimed as one.** Admitting the request would shatter both, to 2 dice at 60% = 1.200. What distinguishes an admitted request that writes nothing from a refused one is structural rather than numeric.',
     version: V_WARLORD,
     aUnitName: 'Sky Drake',
     a: { abilities: { shatter: true } },
@@ -2063,7 +2063,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 29.400, sdDmgToB: 3.429 },
   },
   golemResistElementsByUnitTypeCoM2: {
-    desc: 'CoM2 Golem (roster template 81, `inferred_UnitGolem`): Resist Elements is a hard-coded unit-type rule, not a `UNITS.INI` ability — `if BaseUnits[i].unittype = inferred_UnitGolem` (`Units.RecalculateUnits.pas:768`, block $00599E31). Magic ranged strength 20 against the Golem’s defence 7 plus that grant gives 16.700; a wrong id in the version-scoped table (F267.3) loses the native item-source grant, and the mean rises to 17.900.',
+    desc: 'CoM2 Golem (roster template 81, `inferred_UnitGolem`): Resist Elements is a hard-coded unit-type rule, not a `UNITS.INI` ability — `if BaseUnits[i].unittype = inferred_UnitGolem` (`Units.RecalculateUnits.pas:768`, block $00599E31). Magic ranged strength 20 against the Golem’s defence 7 plus that grant gives 16.700; a wrong id in the version-scoped table loses the native item-source grant, and the mean rises to 17.900.',
     version: V_COM2,
     a: { race: 'Barbarian', figs:1, atk:0, hp:20, hitRanged:70,
       modernAttacks: { ranged: { strength:20, type:'magic' } } },

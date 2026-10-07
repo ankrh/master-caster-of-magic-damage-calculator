@@ -4,7 +4,7 @@
 // `runRiderHistogramChecks` (tools/unit_checks/phases.js). What only the page can show is the
 // rendering rule, and one half of it is easy to break by accident:
 //
-//   R5 — a rider whose gate is false for the matchup is omitted entirely; a rider that is gated
+//   A rider whose gate is false for the matchup is omitted entirely; a rider that is gated
 //   on but lands with probability zero is drawn, with all its mass at 0.
 //
 // Hiding an all-zero panel would look like a tidy-up and would make "immune" and "absent"
@@ -93,7 +93,7 @@ test('a rider is drawn in the column of the unit whose HP it is', async ({ page 
   expectNoConsoleErrors(errors);
 });
 
-test('R5: a gated-on rider that cannot land is drawn with all its mass at 0', async ({ page }) => {
+test('a gated-on rider that cannot land is drawn with all its mass at 0', async ({ page }) => {
   const errors = await openCalculator(page);
   // stoningHighRes: Stoning -3 against Res 13 leaves effective Res 10, which no petrify roll
   // can fail. The rider is placed, so it draws, and its row's title names it.
@@ -113,7 +113,7 @@ test('R5: a gated-on rider that cannot land is drawn with all its mass at 0', as
   expectNoConsoleErrors(errors);
 });
 
-test('R5: a rider whose gate is false is omitted while a reachable one still draws', async ({ page }) => {
+test('a rider whose gate is false is omitted while a reachable one still draws', async ({ page }) => {
   const errors = await openCalculator(page);
   // magicImmunityPoisonTouch: the defender's Magic Immunity makes `ApplyAttack` skip the
   // Stoning Touch block outright, while Poison sits outside that gate and still rolls. Ticking

@@ -453,7 +453,7 @@ function verifyWritten(moments) {
   }
   if (checkedCategories === 0) {
     throw new Error('generate_preset_stdev: the verification pass compared no category pair, so '
-      + 'the fields F268.7 added are not in the object the runners read at all.');
+      + 'the per-category fields are not in the object the runners read at all.');
   }
   if (checked === 0) {
     throw new Error('generate_preset_stdev: the verification pass compared no spread, so it '

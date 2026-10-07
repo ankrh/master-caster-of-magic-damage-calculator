@@ -534,7 +534,7 @@ definePresets({
   // `BaseUnits` Illusion Immunity byte. Warlord's region-d To-Hit is the one number the cast's
   // admission moves on a target that already has the immunity, so the pair below is Warlord's.
   trueSightRefusedByInnateIllusionImmunityWarlord: {
-    desc: 'F369. True Sight [131] on an attacker with innate Illusion Immunity: the slot\'s own arm refuses a target whose permanent record already carries the byte (SPTAlreadyHasAbility, F368 C21), so EncTrueSight is never stored and the True Sight block of `UnitCalc.CAS` adds no 5 points of ranged To Hit. Ranged 1 at the base 30% against defense 0 → 0.300. Admitting the cast gives 0.350, the trueSightRangedToHitWarlord number.',
+    desc: 'True Sight [131] on an attacker with innate Illusion Immunity: the slot\'s own arm refuses a target whose permanent record already carries the byte (SPTAlreadyHasAbility, F368 C21), so EncTrueSight is never stored and the True Sight block of `UnitCalc.CAS` adds no 5 points of ranged To Hit. Ranged 1 at the base 30% against defense 0 → 0.300. Admitting the cast gives 0.350, the trueSightRangedToHitWarlord number.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, illusionImmunity: true } },
     b: { race: 'Barbarian', atk:0, def:0, hp:10 },
@@ -542,7 +542,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   trueSightAdmittedBesideCalculatedUndeadWarlord: {
-    desc: 'F369. The layer the arm reads. Innate Undead gives the calculated record Illusion Immunity (the Undead normalization, $0059FBD0), and that byte stands when True Sight is attempted, but [131]\'s arm reads the permanent BaseUnits byte, which is clear, so the cast is admitted and the True Sight block of `UnitCalc.CAS` adds its 5: ranged 1 at 35% → 0.350. Reading the calculated record would refuse it and give 0.300. vertigoRefusedByCalculatedUndeadCoM2 is the curse whose admission reads that calculated byte.',
+    desc: 'The layer the arm reads. Innate Undead gives the calculated record Illusion Immunity (the Undead normalization, $0059FBD0), and that byte stands when True Sight is attempted, but [131]\'s arm reads the permanent BaseUnits byte, which is clear, so the cast is admitted and the True Sight block of `UnitCalc.CAS` adds its 5: ranged 1 at 35% → 0.350. Reading the calculated record would refuse it and give 0.300. vertigoRefusedByCalculatedUndeadCoM2 is the curse whose admission reads that calculated byte.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undead: true } },
     b: { race: 'Barbarian', atk:0, def:0, hp:10 },
@@ -872,21 +872,21 @@ definePresets({
   // [62] handler admits the request (group-1 tests and F368's C23 arm, both clear here), writes the
   // combat layer, and region c derives the field.
   invisibilityCastCoM2: {
-    desc: 'C01.M.b. Invisibility through the cast half on CoM 2, with the innate control off: the admitted [62] request (group 1, with the permanent `invisible` byte F368 C23 reads clear) writes EncInvisibility = 28 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas:1485, $0059E7B6) sets the field `if Units[du].invisible` reads in Combat.ApplyAttack.pas:570. With no Blur the reduction is MODDING.INI InvisibilitydamageReduction=20: 10 attack dice at 100% To Hit against 0 defence, each hit negated 20% → Binomial(10,0.8), E = 8.000, sd = sqrt(10*0.8*0.2) = 1.265. Without the `U.invisible` write all ten land: 10.000 at sd 0.',
+    desc: 'Invisibility through the cast half on CoM 2, with the innate control off: the admitted [62] request (group 1, with the permanent `invisible` byte F368 C23 reads clear) writes EncInvisibility = 28 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas:1485, $0059E7B6) sets the field `if Units[du].invisible` reads in Combat.ApplyAttack.pas:570. With no Blur the reduction is MODDING.INI InvisibilitydamageReduction=20: 10 attack dice at 100% To Hit against 0 defence, each hit negated 20% → Binomial(10,0.8), E = 8.000, sd = sqrt(10*0.8*0.2) = 1.265. Without the `U.invisible` write all ten land: 10.000 at sd 0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { enchantment_invisibility: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
   },
   invisibilityCastBlurWarlord: {
-    desc: 'C01.M.b. The same cast on Warlord, whose [62] record and EncInvisibility = 28 match base CoM 2 field for field, stated beside the tactical defender\'s army Blur so the number is Warlord\'s own: Blur alone is BlurDamageReduction=20, Blur with an invisible defender is BlurInvisibilityTotalReduction=40 (MODDING.INI; base CoM 2 states 30). 10 dice at 100% against 0 defence, each negated 40% → Binomial(10,0.6), E = 6.000, sd = sqrt(10*0.6*0.4) = 1.549. Without the cast half only the Blur rate applies: 8.000 at sd 1.265.',
+    desc: 'The same cast on Warlord, whose [62] record and EncInvisibility = 28 match base CoM 2 field for field, stated beside the tactical defender\'s army Blur so the number is Warlord\'s own: Blur alone is BlurDamageReduction=20, Blur with an invisible defender is BlurInvisibilityTotalReduction=40 (MODDING.INI; base CoM 2 states 30). 10 dice at 100% against 0 defence, each negated 40% → Binomial(10,0.6), E = 6.000, sd = sqrt(10*0.6*0.4) = 1.549. Without the cast half only the Blur rate applies: 8.000 at sd 1.265.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true, enchantment_invisibility: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.549 },
   },
   invisibilityCastRangedBlockedCoM2: {
-    desc: 'C01.M.b. The second consumer of the cast-derived field: an invisible defender cannot be targeted by a ranged attack (combat_phases.js, the `bInvisible` ranged gate), reached here through the cast half alone with the innate control off. Three missile dice at the ordinary 30% against 0 defence would be 0.900 at sd sqrt(3*0.3*0.7) = 0.794; the cast-invisible defender takes 0. Without the cast half the volley lands for 0.900.',
+    desc: 'The second consumer of the cast-derived field: an invisible defender cannot be targeted by a ranged attack (combat_phases.js, the `bInvisible` ranged gate), reached here through the cast half alone with the innate control off. Three missile dice at the ordinary 30% against 0 defence would be 0.900 at sd sqrt(3*0.3*0.7) = 0.794; the cast-invisible defender takes 0. Without the cast half the volley lands for 0.900.',
     version: V_COM2,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, unitType: 'normal' },
     b: { race: 'Barbarian', def: 0, hp: 20, abilities: { enchantment_invisibility: true } },
@@ -894,7 +894,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   marionetteAscensionInvisibilityWarlord: {
-    desc: 'C01.M.b. The third modern writer of EncInvisibility: the Marionette ascension grant sets the flag `UnitCalcPre.CAS!ENDOFMARIONETTESPELLSELECT!+96 "SETENCHANTMENTFLAG(U,EncInvisibility,1,1);"` names, and the recalculation\'s `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas) turns that flag into the ability. The corpus had no fixture reaching the grant. A Channeler-owned Wanderer (hp 12, defense 5, one figure) with Ascension, a Sorcery primary and 5 Sorcery books takes the BOOKS(W,Sorcery)>4 ascension arm. 10 attack dice at 100% To Hit, each negated 20% (MODDING.INI InvisibilitydamageReduction=20, no Blur), against 5 defence dice at 30%: E = 10*0.8 - 5*0.3 = 6.500 (the floor at 0 moves it by under 1e-4), sd = sqrt(10*0.8*0.2 + 5*0.3*0.7) = sqrt(2.65) = 1.628. At 4 books the arm is closed and the Wanderer is visible: 8.500 at sd 1.025. The Wanderer counterattacks with its roster melee 5 at its roster 40% against defence 0: 2.000, sd sqrt(5*0.4*0.6) = 1.095. What it pins is the carrier write and its compiled reader.',
+    desc: 'The third modern writer of EncInvisibility: the Marionette ascension grant sets the flag `UnitCalcPre.CAS!ENDOFMARIONETTESPELLSELECT!+96 "SETENCHANTMENTFLAG(U,EncInvisibility,1,1);"` names, and the recalculation\'s `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas) turns that flag into the ability. A Channeler-owned Wanderer (hp 12, defense 5, one figure) with Ascension, a Sorcery primary and 5 Sorcery books takes the BOOKS(W,Sorcery)>4 ascension arm. 10 attack dice at 100% To Hit, each negated 20% (MODDING.INI InvisibilitydamageReduction=20, no Blur), against 5 defence dice at 30%: E = 10*0.8 - 5*0.3 = 6.500 (the floor at 0 moves it by under 1e-4), sd = sqrt(10*0.8*0.2 + 5*0.3*0.7) = sqrt(2.65) = 1.628. At 4 books the arm is closed and the Wanderer is visible: 8.500 at sd 1.025. The Wanderer counterattacks with its roster melee 5 at its roster 40% against defence 0: 2.000, sd sqrt(5*0.4*0.6) = 1.095. What it pins is the carrier write and its compiled reader.',
     version: V_WARLORD,
     bUnitName: 'Wanderer',
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
@@ -902,7 +902,7 @@ definePresets({
     expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 6.500, sdDmgToB: 1.628 },
   },
   magicImmunityCastMagicRangedCoM2: {
-    desc: 'C01.M.c. Magic Immunity through the cast half on CoM 2, with the innate control off: the admitted [69] request (group 1, with the permanent `magicimmunity` byte F368 C18 reads clear) writes EncMagicImmunity = 30 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Without that write the field is never set: 3.000 at sd 0.',
+    desc: 'Magic Immunity through the cast half on CoM 2, with the innate control off: the admitted [69] request (group 1, with the permanent `magicimmunity` byte F368 C18 reads clear) writes EncMagicImmunity = 30 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Without that write the field is never set: 3.000 at sd 0.',
     version: V_COM2,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true } },
@@ -910,28 +910,28 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   magicImmunityCastGatesWeaknessCoM2: {
-    desc: 'C01.M.c. The cast half of Magic Immunity refuses a curse on the cast path. The [69] request is admitted (group-1 tests and F368 C18, whose permanent `BU.magicimmunity` byte is clear with the innate control off), writes EncMagicImmunity into CombatEnchantmentFlags, and the recalculation after it sets `U.magicimmunity` at region c ($0059FDED) before the Weakness request is attempted. Base CoM2 Weakness [162] is group 13, so `CombatSpellEffect`\'s guard at $5C9D2D refuses it on that calculated byte. Melee 10 at 100% against defense 0 stays 10.000; without the region-c derivation Weakness lands for melee 7: 7.000.',
+    desc: 'The cast half of Magic Immunity refuses a curse on the cast path. The [69] request is admitted (group-1 tests and F368 C18, whose permanent `BU.magicimmunity` byte is clear with the innate control off), writes EncMagicImmunity into CombatEnchantmentFlags, and the recalculation after it sets `U.magicimmunity` at region c ($0059FDED) before the Weakness request is attempted. Base CoM2 Weakness [162] is group 13, so `CombatSpellEffect`\'s guard at $5C9D2D refuses it on that calculated byte. Melee 10 at 100% against defense 0 stays 10.000; without the region-c derivation Weakness lands for melee 7: 7.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   magicImmunityCastGatesMindStormCoM2: {
-    desc: 'C03.M. A cast Magic Immunity alone refuses Mind Storm. The [69] request is admitted (no permanent byte), region c writes the calculated magicimmunity, and the target tail T9 refuses Mind Storm [67] on that calculated byte; `$5C9D2D` skips group 14. magicImmunityGatesMindStorm is the innate-immunity counterpart. Melee 10 at 100% against defense 0 stays 10.000; if Mind Storm landed, melee 7: 7.000.',
+    desc: 'A cast Magic Immunity alone refuses Mind Storm. The [69] request is admitted (no permanent byte), region c writes the calculated magicimmunity, and the target tail T9 refuses Mind Storm [67] on that calculated byte; `$5C9D2D` skips group 14. magicImmunityGatesMindStorm is the innate-immunity counterpart. Melee 10 at 100% against defense 0 stays 10.000; if Mind Storm landed, melee 7: 7.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, mindStorm: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   magicImmunityRefusesWeaknessCastCoM2: {
-    desc: 'F348. Base CoM2 Weakness is [162] group 13, so the `CombatSpellEffect` Magic Immunity guard at $5C9D2D refuses it on the calculated record and so does T9 of the target tail, and the innate-only card is refused. Melee 10 at 100% against defense 0 stays 10.000; drop both and Weakness lands for melee 7: 7.000. The Warlord group-14 row is the contrast: $5C9D2D skips it and only T9 refuses it (magicImmunityRefusesWeaknessCastWarlord).',
+    desc: 'Base CoM2 Weakness is [162] group 13, so the `CombatSpellEffect` Magic Immunity guard at $5C9D2D refuses it on the calculated record and so does T9 of the target tail, and the innate-only card is refused. Melee 10 at 100% against defense 0 stays 10.000; drop both and Weakness lands for melee 7: 7.000. The Warlord group-14 row is the contrast: $5C9D2D skips it and only T9 refuses it (magicImmunityRefusesWeaknessCastWarlord).',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   hierophanyStripsCastMagicImmunityWarlord: {
-    desc: 'C01.M.c. The order of the two record writes: the cast half sets Magic Immunity in the compiled magic calculation ($0059FDED) and Hierophany clears it at its UnitCalc.CAS block, `SETSTAT(U,AMagicImmunity,0,0)`, which runs later in the same recalculation. So sorcery magic ranged is not blocked: 3 dice at 100% against defense 0 → 3.000. Without the late-hook clear the field stands and the 3 dice are stopped: 0.000. hierophanyStripsMagicImmunityWarlord is the innate half of the same claim.',
+    desc: 'The order of the two record writes: the cast half sets Magic Immunity in the compiled magic calculation ($0059FDED) and Hierophany clears it at its UnitCalc.CAS block, `SETSTAT(U,AMagicImmunity,0,0)`, which runs later in the same recalculation. So sorcery magic ranged is not blocked: 3 dice at 100% against defense 0 → 3.000. Without the late-hook clear the field stands and the 3 dice are stopped: 0.000. hierophanyStripsMagicImmunityWarlord is the innate half of the same claim.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true, hierophany: true } },
@@ -1334,7 +1334,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   destinyRefusedOnPermanentFantasticCoM2: {
-    desc: 'C12.M. Destiny [229] is `SpellTypeGroup=15`, and the group-15 target test refuses a permanently Fantastic unit (F264.1), so the cast never stores EncDestiny and nothing doubles: melee 1 at 100% hit vs Defense 0 → 1.0. An admitted Destiny doubles it to 2.0 (destinyMeleeRemovesLevelsCoM2).',
+    desc: 'Destiny [229] is `SpellTypeGroup=15`, and the group-15 target test refuses a permanently Fantastic unit (F264.1), so the cast never stores EncDestiny and nothing doubles: melee 1 at 100% hit vs Defense 0 → 1.0. An admitted Destiny doubles it to 2.0 (destinyMeleeRemovesLevelsCoM2).',
     version: V_COM2,
     a: { unitType: 'fantastic_nature', atk:1, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1529,7 +1529,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   focusMagicConvertsZeroThrownCoM: {
-    desc: 'C10.b.D Focus Magic through the CoM 1 player cast: F326 admits this controller-zero target with an empty permanent/item/battle union, writes UE_FOCUS_MAGIC 0x0800 to the battle enchantment layer, and the bounded constructor-before-battlefield continuation reaches the existing consumer. A Thrown template is excluded from arm 1 by `base_rt <> RAT_THROWN` (com1:0x8F829) and from arm 2 by `> RAT_THROWN` (com1:0x8F839), so it falls to arm 3 whatever its strength — retyped to shot type 34 and floored at 3 (com1:0x8F840, com1:0x8F84C). Ranged mode at 100% To Hit → 3.0. Gating the conversion on positive Thrown strength leaves the unit with no ranged attack for 0.0, which is also what removing Focus Magic gives. Existing-carrier refusals and the Haste/Focus/Bless request ruling are structural checks because neither has a distinct published numeric result.',
+    desc: 'Focus Magic through the CoM 1 player cast: F326 admits this controller-zero target with an empty permanent/item/battle union, writes UE_FOCUS_MAGIC 0x0800 to the battle enchantment layer, and the bounded constructor-before-battlefield continuation reaches the existing consumer. A Thrown template is excluded from arm 1 by `base_rt <> RAT_THROWN` (com1:0x8F829) and from arm 2 by `> RAT_THROWN` (com1:0x8F839), so it falls to arm 3 whatever its strength — retyped to shot type 34 and floored at 3 (com1:0x8F840, com1:0x8F84C). Ranged mode at 100% To Hit → 3.0. Gating the conversion on positive Thrown strength leaves the unit with no ranged attack for 0.0, which is also what removing Focus Magic gives. Existing-carrier refusals and the Haste/Focus/Bless request ruling are structural checks because neither has a distinct published numeric result.',
     version: V_COM,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'thrown', rtb:0, hp:10, abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1583,7 +1583,7 @@ definePresets({
     },
   },
   blazingEyesLandsAfterFocusMagicCoM2: {
-    desc: 'Blazing Eyes is a region-c block at $005A1E16, later than Focus Magic\'s doom-gaze clause `if U.doomgaze > 0` at $0059A66D, so a Doom Gaze this block conjures is not one Focus Magic can find: the Chaos creature ends at Doom Gaze 3 and deals 3 exact damage. Melee mode, so Focus Magic\'s separately created magic ranged attack does not fire. Removing Blazing Eyes leaves no gaze and 0; removing Focus Magic leaves the same 3, which is the point. Before F174 the grant was folded into the base seed, Focus Magic saw it there, and the unit dealt 6.',
+    desc: 'Blazing Eyes is a region-c block at $005A1E16, later than Focus Magic\'s doom-gaze clause `if U.doomgaze > 0` at $0059A66D, so a Doom Gaze this block conjures is not one Focus Magic can find: the Chaos creature ends at Doom Gaze 3 and deals 3 exact damage. Melee mode, so Focus Magic\'s separately created magic ranged attack does not fire. Removing Blazing Eyes leaves no gaze and 0; removing Focus Magic leaves the same 3, which is the point. Folding the grant into the base seed would let Focus Magic see it, and the unit would deal 6.',
     version: V_COM2,
     blazingEyes: 1,
     a: { hp:10, unitType:'fantastic_chaos', abilities: { focusMagic: true } },
@@ -1701,7 +1701,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
   },
   innerPowerDoomGazeUnchangedCoM2: {
-    desc: 'Exclusion the engine makes: `U.doomgaze` is an independent record field named by no line of the Inner Power block (Units.RecalculateUnits.pas:1866-1885). Doom Gaze 5 still deals 5.000; the pre-F139 write gave 8.000.',
+    desc: 'Exclusion the engine makes: `U.doomgaze` is an independent record field named by no line of the Inner Power block (Units.RecalculateUnits.pas:1866-1885). Doom Gaze 5 still deals 5.000; a write to it would give 8.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:0, hp:10, abilities: { innerPower: true, fireImmunity: true, doomGaze: 5 } },
     b: { race: 'Barbarian', hp:10 },
@@ -1852,7 +1852,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   tacticianHeroCcDefenseCoM2: {
-    desc: 'Tactician (CoM2): the branch is `if U.ishero` (Units.RecalculateUnits.pas:2417) — a hero test, not a unit-type test. Chaos Channels turns the hero into a fantastic Chaos creature and leaves the hero flag untouched, so the hero package still applies: atk 1 becomes 3 → 3 dmg. Spelling the hero question through the live unit-type token instead selected the non-hero +1 defense arm, for 1 dmg (F187).',
+    desc: 'Tactician (CoM2): the branch is `if U.ishero` (Units.RecalculateUnits.pas:2417) — a hero test, not a unit-type test. Chaos Channels turns the hero into a fantastic Chaos creature and leaves the hero flag untouched, so the hero package still applies: atk 1 becomes 3 → 3 dmg. Spelling the hero question through the live unit-type token would select the non-hero +1 defense arm, for 1 dmg.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, unitType: 'hero', abilities: { tactician: true, ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1863,7 +1863,7 @@ definePresets({
     },
   },
   tacticianHeroCcDefenseCoM: {
-    desc: 'Tactician (CoM 1): the hero arm is guarded on `_UNITS[].Hero_Slot >= 0` (com1:0x90AB4), the permanent record\'s hero slot, so a Chaos-Channelled hero keeps it: atk 1 becomes 3 → 3 dmg, against 1 dmg while the gate read the live unit-type token (F187).',
+    desc: 'Tactician (CoM 1): the hero arm is guarded on `_UNITS[].Hero_Slot >= 0` (com1:0x90AB4), the permanent record\'s hero slot, so a Chaos-Channelled hero keeps it: atk 1 becomes 3 → 3 dmg, against 1 dmg if the gate read the live unit-type token.',
     version: V_COM,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, unitType: 'hero', abilities: { tactician: true, ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1874,7 +1874,7 @@ definePresets({
     },
   },
   tacticianHeroCcDefenseWarpAttackWarlord: {
-    desc: 'Tactician (Warlord): the hero grant and the region-`b` clawback net to the same +1 defense a non-hero gets, so the branch choice shows only once something between the two regions rescales the value. Warp Attack is that: melee 6 −2 at `b`, halved to 2 at `c`, +2 back after the Warp → 4 dmg. The non-hero arm the live token selected halves 6 to 3 and writes defense only, for 3 dmg (F187).',
+    desc: 'Tactician (Warlord): the hero grant and the region-`b` clawback net to the same +1 defense a non-hero gets, so the branch choice shows only once something between the two regions rescales the value. Warp Attack is that: melee 6 −2 at `b`, halved to 2 at `c`, +2 back after the Warp → 4 dmg. The non-hero arm, which the live token would select, halves 6 to 3 and writes defense only, for 3 dmg.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:6, hitChance:70, hp:10, unitType: 'hero', abilities: { tactician: true, ccDefense: true, warpAttack: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -2126,7 +2126,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   fortificationSeesMagitekLargeShieldWarlord: {
-    desc: 'Fortification\'s already-shielded test is `GETSTAT(U,ALargeShield,0)` — the calculated record at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"` — and Magitek Engineering set that same flag back in `UnitCalcPre.CAS!NOXENOVET!+9 "SETSTAT(U,ALargeShield,0,1);"`, region `b`. So a Power Engine unit inside the walls takes the Missile Immunity arm: missile 12 vs an immune defender is 0. Applying Fortification ahead of the reform grants instead answered from before the region-`b` write and gave plain Large Shield, for 12−(2+3)=7 (F200).',
+    desc: 'Fortification\'s already-shielded test is `GETSTAT(U,ALargeShield,0)` — the calculated record at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"` — and Magitek Engineering set that same flag back in `UnitCalcPre.CAS!NOXENOVET!+9 "SETSTAT(U,ALargeShield,0,1);"`, region `b`. So a Power Engine unit inside the walls takes the Missile Immunity arm: missile 12 vs an immune defender is 0. Applying Fortification ahead of the reform grants would answer from before the region-`b` write and give plain Large Shield, for 12−(2+3)=7.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
     b: { race: 'Barbarian', def: 2, toBlkMod: 70, hp: 20,
@@ -2136,7 +2136,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   fortificationRestoresRustedLargeShieldWarlord: {
-    desc: 'Rust clears the flag with `SETSTAT(U,ALargeShield,0,0)` at `UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);"` and Fortification reads it 576 lines later at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"`, so the shielded unit ends the block with plain Large Shield rather than Missile Immunity: missile 12 vs def 2+3 blocked at 100% is 7. With the clear taken after Fortification instead, Fortification would see the innate shield and grant Missile Immunity, and the strip would then remove the shield too, for 0 (F200).',
+    desc: 'Rust clears the flag with `SETSTAT(U,ALargeShield,0,0)` at `UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);"` and Fortification reads it 576 lines later at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"`, so the shielded unit ends the block with plain Large Shield rather than Missile Immunity: missile 12 vs def 2+3 blocked at 100% is 7. With the clear taken after Fortification instead, Fortification would see the innate shield and grant Missile Immunity, and the strip would then remove the shield too, for 0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
     b: { race: 'Barbarian', def: 2, toBlkMod: 70, hp: 20,

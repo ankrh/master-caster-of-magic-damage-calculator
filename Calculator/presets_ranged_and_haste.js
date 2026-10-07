@@ -461,7 +461,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.000, sdDmgToB: 0.000 },
   },
   levelThrownGateHeroCalculatedWarlord: {
-    desc: 'The paired hero case: the hero arm tests the *calculated* Thrown field, so the same Explosive Reform grant does take the Champion Thrown step — Thrown 7 + 2 = 9 beside melee 9, for 18.0 where the normal arm gives 16.0. The +2 comes from the [Normal] ladder because the separate nine-step [Hero] progression is not modelled (D27/F41); what this pair fixes is which record each arm reads.',
+    desc: 'The paired hero case: the hero arm tests the *calculated* Thrown field, so the same Explosive Reform grant does take the Champion Thrown step — Thrown 7 + 2 = 9 beside melee 9, for 18.0 where the normal arm gives 16.0. The +2 comes from the [Normal] ladder because the separate nine-step [Hero] progression is not modelled (F41); what this pair fixes is which record each arm reads.',
     version: V_WARLORD,
     a: { race: 'Barbarian', figs:1, atk:5, level:'champion', unitType:'hero', hitChance:70, hp:10,
       abilities: { outlanderWizard: true, explosive: true } },
@@ -856,13 +856,13 @@ definePresets({
     },
   },
   combinedStoningDeathGaze: {
-    desc: 'Chaos-Spawn-style combined gaze: type 104, strength 1, special value 3 vs Res 5, 10 hp — effective Res 2, so each kill roll fails 80% of the time. The two loops are independent and both charge the figure\'s full 10 hp, into different buckets (F225.1), so the phase-internal total is 1 + 10·S + 10·D with S,D ~ Bernoulli(0.8): 1 at p=0.04, 11 at p=0.32, 21 at p=0.64, expectation 1 + 8 + 8 = 17, split irreversible 8 / regular 9. Published clipped at the 10 HP pool: 0.04×1 + 0.96×10 = 9.640. NOT a guard on the double charge — the clip absorbs it, and a one-charge-per-figure model publishes the same 9.640. combinedStoningDeathGazeUnclipped below is the fixture that pins it.',
+    desc: 'Chaos-Spawn-style combined gaze: type 104, strength 1, special value 3 vs Res 5, 10 hp — effective Res 2, so each kill roll fails 80% of the time. The two loops are independent and both charge the figure\'s full 10 hp, into different buckets, so the phase-internal total is 1 + 10·S + 10·D with S,D ~ Bernoulli(0.8): 1 at p=0.04, 11 at p=0.32, 21 at p=0.64, expectation 1 + 8 + 8 = 17, split irreversible 8 / regular 9. Published clipped at the 10 HP pool: 0.04×1 + 0.96×10 = 9.640. NOT a guard on the double charge — the clip absorbs it, and a one-charge-per-figure model publishes the same 9.640. combinedStoningDeathGazeUnclipped below is the fixture that pins it.',
     a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.629, sdDmgToB: 1.790, regDmgToB: 8.969, sdRegDmgToB: 4.023, irrDmgToB: 7.969, sdIrrDmgToB: 4.023 },
   },
   combinedStoningDeathGazeUnclipped: {
-    desc: 'The guard on the double charge (F225.2): the same combined type-104 gaze as combinedStoningDeathGaze, moved to a pool the clip cannot hide it in. Special value 3 vs Res 12 leaves effective Res 9, so each loop fails 10% per defending figure, and 8 figures × 10 hp is an 80 HP pool. Both loops run 0..Cur_Figures−1 over the same unreduced 8, so S,D ~ Binomial(8, 0.1) independently: the stoning loop charges 10·S into irreversible (mean 8) and the death loop 10·D into regular, alongside the doom 1 (mean 9). Total 1 + 10·(S+D) with S+D ~ Binomial(16, 0.1) = 1 + 16 = 17.000; only 6.1e-5 of the mass reaches the 80 pool, costing 0.000125. One charge per figure — 1−0.9² = 0.19 per figure, 8 × 0.19 × 10 + 1 — would publish 16.20.',
+    desc: 'The guard on the double charge: the same combined type-104 gaze as combinedStoningDeathGaze, moved to a pool the clip cannot hide it in. Special value 3 vs Res 12 leaves effective Res 9, so each loop fails 10% per defending figure, and 8 figures × 10 hp is an 80 HP pool. Both loops run 0..Cur_Figures−1 over the same unreduced 8, so S,D ~ Binomial(8, 0.1) independently: the stoning loop charges 10·S into irreversible (mean 8) and the death loop 10·D into regular, alongside the doom 1 (mean 9). Total 1 + 10·(S+D) with S+D ~ Binomial(16, 0.1) = 1 + 16 = 17.000; only 6.1e-5 of the mass reaches the 80 pool, costing 0.000125. One charge per figure — 1−0.9² = 0.19 per figure, 8 × 0.19 × 10 + 1 — would publish 16.20.',
     a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:8, res:12, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.937, sdDmgToB: 11.978, regDmgToB: 8.969, sdRegDmgToB: 8.471, irrDmgToB: 7.969, sdIrrDmgToB: 8.471 },
@@ -934,7 +934,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
   },
   hiddenGazeMindStormFlooredCoM: {
-    desc: 'CoM 1: Focus Magic raises the same strength-0 gaze template to 3, then Mind Storm\'s unconditional `bu->ranged -= 5` (com1:0x906D1) drives that one byte to -2 and the terminal floor (com1:0x90B54) settles it at 0, so nothing is delivered. Before F135 the decrement missed the gaze view and 3 was delivered.',
+    desc: 'CoM 1: Focus Magic raises the same strength-0 gaze template to 3, then Mind Storm\'s unconditional `bu->ranged -= 5` (com1:0x906D1) drives that one byte to -2 and the terminal floor (com1:0x90B54) settles it at 0, so nothing is delivered. A decrement that missed the gaze view would deliver 3.',
     version: V_COM,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, abilities: { focusMagic: true, mindStorm: true } },
     b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
@@ -1002,7 +1002,7 @@ definePresets({
     },
   },
   doomGazeChaosSpawn: {
-    desc: 'Chaos Spawn gaze suite: type 104 with strength 4 and special value 4 — doom exact 4; effective Res 8, so stoning and death each fail 20% per defending figure. The two loops are sequential and mutually blind, both bounded by the same unreduced 4 figures, so a figure failing both is charged twice (F225.1): S,D ~ Binomial(4, 0.2) independently, 5·S into irreversible (mean 4) and 4 + 5·D into regular (mean 8). Total 4 + 5·N with N = S + D ~ Binomial(8, 0.2): 4 at 0.16777, 9 at 0.33554, 14 at 0.29360, 19 at 0.14680, and 0.05628 of the mass at 24 or more, published clipped at the 20 HP pool. E = 11.716.',
+    desc: 'Chaos Spawn gaze suite: type 104 with strength 4 and special value 4 — doom exact 4; effective Res 8, so stoning and death each fail 20% per defending figure. The two loops are sequential and mutually blind, both bounded by the same unreduced 4 figures, so a figure failing both is charged twice: S,D ~ Binomial(4, 0.2) independently, 5·S into irreversible (mean 4) and 4 + 5·D into regular (mean 8). Total 4 + 5·N with N = S + D ~ Binomial(8, 0.2): 4 at 0.16777, 9 at 0.33554, 14 at 0.29360, 19 at 0.14680, and 0.05628 of the mass at 24 or more, published clipped at the 20 HP pool. E = 11.716.',
     a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:12, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.689, sdDmgToB: 5.062, regDmgToB: 7.984, sdRegDmgToB: 3.994, irrDmgToB: 3.984, sdIrrDmgToB: 3.994 },
@@ -1336,7 +1336,7 @@ definePresets({
   // unreachable arm is stated in the handler's comment rather than pinned by a fixture that would
   // have to lie about how it got there.
   hasteCastAdmittedMoM131: {
-    desc: 'C10.a.D. Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
+    desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
     version: V_MOM_131,
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { haste: true } },
@@ -1344,7 +1344,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.391, sdDmgToB: 1.295 },
   },
   hasteCastAdmittedRangedMoM160: {
-    desc: 'C10.a.D. The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds use the one BUE_HASTE bit, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the cast route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers, and hasteCustomCastCoM1 below is its fixture.',
+    desc: 'The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds use the one BUE_HASTE bit, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the cast route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers, and hasteCustomCastCoM1 below is its fixture.',
     version: V_MOM_CP,
     a: { rtbType: 'missile', rtb: 3, hp: 10,
       identity: { baseRace: 'High Men', baseFantastic: false },
@@ -1356,7 +1356,7 @@ definePresets({
   // The third build the DOS Haste handler covers, on a custom card with no
   // stated type byte.
   hasteCustomCastCoM1: {
-    desc: 'C10.a.D on CoM 1, on a custom card naming no special unit. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row is the one C10.a.D named as unwritable, and it needs no stated unit type to get there.',
+    desc: 'Haste on CoM 1, on a custom card naming no special unit. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row needs no stated unit type to reach the handler.',
     version: V_COM,
     a: { race: 'Barbarian', atk: 6, hp: 20, abilities: { haste: true } },
     b: { race: 'Barbarian', hp: 20 },
@@ -1375,14 +1375,14 @@ definePresets({
   // not the overland or combat one the admission reads, and the only other modern producers are a
   // hero item's power and the Power of Sorcery / Mystic Surge scripts.
   hasteCastAdmittedCoM2: {
-    desc: 'C10.a.M. Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (Combat.PerformAttacks.pas:152, $005B3772) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case.',
+    desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (Combat.PerformAttacks.pas:152, $005B3772) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 4, def: 0, hp: 10, unitType: 'normal', abilities: { haste: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
   },
   hasteCastAdmittedRangedWarlord: {
-    desc: 'C10.a.M. The second modern build and a second consumer channel: the ranged repeat at Combat.PerformAttacks.pas:95 ($005B33E2), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the flag takes this to the single volley E = 0.900 at sd 0.794. It does not pin the per-build [77] CastingLocation (6 here against the base CoM2 255), which no published number can see.',
+    desc: 'The second modern build and a second consumer channel: the ranged repeat at Combat.PerformAttacks.pas:95 ($005B33E2), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the flag takes this to the single volley E = 0.900 at sd 0.794. It does not pin the per-build [77] CastingLocation (6 here against the base CoM2 255), which no published number can see.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, unitType: 'normal',
       abilities: { haste: true } },
@@ -1916,7 +1916,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   natureConjunctionCoM1ReadsLiveRaceByte: {
-    desc: "Nature Conjunction (CoM 1) compares the **running** `bu->race` against RACE_FIRST_FANTASTIC, not a Fantastic flag, so a Nature-race unit whose Fantastic bit is clear is still admitted: race byte 16 >= 15 and != 20. def 3 + 2 = 5 blocks leave 5.000. The modern pair read the permanent `B.Fantastic` (F192/F244.3h), which is false here and would leave 7.000 — this card is what separates the two families' reads.",
+    desc: "Nature Conjunction (CoM 1) compares the **running** `bu->race` against RACE_FIRST_FANTASTIC, not a Fantastic flag, so a Nature-race unit whose Fantastic bit is clear is still admitted: race byte 16 >= 15 and != 20. def 3 + 2 = 5 blocks leave 5.000. The modern pair read the permanent `B.Fantastic`, which is false here and would leave 7.000 — this card is what separates the two families' reads.",
     version: V_COM,
     a: { race: 'Barbarian', figs:1, atk:10, toHitMod:70, hp:20 },
     b: { def:3, toBlkMod:70, hp:20, identity:{ baseRace:'Nature', baseFantastic:false },
@@ -2007,7 +2007,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   eternalNightPoorVisionReadsRealmAtItsOwnBlockWarlord: {
-    desc: 'Eternal Night (Warlord): the Poor Vision exemption reads the realm at its own region-b block, before Chaos Channels converts it. A non-Fantastic base-Death unit given CC:+Defense is still Death at UnitCalcPre.CAS!NOBLOODANDIRON!+8 "%AND (GetEnchantmentFlag(U,EncUndead,0)=0)", so it keeps its missile rtb 4 at 100% hit vs def 0 = 4. Reading the post-conversion realm would see Chaos and charge the -2. Darkness stays at its own later region-c position, where the unit is Chaos, so it adds nothing here (without Chaos Channels it adds 2, for 6). The unit is non-Fantastic since C04.M: spell 93 refuses a permanently Fantastic target (F346 $0053DD65), which the Fantastic Death card this fixture used to state is.',
+    desc: 'Eternal Night (Warlord): the Poor Vision exemption reads the realm at its own region-b block, before Chaos Channels converts it. A non-Fantastic base-Death unit given CC:+Defense is still Death at UnitCalcPre.CAS!NOBLOODANDIRON!+8 "%AND (GetEnchantmentFlag(U,EncUndead,0)=0)", so it keeps its missile rtb 4 at 100% hit vs def 0 = 4. Reading the post-conversion realm would see Chaos and charge the -2. Darkness stays at its own later region-c position, where the unit is Chaos, so it adds nothing here (without Chaos Channels it adds 2, for 6). The unit is non-Fantastic because spell 93 refuses a permanently Fantastic target (F346 $0053DD65).',
     version: V_WARLORD,
     a: { figs:1, hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, race:'Death', abilities: { ccDefense: true } },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },

@@ -207,7 +207,7 @@ definePresets({
     },
   },
   predefChaosSpawnVsUnicorns: {
-    desc: 'Chaos Spawn vs Unicorns (MoM 1.60): multi-gaze + poison vs resistance-to-all, poison immunity. Type 104 runs both kill loops over the same unreduced four figures, so a figure failing both is charged twice (F225.1) — the gaze publishes 22.172 of the 22.209, and the halved survivor count is what drops the retaliation.',
+    desc: 'Chaos Spawn vs Unicorns (MoM 1.60): multi-gaze + poison vs resistance-to-all, poison immunity. Type 104 runs both kill loops over the same unreduced four figures, so a figure failing both is charged twice — the gaze publishes 22.172 of the 22.209, and the halved survivor count is what drops the retaliation.',
     version: V_MOM_CP,
     aUnitName: 'Chaos Spawn',
     bUnitName: 'Unicorns',
@@ -224,7 +224,7 @@ definePresets({
     expected: { dmgToA: 0.508, sdDmgToA: 1.142, dmgToB: 22.209, sdDmgToB: 3.467, regDmgToB: 16.037, sdRegDmgToB: 5.975, irrDmgToB: 12.000, sdIrrDmgToB: 6.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. A roster-integration fixture and F45\'s regression: everything under test comes through aUnitName and bUnitName, which candidates() does not reach. The comment in the fixture records the number the defect produced - unticking the Resistance to All consumer still reproduces the defect arm, 0.051 / 23.814.',
+        'Keep. A roster-integration fixture: everything under test comes through aUnitName and bUnitName, which candidates() does not reach. The comment in the fixture records the number without the Resistance to All consumer, 0.051 / 23.814.',
     },
   },
 
@@ -249,7 +249,7 @@ definePresets({
     expected: { dmgToB: 6.300, sdDmgToB: 2.100, regDmgToA: 7.000, sdRegDmgToA: 0.001 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The CoM 1 arm of F47\'s roster-wiring coverage; the discriminator is aUnitName together with the version, neither of which candidates() reaches. A failed token match gives 0.321 against this 6.300.',
+        'Keep. The CoM 1 arm of the roster-wiring coverage; the discriminator is aUnitName together with the version, neither of which candidates() reaches. A failed token match gives 0.321 against this 6.300.',
     },
   },
 
@@ -567,7 +567,7 @@ definePresets({
     },
   },
   wallOfFireGarrisonReachesHeroWarlord: {
-    desc: 'The garrison block skips only on `IF (BASEFANTASTIC(U)>0)` (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO") and has no hero arm of its own, so a hero takes the +1 melee like any other non-Fantastic unit: 5 -> 6 at 100% hit vs def 0 gives 6.0, the same as the sibling wallOfFireWarlordBoostOnAttacker on a normal identity. The gate used to carry a `!isHero` term taken from the helptext\'s "regular units" — prose, which the script outranks — and left 5.0 (F175).',
+    desc: 'The garrison block skips only on `IF (BASEFANTASTIC(U)>0)` (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO") and has no hero arm of its own, so a hero takes the +1 melee like any other non-Fantastic unit: 5 -> 6 at 100% hit vs def 0 gives 6.0, the same as the sibling wallOfFireWarlordBoostOnAttacker on a normal identity. A `!isHero` term taken from the helptext\'s "regular units" — prose, which the script outranks — would leave 5.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, def:0, hp:10, unitType:'hero',
       abilities: { wallOfFireBoost: true } },
@@ -796,11 +796,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
     vacuity: {
       'combat.warpReality':
-        'Keep, and the absence is the rule under test: Warp Reality is charged against this attacker (it is not Chaos and takes no exemption) and still moves nothing, because Immolation reads SpellTable[99].hitchance rather than U.hitchance. Ablation-inert is the assertion. Charging it would give 1.000, which is what the deleted F190 arm did. a.ability.immolation is the live half at delta 3.',
+        'Keep, and the absence is the rule under test: Warp Reality is charged against this attacker (it is not Chaos and takes no exemption) and still moves nothing, because Immolation reads SpellTable[99].hitchance rather than U.hitchance. Ablation-inert is the assertion. Charging it would give 1.000. a.ability.immolation is the live half at delta 3.',
     },
   },
   warpRealityDoesNotReachImmolationMoM: {
-    desc: 'The DOS engines separate the two halves of the same claim in one fixture. `BU_ProcessAttack` hands Immolation to `Apply_Battle_Unit_Damage_From_Spell` (far target 0388:0039 = 0x87036, combat.c:2596), whose roll is `CMB_AttackRoll(attack_strength, 0)` at 131:0x87239, identical in CP 1.60 and CoM 1: the to-hit argument is a literal zero, so `bu->tohit -= 2` (131:0x9079D) cannot reach it. So the melee half takes the −20% and the Immolation half does not — 1 atk at 30%→10% = 0.1, plus Immolation 4 at an unmoved 30% = 1.2, total 1.3. The deleted F190 arm charged the −20% twice and gave 0.1 + 0.4 = 0.5.',
+    desc: 'The DOS engines separate the two halves of the same claim in one fixture. `BU_ProcessAttack` hands Immolation to `Apply_Battle_Unit_Damage_From_Spell` (far target 0388:0039 = 0x87036, combat.c:2596), whose roll is `CMB_AttackRoll(attack_strength, 0)` at 131:0x87239, identical in CP 1.60 and CoM 1: the to-hit argument is a literal zero, so `bu->tohit -= 2` (131:0x9079D) cannot reach it. So the melee half takes the −20% and the Immolation half does not — 1 atk at 30%→10% = 0.1, plus Immolation 4 at an unmoved 30% = 1.2, total 1.3. Charging the −20% to the Immolation half as well would give 0.1 + 0.4 = 0.5.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
@@ -870,7 +870,7 @@ definePresets({
   // UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO", and
   // `MASTER.CAS~"SLordOfStorm=101;"` names that stat `UNITS.INI` Custom2.
   hurricaneLordOfStormRosterWarlord: {
-    desc: 'Hurricane skips a Lord of Storm roster unit (F351). The Warlord Storm Giant [193] states Custom2=1 in UNITS.INI, so its magical ranged 18 keeps its To Hit of 30% + 20% = 50% vs 0 def → 9.0 dmg. Without the skip Hurricane takes it to 30% → 5.4. hurricaneFireGiantControlWarlord is the same shape on a giant without Custom2.',
+    desc: 'Hurricane skips a Lord of Storm roster unit. The Warlord Storm Giant [193] states Custom2=1 in UNITS.INI, so its magical ranged 18 keeps its To Hit of 30% + 20% = 50% vs 0 def → 9.0 dmg. Without the skip Hurricane takes it to 30% → 5.4. hurricaneFireGiantControlWarlord is the same shape on a giant without Custom2.',
     version: V_WARLORD,
     aUnitName: 'Storm Giant',
     b: { race: 'Barbarian', def: 0, hp: 100 },
@@ -888,7 +888,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
   hurricaneLordOfStormCustomWarlord: {
-    desc: 'Hurricane skips a custom card stating Lord of Storm (F351): the same unit as hurricanePenaltySizeBreath, whose fire breath 2 falls from 100% to 70% To Hit there, keeps its 100% here → 2.0, plus 1 melee at 30% → 2.3 dmg.',
+    desc: 'Hurricane skips a custom card stating Lord of Storm: the same unit as hurricanePenaltySizeBreath, whose fire breath 2 falls from 100% to 70% To Hit there, keeps its 100% here → 2.0, plus 1 melee at 30% → 2.3 dmg.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { lordOfStorm: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -898,7 +898,7 @@ definePresets({
   },
 
   ccFireBreathClearedByDestinyCoM2: {
-    desc: 'C04.M, base CoM2. Chaos Channels [93] leads the overland requests, so its Breath outcome is stored first (`OverlandEnchantmentFlags[EncCCBreath]`, F346 $005C431A). Destiny [229] still admits the unit: its admission reads owner, permanent Fantastic, hero, Create Outpost and its own base flag (F368.evidence.md:240-244), none of which the helper writes. Its `RemoveNormalUniteffects` then clears EncCCBreath (F276-source.evidence.md:87, $5C4403), so the unit ends as Destiny alone: no breath, Life realm, and Warp Reality charges its -20%: melee 1 doubled to 2 at 10% = 0.2. Without the clear the Chaos breath would survive and the pair deal 1.403.',
+    desc: 'Base CoM2. Chaos Channels [93] leads the overland requests, so its Breath outcome is stored first (`OverlandEnchantmentFlags[EncCCBreath]`, F346 $005C431A). Destiny [229] still admits the unit: its admission reads owner, permanent Fantastic, hero, Create Outpost and its own base flag (F368.evidence.md:240-244), none of which the helper writes. Its `RemoveNormalUniteffects` then clears EncCCBreath (F276-source.evidence.md:87, $5C4403), so the unit ends as Destiny alone: no breath, Life realm, and Warp Reality charges its -20%: melee 1 doubled to 2 at 10% = 0.2. Without the clear the Chaos breath would survive and the pair deal 1.403.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10, abilities: { fireImmunity: true } },
@@ -906,7 +906,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
   ccDefenseClearedByDestinyCoM2: {
-    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Defense outcome: Destiny admits the Chaos-Channelled unit and its `RemoveNormalUniteffects` clears EncCCArmor (F276-source.evidence.md:89, $5C445B), so the unit is not Chaos and Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
+    desc: 'Base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Defense outcome: Destiny admits the Chaos-Channelled unit and its `RemoveNormalUniteffects` clears EncCCArmor (F276-source.evidence.md:89, $5C445B), so the unit is not Chaos and Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -914,7 +914,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
   ccFlightClearedByDestinyCoM2: {
-    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Flight outcome: Destiny’s `RemoveNormalUniteffects` clears EncCCFlight (F276-source.evidence.md:88, $5C442F), so Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
+    desc: 'Base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Flight outcome: Destiny’s `RemoveNormalUniteffects` clears EncCCFlight (F276-source.evidence.md:88, $5C442F), so Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccFlight: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -922,7 +922,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
   ccFlightRefusedOnRosterFlyerCoM2: {
-    desc: 'C04.M, base CoM2, roster Draconian Spearmen (template 66, `UNITS.INI` Flying=Yes, so the roster locks the Flying control on). The Flight outcome acts as if unchecked (user ruling 2026-09-23), which is the helper’s own exclusion on `BaseUnits.flying` (F346 $005C41C7; the byte LoadUnitsINI loads from Flying, F273.1e +$BC). The unit stays a normal Draconian and Warp Reality charges -20%, so the card deals exactly what it deals with Chaos Channels unchecked: 1.800 (measured). Admitted, the unit would be Chaos and exempt: 5.392.',
+    desc: 'Base CoM2, roster Draconian Spearmen (template 66, `UNITS.INI` Flying=Yes, so the roster locks the Flying control on). The Flight outcome acts as if unchecked (user ruling 2026-09-23), which is the helper’s own exclusion on `BaseUnits.flying` (F346 $005C41C7; the byte LoadUnitsINI loads from Flying, F273.1e +$BC). The unit stays a normal Draconian and Warp Reality charges -20%, so the card deals exactly what it deals with Chaos Channels unchecked: 1.800 (measured). Admitted, the unit would be Chaos and exempt: 5.392.',
     version: V_COM2, aUnitName: 'Draconian Spearmen',
     a: { abilities: { ccFlight: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -977,7 +977,7 @@ definePresets({
     },
   },
   raiseDeadOverridesUndeadWarlord: {
-    desc: 'C05.b.M, the Warlord arm of raiseDeadOverridesUndeadCoM2: Warlord ships the same $005A0420 conversion and the same spells.ini [137], so the Raise Dead cast writes the same EncNoHeal carrier and it overrides Undead here too. Exorcise -4 then loses the created-undead -3: res 7 stays at effective 3, pFail=0.7, E[banish]=7 plus 1 physical -> 8.0 (11.0 without Raise Dead). Warlord is a first-class rule set and had no witness for this conversion before.',
+    desc: 'The Warlord arm of raiseDeadOverridesUndeadCoM2: Warlord ships the same $005A0420 conversion and the same spells.ini [137], so the Raise Dead cast writes the same EncNoHeal carrier and it overrides Undead here too. Exorcise -4 then loses the created-undead -3: res 7 stays at effective 3, pFail=0.7, E[banish]=7 plus 1 physical -> 8.0 (11.0 without Raise Dead). Warlord is a first-class rule set, and this row is its witness for the conversion.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
     b: { race: 'Barbarian', figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
@@ -988,7 +988,7 @@ definePresets({
     },
   },
   raiseDeadRefusedOnPermanentFantasticCoM: {
-    desc: 'C05.c.D, the CoM 1 race refusal: `CMB_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and the request is refused. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save gives 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 1 (Darkness) behind a 100% To Block adds nothing. Without the refusal the unit would be re-tagged No Heal, lose the exemption and the Darkness bonus, and pay 4 x (11 - 4)/10 = 2.800 - which is what eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM measures on a card whose realm is not permanent. The delta this fixture pins is 0.800.',
+    desc: 'The CoM 1 Raise Dead race refusal: `CMB_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and the request is refused. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save gives 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 1 (Darkness) behind a 100% To Block adds nothing. Without the refusal the unit would be re-tagged No Heal, lose the exemption and the Darkness bonus, and pay 4 x (11 - 4)/10 = 2.800 - which is what eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM measures on a card whose realm is not permanent. The delta this fixture pins is 0.800.',
     version: V_COM,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_death', abilities: { raiseDead: true } },
@@ -1039,7 +1039,7 @@ definePresets({
     expected: { dmgToA: 9.563, sdDmgToA: 2.398, dmgToB: 4.525, sdDmgToB: 1.882 },
   },
   heroismCustomAttackerMoM131: {
-    desc: 'MoM 1.31 Heroism on a Normal (XP 0) non-Fantastic custom card: its row is below Magic Spirit\'s (the user\'s F504 decision), so Calc_Unit_Level recomputes the level from the XP (131:0x9764A) and the kept Heroism bit raises it to 3 (131:0x9779D), as on a roster unit: 6.375 against 2.391 without Heroism. The attack instrument agrees (enumerated).',
+    desc: 'MoM 1.31 Heroism on a Normal (XP 0) non-Fantastic custom card: its row is below Magic Spirit\'s (CLAUDE.md, *Rulings*), so Calc_Unit_Level recomputes the level from the XP (131:0x9764A) and the kept Heroism bit raises it to 3 (131:0x9779D), as on a roster unit: 6.375 against 2.391 without Heroism. The attack instrument agrees (enumerated).',
     version: V_MOM_131,
     a: { race: 'Barbarian', figs: 4, atk: 2, hp: 1, abilities: { heroism: true } },
     b: { race: 'Barbarian', def: 0, hp: 50 },
@@ -1640,14 +1640,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   warlordPrayerStackDef: {
-    desc: 'Warlord Prayer+HP stack: atk 5 100% hit vs def 1 + HP +2 + Prayer +1 = 4, 100% block → 5−4 = 1.0 (CoM2 def 3 → 2.0). the 0.4 counterattack is the F142 rule: the High Prayer +2 melee is the compiled region-c block and keeps its `B.attack > 0` gate, so it is skipped, while the Prayer Warlord top-up (UnitCalcPre.CAS!NORAGE!+7 "SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1));") is ungated and lands — permanent melee 0 becomes 1, at 30+10 = 40%',
+    desc: 'Warlord Prayer+HP stack: atk 5 100% hit vs def 1 + HP +2 + Prayer +1 = 4, 100% block → 5−4 = 1.0 (CoM2 def 3 → 2.0). the 0.4 counterattack is the ungated-melee-write rule: the High Prayer +2 melee is the compiled region-c block and keeps its `B.attack > 0` gate, so it is skipped, while the Prayer Warlord top-up (UnitCalcPre.CAS!NORAGE!+7 "SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1));") is ungated and lands — permanent melee 0 becomes 1, at 30+10 = 40%',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:1, toBlkMod:70, hp:20, abilities: { prayer: true, highPrayer: true } },
     expected: { dmgToA: 0.400, sdDmgToA: 0.490, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   warlordPrayerStackRes: {
-    desc: 'Warlord Prayer+HP stack: Poison 5 vs base res 5 + HP +3 + Prayer +1 = res 9 (CoM2 −1 mod → eff 8), pFail 20%, poison E[dmg] = 1.0. Melee dmg = 0 (atk 1 vs def 10, all blocked). (CoM2 no stack: res 8 → eff 7 → pFail 30% → 1.5). the 0.4 counterattack is the F142 rule: the High Prayer +2 melee is the compiled region-c block and keeps its `B.attack > 0` gate, so it is skipped, while the Prayer Warlord top-up (UnitCalcPre.CAS!NORAGE!+7 "SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1));") is ungated and lands — permanent melee 0 becomes 1, at 30+10 = 40%',
+    desc: 'Warlord Prayer+HP stack: Poison 5 vs base res 5 + HP +3 + Prayer +1 = res 9 (CoM2 −1 mod → eff 8), pFail 20%, poison E[dmg] = 1.0. Melee dmg = 0 (atk 1 vs def 10, all blocked). (CoM2 no stack: res 8 → eff 7 → pFail 30% → 1.5). the 0.4 counterattack is the ungated-melee-write rule: the High Prayer +2 melee is the compiled region-c block and keeps its `B.attack > 0` gate, so it is skipped, while the Prayer Warlord top-up (UnitCalcPre.CAS!NORAGE!+7 "SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1));") is ungated and lands — permanent melee 0 becomes 1, at 30+10 = 40%',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { poison: 5 } },
     b: { race: 'Barbarian', def:10, toBlkMod:70, res:5, hp:10, abilities: { prayer: true, highPrayer: true } },
@@ -1661,7 +1661,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
   },
   warlordPrayerStackToBlockNoStack: {
-    desc: 'Warlord Prayer+HP stack: To Block does NOT stack. atk 10 100% hit vs def 0 + HP +2 + Prayer +1 = 3, base 30% + 10% (single bonus) = 40% block → 10 − 3×0.4 = 8.80 (stacked 50% would be 8.50). the 0.4 counterattack is the F142 rule: the High Prayer +2 melee is the compiled region-c block and keeps its `B.attack > 0` gate, so it is skipped, while the Prayer Warlord top-up (UnitCalcPre.CAS!NORAGE!+7 "SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1));") is ungated and lands — permanent melee 0 becomes 1, at 30+10 = 40%',
+    desc: 'Warlord Prayer+HP stack: To Block does NOT stack. atk 10 100% hit vs def 0 + HP +2 + Prayer +1 = 3, base 30% + 10% (single bonus) = 40% block → 10 − 3×0.4 = 8.80 (stacked 50% would be 8.50). the 0.4 counterattack is the ungated-melee-write rule: the High Prayer +2 melee is the compiled region-c block and keeps its `B.attack > 0` gate, so it is skipped, while the Prayer Warlord top-up (UnitCalcPre.CAS!NORAGE!+7 "SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1));") is ungated and lands — permanent melee 0 becomes 1, at 30+10 = 40%',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:20, abilities: { prayer: true, highPrayer: true } },
@@ -1756,7 +1756,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   fieryFuryUsesBaseFantasticForFirstStrikeWarlord: {
-    desc: 'Fiery Fury branches on `IF (BASEFANTASTIC(U))` (UnitCalcPre.CAS!NOTHERO!+6 "IF (BASEFANTASTIC(U)) THEN {"), and a Combat Summoned unit is base-Fantastic: `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so the flag is set by template rank (F281). So this unit takes the THEN arm — First Strike and the Chaos realm — and not the ELSE arm\'s Flame Blade. Only First Strike suppresses the counter; a unit that dies in the exchange still counters otherwise, which is the rule fieryFuryApotheosisTakesBaseFantasticArmWarlord states from the other side. So the arm is carried by dmgToA: with First Strike, melee 5 kills B\'s 5 HP before it can answer, for 0. Taking the ELSE arm instead would give the regular-unit package\'s +3 for 8, capped at B\'s 5 HP — the same dmgToB — but no First Strike, so B would still counter for 5. B holds 5 HP rather than 8 so that dmgToA carries the First Strike half of the arm rather than dmgToB merely carrying the +3 half.',
+    desc: 'Fiery Fury branches on `IF (BASEFANTASTIC(U))` (UnitCalcPre.CAS!NOTHERO!+6 "IF (BASEFANTASTIC(U)) THEN {"), and a Combat Summoned unit is base-Fantastic: `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so the flag is set by template rank. So this unit takes the THEN arm — First Strike and the Chaos realm — and not the ELSE arm\'s Flame Blade. Only First Strike suppresses the counter; a unit that dies in the exchange still counters otherwise, which is the rule fieryFuryApotheosisTakesBaseFantasticArmWarlord states from the other side. So the arm is carried by dmgToA: with First Strike, melee 5 kills B\'s 5 HP before it can answer, for 0. Taking the ELSE arm instead would give the regular-unit package\'s +3 for 8, capped at B\'s 5 HP — the same dmgToB — but no First Strike, so B would still counter for 5. B holds 5 HP rather than 8 so that dmgToA carries the First Strike half of the arm rather than dmgToB merely carrying the +3 half.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10, abilities: { fieryFury: true, combatSummoned: true } },
     b: { race: 'Barbarian', atk:5, hitChance:70, def:0, hp:5 },

@@ -114,7 +114,7 @@ test('a hidden ability does not leak into the result', async ({ page }) => {
 // The same claim for a **numeric** control, which is the half the bool case cannot make: the
 // page's clearing pass must not leave a `num`/`numcheck` value in place when the version hides the
 // control. Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds.
-test('a carried hidden numeric ability is cleared on version application (F253.1)', async ({ page }) => {
+test('a carried hidden numeric ability is cleared on version application', async ({ page }) => {
   const errors = await openCalculator(page);
   await setValue(page, 'gameVersion', 'mom_1.31');
   await configureMatchup(page);
