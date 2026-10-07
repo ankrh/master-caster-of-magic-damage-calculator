@@ -150,19 +150,22 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
     .kill_hp=hits,.kill_kind=DMG_IRREVERSIBLE,
     .death_fail=delivers?fail_words(&c->death_gaze):0,
     .doom_strength=doom?strength:0};
-  // The riders the call places: its base roll, its Immolation call, a gaze's Stoning kill loop
-  // where reached, and the rolls a delivering call reaches, Poison where it rolls.
+  // The riders the call places: its base roll, its Immolation call, a gaze's kill loops where
+  // reached, and the rolls a delivering call reaches, Poison where it rolls; each roll's riders
+  // are ATTACK_ROLL_RIDERS'.
   p.riders=1u<<CARD_RIDER_MELEE;
   if(c->immolation.called)p.riders|=1u<<CARD_RIDER_IMMOLATION;
-  if(gaze&&c->stoning_gaze.reached)p.riders|=1u<<CARD_RIDER_STONING_GAZE;
+  if(gaze){
+    if(c->stoning_gaze.reached)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_STONING_GAZE];
+    if(c->death_gaze.reached)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_DEATH_GAZE];
+  }
   if(delivers){
-    if(c->dispel_evil.reached)p.riders|=1u<<CARD_RIDER_DISPEL_EVIL;
-    if(c->stoning_touch.reached)p.riders|=1u<<CARD_RIDER_STONING_TOUCH;
-    if(c->death_touch.reached)p.riders|=1u<<CARD_RIDER_DEATH_TOUCH;
-    if(c->life_steal.reached)
-      p.riders|=1u<<CARD_RIDER_LIFE_STEAL|1u<<CARD_RIDER_LIFE_STEAL_HEAL;
-    if(c->destruction.reached)p.riders|=1u<<CARD_RIDER_DESTRUCTION;
-    if(c->poison.reached&&c->poison_strength>0)p.riders|=1u<<CARD_RIDER_POISON;
+    if(c->dispel_evil.reached)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_DISPEL_EVIL];
+    if(c->stoning_touch.reached)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_STONING_TOUCH];
+    if(c->death_touch.reached)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_DEATH_TOUCH];
+    if(c->life_steal.reached)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_LIFE_STEAL];
+    if(c->destruction.reached)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_DESTRUCTION];
+    if(c->poison.reached&&c->poison_strength>0)p.riders|=ATTACK_ROLL_RIDERS[ATTACK_ROLL_POISON];
   }
   return p;
 }

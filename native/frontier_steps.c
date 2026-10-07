@@ -44,15 +44,17 @@ static int phase_valid(const FrontierPhase *p){
     (!p->area_active||area_valid(&p->area))&&(!p->heal.active||p->heal.max_figures>0);
 }
 // Adds `rolls` rolls failing on `fail` words, each charging `stride` to category `kind`,
-// to the `*count` outcomes in scratch.touch[*bank]; on the card, captured as rider `rider`.
+// to the `*count` outcomes in scratch.touch[*bank]; on the card, captured as the rider of the
+// roll `roll` (attack_roll_rider).
 static SolveStatus touch_component(int32_t *count,int32_t *bank,int kind,int stride,int rolls,
-                                   int32_t fail,int rider){
+                                   int32_t fail,int roll){
   if(rolls==0||fail==0)return SOLVE_OK;
   SolveStatus status=buffer_fit(scratch.rider_pmf,(int64_t)rolls+1);
   if(status)return status;
   double *pmf=scratch.rider_pmf.at;
   binomial(rolls,words_probability(fail),pmf);
-  if(frontier.card&&(status=capture_set(rider,pmf,(int64_t)rolls+1,stride)))return status;
+  if(frontier.card&&(status=capture_set(attack_roll_rider(roll),pmf,(int64_t)rolls+1,stride)))
+    return status;
   int32_t next=1-*bank,next_count=0;
   for(int n=0;n<*count;n++)for(int k=0;k<=rolls;k++)if(pmf[k]>0){
     FrontierOutcome out=scratch.touch[*bank].at[n];
@@ -181,19 +183,19 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
   if(strikes<=0)return SOLVE_OK;
   if(target_hp<=0)return SOLVE_INVALID_DESCRIPTOR;
   if((status=touch_component(count,bank,t->poison_kind,1,strikes*t->poison_strength,
-      t->poison_fail,CARD_RIDER_POISON))||
+      t->poison_fail,ATTACK_ROLL_POISON))||
     (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->stoning_fail,
-      CARD_RIDER_STONING_TOUCH))||
+      ATTACK_ROLL_STONING_TOUCH))||
     (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,t->dispel_fail,
-      CARD_RIDER_DISPEL_EVIL))||
+      ATTACK_ROLL_DISPEL_EVIL))||
     (status=touch_component(count,bank,DMG_REGULAR,target_hp,strikes,t->death_fail,
-      CARD_RIDER_DEATH_TOUCH))||
+      ATTACK_ROLL_DEATH_TOUCH))||
     // Each attacking figure's failed Chaos save adds the target record's hits to its irreversible
     // damage, local_damage[2] (131:0x9A19E..0x9A1E3).
     // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
     // ENGINE-CLAIM[touchDestructionBucket]
     (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,
-      t->destruction_fail,CARD_RIDER_DESTRUCTION)))
+      t->destruction_fail,ATTACK_ROLL_DESTRUCTION)))
     return status;
   return SOLVE_OK;
 }
@@ -804,8 +806,10 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   if((status=heal_paths(&p->heal,before->side[source],source_figures,&heals)))return status;
   if(present){
     int64_t hits=before->side[target][REC_HITS];
-    if((status=capture_set(CARD_RIDER_STONING_GAZE,stoning,target_figures+1,hits))||
-      (status=capture_convolve(CARD_RIDER_MELEE,death,target_figures+1,hits,
+    if((status=capture_set(attack_roll_rider(ATTACK_ROLL_STONING_GAZE),stoning,
+        target_figures+1,hits))||
+      (status=capture_convolve(attack_roll_rider(ATTACK_ROLL_DEATH_GAZE),death,
+        target_figures+1,hits,
         (int64_t)source_figures*p->kill.doom_strength))||
       (status=card_riders(source,present,card.row_mass)))return status;
     for(int h=0;h<heals;h++){

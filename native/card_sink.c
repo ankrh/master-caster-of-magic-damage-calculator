@@ -197,12 +197,13 @@ static int card_rider_dist(int record,int source,int key){
 }
 // The captured target riders `present` of a strike by `source`, of probability `weight`, into the
 // open record, which they mark placed; with `pair`, each the sum of the kept first strike's
-// (capture_keep) and the capture's. Life Steal's drain is its heal paths' (card_rider_heal).
+// (capture_keep) and the capture's. Life Steal's riders are its heal paths' (card_rider_heal).
 static SolveStatus card_strike_riders(int source,uint32_t present,double weight,int pair){
   int record=card.phase_count-1;
   card.rider_present[2*record+source]|=present;
   if(!(weight>0))return SOLVE_OK;
-  for(int key=0;key<CARD_RIDER_TARGETS;key++)if(key!=CARD_RIDER_LIFE_STEAL&&present>>key&1){
+  uint32_t captured=present&~ATTACK_ROLL_RIDERS[ATTACK_ROLL_LIFE_STEAL];
+  for(int key=0;key<CARD_RIDER_TARGETS;key++)if(captured>>key&1){
     const double *at=scratch.capture[key].at,*first=scratch.first_capture[key].at;
     int32_t width=scratch.capture_width[key],first_width=pair?scratch.first_width[key]:1;
     int index=card_rider_dist(record,source,key);
@@ -233,7 +234,7 @@ static SolveStatus card_riders_pair(int source,uint32_t present,double weight){
 // ENGINE-CLAIM[touchSourceHealing]
 static SolveStatus card_rider_heal(int source,uint32_t present,const int64_t *state,int64_t raw,
                                    double weight){
-  if(!(present>>CARD_RIDER_LIFE_STEAL&1)||!(weight>0))return SOLVE_OK;
+  if(!(present&ATTACK_ROLL_RIDERS[ATTACK_ROLL_LIFE_STEAL])||!(weight>0))return SOLVE_OK;
   int64_t healed;
   if(remaining_hp(state,&healed))return SOLVE_NATIVE_GAP;
   int record=card.phase_count-1;

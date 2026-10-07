@@ -22,7 +22,6 @@ functioning 1.31 calculator.
 | 11.33 | **F692** | Delete the remaining unread state: `riderKey`, `made`/`fear`/`fear_fails`, the `stats.modernAttacks` branches, `undeadDamage`. Category: other. |
 | 11.35 | **F695** | Delete the matrix-row migrations in `restoreMatrixPropertyState`. Category: other. |
 | 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
-| 11.37 | **F694** | One native table from attack roll to rider bits. Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -209,13 +208,6 @@ saved-state migration stays.
 
 Approved 2026-10-07 by the user in conversation. *Category: other.* The matrix rows are saved twice: under `matrixPropertyState_v1` and inside
 the page state (`Calculator/ui_state.js`). Give them one home. INV-6 must hold.
-
-### F694 — Attack roll to rider bits
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Which rider a roll's outcome is booked in is stated at the `attack_roll`
-call sites (`native/attack_calls.c`), in the booking code (`native/frontier_steps.c`,
-`native/card_sink.c`) and in `plan_phase`'s riders (`native/plan.c`). Give it one native table from
-`ATTACK_ROLL_*` to rider bits. The card digest stays identical.
 
 ### F697 — History in comments, stale WASM notes
 
