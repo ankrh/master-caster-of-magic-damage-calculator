@@ -9,8 +9,31 @@ function abilityControlId(prefix, abil) {
   return prefix + 'Abil_' + (abil.uiKey || abil.key);
 }
 
-function abilityDisplayLabel(abil) {
-  return abil.label;
+// A control's label markup: the version's label (`controlLabel`, `ability_gating.js`), its spell
+// part coloured by the def's realm. For a dual-name ability/spell label, only the part after '/'
+// is the spell's.
+function abilityLabelHtml(abil, version) {
+  const label = controlLabel(abil, version);
+  if (!abil.realm || !label) return label;
+  const realmCls = 'realm-' + abil.realm;
+  const slashIdx = label.indexOf('/');
+  if (slashIdx < 0) return `<span class="${realmCls}">${label}</span>`;
+  return label.slice(0, slashIdx + 1) + `<span class="${realmCls}">${label.slice(slashIdx + 1)}</span>`;
+}
+
+// Writes the version's label into the control's item. A checkbox's label text follows its box
+// inside the one `<label>`; the other controls have a `<label for>` of their own. A control the
+// version does not offer is hidden (`abilityVersionGated`) and shows no label.
+function writeAbilityLabel(control, abil, version) {
+  const html = abilityLabelHtml(abil, version);
+  if (abil.type === 'bool') {
+    while (control.nextSibling) control.nextSibling.remove();
+    control.insertAdjacentHTML('afterend', ' ' + html);
+    return;
+  }
+  const label = document.querySelector(`label[for="${control.id}"]`);
+  if (!label) throw new Error(`writeAbilityLabel: #${control.id} has no label.`);
+  label.innerHTML = html;
 }
 
 // Stable control vocabulary; per-hero choices come from the native initializer's profile.
@@ -217,12 +240,11 @@ function buildAbilitiesUI(prefix) {
   let enchBoolsDiv = null;
   let currentGroup = '';
   let currentGroupClass = '';
-  let currentSubgroup = '';
+  const version = document.getElementById('gameVersion').value;
   for (const abil of abilityUiDefs()) {
     if (abil.group && abil.group !== currentGroup) {
       currentGroup = abil.group;
       currentGroupClass = 'group-' + currentGroup.toLowerCase().replace(/[^a-z]+/g, '-');
-      currentSubgroup = '';
       gridDiv = null;
       enchSelectRowDiv = null;
       enchControlsDiv = null;
@@ -264,28 +286,12 @@ function buildAbilitiesUI(prefix) {
         container.appendChild(enchControlsDiv);
       }
     }
-    if (abil.subgroup && abil.subgroup !== currentSubgroup) {
-      currentSubgroup = abil.subgroup;
-      // Enchantments render as one flat list: the subgroup is retained on each item (it still
-      // drives version gating via subgroupAllowedForVersion), but we don't split into separate grids or
-      // emit "All versions / Warlord only / ..." subgroup headers.
-      if (currentGroup !== 'Enchantments') {
-        gridDiv = null;
-        if (!abil.subgroup.startsWith('_')) {
-          const subheader = document.createElement('div');
-          subheader.className = 'abil-subgroup-header';
-          subheader.dataset.abilGroup = currentGroup;
-          subheader.dataset.abilSubgroup = currentSubgroup;
-          subheader.textContent = currentSubgroup;
-          container.appendChild(subheader);
-        }
-      }
-    }
+    // The Abilities group is one two-column grid in def order; a control the version does not
+    // offer is hidden and takes no cell.
     if (!gridDiv && currentGroup !== 'Enchantments') {
       gridDiv = document.createElement('div');
       gridDiv.className = 'abil-grid ' + currentGroupClass;
       gridDiv.dataset.abilGroup = currentGroup;
-      if (currentSubgroup) gridDiv.dataset.abilSubgroup = currentSubgroup;
       container.appendChild(gridDiv);
     }
     // Most selects/number inputs live in the single-column controls block, but a few simple
@@ -303,18 +309,7 @@ function buildAbilitiesUI(prefix) {
       itemParent = gridDiv;
     }
     const id = abilityControlId(prefix, abil);
-    const realmCls = abil.realm ? 'realm-' + abil.realm : '';
-    const displayLabel = abilityDisplayLabel(abil);
-    // Color only spell-name text: for dual-name ability/spell labels, wrap the spell part after '/'
-    let labelHtml;
-    if (realmCls && displayLabel.includes('/')) {
-      const slashIdx = displayLabel.indexOf('/');
-      labelHtml = displayLabel.slice(0, slashIdx + 1) + `<span class="${realmCls}">${displayLabel.slice(slashIdx + 1)}</span>`;
-    } else if (realmCls) {
-      labelHtml = `<span class="${realmCls}">${displayLabel}</span>`;
-    } else {
-      labelHtml = displayLabel;
-    }
+    const labelHtml = abilityLabelHtml(abil, version);
     if (abil.type === 'bool') {
       const lbl = document.createElement('label');
       lbl.className = 'abil-check abil-item';
@@ -323,9 +318,8 @@ function buildAbilitiesUI(prefix) {
       lbl.dataset.abilSource = abil.source || '';
       lbl.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) lbl.dataset.alwaysVisible = 'true';
-      if (currentSubgroup) lbl.dataset.abilSubgroup = currentSubgroup;
       if (abil.realm) lbl.dataset.realm = abil.realm;
-      if (abil.tooltip) lbl.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) lbl.dataset.tooltip = controlTooltip(abil, version);
       lbl.innerHTML = `<input type="checkbox" id="${id}"> ${labelHtml}`;
       itemParent.appendChild(lbl);
     } else if (abil.type === 'select') {
@@ -336,9 +330,8 @@ function buildAbilitiesUI(prefix) {
       row.dataset.abilSource = abil.source || '';
       row.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
-      if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
       row.dataset.abilDefault = abil.options[0][0];
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, version);
       const opts = abil.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
       row.innerHTML = `<label for="${id}">${labelHtml}</label><select id="${id}">${opts}</select>`;
       itemParent.appendChild(row);
@@ -350,8 +343,7 @@ function buildAbilitiesUI(prefix) {
       row.dataset.abilSource = abil.source || '';
       row.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
-      if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, version);
       const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<input type="checkbox" id="${id}_on"><label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);
@@ -363,31 +355,31 @@ function buildAbilitiesUI(prefix) {
       row.dataset.abilSource = abil.source || '';
       row.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
-      if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
       if (abil.realm) row.dataset.realm = abil.realm;
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, document.getElementById('gameVersion').value);
+      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, version);
       const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);
     }
   }
 
-  // The enchantment grid items come from several version subgroups. Sort the merged list so it
-  // reads primarily by realm (non-realm → arcane → life → death → chaos → nature → sorcery) and
-  // alphabetically by label within each realm.
-  if (enchBoolsDiv) {
-    const REALM_RANK = { '': 0, arcane: 1, life: 2, death: 3, chaos: 4, nature: 5, sorcery: 6 };
-    // Within the non-realm group, keep the "Received" number controls above the retort
-    // checkboxes (num rows sort before checkboxes); other realms keep plain alpha order.
-    [...enchBoolsDiv.children]
-      .map(el => {
-        const rank = REALM_RANK[el.dataset.realm || ''] ?? 0;
-        const subRank = rank === 0 && !el.classList.contains('abil-num-row') ? 1 : 0;
-        return [el, rank, subRank, el.textContent.trim().toLowerCase()];
-      })
-      .sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3].localeCompare(b[3]))
-      .forEach(([el]) => enchBoolsDiv.appendChild(el));
-  }
+  if (enchBoolsDiv) sortEnchantmentGrid(enchBoolsDiv);
+}
+
+// The enchantment checkbox grid reads primarily by realm (non-realm → arcane → life → death → chaos
+// → nature → sorcery) and alphabetically by the version's label within each realm.
+function sortEnchantmentGrid(grid) {
+  const REALM_RANK = { '': 0, arcane: 1, life: 2, death: 3, chaos: 4, nature: 5, sorcery: 6 };
+  // Within the non-realm group, keep the "Received" number controls above the retort
+  // checkboxes (num rows sort before checkboxes); other realms keep plain alpha order.
+  [...grid.children]
+    .map(el => {
+      const rank = REALM_RANK[el.dataset.realm || ''] ?? 0;
+      const subRank = rank === 0 && !el.classList.contains('abil-num-row') ? 1 : 0;
+      return [el, rank, subRank, el.textContent.trim().toLowerCase()];
+    })
+    .sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3].localeCompare(b[3]))
+    .forEach(([el]) => grid.appendChild(el));
 }
 
 // One ability's control projection, shared by direct edits and the complete card writer.
@@ -541,7 +533,6 @@ function updateTypeVisibility() {
   document.querySelectorAll('.modern-chance').forEach(el => el.classList.toggle('version-hidden', !modern));
   document.querySelectorAll('.modern-special').forEach(el => el.classList.toggle('version-hidden', !modern));
   updateModernSpecialDuplicates(modern);
-  updateDosSpecialDuplicates(!modern && !controlTable(version));
   updateLoadoutLocks('a');
   updateLoadoutLocks('b');
 
@@ -615,9 +606,32 @@ function updateTypeVisibility() {
 }
 
 function refreshAbilityFieldVisibility() {
+  refreshControlLabels();
   updateTypeVisibility();
   updateAbilityVisibility();
   refreshControlTooltips();
+}
+
+// Each card control's label is the selected version's (`control_tables.js`): a version switch
+// rewrites the ability and enchantment labels and the DOS special block's, and re-sorts the
+// enchantment grid by them.
+let labelledVersion = null;
+function refreshControlLabels() {
+  const version = document.getElementById('gameVersion').value;
+  if (version === labelledVersion) return;
+  labelledVersion = version;
+  for (const prefix of ['a', 'b']) {
+    for (const abil of abilityUiDefs()) {
+      const control = document.getElementById(abilityControlId(prefix, abil));
+      if (control) writeAbilityLabel(control, abil, version);
+    }
+    for (const key of DOS_SPECIAL_CONSUMERS) {
+      const label = document.querySelector(`label[for="${prefix}DosFlag_${key}"]`);
+      if (label) label.textContent = dosSpecialFlagLabel(key, version);
+    }
+    const grid = document.querySelector(`#${prefix}Abilities .ench-bools`);
+    if (grid) sortEnchantmentGrid(grid);
+  }
 }
 
 // Card conditions have one description for both cards and matrix rows.
@@ -749,17 +763,6 @@ function updateAbilityVisibility() {
       const gated = item.classList.contains('abil-version-gated');
       const hiding = isGroupHiding(section, item.dataset.abilGroup || '');
       item.classList.toggle('abil-hidden', gated || (hiding && !active && !focused && !alwaysVisible));
-    });
-
-    // Hide subgroup headers when all their children are hidden
-    section.querySelectorAll('.abil-subgroup-header').forEach(header => {
-      const group = header.dataset.abilGroup;
-      const subgroup = header.dataset.abilSubgroup;
-      const subgroupItems = section.querySelectorAll(
-        `.abil-item[data-abil-group="${group}"][data-abil-subgroup="${subgroup}"]`
-      );
-      const anyVisible = [...subgroupItems].some(isAbilityItemVisible);
-      header.classList.toggle('abil-hidden', !anyVisible);
     });
 
     // Group headers always render: each carries its group's toggle, and its label text is

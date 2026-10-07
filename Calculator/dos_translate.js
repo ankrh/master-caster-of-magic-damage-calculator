@@ -307,18 +307,11 @@ function dosMarkedControls(state) {
 // original except for Multiple Gaze (131:0x8EC27..0x8EC4A). Poison's loop reads the copy.
 // PROVENANCE[specialSharedByte]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:9b2c29f9c80f922be6337abd | Reference docs/DOS reconstructed/combat.c@span:22:8606f1b6c8ad49544a9328a8 | Reference docs/DOS reconstructed/combat.c@span:30:7e5ed5c29daa27913922eaa2 | Reference docs/DOS reconstructed/combat.c@span:19:1cb739b785371b82c2d5d240 | Reference docs/DOS reconstructed/unitcalc.c@span:9:9ffc9a3dc2b8749dcf4a9e15 | Reference docs/DOS reconstructed/combat.c@span:22:843215602c719ec2e4553596
 // ENGINE-CLAIM[specialSharedByte]
-// This list joins those consumers for the card's shared value and flags, each with its label.
-// Holy Bonus and Resistance to All here are provided values; the received maxima have separate
+// Those consumers are the card's DOS special block flags, the special-flag rows of each DOS
+// version's control table (`DOS_SPECIAL_CONSUMERS`, `control_tables.js`), beside the shared value.
+// Holy Bonus and Resistance to All there are provided values; the received maxima have separate
 // controls. Only the DOS versions have the shared byte: CoM2 and Warlord state each effect's
 // value in its own field.
-const DOS_SPECIAL_CONSUMERS = [
-  ['stoningTouch', 'Stoning Touch'],
-  ['deathTouch', 'Death Touch'],
-  ['lifeSteal', 'Life Steal'],
-  ['poison', 'Poison Touch'],
-  ['holyBonus', 'Holy bonus'],
-  ['resistanceToAll', 'Res. to all'],
-];
 
 // MoM 1.31 Dispel Evil starts at -4, subtracting another 5 for the target's mutation bit
 // 0x20; Destruction passes 0. Neither reads Spec_Att_Attrib, so neither joins this list.
@@ -418,7 +411,8 @@ function dosTranslateCard(state, table, version, side) {
     const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === uiKey);
     const value = numberControlEntry(abilityNumberRange(def), state.abilities[uiKey]);
     if (value === null) {
-      throw new Error(`Preparation: side ${side} ${def.label} is outside its integer range.`);
+      throw new Error(`Preparation: side ${side} ${controlLabel(def, version)} is outside its `
+        + 'integer range.');
     }
     receivedBonuses[field] = value;
   }

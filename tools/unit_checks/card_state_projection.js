@@ -684,7 +684,7 @@ function runCardStateProjectionChecks(ctx) {
 
   // The symbols the translation reads, named individually so a partial regression says which.
   for (const symbol of ['abilityUiDefs', 'abilityVersionGated',
-    'subgroupAllowedForVersion', 'globalEnchantmentAllowedForVersion', 'versionGatedClearedValue',
+    'globalEnchantmentAllowedForVersion', 'versionGatedClearedValue',
     'portPrepareCards', 'dosNativeCard', 'dosTranslatePreparation']) {
     assertEqual(read(`typeof ${symbol}`), 'function',
       `${symbol} is callable in the core context (data-scope="core")`);

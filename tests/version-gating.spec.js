@@ -2,7 +2,7 @@
 //
 // (1) For each game version, the set of ability/enchantment items the UI hides
 //     (in "show all" mode, so hide-inactive doesn't muddy it) must equal exactly
-//     the set the defs' version gating disables, asked of the app's own
+//     the set the version's control table withholds, asked of the app's own
 //     `abilityVersionGated` so the rule is not restated here.
 // (2) A hidden ability must not leak into the calculation: enabling an ability
 //     in a version where it exists, then switching to a version where it's
@@ -171,16 +171,14 @@ test('a hidden enchantment does not leak into the matrix', async ({ page }) => {
   expectNoConsoleErrors(errors);
 });
 
-test('the matrix reader gates on exceptVersions, not the subgroup alone (F261)', async ({ page }) => {
+test('the matrix reader gates on control-table membership', async ({ page }) => {
   const errors = await openCalculator(page);
 
-  // The other half of INV-2 in the matrix. Eye of Heaven above is *subgroup*-gated, which the
-  // matrix's retired filter already caught. These pairs are gated only by their own
-  // `exceptVersions: ['com2_warlord_']` — the CoM2-named halves of a Warlord rename — and the
-  // retired filter admitted every one of them under Warlord, where each applied its twin's
-  // `calcKey` from a row the card hides. Since F261 all three matrix sites ask
-  // `abilityVersionGated`, so the check is: the CoM2-named row is refused, the Warlord-named twin
-  // is not, and the drawer offers only the twin.
+  // The other half of INV-2 in the matrix. These pairs are the CoM2-named halves of a Warlord
+  // rename and their Warlord-named twins: Warlord's control table offers only the twin, which
+  // writes the same `calcKey`. All three matrix sites ask `abilityVersionGated`, so the check is:
+  // the CoM2-named row is refused, the Warlord-named twin is not, and the drawer offers only the
+  // twin.
   const PAIRS = [
     ['flameBlade', 'flameBladeWarlord'], ['landLinking', 'natureLink'],
     ['discipline', 'disciplineWarlord'], ['destiny', 'apotheosis'],
@@ -189,8 +187,8 @@ test('the matrix reader gates on exceptVersions, not the subgroup alone (F261)',
 
   // The pairs above witness the renamed twins; this loop witnesses every enchantment def in every
   // version, in both directions — a def the matrix hides while the card offers it is as much a
-  // failure as the reverse — and it is what makes a *further* def acquiring an `exceptVersions` need no edit here. Each def is enabled alone, so a twin
-  // cannot mask it through their shared `calcKey`.
+  // failure as the reverse — so a control table gaining or losing a row needs no edit here. Each
+  // def is enabled alone, so a twin cannot mask it through their shared `calcKey`.
   for (const version of VERSIONS) {
     await setValue(page, 'gameVersion', version);
     const mismatches = await page.evaluate(() => {

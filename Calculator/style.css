@@ -1353,13 +1353,11 @@ select:disabled[data-tooltip] {
 /* Hidden ability items, group headers, and grid containers */
 /* Gaze/touch values that the CoM2 & Warlord stat card already shows (see
    updateModernSpecialDuplicates). Separate from abil-hidden, which updateAbilityVisibility owns. */
-.abil-item.abil-duplicate,
-.abil-item.abil-duplicate-dos {
+.abil-item.abil-duplicate {
   display: none;
 }
 .abil-item.abil-hidden,
 .abil-group-header.abil-hidden,
-.abil-subgroup-header.abil-hidden,
 .abil-grid.abil-hidden {
   display: none;
 }
@@ -1437,14 +1435,6 @@ select:disabled[data-tooltip] {
 }
 .abil-group-header:first-child {
   margin-top: 0;
-}
-.abil-subgroup-header {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  opacity: 0.75;
-  margin: 0.35rem 0 0.15rem 0.5rem;
 }
 .abil-grid {
   display: grid;
@@ -1542,8 +1532,8 @@ select:disabled[data-tooltip] {
   flex-direction: column;
   align-items: flex-start;
 }
-/* Lava Smelter and the Pillar of Faith resistance input are lone leading rows in their
-   subgroup; span the full row so the checkbox grid below them stays column-aligned. */
+/* Lava Smelter and the Pillar of Faith resistance input are lone leading rows; span the full
+   row so the checkbox grid below them stays column-aligned. */
 .abil-num-row[data-abil-key="lavaSmelter"],
 .abil-num-row[data-abil-key="pillarOfFaithRes"],
 .abil-num-row[data-abil-key="powerMinerals"],

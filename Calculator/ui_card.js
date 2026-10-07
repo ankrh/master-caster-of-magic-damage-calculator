@@ -95,7 +95,7 @@ function collectCardState(prefix) {
   // The DOS shared special byte and the flags naming which effects read it.
   const magEl = el(prefix + 'DosSpecial');
   const dosFlags = {};
-  for (const [key] of DOS_SPECIAL_CONSUMERS) {
+  for (const key of DOS_SPECIAL_CONSUMERS) {
     const chk = el(prefix + 'DosFlag_' + key);
     if (chk) dosFlags[key] = chk.checked;
   }
@@ -270,7 +270,7 @@ function cardStateControlValues(prefix, state, version, source) {
   }
   if (state.dosSpecial) {
     set('DosSpecial', state.dosSpecial.magnitude);
-    for (const [key] of DOS_SPECIAL_CONSUMERS) {
+    for (const key of DOS_SPECIAL_CONSUMERS) {
       if (state.dosSpecial.flags[key] !== undefined) {
         ids[prefix + 'DosFlag_' + key] = !!state.dosSpecial.flags[key];
       }
@@ -465,20 +465,6 @@ function buildModernSpecialCard(prefix) {
 // and the version's control table (`control_tables.js`) with its citations. This file builds the
 // controls and marshals their state into it.
 
-// Mirror of updateModernSpecialDuplicates: in the DOS versions these values are on the card,
-// so their ability rows would be a second control for the same state. A version with a control
-// table does not offer those rows (`abilityVersionGated`), so this hides them only in the DOS
-// versions without one.
-function updateDosSpecialDuplicates(dos) {
-  const keys = new Set(DOS_SPECIAL_CONSUMERS.map(([key]) => key));
-  // The gazes have no control at all in the DOS versions: the slot's type selects them and
-  // the special value is their modifier, so an editable row would be a third source.
-  for (const key of DOS_GAZE_KEYS) keys.add(key);
-  document.querySelectorAll('.abil-item').forEach(item => {
-    if (keys.has(item.dataset.abilKey)) item.classList.toggle('abil-duplicate-dos', dos);
-  });
-}
-
 function dosSpecialControlTooltip(version) {
   if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
   const common = 'The unit type’s shared special-value byte.\n'
@@ -514,23 +500,24 @@ function buildDosSpecialCard(prefix) {
   magInput.dataset.tooltip = magTip;
   grid.append(magLabelCell, magInput);
 
-  for (const [key, label] of DOS_SPECIAL_CONSUMERS) {
-    grid.append(buildDosFlagCell(prefix, key, label));
-  }
+  for (const key of DOS_SPECIAL_CONSUMERS) grid.append(buildDosFlagCell(prefix, key));
 
 }
 
-function buildDosFlagCell(prefix, key, label) {
+// A flag's label is the selected version's, rewritten on a version switch (`refreshControlLabels`,
+// `ui_abilities.js`).
+function buildDosFlagCell(prefix, key) {
+  const version = document.getElementById('gameVersion').value;
   const cell = document.createElement('span');
   cell.className = 'dos-special-label';
-  cell.dataset.tooltip = dosSpecialFlagTooltip(key, document.getElementById('gameVersion').value);
+  cell.dataset.tooltip = dosSpecialFlagTooltip(key, version);
   cell.dataset.tooltipDosFlag = key;
   const chk = document.createElement('input');
   chk.type = 'checkbox';
   chk.id = prefix + 'DosFlag_' + key;
   const lbl = document.createElement('label');
   lbl.htmlFor = chk.id;
-  lbl.textContent = label;
+  lbl.textContent = dosSpecialFlagLabel(key, version);
   cell.append(chk, lbl);
   return cell;
 }

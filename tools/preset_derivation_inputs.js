@@ -211,7 +211,7 @@ function syntheticFixtures(context, selectedVersions = null) {
             },
           } : {
             dosSpecial: { magnitude: num(11), flags: Object.fromEntries(
-              DOS_SPECIAL_CONSUMERS.map(([key], flag) => [key, !!((flag + 1 + index * 6) & (1 << variant))])) },
+              DOS_SPECIAL_CONSUMERS.map((key, flag) => [key, !!((flag + 1 + index * 6) & (1 << variant))])) },
             toHitMod: num(10),
             rtb: small(12),
             rtbType: other(vocabularies.rtbType.filter(t => t !== 'none'), v),

@@ -813,10 +813,6 @@ document.querySelectorAll('.abil-item').forEach(item => {
     return btn;
   }
 
-  // Map ability key -> human label, for active-ability matching.
-  const abilityLabelByKey = {};
-  for (const def of ABILITY_DEFS) abilityLabelByKey[def.key] = def.label;
-
   // Friendly tokens to append to the haystack for a given version id.
   function versionTokens(v) {
     if (!v) return '';
@@ -829,13 +825,16 @@ document.querySelectorAll('.abil-item').forEach(item => {
     return tokens.join(' ');
   }
 
-  function activeAbilityLabels(abil) {
+  // The labels of the abilities a preset side marks, in the preset's version, for active-ability
+  // matching.
+  function activeAbilityLabels(abil, version) {
     if (!abil || typeof abil !== 'object') return '';
     const out = [];
     for (const k of Object.keys(abil)) {
       const v = abil[k];
       if (!v || v === 'none') continue;
-      const label = abilityLabelByKey[k];
+      const def = abilityDefByKey(k);
+      const label = def ? controlLabel(def, version) : '';
       if (label) out.push(label);
     }
     return out.join(' ');
@@ -879,8 +878,8 @@ document.querySelectorAll('.abil-item').forEach(item => {
           group.name,
           sub.name,
           versionTokens(resolvedVersion),
-          activeAbilityLabels(preset.a && preset.a.abilities),
-          activeAbilityLabels(preset.b && preset.b.abilities),
+          activeAbilityLabels(preset.a && preset.a.abilities, resolvedVersion),
+          activeAbilityLabels(preset.b && preset.b.abilities, resolvedVersion),
           combatStateTokens(preset),
         ].join(' ').toLowerCase();
         container.appendChild(btn);

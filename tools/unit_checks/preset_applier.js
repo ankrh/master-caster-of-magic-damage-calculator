@@ -115,7 +115,7 @@ function runPresetApplierChecks() {
   // F322.d: DOS presets state the shared byte directly; retired ability-key spellings halt.
   const dosBlock = evalInContext(context, `(() => {
     const version = 'mom_1.31';
-    const flags = Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(([key]) => [key, false]));
+    const flags = Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(key => [key, false]));
     flags.deathTouch = true;
     const block = { magnitude: 7, flags };
     const custom = __apply('dos-block', { version,

@@ -169,7 +169,7 @@ function matrixPropertyDef(box, key) {
   const numeric = abil.type === 'num' || abil.type === 'numcheck';
   return {
     key: abil.uiKey,
-    label: abilityDisplayLabel(abil),
+    label: controlLabel(abil, document.getElementById('gameVersion').value),
     type: abil.type,
     options: abil.options,
     ...(numeric ? abilityNumberRange(abil) : {}),
@@ -260,7 +260,7 @@ function matrixPropertyCandidates(box) {
     // F261 the matrix's too. All three matrix sites call it, so a def the card hides cannot be
     // offered, read or rendered here.
     if (abilityVersionGated(abil, version)) continue;
-    list.push({ key: abil.uiKey, label: abilityDisplayLabel(abil) });
+    list.push({ key: abil.uiKey, label: controlLabel(abil, version) });
   }
   return list;
 }

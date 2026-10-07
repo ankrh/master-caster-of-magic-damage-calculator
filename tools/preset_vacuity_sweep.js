@@ -217,8 +217,10 @@ function installSweep() {
   const abilityLabels = {};
   const enchantmentKeys = new Set();
   for (const def of uiDefs) {
-    if (!abilityLabels[def.key]) abilityLabels[def.key] = def.label || '';
-    if (def.uiKey) abilityLabels[def.uiKey] = def.label || '';
+    // A control's label in the first version that offers it (`controlLabel`, `ability_gating.js`).
+    const label = ENGINE_VERSIONS.map(version => controlLabel(def, version)).find(Boolean) || '';
+    if (!abilityLabels[def.key]) abilityLabels[def.key] = label;
+    if (def.uiKey) abilityLabels[def.uiKey] = label;
     if (def.source === 'enchantment') {
       enchantmentKeys.add(def.key);
       enchantmentKeys.add(cardStateAbilityUiKey(def));

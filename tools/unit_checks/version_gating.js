@@ -19,12 +19,11 @@ const { assert, assertEqual, assertSameKeyList, evalInContext } = require('./ass
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 
-// The six the matrix used to admit while the card hid them (F261), and the Warlord twin each
-// renames. Each pair writes one `calcKey`: the CoM2-named half carries
-// `exceptVersions: ['com2_warlord_']` and must be gated under Warlord, the Warlord-named half
-// must not. Kept by name rather than re-derived, so re-adding the weaker test — or dropping an
-// `exceptVersions` from one of the six — fails here. Five remain: F339 moved the sixth pair,
-// Blazing Eyes / Chaos Embrace, off the card to the globals-frame count `blazingEyes`.
+// The CoM2-named halves of the Warlord renames, and the Warlord twin each renames. Each pair
+// writes one `calcKey`: Warlord's control table has a row for the Warlord-named half and none for
+// the CoM2-named half, so the CoM2-named half must be gated under Warlord and its twin must not.
+// Kept by name rather than re-derived, so a Warlord row added for one of the CoM2-named halves
+// fails here.
 const WARLORD_RENAME_PAIRS = [
   ['flameBlade', 'flameBladeWarlord'],
   ['landLinking', 'natureLink'],
@@ -66,7 +65,7 @@ function stateWithEveryControlActive(ctx, prefix) {
     prefix,
     abilities,
     dosSpecial: { magnitude: 0, flags: Object.fromEntries(
-      evalInContext(ctx, 'DOS_SPECIAL_CONSUMERS').map(([key]) => [key, false])) },
+      evalInContext(ctx, 'DOS_SPECIAL_CONSUMERS').map(key => [key, false])) },
     level: 'normal', weapon: 'normal', armor: 'orihalcon',
     figs: 6, atk: 6, rtb: 0, def: 4, res: 6, hp: 4, dmg: 0,
     toBlkMod: 70, cityPosition: 'outside', rtbType: 'none',
@@ -121,7 +120,8 @@ function runVersionGateDivergenceChecks(ctx) {
   // diverge with".
   const gatingSource = fs.readFileSync(
     path.join(repoRoot, 'Calculator/ability_gating.js'), 'utf8');
-  for (const retired of ['abilityGatedForCard', 'abilityGatedForMatrix', 'ABILITY_VERSION_GATES']) {
+  for (const retired of ['abilityGatedForCard', 'abilityGatedForMatrix', 'ABILITY_VERSION_GATES',
+    'subgroupAllowedForVersion']) {
     assert(!new RegExp(String.raw`(function|const)\s+${retired}\b`).test(gatingSource),
       `ability_gating.js defines no ${retired}: F261 left one gating test, `
       + 'and a registry or a second function is how the card and the matrix came to disagree');
@@ -135,12 +135,8 @@ function runVersionGateDivergenceChecks(ctx) {
     MATRIX_GATE_SITE_COUNT,
     `${MATRIX_GATE_SITE_FILE} gates at its ${MATRIX_GATE_SITE_COUNT} sites through `
     + 'abilityVersionGated (render, value read, row filter)');
-  assertEqual((matrixSource.match(/\bsubgroupAllowedForVersion\s*\(/g) || []).length, 0,
-    `${MATRIX_GATE_SITE_FILE} never calls subgroupAllowedForVersion directly: the bare subgroup `
-    + 'test is the weaker question that admitted six Warlord enchantments (F261)');
 
-  // The six by name, and their twins. The retired worklist said these were admitted; this says
-  // they are hidden, which is the same claim from the other side and outlives the worklist.
+  // The renamed halves by name, and their twins.
   const warlord = 'com2_warlord_1.5.12.9';
   const defsByKey = new Map(abilityUiDefs().map(def => [def.key, def]));
   for (const [renamed, warlordTwin] of WARLORD_RENAME_PAIRS) {
@@ -277,7 +273,7 @@ function runVersionGateDivergenceChecks(ctx) {
   assertSameKeyList(Object.keys(applyVersionGating(empty, 'mom_1.31').abilities), [],
     'applyVersionGating on a card state carrying no ability controls stays empty');
 
-  // The six ghost controls, on a state: under Warlord the clearing pass empties every one of them,
+  // The renamed halves, on a state: under Warlord the clearing pass empties every one of them,
   // which is the state-level statement of what the matrix reader now refuses.
   const warlordState = stateWithEveryControlActive(ctx, 'a');
   const warlordGated = applyVersionGating(warlordState, warlord);

@@ -17,8 +17,7 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.26 | **F683** | A CoM2/Warlord Magic projectile is an unsupported input instead of a silent `none`; the rest of the row is done. Category: other. |
-| 11.31 | **F685.2** | Every version's card-control table, with its own labels; subgroup gating retired. Category: other. |
-| 11.32 | **F685.3** | The globals frame from the tables. Needs F685.2. Category: other. |
+| 11.32 | **F685.3** | The globals frame's labels and control lists come from the tables. Category: other. |
 | 11.33 | **F692** | Delete the remaining unread state: `riderKey`, `made`/`fear`/`fear_fails`, the `stats.modernAttacks` branches, `undeadDamage`. Category: other. |
 | 11.34 | **F698** | Drop the thrown title's always-true strength condition. Category: other. |
 | 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
@@ -174,23 +173,12 @@ every roster red, and loses a 1.31 user's saved state on a version switch. Inste
 is a named unsupported input (CLAUDE.md, *Architecture*; user, 2026-10-07): the page names it,
 fixtures stay pending, and no halt.
 
-### F685.2 — Every version's card-control table
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Step 2 of one control table per version: key, label, tooltip and kind,
-with gating as membership and the request order as table order. Step 1 (`0f247c0`) built the
-MoM 1.31 table in `Calculator/control_tables.js`. Give every version a table, the paused versions'
-built from today's gating with their unported tooltip. Each table has its own label column
-(user, 2026-10-07); labels leave `ABILITY_DEFS`/`ENCHANTMENT_DEFS` and render per version on a
-switch. Retire `subgroup`, `exceptVersions`/`alsoVersions`, `subgroupAllowedForVersion` and the
-`abil-duplicate-dos` class, and derive `DOS_SPECIAL_CONSUMERS` from each DOS version's table.
-Keys stay stable: saved state and the matrix use them. Both digests stay identical.
-
 ### F685.3 — The globals frame from the tables
 
-Approved 2026-10-07 by the user in conversation. *Category: other.* The globals frame's labels move from `index.html` into each version's
-table; the paused-version switch in `globalEnchantmentAllowedForVersion` goes, and
-`GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from membership. Needs F685.2 and may
-be folded into it. Both digests stay identical.
+Approved 2026-10-07 by the user in conversation. *Category: other.* Every version has a control
+table (`Calculator/control_tables.js`, F685.2). The globals frame's labels move from `index.html`
+into each version's table, and `GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from
+membership. Both digests stay identical.
 
 ### F692 — Remaining unread state
 
@@ -223,8 +211,7 @@ across `DOS_RACE_BYTES`, the realm-token map and the base-race tooltip. A stored
 
 ### F697 — History in comments, stale WASM notes
 
-Approved 2026-10-07 by the user in conversation. *Category: documentation.* Comments still narrate task history: the `F343.`/`F351.` prefixes,
-"F208 ruling" and "(F196)" in `Calculator/abilities.js` (unless F685.2 rewrote them), and `F260.x`
+Approved 2026-10-07 by the user in conversation. *Category: documentation.* Comments still narrate task history, e.g. the `F260.x`
 attributions in `Calculator/ui_matrix.js` and `Calculator/ui.js`. Make them describe the code as it
 is. `tools/matrix_wasm_optimization_results.md` names routines that no longer exist
 (`terminal_add_mean`, `cell_apply`); correct or delete it.

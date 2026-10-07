@@ -576,7 +576,7 @@ function abilityControlValueRoundTrip(abil, value, source) {
 function emptyDosSpecialBlock() {
   return {
     magnitude: 0,
-    flags: Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(([key]) => [key, false])),
+    flags: Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(key => [key, false])),
   };
 }
 
@@ -589,7 +589,7 @@ function rosterDosSpecialBlock(abilities, byte, source) {
       + 'expected an unsigned byte in 0..255.');
   }
   block.magnitude = byte == null ? 0 : byte;
-  for (const [key] of DOS_SPECIAL_CONSUMERS) {
+  for (const key of DOS_SPECIAL_CONSUMERS) {
     const def = abilityDefByKey(key);
     if (!def) continue;
     const val = abilities[cardStateAbilityUiKey(def)];
@@ -617,7 +617,7 @@ function presetDosSpecialBlock(block, fallback, version, source) {
     throw new Error(`${source}: dosSpecial must state an unsigned byte magnitude (0..255) and flags; `
       + `got ${JSON.stringify(block)}.`);
   }
-  const keys = DOS_SPECIAL_CONSUMERS.map(([key]) => key);
+  const keys = [...DOS_SPECIAL_CONSUMERS];
   const flags = block.flags;
   if (!flags || typeof flags !== 'object' || Array.isArray(flags)
       || Object.keys(flags).length !== keys.length
@@ -648,7 +648,7 @@ function assertPresetDosSpecialSpelling(abilities, version, source) {
 }
 
 const DOS_SPECIAL_ABILITY_KEYS = [
-  ...DOS_SPECIAL_CONSUMERS.map(([key]) => key), ...DOS_GAZE_KEYS,
+  ...DOS_SPECIAL_CONSUMERS, ...DOS_GAZE_KEYS,
 ];
 
 // The identity a roster record implies, in the two shapes the code needs it. Neither restates the
