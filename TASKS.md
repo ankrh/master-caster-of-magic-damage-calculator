@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.26 | **F683** | A CoM2/Warlord Magic projectile is an unsupported input instead of a silent `none`; the rest of the row is done. Category: other. |
 | 11.32 | **F685.3** | The globals frame's labels and control lists come from the tables. Category: other. |
 | 11.37 | **F699** | DOS race 21 is labelled "Fantastic, no realm". Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
@@ -159,16 +158,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F683 — Paused-version code the ports will not use
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* The rest of the row is done
-(`5d1a8d2`). Remains: the modern branch of `sharedSlotTypeForToken` (`Calculator/card_state.js`)
-states a CoM2 or Warlord `magic`/`magic_lightning` projectile as `none`. Deleting it outright makes
-those 133 roster units halt, which turns the Warlord fixtures naming them and the Node checks over
-every roster red, and loses a 1.31 user's saved state on a version switch. Instead the projectile
-is a named unsupported input (CLAUDE.md, *Architecture*; user, 2026-10-07): the page names it,
-fixtures stay pending, and no halt.
 
 ### F685.3 — The globals frame from the tables
 

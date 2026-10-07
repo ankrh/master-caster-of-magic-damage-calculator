@@ -529,19 +529,14 @@ function specialUnitAllowed(version, key, context) {
   return def ? specialUnitScopedToVersion(version, def) : true;
 }
 
-// The shared slot's token for a projectile a record states. This is the rule the DOM writer
-// applied by reading the select's own `<option>` list, stated instead against the vocabulary that
-// list is built from: the slot carries the DOS spellings, and where the modern selector names a
-// projectile the slot cannot, the slot says `none`. A token neither family has is a caller error
-// rather than something to write blank.
-function sharedSlotTypeForToken(token, version, source) {
-  if (DOS_SLOT_ATTACK_TYPES.includes(token)) return token;
-  const modern = isModernVersion(version);
-  if (modern && MODERN_RANGED_TYPES.includes(token)) return 'none';
+// The shared slot's token for a projectile a record states, checked against the vocabulary the
+// select's `<option>` list is built from (`SHARED_SLOT_ATTACK_TYPES`, `data.js`). A token the slot
+// does not offer is a caller error rather than something to write blank.
+function sharedSlotTypeForToken(token, source) {
+  if (SHARED_SLOT_ATTACK_TYPES.includes(token)) return token;
   throw new Error(
     `${source}: attack type '${token}' names no type the shared slot offers `
-    + `(${DOS_SLOT_ATTACK_TYPES.join(', ')})`
-    + (modern ? ` and none the modern selector offers (${MODERN_RANGED_TYPES.join(', ')}).` : '.'));
+    + `(${SHARED_SLOT_ATTACK_TYPES.join(', ')}).`);
 }
 
 // What a control holds after a value is written to it and read back. The card state is what the
@@ -792,7 +787,7 @@ function rosterTextStatement(unit, version) {
     hp: rosterCardNumber(unit, 'hp', unit.hp),
     figs: String(rosterOptionalNumber(unit, 'figures', unit.figures, 1) || 1),
     rtb: String(predefinedUnitRtb(unit)),
-    rtbType: sharedSlotTypeForToken(predefinedUnitRtbType(unit), version, source),
+    rtbType: sharedSlotTypeForToken(predefinedUnitRtbType(unit), source),
     // `UNITS.INI` defines one `Hit=` per record and no per-channel key. That one value seeds the
     // DOS unit type's To hit and, in the modern engines, the record's one common `hitchance`.
     toHitMod: String(rosterOptionalNumber(unit, 'to_hit', unit.to_hit, 0) || 0),
@@ -1256,7 +1251,7 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
     identity,
     figs: String(s.figs),
     atk: String(s.atk),
-    rtbType: sharedSlotTypeForToken(s.rtbType, version, source),
+    rtbType: sharedSlotTypeForToken(s.rtbType, source),
     rtb: String(s.rtb),
     modernAttacks,
     def: String(s.def),

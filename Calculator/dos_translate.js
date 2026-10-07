@@ -395,8 +395,11 @@ function dosTranslateCard(state, table, version, side) {
       + `which is none of ${Object.keys(table.weapon).join(', ')}.`);
   }
   if (!(state.rtbType in table.rtbType)) {
-    throw new Error(`Preparation: side ${side} states ranged type `
-      + `${JSON.stringify(state.rtbType)}, which is none of ${Object.keys(table.rtbType).join(', ')}.`);
+    if (!SHARED_SLOT_ATTACK_TYPES.includes(state.rtbType)) {
+      throw new Error(`Preparation: side ${side} states ranged type `
+        + `${JSON.stringify(state.rtbType)}, which is none of ${SHARED_SLOT_ATTACK_TYPES.join(', ')}.`);
+    }
+    unsupported(`ranged type '${state.rtbType}'`);
   }
 
   // The marked controls, by what the engine state makes of each.
@@ -543,6 +546,8 @@ function dosTranslateCard(state, table, version, side) {
       && !(values.Attribs_1 & USA_CASTER_MASK) ? DOS_CUSTOM_AMMO : 0;
     row = new Uint8Array(layout.stride);
     for (const [name, value] of Object.entries(values)) {
+      // A ranged type the table does not execute is already named unsupported above.
+      if (name === 'ranged_type' && !(state.rtbType in table.rtbType)) continue;
       if (!dosFitsField(layout, name, value)) {
         unsupported(`${name} ${value} does not fit the engine's ${layout.fields[name].width}-byte field`);
         continue;
@@ -782,8 +787,15 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
 }
 
 // One unit, prepared from its own card and the globals: no state of the other card enters it.
+// In a version with no support table the card is unsupported with the version, and also names a
+// shared-slot projectile only the modern rosters state (`MODERN_SLOT_RANGED_TYPES`, `data.js`),
+// which no port executes (user, 2026-10-07).
 function dosTranslatePreparation(state, side, context) {
-  if (!context.supported) return context;
+  if (!context.supported) {
+    if (!MODERN_SLOT_RANGED_TYPES.includes(state.rtbType)) return context;
+    return { supported: false, unsupported: [...context.unsupported,
+      `${side === 'a' ? 'Attacker' : 'Defender'}: ranged type '${state.rtbType}'`] };
+  }
   if (!(side in DOS_CARD_UNIT)) throw new Error(`Preparation: unknown side ${side}.`);
   const { globals } = context;
   const table = dosSupportTable(globals.version);

@@ -422,9 +422,9 @@ test('an older saved state and share link are discarded', async ({ browser }) =>
 });
 
 // Rejecting an unofferable value on the way in is only well-founded if the page never writes one
-// on the way out. The shared-slot select has no spelling for the modern-only projectile tokens, so
-// both writers that can hand it one — a fixture's `rtbType` and a roster record's ranged type,
-// Warlord [362] Wanderer being `magic` — have to project rather than assign blind.
+// on the way out. The modern projectile tokens reach the page through a fixture's modern Ranged
+// channel and through a roster record's ranged type in the shared slot, Warlord [362] Wanderer
+// being `magic`; each select has to offer what it is handed.
 test('no control is left holding a value its own option list does not offer', async ({ page }) => {
   test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Modern-version coverage remains paused');
   const errors = await openCalculator(page);
@@ -435,7 +435,7 @@ test('no control is left holding a value its own option list does not offer', as
         if (el.selectedIndex === -1) blanks.push(where + ':' + el.id);
       }
     };
-    applyPreset('alumniOfAcademyMagicRangedWarlord');  // fixture rtbType 'magic'
+    applyPreset('alumniOfAcademyMagicRangedWarlord');  // fixture modern Ranged 'magic'
     check('fixture');
     applyPreset('wandererRosterRangedTypeWarlord');    // roster ranged type 'magic'
     check('roster');

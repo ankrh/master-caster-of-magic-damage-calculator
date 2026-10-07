@@ -185,20 +185,15 @@ function collectGlobals(overrides) {
   };
 }
 
-// The writer counterpart. A modern-only projectile token has no spelling in the shared-slot
-// select, so assigning one would leave the control holding a value no `<option>` offers. The modern card
-// states those through its own selector, which the reader above prefers over this slot anyway. A
-// token neither family has is a caller error rather than something to write blank.
-//
-// Which token the slot ends up holding is `sharedSlotTypeForToken` (`card_state.js`), so this
-// writer and the pure roster statement resolve a projectile identically. What stays here is the
-// check that the rendered control really offers what the rule produced: the rule reads the
-// vocabulary constants `index.html`'s `<option>` list is built from, and a drift between the two
-// must be loud rather than leave a select holding a value it does not offer.
+// The writer counterpart. Which token the slot ends up holding is `sharedSlotTypeForToken`
+// (`card_state.js`), so this writer and the pure roster statement resolve a projectile
+// identically. What stays here is the check that the rendered control really offers what the rule
+// produced: the rule reads the vocabulary constants `index.html`'s `<option>` list is built from,
+// and a drift between the two must be loud rather than leave a select holding a value it does not
+// offer.
 function setSharedSlotRangedType(prefix, token, source) {
   const slot = document.getElementById(prefix + 'RtbType');
-  const resolved = sharedSlotTypeForToken(
-    token, document.getElementById('gameVersion').value, source);
+  const resolved = sharedSlotTypeForToken(token, source);
   const offered = Array.from(slot.options).map(opt => opt.value);
   if (!offered.includes(resolved)) {
     throw new Error(
@@ -247,7 +242,7 @@ function cardStateControlValues(prefix, state, version, source) {
   }
   for (const field of [...REQUIRED_CARD_STATE_FIELDS,
     ...DOS_TO_HIT_FIELDS, ...MODERN_TO_HIT_FIELDS]) set(cardControlSuffix(field), state[field]);
-  set('RtbType', sharedSlotTypeForToken(state.rtbType, version, source));
+  set('RtbType', sharedSlotTypeForToken(state.rtbType, source));
   const attacks = state.modernAttacks || {};
   for (const [field, suffix] of [['ranged', 'ModernRanged'], ['rangedType', 'ModernRangedType'],
     ['thrown', 'ModernThrown'], ['fireBreath', 'ModernFireBreath'],

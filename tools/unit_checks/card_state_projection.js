@@ -697,6 +697,19 @@ function runCardStateProjectionChecks(ctx) {
     }
   }
 
+  // The modern rosters' Magic projectiles are shared-slot inputs no port executes: named
+  // unsupported in a version with a support table and beside the version in one without.
+  for (const version of read('ENGINE_VERSIONS')) {
+    for (const rtbType of read('MODERN_SLOT_RANGED_TYPES')) {
+      const click = cardOf(cardState('a', { rtbType, rtb: '3' }), cardState('b'),
+        handBuiltGlobals(version));
+      const expected = [...(version === 'mom_1.31' ? [] : [`${version} is not ported yet`]),
+        `Attacker: ranged type '${rtbType}'`];
+      assertEqual(JSON.stringify(click.unsupported), JSON.stringify(expected),
+        `${version} names the shared slot's ${rtbType} projectile as unsupported`);
+    }
+  }
+
   // Content, not just shape: each stated value lands in the engine field the translation names.
   const stated = cardState('a', {
     atk: '5', def: '3', res: '7', hp: '9', figs: '4', rtbType: 'missile', rtb: '2',

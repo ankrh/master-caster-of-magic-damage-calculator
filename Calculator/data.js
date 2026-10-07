@@ -25,12 +25,15 @@ const THROWN_TYPES = ['thrown', 'fire', 'lightning'];
 const GAZE_TYPES = ['gaze_stoning', 'gaze_multiple', 'gaze_death'];
 
 // What the shared slot itself can hold: the DOS projectile vocabulary, the thrown/breath tokens
-// and the gazes, plus `none`. The modern-only tokens (`magic`, `magic_lightning`) have no
-// `<option>` in `#*RtbType`, which is why a modern Ranged record typed with one leaves the slot
-// saying `none` and states its projectile through the modern selector instead
-// (`sharedSlotTypeForToken`, `card_state.js`). `setSharedSlotRangedType` (`ui_card.js`) checks
-// the rendered option list against this, so the two cannot drift.
-const DOS_SLOT_ATTACK_TYPES = ['none', ...DOS_RANGED_TYPES, ...THROWN_TYPES, ...GAZE_TYPES];
+// and the gazes, plus `none`, and the modern rosters' two projectiles no DOS record spells
+// (`magic`, `magic_lightning`), which a CoM2 or Warlord roster card states here. No port executes
+// those two: a card stating one is unsupported with the projectile named (`dosTranslateCard` and
+// `dosTranslatePreparation`, `dos_translate.js`). `index.html` offers them as hidden options, since
+// no DOS unit has them and the slot is hidden in the modern versions. `setSharedSlotRangedType`
+// (`ui_card.js`) checks the rendered option list against this, so the two cannot drift.
+const MODERN_SLOT_RANGED_TYPES = MODERN_RANGED_TYPES.filter(type => !DOS_RANGED_TYPES.includes(type));
+const SHARED_SLOT_ATTACK_TYPES = ['none', ...DOS_RANGED_TYPES, ...THROWN_TYPES, ...GAZE_TYPES,
+  ...MODERN_SLOT_RANGED_TYPES];
 
 // --- Definition layout helper ---
 // ABILITY_DEFS (abilities.js) is authored through it.
