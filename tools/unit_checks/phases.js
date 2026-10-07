@@ -92,7 +92,7 @@ function runPhaseChecks(ctx) {
     'only the refused probe is refused by both sinks');
 }
 
-// F222.2 / F222.3: the per-rider histograms each combat phase emits. One key per rider that
+// The per-rider histograms each combat phase emits. One key per rider that
 // writes into a `BU_ProcessAttack` damage bucket, uncapped HP, presence separate from value.
 function runRiderHistogramChecks(ctx) {
   const mean = dist => dist.reduce((total, p, damage) => total + p * damage, 0);
@@ -351,7 +351,7 @@ function runRiderHistogramChecks(ctx) {
       drainRow.defDist, drainRow.defHP, "F222 mom_1.31 the DOS Life Steal row's");
   }
 
-  // F222.4: every base-roll slot has a name for the side it rolled on.
+  // Every base-roll slot has a name for the side it rolled on.
   //
   // `melee` is the base-roll slot in every phase, so a gaze row's slot holds the gaze's own
   // damage and a Thrown row's holds the Thrown roll. The UI labels the slot from the row's
@@ -402,7 +402,7 @@ function runRiderHistogramChecks(ctx) {
   }
 }
 
-// F222.5: the hover chain each rider histogram carries. The claim under test is not that a
+// The hover chain each rider histogram carries. The claim under test is not that a
 // chain exists but that it is the one the attack call that produced the rider's number built,
 // and that its realm is the one the rider's source names (`combat.c:4556`/`:4617`/`:4641`/
 // `:4672`/`:4686`/`:4905`).
@@ -415,8 +415,8 @@ function runRiderChainChecks(ctx) {
 
   // The realm each rider's roll names. `melee` is the base-roll slot and is not on this list:
   // what it carries is the phase's own effective defense, plus — on a gaze row — the kill
-  // rolls, which are the gaze call's own rather than riders on it (F223). The stoning gaze is the
-  // exception F225.2 made: its loop writes a bucket of its own, so it draws its own row and its
+  // rolls, which are the gaze call's own rather than riders on it. The stoning gaze is the
+  // exception: its loop writes a bucket of its own, so it draws its own row and its
   // Nature roll heads that row instead of the base-roll slot.
   const RIDER_REALMS = {
     stoningGaze: 'nature',
@@ -496,7 +496,7 @@ function runRiderChainChecks(ctx) {
     assertEqual(chain.chain.result, 35, 'F222.5 mom_1.31 and ends on 5 + 30');
   }
 
-  // F225.2: a DOS combined gaze splits its stoning kill into a rider of its own, so the roll
+  // A DOS combined gaze splits its stoning kill into a rider of its own, so the roll
   // that produced it heads that rider rather than the row's base-roll slot — which keeps the
   // death roll, whose `hits` are still part of the base distribution. Both halves are asserted,
   // because moving the record to the wrong slot passes either one alone.
@@ -562,9 +562,9 @@ function runRiderChainChecks(ctx) {
   assertDosChain(shieldedChain.chain, 'F222.5 1.31 Defense chain');
 }
 
-// --- life-steal-healing, migrated out of Playwright by F268.5 ---
+// --- life-steal-healing ---
 //
-// Tag: regression.  Anchor: F57.  The heal, `Battle_Unit_Heal`, in the engine module
+// The heal, `Battle_Unit_Heal`, in the engine module
 // (native/shared_routines.c), on a record stated to hold the probe's damage: the corpus's healing
 // fixtures all heal an *undamaged* attacker, so the heal's category order and its Extra Hits arm
 // are reached only here.
@@ -581,7 +581,7 @@ function runLifeStealHealingChecks(ctx) {
     amount) => routine('native_battle_unit_heal', [figures, amount, 1],
     { damage, Cur_Figures, front_figure_damage, Extra_Hits, hits });
 
-  // [LSH-7] F57 — the record heals its regular bucket before its undead bucket, and never its
+  // [LSH-7] The record heals its regular bucket before its undead bucket, and never its
   // irreversible one.
   const momCategory = portHeal({ figures: 3, hits: 10, damage: [6, 4, 2], Cur_Figures: 2,
     front_figure_damage: 2, Extra_Hits: 0 }, 8);
@@ -592,7 +592,7 @@ function runLifeStealHealingChecks(ctx) {
   assertIs(momCategory.front_figure_damage, 4,
     '[LSH-7] F57 mom_1.31 and the front figure keeps the remainder');
 
-  // [LSH-9] F57 — MoM 1.31 restores against the full figure count, and banks the surplus as
+  // [LSH-9] MoM 1.31 restores against the full figure count, and banks the surplus as
   // Extra Hits.
   const momExtra = portHeal({ figures: 4, hits: 10, damage: [0, 0, 20], Cur_Figures: 1,
     front_figure_damage: 0, Extra_Hits: 0 }, 50);

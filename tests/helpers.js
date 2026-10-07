@@ -73,9 +73,8 @@ async function installVersionScope(page) {
 const PAGE_READY_TIMEOUT_MS = 15_000;
 
 // Answer "why is the page not ready?" before the failure is reported. Left as a
-// bare timeout the symptom is undiagnosable after the fact — F155 spent a full round on one
-// occurrence and could not name the cause, because Playwright cleans error-context.md on the
-// next invocation and the dev server's log cannot show a request it never accepted. The
+// bare timeout the symptom is undiagnosable after the fact, because Playwright cleans
+// error-context.md on the next invocation and the dev server's log cannot show a request it never accepted. The
 // predicate stays false if a script did not execute or the engine module did not load, so what
 // is worth knowing is which fetch failed, what the page reported, and whether the renderer is
 // answering at all.

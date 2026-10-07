@@ -205,14 +205,14 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
 // user chose, and version gating last
 // (`applyVersionGating`, the state half of `updateTypeVisibility`). The enchantment rows go on as
 // **controls**, keyed by `uiKey`, so a key an ability and an enchantment both name keeps two values
-// for the engine's later provided/received contention (F252.1).
+// for the engine's later provided/received contention.
 //
 // Level, weapon and armor are written after the roster statement and are **not** put back by
 // `cardStateLoadoutLocks`. That is the preset applier's treatment of a fixture's own level, and
 // for the same reason: the matrix's settings are a statement about the whole filter, made after
 // the record was named, not a control the record locks.
 //
-// Which gating rule reaches which control, since both now run over this state (F261's question):
+// Which gating rule reaches which control, since both run over this state:
 // `matrixEnchantmentValue` **refuses** a gated row, so a version-hidden enchantment never arrives
 // with an active value; `applyVersionGating` **clears**, which is what covers the innate rows the
 // reader never sees — `applyRosterUnit` writes every ability row the record states, gated or not,
@@ -747,7 +747,7 @@ function applyMatrixCellToMain(attackerIndex, defenderIndex) {
     refreshHeroControls(prefix, matrixHeroState(prefix, readCardHeroState(prefix)));
     // A roster cell has already stated the card through `updateUnitLock` → `applyUnit` above,
     // and the selected-unit row (`unitId == null`) is the card as it stands, which must not be
-    // reset to the roster record it was edited away from (F136).
+    // reset to the roster record it was edited away from.
 
     document.getElementById(prefix + 'Dmg').value = matrixSideSetting(prefix, 'damageTaken');
 

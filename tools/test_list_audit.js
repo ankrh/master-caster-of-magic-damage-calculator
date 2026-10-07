@@ -16,10 +16,9 @@
 //
 // This tool lists instruments by that line rather than by filename, which is the
 // point of the line: a check-shaped file in tools/ that neither a Command names
-// nor a marker claims is now a PROBLEM, not an advisory. Before the marker
-// existed the sweep matched `_check|_checks|_audit` filenames, which missed every
-// instrument not named that way and wrongly flagged the three files `npm run
-// citations` runs.
+// nor a marker claims is a PROBLEM, not an advisory. Matching `_check|_checks|_audit`
+// filenames instead would miss every instrument not named that way and wrongly flag
+// the three files `npm run citations` runs.
 //
 // Both directions have to hold, and only one of them is about files:
 //

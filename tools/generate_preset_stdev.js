@@ -50,7 +50,7 @@ const EXPECTED_BLOCK = /^(\s*)expected: \{([\s\S]*)\},\s*$/;
 const FIXTURE_KEY = /^ {2}([A-Za-z0-9_$]+): \{\s*$/;
 // Anything that *looks* like the start of an expectation. A textual rewrite is blind to comments
 // and template literals: a commented-out `expected:` above the real block must halt rather than
-// count as the fixture's expectation (GPT review of F268.3, finding 4). The corpus's prose says
+// count as the fixture's expectation. The corpus's prose says
 // "version-dead is expected:" mid-sentence, which this does not match because it is anchored.
 const LOOSE_EXPECTED = /^\s*expected\s*:/;
 
@@ -59,7 +59,7 @@ const SIDES = [
   { mean: 'dmgToB', sd: 'sdDmgToB', evaluated: 'sdToB' },
 ];
 
-// The per-category and healing pairs (F268.7). Same shape, same generator, same caveat — a
+// The per-category and healing pairs. Same shape, same generator, same caveat — a
 // generated moment detects change and never correctness — and one rule of its own: **a pair whose
 // moments equal its default is written as an absence**, because the readers compare an absent pair
 // against that default anyway (`presetExpectation`, `Calculator/presets.js`, which halts on a pair
@@ -204,7 +204,7 @@ function rewriteExpected(name, indent, inner, evaluated) {
     parts.push(`${side.mean}: ${meanText}`);
     // `presetExpectation` reads a side as *stated* by value, not by key presence, so a
     // `dmgToA: null` is an unstated side to both runners. Writing a real spread beside it would
-    // create the exact pairing the readers halt on (GPT review of F268.3, finding 5): the two
+    // create the exact pairing the readers halt on: the two
     // definitions of "stated" have to agree, and the reader's is the one that counts.
     const unstated = meanText === 'null' || meanText === 'undefined';
     parts.push(`${side.sd}: ${unstated ? meanText : evaluated[side.evaluated].toFixed(3)}`);
@@ -390,7 +390,7 @@ function main() {
 // and check that the corpus the runners will read now carries the generated values. A rewrite that
 // landed on a comment, on a string, or on the wrong fixture passes every count and every regex and
 // fails here, because here the question is not "did a line change" but "does the object the
-// runners read state what this tool computed" (GPT review of F268.3, finding 4).
+// runners read state what this tool computed".
 function verifyWritten(moments) {
   const context = loadPresetContext();
   const written = require('vm').runInContext('PRESETS', context);

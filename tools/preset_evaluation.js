@@ -3,10 +3,9 @@
 
 // One fixture, from the shipped `expected` block's neighbours to the numbers a runner compares.
 //
-// This is the *only* headless evaluation of the preset corpus. It was carved out of
-// `tools/preset_checks.js` by F268.3 because a second consumer arrived — the generator that writes
-// the standard deviations into the fixture files (`tools/generate_preset_stdev.js`) — and a
-// generator with its own copy of the translation would write values the checker never computes.
+// This is the *only* headless evaluation of the preset corpus. `tools/preset_checks.js` shares it
+// with the generator that writes the standard deviations into the fixture files
+// (`tools/generate_preset_stdev.js`), because a generator with its own copy of the translation would write values the checker never computes.
 // It never reconstructs the page's preset path in Node: `presetToCardState`, `portPrepareCards`
 // and `dosNativeCard` are shipped sources, not a reconstruction, and this module only calls them.
 
@@ -28,7 +27,7 @@ const REALM_BINDINGS = [
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/engine.js`).
   'distributionStdDev', 'distributionOffset', 'distributionProbabilityAt', 'addDistProbability',
-  // The per-category and healing quantities (F268.7): the key list the fixture fields follow,
+  // The per-category and healing quantities: the key list the fixture fields follow,
   // and the mean the page's own panel is rendered from.
   'COMBAT_CATEGORY_KEYS', 'expectedDamage',
   // `--compare-base` only; listed here so a rename halts the run rather than one flag.
@@ -54,13 +53,13 @@ function renderedMean(realm, dist) {
 // The spread, through the shipped `distributionStdDev` the page's panel uses. Restating the
 // arithmetic here would be a second implementation of a claim the corpus is about to assert 2,306
 // times, so this one is borrowed from the realm — as `renderedMean` above borrows the mean from
-// the realm's `expectedDamage`, which is what the page's panel now calls too (F269.3). What is
+// the realm's `expectedDamage`, which is what the page's panel calls too. What is
 // local to these two functions is the rounding, and only the rounding.
 function renderedStdDev(realm, dist) {
   return parseFloat(realm.distributionStdDev(dist).toFixed(3));
 }
 
-// --- The per-category and healing moments (F268.7) --------------------------------------------
+// --- The per-category and healing moments --------------------------------------------
 //
 // Each internal category distribution supplies a mean and a spread rounded to three decimals.
 // The page writes the published subset into panel data attributes; `presets.js` selects which

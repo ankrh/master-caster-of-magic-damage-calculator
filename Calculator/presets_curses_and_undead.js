@@ -10,7 +10,7 @@ definePresets({
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.002 },
   },
-  // C01.D. The pair above states Righteousness's rule on a *card mark*; this one states it where
+  // The pair above states Righteousness's rule on a *card mark*; this one states it where
   // the run reaches `mode: 'cast'`, so the value arrives through the admitted handler's write of
   // `UE_RIGHTEOUSNESS` instead. The card is `elementalCastmom131Resist`'s - templateId 50, a
   // friendly Fantastic Nature target whose own defense is 0 dice, which is what lets that
@@ -347,7 +347,7 @@ definePresets({
         'Keep, and the absence is the rule under test: the block at $005A5D36 pairs each realm arm with its own city byte, so a Nature ward never reaches a Chaos unit. spellWardFantasticCoM2 differs only in spellWard nature -> chaos and pins 5.000 against this 2.000.',
     },
   },
-  // The ward block's five arms split per arm (F224.2b): Death ($005A5E0F) and Chaos ($005A5E51)
+  // The ward block's five arms split per arm: Death ($005A5E0F) and Chaos ($005A5E51)
   // call the classifiers, whose second arm `ChaosChannel(u) and EncUndead` recovers a realm the
   // scalar `race` no longer states; Nature, Life and Sorcery compare `U.race` and recover nothing.
   spellWardChaosReachesChaosChannelsUndeadCoM2: {
@@ -393,9 +393,9 @@ definePresets({
     },
   },
 
-  // --- CoM 2 Node Aura, the Chaos arm (F224.2b) ---
+  // --- CoM 2 Node Aura, the Chaos arm ---
   // Node Aura's fixtures normally live in presets_ranged_and_haste.js; these two sit here beside
-  // Spell Ward because both blocks split the same way and were corrected in the same change.
+  // Spell Ward because both blocks split the same way.
   nodeAuraChaosReachesChaosChannelsUndeadCoM2: {
     desc: 'The node block at $005A25F0 dispatches its Chaos arm through IsChaosUnit(i) at $005A272B, so a Chaos-Channelled unit that the Undead normalization ($0059FBD0) re-tagged Death still takes the Chaos aura through the helper\'s `ChaosChannel(u) and EncUndead` arm. The CoM2 aura adds +2 melee when the base record has an attack: atk 5 -> 7, 100% To Hit against Defense 0 -> 7.000. Reading the scalar realm alone sees Death, the aura passes the unit by, and the card deals 5.000.',
     version: V_COM2,
@@ -504,7 +504,7 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  // C02.D. The pair below witnesses the DOS Shatter cast and its target class:
+  // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block
   // override.
@@ -524,7 +524,7 @@ definePresets({
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
   },
-  // C03.D. The three rows below witness the DOS Warp Creature cast and its three
+  // The three rows below witness the DOS Warp Creature cast and its three
   // `Combat_Effects` bits: every other DOS Warp card states a To Hit or To Block override and
   // carries no established race. None of these three states a threshold.
   warpAttackCastAdmittedMoM131: {
@@ -1131,13 +1131,10 @@ definePresets({
   },
 
   // --- Blazing March ---
-  // G03.D. CoM 1's Blazing March had no fixture at all before this row — every Blazing March card
-  // in the corpus is CoM2's or Warlord's — so the com1:0x903C4..0x90490 block the DOS schedule
-  // positions in `BU_Apply_Battlefield_Effects` was carried by nothing. The card *was* roster-backed
-  // because CoM 1's cast then needed the permanent unit-type byte, which only a template
-  // supplied; F309.2 lifted that, so the Galley is kept for the reason that still holds — it is
-  // the CoM 1 roster's single-figure unit with a melee attack and no abilities of its own to
-  // interfere.
+  // CoM 1's Blazing March: every other Blazing March card in the corpus is CoM2's or Warlord's, so
+  // this row alone carries the com1:0x903C4..0x90490 block the DOS schedule positions in
+  // `BU_Apply_Battlefield_Effects`. The Galley is the CoM 1 roster's single-figure unit with a
+  // melee attack and no abilities of its own to interfere.
   blazingMarchMeleeCoM1: {
     desc: 'G03.D. Blazing March on CoM 1, cast on A\'s side. The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
     version: V_COM,
@@ -1850,7 +1847,7 @@ definePresets({
     bUnitName: 'Zombies',
     expected: { dmgToA: 9.600, sdDmgToA: 2.400, dmgToB: 4.819, sdDmgToB: 0.933 },
   },
-  // F308.3: both Catapult cards state a base race. The value is `Generic`, the race this build's
+  // Both Catapult cards state a base race. The value is `Generic`, the race this build's
   // CoM 1 roster gives unit type 37 (`Unit rosters/CoM 6.08 unit data.txt`:39), so a custom card
   // imitating a Catapult states what selecting the roster Catapult would.
   //
@@ -1872,13 +1869,13 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
-  // C02.D / F308.4. The record the DOS target class is read on, which no other card states.
+  // The record the DOS target class is read on, which no other card states.
   // The Construct Catapult rewrite writes race Nature (com1:0x75D65) and the Fantastic flag (0x75D6C) at load, and
   // the seed race is `Generic` = 14, below the threshold - so the two records answer differently
-  // and this card is the one witness that says which the engine reads. It is the converted one:
-  // the engine writes a summoned unit's race at summon time and reads it once at cast time. The
-  // term now lives at the cast, and on the cast path that read is of the record the initial
-  // load/constructor/battlefield pass left, which is already Nature.
+  // and this card is the one witness that says which the engine reads. The engine writes a
+  // summoned unit's race at summon time and reads it once at cast time, and on the cast path that
+  // read is of the record the initial load/constructor/battlefield pass left, which is already
+  // Nature.
   shatterRefusedOnSummonedCatapultCoM1: {
     desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the Construct Catapult rewrite (com1:0x75D65) has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes the ordinary summon branch and keeps a normal weapon for 1.800; this one is not a hero, so it takes the Catapult rewrite with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. The test is made at the cast, not at the recompute block, which A32 finding 6 says carries no race test at all; on the cast path the request is attempted after the initial load/constructor/battlefield pass, so the race it reads is already Nature and the admission refuses. Reading the seed race `Generic` = 14 instead would admit the cast and leave 1 die at 40%, E = 0.400.',
     version: V_COM,
@@ -1888,10 +1885,8 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
   },
-  // F309.2 / C02.D. C02.D built the DOS Shatter cast for all three DOS builds but could witness
-  // only two of them: every CoM 1 run was refused whole for want of a
-  // permanent type byte, so its CoM 1 arm was carried by structural checks alone. These two rows
-  // are that arm, in both directions, on a custom card naming no special unit.
+  // The DOS Shatter cast's CoM 1 arm, in both directions, on a custom card naming no special
+  // unit and so stating no permanent type byte.
   shatterCustomCastCoM1: {
     desc: 'C02.D on CoM 1. A marked Shatter on a custom card takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and the Shatter recompute caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler through a stated `specialUnit` byte; this pair is the first to reach it with no byte at all.',
     version: V_COM,
@@ -1906,8 +1901,7 @@ definePresets({
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
-  // F309.2 / C03.D. The same gap on Warp Creature: its CoM 1 handler existed and no CoM 1 card
-  // could reach it.
+  // The same arm of Warp Creature's CoM 1 handler, on a custom card.
   warpAttackCustomCastCoM1: {
     desc: 'C03.D on CoM 1. Warp Creature\'s attack request is admitted - the immunity refusal is its only term, class 5 having no reconstructed target-class predicate - and the Warp Attack recompute halves melee 6 to 3. Three dice at the ordinary 30%: E = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the write leaves 6 dice for 1.800. `warpAttackCastAdmittedMoM131` states the same handler on 1.31; this is the third build, whose arm C03.D could only check structurally.',
     version: V_COM,
@@ -1915,7 +1909,7 @@ definePresets({
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
-  // C02.D.b. Weakness is a DOS cast on all three builds. The two MoM engines subtract
+  // Weakness is a DOS cast on all three builds. The two MoM engines subtract
   // 2; CoM 1 subtracts 3. The immunity pair pins the source's deliberate version split: record
   // 162 takes the Death-Immunity refusal in 1.31/1.60 and bypasses it in CoM 1.
   weaknessCastAdmittedMoM131: {
@@ -1955,7 +1949,7 @@ definePresets({
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
-  // C02.D.c. MoM 1.31's Black Sleep group above states the 1.31 cast. These two rows cover the other DOS builds, whose immediate continuations differ even though all three
+  // MoM 1.31's Black Sleep group above states the 1.31 cast. These two rows cover the other DOS builds, whose immediate continuations differ even though all three
   // publish the same battle bit directly to combat.
   blackSleepCastAdmittedMoM160: {
     desc: 'C02.D.c. CP 1.60 record 165 writes BUE_BLACK_SLEEP 0x0040, then runs its local constructor/battlefield continuation. The published bit makes strength 5 exact Doom damage through Defense 5 and suppresses the sleeper counterattack.',
@@ -1978,7 +1972,7 @@ definePresets({
     b: { race: 'Barbarian', def: 100, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  // C02.M. The four rows below witness CoM2's positive Shatter, Warlord's Shatter, the carrier the
+  // The four rows below witness CoM2's positive Shatter, Warlord's Shatter, the carrier the
   // cast writes and the per-build spell record. `magicImmunityGatesShatter`
   // (`presets_warlord_effects.js`) is the only other CoM2 Shatter card, and it states a To Hit
   // override and a *marked* Magic Immunity, and its Shatter is the refused half. None of these

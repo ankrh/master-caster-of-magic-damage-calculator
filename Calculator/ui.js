@@ -27,7 +27,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
   // page publishes a spread wherever it publishes a mean. It is not drawn: `data-sd` adds no text
   // and no layout. `runTests` reads it off `panels[i]` — the very element it reads the mean's text
   // from — which is what makes the two numbers provably describe one panel of one render, and
-  // `tools/preset_checks.js` computes it from the same `distributionStdDev` (F268.3).
+  // `tools/preset_checks.js` computes it from the same `distributionStdDev`.
   const stdDev = distributionStdDev(dist);
 
   let peakProb = 0;
@@ -135,7 +135,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
 
 const RIDER_SIDE_NAMES = Object.freeze({ atk: 'attacker', def: 'defender' });
 
-// --- The chain a rider histogram shows on hover (F222.5) ---
+// --- The chain a rider histogram shows on hover ---
 //
 // The card hands each rider the chain records the attack routines that produced its number
 // logged, in the order they ran (`dosNativeRowChains`, `dos_native.js`). This layer only heads and
@@ -475,8 +475,8 @@ function combatDamageShares(values) {
 }
 
 // The panel also carries the four category quantities as *numbers*, in data attributes, because
-// the preset corpus asserts them (F268.7) and the visible rows state shares rather than magnitudes.
-// Same reasoning as F268.3's `data-sd`: the numbers a runner compares come off the element the
+// the preset corpus asserts them and the visible rows state shares rather than magnitudes.
+// Same reasoning as `data-sd` above: the numbers a runner compares come off the element the
 // render wrote, so a mean and a spread provably describe one panel of one recalculation rather
 // than a value left over from whatever the page last held. Nothing visible changes.
 const COMBAT_CATEGORY_PANEL_ATTRIBUTES = [
@@ -754,7 +754,7 @@ initUnitCombobox('a');
 initUnitCombobox('b');
 
 // The level ladder is the engine's own (`BU_Apply_Level_Bonus`), so a level change re-states no
-// card field: these handlers only refresh and recalculate (F136).
+// card field: these handlers only refresh and recalculate.
 document.getElementById('aLevel').addEventListener('change', () => {
   refreshAbilityFieldVisibility();
   recalculate();

@@ -19,7 +19,7 @@ const { loadPresetContext, defaultSelectedVersion } = require('../calculator_sou
 
 // The version a fixture that names none is applied under. `applyPreset` reads the version select
 // for it, whose initial value is the page's default — read from `index.html` rather than restated
-// here, so this family and the gate cannot disagree about where the corpus starts (F260.10).
+// here, so this family and the gate cannot disagree about where the corpus starts.
 
 // Run one expression in the preset context and report whether it threw, and with what.
 function halts(context, expression) {
@@ -36,7 +36,7 @@ function runPresetApplierChecks() {
   // The two page inputs `applyPreset` reads off the page and the applier takes as options: the
   // selected version, and the TEST_TREE group-version map. The roster is not among them — the
   // applier reads `VERSION_DATA` itself through `rosterRecordsForVersion`, so there is no provider
-  // for a caller to get wrong (F260.6 review, finding 5).
+  // for a caller to get wrong.
   evalInContext(context, `
     var __presetVersions = presetVersionsFromTestTree(TEST_TREE);
     var __apply = (name, preset, extra) => presetToCardState(name, preset, Object.assign({
@@ -112,7 +112,7 @@ function runPresetApplierChecks() {
   assert(Object.keys(summary.versions).length === 5,
     `The corpus exercises all five versions, not ${Object.keys(summary.versions).join(', ')}`);
 
-  // F322.d: DOS presets state the shared byte directly; retired ability-key spellings halt.
+  // DOS presets state the shared byte directly; retired ability-key spellings halt.
   const dosBlock = evalInContext(context, `(() => {
     const version = 'mom_1.31';
     const flags = Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(key => [key, false]));
@@ -265,8 +265,8 @@ function runPresetApplierChecks() {
   // the case the fixture's addressing decides: the fixture names `key`, so the overlay must reach
   // the enchantment control through the def rather than by looking the fixture up under the
   // control's own `uiKey`. Written the other way round the overlay finds nothing and the
-  // enchantment stays off, which the F260.6 review found neither suite could tell apart while a
-  // non-shared key was used here.
+  // enchantment stays off, which neither suite could tell apart if a non-shared
+  // key were used here.
   const overlay = evalInContext(context, `(() => {
     const version = 'mom_1.31';
     const unit = Object.values(VERSION_DATA[version]).find(u => u.name === 'Hell Hounds');
@@ -332,7 +332,7 @@ function runPresetApplierChecks() {
   assertEqual(locks.normalLevel, 'elite',
     `while a normal one (${locks.normal}) keeps the level the base state carried`);
 
-  // The lock rule itself, which `loadoutLockState` (`ui_abilities.js`) now shares. The preset
+  // The lock rule itself, which `loadoutLockState` (`ui_abilities.js`) shares. The preset
   // applier cannot reach the Spirit Link branch — the enchantment overlay runs *after*
   // `updateUnitLock`, on the page as here, so a preset always computes its locks with the tick
   // cleared — but the page reaches it on every recalculation, so the rule is asserted directly.
@@ -377,7 +377,7 @@ function runPresetApplierChecks() {
     'while a MoM fixture has it cleared by the globals gating pass');
 
   // The version switch's own loadout reset, which lands on the base state before the preset states
-  // either side. The counter-example is the review's: a fantastic side holding `elite` under
+  // either side. The counter-example: a fantastic side holding `elite` under
   // Warlord with Spirit Link ticked, and a CoM2 preset naming an ordinary roster unit that
   // restates neither level nor weapon.
   const switched = evalInContext(context, `(() => {
@@ -404,7 +404,7 @@ function runPresetApplierChecks() {
     'while staying on Warlord leaves it standing, because no version switch runs');
 
   // A fixture naming a version-disallowed special unit does **not** halt: it clamps to `none`, the
-  // way the page's own selector leaves it (F260.5). The two questions must keep their order.
+  // way the page's own selector leaves it. The two questions must keep their order.
   const clamped = evalInContext(context,
     `__apply('probe', { a: { identity: { specialUnit: 'golem' } } }).a.identity.specialUnit`);
   assertEqual(clamped, 'none',

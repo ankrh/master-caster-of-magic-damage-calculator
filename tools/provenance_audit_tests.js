@@ -62,8 +62,8 @@ assert(hasImplementationWrite(stripCasComments(
   ':an explanation: SETHEAB(W,48,HAArcaneWard,2); :and another:')),
   'stripping CAS comments must leave the code between them');
 
-// The narrow shipped-script spans F255 was filed on. Each is the smallest window carrying the
-// engine's own gate and the write itself, and before F255.1 both resolved as citing nothing.
+// Two narrow shipped-script spans, each the smallest window carrying the engine's own gate and
+// the write itself; each must resolve as a write.
 // The window is located by searching the shipped script rather than by a line number, because a
 // `<script>.CAS:<line>` citation is deprecated by `Reference docs/CAS citation grammar.md`.
 const shippedScript = fs.readFileSync(

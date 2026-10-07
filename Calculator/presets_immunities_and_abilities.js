@@ -530,7 +530,7 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
   },
-  // F369. [131]'s own `ValidUnitSpellTarget` arm (F368 C21, $0053E477) reads the permanent
+  // [131]'s own `ValidUnitSpellTarget` arm (F368 C21, $0053E477) reads the permanent
   // `BaseUnits` Illusion Immunity byte. Warlord's region-d To-Hit is the one number the cast's
   // admission moves on a target that already has the immunity, so the pair below is Warlord's.
   trueSightRefusedByInnateIllusionImmunityWarlord: {
@@ -865,10 +865,10 @@ definePresets({
     bUnitName: 'Griffins',
     expected: { dmgToA: 4.801, sdDmgToA: 1.999, dmgToB: 0, sdDmgToB: 0.000, regDmgToA: 4.806, sdRegDmgToA: 2.012 },
   },
-  // C01.M.b. The modern cast half of `enchantment:invisibility`, stated through the enchantment
+  // The modern cast half of `enchantment:invisibility`, stated through the enchantment
   // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the
   // only route to the ability is the `EncInvisibility` write and its region-c derivation. Every
-  // earlier modern Invisibility card ticked both halves. The first three run on the cast path: the
+  // other modern Invisibility card ticks both halves. The first three run on the cast path: the
   // [62] handler admits the request (group-1 tests and F368's C23 arm, both clear here), writes the
   // combat layer, and region c derives the field.
   invisibilityCastCoM2: {
@@ -1130,7 +1130,7 @@ definePresets({
     },
   },
 
-  // G08. The Non-Corporeal package reads the calculated record at its own position, and the normal
+  // The Non-Corporeal package reads the calculated record at its own position, and the normal
   // package's `not B.Fantastic` refusal.
   breakthroughNonCorporealAttackWarlord: {
     desc: 'The Breakthrough packages are independent ($005A376D..$005A3DDE): a permanent normal Non-Corporeal unit takes the normal +1 melee and the `if U.noncorporeal then` +1 melee as well. atk 1 + 1 + 1 = 3 at 100% hit vs def 0 -> 3.0; breakthroughMeleeCoM2 is the same card without Non-Corporeal at 2.0.',
@@ -1170,7 +1170,7 @@ definePresets({
         'Keep, and the absence is the rule under test: Combat Discipline at level rank 3 or better writes Negate First Strike ($0059F2A8), and the exchange grants the pre-emptive strike only while the defender lacks that flag. So the attacker\'s First Strike is cancelled and both sides trade, which is why dmgToA is not 0. It has to be on the card for the cancellation to be what is measured. b.ability.discipline and b.level=elite are the two live halves - that test needs both.',
     },
   },
-  // F350. Combat Discipline's Negate First Strike is the compiled region-c write ($0059F2A8), so
+  // Combat Discipline's Negate First Strike is the compiled region-c write ($0059F2A8), so
   // Warlord Hierophany's later clear removes it. Its sibling without Hierophany is
   // combatDisciplineEliteNegatesFirstStrikeCoM2's shape: there the Negate stands and dmgToA is 5.
   combatDisciplineNegateSavesFromLethalFirstStrikeCoM2: {
@@ -1231,7 +1231,7 @@ definePresets({
     },
   },
 
-  // The cast's target gate (F254.2). The target screen is where the
+  // The cast's target gate. The target screen is where the
   // exclusion lives: `Units.RecalculateUnits.pas` applies the stat package with no identity term,
   // and `@Spelltargeting@ValidUnitSpellTarget` refuses the target instead. Each fixture below is
   // one arm of that gate, on `overlandDisciplineDefenseNormalCoM2`'s card — the same 2-missile
@@ -1619,7 +1619,7 @@ definePresets({
     },
   },
 
-  // F339: the block runs once per wizard holding the global, with no owner test
+  // The block runs once per wizard holding the global, with no owner test
   // (`Units.RecalculateUnits.pas:1890-1898`), so the globals-frame count states the holders and
   // the grant reaches both cards.
   blazingEyesTwoHoldersConjureFourCoM2: {
@@ -1974,7 +1974,7 @@ definePresets({
     },
   },
 
-  // F350. Tactician's strike-flag writes (`UnitCalc.CAS!TACTICIANEFFECT!`) against the two later
+  // Tactician's strike-flag writes (`UnitCalc.CAS!TACTICIANEFFECT!`) against the two later
   // clears in the same file, Blaze of Glory's First Strike and Hierophany's Negate First Strike and
   // Teleporting. Tactician run after both clears would give the three cards dmgToA 5, 0 and 5.
   tacticianTeleportingFirstStrikeSurvivesHierophanyWarlord: {
@@ -2047,7 +2047,7 @@ definePresets({
     },
   },
 
-  // F343. The block's terrain test, `(AForester AND TREE) OR (AMountaineer AND ROCKY) OR
+  // The block's terrain test, `(AForester AND TREE) OR (AMountaineer AND ROCKY) OR
   // (AWaterwalking AND WET)` (`UnitCalc.CAS!NOTANGLINGROOT!`), read off the calculated record: each
   // flag and each modelled writer of one, and the unit with none.
   favoredTerrainNoTerrainAbilityRefusedWarlord: {

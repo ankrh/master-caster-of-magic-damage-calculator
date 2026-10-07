@@ -38,7 +38,7 @@
 // changes no number here, while the page (which chains, and whose fallback is the *currently
 // selected* version) breaks at the 19th fixture, `thrownBasic` inheriting CoM2 from
 // `distPenaltyCoM2_16` and halting on the modern record. The map is still passed, and `--chained`
-// and `--compare-chained` still run the model that needs it (F260.9 review, finding 4).
+// and `--compare-chained` still run the model that needs it.
 
 const os = require('os');
 const path = require('path');
@@ -50,7 +50,7 @@ const {
 } = require('./calculator_sources');
 // The evaluation itself lives next door, because the standard-deviation generator
 // (`tools/generate_preset_stdev.js`) is a second caller and a generator with its own copy of the
-// translation would write values this runner never computes (F268.3).
+// translation would write values this runner never computes.
 const {
   ORIGIN, REALM_BINDINGS, renderedMean, prepareRealm, evaluatePreset,
 } = require('./preset_evaluation');
@@ -73,7 +73,7 @@ const SELF_FAIL_FIXTURE = {
 // What is *not* restated is the reading of the `expected` block: `presetExpectation`
 // (`Calculator/presets.js`) is a shipped source both runners call, so the block's shape — which
 // fields it carries, and that a mean and its standard deviation are stated together or not at all —
-// cannot mean one thing here and another on the page (F268.3).
+// cannot mean one thing here and another on the page.
 //
 // Four numbers per fixture, not two. The mean is blind to every change that moves a distribution
 // while leaving its first moment alone, which is what several bespoke browser suites were built to
@@ -90,8 +90,7 @@ const SELF_FAIL_FIXTURE = {
 //     the failure mode that looks green.
 //  2. `checked` counts **numeric comparisons made**, not expectation blocks present. `runTests`
 //     treats any truthy `expected` as a test, so `expected: {}` and
-//     `expected: { dmgToA: null, dmgToB: null }` both pass while comparing nothing (F260.9 review,
-//     finding 2). A one-sided expectation is legitimate and common (16 shipped fixtures state no
+//     `expected: { dmgToA: null, dmgToB: null }` both pass while comparing nothing. A one-sided expectation is legitimate and common (16 shipped fixtures state no
 //     `dmgToA`), so the unit counted is the number, not the fixture: `comparisons` is what each
 //     side actually compared, a fixture is `checked` when it compared anything, and the run halts
 //     if the corpus makes no comparison at all.
@@ -126,14 +125,14 @@ function judge(name, preset, evaluated, error, readExpectation) {
   // A fixture with no `expected` property asserts nothing, categories included: comparing its
   // sixteen against a default would be inventing an expectation nobody wrote. A fixture whose
   // block is present but empty is a different thing entirely and is caught by the corpus-shape
-  // guard in `report`, which now asks it of every fixture that has a block rather than only of
-  // those that compared a total (GPT review of F268.7, finding 2).
+  // guard in `report`, which asks it of every fixture that has a block rather than only of
+  // those that compared a total.
   const hasExpectedBlock = Boolean(preset && preset.expected);
   const errA = comparedA ? Math.abs(evaluated.dmgToA - expected.dmgToA) : 0;
   const errB = comparedB ? Math.abs(evaluated.dmgToB - expected.dmgToB) : 0;
   const errSdA = comparedA ? Math.abs(evaluated.sdToA - expected.sdDmgToA) : 0;
   const errSdB = comparedB ? Math.abs(evaluated.sdToB - expected.sdDmgToB) : 0;
-  // The category and healing claims (F268.7). Sixteen numbers per fixture, and an *absent* pair is
+  // The category and healing claims. Sixteen numbers per fixture, and an *absent* pair is
   // an expectation of its default rather than an absent expectation — `presetExpectation` turns
   // one into the other, so the browser and this runner cannot disagree about which pairs a fixture
   // asserts. They are counted apart from `comparisons` because most compare default values
@@ -247,8 +246,7 @@ function readCorpus() {
   }
   // Counting fixtures against `PRESETS` alone cannot see a whole fixture *file* dropped from the
   // manifest selector: both the main thread and the workers read the same selector, so both would
-  // agree on the short corpus and report it green (F260.9 review, finding 1 — measured by removing
-  // `presets_curses_and_undead.js`, which reported `total: 985` and passed). `TEST_TREE` is the
+  // agree on the short corpus and report it green. `TEST_TREE` is the
   // independent enumeration: it is authored by browser grouping rather than by ability family,
   // derives from neither, and `tools/node_unit_checks.js` (`runPresetGroupingChecks`) already
   // requires the two to name the same keys. Comparing against it needs no hardcoded count.
@@ -276,8 +274,7 @@ function readCorpus() {
 }
 
 // Three properties of this runner that the shipped corpus cannot demonstrate, asserted directly so
-// they are not merely believed. Each was a surviving mutation probe before it was written (F260.9):
-// the corpus has no fixture near the rounding boundary, none that halts, and none that fails, so
+// they are not merely believed. The corpus has no fixture near the rounding boundary, none that halts, and none that fails, so
 // the rounding, the halt path and the comparison itself could all be removed without a red run.
 //
 // They cost three evaluations and they run on every invocation, because a check that has to be
@@ -316,17 +313,16 @@ function runSelfChecks(context) {
       + `${JSON.stringify(halted)}, which does not report a failure.`);
   }
 
-  // 3. The comparison contract, stated in **literals** rather than in terms of `TOLERANCE`. The
-  // first version of this check derived its cases from the constant it was testing, so doubling
-  // the tolerance moved the cases with it and survived; so did `<` becoming `<=`, dropping
-  // `Math.abs`, and dropping the defender side entirely (F260.9 review, finding 3). The cases
-  // below pin the number, both sides, both signs, and the boundary itself.
+  // 3. The comparison contract, stated in **literals** rather than in terms of `TOLERANCE`. Cases
+  // derived from the constant under test would move with it, so a doubled tolerance would
+  // survive; so would `<` becoming `<=`, a dropped `Math.abs`, or a dropped defender side. The
+  // cases below pin the number, both sides, both signs, and the boundary itself.
   if (TOLERANCE !== 0.002) {
     throw new Error(`preset_checks self-check: the tolerance is ${TOLERANCE}, and `
       + "`runTests(tolerance)`'s default (`Calculator/ui_state.js`) is 0.002. The two runners "
       + 'are not checking the same claim unless they agree on it.');
   }
-  // Four numbers now, not two: F268.3 gave each side a standard deviation, and the whole value of
+  // Four numbers, not two: each side has a standard deviation, and the whole value of
   // the field is that it can fail on its own. Every case below moves exactly one of the four and
   // holds the other three at their expectation, so a comparison dropped for one moment on one side
   // is a case that flips rather than a run that stays green.
@@ -405,7 +401,7 @@ function runSelfChecks(context) {
       + `${bothSides.comparisons} comparisons, and it makes four — two means and two spreads.`);
   }
 
-  // 3b. The category claims (F268.7), pinned the same way and for the same reason: the corpus has
+  // 3b. The category claims, pinned the same way and for the same reason: the corpus has
   // no fixture that fails one, so every part of the comparison could be deleted without a red run.
   // Each case moves exactly one of the sixteen numbers and holds the other fifteen.
   if (bothSides.categoryComparisons !== 16) {
@@ -494,7 +490,7 @@ function runSelfChecks(context) {
 
   // 4. A failing run leaves a non-zero exit status. Nothing above reaches that: `report` sets
   // `process.exitCode`, and removing that line prints `allPassed:false` and still exits 0, which
-  // every CI runner reads as green (F260.9 review, finding 3). The only honest way to check it is
+  // every CI runner reads as green. The only honest way to check it is
   // to run the command and look at what it returns, so this spawns one — over a single synthetic
   // fixture with an impossible expectation, which costs one source load.
   const probe = require('child_process').spawnSync(process.execPath,
@@ -523,7 +519,7 @@ function runSelfFailProbe(startVersion, options) {
   // Deliberately no assertion here on `process.exitCode`. The point of this mode is to let the
   // *parent* observe what the process returns, and a throw in here would exit 1 for a reason other
   // than `report` having set the status - which is exactly the mutation the probe exists to catch,
-  // and which it survived while this function guarded itself (F260.9, sweep 3 probe N4).
+  // and which it would survive if this function guarded itself.
 }
 
 // The same guard the parallel path applies on a worker's first message, for the serial path.
@@ -537,8 +533,9 @@ function assertCorpusIsWhole(names, corpusSize) {
 
 // Chained evaluation: the page's model, one fixture over the previous fixture's finished card,
 // which cannot be split across cores. Kept as a flag rather than as the default because it is the
-// thing the parallel model has to be checked *against*, and because F260.8's gate already asserts
-// the two agree on every derivation input.
+// thing the parallel model has to be checked *against*, and because the equivalence gate's
+// independent-application test (`tests/preset-equivalence-gate.spec.js`) asserts the two agree
+// on every derivation input.
 function runSerial(names, startVersion, chained, { wholeCorpus = true, startBase = null } = {}) {
   const { realm, presetVersions } = prepareRealm(startVersion);
   if (wholeCorpus) assertCorpusIsWhole(names, Object.keys(realm.PRESETS).length);
@@ -655,10 +652,9 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
   const pending = ordered.filter(result => result.pending);
   const unchecked = ordered.filter(result => !result.checked && !result.pending);
   // Every result, not only the `checked` ones. `checked` means "this fixture compared a total", and
-  // a fixture can compare no total and still make — and fail — sixteen category comparisons. The
-  // first version filtered failures by `checked`, so an `expected: {}` block was enough to make a
-  // fixture fail its categories and be dropped from the verdict, leaving `allPassed: true` and
-  // every shape literal untouched (GPT review of F268.7, finding 2, reproduced).
+  // a fixture can compare no total and still make — and fail — sixteen category comparisons. Filtering
+  // failures by `checked` would let an `expected: {}` block make a fixture fail its categories and
+  // be dropped from the verdict, leaving `allPassed: true` and every shape literal untouched.
   const failures = ordered.filter(result => !result.pass);
   const allPassed = failures.length === 0;
   // Fixtures that state a block. The shape guards below are asked of these rather than of `checked`
@@ -669,7 +665,7 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
   // `tests/preset-equivalence-gate.spec.js`'s vacuity guard, sharpened: a zero-length run is the one failure mode
   // that reads as green, and so is a run in which every `expected` block is present but empty.
   //
-  // The unit is the **number compared**, so the field F268.3 added is visible in it: a corpus that
+  // The unit is the **number compared**, so the spread field is visible in it: a corpus that
   // states 1,145 attacker means and 1,161 defender means made 2,306 comparisons before the spreads
   // and makes 4,612 with them, and a spread quietly dropped from the fixture files halves the
   // count where it does not simply halt.
@@ -682,7 +678,7 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
   // The count alone does not make a reduction loud, because the count is derived from the very
   // expectations that would have been deleted: removing a fixture's whole attacker side (both its
   // mean and its spread together, which the pairing rule permits) took the corpus from 4,612
-  // comparisons to 4,610 and reported a pass (GPT review of F268.3, finding 1). So the *shape* of
+  // comparisons to 4,610 and reported a pass. So the *shape* of
   // the corpus is pinned here, independently of what the fixtures happen to say:
   //
   //   * every checked fixture states the defender side. All 1,161 do, and a fixture that computes
@@ -691,7 +687,7 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
   //
   // Both are corpus facts a new fixture must respect or change deliberately, and either edit halts
   // rather than quietly shortening the run. Raising the ceiling is a decision; hitting it is not.
-  // The same lesson applied to the category fields (F268.7). Their comparison count cannot be a
+  // The same lesson applied to the category fields. Their comparison count cannot be a
   // guard either: sixteen numbers are compared per fixture whether or not a fixture states any of
   // them, so deleting every category pair in the corpus leaves the count at exactly what it was and
   // replaces the non-default assertions with default comparisons. What is pinned instead is how
@@ -844,7 +840,7 @@ function compareWalks(flag, names, first, second, describe) {
     }
     // All four moments, not the two means: the claim the two walks are compared on is that they
     // publish the same distributions, and two walks agreeing on a mean while disagreeing on a
-    // spread is exactly the divergence F268.3 added the field to see.
+    // spread is exactly the divergence the spread field exists to see.
     if (result.dmgToA !== other.dmgToA || result.dmgToB !== other.dmgToB
       || result.sdToA !== other.sdToA || result.sdToB !== other.sdToB
       || result.error !== other.error) {
@@ -865,8 +861,8 @@ function compareWalks(flag, names, first, second, describe) {
 }
 
 // The parallelisation licence, re-checked on the numbers rather than on the derivation inputs.
-// F260.8's gate proves the independent and the chained walk build the same *input* for every
-// fixture, which is the sharper claim; this is the blunter one the user actually reads — that the
+// The equivalence gate's independent-application test proves the independent and the chained
+// walk build the same *input* for every fixture, which is the sharper claim; this is the blunter one the user actually reads — that the
 // two produce the same two averages. Blunter because rounding to three decimals can absorb a small
 // input difference, so this passing does not re-prove the gate. It is the property the split needs,
 // stated where the split is made.
@@ -879,7 +875,7 @@ function compareChained(names, startVersion) {
 
 // The other claim `presetDefaultCardState` rests on: that it does not matter which of the two
 // starting cards the corpus is walked from. This runner takes the applier's default `base`, and it
-// is the first caller that does — every page caller passes its own. F260.8's gate does not settle
+// is the first caller that does — every page caller passes its own. That gate does not settle
 // this (it hands the page's card to both of its walks), so it is measured here instead of cited.
 function compareBase(names, startVersion) {
   const { realm } = prepareRealm(startVersion);

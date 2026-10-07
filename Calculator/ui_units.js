@@ -6,8 +6,7 @@
 const unitDatabases = {};
 // Base identity of the selected unit per side. Predefined records include their active
 // version-scoped source IDs; custom records are materialized at each calculation with null IDs.
-// Display name remains alongside the identity because a few existing Warlord building gates
-// still use it pending the template-based R8.3 conversion.
+// Display name remains alongside the identity because a few Warlord building gates use it.
 const unitIdentity = {};
 let _activeVersion = null;
 // True while applyState() is rewriting controls, so the recalc-triggered save hook doesn't

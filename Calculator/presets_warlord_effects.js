@@ -273,9 +273,9 @@ definePresets({
         'Keep. Inert as a consequence of the assertion, exactly as in temporalTwistStripsFirstStrikeWarlord: the Temporal Twist block (ending at UnitCalc.CAS!NOTEMPORALTWIST!) clears the flag before the melee exchange reads it, so removing it from the fixture as well changes nothing.',
     },
   },
-  // The corpus was blind to the grant/strip combination: every fixture above states its immunity
-  // directly, so none of them says what happens when the immunity is *granted* during the
-  // derivation. These two do, one per grant that reaches the strip's own gates (F199).
+  // The grant/strip combination: every fixture above states its immunity directly, so none of
+  // them says what happens when the immunity is *granted* during the derivation. These two do,
+  // one per grant that reaches the strip's own gates.
   sanctaBasilicaMagicImmunityStripsWeaknessWarlord: {
     desc: 'Template 113 gains Magic Immunity at training before Weakness admission. Four roster Paladins have melee 6 plus Holy Bonus 1 at 30% hit: 4*7*0.3=8.4 against zero defense. Weakness would lower each attack by 3.',
     version: V_WARLORD,aUnitName:'Paladins',
@@ -1317,7 +1317,7 @@ definePresets({
     b: { race: 'Barbarian', def:8, toBlkMod:70, hp:20, abilities: { hierophany: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
-  // F350. FirewallEffect reads the attacker's calculated Teleporting and Merging
+  // FirewallEffect reads the attacker's calculated Teleporting and Merging
   // (`wallOfFireEligible`), and Hierophany's block clears both (ending at UnitCalc.CAS!NOEPIPHANY!).
   wallOfFireSkipsTeleportingWarlord: {
     desc: 'A Teleporting attacker (Planewalking) crosses the Wall of Fire without being burned: melee 1 at 100% vs def 0 → 1 to B, 0 to A.',
@@ -1568,7 +1568,7 @@ definePresets({
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.800, sdDmgToB: 1.697 },
   },
-  // No fixture here asserts Blaze of Glory against the distance penalty (F131). The block empties
+  // No fixture here asserts Blaze of Glory against the distance penalty. The block empties
   // the Ranged field (`UnitCalc.CAS!IMMUNETOROT!+18..+24 "BLAZETHROWN=GetStat(U,SRanged,0);" "SETSTAT(U,SRanged,0,((GetStat(U,SRanged,0))-BLAZETHROWN));"`)
   // and nothing later refills it, so a Blaze of Glory attacker never carries a conventional ranged
   // attack at the end of the recalculation: the page withdraws ranged mode and the distance
@@ -1590,7 +1590,7 @@ definePresets({
         'Keep, and the absence is the rule under test. The Blaze of Glory cast refuses a hero (the spell record\'s `NonHero=True`), and `unitType: \'hero\'` makes the unit one, so the record never carries `EncBlazeOfGlory` and none of the Wall Crusher and Armor Piercing grants, the First Strike clear, the Armor-into-Melee move or the Ranged-into-Thrown transfer runs. a.unitType=hero is the live half, which the sweep measures: blazeOfGloryArmorToMeleeWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js), which is also the value the ablation writes (tools/preset_vacuity_sweep.js) — and pins 8.000 against this 2.000.',
     },
   },
-  // C14.a: two orders among the three offensive casts, both now native. Each reader asks the
+  // Two orders among the three offensive casts. Each reader asks the
   // calculated record at its own block, so an earlier block's write is what a later one reads.
   blazeOfGloryReadsBerserkArmorWarlord: {
     desc: 'Berserk\'s −1 Defense is written in region b (UnitCalcPre.CAS), so Blaze of Glory\'s BLAZEMELEE in region d reads the lowered Armor. Melee 2, Armor 6 → Berserk 5 → melee 2+5 = 7; To Hit 30+55+15 = 100% vs def 0 → 7.0. Reading the Armor before Berserk would give 8.0; without Berserk\'s +15 To Hit, 85% of 8 = 6.8.',

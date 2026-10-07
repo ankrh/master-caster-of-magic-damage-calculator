@@ -30,11 +30,9 @@ const { runEngineRecordChecks } = require('./unit_checks/engine_records');
 const { runVersionGateDivergenceChecks } = require('./unit_checks/version_gating');
 const { runPresetApplierChecks } = require('./unit_checks/preset_applier');
 
-// Suites migrated out of Playwright by F268, keyed by the name their `TESTS.md` section still
-// carries. Each of these was a `tests/*.spec.js` that used Chrome only as a JavaScript runtime,
-// and each keeps its own registry entry, its own tag and its own anchor after the move — a
-// migrated check that is folded anonymously into this file's total has quietly become part of
-// `node-unit-checks`' `scaffolding` claim, which is the loss F268 exists to prevent.
+// The suites hosted by name. Each needs no browser, and each keeps its own registry entry: a
+// check folded anonymously into this file's total would quietly become part of
+// `node-unit-checks`' `scaffolding` claim.
 //
 // The registry is what makes each one runnable on its own:
 //
@@ -84,12 +82,12 @@ function runPresetGroupingChecks() {
     + `${orphaned.length} TEST_TREE key(s) naming no preset [${orphaned.join(', ')}]`);
 }
 
-// `--only <name>` runs exactly one migrated suite, which is what its `TESTS.md` command names.
+// `--only <name>` runs exactly one hosted suite.
 // An unknown name halts naming the value and the set that was expected rather than running
 // nothing and reporting green (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
 // Every argument is consumed and checked, not just the first `--only`. Reading only the first
-// occurrence let `--only phase-order-f29 --only bogus` exit green having run one suite, and a
-// trailing `--only` with no name be ignored outright (found in the F268.1 review): a run that
+// occurrence would let `--only <suite> --only bogus` exit green having run one suite, and a
+// trailing `--only` with no name be ignored outright: a run that
 // silently does something other than what its command line says is the failure this project
 // halts on rather than tolerates.
 const SUITE_NAMES = () => Object.keys(MIGRATED_SUITES).join(', ');

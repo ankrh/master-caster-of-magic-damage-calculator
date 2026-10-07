@@ -79,11 +79,9 @@ function selectOptions(controlId) {
 
 // --- The synthetic fixtures ----------------------------------------------------------------
 //
-// The lesson this item has already paid for twice: **a suite that takes its values from the
-// shipped data compares a default against a default.** `chaosConjunction` was compared `false` to
-// `false` 1,161 times (F260.6 probe M9), and `hitMelee` plus sixteen ability keys are moved off
-// their default by no roster record and no shipped fixture at all (F260.7's reviewer census). A
-// corpus walk cannot speak for a field the corpus never varies, however many fixtures it has.
+// **A suite that takes its values from the shipped data compares a default against a default**:
+// a field that no roster record and no shipped fixture moves off its default is compared default
+// to default on every fixture. A corpus walk cannot speak for a field the corpus never varies, however many fixtures it has.
 //
 // So the gate does not only walk the corpus. It also states, per version, two fixtures that put
 // **every** field a fixture can state at a non-default value, and runs them through both paths
@@ -103,9 +101,9 @@ const UNSTATEABLE_FIELDS = {};
 // `options`, so a def added to `abilities.js`/`enchantments.js` is covered without a line here.
 // `phase` is the def's own index plus which fixture and which side is being built, so two defs
 // never take the same value in the same case and never the same sequence across cases. Giving
-// every boolean `true` at once was not enough: the GPT review of F260.8 showed that a writer
-// sending one ability row's value to *another* row survives a gate whose fields all move together,
-// because `magitekScience` and `xenopsychology` then hold the same value in all 1,171 cases. Two
+// every boolean `true` at once is not enough: a writer sending one ability row's value to
+// *another* row survives a gate whose fields all move together, because the two rows then hold the
+// same value in every case. Two
 // observed values per field is necessary and not sufficient — what the comparison needs is that no
 // two fields carry the same vector of values.
 const SYNTHETIC_VARIANTS = 9;
@@ -113,10 +111,10 @@ const SYNTHETIC_VARIANTS = 9;
 const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, variant) {
   // Each (def, side) pair gets its own binary code, one bit per variant fixture, so that no two
   // ability rows and no two sides ever carry the same **vector of values** across the cases the
-  // gate applies. Varying each field is not enough on its own: the GPT review of F260.8 showed
-  // that a writer sending one row's value to another row survives a gate where the two always move
-  // together, and a version-gated row is only free to move in the version that offers it — with
-  // two fixtures per version, the Warlord-only rows collided in pairs.
+  // gate applies. Varying each field is not enough on its own: a writer sending one row's value
+  // to another row survives a gate where the two always move together, and a version-gated row is
+  // only free to move in the version that offers it — with two fixtures per version, the
+  // Warlord-only rows would collide in pairs.
   //
   // The code is 2 * index + side + 1, which is 1..422 for this build's defs. Never zero, so every
   // row is stated somewhere; always below 511, so every row is also cleared somewhere; and
@@ -317,7 +315,7 @@ function runInContext(context, expression) {
 // choice matters at all for the corpus is measured, in the gate's third test.
 // `chain: false` applies every preset over the *starting* card instead of over the previous
 // preset's finished one. That is the execution model an independent Node evaluator would have
-// (F260.9 parallelises across cores), and it is not the model the page has — so the difference
+// (`tools/preset_checks.js` parallelises across cores), and it is not the model the page has — so the difference
 // between the two walks is exactly what such an evaluator would get wrong. The gate measures it.
 function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
   const context = loadPresetContext();
@@ -399,9 +397,7 @@ function censusUnvariedFields(cases) {
 
 // Fields that move together everywhere the gate looks. Varying each field is not enough: two
 // fields carrying the *same vector of values* across every case are indistinguishable, so a writer
-// that sends one field's value to the other survives. That is the GPT review of F260.8, finding 2 —
-// `magitekScience` and `xenopsychology` held the same value in all 1,171 cases, and aliasing them
-// in the writer changed nothing the gate could see.
+// that sends one field's value to the other survives.
 //
 // Returns one entry per group of two or more fields sharing a vector, largest first. Some groups
 // are structural — `abilities.X` and the modern block's mirror of it are the same number by

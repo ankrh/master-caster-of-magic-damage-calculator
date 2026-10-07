@@ -12,7 +12,7 @@ const {
   presetDerivationInputs, censusUnvariedFields, UNSTATEABLE_FIELDS, loadPresetContext,
   censusIdenticalFieldVectors, explainVectorGroup,
 } = require('../tools/preset_derivation_inputs');
-// The page's starting version has one Node reader (F260.10); this spec asserts the page agrees.
+// The page's starting version has one Node reader; this spec asserts the page agrees.
 const { defaultSelectedVersion } = require('../tools/calculator_sources');
 
 // One evaluate per chunk. `applyPreset` recalculates, so the walk is the expensive part of this
@@ -227,7 +227,7 @@ async function executedProbeSource(page, stated) {
 // same comparison headlessly; this is the only place the *shipped page's* own number is compared
 // to the fixture's expectation for the whole corpus. Tolerance and rounding are `runTests`'.
 //
-// Two moments per side since F268.3, both read off the same `.avg` element: its text is the mean
+// Two moments per side, both read off the same `.avg` element: its text is the mean
 // and its `data-sd` is the standard deviation, so a panel cannot contribute one moment from this
 // render and the other from the render before it.
 const RENDER_TOLERANCE = 0.002;
@@ -266,7 +266,7 @@ function expectRenderedMoments(result, executed) {
   }
   // A run that compared nothing passes vacuously, which is the failure mode that looks green. The
   // count is recomputed from the executed set and the fixtures' own blocks rather than floored, so
-  // a leg that had quietly gone back to comparing only the means fails it (F268.3).
+  // a leg that had quietly gone back to comparing only the means fails it.
   const stated = [...executed].reduce((total, name) => total
     + MOMENT_FIELDS.filter(field => ((PRESETS[name] || {}).expected || {})[field] != null).length, 0);
   expect(stated, 'the executed fixtures state no moment to compare').toBeGreaterThan(0);
@@ -303,14 +303,14 @@ test('every shipped preset builds the same card states in Node as on the page, a
     expectNoConsoleErrors(errors);
   });
 
-// **The execution model F260.9 will have.** The page applies a preset over the card the previous
+// **The parallel execution model.** The page applies a preset over the card the previous
 // one left; a Node evaluator that parallelises across cores applies each preset over the starting
 // card instead. Those are different runs, and `presetToCardState` names four fields a `base` can
 // still reach (`modernAttacks` on a custom DOS side, and `level`/`weapon`/`armor` on an unlocked
 // roster side whose fixture states none), so the difference is not obviously empty.
 //
 // It is not empty: some shipped fixtures finish on a different **card state** when applied
-// independently. What this asserts is the part that decides whether F260.9 may parallelise — that
+// independently. What this asserts is the part that decides whether the evaluator may parallelise — that
 // no such difference reaches what the card publishes for the click: `dosNativeCard`
 // (`dos_native.js`) is run in Node on both finished states of every differing fixture, and its
 // outcome (both stat views and the card, or the reasons the click is not executed) must be the
@@ -318,10 +318,9 @@ test('every shipped preset builds the same card states in Node as on the page, a
 // fixture whose outcome differed would be a fixture whose number depends on what was applied
 // before it, and this fails naming it.
 //
-// This replaces a weaker check. Comparing two *chained* walks with different starting cards, as
-// the first version of this spec did, cannot see the difference at all: the first preset overwrites
-// it. Measured — seeding `presetDefaultCardState` with a wrong `hp` (probe M4) or a wrong `level`
-// (probe M11) left that check green (GPT review of F260.8, finding 1).
+// Comparing two *chained* walks with different starting cards cannot see the difference at all:
+// the first preset overwrites it. Seeding `presetDefaultCardState` with a wrong `hp` or a wrong
+// `level` leaves such a check green.
 test('a preset states the same unit applied on its own as applied after the others',
   async ({ page }) => {
     test.setTimeout(300_000);
@@ -386,7 +385,7 @@ test('a preset states the same unit applied on its own as applied after the othe
     expect(outcomeDiffs, `a preset's port outcome depends on what was applied before it:\n  `
       + outcomeDiffs.slice(0, MAX_REPORTED_PRESETS).join(`\n  `)).toEqual([]);
     // And the card-state differences stay inside the fields `presetDefaultCardState` documents as
-    // base-reachable. A fifth field appearing here is a new inheritance, and F260.9 has to know.
+    // base-reachable. A fifth field appearing here is a new inheritance, which the parallel evaluator has to know.
     const unexpected = [...stateFields.keys()]
       .filter(field => !/^[ab]\.(modernAttacks\.|level$|weapon$|armor$)/.test(field));
     expect(unexpected,
@@ -462,9 +461,8 @@ test('no card-state or globals field is compared at one single value', () => {
     + 'be varied.').toEqual([]);
   // Varying each field is necessary and not sufficient: two fields that hold the same value in
   // every case are indistinguishable, so a writer that sends one to the other's control survives.
-  // The GPT review of F260.8 found `magitekScience` and `xenopsychology` in exactly that state,
-  // and the fix was to give every ability row and every card scalar its own vector of values
-  // rather than a shared one. A group that survives is allowed only when its members are
+  // So every ability row and every card scalar has its own vector of values rather than a shared
+  // one. A group that survives is allowed only when its members are
   // projections of one control — the DOS flag byte, the globals record for a
   // panel-mounted battlefield enchantment, or an ability and the enchantment twin a fixture can
   // only address by their shared key.
@@ -503,8 +501,7 @@ test('the control-path sample holds through the real controls', async ({ page })
 
   // Recomputed **from the returned names**, not read off the summary beside them. Every guard
   // inside the selector runs before it returns, so a `names` trimmed at the return statement
-  // satisfies all of them and still reports five versions and seven files (GPT review of F260.10,
-  // finding 3, probe R2). This is the check that makes the returned array answer for itself.
+  // satisfies all of them and still reports five versions and seven files. This is the check that makes the returned array answer for itself.
   const spread = { versions: new Set(), files: new Set() };
   for (const name of sample.names) {
     const entry = sample.meta[name];
@@ -553,7 +550,7 @@ test('the control-path sample holds through the real controls', async ({ page })
   expect(result.total, 'the sample holds no fixture the port executes').toBeGreaterThan(0);
 
   // ...and that it compared what those fixtures state. `total` counts fixtures run, which is not
-  // the same claim: since F268.3 each stated side is a mean *and* a standard deviation, and a
+  // the same claim: each stated side is a mean *and* a standard deviation, and a
   // runner that silently stopped comparing one of the two would keep `total` right. The expected
   // count is recomputed from the corpus in a separate evaluate, so the number `runTests` reports
   // answers to something other than itself. A pending fixture compares nothing.
@@ -588,8 +585,7 @@ test('the control-path sample holds through the real controls', async ({ page })
 // `presetNamesToRun` is the whole of what the filter does, so this asserts the *selection* rather
 // than paying minutes to observe it through 1,161 evaluations. Asserting the corpus counts instead
 // would not do: with the selection inlined in `runTests`, a fallback returning `[]` made the drawer
-// evaluate nothing while `Object.keys(PRESETS).length` stayed right (GPT review of F260.10,
-// finding 4).
+// evaluate nothing while `Object.keys(PRESETS).length` stayed right.
 test('runTests with no filter still selects the whole corpus', async ({ page }) => {
   const sample = controlPathSample({ versions: gameVersions() });
   const errors = await openCalculator(page);
@@ -616,7 +612,7 @@ test('runTests with no filter still selects the whole corpus', async ({ page }) 
 
   // The fail-loud path: a name this build does not have must halt rather than shorten the run.
   // `toString` is the case a `name in PRESETS` test lets through — it is an inherited property of
-  // every object and is not a shipped preset (same review, finding 5).
+  // every object and is not a shipped preset.
   for (const absent of ['thisPresetDoesNotExist', 'toString']) {
     const halted = await page.evaluate(name => {
       try {
@@ -637,8 +633,7 @@ test('runTests with no filter still selects the whole corpus', async ({ page }) 
 // comparison predicate with literal cases, and none of that reaches `runTests`. Dropping
 // `&& errSdA < tolerance && errSdB < tolerance` from `runTests`'s `pass` expression left every
 // suite green — the sample only ever runs fixtures that pass, and the counts it checks are counts
-// of what the corpus *states*, not of what the predicate can fail on (GPT review of F268.3,
-// finding 3).
+// of what the corpus *states*, not of what the predicate can fail on.
 //
 // So this drives the predicate directly: one shipped fixture, cloned under a probe name with one
 // number of its expectation moved, four times. `expectNoConsoleErrors` is deliberately absent —
@@ -693,7 +688,7 @@ test('runTests can fail on either spread, not only on the means', async ({ page 
   }
 });
 
-// F268.7's twin of the test above, over the eight category pairs. The corpus cannot demonstrate
+// The twin of the test above, over the eight category pairs. The corpus cannot demonstrate
 // this claim either, and it has one failure mode the total-damage fields do not: an **absent pair
 // is an expectation of its default**, not an absent expectation. Most pairs are absent.
 // If the browser stopped comparing an absent pair, most of the category coverage would
@@ -735,9 +730,8 @@ test('runTests compares the category pairs a fixture states and the ones it omit
     probe('mean', expected => { expected.irrDmgToB += 0.5; });
     probe('spread', expected => { expected.sdIrrDmgToB += 0.5; });
     // Regular damage carries the other absence rule — an unwritten pair asserts that side's
-    // published *total*, not zero — so it is probed on its own. This is the field the F268.7
-    // review found missing, and the mutation it found (regular damage silently not booked) is
-    // exactly a regular pair departing from the total while the total stands still.
+    // published *total*, not zero — so it is probed on its own. The mutation it catches (regular damage silently not
+    // booked) is exactly a regular pair departing from the total while the total stands still.
     probe('regularAsserted', expected => {
       expected.regDmgToB = (expected.dmgToB || 0) + 0.5;
       expected.sdRegDmgToB = expected.sdDmgToB;

@@ -1,15 +1,15 @@
 // INSTRUMENT: the four drift classes (predicates, readers, enums, writeonly). Read by whoever triages a drift class into a TASKS row.
 'use strict';
 
-// Drift-class sweep (T13, step two). Diagnostic, not part of `npm test`.
+// Drift-class sweep. Diagnostic, not part of `npm test`.
 //
-// This measures four of the drift classes T13 named, each modelled on a defect already found
-// by hand, so a class that is empty is empty *by measurement* rather than by nobody looking:
+// This measures four drift classes, so a class that is empty is empty *by measurement* rather
+// than by nobody looking:
 //
-//   predicates   one fact re-derived over a different receiver              (F132's shape)
-//   readers      one record decoded independently by two paths             (F121's shape)
-//   enums        a vocabulary member nothing can produce                   (F128's shape)
-//   writeonly    a value the derivation produces that nothing consumes     (F128's mirror)
+//   predicates   one fact re-derived over a different receiver
+//   readers      one record decoded independently by two paths
+//   enums        a vocabulary member nothing can produce
+//   writeonly    a value the derivation produces that nothing consumes (the mirror of enums)
 //
 // Every mode prints what it could not see. The scans are lexical, not semantic: a name reached
 // only through a computed key or a bracket access is invisible to them, so a count of 0 means
@@ -38,9 +38,9 @@ function readAll(files) {
   return files.map(f => scanSource(f));
 }
 
-// ------------------------------------------------------------------- predicates (F132's shape)
+// ----------------------------------------------------------------------------------- predicates
 
-// F132's copies differed only in the receiver (`a.x` against `info.stats.x`), so the
+// Copies of one predicate differ only in the receiver (`a.x` against `info.stats.x`), so the
 // normalizer strips the member-access root shared by every access and leaves property names,
 // string literals and local names verbatim. Two predicates differing in THOSE are two different
 // facts, not two copies of one; abstracting them collapses unrelated version tests together.
@@ -94,7 +94,7 @@ function predicates(scans) {
   return { candidates: groups.size, findings: dup };
 }
 
-// ---------------------------------------------------------------------- readers (F121's shape)
+// -------------------------------------------------------------------------------------- readers
 
 // Axis 1 — call sites building the same callee's argument record should state the same keys.
 function literalKeys(raw) {
@@ -196,7 +196,7 @@ function readers(scans, callees) {
   };
 }
 
-// -------------------------------------------------------------------------- enums (F128's shape)
+// ---------------------------------------------------------------------------------------- enums
 
 function enums(scans) {
   const html = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
@@ -261,7 +261,7 @@ function enums(scans) {
   };
 }
 
-// ------------------------------------------------------------ writeonly (the mirror of F128)
+// ------------------------------------------------------------------- writeonly (the mirror of enums)
 
 // A name written onto the abilities map and named nowhere else in the repository. Counted over
 // the whole repo, not just Calculator/, because the Node checks and Playwright suites read

@@ -3,9 +3,7 @@
 // tree need not run again.
 //
 // **Fails closed.** Every uncertainty makes this print nothing and exit non-zero, which the caller
-// must treat as "run the suite". A wrong fingerprint would be a false green, and this repository has
-// spent real subtasks on instruments that reported zero because they were blind (F259.1, F267.4);
-// this one is not allowed to join them.
+// must treat as "run the suite". A wrong fingerprint would be a false green.
 //
 // What is excluded, and why each exclusion is safe:
 //

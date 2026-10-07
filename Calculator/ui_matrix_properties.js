@@ -8,7 +8,7 @@ const MATRIX_CITY_POSITION_OPTIONS = [['outside','Outside the city'],['wall','In
 
 // The version a global is offered in is not stated here: `globalEnchantmentAllowedForVersion`
 // (`ability_gating.js`), the card's rule, answers it for every key below, and the candidate list,
-// the reader and the rendering all ask it (U02). `rangedOnly` is a matrix-mode rule, not a
+// the reader and the rendering all ask it. `rangedOnly` is a matrix-mode rule, not a
 // version rule. `shownWhen` marks a row the user does not add: it is stored and shown exactly
 // while the predicate holds, starts at the off value, and is dropped when the predicate fails
 // (`syncMatrixDependentRows`), so a hidden one carries no stored value.
@@ -33,7 +33,7 @@ const MATRIX_GLOBAL_DEFS = [
   { key: 'chaosSurge',  label: 'Chaos Surge enchantments', type: 'num', min: 0, max: 99 },
   // MoM 1.31: whether player 0 holds Chaos Surge, the globals-frame control of the same id.
   { key: 'chaosSurgeHeld', label: 'Player 0 holds Chaos Surge', type: 'bool' },
-  // F339: a count of holding wizards, the globals-frame control of the same id.
+  // A count of holding wizards, the globals-frame control of the same id.
   { key: 'blazingEyes', label: 'Blazing Eyes / Chaos Embrace holders', type: 'num', min: 0,
     max: 14 },
   { key: 'nodeAura',    label: 'Node aura',  type: 'select',
@@ -235,8 +235,8 @@ function matrixPropertyCandidates(box) {
   }
   for (const abil of abilityUiDefs()) {
     if (abil.source !== 'enchantment') continue;
-    // `abilityVersionGated` (`ability_gating.js`) is the gating test — the card's, and since
-    // F261 the matrix's too. All three matrix sites call it, so a def the card hides cannot be
+    // `abilityVersionGated` (`ability_gating.js`) is the gating test, the card's and the
+    // matrix's. All three matrix sites call it, so a def the card hides cannot be
     // offered, read or rendered here.
     if (abilityVersionGated(abil, version)) continue;
     list.push({ key: abil.uiKey, label: controlLabel(abil, version) });
@@ -383,7 +383,7 @@ function matrixGlobalOffValue(def) {
 
 // Read the effective value of a global property.
 //
-// Restoration policy (U02): a saved global row is version-independent state, like a side
+// Restoration policy: a saved global row is version-independent state, like a side
 // enchantment row (`matrixEnchantmentValue` below). Switching version never rewrites
 // `matrixPropertyState` but for a level MoM 1.31 does not offer
 // (`migrateRetiredMoM131MatrixLevel`), and the restore (`restoreMatrixPropertyState`) applies no
@@ -430,7 +430,7 @@ function matrixEnchantmentValue(prefix, abil, version) {
 
 // The matrix's enchantment rows in the shape a **card state's ability map** takes: one entry per
 // control, keyed by `uiKey`, holding what the control would hold. Both roster and custom rows
-// overlay this onto their source-preserving card state (F269.2, F271.4). It is deliberately not folded
+// overlay this onto their source-preserving card state. It is deliberately not folded
 // onto `calcKey`: a map keyed by `calcKey` cannot hold both the record's own value and the marked one for a key two controls name.
 //
 // One value reader serves both shapes: `matrixEnchantmentValue` decides whether a row is active

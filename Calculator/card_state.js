@@ -304,9 +304,9 @@ function customCardIdentity(values, version, source) {
   };
 }
 
-// A preset fixture's identity. R8 fixtures state `identity` directly; historical fixtures state
-// the compact `unitType` token beside `race` and `specialUnit`, and this is the one-way
-// translation of that token. The compact token never overwrites an explicit R8 identity.
+// A preset fixture's identity. A fixture states `identity` directly or states the compact
+// `unitType` token beside `race` and `specialUnit`, and this is the one-way translation of that
+// token. The compact token never overwrites an explicit identity.
 //
 // It lives in this file because what it produces is a *card state* identity: the clamp
 // `customCardIdentity` applies is this file's rule, and applying it here is what makes a fixture

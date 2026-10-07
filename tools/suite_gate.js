@@ -4,15 +4,13 @@
 //   node tools/suite_gate.js pre    PreToolUse  on Bash — denies a redundant run
 //   node tools/suite_gate.js post   PostToolUse on Bash — records a demonstrated pass
 //
-// Why this exists: nothing told an agent when a suite run was *unnecessary*, so the suite got run
-// after edits no suite reads and again on trees nobody had touched since the last green. Prose did
-// not fix it — `CLAUDE.md` already says suite count is a cost. This does, by denying the call.
+// Why this exists: suite count is a cost (`CLAUDE.md`), and nothing else tells an agent when a
+// suite run is *unnecessary* — after edits no suite reads, or on a tree unchanged since the last
+// green. This denies the call.
 //
 // **Both directions fail open toward running the suite.** Any doubt — unparseable input, no
 // fingerprint, an unrecognised command, a ledger it cannot read — and `pre` allows the run. A
-// wrongly *denied* run is a false green, which is the failure this repository has spent whole
-// subtasks on (F259.1's refusing corpus, F267.4's throwing probe). A wrongly *allowed* run only
-// costs time.
+// wrongly *denied* run is a false green. A wrongly *allowed* run only costs time.
 //
 // `post` records only on positive evidence of a pass: the suite's own success markers in the tool
 // output. A command that merely exited without them records nothing.

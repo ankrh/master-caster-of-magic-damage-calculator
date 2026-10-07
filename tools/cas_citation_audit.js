@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// F227's checker for citations into the shipped `.CAS` scripts. The grammar it enforces is
+// The checker for citations into the shipped `.CAS` scripts. The grammar it enforces is
 // `Reference docs/CAS citation grammar.md`; this file is its executable statement.
 //
 // Not the same check as `provenance_audit.js`. That one reads `PROVENANCE[id]` comments in the
@@ -9,8 +9,7 @@
 // repo and resolves it against `Reference docs/Script source/<set>/`.
 //
 // EXIT CONTRACT. Every in-scope citation must resolve, and a line-list citation (a `:N` or
-// `:N-M` locator, a bare continuation, or `/N` after a locator) into any script fails: F227
-// converted every one to a label or text anchor, and
+// `:N-M` locator, a bare continuation, or `/N` after a locator) into any script fails:
 // each per-script ceiling in `DEPRECATED_BUDGET` is 0, so plain mode and `--strict` are the same
 // check. The other hard failures are everything else the grammar can decide: a malformed
 // locator, an anchor that does not resolve, a path prefix naming no shipped script set, a `@span`
@@ -30,7 +29,7 @@ const repoRoot = path.resolve(__dirname, '..');
 const scriptSourceRoot = path.join(repoRoot, 'Reference docs', 'Script source');
 const DEFAULT_SET = 'Warlord 1.5.12.9';
 
-// One ceiling per script, every one 0 since F227.6 closed the conversion; a script with no row
+// One ceiling per script, every one 0; a script with no row
 // has a ceiling of 0 too. Kept per script so that a regression names the script it landed in,
 // and so that a future script swap can hold a deliberate, dated ceiling while its citations are
 // re-anchored — the only case in which `--strict` again differs from plain mode.
@@ -54,7 +53,7 @@ const GRAMMAR_DOC = 'Reference docs/CAS citation grammar.md';
 // out-of-scope source is counted and printed but moves nothing. Out-of-scope is history and
 // self-reference, not laxity: `.reviews/` holds task scratch and review records, `.derivations/`
 // holds derivation records, and `TASKS.md` quotes stale citations
-// inside F227's own body as the evidence for the item. Rewriting any of those would falsify the
+// as the evidence for its items. Rewriting any of those would falsify the
 // record. A citation-bearing file matching neither list is an error, so a new home for citations
 // has to be classified before it can hide one.
 const IN_SCOPE = ['Calculator/', 'native/', 'Reference docs/', 'Unit rosters/', 'tests/', 'tools/',
@@ -191,7 +190,7 @@ function resolveAnchor(file, anchorLine, offsetText, statements, label) {
   // An offset is the one part of an anchor that drift can move silently, so it carries its own
   // evidence: the statement binds the first cited line and a range's second statement binds the
   // last. Without that a `!LABEL!-11` survives an insertion between label and target while
-  // pointing somewhere else, which is the failure F227 exists to end.
+  // pointing somewhere else, which is the failure an anchor exists to catch.
   const nonzero = off.lo !== 0 || off.hi !== 0;
   if (nonzero && !statements.length) {
     return `an offset needs a statement assertion: write ${label}${offsetText} "<the line it names>"`;
@@ -426,7 +425,7 @@ function run(argv) {
     console.log('');
   }
 
-  // Per-script-file census of the budgeted deprecated population: the F227.3-.6 worklist.
+  // Per-script-file census of the budgeted deprecated population: the conversion worklist.
   const staleContinuations = continuations.filter((c) => c.script && c.inScope && c.source !== GRAMMAR_DOC);
   const budgeted = bucket('deprecated', true).filter((c) => c.source !== GRAMMAR_DOC);
   const perScript = new Map();
@@ -481,8 +480,8 @@ function run(argv) {
 }
 
 if (require.main === module) process.exit(run(process.argv.slice(2)));
-// `citingSources` and `extractContinuations` are exported for `tools/build_cas_citation_map.js`
-// (F227.2), so the conversion map enumerates the sources this audit gates on, and attributes the
+// `citingSources` and `extractContinuations` are exported for `tools/build_cas_citation_map.js`,
+// so the conversion map enumerates the sources this audit gates on, and attributes the
 // bare `:N` continuations the grammar says a conversion has to expand, from this file's readers
 // rather than from a second copy of them.
 module.exports = {

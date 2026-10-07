@@ -115,9 +115,8 @@ function runVersionGateDivergenceChecks(ctx) {
 
   // --- 1. One gating test, and the matrix uses it ---
   //
-  // Structural, deliberately: the six-entry worklist F260.3 carried is what F261 emptied, so the
-  // regression to catch is no longer "a seventh def diverges" but "a second gate exists to
-  // diverge with".
+  // Structural, deliberately: the regression to catch is not "a def diverges" but "a second gate
+  // exists to diverge with".
   const gatingSource = fs.readFileSync(
     path.join(repoRoot, 'Calculator/ability_gating.js'), 'utf8');
   for (const retired of ['abilityGatedForCard', 'abilityGatedForMatrix', 'ABILITY_VERSION_GATES',
@@ -202,7 +201,7 @@ function runVersionGateDivergenceChecks(ctx) {
     // The armor reset the card performs in `updateLoadoutLocks`, on the state.
     assertEqual(gated.armor, versionHasArmorQuality(version) ? 'orihalcon' : 'normal',
       `applyVersionGating resets armor exactly where the version has no armor quality (${version})`);
-    // The modern record's To Block: a DOS unit type has none (F410).
+    // The modern record's To Block: a DOS unit type has none.
     assertEqual(gated.toBlkMod, isDOSVersion(version) ? '0' : 70,
       `applyVersionGating states To block 0 exactly on the DOS versions (${version})`);
   }
@@ -274,7 +273,7 @@ function runVersionGateDivergenceChecks(ctx) {
     'applyVersionGating on a card state carrying no ability controls stays empty');
 
   // The renamed halves, on a state: under Warlord the clearing pass empties every one of them,
-  // which is the state-level statement of what the matrix reader now refuses.
+  // which is the state-level statement of what the matrix reader refuses.
   const warlordState = stateWithEveryControlActive(ctx, 'a');
   const warlordGated = applyVersionGating(warlordState, warlord);
   for (const [renamed, warlordTwin] of WARLORD_RENAME_PAIRS) {
@@ -298,7 +297,7 @@ function runVersionGateDivergenceChecks(ctx) {
       assertEqual(gated[field], globalEnchantmentAllowedForVersion(field, version),
         `a global enchantment survives exactly where the version has it (${version}|${field})`);
     }
-    // A count global is cleared to its stated none, not to `false` (F339, F410).
+    // A count global is cleared to its stated none, not to `false`.
     assertEqual(gated.chaosSurge, globalEnchantmentAllowedForVersion('chaosSurge', version)
       ? '2' : '0', `the Chaos Surge holder count survives exactly where the version has it (${version})`);
     assertEqual(gated.blazingEyes, globalEnchantmentAllowedForVersion('blazingEyes', version)

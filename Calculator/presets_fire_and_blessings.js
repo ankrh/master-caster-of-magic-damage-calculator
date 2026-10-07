@@ -211,13 +211,11 @@ definePresets({
     version: V_MOM_CP,
     aUnitName: 'Chaos Spawn',
     bUnitName: 'Unicorns',
-    // F45: the Unicorns' Resistance to All never matched its def, so this preset was scored
-    // with 0 instead of +2 despite naming the ability. At record Resistance 9 rather than 7,
-    // against the gaze's −4, each kill loop fails on 0.5 rather than 0.7 and the destroyed
-    // share falls from 94.2% to 63.7%; the surviving figures retaliate, which is what dmgToA
-    // measures. Unticking the Res. to all consumer still reproduces the defect arm, now
-    // 0.051 / 23.814.
-    // F225.2, which moved both numbers: the stoning and death loops each roll once per
+    // The Unicorns' Resistance to All (+2) puts record Resistance at 9 rather than 7: against
+    // the gaze's −4, each kill loop fails on 0.5 rather than 0.7 and the destroyed share is
+    // 63.7% rather than 94.2%; the surviving figures retaliate, which is what dmgToA measures.
+    // Unticking the Res. to all consumer gives 0.051 / 23.814.
+    // The stoning and death loops each roll once per
     // defending figure over the same `Cur_Figures` 4, so S,D ~ Binomial(4, 0.5) independently
     // and the gaze's published total is E[min(4 + 6·(S+D), 24)] = 5676/256 = 22.171875, with
     // the melee's single point landing at 0.1029 in the 93/256 of paths the 24 HP pool has
@@ -868,7 +866,7 @@ definePresets({
     hurricane: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.700, sdDmgToB: 0.794 },
   },
-  // F351. The Hurricane block skips a unit whose calculated `SLordOfStorm` is positive,
+  // The Hurricane block skips a unit whose calculated `SLordOfStorm` is positive,
   // UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO", and
   // `MASTER.CAS~"SLordOfStorm=101;"` names that stat `UNITS.INI` Custom2.
   hurricaneLordOfStormRosterWarlord: {

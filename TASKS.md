@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
@@ -156,13 +155,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F697 — History in comments, stale WASM notes
-
-Approved 2026-10-07 by the user in conversation. *Category: documentation.* Comments still narrate task history, e.g. the `F260.x`
-attributions in `Calculator/ui_matrix.js` and `Calculator/ui.js`. Make them describe the code as it
-is. `tools/matrix_wasm_optimization_results.md` names routines that no longer exist
-(`terminal_add_mean`, `cell_apply`); correct or delete it.
 
 ### F688 — Unit preparation in the native module
 

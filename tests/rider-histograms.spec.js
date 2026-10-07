@@ -1,4 +1,4 @@
-// The per-rider histograms the breakdown grid draws inside each combat phase row (F222.4).
+// The per-rider histograms the breakdown grid draws inside each combat phase row.
 //
 // The numeric content of each histogram is the resolver's, asserted headlessly by
 // `runRiderHistogramChecks` (tools/unit_checks/phases.js). What only the page can show is the
@@ -54,9 +54,9 @@ async function riderRows(page) {
 }
 
 // A damage histogram is read as belonging to the unit it is drawn under, the same as the two
-// phase panels above it. The rider band used to be one wrapping run of panels, so the first
-// rider landed in the left column whoever it damaged — a Poison Touch dealt to the defender
-// appeared under "Mean damage to attacker".
+// phase panels above it. Laid out as one wrapping run of panels, the rider band would put the
+// first rider in the left column whoever it damaged — a Poison Touch dealt to the defender
+// under "Mean damage to attacker".
 test('a rider is drawn in the column of the unit whose HP it is', async ({ page }) => {
   const errors = await openCalculator(page);
   await preset(page, 'poisonTouchBasic');

@@ -582,7 +582,7 @@ test('scrolling the modal hides the header while the close stays visible and cli
   expectNoConsoleErrors(errors);
 });
 
-// --- Spell Lock as a matrix defender property (F43) ---
+// --- Spell Lock as a matrix defender property ---
 test('F43 offers Spell Lock as a matrix defender property in exactly the gated versions', async ({ page }) => {
   const errors = await openCalculator(page);
   const matrixSpellLock = await page.evaluate(versions => {

@@ -92,9 +92,7 @@ function tokensFor(preset, version, file) {
       if (ROW_MAPS.has(key)) {
         // The row *name* is part of the control-path fact, not only the kind of value it holds:
         // `abilities.longRange` and `abilities.lucky` are different controls with different
-        // writers, and a vocabulary that saw only `boolean` could not tell them apart (GPT review
-        // of F260.10, finding 2 — the two shipped Long Range fixtures were unsampled because of
-        // it). Row tokens are **not** version-scoped: what the row means per version is the
+        // writers, and a vocabulary that saw only `boolean` could not tell them apart. Row tokens are **not** version-scoped: what the row means per version is the
         // equivalence gate's subject over all 1,161 fixtures, and scoping these by version put the
         // sample at 531 of 1,161, which is not a sample.
         for (const [rowKey, rowValue] of Object.entries(value || {})) {
@@ -181,9 +179,7 @@ function controlPathSample({ versions } = {}) {
   }
   // An independent walk of the corpus, asking only *which paths ever hold a string or boolean*.
   // It shares no code with `tokensFor`, so deleting `tokensFor`'s enumeration branches leaves this
-  // list intact and the mismatch is loud rather than a quietly smaller sample (GPT review of
-  // F260.10, finding 3: disabling both branches took the sample from 236/876 to 77/300 with every
-  // other guard still green).
+  // list intact and the mismatch is loud rather than a quietly smaller sample.
   const enumeratedPaths = new Set();
   for (const name of sampleable) {
     const preset = PRESETS[name];
@@ -251,9 +247,7 @@ function controlPathSample({ versions } = {}) {
   }
 
   // Everything below reads `names` — the array actually returned — and not the working set, so
-  // trimming the result after the guards have run cannot pass (GPT review of F260.10, finding 3:
-  // `names: picked.sort().slice(0, 1)` returned one fixture while still reporting five versions,
-  // seven files and a 1,161 corpus).
+  // trimming the result after the guards have run cannot pass.
   const sampleNames = [...chosen].sort();
 
   // The returned names must still cover the whole vocabulary. This is the guard the greedy loop
@@ -288,7 +282,7 @@ function controlPathSample({ versions } = {}) {
   // `meta` is per *returned* name, so a caller can recompute the spread from `names` alone rather
   // than trusting the summary beside it. That is the last guard the selector cannot supply for
   // itself: every check above runs before the return, so trimming `names` at the return escapes
-  // all of them (GPT review of F260.10, finding 3; probe R2). `tests/preset-equivalence-gate.spec.js` recomputes.
+  // all of them. `tests/preset-equivalence-gate.spec.js` recomputes.
   const meta = Object.create(null);
   for (const name of sampleNames) meta[name] = { version: versionOf[name], file: fileOf[name] };
   return {

@@ -540,9 +540,8 @@ definePresets({
     },
   },
 
-  // C01.M. The modern half of `enchantment:resistMagic`, which had no fixture of any kind before
-  // this row: the three rows above are MoM 1.31's, so the modern `+5` and the modern cast were
-  // uncovered. Each build gets its own row because each ships its own `spells.ini` [41], and the
+  // The modern half of `enchantment:resistMagic`: the three rows above are MoM 1.31's, and these
+  // carry the modern `+5` and the modern cast. Each build gets its own row because each ships its own `spells.ini` [41], and the
   // handler re-asserts that row before admitting.
   resistMagicBlocksCoM2: {
     desc: 'Resist Magic through a cast on CoM 2, reaching the +5 at Combat.ResolutionHelpers.pas:128 ($00595C9D..$00595CD8) through the EncResistMagic carrier rather than a card flag: res 5+5=10, stoningTouch -3 → effectiveRes 7, so the d10 fails on 8-10, 30% → the single 10 hp figure is stoned, E=3.000, sd=sqrt(100*0.3*0.7)=4.583. Melee is 1 die at 100% against 1 block die at 100%, so it contributes nothing. Refuse the cast and res stays 5, effectiveRes 2, 80% → 8.000. resistMagicBlocks is the same claim on MoM 1.31.',
@@ -558,7 +557,7 @@ definePresets({
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
   },
-  // F369. [41]'s own `ValidUnitSpellTarget` arm (F368 C13, $0053E12E). A calculated Magic
+  // [41]'s own `ValidUnitSpellTarget` arm (F368 C13, $0053E12E). A calculated Magic
   // Immunity stops every realm resistance roll, so on its own it hides the +5 either way; only
   // Warlord's Hierophany, which clears the calculated byte later and leaves the permanent one,
   // lets a number see whether the cast was admitted.
@@ -842,12 +841,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
 
-  // --- F309.2: the CoM 1 class-15 kind gate on a *custom* card -------------------------------
+  // --- The CoM 1 class-15 kind gate on a *custom* card ---------------------------------------
   //
   // The two pilot rows above take the gate through a stated permanent type byte - High Men
-  // Spearmen below 0x97 and Boars above it. A custom card states no byte at all, which left the
-  // derived half of the gate without a witness.
-  // The three rows below are it: `type < 0x97` reduces to `!fantastic` on the **permanent**
+  // Spearmen below 0x97 and Boars above it. A custom card states no byte at all, and the three
+  // rows below witness that derived half of the gate: `type < 0x97` reduces to `!fantastic` on the **permanent**
   // record, which is the only record that answers the engine's question.
   holyWeaponCustomNormalCastCoM1: {
     desc: 'CoM 1 Holy Weapon on a custom card naming no special unit. The class-15 kind gate is `type < 0x97` on the permanent record (`unitcalc.c`:2797/:2815 and the class-15 entry), and a custom card has no type byte to compare - shape (b) gives it none, because the byte\'s value *is* a roster row and stating one would contradict every stat the same card states beside it. The predicate reduces to `!fantastic`: over the 192 CoM 6.08 roster rows every template below 0x97 is non-Fantastic and every one above it is Fantastic, with no row at 0x97 (Settlers is not on the combat roster). This card is non-Fantastic, so the cast is admitted and the +10 percentage points land: 6 dice at 40%, E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Refusing it would leave the base 30% and 1.800, which is the sibling row below.',
@@ -884,7 +882,7 @@ definePresets({
   // `_UNITS[si].enchantments_hi | bu->item_enchantments_hi`), so holyWeaponMelee,
   // holyWeaponNotFireBreath and holyWeaponBypassesWI state the group's mom_1.31.
   //
-  // holyWeaponMissile, holyWeaponBoulder and holyWeaponNotMagicRanged stay on CP 1.60 (F319).
+  // holyWeaponMissile, holyWeaponBoulder and holyWeaponNotMagicRanged stay on CP 1.60.
   // The four secondary-slot rows are one paired family:
   // each is described as another with only `rtbType` changed, and holyWeaponNotStoningGaze's own
   // claim is CP-specific - it exercises the widened `RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE`
@@ -896,7 +894,7 @@ definePresets({
   // (131:0x8F1FF), and holyWeaponThrownMoM is the fixture that reads it.
   holyWeaponMelee: {
     desc: 'Holy Weapon melee: atk 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
-    // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
+    // The group's mom_1.31; see the family note above.
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
@@ -921,7 +919,7 @@ definePresets({
   },
   holyWeaponNotStoningGaze: {
     desc: 'Holy Weapon does NOT boost a gaze: rtb 1 gaze(Stoning) @ 30% (no HW bonus) -> E[dmg]=0.3',
-    // F319. A gaze is a `ranged_type` value, raw 103..105, so `RAT_CLASS` is 10 and the CP 1.60
+    // A gaze is a `ranged_type` value, raw 103..105, so `RAT_CLASS` is 10 and the CP 1.60
     // secondary gate `ranged_type == RAT_THROWN || RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE`
     // (`unitcalc.c`, 160:0x8F1E9/0x8F1FB) excludes it - and the normalization that follows takes
     // its guarded arm, `common = min(melee_tohit, ranged_tohit)` = 0, because the same value is
@@ -981,7 +979,7 @@ definePresets({
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
   },
-  // F316. The same 1.31 thrown channel on a card that also states a To Block modifier. The
+  // The same 1.31 thrown channel on a card that also states a To Block modifier. The
   // modifier is inert in the number: the defender states no attack, so the attacker never
   // blocks. One thrown die at the base 30% + 10% = 40% at strength 1: E = 0.400,
   // sd = sqrt(0.4*0.6) = 0.490. Withholding the channel gives 0.300, which is what this row pins
@@ -996,7 +994,7 @@ definePresets({
   },
   holyWeaponBypassesWI: {
     desc: 'Holy Weapon bypasses Weapon Immunity: 10 atk normal weapon + HW vs WI def 0 → weapon treated as magic, WI does not trigger, 40% hit = E[dmg]=4.0',
-    // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
+    // The group's mom_1.31; see the family note above holyWeaponMelee.
     a: { race: 'Barbarian', atk:10, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', def:0, hp:20, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.984, sdDmgToB: 1.548 },
@@ -1203,7 +1201,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
 
-  // --- Channel fields on the modern record (F80) ---
+  // --- Channel fields on the modern record ---
   ccFireBreathSeparatesThrownWarlord: {
     desc: 'Record fields: `Caster.exe` $00599F3E adds 4 to the Fire Breath field and writes no other attack, so a Thrown unit finishes with two attacks rather than one boosted one. Hurricane separates them by channel — UnitCalc.CAS!NOAETHERSURGE!+3 "IF (HASCOMBATGLOBAL(W,CGHurricane,1)=0)", UnitCalc.CAS!NOAETHERSURGE!+14..+16 "SETSTAT(U,SToBreath,0,( GetStat(U,SToBreath,0) - 15*(HURRICANESTR) ) );" "SETSTAT(U,SToRanged,0,( GetStat(U,SToRanged,0) - 10*(HURRICANESTR) ) );" takes 20 points off Thrown and 30 off Breath — so from a 100% base the Thrown 2 fires at 80% and the granted Fire Breath 4 at 70%: 1.6 + 2.8 = 4.400. A grant landing on the Thrown field instead leaves one attack of 6 (4.200 as Breath, 4.800 as Thrown), and a lost Breath field leaves the Thrown alone at 1.600.',
     version: V_WARLORD,
@@ -1443,7 +1441,7 @@ definePresets({
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
-  // F309.2. Flame Blade is SPELLDAT class 15 too, so it takes Holy Weapon's kind gate through its
+  // Flame Blade is SPELLDAT class 15 too, so it takes Holy Weapon's kind gate through its
   // own call site, and these two rows are that site's witnesses on a custom CoM 1 card.
   flameBladeCustomNormalCastCoM1: {
     desc: 'CoM 1 Flame Blade through the cast path on a custom card naming no special unit. Class 15 is Holy Weapon\'s dispatcher entry, so Flame Blade inherits its kind gate, which on CoM 1 is `type < 0x97` on the permanent record and on a card stating no byte reduces to `!fantastic`. Admitted on this non-Fantastic card, CoM 1\'s block adds +3 melee (the two MoM builds add +2): 9 dice at the ordinary 30%, E = 2.700, sd = sqrt(9*0.3*0.7) = 1.375. `flameBladeMelee` states the MoM +2; this is the CoM 1 statement of the +3 made through the gate that decides it.',
@@ -1620,7 +1618,7 @@ definePresets({
     b: { race: 'Barbarian', atk:5, hitChance:70, def:0, hp:5, figs:1 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  // F350. Fiery Fury's First Strike is the THEN arm's own write in UnitCalcPre.CAS, so Temporal
+  // Fiery Fury's First Strike is the THEN arm's own write in UnitCalcPre.CAS, so Temporal
   // Twist's clear in UnitCalc.CAS removes it. A grant made after the clear would survive it
   // (dmgToA 0).
   fieryFuryFantasticFirstStrikeStrippedByTemporalTwistWarlord: {
@@ -1723,10 +1721,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   spiritLinkResistanceWarlord: {
-    // F44 re-derivation: Spirit Link gives Res 5+2=7, Stoning Gaze −3 → effRes 4, pFail 0.6.
-    // One defending figure at 10 HP → 6.000. The earlier 6.120 added a 0.12 physical component,
-    // but SPEC (*Gaze attacks*) has that hidden component as MoM-only: CoM2 and Warlord carry
-    // gazes as save-modifier stats with no attack-strength slot, so there is nothing to roll.
+    // Spirit Link gives Res 5+2=7, Stoning Gaze −3 → effRes 4, pFail 0.6. One defending figure
+    // at 10 HP → 6.000. No hidden physical gaze component is added: CoM2 and Warlord carry gazes
+    // as save-modifier stats with no attack-strength slot, so there is nothing to roll.
     desc: 'Spirit Link: +2 Resistance. Stoning Gaze −3 vs Res 5+2=7 → effRes 4, pFail 0.6 → 6.0 damage; Warlord has no hidden gaze component',
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { stoningGaze: -3 } },
@@ -1837,8 +1834,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   ccFireBreathCoexistsWithLightningCoM2: {
-    // F44: this asserted 5.000 on the assumption that CC overwrites the lightning breath. No
-    // source supports that. `Caster.exe` $00599EE8 does `firebreath += 4` and writes no other
+    // `Caster.exe` $00599EE8 does `firebreath += 4` and writes no other
     // attack field, and the CoM2 manual says CC "can still add Fire Breath to units that have
     // Thrown, Gaze or Lightning Breath". CoM2's channels are independent, so both fire.
     desc: 'Chaos Channels in CoM2 adds Fire Breath alongside an existing Lightning Breath: melee 1 + lightning 5 + fire 4 = 10',
@@ -1848,10 +1844,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   ccFireBreathCoexistsWithGazeCoM2: {
-    // F44: an earlier fixture asserted that the gaze
-    // suppressed the breath. Nothing supports that; the fabricated overwrite is gone. Defender
-    // Resistance 20 against a −3 gaze puts the kill roll out of reach, so this isolates the
-    // grant: melee 1 + fire breath 4 = 5.000, where the old suppression gave melee 1 alone.
+    // The gaze does not suppress the breath. Defender Resistance 20 against a −3 gaze puts the
+    // kill roll out of reach, so this isolates the grant: melee 1 + fire breath 4 = 5.000, where
+    // a suppression would give melee 1 alone.
     desc: 'Chaos Channels in CoM2 adds Fire Breath to a unit that already has a Stoning Gaze: melee 1 + breath 4 = 5 (1 if the gaze wrongly suppresses the grant)',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccFireBreath: true, stoningGaze: -3 } },
@@ -1885,13 +1880,12 @@ definePresets({
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  // C04.M retired this pair's former claim, that the modern Chaos Channels breath block *adds* 4
-  // to an existing Fire Breath rather than assigning it (`Caster.exe` $00599F3E). The cast cannot
-  // reach that case: `@Spells@ChaosChannelsEffect` never draws Breath for a unit whose base
+  // The modern Chaos Channels breath block *adds* 4 to an existing Fire Breath rather than
+  // assigning it (`Caster.exe` $00599F3E), but the cast cannot reach that case: `@Spells@ChaosChannelsEffect` never draws Breath for a unit whose base
   // `firebreath > 0` (F346 $005C4234), and the helper is the only writer of the flag a stated mark
-  // stands for. The block itself is unchanged; every origin that could still set the flag on a
+  // stands for. Every origin that could still set the flag on a
   // fire-breather (Warlord's Chaos' Blessing creation, Chaos Boon, a Mystic Surge draw) is outside
-  // the calculator's inputs, and Doom Mastery is ruled absent (CLAUDE.md). The pair now states the refusal, one fixture per
+  // the calculator's inputs, and Doom Mastery is ruled absent (CLAUDE.md). The pair states the refusal, one fixture per
   // build, since both builds ship the one `Caster.exe`.
   ccFireBreathRefusedOnFireBreatherCoM2: {
     desc: 'C04.M. Chaos Channels cannot draw Breath for a unit with a base Fire Breath (CoM2): `ChaosChannelsEffect` excludes Breath while base firebreath > 0 (F346 $005C4234), so the stated Breath outcome is refused and the unit keeps melee 1 + its own fire breath 3 = 4 at 100%. Admitted, the block would add 4 and deal 8.',
@@ -2105,7 +2099,7 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
-  // G03.D. `blurBasicMoM131` with an established base race on each card and the shared To Hit
+  // `blurBasicMoM131` with an established base race on each card and the shared To Hit
   // threshold stated on both halves, so the pair describes one template `To_Hit` byte.
   //
   // The number is `blurBasicMoM131`'s, unchanged, and that is the claim: Blur is *side* state in

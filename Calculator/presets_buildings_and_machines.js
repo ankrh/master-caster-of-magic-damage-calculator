@@ -133,7 +133,7 @@ definePresets({
         'Keep, and the absence is the rule under test: the grant happens and is then taken away, which is an ordering claim. The Zeal grant writes both strike flags and the Temporal Twist block (ending at UnitCalc.CAS!NOTEMPORALTWIST!) follows it, and the strip clears exactly the two flags Zeal writes, so A ends with neither and dropping Zeal from the fixture changes nothing. a.ability.temporalTwist is the live half, and zealGrantsFirstStrikeWarlord differs only in a.abilities.temporalTwist and pins dmgToA 0 against this 5.000.',
     },
   },
-  // C14.b: Zeal's grant is `UnitCalc.CAS`'s block after Weakness, so the two later clears of its
+  // Zeal's grant is `UnitCalc.CAS`'s block after Weakness, so the two later clears of its
   // flags follow it. A grant made after both clears would give the first card dmgToA 0 and the
   // second 5.
   zealFirstStrikeClearedByBlazeOfGloryWarlord: {
@@ -944,7 +944,7 @@ definePresets({
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { deathGaze: 0 } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { artificer: true, mechanical: true } },
-    // B's counterattack is the F142 rule (see artificerMechanicalDefenseWarlord): melee 1 at
+    // B's counterattack is the ungated script melee write (see artificerMechanicalDefenseWarlord): melee 1 at
     // 40% = 0.4, surviving the gaze 70% of the time → 0.28.
     expected: { dmgToA: 0.280, sdDmgToA: 0.449, dmgToB: 3.000, sdDmgToB: 4.583 },
   },
@@ -1244,9 +1244,9 @@ definePresets({
     b: { race: 'Barbarian', res:5, hp:10, abilities: { divineProtection: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  // C15: Divine Protection is `spells.ini` [278], `SpellTypeGroup=15`, whose target gate refuses a
-  // permanently Fantastic unit (F264.1 $0053DCC5). Before C15 the grant read the card's mark and
-  // this card measured dmgToB 0.
+  // Divine Protection is `spells.ini` [278], `SpellTypeGroup=15`, whose target gate refuses a
+  // permanently Fantastic unit (F264.1 $0053DCC5). A grant read off the card's mark would give
+  // dmgToB 0.
   divineProtectionRefusedFantasticWarlord: {
     desc: 'C15. Divine Protection refused on a Fantastic unit (spells.ini [278] SpellTypeGroup=15, "Target: friendly regular unit"): no Death Immunity and no Lucky, so the derived record is the unmarked card\'s (res 5, same abilities) and Death Gaze kills the single 10-HP figure half the time, E = 5.0, sd 5.0. Admitted, Death Immunity would block it (0).',
     version: V_WARLORD,
@@ -1294,7 +1294,7 @@ definePresets({
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { poison: 6 } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { luckyStar: true } },
-    // B's counterattack is the F142 rule: the aura's `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is
+    // B's counterattack comes from the aura's `SAttack` write (UnitCalcPre.CAS!NOTGUARDIAN!+5 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+1));") is
     // ungated, so B's permanent melee 0 becomes 1, at the base 30% → 0.3.
     expected: { dmgToA: 0.300, sdDmgToA: 0.458, dmgToB: 3.0, sdDmgToB: 1.225 },
   },

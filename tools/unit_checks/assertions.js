@@ -33,13 +33,13 @@ function assertClose(actual, expected, message, epsilon = 1e-12) {
   }
 }
 
-// --- Helpers for suites migrated out of Playwright (F268) ---
+// --- Helpers for suites hosted in Node in place of Playwright ---
 //
-// A migrated check must make the *same* claim at the *same strength* as the `expect` it replaces,
+// A hosted check must make the *same* claim at the *same strength* as the `expect` it stands for,
 // and the nearest-looking helper here is not always that: `assertSameKeyList(labels, expected)`
 // for `expect(labels).toEqual(expected)` compares `join(', ')`, which erases element type, so a
-// label string replaced by a singleton array holding it passes. Use these in a migrated family
-// wherever the retired spec used the matcher they name.
+// label string replaced by a singleton array holding it passes. Use these in a hosted family
+// wherever the claim is the matcher they name.
 
 // `expect(actual).toEqual(expected)` for an array of primitives: same length, and each element
 // equal *and of the same type*. `JSON.stringify` in the message keeps `'Melee'` and `['Melee']`
@@ -49,9 +49,8 @@ function assertStrictArrayEqual(actual, expected, message) {
   if (same) {
     for (let index = 0; index < expected.length; index += 1) {
       // `index in actual` is the half `every` cannot make: it skips holes, so a sparse
-      // `[0.25, <hole>, 0.25]` satisfied `every` against `[0.25, 0.5, 0.25]` and passed a whole
-      // migrated family, while the `toEqual` it stands for rejects it. Found by the F268.5
-      // review; a distribution missing probability mass is exactly what INV-1 exists to stop,
+      // `[0.25, <hole>, 0.25]` satisfies `every` against `[0.25, 0.5, 0.25]`, while the `toEqual`
+      // it stands for rejects it. A distribution missing probability mass is exactly what INV-1 exists to stop,
       // so the helper that guards PMFs must not accept one.
       if (!(index in actual) || !Object.is(actual[index], expected[index])) {
         same = false;

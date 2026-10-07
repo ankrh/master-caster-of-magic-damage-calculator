@@ -1,7 +1,7 @@
 // INSTRUMENT: feature-ablation measurements and pending inputs. Read by fixture authors adjudicating vacuity findings.
 'use strict';
 
-// Preset vacuity sweep — the feature-ablation harness (F61).
+// Preset vacuity sweep — the feature-ablation harness.
 //
 // Why it exists: a green PRESETS suite proves the expectations still hold, not that any preset
 // still exercises the rule its name claims. A preset is a regression test only if its expected
@@ -207,9 +207,9 @@ function installSweep() {
     level: UNIT_DEFAULTS.level, cityPosition: UNIT_DEFAULTS.cityPosition,
     unitType: UNIT_DEFAULTS.unitType, specialUnit: 'none', race: DEFAULT_BASE_RACE,
   };
-  // Both race defaults, because a card states its race in either place: the flat `race` field a
-  // legacy fixture uses, and the `identity.baseRace` an R8 one does. F308 retired `''` from both
-  // — ablating a race to it would now halt at `statedBaseRace` rather than produce an inert card.
+  // Both race defaults, because a card states its race in either place: the flat `race` field beside
+  // a `unitType` token, and `identity.baseRace`. `''` is a race in neither
+  // — ablating a race to it would halt at `statedBaseRace` rather than produce an inert card.
   const IDENTITY_DEFAULTS = {
     isHero: false, baseFantastic: false, baseRace: DEFAULT_BASE_RACE, specialUnit: 'none' };
 

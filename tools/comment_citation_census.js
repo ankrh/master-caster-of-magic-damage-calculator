@@ -6,8 +6,7 @@
 // `PROVENANCE[id]`/`ENGINE-CLAIM[id]` anchor. Prose out of anchor range is
 // unchecked by construction, and prose that names no source at all cannot even be checked by hand.
 //
-// T6 measured the same gap on 2026-08-17 but committed no script, so its block definition is
-// unrecoverable and its counts are not reproducible. This file fixes one:
+// This file fixes the block definition:
 //
 //   * A **block** is a run of consecutive whole-line comments, broken by any non-comment line.
 //     Trailing comments after code are not blocks.

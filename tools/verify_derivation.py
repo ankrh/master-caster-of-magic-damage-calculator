@@ -86,8 +86,7 @@ elif rows:
     # reclassifies a coverage hole as two adjacent extents, each contiguous on
     # its own, and the run exits clean -- the gap the protocol forbids becomes
     # invisible. Within one numbering sequence a discontinuity is a gap, and the
-    # contiguity check below reports it. (Found 2026-08-04 while building the
-    # DOS checker, whose fixture with a deliberate hole passed.)
+    # contiguity check below reports it.
     extents, run = [], [rows[0]]
     for r in rows[1:]:
         if r[4] > run[-1][4]:

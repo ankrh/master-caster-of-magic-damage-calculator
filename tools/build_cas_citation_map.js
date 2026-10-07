@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 
-// F227.2 — the conversion map from a stale `.CAS` line citation to a label/text anchor into the
-// shipped script set. F227.3-.6 read this file; they do not re-derive it.
+// The conversion map from a stale `.CAS` line citation to a label/text anchor into the shipped
+// script set.
 //
-// The problem. Several hundred in-scope citations name a line number in a Warlord script — 386
-// on 2026-09-01, falling as F227.3-.6 convert them — and the tree has shipped four different
-// Warlord script sets. A line number therefore has no meaning on its own:
+// The problem. The tree has shipped four different Warlord script sets, so a line number in a
+// Warlord script citation has no meaning on its own:
 // The 587th line of `OLSpell.CAS` names three different statements across 1.5.12.6.2, 1.5.12.7 and
 // 1.5.12.9. So the map is keyed per *occurrence* — one entry per citation site, not per
 // (file, line) — and each entry records which script set the citation was written against before
@@ -14,7 +13,7 @@
 //
 // The map never writes a `<script>.CAS` glued to a locator, in either direction. `tools/` is in
 // `cas_citation_audit.js`'s IN_SCOPE list, so a map that spelled its inputs that way would double
-// the very budget F227 is emptying, and a map that spelled its outputs
+// the deprecated-citation budget, and a map that spelled its outputs
 // that way would emit them through JSON escaping, where `\"` hides the statement assertion and the
 // anchor stops resolving. So an entry carries `script` (a bare filename, which the grammar calls a
 // mention and does not audit) beside `citedLines` and `anchor`, and a consumer joins them. A
@@ -30,7 +29,7 @@
 // Classes: `clean` (every viable candidate set lands on the same statement), `ambiguous` (the
 // candidate sets disagree and nothing in the record decides which was meant), `unconvertible`
 // (the cited statement is not in 1.5.12.9, the line is blank, or the anchor will not resolve).
-// An `unconvertible` entry is a finding for F227.3-.6, not something to force.
+// An `unconvertible` entry is a finding for whoever converts the citation, not something to force.
 //
 // Fail-loud: a malformed citation, a diff alignment that does not verify, or an emitted anchor
 // that the audit's resolver rejects halts with the citation and its source file named.
@@ -742,7 +741,7 @@ function verify(entries, sets) {
       if (!a.anchor) continue;
       index.push({ e, a });
       // The map stores the locator alone; a citation is that locator behind its file, which is
-      // what the audit's extractor reads and what F227.3-.6 will write into the sources.
+      // what the audit's extractor reads and what a conversion writes into the sources.
       lines.push(`${e.prefix || ''}${e.script}${a.anchor}`);
     }
   }
@@ -805,8 +804,7 @@ function main(argv) {
     entries,
   };
   // Self-check before the file lands: `tools/` is in the audit's IN_SCOPE list, so a locator that
-  // survived into the serialised map would either add a deprecated citation to the budget F227 is
-  // emptying or — through JSON's `\"` — emit an anchor whose statement assertion the audit cannot
+  // survived into the serialised map would either add a deprecated citation to the audit's budget or — through JSON's `\"` — emit an anchor whose statement assertion the audit cannot
   // see. Either way the map would break the check it exists to satisfy.
   const json = JSON.stringify(out, null, 1) + '\n';
   const probe = path.join(tmpDir, 'map-probe.md');

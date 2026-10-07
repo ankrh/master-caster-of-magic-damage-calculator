@@ -204,9 +204,9 @@ definePresets({
         'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM2 ladder as -10 - 3*(d-4) rather than a per-tier step (`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`); distPenaltyCoM2_16 differs only in rangedDist and pins 0.540, and the two together fix both the intercept and the slope.',
     },
   },
-  // Which projectile type the penalty asks about: the finished one, not the permanent one. F131
-  // re-aimed this from Blaze of Glory, whose transfer empties the Ranged field and so withdraws
-  // ranged mode before any type is read; Focus Magic is the retype that leaves the attack live.
+  // Which projectile type the penalty asks about: the finished one, not the permanent one.
+  // Blaze of Glory's transfer empties the Ranged field and so withdraws ranged mode before any
+  // type is read; Focus Magic is the retype that leaves the attack live.
   focusMagicRetypeSkipsDistancePenaltyCoM2: {
     desc: 'The distance penalty is a resolution-time read of the **finished** projectile type '
       + '(`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`). Focus Magic finds a live conventional Ranged attack '
@@ -918,9 +918,8 @@ definePresets({
         'Keep, as a.level=elite: Crusade is one of the three statements that make the card Champion.',
     },
   },
-  // One byte, one gate (F135). Each preset below names the test its own block makes on
-  // `bu->ranged`, and each is red against the static `baseGazeRanged > 0` gate the gaze arm
-  // carried before.
+  // One byte, one gate. Each preset below names the test its own block makes on `bu->ranged`,
+  // and each is red against a static `baseGazeRanged > 0` gate on the gaze arm.
   hiddenGazeTakesBlackChannelsTypeGate: {
     desc: 'Black Channels writes the shared byte under `if (bu->ranged_type != RAT_NONE) bu->ranged += 1` (131:0x8F437) — the -1 sentinel, not a strength test — so a stoning-gaze template shipping strength 0 reaches 1 and the terminal floor keeps it: 1 hidden damage at 100% To Hit vs Defense 0. Res 50 puts the petrify roll out of reach; melee stays 0 because the card carries no melee attack. Asking the byte\'s strength instead of its type gives 0.',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, abilities: { blackChannels: true } },
@@ -1324,7 +1323,7 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
-  // C10.a.D. The two rows below witness the DOS Haste cast and `BUE_HASTE` `0x0800` in
+  // The two rows below witness the DOS Haste cast and `BUE_HASTE` `0x0800` in
   // `BATTLE_UNIT.Combat_Effects`: the other DOS sides that mark Haste state a To Hit or To Block
   // override and carry no established race. Neither of these states a threshold, and both therefore roll at the
   // ordinary 30%.
@@ -1354,7 +1353,7 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
-  // F309.2 / C10.a.D. The third build the DOS Haste handler covers, on a custom card with no
+  // The third build the DOS Haste handler covers, on a custom card with no
   // stated type byte.
   hasteCustomCastCoM1: {
     desc: 'C10.a.D on CoM 1, on a custom card naming no special unit. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row is the one C10.a.D named as unwritable, and it needs no stated unit type to get there.',
@@ -1363,7 +1362,7 @@ definePresets({
     b: { race: 'Barbarian', hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 1.587 },
   },
-  // C10.a.M. The two rows below state the modern Haste cast's melee repeat as their own claim.
+  // The two rows below state the modern Haste cast's melee repeat as their own claim.
   // `hasteIndependentFearSampleCoM2` and `bloodsuckerHasteDoublesWarlord` also reach the cast, but
   // neither states the repeat, and every layer projects back to the same published ability.
   //
@@ -1889,7 +1888,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
   },
 
-  // --- CoM 1's two astronomical events (G05.D) ---
+  // --- CoM 1's two astronomical events ---
   // `unitcalc.c:3537-3552` compiles both where MoM 1.31/1.60 keep True Light and Darkness, so the
   // controls are live in CoM 1 and the rules are not the modern ones. CoM 1 has no Good Moon block.
   badMoonCoM1ReachesFantastic: {

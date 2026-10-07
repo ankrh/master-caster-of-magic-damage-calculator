@@ -15,7 +15,7 @@ const { assert, assertEqual, evalInContext } = require('./assertions');
 const { calculatorSources, repoRoot } = require('../calculator_sources');
 
 // One state serving all five versions, which is only possible because the state carries no
-// version and both engine families' fields are present (F260.1). The projection selects.
+// version and both engine families' fields are present. The projection selects.
 function handBuiltCardState(prefix) {
   return {
     prefix,
@@ -54,7 +54,7 @@ function handBuiltGlobals(version) {
   };
 }
 
-// --- The matrix's roster row is the card's roster statement (F269.2) ---
+// --- The matrix's roster row is the card's roster statement ---
 //
 // `matrixRosterCardState` (`ui_matrix.js`) composes a roster row's card state from the record and
 // the matrix's own settings: `applyRosterUnit` -> the settings -> `applyVersionGating`. It is held
@@ -313,7 +313,7 @@ function runMatrixRosterParityChecks() {
   runMatrixValueRestoreChecks(context, state);
 }
 
-// F383: the matrix restore halts on a saved value its control does not offer, as the card's
+// The matrix restore halts on a saved value its control does not offer, as the card's
 // restore does (CLAUDE.md, *Input/output contract*), so the page state carrying it is discarded
 // (`tryApplyState`); a row whose key no def names is dropped; every save halts likewise; and the
 // number field's entry refuses an entry outside its range rather than storing it.
@@ -384,7 +384,7 @@ function runMatrixValueRestoreChecks(context, state) {
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
 }
 
-// U02: the matrix's globals are offered, read and drawn by the card's version rule
+// The matrix's globals are offered, read and drawn by the card's version rule
 // (`globalEnchantmentAllowedForVersion`), not by a matrix-only flag. Every def in every version, with
 // a saved enabled row stating the def's active value:
 //   - the candidate list offers the key exactly where the rule allows it (ranged mode, so the
@@ -461,7 +461,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   let unknownKeyHalted = false;
   try { read("matrixGlobalValue('cityPosition')"); } catch (err) { unknownKeyHalted = true; }
   assert(unknownKeyHalted, 'the matrix global reader halts on a key no global def names');
-  // F474: the Strategic defender row is stored exactly while the matrix states a city, at card
+  // The Strategic defender row is stored exactly while the matrix states a city, at card
   // B's side when it appears, and a save drops it once no city is stated.
   const syncedStrategic = globalRows => {
     vm.runInContext('matrixPropertyState = ' + JSON.stringify({

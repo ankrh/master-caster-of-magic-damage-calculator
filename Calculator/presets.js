@@ -37,7 +37,7 @@ const PRESET_EXPECTATION_SIDES = [
   { side: 'B', mean: 'dmgToB', sd: 'sdDmgToB' },
 ];
 
-// --- The per-category and healing quantities (F268.7) ------------------------------------------
+// --- The per-category and healing quantities ------------------------------------------
 //
 // Category and healing pairs per side, over quantities a *total* cannot see: misfile irrecoverable
 // damage as normal, or drop a healing amount from its category, and the total damage does not

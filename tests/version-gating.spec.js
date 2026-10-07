@@ -111,8 +111,8 @@ test('a hidden ability does not leak into the result', async ({ page }) => {
   expectNoConsoleErrors(errors);
 });
 
-// The same claim for a **numeric** control, which is the half the bool case cannot make: until
-// F253.1 the page's clearing pass left a `num`/`numcheck` value in place when the version hid the
+// The same claim for a **numeric** control, which is the half the bool case cannot make: the
+// page's clearing pass must not leave a `num`/`numcheck` value in place when the version hides the
 // control. Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds.
 test('a carried hidden numeric ability is cleared on version application (F253.1)', async ({ page }) => {
   const errors = await openCalculator(page);
@@ -142,8 +142,8 @@ test('a hidden enchantment does not leak into the matrix', async ({ page }) => {
   // controls, so its readers need no version test. The matrix has no equivalent cleaning step: switching version only
   // hides a row, and nothing clears `matrixPropertyState`. The filter therefore has to hold in
   // the reader, which is what `matrixEnchantmentValue` is for. Eye of Heaven is Warlord-only and
-  // reaches the click's globals as `perSide` (`matrixGlobalsForSide`) — the input F258.1 found
-  // reaching DOS matrix runs.
+  // reaches the click's globals as `perSide` (`matrixGlobalsForSide`), so a carried value would
+  // reach DOS matrix runs.
   const ask = () => page.evaluate(() => ({
     active: matrixHasActiveEnchantment('b', 'eyeOfHeaven'),
     applied: Object.prototype.hasOwnProperty.call(matrixAppliedEnchantments('b'), 'eyeOfHeaven'),

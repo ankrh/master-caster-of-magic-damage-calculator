@@ -61,7 +61,7 @@ function expectedDamage(dist) {
 
 // The spread of a distribution about its own mean, in the units the distribution is indexed in.
 // `expectedDamage` above is the first moment of the same array; this is the
-// second, and it is what the preset corpus asserts beside the mean (F268.3) so that a change of
+// second, and it is what the preset corpus asserts beside the mean so that a change of
 // *shape* which leaves the mean where it was still fails. Both preset runners — the page's
 // `runTests` through `renderDistPanel`, and `tools/preset_checks.js` through the realm — call this
 // function rather than restating it, because a second moment computed two ways is a divergence

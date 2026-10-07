@@ -121,8 +121,8 @@ function loadPresetContext() {
 // The same ordered file list `loadPresetContext` runs, for a consumer that runs the sources in its
 // own realm's global scope instead of in a `vm` context — `vm.runInThisContext` rather than
 // `vm.runInContext`. A `worker_threads` worker already owns its isolate and its globals, so a
-// second global inside it buys no isolation, and it is not free: measured on the shipped corpus
-// (F260.9), the whole preset evaluation costs **116.9 s** inside a `vm` context and **21.3 s** in
+// second global inside it buys no isolation, and it is not free: measured on the shipped corpus,
+// the whole preset evaluation costs **116.9 s** inside a `vm` context and **21.3 s** in
 // the realm's own global, the gap concentrated in the four heaviest fixtures (one alone: 59.1 s
 // against 7.6 s). Property lookups on a `vm` context's global proxy do not stay on V8's fast path,
 // and the derivation is nothing but such lookups.
