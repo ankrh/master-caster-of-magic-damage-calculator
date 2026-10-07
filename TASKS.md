@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.33 | **F700** | Matrix global labels come from the control tables, with the frame's wording. Category: other. |
-| 11.34 | **F701** | Delete the globals frame's never-shown `data-tooltip` text in `index.html`. Category: other. |
 | 11.35 | **F702** | The matrix name filters move into the page state. Category: other. |
 | 11.38 | **F705** | Closed task ids leave fixture `desc` strings and test titles. Category: other. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
@@ -160,12 +159,6 @@ globals' labels, which each version's control table now holds (`globalControlLab
 `Calculator/ability_gating.js`; F685.3). Read them from the tables, as the matrix's panel rows read
 `controlLabel`. Where the matrix's wording differs ("Ranged distance"), the frame's ("Ranged attack
 distance") wins (user, 2026-10-07). Both digests stay identical.
-
-### F701 — The globals frame's dead tooltips
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* F685.3's agent reports that `refreshControlTooltips` replaces every
-globals-frame `data-tooltip` in `index.html` with the table's on load, or removes it for a withheld
-global, so the markup's text is never shown. Delete it (user, 2026-10-07).
 
 ### F702 — Matrix name filters in the page state
 

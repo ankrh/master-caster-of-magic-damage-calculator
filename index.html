@@ -51,67 +51,67 @@
 </div>
 <div class="combat-enchantments">
   <div class="enchant-row">
-    <label class="check-label" data-tooltip="Versions: MoM 1.31 &amp; 1.60, Warlord (removed in CoM 1 &amp; 2).&#10;MoM 1.31 &amp; 1.60: Life units gain +1 to positive melee and shared&#10;ranged/thrown/breath/gaze strengths, defense, and resistance.&#10;Warlord: Life units gain +1 melee, conventional ranged, defense,&#10;and resistance; other attack channels are unchanged.&#10;MoM 1.31 &amp; 1.60: Death units lose 1 from melee and shared&#10;ranged/thrown/breath/gaze strength, defense, and resistance.&#10;Warlord: Death or Undead units lose 1 melee, conventional ranged,&#10;defense, and resistance; other attack channels are unchanged.&#10;Warlord: enemy True Light gives a unit with an illusion attack&#10;&#8722;10% common To Hit, affecting all of that unit&#39;s attacks.&#10;MoM 1.31: True Light holds in this combat, however it was reached:&#10;the True Light combat spell, or the city's Heavenly Light.&#10;MoM 1.31: Heavenly Light also stops Eternal Night's Darkness; tick&#10;Darkness too only if Darkness holds anyway.">
+    <label class="check-label">
       <input type="checkbox" id="trueLight"> <span class="realm-life" data-global-label="trueLight"></span>
     </label>
-    <label class="check-label" data-tooltip="Death units: +1 to positive attacks, defense, and resistance.&#10;Life units: &#8722;1 to attacks, defense, and resistance.&#10;CoM 2 &amp; Warlord: Life penalties affect only positive channels.&#10;CoM 2 &amp; Warlord: Gaze attacks are separate and unchanged.&#10;MoM 1.31: Darkness holds in this combat, however it was reached:&#10;the Darkness combat spell, either wizard's Eternal Night, or the&#10;city's Cloud of Shadow. The city's Heavenly Light stops Eternal&#10;Night's Darkness. True Light and Darkness may both hold.">
+    <label class="check-label">
       <input type="checkbox" id="darkness"> <span class="realm-death" data-global-label="darkness"></span>
     </label>
-    <label class="check-label" data-tooltip="The city on the combat square has Wall of Fire.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;It hits an attacker that stands outside the city and attacks a unit&#10;inside, before the melee. Only in melee combat (not ranged).&#10;Magical fire. Opponents with Fire Immunity, Magic Immunity, or&#10;Righteousness are unaffected.&#10;MoM 1.31 &amp; 1.60, CoM 1: Flying, Teleporting, Merging attackers unaffected.&#10;CoM 2 &amp; Warlord: Teleporting or Merging attackers are unaffected.&#10;MoM 1.31 &amp; 1.60: strength 5, 30% To Hit, hits every figure.&#10;CoM 1 &amp; 2: strength 10, 30% To Hit, hits every figure.&#10;Warlord: one strength-12, 60%-To-Hit non-Area attack; damage&#10;spills across figures with fresh defense and Invulnerability rolls.">
+    <label class="check-label">
       <input type="checkbox" id="wallOfFire"> <span class="realm-chaos" data-global-label="wallOfFire"></span>
     </label>
-    <label class="check-label" data-tooltip="The city on the combat square has Wall of Darkness.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A ranged attack from outside the city on a unit inside it is refused.&#10;MoM 1.31: an attacker with True Sight sees through it.&#10;MoM 1.60 &amp; CoM 1: an attacker with Illusion Immunity sees through it.&#10;CoM 2 &amp; Warlord: not calculated yet.">
+    <label class="check-label">
       <input type="checkbox" id="wallOfDarkness"> <span class="realm-death" data-global-label="wallOfDarkness"></span>
     </label>
-    <label class="check-label" data-tooltip="Versions: MoM 1.31, CoM 1 &amp; 2, Warlord&#10;The city on the combat square has Heavenly Light.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;MoM 1.31: True Light for the whole battle, and a wizard's Eternal&#10;Night brings no Darkness to it; Darkness states whether it holds.&#10;CoM 1 &amp; 2 &amp; Warlord: it applies to the units of the defending army&#10;(Strategic defender).&#10;CoM 1: city combat only, and only for the defending side.&#10;+1 Defense and Resistance; +1 to a positive melee attack and to a&#10;positive shared ranged/thrown/breath/gaze attack.&#10;Grants Magic Weapon. A unit carrying no weapon material also gains&#10;+10% To Hit on melee, and on a positive missile, boulder or Thrown&#10;attack when its persistent template type is below 151. Custom units&#10;use the Fantastic flag because they have no template id.&#10;CoM 2 &amp; Warlord: +1 Defense and Resistance; +1 existing base melee&#10;and current conventional ranged. Grants Magic Weapon. Eligible&#10;normal units also gain +10% To Hit on melee, physical ranged, and&#10;Thrown.&#10;Not modeled: the Guardian Spirit node path.">
+    <label class="check-label">
       <input type="checkbox" id="heavenlyLight"> <span class="realm-life" data-global-label="heavenlyLight"></span>
     </label>
-    <label class="check-label" data-tooltip="Versions: MoM 1.31&#10;The city on the combat square has Cloud of Shadow.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;Darkness for the whole battle, as the Darkness combat enchantment.">
+    <label class="check-label">
       <input type="checkbox" id="cloudOfShadow"> <span class="realm-death" data-global-label="cloudOfShadow"></span>
     </label>
-    <label class="check-label" data-tooltip="Non-Chaos units: &#8722;20% To Hit (melee, ranged, thrown, breath).&#10;DOS: also affects the shared gaze attack.&#10;Chaos units (including via Chaos Channels) are unaffected.">
+    <label class="check-label">
       <input type="checkbox" id="warpReality"> <span class="realm-chaos" data-global-label="warpReality"></span>
     </label>
-    <label class="check-label" data-tooltip="Versions: CoM 2 1.05.11 &amp; Warlord 1.5.12.9&#10;Combat-global state affecting both sides.&#10;Immolation only: &times;1.34, then truncation (strength 10&#8594;13).&#10;Does not affect Wall of Fire.">
+    <label class="check-label">
       <input type="checkbox" id="chaosConjunction"> <span class="realm-chaos" data-global-label="chaosConjunction"></span>
     </label>
-    <label class="check-label" data-tooltip="Versions: Warlord&#10;Does not affect Lord of Storm units.&#10;Affects both sides.&#10;&#8722;20% To Hit for ranged and thrown attacks.&#10;&#8722;30% To Hit for breath attacks.&#10;Melee is unaffected.&#10;Not modeled: prevents flying; extra copies stack at half strength.">
+    <label class="check-label">
       <input type="checkbox" id="hurricane"> <span class="realm-nature" data-global-label="hurricane"></span>
     </label>
     <span class="field-group">
-      <label for="chaosSurge" data-tooltip="Versions: MoM 1.60, CoM 1 &amp; 2, Warlord&#10;The number of wizards holding Chaos Surge.&#10;Chaos creatures only. Bonuses apply only to attack channels admitted by the selected engine.&#10;MoM 1.60: +2 existing melee, thrown, breath, ranged, and gaze.&#10;MoM 1.60: no resistance bonus; multiple copies do not stack.&#10;MoM 1.60: a Chaos Channels-granted fire breath is excluded.&#10;CoM 1: +3 existing melee; +2 thrown, breath, ranged, gaze, and resistance.&#10;CoM 2 &amp; Warlord: +3 base melee; +2 conventional ranged by current type.&#10;CoM 2 &amp; Warlord: +2 positive breath and +2 resistance; no thrown or gaze.&#10;CoM 1 &amp; 2 &amp; Warlord: each copy after the first adds +1 to each bonus."><span class="realm-chaos" data-global-label="chaosSurge"></span>:</label>
-      <input type="number" id="chaosSurge" min="0" max="99" value="0" data-tooltip="Versions: MoM 1.60, CoM 1 &amp; 2, Warlord&#10;The number of wizards holding Chaos Surge.&#10;Chaos creatures only. Bonuses apply only to attack channels admitted by the selected engine.&#10;MoM 1.60: +2 existing melee, thrown, breath, ranged, and gaze.&#10;MoM 1.60: no resistance bonus; multiple copies do not stack.&#10;MoM 1.60: a Chaos Channels-granted fire breath is excluded.&#10;CoM 1: +3 existing melee; +2 thrown, breath, ranged, gaze, and resistance.&#10;CoM 2 &amp; Warlord: +3 base melee; +2 conventional ranged by current type.&#10;CoM 2 &amp; Warlord: +2 positive breath and +2 resistance; no thrown or gaze.&#10;CoM 1 &amp; 2 &amp; Warlord: each copy after the first adds +1 to each bonus.">
+      <label for="chaosSurge"><span class="realm-chaos" data-global-label="chaosSurge"></span>:</label>
+      <input type="number" id="chaosSurge" min="0" max="99" value="0">
     </span>
-    <label class="check-label" data-tooltip="Versions: MoM 1.31&#10;Player 0, the human wizard (card A's side), holds Chaos Surge.&#10;MoM 1.31 reads only player 0's Chaos Surge, for the units of both sides.&#10;Chaos creatures only: +2 to a positive melee attack and +2 to a positive&#10;ranged, thrown, breath or gaze attack. No resistance bonus.&#10;A Chaos Channels-granted fire breath is excluded.">
+    <label class="check-label">
       <input type="checkbox" id="chaosSurgeHeld"> <span class="realm-chaos" data-global-label="chaosSurgeHeld"></span>
     </label>
   </div>
   <div class="enchant-row" style="justify-content: center; gap: 1.5rem;">
-    <label id="rangedCheckLabel" class="check-label" data-tooltip="Requests a ranged attack. Available when the attacker has a ranged attack.&#10;MoM 1.31: the engine decides whether the click is ranged, melee, or refused.">
+    <label id="rangedCheckLabel" class="check-label">
       <input type="checkbox" id="rangedCheck" checked> <span data-global-label="rangedCheck"></span>
     </label>
     <span class="field-group" id="rangedDistLabel">
-      <label for="rangedDist" data-tooltip="Missile and boulder only. Magical ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%."><span data-global-label="rangedDist"></span>:</label>
-      <input type="number" id="rangedDist" min="1" max="99" value="1" data-tooltip="Missile and boulder only. Magical ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%.">
+      <label for="rangedDist"><span data-global-label="rangedDist"></span>:</label>
+      <input type="number" id="rangedDist" min="1" max="99" value="1">
     </span>
     <span class="field-group">
-      <label for="cityWalls" data-tooltip="The walls of the city on the combat square.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher."><span data-global-label="cityWalls"></span>:</label>
-      <select id="cityWalls" class="enchant-row-select" data-tooltip="The walls of the city on the combat square.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher.">
+      <label for="cityWalls"><span data-global-label="cityWalls"></span>:</label>
+      <select id="cityWalls" class="enchant-row-select">
         <option value="none" selected>None</option>
         <option value="damaged">Damaged</option>
         <option value="intact">Intact</option>
       </select>
     </span>
     <span class="field-group">
-      <label for="strategicDefender" data-tooltip="Which card's unit belongs to the army defending the combat square;&#10;the other card's belongs to the attacking army.&#10;A city on the square belongs to the defending army.&#10;Card A always makes the attack being calculated."><span data-global-label="strategicDefender"></span>:</label>
-      <select id="strategicDefender" class="enchant-row-select" data-tooltip="Which card's unit belongs to the army defending the combat square;&#10;the other card's belongs to the attacking army.&#10;A city on the square belongs to the defending army.&#10;Card A always makes the attack being calculated.">
+      <label for="strategicDefender"><span data-global-label="strategicDefender"></span>:</label>
+      <select id="strategicDefender" class="enchant-row-select">
         <option value="b" selected>Card B's side</option>
         <option value="a">Card A's side</option>
       </select>
     </span>
     <span class="field-group">
-      <label for="realmWard" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance."><span data-global-label="realmWard"></span>:</label>
-      <select id="realmWard" class="enchant-row-select" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance.">
+      <label for="realmWard"><span data-global-label="realmWard"></span>:</label>
+      <select id="realmWard" class="enchant-row-select">
         <option value="none" selected>None</option>
         <option value="nature">Nature</option>
         <option value="sorcery">Sorcery</option>
@@ -121,8 +121,8 @@
       </select>
     </span>
     <span class="field-group">
-      <label for="spellWard" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance."><span data-global-label="spellWard"></span>:</label>
-      <select id="spellWard" class="enchant-row-select" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Ignored when either card is a Sailing unit: combat is on water.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance.">
+      <label for="spellWard"><span data-global-label="spellWard"></span>:</label>
+      <select id="spellWard" class="enchant-row-select">
         <option value="none" selected>None</option>
         <option value="nature">Nature</option>
         <option value="sorcery">Sorcery</option>
@@ -131,7 +131,7 @@
         <option value="death">Death</option>
       </select>
     </span>
-    <label class="abil-check" data-tooltip="Applies to units of the node's realm, Fantastic or not.&#10;MoM 1.31 &amp; 1.60 and CoM 1: +2 melee, ranged, defense and resistance.&#10;CoM 2 &amp; Warlord: +2 defense, resistance, melee, ranged and each breath."><span><span data-global-label="nodeAura"></span>:</span>
+    <label class="abil-check"><span><span data-global-label="nodeAura"></span>:</span>
       <select id="nodeAura" class="enchant-row-select">
         <option value="none" selected>None</option>
         <option value="chaos">Chaos</option>
@@ -139,12 +139,12 @@
         <option value="sorcery">Sorcery</option>
       </select>
     </label>
-    <label class="check-label" data-tooltip="Versions: Warlord&#10;A Goblin Poxbearer on the battlefield spreads Goblin Pox to all units.&#10;Goblin units: &#8722;1 melee, &#8722;1 ranged, &#8722;1 armor.&#10;Non-Goblin units: &#8722;3 melee, &#8722;3 ranged, &#8722;3 armor, &#8722;1 resistance.&#10;Not modeled: a Goblin Poxbearers unit does not tick this itself.">
+    <label class="check-label">
       <input type="checkbox" id="poxHost"> <span data-global-label="poxHost"></span>
     </label>
     <span class="field-group" id="blazingEyesGroup">
-      <label for="blazingEyes" data-tooltip="Versions: CoM 2 (Blazing Eyes) &amp; Warlord (Chaos Embrace)&#10;The number of wizards holding the global, whichever side they are on.&#10;Applies only to Chaos units (Chaos Channels units that are Undead count),&#10;on both sides, once per holder.&#10;First copy: Doom Gaze 3, or +1 if the unit already has Doom Gaze.&#10;Each further copy: +1 Doom Gaze.&#10;Not modeled: religious-power generation, garrison Doom damage."><span class="realm-chaos" data-global-label="blazingEyes"></span>:</label>
-      <input type="number" id="blazingEyes" min="0" max="14" value="0" data-tooltip="Versions: CoM 2 (Blazing Eyes) &amp; Warlord (Chaos Embrace)&#10;The number of wizards holding the global, whichever side they are on.&#10;Applies only to Chaos units (Chaos Channels units that are Undead count),&#10;on both sides, once per holder.&#10;First copy: Doom Gaze 3, or +1 if the unit already has Doom Gaze.&#10;Each further copy: +1 Doom Gaze.&#10;Not modeled: religious-power generation, garrison Doom damage.">
+      <label for="blazingEyes"><span class="realm-chaos" data-global-label="blazingEyes"></span>:</label>
+      <input type="number" id="blazingEyes" min="0" max="14" value="0">
     </span>
   </div>
 </div>
