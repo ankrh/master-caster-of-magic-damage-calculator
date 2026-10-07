@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.32 | **F685.3** | The globals frame's labels and control lists come from the tables. Category: other. |
-| 11.37 | **F699** | DOS race 21 is labelled "Fantastic, no realm". Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -165,14 +164,6 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* Every versio
 table (`Calculator/control_tables.js`, F685.2). The globals frame's labels move from `index.html`
 into each version's table, and `GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from
 membership. Both digests stay identical.
-
-### F699 — Race 21's label
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* F690 offered DOS race byte 21
-(`rt_Fantastic_No_Realm`) as "Undead"; in MoM 1.31 undead units are race Death, set by the Undead
-mutation (`unitcalc.c`, `131:0x8F3E4`). Label race 21 "Fantastic, no realm" (user, 2026-10-07)
-across `DOS_RACE_BYTES`, the realm-token map and the base-race tooltip. A stored state naming
-"Undead" halts and is discarded.
 
 ### F697 — History in comments, stale WASM notes
 

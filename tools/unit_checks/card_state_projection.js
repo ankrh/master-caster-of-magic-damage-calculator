@@ -830,13 +830,16 @@ function runCardStateProjectionChecks(ctx) {
   // byte, or a custom card stating it halts there, and race 21, which no roster unit has.
   const raceBytes = read('DOS_RACE_BYTES');
   for (const version of read('Object.keys(VERSION_DATA).filter(v => !isModernVersion(v))')) {
-    assertEqual(read(`versionBaseRaces(${JSON.stringify(version)})`).slice().sort().join(', '),
-      Object.keys(raceBytes).sort().join(', '), `${version} offers every DOS race byte's race`);
+    assertEqual(JSON.stringify(read(`versionBaseRaces(${JSON.stringify(version)})`).slice().sort()),
+      JSON.stringify(Object.keys(raceBytes).sort()), `${version} offers every DOS race byte's race`);
   }
-  const undead = translate(cardState('a', { identity: { ...cardState('a').identity,
-    baseRace: 'Undead', baseFantastic: true } }), 'a', handBuiltGlobals('mom_1.31'));
-  assertEqual(undead.g.unit_types[undead.g._UNITS[0].type].race, 21,
-    'a custom card stating Undead states race byte 21');
+  const noRealmCard = race => cardState('a', { identity: { ...cardState('a').identity,
+    baseRace: race, baseFantastic: true } });
+  const noRealm = translate(noRealmCard('Fantastic, no realm'), 'a', handBuiltGlobals('mom_1.31'));
+  assertEqual(noRealm.g.unit_types[noRealm.g._UNITS[0].type].race, 21,
+    "a custom card stating 'Fantastic, no realm' states race byte 21");
+  assert(haltsWith(() => translate(noRealmCard('Undead'), 'a', handBuiltGlobals('mom_1.31')),
+    /"Undead"/), 'a card stating the retired race name Undead halts');
   // A version switch carries a race into the other family's spelling, and each alias is offered
   // by some version, so a renamed race cannot leave the table stale.
   assertEqual(read("[carriedBaseRace('Dwarven', 'com2_1.05.11'), carriedBaseRace('Special', "

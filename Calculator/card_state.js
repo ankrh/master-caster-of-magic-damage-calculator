@@ -241,7 +241,7 @@ function legacyUnitTypeFromIdentity(identity) {
   if (!identity.baseFantastic) return identity.isHero ? 'hero' : 'normal';
   const realm = {
     Life: 'life', Death: 'death', Chaos: 'chaos', Nature: 'nature',
-    Sorcery: 'sorcery', Arcane: 'arcane', Undead: 'unaligned',
+    Sorcery: 'sorcery', Arcane: 'arcane', 'Fantastic, no realm': 'unaligned',
   }[identity.baseRace] || 'arcane';
   return 'fantastic_' + realm;
 }
