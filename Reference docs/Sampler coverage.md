@@ -96,6 +96,12 @@ validation of every combination.
 
 ## Matrix deadline measurements
 
+These measurements are superseded: they were made on source `f6fe67f`, whose exact solver was
+the JavaScript port the native module has since replaced. On `c4b42e6` (2026-10-07, same machine,
+Chrome 154.0.8037.98, five workers, one pass), the 60 ms default stopped no solve: the
+unenchanted and Haste matrices took 2.69 and 2.80 s with no cell sampled. A 1 ms deadline
+stopped 100 and 188 solves, the longest after 8.9 and 11.7 ms.
+
 `node tools/matrix_deadline_study.js 20,30,60 2` measured complete 184×184 MoM 1.31
 melee matrices in Chrome 154 on an i5-9400F with six fresh workers per pass. The second
 repeat reversed deadline order. Mean elapsed seconds, including preparation and rendering:

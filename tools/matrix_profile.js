@@ -65,6 +65,8 @@ function profiledWorkerHandler(text) {
                 const kind=result?'Aborted':'Success';
                 stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
                 stats.wasmCells++;
+                if(${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],{resolveMs:ms,
+                  solveStatus:Object.keys(DOS_NATIVE_STATUS.solve).find(k=>DOS_NATIVE_STATUS.solve[k]===result)});
                 stats.top.push({cell:stats.currentCell,ms});
                 stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
               }

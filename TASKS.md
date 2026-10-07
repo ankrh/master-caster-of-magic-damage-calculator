@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.395 | **F706** | The matrix greys the existing table with a centred progress bar while it calculates and renders once when done. Category: other. |
-| 11.396 | **F707** | `tools/matrix_deadline_study.js` reads what the profiler writes. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -167,14 +166,6 @@ Haste from 2.79 s to 1.30 s painted. Progressive cell display is not needed (use
 While a matrix calculates, any existing matrix is greyed with a progress bar overlaid on the middle
 of the matrix frame; the new matrix replaces it in a single render when it is ready (user,
 2026-10-07). Both digests stay identical.
-
-### F707 — The deadline study's inputs
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* F630's agent reports that `tools/matrix_deadline_study.js` reads
-`cellTimings[].cancelled` and `.resolveMs`, which `tools/matrix_profile.js` no longer writes, so it
-reports 0 cancelled cells and a `maxAttemptMs` of -Infinity; `Reference docs/Sampler coverage.md`
-cites its results. Make it read what the profiler writes, and correct the cited results if they
-came from the broken reading.
 
 ### F630 — Final correctness and performance acceptance
 

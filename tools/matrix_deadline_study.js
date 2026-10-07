@@ -1,5 +1,7 @@
 // INSTRUMENT: compares full matrix deadlines; read by maintainers selecting the default deadline.
 // node tools/matrix_deadline_study.js [comma-separated-ms=10,20,50,100] [repeats=1]
+// Per run: elapsed time; summed exact and sampling time; cells whose exact solve stopped at the
+// deadline or at its memory budget (each then sampled); and the longest solve that stopped at the deadline.
 'use strict';
 const {spawnSync} = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -18,12 +20,16 @@ for (let repeat = 0; repeat < repeats; repeat++) {
     const file = /PROFILE file (.+)/.exec(run.stdout)?.[1].trim();
     if (!file) throw Error('Missing profile output');
     const profile = JSON.parse(fs.readFileSync(file)), r = profile.runs[0];
-    if (r.incomplete || r.completedCells !== r.cellTimings.length) throw Error('Incomplete profile');
-    const cancelled = r.cellTimings.filter(c => c.cancelled);
+    // The profiler keeps an entry for every cell whose units were both prepared.
+    if (r.incomplete || r.completedCells !== r.totalCells
+        || r.cellTimings.length !== r.completedCells - r.unsupportedCells) throw Error('Incomplete profile');
+    const stopped = status => r.cellTimings.filter(c => c.solveStatus === status);
+    const deadlineStops = stopped('DEADLINE'), capacityStops = stopped('CAPACITY');
+    if (deadlineStops.length + capacityStops.length !== r.sampledCells) throw Error('Sampled cells do not match stopped solves');
     const result = {repeat,deadline,settings,file,totalMs:r.totalMs,sampled:r.sampledCells,
       exactMs:r.workerResolveMs,sampleMs:r.workerSampleMs,
-      maxAttemptMs:Math.max(...cancelled.map(c => c.resolveMs)),
-      cancelled:cancelled.length,cells:r.completedCells};
+      maxDeadlineAttemptMs:deadlineStops.length ? Math.max(...deadlineStops.map(c => c.resolveMs)) : null,
+      deadlineStops:deadlineStops.length,capacityStops:capacityStops.length,cells:r.completedCells};
     fs.appendFileSync(filename,JSON.stringify(result)+'\n');
     console.log(JSON.stringify(result));
   }
