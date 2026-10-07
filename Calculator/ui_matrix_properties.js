@@ -64,17 +64,9 @@ function loadMatrixPropertyStateFromStorage() {
   }
 }
 
-// The retired one-choice side row `elemArmor` migrates to the Resist Elements and Elemental Armor
-// rows, unless the state has those rows itself. The retired selector had exactly these values.
-function retiredElementalSelection(value, source) {
-  if (!['none', 'resistElements', 'elementalArmor'].includes(value)) {
-    throw new TypeError(`${source}: elemArmor='${value}'; expected none, resistElements, elementalArmor`);
-  }
-  return { resistElements: value === 'resistElements', elementalArmor: value === 'elementalArmor' };
-}
-
-// Separate matrix storage and a full-page/share payload use the same migrations and
-// offered-value validation. Copy rows first so restoring never changes the supplied payload.
+// Separate matrix storage and a full-page/share payload use the same offered-value validation.
+// A row whose key no def names is dropped, as a restore ignores a key this build no longer has.
+// Copy rows first so restoring never changes the supplied payload.
 function restoreMatrixPropertyState(parsed) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new TypeError('Saved matrix state must be a property-row object.');
@@ -86,119 +78,26 @@ function restoreMatrixPropertyState(parsed) {
       }
       return { ...row };
     }) : [];
-  const a = copyRows('a');
-  const b = copyRows('b');
-  const global = copyRows('global');
-  if (isMoM131Version(document.getElementById('gameVersion').value)) {
-    for (const [side, rows] of [['a', a], ['b', b]]) {
-      for (const row of rows) {
-        if (row.key === 'doomGaze' || row.key === 'charmed') {
-          if (typeof row.enabled !== 'boolean') {
-            throw new TypeError(`Saved matrix ${side} ${row.key}: enabled must be a checkbox boolean.`);
-          }
-          assertObsoleteMoM131AbilityInactive(row.key, row.value, `Saved matrix ${side}`, row.enabled);
-        }
-      }
-      rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'doomGaze' && row.key !== 'charmed'));
-    }
-  }
-  // The city's facts are in the global box: a retired side `cityWalls` row (`none`, `1`, `3`,
-  // or a retired global row of those values that meant card B's) becomes a side
-  // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward or Heavenly Light
-  // row becomes that global's row. An old `3` is a wall square of intact walls, `1` a wall square
-  // of damaged walls, `none` outside; Realm Ward is card B's where both sides name one.
-  const oldValues = ['none', '1', '3'];
-  const retiredGlobalWalls = global.find(row => row.key === 'cityWalls' && oldValues.includes(row.value));
-  if (retiredGlobalWalls) {
-    if (!b.some(row => row.key === 'cityWalls')) b.push({ ...retiredGlobalWalls });
-    global.splice(global.indexOf(retiredGlobalWalls), 1);
-  }
-  const retiredWalls = new Set();
-  for (const [side, rows] of [['a', a], ['b', b]]) {
-    for (const old of rows.filter(row => row.key === 'cityWalls')) {
-      if (!oldValues.includes(old.value)) {
-        throw new TypeError(`Saved matrix ${side}: cityWalls='${old.value}'; expected none, 1, 3`);
-      }
-      if (old.enabled && old.value !== 'none') retiredWalls.add(old.value === '3' ? 'intact' : 'damaged');
-      if (!rows.some(row => row.key === 'cityPosition')) {
-        rows.push({ key: 'cityPosition', enabled: old.enabled,
-          value: old.value === 'none' ? 'outside' : 'wall' });
-      }
-    }
-    rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'cityWalls'));
-  }
-  if (retiredWalls.size && !global.some(row => row.key === 'cityWalls')) {
-    global.push({ key: 'cityWalls', enabled: true,
-      value: retiredWalls.has('intact') ? 'intact' : 'damaged' });
-  }
-  for (const key of ['realmWard', 'heavenlyLight']) {
-    const olds = [...b, ...a].filter(row => row.key === key);
-    if (olds.length && !global.some(row => row.key === key)) global.push({ ...olds[0] });
-    for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== key));
-  }
-  for (const [side, rows] of [['a', a], ['b', b]]) {
-    const retired = rows.filter(row => row.key === 'elemArmor');
-    for (const old of retired) {
-      const values = retiredElementalSelection(old.value, `Saved matrix ${side}`);
-      for (const [key, value] of Object.entries(values)) {
-        const def = abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key);
-        if (!rows.some(row => row.key === def.uiKey)) {
-          rows.push({ key: def.uiKey, enabled: old.enabled, value });
-        }
-      }
-    }
-    rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
-  }
-  // MoM 1.31's Chaos Surge is whether player 0 holds it (`chaosSurgeHeld`): a saved
-  // count above 0 states that player 0 holds it. A global row is version-independent (see
-  // `matrixGlobalValue`), so the count row is kept for the versions that count, and a saved
-  // `chaosSurgeHeld` row is kept as it is.
-  const surgeRow = global.find(row => row.key === 'chaosSurge');
-  if (surgeRow && Number(surgeRow.value) > 0 && !global.some(row => row.key === 'chaosSurgeHeld')) {
-    global.push({ key: 'chaosSurgeHeld', enabled: surgeRow.enabled, value: true });
-  }
-  // MoM 1.31 offers no side Eternal Night row: the Darkness global states whether Darkness
-  // holds.
-  // The side rows are version-independent and the other versions keep the control, so this runs
-  // only when the state loads under MoM 1.31: an active side row there states Darkness unless
-  // the Heavenly Light global stopped it (131:0x9A8F1), and the side rows are dropped.
-  if (isMoM131Version(document.getElementById('gameVersion').value)) {
-    const active = row => !!row && row.enabled && row.value === true;
-    const night = [...a, ...b].some(row => row.key === 'eternalNight' && active(row));
-    if (night && !active(global.find(row => row.key === 'heavenlyLight'))) {
-      const darkness = global.find(row => row.key === 'darkness');
-      if (darkness) Object.assign(darkness, { enabled: true, value: true });
-      else global.push({ key: 'darkness', enabled: true, value: true });
-    }
-    for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'eternalNight'));
-  }
-  // A level MoM 1.31 does not offer, when the state loads under it.
-  migrateRetiredMoM131MatrixLevel({ a, b }, document.getElementById('gameVersion').value);
-  // The retired side rows, among them the marked Undead enchantment. Undead is innate, and the
-  // matrix states no innate abilities (the roster record and the card do), so a saved row is
-  // dropped.
-  const retiredSideRows = new Set([
-    'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
-  ]);
   const known = box => row => !!matrixPropertyDef(box, row.key);
   const restored = {
     exactTimeoutMs: matrixExactTimeout(parsed),
-    a: a.filter(row => !retiredSideRows.has(row.key)).filter(known('a')),
-    b: b.filter(row => !retiredSideRows.has(row.key)).filter(known('b')),
-    global: global.filter(known('global')),
+    a: copyRows('a').filter(known('a')),
+    b: copyRows('b').filter(known('b')),
+    global: copyRows('global').filter(known('global')),
     _seeded: true,
   };
   assertMatrixValuesOffered(restored, 'Saved matrix state');
   return restored;
 }
 
-// MoM 1.31's Level control states the base experience (`cardLevelOptions`, `card_state.js`). A
-// side's level row carrying Ultra Elite or Champion under MoM 1.31 is migrated through
-// `migrateRetiredMoM131Level`: the row states Elite, and the owning wizard's Warlord retort, and
-// for Champion Crusade, get a row enabled as the level row is (an existing row is enabled and
-// ticked when the level row is enabled). A saved level row is otherwise version-independent state,
-// but a value the active version's control does not offer cannot be kept and read as off the way
-// a withheld row is (`matrixGlobalValue`), so the load and a switch into MoM 1.31 both run this.
+// MoM 1.31's Level control states the base experience (`cardLevelOptions`, `card_state.js`). On a
+// switch into MoM 1.31 (`onVersionChange`), a side's level row carrying Ultra Elite or Champion is
+// converted through `migrateRetiredMoM131Level`: the row states Elite, and the owning wizard's
+// Warlord retort, and for Champion Crusade, get a row enabled as the level row is (an existing row
+// is enabled and ticked when the level row is enabled). A level row is otherwise
+// version-independent state, but a value the active version's control does not offer cannot be
+// kept and read as off the way a withheld row is (`matrixGlobalValue`). A restore does not run
+// this: a restored level the active version does not offer halts (`assertMatrixValuesOffered`).
 // Returns whether it changed a row.
 function migrateRetiredMoM131MatrixLevel(state, version) {
   if (!isMoM131Version(version)) return false;
@@ -278,8 +177,8 @@ function matrixPropertyDef(box, key) {
   };
 }
 
-// Whether a row's control offers `value`: a boolean for a bool row (the checkbox's two states;
-// the elemental migration writes both), one of a select's options, and an integer from `min` to
+// Whether a row's control offers `value`: a boolean for a bool row (the checkbox's two states),
+// one of a select's options, and an integer from `min` to
 // `max` for a number field. Numeric restore, save and entry share `numberControlEntry` with
 // the card, so a value one of them refuses cannot reach the state through another.
 function matrixValueOffered(def, value) {
@@ -306,8 +205,7 @@ function matrixNumberEntry(def, text) {
 // Halts on a row whose value its control does not offer, or whose enabled flag is not a checkbox
 // state (CLAUDE.md, *Input/output contract*). A row whose key no def names is not checked: the
 // load drops it, as a restore ignores a key this build no longer has. Level's options are
-// the active version's (`cardLevelOptions`), so the load checks them after its MoM 1.31 level
-// migration.
+// the active version's (`cardLevelOptions`).
 function assertMatrixValuesOffered(state, source) {
   const offenders = [];
   for (const box of ['a', 'b', 'global']) {

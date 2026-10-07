@@ -593,26 +593,6 @@ test('F43 offers Spell Lock as a matrix defender property in exactly the gated v
   expectNoConsoleErrors(errors);
 });
 
-test('stored matrix elemental selections migrate independently and preserve disabled rows', async ({ page }) => {
-  await openCalculator(page);
-  const result = await page.evaluate(() => {
-    localStorage.setItem(MATRIX_STATE_KEY, JSON.stringify({
-      a: [{ key: 'elemArmor', enabled: false, value: 'resistElements' }],
-      b: [{ key: 'elemArmor', enabled: true, value: 'elementalArmor' },
-          { key: 'resistElements', enabled: true, value: true }], global: [],
-    }));
-    return loadMatrixPropertyStateFromStorage();
-  });
-  expect(result.a).toEqual([
-    { key: 'resistElements', enabled: false, value: true },
-    { key: 'elementalArmor', enabled: false, value: false },
-  ]);
-  expect(result.b).toEqual([
-    { key: 'resistElements', enabled: true, value: true },
-    { key: 'elementalArmor', enabled: true, value: true },
-  ]);
-});
-
 
 // The fake workers answer like `ui_matrix_worker.js`, each reply echoing its request's id. The
 // second run holds worker 1's `ready` until that worker's next request, so the run completes on

@@ -21,7 +21,6 @@ functioning 1.31 calculator.
 | 11.32 | **F685.3** | The globals frame from the tables. Needs F685.2. Category: other. |
 | 11.33 | **F692** | Delete the remaining unread state: `riderKey`, `made`/`fear`/`fear_fails`, the `stats.modernAttacks` branches, `undeadDamage`. Category: other. |
 | 11.34 | **F698** | Drop the thrown title's always-true strength condition. Category: other. |
-| 11.35 | **F695** | Delete the matrix-row migrations in `restoreMatrixPropertyState`. Category: other. |
 | 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
 | 11.37 | **F699** | DOS race 21 is labelled "Fantastic, no realm". Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
@@ -201,14 +200,6 @@ click flags `fear` and `fear_fails` (`native/plan.c`, `dosNativeCardFlags`); the
 `stats.modernAttacks` branches of `hasConventionalRangedAttack` and `assertPresetRangedMode`
 (`Calculator/card_state.js`) and of `recalculate` (`Calculator/ui.js`); and the stat view's
 `undeadDamage` (`dosPreparedStatView`, `Calculator/dos_run.js`). Delete them.
-
-### F695 — Matrix-row migrations
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* `restoreMatrixPropertyState` (`Calculator/ui_matrix_properties.js`) still
-migrates old matrix rows: city walls, Realm Ward and Heavenly Light, `elemArmor`, the Chaos Surge
-count, Eternal Night under 1.31 and the retired side rows. Since F686 older saved states do not
-load (user, 2026-10-07). Delete these migrations; a live version-switch conversion that is not a
-saved-state migration stays.
 
 ### F696 — One home for the matrix rows
 

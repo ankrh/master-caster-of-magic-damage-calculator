@@ -651,31 +651,6 @@ const DOS_SPECIAL_ABILITY_KEYS = [
   ...DOS_SPECIAL_CONSUMERS.map(([key]) => key), ...DOS_GAZE_KEYS,
 ];
 
-// An active obsolete 1.31 control cannot be restored by inventing a shared attack or hero
-// record. Saved matrix rows use this boundary before dropping inactive values.
-function assertObsoleteMoM131AbilityInactive(key, value, source, enabled = true) {
-  let active;
-  let replacement;
-  if (key === 'doomGaze') {
-    const number = numberControlEntry(abilityNumberRange(abilityDefByKey(key)), value);
-    if (number === null) throw new TypeError(`${source}: obsolete Doom Gaze has an invalid number.`);
-    active = number !== 0;
-    replacement = 'Use Multiple Gaze and its strength in the shared attack slot.';
-  } else if (key === 'charmed') {
-    if (typeof value !== 'boolean') {
-      throw new TypeError(`${source}: obsolete Charmed must be a checkbox boolean.`);
-    }
-    active = value;
-    replacement = 'Choose Charmed through a native hero\'s fixed or extra talents.';
-  } else {
-    throw new Error(`Unknown obsolete MoM 1.31 ability '${key}'.`);
-  }
-  if (enabled && active) {
-    throw new TypeError(`${source}: MoM 1.31 no longer accepts the separate ${abilityDefByKey(key).label}`
-      + ` control. ${replacement} This saved state cannot be restored without changing its meaning.`);
-  }
-}
-
 // The identity a roster record implies, in the two shapes the code needs it. Neither restates the
 // special-unit answer — `createRosterUnitIdentity` already carries `specialUnitForRoster`'s, and a
 // second call would be a second map that could disagree with it.
@@ -984,13 +959,13 @@ function cardLevelOptions(version) {
     : CARD_LEVEL_OPTIONS.slice();
 }
 
-// The migration of the retired MoM 1.31 Level values Ultra Elite and Champion, which state a level
-// no base experience gives (CLAUDE.md, *Input/output contract*: a retired value is migrated or
-// older states stop). Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with
+// The conversion of the Level values Ultra Elite and Champion, which MoM 1.31 does not offer
+// because they state a level no base experience gives, on a switch into MoM 1.31. Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with
 // the Warlord retort and Crusade, the mapping the user approved on 2026-09-30. Returns `{ level, warlordRetort, crusade }`
-// for a retired value and null for any other. Every carrier of a 1.31 card's level runs through
-// this one mapping: the matrix state (`migrateRetiredMoM131MatrixLevel`, `ui_matrix_properties.js`), and a switch
-// into MoM 1.31 (`onVersionChange`, `presetToCardState`).
+// for a retired value and null for any other. Every switch into MoM 1.31 that carries a level runs
+// through this one mapping: the card's (`onVersionChange`, `presetToCardState`) and the matrix
+// state's (`migrateRetiredMoM131MatrixLevel`, `ui_matrix_properties.js`). A restored level is not
+// mapped: one the active version does not offer halts.
 function migrateRetiredMoM131Level(level) {
   if (level === 'ultra_elite') return { level: 'elite', warlordRetort: true, crusade: false };
   if (level === 'champion') return { level: 'elite', warlordRetort: true, crusade: true };

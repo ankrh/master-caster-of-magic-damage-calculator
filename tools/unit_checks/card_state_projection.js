@@ -368,20 +368,8 @@ function runMatrixValueRestoreChecks(context, state) {
     JSON.stringify([['level', 'godsPlayDices'], ['nodeAura', 'blazingEyes']]),
     'the matrix restore drops a row whose key no def names and keeps the others');
   state.version = 'mom_1.31';
-  for (const [key, value, label] of [['doomGaze', 4, 'Doom Gaze'], ['charmed', true, 'Charmed']]) {
-    haltsOn({ a: [{ key, enabled: true, value }] }, new RegExp('separate ' + label + ' control'),
-      `an active obsolete ${label} control`);
-    const inactive = restore({ a: [{ key, enabled: false, value }] });
-    assertEqual(inactive.a.length, 0, `a disabled obsolete ${label} row is dropped`);
-  }
-  const emptyObsolete = restore({ b: [{ key: 'doomGaze', enabled: true, value: 0 },
-    { key: 'charmed', enabled: true, value: false }],
-    a: [{ key: 'heroExtra_charmed', enabled: true, value: '1' }] });
-  assertEqual(emptyObsolete.b.length, 0, 'inactive obsolete matrix controls are dropped');
-  assertEqual(emptyObsolete.a[0].key, 'heroExtra_charmed', 'the native Charmed talent row survives restore');
-  const migrated = restore({ a: [{ key: 'level', enabled: true, value: 'champion' }] });
-  assertEqual(migrated.a.find(row => row.key === 'level').value, 'elite',
-    'a MoM 1.31 restore checks the level after its retired-level migration');
+  haltsOn({ a: [{ key: 'level', enabled: true, value: 'champion' }] }, /a level="champion"/,
+    'a level MoM 1.31 does not offer, which only a switch into MoM 1.31 converts');
 
   vm.runInContext('matrixPropertyState = ' + JSON.stringify({ a: [], b: [],
     global: [{ key: 'chaosSurge', enabled: true, value: -1 }], _seeded: true }) + ';', context);
