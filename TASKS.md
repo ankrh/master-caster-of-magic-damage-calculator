@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.18 | **F675** | Cheaper record writes in the port's recorder. Category: other. |
 | 11.21 | **F678** | One attack description: the sampler reads the plan's phases directly. Category: other. |
 | 11.22 | **F679** | One native routine books pending damage and tests the division by zero. Category: other. |
 | 11.23 | **F680** | The native module tags each resistance query with its rider; JavaScript attributes chains from the tags. Category: other. |
@@ -166,16 +165,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F675 — Cheaper record writes
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* A review profiled (2026-10-07) `put`'s per-write work at
-about 19% of preparation: `portCheckSite` on every write, a diagnostic closure and an
-HP-deviation string test per store, a copy of the routine stack and call serials per logged
-entry, and `dosStatChains` filtering the whole log once per stat (`Calculator/port_trace.js`,
-`Calculator/dos_run.js`). Check sites only while tracing (`tools/port_site_audit.js` checks
-them over the traced corpus), precompile each field's store, share immutable call frames in
-the log, and build the chains in one pass. Both digests stay identical.
 
 ### F678 — One attack description
 

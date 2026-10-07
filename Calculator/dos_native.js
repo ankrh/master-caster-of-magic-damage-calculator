@@ -199,7 +199,7 @@ const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
 // DOS_NATIVE_UNIT and DOS_NATIVE_CONTEXT declare every field it reads, once: tools/build_native.js
 // generates their C structs from them, and dosNativeUnitBytes and dosNativeInputImage pack them.
 // A record field takes its C type from the width and signedness DOS_RECORD_LAYOUTS states and
-// holds the values a store into the record can leave (portRecordFieldValue); any other field
+// holds the values a store into the record can leave (portFieldStore); any other field
 // states its type and how its source value is encoded. Each struct lays its members out as C does,
 // sorted by alignment, and the header asserts every offset.
 

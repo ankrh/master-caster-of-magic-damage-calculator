@@ -83,9 +83,14 @@ function runRecorderChecks(ctx) {
   assertIs(wrapped.damage, 255, 'an unsigned byte store of -1 holds 255');
   assertIs(wrapped.ench, 0xFFFFFFFF, 'a 32-bit flag store of -1 holds 0xFFFFFFFF');
 
-  const halts = (label, body, pattern) => assertHalts(() => run(`(() => {
+  const halts = (label, body, pattern, traced = false) => assertHalts(() => run(`(() => {
     const bu = dosNewRecord('BATTLE_UNIT');
-    portRoutine('BU_Construct', () => { ${body} })();
+    portTraceBegin(${traced});
+    try {
+      portRoutine('BU_Construct', () => { ${body} })();
+    } finally {
+      portTraceBegin(false);
+    }
   })()`), pattern, label);
   halts('a field whose signedness F398 leaves unresolved refuses a negative value',
     "put(bu, 'Gold_Melee', -1, 'BU_Construct@mom131:0x8EE63');", /signedness is unresolved/);
@@ -93,14 +98,21 @@ function runRecorderChecks(ctx) {
     "put(bu, 'Gold_Melee', 128, 'BU_Construct@mom131:0x8EE63');", /signedness is unresolved/);
   halts('a field the layout does not state halts',
     "put(bu, 'unknown_0C', 0, 'BU_Construct@mom131:0x8EE63');", /has no field 'unknown_0C'/);
+  // Sites are checked while tracing (`put`, port_trace.js).
   halts('a site naming another routine halts',
-    "put(bu, 'melee', 1, 'Load_Battle_Unit@mom131:0x8EAEA');", /names Load_Battle_Unit/);
+    "put(bu, 'melee', 1, 'Load_Battle_Unit@mom131:0x8EAEA');", /names Load_Battle_Unit/, true);
   halts('a site without a build and address halts',
-    "put(bu, 'melee', 1, 'BU_Construct');", /a site is <routine>@<build>:<address>/);
+    "put(bu, 'melee', 1, 'BU_Construct');", /a site is <routine>@<build>:<address>/, true);
   halts('an index outside an array field halts',
     "put(bu, 'damage', 0, 'BU_Construct@mom131:0x8EE63', 3);", /indexes an array of 3/);
-  assertHalts(() => run(`put(dosNewRecord('BATTLE_UNIT'), 'melee', 1, 'BU_Construct@mom131:0x8EEF0')`),
-    /executed inside no ported routine/, 'a write outside any ported routine halts');
+  assertHalts(() => run(`(() => {
+    portTraceBegin(true);
+    try {
+      put(dosNewRecord('BATTLE_UNIT'), 'melee', 1, 'BU_Construct@mom131:0x8EEF0');
+    } finally {
+      portTraceBegin(false);
+    }
+  })()`), /executed inside no ported routine/, 'a traced write outside any ported routine halts');
 }
 
 function runWriteLogChecks(ctx) {

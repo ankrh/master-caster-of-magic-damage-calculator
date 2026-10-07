@@ -8,15 +8,18 @@
 //
 // The routine stack is kept by `portRoutine`, which every ported routine is defined through, so a
 // logged write carries the calls that led to it: their names, and a serial per call, so two calls
-// of one routine stay two calls in the chain a hover shows. A site whose routine is not the
-// innermost one on the stack halts: the site names where the write stands in the reconstruction,
-// and a write cited to one routine but made by another is a citation that does not describe the
-// code.
+// of one routine stay two calls in the chain a hover shows. While tracing, a site whose routine
+// is not the innermost one on the stack halts: the site names where the write stands in the
+// reconstruction, and a write cited to one routine but made by another is a citation that does
+// not describe the code. Untraced runs leave the check to `tools/port_site_audit.js`, which reads
+// every site statically and runs the fixture corpus traced.
 
 const PORT_TRACE = {
   enabled: false,
   stack: [],
   calls: [],
+  // Per stack level, the frame (`portFrame`) of that level's call, or null until it logs an entry.
+  frames: [],
   serial: 0,
   log: [],
   values: null,
@@ -27,6 +30,7 @@ function portTraceBegin(enabled) {
   PORT_TRACE.enabled = !!enabled;
   PORT_TRACE.stack = [];
   PORT_TRACE.calls = [];
+  PORT_TRACE.frames = [];
   PORT_TRACE.serial = 0;
   PORT_TRACE.log = [];
 }
@@ -39,18 +43,34 @@ function portTraceLog() { return PORT_TRACE.log.slice(); }
 function portEnter(name) {
   PORT_TRACE.stack.push(name);
   PORT_TRACE.calls.push(++PORT_TRACE.serial);
+  PORT_TRACE.frames.push(null);
 }
 function portLeave() {
   PORT_TRACE.stack.pop();
   PORT_TRACE.calls.pop();
+  PORT_TRACE.frames.pop();
+}
+
+// The routine stack and its call serials as they stand, frozen: `{ stack, calls }`. The entries
+// logged by one call itself, rather than by its callees, share one frame.
+const PORT_EMPTY_FRAME = Object.freeze({ stack: Object.freeze([]), calls: Object.freeze([]) });
+function portFrame() {
+  const level = PORT_TRACE.frames.length - 1;
+  if (level < 0) return PORT_EMPTY_FRAME;
+  return PORT_TRACE.frames[level] || (PORT_TRACE.frames[level] = Object.freeze({
+    stack: Object.freeze(PORT_TRACE.stack.slice()),
+    calls: Object.freeze(PORT_TRACE.calls.slice()),
+  }));
 }
 
 // Runs `fn` on a routine stack of its own, from call serial 0, and returns what it returns; the
 // stack and serial are restored after.
 function portTraceIsolated(fn) {
-  const saved = { stack: PORT_TRACE.stack, calls: PORT_TRACE.calls, serial: PORT_TRACE.serial };
+  const saved = { stack: PORT_TRACE.stack, calls: PORT_TRACE.calls, frames: PORT_TRACE.frames,
+    serial: PORT_TRACE.serial };
   PORT_TRACE.stack = [];
   PORT_TRACE.calls = [];
+  PORT_TRACE.frames = [];
   PORT_TRACE.serial = 0;
   try {
     return fn();
@@ -84,30 +104,6 @@ function portNotPorted(what) {
     + 'have refused the input that reached it.');
 }
 
-// The value a field of `width` bytes and signedness `sign` holds after a store of `value`.
-// Hot record stores defer diagnostic formatting until a value actually fails validation.
-function portDiagnostic(where) { return typeof where === 'function' ? where() : where; }
-
-function portWrapToField(value, field, where) {
-  if (!Number.isInteger(value)) {
-    throw new Error(`put: ${portDiagnostic(where)} would store ${JSON.stringify(value)}, which is not an integer.`);
-  }
-  const span = 2 ** (8 * field.width);
-  let wrapped = ((value % span) + span) % span;
-  if (field.sign === 's') {
-    if (wrapped >= span / 2) wrapped -= span;
-  } else if (field.sign === null) {
-// The record collation leaves this field's signedness unresolved
-// (`Reference docs/DOS reconstructed/F398.records.evidence.md`). Both readings agree on
-    // [0, span/2), and a value outside it would be the port choosing one.
-    if (value < 0 || value >= span / 2) {
-      throw new Error(`put: ${portDiagnostic(where)} would store ${value}, and the field's signedness is `
-        + 'unresolved (F398), so the value it holds is not established.');
-    }
-  }
-  return wrapped;
-}
-
 // Deliberate HP deviation: these fields hold their calculated integers, while the layout keeps the
 // binary's width for decoding game evidence. Also read by combat cells and the native matrix input.
 function portIntegerHPField(family, fieldName) {
@@ -115,40 +111,99 @@ function portIntegerHPField(family, fieldName) {
     && ['hits', 'Extra_Hits', 'front_figure_damage'].includes(fieldName);
 }
 
-function portRecordFieldValue(value, layout, fieldName, where) {
+// The field a store names, as its diagnostics name it.
+function portStoreWhere(layout, fieldName, site, index) {
+  return `${layout.family}.${fieldName}${index === undefined ? '' : `[${index}]`} (${site})`;
+}
+
+// A field's store, compiled once: `{ count, store }`, where `store(value, site, index)` returns
+// the value the field holds after a store of `value`, and halts on a value it cannot hold. A
+// field of `width` bytes and signedness `sign` holds the value wrapped to that width, read back
+// signed or unsigned; a field of the integer-HP deviation holds the integer itself.
+function portCompileFieldStore(layout, fieldName) {
+  const field = layout.fields[fieldName];
+  const rejected = (site, index, what) => new Error(
+    `put: ${portStoreWhere(layout, fieldName, site, index)} would store ${what}`);
   if (portIntegerHPField(layout.family, fieldName)) {
-    if (!Number.isSafeInteger(value)) {
-      throw new Error(`put: ${portDiagnostic(where)} would store ${value}, which is not a safe integer.`);
-    }
-    return value;
+    return Object.freeze({ count: field.count, store(value, site, index) {
+      if (!Number.isSafeInteger(value)) {
+        throw rejected(site, index, `${value}, which is not a safe integer.`);
+      }
+      return value;
+    } });
   }
-  return portWrapToField(value, layout.fields[fieldName], where);
+  const span = 2 ** (8 * field.width);
+  const half = span / 2;
+  const signed = field.sign === 's';
+  // The record collation leaves a null signedness unresolved
+  // (`Reference docs/DOS reconstructed/F398.records.evidence.md`). Both readings agree on
+  // [0, span/2), and a value outside it would be the port choosing one.
+  const unresolved = field.sign === null;
+  // The values the field holds unchanged. `+ 0` stores -0 as 0, as the wrap does.
+  const low = signed ? -half : 0;
+  const high = signed || unresolved ? half : span;
+  return Object.freeze({ count: field.count, store(value, site, index) {
+    if (value >= low && value < high && Number.isInteger(value)) return value + 0;
+    if (!Number.isInteger(value)) {
+      throw rejected(site, index, `${JSON.stringify(value)}, which is not an integer.`);
+    }
+    if (unresolved) {
+      throw rejected(site, index, `${value}, and the field's signedness is `
+        + 'unresolved (F398), so the value it holds is not established.');
+    }
+    let wrapped = ((value % span) + span) % span;
+    if (signed && wrapped >= half) wrapped -= span;
+    return wrapped;
+  } });
+}
+
+// Each layout's compiled field stores by field name, compiled when the layout is first stored to.
+const PORT_FIELD_STORES = new Map();
+function portFieldStores(layout) {
+  let stores = PORT_FIELD_STORES.get(layout);
+  if (!stores) {
+    stores = Object.create(null);
+    for (const fieldName of Object.keys(layout.fields)) {
+      stores[fieldName] = portCompileFieldStore(layout, fieldName);
+    }
+    PORT_FIELD_STORES.set(layout, Object.freeze(stores));
+  }
+  return stores;
+}
+
+// The compiled store of the field `fieldName` of a record with `layout`.
+function portFieldStore(layout, fieldName, site) {
+  const field = portFieldStores(layout)[fieldName];
+  if (!field) {
+    throw new Error(`put: ${layout.family} has no field '${fieldName}' (${site}). A field the `
+      + 'layout does not state is one the record collation leaves unresolved.');
+  }
+  return field;
 }
 
 // A site must name the innermost ported routine on the stack: it says where the statement stands
 // in the reconstruction, and a statement cited to one routine but executed by another is a
-// citation that does not describe the code.
+// citation that does not describe the code. A halt names the statement as `<kind>: '<name>'`.
 const PORT_SITE_ROUTINES = new Map();
-function portCheckSite(what, site) {
+function portCheckSite(kind, name, site) {
   let routine = PORT_SITE_ROUTINES.get(site);
   if (routine === undefined) {
     if (typeof site !== 'string' || !/^[A-Za-z_][\w]*@(mom131|mom160|com1):0x[0-9A-F]+$/.test(site)) {
-      throw new Error(`${what} carries the site ${JSON.stringify(site)}; a site is `
+      throw new Error(`${kind}: '${name}' carries the site ${JSON.stringify(site)}; a site is `
         + '<routine>@<build>:<address>.');
     }
     routine = site.slice(0, site.indexOf('@'));
     PORT_SITE_ROUTINES.set(site, routine);
   }
-  // Parsing is reusable; the active caller still has to match on every write.
   const current = PORT_TRACE.stack[PORT_TRACE.stack.length - 1];
   if (routine !== current) {
-    throw new Error(`${what}: the site ${site} names ${routine}, but the statement is executed `
-      + `inside ${current || 'no ported routine'}.`);
+    throw new Error(`${kind}: '${name}': the site ${site} names ${routine}, but the statement is `
+      + `executed inside ${current || 'no ported routine'}.`);
   }
 }
 
 function put(rec, fieldName, value, site, index) {
-  portCheckSite(`put: '${fieldName}'`, site);
+  if (PORT_TRACE.enabled) portCheckSite('put', fieldName, site);
   return portStore(rec, fieldName, value, site, index);
 }
 
@@ -157,16 +212,16 @@ function put(rec, fieldName, value, site, index) {
 // `value` unchanged and, while values are being collected (`portCollectValues`), logs it under
 // the quantity it builds, with the routine stack and the site, so the chain of a returned figure
 // is read back from the routine that computed it exactly as a stat's chain is read back from
-// the write log.
+// the write log. Its site is checked while values are collected or writes are traced.
 function portValue(quantity, value, site) {
-  portCheckSite(`portValue: '${quantity}'`, site);
+  if (PORT_TRACE.values || PORT_TRACE.enabled) portCheckSite('portValue', quantity, site);
   if (!Number.isInteger(value)) {
     throw new Error(`portValue: '${quantity}' at ${site} is ${JSON.stringify(value)}, which is `
       + 'not an integer.');
   }
   if (PORT_TRACE.values) {
-    PORT_TRACE.values.push({ stack: PORT_TRACE.stack.slice(), calls: PORT_TRACE.calls.slice(),
-      quantity, value, site });
+    const frame = portFrame();
+    PORT_TRACE.values.push({ stack: frame.stack, calls: frame.calls, quantity, value, site });
   }
   return value;
 }
@@ -200,28 +255,27 @@ function portStore(rec, fieldName, value, site, index) {
   if (!layout) {
     throw new Error(`put: the target of '${fieldName}' at ${site} is not an engine record.`);
   }
-  const field = layout.fields[fieldName];
-  if (!field) {
-    throw new Error(`put: ${layout.family} has no field '${fieldName}' (${site}). A field the `
-      + 'layout does not state is one the record collation leaves unresolved.');
-  }
-  const where = () => `${layout.family}.${fieldName}${index === undefined ? '' : `[${index}]`} (${site})`;
+  const field = portFieldStore(layout, fieldName, site);
   let before;
-  const after = portRecordFieldValue(value, layout, fieldName, where);
+  const after = field.store(value, site, index);
   if (field.count) {
     if (!Number.isInteger(index) || index < 0 || index >= field.count) {
-      throw new Error(`put: ${where()} indexes an array of ${field.count} with ${index}.`);
+      throw new Error(`put: ${portStoreWhere(layout, fieldName, site, index)} indexes an array `
+        + `of ${field.count} with ${index}.`);
     }
     before = rec[fieldName][index];
     rec[fieldName][index] = after;
   } else {
-    if (index !== undefined) throw new Error(`put: ${where()} indexes a scalar field.`);
+    if (index !== undefined) {
+      throw new Error(`put: ${portStoreWhere(layout, fieldName, site, index)} indexes a scalar field.`);
+    }
     before = rec[fieldName];
     rec[fieldName] = after;
   }
   if (PORT_TRACE.enabled) {
+    const frame = portFrame();
     PORT_TRACE.log.push({
-      stack: PORT_TRACE.stack.slice(), calls: PORT_TRACE.calls.slice(), record: rec, family: layout.family, field: fieldName,
+      stack: frame.stack, calls: frame.calls, record: rec, family: layout.family, field: fieldName,
       index, before, after, site,
     });
   }

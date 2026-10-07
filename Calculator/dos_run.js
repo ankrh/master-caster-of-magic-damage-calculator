@@ -179,26 +179,38 @@ const DOS_STAT_CHAINS = Object.freeze({
     base: row => !!(row.Abilities & UA_FANTASTIC) },
 });
 
-function dosStatChain(log, bu, row, spec, afterLoad) {
-  const writes = log.filter(entry => entry.record === bu && spec.fields.includes(entry.field));
+// The displayed stats that read each field.
+const DOS_STAT_CHAIN_READERS = (() => {
+  const readers = new Map();
+  for (const [key, spec] of Object.entries(DOS_STAT_CHAINS)) {
+    for (const field of spec.fields) readers.set(field, [...(readers.get(field) || []), key]);
+  }
+  return readers;
+})();
+
+// One stat's chain from `writes`, the positions in `log` of the logged writes to its fields of
+// `bu`, in execution order. A write after the position `loadEnd` is one after the record's
+// loading call.
+function dosStatChain(log, writes, bu, row, spec, loadEnd) {
   // The fields as they stood before the first logged write to each, which is where the stat's
   // running value starts.
   const held = {};
   for (const field of spec.fields) {
-    const first = writes.find(entry => entry.field === field);
-    held[field] = first ? first.before : bu[field];
+    const first = writes.find(position => log[position].field === field);
+    held[field] = first === undefined ? bu[field] : log[first].before;
   }
   let running = spec.read(held);
   const entries = [];
   let modified = false;
-  for (const entry of writes) {
+  for (const position of writes) {
+    const entry = log[position];
     if (entry.index !== undefined) {
       throw new Error(`dosStatChain: ${entry.family}.${entry.field} is an array field.`);
     }
     held[entry.field] = entry.after;
     const value = spec.read(held);
     if (value === running) continue;
-    if (afterLoad.has(entry)) modified = true;
+    if (position > loadEnd) modified = true;
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
       to: value });
     running = value;
@@ -212,24 +224,37 @@ function dosStatChain(log, bu, row, spec, afterLoad) {
     entries, result, modified };
 }
 
-// Every displayed stat's chain for one battle record, or none when the click ran untraced.
+// Every displayed stat's chain for one battle record, or none when the click ran untraced. One
+// pass over the log finds the record's loading call and each displayed stat's writes.
 function dosStatChains(run, bu, row) {
   if (!run.traced) return {};
   // The first complete loader call establishes the baseline, including its nested
   // constructor. Preserve those writes in each chain, but only later changes to the
   // displayed value make the result a modified stat. A later reset/reapply counts even
   // when the final value equals the loaded value.
-  const firstLoad = run.log.find(entry => entry.record === bu
-    && entry.stack.includes('Load_Battle_Unit'));
-  if (!firstLoad) throw new Error('dosStatChains: the battle record has no traced loading call.');
-  const loadCall = firstLoad.calls[firstLoad.stack.indexOf('Load_Battle_Unit')];
-  const loadEnd = run.log.findLastIndex(entry => entry.record === bu
-    && entry.calls.includes(loadCall));
-  const afterLoad = new Set(run.log.slice(loadEnd + 1));
+  const shown = Object.entries(DOS_STAT_CHAINS).filter(([, spec]) => !spec.shown || spec.shown(bu));
+  const writes = Object.fromEntries(shown.map(([key]) => [key, []]));
+  const log = run.log;
+  let loadCall;
+  let loadEnd = -1;
+  for (let position = 0; position < log.length; position++) {
+    const entry = log[position];
+    if (entry.record !== bu) continue;
+    if (loadCall === undefined) {
+      const depth = entry.stack.indexOf('Load_Battle_Unit');
+      if (depth >= 0) loadCall = entry.calls[depth];
+    }
+    if (loadCall !== undefined && entry.calls.includes(loadCall)) loadEnd = position;
+    for (const key of DOS_STAT_CHAIN_READERS.get(entry.field) || []) {
+      if (writes[key]) writes[key].push(position);
+    }
+  }
+  if (loadCall === undefined) {
+    throw new Error('dosStatChains: the battle record has no traced loading call.');
+  }
   const chains = {};
-  for (const [key, spec] of Object.entries(DOS_STAT_CHAINS)) {
-    if (spec.shown && !spec.shown(bu)) continue;
-    chains[key] = dosStatChain(run.log, bu, row, spec, afterLoad);
+  for (const [key, spec] of shown) {
+    chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd);
   }
   return chains;
 }
