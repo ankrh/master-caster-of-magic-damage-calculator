@@ -16,9 +16,28 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.115 | **F669** | Run the matrix digest's full control sweep once and confirm the 16-bit pending-damage check never fires. Category: other. |
-| 11.12 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
-| 11.13 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
+| 11.12 | **F669** | Run the matrix digest's full control sweep once and confirm the 16-bit pending-damage check never fires. Category: other. |
+| 11.13 | **F670** | The base race select offers the selected version's own races. Category: other. |
+| 11.14 | **F671** | The healing exchange keeps Life Steal drain groups per cached heal path and checks once per row. Category: other. |
+| 11.15 | **F672** | The card run uses the strike cache, each entry carrying its rider captures. Category: other. |
+| 11.16 | **F673** | Preparation keeps and freezes only what is read after it. Category: other. |
+| 11.17 | **F674** | Delete the dead `g.unitPreparation` branches and the unread cost-grid writes. Category: other. |
+| 11.18 | **F675** | Cheaper record writes in the port's recorder. Category: other. |
+| 11.19 | **F676** | One fingerprint over every generated native declaration; the cell result, admission and routine area are generated too. Category: other. |
+| 11.20 | **F677** | Named record words in the native module, and the sampler on the same record layout. Category: other. |
+| 11.21 | **F678** | One attack description: the sampler reads the plan's phases directly. Needs F677. Category: other. |
+| 11.22 | **F679** | One native routine books pending damage and tests the division by zero. Needs F669, F677. Category: other. |
+| 11.23 | **F680** | The native module tags each resistance query with its rider; JavaScript attributes chains from the tags. Category: other. |
+| 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
+| 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
+| 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
+| 11.27 | **F684** | MoM 1.31 roster cards are built from the binary `unit_types` rows. Category: other. |
+| 11.28 | **F685** | One control table per version. Category: other. |
+| 11.29 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
+| 11.30 | **F687** | The final exchange runs as frontier steps, with sinks that only choose what a row keeps and what they record. Category: other. |
+| 11.31 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
+| 11.32 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
+| 11.33 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -162,6 +181,187 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* Run
 `node tools/matrix_native_digest.js --sweep` once (about 12–15 minutes) and report whether any
 cell returns the status F667's 16-bit pending-damage check gives (`SOLVE_INVALID_OUTCOME`), or
 fails otherwise. A cell that trips the check is a defect to report, not to work around.
+
+### F670 — Per-version race list
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* `index.html`'s base race select offers every
+version's races; MoM 1.31 translates only the names in `DOS_RACE_BYTES`
+(`Calculator/dos_translate.js`) and throws on the others (Dwarf, Goblin, Hawkmen, Rakhshasa,
+Xuanyuan, Special). The DOS rosters spell Dwarven and Generic, the modern ones Dwarf and
+Special, and Warlord adds four races (checked against `Calculator/units_*.js`, 2026-10-07).
+Offer each version's own races from one source, and delete `ensureBaseRaceOption`
+(`Calculator/ui_units.js`), which adds any string as an option.
+
+### F671 — Drain groups per cached heal path
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* A review prototype (2026-10-07, not committed) kept
+the means' Life Steal raw-drain groups per heal-cache entry where A's repeat figures cannot
+vary, and ran `totals_check` once per row: bit-identical matrix digests on melee Haste, mixed,
+default and ranged Haste; Haste solve sum 2.59 s → 1.39 s. Battle_Unit_Heal never lowers hits
+and leaves the pending words alone, which the per-row check relies on; re-verify. The matrix
+core digest and the card digest stay identical.
+
+### F672 — Card strike cache
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* The card run bypasses F665's strike cache because its
+builds capture riders. A review measured (2026-10-07) 13,946 matrix-sampled cards at a 0.018 ms
+median, with the ten slowest at 134–359 ms. Cache each entry's rider captures with it and use
+the cache on the card. The card digest stays identical.
+
+### F673 — Preparation keeps what is read
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* A review measured (2026-10-07) untraced preparation at
+2.6 ms per unit, of which `dosFreezePrepared` (`Calculator/dos_run.js`) took about a third,
+mostly re-walking the already frozen `unit_types` rows of every unit's engine state, and
+`Array.from(g.unit_types_bytes)` another 0.18 ms. Keep and freeze only what is read after
+preparation (the battle and persistent records, the row, the entry snapshot, requests, the
+fields the native packing reads, and the log). Adjust the frozen-output assertion in
+`tools/unit_checks/card_state_projection.js` to what is kept. Both digests stay identical.
+
+### F674 — Dead preparation branches and cost grids
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* `g.unitPreparation` is set true at its only store
+(`Calculator/dos_translate.js`) and never cleared, so the `!g.unitPreparation` branches in
+`Calculator/dos_combat.js` and the routines reached only through them never run; their live
+counterparts are in `native/click_admission.c`. Delete them. `FUN_DB3C8` fills the battlefield
+cost grids (`grid_0738`, `grid_0906`, `grid_0AD4`, `grid_0CA2`) and `FUN_D8FC8` writes their
+inputs; nothing reads them (verified by grep, 2026-10-07), and a review measured them at about
+90% of the write log. Delete those writes, as the port already omits other unread stores; the
+record layout rows stay. Both digests stay identical.
+
+### F675 — Cheaper record writes
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* A review profiled (2026-10-07) `put`'s per-write work at
+about 19% of preparation: `portCheckSite` on every write, a diagnostic closure and an
+HP-deviation string test per store, a copy of the routine stack and call serials per logged
+entry, and `dosStatChains` filtering the whole log once per stat (`Calculator/port_trace.js`,
+`Calculator/dos_run.js`). Check sites only while tracing (`tools/port_site_audit.js` checks
+them over the traced corpus), precompile each field's store, share immutable call frames in
+the log, and build the chains in one pass. Both digests stay identical.
+
+### F676 — One fingerprint over the generated declarations
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Only `NativeUnit` and `NativeContext` are
+fingerprinted (`DOS_NATIVE_INPUT_LAYOUT`); an enum reordered without a rebuild passes the size
+checks. The cell result (`NativeCellResult`, `ClickAdmission`, `CombatClick`), the routine area
+and `TraceEntry` are hand-kept twins of `DOS_NATIVE_CELL_RESULT` and the area's size formula
+(`Calculator/dos_native.js`). Generate them from the JavaScript declarations, read them with the
+generic struct reader, and fingerprint every table `tools/build_native.js` emits. Both digests
+stay identical.
+
+### F677 — Named record words; one record layout
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* The solver indexes the battle record and its pending
+words by bare numbers (`[3]`, `[4]`, `[6]`, `[7..9]`, `[10]`), and the sampler uses another order
+(`FIGS`, `FRONT`, `PENDING` in `native/sampler.c`), translated in `native/plan_sample.c`. Name
+every word, pending included, through the generated header, and move the sampler to the same
+layout; its own arithmetic stays (user, 2026-10-06). Sampler seeds hash the input bytes, so
+sampled estimates may change once: report how. The exact paths' digests stay identical.
+
+### F678 — One attack description
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* An attack call becomes a `FrontierPhase` of double
+probabilities (`native/plan.c`), then the sampler's `Plan` of integer thresholds converted back
+by `plan_words` (`native/plan_sample.c`). Carry the integer word counts in the plan and have
+the sampler read the plan's phases directly, deleting its own `Plan`, `Area` and `Input` copies.
+Exact digests stay identical; report sampled changes.
+
+### F679 — One pending-damage booking
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Pending damage is narrowed to a word in `record_book`,
+in `terminal_add` and in the sampler's `book`, and the division-by-zero test exists in several
+forms (`native/frontier_state.c`, `native/terminal.c`). Under the 16-bit ruling (CLAUDE.md,
+*Architecture*), one routine books pending damage, fails loud at the bound and tests the
+division. Start after F669 reports. The card digest stays identical; matrix means within the
+tolerance compare.
+
+### F680 — Native rider tags on resistance queries
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* `dosNativeRowChains` and the click decoding
+(`Calculator/dos_native.js`) work out again in JavaScript which resistance and defense chain
+belongs to which rider, and pair the attack's resistance queries by position
+(`DOS_NATIVE_ATTACK_ROLLS`). Have the native trace tag each query with its slot and rider where
+BU_ProcessAttack makes it, and attribute the chains from the tags. The card digest, hover text
+included, stays identical.
+
+### F681 — Titles name every roll made
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* A card phase title names every effect whose roll the
+engine makes, so a title always names the rider panels beneath it (user, 2026-10-07): today
+the plain melee row keys Poison on the roll being reached and every other title keys on whether
+it can fail (`dosNativeCardRowLabels`, `Calculator/dos_native.js`). Derive the titles from the
+native rider presence and retire the `*_FAILS` slot flags if nothing else reads them. One rider
+vocabulary replaces the four spellings (`DOS_NATIVE_CARD_RIDERS`, `RIDER_LABELS`, the label
+parameters in `Calculator/card_labels.js`, and the `touch()` mapping). Check the ranged Haste
+title's extra living-figure condition against the native repeat gate, and report it.
+
+### F682 — Dead output and state
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Delete: the card's summon test end to end
+(`Battle_Unit_Is_Summoned_Creature`, `post_elimination`, `DOS_NATIVE_SUMMON_TYPES` and the
+`aPostElimination`/`bPostElimination` keys; user, 2026-10-07); the card's `generic` field; the
+stat view's unread fields (`isHero`, `baseBonusHp`, `irrecoverableDamage`, `totalDamage`,
+`thrownType`, re-verify each); the unread sign element of `DOS_SPECIAL_CONSUMERS`; the alias
+functions `realmLinear` and `dosSpecialIsActive`; comments that narrate history. Memoize
+`abilityUiDefs`. Each claim came from a review (2026-10-07); re-verify that nothing reads it.
+
+### F683 — Paused-version code the ports will not use
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Delete code that turns inputs into engine stats
+through a model the ports will replace: the modern card-state mirror (`modernSpecial`,
+`cardStateModernSpecialMirror`), `predefinedModernAttacks`, the modern branch of
+`sharedSlotTypeForToken`, the unreachable `unstatableInputs` path, the `enchLightDark` fixture
+field and the modern-only saved-state migrations. Keep control definitions, fixtures, rosters,
+generators, `BUILD` branches, reference docs, tooling, the special-unit vocabulary, the unit-name
+aliases and `wallOfFireBoost`. The report lists every deletion.
+
+### F684 — MoM 1.31 roster cards from the binary rows
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* A 1.31 roster card is built from the Tweaker text
+(`parseAbilitiesFromUnit`, `applyRosterUnit` in `Calculator/card_state.js`) and then checked
+against the binary row the translation uses (`Calculator/dos_translate.js`); a review found all
+184 units agree. Project the card from the decoded `unit_types` row instead, and delete the
+1.31 use of the text parsing; the comparison stays only as a guard on restored custom states.
+Both digests and the fixture corpus stay unchanged.
+
+### F685 — One control table per version
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* A 1.31 control is described in up to five places: its
+definition (`Calculator/enchantments.js`, `Calculator/abilities.js`), a per-version tooltip map,
+gating by subgroup and `exceptVersions`/`alsoVersions` (`Calculator/ability_gating.js`), the
+support table and `DOS_REQUEST_ORDER` (`Calculator/dos_translate.js`). Gating also works two ways
+(clearing, and a CSS class for the special consumers). Replace them with one table per version:
+key, label, tooltip, kind (innate bit, request with spell, beneficial, draw and group, wizard
+global, retort, received bonus), with gating as membership and the request order as table
+order. Keys stay stable: saved state and the matrix use them. Size it into steps first if it
+does not fit one prompt; both digests stay identical.
+
+### F686 — Saved state as card states
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Saved state is a map of DOM ids restored by an
+order-sensitive replay through about ten migrations (`Calculator/ui_state.js`). Persist and
+share `{version, a, b, globals, matrix}` as card states, restored through
+`writeCardStateToControls`. Older saved states and share links may stop loading (user,
+2026-10-07); the contract's halt-or-discard rules apply. INV-6 must hold.
+
+### F687 — The final exchange as frontier steps
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Today `native/terminal.c` resolves the counterattack,
+A's melee and A's Haste repeat with Life Steal in one terminal pass whose loops differ per sink.
+Run them as ordinary frontier steps in BU_AttackTarget's order, with the same transition code
+for both sinks; a sink only chooses what a row keeps (the means may fold a side's capped damage
+into its mean once nothing later changes it) and what it records. The last strike stays a fused
+expectation against the rows. Prototype first: the exact Haste melee matrix may be at most 20%
+slower than before the row (user, 2026-10-07). The card digest stays identical; matrix means
+within the tolerance compare.
+
+### F688 — Unit preparation in the native module
+
+Approved 2026-10-07 by the user in conversation as the eventual direction; deferred until the
+user starts it. *Category: other.* Port unit preparation (translation's engine state, the
+records and recorder, `dos_unitcalc.js`, `dos_combat.js`, `dos_overland.js`, `dos_heroes.js`) into
+the native module, so one language holds the whole port and the routine replay seam goes. A
+review (2026-10-07) sized it at 12–15 prompts; size and order it before starting.
 
 ### F630 — Final correctness and performance acceptance
 
