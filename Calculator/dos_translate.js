@@ -998,8 +998,6 @@ function dosNewEngineState(build, version, cards) {
   putStated(g.DGROUP, 'num_players', 2, 'convention:two players');
   putStated(g.DGROUP, 'g_BD92', 2, 'convention:two units');
   putStated(g.DGROUP, 'g_709C', 0, 'convention:g_709C holds its file-image 0');
-  putStated(g.DGROUP, 'g_D380', 0, 'ruling:incoming battlefield-builder word holds file-image0');
-  putStated(g.DGROUP, 'g_D382', 0, 'ruling:incoming battlefield-builder word holds file-image0');
   putStated(g.battlefield, 'walled', 0, 'convention:walled is 0 before the battlefield builder');
   return g;
 }

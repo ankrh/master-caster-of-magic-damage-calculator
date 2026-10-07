@@ -30,7 +30,7 @@
 // handler*). The battlefield source grids and cost grids are byte arrays at the offsets in
 // combat.c F426 and F571; the unsigned reads, path buffers and path_length are in F544.
 // g_D152 is reset at0xD8FAA (F425). The loader's g_D380/g_D382 stores are0x75FE1/0x75E25
-// (F399), and their incoming values follow CLAUDE.md Rulings.
+// (F399); the battlefield builder reads them only into stores the port omits (FUN_D8FC8).
 
 const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   "binary": "mom131",

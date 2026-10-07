@@ -185,8 +185,6 @@ Where the calculator cannot know what happened before the click, these rulings d
 
 In MoM 1.31, each Received holy bonus and Received res. to all control states the strongest contribution supplied by off-card units of that card’s original side. Received res. to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 
-In MoM 1.31, the battlefield builder’s incoming g_D380 and g_D382 words are their executable file-image values, both zero. Values retained from earlier combats are not stated. The current combat’s ported stores then run in native order.
-
 - In every version, city context is fixed before preparing units. A city is present exactly
   when City walls is not None or a city enchantment is selected. City positions alone do not
   state a city. Fixed settings include both sides' City positions, distance, wall condition,
