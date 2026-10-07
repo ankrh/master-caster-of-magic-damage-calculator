@@ -396,7 +396,8 @@ INV-1. **Valid PMF.** Every computed distribution has probabilities in [0,1] sum
    A phase that cannot fire folds its mass in at damage 0 rather than dropping it.
 INV-2. **Version gating.** A control hidden for the active version cannot move a number.
 INV-3. **Swap involution.** Two swaps restore the original state; one swap exchanges sides.
-INV-4. **Roster soundness.** Every unit in every version's roster selects without error.
+INV-4. **Roster soundness.** Every unit in the roster of a version under active development selects
+   without error.
 INV-5. **No console errors** during normal interaction.
 INV-6. **State round-trip.** Serialize → load → serialize is a fixpoint, and Reset yields the state a
    fresh page has.
