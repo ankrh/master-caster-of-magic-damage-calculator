@@ -118,12 +118,14 @@ const DOS_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
 // The ammunition a custom card's shot-using row carries (CLAUDE.md, *Rulings*).
 const DOS_CUSTOM_AMMO = 4;
 
-// Race names a custom DOS card can state, as `unit_types.race` bytes (`unitcalc.c`:176-190 for the
-// realms; the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit data.txt`).
+// Race names a custom DOS card can state, as `unit_types.race` bytes (`unitcalc.c`:157-164 for
+// races 14 and up; the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit
+// data.txt`). Undead is `rt_Fantastic_No_Realm`, the race no roster unit has; `versionBaseRaces`
+// (`data.js`) offers it on the DOS versions from this table.
 const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Draconian: 3, Dwarven: 4, Gnoll: 5, Halfling: 6, 'High Elf': 7, 'High Men': 8,
   Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,
-  Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20, 'No Heal': 21 });
+  Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20, Undead: 21 });
 
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({

@@ -121,10 +121,12 @@ const BASE_RACE_ALIASES = Object.freeze({
 const DEFAULT_BASE_RACE = 'Barbarian';
 
 // The base races a version offers: the races its roster states (`units_<version>.js`, generated
-// from the version's own race table), the races of none of its Fantastic units first and the
-// realms after, each alphabetically. The `Base race / realm` select is built from this list
-// (`populateBaseRaceOptions`, `ui_units.js`), and a card identity stating another race halts
-// (`customCardIdentity`, `card_state.js`).
+// from the version's own race table) and, on a DOS version, every other race a custom card can
+// state (`DOS_RACE_BYTES`, `dos_translate.js`). The races of none of its Fantastic units come
+// first and the realms after, each alphabetically; a DOS race no roster unit has goes with the
+// realms when its byte is `RACE_FIRST_FANTASTIC` or above. The `Base race / realm` select is built
+// from this list (`populateBaseRaceOptions`, `ui_units.js`), and a card identity stating another
+// race halts (`customCardIdentity`, `card_state.js`).
 const _versionBaseRaces = {};
 function versionBaseRaces(version) {
   if (_versionBaseRaces[version]) return _versionBaseRaces[version];
@@ -139,6 +141,13 @@ function versionBaseRaces(version) {
     }
     races.add(unit.baseRace);
     if (unit.baseFantastic) realms.add(unit.baseRace);
+  }
+  if (!isModernVersion(version)) {
+    for (const [race, byte] of Object.entries(DOS_RACE_BYTES)) {
+      if (races.has(race)) continue;
+      races.add(race);
+      if (byte >= RACE_FIRST_FANTASTIC) realms.add(race);
+    }
   }
   if (!races.has(DEFAULT_BASE_RACE)) {
     throw new Error(`versionBaseRaces: the ${version} roster states no '${DEFAULT_BASE_RACE}' unit, `

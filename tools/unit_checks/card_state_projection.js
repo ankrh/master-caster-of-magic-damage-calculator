@@ -955,14 +955,17 @@ function runCardStateProjectionChecks(ctx) {
   'a DOS To block other than the 0 the gating pass states halts');
   assert(haltsWith(() => cardOf(cardState('a', { level: 'legendary' }), cardState('b'),
     handBuiltGlobals('mom_1.31')), /level "legendary"/), 'an unknown level halts');
-  // The base races a DOS version offers come from its roster; each must have the race byte the
-  // translation encodes, or a custom card stating it halts there.
+  // A DOS version offers exactly the races the translation encodes: its roster's, each with a race
+  // byte, or a custom card stating it halts there, and race 21, which no roster unit has.
   const raceBytes = read('DOS_RACE_BYTES');
   for (const version of read('Object.keys(VERSION_DATA).filter(v => !isModernVersion(v))')) {
-    const missing = read(`versionBaseRaces(${JSON.stringify(version)})`)
-      .filter(race => !Object.prototype.hasOwnProperty.call(raceBytes, race));
-    assertEqual(missing.join(', '), '', `every base race ${version} offers has a DOS race byte`);
+    assertEqual(read(`versionBaseRaces(${JSON.stringify(version)})`).slice().sort().join(', '),
+      Object.keys(raceBytes).sort().join(', '), `${version} offers every DOS race byte's race`);
   }
+  const undead = translate(cardState('a', { identity: { ...cardState('a').identity,
+    baseRace: 'Undead', baseFantastic: true } }), 'a', handBuiltGlobals('mom_1.31'));
+  assertEqual(undead.g.unit_types[undead.g._UNITS[0].type].race, 21,
+    'a custom card stating Undead states race byte 21');
   // A version switch carries a race into the other family's spelling, and each alias is offered
   // by some version, so a renamed race cannot leave the table stale.
   assertEqual(read("[carriedBaseRace('Dwarven', 'com2_1.05.11'), carriedBaseRace('Special', "

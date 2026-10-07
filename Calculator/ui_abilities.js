@@ -677,6 +677,14 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'at the stated distance. If none exists, the click is refused.',
   Dmg: 'Regular damage already taken when the click is made.\n'
     + 'Healing before the click does not reduce this stated damage.',
+  BaseRace: 'The unit’s race or magical realm before enchantments.\n'
+    + 'Some effects change it; eligibility follows the race or realm\n'
+    + 'present when that effect is attempted.\n'
+    + 'Undead: the Fantastic race of no realm. The unit’s attacks bypass\n'
+    + 'Weapon Immunity, Leadership does not raise them, and spells that\n'
+    + 'target only normal units refuse it. No effect for the units of a\n'
+    + 'realm applies to it. No MoM 1.31 spell gives a unit this race; the\n'
+    + 'Undead ability makes the unit Death instead.',
 };
 function conditionControlTooltip(key, version) {
   if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;

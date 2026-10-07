@@ -20,7 +20,6 @@ functioning 1.31 calculator.
 | 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
-| 11.28 | **F690** | DOS custom cards offer race 21 as "Undead". Category: other. |
 | 11.30 | **F684** | MoM 1.31 roster cards are built from the binary `unit_types` rows. Category: other. |
 | 11.31 | **F685** | One control table per version. Category: other. |
 | 11.32 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
@@ -204,17 +203,6 @@ through a model the ports will replace: the modern card-state mirror (`modernSpe
 field and the modern-only saved-state migrations. Keep control definitions, fixtures, rosters,
 generators, `BUILD` branches, reference docs, tooling, the special-unit vocabulary, the unit-name
 aliases and `wallOfFireBoost`. The report lists every deletion.
-
-### F690 — The Undead race on DOS custom cards
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* DOS race byte 21 is named `'No Heal'` in
-`DOS_RACE_BYTES` (`Calculator/dos_translate.js`); F670's agent reports the reconstruction calls it
-`rt_Fantastic_No_Realm` and that combat assigns it (Raise Dead). The translation accepts it, but
-no roster unit has it, so `versionBaseRaces` (built from the rosters) never offers it. Offer it on
-the DOS versions' custom cards under the label "Undead" (user, 2026-10-07), with one name for it
-across the select, the translation and fixtures; state a migration for any stored or fixture
-value that names it otherwise. Its tooltip or label explanation must say what the engine does
-with the race, verified against the reconstruction.
 
 ### F684 — MoM 1.31 roster cards from the binary rows
 
