@@ -6,7 +6,8 @@
 // fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
 // It keeps its own copies of the record-update arithmetic (alive, remaining, heal) rather than
 // calling the shared routines (native/shared_routines.c; user, 2026-10-06), on the frontier's
-// record layout (native/frontier_state.c).
+// record layout (native/frontier_state.c), and books pending damage through the frontier's booking
+// (record_book).
 // It defines no exports, and no name the engine module's earlier layers or header define.
 typedef unsigned int u32;
 typedef long long i64;
@@ -177,8 +178,10 @@ INLINE void phase(const NativePlan *plan,int slot,Side *source,const Side *targe
     }
   }
 }
+// Books `o` on `s` through the exact solve's booking (record_book, native/frontier_state.c), which
+// fails loud at the pending word's bound and at the native division by zero.
 INLINE void book(Side *s,const Outcome *o) {
-  for(int k=0;k<3;k++) s->record[REC_PENDING+k]=sample_word(s->record[REC_PENDING+k]+o->damage[k]);
+  if(record_book(s->record,o->damage[0],o->damage[1],o->damage[2]))__builtin_trap();
 }
 // Runs `samples` clicks of the admitted `plan` with the generator seeded by `seed`, and leaves each
 // side's damage summed over them in `sum`. A Black-Sleeping attacker's click is refused; a

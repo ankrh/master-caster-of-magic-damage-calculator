@@ -31,48 +31,23 @@ static SolveStatus direct_row(const FrontierStep *s,const FrontierRow *row,doubl
   return SOLVE_OK;
 }
 // Books the outcome (`normal`, `undead`, `irreversible`) of probability `p` against `target`'s
-// record `state` into the card sink (card_terminal), with the target's remaining HP on entry,
-// `entry`, and, where `final`, as the target's final record. SOLVE_NATIVE_GAP where the booked
-// record reaches the native division by zero.
+// record `state` (record_book) into the card sink (card_terminal), with the target's remaining HP
+// on entry, `entry`, and, where `final`, as the target's final record.
 static SolveStatus terminal_add(const FrontierRow *row,int target,const int64_t *state,
   int64_t normal,int64_t undead,int64_t irreversible,double p,int cap,int64_t entry,int final){
   frontier.add_work++;
   if((frontier.add_work&4095)==0&&frontier_deadline_hit())return SOLVE_DEADLINE;
   if(p==0)return SOLVE_OK;
-  const int64_t *pending=state+REC_PENDING;
-  int64_t n0=word(pending[DMG_REGULAR]+normal);
-  int64_t n1=word(pending[DMG_UNDEATH]+undead);
-  int64_t n2=word(pending[DMG_IRREVERSIBLE]+irreversible);
-  if(state[REC_CUR_FIGURES]>0&&state[REC_HITS]==0){
-    int64_t total=word(word(word(n0+n1)+n2));
-    if(total>0&&word(total+state[REC_FRONT_FIGURE_DAMAGE])>0)return SOLVE_NATIVE_GAP;
-  }
-  int64_t shift=(n0-pending[DMG_REGULAR])+(n1-pending[DMG_UNDEATH])
-    +(n2-pending[DMG_IRREVERSIBLE]);
-  return card_terminal(row,target,state,n0,n1,n2,normal+undead+irreversible,shift,p,cap,entry,
-    final);
+  int64_t record[SIDE_WORDS];
+  for(int i=0;i<SIDE_WORDS;i++)record[i]=state[i];
+  SolveStatus status=record_book(record,normal,undead,irreversible);
+  if(status)return status;
+  return card_terminal(row,target,record,normal+undead+irreversible,p,cap,entry,final);
 }
 
-// The means' strikes, by their totals. An outcome moves the target's damage on the row by its
-// pending words' moves, which sum to its total where no word wraps. A category's pending damage
-// never reaches the 16-bit word bound (user, 2026-10-07): an outcome whose pending word would
-// leave the signed word's range is SOLVE_INVALID_OUTCOME, found from each category's least and
-// greatest damage among the outcomes booked together.
-static int pending_fits(const int64_t *state,const int64_t *low,const int64_t *high){
-  const int64_t *pending=state+REC_PENDING;
-  for(int i=0;i<3;i++)
-    if(word(pending[i]+low[i])!=pending[i]+low[i]||word(pending[i]+high[i])!=pending[i]+high[i])
-      return 0;
-  return 1;
-}
-// Whether booking `added` more pending damage on `state` reaches the native division by zero, as
-// terminal_add finds it, where no pending word wraps.
-static int pending_gap(const int64_t *state,int64_t added){
-  if(state[REC_CUR_FIGURES]<=0||state[REC_HITS]!=0)return 0;
-  const int64_t *pending=state+REC_PENDING;
-  int64_t total=word(pending[DMG_REGULAR]+pending[DMG_UNDEATH]+pending[DMG_IRREVERSIBLE]+added);
-  return total>0&&word(total+state[REC_FRONT_FIGURE_DAMAGE])>0;
-}
+// The means' strikes, by their totals, without booking each outcome: an outcome moves the target's
+// damage on the row by its total, and record_book's two tests are made over the outcomes booked
+// together, the bound from each category's least and greatest damage among them.
 // Booking `t`'s outcomes, each with `raw` more undeath, on `state`: SOLVE_INVALID_OUTCOME where a
 // pending word would leave its range, and SOLVE_NATIVE_GAP where the booked record reaches the
 // native division by zero.
@@ -81,8 +56,8 @@ static SolveStatus totals_check(const int64_t *state,const StrikeTotals *t,int64
   int64_t high[3]={t->kind_max[0],t->kind_max[1]+raw,t->kind_max[2]};
   if(!pending_fits(state,low,high))return SOLVE_INVALID_OUTCOME;
   const TotalBin *bins=scratch.total_bins.at+t->bins;
-  for(int32_t i=0;state[REC_CUR_FIGURES]>0&&state[REC_HITS]==0&&i<t->width;i++)
-    if(bins[i].probability>0&&pending_gap(state,t->low+i+raw))return SOLVE_NATIVE_GAP;
+  for(int32_t i=0;record_zero_hits(state)&&i<t->width;i++)
+    if(bins[i].probability>0&&record_divides_by_zero(state,t->low+i+raw))return SOLVE_NATIVE_GAP;
   return SOLVE_OK;
 }
 // The expectation over `t`'s totals of `offset` + the total, floored at 0 and capped at `cap`, from
@@ -128,10 +103,10 @@ static SolveStatus means_pair(const FrontierStep *s,const FrontierRow *row,int t
   }
   if(!pending_fits(state,low,high))return SOLVE_INVALID_OUTCOME;
   const TotalBin *one=scratch.total_bins.at+first->bins,*two=scratch.total_bins.at+second->bins;
-  for(int32_t i=0;state[REC_CUR_FIGURES]>0&&state[REC_HITS]==0&&i<first->width;i++)
+  for(int32_t i=0;record_zero_hits(state)&&i<first->width;i++)
     if(one[i].probability>0)
     for(int32_t j=0;j<second->width;j++)
-      if(two[j].probability>0&&pending_gap(state,first->low+i+second->low+j+raw))
+      if(two[j].probability>0&&record_divides_by_zero(state,first->low+i+second->low+j+raw))
         return SOLVE_NATIVE_GAP;
   double sum=0;
   for(int32_t i=0;i<first->width;i++)if(one[i].probability>0){
@@ -255,10 +230,10 @@ static SolveStatus repeat_heals(const FrontierHeal *heal,const int64_t *initial,
 // and summed raw drain (terminal_raw_add), in their order, which is all the strikes on B read of
 // them. With them come the distinct healed records among the paths that have a figure standing
 // and no hits: the only ones on which booking the counter's damage can reach the division by zero
-// (pending_gap), since each keeps `initial`'s pending damage. At `*groups`, `*count` of them, and at
-// `*records`, `*record_count` records of REC_WORDS words, which hold until the next call. They read
-// the heal, `figures`, `initial`'s record and `repeat`, so an active heal's are made once per heal
-// cache entry and repeat.
+// (record_divides_by_zero), since each keeps `initial`'s pending damage. At `*groups`, `*count` of
+// them, and at `*records`, `*record_count` records of REC_WORDS words, which hold until the next
+// call. They read the heal, `figures`, `initial`'s record and `repeat`, so an active heal's are
+// made once per heal cache entry and repeat.
 static SolveStatus drain_groups(const FrontierHeal *heal,const int64_t *initial,int figures,
   int repeat,const DrainGroup **groups,int32_t *count,const int64_t **records,
   int32_t *record_count){
@@ -288,7 +263,7 @@ static SolveStatus drain_groups(const FrontierHeal *heal,const int64_t *initial,
       const HealPath *second=&scratch.heal[0].at[sh];
       if((status=terminal_raw_add(&merged,second_figures,first->raw+second->raw,
           first->probability*second->probability)))return status;
-      if(second->state[REC_CUR_FIGURES]<=0||second->state[REC_HITS]!=0)continue;
+      if(!record_zero_hits(second->state))continue;
       int32_t kept=0;
       for(;kept<gaps;kept++){
         const int64_t *old=scratch.gap.at+(int64_t)kept*REC_WORDS;
@@ -481,9 +456,8 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
                 int64_t record[SIDE_WORDS];
                 for(int i=0;i<SIDE_WORDS;i++)record[i]=second->state[i];
                 const FrontierOutcome *bout=&counter[db];
-                record_book(record,bout->kind[0],bout->kind[1]+bpath.raw,bout->kind[2]);
-                if(record_divides_by_zero(record))return SOLVE_NATIVE_GAP;
-                if((status=card_final(0,record,
+                if((status=record_book(record,bout->kind[0],bout->kind[1]+bpath.raw,
+                    bout->kind[2]))||(status=card_final(0,record,
                     card.row_mass*a_probability*bout->probability)))return status;
               }
             }

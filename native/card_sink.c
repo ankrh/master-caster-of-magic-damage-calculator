@@ -347,21 +347,15 @@ static SolveStatus card_final(int side,const int64_t *record,double p){
   return SOLVE_OK;
 }
 
-// The terminal outcome (`normal`, `undead`, `irreversible`: the narrowed pending words of `state`,
-// booked; `damage`: their unnarrowed sum, `shift`: the change in its pending total) of probability
-// `p` against `target` on the current row: the target's damage history shifted and capped at
-// `cap`, the phase's marginal capped at the target's remaining HP on entry, `entry`, and, where
-// `final`, the target's final record.
-static SolveStatus card_terminal(const FrontierRow *row,int target,const int64_t *state,
-  int64_t normal,int64_t undead,int64_t irreversible,int64_t damage,int64_t shift,double p,
-  int64_t cap,int64_t entry,int final){
-  SolveStatus status=card_history(row,target,shift,p,cap);
+// The terminal outcome of `damage` in all, booked on `target`'s record as `record` (SIDE_WORDS
+// words), of probability `p` on the current row: the target's damage history shifted by it and
+// capped at `cap`, the phase's marginal capped at the target's remaining HP on entry, `entry`, and,
+// where `final`, the target's final record.
+static SolveStatus card_terminal(const FrontierRow *row,int target,const int64_t *record,
+  int64_t damage,double p,int64_t cap,int64_t entry,int final){
+  SolveStatus status=card_history(row,target,damage,p,cap);
   if(!status)status=card_add(card_phase_dist(target),card_shown(damage,entry),card.row_mass*p);
   if(status||!final)return status;
-  int64_t record[SIDE_WORDS];
-  for(int i=0;i<REC_WORDS;i++)record[i]=state[i];
-  record[REC_PENDING+DMG_REGULAR]=normal;record[REC_PENDING+DMG_UNDEATH]=undead;
-  record[REC_PENDING+DMG_IRREVERSIBLE]=irreversible;
   return card_final(target,record,card.row_mass*p);
 }
 

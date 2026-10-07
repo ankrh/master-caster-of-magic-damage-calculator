@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.22 | **F679** | One native routine books pending damage and tests the division by zero. Category: other. |
 | 11.23 | **F680** | The native module tags each resistance query with its rider; JavaScript attributes chains from the tags. Category: other. |
 | 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
@@ -165,15 +164,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F679 — One pending-damage booking
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Pending damage is narrowed to a word in `record_book`,
-in `terminal_add` and in the sampler's `book`, and the division-by-zero test exists in several
-forms (`native/frontier_state.c`, `native/terminal.c`). Under the 16-bit ruling (CLAUDE.md,
-*Architecture*), one routine books pending damage, fails loud at the bound and tests the
-division. The card digest stays identical; matrix means within the
-tolerance compare.
 
 ### F680 — Native rider tags on resistance queries
 

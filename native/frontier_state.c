@@ -9,18 +9,6 @@ extern double frontier_clock_now(void);
 // native/shared_routines.c), then its pending damage by kind, REC_PENDING + DMG_*. A transition
 // reads or writes the record it is given.
 
-// The three category additions narrow separately at the attack's word stores.
-// The click's damage stays pending beside the record, by the kind each outcome booked it as:
-// regular, undeath and irreversible (combat.c DMG_*).
-// PROVENANCE[statePendingDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
-// ENGINE-CLAIM[statePendingDamage]
-static void record_book(int64_t *record, int64_t normal, int64_t undead, int64_t irreversible) {
-  int64_t *pending = record + REC_PENDING;
-  pending[DMG_REGULAR] = word(pending[DMG_REGULAR] + normal);
-  pending[DMG_UNDEATH] = word(pending[DMG_UNDEATH] + undead);
-  pending[DMG_IRREVERSIBLE] = word(pending[DMG_IRREVERSIBLE] + irreversible);
-}
-
 // Applies `record`'s pending damage into `applied` through BU_ApplyDamage, the unit active while
 // a figure stands: the elimination tail sets aside a unit left with none (131:0x8751B..0x876B5).
 // SOLVE_NATIVE_GAP where it reaches the native signed division by zero.
@@ -32,10 +20,44 @@ static SolveStatus record_apply(const int64_t *record, int64_t *applied) {
   for (int i = 0; i < REC_WORDS; i++) applied[i] = record[i];
   return BU_ApplyDamage(applied, record + REC_PENDING, applied[REC_CUR_FIGURES] > 0, 0);
 }
-// Whether record_apply would reach the division by zero, where its applied record is unused.
-static int record_divides_by_zero(const int64_t *record){
-  int64_t applied[REC_WORDS];
-  return record_apply(record,applied)==SOLVE_NATIVE_GAP;
+// Whether applying pending damage to `record` can reach the native division by zero: BU_ApplyDamage
+// divides only for a unit active with a figure standing, and by zero only where it has no hits.
+static int record_zero_hits(const int64_t *record){
+  return record[REC_CUR_FIGURES]>0&&record[REC_HITS]==0;
+}
+// Whether applying `record`'s pending damage with `added` more of it reaches the native division by
+// zero: BU_ApplyDamage's own test, run on a copy. The test reads only the pending total, so `added`
+// may be of any kind; it is booked as regular.
+static int record_divides_by_zero(const int64_t *record,int64_t added){
+  if(!record_zero_hits(record))return 0;
+  int64_t booked[SIDE_WORDS],applied[REC_WORDS];
+  for(int i=0;i<SIDE_WORDS;i++)booked[i]=record[i];
+  booked[REC_PENDING+DMG_REGULAR]+=added;
+  return record_apply(booked,applied)==SOLVE_NATIVE_GAP;
+}
+// Whether every booking of `low` to `high` more pending damage of each kind on `record` keeps each
+// pending word in the signed word's range: a category's pending damage never reaches the 16-bit
+// word bound (user, 2026-10-07).
+static int pending_fits(const int64_t *record,const int64_t *low,const int64_t *high){
+  const int64_t *pending=record+REC_PENDING;
+  for(int i=0;i<3;i++)
+    if(word(pending[i]+low[i])!=pending[i]+low[i]||word(pending[i]+high[i])!=pending[i]+high[i])
+      return 0;
+  return 1;
+}
+// Books `normal`, `undead` and `irreversible` more pending damage on `record`. The click's damage
+// stays pending beside the record, by the kind each outcome booked it as: regular, undeath and
+// irreversible (combat.c DMG_*), each category added at its own word store.
+// SOLVE_INVALID_OUTCOME, the record unchanged, where a pending word would leave the signed word's
+// range (pending_fits); SOLVE_NATIVE_GAP where applying the booked damage reaches the native signed
+// division by zero (record_divides_by_zero).
+// PROVENANCE[statePendingDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
+// ENGINE-CLAIM[statePendingDamage]
+static SolveStatus record_book(int64_t *record,int64_t normal,int64_t undead,int64_t irreversible){
+  const int64_t added[3]={normal,undead,irreversible};
+  if(!pending_fits(record,added,added))return SOLVE_INVALID_OUTCOME;
+  for(int i=0;i<3;i++)record[REC_PENDING+i]+=added[i];
+  return record_divides_by_zero(record,0)?SOLVE_NATIVE_GAP:SOLVE_OK;
 }
 
 // First Strike's figure read, distinct from BU_ApplyDamage's living count. SOLVE_NATIVE_GAP where
@@ -370,9 +392,8 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
     for(int i=0;i<SIDE_WORDS;i++)next.side[heal_source][i]=heal->state[i];
   int64_t record[SIDE_WORDS];
   for(int i=0;i<SIDE_WORDS;i++)record[i]=before->side[target][i];
-  int64_t old_pending=record[REC_PENDING+DMG_REGULAR]+record[REC_PENDING+DMG_UNDEATH]
-    +record[REC_PENDING+DMG_IRREVERSIBLE];
-  int64_t shift;
+  // The target's damage moves by the outcome's total.
+  int64_t shift=out->kind[0]+out->kind[1]+out->kind[2];
   // A phase whose damage BU_ApplyDamage applies to the record at once rather than leaving it
   // pending beside it: the Wall of Fire burn.
   // PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
@@ -382,13 +403,10 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
     int64_t applied[REC_WORDS];
     if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
     for(int i=0;i<REC_WORDS;i++)next.side[target][i]=applied[i];
-    shift=out->kind[0]+out->kind[1]+out->kind[2];
   }else{
-    record_book(record,out->kind[0],out->kind[1],out->kind[2]);
-    if(record_divides_by_zero(record))return SOLVE_NATIVE_GAP;
+    SolveStatus status=record_book(record,out->kind[0],out->kind[1],out->kind[2]);
+    if(status)return status;
     for(int i=REC_PENDING;i<SIDE_WORDS;i++)next.side[target][i]=record[i];
-    shift=record[REC_PENDING+DMG_REGULAR]+record[REC_PENDING+DMG_UNDEATH]
-      +record[REC_PENDING+DMG_IRREVERSIBLE]-old_pending;
   }
   // On the means' run the target's damage moves by the shift and keys the row, and the branch's
   // probability joins the row's.
