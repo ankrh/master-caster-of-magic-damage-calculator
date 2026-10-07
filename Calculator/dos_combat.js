@@ -374,8 +374,9 @@ const FUN_7464F = portRoutine('FUN_7464F', (g, side) => {
 // movement, which is out of scope. The movement stores are the source grids `+0x39C` and
 // `+0x56A`, the location code `+0x14F2`, and the cost grids `+0x738`, `+0x906`, `+0xAD4` and
 // `+0xCA2` that `0xDB3C8` fills from the three (F571), which `Set_Movement_Cost_Map` reads (F571,
-// *Remaining dependencies*); the port reads none of them. The translated squares give terrain
-// kind 0 (`arg0E`); another kind's callees are not ported.
+// *Remaining dependencies*); the port reads none of them. The terrain callees of the kinds other
+// than 0 (`arg0E`) write only those grids and the lists `+0xE70..+0x1078` and
+// `+0x10CA..+0x127A` (F426, *Callee battlefield writes*), which the port does not make either.
 //
 // The generator state (`g_7846:g_7848`) is not modelled; the port weighs each die it resolves
 // exactly instead. `0xD89F0` saves the state, seeds it from the square and restores it
@@ -686,14 +687,24 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
   }
   // 131:0xD9648: `g_CFA0 = arg0C`; not made.
   // 131:0xD964E..0xD97F0: the `+0x56A` grid is cleared and, on terrain kind 0, the `+0x39C` grid
-  // is filled with 4 and `+0x56A` marked from `arg14` and `arg16`; not made (above).
+  // is filled with 4 and `+0x56A` marked from `arg14` and `arg16`; on the other kinds `+0x39C`
+  // is cleared (131:0xD97F9). Not made (above).
   if (arg0E !== 0) {                                           // 131:0xD9677
-    return portNotPorted(`FUN_D8FC8 terrain kind ${arg0E}: its terrain callees`);
+    // 131:0xD9822..0xD9863: the cluster counts, read only by the two `0xDB7D5` calls.
+    dosOpaqueCall('FUN_DB7D5');                                // 131:0xD987F
+    dosOpaqueCall('FUN_DB7D5');                                // 131:0xD9895
+    if (arg0E === 1) dosOpaqueCall('FUN_DA7F3');               // 131:0xD989B, 0xD98A6
+    dosOpaqueCall('FUN_DA0AE');                                // 131:0xD98B2
+    dosOpaqueCall('FUN_DAAB6');                                // 131:0xD98BC
+    dosOpaqueCall('FUN_DA9E1');                                // 131:0xD98C2
   }
   dosOpaqueCall('FUN_DAC50');                                  // 131:0xD98CA
   // 131:0xD98D6: `0xDB3C8` fills the cost grids; not made (above).
-  // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made. The calls of
-  // `0xD994E` and `0xD9D83` (131:0xD9917, 0xD9924) are on the other terrain kinds' arm.
+  // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made.
+  if (arg0E !== 0) {                                           // 131:0xD98DB
+    dosOpaqueCall('FUN_D994E');                                // 131:0xD9917
+    dosOpaqueCall('FUN_D9D83');                                // 131:0xD9924
+  }
 });
 
 // --- FUN_6B110(p6, p8, pA, pC, pE, p10, p12) -- combat.c, section F399 ---

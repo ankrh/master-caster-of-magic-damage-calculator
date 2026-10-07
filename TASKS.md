@@ -22,7 +22,6 @@ functioning 1.31 calculator.
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
 | 11.28 | **F690** | DOS custom cards offer race 21 as "Undead". Category: other. |
-| 11.29 | **F691** | Lift `FUN_D8FC8`'s terrain-kind gate where its callees write only omitted state. Category: other. |
 | 11.30 | **F684** | MoM 1.31 roster cards are built from the binary `unit_types` rows. Category: other. |
 | 11.31 | **F685** | One control table per version. Category: other. |
 | 11.32 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
@@ -226,14 +225,6 @@ the DOS versions' custom cards under the label "Undead" (user, 2026-10-07), with
 across the select, the translation and fixtures; state a migration for any stored or fixture
 value that names it otherwise. Its tooltip or label explanation must say what the engine does
 with the race, verified against the reconstruction.
-
-### F691 — `FUN_D8FC8`'s terrain-kind gate
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* After F674, `FUN_D8FC8` (`Calculator/dos_combat.js`)
-keeps an unsupported-input gate on terrain kinds other than 0; F674's agent reports the callees
-on those kinds write only movement and layout state the port omits, and that translated squares
-always give kind 0. Verify that against the reconstruction; if it holds, lift the gate, else
-report what a non-zero kind would write. Both digests stay identical.
 
 ### F684 — MoM 1.31 roster cards from the binary rows
 
