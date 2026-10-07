@@ -21,13 +21,16 @@ functioning 1.31 calculator.
 | 11.24 | **F681** | Card phase titles name every roll that is made, from the native rider presence; one rider vocabulary. Category: other. |
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
-| 11.27 | **F684** | MoM 1.31 roster cards are built from the binary `unit_types` rows. Category: other. |
-| 11.28 | **F685** | One control table per version. Category: other. |
-| 11.29 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
-| 11.30 | **F687** | The final exchange runs as frontier steps, with sinks that only choose what a row keeps and what they record. Category: other. |
-| 11.31 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
-| 11.32 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
-| 11.33 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
+| 11.27 | **F689** | A version switch keeps a race the new version spells differently (Dwarven↔Dwarf, Generic↔Special). Category: other. |
+| 11.28 | **F690** | DOS custom cards offer race 21 as "Undead". Category: other. |
+| 11.29 | **F691** | Lift `FUN_D8FC8`'s terrain-kind gate where its callees write only omitted state. Category: other. |
+| 11.30 | **F684** | MoM 1.31 roster cards are built from the binary `unit_types` rows. Category: other. |
+| 11.31 | **F685** | One control table per version. Category: other. |
+| 11.32 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
+| 11.33 | **F687** | The final exchange runs as frontier steps, with sinks that only choose what a row keeps and what they record. Category: other. |
+| 11.34 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
+| 11.35 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
+| 11.36 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -213,6 +216,34 @@ through a model the ports will replace: the modern card-state mirror (`modernSpe
 field and the modern-only saved-state migrations. Keep control definitions, fixtures, rosters,
 generators, `BUILD` branches, reference docs, tooling, the special-unit vocabulary, the unit-name
 aliases and `wallOfFireBoost`. The report lists every deletion.
+
+### F689 — Races across a version switch
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* Since F670 a version switch keeps the base race where
+the new version offers it and otherwise falls back to `DEFAULT_BASE_RACE`. Dwarven and Dwarf, and
+Generic and Special, are the same race under each family's spelling (race ids 4 and 14, as
+reported by F670's agent; re-verify against the rosters and race tables). Carry them across a
+switch, from one stated alias table beside the unit-name aliases (`UNIT_NAME_ALIASES`,
+`Calculator/data.js`).
+
+### F690 — The Undead race on DOS custom cards
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* DOS race byte 21 is named `'No Heal'` in
+`DOS_RACE_BYTES` (`Calculator/dos_translate.js`); F670's agent reports the reconstruction calls it
+`rt_Fantastic_No_Realm` and that combat assigns it (Raise Dead). The translation accepts it, but
+no roster unit has it, so `versionBaseRaces` (built from the rosters) never offers it. Offer it on
+the DOS versions' custom cards under the label "Undead" (user, 2026-10-07), with one name for it
+across the select, the translation and fixtures; state a migration for any stored or fixture
+value that names it otherwise. Its tooltip or label explanation must say what the engine does
+with the race, verified against the reconstruction.
+
+### F691 — `FUN_D8FC8`'s terrain-kind gate
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* After F674, `FUN_D8FC8` (`Calculator/dos_combat.js`)
+keeps an unsupported-input gate on terrain kinds other than 0; F674's agent reports the callees
+on those kinds write only movement and layout state the port omits, and that translated squares
+always give kind 0. Verify that against the reconstruction; if it holds, lift the gate, else
+report what a non-zero kind would write. Both digests stay identical.
 
 ### F684 — MoM 1.31 roster cards from the binary rows
 
