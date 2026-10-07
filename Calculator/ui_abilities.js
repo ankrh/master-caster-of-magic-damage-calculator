@@ -460,14 +460,7 @@ function clearAbilities(prefix, sourceFilter) {
 // hidden, the control is disabled, and its value is cleared. The clearing is not decided here —
 // `applyGlobalVersionGating` (`card_state.js`) is its one implementation, and this writes back only
 // what that pass changed, exactly as the ability loop in `updateTypeVisibility` does.
-//
-// Until F260.7 the rule had three statements: this function cleared four ids, a second block in
-// `updateTypeVisibility` cleared three of them (never `chaosConjunction`) and also disabled them,
-// and `applyGlobalVersionGating` decided the values for a globals object built without the page.
-// Nothing had moved, because every path that could set a disallowed global ran one of the two
-// blocks — but which of the four ids got which half of the treatment was an accident of the two
-// lists, and a fifth enchantment would have had to be added to both. `updateTypeVisibility` now
-// calls this instead of restating it (F260.3's close block, question 2).
+// `updateTypeVisibility` calls this instead of restating it.
 function updateGlobalEnchantmentVisibility(version) {
   const globals = { ...collectGlobals(), version };
   const gated = applyGlobalVersionGating(globals);
@@ -556,7 +549,7 @@ function updateTypeVisibility() {
   // (`card_state.js`, `data-scope="core"`) is its one implementation, and the panel writes back
   // the values it decided. Anything the pure pass leaves alone is left alone here too, so the
   // page and a control-free card state are gated by the same code rather than by two rules that
-  // agree until they don't (F260.3). What stays here is the DOM half: the classes and the
+  // agree until they don't. What stays here is the DOM half: the classes and the
   // disabled attribute, neither of which is state.
   for (const prefix of ['a', 'b']) {
     // A roster (non-custom) unit locks its panel: its innate ability controls become
@@ -578,8 +571,7 @@ function updateTypeVisibility() {
       if (versionGated) {
         // Effect cannot exist in this version: disable, and write back whatever the gating pass
         // cleared. Only a value it actually changed is written, so a control the pass leaves
-        // alone — a `num` input, a `numcheck` pair — keeps the number in its box exactly as the
-        // page left it before F260.3.
+        // alone keeps what its box holds.
         const uiKey = cardStateAbilityUiKey(abil);
         if (gatedState.abilities[uiKey] !== cardState.abilities[uiKey]) {
           setAbilityControlValue(prefix, abil, gatedState.abilities[uiKey]);

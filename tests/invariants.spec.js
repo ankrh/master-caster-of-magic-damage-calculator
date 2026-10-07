@@ -119,7 +119,7 @@ test('saved-state default collection preserves the live page and transient inter
     const section = document.querySelector('.abilities-section');
     ABIL_TOGGLE_GROUPS.forEach(group => section.classList.remove(groupHidingClass(group)));
     const before = collectFullState();
-    const records = JSON.stringify({ unitIdentity, unitBaseStats });
+    const records = JSON.stringify(unitIdentity);
     const className = section.className;
     const result = document.getElementById('breakdownGrid').firstElementChild;
     const activeVersion = _activeVersion;
@@ -138,7 +138,7 @@ test('saved-state default collection preserves the live page and transient inter
     observer.disconnect();
     return {
       before, after: collectFullState(), changes,
-      recordsUnchanged: records === JSON.stringify({ unitIdentity, unitBaseStats }),
+      recordsUnchanged: records === JSON.stringify(unitIdentity),
       resultUnchanged: result === document.getElementById('breakdownGrid').firstElementChild,
       transientUnchanged: document.activeElement === search && search.value === 'unfinished search'
         && section.className === className,

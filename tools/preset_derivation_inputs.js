@@ -255,12 +255,10 @@ function syntheticFixtures(context, selectedVersions = null) {
         };
       }
     }
-    // Two fixtures naming a roster unit on **side b**. Without them b.generic and
-    // b.identity.heroTypeId hold one value across everything the gate applies — no shipped
-    // fixture names a roster unit on the defender side — and the GPT review of F260.8 showed both
-    // are then uncovered rather than unreachable: a writer that states generic only for side a,
-    // or a collector that drops the defender's hero id, changes nothing the gate can see. A
-    // Generic record supplies the flag, a hero record supplies the id.
+    // Two fixtures naming a roster unit on **side b**, a Generic record and a hero record. No
+    // shipped fixture names a roster unit on the defender side, so without them b's roster
+    // identity, its hero id included, holds one value across everything the gate applies, and a
+    // collector that drops the defender's hero id changes nothing the gate can see.
     for (const version of versions) {
       const records = Object.values(VERSION_DATA[version]);
       const generic = records.find(unit => unit.category === 'Generic');

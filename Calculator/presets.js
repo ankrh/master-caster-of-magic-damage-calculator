@@ -10,7 +10,7 @@
 // same translation — and `TESTS.md` is the single home for which of them carries which claim.
 const PRESETS = {};
 
-// A key defined twice used to be invisible — the later object-literal entry just won. Across
+// A key defined twice in one object literal is invisible — the later entry just wins. Across
 // files it would be invisible in the same way, and would silently retire a regression, so the
 // merge refuses it.
 function definePresets(entries) {
@@ -23,17 +23,15 @@ function definePresets(entries) {
 // --- What a fixture's `expected` block states -------------------------------------------------
 //
 // Two runners compare this corpus — the page's `runTests` (`ui_state.js`) and
-// `tools/preset_checks.js` — and F260 spent ten subtasks closing the ways they could drift apart.
-// The *comparison* is deliberately restated in each, pinned by literal self-checks; what is shared
+// `tools/preset_checks.js`. The *comparison* is deliberately restated in each, pinned by literal self-checks; what is shared
 // is this reader, because the block's shape is the half a new field can silently change in one
 // runner and not the other.
 //
 // Each side states a pair: the mean of the total damage distribution and its standard deviation.
 // The pair is mandatory, not optional. A fixture may state one side or both — 16 shipped fixtures
 // state no attacker damage — but a side that states a mean and no standard deviation halts the
-// run. That is the whole defence against silent reduction: F260.9's review found that an `expected`
-// block with no numbers counted as a passing check, so an `sdDmgToB` that could simply be dropped
-// would take its comparison with it and leave a green run behind.
+// run. That is the whole defence against silent reduction: an `sdDmgToB` that could simply be
+// dropped would take its comparison with it and leave a green run behind.
 const PRESET_EXPECTATION_SIDES = [
   { side: 'A', mean: 'dmgToA', sd: 'sdDmgToA' },
   { side: 'B', mean: 'dmgToB', sd: 'sdDmgToB' },

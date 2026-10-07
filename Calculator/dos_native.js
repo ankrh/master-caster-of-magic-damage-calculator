@@ -681,9 +681,7 @@ function dosNativeAdmissionResult(admission) {
 // CARD_DIST_RIDER + (2 * j + s) * CARD_RIDER_COUNT + r. `destroyed` holds each side's probability
 // of having no figure standing at the end of the click (index s) and after phase record j
 // (CARD_DESTROYED_PHASE + 2 * j + s). `figures`, `hits` and `damage` are each side's Max_Figures,
-// hits and summed damage kinds at the click; `post_elimination` whether each side's unit is one
-// BU_ApplyDamage's summon test names (SUMMON_PREDICATE_TYPES). `status` is the solve's
-// (DOS_NATIVE_STATUS.solve).
+// hits and summed damage kinds at the click. `status` is the solve's (DOS_NATIVE_STATUS.solve).
 const DOS_NATIVE_CARD_METRICS = Object.freeze(['damage', 'regular', 'undead', 'irreversible',
   'extra_hits', 'raw_drain', 'healed']);
 const DOS_NATIVE_CARD_PHASES = Object.freeze(['ranged', 'thrown', 'gaze_a', 'gaze_b',
@@ -703,18 +701,6 @@ const DOS_NATIVE_CARD_RIDERS = Object.freeze([
 const DOS_NATIVE_CARD_SLOT_FLAGS = Object.freeze(['made', 'strength']);
 const DOS_NATIVE_CARD_CLICK_FLAGS = Object.freeze(['first_strike', 'haste_a', 'haste_b',
   'counterattacks', 'fear', 'fear_fails', 'haste_ranged_repeat']);
-// The DOS summon predicate (`Battle_Unit_Is_Summoned_Creature`) compares the persistent unit type
-// against five SPELLDAT unit_type words and Demon's literal 169 (131:0x9F0B2..0x9F12C). The 1.31
-// words are 158, 187, 191, 192 and 194; their raw records and extraction are in
-// Reference docs/DOS reconstructed/G06.R.1.evidence.md, *Spell-table words*. A supplied
-// combat-summoned label does not substitute for this type test.
-const DOS_COMBAT_SUMMON_PREDICATE_TYPES = Object.freeze({
-  'mom_1.31': Object.freeze([158, 169, 187, 191, 192, 194]),
-  'mom_cp_1.60.00': Object.freeze([158, 169, 187, 191, 192, 194]),
-  'com_6.08': Object.freeze([153, 169, 187, 191, 192, 194]),
-});
-// MoM 1.31's, declared to C as SUMMON_PREDICATE_TYPES.
-const DOS_NATIVE_SUMMON_TYPES = DOS_COMBAT_SUMMON_PREDICATE_TYPES['mom_1.31'];
 const DOS_NATIVE_CARD_INDEX = (() => {
   const phases = DOS_NATIVE_CARD_PHASES.length;
   const riders = DOS_NATIVE_CARD_RIDERS.length;
@@ -736,7 +722,6 @@ const DOS_NATIVE_CARD_RESULT = (() => {
     field('figures', 'int32', 'each side\'s Max_Figures', 2),
     field('hits', 'int32', 'each side\'s hits', 2),
     field('damage', 'int32', 'each side\'s summed damage kinds', 2),
-    field('post_elimination', 'int32', 'each side\'s summon test', 2),
     field('click_flags', 'int32', 'the click\'s CARD_CLICK_* bits'),
     field('slot_flags', 'int32', 'each attack slot\'s CARD_SLOT_* bits',
       DOS_NATIVE_ATTACK_SLOTS.length),
@@ -874,7 +859,6 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES,
   cardRiders: DOS_NATIVE_CARD_RIDERS.map(({ key }) => key),
   cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS, cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS,
-  summonTypes: DOS_NATIVE_SUMMON_TYPES,
   cardIndex: DOS_NATIVE_CARD_INDEX, card: DOS_NATIVE_CARD_RESULT,
 });
 const DOS_NATIVE_FINGERPRINT = (() => {
@@ -1287,7 +1271,7 @@ const COMBAT_CATEGORY_KEYS = Object.freeze(Object.keys(COMBAT_CATEGORY_METRICS))
 // what the page renders: the refusal, the totals, each side's probability of having no figure
 // standing at the end of the click, Life Steal's expectations, the post-combat category means and
 // distributions, each side's HP figures (remaining HP at the click, hits per figure, living
-// figures) and elimination transition, and a phase row per phase record, labelled, with its two
+// figures), and a phase row per phase record, labelled, with its two
 // marginals, riders and each side's probability of having no figure standing after it, or for a
 // Cause Fear record its figures removed; a ranged exchange carries its volley's riders. Each rider
 // row carries its hover chains (dosNativeRowChains). The exchange row without First Strike is
@@ -1350,12 +1334,6 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   Object.assign(common, { totalDmgToA: metric(0, 'damage'), totalDmgToB: metric(1, 'damage'),
     aDestroyPct: card.destroyed[0], bDestroyPct: card.destroyed[1],
     aRemHP, aHP: card.hits[0], aAlive: alive(0), bRemHP, bHP: card.hits[1], bAlive: alive(1) });
-  // BU_ApplyDamage's summon test and the store it makes once the unit has no figure.
-  const elimination = side => card.post_elimination[side] ? {
-    predicate: 'Battle_Unit_Is_Summoned_Creature',
-    transition: { when: 'Cur_Figures === 0', writes: { wp: 9 } } } : null;
-  common.aPostElimination = elimination(0);
-  common.bPostElimination = elimination(1);
   common.click = click;
   if (pair === PAIR.REFUSED) return { refusal: click.a.refusal, phases: null, ...common };
   const kinds = card.phase_kind.slice(0, card.phase_count)

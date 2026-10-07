@@ -364,11 +364,10 @@ __attribute__((export_name("native_card_result_ptr")))
 int32_t native_card_result_ptr(void){return (int32_t)(uintptr_t)&native_card;}
 
 // Publishes the card result of a run that ended on `status`, for the click records `seed`, their
-// units' figure counts `max_figures` and summon tests `post_elimination`, and the click's flags
-// `click_flags` and `slot_flags`. The bins stay in the arena until the next run.
+// units' figure counts `max_figures`, and the click's flags `click_flags` and `slot_flags`. The
+// bins stay in the arena until the next run.
 static void card_publish(SolveStatus status,const int32_t seed[2][SIDE_WORDS],
-  const int32_t *max_figures,const int32_t *post_elimination,int32_t click_flags,
-  const int32_t *slot_flags){
+  const int32_t *max_figures,int32_t click_flags,const int32_t *slot_flags){
   if(!status)status=card_riders_finish();
   native_card=(NativeCardResult){.status=status};
   if(status)return;
@@ -382,7 +381,6 @@ static void card_publish(SolveStatus status,const int32_t seed[2][SIDE_WORDS],
     native_card.hits[side]=seed[side][REC_HITS];
     native_card.damage[side]=(seed[side][REC_DAMAGE+DMG_REGULAR]&255)
       +(seed[side][REC_DAMAGE+DMG_UNDEATH]&255)+(seed[side][REC_DAMAGE+DMG_IRREVERSIBLE]&255);
-    native_card.post_elimination[side]=post_elimination[side];
   }
   for(int i=0;i<CARD_DIST_COUNT;i++){
     native_card.dist_low[i]=(int32_t)card.dist[i].low;

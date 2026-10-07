@@ -32,9 +32,8 @@ const GAZE_TYPES = ['gaze_stoning', 'gaze_multiple', 'gaze_death'];
 // the rendered option list against this, so the two cannot drift.
 const DOS_SLOT_ATTACK_TYPES = ['none', ...DOS_RANGED_TYPES, ...THROWN_TYPES, ...GAZE_TYPES];
 
-// --- Definition layout helpers ---
-// ABILITY_DEFS (abilities.js) and ENCHANTMENT_DEFS (enchantments.js) are authored through
-// these.
+// --- Definition layout helper ---
+// ABILITY_DEFS (abilities.js) is authored through it.
 function twoColumnMajor(items) {
   const leftColumnLength = Math.ceil(items.length / 2);
   const leftColumn = items.slice(0, leftColumnLength);
@@ -43,13 +42,6 @@ function twoColumnMajor(items) {
     const rightItem = rightColumn[index];
     return rightItem ? [leftItem, rightItem] : [leftItem];
   });
-}
-
-// Enchantments render in a CSS multi-column layout that flows top-to-bottom then to the next
-// column, so they are kept in their natural realm-linear order (no row-first interleaving).
-// Identity passthrough — present for symmetry with twoColumnMajor and to document the intent.
-function realmLinear(items) {
-  return items;
 }
 
 // --- Version ids ---
@@ -110,8 +102,8 @@ const BASE_RACE_ALIASES = Object.freeze({
 // The base race a unit that names none of its own takes. Racelessness is not a state either
 // engine family has — a DOS record carries a race byte from creation and `DOS_RACE_BYTES` encodes
 // no unset value — so the `Base race / realm` select offers no empty option and no *card state*
-// may state one: `statedBaseRace` halts on it (F308), and since F320 `createUnitIdentity`
-// (`card_state.js`) applies that same rule, so no layer below the card produces the retired
+// may state one: `statedBaseRace` halts on it, and `createUnitIdentity` (`card_state.js`)
+// applies that same rule, so no layer below the card produces the retired
 // value either. Barbarian is the substitute because it is inert: DOS byte 0, outside every
 // race-name gate and every realm-name equality, and below every realm-byte
 // threshold including `mom_1.31`'s 14. This is the one home for that

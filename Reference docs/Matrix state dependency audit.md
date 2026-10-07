@@ -62,7 +62,7 @@ and each side's terminal cap can then be integrated separately.
 | Final total PMFs | Conditional per-side signed-word damage history through the final start-HP cap; the two sides can be marginalized after the final native call. |
 | Life Steal raw and healed expectations | Raw drain and actual source-HP gain per call, accumulated per side; neither is derivable from final record damage alone. |
 | Category PMFs and post-combat category means | The final applied native record's three categories and Extra Hits, plus healed-damage history for its separate PMF. |
-| Destruction probability and summon transition | Final living figure count on each side; the summon predicate is static and its conditional write is reported separately. |
+| Destruction probability | Final living figure count on each side. |
 | Hover chains | Prepared call queries and write traces, requested only by the full page path. |
 
 The matrix requests none of these full-card outputs. Its means still need the

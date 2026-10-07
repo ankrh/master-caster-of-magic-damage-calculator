@@ -142,7 +142,6 @@ function collectCardState(prefix) {
     // (`cardIdentity`, `ui_units.js`). A caller with no controls states the same field through
     // `rosterCardIdentity`, `customCardIdentity` or `presetIdentity` (`card_state.js`).
     identity: cardIdentity(prefix),
-    generic: !!(unitBaseStats[prefix] && unitBaseStats[prefix].generic),
   };
 }
 
@@ -288,10 +287,9 @@ function cardStateControlValues(prefix, state, version, source) {
 // function only moves them onto the page, which is what keeps the DOM path and the pure path from
 // computing different units.
 //
-// The two JS-side facts the reader takes from the page's own maps are written too, because
-// otherwise the round trip is lossy on exactly the fields F260.5 put on the state: the identity
-// (`unitIdentity`, which carries the template ids and the display name a `<select>` cannot hold)
-// and the roster `generic` flag (`unitBaseStats`).
+// The identity, which the reader takes from the page's own map (`unitIdentity`, which carries the
+// template ids and the display name a `<select>` cannot hold), is written too, because otherwise
+// the round trip would lose it.
 //
 // What does **not** round-trip, and why:
 //
@@ -316,7 +314,6 @@ function writeCardStateToControls(prefix, state, source) {
   populateSpecialUnitOptions(prefix, version, state.identity.specialUnit);
   setIdentityControls(prefix, state.identity);
   syncLegacyUnitTypeControl(prefix, legacyUnitTypeFromIdentity(unitIdentity[prefix]));
-  unitBaseStats[prefix] = { generic: !!state.generic };
   // The Level select's option list is version-scoped too.
   populateLevelOptions(prefix, version, state.level);
   refreshHeroControls(prefix, state.hero || defaultCardHeroState());
@@ -389,9 +386,6 @@ function readCardStats(overrides, trace = true) {
 function readCardClick(overrides) {
   return dosNativeCard(readCardPreparation(overrides));
 }
-
-// `hasConventionalRangedAttack` moved to `card_state.js` (`data-scope="core"`) with the preset
-// applier, which is a fourth asker and may not reach a page symbol.
 
 // The ability control stays the stored state (unit rosters, presets and state restore all
 // write it), so the two copies mirror each other in both directions.

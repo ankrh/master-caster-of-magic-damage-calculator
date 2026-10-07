@@ -262,8 +262,8 @@ function renderRiderPanels(container, row, riders) {
   for (const rider of riders) {
     const panel = document.createElement('div');
     panel.className = 'dist-panel rider-panel';
-    // F222.5 hangs the effective-resistance / effective-defense hover chain on these three
-    // attributes plus the `.rider-name` span in the header renderDistPanel writes.
+    // The effective-resistance / effective-defense hover chain hangs on these three attributes
+    // plus the `.rider-name` span in the header renderDistPanel writes.
     panel.dataset.riderKey = rider.key;
     panel.dataset.riderSide = rider.side;
     panel.dataset.riderQuantity = rider.quantity;
@@ -324,10 +324,9 @@ function renderBreakdownGrid(phases) {
   const grid = document.getElementById('breakdownGrid');
   grid.innerHTML = '';
   if (!phases) return;
-  // A single-phase breakdown used to be suppressed because its two panels repeat the totals
-  // above it. That is still true of its two panels, but no longer of the row: a rider histogram
-  // has no other home in the page (`CLAUDE.md`, *Input/output contract*), so a lone row that
-  // carries one is drawn. `melee` is the base-roll slot every row has, so it is not what makes
+  // A single-phase breakdown is suppressed because its two panels repeat the totals above it,
+  // unless the row carries a rider histogram, which has no other home in the page (`CLAUDE.md`,
+  // *Input/output contract*). `melee` is the base-roll slot every row has, so it is not what makes
   // a row worth drawing on its own.
   const carriesRider = phases.some(
     phase => (phase.riders || []).some(rider => rider.key !== 'melee'));

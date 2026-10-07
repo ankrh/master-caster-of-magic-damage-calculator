@@ -84,23 +84,20 @@ function resetCalculatorState(version) {
 
 // A swap moves each card's whole state to the other side through the card's own reader and writer
 // (`collectCardState`/`writeCardStateToControls`, `ui_card.js`), so every control the reader
-// carries is swapped without a second list of controls to keep in step. What the card state does
-// not carry moves beside it: the roster selection, and `unitBaseStats`, which the writer resets to
-// the `generic` flag alone. The lock styling is then rebuilt for each side's new selection without
-// re-applying roster values (`refreshUnitLockDom`), since a swap exchanges hand-edited fields too.
+// carries is swapped without a second list of controls to keep in step. The roster selection,
+// which the card state does not carry, moves beside it. The lock styling is then rebuilt for each
+// side's new selection without re-applying roster values (`refreshUnitLockDom`), since a swap
+// exchanges hand-edited fields too.
 function swapAttackerDefender() {
   const states = { a: collectCardState('a'), b: collectCardState('b') };
   const selections = {
     a: document.getElementById('aUnit').value,
     b: document.getElementById('bUnit').value,
   };
-  const baseStats = { a: unitBaseStats['a'], b: unitBaseStats['b'] };
 
   for (const [to, from] of [['a', 'b'], ['b', 'a']]) {
     document.getElementById(to + 'Unit').value = selections[from];
     writeCardStateToControls(to, states[from], `Swap of side ${from} onto side ${to}`);
-    if (baseStats[from] === undefined) delete unitBaseStats[to];
-    else unitBaseStats[to] = baseStats[from];
     refreshUnitLockDom(to);
     syncUnitDisplay(to);
   }
@@ -252,10 +249,9 @@ function applyPreset(name, { origin = 'authored' } = {}) {
       // `presetToCardState` has already halted if the version's roster does not carry the name, so
       // the lookup here cannot miss; it is the same roster, read through the page's cache.
       // No `setRosterUnitRecords` beside it, deliberately: everything it would install is restated
-      // one line later. The identity and the `generic` flag come off the card state, and the
-      // record halt it wraps (`assertRosterRecordStatable`) has already fired inside
-      // `applyRosterUnit`, which states the record itself. Measured: removing the call left the whole suite green (F260.7 probe M15), which
-      // is what a dead call looks like rather than an uncovered one.
+      // one line later. The identity comes off the card state, and the record halt it wraps
+      // (`assertRosterRecordStatable`) has already fired inside `applyRosterUnit`, which states
+      // the record itself.
       select.value = String(loadUnitDatabase(applied.version).find(u => u.name === unitName).id);
     } else {
       select.value = 'custom';
@@ -344,10 +340,6 @@ function collectFullState() {
     v: PAGE_STATE_VERSION,
     ids,
     identity: { a: persistedIdentity('a'), b: persistedIdentity('b') },
-    generic: {
-      a: !!(unitBaseStats['a'] && unitBaseStats['a'].generic),
-      b: !!(unitBaseStats['b'] && unitBaseStats['b'].generic),
-    },
     matrix: collectMatrixPropertyState(),
   };
 }
@@ -359,18 +351,16 @@ function calculatorStateControls(version) {
   const gv = document.getElementById('gameVersion');
   if (gv) els.push(gv);
   return els.filter(el => el.id && !STATE_EXCLUDE.has(el.id) && !el.id.startsWith('matrix')
-    && !(dosSpecialIsActive(version) && isRetiredDosAbilityControlId(el.id)));
+    && !(isDOSVersion(version) && isRetiredDosAbilityControlId(el.id)));
 }
 
 // A restored value its control does not offer halts the restore, including number fields'
-// integer ranges. `el.value = x` with no
-// matching `<option>` clears the selection instead of failing, so the page came back with a
-// blank control the user never chose and re-persisted the blank on the next save, and readers keyed
-// on the control carried on with it. Halting is the contract (CLAUDE.md,
-// *Architecture*: fail loud on out-of-range values), and `tryApplyState` already turns a throw here into clean defaults, a
-// console report and discarding the offending blob. F93 retired four projectile tokens and any
-// later option removal makes more, so the check is general rather than a list of them: a build
-// that wants a retired value carried forward states the migration, as `migrateRetiredMoM131LevelIds`
+// integer ranges. `el.value = x` with no matching `<option>` clears the selection instead of
+// failing, which would bring the page back with a blank control the user never chose. Halting is
+// the contract (CLAUDE.md, *Architecture*: fail loud on out-of-range values), and `tryApplyState`
+// turns a throw here into clean defaults, a console report and discarding the offending blob. Any
+// option removal retires values, so the check is general rather than a list of them: a build that
+// wants a retired value carried forward states the migration, as `migrateRetiredMoM131LevelIds`
 // does for the retired MoM 1.31 levels.
 //
 // `gameVersion` (`applyState`) and `aUnit`/`bUnit` (roster selection) are restored by their own
@@ -467,8 +457,6 @@ function applyFullState(blob) {
             ? { name: savedIdentity.name } : {}),
         };
       }
-      const wantGeneric = !!(blob.generic && blob.generic[prefix]);
-      unitBaseStats[prefix] = { ...(unitBaseStats[prefix] || {}), generic: wantGeneric };
       refreshHeroControls(prefix, heroStateFromControlValues(prefix, blob.ids || {}));
     }
     if (blob.ids) {
@@ -502,7 +490,7 @@ function applyFullState(blob) {
       }
     }
     // Reflect aUnit/bUnit selections in the combobox search fields, then rebuild the
-    // JS-side unit records (unitBaseStats) and lock styling for the restored selection
+    // JS-side unit records (unitIdentity) and lock styling for the restored selection
     // via the value-preserving path — a plain updateUnitLock would re-run applyUnit and
     // overwrite the restored, possibly hand-edited, fields.
     syncUnitDisplay('a');
@@ -558,14 +546,12 @@ function collectState() {
   for (const [id, val] of Object.entries(full.ids)) {
     if (id === 'gameVersion' || defaults[id] !== val) ids[id] = val;
   }
-  return { v: full.v, ids, identity: full.identity, generic: full.generic,
-    matrix: full.matrix };
+  return { v: full.v, ids, identity: full.identity, matrix: full.matrix };
 }
 
-// M6 replaced the one-choice Lava Smelter selector with five independent flags. Saved states and
-// share links from before that change still carry `<side>Abil_lavaSmelter`; translate its selected
-// grant unless a newer payload explicitly supplies the corresponding replacement checkbox.
-// The retired selector has exactly these values. Shared by card/share and matrix imports.
+// The retired one-choice selector `elemArmor` (`<side>Abil_elemArmor`) migrates to the Resist
+// Elements and Elemental Armor checkboxes, unless the payload states the checkbox itself. The
+// retired selector has exactly these values. Shared by card/share and matrix imports.
 function retiredElementalSelection(value, source) {
   if (!['none', 'resistElements', 'elementalArmor'].includes(value)) {
     throw new TypeError(`${source}: elemArmor='${value}'; expected none, resistElements, elementalArmor`);
@@ -573,12 +559,10 @@ function retiredElementalSelection(value, source) {
   return { resistElements: value === 'resistElements', elementalArmor: value === 'elementalArmor' };
 }
 
-// F308 retired the `Base race / realm` select's `None / unaligned` option, and with it the value
-// `''`. Retiring an offered value obliges the build either to accept that older saved states stop
-// or to state a migration for it (`CLAUDE.md`, *Input/output contract*). This build states the
-// migration: the user's card was a real card, and racelessness turning out not to be an engine state is the
-// build's discovery, not their mistake. A blank race becomes `DEFAULT_BASE_RACE`, which is the
-// same substitution F308.1 made across the fixture corpus.
+// The `Base race / realm` select's retired `None / unaligned` option, the value `''`. Retiring an
+// offered value obliges the build either to accept that older saved states stop or to state a
+// migration for it (`CLAUDE.md`, *Input/output contract*). This build states the migration: a
+// blank race becomes `DEFAULT_BASE_RACE`, the same substitution the fixture corpus makes.
 //
 // Both carriers, because a base race travels in two: the control value in `ids`, and the v2
 // `identity` record (v1's `identity.<side>.race`), which `applyFullState` writes to the control
@@ -606,13 +590,12 @@ function migrateRetiredIdentityBaseRace(blob) {
 
 function migrateRetiredControlIds(ids, fallbackVersion = '') {
   const migrated = { ...(ids || {}) };
-  // The `ids` half of the F308 base-race migration above.
+  // The `ids` half of the base-race migration above.
   for (const prefix of ['a', 'b']) {
     if (migrated[prefix + 'BaseRace'] === '') migrated[prefix + 'BaseRace'] = DEFAULT_BASE_RACE;
   }
-  // Starting healing-category state is no longer a UI concept. Older local state and
-  // share links may contain these controls; discard them instead of silently restoring
-  // an invisible combat condition.
+  // The retired starting healing-category controls: a state that carries them has them
+  // discarded instead of restoring an invisible combat condition.
   for (const prefix of ['a', 'b']) {
     for (const suffix of ['IrrecoverableDamage', 'UndeadDamage', 'BaseBonusHp', 'NoHealing']) {
       delete migrated[prefix + suffix];
@@ -638,8 +621,8 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
   return migrateRetiredDosSpecialIds(migrated, version);
 }
 
-// F429 retired the per-card `City walls` select (`aCityWalls`, `bCityWalls`: `none`, `1`, `3`) and,
-// before it, a global `cityWalls` select with those values that stated card B's. Its values
+// The retired per-card `City walls` select (`aCityWalls`, `bCityWalls`: `none`, `1`, `3`) and the
+// retired global `cityWalls` select with those values, which stated card B's. Its values
 // named a defense bonus; the replacements state the facts the engine reads: each card's
 // `<side>CityPosition` and the globals' `cityWalls` (None / Damaged / Intact). The migration
 // (`CLAUDE.md`, *Input/output contract*): `3` is a wall square with the walls intact, `1` a wall
@@ -672,8 +655,8 @@ function migrateRetiredCityWalls(ids) {
   return migrated;
 }
 
-// F429 moved the defending city's enchantments from the cards to the globals frame: Realm Ward
-// (CoM 1) and Heavenly Light (`<side>Abil_realmWard`, `<side>Abil_heavenlyLight`). They are the
+// The retired card marks of the defending city's enchantments, Realm Ward (CoM 1) and Heavenly
+// Light (`<side>Abil_realmWard`, `<side>Abil_heavenlyLight`), which are globals. They are the
 // city's, so a card's marking states the global: the ward is card B's where both cards name one
 // (the old default defending card), and Heavenly Light is on where either card had it. Old Heavenly Light meant a unit of
 // the defending army; the strategic defender is left as it was stated. A payload carrying the
@@ -697,7 +680,7 @@ function migrateRetiredCityEnchantmentMarks(ids) {
   return migrated;
 }
 
-// F337 retired the Enchantments `Undead` control (`<side>Abil_enchantment_undead`): Undead is an
+// The retired Enchantments `Undead` control (`<side>Abil_enchantment_undead`): Undead is an
 // innate property, locked by the roster data and a template input on a custom unit (user ruling,
 // 2026-09-22). The migration (`CLAUDE.md`, *Input/output contract*): on a custom card a ticked
 // old mark becomes the innate `<side>Abil_undead`, which the old calculation OR'd it with; on a
@@ -718,7 +701,7 @@ function migrateRetiredMarkedUndead(ids, version) {
   return migrated;
 }
 
-// F410 changed four controls for the DOS versions and MoM 1.31 (`Reference docs/Engine port
+// The retired controls of the DOS versions and MoM 1.31 (`Reference docs/Engine port
 // design.md` §7, *Proposed control changes*), each with the saved-state rule stated there:
 //   - DOS: one To hit (`<side>ToHitMod`, the unit type's To_Hit) replaced To hit melee and To hit
 //     rng/thr/breath (`<side>ToHitRtbMod`). Equal values migrate to the one control; unequal
@@ -838,7 +821,6 @@ function applyState(blob) {
     v: blob.v,
     ids: merged,
     identity: migratedIdentity,
-    generic: blob.generic,
     ...(Object.prototype.hasOwnProperty.call(blob, 'matrix') ? { matrix: blob.matrix } : {}),
     identityControlsPresent: {
       a: !!(blob.ids && Object.prototype.hasOwnProperty.call(blob.ids, 'aBaseHero')),
@@ -969,9 +951,8 @@ function initStateFromSources() {
 
 // Which presets a `runTests` call will evaluate. Its own function because it is the whole of what
 // the optional `names` argument does, and a suite can then check the unfiltered selection without
-// paying for a 1,161-fixture evaluation to observe it (GPT review of F260.10, finding 4: with the
-// selection inlined, a fallback returning `[]` instead of the corpus made the Test Cases drawer
-// evaluate nothing while every named run stayed green).
+// paying for a whole-corpus evaluation to observe it: a selection returning `[]` instead of the
+// corpus would make the Test Cases drawer evaluate nothing while every named run stayed green.
 //
 // `names` absent is the drawer's call and selects the whole corpus. Present, it selects those
 // presets **in corpus order**, not in the caller's: each `applyPreset` writes over the card the
@@ -981,7 +962,7 @@ function presetNamesToRun(names) {
     && Boolean(PRESETS[name].expected);
   if (names == null) return Object.keys(PRESETS).filter(stated);
   const requested = [...names];
-  // `in` would accept `toString` and every other inherited name (same review, finding 5).
+  // `in` would accept `toString` and every other inherited name.
   const absent = requested.filter(
     name => !Object.prototype.hasOwnProperty.call(PRESETS, name));
   if (absent.length) {
@@ -994,19 +975,19 @@ function presetNamesToRun(names) {
 }
 
 // `names` is optional and is what the Test Cases drawer never passes: with it absent the whole
-// corpus runs, which is the drawer's behaviour and has not changed. `tests/preset-equivalence-gate.spec.js` passes
+// corpus runs, which is the drawer's behaviour. `tests/preset-equivalence-gate.spec.js` passes
 // a derived control-path sample instead (`tools/preset_control_path_sample.js`); `TESTS.md` states
 // which suite carries which claim over the corpus.
 function runTests(tolerance, names) {
   tolerance = tolerance || 0.002;
   const results = [];
   let allPassed = true;
-  // Numbers actually compared, not expectation blocks present. `expected: {}` is truthy and used
-  // to reach the end of a run having compared nothing (F260.9 review, finding 2); the count is
-  // returned so a caller can see the difference, and a run that compares nothing halts below.
+  // Numbers actually compared, not expectation blocks present. `expected: {}` is truthy and would
+  // reach the end of a run having compared nothing; the count is returned so a caller can see the
+  // difference, and a run that compares nothing halts below.
   let comparisons = 0;
-  // The category quantities are counted apart from the two totals and never folded into them
-  // (F268.7). Sixteen category numbers are compared per fixture, mostly against their defaults,
+  // The category quantities are counted apart from the two totals and never folded into them.
+  // Sixteen category numbers are compared per fixture, mostly against their defaults,
   // so adding them to `comparisons` would inflate that count. `categoryStated` is the count
   // that says what the category claims actually pin: the pairs a fixture writes out because
   // they differ from their defaults.
@@ -1028,7 +1009,7 @@ function runTests(tolerance, names) {
     const dmgToB = parseFloat(panels[1].textContent);
     // The spread is read off the same two elements the means are read off, so the four numbers
     // provably describe one panel of one render rather than a mean from this recalculation and a
-    // spread from whatever the page last held (F268.3). `renderDistPanel` writes it.
+    // spread from whatever the page last held. `renderDistPanel` writes it.
     const sdToA = parseFloat(panels[0].dataset.sd);
     const sdToB = parseFloat(panels[1].dataset.sd);
     if (!Number.isFinite(sdToA) || !Number.isFinite(sdToB)) {
@@ -1037,7 +1018,7 @@ function runTests(tolerance, names) {
         + '`renderDistPanel` (`ui.js`) is what writes it.');
     }
     // The four category quantities per side, off the panel `renderCombatStateSummary` wrote
-    // for the same recalculation (F268.7). A panel with no attributes is a halt for the same
+    // for the same recalculation. A panel with no attributes is a halt for the same
     // reason a missing `data-sd` is: sixteen expectations would otherwise be compared against
     // NaN and every one of them would pass.
     const categoryPanels = {

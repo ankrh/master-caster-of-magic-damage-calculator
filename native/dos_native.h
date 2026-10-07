@@ -157,7 +157,7 @@
 #define F509_IE_INVISIBLE_HIDDEN 5
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xCA05CC60u
+#define NATIVE_FINGERPRINT 0x1E9477B3u
 
 typedef struct {
   struct {
@@ -662,9 +662,6 @@ enum { CARD_RIDER_IMMOLATION = 0, CARD_RIDER_STONING_GAZE = 1, CARD_RIDER_DISPEL
 // The card result's slot and click flag bits (DOS_NATIVE_CARD_SLOT_FLAGS, DOS_NATIVE_CARD_CLICK_FLAGS).
 enum { CARD_SLOT_MADE = 1u << 0, CARD_SLOT_STRENGTH = 1u << 1 };
 enum { CARD_CLICK_FIRST_STRIKE = 1u << 0, CARD_CLICK_HASTE_A = 1u << 1, CARD_CLICK_HASTE_B = 1u << 2, CARD_CLICK_COUNTERATTACKS = 1u << 3, CARD_CLICK_FEAR = 1u << 4, CARD_CLICK_FEAR_FAILS = 1u << 5, CARD_CLICK_HASTE_RANGED_REPEAT = 1u << 6 };
-// The unit types BU_ApplyDamage's summon test names (DOS_NATIVE_SUMMON_TYPES).
-#define SUMMON_PREDICATE_COUNT 6
-#define SUMMON_PREDICATE_TYPES { 158, 169, 187, 191, 192, 194 }
 // The card result's indices (DOS_NATIVE_CARD_INDEX).
 #define CARD_PHASE_CAP 9
 #define CARD_DIST_PHASE 14
@@ -682,7 +679,6 @@ typedef struct {
   int32_t figures[2];                    // each side's Max_Figures
   int32_t hits[2];                       // each side's hits
   int32_t damage[2];                     // each side's summed damage kinds
-  int32_t post_elimination[2];           // each side's summon test
   int32_t click_flags;                   // the click's CARD_CLICK_* bits
   int32_t slot_flags[5];                 // each attack slot's CARD_SLOT_* bits
   int32_t rider_present[18];             // each record's placed riders per striking side
@@ -690,7 +686,7 @@ typedef struct {
   int32_t dist_count[212];               // each distribution's bins
   int32_t dist_bins[212];                // each distribution's bins' address
 } NativeCardResult;
-_Static_assert(sizeof(NativeCardResult)==2880,"NativeCardResult size");
+_Static_assert(sizeof(NativeCardResult)==2872,"NativeCardResult size");
 _Static_assert(__builtin_offsetof(NativeCardResult,destroyed)==0,"NativeCardResult.destroyed");
 _Static_assert(__builtin_offsetof(NativeCardResult,status)==160,"NativeCardResult.status");
 _Static_assert(__builtin_offsetof(NativeCardResult,phase_count)==164,"NativeCardResult.phase_count");
@@ -698,10 +694,9 @@ _Static_assert(__builtin_offsetof(NativeCardResult,phase_kind)==168,"NativeCardR
 _Static_assert(__builtin_offsetof(NativeCardResult,figures)==204,"NativeCardResult.figures");
 _Static_assert(__builtin_offsetof(NativeCardResult,hits)==212,"NativeCardResult.hits");
 _Static_assert(__builtin_offsetof(NativeCardResult,damage)==220,"NativeCardResult.damage");
-_Static_assert(__builtin_offsetof(NativeCardResult,post_elimination)==228,"NativeCardResult.post_elimination");
-_Static_assert(__builtin_offsetof(NativeCardResult,click_flags)==236,"NativeCardResult.click_flags");
-_Static_assert(__builtin_offsetof(NativeCardResult,slot_flags)==240,"NativeCardResult.slot_flags");
-_Static_assert(__builtin_offsetof(NativeCardResult,rider_present)==260,"NativeCardResult.rider_present");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==332,"NativeCardResult.dist_low");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1180,"NativeCardResult.dist_count");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2028,"NativeCardResult.dist_bins");
+_Static_assert(__builtin_offsetof(NativeCardResult,click_flags)==228,"NativeCardResult.click_flags");
+_Static_assert(__builtin_offsetof(NativeCardResult,slot_flags)==232,"NativeCardResult.slot_flags");
+_Static_assert(__builtin_offsetof(NativeCardResult,rider_present)==252,"NativeCardResult.rider_present");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==324,"NativeCardResult.dist_low");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1172,"NativeCardResult.dist_count");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2020,"NativeCardResult.dist_bins");

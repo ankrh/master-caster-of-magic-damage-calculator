@@ -13,20 +13,25 @@ const SHARED_ABILITY_KEYS = new Set(
     .filter(key => ENCHANTMENT_DEFS.some(ench => ench.key === key))
 );
 
+// Every ability and enchantment def with its calculation key, control key and source, built once
+// and frozen: every caller shares the one array.
+let abilityUiDefsMemo = null;
 function abilityUiDefs() {
-  const abilityDefs = ABILITY_DEFS.map(abil => ({
+  if (abilityUiDefsMemo) return abilityUiDefsMemo;
+  const abilityDefs = ABILITY_DEFS.map(abil => Object.freeze({
     ...abil,
     calcKey: abil.calcKey || abil.key,
     uiKey: abil.uiKey || abil.key,
     source: 'ability',
   }));
-  const enchantmentDefs = ENCHANTMENT_DEFS.map(abil => ({
+  const enchantmentDefs = ENCHANTMENT_DEFS.map(abil => Object.freeze({
     ...abil,
     calcKey: abil.calcKey || abil.key,
     uiKey: abil.uiKey || (SHARED_ABILITY_KEYS.has(abil.key) ? 'enchantment_' + abil.key : abil.key),
     source: 'enchantment',
   }));
-  return [...abilityDefs, ...enchantmentDefs];
+  abilityUiDefsMemo = Object.freeze([...abilityDefs, ...enchantmentDefs]);
+  return abilityUiDefsMemo;
 }
 
 // Selected-version wording is authored explicitly. The original `tooltip` prose
@@ -76,10 +81,8 @@ function subgroupAllowedForVersion(subgroup, version) {
 // before the version test, so `_MoM only` restricts exactly as `MoM only` does. A def with no
 // subgroup, or one that is nothing but the marker (`_`), resolves to "allowed everywhere".
 // `updateTypeVisibility` applies this, `applyVersionGating` clears by it, the matrix reader
-// (`ui_matrix_properties.js`) gates its three sites on it since F261, and
-// tests/version-gating.spec.js asserts against it — re-deriving the rule in any of those places
-// would let them drift, which is exactly how the matrix came to admit six Warlord enchantments the
-// card hides.
+// (`ui_matrix_properties.js`) gates its three sites on it, and tests/version-gating.spec.js
+// asserts against it — re-deriving the rule in any of those places would let them drift.
 function abilityVersionGated(abil, version) {
   const subgroupOk = subgroupAllowedForVersion(abil.subgroup, version);
   const overrideOk = (abil.alsoVersions || []).some(v => version.startsWith(v));
@@ -105,7 +108,7 @@ const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurric
 // The globals among those whose value is a count or a select rather than a tick, with the value
 // that states "none". `applyGlobalVersionGating` (`card_state.js`) clears a withheld one to this,
 // and the page's visibility pass writes it back to the control. `blazingEyes` is the number of
-// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), F339, and `chaosSurge` the
+// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), and `chaosSurge` the
 // number holding Chaos Surge; the wards are the defending city's.
 const GLOBAL_VALUE_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0', realmWard: 'none',
   spellWard: 'none', chaosSurge: '0' });
@@ -176,23 +179,17 @@ const MODERN_SPECIAL_FIELDS = [
 // --- The gating test, named once ---
 //
 // There is one answer to "is this def unavailable in this version": `abilityVersionGated`, above.
-// Until F261 the matrix asked a weaker question — the subgroup restriction alone, plus a
-// hand-added `blur` exception — which admitted six `com2_warlord_1.5.12.9` enchantments the card
-// hides (`flameBlade`, `landLinking`, `discipline`, `destiny`, `mislead`, `blazingEyes`, each the
-// CoM2-named half of a Warlord rename). That was INV-2 in the matrix, and it is gone: the matrix
-// reader (`ui_matrix_properties.js`) calls `abilityVersionGated` directly, as the card's
-// `updateTypeVisibility` and `applyVersionGating` do. The `blur` exception went with it — it was
-// already unreachable, `blur` carrying neither `alsoVersions` nor `exceptVersions`, so the
-// disjunct it guarded could never be true.
+// The matrix reader (`ui_matrix_properties.js`) calls it directly, as the card's
+// `updateTypeVisibility` and `applyVersionGating` do.
 //
-// No registry of gates and no gate parameter survive: a second gating test is what let the two
+// There is no registry of gates and no gate parameter: a second gating test would let the two
 // views disagree, so there is deliberately nowhere for one to be selected from.
-// `tools/unit_checks/version_gating.js` fails if a second one reappears.
+// `tools/unit_checks/version_gating.js` fails if a second one appears.
 
 // Armor quality does not exist in the MoM engines: the card hides the row and resets the select
 // (`updateLoadoutLocks`), `applyVersionGating` performs the same reset on a card state so a state
 // built without controls carries what the page would carry, and the matrix omits the row
-// (`ui_matrix_properties.js`). Three readers, one rule: the three copies F260.3 surfaced were repointed here by F260.4.
+// (`ui_matrix_properties.js`). Three readers, one rule.
 function versionHasArmorQuality(version) {
   return !isMoMVersion(version);
 }

@@ -36,7 +36,6 @@ function handBuiltCardState(prefix) {
       templateId: null, heroTypeId: null,
       isHero: false, baseRace: 'High Men', baseFantastic: false, specialUnit: 'none',
     },
-    generic: false,
   };
 }
 

@@ -79,10 +79,8 @@ typedef struct {
   int32_t refused;               // a refused click's plan: its records alone
   int32_t invalid;               // a descriptor holds a value its build cannot take
   int32_t counterattacks;        // B's counterattack call is made
-  // The card's flags (CARD_CLICK_*, CARD_SLOT_*) and each side's summon test
-  // (native_card_resolve).
+  // The card's flags (CARD_CLICK_*, CARD_SLOT_*).
   int32_t click_flags,slot_flags[ATTACK_SLOT_COUNT];
-  int32_t post_elimination[2];
 } NativePlan;
 static NativePlan native_plan;
 // Whether native_plan is the last pair's admitted plan.
@@ -388,19 +386,6 @@ int32_t native_plan_solve(double deadline){
   return status;
 }
 
-// Battle_Unit_Is_Summoned_Creature, the summon test BU_ApplyDamage makes on a unit left with no
-// figure: the persistent unit's type
-// against SUMMON_PREDICATE_TYPES (131:0x9F0B2..0x9F12C).
-// The types are five SPELLDAT unit_type words and Demon's literal 169; their raw records and
-// extraction are in Reference docs/DOS reconstructed/G06.R.1.evidence.md, Spell-table words.
-// PROVENANCE[dosCombatSummonPredicate]: UNVERIFIED versions=mom_1.31; gap=the predicate's spell-table words have an evidence home but no implementation-span anchor; pointer=Reference docs/DOS reconstructed/G06.R.1.evidence.md#spell-table-words
-// ENGINE-CLAIM[dosCombatSummonPredicate]
-static int Battle_Unit_Is_Summoned_Creature(const NativeUnit *unit){
-  static const int types[SUMMON_PREDICATE_COUNT]=SUMMON_PREDICATE_TYPES;
-  for(int i=0;i<SUMMON_PREDICATE_COUNT;i++)if(unit->unit.type==types[i])return 1;
-  return 0;
-}
-
 // The card click's BU_AttackTarget calls (AttackTarget, declared by DOS_NATIVE_CLICK_STRUCTS in
 // Calculator/dos_native.js, which decodes them: dosNativeCardClick). A refused click states its
 // sides alone.
@@ -428,18 +413,9 @@ int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
     plan_seed(&native_plan,side);
     native_plan.refused=1;
   }
-  const NativeUnit *const unit[2]={native_input_at(a,sizeof(NativeUnit)),
-    native_input_at(b,sizeof(NativeUnit))};
-  // After zeroing Cur_Figures, BU_ApplyDamage tests the summon predicate and writes the
-  // persistent unit's wp = 9 (131:0x87536..0x8755B): the card publishes that conditional
-  // transition beside its result.
-  // PROVENANCE[resolveSummonElimination]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:0d4b88daee0dd6fbaec9dab8
-  // ENGINE-CLAIM[resolveSummonElimination]
-  for(int side=0;side<2;side++)
-    native_plan.post_elimination[side]=Battle_Unit_Is_Summoned_Creature(unit[side]);
   double unused[2]={0,0};
   SolveStatus status=plan_run(&native_plan,1,-1,unused);
-  card_publish(status,native_plan.seed,native_plan.max_figures,native_plan.post_elimination,
-    native_plan.click_flags,native_plan.slot_flags);
+  card_publish(status,native_plan.seed,native_plan.max_figures,native_plan.click_flags,
+    native_plan.slot_flags);
   return pair;
 }

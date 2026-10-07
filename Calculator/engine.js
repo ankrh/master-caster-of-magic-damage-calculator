@@ -94,7 +94,7 @@ function distributionStdDev(dist) {
     }
     // INV-1's other half, and it is not implied by the mass check: [0.875, 0.375, -0.375, 0.125]
     // has mass 1, mean 0 and variance 0, so a distribution carrying a negative probability is
-    // otherwise indistinguishable from a deterministic zero (GPT review of F268.3, finding 2). The
+    // otherwise indistinguishable from a deterministic zero. The
     // slack absorbs cancellation only - the largest mass error measured over 7,336 shipped
     // distributions is 4.1e-12.
     if (p < -1e-9 || p > 1 + 1e-9) {

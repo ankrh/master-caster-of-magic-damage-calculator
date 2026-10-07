@@ -452,8 +452,6 @@ function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
 // the native card's.
 function dosPreparedStatView(prepared) {
   const bu = prepared.battle;
-  const token = dosRangedTypeToken(bu.ranged_type);
-  const damage = dosBattleDamage(bu);
   return {
     figs: bu.Max_Figures,
     atk: bu.melee,
@@ -461,18 +459,13 @@ function dosPreparedStatView(prepared) {
     def: bu.defense,
     res: bu.resist,
     hp: bu.hits,
-    rangedType: dosConventionalRangedType(bu.ranged_type) ? token : 'none',
-    thrownType: bu.ranged_type >= RAT_THROWN && bu.ranged_type <= RAT_LIGHTNING_BREATH
-      ? token : 'none',
+    rangedType: dosConventionalRangedType(bu.ranged_type) ? dosRangedTypeToken(bu.ranged_type)
+      : 'none',
     unitType: dosUnitTypeToken(bu),
-    isHero: false,
-    // The type byte `Battle_Unit_Is_Summoned_Creature` reads (131:0x9F0B6..0x9F0D8).
+    // The persistent unit's type byte.
     unittype: prepared.unit.type,
-    dmg: damage,
-    totalDamage: damage,
-    irrecoverableDamage: bu.damage[DMG_IRREVERSIBLE] & 0xFF,
+    dmg: dosBattleDamage(bu),
     undeadDamage: bu.damage[DMG_UNDEATH] & 0xFF,
-    baseBonusHp: 0,
     modifierTraces: prepared.modifierTraces,
   };
 }

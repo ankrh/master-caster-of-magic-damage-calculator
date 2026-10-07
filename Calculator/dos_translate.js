@@ -36,11 +36,9 @@
 //     The engine's tests of a type range answer from the card's Fantastic control (CLAUDE.md,
 //     *Rulings*): a non-Fantastic card's row is below Magic Spirit's, 0x9A, and a Fantastic
 //     card's at or above it, which is what `Calc_Unit_Level`'s two tests read (131:0x9764A,
-//     0x977EF). No candidate row is one a ported equality test names: Floating Island's, the
+//     0x977EF). No candidate row is the one a ported equality test names: Floating Island's, the
 //     loader's and the per-side status pass's, which the matchup's admission tests
-//     (`special_type_word`, below), or one of
-//     `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122). No candidate is a hero's or a
-//     ship's row. Each side keeps a fixed candidate in its private unit-type table;
+//     (`special_type_word`, below). No candidate is a hero's or a ship's row. Each side keeps a fixed candidate in its private unit-type table;
 //     matchup readers resolve that row per unit, even when native type ids coincide.
 //   - the unit's XP is `TBL_Experience[level]` for the base experience the card states, Normal
 //     to Elite: the least XP of that level, the value `Create_Unit` gives a unit built at it
@@ -433,16 +431,17 @@ function dosMarkedControls(state) {
 // original except for Multiple Gaze (131:0x8EC27..0x8EC4A). Poison's loop reads the copy.
 // PROVENANCE[specialSharedByte]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:9b2c29f9c80f922be6337abd | Reference docs/DOS reconstructed/combat.c@span:22:8606f1b6c8ad49544a9328a8 | Reference docs/DOS reconstructed/combat.c@span:30:7e5ed5c29daa27913922eaa2 | Reference docs/DOS reconstructed/combat.c@span:19:1cb739b785371b82c2d5d240 | Reference docs/DOS reconstructed/unitcalc.c@span:9:9ffc9a3dc2b8749dcf4a9e15 | Reference docs/DOS reconstructed/combat.c@span:22:843215602c719ec2e4553596
 // ENGINE-CLAIM[specialSharedByte]
-// This list joins those consumers for the card's shared value and flags. Its third element
-// converts that value to each calculator ability's sign. Holy Bonus and Resistance to All
-// here are provided values; the received maxima have separate controls.
+// This list joins those consumers for the card's shared value and flags, each with its label.
+// Holy Bonus and Resistance to All here are provided values; the received maxima have separate
+// controls. Only the DOS versions have the shared byte: CoM2 and Warlord state each effect's
+// value in its own field.
 const DOS_SPECIAL_CONSUMERS = [
-  ['stoningTouch', 'Stoning Touch', -1],
-  ['deathTouch', 'Death Touch', -1],
-  ['lifeSteal', 'Life Steal', -1],
-  ['poison', 'Poison Touch', 1],
-  ['holyBonus', 'Holy bonus', 1],
-  ['resistanceToAll', 'Res. to all', 1],
+  ['stoningTouch', 'Stoning Touch'],
+  ['deathTouch', 'Death Touch'],
+  ['lifeSteal', 'Life Steal'],
+  ['poison', 'Poison Touch'],
+  ['holyBonus', 'Holy bonus'],
+  ['resistanceToAll', 'Res. to all'],
 ];
 
 // MoM 1.31 Dispel Evil starts at -4, subtracting another 5 for the target's mutation bit
@@ -456,11 +455,6 @@ const DOS_SPECIAL_CONSUMERS = [
 // ENGINE-CLAIM[specialGazeTypes]
 // These keys use the card's shared strength/type input rather than separate DOS controls.
 const DOS_GAZE_KEYS = ['stoningGaze', 'deathGaze', 'doomGaze'];
-
-// CoM2 and Warlord replaced the shared byte with independent per-effect fields.
-function dosSpecialIsActive(version) {
-  return isDOSVersion(version);
-}
 
 // The row fields a card's innate controls and DOS special block state: `{ field: bits }` over
 // the fields the support table maps, and the special byte.

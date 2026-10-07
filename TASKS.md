@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
 | 11.31 | **F685** | One control table per version. Category: other. |
 | 11.32 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
@@ -160,16 +159,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F682 — Dead output and state
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Delete: the card's summon test end to end
-(`Battle_Unit_Is_Summoned_Creature`, `post_elimination`, `DOS_NATIVE_SUMMON_TYPES` and the
-`aPostElimination`/`bPostElimination` keys; user, 2026-10-07); the card's `generic` field; the
-stat view's unread fields (`isHero`, `baseBonusHp`, `irrecoverableDamage`, `totalDamage`,
-`thrownType`, re-verify each); the unread sign element of `DOS_SPECIAL_CONSUMERS`; the alias
-functions `realmLinear` and `dosSpecialIsActive`; comments that narrate history. Memoize
-`abilityUiDefs`. Each claim came from a review (2026-10-07); re-verify that nothing reads it.
 
 ### F683 — Paused-version code the ports will not use
 

@@ -93,8 +93,8 @@ function restoreMatrixPropertyState(parsed) {
       rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'doomGaze' && row.key !== 'charmed'));
     }
   }
-  // F429 moved the city's facts to the global box: a side `cityWalls` row (`none`, `1`, `3`,
-  // and before it a global row of those values that meant card B's) becomes a side
+  // The city's facts are in the global box: a retired side `cityWalls` row (`none`, `1`, `3`,
+  // or a retired global row of those values that meant card B's) becomes a side
   // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward or Heavenly Light
   // row becomes that global's row, as the card state's migrations do
   // (`migrateRetiredCityWalls`, `migrateRetiredCityEnchantmentMarks`, `ui_state.js`).
@@ -140,7 +140,7 @@ function restoreMatrixPropertyState(parsed) {
     }
     rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
   }
-  // F410 stated MoM 1.31's Chaos Surge as whether player 0 holds it (`chaosSurgeHeld`), with
+  // MoM 1.31's Chaos Surge is whether player 0 holds it (`chaosSurgeHeld`), with
   // the card state's migration (`migrateRetiredDosChanceControls`, `ui_state.js`): a saved
   // count above 0 states that player 0 holds it. A global row is version-independent (see
   // `matrixGlobalValue`), so the count row is kept for the versions that count, and a saved
@@ -166,8 +166,9 @@ function restoreMatrixPropertyState(parsed) {
   }
   // A level MoM 1.31 does not offer, when the state loads under it.
   migrateRetiredMoM131MatrixLevel({ a, b }, document.getElementById('gameVersion').value);
-  // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
-  // innate abilities (the roster record and the card do), so a saved row is dropped.
+  // The retired side rows, among them the marked Undead enchantment. Undead is innate, and the
+  // matrix states no innate abilities (the roster record and the card do), so a saved row is
+  // dropped.
   const retiredSideRows = new Set([
     'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
   ]);

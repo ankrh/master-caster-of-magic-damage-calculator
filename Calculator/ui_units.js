@@ -4,22 +4,20 @@
 
 
 const unitDatabases = {};
-const unitBaseStats = {};
 // Base identity of the selected unit per side. Predefined records include their active
 // version-scoped source IDs; custom records are materialized at each calculation with null IDs.
 // Display name remains alongside the identity because a few existing Warlord building gates
 // still use it pending the template-based R8.3 conversion.
 const unitIdentity = {};
 let _activeVersion = null;
-// True while applyState() is rewriting controls, so the recalc-triggered save hook
-// (Task B) doesn't persist a half-applied blob. Declared here in Task A because
-// applyState() needs it; Task B's save logic reads it.
+// True while applyState() is rewriting controls, so the recalc-triggered save hook doesn't
+// persist a half-applied blob.
 let _restoring = false;
 
 // Version dispatch for the roster. `VERSION_DATA` names all five engine versions, and
-// `normalizeGameVersion` rejects an id the page does not offer before anything reaches here. Returning an empty roster for an unmapped id used to leave the symptom as an empty
-// unit dropdown with every other control still computing (CLAUDE.md, *Architecture*: fail loud
-// on out-of-range values).
+// `normalizeGameVersion` rejects an id the page does not offer before anything reaches here, and
+// `rosterRecordsForVersion` halts on an unmapped id rather than returning an empty roster
+// (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
 // The records themselves are `rosterRecordsForVersion` (`card_state.js`, `data-scope="core"`), so
 // the page and a caller with no controls read one roster for a version; this is the page's cache
 // over it.
@@ -67,9 +65,9 @@ function populateUnitDropdown(selectId, units) {
     groups[cat].push(u);
   }
 
-  // A bucket `categoryOrder` does not name used to be skipped by the emit loop below, which
-  // removed its units from this combobox and from the matrix rows built off the same flat list,
-  // with nothing raised — CLAUDE.md, *Architecture*: fail loud on out-of-range values. The DOS roster's
+  // A bucket `categoryOrder` does not name would be skipped by the emit loop below, which would
+  // remove its units from this combobox and from the matrix rows built off the same flat list,
+  // so it halts — CLAUDE.md, *Architecture*: fail loud on out-of-range values. The DOS roster's
   // category is the source's race column copied verbatim (`tools/parse_tweaker_unit_data.py`),
   // so this is the only place an unenumerated category is checked at all.
   const unordered = Object.keys(groups).filter(cat => !categoryOrder.includes(cat));
@@ -214,15 +212,10 @@ function initUnitCombobox(prefix) {
 
 // --- Unit Application ---
 
-// JS-side records for a roster unit (base stats + intrinsic identity). Shared by
-// applyUnit and updateUnitLock's value-preserving restore path.
+// The JS-side record for a roster unit, its intrinsic identity. Shared by applyUnit and
+// updateUnitLock's value-preserving restore path.
 function setRosterUnitRecords(prefix, unit, version) {
-  // `generic` is the whole record now. The stat fields beside it were a second copy of the roster
-  // statement, and since `applyRosterUnit` (`card_state.js`) became that statement's one home
-  // nothing read them: a copy that no longer answers any question is a copy that can only drift
-  // (F260.4 found them dead, F260.6 removed them).
   assertRosterRecordStatable(unit, version);
-  unitBaseStats[prefix] = { generic: unit.category === 'Generic' };
   // `rosterStoredIdentity` (`card_state.js`) is the one statement of what a record's stored
   // identity is, and `rosterCardIdentity` — the `identity` `applyRosterUnit` puts on the card
   // state — is built from it, so the map and the state cannot disagree about a record.
@@ -271,7 +264,7 @@ function setIdentityControls(prefix, values = {}) {
   if (fantastic) fantastic.checked = !!values.baseFantastic;
   if (race) {
     // A caller that names no race gets `DEFAULT_BASE_RACE`; one that spells the retired
-    // `None / unaligned` value out halts (F308). The halt rather than a second `|| DEFAULT`
+    // `None / unaligned` value out halts. The halt rather than a second `|| DEFAULT`
     // substitution is what leaves `migrateRetiredIdentityBaseRace` (`ui_state.js`) the one home
     // for carrying that value forward: substituting here would make the migration untestable and
     // give the retired value two defaulting homes to drift apart. Assigning `''` to the select
@@ -381,7 +374,7 @@ function populateLevelOptions(prefix, version, value) {
 // No clamp and no version here, deliberately. The controls cannot hold a key the selected version
 // disallows — `populateSpecialUnitOptions` rebuilds the option set per version and
 // `setIdentityControls` clamps before writing — so re-asking would only bake a version into a card
-// state F260.1 keeps version-free.
+// state that is version-free.
 //
 function cardIdentity(prefix) {
   const stored = unitIdentity[prefix] || {};
@@ -392,10 +385,10 @@ function cardIdentity(prefix) {
       heroTypeId: Number.isInteger(stored.heroTypeId) ? stored.heroTypeId : null,
       isHero: !!stored.isHero,
       baseFantastic: !!stored.baseFantastic,
-      // No `: ''` fallback: a record that states no race is out of range. Since F320 the halt is
+      // No `: ''` fallback: a record that states no race is out of range. The halt is
       // `createUnitIdentity`'s own — it applies `statedBaseRace` like the card does — so an
       // absent race here takes `DEFAULT_BASE_RACE` and an explicit `''` stops. Substituting
-      // anything here would pre-empt that one boundary (F308).
+      // anything here would pre-empt that one boundary.
       baseRace: stored.baseRace,
       specialUnit: stored.specialUnit || 'none',
       ...named,
@@ -465,7 +458,7 @@ function applyUnit(prefix, unitIndex) {
 
   // The card's whole roster statement, computed before anything is written: `applyRosterUnit`
   // (`card_state.js`, `data-scope="core"`) is the pure twin of these writes, so the page and a
-  // caller with no controls (F260.6) cannot state the same record differently. The DOS block
+  // caller with no controls cannot state the same record differently. The DOS block
   // takes its byte and flags from the record's statement (`rosterRecordStatement`) and writes
   // them directly to the card.
   const state = applyRosterUnit(collectCardState(prefix), unit, version);
@@ -532,11 +525,8 @@ function updateUnitLock(prefix, applyValues = true) {
       populateSpecialUnitOptions(prefix, version, specialUnitForRoster(version, unit));
     }
   } else {
-    if (applyValues) {
-      delete unitBaseStats[prefix];
-    }
-    // On restore, keep the identity/generic records applyFullState installed from the
-    // blob (synthetic test units rely on them).
+    // On restore, keep the identity record applyFullState installed from the blob (synthetic
+    // test units rely on it).
     populateSpecialUnitOptions(prefix, version);
     const preserveCustomIdentity = !applyValues;
     setCustomUnitIdentity(prefix, version, null, preserveCustomIdentity);

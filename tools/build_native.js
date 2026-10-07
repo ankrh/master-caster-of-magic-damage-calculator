@@ -9,8 +9,8 @@
 // every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants, the
 // admission's codes, the shared routines' record words and the pending words after them, the
 // trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
-// structs, exits and resistance rolls, the cell result, and the card result with its riders,
-// flags and the summon test's types; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
+// structs, exits and resistance rolls, the cell result, and the card result with its riders and
+// flags; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
 // module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
 // dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -93,7 +93,7 @@ function nativeHeader() {
   const { types, input, statuses, flags, values, clicks, sites, queries, recordWords, pendingWords,
     kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, attackRolls,
     clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
-    summonTypes, cardIndex, card } = tables;
+    cardIndex, card } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
   if (unread.length) throw new Error(`Declarations the header does not emit: ${unread.join(', ')}`);
   const twice = Object.keys(flags).filter(name => name in values);
@@ -184,14 +184,11 @@ function nativeHeader() {
     '// The square, the click, the admission and the cell result (DOS_NATIVE_CELL_STRUCTS).');
   for (const struct of cellStructs) out.push(...structLines(struct));
   // The card result: its metrics, phases and riders, each table an enum in its order, its flag
-  // bits, the summon test's types, its indices, and its struct. A camelCase name is upper snake
+  // bits, its indices, and its struct. A camelCase name is upper snake
   // case in C.
   const upper = name => identifier(name).replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
   const bits = (prefix, names) => `enum { ${names.map((name, bit) =>
     `${prefix}_${upper(name)} = 1u << ${bit}`).join(', ')} };`;
-  if (!summonTypes.every(type => Number.isInteger(type) && type >= 0 && type <= 0xff)) {
-    throw new Error('Native summon test types are not unit type bytes');
-  }
   out.push('', "// The card result's metrics (DOS_NATIVE_CARD_METRICS), phases (DOS_NATIVE_CARD_PHASES)",
     '// and riders (DOS_NATIVE_CARD_RIDERS).',
     `enum { ${cardMetrics.map((name, code) => `CARD_METRIC_${upper(name)} = ${code}`)
@@ -202,9 +199,6 @@ function nativeHeader() {
       .join(', ')}, CARD_RIDER_COUNT = ${cardRiders.length} };`,
     "// The card result's slot and click flag bits (DOS_NATIVE_CARD_SLOT_FLAGS, DOS_NATIVE_CARD_CLICK_FLAGS).",
     bits('CARD_SLOT', cardSlotFlags), bits('CARD_CLICK', cardClickFlags),
-    "// The unit types BU_ApplyDamage's summon test names (DOS_NATIVE_SUMMON_TYPES).",
-    `#define SUMMON_PREDICATE_COUNT ${summonTypes.length}`,
-    `#define SUMMON_PREDICATE_TYPES { ${summonTypes.join(', ')} }`,
     "// The card result's indices (DOS_NATIVE_CARD_INDEX).",
     ...Object.entries(cardIndex).map(([name, value]) => constantLine(name, value, false)),
     ...structLines(card));
