@@ -16,12 +16,14 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.26 | **F683** | Delete the modern branch of `sharedSlotTypeForToken`; the rest of the row is done. Category: other. |
+| 11.26 | **F683** | A CoM2/Warlord Magic projectile is an unsupported input instead of a silent `none`; the rest of the row is done. Category: other. |
 | 11.31 | **F685.2** | Every version's card-control table, with its own labels; subgroup gating retired. Category: other. |
 | 11.32 | **F685.3** | The globals frame from the tables. Needs F685.2. Category: other. |
 | 11.33 | **F692** | Delete the remaining unread state: `riderKey`, `made`/`fear`/`fear_fails`, the `stats.modernAttacks` branches, `undeadDamage`. Category: other. |
+| 11.34 | **F698** | Drop the thrown title's always-true strength condition. Category: other. |
 | 11.35 | **F695** | Delete the matrix-row migrations in `restoreMatrixPropertyState`. Category: other. |
 | 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
+| 11.37 | **F699** | DOS race 21 is labelled "Fantastic, no realm". Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -165,9 +167,13 @@ pruning sites. Report the trade-off; adopting pruning is a separate decision.
 
 ### F683 — Paused-version code the ports will not use
 
-Approved 2026-10-07 by the user in conversation. *Category: other.* The rest of the row is done (`5d1a8d2`). Remains: delete the modern
-branch of `sharedSlotTypeForToken`. The user accepted (2026-10-07) that the CoM2 and Warlord roster
-units with a Magic projectile then no longer select; INV-4's amendment is in `PROPOSALS.md`.
+Approved 2026-10-07 by the user in conversation. *Category: other.* The rest of the row is done
+(`5d1a8d2`). Remains: the modern branch of `sharedSlotTypeForToken` (`Calculator/card_state.js`)
+states a CoM2 or Warlord `magic`/`magic_lightning` projectile as `none`. Deleting it outright makes
+those 133 roster units halt, which turns the Warlord fixtures naming them and the Node checks over
+every roster red, and loses a 1.31 user's saved state on a version switch. Instead the projectile
+is a named unsupported input (CLAUDE.md, *Architecture*; user, 2026-10-07): the page names it,
+fixtures stay pending, and no halt.
 
 ### F685.2 — Every version's card-control table
 
@@ -208,6 +214,21 @@ saved-state migration stays.
 
 Approved 2026-10-07 by the user in conversation. *Category: other.* The matrix rows are saved twice: under `matrixPropertyState_v1` and inside
 the page state (`Calculator/ui_state.js`). Give them one home. INV-6 must hold.
+
+### F698 — The thrown title's strength condition
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* The thrown title
+(`dosNativeRowLabels`, `Calculator/dos_native.js`) tests `aShared.strength`, which F693's agent
+reports is always true there: `native/plan.c` makes the thrown phase only for positive strength.
+Drop it. The card digest stays identical.
+
+### F699 — Race 21's label
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* F690 offered DOS race byte 21
+(`rt_Fantastic_No_Realm`) as "Undead"; in MoM 1.31 undead units are race Death, set by the Undead
+mutation (`unitcalc.c`, `131:0x8F3E4`). Label race 21 "Fantastic, no realm" (user, 2026-10-07)
+across `DOS_RACE_BYTES`, the realm-token map and the base-race tooltip. A stored state naming
+"Undead" halts and is discarded.
 
 ### F697 — History in comments, stale WASM notes
 
