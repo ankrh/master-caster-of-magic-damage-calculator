@@ -78,8 +78,8 @@ static void prune_bank(int dst){
 #endif
 `;
 const PATCHES = [
-  ['frontier_state.c', '// Empties bank `dst` for a step to build.\nstatic SolveStatus frontier_begin(int dst){\n',
-    PRUNE_DECLARATIONS + '// Empties bank `dst` for a step to build.\nstatic SolveStatus frontier_begin(int dst){\n'
+  ['frontier_state.c', 'static SolveStatus frontier_begin(int dst){\n',
+    PRUNE_DECLARATIONS + 'static SolveStatus frontier_begin(int dst){\n'
     + '#if PRUNE_SITE==2\n  prune_dropped=0;\n#endif\n'],
   ['frontier_state.c', '  if(!frontier.card)next->mass=mass;\n',
     '#if PRUNE_SITE==2\n  if(!frontier.card&&mass<PRUNE_THRESHOLD){prune_dropped=1;*kept=-1;return SOLVE_OK;}\n'

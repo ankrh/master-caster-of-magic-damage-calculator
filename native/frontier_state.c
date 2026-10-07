@@ -144,7 +144,11 @@ typedef struct {
   BUFFER(FrontierHist) hist[2];   // the card's: a bank's histories from index 1; 0 ends a list
   BUFFER(FrontierBooking) booking[2]; // the card's deferred bookings, likewise
   int32_t row_count[2],hist_count[2],booking_count[2];
-  BUFFER(int32_t) hash;           // the building bank's row index + 1 per slot, 0 when empty
+  // The building bank's row index + 1 per slot, 0 when empty: FRONTIER_FIRST_SLOTS slots, doubled
+  // before it is half full (frontier_hash_take, frontier_hash_fit).
+  BUFFER(int32_t) hash;
+  BUFFER(int32_t) hash_used;      // every slot of `hash` that is not empty, hash_used_count of them
+  int32_t hash_used_count;
   int32_t current;
   int32_t card;                   // the card sink's run (native/card_sink.c), not the means'
   double deadline;                // negative for none
@@ -153,7 +157,8 @@ typedef struct {
   uint32_t raw_work;              // terminal_raw_add calls, likewise
 } Frontier;
 static Frontier frontier;
-_Static_assert(((BUFFER_FIRST_BYTES/sizeof(int32_t))&(BUFFER_FIRST_BYTES/sizeof(int32_t)-1))==0,
+#define FRONTIER_FIRST_SLOTS 1024
+_Static_assert((FRONTIER_FIRST_SLOTS&(FRONTIER_FIRST_SLOTS-1))==0,
   "the hash's first capacity is a power of two");
 
 // The builds' scratch buffers.
@@ -315,18 +320,30 @@ static int frontier_same(const FrontierRow *a,const FrontierRow *b){
 static int32_t frontier_slot(const FrontierRow *row){
   return (int32_t)(frontier_key_hash(row)&(uint32_t)(frontier.hash.capacity-1));
 }
+// Gives the hash a fresh block of `slots` slots, every one empty, and none used. The arena does not
+// clear a block it hands out.
+static SolveStatus frontier_hash_take(int64_t slots){
+  if(slots>INT32_MAX)return SOLVE_CAPACITY;
+  int32_t *at=arena_allocate((uint64_t)slots*sizeof *at);
+  if(!at)return SOLVE_CAPACITY;
+  for(int64_t i=0;i<slots;i++)at[i]=0;
+  frontier.hash.at=at;frontier.hash.capacity=(int32_t)slots;
+  frontier.hash_used_count=0;
+  return SOLVE_OK;
+}
 // Doubles the hash before `rows` rows would fill half of it, and rehashes `bank`'s rows.
 static SolveStatus frontier_hash_fit(int bank,int64_t rows){
   int32_t had=frontier.hash.capacity;
   if(rows*2<had)return SOLVE_OK;
-  SolveStatus status=buffer_fit(frontier.hash,(int64_t)had*2);
+  SolveStatus status=buffer_fit(frontier.hash_used,rows);
+  if(!status)status=frontier_hash_take((int64_t)had*2);
   if(status)return status;
   int32_t *hash=frontier.hash.at,mask=frontier.hash.capacity-1;
-  for(int i=0;i<=mask;i++)hash[i]=0;
   for(int i=0;i<frontier.row_count[bank];i++){
     int32_t slot=frontier_slot(&frontier.rows[bank].at[i]);
     while(hash[slot])slot=(slot+1)&mask;
     hash[slot]=i+1;
+    frontier.hash_used.at[frontier.hash_used_count++]=slot;
   }
   return SOLVE_OK;
 }
@@ -389,12 +406,13 @@ static SolveStatus frontier_start(const int32_t seed[2][SIDE_WORDS],double deadl
   return SOLVE_OK;
 }
 
-// Empties bank `dst` for a step to build.
+// Empties bank `dst` for a step to build, and the hash: the run's first takes its first block, and
+// a later one empties the slots the hash lists as used.
 static SolveStatus frontier_begin(int dst){
   frontier.row_count[dst]=frontier.hist_count[dst]=frontier.booking_count[dst]=0;
-  SolveStatus status=buffer_fit(frontier.hash,1);
-  if(status)return status;
-  for(int i=0;i<frontier.hash.capacity;i++)frontier.hash.at[i]=0;
+  if(!frontier.hash.capacity)return frontier_hash_take(FRONTIER_FIRST_SLOTS);
+  for(int32_t n=0;n<frontier.hash_used_count;n++)frontier.hash.at[frontier.hash_used.at[n]]=0;
+  frontier.hash_used_count=0;
   return SOLVE_OK;
 }
 // Keeps the row `next` in bank `dst`, of probability `mass` on the means' run: a new row with no
@@ -416,12 +434,14 @@ static SolveStatus frontier_keep(int dst,FrontierRow *next,double mass,int32_t *
   }
   SolveStatus status=buffer_fit(frontier.rows[dst],(int64_t)frontier.row_count[dst]+1);
   if(!status)status=frontier_hash_fit(dst,(int64_t)frontier.row_count[dst]+1);
+  if(!status)status=buffer_fit(frontier.hash_used,(int64_t)frontier.hash_used_count+1);
   if(status)return status;
   mask=frontier.hash.capacity-1;slot=frontier_slot(next);
   while(frontier.hash.at[slot])slot=(slot+1)&mask;
   index=frontier.row_count[dst]++;
   frontier.rows[dst].at[index]=*next;
   frontier.hash.at[slot]=index+1;
+  frontier.hash_used.at[frontier.hash_used_count++]=slot;
   *kept=index;
   return SOLVE_OK;
 }

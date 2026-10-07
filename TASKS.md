@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.397 | **F708** | `frontier_begin` clears only the hash slots the previous step used. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 11.42 | **F709** | The MoM 1.31 attack-instrument sweep over the fixture corpus. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -165,15 +164,6 @@ fixture corpus against the game with `node tools/mom131_attack_compare.js --all`
 *Game evidence for a MoM 1.31 fixture*). On 2026-10-07 the shared cache held no entry for the
 current inputs and the sweep was estimated at about 55 minutes. A disagreement is investigated, not
 re-expected.
-
-### F708 — Clear only the used hash slots
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* `frontier_begin`
-(`native/frontier_state.c`) zeroes every slot of the row hash before each step; the hash starts at
-16,384 slots and only grows, while a step uses far fewer. F630 measured the clear at about 20% of
-native solve CPU (44–60% on ranged) and under 1% of matrix elapsed time. Clear only what the
-previous step used, or make stale slots read as empty; worth doing even for a small gain (user,
-2026-10-07). Both digests stay identical.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
