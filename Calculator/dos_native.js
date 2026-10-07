@@ -671,10 +671,10 @@ function dosNativeAdmissionResult(admission) {
 //   gaze's attack name covers (gazeLabel, Calculator/card_labels.js), and `lifeStealHeal`, which
 //   `lifeSteal`'s covers.
 // - DOS_NATIVE_CARD_SLOT_FLAGS: per attack slot (DOS_NATIVE_ATTACK_SLOTS), bit i of `slot_flags`
-//   is flag i: the call is made, and its strength is positive.
+//   is flag i: the call's strength is positive.
 // - DOS_NATIVE_CARD_CLICK_FLAGS: bit i of `click_flags` is flag i, BU_AttackTarget's tests on the
-//   click: First Strike, each side's Haste, the counterattack call, A's Cause Fear and whether a B
-//   figure can fail it, and the ranged Haste repeat's gate.
+//   click: First Strike, each side's Haste, the counterattack call, and the ranged Haste repeat's
+//   gate.
 // Distribution i is `dist_count[i]` probabilities of the values from `dist_low[i]` up, at the
 // address `dist_bins[i]`: side s's metric m at s * CARD_METRIC_COUNT + m, phase record j's
 // marginal on side s at CARD_DIST_PHASE + 2 * j + s, and its rider r of striking side s at
@@ -698,9 +698,9 @@ const DOS_NATIVE_CARD_RIDERS = Object.freeze([
   ['melee', null, null],
   ['lifeStealHeal', 'Life Steal healing', null],
 ].map(([key, panel, title]) => Object.freeze({ key, panel, title })));
-const DOS_NATIVE_CARD_SLOT_FLAGS = Object.freeze(['made', 'strength']);
+const DOS_NATIVE_CARD_SLOT_FLAGS = Object.freeze(['strength']);
 const DOS_NATIVE_CARD_CLICK_FLAGS = Object.freeze(['first_strike', 'haste_a', 'haste_b',
-  'counterattacks', 'fear', 'fear_fails', 'haste_ranged_repeat']);
+  'counterattacks', 'haste_ranged_repeat']);
 const DOS_NATIVE_CARD_INDEX = (() => {
   const phases = DOS_NATIVE_CARD_PHASES.length;
   const riders = DOS_NATIVE_CARD_RIDERS.length;
@@ -1213,8 +1213,7 @@ function dosNativeCardClick(card, admission, refused, chains, a, b) {
 
 // The hover chains of the riders side `source`'s strikes place in a card row of kind `kind`, by
 // rider key: each resistance chain of the row's call on every rider its query's tag names
-// (`riderChains`, dosNativeCardClick), a Stoning gaze kill's marked with its rider's key; on the
-// base-roll slot, after them, the call's defense chain, which an automatic-damage call, or a gaze
+// (`riderChains`, dosNativeCardClick); on the base-roll slot, after them, the call's defense chain, which an automatic-damage call, or a gaze
 // that makes no conventional roll, does not consult; and on Immolation the defense chain of the
 // first of the striking side's calls to make a defense-rolled Immolation call. `click` is the
 // published click (dosNativeCardClick).
@@ -1233,7 +1232,7 @@ function dosNativeRowChains(kind, source, click, riderChains) {
   const add = (key, chain) => (chains[key] = chains[key] || []).push(chain);
   for (const { riders, chain } of riderChains[source][name] || []) {
     DOS_NATIVE_CARD_RIDERS.forEach(({ key }, r) => {
-      if (riders & (1 << r)) add(key, key === 'stoningGaze' ? { ...chain, riderKey: key } : chain);
+      if (riders & (1 << r)) add(key, chain);
     });
   }
   let consults = delivers(call) && call.automatic_damage === null;

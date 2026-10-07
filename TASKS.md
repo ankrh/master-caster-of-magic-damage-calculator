@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 11.26 | **F683** | A CoM2/Warlord Magic projectile is an unsupported input instead of a silent `none`; the rest of the row is done. Category: other. |
 | 11.32 | **F685.3** | The globals frame's labels and control lists come from the tables. Category: other. |
-| 11.33 | **F692** | Delete the remaining unread state: `riderKey`, `made`/`fear`/`fear_fails`, the `stats.modernAttacks` branches, `undeadDamage`. Category: other. |
 | 11.34 | **F698** | Drop the thrown title's always-true strength condition. Category: other. |
 | 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
 | 11.37 | **F699** | DOS race 21 is labelled "Fantastic, no realm". Category: other. |
@@ -179,15 +178,6 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* Every versio
 table (`Calculator/control_tables.js`, F685.2). The globals frame's labels move from `index.html`
 into each version's table, and `GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from
 membership. Both digests stay identical.
-
-### F692 — Remaining unread state
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* F682's agent reports these unread (re-verify): the Stoning gaze rider
-chain's `riderKey` (`dosNativeRowChains`, `Calculator/dos_native.js`); the slot flag `made` and the
-click flags `fear` and `fear_fails` (`native/plan.c`, `dosNativeCardFlags`); the
-`stats.modernAttacks` branches of `hasConventionalRangedAttack` and `assertPresetRangedMode`
-(`Calculator/card_state.js`) and of `recalculate` (`Calculator/ui.js`); and the stat view's
-`undeadDamage` (`dosPreparedStatView`, `Calculator/dos_run.js`). Delete them.
 
 ### F696 — One home for the matrix rows
 

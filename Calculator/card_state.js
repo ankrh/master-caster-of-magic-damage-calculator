@@ -972,19 +972,12 @@ function migrateRetiredMoM131Level(level) {
   return null;
 }
 
-// Does this derived record carry a conventional ranged attack? One question with four askers —
-// the ranged-mode control, the ranged matrix's attacker filter, the guard at resolution
-// and `assertPresetRangedMode` below — so it is derived once, here, where the preset applier,
-// which is `data-scope="core"` and may not reach a page symbol, can reach it.
-//
-// The two engine families keep the answer in different fields, and which family a record belongs
-// to is readable off the record itself: only a modern record carries `modernAttacks`. Modern
-// reads the Ranged channel; DOS reads the shared slot, which is a conventional ranged attack only
+// Does this prepared stat view (`dosPreparedStatView`, `dos_run.js`) carry a conventional ranged
+// attack? Asked by the page and by the preset applier, which is `data-scope="core"` and may not
+// reach a page symbol, so it lives here. The shared slot is a conventional ranged attack only
 // while its type says so, because the same byte also carries the gazes.
 function hasConventionalRangedAttack(stats) {
-  return stats.modernAttacks
-    ? !!(stats.modernAttacks.ranged && stats.modernAttacks.ranged.strength > 0)
-    : stats.rangedType !== 'none' && stats.rtb > 0;
+  return stats.rangedType !== 'none' && stats.rtb > 0;
 }
 
 // **A fixture states its version's own unit record and only that one.** The two engine families
@@ -1075,9 +1068,7 @@ function assertPresetRangedMode(name, preset, origin, { held, describeSideA }) {
     // fixture's stated Ranged field is often not the one standing here, because an effect the
     // fixture configures is what emptied it.
     const a = describeSideA();
-    const carried = a.modernAttacks
-      ? `modernAttacks.ranged = ${JSON.stringify(a.modernAttacks.ranged || null)}`
-      : `shared slot type ${JSON.stringify(a.rangedType)} strength ${a.rtb}`;
+    const carried = `shared slot type ${JSON.stringify(a.rangedType)} strength ${a.rtb}`;
     throw new Error(
       `Preset '${name}': rangedCheck: true, but side a's derived record carries no conventional `
       + `ranged attack (${carried}), so updateTypeVisibility withdrew the control and the fixture `

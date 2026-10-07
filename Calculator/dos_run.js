@@ -465,7 +465,6 @@ function dosPreparedStatView(prepared) {
     // The persistent unit's type byte.
     unittype: prepared.unit.type,
     dmg: dosBattleDamage(bu),
-    undeadDamage: bu.damage[DMG_UNDEATH] & 0xFF,
     modifierTraces: prepared.modifierTraces,
   };
 }

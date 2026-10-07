@@ -171,7 +171,7 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
 }
 // The card's flags of a made call `c`: whether its strength is positive.
 static int32_t plan_slot_flags(const AttackCall *c){
-  return CARD_SLOT_MADE|(call_strength(c)>0?CARD_SLOT_STRENGTH:0);
+  return call_strength(c)>0?CARD_SLOT_STRENGTH:0;
 }
 
 // A new plan of the click records `side` and their units' states, and each side's remaining HP
@@ -248,8 +248,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   plan->counterattacks=t->made[SLOT_B_MELEE];
   plan->click_flags=(plan->first_strike?CARD_CLICK_FIRST_STRIKE:0)
     |(plan->haste[0]?CARD_CLICK_HASTE_A:0)|(plan->haste[1]?CARD_CLICK_HASTE_B:0)
-    |(plan->counterattacks?CARD_CLICK_COUNTERATTACKS:0)|(plan->fear_active?CARD_CLICK_FEAR:0)
-    |(plan->fear>0?CARD_CLICK_FEAR_FAILS:0)
+    |(plan->counterattacks?CARD_CLICK_COUNTERATTACKS:0)
     |(t->side[0].haste_ranged_repeat?CARD_CLICK_HASTE_RANGED_REPEAT:0);
   // The melee branch dispatches the shared thrown, breath or gaze call on ranged_type >=
   // RAT_THROWN (131:0x99499), independently of melee strength; the thrown phase runs only for a

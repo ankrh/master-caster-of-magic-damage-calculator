@@ -607,9 +607,7 @@ function recalculate() {
   // (CLAUDE.md, *Architecture*: fail loud on out-of-range values) rather than picking one.
   const isRanged = document.getElementById('rangedCheck').checked;
   if (isRanged && !hasConventionalRangedAttack(stats.a)) {
-    const carried = stats.a.modernAttacks
-      ? `modernAttacks.ranged = ${JSON.stringify(stats.a.modernAttacks.ranged || null)}`
-      : `shared slot type ${JSON.stringify(stats.a.rangedType)} strength ${stats.a.rtb}`;
+    const carried = `shared slot type ${JSON.stringify(stats.a.rangedType)} strength ${stats.a.rtb}`;
     throw new Error('recalculate: ranged mode is ticked while the attacker\'s derived record '
       + `carries no conventional ranged attack (${carried}). The control is expected to have been `
       + 'cleared and disabled by updateTypeVisibility before this point.');
