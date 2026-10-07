@@ -92,6 +92,7 @@
 #define HA_SUPER_LEADERSHIP 0x0002u
 #define HA_PRAYERMASTER 0x01000000u
 #define HA_SUPER_PRAYERMASTER 0x02000000u
+#define HA_CHARMED 0x10000000u
 #define UE_REGENERATION 0x0040u
 #define UA_REGENERATION 0x2000u
 #define BU_ATTRIBS2_HOLY_BONUS 0x0080u
@@ -265,12 +266,44 @@
 #define BATTLEFIELD_BONUS_SLOTS 7
 #define OE_ETERNAL_NIGHT 0
 #define DOS_MOVEMENT_LEFT 1
+#define ST_FALSE 0
+#define SPELL_WEB 5
+#define SPELL_VERTIGO 53
+#define SPELL_HASTE_131 70
+#define SPELL_SHATTER 88
+#define SPELL_WARP_CREATURE 89
+#define SPELL_WEAKNESS 162
+#define SPELL_BLACK_SLEEP 165
+#define SPELL_CLASS_UNIT_ENCHANTMENT 1
+#define SPELL_CLASS_UNKNOWN_05 5
+#define SPELL_CLASS_UNKNOWN_0F 15
+#define SPELL_CLASS_UNKNOWN_0A 10
+#define SPELL_CLASS_UNKNOWN_15 21
+#define SPELL_CLASS_SPECIAL_CURSE 13
+#define SPELL_CLASS_MENTAL_CURSE 14
+#define SPELL_CLASS_MUNDANE_CURSE 16
+#define DOS_CASTER_WIZARD_BASE 20
+#define TARGET_TYPE_ENEMY_UNIT 10
+#define TARGET_TYPE_ENEMY_NORMAL 11
+#define TARGET_TYPE_OWN_UNIT 20
+#define TARGET_TYPE_OWN_NORMAL 21
+#define TARGET_TYPE_OWN_HERO 23
+#define DOS_RESOLVER_ARG_12 1
+#define DOS_WEB_HP 12
+#define DOS_WEB_ACTION 4
+#define DOS_NO_TARGET 99
+#define DOS_ELIGIBILITY_NO_BOOK 5
+#define REQUEST_OUTCOME_NOT_RUN 0
+#define REQUEST_OUTCOME_STORED 1
+#define REQUEST_OUTCOME_NOT_STORED 2
+#define REQUEST_OUTCOME_REFUSED 3
 
 // The engine constant tables (DOS_NATIVE_ARRAYS).
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
+static const int32_t DOS_SPELL_ADJUSTMENTS_131[40] = {88, 0, 89, -1, 162, -2, 165, -2, 172, -1, 187, -1, 168, 1, 182, 1, 192, -5, 194, -2, 199, 0, 134, -4, 150, -2, 22, 0, 53, 0, 64, -3, 46, -4, 68, -5, 73, -2, 75, -3};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x7F3B6F19u
+#define NATIVE_FINGERPRINT 0xC31DCA41u
 
 typedef struct {
   struct {
@@ -2023,11 +2056,14 @@ typedef struct {
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
   int32_t entry_stated;                  // whether g.preparationEntry is stated
+  uint32_t outcome_refused[45];          // each refused request's refusing site's address
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // dosPrepareNativeUnit's unsupported reason
+  uint8_t outcome[45];                   // each request's outcome, REQUEST_OUTCOME_*
+  int8_t outcome_caster[45];             // each run request's caster player
 } EngineState;
-_Static_assert(sizeof(EngineState)==15224,"EngineState size");
+_Static_assert(sizeof(EngineState)==15492,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==72,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==144,"EngineState.BATTLE_UNIT");
@@ -2057,6 +2093,9 @@ _Static_assert(__builtin_offsetof(EngineState,received)==7824,"EngineState.recei
 _Static_assert(__builtin_offsetof(EngineState,entry_battle)==7832,"EngineState.entry_battle");
 _Static_assert(__builtin_offsetof(EngineState,entry_unit)==7952,"EngineState.entry_unit");
 _Static_assert(__builtin_offsetof(EngineState,entry_stated)==7988,"EngineState.entry_stated");
-_Static_assert(__builtin_offsetof(EngineState,special_type_word)==7992,"EngineState.special_type_word");
-_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==7994,"EngineState.unit_types_bytes");
-_Static_assert(__builtin_offsetof(EngineState,unsupported)==15158,"EngineState.unsupported");
+_Static_assert(__builtin_offsetof(EngineState,outcome_refused)==7992,"EngineState.outcome_refused");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8172,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8174,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,unsupported)==15338,"EngineState.unsupported");
+_Static_assert(__builtin_offsetof(EngineState,outcome)==15402,"EngineState.outcome");
+_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15447,"EngineState.outcome_caster");

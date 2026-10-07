@@ -2,9 +2,8 @@
 // here. The click's layers call them on the transported records; the JavaScript port's unit
 // preparation calls Combat_Effective_Resistance, Battle_Unit_Heal and BU_ApplyDamage through the
 // routine exports below, which the routines of the same names in Calculator/dos_attack.js wrap,
-// and the module's preparation calls Battle_Unit_Heal and BU_ApplyDamage on its engine state's
-// battle records through the functions at the end of this file, so preparation and the click
-// execute the same statements.
+// and the module's preparation calls all three on its engine state's battle records through the
+// functions at the end of this file, so preparation and the click execute the same statements.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The signed word a 16-bit store or local leaves.
@@ -272,6 +271,7 @@ int32_t native_combat_effective_resistance(int32_t resist,int32_t attribs,uint32
 static Trace record_routine_trace;
 static const char routine_name_Battle_Unit_Heal[]="Battle_Unit_Heal";
 static const char routine_name_BU_ApplyDamage[]="BU_ApplyDamage";
+static const char routine_name_Combat_Effective_Resistance[]="Combat_Effective_Resistance";
 
 // The field descriptor of record word `word` (REC_*) in a battle record, and its index.
 static int32_t record_word_field(int word,int64_t *index){
@@ -355,4 +355,30 @@ static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *dama
   // A call that returned before its stores (131:0x873B7, 0x873CE) makes no figure test.
   if(!record_routine_trace.count||bu->Cur_Figures>0)return;                    // 131:0x87518
   NOT_PORTED("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
+}
+
+// The merged 32-bit enchantment set the attack routines test of the battle record `bu`
+// (dosMergedEnchantments, Calculator/dos_attack.js): the persistent unit record's, the battle
+// unit's own and its item enchantments (`combat.c`, `BU_ProcessAttack`, its `enchantments` local).
+static uint32_t record_merged_enchantments(EngineState *g,const Rec_BATTLE_UNIT *bu){
+  return engine_unit(g,bu->unit_idx)->enchantments|bu->enchantments|bu->item_enchantments;
+}
+// Whether the unit whose persistent record is `unit` is a hero whose owner's hero record has
+// Charmed (dosHeroCharmed, Calculator/dos_attack.js): Combat_Effective_Resistance's hero test.
+static int record_hero_charmed(EngineState *g,const Rec__UNITS *unit){
+  return unit->Hero_Slot>HERO_SLOT_NONE                                        // 131:0x9905A
+    &&(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CHARMED)!=0; // 131:0x9905C..0x990A4
+}
+
+// Combat_Effective_Resistance(target, magic_realm) -- combat.c:2585 [R6.2d], of the battle record
+// `target`: the port of Calculator/dos_attack.js's, which calls the routine above through its
+// export. The engine passes the target by value; nothing here writes it, and the values its local
+// takes are not logged.
+static int64_t Combat_Effective_Resistance_Record(EngineState *g,const Rec_BATTLE_UNIT *target,
+                                                  int64_t magic_realm){
+  ROUTINE_NAMED(routine_name_Combat_Effective_Resistance);
+  uint32_t enchantments=record_merged_enchantments(g,target);                  // 131:0x99015..0x99039
+  int charmed=record_hero_charmed(g,engine_unit(g,target->unit_idx));
+  return Combat_Effective_Resistance(target->resist,target->Attribs_1,enchantments,charmed,
+    (int)magic_realm,0);                                                       // 131:0x99146
 }

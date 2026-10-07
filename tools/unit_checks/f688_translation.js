@@ -14,12 +14,17 @@
 // traced write logs; sweeps from a set of corpus sides store the same starting values into both
 // states first, so that every store site the ports name is reached, which the summary reports.
 // The preparation in the module (native_prepare_unit: the translation, the stated level, the
-// combat start of native/combat_start.c and the Damage Taken) runs beside the JavaScript sequence
-// (dosPrepareNativeUnit's steps, Calculator/dos_run.js, without its requests) on every supported
+// combat start of native/combat_start.c, the combat requests of native/combat_casts.c and the
+// Damage Taken) runs beside the JavaScript sequence (dosPrepareNativeUnit's steps,
+// Calculator/dos_run.js, without its overland requests, which neither runs) on every supported
 // side: both halt alike, or both leave identical records, preparation snapshots, unsupported
-// reasons and traced write logs. Sweeps from a set of sides run the combat-start routines and the
-// shared routines on full records (Calculator/dos_combat.js, Calculator/dos_attack.js) step by step
-// with stores between them; the summary reports the store sites of those routines reached.
+// reasons, request outcomes (dosNativeOutcomes' rebuilt from the module's against dosRunRequests')
+// and traced write logs. Variants mark each combat request and combat-enchantment global of the
+// 1.31 control table on both sides. Sweeps from a set of sides run the combat-start routines, the
+// shared routines on full records and the combat casts (Calculator/dos_combat.js,
+// Calculator/dos_attack.js, dosRunRequests) step by step with stores between them; the summary
+// reports the store sites of those routines reached, the refusing sites and the request outcomes
+// seen.
 // Run: node tools/unit_checks/f688_translation.js
 
 'use strict';
@@ -189,6 +194,31 @@ const ROUTINES = {
   FUN_D89F0: [(g, x, y, layer) => E('FUN_D89F0')(g, x, y, layer), 'native_probe_fun_d89f0'],
   Battle_Unit_Heal: [(g, k, healing, temp) => E('Battle_Unit_Heal')(g, k, healing, temp),
     'native_probe_battle_unit_heal'],
+  // The combat casts (native/combat_casts.c, native/prepare.c). `request` runs one request as the
+  // input's request `r` (dosRunRequests on the card on `cardSide`) and returns its outcome as
+  // `stored <bool>` or `refused <site>`, with its caster; `screen` returns the refusing site's
+  // address or minus one less the target; `resolve` returns whether the resolver stored.
+  request: [(g, r, spell, side, beneficial, caster, draw, destroyedWeb, cardSide) => {
+    const [outcome] = E('dosRunRequests')(g, [probeRequest(spell, side, beneficial, caster, draw,
+      destroyedWeb)], { units: { [cardSide]: 0 } });
+    noteOutcome(outcome);
+    return outcomeLabel(outcome);
+  }, (r, spell, side, beneficial, caster, draw, destroyedWeb) => {
+    call('native_probe_request', [r, spell, side === null ? -1 : CARD_UNIT[side],
+      beneficial ? 1 : 0, caster, draw, destroyedWeb ? 1 : 0]);
+    const engine = E('dosNativeEngineState')(wasm);
+    const [outcome] = E('dosNativeOutcomes')([{}], { outcome: [engine.outcome[r]],
+      outcome_caster: [engine.outcome_caster[r]], outcome_refused: [engine.outcome_refused[r]] });
+    return outcomeLabel(outcome);
+  }],
+  screen: [(g, spell, selected, player) => {
+    const screen = E('Combat_Spell_Target_Screen')(g, spell, selected, player);
+    if (screen.refused) noteOutcome({ spell, refused: screen.refused });
+    return screen.refused ? Number(/^131:(0x[0-9A-F]+)$/.exec(screen.refused)[1])
+      : -screen.target - 1;
+  }, 'native_probe_target_screen'],
+  resolve: [(g, spell, target, caster, draw) => Number(E('Spell_Resolve')(g, spell, target, caster,
+    draw === -1 ? undefined : draw)), 'native_probe_spell_resolve'],
   BU_ApplyDamage: [(g, k, regular, undeath, irreversible) => {
     const types = [0, 0, 0];
     types[E('DMG_REGULAR')] = regular;
@@ -198,7 +228,25 @@ const ROUTINES = {
   }, 'native_probe_bu_apply_damage'],
 };
 const routineCoverage = { runs: 0, halts: new Map(), notPorted: new Set(), sites: new Set(),
-  chaos: new Set(), levels: new Set(), returns: new Map() };
+  chaos: new Set(), levels: new Set(), returns: new Map(), outcomes: new Map() };
+
+// A request as dosOrderedRequests states one, for the request steps: `side` 'a', 'b' or null,
+// `caster` a global's player or -1, `draw` -1 for none.
+function probeRequest(spell, side, beneficial, caster, draw, destroyedWeb) {
+  return { key: 'probe', side, spell, beneficial, ...(caster >= 0 ? { caster } : {}),
+    ...(draw >= 0 ? { draw } : {}), ...(destroyedWeb ? { destroyedWeb: true } : {}) };
+}
+// A request outcome (dosRunRequests) as the request steps compare it.
+function outcomeLabel(outcome) {
+  return `${'refused' in outcome ? `refused ${outcome.refused}` : `stored ${outcome.stored}`}, `
+    + `caster ${outcome.caster}`;
+}
+// The outcomes seen, by spell, outcome and refusing site.
+function noteOutcome(outcome) {
+  const result = 'refused' in outcome ? outcome.refused : `stored ${outcome.stored}`;
+  const label = `${outcome.spell} ${result}`;
+  routineCoverage.outcomes.set(label, (routineCoverage.outcomes.get(label) || 0) + 1);
+}
 
 // --- The preparation's steps in JavaScript (dosPrepareNativeUnit, Calculator/dos_run.js) ---
 
@@ -228,15 +276,17 @@ function jsApplyDamage(g, side, damage) {
   }
   return unsupported;
 }
-// The JavaScript preparation of a supported translation `js`, without its requests: the stated
-// level, FUN_6B110 with the translation's arguments, and the damage. Returns the unsupported
-// reasons.
+// The JavaScript preparation of a supported translation `js`, without its overland requests: the
+// stated level, FUN_6B110 with the translation's arguments, the combat requests
+// (dos_run.js:37-38), and the damage. Returns the unsupported reasons and the requests' outcomes.
 function jsPrepare(js) {
   const { g, args } = js;
   for (const idx of Object.values(js.unitRecords)) jsStatedLevel(g, idx);
   E('FUN_6B110')(g, args.L, args.S, args.list, args.list.length, args.square.wx, args.square.wy,
     args.square.wp);
-  return jsApplyDamage(g, js.side, js.clickDamage[js.side]);
+  const outcomes = E('dosRunRequests')(g,
+    js.requests.filter(request => !E('dosRequestIsOverland')(g, request.spell)), js.click);
+  return { unsupported: jsApplyDamage(g, js.side, js.clickDamage[js.side]), outcomes };
 }
 
 // Both runs halted: alike, a branch not ported or a support gap with the same message, and any
@@ -775,6 +825,122 @@ function runCombatSweeps() {
   }
 }
 
+// --- The combat casts' sweeps ---
+//
+// Runs from a supported side's translated state, after its stated level and combat start: each
+// combat request of the 1.31 control table and each combat-enchantment global, on the card's side
+// and on the other, alone, twice, and after stores that reach the screen's refusals, the
+// resistance check's refusal and the rebuilds' saved-movement arms; the target screen and the
+// resolver called on their own for every stated SPELLDAT record, which reaches the class bodies
+// and arms the support table keeps unreachable.
+const TABLE = E("DOS_SUPPORT_TABLES['mom_1.31']");
+const SPELL_DATA = E('DOS_SPELL_DATA_131');
+const isOverland = spell => SPELL_DATA[spell].eligibility >= 0
+  && SPELL_DATA[spell].eligibility !== E('DOS_ELIGIBILITY_NO_BOOK');
+const COMBAT_REQUESTS = Object.entries(TABLE.requests).filter(([, r]) => !isOverland(r.spell));
+const COMBAT_GLOBALS = Object.entries(TABLE.globalRequests)
+  .filter(([, r]) => !isOverland(r.spell));
+function castRuns(js) {
+  const { g, args, side } = js;
+  const other = side === 'a' ? 'b' : 'a';
+  const u = CARD_UNIT[side];
+  const D = 'DGROUP[0]';
+  const bu = 'BATTLE_UNIT[0]';
+  const unit = `_UNITS[${u}]`;
+  const hero = g._UNITS[u].Hero_Slot >= 0;
+  const list = args.list.length ? args.list[0] : 0;
+  const prefix = [['call', 'level', u], ['call', 'FUN_6B110', args.L, args.S, list,
+    args.list.length, args.square.wx, args.square.wy, args.square.wp]];
+  const runs = [];
+  const run = (label, steps) => runs.push([label, [...prefix, ...steps]]);
+  const request = (r, { spell, beneficial, draw = -1, destroyedWeb = false }, target,
+    { caster = -1 } = {}) => ['call', 'request', r, spell, target, !!beneficial, caster, draw,
+    destroyedWeb, side];
+  for (const [key, entry] of COMBAT_REQUESTS) {
+    const once = request(0, entry, side);
+    run(`${key}`, [once]);
+    run(`${key} on the other side`, [request(0, entry, other)]);
+    run(`${key} twice`, [once, request(1, entry, side)]);
+    if (entry.spell === E('SPELL_WEB')) {
+      const intact = { ...entry, destroyedWeb: false };
+      run(`${key} without its destroyed web`, [request(0, intact, side)]);
+      run(`${key} without its destroyed web, twice`, [request(0, intact, side),
+        request(1, intact, side)]);
+    }
+    for (const [label, pokes] of [
+      ['Illusion immunity', [poke(bu, 'Attribs_1', E('USA_IMMUNITY_ILLUSION'))]],
+      ['Death immunity', [poke(bu, 'Attribs_1', E('USA_IMMUNITY_DEATH'))]],
+      ['Magic Immunity', [poke(bu, 'Attribs_1', E('USA_IMMUNITY_MAGIC'))]],
+      ['Non-Corporeal', [poke(bu, 'Abilities', E('UA_NONCORPOREAL'))]],
+      ['resistance 7', [poke(bu, 'resist', 7)]], ['resistance 8', [poke(bu, 'resist', 8)]],
+      ['resistance 11', [poke(bu, 'resist', 11)]], ['resistance 30', [poke(bu, 'resist', 30)]],
+      ['Righteousness', [poke(unit, 'enchantments', E('UE_RIGHTEOUSNESS'))]],
+      ['battle Righteousness, Bless, Resist Magic, Elemental Armor', [poke(bu, 'enchantments',
+        E('UE_RIGHTEOUSNESS | UE_BLESS | UE_RESIST_MAGIC | UE_ELEMENTAL_ARMOR'))]],
+      ['item Resist Elements', [poke(bu, 'item_enchantments', E('UE_RESIST_ELEMENTS'))]],
+      ['every effect', [poke(bu, 'Combat_Effects', 0xFFFF)]],
+      ['the effect high bit', [poke(bu, 'Combat_Effects', 0x8000)]],
+      ['Web_HP 3', [poke(bu, 'Web_HP', 3)]],
+      ['every enchantment', [poke(bu, 'enchantments', 0xFFFFFFFF)]],
+      ['a Fantastic race', [poke(bu, 'race', E('rt_Chaos'))]],
+      ['movement 3', [poke(bu, 'movement_points', 3)]],
+      ['controller 1 - owner', [poke(bu, 'controller_idx', 1 - u)]],
+      ['not active', [poke(bu, 'status', 1)]],
+      ['two units', [poke(D, '_combat_total_unit_count', 2), poke('BATTLE_UNIT[1]', 'status', 0),
+        poke('BATTLE_UNIT[1]', 'unit_idx', 1 - u)]],
+      ...(hero ? [['Charmed', [poke('s_HERO[0]', 'abilities', E('HA_CHARMED'))]]] : [])]) {
+      run(`${key}, ${label}`, [...pokes, once]);
+    }
+  }
+  for (const [key, entry] of COMBAT_GLOBALS) {
+    for (const caster of [0, 1]) {
+      run(`${key} by player ${caster}`, [request(0, entry, null, { caster })]);
+      run(`${key} by player ${caster}, two units`, [poke(D, '_combat_total_unit_count', 2),
+        poke('BATTLE_UNIT[1]', 'status', 0), poke('BATTLE_UNIT[1]', 'unit_idx', 1 - u),
+        request(0, entry, null, { caster })]);
+      run(`${key} by player ${caster}, movement 3`, [poke(bu, 'movement_points', 3),
+        request(0, entry, null, { caster })]);
+    }
+    run(`${key} on a unit`, [request(0, { ...entry, beneficial: true }, side)]);
+  }
+  run('a curse as a global', [request(0, TABLE.requests.weakness, null, { caster: 0 })]);
+  for (const spell of Object.keys(SPELL_DATA).map(Number)) {
+    for (const player of [0, 1]) {
+      run(`screen ${spell}, player ${player}`, [['call', 'screen', spell, 0, player]]);
+      run(`resolve ${spell}, player ${player}`, [['call', 'resolve', spell, 0,
+        E('DOS_CASTER_WIZARD_BASE') + player, 1]]);
+    }
+  }
+  run('screen on no square', [['call', 'screen', E('SPELL_HASTE_131'), -1, 0]]);
+  run('resolve by a battle unit', [['call', 'resolve', E('SPELL_HASTE_131'), 0, 0x13, -1]]);
+  for (const draw of [-1, 0, 4]) {
+    run(`Warp Creature draw ${draw}`, [['call', 'resolve', E('SPELL_WARP_CREATURE'), 0,
+      E('DOS_CASTER_WIZARD_BASE'), draw]]);
+  }
+  return runs;
+}
+// The sides the cast sweeps start from: each combat sweep's side, and the first supported side of
+// each kind of unit the screen and the resistance check branch on that the combat sweeps' sides
+// lack.
+const castBases = [];
+const castKinds = new Set();
+function considerCastBase(state, side, g) {
+  const bu = g.BATTLE_UNIT[0];
+  const kind = JSON.stringify([bu.Attribs_1 & E('USA_IMMUNITY_ILLUSION | USA_IMMUNITY_DEATH'
+    + ' | USA_IMMUNITY_MAGIC'), !!(bu.Abilities & E('UA_NONCORPOREAL')),
+    bu.race >= E('RACE_FIRST_FANTASTIC')]);
+  if (castKinds.has(kind)) return;
+  castKinds.add(kind);
+  castBases.push({ state: JSON.parse(JSON.stringify(state)), side });
+}
+function runCastSweeps() {
+  for (const { state, side } of [...combatBases, ...castBases]) {
+    const at = `cast sweep ${state.a.identity.templateId ?? 'custom'} vs `
+      + `${state.b.identity.templateId ?? 'custom'} side ${side}`;
+    sweepFrom(at, state, side, castRuns);
+  }
+}
+
 // --- The whole preparation, both ways ---
 
 // The preparation of the card `state`'s side `side` in both, traced: both halt alike, or both
@@ -797,11 +963,15 @@ function comparePreparation(at, state, side, context) {
   if (jsRun.error || nativeRun.error) {
     compareHalts(`${at}: the preparation`, jsRun.error, nativeRun.error);
     coverage.preparationHalts += 1;
+    const message = jsRun.error.message.replace(/\d+/g, 'N').slice(0, 160);
+    preparationHalts.set(message, (preparationHalts.get(message) || 0) + 1);
     return;
   }
   const nat = nativeRun.value;
-  same(nat.unsupported, jsRun.value, `${at}: the preparation's unsupported reasons`);
-  if (jsRun.value.length) coverage.preparationUnsupported += 1;
+  same(nat.unsupported, jsRun.value.unsupported, `${at}: the preparation's unsupported reasons`);
+  if (jsRun.value.unsupported.length) coverage.preparationUnsupported += 1;
+  same(nat.outcomes, jsRun.value.outcomes, `${at}: the request outcomes`);
+  for (const outcome of jsRun.value.outcomes) noteOutcome(outcome);
   compareRecords(`${at} after the preparation`, js.g, nat.state);
   const { keys } = jsIdentities(js.g);
   const jsEntries = jsLog.map(entry => {
@@ -813,26 +983,35 @@ function comparePreparation(at, state, side, context) {
   coverage.preparationEntries += jsEntries.length;
   for (const entry of jsEntries) routineCoverage.sites.add(entry.site);
   considerCombatBase(state, side, js.g);
+  considerCastBase(state, side, js.g);
 }
 
 // The store sites dos_unitcalc.js names, `<routine>@mom131:<address>`, and the addresses of the
 // tests Apply_Chaos_Channels refuses a draw at; the store sites of dos_combat.js's routines the
 // module ports (COMBAT_ROUTINES), and those of the shared routines on full records, which their
-// ports replay (DOS_NATIVE_TRACE_SITES).
+// ports replay (DOS_NATIVE_TRACE_SITES); and the sites the target screen refuses a cast at,
+// `131:<address>`.
 const COMBAT_ROUTINES = ['Calc_Battlefield_Bonuses', 'FUN_ED6A5', 'FUN_9E8C0', 'FUN_7A46B',
   'FUN_7AB77', 'FUN_75D93', 'FUN_6D18C', 'FUN_6C5C7', 'FUN_7B750', 'FUN_7464F', 'FUN_ECC94',
   'FUN_ED62B', 'FUN_ED8B7', 'FUN_ED904', 'FUN_ED95D', 'FUN_ED9BC', 'FUN_EDA0F', 'FUN_EDA5A',
-  'FUN_D89F0', 'FUN_D8FC8', 'FUN_6B110', 'Battle_Unit_Moves2'];
+  'FUN_D89F0', 'FUN_D8FC8', 'FUN_6B110', 'Battle_Unit_Moves2',
+  'F272_3_supplied_class1_producer', 'F325_class14_target_type', 'F322_F323_class13_target_type',
+  'A32_class16_target_type', 'F471_screen_class_bodies', 'Combat_Spell_Target_Screen',
+  'Spell_Resolve_Prefix', 'F402_Prefix_Tail', 'F402_Resolve_Combat_Enchantment',
+  'F250_MT_fragment_notation', 'Spell_Resistance_Modifier', 'A32_apply_class_16_effect',
+  'F322_F323_after_successful_class13_common_tail', 'F323_after_successful_black_sleep_store',
+  'F471_Resolve_Class5', 'Warp_Creature_Writer', 'Spell_Resolve'];
 function declaredSites() {
   const read = file => require('fs').readFileSync(require('path').join(__dirname, '..', '..',
     'Calculator', file), 'utf8');
   const sites = new Set();
   const combat = new Set();
   const refusals = new Set();
+  const screenRefusals = new Set();
   for (const [file, into, routines] of [['dos_unitcalc.js', sites, null],
     ['dos_combat.js', combat, COMBAT_ROUTINES]]) {
-    for (const block of read(file).split(/(?=portRoutine\(')/).slice(1)) {
-      const routine = /^portRoutine\('(\w+)'/.exec(block)[1];
+    for (const block of read(file).split(/(?=portRoutine\(\s*')/).slice(1)) {
+      const routine = /^portRoutine\(\s*'(\w+)'/.exec(block)[1];
       if (routines && !routines.includes(routine)) continue;
       for (const [, address] of block.matchAll(/'(?:\w+@mom131:)?(0x[0-9A-F]+)'/g)) {
         into.add(`${routine}@mom131:${address}`);
@@ -842,12 +1021,17 @@ function declaredSites() {
           refusals.add(Number(address));
         }
       }
+      if (routine === 'Combat_Spell_Target_Screen') {
+        for (const [, address] of block.matchAll(/'131:(0x[0-9A-F]+)'/g)) {
+          screenRefusals.add(`131:${address}`);
+        }
+      }
     }
   }
   for (const site of E('DOS_NATIVE_TRACE_SITES')) {
     if (/^(Battle_Unit_Heal|BU_ApplyDamage)@/.test(site)) combat.add(site);
   }
-  return { sites, combat, refusals };
+  return { sites, combat, refusals, screenRefusals };
 }
 
 const coverage = { cases: 0, fixtures: 0, sides: 0, supported: 0, unsupported: 0, entries: 0,
@@ -857,6 +1041,7 @@ const coverage = { cases: 0, fixtures: 0, sides: 0, supported: 0, unsupported: 0
   warlord: 0, wizardGlobals: 0, received: 0, damage: 0, requests: {}, routineEntries: 0,
   preparations: 0, preparationHalts: 0, preparationUnsupported: 0, preparationEntries: 0 };
 const decodedRows = new Set();
+const preparationHalts = new Map();
 
 // One side of one card state, both ways.
 function compareSide(label, state, side) {
@@ -1067,6 +1252,23 @@ function runVariants(states) {
         });
       }
     }
+    for (const [key] of COMBAT_REQUESTS) {
+      vary(`${key} on both`, v => {
+        v.a.abilities[key] = true;
+        v.b.abilities[key] = true;
+      });
+    }
+    vary('every combat request on both', v => {
+      for (const [key] of COMBAT_REQUESTS) {
+        v.a.abilities[key] = true;
+        v.b.abilities[key] = true;
+      }
+    });
+    for (const [key] of COMBAT_GLOBALS) vary(`global ${key}`, v => { v.globals[key] = true; });
+    vary('every combat global, defender a', v => {
+      for (const [key] of COMBAT_GLOBALS) v.globals[key] = true;
+      v.globals.strategicDefender = 'a';
+    });
     vary('Chaos Surge, node, city and defender a', v => {
       v.globals.chaosSurgeHeld = true;
       v.globals.nodeAura = 'chaos';
@@ -1129,12 +1331,14 @@ const states = runCorpus();
 runVariants(states);
 runSweeps();
 runCombatSweeps();
+runCastSweeps();
 const spellReads = runSpellChecks();
 const declared = declaredSites();
 const order = E("DOS_REQUEST_ORDER['mom_1.31']");
 const requestKeys = [...order.immunities, ...order.buffs, ...order.debuffs];
 console.log(JSON.stringify({ ...coverage, requests: Object.keys(coverage.requests).length,
-  requestsUncovered: requestKeys.filter(key => !coverage.requests[key]), spellReads }));
+  requestsUncovered: requestKeys.filter(key => !coverage.requests[key]), spellReads,
+  preparationHalts: Object.fromEntries(preparationHalts) }));
 const hex = site => `0x${site.toString(16).toUpperCase()}`;
 const unreached = [...declared.sites].filter(site => !routineCoverage.sites.has(site));
 const combatUnreached = [...declared.combat].filter(site => !routineCoverage.sites.has(site));
@@ -1152,5 +1356,8 @@ console.log(JSON.stringify({ routineRuns: routineCoverage.runs,
   chaosRefusalsUnreached: [...declared.refusals].filter(site => !routineCoverage.chaos.has(site))
     .map(hex),
   levels: [...routineCoverage.levels].sort((p, q) => p - q),
-  notPorted: [...routineCoverage.notPorted] }));
+  notPorted: [...routineCoverage.notPorted],
+  outcomes: Object.fromEntries([...routineCoverage.outcomes].sort()),
+  screenRefusalsUnreached: [...declared.screenRefusals].filter(site =>
+    ![...routineCoverage.outcomes.keys()].some(label => label.endsWith(` ${site}`))) }));
 console.log(`f688_translation: ${assertionTotal()} assertions passed`);

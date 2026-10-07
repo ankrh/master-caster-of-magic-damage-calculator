@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.45 | **F688.5** | The combat casts and the combat request runner in the module. Category: other. |
 | 11.46 | **F688.6** | The overland casts and the whole preparation in the module; the differential agrees over the corpus. Category: other. |
 | 11.47 | **F688.7** | Every consumer reads native preparation. Category: other. |
 | 11.48 | **F688.8** | Delete the JavaScript port and the routine replay seam; the audits read the C sources. Category: other. |
@@ -178,11 +177,6 @@ Design (main agent, 2026-10-07, for the user's review):
 - Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
   supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
   packed `NativeUnit`s must be identical.
-
-### F688.5 — Combat casts in the module
-
-*Category: other.* The combat target screen, the resolver and its islands, the resistance
-check, the Warp writer, the destroyed web and the combat request runner.
 
 ### F688.6 — Overland casts and the whole preparation in the module
 

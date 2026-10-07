@@ -35,9 +35,10 @@ const DOS_NATIVE_STATUS = Object.freeze({
 // --- The engine constants ---
 //
 // The constants and flag words the module's C reads, each from its home in the engine port
-// (dos_records.js, dos_unitcalc.js, dos_combat.js, engine.js). tools/build_native.js declares each
-// to C as a macro of the same name: DOS_NATIVE_FLAGS as unsigned hexadecimal, DOS_NATIVE_VALUES
-// as signed decimal. A name the port does not have (SPELL_FIREBALL_*) is a field of a record it states.
+// (dos_records.js, dos_unitcalc.js, dos_combat.js, dos_run.js, engine.js). tools/build_native.js
+// declares each to C as a macro of the same name: DOS_NATIVE_FLAGS as unsigned hexadecimal,
+// DOS_NATIVE_VALUES as signed decimal. A name the port does not have is a field of a record it
+// states (SPELL_FIREBALL_*) or a code of the module's own (REQUEST_OUTCOME_*).
 const DOS_NATIVE_FLAGS = Object.freeze({
   UE_CLOAK_OF_FEAR, UE_RESIST_ELEMENTS, UE_ELEMENTAL_ARMOR, UE_INVISIBILITY, UE_WIND_WALKING,
   UE_FLIGHT, UE_RESIST_MAGIC, UE_TRUE_SIGHT, UE_BLESS, UE_RIGHTEOUSNESS, UE_INVULNERABILITY,
@@ -58,6 +59,7 @@ const DOS_NATIVE_FLAGS = Object.freeze({
   HA_CONSTITUTION, HA_SUPER_CONSTITUTION, HA_BLADEMASTER, HA_SUPER_BLADEMASTER, HA_MIGHT,
   HA_SUPER_MIGHT, HA_ARCANE_POWER, HA_SUPER_ARCANE_POWER, HA_SUPER_AGILITY, HA_LUCKY, HA_NOBLE,
   HA_AGILITY, HA_LEADERSHIP, HA_SUPER_LEADERSHIP, HA_PRAYERMASTER, HA_SUPER_PRAYERMASTER,
+  HA_CHARMED,
   UE_REGENERATION, UA_REGENERATION, BU_ATTRIBS2_HOLY_BONUS, BU_ATTRIBS2_RESIST_ALL,
   ATT_ARMOR_PIERCING, ATT_FIRST_STRIKE, ATT_POISON, ATT_LIFE_STEAL, ATT_DOOM_DAMAGE,
   ATT_AUTOMATIC_DAMAGE, ATT_DESTRUCTION, ATT_ILLUSIONARY, ATT_STONING_TOUCH, ATT_DEATH_TOUCH,
@@ -65,6 +67,10 @@ const DOS_NATIVE_FLAGS = Object.freeze({
   SPELL_FIREBALL_IMMUNITIES: DOS_SPELL_DATA_131[SPELL_FIREBALL].immunities,
   SPELL_FIREBALL_ATTRIBUTES: DOS_SPELL_DATA_131[SPELL_FIREBALL].attributes,
 });
+// What the module reports for each request (EngineState's `outcome`,
+// DOS_NATIVE_PREPARATION_STRUCTS), REQUEST_OUTCOME_<name>: a request it did not run, one whose
+// resolver stored its effect, one whose resolver stored nothing, and one the target screen refused.
+const DOS_NATIVE_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'NOT_STORED', 'REFUSED']);
 const DOS_NATIVE_VALUES = Object.freeze({
   bus_Active, RACE_FIRST_FANTASTIC, RACE_REALM_BIAS, rt_Chaos, rt_Death,
   RAT_MELEE_CHANNEL, RAT_RANGED_FLOOR, RAT_CLASS_DIVISOR, RAT_CLASS_BOULDER, RAT_CLASS_MISSILE,
@@ -109,10 +115,21 @@ const DOS_NATIVE_VALUES = Object.freeze({
   MOM131_CHAOS_BREATH_RANGED_MAX,
   COMBAT_ENCHANTMENT_FROM_CITY, COMBAT_ENCHANTMENT_FROM_GLOBAL, CE_CLEARED_BYTES,
   COMBAT_STRUCTURE_CITY, BATTLEFIELD_BONUS_SLOTS, OE_ETERNAL_NIGHT, DOS_MOVEMENT_LEFT,
+  ST_FALSE, SPELL_WEB, SPELL_VERTIGO, SPELL_HASTE_131, SPELL_SHATTER, SPELL_WARP_CREATURE,
+  SPELL_WEAKNESS, SPELL_BLACK_SLEEP, SPELL_CLASS_UNIT_ENCHANTMENT, SPELL_CLASS_UNKNOWN_05,
+  SPELL_CLASS_UNKNOWN_0F, SPELL_CLASS_UNKNOWN_0A, SPELL_CLASS_UNKNOWN_15,
+  SPELL_CLASS_SPECIAL_CURSE, SPELL_CLASS_MENTAL_CURSE, SPELL_CLASS_MUNDANE_CURSE,
+  DOS_CASTER_WIZARD_BASE, TARGET_TYPE_ENEMY_UNIT, TARGET_TYPE_ENEMY_NORMAL, TARGET_TYPE_OWN_UNIT,
+  TARGET_TYPE_OWN_NORMAL, TARGET_TYPE_OWN_HERO, DOS_RESOLVER_ARG_12, DOS_WEB_HP, DOS_WEB_ACTION,
+  DOS_NO_TARGET, DOS_ELIGIBILITY_NO_BOOK,
+  ...Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) =>
+    [`REQUEST_OUTCOME_${name}`, code])),
 });
 // The engine's constant tables the module's C reads, each from its home in the engine port;
-// tools/build_native.js declares each to C as a static const int32_t array of the same name.
-const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE });
+// tools/build_native.js declares each to C as a static const int32_t array of the same name. A
+// table of pairs is declared flat, each pair's two words in turn.
+const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE,
+  DOS_SPELL_ADJUSTMENTS_131: DOS_SPELL_ADJUSTMENTS_131.flat() });
 
 // --- The admission's codes ---
 //
@@ -1077,8 +1094,10 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 // received battlefield bonuses, received_count of them: player received_owner's values, by
 // RECEIVED_<field>; the `unit_types` table's bytes, a custom card's row in place; the loader's
 // snapshot of the last unit it loaded, its battle record `entry_battle` and persistent record
-// `entry_unit` as copies, each keeping its own instance, where `entry_stated` is 1; and the reason
-// the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported. The
+// `entry_unit` as copies, each keeping its own instance, where `entry_stated` is 1; the reason
+// the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported; and by
+// request index, each request's outcome (DOS_NATIVE_REQUEST_OUTCOMES), the caster player of one the
+// module ran, and the address of the site that refused one the target screen refused. The
 // builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record
 // (dos_translate.js, conventions), and have no member.
 const DOS_NATIVE_UNSUPPORTED_BYTES = 64;
@@ -1139,6 +1158,13 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     word('entry_stated', 'whether g.preparationEntry is stated'),
     dosNativeField('unsupported', 'uint8', { path: "dosPrepareNativeUnit's unsupported reason",
       count: DOS_NATIVE_UNSUPPORTED_BYTES }),
+    dosNativeField('outcome', 'uint8', { path: "each request's outcome, REQUEST_OUTCOME_*",
+      count: DOS_NATIVE_PREPARATION_REQUESTS }),
+    dosNativeField('outcome_caster', 'int8', { path: "each run request's caster player",
+      count: DOS_NATIVE_PREPARATION_REQUESTS }),
+    dosNativeField('outcome_refused', 'uint32', {
+      path: "each refused request's refusing site's address",
+      count: DOS_NATIVE_PREPARATION_REQUESTS }),
   ] });
   return Object.freeze([request, input, state]);
 })();
@@ -2354,11 +2380,38 @@ function dosNativeEngineState(wasm) {
   return state;
 }
 
+// The outcomes of the requests `requests` (dosNativePreparationInput) the module ran, in their
+// order, from the engine state `engine` (dosNativeEngineState), as dosRunRequests
+// (Calculator/dos_run.js) states them: the request with its caster, and whether its resolver
+// stored, or the site that refused it, `131:0x<ADDRESS>`.
+function dosNativeOutcomes(requests, engine) {
+  const OUTCOME = Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) => [name, code]));
+  const outcomes = [];
+  requests.forEach((request, i) => {
+    const code = engine.outcome[i];
+    const caster = engine.outcome_caster[i];
+    if (code === OUTCOME.NOT_RUN) return;
+    if (code === OUTCOME.REFUSED) {
+      const refused = `131:0x${engine.outcome_refused[i].toString(16).toUpperCase()}`;
+      outcomes.push({ ...request, caster, refused });
+    } else if (code === OUTCOME.STORED || code === OUTCOME.NOT_STORED) {
+      outcomes.push({ ...request, caster, stored: code === OUTCOME.STORED });
+    } else throw new Error(`Native preparation: request ${i}'s outcome ${code} is not declared.`);
+  });
+  for (let i = requests.length; i < engine.outcome.length; i++) {
+    if (engine.outcome[i] !== OUTCOME.NOT_RUN) {
+      throw new Error(`Native preparation: the module reports an outcome for request ${i}, past `
+        + `the ${requests.length} requested.`);
+    }
+  }
+  return outcomes;
+}
+
 // One card's preparation in the module (native_prepare_unit), traced or not: for the card
 // `state` on `side` under `context`, the requests in their order (dosNativePreparationInput),
-// the engine state it leaves (dosNativeEngineState), the reasons its stated damage is
-// unsupported (`unsupported`, empty where none) and, traced, its log (dosNativeLog); or the
-// reasons the card is unsupported.
+// the outcomes of those it ran (dosNativeOutcomes), the engine state it leaves
+// (dosNativeEngineState), the reasons its stated damage is unsupported (`unsupported`, empty
+// where none) and, traced, its log (dosNativeLog); or the reasons the card is unsupported.
 function dosNativePreparation(state, side, context, { trace = false } = {}) {
   const input = dosNativePreparationInput(state, side, context);
   if (!input.supported) return input;
@@ -2367,7 +2420,8 @@ function dosNativePreparation(state, side, context, { trace = false } = {}) {
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
   dosNativePrepCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
   const engine = dosNativeEngineState(wasm);
-  return { supported: true, side, requests: input.requests, state: engine,
+  return { supported: true, side, requests: input.requests,
+    outcomes: dosNativeOutcomes(input.requests, engine), state: engine,
     unsupported: engine.unsupported ? [engine.unsupported] : [],
     log: trace ? dosNativeLog(wasm) : null };
 }
