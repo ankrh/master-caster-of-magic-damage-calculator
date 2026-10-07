@@ -95,8 +95,8 @@ function restoreMatrixPropertyState(parsed) {
   }
   // F429 moved the city's facts to the global box: a side `cityWalls` row (`none`, `1`, `3`,
   // and before it a global row of those values that meant card B's) becomes a side
-  // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward, Spell Ward or
-  // Heavenly Light row becomes that global's row, as the card state's migrations do
+  // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward or Heavenly Light
+  // row becomes that global's row, as the card state's migrations do
   // (`migrateRetiredCityWalls`, `migrateRetiredCityEnchantmentMarks`, `ui_state.js`).
   const oldValues = ['none', '1', '3'];
   const retiredGlobalWalls = global.find(row => row.key === 'cityWalls' && oldValues.includes(row.value));
@@ -122,39 +122,10 @@ function restoreMatrixPropertyState(parsed) {
     global.push({ key: 'cityWalls', enabled: true,
       value: retiredWalls.has('intact') ? 'intact' : 'damaged' });
   }
-  for (const key of ['realmWard', 'spellWard', 'heavenlyLight']) {
+  for (const key of ['realmWard', 'heavenlyLight']) {
     const olds = [...b, ...a].filter(row => row.key === key);
     if (olds.length && !global.some(row => row.key === key)) global.push({ ...olds[0] });
     for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== key));
-  }
-  // Migrate F24's retired global army controls to card-owned army context. The old turn
-  // selector said which persistent army contained tactical attacker Card A; Card B was
-  // necessarily the other army. Only active Blur rows need representation because an
-  // absent card row is the false/default value.
-  const retiredBlurKeys = new Set([
-    'combatTurnSide', 'combatAttackerBlur', 'combatDefenderBlur',
-  ]);
-  const hasRetiredBlurRows = global.some(row => retiredBlurKeys.has(row.key));
-  const globalValue = (key, fallback) => {
-    const row = global.find(candidate => candidate.key === key);
-    return row && row.enabled ? row.value : fallback;
-  };
-  const initiatingSide = globalValue('combatTurnSide', 'attacker') === 'defender'
-    ? 'defender' : 'attacker';
-  const attackerArmyBlur = !!globalValue('combatAttackerBlur', false);
-  const defenderArmyBlur = !!globalValue('combatDefenderBlur', false);
-  const migratedCardBlur = initiatingSide === 'attacker'
-    ? { a: attackerArmyBlur, b: defenderArmyBlur }
-    : { a: defenderArmyBlur, b: attackerArmyBlur };
-  if (hasRetiredBlurRows) {
-    for (const prefix of ['a', 'b']) {
-      const rows = prefix === 'a' ? a : b;
-      const withoutOldBlur = rows.filter(row => row.key !== 'blur');
-      rows.splice(0, rows.length, ...withoutOldBlur);
-      if (migratedCardBlur[prefix]) {
-        rows.push({ key: 'blur', enabled: true, value: true });
-      }
-    }
   }
   for (const [side, rows] of [['a', a], ['b', b]]) {
     const retired = rows.filter(row => row.key === 'elemArmor');
@@ -168,17 +139,6 @@ function restoreMatrixPropertyState(parsed) {
       }
     }
     rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
-  }
-  // F339 moved Blazing Eyes / Chaos Embrace from the side boxes to the global count
-  // `blazingEyes`, with the card state's migration (`migrateRetiredBlazingEyesMarks`,
-  // `ui_state.js`): any saved side row states one holder. The new row keeps the old row's
-  // enabled flag (enabled if any old row was), and a saved global row is kept as it is.
-  const retiredBlazingEyesRows = [...a, ...b]
-    .filter(row => row.key === 'blazingEyes' || row.key === 'chaosEmbrace');
-  if (retiredBlazingEyesRows.length && !global.some(row => row.key === 'blazingEyes')) {
-    global.push({ key: 'blazingEyes',
-      enabled: retiredBlazingEyesRows.some(row => row.enabled && row.value === true),
-      value: 1 });
   }
   // F410 stated MoM 1.31's Chaos Surge as whether player 0 holds it (`chaosSurgeHeld`), with
   // the card state's migration (`migrateRetiredDosChanceControls`, `ui_state.js`): a saved
@@ -210,14 +170,13 @@ function restoreMatrixPropertyState(parsed) {
   // innate abilities (the roster record and the card do), so a saved row is dropped.
   const retiredSideRows = new Set([
     'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
-    'blazingEyes', 'chaosEmbrace',
   ]);
   const known = box => row => !!matrixPropertyDef(box, row.key);
   const restored = {
     exactTimeoutMs: matrixExactTimeout(parsed),
     a: a.filter(row => !retiredSideRows.has(row.key)).filter(known('a')),
     b: b.filter(row => !retiredSideRows.has(row.key)).filter(known('b')),
-    global: global.filter(row => !retiredBlurKeys.has(row.key)).filter(known('global')),
+    global: global.filter(known('global')),
     _seeded: true,
   };
   assertMatrixValuesOffered(restored, 'Saved matrix state');

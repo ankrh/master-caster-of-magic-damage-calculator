@@ -6,26 +6,13 @@
 const DEFAULT_GAME_VERSION = 'mom_1.31';
 const GAME_VERSION_STORAGE_KEY = 'gameVersion_v1';
 
-// Version ids that have been renamed. Saved state and shared links outlive a rename, so map
-// retired ids forward here; `normalizeGameVersion` rejects anything this build does not offer
-// and `loadUnitDatabase` throws on an id that reaches it unmapped.
-// Only one Warlord build is supported at a time, so every retired Warlord id resolves to the
-// current one rather than restoring old behaviour.
-const RENAMED_GAME_VERSIONS = {
-  'com2_warlord_1.5.12.5': 'com2_warlord_1.5.12.9',
-  'com2_warlord_1.5.12.6': 'com2_warlord_1.5.12.9',
-  'com2_warlord_1.5.12.6.2': 'com2_warlord_1.5.12.9',
-  'com2_warlord_1.5.12.7': 'com2_warlord_1.5.12.9',
-};
-
-// Map a version id from persisted or shared state onto one this build actually offers.
-// Returns null when it cannot, so callers apply their own fallback.
+// A version id from persisted or shared state, if this build offers it. Returns null when it
+// does not, so callers apply their own fallback.
 function normalizeGameVersion(version) {
   if (typeof version !== 'string' || !version) return null;
-  const mapped = RENAMED_GAME_VERSIONS[version] || version;
   const sel = document.getElementById('gameVersion');
   if (!sel) return null;
-  return Array.from(sel.options).some(opt => opt.value === mapped) ? mapped : null;
+  return Array.from(sel.options).some(opt => opt.value === version) ? version : null;
 }
 
 function loadPersistedGameVersion() {
@@ -266,9 +253,8 @@ function applyPreset(name, { origin = 'authored' } = {}) {
       // the lookup here cannot miss; it is the same roster, read through the page's cache.
       // No `setRosterUnitRecords` beside it, deliberately: everything it would install is restated
       // one line later. The identity and the `generic` flag come off the card state, and the
-      // record-vocabulary halts it wraps (`assertRosterRecordStatable`) have already fired inside
-      // `applyRosterUnit`, which reads `predefinedUnitRtbType` and `predefinedModernAttacks`
-      // itself. Measured: removing the call left the whole suite green (F260.7 probe M15), which
+      // record-vocabulary halt it wraps (`assertRosterRecordStatable`) has already fired inside
+      // `applyRosterUnit`, which reads `predefinedUnitRtbType` itself. Measured: removing the call left the whole suite green (F260.7 probe M15), which
       // is what a dead call looks like rather than an uncovered one.
       select.value = String(loadUnitDatabase(applied.version).find(u => u.name === unitName).id);
     } else {
@@ -379,14 +365,13 @@ function calculatorStateControls(version) {
 // A restored value its control does not offer halts the restore, including number fields'
 // integer ranges. `el.value = x` with no
 // matching `<option>` clears the selection instead of failing, so the page came back with a
-// blank control the user never chose and re-persisted the blank on the next save; readers keyed
-// on the control carried on with it — `modernCardAttacks` (`ui_units.js`) asks the ranged select
-// whether the Ranged record exists at all. Halting is the contract (CLAUDE.md,
+// blank control the user never chose and re-persisted the blank on the next save, and readers keyed
+// on the control carried on with it. Halting is the contract (CLAUDE.md,
 // *Architecture*: fail loud on out-of-range values), and `tryApplyState` already turns a throw here into clean defaults, a
 // console report and discarding the offending blob. F93 retired four projectile tokens and any
 // later option removal makes more, so the check is general rather than a list of them: a build
-// that wants a retired value carried forward states the migration, as `RENAMED_GAME_VERSIONS`
-// does for version ids.
+// that wants a retired value carried forward states the migration, as `migrateRetiredMoM131LevelIds`
+// does for the retired MoM 1.31 levels.
 //
 // `gameVersion` (`applyState`) and `aUnit`/`bUnit` (roster selection) are restored by their own
 // code above. The `SpecialUnit` pair's option set is version-scoped and rebuilt after the
@@ -591,8 +576,7 @@ function retiredElementalSelection(value, source) {
 // F308 retired the `Base race / realm` select's `None / unaligned` option, and with it the value
 // `''`. Retiring an offered value obliges the build either to accept that older saved states stop
 // or to state a migration for it (`CLAUDE.md`, *Input/output contract*). This build states the
-// migration, for the same reason `RENAMED_GAME_VERSIONS` states one for a renamed version id: the
-// user's card was a real card, and racelessness turning out not to be an engine state is the
+// migration: the user's card was a real card, and racelessness turning out not to be an engine state is the
 // build's discovery, not their mistake. A blank race becomes `DEFAULT_BASE_RACE`, which is the
 // same substitution F308.1 made across the fixture corpus.
 //
@@ -636,42 +620,8 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
   }
   Object.assign(migrated, migrateRetiredCityWalls(migrated));
   Object.assign(migrated, migrateRetiredCityEnchantmentMarks(migrated));
-  // F24 briefly stored modern army Blur in three global controls. Card A is always the
-  // tactical attacker and Card B the tactical defender now, so translate the persistent
-  // army flags through the old initiating-side mapping. The retired representation wins
-  // when present because the modern card checkboxes were disabled and always false in F24,
-  // including in a full (undiffed) state blob.
   const version = normalizeGameVersion(migrated.gameVersion)
     || normalizeGameVersion(fallbackVersion) || '';
-  const hasRetiredBlur = ['combatTurnSide', 'combatAttackerBlur', 'combatDefenderBlur']
-    .some(key => Object.prototype.hasOwnProperty.call(migrated, key));
-  if (hasRetiredBlur && isModernVersion(version)) {
-    const initiatingSide = migrated.combatTurnSide === 'defender' ? 'defender' : 'attacker';
-    const attackerArmyBlur = !!migrated.combatAttackerBlur;
-    const defenderArmyBlur = !!migrated.combatDefenderBlur;
-    migrated.aAbil_blur = initiatingSide === 'attacker' ? attackerArmyBlur : defenderArmyBlur;
-    migrated.bAbil_blur = initiatingSide === 'attacker' ? defenderArmyBlur : attackerArmyBlur;
-  }
-  delete migrated.combatTurnSide;
-  delete migrated.combatAttackerBlur;
-  delete migrated.combatDefenderBlur;
-  const lavaSmelterKeys = {
-    weaponImmunity: 'lavaSmelterWeaponImmunity',
-    missileImmunity: 'lavaSmelterMissileImmunity',
-    resistElem: 'lavaSmelterResistElements',
-    elementalArmor: 'lavaSmelterElementalArmor',
-    flameBlade: 'lavaSmelterFieryBlade',
-  };
-  for (const prefix of ['a', 'b']) {
-    const oldId = prefix + 'Abil_lavaSmelter';
-    if (!Object.prototype.hasOwnProperty.call(migrated, oldId)) continue;
-    const replacementKey = lavaSmelterKeys[migrated[oldId]];
-    if (!replacementKey) continue;
-    const replacementId = prefix + 'Abil_' + replacementKey;
-    if (!Object.prototype.hasOwnProperty.call(migrated, replacementId)) {
-      migrated[replacementId] = true;
-    }
-  }
   for (const prefix of ['a', 'b']) {
     const oldId = prefix + 'Abil_elemArmor';
     if (Object.prototype.hasOwnProperty.call(migrated, oldId)) {
@@ -685,7 +635,7 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
     }
     delete migrated[prefix + 'IdentityPreGolemElemArmor'];
   }
-  return migrateRetiredDosSpecialIds(migrateRetiredBlazingEyesMarks(migrated), version);
+  return migrateRetiredDosSpecialIds(migrated, version);
 }
 
 // F429 retired the per-card `City walls` select (`aCityWalls`, `bCityWalls`: `none`, `1`, `3`) and,
@@ -723,21 +673,20 @@ function migrateRetiredCityWalls(ids) {
 }
 
 // F429 moved the defending city's enchantments from the cards to the globals frame: Realm Ward
-// (CoM 1), Spell Ward (CoM2, Warlord) and Heavenly Light (`<side>Abil_realmWard`,
-// `<side>Abil_spellWard`, `<side>Abil_heavenlyLight`). They are the city's, so a card's marking
-// states the global: a ward is card B's where both cards name one (the old default defending
-// card), and Heavenly Light is on where either card had it. Old Heavenly Light meant a unit of
+// (CoM 1) and Heavenly Light (`<side>Abil_realmWard`, `<side>Abil_heavenlyLight`). They are the
+// city's, so a card's marking states the global: the ward is card B's where both cards name one
+// (the old default defending card), and Heavenly Light is on where either card had it. Old Heavenly Light meant a unit of
 // the defending army; the strategic defender is left as it was stated. A payload carrying the
 // global keeps it.
 function migrateRetiredCityEnchantmentMarks(ids) {
   const migrated = {};
-  for (const key of ['realmWard', 'spellWard']) {
-    const values = ['b', 'a'].map(prefix => ids[prefix + 'Abil_' + key])
-      .filter(value => value !== undefined && value !== 'none');
-    if (values.length && !Object.prototype.hasOwnProperty.call(ids, key)) migrated[key] = values[0];
-    delete ids['aAbil_' + key];
-    delete ids['bAbil_' + key];
+  const ward = ['b', 'a'].map(prefix => ids[prefix + 'Abil_realmWard'])
+    .filter(value => value !== undefined && value !== 'none');
+  if (ward.length && !Object.prototype.hasOwnProperty.call(ids, 'realmWard')) {
+    migrated.realmWard = ward[0];
   }
+  delete ids.aAbil_realmWard;
+  delete ids.bAbil_realmWard;
   const light = ['a', 'b'].map(prefix => ids[prefix + 'Abil_heavenlyLight'])
     .filter(value => value !== undefined);
   if (light.length && !Object.prototype.hasOwnProperty.call(ids, 'heavenlyLight')) {
@@ -745,30 +694,6 @@ function migrateRetiredCityEnchantmentMarks(ids) {
   }
   delete ids.aAbil_heavenlyLight;
   delete ids.bAbil_heavenlyLight;
-  return migrated;
-}
-
-// F339 retired the per-card Blazing Eyes (CoM2) and Chaos Embrace (Warlord) checkboxes
-// (`<side>Abil_blazingEyes`, `<side>Abil_chaosEmbrace`). The engine runs the block once per wizard
-// holding the global, with no owner test, so the fact is the globals-frame count `blazingEyes`.
-// The migration (`CLAUDE.md`, *Input/output contract*): a state with either old box ticked on
-// either card states one holder, `'1'`; one with none ticked states none. A payload that already
-// carries the count keeps it. The old per-card reading — one copy reaching the ticked card only —
-// has no engine counterpart, so a state that ticked one card and held a Chaos creature on the
-// other now reaches that creature too; that is the change the move makes, not a migration loss.
-// Shared by the saved state and the share link (`applyState` is the only caller of this path).
-const RETIRED_BLAZING_EYES_MARK_IDS = ['aAbil_blazingEyes', 'bAbil_blazingEyes',
-  'aAbil_chaosEmbrace', 'bAbil_chaosEmbrace'];
-
-function migrateRetiredBlazingEyesMarks(ids) {
-  const migrated = { ...ids };
-  const present = RETIRED_BLAZING_EYES_MARK_IDS
-    .filter(id => Object.prototype.hasOwnProperty.call(migrated, id));
-  if (!present.length) return migrated;
-  if (!Object.prototype.hasOwnProperty.call(migrated, 'blazingEyes')) {
-    migrated.blazingEyes = present.some(id => migrated[id] === true) ? '1' : '0';
-  }
-  for (const id of present) delete migrated[id];
   return migrated;
 }
 
@@ -887,18 +812,18 @@ function applyState(blob) {
   if (!blob || ![1, PAGE_STATE_VERSION].includes(blob.v)) {
     throw new TypeError('Unsupported page-state version');
   }
-  // A saved id this build neither offers nor renames halts, for the same reason an unofferable
+  // A saved version id this build does not offer halts, for the same reason an unofferable
   // control value does (CLAUDE.md, *Architecture*: fail loud on out-of-range values) and more so: the version
   // selects which default set the blob's diff expands against, so substituting one reinterprets
-  // every other id in the state under a rule set the user never chose. Carrying an id forward is
-  // `RENAMED_GAME_VERSIONS`' job. A blob that names no version at all is a different case — a
-  // legacy v1 payload with nothing to be out of range — and keeps the fallback below.
+  // every other id in the state under a rule set the user never chose. A blob that names no
+  // version at all is a different case — a legacy v1 payload with nothing to be out of range —
+  // and keeps the fallback below.
   const savedVersion = blob.ids && blob.ids.gameVersion;
   if (savedVersion && !normalizeGameVersion(savedVersion)) {
     throw new TypeError(
-      `Saved page state names gameVersion='${savedVersion}', which this build neither offers `
-      + `(${Array.from(document.getElementById('gameVersion').options).map(o => o.value).join(', ')}) `
-      + `nor renames. Restoring it under another version would reinterpret every other saved value.`);
+      `Saved page state names gameVersion='${savedVersion}', which this build does not offer `
+      + `(${Array.from(document.getElementById('gameVersion').options).map(o => o.value).join(', ')}). `
+      + `Restoring it under another version would reinterpret every other saved value.`);
   }
   const version = (blob.ids && normalizeGameVersion(blob.ids.gameVersion))
     || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;

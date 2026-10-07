@@ -449,10 +449,9 @@ function globalsStateCity(globals) {
 // A roster selection is a card state: one record in, one whole card out. `applyUnit`
 // (`ui_units.js`) computes it here and writes the result to the controls, so the page and a
 // control-free caller (F260.6) cannot state the same unit differently. Everything from here down
-// is pure, and the readers the matrix and the card share moved in with it — `predefinedUnitRtb`,
-// `predefinedUnitRtbType` and `predefinedModernAttacks` were page-scope in `ui_matrix.js`,
-// `parseAbilitiesFromUnit` in `ui_abilities.js` and `specialUnitAllowed` in `ui_units.js`, none of
-// which touched the DOM.
+// is pure, and the readers the matrix and the card share live here with it: `predefinedUnitRtb`,
+// `predefinedUnitRtbType`, `parseAbilitiesFromUnit` and `specialUnitAllowed`, none of which
+// touches the DOM.
 //
 // F136's rule is what the shape preserves: the record is stated exactly once, at selection. The
 // card holds pre-level stats and the level ladder is the engine's own write
@@ -487,31 +486,6 @@ function predefinedUnitRtbType(unit) {
       + `or one of ${THROWN_TYPES.join('/')}.`);
   }
   return normalized;
-}
-
-// Caster.exe keeps these attacks in separate fields, so a roster record states all four. The
-// card and the matrix both read a roster unit through here, and `modernAttackRecord` is where the
-// shape they share is decided — including the empty case, which is a record with four empty
-// fields rather than no record. Off the modern versions there is no such record at all, which
-// is the answer `modernCardAttacks` gives for the same version.
-function predefinedModernAttacks(unit, version) {
-  if (typeof version !== 'string') {
-    throw new Error(
-      `predefinedModernAttacks: no game version for roster record `
-      + `${JSON.stringify(unit && (unit.name || unit.id))}; the modern record exists only in the `
-      + `CoM2/Warlord versions, so the caller must say which version it is reading.`);
-  }
-  if (!isModernVersion(version)) return null;
-  return modernAttackRecord({
-    ranged: unit.ranged,
-    // `thrown_breath_type` is the shared slot's projection and never names this record, so the
-    // type is read from `ranged_type` alone.
-    rangedType: predefinedUnitRtbType(
-      { id: unit.id, name: unit.name, ranged_type: unit.ranged_type }),
-    thrown: unit.thrown,
-    fireBreath: unit.fire_breath,
-    lightningBreath: unit.lightning_breath,
-  });
 }
 
 function parseAbilitiesFromUnit(unit) {
@@ -564,9 +538,8 @@ function specialUnitAllowed(version, key, context) {
 // The shared slot's token for a projectile a record states. This is the rule the DOM writer
 // applied by reading the select's own `<option>` list, stated instead against the vocabulary that
 // list is built from: the slot carries the DOS spellings, and where the modern selector names a
-// projectile the slot cannot, the slot says `none` and the modern Ranged record carries the
-// statement. A token neither family has
-// is a caller error rather than something to write blank.
+// projectile the slot cannot, the slot says `none`. A token neither family has is a caller error
+// rather than something to write blank.
 function sharedSlotTypeForToken(token, version, source) {
   if (DOS_SLOT_ATTACK_TYPES.includes(token)) return token;
   const modern = isModernVersion(version);
@@ -838,18 +811,13 @@ function rosterCardNumber(unit, field, value) {
   return String(value);
 }
 
-// The vocabulary checks a roster record must pass before anything states a card from it: the
-// shared slot's projectile spelling and, in a modern version, the Ranged channel's. `applyUnit`
-// reaches them through `applyRosterUnit`, but the **restore** path does not — `updateUnitLock`
-// (`ui_units.js`) with `applyValues` false rebuilds the JS-side records and the lock styling
-// without restating the card, and until F260.6 it reached them by accident, because
-// `setRosterUnitRecords` happened to call `predefinedModernAttacks` for a stat copy that is now
-// deleted. Losing a halt as a side effect of deleting dead state is the kind of silent narrowing
-// this rule exists to prevent, so the check is named and called on purpose (F260.6 review,
-// finding 6).
-function assertRosterRecordStatable(unit, version) {
+// The vocabulary check a roster record must pass before anything states a card from it: the
+// shared slot's projectile spelling. `applyUnit` reaches it through `applyRosterUnit`, but the
+// **restore** path does not — `updateUnitLock` (`ui_units.js`) with `applyValues` false rebuilds
+// the JS-side records and the lock styling without restating the card — so the check is named and
+// called there on purpose.
+function assertRosterRecordStatable(unit) {
   predefinedUnitRtbType(unit);
-  predefinedModernAttacks(unit, version);
 }
 
 // The whole roster statement: one card state in, the state a selection of `unit` produces out —
@@ -883,34 +851,12 @@ function applyRosterUnit(state, unit, version) {
       abilityControlValueRoundTrip(abil, parsed[abil.key], source);
   }
 
-  // The modern nine-value block mirrors the ability rows, in every version — the card holds it
-  // whether or not the version shows it. The mirror itself is `cardStateModernSpecialMirror`,
-  // shared with the preset applier.
-  const modernSpecial = {
-    ...(state.modernSpecial || {}), ...cardStateModernSpecialMirror(abilities),
-  };
-
   const identity = rosterCardIdentity(unit, version);
 
   const dosSpecial = dosSpecialIsActive(version)
     ? rosterDosSpecialBlock(abilities,
       rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null), source)
     : emptyDosSpecialBlock();
-
-  const modernAttacks = predefinedModernAttacks(unit, version);
-  const channel = name => {
-    const value = modernAttacks && modernAttacks[name];
-    return String((value && value.strength) || 0);
-  };
-  const rangedToken = (modernAttacks && modernAttacks.ranged) ? modernAttacks.ranged.type : 'none';
-  // The modern selector's own vocabulary, checked here for the reason the writer checks the
-  // control's option list (F181): a record or fixture typo in the projectile must halt naming its
-  // source rather than leave the channel typeless.
-  if (rangedToken !== 'none' && !MODERN_RANGED_TYPES.includes(rangedToken)) {
-    throw new Error(`${source}: the modern Ranged channel states projectile type `
-      + `${JSON.stringify(rangedToken)}, which names no type the control offers `
-      + `(none, ${MODERN_RANGED_TYPES.join(', ')}). A channel with no projectile states 'none'.`);
-  }
 
   // `UNITS.INI` defines one `Hit=` per record and no per-channel key. That one value seeds the
   // DOS unit type's To hit and, in the modern engines, the record's one common `hitchance`; the
@@ -922,7 +868,6 @@ function applyRosterUnit(state, unit, version) {
   return {
     ...state,
     abilities,
-    modernSpecial,
     dosSpecial,
     identity,
     hero: {
@@ -939,12 +884,9 @@ function applyRosterUnit(state, unit, version) {
     figs: String(rosterOptionalNumber(unit, 'figures', unit.figures, 1) || 1),
     rtb: String(predefinedUnitRtb(unit)),
     rtbType: sharedSlotTypeForToken(predefinedUnitRtbType(unit), version, source),
+    // No roster record states the modern channels: the modern versions are not ported.
     modernAttacks: {
-      ranged: channel('ranged'),
-      rangedType: rangedToken,
-      thrown: channel('thrown'),
-      fireBreath: channel('fireBreath'),
-      lightningBreath: channel('lightningBreath'),
+      ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
     },
     toHitMod: toHit,
     hitChance: toHit,
@@ -1006,24 +948,6 @@ function presetModernRangedToken(token, source) {
       + `projectile states 'none'.`);
   }
   return token;
-}
-
-// The modern nine-value block as a mirror of the ability rows — `syncModernSpecialCard`
-// (`ui_card.js`) as a state transform, and the block `applyRosterUnit` takes before its DOS
-// write-back. `on` is `null` for the entries whose def carries no tick box, which is what the
-// card's own reader reports for them.
-function cardStateModernSpecialMirror(abilities) {
-  const block = {};
-  for (const [key] of MODERN_SPECIAL_FIELDS) {
-    const def = abilityDefByKey(key);
-    if (!def) continue;
-    const val = abilities[cardStateAbilityUiKey(def)];
-    block[key] = {
-      on: def.type === 'numcheck' ? val != null : null,
-      value: val == null ? 0 : val,
-    };
-  }
-  return block;
 }
 
 // Which of the three loadout selects the engine disregards for a unit — the rule half of
@@ -1102,29 +1026,11 @@ function hasConventionalRangedAttack(stats) {
 // it answered from a field `Caster.exe` does not have. With every fixture stating `modernAttacks`
 // the slot stays empty in a modern run, so such a read has nothing to find.
 //
-// `toHitRtbMod` and a DOS `toBlkMod` are fixture inputs no DOS card states any longer
-// (`presetUnstatableDosInputs` below), so they stay in the DOS list: a modern fixture naming them
-// still halts here.
+// `toHitRtbMod` is a fixture input no DOS card states any longer; it stays in the DOS list, so a
+// modern fixture naming it still halts here.
 const DOS_ONLY_FIXTURE_FIELDS = ['toHitMod', 'toHitRtbMod', 'rtb', 'rtbType'];
 const MODERN_ONLY_FIXTURE_FIELDS = ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown',
   'hitBreath', 'modernAttacks'];
-
-// The DOS card states one To hit, the unit type's To_Hit, and no To block. A fixture side that
-// states a `toHitRtbMod` or a `toBlkMod` states an input no DOS card has; its claim rests on that
-// input, so the fixture is kept with the input as written and made pending: the inputs are carried
-// on the card state as `unstatableInputs`, which the translation reports as unsupported
-// (`dosTranslateCard`, `dos_translate.js`). The page's card never carries them. The fixtures that
-// use this are the CP 1.60 and CoM 1 claims their ports restate (TASKS F454, F457).
-function presetUnstatableDosInputs(fixture) {
-  const has = field => Object.prototype.hasOwnProperty.call(fixture, field);
-  const inputs = [];
-  if (has('toHitRtbMod')) {
-    inputs.push(`To hit rng/thr/breath ${fixture.toHitRtbMod} beside To hit `
-      + `${has('toHitMod') ? fixture.toHitMod : UNIT_DEFAULTS.toHitMod}`);
-  }
-  if (has('toBlkMod')) inputs.push(`To block modifier ${fixture.toBlkMod}`);
-  return inputs;
-}
 
 function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
   const modern = isModernVersion(version);
@@ -1329,7 +1235,6 @@ function presetDefaultCardState(prefix, version) {
   return {
     prefix,
     abilities,
-    modernSpecial: cardStateModernSpecialMirror(abilities),
     dosSpecial: emptyDosSpecialBlock(),
     level: String(s.level),
     hero: defaultCardHeroState(),
@@ -1382,14 +1287,11 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   } : { ...state.modernAttacks };
   // `clearAbilities` then `applyAbilities`, which is one pass over every def.
   const abilities = presetAbilityValues(state.abilities, s.abilities, source);
-  const unstatable = isDOSVersion(version) ? presetUnstatableDosInputs(fixture) : [];
   return {
     ...state,
     hero: defaultCardHeroState(),
-    ...(unstatable.length ? { unstatableInputs: unstatable } : {}),
     abilities,
     // The DOS block is stated separately below; ability values cannot seed its byte.
-    modernSpecial: { ...(state.modernSpecial || {}), ...cardStateModernSpecialMirror(abilities) },
     dosSpecial: emptyDosSpecialBlock(),
     identity,
     // A custom side has no roster record behind it, so `updateUnitLock` drops the record the
@@ -1433,9 +1335,6 @@ function presetGlobals(preset, version, states) {
       perSide[side][def.key] = !!states[side].abilities[cardStateAbilityUiKey(def)];
     }
   }
-  // The historical single-select spelling of the two battlefield light enchantments. It never
-  // clears an explicit `trueLight`/`darkness`, only adds to it, which is the `||` the page writes.
-  const legacyLightDark = preset.enchLightDark || 'none';
   return {
     version,
     nodeAura: String(preset.nodeAura || 'none'),
@@ -1447,8 +1346,8 @@ function presetGlobals(preset, version, states) {
     spellWard: String(preset.spellWard || 'none'),
     heavenlyLight: !!preset.heavenlyLight,
     cloudOfShadow: !!preset.cloudOfShadow,
-    trueLight: !!preset.trueLight || legacyLightDark === 'trueLight',
-    darkness: !!preset.darkness || legacyLightDark === 'darkness',
+    trueLight: !!preset.trueLight,
+    darkness: !!preset.darkness,
     chaosSurge: String(preset.chaosSurge || 0),
     chaosSurgeHeld: !!preset.chaosSurgeHeld,
     rangedCheck: !!preset.rangedCheck,
@@ -1546,10 +1445,8 @@ function presetToCardState(name, preset, options = {}) {
   const states = {};
   for (const prefix of ['a', 'b']) {
     const start = (base && base[prefix]) || presetDefaultCardState(prefix, version);
-    // A previous fixture's unstatable inputs (`presetUnstatableDosInputs`) are that fixture's.
-    const { unstatableInputs: _previousFixtures, ...startFields } = start;
     states[prefix] = {
-      ...startFields,
+      ...start,
       prefix,
       abilities: presetAbilityValues(start.abilities, {}, `Preset '${name}' side ${prefix}`),
     };

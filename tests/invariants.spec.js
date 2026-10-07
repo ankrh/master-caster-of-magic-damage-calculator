@@ -351,28 +351,12 @@ test('no control is left holding a value its own option list does not offer', as
   expectNoConsoleErrors(errors);
 });
 
-test('retired Warlord version ids migrate to the current Warlord build', async ({ page }) => {
-  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Modern-version coverage remains paused');
-  const errors = await openCalculator(page);
-  const mapped = await page.evaluate(() => [
-    'com2_warlord_1.5.12.5',
-    'com2_warlord_1.5.12.6',
-    'com2_warlord_1.5.12.6.2',
-  ].map(normalizeGameVersion));
-  expect(mapped).toEqual([
-    'com2_warlord_1.5.12.9',
-    'com2_warlord_1.5.12.9',
-    'com2_warlord_1.5.12.9',
-  ]);
-  expectNoConsoleErrors(errors);
-});
-
-// F138 (1). A saved version id this build neither offers nor renames used to fall back to
+// F138 (1). A saved version id this build does not offer used to fall back to
 // DEFAULT_GAME_VERSION, and the blob's default-diff was then expanded against that version's
 // defaults — so every other id came back under a rule set the user never selected. That is a
 // wider substitution than the single control value F123 stopped, and it halts for the same
 // reason (CLAUDE.md, *Input/output contract*).
-test('a saved version id this build neither offers nor renames halts the restore', async ({ browser }) => {
+test('a saved version id this build does not offer halts the restore', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = await openPersistent(page);

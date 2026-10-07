@@ -1,10 +1,9 @@
-// --- Ability and enchantment gating, and the two record shapes the gating reads with ---
+// --- Ability and enchantment gating ---
 //
-// The pure half of what the ability panels do: which defs exist, which of them a version
-// offers, and the two shapes a modern card produces. It holds no DOM reference and loads
-// headlessly (`CLAUDE.md`, *Architecture*), so the card-state projection in `card_state.js`
-// — which reads `abilityUiDefs`, `MODERN_SPECIAL_FIELDS` and `modernAttackRecord` — can be
-// called without a page. The DOM-bound neighbours (the panel builders, `abilityControlId`,
+// The pure half of what the ability panels do: which defs exist and which of them a version
+// offers. It holds no DOM reference and loads headlessly (`CLAUDE.md`, *Architecture*), so the
+// card-state projection in `card_state.js`, which reads `abilityUiDefs`, can be called without a
+// page. The DOM-bound neighbours (the panel builders, `abilityControlId`,
 // `getAbilityControlValue`, `updateTypeVisibility`) stay in `ui_abilities.js`, `ui_card.js`
 // and `ui_units.js`; this file is their single source for the rules they apply.
 
@@ -173,34 +172,6 @@ const MODERN_SPECIAL_FIELDS = [
   ['stoningTouch', 'Stoning Touch'], ['deathTouch', 'Death Touch'], ['lifeSteal', 'Life Steal'],
   ['poison', 'Poison Touch'], ['exorcise', 'Exorcise'], ['destruction', 'Destruction'],
 ];
-
-// The one shape every reader of a modern attack record produces. `unitT` holds the four
-// strengths as fixed fields — `ranged` +0x24, `thrown` +0x2C, `firebreath` +0x30,
-// `lightningbreath` +0x34 (`Reference docs/Caster binary/CoM2 binary - unit recalculation.md`,
-// the record layout) — so **every** modern record has all four, and a record that states no
-// attack is four empty fields rather than no record. That distinction is the whole of it: a
-// reader returning `null` for the empty case would state that the caller supplied no modern
-// record at all, and the ungated engine writes that create a channel would then have nothing to
-// land on. The card reader and the roster reader below both return this, so the card and the
-// matrix agree by construction rather than by which units the roster happens to ship (F121).
-function modernAttackRecord(fields) {
-  const number = value => Math.max(0, parseInt(value, 10) || 0);
-  const ranged = number(fields.ranged);
-  const thrown = number(fields.thrown);
-  const fireBreath = number(fields.fireBreath);
-  const lightningBreath = number(fields.lightningBreath);
-  // The Ranged record's existence is stated by its projectile type, not by its strength: the
-  // record ships with a type and no strength (Warlord [362] Wanderer), and the engine writes
-  // that read the permanent type land on it regardless. The Thrown and Breath fields have no
-  // type of their own, so for them strength is the only statement of existence.
-  const rangedType = fields.rangedType || 'none';
-  return {
-    ranged: (ranged || rangedType !== 'none') ? { strength: ranged, type: rangedType } : null,
-    thrown: thrown ? { strength: thrown, type: 'thrown' } : null,
-    fireBreath: fireBreath ? { strength: fireBreath, type: 'fire' } : null,
-    lightningBreath: lightningBreath ? { strength: lightningBreath, type: 'lightning' } : null,
-  };
-}
 
 // --- The gating test, named once ---
 //

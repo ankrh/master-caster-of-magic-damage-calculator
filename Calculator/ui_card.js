@@ -92,16 +92,6 @@ function collectCardState(prefix) {
     abilities[cardStateAbilityUiKey(abil)] = val;
   }
 
-  // The modern card's nine-value block. `on` is `null` for the entries whose def is not a
-  // numcheck: they carry no tick box, so their value always counts.
-  const modernSpecial = {};
-  for (const [key] of MODERN_SPECIAL_FIELDS) {
-    const input = el(prefix + 'Modern_' + key);
-    if (!input) continue;
-    const chk = el(prefix + 'Modern_' + key + '_on');
-    modernSpecial[key] = { on: chk ? chk.checked : null, value: parseInt(input.value, 10) || 0 };
-  }
-
   // The DOS shared special byte and the flags naming which effects read it.
   const magEl = el(prefix + 'DosSpecial');
   const dosFlags = {};
@@ -113,7 +103,6 @@ function collectCardState(prefix) {
   return {
     prefix,
     abilities,
-    modernSpecial,
     dosSpecial: {
       magnitude: magEl ? (parseInt(magEl.value, 10) || 0) : undefined,
       flags: dosFlags,
@@ -275,11 +264,11 @@ function cardStateControlValues(prefix, state, version, source) {
     Object.assign(ids, abilityControlValues(prefix, abil,
       state.abilities[cardStateAbilityUiKey(abil)], source));
   }
+  // The modern nine-value block mirrors its ability controls (`syncModernSpecialCard` below).
   for (const [key] of MODERN_SPECIAL_FIELDS) {
-    const entry = (state.modernSpecial || {})[key];
-    if (!entry) continue;
-    set('Modern_' + key, entry.value);
-    if (entry.on !== null) ids[prefix + 'Modern_' + key + '_on'] = !!entry.on;
+    const id = prefix + 'Abil_' + key;
+    if (id in ids) ids[prefix + 'Modern_' + key] = ids[id];
+    if (id + '_on' in ids) ids[prefix + 'Modern_' + key + '_on'] = ids[id + '_on'];
   }
   if (state.dosSpecial) {
     set('DosSpecial', state.dosSpecial.magnitude);

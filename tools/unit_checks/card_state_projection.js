@@ -16,16 +16,10 @@ const { calculatorSources, repoRoot } = require('../calculator_sources');
 
 // One state serving all five versions, which is only possible because the state carries no
 // version and both engine families' fields are present (F260.1). The projection selects.
-//
-// `modernSpecialKeys` comes from the context's own `MODERN_SPECIAL_FIELDS` rather than a list
-// spelled again here: the projection halts on a state missing an entry, so a hardcoded copy would
-// be a second home for the same fact and would fail as a wrong test the day the real list grew.
-function handBuiltCardState(prefix, modernSpecialKeys) {
+function handBuiltCardState(prefix) {
   return {
     prefix,
     abilities: { enchantment_holyBonus: 0, enchantment_resistanceToAll: 0 },
-    modernSpecial: Object.fromEntries(
-      modernSpecialKeys.map(key => [key, { on: false, value: 0 }])),
     dosSpecial: { magnitude: 0, flags: {
       stoningTouch: false, deathTouch: false, lifeSteal: false,
       poison: false, holyBonus: false, resistanceToAll: false,
@@ -509,13 +503,10 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   vm.runInContext("activeMatrixMode = 'melee';", context);
 }
 
-// F339: Blazing Eyes / Chaos Embrace left the unit card for the globals-frame holder count
-// `blazingEyes`. Three headless halves of that move, in this family because it already owns the
-// matrix reader's context; the page restore itself (`applyState`) needs a page and is not run here.
-//   1. A matrix global row states the same card state and globals as a fixture's top-level count.
-//   2. A saved matrix state carrying the retired side rows migrates to one global holder.
-//   3. A saved page state or share link carrying the retired card ids migrates the same way
-//      (`migrateRetiredBlazingEyesMarks`, `ui_state.js`, loaded alone: it reads no other symbol).
+// The globals-frame Blazing Eyes holder count `blazingEyes`: a matrix global row states the same
+// card state and globals as a fixture's top-level count. In this family because it already owns
+// the matrix reader's context. The same family also runs the saved-state migrations of
+// `ui_state.js` below, loaded alone, since the page restore itself (`applyState`) needs a page.
 function runBlazingEyesGlobalChecks(context, state) {
   const read = expression => evalInContext(context, expression);
   const version = 'com2_warlord_1.5.12.9';
@@ -549,35 +540,11 @@ function runBlazingEyesGlobalChecks(context, state) {
     'a DOS matrix reads no Blazing Eyes holder from a saved global row');
   state.version = version;
 
-  vm.runInContext(`localStorage.getItem = () => ${JSON.stringify(JSON.stringify({
-    a: [{ key: 'chaosEmbrace', enabled: true, value: true }, { key: 'haste', enabled: true, value: true }],
-    b: [{ key: 'blazingEyes', enabled: false, value: true }], global: [], _seeded: true,
-  }))};`, context);
-  const migrated = read('loadMatrixPropertyStateFromStorage()');
-  assertEqual(JSON.stringify(migrated.global), JSON.stringify([{ key: 'blazingEyes', enabled: true, value: 1 }]),
-    'a saved matrix state with a ticked Chaos Embrace side row migrates to one global holder');
-  assertEqual(JSON.stringify(migrated.a.map(row => row.key)), JSON.stringify(['haste']),
-    'the migration drops the retired side rows and keeps the others');
-  assertEqual(migrated.b.length, 0, 'the retired defender row is dropped as well');
-  vm.runInContext('localStorage.getItem = () => null;', context);
-  vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
-
   // The page source alone, with the two core version predicates its migrations read.
   const pageContext = vm.createContext({ isDOSVersion: read('isDOSVersion'),
     isMoM131Version: read('isMoM131Version') });
   vm.runInContext(fs.readFileSync(path.join(repoRoot, 'Calculator', 'ui_state.js'), 'utf8'),
     pageContext, { filename: 'Calculator/ui_state.js' });
-  const migrateIds = ids => JSON.stringify(
-    evalInContext(pageContext, 'migrateRetiredBlazingEyesMarks')(ids));
-  assertEqual(migrateIds({ aAbil_blazingEyes: true, bAbil_blazingEyes: false, x: 1 }),
-    JSON.stringify({ x: 1, blazingEyes: '1' }),
-    'a saved state with a ticked Blazing Eyes card migrates to one holder');
-  assertEqual(migrateIds({ bAbil_chaosEmbrace: false }), JSON.stringify({ blazingEyes: '0' }),
-    'a saved state with only unticked retired ids migrates to none');
-  assertEqual(migrateIds({ aAbil_chaosEmbrace: true, blazingEyes: '3' }),
-    JSON.stringify({ blazingEyes: '3' }), 'a payload already carrying the count keeps it');
-  assertEqual(migrateIds({ y: 2 }), JSON.stringify({ y: 2 }),
-    'a state carrying no retired id is untouched');
 
   // F429's retired card `City walls` values and card city enchantments (`ui_state.js`).
   const migrateWith = name => ids => {
@@ -603,11 +570,11 @@ function runBlazingEyesGlobalChecks(context, state) {
   assert(haltsWith(() => evalInContext(pageContext, 'migrateRetiredCityWalls')({ bCityWalls: '2' }),
     /cityWalls='2'/), 'a value the retired select never offered halts');
   const marks = migrateWith('migrateRetiredCityEnchantmentMarks');
-  assertEqual(marks({ aAbil_spellWard: 'chaos', bAbil_spellWard: 'life', aAbil_heavenlyLight: true }),
-    JSON.stringify({ spellWard: 'life', heavenlyLight: true }),
+  assertEqual(marks({ aAbil_realmWard: 'chaos', bAbil_realmWard: 'life', aAbil_heavenlyLight: true }),
+    JSON.stringify({ realmWard: 'life', heavenlyLight: true }),
     'card city enchantments become the globals, card B\'s ward first');
-  assertEqual(marks({ aAbil_realmWard: 'none', spellWard: 'death', bAbil_spellWard: 'life' }),
-    JSON.stringify({ spellWard: 'death' }), 'a payload carrying the global keeps it');
+  assertEqual(marks({ aAbil_realmWard: 'none', realmWard: 'death', bAbil_realmWard: 'life' }),
+    JSON.stringify({ realmWard: 'death' }), 'a payload carrying the global keeps it');
 
   // F410's DOS To hit, DOS To block and MoM 1.31 Chaos Surge migrations (`ui_state.js`), over a
   // merged map, the blob's own map and the version's defaults.
@@ -811,15 +778,14 @@ function runCardStateProjectionChecks(ctx) {
     'the 1.31 Charmed retirement preserves the other MoM build');
 
   // The symbols the translation reads, named individually so a partial regression says which.
-  for (const symbol of ['abilityUiDefs', 'modernAttackRecord', 'abilityVersionGated',
+  for (const symbol of ['abilityUiDefs', 'abilityVersionGated',
     'subgroupAllowedForVersion', 'globalEnchantmentAllowedForVersion', 'versionGatedClearedValue',
     'portPrepareCards', 'dosNativeCard', 'dosTranslatePreparation']) {
     assertEqual(read(`typeof ${symbol}`), 'function',
       `${symbol} is callable in the core context (data-scope="core")`);
   }
-  const modernSpecialKeys = read('MODERN_SPECIAL_FIELDS').map(([key]) => key);
   const cardState = (prefix, overrides = {}) => ({
-    ...handBuiltCardState(prefix, modernSpecialKeys), ...overrides,
+    ...handBuiltCardState(prefix), ...overrides,
   });
 
   // Every version either executes the click or names why not, and MoM 1.31 executes this one.
@@ -884,9 +850,6 @@ function runCardStateProjectionChecks(ctx) {
     assert(!click.supported && click.unsupported.some(reason => pattern.test(reason)),
       `${what} is unsupported and named (${JSON.stringify(click.unsupported)})`);
   };
-  refused({ unstatableInputs: ['To block modifier 70'] }, {},
-    /Attacker: To block modifier 70: no DOS card states it/,
-    'a fixture input no DOS card states');
   // Player 0 is card a's side; 1.31 reads its Chaos Surge byte for both sides' units.
   const surge = translate(cardState('a'), 'a',
     { ...handBuiltGlobals('mom_1.31'), chaosSurgeHeld: true });

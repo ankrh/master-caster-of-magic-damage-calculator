@@ -63,8 +63,7 @@ function realmLinear(items) {
 // TEST_TREE compare different games, never two builds of the same one.
 //
 // These ids also appear in index.html's <option> list, which is the authoritative set —
-// anything not offered there cannot be selected. ui_state.js's normalizeGameVersion() maps
-// retired ids forward onto it.
+// anything not offered there cannot be selected (`normalizeGameVersion`, `ui_state.js`).
 const V_MOM_131 = 'mom_1.31';
 const V_MOM_CP  = 'mom_cp_1.60.00';
 const V_COM     = 'com_6.08';

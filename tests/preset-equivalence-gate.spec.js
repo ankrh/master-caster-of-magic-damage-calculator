@@ -432,8 +432,6 @@ function scopedConstants() {
           out[side + '.' + field] = 'modern-only control';
         for (const field of ['ranged', 'rangedType', 'thrown', 'fireBreath', 'lightningBreath'])
           out[side + '.modernAttacks.' + field] = 'modern-only channel';
-        for (const field of DOS_SPECIAL_ABILITY_KEYS) for (const member of ['on', 'value'])
-          out[side + '.modernSpecial.' + field + '.' + member] = 'modern-only special control';
       }
       if (scopeVersions.every(v => !versionHasArmorQuality(v))) out[side + '.armor'] = 'armor unavailable';
       if (scopeVersions.every(v => !SPECIAL_UNIT_DEFS.some(def => def.key !== 'none'
@@ -467,7 +465,7 @@ test('no card-state or globals field is compared at one single value', () => {
   // The GPT review of F260.8 found `magitekScience` and `xenopsychology` in exactly that state,
   // and the fix was to give every ability row and every card scalar its own vector of values
   // rather than a shared one. A group that survives is allowed only when its members are
-  // projections of one control — the modern mirror, the DOS flag byte, the globals record for a
+  // projections of one control — the DOS flag byte, the globals record for a
   // panel-mounted battlefield enchantment, or an ability and the enchantment twin a fixture can
   // only address by their shared key.
   const groups = censusIdenticalFieldVectors(built.cases);

@@ -140,68 +140,6 @@ for (const version of VERSIONS) {
   });
 }
 
-// F121: the card and the matrix state a roster unit's modern attack channels from the same
-// reader, so a record that states no attack is four empty fields on both paths rather than no
-// record on one of them. Matrix rows enter the same boundary as the card: the card state
-// `portPrepareCards` (`dos_run.js`) is handed.
-for (const version of VERSIONS.filter(v => v.startsWith('com2'))) {
-  test(`card and matrix read one modern attack record (${version})`, async ({ page }) => {
-    const errors = await openCalculator(page);
-    await setValue(page, 'gameVersion', version);
-
-    const report = await page.evaluate(() => {
-      const version = document.getElementById('gameVersion').value;
-      const db = unitDatabases[version] || [];
-      const picker = unitComboboxData['a'] || [];
-      const units = picker.map(entry => db.find(unit => String(unit.id) === entry.id));
-      const CHANNELS = ['ranged', 'thrown', 'fireBreath', 'lightningBreath'];
-      const isEmpty = record => CHANNELS.every(key => !record[key]);
-
-      // Every roster record states all four fields, whatever the unit carries.
-      const badShape = units.filter(unit => {
-        const record = predefinedModernAttacks(unit, version);
-        return !record || JSON.stringify(Object.keys(record)) !== JSON.stringify(CHANNELS);
-      }).map(unit => unit.name);
-      const empty = units.filter(unit => isEmpty(predefinedModernAttacks(unit, version)));
-
-      // The card writes the record into its fields and reads it back; the two must round-trip,
-      // and the card state the card hands the port must carry the same channels as the card state
-      // the matrix builds for that roster row.
-      const pick = id => {
-        const hidden = document.getElementById('aUnit');
-        hidden.value = String(id);
-        hidden.dispatchEvent(new Event('change'));
-      };
-      const sample = [empty[0], units.find(u => (u.ranged || 0) === 0 && u.ranged_type
-        && u.ranged_type !== 'none'), units.find(u => (u.ranged || 0) > 0),
-      units.find(u => (u.thrown || 0) > 0)].filter(Boolean);
-      const roundTripBad = [];
-      const matrixBad = [];
-      for (const unit of sample) {
-        pick(unit.id);
-        const card = JSON.stringify(modernCardAttacks('a'));
-        const roster = JSON.stringify(predefinedModernAttacks(unit, version));
-        if (card !== roster) roundTripBad.push({ name: unit.name, card, roster });
-        const cardState = JSON.stringify(collectCardState('a').modernAttacks);
-        const matrixState = JSON.stringify(
-          matrixRosterCardState('a', unit, {}, version).modernAttacks);
-        if (cardState !== matrixState) matrixBad.push({ name: unit.name, cardState, matrixState });
-      }
-      return { version, picked: units.length, empty: empty.length, sampled: sample.length,
-        badShape, roundTripBad, matrixBad };
-    });
-
-    expect(report.badShape, 'every modern roster record states all four attack fields').toEqual([]);
-    // Guards the assertions below against a roster that stopped shipping the case they test.
-    expect(report.empty, `${version} ships units whose record states no attack`).toBeGreaterThan(0);
-    expect(report.sampled, 'the sample holds the record shapes it names').toBeGreaterThan(1);
-    expect(report.roundTripBad, 'the card round-trips the roster record unchanged').toEqual([]);
-    expect(report.matrixBad, 'the card and the matrix state the same channels').toEqual([]);
-
-    expectNoConsoleErrors(errors);
-  });
-}
-
 test('a predefined preset cannot replace roster-owned identity with synthetic fields', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(() => {

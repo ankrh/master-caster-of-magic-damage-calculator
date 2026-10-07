@@ -577,10 +577,6 @@ function dosTranslateCard(state, table, version, side) {
     throw new Error(`Preparation: side ${side} states To block ${state.toBlkMod}, which no `
       + 'DOS card offers.');
   }
-  // A fixture input no DOS card states (`presetUnstatableDosInputs`, `card_state.js`).
-  for (const input of state.unstatableInputs || []) {
-    unsupported(`${input}: no DOS card states it`);
-  }
   // The card's one To hit is the unit type's To_Hit, which serves every attack (UC:2308).
   const toHit = dosInteger(state.toHitMod, `side ${side} To hit`);
   if (toHit % 10 !== 0) unsupported(`To hit ${toHit}% is not a whole To_Hit step`);

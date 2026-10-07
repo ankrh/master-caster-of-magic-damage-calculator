@@ -62,12 +62,9 @@ function stateWithEveryControlActive(ctx, prefix) {
   const uiKeyOf = evalInContext(ctx, 'cardStateAbilityUiKey');
   const abilities = {};
   for (const def of defs) abilities[uiKeyOf(def)] = activeValueFor(def);
-  const modernSpecialKeys = evalInContext(ctx, 'MODERN_SPECIAL_FIELDS').map(([key]) => key);
   return {
     prefix,
     abilities,
-    modernSpecial: Object.fromEntries(
-      modernSpecialKeys.map(key => [key, { on: false, value: 0 }])),
     dosSpecial: { magnitude: 0, flags: Object.fromEntries(
       evalInContext(ctx, 'DOS_SPECIAL_CONSUMERS').map(([key]) => [key, false])) },
     level: 'normal', weapon: 'normal', armor: 'orihalcon',

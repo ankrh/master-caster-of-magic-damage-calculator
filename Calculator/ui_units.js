@@ -17,8 +17,7 @@ let _activeVersion = null;
 let _restoring = false;
 
 // Version dispatch for the roster. `VERSION_DATA` names all five engine versions, and
-// `normalizeGameVersion` is what maps a retired or foreign id forward before anything reaches
-// here. Returning an empty roster for an unmapped id used to leave the symptom as an empty
+// `normalizeGameVersion` rejects an id the page does not offer before anything reaches here. Returning an empty roster for an unmapped id used to leave the symptom as an empty
 // unit dropdown with every other control still computing (CLAUDE.md, *Architecture*: fail loud
 // on out-of-range values).
 // The records themselves are `rosterRecordsForVersion` (`card_state.js`, `data-scope="core"`), so
@@ -222,7 +221,7 @@ function setRosterUnitRecords(prefix, unit, version) {
   // statement, and since `applyRosterUnit` (`card_state.js`) became that statement's one home
   // nothing read them: a copy that no longer answers any question is a copy that can only drift
   // (F260.4 found them dead, F260.6 removed them).
-  assertRosterRecordStatable(unit, version);
+  assertRosterRecordStatable(unit);
   unitBaseStats[prefix] = { generic: unit.category === 'Generic' };
   // `rosterStoredIdentity` (`card_state.js`) is the one statement of what a record's stored
   // identity is, and `rosterCardIdentity` — the `identity` `applyRosterUnit` puts on the card
@@ -433,23 +432,6 @@ function setCustomUnitIdentity(prefix, version, unitType, preserveEditableIdenti
     ...(stored.name ? { name: stored.name } : {}),
   };
   syncLegacyUnitTypeControl(prefix, unitType || unitTypeFromIdentityControls(prefix));
-}
-
-// CoM2/Warlord keep four conventional attack channels.  The card owns the editable
-// boundary: a roster selection writes its source values here, while a custom modern
-// unit reads the same named fields.  The old RTB pair remains exclusively for the
-// DOS engines' shared special-value field.
-function modernCardAttacks(prefix) {
-  const version = document.getElementById('gameVersion').value;
-  if (!isModernVersion(version)) return null;
-  const value = suffix => document.getElementById(prefix + suffix).value;
-  return modernAttackRecord({
-    ranged: value('ModernRanged'),
-    rangedType: value('ModernRangedType'),
-    thrown: value('ModernThrown'),
-    fireBreath: value('ModernFireBreath'),
-    lightningBreath: value('ModernLightningBreath'),
-  });
 }
 
 function clearUnitInnateLocks(prefix) {

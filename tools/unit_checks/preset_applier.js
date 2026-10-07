@@ -277,22 +277,8 @@ function runPresetApplierChecks() {
       `A preset that ${what} halts naming it (got ${JSON.stringify(message)})`);
   }
 
-  // Two branches of `applyPreset`'s globals tail no shipped fixture reaches: the legacy
-  // `enchLightDark` single-select and the `eternalNight` side token. Measured over the corpus,
-  // both are dead — so the browser comparison spec cannot speak for them at all, and a wrong
-  // translation would ship silently until the first fixture used one. They are exercised here
-  // instead.
-  const light = evalInContext(context,
-    `__apply('probe', { enchLightDark: 'trueLight' }).globals`);
-  assertEqual(light.trueLight, true, 'The legacy enchLightDark token still lights the battlefield');
-  assertEqual(light.darkness, false, 'and does not also bring darkness');
-  assertEqual(evalInContext(context,
-    `__apply('probe', { enchLightDark: 'darkness' }).globals.darkness`), true,
-    'The legacy enchLightDark token still darkens the battlefield');
-  assertEqual(evalInContext(context,
-    `__apply('probe', { trueLight: true, enchLightDark: 'darkness' }).globals.trueLight`), true,
-    'and never clears an explicit trueLight beside it');
-
+  // A branch of `applyPreset`'s globals tail no shipped fixture reaches, the `eternalNight` side
+  // token, so the browser comparison spec cannot speak for it; it is exercised here instead.
   // Eternal Night's control sits on one side's panel, so the token picks a card, not a global.
   // CoM 1 is used because MoM 1.31 does not offer the control (the Darkness global states it).
   for (const [token, owner, other] of [['attacker', 'a', 'b'], ['defender', 'b', 'a']]) {

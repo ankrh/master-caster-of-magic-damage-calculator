@@ -97,15 +97,7 @@ function selectOptions(controlId) {
 
 // Fields a custom fixture cannot state, with the reason each one is out of reach. Anything else
 // the census reports is a hole, not an exemption.
-const UNSTATEABLE_FIELDS = {
-  // Constant by construction rather than uncovered: `cardStateModernSpecialMirror` sets `on` only
-  // for a `numcheck` def, and Doom Gaze and Poison Touch are `num`. There is no value of any
-  // control that makes either anything but `null`.
-  'a.modernSpecial.doomGaze.on': 'a `num` def has no tick, so the mirror states `on: null`',
-  'b.modernSpecial.doomGaze.on': 'a `num` def has no tick, so the mirror states `on: null`',
-  'a.modernSpecial.poison.on': 'a `num` def has no tick, so the mirror states `on: null`',
-  'b.modernSpecial.poison.on': 'a `num` def has no tick, so the mirror states `on: null`',
-};
+const UNSTATEABLE_FIELDS = {};
 
 // The value a saturating fixture states for one ability def. Driven off the def's own `type` and
 // `options`, so a def added to `abilities.js`/`enchantments.js` is covered without a line here.
@@ -442,15 +434,14 @@ function censusIdenticalFieldVectors(cases) {
 
 // Why a group of fields may legitimately move together: they are the same control seen through
 // different projections of the card state. A card state states one value for a control and then
-// mirrors it — into the modern nine-value block, into the DOS flag byte, into the globals record
-// for the two battlefield enchantments whose control sits on a panel — and a fixture addresses an
+// mirrors it — into the DOS flag byte, into the globals record for the two battlefield
+// enchantments whose control sits on a panel — and a fixture addresses an
 // ability and its enchantment twin by the one `key` they share, so those two rows cannot be given
 // different values by a fixture at all. Every other group is a hole: two fields the gate can never
 // tell apart, and a writer that swaps them survives.
 const FIELD_IDENTITY_PATTERNS = [
   /^([ab])\.abilities\.enchantment_(.+)$/,
   /^([ab])\.abilities\.(.+)$/,
-  /^([ab])\.modernSpecial\.(.+)\.(?:value|on)$/,
   /^([ab])\.dosSpecial\.flags\.(.+)$/,
   /^globals\.perSide\.([ab])\.(.+)$/,
 ];

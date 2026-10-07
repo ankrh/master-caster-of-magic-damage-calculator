@@ -186,7 +186,7 @@ test('custom matrix card state keeps provided and received sources independently
   expectNoConsoleErrors(errors);
 });
 
-test('custom matrix card state keeps flags, special records, aliases and matrix settings', async ({ page }) => {
+test('custom matrix card state keeps flags, attack records, aliases and matrix settings', async ({ page }) => {
   test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Warlord coverage remains paused');
   const errors = await openCalculator(page);
   const rows = await page.evaluate(() => {
@@ -200,7 +200,6 @@ test('custom matrix card state keeps flags, special records, aliases and matrix 
       state.abilities.magicImmunity = innate;
       state.abilities[key('magicImmunity')] = true;
       state.identity.specialUnit = 'golem';
-      state.modernSpecial.stoningGaze = { on: true, value: -2 };
       state.modernAttacks = { ranged: '6', rangedType: 'magic', thrown: '3',
         fireBreath: '4', lightningBreath: '2' };
       writeCardStateToControls('b', state, 'matrix record test');
@@ -215,7 +214,7 @@ test('custom matrix card state keeps flags, special records, aliases and matrix 
       const globals = matrixGlobalsForSide('a', 'ranged', select.value);
       return { innate: row.abilities.magicImmunity,
         marked: !!row.abilities[key('magicImmunity')], alias: row.abilities[key('liability')],
-        elements: row.abilities[key('elementalArmor')], gaze: row.modernSpecial.stoningGaze,
+        elements: row.abilities[key('elementalArmor')],
         channels: row.modernAttacks, level: row.level,
         weapon: row.weapon, armor: row.armor, position: row.cityPosition, damage: row.dmg,
         wallOfFire: globals.wallOfFire };
@@ -223,7 +222,6 @@ test('custom matrix card state keeps flags, special records, aliases and matrix 
   });
   for (const [index, row] of rows.entries()) expect(row).toEqual({
     innate: index === 0, marked: index !== 0, alias: true, elements: true,
-    gaze: { on: true, value: -2 },
     channels: { ranged: '6', rangedType: 'magic', thrown: '3', fireBreath: '4', lightningBreath: '2' },
     level: 'veteran', weapon: 'mithril', armor: 'orihalcon', position: 'wall', damage: '4', wallOfFire: true,
   });
