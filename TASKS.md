@@ -17,6 +17,7 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.395 | **F706** | The matrix greys the existing table with a centred progress bar while it calculates and renders once when done. Category: other. |
+| 11.397 | **F708** | `frontier_begin` clears only the hash slots the previous step used. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
 | 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -165,6 +166,15 @@ every progress update is the bottleneck: rendering once at completion brought fr
 Haste from 2.79 s to 1.30 s painted. Progressive cell display is not needed (user, 2026-10-07).
 While a matrix calculates, any existing matrix is greyed with a progress bar overlaid on the middle
 of the matrix frame; the new matrix replaces it in a single render when it is ready (user,
+2026-10-07). Both digests stay identical.
+
+### F708 — Clear only the used hash slots
+
+Approved 2026-10-07 by the user in conversation. *Category: other.* `frontier_begin`
+(`native/frontier_state.c`) zeroes every slot of the row hash before each step; the hash starts at
+16,384 slots and only grows, while a step uses far fewer. F630 measured the clear at about 20% of
+native solve CPU (44–60% on ranged) and under 1% of matrix elapsed time. Clear only what the
+previous step used, or make stale slots read as empty; worth doing even for a small gain (user,
 2026-10-07). Both digests stay identical.
 
 ### F630 — Final correctness and performance acceptance
