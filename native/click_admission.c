@@ -280,7 +280,7 @@ static int match_prepared_units(const NativeContext *ctx,const NativeUnit *a,
   int distance=ctx->ranged_check?ctx->ranged_dist:1;
   int water=(a->row.Move_Flags|b->row.Move_Flags)&MV_SAILING;
   if(ctx->city&&water)return admission_refused(admission,CLICK_ENTRY,SITE_SAILING_CITY);
-  // dosLoaderSpecialUnit: FUN_75D93 excludes the special transport unit.
+  // FUN_75D93 excludes the special type (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5).
   int special=a->special_type_word;
   if(a->unit.type==special||b->unit.type==special){
     const NativeUnit *u=a->unit.type==special?a:b;
