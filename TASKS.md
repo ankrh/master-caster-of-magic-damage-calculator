@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.32 | **F685.3** | The globals frame's labels and control lists come from the tables. Category: other. |
 | 11.38 | **F697** | Comments describe the code as it is; the stale WASM optimization notes. Category: documentation. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
 | 11.40 | **F630** | Validate correctness and repeated full-matrix latency against the under-2.5-second MoM 1.31 target. Category: other. |
@@ -157,13 +156,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F685.3 — The globals frame from the tables
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Every version has a control
-table (`Calculator/control_tables.js`, F685.2). The globals frame's labels move from `index.html`
-into each version's table, and `GLOBAL_ENCHANTMENT_CONTROL_IDS` and `offGlobals` are derived from
-membership. Both digests stay identical.
 
 ### F697 — History in comments, stale WASM notes
 

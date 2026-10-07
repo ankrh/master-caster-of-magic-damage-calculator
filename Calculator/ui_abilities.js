@@ -612,14 +612,20 @@ function refreshAbilityFieldVisibility() {
   refreshControlTooltips();
 }
 
-// Each card control's label is the selected version's (`control_tables.js`): a version switch
-// rewrites the ability and enchantment labels and the DOS special block's, and re-sorts the
-// enchantment grid by them.
+// Each control's label is the selected version's (`control_tables.js`): a version switch rewrites
+// the globals frame's labels, each into its `data-global-label` element, the ability and
+// enchantment labels and the DOS special block's, and re-sorts the enchantment grid by them.
 let labelledVersion = null;
 function refreshControlLabels() {
   const version = document.getElementById('gameVersion').value;
   if (version === labelledVersion) return;
   labelledVersion = version;
+  for (const key of REQUIRED_GLOBAL_FIELDS) {
+    if (key === 'version') continue;
+    const label = document.querySelector(`[data-global-label="${key}"]`);
+    if (!label) throw new Error(`refreshControlLabels: the globals frame has no label for '${key}'.`);
+    label.textContent = globalControlLabel(key, version);
+  }
   for (const prefix of ['a', 'b']) {
     for (const abil of abilityUiDefs()) {
       const control = document.getElementById(abilityControlId(prefix, abil));

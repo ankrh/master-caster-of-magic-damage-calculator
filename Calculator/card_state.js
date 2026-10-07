@@ -38,6 +38,12 @@ const REQUIRED_GLOBAL_FIELDS = [
   'heavenlyLight', 'cloudOfShadow',
 ];
 
+// The globals some version's control table has no row for: the ones the page's visibility pass
+// hides and clears (`updateGlobalEnchantmentVisibility`, `ui_abilities.js`).
+const GLOBAL_ENCHANTMENT_CONTROL_IDS = Object.freeze(REQUIRED_GLOBAL_FIELDS.filter(field =>
+  field !== 'version'
+  && ENGINE_VERSIONS.some(version => !globalEnchantmentAllowedForVersion(field, version))));
+
 // The card's own scalar controls. `toBlkMod` is the modern record's To Block: a DOS unit type has
 // none, and the gating pass states it 0 on a DOS version (`applyVersionGating`).
 const REQUIRED_CARD_STATE_FIELDS = [

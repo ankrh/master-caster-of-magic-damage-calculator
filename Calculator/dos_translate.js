@@ -196,18 +196,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
     nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
       chaos: CMB_NODE_CHAOS }),
-    // Globals the port does not execute yet: each is held to its off value, and a value other
-    // than that is unsupported with the reason given.
-    offGlobals: Object.freeze({
-      chaosConjunction: [false, 'no 1.31 engine field'],
-      hurricane: [false, 'no 1.31 engine field'],
-      poxHost: [false, 'no 1.31 engine field'],
-      // 1.31 reads player 0's Chaos Surge byte alone (UC:2519-2539): `chaosSurgeHeld` states it.
-      chaosSurge: [0, 'not a 1.31 control'],
-      blazingEyes: [0, 'no 1.31 engine field'],
-      realmWard: ['none', 'not a 1.31 city enchantment'],
-      spellWard: ['none', 'not a 1.31 city enchantment'],
-    }),
     // The control sections (`dosControlSections`).
     ...dosControlSections('mom_1.31'),
   }),
@@ -622,11 +610,19 @@ function dosTranslateUnitState(card, side, globals) {
   if (!(globals.cityWalls in table.cityWalls)) {
     throw new Error(`Preparation: unknown city walls ${JSON.stringify(globals.cityWalls)}.`);
   }
+  // A global the version's control table has no row for is one the port does not execute: it is
+  // held to the value the gating clears it to (`applyGlobalVersionGating`, `card_state.js`), and
+  // another value is unsupported. A count's off value is an integer string, compared as the
+  // integer it states.
   const reasons = [];
-  for (const [field, [off, why]] of Object.entries(table.offGlobals)) {
+  for (const field of GLOBAL_ENCHANTMENT_CONTROL_IDS) {
+    if (globalEnchantmentAllowedForVersion(field, version)) continue;
+    const off = Object.hasOwn(GLOBAL_VALUE_CONTROL_OFF_VALUES, field)
+      ? GLOBAL_VALUE_CONTROL_OFF_VALUES[field] : false;
     const value = globals[field];
-    const isOff = typeof off === 'number' ? dosInteger(value, field) === off : value === off;
-    if (!isOff) reasons.push(`Globals: ${field}: ${why}`);
+    const isOff = typeof off === 'string' && /^\d+$/.test(off)
+      ? dosInteger(value, field) === Number(off) : value === off;
+    if (!isOff) reasons.push(`Globals: ${field}: not offered in this version`);
   }
   const globalKeys = Object.keys(table.globalRequests).filter(field => {
     if (typeof globals[field] !== 'boolean') {

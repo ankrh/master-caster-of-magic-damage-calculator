@@ -6,10 +6,12 @@
 //   - membership is the gating. A card ability or enchantment control is offered exactly when the
 //     table has a panel row for its `uiKey`, a DOS special block flag when it has a special-flag
 //     row, and a globals-frame control when it has a global row (`abilityVersionGated`,
-//     `globalEnchantmentAllowedForVersion`, `ability_gating.js`);
-//   - a panel or special-flag row's label is the control's label in that version, which the page
-//     renders on a version switch (`refreshControlLabels`, `ui_abilities.js`). A globals-frame
-//     control's label is the globals frame's (`index.html`);
+//     `globalEnchantmentAllowedForVersion`, `ability_gating.js`). The globals some table has no
+//     row for are the ones the page hides and the gating clears (`GLOBAL_ENCHANTMENT_CONTROL_IDS`,
+//     `card_state.js`), and a DOS port holds a global its table has no row for to that cleared
+//     value (`dosTranslateUnitState`, `dos_translate.js`);
+//   - a row's label is the control's label in that version, which the page renders on a version
+//     switch (`refreshControlLabels`, `ui_abilities.js`);
 //   - the rows' order is the request order (`DOS_REQUEST_ORDER`, `dos_translate.js`);
 //   - the support table's control sections are views of the rows (`dosControlSections`,
 //     `dos_translate.js`).
@@ -283,10 +285,10 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'blur', label: 'Blur', kind: 'request', group: 'buffs',
     request: { spell: SPELL_BLUR, beneficial: true },
     tooltip: "States Blur for the side this unit fights on.\nEach conventional hit has a 10% chance to be negated\nbefore defense rolls. Automatic and spell damage bypass it.\nMoM 1.31 bug: a negation skips the next roll, so at most\nceil(hits / 2) hits are negated.\nMoM 1.31 bug: this unit’s own Illusion Immunity disables Blur;\nthe opponent’s Illusion Immunity is ignored." },
-  { key: 'trueLight', kind: 'globalRequest', group: 'buffs',
+  { key: 'trueLight', label: 'True Light', kind: 'globalRequest', group: 'buffs',
     request: { spell: SPELL_TRUE_LIGHT, caster: 0 },
     tooltip: "Life units: +1 positive melee and shared ranged/thrown/breath/gaze,\n+1 defense and +1 Resistance. Death units lose 1 from those stats.\nStates True Light for the whole battle, from any source.\nTrue Light and Darkness may both hold." },
-  { key: 'darkness', kind: 'globalRequest', group: 'buffs',
+  { key: 'darkness', label: 'Darkness', kind: 'globalRequest', group: 'buffs',
     request: { spell: SPELL_DARKNESS, caster: 0 },
     tooltip: "Death units: +1 positive melee and shared ranged/thrown/breath/gaze,\n+1 defense and +1 Resistance. Life units lose 1 from those stats.\nStates Darkness for the whole battle, from any source.\nTrue Light and Darkness may both hold." },
   // The user's condition on the no-roll-can-land curse Ruling (2026-09-29): "approve B, but we
@@ -329,33 +331,33 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'warpDefense', label: 'Warp: Defense', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 },
     tooltip: "Units with Magic Immunity are unaffected.\nSubtracts trunc((defense + 1) / 2) from defense,\nafter battlefield bonuses. Positive defense rounds down\nto half. Negative final defense is displayed as zero." },
-  { key: 'warpReality', kind: 'globalRequest', group: 'debuffs',
+  { key: 'warpReality', label: 'Warp Reality', kind: 'globalRequest', group: 'debuffs',
     request: { spell: SPELL_WARP_REALITY, caster: 0 },
     tooltip: "Non-Chaos units: −20% common To Hit, affecting melee and the\nshared ranged/thrown/breath/gaze attack. Chaos units are exempt." },
 
   // The globals frame's other controls: battlefield settings the translation reads by their field
   // (`dosTranslateUnitState`, `dos_translate.js`).
-  { key: 'wallOfFire', kind: 'global',
+  { key: 'wallOfFire', label: 'Wall of Fire', kind: 'global',
     tooltip: "The city has Wall of Fire; ignored in water combat.\nA ground attacker crossing the fire line receives a strength-5\nfire area attack at 30% To Hit before melee. Flying, Teleporting\nand Merging units avoid it. Magic Immunity and Righteousness\nprevent its damage; Fire Immunity supplies 50 defense dice." },
-  { key: 'wallOfDarkness', kind: 'global',
+  { key: 'wallOfDarkness', label: 'Wall of Darkness', kind: 'global',
     tooltip: "The city has Wall of Darkness; ignored in water combat.\nRanged attacks from outside against units inside are refused,\nunless the attacker has True Sight. Illusion Immunity alone\ndoes not see through it." },
-  { key: 'heavenlyLight', kind: 'global',
+  { key: 'heavenlyLight', label: 'Heavenly Light', kind: 'global',
     tooltip: "The city has Heavenly Light; ignored in water combat.\nProvides True Light for the whole battle. Stops Eternal Night\nfrom supplying Darkness; the Darkness control states whether\nDarkness holds anyway." },
-  { key: 'cloudOfShadow', kind: 'global',
+  { key: 'cloudOfShadow', label: 'Cloud of Shadow', kind: 'global',
     tooltip: "The city has Cloud of Shadow; ignored in water combat.\nProvides Darkness for the whole battle." },
   // MoM 1.31 reads player 0's Chaos Surge alone (131:0x8F11C), so the control states whether
   // player 0 holds it.
-  { key: 'chaosSurgeHeld', kind: 'global',
+  { key: 'chaosSurgeHeld', label: 'Player 0 holds Chaos Surge', kind: 'global',
     tooltip: "Card A’s wizard, player 0, holds Chaos Surge.\nMoM 1.31 bug: that wizard’s flag affects Chaos units on both sides.\n+2 positive melee and shared ranged/thrown/breath/gaze strength.\nNo Resistance bonus. Chaos Channels assigns Fire Breath 2\nafterward, replacing that slot’s bonus." },
-  { key: 'nodeAura', kind: 'global',
+  { key: 'nodeAura', label: 'Node aura', kind: 'global',
     tooltip: "Units of the node’s realm: +2 melee, +2 positive shared\nranged/thrown/breath/gaze, +2 defense and +2 Resistance.\nFantastic status is not required." },
-  { key: 'rangedCheck', kind: 'global',
+  { key: 'rangedCheck', label: 'Ranged attack', kind: 'global',
     tooltip: "Requests a ranged click at the stated distance.\nThe engine decides whether it is ranged, melee or refused." },
-  { key: 'rangedDist', kind: 'global',
+  { key: 'rangedDist', label: 'Ranged attack distance', kind: 'global',
     tooltip: "Distance between the units’ squares. Missile and boulder attacks\nlose 10% To Hit per full 3 tiles; magical ranged has no penalty.\nLong Range caps the penalty at 10%. Heroes still pay it.\nIf no valid pair of squares can realize the distance and\npositions, the click is refused with zero damage." },
-  { key: 'cityWalls', kind: 'global',
+  { key: 'cityWalls', label: 'City walls', kind: 'global',
     tooltip: "The city’s walls; ignored in water combat.\nA unit inside gets extra defense against an attacker outside:\n+3 on an intact wall square; +1 on a damaged wall or inner square.\nDamaged means every segment was damaged by Wall Crusher.\nMoM 1.31: when a Wall Crusher clicks an invisible unit hidden on an intact wall, the click can target the wall instead; neither unit takes damage." },
-  { key: 'strategicDefender', kind: 'global',
+  { key: 'strategicDefender', label: 'Strategic defender', kind: 'global',
     tooltip: "The side defending the combat square owns its city.\nThe other side is the strategic attacker.\nCard A always makes the click being calculated." },
 ].map(row => Object.freeze(row)));
 
@@ -363,13 +365,12 @@ const MOM131_CONTROLS = Object.freeze([
 // not started, so every row describes itself as unported (`UNPORTED_CONTROL_TOOLTIP`,
 // `ability_gating.js`) and none is a request.
 function unportedControls({ panel, specialFlags, globals }) {
-  const row = (kind, key, label) => Object.freeze({
-    key, ...(label === undefined ? {} : { label }), kind, tooltip: UNPORTED_CONTROL_TOOLTIP,
-  });
+  const row = (kind, key, label) => Object.freeze({ key, label, kind,
+    tooltip: UNPORTED_CONTROL_TOOLTIP });
   return Object.freeze([
     ...panel.map(([key, label]) => row('unportedPanel', key, label)),
     ...specialFlags.map(([key, label]) => row('unportedSpecialFlag', key, label)),
-    ...globals.map(key => row('unportedGlobal', key)),
+    ...globals.map(([key, label]) => row('unportedGlobal', key, label)),
   ]);
 }
 
@@ -413,8 +414,11 @@ const MOM_CP_CONTROLS = unportedControls({
     ['poison', 'Poison Touch'], ['holyBonus', 'Holy bonus'], ['resistanceToAll', 'Res. to all'],
   ],
   globals: [
-    'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge', 'rangedCheck', 'rangedDist',
-    'warpReality', 'cityWalls', 'wallOfDarkness', 'strategicDefender',
+    ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['trueLight', 'True Light'],
+    ['darkness', 'Darkness'], ['chaosSurge', 'Chaos Surge enchantments'],
+    ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
+    ['warpReality', 'Warp Reality'], ['cityWalls', 'City walls'],
+    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Strategic defender'],
   ],
 });
 
@@ -462,8 +466,12 @@ const COM1_CONTROLS = unportedControls({
     ['poison', 'Poison Touch'], ['holyBonus', 'Holy bonus'], ['resistanceToAll', 'Res. to all'],
   ],
   globals: [
-    'nodeAura', 'wallOfFire', 'darkness', 'chaosSurge', 'rangedCheck', 'rangedDist', 'warpReality',
-    'cityWalls', 'wallOfDarkness', 'strategicDefender', 'realmWard', 'heavenlyLight',
+    ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['darkness', 'Darkness'],
+    ['chaosSurge', 'Chaos Surge enchantments'], ['rangedCheck', 'Ranged attack'],
+    ['rangedDist', 'Ranged attack distance'], ['warpReality', 'Warp Reality'],
+    ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],
+    ['strategicDefender', 'Strategic defender'], ['realmWard', 'Realm Ward'],
+    ['heavenlyLight', 'Heavenly Light'],
   ],
 });
 
@@ -516,9 +524,13 @@ const COM2_CONTROLS = unportedControls({
   ],
   specialFlags: [],
   globals: [
-    'nodeAura', 'wallOfFire', 'darkness', 'chaosSurge', 'rangedCheck', 'rangedDist', 'warpReality',
-    'chaosConjunction', 'blazingEyes', 'cityWalls', 'wallOfDarkness', 'strategicDefender',
-    'spellWard', 'heavenlyLight',
+    ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['darkness', 'Darkness'],
+    ['chaosSurge', 'Chaos Surge enchantments'], ['rangedCheck', 'Ranged attack'],
+    ['rangedDist', 'Ranged attack distance'], ['warpReality', 'Warp Reality'],
+    ['chaosConjunction', 'Chaos Conjunction'],
+    ['blazingEyes', 'Blazing Eyes / Chaos Embrace holders'], ['cityWalls', 'City walls'],
+    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Strategic defender'],
+    ['spellWard', 'Spell Ward'], ['heavenlyLight', 'Heavenly Light'],
   ],
 });
 
@@ -625,9 +637,14 @@ const WARLORD_CONTROLS = unportedControls({
   ],
   specialFlags: [],
   globals: [
-    'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge', 'rangedCheck', 'rangedDist',
-    'warpReality', 'chaosConjunction', 'hurricane', 'poxHost', 'blazingEyes', 'cityWalls',
-    'wallOfDarkness', 'strategicDefender', 'spellWard', 'heavenlyLight',
+    ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['trueLight', 'True Light'],
+    ['darkness', 'Darkness'], ['chaosSurge', 'Chaos Surge enchantments'],
+    ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
+    ['warpReality', 'Warp Reality'], ['chaosConjunction', 'Chaos Conjunction'],
+    ['hurricane', 'Hurricane'], ['poxHost', 'Pox host present'],
+    ['blazingEyes', 'Blazing Eyes / Chaos Embrace holders'], ['cityWalls', 'City walls'],
+    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Strategic defender'],
+    ['spellWard', 'Spell Ward'], ['heavenlyLight', 'Heavenly Light'],
   ],
 });
 
@@ -701,7 +718,7 @@ function controlRequestRows(version) {
 
 // The version's table by place, each a map from key to row with its tooltip resolved. Built once
 // per version, on first use; it halts on a version with no table, and on a row whose kind or key
-// is not one its place has, or that lacks the label or description its place needs.
+// is not one its place has, or that lacks its label or description.
 const controlTableMemo = new Map();
 function controlTable(version) {
   if (!Object.hasOwn(CONTROL_TABLES, version)) {
@@ -721,10 +738,7 @@ function controlTable(version) {
     if (!place) throw new Error(`${where} has kind ${JSON.stringify(row.kind)}.`);
     if (!keys[place].has(row.key)) throw new Error(`${where} names no ${place} control.`);
     if (places[place].has(row.key)) throw new Error(`${where} is stated twice.`);
-    // A globals-frame control's label is the globals frame's (`index.html`).
-    if (place !== 'globals' && (typeof row.label !== 'string' || !row.label)) {
-      throw new Error(`${where} has no label.`);
-    }
+    if (typeof row.label !== 'string' || !row.label) throw new Error(`${where} has no label.`);
     let tooltip = row.tooltip;
     if (row.grants !== undefined) {
       const granted = places.panel.get(row.grants);
@@ -736,13 +750,6 @@ function controlTable(version) {
     }
     if (typeof tooltip !== 'string' || !tooltip) throw new Error(`${where} has no tooltip.`);
     places[place].set(row.key, Object.freeze({ ...row, tooltip }));
-  }
-  // The page hides only the globals a version can withhold (`GLOBAL_ENCHANTMENT_CONTROL_IDS`).
-  const unhideable = [...keys.globals].filter(key => !GLOBAL_ENCHANTMENT_CONTROL_IDS.includes(key)
-    && !places.globals.has(key));
-  if (unhideable.length) {
-    throw new Error(`controlTable: ${version} withholds ${unhideable.join(', ')}, which the page `
-      + 'cannot hide.');
   }
   const table = Object.freeze(places);
   controlTableMemo.set(version, table);

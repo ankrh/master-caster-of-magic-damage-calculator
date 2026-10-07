@@ -51,10 +51,16 @@ function controlLabel(def, version) {
   return row ? row.label : '';
 }
 
-// A globals-frame control's description, as `controlTooltip` states a card control's.
+// A globals-frame control's description and label, as `controlTooltip` and `controlLabel` state a
+// card control's.
 function globalControlTooltip(key, version) {
   if (!globalEnchantmentAllowedForVersion(key, version)) return '';
   return controlTable(version).globals.get(key).tooltip;
+}
+
+function globalControlLabel(key, version) {
+  if (!globalEnchantmentAllowedForVersion(key, version)) return '';
+  return controlTable(version).globals.get(key).label;
 }
 
 // A DOS special block flag's description and label, as `controlTooltip` and `controlLabel` state a
@@ -85,21 +91,13 @@ function abilityVersionGated(abil, version) {
   return !controlTable(version).panel.has(controlDefUiKey(abil));
 }
 
-// Global-enchantment controls in the .combat-enchantments frame are hardcoded HTML (not built
-// from the defs). A version withholds the ones its control table has no row for
-// (`globalEnchantmentAllowedForVersion`), and a withheld one is also reset (unchecked) so a
-// hidden enchantment can't silently keep affecting the calculation.
-// The battlefield-wide enchantments a version can withhold, which is the list both the page's
-// visibility pass and `applyGlobalVersionGating` (`card_state.js`) walk. The other globals every
-// version's table has are deliberately not here: this names the controls a version can take away,
-// not every global there is.
-const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurricane', 'poxHost',
-  'blazingEyes', 'realmWard', 'spellWard', 'heavenlyLight', 'cloudOfShadow', 'chaosSurge',
-  'chaosSurgeHeld'];
-
-// The globals among those whose value is a count or a select rather than a tick, with the value
-// that states "none". `applyGlobalVersionGating` (`card_state.js`) clears a withheld one to this,
-// and the page's visibility pass writes it back to the control. `blazingEyes` is the number of
+// The globals-frame controls are markup in `index.html`, not built from the defs. A version
+// withholds the ones its control table has no row for (`globalEnchantmentAllowedForVersion`), and
+// a withheld one is also reset (unchecked) so a hidden enchantment can't silently keep affecting
+// the calculation (`applyGlobalVersionGating`, `card_state.js`).
+// The globals a version can withhold whose value is a count or a select rather than a tick, with
+// the value that states "none". `applyGlobalVersionGating` clears a withheld one to this, and the
+// page's visibility pass writes it back to the control. `blazingEyes` is the number of
 // wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), and `chaosSurge` the
 // number holding Chaos Surge; the wards are the defending city's.
 const GLOBAL_VALUE_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0', realmWard: 'none',
