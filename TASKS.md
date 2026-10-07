@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.42 | **F688.2** | The translation's engine state built in the module from a packed preparation input; differential scaffolding. Category: other. |
 | 11.43 | **F688.3** | `dos_unitcalc.js`'s routines in the module. Category: other. |
 | 11.44 | **F688.4** | The combat-start path in the module, with the shared routines on full records. Category: other. |
 | 11.45 | **F688.5** | The combat casts and the combat request runner in the module. Category: other. |
@@ -181,12 +180,6 @@ Design (main agent, 2026-10-07, for the user's review):
 - Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
   supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
   packed `NativeUnit`s must be identical.
-
-### F688.2 — Translation's engine state in the module
-
-*Category: other.* The packed preparation input, the shipped `unit_types` and SPELLDAT tables
-in the header, the engine state that `dosNewEngineState` and `dosTranslateUnitState` state, a
-preparation export, and the differential scaffolding over the corpus.
 
 ### F688.3 — Unit calculation routines in the module
 

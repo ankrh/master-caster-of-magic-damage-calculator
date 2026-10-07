@@ -10,8 +10,9 @@
 // admission's codes, the shared routines' record words and the pending words after them, the
 // trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
 // structs, exits and resistance rolls, the cell result, the card result with its riders and
-// flags, the engine records with their field descriptors and selectors, and the halt and the
-// preparation log; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
+// flags, the engine records with their field descriptors and selectors, the halt and the
+// preparation log, the shipped unit_types and SPELLDAT tables, and the preparation input and
+// engine state; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
 // module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
 // dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -97,7 +98,8 @@ function nativeHeader() {
     kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, attackRolls,
     clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
     cardIndex, card, recordFamilies, fieldStores, recordStructs, recordField, recordFields,
-    haltKinds, prepLogKinds, prepStructs } = tables;
+    haltKinds, prepLogKinds, prepStructs, unitTypes, spellData, receivedFields,
+    preparationStructs } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
   if (unread.length) throw new Error(`Declarations the header does not emit: ${unread.join(', ')}`);
   const twice = Object.keys(flags).filter(name => name in values);
@@ -232,7 +234,8 @@ function nativeHeader() {
     'static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {',
     ...recordFields.map((field, code) => `  {.family = RECORD_${identifier(field.family)}, `
       + `.offset = ${field.offset}, .width = ${field.width}, .bytes = ${field.bytes}, `
-      + `.store = FIELD_STORE_${identifier(field.store)}, .count = ${field.count}},`
+      + `.store = FIELD_STORE_${identifier(field.store)}, .count = ${field.count}, `
+      + `.layout_offset = ${field.layout_offset}},`
       + ` // ${code}: ${field.family}.${field.name}`),
     '};', '',
     "// Each family's field indices into RECORD_FIELDS, by field name.");
@@ -263,6 +266,47 @@ function nativeHeader() {
     "// The halt, the preparation log's entry, the log and the area (DOS_NATIVE_PREP_STRUCTS).",
     `#define PREP_LOG_CAP ${count(prepLog, 'entry')}`);
   for (const struct of prepStructs) out.push(...structLines(struct));
+  // The preparation's tables: the shipped unit_types rows with the zero row after them, and the
+  // SPELLDAT records, each unstated field with dosSpellField's halt message; then the received
+  // bonuses' records, the preparation input and the engine state.
+  const cString = text => {
+    if (!/^[ -~]*$/.test(text)) throw new Error(`Native string ${text} is not printable ASCII`);
+    return JSON.stringify(text);
+  };
+  const comment = text => {
+    if (!/^[ -~]*$/.test(text) || text.endsWith('\\')) throw new Error(`Native comment ${text}`);
+    return text;
+  };
+  const { stride, rows } = unitTypes;
+  out.push('', '// The shipped unit_types rows, row t at t*UNIT_TYPE_STRIDE, and one zero row after',
+    '// them (DOS_NATIVE_UNIT_TYPE_TABLE).',
+    `#define UNIT_TYPE_STRIDE ${stride}`, `#define UNIT_TYPE_ROWS ${rows.length}`,
+    'static const uint8_t UNIT_TYPE_BYTES[(UNIT_TYPE_ROWS+1)*UNIT_TYPE_STRIDE] = {',
+    ...rows.map(([name, bytes], type) => `  ${bytes.join(', ')}, // ${type}: ${comment(name)}`),
+    `  ${new Array(stride).fill(0).join(', ')}, // the zero row`, '};');
+  const { fields: spellFields, records: spells } = spellData;
+  out.push('', "// The SPELLDAT records (DOS_NATIVE_SPELL_DATA), by spell index: each field's value, and for",
+    "// a field the record does not state, no value and dosSpellField's halt message. A record not",
+    '// stated has no name.',
+    `enum { ${spellFields.map((field, code) => `SPELL_FIELD_${identifier(field).toUpperCase()} = ${code}`)
+      .join(', ')}, SPELL_FIELD_COUNT = ${spellFields.length} };`,
+    `#define SPELL_DATA_COUNT ${Math.max(...spells.map(({ spell }) => spell)) + 1}`,
+    'typedef struct { const char *name; int32_t value[SPELL_FIELD_COUNT]; '
+      + 'const char *unstated[SPELL_FIELD_COUNT]; } SpellRecord;',
+    'static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {',
+    ...spells.map(({ spell, name, values }) => `  [${spell}] = {.name = ${cString(name)}, `
+      + `.value = {${values.map(value => value === null ? 0 : value).join(', ')}}, `
+      + `.unstated = {${values.map((value, f) => value !== null ? '0'
+        : cString(`dosSpellField: ${name}'s ${spellFields[f]} is not stated: no ported read of `
+          + 'that record needed it.')).join(', ')}}},`),
+    '};');
+  const [, preparation] = preparationStructs;
+  out.push('', "// The received battlefield bonuses' records (DOS_NATIVE_RECEIVED_FIELDS).",
+    `enum { ${receivedFields.map((field, code) => `RECEIVED_${identifier(field).toUpperCase()} = `
+      + `${code}`).join(', ')}, RECEIVED_COUNT = ${receivedFields.length} };`,
+    '// The request, the preparation input and the engine state (DOS_NATIVE_PREPARATION_STRUCTS).',
+    `#define PREPARATION_REQUESTS ${count(preparation, 'requests')}`);
+  for (const struct of preparationStructs) out.push(...structLines(struct));
   return Buffer.from(out.join('\n') + '\n');
 }
 

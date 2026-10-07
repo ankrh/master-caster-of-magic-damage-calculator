@@ -155,9 +155,20 @@
 #define F509_IE_WARPED 3
 #define F509_IE_INVISIBLE_SEEN 4
 #define F509_IE_INVISIBLE_HIDDEN 5
+#define DOS_BATTLE_UNIT_SLOTS 36
+#define HUMAN_PLAYER_IDX 0
+#define PLAYER0_CHAOS_SURGE_PLAYER 0
+#define OE_CHAOS_SURGE 10
+#define HERO_SLOT_NONE (-1)
+#define HERO_ITEM_SLOTS 3
+#define ITEM_SLOT_EMPTY (-1)
+#define CITY_ENCHANT_WALL_OF_FIRE 0
+#define CITY_ENCHANT_WALL_OF_DARKNESS 23
+#define CITY_ENCHANT_CLOUD_OF_SHADOW 6
+#define CITY_ENCHANT_HEAVENLY_LIGHT 21
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x275FB2A6u
+#define NATIVE_FINGERPRINT 0xE9AFE6FDu
 
 typedef struct {
   struct {
@@ -1192,209 +1203,211 @@ typedef struct {
   int32_t bytes;                         // its member's element size in bytes
   int32_t store;                         // its store, FIELD_STORE_*
   int32_t count;                         // its element count, 0 for a scalar
+  int32_t layout_offset;                 // its offset in the engine's record
 } RecordField;
-_Static_assert(sizeof(RecordField)==24,"RecordField size");
+_Static_assert(sizeof(RecordField)==28,"RecordField size");
 _Static_assert(__builtin_offsetof(RecordField,family)==0,"RecordField.family");
 _Static_assert(__builtin_offsetof(RecordField,offset)==4,"RecordField.offset");
 _Static_assert(__builtin_offsetof(RecordField,width)==8,"RecordField.width");
 _Static_assert(__builtin_offsetof(RecordField,bytes)==12,"RecordField.bytes");
 _Static_assert(__builtin_offsetof(RecordField,store)==16,"RecordField.store");
 _Static_assert(__builtin_offsetof(RecordField,count)==20,"RecordField.count");
+_Static_assert(__builtin_offsetof(RecordField,layout_offset)==24,"RecordField.layout_offset");
 
 // Each family's record size, by RECORD_* (0 names none).
 static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, 72, 36, 120, 36, 16, 16, 2852, 40, 24, 24, 24, 12, 56, 40, 44 };
 // The field descriptors (DOS_NATIVE_RECORD_FIELDS), by the index a store names.
 #define RECORD_FIELD_COUNT 189
 static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
-  {.family = RECORD_DGROUP, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 0: DGROUP.path_length
-  {.family = RECORD_DGROUP, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 1: DGROUP.g_D152
-  {.family = RECORD_DGROUP, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 2: DGROUP.g_D380
-  {.family = RECORD_DGROUP, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 3: DGROUP.g_D382
-  {.family = RECORD_DGROUP, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 4: DGROUP.g_9284
-  {.family = RECORD_DGROUP, .offset = 18, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 5: DGROUP.g_9286
-  {.family = RECORD_DGROUP, .offset = 20, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 6: DGROUP.g_709C
-  {.family = RECORD_DGROUP, .offset = 22, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 7: DGROUP.num_players
-  {.family = RECORD_DGROUP, .offset = 24, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 8: DGROUP.g_BD8C
-  {.family = RECORD_DGROUP, .offset = 26, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 9: DGROUP.g_BD92
-  {.family = RECORD_DGROUP, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 10: DGROUP.num_cities
-  {.family = RECORD_DGROUP, .offset = 30, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 11: DGROUP.g_C408
-  {.family = RECORD_DGROUP, .offset = 32, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 12: DGROUP._defender_sees_illusions
-  {.family = RECORD_DGROUP, .offset = 34, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 13: DGROUP._attacker_sees_illusions
-  {.family = RECORD_DGROUP, .offset = 36, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 14: DGROUP.g_C430
-  {.family = RECORD_DGROUP, .offset = 38, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 15: DGROUP.g_C432
-  {.family = RECORD_DGROUP, .offset = 40, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 16: DGROUP.g_C434
-  {.family = RECORD_DGROUP, .offset = 42, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 17: DGROUP.g_C436
-  {.family = RECORD_DGROUP, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 18: DGROUP.g_C43E
-  {.family = RECORD_DGROUP, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 19: DGROUP.g_C47C
-  {.family = RECORD_DGROUP, .offset = 48, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 20: DGROUP.g_C47E
-  {.family = RECORD_DGROUP, .offset = 50, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 21: DGROUP.g_C480
-  {.family = RECORD_DGROUP, .offset = 52, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 22: DGROUP.g_C51C
-  {.family = RECORD_DGROUP, .offset = 54, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 23: DGROUP.g_C520
-  {.family = RECORD_DGROUP, .offset = 56, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 24: DGROUP.g_C582
-  {.family = RECORD_DGROUP, .offset = 58, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 25: DGROUP._combat_defender_player
-  {.family = RECORD_DGROUP, .offset = 60, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 26: DGROUP._combat_attacker_player
-  {.family = RECORD_DGROUP, .offset = 62, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 27: DGROUP._combat_total_unit_count
-  {.family = RECORD_DGROUP, .offset = 64, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 28: DGROUP._combat_node_type
-  {.family = RECORD_DGROUP, .offset = 66, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 29: DGROUP.g_C8A6
-  {.family = RECORD_DGROUP, .offset = 68, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 30: DGROUP.g_C8B0
-  {.family = RECORD__UNITS, .offset = 16, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 31: _UNITS.wx
-  {.family = RECORD__UNITS, .offset = 17, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 32: _UNITS.wy
-  {.family = RECORD__UNITS, .offset = 18, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 33: _UNITS.wp
-  {.family = RECORD__UNITS, .offset = 19, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 34: _UNITS.owner_idx
-  {.family = RECORD__UNITS, .offset = 20, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 35: _UNITS.moves2_max
-  {.family = RECORD__UNITS, .offset = 21, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 36: _UNITS.type
-  {.family = RECORD__UNITS, .offset = 22, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 37: _UNITS.Hero_Slot
-  {.family = RECORD__UNITS, .offset = 23, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 38: _UNITS.Finished
-  {.family = RECORD__UNITS, .offset = 24, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 39: _UNITS.moves2
-  {.family = RECORD__UNITS, .offset = 25, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 40: _UNITS.dst_wx
-  {.family = RECORD__UNITS, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 41: _UNITS.dst_wy
-  {.family = RECORD__UNITS, .offset = 27, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 42: _UNITS.Status
-  {.family = RECORD__UNITS, .offset = 28, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 43: _UNITS.Level
-  {.family = RECORD__UNITS, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 44: _UNITS.XP
-  {.family = RECORD__UNITS, .offset = 29, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 45: _UNITS.Move_Failed
-  {.family = RECORD__UNITS, .offset = 30, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 46: _UNITS.Damage
-  {.family = RECORD__UNITS, .offset = 31, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 47: _UNITS.Draw_Priority
-  {.family = RECORD__UNITS, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 48: _UNITS.in_tower
-  {.family = RECORD__UNITS, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 49: _UNITS.Sight_Range
-  {.family = RECORD__UNITS, .offset = 33, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 50: _UNITS.mutations
-  {.family = RECORD__UNITS, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 51: _UNITS.enchantments
-  {.family = RECORD__UNITS, .offset = 34, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 52: _UNITS.Rd_Constr_Left
-  {.family = RECORD_BATTLE_UNIT, .offset = 76, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 53: BATTLE_UNIT.melee
-  {.family = RECORD_BATTLE_UNIT, .offset = 77, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 54: BATTLE_UNIT.ranged
-  {.family = RECORD_BATTLE_UNIT, .offset = 78, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 55: BATTLE_UNIT.ranged_type
-  {.family = RECORD_BATTLE_UNIT, .offset = 79, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 56: BATTLE_UNIT.ammo
-  {.family = RECORD_BATTLE_UNIT, .offset = 80, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 57: BATTLE_UNIT.tohit
-  {.family = RECORD_BATTLE_UNIT, .offset = 81, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 58: BATTLE_UNIT.defense
-  {.family = RECORD_BATTLE_UNIT, .offset = 82, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 59: BATTLE_UNIT.resist
-  {.family = RECORD_BATTLE_UNIT, .offset = 83, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 60: BATTLE_UNIT.movement_points
-  {.family = RECORD_BATTLE_UNIT, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 61: BATTLE_UNIT.unknown_08
-  {.family = RECORD_BATTLE_UNIT, .offset = 84, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 62: BATTLE_UNIT.upkeep
-  {.family = RECORD_BATTLE_UNIT, .offset = 85, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 63: BATTLE_UNIT.race
-  {.family = RECORD_BATTLE_UNIT, .offset = 86, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 64: BATTLE_UNIT.Cur_Figures
-  {.family = RECORD_BATTLE_UNIT, .offset = 30, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 65: BATTLE_UNIT.bufpi
-  {.family = RECORD_BATTLE_UNIT, .offset = 8, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0}, // 66: BATTLE_UNIT.hits
-  {.family = RECORD_BATTLE_UNIT, .offset = 87, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 67: BATTLE_UNIT.UNKNOWN_12
-  {.family = RECORD_BATTLE_UNIT, .offset = 88, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 68: BATTLE_UNIT.Max_Figures
-  {.family = RECORD_BATTLE_UNIT, .offset = 89, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 69: BATTLE_UNIT.unknown_14
-  {.family = RECORD_BATTLE_UNIT, .offset = 90, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 70: BATTLE_UNIT.Spec_Att_Attrib
-  {.family = RECORD_BATTLE_UNIT, .offset = 91, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 71: BATTLE_UNIT.Move_Flags
-  {.family = RECORD_BATTLE_UNIT, .offset = 32, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 72: BATTLE_UNIT.Attribs_1
-  {.family = RECORD_BATTLE_UNIT, .offset = 92, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 73: BATTLE_UNIT.Attribs_2
-  {.family = RECORD_BATTLE_UNIT, .offset = 34, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 74: BATTLE_UNIT.Abilities
-  {.family = RECORD_BATTLE_UNIT, .offset = 36, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 75: BATTLE_UNIT.attack_attributes
-  {.family = RECORD_BATTLE_UNIT, .offset = 38, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 76: BATTLE_UNIT.Combat_Effects
-  {.family = RECORD_BATTLE_UNIT, .offset = 93, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 77: BATTLE_UNIT.melee_tohit
-  {.family = RECORD_BATTLE_UNIT, .offset = 94, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 78: BATTLE_UNIT.ranged_tohit
-  {.family = RECORD_BATTLE_UNIT, .offset = 95, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 79: BATTLE_UNIT.toblock
-  {.family = RECORD_BATTLE_UNIT, .offset = 96, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 80: BATTLE_UNIT.Weapon_Plus1
-  {.family = RECORD_BATTLE_UNIT, .offset = 40, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 81: BATTLE_UNIT.melee_attack_attributes
-  {.family = RECORD_BATTLE_UNIT, .offset = 42, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 82: BATTLE_UNIT.ranged_attack_attributes
-  {.family = RECORD_BATTLE_UNIT, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 83: BATTLE_UNIT.item_enchantments
-  {.family = RECORD_BATTLE_UNIT, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 84: BATTLE_UNIT.unit_idx
-  {.family = RECORD_BATTLE_UNIT, .offset = 16, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0}, // 85: BATTLE_UNIT.Extra_Hits
-  {.family = RECORD_BATTLE_UNIT, .offset = 97, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 86: BATTLE_UNIT.Web_HP
-  {.family = RECORD_BATTLE_UNIT, .offset = 98, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 87: BATTLE_UNIT.status
-  {.family = RECORD_BATTLE_UNIT, .offset = 99, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 88: BATTLE_UNIT.controller_idx
-  {.family = RECORD_BATTLE_UNIT, .offset = 100, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 3}, // 89: BATTLE_UNIT.damage
-  {.family = RECORD_BATTLE_UNIT, .offset = 20, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0}, // 90: BATTLE_UNIT.front_figure_damage
-  {.family = RECORD_BATTLE_UNIT, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 91: BATTLE_UNIT.enchantments
-  {.family = RECORD_BATTLE_UNIT, .offset = 103, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 92: BATTLE_UNIT.Suppression
-  {.family = RECORD_BATTLE_UNIT, .offset = 104, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 93: BATTLE_UNIT.mana_max
-  {.family = RECORD_BATTLE_UNIT, .offset = 105, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 94: BATTLE_UNIT.mana
-  {.family = RECORD_BATTLE_UNIT, .offset = 106, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 95: BATTLE_UNIT.Item_Charges
-  {.family = RECORD_BATTLE_UNIT, .offset = 107, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 96: BATTLE_UNIT.Poison_Strength
-  {.family = RECORD_BATTLE_UNIT, .offset = 108, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 97: BATTLE_UNIT.target_battle_unit_idx
-  {.family = RECORD_BATTLE_UNIT, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 98: BATTLE_UNIT.cgx
-  {.family = RECORD_BATTLE_UNIT, .offset = 48, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 99: BATTLE_UNIT.cgy
-  {.family = RECORD_BATTLE_UNIT, .offset = 50, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 100: BATTLE_UNIT.target_cgx
-  {.family = RECORD_BATTLE_UNIT, .offset = 52, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 101: BATTLE_UNIT.target_cgy
-  {.family = RECORD_BATTLE_UNIT, .offset = 54, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 102: BATTLE_UNIT.move_anim_ctr
-  {.family = RECORD_BATTLE_UNIT, .offset = 56, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 103: BATTLE_UNIT.Atk_FigLoss
-  {.family = RECORD_BATTLE_UNIT, .offset = 58, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 104: BATTLE_UNIT.outline_magic_realm
-  {.family = RECORD_BATTLE_UNIT, .offset = 60, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 105: BATTLE_UNIT.Moving
-  {.family = RECORD_BATTLE_UNIT, .offset = 62, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 106: BATTLE_UNIT.action
-  {.family = RECORD_BATTLE_UNIT, .offset = 109, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 107: BATTLE_UNIT.Confusion_State
-  {.family = RECORD_BATTLE_UNIT, .offset = 64, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 108: BATTLE_UNIT.gibs
-  {.family = RECORD_BATTLE_UNIT, .offset = 66, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 109: BATTLE_UNIT.Unknown_5A
-  {.family = RECORD_BATTLE_UNIT, .offset = 68, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 110: BATTLE_UNIT.Always_Animate
-  {.family = RECORD_BATTLE_UNIT, .offset = 70, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 111: BATTLE_UNIT.Melee_Anim
-  {.family = RECORD_BATTLE_UNIT, .offset = 72, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 112: BATTLE_UNIT.Image_Effect
-  {.family = RECORD_BATTLE_UNIT, .offset = 74, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 113: BATTLE_UNIT.Move_Bob
-  {.family = RECORD_BATTLE_UNIT, .offset = 110, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 114: BATTLE_UNIT.Gold_Melee
-  {.family = RECORD_BATTLE_UNIT, .offset = 111, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 115: BATTLE_UNIT.Gold_Ranged
-  {.family = RECORD_BATTLE_UNIT, .offset = 112, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 116: BATTLE_UNIT.Gold_Defense
-  {.family = RECORD_BATTLE_UNIT, .offset = 113, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 117: BATTLE_UNIT.Gold_Resist
-  {.family = RECORD_BATTLE_UNIT, .offset = 114, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 118: BATTLE_UNIT.Gold_Hits
-  {.family = RECORD_BATTLE_UNIT, .offset = 115, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 119: BATTLE_UNIT.Grey_Melee
-  {.family = RECORD_BATTLE_UNIT, .offset = 116, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 120: BATTLE_UNIT.Grey_Ranged
-  {.family = RECORD_BATTLE_UNIT, .offset = 117, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 121: BATTLE_UNIT.Grey_Defense
-  {.family = RECORD_BATTLE_UNIT, .offset = 118, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 122: BATTLE_UNIT.Grey_Resist
-  {.family = RECORD_BATTLE_UNIT, .offset = 119, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 123: BATTLE_UNIT.Grey_Hits
-  {.family = RECORD_players, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 124: players.warlord
-  {.family = RECORD_players, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 125: players.famous
-  {.family = RECORD_players, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 24}, // 126: players.Globals
-  {.family = RECORD_s_HERO, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 127: s_HERO.abilities
-  {.family = RECORD_s_HERO, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 128: s_HERO.CastingSkill
-  {.family = RECORD_hero_slots, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 129: hero_slots.unit_idx
-  {.family = RECORD_hero_slots, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 3}, // 130: hero_slots.Items
-  {.family = RECORD_battlefield, .offset = 48, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 131: battlefield.unknown_039C
-  {.family = RECORD_battlefield, .offset = 510, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 132: battlefield.unknown_056A
-  {.family = RECORD_battlefield, .offset = 972, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 133: battlefield.grid_0738
-  {.family = RECORD_battlefield, .offset = 1434, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 134: battlefield.grid_0906
-  {.family = RECORD_battlefield, .offset = 1896, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 135: battlefield.grid_0AD4
-  {.family = RECORD_battlefield, .offset = 2358, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 136: battlefield.grid_0CA2
-  {.family = RECORD_battlefield, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 137: battlefield.unknown_14F2
-  {.family = RECORD_battlefield, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 138: battlefield.walled
-  {.family = RECORD_battlefield, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 16}, // 139: battlefield.walls
-  {.family = RECORD_battlefield, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 140: battlefield.wall_of_fire
-  {.family = RECORD_battlefield, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 141: battlefield.wall_of_darkness
-  {.family = RECORD_battlefield, .offset = 2820, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 30}, // 142: battlefield.city_enchantments
-  {.family = RECORD_combat_enchantments, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 30}, // 143: combat_enchantments.CE
-  {.family = RECORD_holy_bonus, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7}, // 144: holy_bonus.value
-  {.family = RECORD_resistance_to_all, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7}, // 145: resistance_to_all.value
-  {.family = RECORD_leadership_bonus, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7}, // 146: leadership_bonus.value
-  {.family = RECORD_grid, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 147: grid.square
-  {.family = RECORD_nodes, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 148: nodes.unknown_00
-  {.family = RECORD_nodes, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 149: nodes.unknown_01
-  {.family = RECORD_nodes, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 150: nodes.wp
-  {.family = RECORD_nodes, .offset = 11, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 151: nodes.count
-  {.family = RECORD_nodes, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 20}, // 152: nodes.wx
-  {.family = RECORD_nodes, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 20}, // 153: nodes.wy
-  {.family = RECORD_nodes, .offset = 52, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 154: nodes.node_type
-  {.family = RECORD__CITIES, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 155: _CITIES.race
-  {.family = RECORD__CITIES, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 156: _CITIES.wx
-  {.family = RECORD__CITIES, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 157: _CITIES.wy
-  {.family = RECORD__CITIES, .offset = 11, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 158: _CITIES.wp
-  {.family = RECORD__CITIES, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 159: _CITIES.unknown_14
-  {.family = RECORD__CITIES, .offset = 13, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 160: _CITIES.city_walls
-  {.family = RECORD__CITIES, .offset = 14, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 26}, // 161: _CITIES.city_enchantments
-  {.family = RECORD_unit_types, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 162: unit_types.name
-  {.family = RECORD_unit_types, .offset = 20, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 163: unit_types.Melee
-  {.family = RECORD_unit_types, .offset = 21, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 164: unit_types.Ranged
-  {.family = RECORD_unit_types, .offset = 22, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 165: unit_types.ranged_type
-  {.family = RECORD_unit_types, .offset = 23, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 166: unit_types.ammo
-  {.family = RECORD_unit_types, .offset = 24, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 167: unit_types.To_Hit
-  {.family = RECORD_unit_types, .offset = 25, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 168: unit_types.Defense
-  {.family = RECORD_unit_types, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 169: unit_types.Resist
-  {.family = RECORD_unit_types, .offset = 27, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 170: unit_types.Move_Halves
-  {.family = RECORD_unit_types, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 171: unit_types.unknown_0A
-  {.family = RECORD_unit_types, .offset = 28, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 172: unit_types.unknown_0C
-  {.family = RECORD_unit_types, .offset = 29, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 173: unit_types.race
-  {.family = RECORD_unit_types, .offset = 30, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 174: unit_types.unknown_0E
-  {.family = RECORD_unit_types, .offset = 31, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 175: unit_types.unknown_0F
-  {.family = RECORD_unit_types, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 176: unit_types.unknown_10
-  {.family = RECORD_unit_types, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 177: unit_types.Hits
-  {.family = RECORD_unit_types, .offset = 33, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 178: unit_types.Sight
-  {.family = RECORD_unit_types, .offset = 34, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 179: unit_types.Transport
-  {.family = RECORD_unit_types, .offset = 35, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 180: unit_types.Figures
-  {.family = RECORD_unit_types, .offset = 36, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 181: unit_types.unknown_16
-  {.family = RECORD_unit_types, .offset = 37, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 182: unit_types.Spec_Att_Attrib
-  {.family = RECORD_unit_types, .offset = 38, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 183: unit_types.Move_Flags
-  {.family = RECORD_unit_types, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 184: unit_types.Attribs_1
-  {.family = RECORD_unit_types, .offset = 39, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 185: unit_types.Attribs_2
-  {.family = RECORD_unit_types, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 186: unit_types.Abilities
-  {.family = RECORD_unit_types, .offset = 18, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 187: unit_types.attack_attributes
-  {.family = RECORD_unit_types, .offset = 40, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 188: unit_types.unknown_22
+  {.family = RECORD_DGROUP, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 53570}, // 0: DGROUP.path_length
+  {.family = RECORD_DGROUP, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 53586}, // 1: DGROUP.g_D152
+  {.family = RECORD_DGROUP, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 54144}, // 2: DGROUP.g_D380
+  {.family = RECORD_DGROUP, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 54146}, // 3: DGROUP.g_D382
+  {.family = RECORD_DGROUP, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 37508}, // 4: DGROUP.g_9284
+  {.family = RECORD_DGROUP, .offset = 18, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 37510}, // 5: DGROUP.g_9286
+  {.family = RECORD_DGROUP, .offset = 20, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 28828}, // 6: DGROUP.g_709C
+  {.family = RECORD_DGROUP, .offset = 22, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48540}, // 7: DGROUP.num_players
+  {.family = RECORD_DGROUP, .offset = 24, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48524}, // 8: DGROUP.g_BD8C
+  {.family = RECORD_DGROUP, .offset = 26, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48530}, // 9: DGROUP.g_BD92
+  {.family = RECORD_DGROUP, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48532}, // 10: DGROUP.num_cities
+  {.family = RECORD_DGROUP, .offset = 30, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 50184}, // 11: DGROUP.g_C408
+  {.family = RECORD_DGROUP, .offset = 32, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 50206}, // 12: DGROUP._defender_sees_illusions
+  {.family = RECORD_DGROUP, .offset = 34, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 50208}, // 13: DGROUP._attacker_sees_illusions
+  {.family = RECORD_DGROUP, .offset = 36, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 50224}, // 14: DGROUP.g_C430
+  {.family = RECORD_DGROUP, .offset = 38, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 50226}, // 15: DGROUP.g_C432
+  {.family = RECORD_DGROUP, .offset = 40, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50228}, // 16: DGROUP.g_C434
+  {.family = RECORD_DGROUP, .offset = 42, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50230}, // 17: DGROUP.g_C436
+  {.family = RECORD_DGROUP, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50238}, // 18: DGROUP.g_C43E
+  {.family = RECORD_DGROUP, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50300}, // 19: DGROUP.g_C47C
+  {.family = RECORD_DGROUP, .offset = 48, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50302}, // 20: DGROUP.g_C47E
+  {.family = RECORD_DGROUP, .offset = 50, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50304}, // 21: DGROUP.g_C480
+  {.family = RECORD_DGROUP, .offset = 52, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50460}, // 22: DGROUP.g_C51C
+  {.family = RECORD_DGROUP, .offset = 54, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50464}, // 23: DGROUP.g_C520
+  {.family = RECORD_DGROUP, .offset = 56, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50562}, // 24: DGROUP.g_C582
+  {.family = RECORD_DGROUP, .offset = 58, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50564}, // 25: DGROUP._combat_defender_player
+  {.family = RECORD_DGROUP, .offset = 60, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50566}, // 26: DGROUP._combat_attacker_player
+  {.family = RECORD_DGROUP, .offset = 62, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 50568}, // 27: DGROUP._combat_total_unit_count
+  {.family = RECORD_DGROUP, .offset = 64, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 51138}, // 28: DGROUP._combat_node_type
+  {.family = RECORD_DGROUP, .offset = 66, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 51366}, // 29: DGROUP.g_C8A6
+  {.family = RECORD_DGROUP, .offset = 68, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 51376}, // 30: DGROUP.g_C8B0
+  {.family = RECORD__UNITS, .offset = 16, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 31: _UNITS.wx
+  {.family = RECORD__UNITS, .offset = 17, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1}, // 32: _UNITS.wy
+  {.family = RECORD__UNITS, .offset = 18, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 2}, // 33: _UNITS.wp
+  {.family = RECORD__UNITS, .offset = 19, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 3}, // 34: _UNITS.owner_idx
+  {.family = RECORD__UNITS, .offset = 20, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 35: _UNITS.moves2_max
+  {.family = RECORD__UNITS, .offset = 21, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 5}, // 36: _UNITS.type
+  {.family = RECORD__UNITS, .offset = 22, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 6}, // 37: _UNITS.Hero_Slot
+  {.family = RECORD__UNITS, .offset = 23, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 7}, // 38: _UNITS.Finished
+  {.family = RECORD__UNITS, .offset = 24, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 8}, // 39: _UNITS.moves2
+  {.family = RECORD__UNITS, .offset = 25, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 9}, // 40: _UNITS.dst_wx
+  {.family = RECORD__UNITS, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 10}, // 41: _UNITS.dst_wy
+  {.family = RECORD__UNITS, .offset = 27, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 11}, // 42: _UNITS.Status
+  {.family = RECORD__UNITS, .offset = 28, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 43: _UNITS.Level
+  {.family = RECORD__UNITS, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 14}, // 44: _UNITS.XP
+  {.family = RECORD__UNITS, .offset = 29, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 16}, // 45: _UNITS.Move_Failed
+  {.family = RECORD__UNITS, .offset = 30, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17}, // 46: _UNITS.Damage
+  {.family = RECORD__UNITS, .offset = 31, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 18}, // 47: _UNITS.Draw_Priority
+  {.family = RECORD__UNITS, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 20}, // 48: _UNITS.in_tower
+  {.family = RECORD__UNITS, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 22}, // 49: _UNITS.Sight_Range
+  {.family = RECORD__UNITS, .offset = 33, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 23}, // 50: _UNITS.mutations
+  {.family = RECORD__UNITS, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 24}, // 51: _UNITS.enchantments
+  {.family = RECORD__UNITS, .offset = 34, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 28}, // 52: _UNITS.Rd_Constr_Left
+  {.family = RECORD_BATTLE_UNIT, .offset = 76, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 53: BATTLE_UNIT.melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 77, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1}, // 54: BATTLE_UNIT.ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 78, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 2}, // 55: BATTLE_UNIT.ranged_type
+  {.family = RECORD_BATTLE_UNIT, .offset = 79, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 3}, // 56: BATTLE_UNIT.ammo
+  {.family = RECORD_BATTLE_UNIT, .offset = 80, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 57: BATTLE_UNIT.tohit
+  {.family = RECORD_BATTLE_UNIT, .offset = 81, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 5}, // 58: BATTLE_UNIT.defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 82, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 6}, // 59: BATTLE_UNIT.resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 83, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 7}, // 60: BATTLE_UNIT.movement_points
+  {.family = RECORD_BATTLE_UNIT, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 8}, // 61: BATTLE_UNIT.unknown_08
+  {.family = RECORD_BATTLE_UNIT, .offset = 84, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 10}, // 62: BATTLE_UNIT.upkeep
+  {.family = RECORD_BATTLE_UNIT, .offset = 85, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 11}, // 63: BATTLE_UNIT.race
+  {.family = RECORD_BATTLE_UNIT, .offset = 86, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 13}, // 64: BATTLE_UNIT.Cur_Figures
+  {.family = RECORD_BATTLE_UNIT, .offset = 30, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 14}, // 65: BATTLE_UNIT.bufpi
+  {.family = RECORD_BATTLE_UNIT, .offset = 8, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0, .layout_offset = 16}, // 66: BATTLE_UNIT.hits
+  {.family = RECORD_BATTLE_UNIT, .offset = 87, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 18}, // 67: BATTLE_UNIT.UNKNOWN_12
+  {.family = RECORD_BATTLE_UNIT, .offset = 88, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 19}, // 68: BATTLE_UNIT.Max_Figures
+  {.family = RECORD_BATTLE_UNIT, .offset = 89, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 20}, // 69: BATTLE_UNIT.unknown_14
+  {.family = RECORD_BATTLE_UNIT, .offset = 90, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 21}, // 70: BATTLE_UNIT.Spec_Att_Attrib
+  {.family = RECORD_BATTLE_UNIT, .offset = 91, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 22}, // 71: BATTLE_UNIT.Move_Flags
+  {.family = RECORD_BATTLE_UNIT, .offset = 32, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 24}, // 72: BATTLE_UNIT.Attribs_1
+  {.family = RECORD_BATTLE_UNIT, .offset = 92, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 26}, // 73: BATTLE_UNIT.Attribs_2
+  {.family = RECORD_BATTLE_UNIT, .offset = 34, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 28}, // 74: BATTLE_UNIT.Abilities
+  {.family = RECORD_BATTLE_UNIT, .offset = 36, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 30}, // 75: BATTLE_UNIT.attack_attributes
+  {.family = RECORD_BATTLE_UNIT, .offset = 38, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 34}, // 76: BATTLE_UNIT.Combat_Effects
+  {.family = RECORD_BATTLE_UNIT, .offset = 93, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 36}, // 77: BATTLE_UNIT.melee_tohit
+  {.family = RECORD_BATTLE_UNIT, .offset = 94, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 37}, // 78: BATTLE_UNIT.ranged_tohit
+  {.family = RECORD_BATTLE_UNIT, .offset = 95, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 38}, // 79: BATTLE_UNIT.toblock
+  {.family = RECORD_BATTLE_UNIT, .offset = 96, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 39}, // 80: BATTLE_UNIT.Weapon_Plus1
+  {.family = RECORD_BATTLE_UNIT, .offset = 40, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 40}, // 81: BATTLE_UNIT.melee_attack_attributes
+  {.family = RECORD_BATTLE_UNIT, .offset = 42, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 42}, // 82: BATTLE_UNIT.ranged_attack_attributes
+  {.family = RECORD_BATTLE_UNIT, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 44}, // 83: BATTLE_UNIT.item_enchantments
+  {.family = RECORD_BATTLE_UNIT, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 48}, // 84: BATTLE_UNIT.unit_idx
+  {.family = RECORD_BATTLE_UNIT, .offset = 16, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0, .layout_offset = 50}, // 85: BATTLE_UNIT.Extra_Hits
+  {.family = RECORD_BATTLE_UNIT, .offset = 97, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 51}, // 86: BATTLE_UNIT.Web_HP
+  {.family = RECORD_BATTLE_UNIT, .offset = 98, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 52}, // 87: BATTLE_UNIT.status
+  {.family = RECORD_BATTLE_UNIT, .offset = 99, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 53}, // 88: BATTLE_UNIT.controller_idx
+  {.family = RECORD_BATTLE_UNIT, .offset = 100, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 3, .layout_offset = 54}, // 89: BATTLE_UNIT.damage
+  {.family = RECORD_BATTLE_UNIT, .offset = 20, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0, .layout_offset = 57}, // 90: BATTLE_UNIT.front_figure_damage
+  {.family = RECORD_BATTLE_UNIT, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 58}, // 91: BATTLE_UNIT.enchantments
+  {.family = RECORD_BATTLE_UNIT, .offset = 103, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 62}, // 92: BATTLE_UNIT.Suppression
+  {.family = RECORD_BATTLE_UNIT, .offset = 104, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 63}, // 93: BATTLE_UNIT.mana_max
+  {.family = RECORD_BATTLE_UNIT, .offset = 105, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 64}, // 94: BATTLE_UNIT.mana
+  {.family = RECORD_BATTLE_UNIT, .offset = 106, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 65}, // 95: BATTLE_UNIT.Item_Charges
+  {.family = RECORD_BATTLE_UNIT, .offset = 107, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 66}, // 96: BATTLE_UNIT.Poison_Strength
+  {.family = RECORD_BATTLE_UNIT, .offset = 108, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 67}, // 97: BATTLE_UNIT.target_battle_unit_idx
+  {.family = RECORD_BATTLE_UNIT, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 68}, // 98: BATTLE_UNIT.cgx
+  {.family = RECORD_BATTLE_UNIT, .offset = 48, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 70}, // 99: BATTLE_UNIT.cgy
+  {.family = RECORD_BATTLE_UNIT, .offset = 50, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 72}, // 100: BATTLE_UNIT.target_cgx
+  {.family = RECORD_BATTLE_UNIT, .offset = 52, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 74}, // 101: BATTLE_UNIT.target_cgy
+  {.family = RECORD_BATTLE_UNIT, .offset = 54, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 76}, // 102: BATTLE_UNIT.move_anim_ctr
+  {.family = RECORD_BATTLE_UNIT, .offset = 56, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 78}, // 103: BATTLE_UNIT.Atk_FigLoss
+  {.family = RECORD_BATTLE_UNIT, .offset = 58, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 80}, // 104: BATTLE_UNIT.outline_magic_realm
+  {.family = RECORD_BATTLE_UNIT, .offset = 60, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 82}, // 105: BATTLE_UNIT.Moving
+  {.family = RECORD_BATTLE_UNIT, .offset = 62, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 84}, // 106: BATTLE_UNIT.action
+  {.family = RECORD_BATTLE_UNIT, .offset = 109, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 86}, // 107: BATTLE_UNIT.Confusion_State
+  {.family = RECORD_BATTLE_UNIT, .offset = 64, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 88}, // 108: BATTLE_UNIT.gibs
+  {.family = RECORD_BATTLE_UNIT, .offset = 66, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 90}, // 109: BATTLE_UNIT.Unknown_5A
+  {.family = RECORD_BATTLE_UNIT, .offset = 68, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 92}, // 110: BATTLE_UNIT.Always_Animate
+  {.family = RECORD_BATTLE_UNIT, .offset = 70, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 94}, // 111: BATTLE_UNIT.Melee_Anim
+  {.family = RECORD_BATTLE_UNIT, .offset = 72, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 96}, // 112: BATTLE_UNIT.Image_Effect
+  {.family = RECORD_BATTLE_UNIT, .offset = 74, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 98}, // 113: BATTLE_UNIT.Move_Bob
+  {.family = RECORD_BATTLE_UNIT, .offset = 110, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 100}, // 114: BATTLE_UNIT.Gold_Melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 111, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 101}, // 115: BATTLE_UNIT.Gold_Ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 112, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 102}, // 116: BATTLE_UNIT.Gold_Defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 113, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 103}, // 117: BATTLE_UNIT.Gold_Resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 114, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 104}, // 118: BATTLE_UNIT.Gold_Hits
+  {.family = RECORD_BATTLE_UNIT, .offset = 115, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 105}, // 119: BATTLE_UNIT.Grey_Melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 116, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 106}, // 120: BATTLE_UNIT.Grey_Ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 117, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 107}, // 121: BATTLE_UNIT.Grey_Defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 118, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 108}, // 122: BATTLE_UNIT.Grey_Resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 119, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 109}, // 123: BATTLE_UNIT.Grey_Hits
+  {.family = RECORD_players, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 101}, // 124: players.warlord
+  {.family = RECORD_players, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 113}, // 125: players.famous
+  {.family = RECORD_players, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 24, .layout_offset = 1154}, // 126: players.Globals
+  {.family = RECORD_s_HERO, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 2}, // 127: s_HERO.abilities
+  {.family = RECORD_s_HERO, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 6}, // 128: s_HERO.CastingSkill
+  {.family = RECORD_hero_slots, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 129: hero_slots.unit_idx
+  {.family = RECORD_hero_slots, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 3, .layout_offset = 16}, // 130: hero_slots.Items
+  {.family = RECORD_battlefield, .offset = 48, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462, .layout_offset = 924}, // 131: battlefield.unknown_039C
+  {.family = RECORD_battlefield, .offset = 510, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462, .layout_offset = 1386}, // 132: battlefield.unknown_056A
+  {.family = RECORD_battlefield, .offset = 972, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462, .layout_offset = 1848}, // 133: battlefield.grid_0738
+  {.family = RECORD_battlefield, .offset = 1434, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462, .layout_offset = 2310}, // 134: battlefield.grid_0906
+  {.family = RECORD_battlefield, .offset = 1896, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462, .layout_offset = 2772}, // 135: battlefield.grid_0AD4
+  {.family = RECORD_battlefield, .offset = 2358, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462, .layout_offset = 3234}, // 136: battlefield.grid_0CA2
+  {.family = RECORD_battlefield, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 5362}, // 137: battlefield.unknown_14F2
+  {.family = RECORD_battlefield, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 5462}, // 138: battlefield.walled
+  {.family = RECORD_battlefield, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 16, .layout_offset = 5464}, // 139: battlefield.walls
+  {.family = RECORD_battlefield, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 5496}, // 140: battlefield.wall_of_fire
+  {.family = RECORD_battlefield, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 5498}, // 141: battlefield.wall_of_darkness
+  {.family = RECORD_battlefield, .offset = 2820, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 30, .layout_offset = 5502}, // 142: battlefield.city_enchantments
+  {.family = RECORD_combat_enchantments, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 30, .layout_offset = 0}, // 143: combat_enchantments.CE
+  {.family = RECORD_holy_bonus, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7, .layout_offset = 0}, // 144: holy_bonus.value
+  {.family = RECORD_resistance_to_all, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7, .layout_offset = 0}, // 145: resistance_to_all.value
+  {.family = RECORD_leadership_bonus, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7, .layout_offset = 0}, // 146: leadership_bonus.value
+  {.family = RECORD_grid, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 0}, // 147: grid.square
+  {.family = RECORD_nodes, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 0}, // 148: nodes.unknown_00
+  {.family = RECORD_nodes, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 1}, // 149: nodes.unknown_01
+  {.family = RECORD_nodes, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 2}, // 150: nodes.wp
+  {.family = RECORD_nodes, .offset = 11, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 151: nodes.count
+  {.family = RECORD_nodes, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 20, .layout_offset = 5}, // 152: nodes.wx
+  {.family = RECORD_nodes, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 20, .layout_offset = 25}, // 153: nodes.wy
+  {.family = RECORD_nodes, .offset = 52, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 45}, // 154: nodes.node_type
+  {.family = RECORD__CITIES, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 14}, // 155: _CITIES.race
+  {.family = RECORD__CITIES, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 15}, // 156: _CITIES.wx
+  {.family = RECORD__CITIES, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 16}, // 157: _CITIES.wy
+  {.family = RECORD__CITIES, .offset = 11, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17}, // 158: _CITIES.wp
+  {.family = RECORD__CITIES, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 20}, // 159: _CITIES.unknown_14
+  {.family = RECORD__CITIES, .offset = 13, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 66}, // 160: _CITIES.city_walls
+  {.family = RECORD__CITIES, .offset = 14, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 26, .layout_offset = 67}, // 161: _CITIES.city_enchantments
+  {.family = RECORD_unit_types, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 0}, // 162: unit_types.name
+  {.family = RECORD_unit_types, .offset = 20, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 2}, // 163: unit_types.Melee
+  {.family = RECORD_unit_types, .offset = 21, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 3}, // 164: unit_types.Ranged
+  {.family = RECORD_unit_types, .offset = 22, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 165: unit_types.ranged_type
+  {.family = RECORD_unit_types, .offset = 23, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 5}, // 166: unit_types.ammo
+  {.family = RECORD_unit_types, .offset = 24, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 6}, // 167: unit_types.To_Hit
+  {.family = RECORD_unit_types, .offset = 25, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 7}, // 168: unit_types.Defense
+  {.family = RECORD_unit_types, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 8}, // 169: unit_types.Resist
+  {.family = RECORD_unit_types, .offset = 27, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 9}, // 170: unit_types.Move_Halves
+  {.family = RECORD_unit_types, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 10}, // 171: unit_types.unknown_0A
+  {.family = RECORD_unit_types, .offset = 28, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 172: unit_types.unknown_0C
+  {.family = RECORD_unit_types, .offset = 29, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 13}, // 173: unit_types.race
+  {.family = RECORD_unit_types, .offset = 30, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 14}, // 174: unit_types.unknown_0E
+  {.family = RECORD_unit_types, .offset = 31, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 15}, // 175: unit_types.unknown_0F
+  {.family = RECORD_unit_types, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 16}, // 176: unit_types.unknown_10
+  {.family = RECORD_unit_types, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 18}, // 177: unit_types.Hits
+  {.family = RECORD_unit_types, .offset = 33, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 19}, // 178: unit_types.Sight
+  {.family = RECORD_unit_types, .offset = 34, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 20}, // 179: unit_types.Transport
+  {.family = RECORD_unit_types, .offset = 35, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 21}, // 180: unit_types.Figures
+  {.family = RECORD_unit_types, .offset = 36, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 22}, // 181: unit_types.unknown_16
+  {.family = RECORD_unit_types, .offset = 37, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 23}, // 182: unit_types.Spec_Att_Attrib
+  {.family = RECORD_unit_types, .offset = 38, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 24}, // 183: unit_types.Move_Flags
+  {.family = RECORD_unit_types, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 26}, // 184: unit_types.Attribs_1
+  {.family = RECORD_unit_types, .offset = 39, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 28}, // 185: unit_types.Attribs_2
+  {.family = RECORD_unit_types, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 30}, // 186: unit_types.Abilities
+  {.family = RECORD_unit_types, .offset = 18, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 32}, // 187: unit_types.attack_attributes
+  {.family = RECORD_unit_types, .offset = 40, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 34}, // 188: unit_types.unknown_22
 };
 
 // Each family's field indices into RECORD_FIELDS, by field name.
@@ -1529,3 +1542,407 @@ typedef struct {
 _Static_assert(sizeof(PrepArea)==524344,"PrepArea size");
 _Static_assert(__builtin_offsetof(PrepArea,halt)==0,"PrepArea.halt");
 _Static_assert(__builtin_offsetof(PrepArea,log)==48,"PrepArea.log");
+
+// The shipped unit_types rows, row t at t*UNIT_TYPE_STRIDE, and one zero row after
+// them (DOS_NATIVE_UNIT_TYPE_TABLE).
+#define UNIT_TYPE_STRIDE 36
+#define UNIT_TYPE_ROWS 198
+static const uint8_t UNIT_TYPE_BYTES[(UNIT_TYPE_ROWS+1)*UNIT_TYPE_STRIDE] = {
+  211, 33, 5, 0, 255, 0, 0, 4, 10, 4, 100, 0, 2, 4, 10, 0, 0, 0, 10, 1, 0, 1, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 0: Dwarf
+  217, 33, 5, 3, 100, 0, 0, 3, 6, 4, 100, 0, 2, 0, 17, 0, 1, 0, 9, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 1: Barbarian
+  227, 33, 1, 6, 32, 0, 0, 4, 6, 4, 100, 0, 2, 8, 28, 3, 2, 0, 5, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 2: Sage
+  232, 33, 4, 4, 20, 8, 0, 4, 6, 4, 100, 0, 2, 8, 2, 1, 3, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 3: Dervish
+  240, 33, 5, 0, 255, 0, 0, 4, 6, 4, 100, 0, 2, 1, 18, 0, 4, 0, 7, 3, 0, 1, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 4: Beastmaster
+  252, 33, 4, 0, 255, 0, 0, 5, 6, 4, 100, 0, 2, 8, 22, 0, 5, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 5: Bard
+  1, 34, 6, 3, 100, 0, 0, 4, 6, 4, 100, 0, 2, 12, 6, 0, 6, 0, 8, 1, 0, 1, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 6: Orc Warrior
+  13, 34, 3, 6, 35, 0, 0, 5, 7, 4, 100, 0, 2, 8, 30, 0, 7, 0, 5, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, // 7: Healer
+  20, 34, 5, 4, 20, 8, 0, 3, 6, 4, 100, 0, 2, 8, 31, 1, 8, 0, 7, 1, 0, 1, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 8: Huntress
+  29, 34, 5, 0, 255, 0, 0, 5, 6, 4, 100, 0, 2, 8, 32, 0, 9, 0, 7, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 9: Thief
+  35, 34, 1, 8, 38, 0, 0, 5, 6, 4, 150, 0, 3, 8, 12, 3, 10, 0, 5, 3, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, // 10: Druid
+  41, 34, 6, 0, 255, 0, 0, 5, 6, 4, 150, 0, 3, 8, 20, 0, 11, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 11: War Monk
+  50, 34, 4, 4, 31, 0, 0, 4, 6, 4, 150, 0, 3, 8, 26, 2, 12, 0, 7, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 12: Warrior Mage
+  63, 34, 1, 8, 31, 0, 0, 5, 10, 4, 150, 0, 3, 8, 15, 3, 13, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 13: Magician
+  72, 34, 3, 0, 255, 0, 0, 5, 6, 4, 150, 0, 3, 8, 33, 0, 14, 0, 6, 1, 0, 1, 0, 5, 1, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, // 14: Assassin
+  81, 34, 1, 6, 34, 0, 0, 5, 6, 4, 200, 0, 4, 8, 19, 3, 15, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 16, 0, 0, 0, 0, // 15: Wind Mage
+  91, 34, 6, 5, 20, 8, 0, 5, 6, 4, 200, 0, 4, 8, 25, 1, 16, 0, 8, 2, 0, 1, 0, 0, 97, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 16: Ranger
+  98, 34, 7, 5, 101, 0, 0, 5, 6, 6, 200, 0, 4, 3, 1, 0, 17, 0, 8, 1, 0, 1, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, // 17: Draconian
+  108, 34, 1, 8, 31, 0, 0, 5, 6, 4, 200, 0, 4, 8, 3, 3, 18, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 18: Witch
+  114, 34, 6, 6, 31, 0, 0, 6, 6, 4, 200, 0, 4, 8, 34, 0, 19, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 19: Golden One
+  125, 34, 6, 0, 255, 0, 0, 5, 6, 4, 44, 1, 6, 8, 29, 0, 20, 0, 7, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, // 20: Ninja
+  131, 34, 7, 0, 255, 0, 0, 5, 6, 4, 44, 1, 6, 8, 8, 0, 21, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 21: Rogue
+  137, 34, 7, 4, 100, 0, 0, 4, 6, 4, 44, 1, 6, 8, 13, 0, 22, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 22: Amazon
+  144, 34, 1, 8, 30, 0, 0, 5, 10, 4, 44, 1, 6, 8, 21, 3, 23, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 23: Warlock
+  152, 34, 5, 5, 31, 0, 0, 4, 10, 4, 44, 1, 6, 8, 5, 2, 24, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 24: Unknown
+  160, 34, 1, 5, 32, 0, 0, 4, 6, 4, 244, 1, 10, 8, 24, 3, 25, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 64, 0, 0, 0, // 25: Illusionist
+  172, 34, 6, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 7, 0, 26, 0, 10, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 26: Swordsman
+  182, 34, 2, 8, 35, 0, 0, 5, 6, 4, 244, 1, 10, 8, 23, 3, 27, 0, 5, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 16, 64, 0, 0, 0, 0, // 27: Priestess
+  192, 34, 9, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 14, 0, 28, 0, 8, 1, 0, 1, 0, 0, 1, 0, 32, 0, 0, 0, 16, 0, 3, 0, 0, 0, // 28: Paladin
+  200, 34, 9, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 16, 0, 29, 0, 10, 1, 0, 1, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 3, 0, 0, 0, // 29: Black Knight
+  213, 34, 5, 8, 20, 8, 0, 6, 6, 4, 244, 1, 10, 7, 27, 1, 30, 0, 6, 1, 0, 1, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 30: Elven Archer
+  206, 34, 8, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 9, 0, 31, 0, 9, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 31: Knight
+  226, 34, 1, 7, 33, 0, 0, 5, 6, 4, 244, 1, 10, 8, 11, 3, 32, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 8, 0, 0, 0, // 32: Necromancer
+  238, 34, 8, 8, 30, 0, 0, 5, 9, 4, 244, 1, 10, 8, 4, 2, 33, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, // 33: Chaos Warrior
+  252, 34, 12, 0, 255, 0, 0, 8, 12, 4, 88, 2, 0, 19, 0, 0, 39, 0, 12, 1, 0, 1, 0, 0, 1, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 34: Chosen
+  3, 35, 6, 0, 255, 0, 0, 4, 4, 4, 60, 0, 2, 14, 12, 0, 0, 0, 10, 1, 2, 1, 0, 0, 2, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 35: Trireme
+  11, 35, 8, 2, 20, 8, 0, 4, 6, 6, 100, 0, 2, 14, 13, 0, 0, 0, 20, 1, 5, 1, 0, 0, 2, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 36: Galley
+  18, 35, 0, 10, 10, 10, 0, 2, 4, 2, 100, 0, 2, 14, 33, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 8, 1, 0, 0, 0, 0, // 37: Catapult
+  27, 35, 10, 10, 10, 99, 0, 5, 7, 8, 160, 0, 2, 14, 14, 3, 0, 0, 30, 1, 3, 1, 0, 0, 2, 0, 0, 128, 0, 0, 0, 1, 0, 0, 0, 0, // 38: Warship
+  35, 35, 1, 1, 100, 0, 0, 2, 5, 2, 15, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 39: Spearmen
+  44, 35, 3, 1, 100, 0, 0, 2, 5, 2, 30, 0, 1, 0, 8, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 40: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 5, 2, 30, 0, 1, 0, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 41: Bowmen
+  61, 35, 4, 1, 100, 0, 0, 2, 5, 4, 60, 0, 1, 0, 9, 3, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 2, 0, 0, 0, // 42: Cavalry
+  69, 35, 2, 2, 35, 4, 0, 3, 7, 2, 50, 0, 1, 0, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 16, 64, 0, 0, 0, 0, // 43: Shaman
+  76, 35, 0, 0, 255, 0, 0, 1, 5, 2, 60, 0, 2, 0, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 44: Settlers
+  85, 35, 7, 3, 100, 0, 0, 3, 7, 2, 120, 0, 2, 0, 6, 0, 0, 0, 3, 1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 45: Berserkers
+  35, 35, 2, 0, 255, 0, 0, 2, 5, 2, 20, 0, 1, 1, 0, 0, 0, 0, 2, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 46: Spearmen
+  44, 35, 4, 0, 255, 0, 0, 2, 5, 2, 40, 0, 1, 1, 3, 8, 0, 0, 2, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 47: Swordsmen
+  96, 35, 5, 0, 255, 0, 0, 3, 5, 2, 80, 0, 2, 1, 4, 0, 0, 0, 2, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 48: Halberdiers
+  54, 35, 2, 1, 20, 8, 0, 1, 5, 2, 60, 0, 2, 1, 15, 3, 0, 0, 2, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 49: Bowmen
+  108, 35, 4, 4, 35, 4, 0, 4, 8, 2, 150, 0, 3, 1, 24, 0, 0, 0, 2, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 0, 0, // 50: Priests
+  116, 35, 2, 5, 31, 4, 0, 3, 9, 2, 180, 0, 4, 1, 21, 0, 0, 0, 2, 1, 0, 4, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 0, 0, // 51: Magicians
+  126, 35, 2, 0, 255, 0, 0, 1, 5, 2, 60, 0, 2, 1, 32, 0, 0, 0, 2, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 0, 0, // 52: Engineers
+  76, 35, 1, 0, 255, 0, 0, 1, 5, 2, 120, 0, 4, 1, 0, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 53: Settlers
+  136, 35, 3, 2, 20, 6, 0, 3, 5, 4, 100, 0, 2, 1, 9, 3, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 54: Centaurs
+  145, 35, 5, 0, 255, 0, 0, 3, 6, 4, 160, 0, 3, 1, 10, 3, 0, 0, 7, 2, 0, 2, 0, 6, 8, 0, 0, 2, 0, 0, 0, 0, 4, 0, 0, 0, // 55: Manticores
+  156, 35, 12, 0, 255, 0, 2, 4, 7, 2, 200, 0, 4, 1, 6, 0, 0, 0, 12, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, // 56: Minotaurs
+  35, 35, 1, 1, 36, 4, 0, 2, 7, 2, 25, 0, 1, 2, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 57: Spearmen
+  44, 35, 3, 1, 36, 4, 0, 2, 7, 2, 50, 0, 1, 2, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 58: Swordsmen
+  96, 35, 4, 1, 36, 4, 0, 3, 7, 2, 100, 0, 2, 2, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 59: Halberdiers
+  61, 35, 4, 1, 36, 4, 0, 2, 7, 4, 100, 0, 2, 2, 3, 9, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 2, 0, 0, 0, // 60: Cavalry
+  108, 35, 3, 6, 35, 4, 0, 4, 10, 2, 200, 0, 2, 2, 24, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 0, 0, // 61: Priests
+  76, 35, 0, 0, 255, 0, 0, 1, 7, 2, 150, 0, 3, 2, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 62: Settlers
+  166, 35, 4, 0, 255, 0, 0, 3, 7, 2, 120, 0, 3, 2, 5, 0, 0, 0, 1, 1, 0, 6, 0, 1, 0, 0, 0, 0, 0, 0, 64, 0, 4, 0, 0, 0, // 63: Nightblades
+  178, 35, 1, 7, 31, 4, 0, 4, 9, 2, 240, 0, 4, 2, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0, 0, 0, // 64: Warlocks
+  187, 35, 8, 5, 36, 4, 0, 4, 8, 6, 160, 0, 4, 2, 11, 3, 0, 0, 10, 2, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, // 65: Nightmares
+  35, 35, 1, 1, 101, 0, 0, 3, 6, 4, 25, 0, 1, 3, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 8, 0, 0, 130, 0, 0, 0, 0, 0, 0, 0, 0, // 66: Spearmen
+  44, 35, 3, 1, 101, 0, 0, 3, 6, 4, 50, 0, 1, 3, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 8, 0, 0, 130, 0, 0, 2, 0, 0, 0, 0, 0, // 67: Swordsmen
+  96, 35, 4, 1, 101, 0, 0, 4, 6, 4, 100, 0, 2, 3, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 8, 0, 0, 130, 0, 0, 0, 0, 0, 0, 0, 0, // 68: Halberdiers
+  54, 35, 1, 1, 20, 8, 0, 2, 6, 4, 45, 0, 2, 3, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 8, 0, 0, 130, 0, 0, 0, 0, 0, 0, 0, 0, // 69: Bowmen
+  69, 35, 2, 2, 35, 4, 0, 4, 8, 4, 75, 0, 2, 3, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 8, 0, 0, 130, 0, 0, 16, 64, 0, 0, 0, 0, // 70: Shaman
+  116, 35, 1, 5, 31, 4, 0, 4, 10, 4, 180, 0, 3, 3, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 8, 0, 4, 130, 2, 0, 0, 0, 0, 0, 0, 0, // 71: Magicians
+  126, 35, 1, 1, 101, 0, 0, 2, 6, 4, 100, 0, 2, 3, 10, 33, 0, 0, 1, 1, 0, 6, 1, 0, 8, 0, 0, 130, 0, 0, 8, 0, 0, 0, 0, 0, // 72: Engineers
+  76, 35, 0, 0, 255, 0, 0, 2, 6, 2, 150, 0, 3, 3, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 8, 0, 0, 130, 0, 0, 32, 0, 0, 0, 0, 0, // 73: Settlers
+  198, 35, 8, 6, 101, 0, 0, 3, 9, 6, 160, 0, 3, 3, 9, 3, 0, 0, 10, 2, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, // 74: Doom Drakes
+  210, 35, 5, 10, 10, 10, 0, 5, 8, 8, 200, 0, 4, 3, 13, 0, 0, 0, 20, 2, 0, 1, 0, 0, 8, 0, 0, 2, 0, 0, 8, 0, 0, 0, 0, 0, // 75: Air Ship
+  44, 35, 3, 0, 255, 0, 0, 2, 8, 2, 50, 0, 2, 4, 3, 8, 0, 0, 3, 1, 0, 6, 0, 0, 64, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 76: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 3, 8, 2, 100, 0, 2, 4, 4, 0, 0, 0, 3, 1, 0, 6, 0, 0, 64, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 77: Halberdiers
+  126, 35, 1, 0, 255, 0, 0, 1, 8, 2, 40, 0, 2, 4, 32, 0, 0, 0, 3, 1, 0, 6, 2, 0, 64, 0, 0, 128, 0, 0, 8, 0, 0, 0, 0, 0, // 78: Engineers
+  219, 35, 8, 0, 255, 0, 0, 4, 9, 2, 160, 0, 4, 4, 5, 0, 0, 0, 4, 1, 0, 6, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 79: Hammerhands
+  231, 35, 0, 12, 10, 10, 0, 2, 9, 2, 180, 0, 4, 4, 34, 3, 0, 0, 12, 1, 0, 1, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 80: Steam Cannon
+  244, 35, 12, 0, 255, 0, 0, 8, 15, 2, 200, 0, 4, 4, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 192, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 81: Golem
+  76, 35, 0, 0, 255, 0, 0, 1, 8, 2, 150, 0, 2, 4, 0, 0, 0, 0, 30, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 82: Settlers
+  35, 35, 3, 0, 255, 0, 0, 2, 4, 2, 10, 0, 1, 5, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 83: Spearmen
+  44, 35, 5, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 5, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 84: Swordsmen
+  96, 35, 6, 0, 255, 0, 0, 3, 4, 2, 40, 0, 1, 5, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 128, 0, 0, 0, 0, // 85: Halberdiers
+  54, 35, 3, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 5, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 86: Bowmen
+  76, 35, 2, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 5, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 87: Settlers
+  250, 35, 7, 0, 255, 0, 0, 3, 4, 6, 100, 0, 2, 5, 9, 3, 0, 0, 5, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 88: Wolf Riders
+  35, 35, 1, 0, 255, 0, 0, 2, 6, 2, 15, 0, 1, 6, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 132, 0, 0, 0, 0, 0, 0, 0, 0, // 89: Spearmen
+  44, 35, 2, 0, 255, 0, 0, 2, 6, 2, 30, 0, 1, 6, 3, 8, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 132, 0, 0, 2, 0, 0, 0, 0, 0, // 90: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 6, 2, 45, 0, 1, 6, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 132, 0, 0, 0, 0, 0, 0, 0, 0, // 91: Bowmen
+  69, 35, 1, 2, 35, 4, 0, 3, 8, 2, 75, 0, 1, 6, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 132, 0, 0, 16, 64, 0, 0, 0, 0, // 92: Shaman
+  76, 35, 0, 0, 255, 0, 0, 1, 6, 2, 90, 0, 1, 6, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 132, 0, 0, 32, 0, 0, 0, 0, 0, // 93: Settlers
+  6, 36, 1, 2, 21, 6, 0, 2, 6, 2, 100, 0, 1, 6, 4, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, // 94: Slingers
+  35, 35, 1, 0, 255, 0, 1, 2, 6, 2, 15, 0, 1, 7, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 32, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 95: Spearmen
+  44, 35, 3, 0, 255, 0, 1, 2, 6, 2, 30, 0, 1, 7, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 32, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 96: Swordsmen
+  96, 35, 4, 0, 255, 0, 1, 3, 6, 2, 60, 0, 1, 7, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 32, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 97: Halberdiers
+  61, 35, 4, 0, 255, 0, 1, 2, 6, 4, 60, 0, 1, 7, 3, 9, 1, 0, 3, 1, 0, 4, 0, 0, 33, 0, 0, 128, 0, 0, 0, 0, 2, 0, 0, 0, // 98: Cavalry
+  116, 35, 1, 5, 31, 4, 1, 3, 10, 4, 180, 0, 2, 7, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 32, 0, 4, 128, 2, 0, 0, 0, 0, 0, 0, 0, // 99: Magicians
+  76, 35, 0, 0, 255, 0, 1, 1, 6, 2, 90, 0, 2, 7, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 32, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 100: Settlers
+  15, 36, 1, 3, 20, 8, 1, 2, 6, 2, 80, 0, 2, 7, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 101: Longbowmen
+  26, 36, 5, 0, 255, 0, 2, 4, 9, 4, 160, 0, 3, 7, 6, 0, 0, 0, 3, 1, 0, 4, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, // 102: Elven Lords
+  38, 36, 5, 3, 20, 8, 1, 4, 8, 6, 160, 0, 3, 7, 11, 3, 0, 0, 5, 2, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, // 103: Pegasai
+  35, 35, 1, 0, 255, 0, 0, 2, 4, 2, 10, 0, 1, 8, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 104: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 8, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 105: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 8, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 106: Bowmen
+  61, 35, 4, 0, 255, 0, 0, 2, 4, 4, 40, 0, 1, 8, 3, 9, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 2, 0, 0, 0, // 107: Cavalry
+  108, 35, 3, 4, 35, 4, 0, 4, 7, 2, 100, 0, 1, 8, 24, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 0, 0, // 108: Priests
+  116, 35, 1, 5, 31, 4, 0, 3, 8, 2, 120, 0, 2, 8, 21, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 0, 0, // 109: Magicians
+  126, 35, 1, 0, 255, 0, 0, 1, 4, 2, 40, 0, 1, 8, 32, 0, 0, 0, 1, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 0, 0, // 110: Engineers
+  76, 35, 0, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 8, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 111: Settlers
+  46, 36, 5, 0, 255, 0, 0, 3, 5, 2, 80, 0, 1, 8, 5, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 0, 0, // 112: Pikemen
+  54, 36, 6, 0, 255, 0, 0, 5, 8, 4, 200, 0, 3, 8, 25, 6, 0, 0, 4, 1, 0, 4, 0, 1, 1, 0, 32, 0, 128, 0, 0, 0, 3, 0, 0, 0, // 113: Paladins
+  35, 35, 1, 0, 255, 0, 0, 4, 5, 2, 20, 0, 1, 9, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 114: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 4, 5, 2, 40, 0, 1, 9, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 115: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 5, 5, 2, 80, 0, 1, 9, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 116: Halberdiers
+  126, 35, 1, 0, 255, 0, 0, 1, 5, 2, 80, 0, 1, 9, 32, 0, 0, 0, 1, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 0, 0, // 117: Engineers
+  76, 35, 0, 0, 255, 0, 0, 1, 5, 2, 120, 0, 2, 9, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 118: Settlers
+  63, 36, 15, 5, 101, 0, 0, 7, 6, 4, 160, 0, 2, 9, 9, 6, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 119: Stag Beetle
+  35, 35, 1, 0, 255, 0, 0, 3, 4, 2, 10, 0, 1, 10, 0, 0, 0, 0, 2, 1, 0, 8, 0, 0, 4, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 120: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 3, 4, 2, 20, 0, 1, 10, 3, 8, 0, 0, 2, 1, 0, 6, 0, 0, 4, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 121: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 4, 4, 2, 40, 0, 1, 10, 4, 0, 0, 0, 2, 1, 0, 6, 0, 0, 4, 0, 0, 128, 0, 0, 0, 128, 0, 0, 0, 0, // 122: Halberdiers
+  75, 36, 4, 3, 20, 6, 0, 4, 5, 2, 80, 0, 2, 10, 5, 0, 0, 0, 2, 1, 0, 6, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 123: Javelineers
+  69, 35, 2, 2, 35, 4, 0, 3, 6, 2, 60, 0, 2, 10, 22, 0, 0, 0, 2, 1, 0, 4, 0, 0, 4, 0, 0, 128, 0, 0, 16, 64, 0, 0, 0, 0, // 124: Shaman
+  76, 35, 0, 0, 255, 0, 0, 2, 4, 2, 120, 0, 2, 10, 0, 0, 0, 0, 20, 1, 0, 1, 0, 0, 4, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 125: Settlers
+  87, 36, 10, 5, 101, 0, 0, 8, 8, 4, 100, 0, 1, 10, 9, 6, 0, 0, 15, 1, 0, 1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 126: Dragon Turtle
+  35, 35, 1, 0, 255, 0, 0, 2, 4, 2, 10, 0, 1, 11, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 127: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 11, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 128: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 11, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 129: Bowmen
+  108, 35, 3, 4, 35, 4, 0, 4, 7, 2, 100, 0, 1, 11, 24, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 0, 0, // 130: Priests
+  116, 35, 1, 5, 31, 4, 0, 3, 8, 2, 120, 0, 2, 11, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 0, 0, // 131: Magicians
+  76, 35, 0, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 11, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 132: Settlers
+  101, 36, 4, 2, 20, 8, 0, 2, 4, 4, 60, 0, 1, 11, 9, 3, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 133: Horsebowmen
+  46, 36, 5, 0, 255, 0, 0, 3, 5, 2, 80, 0, 3, 11, 5, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 0, 0, // 134: Pikemen
+  113, 36, 4, 3, 20, 8, 0, 4, 6, 4, 120, 0, 2, 11, 10, 3, 0, 0, 2, 1, 0, 4, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 135: Rangers
+  121, 36, 9, 0, 255, 0, 0, 5, 7, 4, 200, 0, 2, 11, 11, 3, 0, 0, 10, 1, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 3, 0, 0, 0, // 136: Griffins
+  35, 35, 1, 0, 255, 0, 0, 2, 4, 2, 10, 0, 1, 12, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 137: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 12, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 0, 0, // 138: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 3, 4, 2, 40, 0, 1, 12, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 139: Halberdiers
+  54, 35, 1, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 12, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 140: Bowmen
+  61, 35, 4, 0, 255, 0, 0, 2, 4, 4, 40, 0, 1, 12, 3, 9, 1, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0, // 141: Cavalry
+  69, 35, 2, 2, 35, 4, 0, 3, 6, 2, 60, 0, 1, 12, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 16, 64, 0, 0, 0, 0, // 142: Shaman
+  116, 35, 1, 5, 31, 4, 0, 3, 8, 2, 120, 0, 2, 12, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 0, 0, // 143: Magicians
+  126, 35, 1, 0, 255, 0, 0, 1, 4, 2, 40, 0, 1, 12, 32, 0, 0, 0, 1, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 0, 0, // 144: Engineers
+  76, 35, 0, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 12, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 0, 0, // 145: Settlers
+  130, 36, 5, 0, 255, 0, 0, 5, 7, 6, 200, 0, 2, 12, 11, 3, 0, 0, 10, 1, 0, 2, 0, 6, 8, 0, 0, 2, 0, 0, 0, 0, 4, 0, 0, 0, // 146: Wyvern Riders
+  35, 35, 3, 0, 255, 0, 0, 2, 7, 2, 30, 0, 2, 13, 0, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 0, 32, 0, 0, 0, 0, // 147: Spearmen
+  44, 35, 5, 0, 255, 0, 0, 2, 7, 2, 60, 0, 3, 13, 3, 8, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 2, 32, 0, 0, 0, 0, // 148: Swordsmen
+  96, 35, 6, 0, 255, 0, 0, 3, 7, 2, 120, 0, 3, 13, 4, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 0, 160, 0, 0, 0, 0, // 149: Halberdiers
+  69, 35, 4, 2, 35, 4, 0, 3, 8, 2, 180, 0, 2, 13, 22, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 16, 96, 0, 0, 0, 0, // 150: Shaman
+  76, 35, 0, 0, 255, 0, 0, 1, 7, 2, 180, 0, 2, 13, 0, 0, 0, 0, 40, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 32, 0, 0, 0, 0, // 151: Settlers
+  144, 36, 8, 0, 255, 0, 0, 4, 8, 4, 160, 0, 3, 13, 5, 0, 0, 0, 5, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, // 152: War Trolls
+  155, 36, 10, 0, 255, 0, 0, 6, 9, 4, 240, 0, 4, 13, 9, 6, 0, 0, 12, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 2, 0, 0, 0, // 153: War Mammoths
+  168, 36, 5, 0, 255, 0, 0, 4, 8, 2, 30, 0, 1, 15, 6, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 0, 0, // 154: Magic Spirit
+  181, 36, 3, 3, 101, 0, 1, 2, 6, 4, 40, 0, 1, 18, 6, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 155: Hell Hounds
+  193, 36, 4, 0, 255, 0, 1, 8, 7, 4, 200, 0, 5, 18, 6, 0, 0, 0, 4, 1, 0, 4, 0, 0, 8, 0, 130, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 156: Gargoyles
+  203, 36, 10, 10, 10, 2, 1, 5, 7, 4, 150, 0, 3, 18, 6, 0, 0, 0, 15, 1, 0, 1, 0, 0, 64, 0, 1, 0, 0, 0, 9, 0, 0, 0, 0, 0, // 157: Fire Giant
+  214, 36, 12, 0, 255, 0, 0, 4, 6, 2, 100, 0, 4, 18, 6, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 131, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 158: Fire Elemental
+  229, 36, 1, 4, 104, 0, 0, 6, 10, 2, 144, 1, 12, 18, 6, 0, 0, 0, 15, 1, 0, 1, 0, 4, 8, 0, 0, 2, 32, 0, 1, 0, 4, 0, 0, 0, // 159: Chaos Spawn
+  241, 36, 7, 4, 101, 0, 1, 5, 8, 4, 94, 1, 10, 18, 6, 0, 0, 0, 8, 1, 0, 4, 0, 0, 8, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, // 160: Chimera
+  249, 36, 10, 0, 255, 0, 1, 5, 9, 8, 44, 1, 8, 18, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 8, 0, 0, 2, 8, 0, 1, 0, 0, 0, 0, 0, // 161: Doom Bat
+  2, 37, 9, 9, 31, 0, 2, 7, 10, 6, 38, 2, 15, 18, 6, 0, 0, 0, 12, 1, 0, 1, 0, 0, 8, 0, 1, 34, 0, 0, 1, 0, 0, 0, 0, 0, // 162: Efreet
+  9, 37, 6, 5, 101, 0, 1, 4, 11, 2, 138, 2, 14, 18, 6, 0, 0, 0, 10, 1, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 1, 32, 0, 0, 0, 0, // 163: Hydra
+  15, 37, 30, 30, 101, 0, 3, 10, 12, 4, 132, 3, 30, 18, 6, 0, 0, 0, 30, 1, 0, 1, 0, 0, 8, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, // 164: Great Drake
+  27, 37, 3, 0, 255, 0, 1, 4, 5, 2, 25, 0, 1, 20, 6, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 220, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 165: Skeletons
+  37, 37, 4, 0, 255, 0, 1, 3, 6, 2, 80, 0, 1, 20, 6, 0, 0, 0, 3, 1, 0, 4, 0, 1, 0, 0, 216, 0, 0, 0, 129, 0, 4, 0, 0, 0, // 166: Ghouls
+  44, 37, 7, 1, 105, 0, 1, 3, 8, 4, 250, 0, 1, 20, 6, 0, 0, 0, 10, 1, 0, 1, 0, 254, 0, 0, 216, 0, 0, 0, 65, 0, 0, 0, 0, 0, // 167: Night Stalker
+  58, 37, 5, 0, 255, 0, 1, 1, 6, 4, 250, 0, 5, 20, 6, 0, 0, 0, 5, 1, 0, 6, 0, 0, 0, 0, 216, 1, 0, 0, 1, 32, 0, 0, 0, 0, // 168: Werewolves
+  69, 37, 14, 0, 255, 0, 1, 5, 7, 4, 80, 0, 3, 20, 6, 0, 0, 0, 12, 1, 0, 1, 0, 0, 8, 0, 220, 3, 0, 0, 1, 0, 0, 0, 0, 0, // 169: Demon
+  75, 37, 7, 0, 255, 0, 2, 6, 8, 4, 244, 1, 5, 20, 6, 0, 0, 0, 8, 1, 0, 4, 0, 253, 8, 0, 216, 3, 0, 0, 1, 8, 8, 0, 0, 0, // 170: Wraiths
+  83, 37, 5, 4, 33, 8, 2, 4, 8, 2, 69, 1, 7, 20, 6, 0, 0, 0, 5, 1, 0, 4, 0, 0, 8, 0, 216, 3, 0, 0, 5, 40, 0, 0, 0, 0, // 171: Shadow Demons
+  97, 37, 9, 0, 255, 0, 3, 8, 10, 6, 88, 2, 8, 20, 6, 0, 0, 0, 8, 1, 0, 4, 0, 252, 8, 0, 216, 3, 0, 0, 1, 0, 11, 0, 0, 0, // 172: Death Knights
+  111, 37, 20, 10, 33, 8, 3, 10, 12, 4, 132, 3, 15, 20, 6, 0, 0, 0, 20, 1, 0, 1, 0, 251, 8, 0, 216, 27, 32, 0, 1, 0, 8, 0, 0, 0, // 173: Demon Lord
+  122, 37, 4, 0, 255, 0, 1, 3, 3, 2, 30, 0, 0, 20, 6, 0, 0, 0, 3, 1, 0, 6, 0, 0, 0, 0, 216, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 174: Zombies
+  130, 37, 5, 0, 255, 0, 2, 3, 7, 4, 250, 0, 5, 19, 6, 0, 0, 0, 6, 1, 0, 4, 0, 2, 16, 0, 128, 0, 64, 0, 1, 0, 0, 0, 0, 0, // 175: Unicorns
+  139, 37, 10, 0, 255, 0, 0, 4, 10, 2, 50, 0, 1, 19, 6, 0, 0, 0, 10, 1, 0, 1, 0, 1, 0, 0, 0, 0, 64, 0, 1, 12, 0, 0, 0, 0, // 176: Guardian Spirit
+  155, 37, 13, 0, 255, 0, 2, 7, 8, 6, 38, 2, 15, 19, 6, 0, 0, 0, 15, 1, 0, 1, 0, 1, 8, 0, 8, 2, 128, 0, 1, 0, 0, 8, 0, 0, // 177: Angel
+  161, 37, 15, 0, 255, 0, 3, 10, 12, 8, 182, 3, 20, 19, 6, 0, 0, 0, 18, 1, 0, 1, 0, 2, 8, 0, 8, 66, 128, 0, 1, 0, 0, 0, 0, 0, // 178: Arch Angel
+  172, 37, 7, 0, 255, 0, 0, 3, 6, 4, 70, 0, 2, 16, 6, 0, 0, 0, 8, 1, 0, 2, 0, 0, 32, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 179: War Bears
+  182, 37, 2, 3, 37, 4, 1, 2, 8, 4, 100, 0, 3, 16, 6, 0, 0, 0, 1, 1, 0, 4, 0, 0, 40, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, // 180: Sprites
+  190, 37, 4, 0, 255, 0, 1, 3, 7, 4, 19, 1, 8, 16, 6, 0, 0, 0, 3, 1, 0, 4, 0, 253, 8, 0, 0, 2, 0, 0, 1, 0, 128, 0, 0, 0, // 181: Cockatrices
+  202, 37, 15, 1, 103, 0, 1, 4, 7, 4, 69, 1, 7, 16, 6, 0, 0, 0, 30, 1, 0, 1, 0, 255, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 182: Basilisk
+  211, 37, 4, 0, 255, 0, 1, 3, 7, 4, 200, 0, 4, 16, 6, 0, 0, 0, 10, 1, 0, 2, 0, 4, 0, 0, 0, 0, 16, 0, 1, 0, 4, 0, 0, 0, // 183: Giant Spiders
+  225, 37, 15, 15, 10, 2, 2, 8, 9, 4, 194, 1, 9, 16, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 64, 0, 130, 0, 0, 0, 9, 0, 0, 0, 0, 0, // 184: Stone Giant
+  237, 37, 20, 20, 10, 2, 3, 10, 15, 4, 32, 3, 17, 16, 6, 0, 0, 0, 30, 1, 0, 1, 0, 0, 0, 0, 130, 0, 0, 0, 9, 0, 2, 0, 0, 0, // 185: Colossus
+  246, 37, 8, 1, 103, 0, 2, 7, 9, 4, 87, 2, 15, 16, 6, 0, 0, 0, 9, 1, 0, 4, 0, 254, 8, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, // 186: Gorgons
+  254, 37, 25, 0, 255, 0, 1, 4, 8, 2, 160, 0, 7, 16, 6, 0, 0, 0, 30, 1, 0, 1, 0, 0, 0, 0, 130, 0, 0, 0, 9, 0, 0, 0, 0, 0, // 187: Earth Elemental
+  14, 38, 25, 0, 255, 0, 2, 9, 10, 4, 188, 2, 15, 16, 6, 0, 0, 0, 45, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 188: Behemoth
+  23, 38, 25, 0, 255, 0, 3, 12, 12, 6, 232, 3, 20, 16, 6, 0, 0, 0, 45, 1, 0, 1, 0, 15, 128, 0, 0, 0, 0, 0, 1, 0, 4, 0, 0, 0, // 189: Great Wyrm
+  34, 38, 0, 0, 255, 0, 0, 0, 10, 4, 50, 0, 5, 17, 6, 0, 0, 0, 45, 1, 8, 1, 0, 0, 2, 0, 194, 0, 0, 0, 1, 0, 0, 0, 0, 0, // 190: Floating Island
+  50, 38, 18, 0, 255, 0, 1, 0, 8, 4, 225, 0, 4, 17, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 194, 0, 0, 0, 1, 8, 64, 0, 0, 0, // 191: Phantom Beast
+  64, 38, 3, 0, 255, 0, 0, 0, 6, 2, 20, 0, 2, 17, 6, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 194, 0, 0, 0, 1, 8, 64, 0, 0, 0, // 192: Phantom Warriors
+  81, 38, 12, 10, 30, 4, 2, 7, 9, 4, 244, 1, 10, 17, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 1, 0, 0, 0, // 193: Storm Giant
+  93, 38, 15, 0, 255, 0, 1, 8, 9, 10, 170, 0, 8, 17, 6, 0, 0, 0, 10, 1, 0, 1, 0, 0, 8, 0, 130, 3, 0, 0, 65, 0, 0, 0, 0, 0, // 194: Air Elemental
+  107, 38, 15, 8, 34, 0, 3, 8, 10, 6, 138, 2, 17, 17, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 24, 0, 0, 34, 0, 0, 1, 16, 0, 0, 0, 0, // 195: Djinn
+  113, 38, 20, 20, 102, 0, 3, 10, 14, 8, 232, 3, 25, 17, 6, 0, 0, 0, 25, 1, 0, 1, 0, 0, 8, 0, 40, 2, 0, 0, 1, 0, 0, 0, 0, 0, // 196: Sky Drake
+  123, 38, 4, 0, 255, 0, 1, 3, 7, 2, 120, 0, 2, 17, 6, 0, 0, 0, 6, 1, 0, 2, 0, 4, 4, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, // 197: Nagas
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // the zero row
+};
+
+// The SPELLDAT records (DOS_NATIVE_SPELL_DATA), by spell index: each field's value, and for
+// a field the record does not state, no value and dosSpellField's halt message. A record not
+// stated has no name.
+enum { SPELL_FIELD_TYPE = 0, SPELL_FIELD_MAGIC_REALM = 1, SPELL_FIELD_ELIGIBILITY = 2, SPELL_FIELD_EFFECT_LO = 3, SPELL_FIELD_EFFECT_HI = 4, SPELL_FIELD_STRENGTH = 5, SPELL_FIELD_IMMUNITIES = 6, SPELL_FIELD_ATTRIBUTES = 7, SPELL_FIELD_COUNT = 8 };
+#define SPELL_DATA_COUNT 202
+typedef struct { const char *name; int32_t value[SPELL_FIELD_COUNT]; const char *unstated[SPELL_FIELD_COUNT]; } SpellRecord;
+static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
+  [2] = {.name = "Resist Elements", .value = {1, 0, 2, 512, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Resist Elements's strength is not stated: no ported read of that record needed it.", "dosSpellField: Resist Elements's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Resist Elements's attributes is not stated: no ported read of that record needed it."}},
+  [4] = {.name = "Giant Strength", .value = {1, 0, 0, 0, 2048, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Giant Strength's strength is not stated: no ported read of that record needed it.", "dosSpellField: Giant Strength's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Giant Strength's attributes is not stated: no ported read of that record needed it."}},
+  [5] = {.name = "Web", .value = {14, 0, -2, 4096, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Web's strength is not stated: no ported read of that record needed it.", "dosSpellField: Web's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Web's attributes is not stated: no ported read of that record needed it."}},
+  [7] = {.name = "Stone Skin", .value = {1, 0, 0, 2048, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Stone Skin's strength is not stated: no ported read of that record needed it.", "dosSpellField: Stone Skin's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Stone Skin's attributes is not stated: no ported read of that record needed it."}},
+  [21] = {.name = "Elemental Armor", .value = {1, 0, 2, 1024, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Elemental Armor's strength is not stated: no ported read of that record needed it.", "dosSpellField: Elemental Armor's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Elemental Armor's attributes is not stated: no ported read of that record needed it."}},
+  [24] = {.name = "Iron Skin", .value = {1, 0, 0, 4096, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Iron Skin's strength is not stated: no ported read of that record needed it.", "dosSpellField: Iron Skin's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Iron Skin's attributes is not stated: no ported read of that record needed it."}},
+  [41] = {.name = "Resist Magic", .value = {1, 1, 2, 0, 4, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Resist Magic's strength is not stated: no ported read of that record needed it.", "dosSpellField: Resist Magic's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Resist Magic's attributes is not stated: no ported read of that record needed it."}},
+  [44] = {.name = "Guardian Wind", .value = {1, 1, 2, 2, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Guardian Wind's strength is not stated: no ported read of that record needed it.", "dosSpellField: Guardian Wind's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Guardian Wind's attributes is not stated: no ported read of that record needed it."}},
+  [51] = {.name = "Blur", .value = {10, 0, -2, 28, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: Blur's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: Blur's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Blur's strength is not stated: no ported read of that record needed it.", "dosSpellField: Blur's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Blur's attributes is not stated: no ported read of that record needed it."}},
+  [53] = {.name = "Vertigo", .value = {13, 1, -1, 1, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Vertigo's strength is not stated: no ported read of that record needed it.", "dosSpellField: Vertigo's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Vertigo's attributes is not stated: no ported read of that record needed it."}},
+  [62] = {.name = "Invisiblity", .value = {1, 1, 0, 32768, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Invisiblity's strength is not stated: no ported read of that record needed it.", "dosSpellField: Invisiblity's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Invisiblity's attributes is not stated: no ported read of that record needed it."}},
+  [67] = {.name = "Mind Storm", .value = {14, 1, -1, 8, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Mind Storm's strength is not stated: no ported read of that record needed it.", "dosSpellField: Mind Storm's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Mind Storm's attributes is not stated: no ported read of that record needed it."}},
+  [69] = {.name = "Magic Immunity", .value = {1, 1, 2, 0, 8, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Magic Immunity's strength is not stated: no ported read of that record needed it.", "dosSpellField: Magic Immunity's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Magic Immunity's attributes is not stated: no ported read of that record needed it."}},
+  [70] = {.name = "Haste", .value = {1, 0, -1, 2048, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: Haste's magic_realm is not stated: no ported read of that record needed it.", 0, 0, 0, "dosSpellField: Haste's strength is not stated: no ported read of that record needed it.", "dosSpellField: Haste's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Haste's attributes is not stated: no ported read of that record needed it."}},
+  [86] = {.name = "Eldritch Weapon", .value = {15, 2, 0, 0, 32, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Eldritch Weapon's strength is not stated: no ported read of that record needed it.", "dosSpellField: Eldritch Weapon's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Eldritch Weapon's attributes is not stated: no ported read of that record needed it."}},
+  [88] = {.name = "Shatter", .value = {16, 2, -1, 16, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Shatter's strength is not stated: no ported read of that record needed it.", "dosSpellField: Shatter's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Shatter's attributes is not stated: no ported read of that record needed it."}},
+  [89] = {.name = "Warp Creature", .value = {5, 2, -1, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, "dosSpellField: Warp Creature's effect_lo is not stated: no ported read of that record needed it.", "dosSpellField: Warp Creature's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Warp Creature's strength is not stated: no ported read of that record needed it.", "dosSpellField: Warp Creature's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Warp Creature's attributes is not stated: no ported read of that record needed it."}},
+  [93] = {.name = "Chaos Channels", .value = {5, 2, 1, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Chaos Channels's strength is not stated: no ported read of that record needed it.", "dosSpellField: Chaos Channels's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Chaos Channels's attributes is not stated: no ported read of that record needed it."}},
+  [94] = {.name = "Flame Blade", .value = {15, 2, 0, 0, 16, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Flame Blade's strength is not stated: no ported read of that record needed it.", "dosSpellField: Flame Blade's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Flame Blade's attributes is not stated: no ported read of that record needed it."}},
+  [96] = {.name = "Fireball", .value = {22, 2, -1, 0, 0, 5, 33, 4096}, .unstated = {0, 0, 0, "dosSpellField: Fireball's effect_lo is not stated: no ported read of that record needed it.", "dosSpellField: Fireball's effect_hi is not stated: no ported read of that record needed it.", 0, 0, 0}},
+  [99] = {.name = "Immolation", .value = {1, 2, 0, 1, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Immolation's strength is not stated: no ported read of that record needed it.", "dosSpellField: Immolation's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Immolation's attributes is not stated: no ported read of that record needed it."}},
+  [102] = {.name = "Metal Fires", .value = {10, 0, -1, 10, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: Metal Fires's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: Metal Fires's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Metal Fires's strength is not stated: no ported read of that record needed it.", "dosSpellField: Metal Fires's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Metal Fires's attributes is not stated: no ported read of that record needed it."}},
+  [108] = {.name = "Warp Reality", .value = {10, 0, -1, 4, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: Warp Reality's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: Warp Reality's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Warp Reality's strength is not stated: no ported read of that record needed it.", "dosSpellField: Warp Reality's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Warp Reality's attributes is not stated: no ported read of that record needed it."}},
+  [121] = {.name = "Bless", .value = {1, 3, 2, 0, 512, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Bless's strength is not stated: no ported read of that record needed it.", "dosSpellField: Bless's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Bless's attributes is not stated: no ported read of that record needed it."}},
+  [124] = {.name = "Holy Weapon", .value = {15, 3, 0, 0, 128, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Holy Weapon's strength is not stated: no ported read of that record needed it.", "dosSpellField: Holy Weapon's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Holy Weapon's attributes is not stated: no ported read of that record needed it."}},
+  [126] = {.name = "Holy Armor", .value = {15, 3, 0, 0, 8192, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Holy Armor's strength is not stated: no ported read of that record needed it.", "dosSpellField: Holy Armor's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Holy Armor's attributes is not stated: no ported read of that record needed it."}},
+  [128] = {.name = "True Light", .value = {10, 0, -1, 0, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: True Light's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: True Light's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: True Light's strength is not stated: no ported read of that record needed it.", "dosSpellField: True Light's immunities is not stated: no ported read of that record needed it.", "dosSpellField: True Light's attributes is not stated: no ported read of that record needed it."}},
+  [130] = {.name = "Heroism", .value = {15, 3, 0, 0, 256, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Heroism's strength is not stated: no ported read of that record needed it.", "dosSpellField: Heroism's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Heroism's attributes is not stated: no ported read of that record needed it."}},
+  [131] = {.name = "True Sight", .value = {1, 3, 2, 0, 64, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: True Sight's strength is not stated: no ported read of that record needed it.", "dosSpellField: True Sight's immunities is not stated: no ported read of that record needed it.", "dosSpellField: True Sight's attributes is not stated: no ported read of that record needed it."}},
+  [140] = {.name = "Prayer", .value = {10, 0, -1, 12, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: Prayer's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Prayer's strength is not stated: no ported read of that record needed it.", "dosSpellField: Prayer's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Prayer's attributes is not stated: no ported read of that record needed it."}},
+  [141] = {.name = "Lionheart", .value = {1, 3, 0, 0, 1024, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Lionheart's strength is not stated: no ported read of that record needed it.", "dosSpellField: Lionheart's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Lionheart's attributes is not stated: no ported read of that record needed it."}},
+  [143] = {.name = "Invulnerability", .value = {1, 3, 0, 0, 32768, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Invulnerability's strength is not stated: no ported read of that record needed it.", "dosSpellField: Invulnerability's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Invulnerability's attributes is not stated: no ported read of that record needed it."}},
+  [144] = {.name = "Righteousness", .value = {1, 3, 2, 0, 16384, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Righteousness's strength is not stated: no ported read of that record needed it.", "dosSpellField: Righteousness's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Righteousness's attributes is not stated: no ported read of that record needed it."}},
+  [151] = {.name = "High Prayer", .value = {10, 0, -1, 14, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: High Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: High Prayer's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: High Prayer's strength is not stated: no ported read of that record needed it.", "dosSpellField: High Prayer's immunities is not stated: no ported read of that record needed it.", "dosSpellField: High Prayer's attributes is not stated: no ported read of that record needed it."}},
+  [162] = {.name = "Weakness", .value = {13, 4, -1, 32, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Weakness's strength is not stated: no ported read of that record needed it.", "dosSpellField: Weakness's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Weakness's attributes is not stated: no ported read of that record needed it."}},
+  [164] = {.name = "Cloak of Fear", .value = {1, 4, 0, 8, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Cloak of Fear's strength is not stated: no ported read of that record needed it.", "dosSpellField: Cloak of Fear's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Cloak of Fear's attributes is not stated: no ported read of that record needed it."}},
+  [165] = {.name = "Black Sleep", .value = {13, 4, -1, 64, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Black Sleep's strength is not stated: no ported read of that record needed it.", "dosSpellField: Black Sleep's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Black Sleep's attributes is not stated: no ported read of that record needed it."}},
+  [169] = {.name = "Darkness", .value = {10, 0, -1, 2, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: Darkness's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: Darkness's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Darkness's strength is not stated: no ported read of that record needed it.", "dosSpellField: Darkness's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Darkness's attributes is not stated: no ported read of that record needed it."}},
+  [174] = {.name = "Black Prayer", .value = {10, 0, -1, 6, 0, 0, 0, 0}, .unstated = {0, "dosSpellField: Black Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "dosSpellField: Black Prayer's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Black Prayer's strength is not stated: no ported read of that record needed it.", "dosSpellField: Black Prayer's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Black Prayer's attributes is not stated: no ported read of that record needed it."}},
+  [175] = {.name = "Black Channels", .value = {1, 4, 1, 16, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Black Channels's strength is not stated: no ported read of that record needed it.", "dosSpellField: Black Channels's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Black Channels's attributes is not stated: no ported read of that record needed it."}},
+  [179] = {.name = "Berserk", .value = {1, 4, -2, 4, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Berserk's strength is not stated: no ported read of that record needed it.", "dosSpellField: Berserk's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Berserk's attributes is not stated: no ported read of that record needed it."}},
+  [181] = {.name = "Wraith Form", .value = {1, 4, 0, 32, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "dosSpellField: Wraith Form's strength is not stated: no ported read of that record needed it.", "dosSpellField: Wraith Form's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Wraith Form's attributes is not stated: no ported read of that record needed it."}},
+  [201] = {.name = "Magic Spirit", .value = {0, 0, 0, 154, 0, 0, 0, 0}, .unstated = {"dosSpellField: Magic Spirit's type is not stated: no ported read of that record needed it.", "dosSpellField: Magic Spirit's magic_realm is not stated: no ported read of that record needed it.", "dosSpellField: Magic Spirit's eligibility is not stated: no ported read of that record needed it.", 0, "dosSpellField: Magic Spirit's effect_hi is not stated: no ported read of that record needed it.", "dosSpellField: Magic Spirit's strength is not stated: no ported read of that record needed it.", "dosSpellField: Magic Spirit's immunities is not stated: no ported read of that record needed it.", "dosSpellField: Magic Spirit's attributes is not stated: no ported read of that record needed it."}},
+};
+
+// The received battlefield bonuses' records (DOS_NATIVE_RECEIVED_FIELDS).
+enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_COUNT = 2 };
+// The request, the preparation input and the engine state (DOS_NATIVE_PREPARATION_STRUCTS).
+#define PREPARATION_REQUESTS 45
+
+typedef struct {
+  uint8_t spell;                         // spell
+  int8_t side;                           // side
+  uint8_t beneficial;                    // beneficial
+  int8_t caster;                         // caster
+  int8_t draw;                           // draw
+  uint8_t destroyed_web;                 // destroyed_web
+} NativeRequest;
+_Static_assert(sizeof(NativeRequest)==6,"NativeRequest size");
+_Static_assert(__builtin_offsetof(NativeRequest,spell)==0,"NativeRequest.spell");
+_Static_assert(__builtin_offsetof(NativeRequest,side)==1,"NativeRequest.side");
+_Static_assert(__builtin_offsetof(NativeRequest,beneficial)==2,"NativeRequest.beneficial");
+_Static_assert(__builtin_offsetof(NativeRequest,caster)==3,"NativeRequest.caster");
+_Static_assert(__builtin_offsetof(NativeRequest,draw)==4,"NativeRequest.draw");
+_Static_assert(__builtin_offsetof(NativeRequest,destroyed_web)==5,"NativeRequest.destroyed_web");
+
+typedef struct {
+  struct {
+    uint32_t abilities;                  // hero_record.abilities
+    int8_t CastingSkill;                 // hero_record.CastingSkill
+  } hero_record;
+  int32_t damage;                        // damage
+  int32_t received[2];                   // received
+  struct {
+    int16_t XP;                          // unit.XP
+    uint8_t type;                        // unit.type
+    int8_t Level;                        // unit.Level
+    uint8_t mutations;                   // unit.mutations
+  } unit;
+  uint8_t card;                          // card
+  uint8_t strategic_defender;            // strategic_defender
+  uint8_t custom;                        // custom
+  uint8_t row[36];                       // row
+  uint8_t hero;                          // hero
+  uint8_t warlord;                       // warlord
+  uint8_t wizard_global_count;           // wizard_global_count
+  uint8_t wizard_globals[3];             // wizard_globals
+  uint8_t city;                          // city
+  uint8_t city_walled;                   // city_walled
+  uint8_t wall_of_fire;                  // wall_of_fire
+  uint8_t wall_of_darkness;              // wall_of_darkness
+  uint8_t cloud_of_shadow;               // cloud_of_shadow
+  uint8_t heavenly_light;                // heavenly_light
+  uint8_t chaos_surge;                   // chaos_surge
+  uint8_t node;                          // node
+  int8_t node_type;                      // node_type
+  uint8_t request_count;                 // request_count
+  NativeRequest requests[45];            // requests
+} NativePreparation;
+_Static_assert(sizeof(NativePreparation)==352,"NativePreparation size");
+_Static_assert(__builtin_offsetof(NativePreparation,hero_record)==0,"NativePreparation.hero_record");
+_Static_assert(__builtin_offsetof(NativePreparation,hero_record.abilities)==0,"NativePreparation.hero_record.abilities");
+_Static_assert(__builtin_offsetof(NativePreparation,hero_record.CastingSkill)==4,"NativePreparation.hero_record.CastingSkill");
+_Static_assert(__builtin_offsetof(NativePreparation,damage)==8,"NativePreparation.damage");
+_Static_assert(__builtin_offsetof(NativePreparation,received)==12,"NativePreparation.received");
+_Static_assert(__builtin_offsetof(NativePreparation,unit)==20,"NativePreparation.unit");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.XP)==20,"NativePreparation.unit.XP");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.type)==22,"NativePreparation.unit.type");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.Level)==23,"NativePreparation.unit.Level");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.mutations)==24,"NativePreparation.unit.mutations");
+_Static_assert(__builtin_offsetof(NativePreparation,card)==26,"NativePreparation.card");
+_Static_assert(__builtin_offsetof(NativePreparation,strategic_defender)==27,"NativePreparation.strategic_defender");
+_Static_assert(__builtin_offsetof(NativePreparation,custom)==28,"NativePreparation.custom");
+_Static_assert(__builtin_offsetof(NativePreparation,row)==29,"NativePreparation.row");
+_Static_assert(__builtin_offsetof(NativePreparation,hero)==65,"NativePreparation.hero");
+_Static_assert(__builtin_offsetof(NativePreparation,warlord)==66,"NativePreparation.warlord");
+_Static_assert(__builtin_offsetof(NativePreparation,wizard_global_count)==67,"NativePreparation.wizard_global_count");
+_Static_assert(__builtin_offsetof(NativePreparation,wizard_globals)==68,"NativePreparation.wizard_globals");
+_Static_assert(__builtin_offsetof(NativePreparation,city)==71,"NativePreparation.city");
+_Static_assert(__builtin_offsetof(NativePreparation,city_walled)==72,"NativePreparation.city_walled");
+_Static_assert(__builtin_offsetof(NativePreparation,wall_of_fire)==73,"NativePreparation.wall_of_fire");
+_Static_assert(__builtin_offsetof(NativePreparation,wall_of_darkness)==74,"NativePreparation.wall_of_darkness");
+_Static_assert(__builtin_offsetof(NativePreparation,cloud_of_shadow)==75,"NativePreparation.cloud_of_shadow");
+_Static_assert(__builtin_offsetof(NativePreparation,heavenly_light)==76,"NativePreparation.heavenly_light");
+_Static_assert(__builtin_offsetof(NativePreparation,chaos_surge)==77,"NativePreparation.chaos_surge");
+_Static_assert(__builtin_offsetof(NativePreparation,node)==78,"NativePreparation.node");
+_Static_assert(__builtin_offsetof(NativePreparation,node_type)==79,"NativePreparation.node_type");
+_Static_assert(__builtin_offsetof(NativePreparation,request_count)==80,"NativePreparation.request_count");
+_Static_assert(__builtin_offsetof(NativePreparation,requests)==81,"NativePreparation.requests");
+
+typedef struct {
+  Rec_DGROUP DGROUP;                     // g.DGROUP
+  Rec__UNITS _UNITS[2];                  // g._UNITS
+  Rec_BATTLE_UNIT BATTLE_UNIT[36];       // g.BATTLE_UNIT
+  Rec_players players[6];                // g.players
+  Rec_s_HERO hero;                       // g._HEROES2[hero_owner][hero_type]
+  Rec_hero_slots hero_slot;              // g.players[hero_slot_player].Heroes[0]
+  Rec_battlefield battlefield;           // g.battlefield
+  Rec_combat_enchantments combat_enchantments; // g.combat_enchantments
+  Rec_holy_bonus holy_bonus;             // g.holy_bonus
+  Rec_resistance_to_all resistance_to_all; // g.resistance_to_all
+  Rec_leadership_bonus leadership_bonus; // g.leadership_bonus
+  Rec_grid grid;                         // g.grid
+  Rec_nodes nodes[1];                    // g.nodes
+  Rec__CITIES _CITIES[1];                // g._CITIES
+  int32_t node_count;                    // g.nodes.length
+  int32_t city_count;                    // g._CITIES.length
+  int32_t hero_owner;                    // the player of g._HEROES2's record, or -1
+  int32_t hero_type;                     // the type of g._HEROES2's record, or -1
+  int32_t hero_slot_player;              // the player whose Heroes[0] is the slot, or -1
+  struct {
+    int32_t wx;                          // g.combat_square.wx
+    int32_t wy;                          // g.combat_square.wy
+    int32_t wp;                          // g.combat_square.wp
+  } combat_square;
+  int32_t received_count;                // g.receivedBattlefieldBonuses.length
+  int32_t received_owner;                // g.receivedBattlefieldBonuses[0].owner
+  int32_t received[2];                   // g.receivedBattlefieldBonuses[0].values
+  uint16_t special_type_word;            // g.special_type_word
+  uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
+} EngineState;
+_Static_assert(sizeof(EngineState)==15000,"EngineState size");
+_Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
+_Static_assert(__builtin_offsetof(EngineState,_UNITS)==72,"EngineState._UNITS");
+_Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==144,"EngineState.BATTLE_UNIT");
+_Static_assert(__builtin_offsetof(EngineState,players)==4464,"EngineState.players");
+_Static_assert(__builtin_offsetof(EngineState,hero)==4680,"EngineState.hero");
+_Static_assert(__builtin_offsetof(EngineState,hero_slot)==4696,"EngineState.hero_slot");
+_Static_assert(__builtin_offsetof(EngineState,battlefield)==4712,"EngineState.battlefield");
+_Static_assert(__builtin_offsetof(EngineState,combat_enchantments)==7564,"EngineState.combat_enchantments");
+_Static_assert(__builtin_offsetof(EngineState,holy_bonus)==7604,"EngineState.holy_bonus");
+_Static_assert(__builtin_offsetof(EngineState,resistance_to_all)==7628,"EngineState.resistance_to_all");
+_Static_assert(__builtin_offsetof(EngineState,leadership_bonus)==7652,"EngineState.leadership_bonus");
+_Static_assert(__builtin_offsetof(EngineState,grid)==7676,"EngineState.grid");
+_Static_assert(__builtin_offsetof(EngineState,nodes)==7688,"EngineState.nodes");
+_Static_assert(__builtin_offsetof(EngineState,_CITIES)==7744,"EngineState._CITIES");
+_Static_assert(__builtin_offsetof(EngineState,node_count)==7784,"EngineState.node_count");
+_Static_assert(__builtin_offsetof(EngineState,city_count)==7788,"EngineState.city_count");
+_Static_assert(__builtin_offsetof(EngineState,hero_owner)==7792,"EngineState.hero_owner");
+_Static_assert(__builtin_offsetof(EngineState,hero_type)==7796,"EngineState.hero_type");
+_Static_assert(__builtin_offsetof(EngineState,hero_slot_player)==7800,"EngineState.hero_slot_player");
+_Static_assert(__builtin_offsetof(EngineState,combat_square)==7804,"EngineState.combat_square");
+_Static_assert(__builtin_offsetof(EngineState,combat_square.wx)==7804,"EngineState.combat_square.wx");
+_Static_assert(__builtin_offsetof(EngineState,combat_square.wy)==7808,"EngineState.combat_square.wy");
+_Static_assert(__builtin_offsetof(EngineState,combat_square.wp)==7812,"EngineState.combat_square.wp");
+_Static_assert(__builtin_offsetof(EngineState,received_count)==7816,"EngineState.received_count");
+_Static_assert(__builtin_offsetof(EngineState,received_owner)==7820,"EngineState.received_owner");
+_Static_assert(__builtin_offsetof(EngineState,received)==7824,"EngineState.received");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==7832,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==7834,"EngineState.unit_types_bytes");

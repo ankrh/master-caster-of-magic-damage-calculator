@@ -603,8 +603,11 @@ function dosOrderedRequests(version, table, card, side, globalKeys) {
   return requests;
 }
 
-// Translate one unit and the fixed battlefield settings into the native loader's records.
-function dosTranslateUnitState(card, side, globals) {
+// The checks of one translated card and the fixed settings before any record is stated: the
+// globals' values, the inputs the port does not execute, and what the statements read from the
+// support table. The native module states its records from the same checks
+// (dosNativePreparationInput, `dos_native.js`).
+function dosTranslateUnitChecks(card, side, globals) {
   const version = globals.version;
   const table = dosSupportTable(version);
   if (!(globals.cityWalls in table.cityWalls)) {
@@ -648,7 +651,18 @@ function dosTranslateUnitState(card, side, globals) {
   const inCity = globalsStateCity(globals);
   reasons.push(...card.reasons);
   if (reasons.length) return { supported: false, unsupported: reasons };
+  if (typeof globals.chaosSurgeHeld !== 'boolean') {
+    throw new Error(`Preparation: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
+      + 'which is not a boolean.');
+  }
+  return { supported: true, table, version, globalKeys, wallsWord, inCity };
+}
 
+// Translate one unit and the fixed battlefield settings into the native loader's records.
+function dosTranslateUnitState(card, side, globals) {
+  const checked = dosTranslateUnitChecks(card, side, globals);
+  if (!checked.supported) return checked;
+  const { table, version, globalKeys, wallsWord, inCity } = checked;
   const g = dosNewEngineState(table.build, version, [card]);
   const defenderPlayer = globals.strategicDefender === 'a' ? 0 : 1;
   const attackerPlayer = 1 - defenderPlayer;
@@ -709,10 +723,6 @@ function dosTranslateUnitState(card, side, globals) {
       + 'side is player 0, the human player, requires all three to be player 0.');
   }
   // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539).
-  if (typeof globals.chaosSurgeHeld !== 'boolean') {
-    throw new Error(`Preparation: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
-      + 'which is not a boolean.');
-  }
   if (globals.chaosSurgeHeld) {
     putStated(g.players[PLAYER0_CHAOS_SURGE_PLAYER], 'Globals', 1,
       'globals:player 0 holds Chaos Surge', OE_CHAOS_SURGE);
@@ -788,6 +798,14 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
 // shared-slot projectile only the modern rosters state (`MODERN_SLOT_RANGED_TYPES`, `data.js`),
 // which no port executes (user, 2026-10-07).
 function dosTranslatePreparation(state, side, context) {
+  const prepared = dosPreparationCard(state, side, context);
+  if (!prepared.supported) return prepared;
+  return dosTranslateUnitState(prepared.card, side, context.globals);
+}
+
+// The translated card of `state` on `side` (dosTranslateCard) with its row index, or the
+// context's reasons the card is unsupported.
+function dosPreparationCard(state, side, context) {
   if (!context.supported) {
     if (!MODERN_SLOT_RANGED_TYPES.includes(state.rtbType)) return context;
     return { supported: false, unsupported: [...context.unsupported,
@@ -801,7 +819,7 @@ function dosTranslatePreparation(state, side, context) {
     card.type = DOS_CUSTOM_UNIT_TYPES[globals.version][card.fantastic ? 'fantastic' : 'normal']
       [DOS_CARD_UNIT[side]];
   }
-  return dosTranslateUnitState(card, side, globals);
+  return { supported: true, card };
 }
 
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:
@@ -834,6 +852,8 @@ function dosUnitTypeTable(version) {
   return DOS_UNIT_TYPE_TABLES[version];
 }
 
+// The players the engine state holds records for.
+const DOS_PLAYERS = 6;
 function dosNewEngineState(build, version, cards) {
   const stride = DOS_LAYOUTS.unit_types.stride;
   const table = dosUnitTypeTable(version);
@@ -852,8 +872,8 @@ function dosNewEngineState(build, version, cards) {
     DGROUP: dosNewRecord('DGROUP'),
     _UNITS: [dosNewRecord('_UNITS'), dosNewRecord('_UNITS')],
     BATTLE_UNIT: Array.from({ length: DOS_BATTLE_UNIT_SLOTS }, () => dosNewRecord('BATTLE_UNIT')),
-    players: Array.from({ length: 6 }, () => dosNewRecord('players')),
-    _HEROES2: Array.from({ length: 6 }, () => []),
+    players: Array.from({ length: DOS_PLAYERS }, () => dosNewRecord('players')),
+    _HEROES2: Array.from({ length: DOS_PLAYERS }, () => []),
     battlefield: dosNewRecord('battlefield'),
     combat_enchantments: dosNewRecord('combat_enchantments'),
     holy_bonus: dosNewRecord('holy_bonus'),

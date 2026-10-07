@@ -3,11 +3,13 @@
 // its statuses, the engine constants and flag words its C reads, the admission's codes, the
 // shared routines' record words and area, the pending damage words the solver carries after the
 // record words, the trace's vocabulary, the cell result, the card result, the click's call
-// structs, and the engine records with their field descriptors, the preparation log and the halt,
-// all collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
+// structs, the engine records with their field descriptors, the preparation log and the halt, the
+// shipped unit_types and SPELLDAT tables, and the preparation input and engine state, all
+// collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
 // The rest of the file packs the input, reads the cell result, decodes the card result and its
-// click, loads the module, calls the shared routines and decodes the trace, and calls the
-// preparation exports and decodes their log, halts and records.
+// click, loads the module, calls the shared routines and decodes the trace, and packs the
+// preparation input, calls the preparation exports and decodes their log, halts, records and
+// engine state.
 'use strict';
 
 // --- The native statuses ---
@@ -82,6 +84,9 @@ const DOS_NATIVE_VALUES = Object.freeze({
   WALLS_CELL_DAMAGED: DOS_SUPPORT_TABLES['mom_1.31'].cityWalls.damaged,
   F509_SEEN_RANGE, F509_IE_NONE, F509_IE_BLACK_SLEEP, F509_IE_WARPED, F509_IE_INVISIBLE_SEEN,
   F509_IE_INVISIBLE_HIDDEN,
+  DOS_BATTLE_UNIT_SLOTS, HUMAN_PLAYER_IDX, PLAYER0_CHAOS_SURGE_PLAYER, OE_CHAOS_SURGE,
+  HERO_SLOT_NONE, HERO_ITEM_SLOTS, ITEM_SLOT_EMPTY, CITY_ENCHANT_WALL_OF_FIRE,
+  CITY_ENCHANT_WALL_OF_DARKNESS, CITY_ENCHANT_CLOUD_OF_SHADOW, CITY_ENCHANT_HEAVENLY_LIGHT,
 });
 
 // --- The admission's codes ---
@@ -344,12 +349,22 @@ function dosNativePath(source, path) {
     value === undefined || value === null ? value : value[key], source);
 }
 
-// Writes `source`'s fields at `base` of `view`. An absent or null value, or one its field cannot
-// hold, halts: a supported prepared unit carries every field the port reads.
+// Writes `source`'s fields at `base` of `view`; a member of a struct type is the list of its
+// `count` elements' sources at its path. An absent or null value, or one its field cannot hold,
+// halts: a supported prepared unit carries every field the port reads.
 function dosNativePack(struct, source, view, base) {
   for (const member of struct.members) {
     const at = base + member.offset;
     if (member.members) { dosNativePack(member, source, view, at); continue; }
+    if (member.struct) {
+      const elements = dosNativePath(source, member.path);
+      if (!Array.isArray(elements) || elements.length !== (member.count || 1)) {
+        throw new Error(`Native input: ${member.path} is not ${member.count || 1} elements.`);
+      }
+      elements.forEach((element, i) =>
+        dosNativePack(member.struct, element, view, at + i * member.struct.size));
+      continue;
+    }
     const raw = member.read ? member.read(source) : dosNativePath(source, member.path);
     if (member.count && !((Array.isArray(raw) || ArrayBuffer.isView(raw))
         && raw.length === member.count)) {
@@ -859,9 +874,11 @@ const DOS_NATIVE_ATTACK_TARGET = DOS_NATIVE_CLICK_STRUCTS[DOS_NATIVE_CLICK_STRUC
 //   family, the identity its log entries carry), then one struct per family, Rec_<family>: its
 //   head at offset 0, then every field of its layout (DOS_RECORD_LAYOUTS) typed as
 //   dosNativeRecord types it.
-// - DOS_NATIVE_RECORD_FIELD: RecordField, one field's descriptor; DOS_NATIVE_RECORD_FIELDS, the
-//   descriptors of every family's fields, families in their order and each family's fields in its
-//   layout's, which the header states as the table RECORD_FIELDS and a store names by index.
+// - DOS_NATIVE_RECORD_FIELD: RecordField, one field's descriptor, which also names the field's
+//   offset in the engine's own record (`layout_offset`, DOS_RECORD_LAYOUTS), where a routine
+//   copying raw bytes reads it; DOS_NATIVE_RECORD_FIELDS, the descriptors of every family's
+//   fields, families in their order and each family's fields in its layout's, which the header
+//   states as the table RECORD_FIELDS and a store names by index.
 const DOS_NATIVE_RECORD_FAMILIES = Object.freeze(['DGROUP', '_UNITS', 'BATTLE_UNIT', 'players',
   's_HERO', 'hero_slots', 'battlefield', 'combat_enchantments', 'holy_bonus', 'resistance_to_all',
   'leadership_bonus', 'grid', 'nodes', '_CITIES', 'unit_types']);
@@ -890,6 +907,7 @@ const DOS_NATIVE_RECORD_FIELD = dosNativeLayout({ name: 'RecordField', members: 
   ['width', 'its width in bytes, which a store wraps to'],
   ['bytes', 'its member\'s element size in bytes'], ['store', 'its store, FIELD_STORE_*'],
   ['count', 'its element count, 0 for a scalar'],
+  ['layout_offset', 'its offset in the engine\'s record'],
 ].map(([name, path]) => dosNativeField(name, 'int32', { path })) });
 const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMap((family, f) =>
   Object.values(DOS_LAYOUTS[family].fields).map(field => {
@@ -897,7 +915,8 @@ const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMa
     const store = portIntegerHPField(family, field.name) ? 'INTEGER' : field.sign === null
       ? 'UNRESOLVED' : field.sign === 's' ? 'SIGNED' : 'UNSIGNED';
     return Object.freeze({ family, name: field.name, offset: member.offset, width: field.width,
-      bytes: DOS_NATIVE_TYPES[member.type].bytes, store, count: field.count || 0 });
+      bytes: DOS_NATIVE_TYPES[member.type].bytes, store, count: field.count || 0,
+      layout_offset: field.offset });
   })));
 
 // The preparation log and the halt (native/recorder.c). tools/build_native.js declares the two
@@ -957,6 +976,141 @@ const DOS_NATIVE_PREP_STRUCTS = (() => {
 })();
 const DOS_NATIVE_PREP_AREA = DOS_NATIVE_PREP_STRUCTS[3];
 
+// --- The preparation input, the engine state and the tables they read ---
+//
+// One card's preparation (native/translate.c) reads one NativePreparation, which JavaScript packs
+// from the translated card (dosNativePreparationInput), and states its engine state, EngineState,
+// from it. tools/build_native.js declares them to C:
+// - DOS_NATIVE_UNIT_TYPE_TABLE: the shipped MoM 1.31 `unit_types` rows (dosShippedUnitTypeRows,
+//   Calculator/dos_translate.js), each row its type's, as UNIT_TYPE_BYTES with row t at
+//   t * UNIT_TYPE_STRIDE and one zero row after them for the load's two-byte over-copy
+//   (dosUnitTypeTable).
+// - DOS_NATIVE_SPELL_DATA: the SPELLDAT records the port states (DOS_SPELL_DATA_131,
+//   Calculator/dos_records.js), as SPELL_DATA by spell index, each field by SPELL_FIELD_<name>,
+//   with for each field a record does not state the message dosSpellField halts a read of it with.
+// - DOS_NATIVE_RECEIVED_FIELDS: the records of the received battlefield bonuses
+//   (dosApplyReceivedBattlefieldBonuses), in the support table's order, RECEIVED_<field>, by which
+//   a preparation input's and the engine state's `received` hold their values.
+// - DOS_NATIVE_PREPARATION_STRUCTS: NativeRequest (one request as dosOrderedRequests lists it: its
+//   spell; the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global;
+//   whether it is beneficial; a global's caster player, or -1; the stated draw, or -1; whether a
+//   stored web is destroyed); NativePreparation (one card's preparation input, below); EngineState
+//   (the engine state dosNewEngineState and dosTranslateUnitState state, below).
+const DOS_NATIVE_UNIT_TYPE_TABLE = (() => {
+  const stride = DOS_LAYOUTS.unit_types.stride;
+  const rows = dosShippedUnitTypeRows('mom_1.31').map((row, type) => {
+    if (row.type !== type || row.bytes.length !== stride
+        || row.bytes.some(byte => !Number.isInteger(byte) || byte < 0 || byte > 0xFF)) {
+      throw new Error(`Native unit types: row ${type} is not type ${type}'s ${stride} bytes.`);
+    }
+    return Object.freeze([row.name, Object.freeze([...row.bytes])]);
+  });
+  return Object.freeze({ stride, rows: Object.freeze(rows) });
+})();
+const DOS_NATIVE_SPELL_DATA = (() => {
+  const records = Object.entries(DOS_SPELL_DATA_131)
+    .map(([spell, record]) => [Number(spell), record]).sort(([p], [q]) => p - q);
+  const fields = Object.freeze([...new Set(records.flatMap(([, record]) => Object.keys(record)))]
+    .filter(field => field !== 'name'));
+  return Object.freeze({ fields, records: Object.freeze(records.map(([spell, record]) =>
+    Object.freeze({ spell, name: record.name, values: Object.freeze(fields.map(field => {
+      const value = record[field] ?? null;
+      if (value !== null && (!Number.isInteger(value) || value < -0x80000000
+          || value > 0x7FFFFFFF)) {
+        throw new Error(`Native SPELLDAT: ${record.name}'s ${field} is not a 32-bit integer.`);
+      }
+      return value;
+    })) }))) });
+})();
+const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
+  Object.values(DOS_SUPPORT_TABLES['mom_1.31'].receivedBonuses));
+// NativePreparation's members, each read from the input's source object at the path of its own
+// name (dosNativePreparationInput):
+// - card: the card's index, 0 for a and 1 for b: its `_UNITS` record and its owner
+//   (DOS_CARD_UNIT); strategic_defender: the strategic defender's player.
+// - custom: whether the card's row replaces the shipped row of its type (DOS_CUSTOM_UNIT_TYPES);
+//   row: that row's bytes, zero for a roster card.
+// - unit: the `_UNITS` fields the card states (its type, level, XP and mutations); hero: whether
+//   the card is a hero, and hero_record its `_HEROES2` record's fields, zero for another card.
+// - damage: the card's Damage Taken, applied at the click (`clickDamage`); warlord: the owning
+//   wizard's Warlord retort; wizard_globals: the owner's `Globals[]` indices the card marks, in
+//   its order, wizard_global_count of them; received: the card's received battlefield bonuses,
+//   by RECEIVED_<field>.
+// - city, city_walled, wall_of_fire, wall_of_darkness, cloud_of_shadow, heavenly_light: whether
+//   the globals state a city, City walls other than None, and each city enchantment;
+//   chaos_surge: whether player 0 holds Chaos Surge; node and node_type: whether the globals
+//   state a node aura, and its `node_type`.
+// - requests: the card's requests and the marked globals' (dosOrderedRequests), request_count of
+//   them, in the request list's order, the rest zero; a request's key stays in JavaScript, which
+//   names an outcome by its request's index.
+// EngineState holds the records dosNewEngineState makes, each the instance of its family its
+// index names (RecordHead): DGROUP, the two `_UNITS`, the battle records, the players, the
+// battlefield records and the grid; `_HEROES2`'s one record, `hero`, player hero_owner's of type
+// hero_type, and the hero slot `hero_slot`, player hero_slot_player's first, each player -1 where
+// none is stated; the node rows and city rows stated, node_count and city_count of them; the
+// combat square; the word the loader compares unit types with (`special_type_word`); the
+// received battlefield bonuses, received_count of them: player received_owner's values, by
+// RECEIVED_<field>; and the `unit_types` table's bytes, a custom card's row in place. The
+// builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record
+// (dos_translate.js, conventions), and have no member.
+const DOS_NATIVE_PREPARATION_REQUESTS = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].requests).length
+  + Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].globalRequests).length;
+const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
+  const at = (name, type, options = {}) => dosNativeField(name, type, { path: name, ...options });
+  const flag = name => at(name, 'uint8', { encode: 'flag' });
+  const request = dosNativeLayout({ name: 'NativeRequest', members: [
+    at('spell', 'uint8'), at('side', 'int8', { min: -1, max: 1 }), flag('beneficial'),
+    at('caster', 'int8', { min: -1, max: DOS_PLAYERS - 1 }), at('draw', 'int8', { min: -1 }),
+    flag('destroyed_web'),
+  ] });
+  const wizardGlobals = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].wizardGlobals).length;
+  const input = dosNativeLayout({ name: 'NativePreparation', members: [
+    at('card', 'uint8', { max: 1 }), at('strategic_defender', 'uint8', { max: 1 }),
+    flag('custom'), at('row', 'uint8', { count: DOS_LAYOUTS.unit_types.stride }),
+    dosNativeRecord('unit', 'unit', '_UNITS', ['type', 'Level', 'XP', 'mutations']),
+    flag('hero'),
+    dosNativeRecord('hero_record', 'hero_record', 's_HERO', ['abilities', 'CastingSkill']),
+    at('damage', 'int32', { min: 0 }), flag('warlord'),
+    at('wizard_global_count', 'uint8', { max: wizardGlobals }),
+    at('wizard_globals', 'uint8', { count: wizardGlobals,
+      max: DOS_LAYOUTS.players.fields.Globals.count - 1 }),
+    at('received', 'int32', { count: DOS_NATIVE_RECEIVED_FIELDS.length }),
+    ...['city', 'city_walled', 'wall_of_fire', 'wall_of_darkness', 'cloud_of_shadow',
+      'heavenly_light', 'chaos_surge', 'node'].map(flag),
+    at('node_type', 'int8'),
+    at('request_count', 'uint8', { max: DOS_NATIVE_PREPARATION_REQUESTS }),
+    dosNativeStructMember('requests', request, 'requests', DOS_NATIVE_PREPARATION_REQUESTS),
+  ] });
+  const record = (name, family, path, count = null) => dosNativeStructMember(name,
+    DOS_NATIVE_RECORD_STRUCTS[DOS_NATIVE_RECORD_FAMILIES.indexOf(family) + 1], path, count);
+  const word = (name, path, count = null) => dosNativeField(name, 'int32', { path, count });
+  const state = dosNativeLayout({ name: 'EngineState', members: [
+    record('DGROUP', 'DGROUP', 'g.DGROUP'), record('_UNITS', '_UNITS', 'g._UNITS', 2),
+    record('BATTLE_UNIT', 'BATTLE_UNIT', 'g.BATTLE_UNIT', DOS_BATTLE_UNIT_SLOTS),
+    record('players', 'players', 'g.players', DOS_PLAYERS),
+    record('hero', 's_HERO', 'g._HEROES2[hero_owner][hero_type]'),
+    record('hero_slot', 'hero_slots', 'g.players[hero_slot_player].Heroes[0]'),
+    ...['battlefield', 'combat_enchantments', 'holy_bonus', 'resistance_to_all',
+      'leadership_bonus', 'grid'].map(family => record(family, family, `g.${family}`)),
+    record('nodes', 'nodes', 'g.nodes', 1), record('_CITIES', '_CITIES', 'g._CITIES', 1),
+    word('node_count', 'g.nodes.length'), word('city_count', 'g._CITIES.length'),
+    word('hero_owner', "the player of g._HEROES2's record, or -1"),
+    word('hero_type', "the type of g._HEROES2's record, or -1"),
+    word('hero_slot_player', 'the player whose Heroes[0] is the slot, or -1'),
+    { name: 'combat_square', members: ['wx', 'wy', 'wp'].map(name =>
+      word(name, `g.combat_square.${name}`)) },
+    dosNativeField('special_type_word', 'uint16', { path: 'g.special_type_word' }),
+    word('received_count', 'g.receivedBattlefieldBonuses.length'),
+    word('received_owner', 'g.receivedBattlefieldBonuses[0].owner'),
+    word('received', 'g.receivedBattlefieldBonuses[0].values', DOS_NATIVE_RECEIVED_FIELDS.length),
+    dosNativeField('unit_types_bytes', 'uint8', { path: 'g.unit_types_bytes',
+      count: (DOS_NATIVE_UNIT_TYPE_TABLE.rows.length + 1) * DOS_NATIVE_UNIT_TYPE_TABLE.stride }),
+  ] });
+  return Object.freeze([request, input, state]);
+})();
+const DOS_NATIVE_PREPARATION = DOS_NATIVE_PREPARATION_STRUCTS[1];
+const DOS_NATIVE_ENGINE_STATE = DOS_NATIVE_PREPARATION_STRUCTS[2];
+
 // --- The declarations and their fingerprint ---
 //
 // Every table tools/build_native.js declares to C, under the name it reads it by; the generator
@@ -984,6 +1138,8 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   recordStructs: DOS_NATIVE_RECORD_STRUCTS, recordField: DOS_NATIVE_RECORD_FIELD,
   recordFields: DOS_NATIVE_RECORD_FIELDS, haltKinds: DOS_NATIVE_HALT_KINDS,
   prepLogKinds: DOS_NATIVE_PREP_LOG_KINDS, prepStructs: DOS_NATIVE_PREP_STRUCTS,
+  unitTypes: DOS_NATIVE_UNIT_TYPE_TABLE, spellData: DOS_NATIVE_SPELL_DATA,
+  receivedFields: DOS_NATIVE_RECEIVED_FIELDS, preparationStructs: DOS_NATIVE_PREPARATION_STRUCTS,
 });
 const DOS_NATIVE_FINGERPRINT = (() => {
   const text = JSON.stringify(DOS_NATIVE_DECLARATIONS,
@@ -1022,11 +1178,13 @@ function dosNativeReadMember(view, at, member) {
   return member.count ? Array.from({ length: member.count }, (_, i) => read(i)) : read(0);
 }
 
-// The struct `struct` at `base` of `view`, each member read by dosNativeReadMember.
+// The struct `struct` at `base` of `view`, each member read by dosNativeReadMember and a member
+// group as an object of its members.
 function dosNativeReadStruct(view, base, struct) {
   const result = {};
   for (const member of struct.members) {
-    result[member.name] = dosNativeReadMember(view, base + member.offset, member);
+    result[member.name] = member.members ? dosNativeReadStruct(view, base + member.offset, member)
+      : dosNativeReadMember(view, base + member.offset, member);
   }
   return result;
 }
@@ -2029,4 +2187,138 @@ function dosNativeRecordRead(wasm, pointer, family) {
   const record = {};
   for (const name of Object.keys(DOS_LAYOUTS[family].fields)) record[name] = read[name];
   return { record, instance: read.head.instance };
+}
+
+// --- One card's preparation in the module ---
+//
+// JavaScript translates the card and decides what is supported; the module states the engine
+// state from the packed input (native_prepare_unit, native/translate.c).
+
+// `list` padded with `filler` to `count` elements; a longer list halts.
+function dosNativePadded(list, count, filler, what) {
+  if (list.length > count) {
+    throw new Error(`Native preparation input: ${list.length} ${what}, more than its ${count}.`);
+  }
+  return [...list, ...Array.from({ length: count - list.length }, () => filler)];
+}
+
+// The preparation input of the card `state` on `side` under `context`
+// (dosCreatePreparationContext): the card translated and checked as dosTranslatePreparation
+// translates and checks it (dosPreparationCard, dosTranslateUnitChecks), and `source`, the values
+// NativePreparation packs (DOS_NATIVE_PREPARATION), with `requests`, the requests in the request
+// list's order (dosOrderedRequests), whose index names each in the module; or the reasons it is
+// unsupported.
+function dosNativePreparationInput(state, side, context) {
+  const prepared = dosPreparationCard(state, side, context);
+  if (!prepared.supported) return prepared;
+  const { card } = prepared;
+  const { globals } = context;
+  const checked = dosTranslateUnitChecks(card, side, globals);
+  if (!checked.supported) return checked;
+  const { table, version, globalKeys, wallsWord, inCity } = checked;
+  if (version !== 'mom_1.31') {
+    throw new Error(`Native preparation input: the module ports MoM 1.31, not ${version}.`);
+  }
+  const requests = dosOrderedRequests(version, table, card, side, globalKeys);
+  const node = table.nodeAura[globals.nodeAura];
+  const member = name => DOS_NATIVE_PREPARATION.members.find(entry => entry.name === name);
+  const stride = DOS_LAYOUTS.unit_types.stride;
+  const source = {
+    card: DOS_CARD_UNIT[side],
+    strategic_defender: globals.strategicDefender === 'a' ? 0 : 1,
+    custom: !card.roster,
+    row: card.roster ? new Array(stride).fill(0) : Array.from(card.row),
+    unit: { type: card.type, Level: card.unit.level, XP: card.unit.xp,
+      mutations: card.unit.mutations },
+    hero: !!card.hero,
+    hero_record: card.hero ? { abilities: card.hero.abilities, CastingSkill: card.hero.CastingSkill }
+      : { abilities: 0, CastingSkill: 0 },
+    damage: card.unit.damage,
+    warlord: card.wizardRetorts.includes('warlord'),
+    wizard_global_count: card.wizardGlobals.length,
+    wizard_globals: dosNativePadded(card.wizardGlobals, member('wizard_globals').count, 0,
+      'wizard globals'),
+    received: DOS_NATIVE_RECEIVED_FIELDS.map(field => card.receivedBonuses[field]),
+    city: inCity,
+    city_walled: wallsWord !== null,
+    wall_of_fire: !!globals.wallOfFire,
+    wall_of_darkness: !!globals.wallOfDarkness,
+    cloud_of_shadow: !!globals.cloudOfShadow,
+    heavenly_light: !!globals.heavenlyLight,
+    chaos_surge: globals.chaosSurgeHeld,
+    node: node !== null,
+    node_type: node === null ? 0 : node,
+    request_count: requests.length,
+    requests: dosNativePadded(requests.map(request => ({
+      spell: request.spell,
+      side: request.side === null ? -1 : DOS_CARD_UNIT[request.side],
+      beneficial: request.beneficial ?? false,
+      caster: request.caster ?? -1,
+      draw: request.draw ?? -1,
+      destroyed_web: request.destroyedWeb ?? false,
+    })), member('requests').count, { spell: 0, side: 0, beneficial: false, caster: 0, draw: 0,
+      destroyed_web: false }, 'requests'),
+  };
+  return { supported: true, side, requests, source };
+}
+
+// The packed NativePreparation of a preparation input's `source` (dosNativePreparationInput).
+function dosNativePreparationBytes(source) {
+  const view = new DataView(new ArrayBuffer(DOS_NATIVE_PREPARATION.size));
+  dosNativePack(DOS_NATIVE_PREPARATION, source, view, 0);
+  return new Uint8Array(view.buffer);
+}
+
+// The engine state `wasm`'s last preparation left (EngineState, at native_prep_state): each
+// record member's records as dosNativeRecordRead reads them, a record array's records in their
+// instances' order and only those stated (node_count, city_count), `hero` and `hero_slot` null
+// where none is stated; the other members' values; and `unit_types_bytes` as bytes.
+function dosNativeEngineState(wasm) {
+  const view = new DataView(wasm.memory.buffer);
+  const base = wasm.native_prep_state();
+  const scalar = name => {
+    const { offset, member } = dosNativeMemberAt(DOS_NATIVE_ENGINE_STATE, name);
+    return dosNativeReadMember(view, base + offset, member);
+  };
+  const stated = { nodes: scalar('node_count'), _CITIES: scalar('city_count'),
+    hero: scalar('hero_owner') < 0 ? 0 : 1, hero_slot: scalar('hero_slot_player') < 0 ? 0 : 1 };
+  const state = {};
+  for (const member of DOS_NATIVE_ENGINE_STATE.members) {
+    const at = base + member.offset;
+    if (member.name === 'unit_types_bytes') {
+      state[member.name] = new Uint8Array(wasm.memory.buffer.slice(at, at + member.size));
+    } else if (member.struct) {
+      const family = DOS_NATIVE_RECORD_FAMILIES[DOS_NATIVE_RECORD_STRUCTS.indexOf(member.struct) - 1];
+      const count = member.name in stated ? stated[member.name] : member.count || 1;
+      if (count > (member.count || 1)) {
+        throw new Error(`Native engine state: ${count} ${member.name} records, more than its `
+          + `${member.count || 1}.`);
+      }
+      const records = Array.from({ length: count }, (_, i) => {
+        const { record, instance } = dosNativeRecordRead(wasm, at + i * member.struct.size, family);
+        if (instance !== i) {
+          throw new Error(`Native engine state: ${member.name}[${i}] is instance ${instance}.`);
+        }
+        return record;
+      });
+      state[member.name] = member.count ? records : records[0] || null;
+    } else if (member.members) state[member.name] = dosNativeReadStruct(view, at, member);
+    else state[member.name] = dosNativeReadMember(view, at, member);
+  }
+  return state;
+}
+
+// One card's preparation in the module (native_prepare_unit), traced or not: for the card
+// `state` on `side` under `context`, the requests in their order (dosNativePreparationInput),
+// the engine state it leaves (dosNativeEngineState) and, traced, its log (dosNativeLog); or the
+// reasons it is unsupported.
+function dosNativePreparation(state, side, context, { trace = false } = {}) {
+  const input = dosNativePreparationInput(state, side, context);
+  if (!input.supported) return input;
+  const wasm = dosEngineRoutines();
+  const bytes = dosNativePreparationBytes(input.source);
+  new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
+  dosNativePrepCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
+  return { supported: true, side, requests: input.requests, state: dosNativeEngineState(wasm),
+    log: trace ? dosNativeLog(wasm) : null };
 }
