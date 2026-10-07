@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.13 | **F670** | The base race select offers the selected version's own races. Category: other. |
-| 11.14 | **F671** | The healing exchange keeps Life Steal drain groups per cached heal path and checks once per row. Category: other. |
 | 11.15 | **F672** | The card run uses the strike cache, each entry carrying its rider captures. Category: other. |
 | 11.16 | **F673** | Preparation keeps and freezes only what is read after it. Category: other. |
 | 11.17 | **F674** | Delete the dead `g.unitPreparation` branches and the unread cost-grid writes. Category: other. |
@@ -183,15 +182,6 @@ Xuanyuan, Special). The DOS rosters spell Dwarven and Generic, the modern ones D
 Special, and Warlord adds four races (checked against `Calculator/units_*.js`, 2026-10-07).
 Offer each version's own races from one source, and delete `ensureBaseRaceOption`
 (`Calculator/ui_units.js`), which adds any string as an option.
-
-### F671 — Drain groups per cached heal path
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* A review prototype (2026-10-07, not committed) kept
-the means' Life Steal raw-drain groups per heal-cache entry where A's repeat figures cannot
-vary, and ran `totals_check` once per row: bit-identical matrix digests on melee Haste, mixed,
-default and ranged Haste; Haste solve sum 2.59 s → 1.39 s. Battle_Unit_Heal never lowers hits
-and leaves the pending words alone, which the per-row check relies on; re-verify. The matrix
-core digest and the card digest stay identical.
 
 ### F672 — Card strike cache
 

@@ -539,9 +539,31 @@ static SolveStatus heal_build(const FrontierHeal *heal,const int64_t *initial,in
   *count=paths;
   return SOLVE_OK;
 }
-// heal_build's paths, in scratch.heal[0], `*count` of them; an inactive heal has the one path that
-// changes nothing. Battle_Unit_Heal reads and writes the record and not its pending damage, which
-// each path keeps from `initial`: the key is the heal, `figures` and the record.
+// The heal cache's entry, by index, of heal_build's paths for the active `heal`. Battle_Unit_Heal
+// reads and writes the record and not its pending damage, which each path keeps from `initial`:
+// the key is the heal, `figures` and the record.
+static SolveStatus heal_entry(const FrontierHeal *heal,const int64_t *initial,int figures,
+                              int32_t *index){
+  int64_t key[CACHE_KEY_WORDS]={heal->max_figures,heal->eff_res,figures};
+  for(int i=0;i<REC_WORDS;i++)key[3+i]=initial[i];
+  const CacheEntry *kept=cache_find(&scratch.heal_cache,key);
+  if(kept){*index=(int32_t)(kept-scratch.heal_cache.entries.at);return SOLVE_OK;}
+  SolveStatus status;
+  int32_t start=scratch.heal_pool_count,count;
+  if((status=heal_build(heal,initial,figures,&count))||
+    (status=buffer_fit(scratch.heal_pool,(int64_t)start+count)))return status;
+  for(int32_t n=0;n<count;n++){
+    const HealPath *path=&scratch.heal[0].at[n];
+    HealedRecord *healed=&scratch.heal_pool.at[start+n];
+    for(int i=0;i<REC_WORDS;i++)healed->record[i]=path->state[i];
+    healed->raw=path->raw;healed->probability=path->probability;
+  }
+  scratch.heal_pool_count=start+count;
+  *index=scratch.heal_cache.count;
+  return cache_add(&scratch.heal_cache,key,start,count);
+}
+// heal_build's paths, in scratch.heal[0], `*count` of them, each with `initial`'s pending damage;
+// an inactive heal has the one path that changes nothing.
 static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,int figures,
                               int32_t *count){
   SolveStatus status;
@@ -552,32 +574,19 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
     path->raw=0;path->probability=1;
     *count=1;return SOLVE_OK;
   }
-  int64_t key[CACHE_KEY_WORDS]={heal->max_figures,heal->eff_res,figures};
-  for(int i=0;i<REC_WORDS;i++)key[3+i]=initial[i];
-  const CacheEntry *kept=cache_find(&scratch.heal_cache,key);
-  if(kept){
-    if((status=buffer_fit(scratch.heal[0],kept->count)))return status;
-    for(int32_t n=0;n<kept->count;n++){
-      const HealedRecord *healed=&scratch.heal_pool.at[kept->start+n];
-      HealPath *path=&scratch.heal[0].at[n];
-      for(int i=0;i<REC_WORDS;i++)path->state[i]=healed->record[i];
-      for(int i=REC_WORDS;i<10;i++)path->state[i]=initial[i];
-      path->raw=healed->raw;path->probability=healed->probability;
-    }
-    *count=kept->count;
-    return SOLVE_OK;
+  int32_t index;
+  if((status=heal_entry(heal,initial,figures,&index)))return status;
+  const CacheEntry *kept=&scratch.heal_cache.entries.at[index];
+  if((status=buffer_fit(scratch.heal[0],kept->count)))return status;
+  for(int32_t n=0;n<kept->count;n++){
+    const HealedRecord *healed=&scratch.heal_pool.at[kept->start+n];
+    HealPath *path=&scratch.heal[0].at[n];
+    for(int i=0;i<REC_WORDS;i++)path->state[i]=healed->record[i];
+    for(int i=REC_WORDS;i<10;i++)path->state[i]=initial[i];
+    path->raw=healed->raw;path->probability=healed->probability;
   }
-  int32_t start=scratch.heal_pool_count;
-  if((status=heal_build(heal,initial,figures,count))||
-    (status=buffer_fit(scratch.heal_pool,(int64_t)start+*count)))return status;
-  for(int32_t n=0;n<*count;n++){
-    const HealPath *path=&scratch.heal[0].at[n];
-    HealedRecord *healed=&scratch.heal_pool.at[start+n];
-    for(int i=0;i<REC_WORDS;i++)healed->record[i]=path->state[i];
-    healed->raw=path->raw;healed->probability=path->probability;
-  }
-  scratch.heal_pool_count=start+*count;
-  return cache_add(&scratch.heal_cache,key,start,*count);
+  *count=kept->count;
+  return SOLVE_OK;
 }
 
 // Fear's chance that `k` of `figures` figures strike when `rolled` figures roll, from

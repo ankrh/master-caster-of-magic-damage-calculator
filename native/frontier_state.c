@@ -124,7 +124,13 @@ _Static_assert(((BUFFER_FIRST_BYTES/sizeof(int32_t))&(BUFFER_FIRST_BYTES/sizeof(
 // The builds' scratch buffers.
 typedef struct { int64_t figure_damage,total; double mass; } AreaPath;
 typedef struct { int64_t state[10],raw; double probability; } HealPath;
-typedef struct {int32_t figures;int64_t raw;double probability;} TerminalRawGroup;
+// A's Life Steal healing branches in the healing exchange (native/terminal.c) that leave the same
+// repeat figure count and summed raw drain, merged, with their probability.
+typedef struct { int32_t figures; int64_t raw; double probability; } DrainGroup;
+// The drain groups of a heal cache entry (drain_groups, native/terminal.c): `count` groups from
+// `start` of scratch.drain_pool, and the `records` healed records among their paths with a figure
+// standing and no hits, from `first` of scratch.gap_pool, REC_WORDS words each.
+typedef struct { int32_t start,count,first,records; } DrainGroups;
 typedef BUFFER(double) Doubles;
 typedef BUFFER(FrontierOutcome) Outcomes;
 typedef BUFFER(HealPath) HealPaths;
@@ -140,13 +146,15 @@ typedef struct { int64_t low,kind_min[3],kind_max[3]; int32_t bins,width; } Stri
 typedef struct { double probability,below,moment,above; } TotalBin;
 
 // A build cache (native/frontier_steps.c): each distinct key, CACHE_KEY_WORDS words of what its
-// build reads and zero elsewhere, names the `count` results from `start` of its build's pool, and
-// in the strike cache the index + 1 of their totals (strike_totals), 0 until they are made. The
+// build reads and zero elsewhere, names the `count` results from `start` of its build's pool; in
+// the strike cache the index + 1 of their totals (strike_totals), and in the heal cache the index
+// + 1 of its drain groups without and with A's Haste repeat (drain_groups, native/terminal.c),
+// each 0 until it is made. The
 // entries are found through `slots`, an open-addressed table of `slot_count` entry indices + 1
 // that starts at CACHE_FIRST_SLOTS and doubles before it is half full.
 #define CACHE_KEY_WORDS 10
 #define CACHE_FIRST_SLOTS 64
-typedef struct { int64_t key[CACHE_KEY_WORDS]; int32_t start,count,totals; } CacheEntry;
+typedef struct { int64_t key[CACHE_KEY_WORDS]; int32_t start,count,totals,drains[2]; } CacheEntry;
 typedef struct {
   BUFFER(CacheEntry) entries;
   int32_t *slots;
@@ -164,22 +172,28 @@ typedef struct {
   Outcomes touch[2];                        // strike outcomes, in two banks
   Outcomes mix,counter,first;               // the exchanges' outcome lists
   HealPaths heal[2];                        // heal paths, in two banks
-  HealPaths counter_paths,first_paths;
-  BUFFER(TerminalRawGroup) raw;
+  HealPaths counter_paths,first_paths,drain_paths;
+  BUFFER(DrainGroup) raw;                   // drain groups as they are merged
+  BUFFER(int64_t) gap;                      // their healed records, REC_WORDS words each
   // On the card: each target rider's damage distribution, by value, in the strike last built
   // (capture_reset), a copy of an earlier strike's, and a convolution's work.
   Doubles capture[CARD_RIDER_TARGETS],first_capture[CARD_RIDER_TARGETS],capture_work;
   int32_t capture_width[CARD_RIDER_TARGETS],first_width[CARD_RIDER_TARGETS];
   // The strike and heal caches (native/frontier_steps.c), their pools of results, and the run's
   // distinct strike phases, which the strike keys index.
-  // The means' run also keeps each strike's totals, and their bins.
+  // The means' run also keeps each strike's totals, and their bins. The heal cache's entries keep
+  // their drain groups, and those groups' records.
   Cache strike_cache,heal_cache;
   Outcomes strike_pool;
   BUFFER(HealedRecord) heal_pool;
   BUFFER(FrontierPhase) strike_phases;
   BUFFER(StrikeTotals) totals;
   BUFFER(TotalBin) total_bins;
+  BUFFER(DrainGroups) drains;
+  BUFFER(DrainGroup) drain_pool;
+  BUFFER(int64_t) gap_pool;
   int32_t strike_pool_count,heal_pool_count,strike_phase_count,totals_count,total_bin_count;
+  int32_t drains_count,drain_pool_count,gap_pool_count;
 } Scratch;
 static Scratch scratch;
 
@@ -223,7 +237,7 @@ static SolveStatus cache_add(Cache *cache,const int64_t *key,int32_t start,int32
   }
   CacheEntry *entry=&cache->entries.at[cache->count];
   for(int i=0;i<CACHE_KEY_WORDS;i++)entry->key[i]=key[i];
-  entry->start=start;entry->count=count;entry->totals=0;
+  entry->start=start;entry->count=count;entry->totals=entry->drains[0]=entry->drains[1]=0;
   int32_t mask=cache->slot_count-1,slot=(int32_t)(cache_hash(key)&(uint32_t)mask);
   while(cache->slots[slot])slot=(slot+1)&mask;
   cache->slots[slot]=++cache->count;

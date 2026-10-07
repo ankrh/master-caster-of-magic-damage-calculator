@@ -216,7 +216,103 @@ static SolveStatus terminal_raw_add(int32_t *count,int figures,int64_t raw,doubl
     scratch.raw.at[i].raw==raw){scratch.raw.at[i].probability+=p;return SOLVE_OK;}
   SolveStatus status=buffer_fit(scratch.raw,(int64_t)*count+1);
   if(status)return status;
-  scratch.raw.at[(*count)++]=(TerminalRawGroup){figures,raw,p};
+  scratch.raw.at[(*count)++]=(DrainGroup){figures,raw,p};
+  return SOLVE_OK;
+}
+// A's healing paths through its Haste repeat after its first strike's healing path `first`, in
+// scratch.heal[0], `*count` of them, and the figures the repeat strikes with, `*repeat_figures`:
+// the first strike struck with `figures` from A's record `initial`, and the repeat is made where
+// `repeat`. A repeat of no figures heals nothing: its one path is `first`, with no further drain.
+static SolveStatus repeat_heals(const FrontierHeal *heal,const int64_t *initial,int figures,
+  int repeat,const HealPath *first,int *repeat_figures,int32_t *count){
+  // The attacker's Haste repeat reads Cur_Figures again and takes off the first strike's
+  // Feared_Figures (131:0x9996C..0x9999D), which counted the fear failures and the
+  // pending damage's figures before the heals: it strikes with the first strike's
+  // figures plus those the heals restored. The counterattacker's repeat passes the first
+  // strike's Figs again (131:0x99876), so B's repeats add no restored figure.
+  // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+  // ENGINE-CLAIM[touchRepeatFigures]
+  int second_figures=repeat?figures+(int)first->state[4]-(int)initial[4]:0;
+  if(second_figures<0)second_figures=0;
+  *repeat_figures=second_figures;
+  if(second_figures>0)return heal_paths(heal,first->state,second_figures,count);
+  SolveStatus status=buffer_fit(scratch.heal[0],1);
+  if(status)return status;
+  scratch.heal[0].at[0]=*first;
+  scratch.heal[0].at[0].raw=0;
+  scratch.heal[0].at[0].probability=1;
+  *count=1;
+  return SOLVE_OK;
+}
+// A's drain groups for its first strike of `figures` figures from its record `initial` and, where
+// `repeat`, its Haste repeat: its healing paths through both merged on the repeat's figure count
+// and summed raw drain (terminal_raw_add), in their order, which is all the strikes on B read of
+// them. With them come the distinct healed records among the paths that have a figure standing
+// and no hits: the only ones on which booking the counter's damage can reach the division by zero
+// (pending_gap), since each keeps `initial`'s pending damage. At `*groups`, `*count` of them, and at
+// `*records`, `*record_count` records of REC_WORDS words, which hold until the next call. They read
+// the heal, `figures`, `initial`'s record and `repeat`, so an active heal's are made once per heal
+// cache entry and repeat.
+static SolveStatus drain_groups(const FrontierHeal *heal,const int64_t *initial,int figures,
+  int repeat,const DrainGroup **groups,int32_t *count,const int64_t **records,
+  int32_t *record_count){
+  SolveStatus status;
+  int32_t entry=-1;
+  if(heal->active){
+    if((status=heal_entry(heal,initial,figures,&entry)))return status;
+    int32_t made=scratch.heal_cache.entries.at[entry].drains[repeat];
+    if(made){
+      const DrainGroups *kept=&scratch.drains.at[made-1];
+      *groups=scratch.drain_pool.at+kept->start;*count=kept->count;
+      *records=scratch.gap_pool.at+(int64_t)kept->first*REC_WORDS;*record_count=kept->records;
+      return SOLVE_OK;
+    }
+  }
+  int32_t first_heals,merged=0,gaps=0;
+  if((status=heal_paths(heal,initial,figures,&first_heals))||
+    (status=buffer_fit(scratch.drain_paths,first_heals)))return status;
+  for(int32_t i=0;i<first_heals;i++)scratch.drain_paths.at[i]=scratch.heal[0].at[i];
+  for(int32_t ah=0;ah<first_heals;ah++){
+    const HealPath *first=&scratch.drain_paths.at[ah];
+    int second_figures;
+    int32_t second_heals;
+    if((status=repeat_heals(heal,initial,figures,repeat,first,&second_figures,&second_heals)))
+      return status;
+    for(int32_t sh=0;sh<second_heals;sh++){
+      const HealPath *second=&scratch.heal[0].at[sh];
+      if((status=terminal_raw_add(&merged,second_figures,first->raw+second->raw,
+          first->probability*second->probability)))return status;
+      if(second->state[4]<=0||second->state[6]!=0)continue;
+      int32_t kept=0;
+      for(;kept<gaps;kept++){
+        const int64_t *old=scratch.gap.at+(int64_t)kept*REC_WORDS;
+        int same=1;
+        for(int i=0;i<REC_WORDS;i++)if(old[i]!=second->state[i]){same=0;break;}
+        if(same)break;
+      }
+      if(kept<gaps)continue;
+      if((status=buffer_fit(scratch.gap,((int64_t)gaps+1)*REC_WORDS)))return status;
+      for(int i=0;i<REC_WORDS;i++)scratch.gap.at[(int64_t)gaps*REC_WORDS+i]=second->state[i];
+      gaps++;
+    }
+  }
+  if(entry<0){
+    *groups=scratch.raw.at;*count=merged;*records=scratch.gap.at;*record_count=gaps;
+    return SOLVE_OK;
+  }
+  DrainGroups made={scratch.drain_pool_count,merged,scratch.gap_pool_count,gaps};
+  if((status=buffer_fit(scratch.drains,(int64_t)scratch.drains_count+1))||
+    (status=buffer_fit(scratch.drain_pool,(int64_t)made.start+merged))||
+    (status=buffer_fit(scratch.gap_pool,((int64_t)made.first+gaps)*REC_WORDS)))return status;
+  for(int32_t g=0;g<merged;g++)scratch.drain_pool.at[made.start+g]=scratch.raw.at[g];
+  for(int64_t i=0;i<(int64_t)gaps*REC_WORDS;i++)
+    scratch.gap_pool.at[(int64_t)made.first*REC_WORDS+i]=scratch.gap.at[i];
+  scratch.drain_pool_count=made.start+merged;
+  scratch.gap_pool_count=made.first+gaps;
+  scratch.drains.at[scratch.drains_count]=made;
+  scratch.heal_cache.entries.at[entry].drains[repeat]=++scratch.drains_count;
+  *groups=scratch.drain_pool.at+made.start;*count=merged;
+  *records=scratch.gap_pool.at+(int64_t)made.first*REC_WORDS;*record_count=gaps;
   return SOLVE_OK;
 }
 // Exact means for the coupled terminal counter→melee exchange with Life Steal
@@ -226,8 +322,8 @@ static SolveStatus terminal_raw_add(int32_t *count,int figures,int64_t raw,doubl
 // retained Fear draw for one post-counter strike. A side without Life Steal has
 // the one healing path that changes nothing. On the card each side's final record is its healed
 // record with the other's damage booked: B's at B's strike outcomes (its healed record before A's
-// strike, which is final after a First Strike without Haste), A's at the loop the means run over
-// A's healed records, or its row record after a First Strike without Haste.
+// strike, which is final after a First Strike without Haste), A's at each of its healing paths,
+// or its row record after a First Strike without Haste.
 static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow *row){
   const FrontierFear *fear=s->fear;
   const FrontierPhase *a=s->strike[0],*b=s->strike[1];
@@ -351,68 +447,58 @@ static SolveStatus healing_exchange_row(const FrontierStep *s,const FrontierRow 
           ||(frontier.card&&(status=card_fear(0,a_figures-ka,
             card.row_mass*b_probability*fear_a))))return status;
         for(int d=0;d<first_count;d++)scratch.first.at[d]=first_outcomes[d];
-        if((status=heal_paths(&a->heal,row->side[0],ka,&first_heals))||
-          (status=buffer_fit(scratch.first_paths,first_heals)))return status;
-        for(int i=0;i<first_heals;i++)scratch.first_paths.at[i]=scratch.heal[0].at[i];
-        // Healing state controls the repeat's figure count, but attack
-        // damage reads only that count and the sum of raw drains. Aggregate
-        // the healing branches on those two values before rolling damage.
-        int32_t raw_count=0;
-        for(int ah=0;ah<first_heals;ah++){
-          HealPath first=scratch.first_paths.at[ah];
-          // The attacker's Haste repeat reads Cur_Figures again and takes off the first strike's
-          // Feared_Figures (131:0x9996C..0x9999D), which counted the fear failures and the
-          // pending damage's figures before the heals: it strikes with the first strike's
-          // figures plus those the heals restored. The counterattacker's repeat passes the first
-          // strike's Figs again (131:0x99876), so B's repeats above add no restored figure.
-          // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
-          // ENGINE-CLAIM[touchRepeatFigures]
-          int second_figures=mode==0&&a->attack.haste
-            ?ka+(int)first.state[4]-(int)row->side[0][4]:0;
-          if(second_figures<0)second_figures=0;
-          int32_t second_heals;
-          if(second_figures==0){
-            if((status=buffer_fit(scratch.heal[0],1)))return status;
-            scratch.heal[0].at[0]=first;
-            scratch.heal[0].at[0].raw=0;
-            scratch.heal[0].at[0].probability=1;
-            second_heals=1;
-          }else if((status=heal_paths(&a->heal,first.state,second_figures,&second_heals)))
-            return status;
-          for(int sh=0;sh<second_heals;sh++){
-            const HealPath *second=&scratch.heal[0].at[sh];
-            // A's healed record and its healing histories, on the card.
-            double a_probability=b_probability*fear_a*first.probability*second->probability;
-            if(frontier.card){
+        int repeat=mode==0&&a->attack.haste;
+        // On the card, each of A's healing paths through its first strike and repeat: its healed
+        // record and healing histories, and its final records, the counter booked on it.
+        if(frontier.card){
+          if((status=heal_paths(&a->heal,row->side[0],ka,&first_heals))||
+            (status=buffer_fit(scratch.first_paths,first_heals)))return status;
+          for(int i=0;i<first_heals;i++)scratch.first_paths.at[i]=scratch.heal[0].at[i];
+          for(int ah=0;ah<first_heals;ah++){
+            const HealPath *first=&scratch.first_paths.at[ah];
+            int second_figures;
+            int32_t second_heals;
+            if((status=repeat_heals(&a->heal,row->side[0],ka,repeat,first,&second_figures,
+                &second_heals)))return status;
+            for(int sh=0;sh<second_heals;sh++){
+              const HealPath *second=&scratch.heal[0].at[sh];
+              double a_probability=b_probability*fear_a*first->probability*second->probability;
               int64_t healed;
               if(remaining_hp(second->state,&healed))return SOLVE_NATIVE_GAP;
-              if((status=card_heal_histories(row,0,first.raw+second->raw,
+              if((status=card_heal_histories(row,0,first->raw+second->raw,
                   healed-card.row_remaining[0],a_probability))
-                ||(status=card_rider_heal(0,a_present,second->state,first.raw+second->raw,
+                ||(status=card_rider_heal(0,a_present,second->state,first->raw+second->raw,
                   card.row_mass*a_probability)))return status;
+              for(int db=0;db<b_count;db++)
+                if(counter[db].probability>0){
+                int64_t record[10];
+                for(int i=0;i<10;i++)record[i]=second->state[i];
+                const FrontierOutcome *bout=&counter[db];
+                record_book(record,bout->kind[0],bout->kind[1]+bpath.raw,bout->kind[2]);
+                if(record_divides_by_zero(record))return SOLVE_NATIVE_GAP;
+                if((status=card_final(0,record,
+                    card.row_mass*a_probability*bout->probability)))return status;
+              }
             }
-            // The counter was pending while A healed. Validate its native
-            // application against the healed A record before finalizing it; on the card it is
-            // A's final record.
-            if(!frontier.card&&(status=totals_check(second->state,&b_totals,bpath.raw)))
-              return status;
-            for(int db=0;db<b_count;db++)
-              if(counter[db].probability>0){
-              int64_t record[10];
-              for(int i=0;i<10;i++)record[i]=second->state[i];
-              const FrontierOutcome *bout=&counter[db];
-              record_book(record,bout->kind[0],bout->kind[1]+bpath.raw,bout->kind[2]);
-              if(record_divides_by_zero(record))return SOLVE_NATIVE_GAP;
-              if(frontier.card&&(status=card_final(0,record,
-                  card.row_mass*a_probability*bout->probability)))return status;
-            }
-            int64_t raw=first.raw+second->raw;
-            if((status=terminal_raw_add(&raw_count,second_figures,raw,
-                first.probability*second->probability)))return status;
           }
         }
-        for(int g=0;g<raw_count;g++){
-          TerminalRawGroup group=scratch.raw.at[g];
+        // A's strikes on B read its healing paths only by their drain groups.
+        const DrainGroup *groups;
+        const int64_t *records;
+        int32_t group_count,record_count;
+        if((status=drain_groups(&a->heal,row->side[0],ka,repeat,&groups,&group_count,&records,
+            &record_count)))return status;
+        // The counter was pending while A healed. For the means, validate its native application
+        // against the healed A records: means_add validated it against the row's, whose pending
+        // damage each healed record keeps, so only the records drain_groups lists can differ.
+        for(int32_t r=0;!frontier.card&&r<record_count;r++){
+          int64_t state[10];
+          for(int i=0;i<REC_WORDS;i++)state[i]=records[(int64_t)r*REC_WORDS+i];
+          for(int i=REC_WORDS;i<10;i++)state[i]=row->side[0][i];
+          if((status=totals_check(state,&b_totals,bpath.raw)))return status;
+        }
+        for(int g=0;g<group_count;g++){
+          DrainGroup group=groups[g];
           double p=b_probability*fear_a*group.probability;
           // A repeat of no figures books nothing: for the means, the first strike's totals alone.
           if(!frontier.card){
