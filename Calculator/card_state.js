@@ -811,13 +811,116 @@ function rosterCardNumber(unit, field, value) {
   return String(value);
 }
 
-// The vocabulary check a roster record must pass before anything states a card from it: the
-// shared slot's projectile spelling. `applyUnit` reaches it through `applyRosterUnit`, but the
-// **restore** path does not — `updateUnitLock` (`ui_units.js`) with `applyValues` false rebuilds
-// the JS-side records and the lock styling without restating the card — so the check is named and
-// called there on purpose.
-function assertRosterRecordStatable(unit) {
-  predefinedUnitRtbType(unit);
+// The value an ability control holds when a record marks the ability without a number: a `bool`
+// ticked, a `numcheck` present at modifier 0, a `num` at 1. On a DOS card the special block, not
+// the control, carries the shared byte.
+function rosterMarkedAbilityValue(def) {
+  if (def.type === 'bool') return true;
+  if (def.type === 'numcheck') return 0;
+  if (def.type === 'num') return 1;
+  throw new Error(`rosterMarkedAbilityValue: the def '${def.key}' has control type `
+    + `${JSON.stringify(def.type)}, which states no marked value.`);
+}
+
+// A MoM 1.31 roster card is its binary `unit_types` row, the one the translation loads for the
+// card's template (`dosTranslateCard`, `dos_translate.js`): the numbers, the shared slot's type,
+// and the innate controls, Caster and DOS special block the version's support table maps, each
+// read off the row. An ability control the table does not map holds its off value.
+//
+// The row's special byte is signed; the card's magnitude states its absolute value. Every reader
+// of a negative byte in the 1.31 roster reads `-abs` of it (the touch riders and the gazes,
+// `DOS_SPECIAL_CONSUMERS`), so the magnitude states the same unit. The translation states a
+// consumer in the support table's `specialFlagsPositiveOnly` only for a positive byte, so beside
+// such a consumer the absolute value of a negative byte would state a different unit, and halts.
+function mom131RosterRowStatement(unit, version) {
+  const source = rosterRecordLabel(unit);
+  const table = dosSupportTable(version);
+  const shipped = dosShippedUnitTypeRows(version).find(row => row.type === unit.templateId);
+  if (!shipped) {
+    throw new Error(`${source} names template ${JSON.stringify(unit.templateId)}, which the `
+      + `${version} unit_types table does not have.`);
+  }
+  const row = dosDecodeUnitTypeRow(Uint8Array.from(shipped.bytes));
+  const abilities = {};
+  const dosSpecial = emptyDosSpecialBlock();
+  for (const def of abilityUiDefs()) {
+    if (def.source !== 'ability') continue;
+    const uiKey = cardStateAbilityUiKey(def);
+    const bit = table.innate[uiKey] || table.specialFlags[uiKey];
+    const marked = bit ? !!(row[bit[0]] & bit[1])
+      : uiKey === 'caster' && !!(row.Attribs_1 & table.caster.bits);
+    abilities[uiKey] = marked ? rosterMarkedAbilityValue(def) : versionGatedClearedValue(def);
+    if (uiKey in table.specialFlags) dosSpecial.flags[uiKey] = marked;
+  }
+  const byte = row.Spec_Att_Attrib;
+  const positiveOnly = table.specialFlagsPositiveOnly.filter(key => dosSpecial.flags[key]);
+  if (byte < 0 && positiveOnly.length) {
+    throw new Error(`${source}: the ${shipped.name} row's special byte ${byte} is negative beside `
+      + `${positiveOnly.join(', ')}, whose unit its absolute value does not state.`);
+  }
+  dosSpecial.magnitude = Math.abs(byte);
+  return {
+    abilities,
+    dosSpecial,
+    atk: String(row.Melee),
+    def: String(row.Defense),
+    res: String(row.Resist),
+    hp: String(row.Hits),
+    figs: String(row.Figures),
+    rtb: String(row.Ranged),
+    rtbType: dosRangedTypeToken(row.ranged_type),
+    // The row's one To_Hit, in the card's percentage points (`dosTranslateCard`).
+    toHitMod: String(10 * row.To_Hit),
+    // A DOS unit type has no To block (`applyVersionGating`).
+    toBlkMod: '0',
+  };
+}
+
+// The other versions' roster cards, from the roster text: the ability tokens
+// (`parseAbilitiesFromUnit`) and the record's stat fields.
+function rosterTextStatement(unit, version) {
+  const source = rosterRecordLabel(unit);
+  const parsed = parseAbilitiesFromUnit(unit);
+  const abilities = {};
+  for (const abil of abilityUiDefs()) {
+    if (abil.source !== 'ability') continue;
+    abilities[cardStateAbilityUiKey(abil)] =
+      abilityControlValueRoundTrip(abil, parsed[abil.key], source);
+  }
+  return {
+    abilities,
+    dosSpecial: dosSpecialIsActive(version)
+      ? rosterDosSpecialBlock(abilities,
+        rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null), source)
+      : emptyDosSpecialBlock(),
+    atk: rosterCardNumber(unit, 'melee', unit.melee),
+    def: rosterCardNumber(unit, 'defense', unit.defense),
+    res: rosterCardNumber(unit, 'resist', unit.resist),
+    hp: rosterCardNumber(unit, 'hp', unit.hp),
+    figs: String(rosterOptionalNumber(unit, 'figures', unit.figures, 1) || 1),
+    rtb: String(predefinedUnitRtb(unit)),
+    rtbType: sharedSlotTypeForToken(predefinedUnitRtbType(unit), version, source),
+    // `UNITS.INI` defines one `Hit=` per record and no per-channel key. That one value seeds the
+    // DOS unit type's To hit and, in the modern engines, the record's one common `hitchance`.
+    toHitMod: String(rosterOptionalNumber(unit, 'to_hit', unit.to_hit, 0) || 0),
+    // Modern roster To Block uses the card's percentage-point delta above 30%.
+    toBlkMod: String(rosterOptionalNumber(unit, 'to_block', unit.to_block, 0) || 0),
+  };
+}
+
+// The card fields a roster record states: its ability rows (`source === 'ability'`, by `uiKey`),
+// its DOS special block, its numbers, shared-slot type and To hit and To block.
+function rosterRecordStatement(unit, version) {
+  return isMoM131Version(version) ? mom131RosterRowStatement(unit, version)
+    : rosterTextStatement(unit, version);
+}
+
+// The check a roster record must pass before anything states a card from it. `applyUnit` reaches
+// it through `applyRosterUnit`, but the **restore** path does not — `updateUnitLock`
+// (`ui_units.js`) with `applyValues` false rebuilds the JS-side records and the lock styling
+// without restating the card — so the check is named and called there on purpose.
+function assertRosterRecordStatable(unit, version) {
+  rosterRecordStatement(unit, version);
 }
 
 // The whole roster statement: one card state in, the state a selection of `unit` produces out —
@@ -840,35 +943,17 @@ function applyRosterUnit(state, unit, version) {
   }
   const source = rosterRecordLabel(unit);
 
-  // The ability rows the record states. Enchantment controls are not part of a roster statement
-  // and carry through untouched, which is the `source === 'ability'` filter the page's
-  // apply/clear pair narrows by.
-  const parsed = parseAbilitiesFromUnit(unit);
-  const abilities = { ...state.abilities };
-  for (const abil of abilityUiDefs()) {
-    if (abil.source !== 'ability') continue;
-    abilities[cardStateAbilityUiKey(abil)] =
-      abilityControlValueRoundTrip(abil, parsed[abil.key], source);
-  }
-
+  // Enchantment controls are not part of a roster statement and carry through untouched, which is
+  // the `source === 'ability'` filter the page's apply/clear pair narrows by.
+  const statement = rosterRecordStatement(unit, version);
   const identity = rosterCardIdentity(unit, version);
-
-  const dosSpecial = dosSpecialIsActive(version)
-    ? rosterDosSpecialBlock(abilities,
-      rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null), source)
-    : emptyDosSpecialBlock();
-
-  // `UNITS.INI` defines one `Hit=` per record and no per-channel key. That one value seeds the
-  // DOS unit type's To hit and, in the modern engines, the record's one common `hitchance`; the
-  // four modern channel modifiers have no roster source and reset to 0.
-  const toHit = String(rosterOptionalNumber(unit, 'to_hit', unit.to_hit, 0) || 0);
   const hero = state.hero === undefined ? defaultCardHeroState()
     : copyCardHeroState(state.hero, source);
 
   return {
     ...state,
-    abilities,
-    dosSpecial,
+    abilities: { ...state.abilities, ...statement.abilities },
+    dosSpecial: statement.dosSpecial,
     identity,
     hero: {
       rank: hero.rank,
@@ -877,25 +962,25 @@ function applyRosterUnit(state, unit, version) {
         ? { ...hero.extraTalents } : {},
     },
     generic: unit.category === 'Generic',
-    atk: rosterCardNumber(unit, 'melee', unit.melee),
-    def: rosterCardNumber(unit, 'defense', unit.defense),
-    res: rosterCardNumber(unit, 'resist', unit.resist),
-    hp: rosterCardNumber(unit, 'hp', unit.hp),
-    figs: String(rosterOptionalNumber(unit, 'figures', unit.figures, 1) || 1),
-    rtb: String(predefinedUnitRtb(unit)),
-    rtbType: sharedSlotTypeForToken(predefinedUnitRtbType(unit), version, source),
+    atk: statement.atk,
+    def: statement.def,
+    res: statement.res,
+    hp: statement.hp,
+    figs: statement.figs,
+    rtb: statement.rtb,
+    rtbType: statement.rtbType,
     // No roster record states the modern channels: the modern versions are not ported.
     modernAttacks: {
       ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
     },
-    toHitMod: toHit,
-    hitChance: toHit,
+    // The four modern channel modifiers have no roster source and reset to 0.
+    toHitMod: statement.toHitMod,
+    hitChance: statement.toHitMod,
     hitMelee: '0',
     hitRanged: '0',
     hitThrown: '0',
     hitBreath: '0',
-    // Modern roster To Block uses the card's percentage-point delta above 30%.
-    toBlkMod: String(rosterOptionalNumber(unit, 'to_block', unit.to_block, 0) || 0),
+    toBlkMod: statement.toBlkMod,
     dmg: '0',
   };
 }

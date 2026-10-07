@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 11.25 | **F682** | Delete the dead output and state the reviews found, `post_elimination` included. Category: other. |
 | 11.26 | **F683** | Delete paused-version code the ports will not use. Category: other. |
-| 11.30 | **F684** | MoM 1.31 roster cards are built from the binary `unit_types` rows. Category: other. |
 | 11.31 | **F685** | One control table per version. Category: other. |
 | 11.32 | **F686** | Saved state and share links carry card states, not DOM ids. Category: other. |
 | 11.33 | **F687** | The final exchange runs as frontier steps, with sinks that only choose what a row keeps and what they record. Category: other. |
@@ -181,15 +180,6 @@ through a model the ports will replace: the modern card-state mirror (`modernSpe
 field and the modern-only saved-state migrations. Keep control definitions, fixtures, rosters,
 generators, `BUILD` branches, reference docs, tooling, the special-unit vocabulary, the unit-name
 aliases and `wallOfFireBoost`. The report lists every deletion.
-
-### F684 — MoM 1.31 roster cards from the binary rows
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* A 1.31 roster card is built from the Tweaker text
-(`parseAbilitiesFromUnit`, `applyRosterUnit` in `Calculator/card_state.js`) and then checked
-against the binary row the translation uses (`Calculator/dos_translate.js`); a review found all
-184 units agree. Project the card from the decoded `unit_types` row instead, and delete the
-1.31 use of the text parsing; the comparison stays only as a guard on restored custom states.
-Both digests and the fixture corpus stay unchanged.
 
 ### F685 — One control table per version
 

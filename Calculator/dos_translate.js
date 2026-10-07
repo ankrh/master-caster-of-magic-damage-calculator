@@ -598,7 +598,12 @@ function dosTranslateCard(state, table, version, side) {
     type = templateId;
     row = Uint8Array.from(shipped.bytes);
     const decoded = dosDecodeUnitTypeRow(row);
-    // A roster card states its row; a card differing from it would be a different unit.
+    // A roster card states its row; a card differing from it would be a different unit. A
+    // roster selection states the row itself (`mom131RosterRowStatement`, `card_state.js`), so
+    // what this comparison guards is a card state no selection made: one restored from saved
+    // state or a share link, whose locked controls are restored as saved (`updateUnitLock` with
+    // `applyValues` false, `ui_units.js`), or a fixture's own `dosSpecial` beside a roster unit
+    // (`presetToCardState`).
     if (dosRangedTypeToken(decoded.ranged_type) !== state.rtbType) {
       unsupported(`ranged type '${state.rtbType}' differs from the ${shipped.name} row's `
         + `${decoded.ranged_type}`);
@@ -623,7 +628,7 @@ function dosTranslateCard(state, table, version, side) {
       }
     }
     // The Caster control against the row, both ways: the roster statement marks it for a row
-    // carrying either bit (`parseAbilitiesFromUnit`, the caster def's `rosterTokens`).
+    // carrying either bit (`mom131RosterRowStatement`).
     if (caster && !(decoded.Attribs_1 & table.caster.bits)) {
       unsupported(`Caster is marked and the ${shipped.name} row carries neither Caster bit`);
     }

@@ -253,8 +253,8 @@ function applyPreset(name, { origin = 'authored' } = {}) {
       // the lookup here cannot miss; it is the same roster, read through the page's cache.
       // No `setRosterUnitRecords` beside it, deliberately: everything it would install is restated
       // one line later. The identity and the `generic` flag come off the card state, and the
-      // record-vocabulary halt it wraps (`assertRosterRecordStatable`) has already fired inside
-      // `applyRosterUnit`, which reads `predefinedUnitRtbType` itself. Measured: removing the call left the whole suite green (F260.7 probe M15), which
+      // record halt it wraps (`assertRosterRecordStatable`) has already fired inside
+      // `applyRosterUnit`, which states the record itself. Measured: removing the call left the whole suite green (F260.7 probe M15), which
       // is what a dead call looks like rather than an uncovered one.
       select.value = String(loadUnitDatabase(applied.version).find(u => u.name === unitName).id);
     } else {

@@ -221,7 +221,7 @@ function setRosterUnitRecords(prefix, unit, version) {
   // statement, and since `applyRosterUnit` (`card_state.js`) became that statement's one home
   // nothing read them: a copy that no longer answers any question is a copy that can only drift
   // (F260.4 found them dead, F260.6 removed them).
-  assertRosterRecordStatable(unit);
+  assertRosterRecordStatable(unit, version);
   unitBaseStats[prefix] = { generic: unit.category === 'Generic' };
   // `rosterStoredIdentity` (`card_state.js`) is the one statement of what a record's stored
   // identity is, and `rosterCardIdentity` — the `identity` `applyRosterUnit` puts on the card
@@ -442,11 +442,12 @@ function clearUnitInnateLocks(prefix) {
   });
 }
 
-// Mark active unit-ability items that are innate to a predefined unit.
+// Mark active unit-ability items that are innate to a predefined unit. `abilValues` holds the
+// ability rows by `uiKey`, as `rosterRecordStatement` (`card_state.js`) states them.
 function markUnitInnateLocks(prefix, abilValues) {
   for (const abil of abilityUiDefs()) {
     if (abil.source !== 'ability') continue;
-    const val = abilValues[abil.key];
+    const val = abilValues[cardStateAbilityUiKey(abil)];
     if (!abilityValueIsActive(abil, val)) continue;
     const el = document.getElementById(abilityControlId(prefix, abil));
     if (!el) continue;
@@ -465,7 +466,8 @@ function applyUnit(prefix, unitIndex) {
   // The card's whole roster statement, computed before anything is written: `applyRosterUnit`
   // (`card_state.js`, `data-scope="core"`) is the pure twin of these writes, so the page and a
   // caller with no controls (F260.6) cannot state the same record differently. The DOS block
-  // takes its byte and flags from the roster record and writes them directly to the card.
+  // takes its byte and flags from the record's statement (`rosterRecordStatement`) and writes
+  // them directly to the card.
   const state = applyRosterUnit(collectCardState(prefix), unit, version);
 
   setRosterUnitRecords(prefix, unit, version);
@@ -476,7 +478,7 @@ function applyUnit(prefix, unitIndex) {
   writeCardStateToControls(prefix, state, rosterRecordLabel(unit));
 
   clearUnitInnateLocks(prefix);
-  markUnitInnateLocks(prefix, parseAbilitiesFromUnit(unit));
+  markUnitInnateLocks(prefix, state.abilities);
 
   refreshAbilityFieldVisibility();
 }
@@ -500,7 +502,7 @@ function refreshUnitLockDom(prefix) {
   clearUnitInnateLocks(prefix);
   if (!isCustom) {
     const unit = (unitDatabases[version] || []).find(u => u.id === parseInt(sel.value));
-    if (unit) markUnitInnateLocks(prefix, parseAbilitiesFromUnit(unit));
+    if (unit) markUnitInnateLocks(prefix, rosterRecordStatement(unit, version).abilities);
   }
   syncLegacyUnitTypeControl(prefix);
   updateLoadoutLocks(prefix);

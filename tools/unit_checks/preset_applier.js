@@ -310,11 +310,11 @@ function runPresetApplierChecks() {
   const overlay = evalInContext(context, `(() => {
     const version = 'mom_1.31';
     const unit = Object.values(VERSION_DATA[version]).find(u => u.name === 'Hell Hounds');
-    const parsed = parseAbilitiesFromUnit(unit);
+    const stated = rosterRecordStatement(unit, version).abilities;
     const shared = [...SHARED_ABILITY_KEYS];
     const pick = source => abilityUiDefs().find(def => def.source === source && def.type === 'bool'
       && shared.includes(def.key)
-      && !abilityVersionGated(def, version) && !parsed[def.key]);
+      && !abilityVersionGated(def, version) && !stated[def.key]);
     const innate = pick('ability');
     const ench = pick('enchantment');
     if (!innate || !ench || innate.key !== ench.key) {
