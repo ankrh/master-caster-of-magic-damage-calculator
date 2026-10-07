@@ -305,7 +305,7 @@ function matrixNumberEntry(def, text) {
 
 // Halts on a row whose value its control does not offer, or whose enabled flag is not a checkbox
 // state (CLAUDE.md, *Input/output contract*). A row whose key no def names is not checked: the
-// load drops it, as a restore ignores a control id this build no longer has. Level's options are
+// load drops it, as a restore ignores a key this build no longer has. Level's options are
 // the active version's (`cardLevelOptions`), so the load checks them after its MoM 1.31 level
 // migration.
 function assertMatrixValuesOffered(state, source) {
