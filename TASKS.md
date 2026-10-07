@@ -16,8 +16,16 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.41 | **F688** | All of unit preparation in the native module. Deferred until the user starts it. Category: other. |
-| 11.42 | **F709** | The MoM 1.31 attack-instrument sweep over the fixture corpus. Category: other. |
+| 11.41 | **F688.1** | Native records and recorder: generated record structs, one recorder, its log, the halt. Category: other. |
+| 11.42 | **F688.2** | The translation's engine state built in the module from a packed preparation input; differential scaffolding. Category: other. |
+| 11.43 | **F688.3** | `dos_unitcalc.js`'s routines in the module. Category: other. |
+| 11.44 | **F688.4** | The combat-start path in the module, with the shared routines on full records. Category: other. |
+| 11.45 | **F688.5** | The combat casts and the combat request runner in the module. Category: other. |
+| 11.46 | **F688.6** | The overland casts and the whole preparation in the module; the differential agrees over the corpus. Category: other. |
+| 11.47 | **F688.7** | Every consumer reads native preparation. Category: other. |
+| 11.48 | **F688.8** | Delete the JavaScript port and the routine replay seam; the audits read the C sources. Category: other. |
+| 11.49 | **F688.9** | One trace vocabulary for preparation and the click. Category: other. |
+| 11.50 | **F709** | The MoM 1.31 attack-instrument sweep over the fixture corpus. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -151,11 +159,79 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 
 ### F688 — Unit preparation in the native module
 
-Approved 2026-10-07 by the user in conversation as the eventual direction; deferred until the
-user starts it. *Category: other.* Port unit preparation (translation's engine state, the
+Approved 2026-10-07 by the user in conversation. *Category: other.* Port unit preparation (translation's engine state, the
 records and recorder, `dos_unitcalc.js`, `dos_combat.js`, `dos_overland.js`, `dos_heroes.js`) into
-the native module, so one language holds the whole port and the routine replay seam goes. A
-review (2026-10-07) sized it at 12–15 prompts; size and order it before starting.
+the native module, so one language holds the whole port and the routine replay seam goes.
+Started by the user 2026-10-07 and split into F688.1–F688.9 the same day.
+
+Design (main agent, 2026-10-07, for the user's review):
+- Engine records are generated C structs, one per `DOS_RECORD_LAYOUTS` family, each member
+  typed by its width and signedness as `dosNativeRecord` types it. One recorder makes every
+  store: it narrows as `portStore` does and logs, while traced, the record, field, index, values
+  before and after, and the site.
+- A ported routine opens with a macro that enters its frame under `__func__` and leaves it on
+  every return. A site is the enclosing function's name and an address, so it names the routine
+  it stands in by construction. Stated writes carry their source as a C string. The log and the
+  halt messages hold string pointers, which JavaScript reads from module memory; no site table
+  is declared in JavaScript.
+- A halt stores its message and traps. The JavaScript wrapper restores the exported
+  `__stack_pointer` and throws, or reports the unsupported input for a support gap.
+- JavaScript keeps the card's translation into a packed preparation input (`dosTranslateCard`,
+  the support table) and the hover chains (`dosStatChains`), read off the decoded native log.
+  The module states every engine record from that input.
+- Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
+  supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
+  packed `NativeUnit`s must be identical.
+
+### F688.1 — Native records and recorder
+
+*Category: other.* The generated record structs and field descriptors, the recorder with its
+log and frames, the halt, the JavaScript log decoder, and a scaffolding comparison of the
+recorder's narrowing against `portStore` for every field.
+
+### F688.2 — Translation's engine state in the module
+
+*Category: other.* The packed preparation input, the shipped `unit_types` and SPELLDAT tables
+in the header, the engine state that `dosNewEngineState` and `dosTranslateUnitState` state, a
+preparation export, and the differential scaffolding over the corpus.
+
+### F688.3 — Unit calculation routines in the module
+
+*Category: other.* `dos_unitcalc.js`'s routines in C, compared with their JavaScript ports on
+the translated states.
+
+### F688.4 — Combat start in the module
+
+*Category: other.* `dos_combat.js` up to the redraw constants: `Calc_Battlefield_Bonuses`, the
+builder, the loader, the preparation pass, the non-input turn and `FUN_6B110`. Also
+`Battle_Unit_Heal` and `BU_ApplyDamage` on full records, run through the shared routines.
+
+### F688.5 — Combat casts in the module
+
+*Category: other.* The combat target screen, the resolver and its islands, the resistance
+check, the Warp writer, the destroyed web and the combat request runner.
+
+### F688.6 — Overland casts and the whole preparation in the module
+
+*Category: other.* The overland cast, picker, Chaos Channels and writer, and the overland
+request runner. Also `dosPrepareNativeUnit`'s sequence, the native `NativeUnit` and the
+request outcomes. The differential agrees over the whole corpus.
+
+### F688.7 — Consumers on native preparation
+
+*Category: other.* `dosPrepareUnit`, the card, the matrix worker and the tools read native
+preparation. The hover chains read the native log.
+
+### F688.8 — The JavaScript port and the replay seam go
+
+*Category: other.* Delete the JavaScript routines, the recorder and the routine exports. Move
+the audits and the record checks onto the C sources and the native recorder, and delete the
+scaffolding.
+
+### F688.9 — One trace vocabulary
+
+*Category: other.* The click's trace adopts the preparation log's routine frames and sites, and
+the declared routine, site and quantity tables go where nothing else needs them.
 
 ### F709 — Attack-instrument sweep
 
