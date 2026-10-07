@@ -248,8 +248,7 @@ function readIdentityControls(prefix) {
 }
 
 // The `Base race / realm` select's options under the version (`versionBaseRaces`, `data.js`). The
-// selected race is kept where the version offers it; otherwise, as on a version switch from a
-// version that has it, the select holds `DEFAULT_BASE_RACE`.
+// select keeps the race it held as `carriedBaseRace` (`data.js`) carries it into the version.
 function populateBaseRaceOptions(prefix, version) {
   const select = identityControl(prefix, 'BaseRace');
   if (!select) return;
@@ -262,7 +261,7 @@ function populateBaseRaceOptions(prefix, version) {
     option.textContent = race;
     select.appendChild(option);
   }
-  select.value = races.includes(current) ? current : DEFAULT_BASE_RACE;
+  select.value = carriedBaseRace(current, version);
 }
 
 function setIdentityControls(prefix, values = {}) {

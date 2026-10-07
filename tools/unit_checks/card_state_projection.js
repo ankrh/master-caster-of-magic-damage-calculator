@@ -963,6 +963,14 @@ function runCardStateProjectionChecks(ctx) {
       .filter(race => !Object.prototype.hasOwnProperty.call(raceBytes, race));
     assertEqual(missing.join(', '), '', `every base race ${version} offers has a DOS race byte`);
   }
+  // A version switch carries a race into the other family's spelling, and each alias is offered
+  // by some version, so a renamed race cannot leave the table stale.
+  assertEqual(read("[carriedBaseRace('Dwarven', 'com2_1.05.11'), carriedBaseRace('Special', "
+    + "'mom_1.31'), carriedBaseRace('Goblin', 'mom_1.31')].join()"), 'Dwarf,Generic,Barbarian',
+  'a version switch carries Dwarven and Special across the families and drops Goblin');
+  const unoffered = read(`Object.keys(BASE_RACE_ALIASES).filter(race =>
+    !Object.keys(VERSION_DATA).some(v => versionBaseRaces(v).includes(race)))`);
+  assertEqual(unoffered.join(', '), '', 'every base race alias is a race some version offers');
   const broken = handBuiltGlobals('mom_1.31');
   delete broken.version;
   assert(haltsWith(() => cardOf(cardState('a'), cardState('b'), broken), /no version/),

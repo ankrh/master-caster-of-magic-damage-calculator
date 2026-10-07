@@ -100,6 +100,14 @@ const UNIT_NAME_ALIASES = {
   'Saints':  'Draconian Saints',  'Draconian Saints':  'Saints',
 };
 
+// Cross-version base race aliases (bidirectional): one race id under the DOS rosters' spelling
+// and the modern rosters'. Race 4 is Dwarven in MoM 1.31's `unit_types.race` bytes and Dwarf in
+// each modern `UNITS.INI`; race 14 is Generic (`rt_Generic`, `unitcalc.c`) and Special.
+const BASE_RACE_ALIASES = Object.freeze({
+  'Dwarven': 'Dwarf',   'Dwarf': 'Dwarven',
+  'Generic': 'Special', 'Special': 'Generic',
+});
+
 // The base race a unit that names none of its own takes. Racelessness is not a state either
 // engine family has — a DOS record carries a race byte from creation and `DOS_RACE_BYTES` encodes
 // no unset value — so the `Base race / realm` select offers no empty option and no *card state*
@@ -140,6 +148,16 @@ function versionBaseRaces(version) {
     || (x < y ? -1 : x > y ? 1 : 0));
   _versionBaseRaces[version] = Object.freeze(list);
   return _versionBaseRaces[version];
+}
+
+// The base race a card holding `race` keeps when `version` is selected: the race itself where the
+// version offers it, else its spelling in `BASE_RACE_ALIASES` where the version offers that, else
+// `DEFAULT_BASE_RACE`.
+function carriedBaseRace(race, version) {
+  const offered = versionBaseRaces(version);
+  if (offered.includes(race)) return race;
+  const alias = BASE_RACE_ALIASES[race];
+  return alias !== undefined && offered.includes(alias) ? alias : DEFAULT_BASE_RACE;
 }
 
 const UNIT_DEFAULTS = {
