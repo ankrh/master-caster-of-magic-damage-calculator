@@ -57,7 +57,8 @@ const DOS_NATIVE_FLAGS = Object.freeze({
   UM_CHAOS_CHANNELS_BREATH,
   HA_CONSTITUTION, HA_SUPER_CONSTITUTION, HA_BLADEMASTER, HA_SUPER_BLADEMASTER, HA_MIGHT,
   HA_SUPER_MIGHT, HA_ARCANE_POWER, HA_SUPER_ARCANE_POWER, HA_SUPER_AGILITY, HA_LUCKY, HA_NOBLE,
-  HA_AGILITY,
+  HA_AGILITY, HA_LEADERSHIP, HA_SUPER_LEADERSHIP, HA_PRAYERMASTER, HA_SUPER_PRAYERMASTER,
+  UE_REGENERATION, UA_REGENERATION, BU_ATTRIBS2_HOLY_BONUS, BU_ATTRIBS2_RESIST_ALL,
   ATT_ARMOR_PIERCING, ATT_FIRST_STRIKE, ATT_POISON, ATT_LIFE_STEAL, ATT_DOOM_DAMAGE,
   ATT_AUTOMATIC_DAMAGE, ATT_DESTRUCTION, ATT_ILLUSIONARY, ATT_STONING_TOUCH, ATT_DEATH_TOUCH,
   ATT_DISPEL_EVIL, ATT_AREA, ATT_DAMAGE_LIMIT, ATT_ELDRITCH_WEAPON,
@@ -106,6 +107,8 @@ const DOS_NATIVE_VALUES = Object.freeze({
   CE_MASS_INVISIBILITY_ATTACKER, CE_MASS_INVISIBILITY_DEFENDER, CE_PRAYER_ON,
   CHAOS_CHANNELS_OPTION_WINGS, CHAOS_CHANNELS_OPTION_BREATH, CHAOS_CHANNELS_OPTION_ARMOR,
   MOM131_CHAOS_BREATH_RANGED_MAX,
+  COMBAT_ENCHANTMENT_FROM_CITY, COMBAT_ENCHANTMENT_FROM_GLOBAL, CE_CLEARED_BYTES,
+  COMBAT_STRUCTURE_CITY, BATTLEFIELD_BONUS_SLOTS, OE_ETERNAL_NIGHT, DOS_MOVEMENT_LEFT,
 });
 // The engine's constant tables the module's C reads, each from its home in the engine port;
 // tools/build_native.js declares each to C as a static const int32_t array of the same name.
@@ -953,7 +956,7 @@ const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMa
 //   stated store (its source at `site`).
 // - DOS_NATIVE_PREP_STRUCTS: PrepHalt (the halt: its kind and message, and for a store's halt the
 //   field descriptor, or -1, the store's site, the innermost routine frame, the index and the
-//   value); PrepLogEntry (one log entry: a store's field descriptor, record instance, index, or -1
+//   value; for another halt, the value its message names at `%d`); PrepLogEntry (one log entry: a store's field descriptor, record instance, index, or -1
 //   for a scalar, and the words before and after, each its field's bits as a signed word);
 //   PrepLog (the entry count and up to PREP_LOG_CAP entries); PrepArea (the halt and the log, at
 //   `native_prep_area`). Strings are pointers to NUL-terminated text in the module's memory.
@@ -974,7 +977,7 @@ const DOS_NATIVE_PREP_STRUCTS = (() => {
     member('address', 'uint32', 'the store\'s address'),
     member('frame', 'uint32', 'the innermost routine frame\'s name, or 0'),
     member('index', 'int64', 'the store\'s index'),
-    member('value', 'int64', 'the store\'s value'),
+    member('value', 'int64', 'the store\'s value, or the value the message names'),
   ] });
   const entry = dosNativeLayout({ name: 'PrepLogEntry', members: [
     member('kind', 'int32', 'the entry kind, PREP_LOG_*'),
@@ -1072,9 +1075,13 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 // none is stated; the node rows and city rows stated, node_count and city_count of them; the
 // combat square; the word the loader compares unit types with (`special_type_word`); the
 // received battlefield bonuses, received_count of them: player received_owner's values, by
-// RECEIVED_<field>; and the `unit_types` table's bytes, a custom card's row in place. The
+// RECEIVED_<field>; the `unit_types` table's bytes, a custom card's row in place; the loader's
+// snapshot of the last unit it loaded, its battle record `entry_battle` and persistent record
+// `entry_unit` as copies, each keeping its own instance, where `entry_stated` is 1; and the reason
+// the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported. The
 // builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record
 // (dos_translate.js, conventions), and have no member.
+const DOS_NATIVE_UNSUPPORTED_BYTES = 64;
 const DOS_NATIVE_PREPARATION_REQUESTS = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].requests).length
   + Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].globalRequests).length;
 const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
@@ -1127,6 +1134,11 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     word('received', 'g.receivedBattlefieldBonuses[0].values', DOS_NATIVE_RECEIVED_FIELDS.length),
     dosNativeField('unit_types_bytes', 'uint8', { path: 'g.unit_types_bytes',
       count: (DOS_NATIVE_UNIT_TYPE_TABLE.rows.length + 1) * DOS_NATIVE_UNIT_TYPE_TABLE.stride }),
+    record('entry_battle', 'BATTLE_UNIT', 'g.preparationEntry.battle'),
+    record('entry_unit', '_UNITS', 'g.preparationEntry.unit'),
+    word('entry_stated', 'whether g.preparationEntry is stated'),
+    dosNativeField('unsupported', 'uint8', { path: "dosPrepareNativeUnit's unsupported reason",
+      count: DOS_NATIVE_UNSUPPORTED_BYTES }),
   ] });
   return Object.freeze([request, input, state]);
 })();
@@ -2096,7 +2108,9 @@ function dosNativeSite(wasm, stated, site, address) {
 // store names the field, the site, the value and the innermost routine frame.
 function dosNativeHaltError(wasm, halt) {
   const KIND = DOS_NATIVE_HALT_KIND;
-  const message = dosNativeString(wasm, halt.message);
+  // A message that names a value holds `%d` where the halt's value is written (HALT_VALUE,
+  // native/recorder.c).
+  const message = dosNativeString(wasm, halt.message).replace('%d', String(halt.value));
   if (halt.kind === KIND.SUPPORT_GAP) combatSupportGap(message);
   if (halt.kind === KIND.NOT_PORTED) portNotPorted(message);
   if (halt.kind !== KIND.ERROR) throw new Error(`Native halt: kind ${halt.kind} is not declared.`);
@@ -2303,13 +2317,22 @@ function dosNativeEngineState(wasm) {
     const { offset, member } = dosNativeMemberAt(DOS_NATIVE_ENGINE_STATE, name);
     return dosNativeReadMember(view, base + offset, member);
   };
+  const entry = scalar('entry_stated');
   const stated = { nodes: scalar('node_count'), _CITIES: scalar('city_count'),
-    hero: scalar('hero_owner') < 0 ? 0 : 1, hero_slot: scalar('hero_slot_player') < 0 ? 0 : 1 };
+    hero: scalar('hero_owner') < 0 ? 0 : 1, hero_slot: scalar('hero_slot_player') < 0 ? 0 : 1,
+    entry_battle: entry, entry_unit: entry };
+  // The snapshot's copies keep the instance of the record each copies.
+  const copies = ['entry_battle', 'entry_unit'];
   const state = {};
   for (const member of DOS_NATIVE_ENGINE_STATE.members) {
     const at = base + member.offset;
     if (member.name === 'unit_types_bytes') {
       state[member.name] = new Uint8Array(wasm.memory.buffer.slice(at, at + member.size));
+    } else if (member.name === 'unsupported') {
+      const bytes = dosNativeReadMember(view, at, member);
+      const end = bytes.indexOf(0);
+      if (end < 0) throw new Error('Native engine state: the unsupported reason has no end.');
+      state[member.name] = String.fromCharCode(...bytes.slice(0, end));
     } else if (member.struct) {
       const family = DOS_NATIVE_RECORD_FAMILIES[DOS_NATIVE_RECORD_STRUCTS.indexOf(member.struct) - 1];
       const count = member.name in stated ? stated[member.name] : member.count || 1;
@@ -2319,7 +2342,7 @@ function dosNativeEngineState(wasm) {
       }
       const records = Array.from({ length: count }, (_, i) => {
         const { record, instance } = dosNativeRecordRead(wasm, at + i * member.struct.size, family);
-        if (instance !== i) {
+        if (instance !== i && !copies.includes(member.name)) {
           throw new Error(`Native engine state: ${member.name}[${i}] is instance ${instance}.`);
         }
         return record;
@@ -2333,8 +2356,9 @@ function dosNativeEngineState(wasm) {
 
 // One card's preparation in the module (native_prepare_unit), traced or not: for the card
 // `state` on `side` under `context`, the requests in their order (dosNativePreparationInput),
-// the engine state it leaves (dosNativeEngineState) and, traced, its log (dosNativeLog); or the
-// reasons it is unsupported.
+// the engine state it leaves (dosNativeEngineState), the reasons its stated damage is
+// unsupported (`unsupported`, empty where none) and, traced, its log (dosNativeLog); or the
+// reasons the card is unsupported.
 function dosNativePreparation(state, side, context, { trace = false } = {}) {
   const input = dosNativePreparationInput(state, side, context);
   if (!input.supported) return input;
@@ -2342,6 +2366,8 @@ function dosNativePreparation(state, side, context, { trace = false } = {}) {
   const bytes = dosNativePreparationBytes(input.source);
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
   dosNativePrepCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
-  return { supported: true, side, requests: input.requests, state: dosNativeEngineState(wasm),
+  const engine = dosNativeEngineState(wasm);
+  return { supported: true, side, requests: input.requests, state: engine,
+    unsupported: engine.unsupported ? [engine.unsupported] : [],
     log: trace ? dosNativeLog(wasm) : null };
 }

@@ -1,8 +1,10 @@
 // Shared routines: the engine routines unit preparation shares with the click, implemented once,
-// here. The click's layers call them on the transported records; unit preparation calls
-// Combat_Effective_Resistance, Battle_Unit_Heal and BU_ApplyDamage through the routine exports at
-// the end of this file, which the routines of the same names in Calculator/dos_attack.js wrap, so
-// preparation and the click execute the same statements.
+// here. The click's layers call them on the transported records; the JavaScript port's unit
+// preparation calls Combat_Effective_Resistance, Battle_Unit_Heal and BU_ApplyDamage through the
+// routine exports below, which the routines of the same names in Calculator/dos_attack.js wrap,
+// and the module's preparation calls Battle_Unit_Heal and BU_ApplyDamage on its engine state's
+// battle records through the functions at the end of this file, so preparation and the click
+// execute the same statements.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The signed word a 16-bit store or local leaves.
@@ -256,4 +258,101 @@ int32_t native_combat_effective_resistance(int32_t resist,int32_t attribs,uint32
   routine_area.trace.count=0;
   return Combat_Effective_Resistance(resist,attribs,enchantments,hero_charmed,realm,
     &routine_area.trace);
+}
+
+// --- On the engine state's battle records ---
+//
+// Unit preparation runs Battle_Unit_Heal and BU_ApplyDamage on a battle record of its engine state
+// (Rec_BATTLE_UNIT) through the functions above, as the JavaScript port does through the routine
+// exports (dosRoutineCall, dosRoutineStatus and dosRoutineReplay, Calculator/dos_native.js; the
+// ports in Calculator/dos_attack.js): the record's words are loaded, the routine runs on them with
+// a trace of its own, its status is checked, and each store the trace lists is then made on the
+// record through the recorder, in its order, at the site the trace names; the record must then
+// hold the words the routine left. The click's calls are unchanged.
+static Trace record_routine_trace;
+static const char routine_name_Battle_Unit_Heal[]="Battle_Unit_Heal";
+static const char routine_name_BU_ApplyDamage[]="BU_ApplyDamage";
+
+// The field descriptor of record word `word` (REC_*) in a battle record, and its index.
+static int32_t record_word_field(int word,int64_t *index){
+  *index=RECORD_NO_INDEX;
+  switch(word){
+    case REC_DAMAGE:case REC_DAMAGE+1:case REC_DAMAGE+2:
+      *index=word-REC_DAMAGE;return record_field_index_BATTLE_UNIT.damage;
+    case REC_FRONT_FIGURE_DAMAGE:return record_field_index_BATTLE_UNIT.front_figure_damage;
+    case REC_CUR_FIGURES:return record_field_index_BATTLE_UNIT.Cur_Figures;
+    case REC_EXTRA_HITS:return record_field_index_BATTLE_UNIT.Extra_Hits;
+    case REC_HITS:return record_field_index_BATTLE_UNIT.hits;
+  }
+  HALT("Native trace: a record word has no field.");
+}
+// The value record word `word` holds in the battle record `bu`.
+static int64_t record_word(const Rec_BATTLE_UNIT *bu,int word){
+  switch(word){
+    case REC_DAMAGE:case REC_DAMAGE+1:case REC_DAMAGE+2:return bu->damage[word-REC_DAMAGE];
+    case REC_FRONT_FIGURE_DAMAGE:return bu->front_figure_damage;
+    case REC_CUR_FIGURES:return bu->Cur_Figures;
+    case REC_EXTRA_HITS:return bu->Extra_Hits;
+    case REC_HITS:return bu->hits;
+  }
+  HALT("Native trace: a record word has no field.");
+}
+static void record_routine_load(const Rec_BATTLE_UNIT *bu,int64_t *words){
+  record_routine_trace.count=0;
+  for(int i=0;i<REC_WORDS;i++)words[i]=record_word(bu,i);
+}
+// The routine `routine` (PORT_ROUTINE_*), whose frame is named `name`, left `words` with `status`;
+// a status other than OK halts, SOLVE_NATIVE_GAP as the support gap `gap`. Its stores are made on
+// `bu`.
+static void record_routine_replay(Rec_BATTLE_UNIT *bu,const int64_t *words,SolveStatus status,
+                                  int routine,const char *name,const char *gap){
+  if(record_routine_trace.count>TRACE_CAP)HALT("Native routine: status CAPACITY.");
+  for(int i=0;i<REC_WORDS;i++)
+    if(words[i]<INT32_MIN||words[i]>INT32_MAX)HALT("Native routine: status INVALID_DESCRIPTOR.");
+  if(status==SOLVE_NATIVE_GAP)SUPPORT_GAP(gap);
+  if(status==SOLVE_INVALID_DESCRIPTOR)HALT("Native routine: status INVALID_DESCRIPTOR.");
+  if(status!=SOLVE_OK)halt_value(HALT_ERROR,"Native routine: status %d.",status);
+  for(int32_t k=0;k<record_routine_trace.count;k++){
+    const TraceEntry *e=&record_routine_trace.entry[k];
+    if(e->kind!=TRACE_STORE)HALT("Native trace: an entry kind is not expected here.");
+    if(e->site<0||e->site>=PORT_SITE_COUNT||PORT_SITE_ROUTINE[e->site]!=routine)
+      HALT("Native trace: a store's site is not one of its routine's.");
+    int64_t index;
+    int32_t field=record_word_field(e->code,&index);
+    record_put(&bu->head,field,index,e->value,name,PORT_SITE_ADDRESS[e->site],0);
+  }
+  for(int i=0;i<REC_WORDS;i++)
+    if(record_word(bu,i)!=(int32_t)words[i])
+      HALT("Native routine: the record holds a word other than the one the module left.");
+}
+
+// Battle_Unit_Heal(battle_unit_idx, healing, temp_hits) -- combat.c:3451 [R6.5b], on
+// BATTLE_UNIT[idx]: the port of Calculator/dos_attack.js's.
+static void Battle_Unit_Heal_Record(EngineState *g,int64_t idx,int64_t healing,int64_t temp_hits){
+  ROUTINE_NAMED(routine_name_Battle_Unit_Heal);
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,idx);
+  int64_t words[REC_WORDS];
+  record_routine_load(bu,words);
+  SolveStatus status=Battle_Unit_Heal(words,bu->Max_Figures,healing,(int)temp_hits,
+    &record_routine_trace);
+  record_routine_replay(bu,words,status,PORT_ROUTINE_Battle_Unit_Heal,
+    routine_name_Battle_Unit_Heal,
+    "Battle_Unit_Heal (MoM 1.31 0x7FE11) restores a figure of no hits.");
+}
+
+// BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f], on BATTLE_UNIT[idx]:
+// the port of Calculator/dos_attack.js's. The tail that eliminates a unit (131:0x8751B..0x876B5:
+// `Eliminated_Opponent`, the summon test and the status by damage kind) is not ported.
+static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *damage_types){
+  ROUTINE_NAMED(routine_name_BU_ApplyDamage);
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,idx);
+  int64_t words[REC_WORDS];
+  record_routine_load(bu,words);
+  SolveStatus status=BU_ApplyDamage(words,damage_types,bu->status==bus_Active,
+    &record_routine_trace);
+  record_routine_replay(bu,words,status,PORT_ROUTINE_BU_ApplyDamage,routine_name_BU_ApplyDamage,
+    "BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.");
+  // A call that returned before its stores (131:0x873B7, 0x873CE) makes no figure test.
+  if(!record_routine_trace.count||bu->Cur_Figures>0)return;                    // 131:0x87518
+  NOT_PORTED("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
 }

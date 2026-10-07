@@ -171,7 +171,13 @@ function nativeHeader() {
     '// The traced routines (DOS_NATIVE_TRACE_ROUTINES).', 'enum {',
     ...routines.map(([routine], code) => `  PORT_ROUTINE_${identifier(routine)} = ${code},`), '};',
     '// The sites of their traced statements, each <routine>@mom131:<address> (DOS_NATIVE_TRACE_SITES).',
-    'enum {', ...addresses.map((name, code) => `  ${name} = ${code},`), '};',
+    'enum {', ...addresses.map((name, code) => `  ${name} = ${code},`),
+    `  PORT_SITE_COUNT = ${addresses.length},`, '};',
+    "// Each site's routine (PORT_ROUTINE_*) and address, by PORT_SITE_*.",
+    `static const int32_t PORT_SITE_ROUTINE[PORT_SITE_COUNT] = {${routines.flatMap(([, list], code) =>
+      list.map(() => code)).join(', ')}};`,
+    `static const uint32_t PORT_SITE_ADDRESS[PORT_SITE_COUNT] = {${routines.flatMap(([, list]) =>
+      list).join(', ')}};`,
     "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
     `enum { ${slots.map(([side, call], code) => `SLOT_${identifier(side).toUpperCase()}_`
       + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`);

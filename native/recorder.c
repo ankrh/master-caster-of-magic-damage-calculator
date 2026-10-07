@@ -32,6 +32,13 @@ __attribute__((noreturn)) static void halt(int32_t kind,const char *message){
 #define HALT(message) halt(HALT_ERROR,(message))
 #define SUPPORT_GAP(message) halt(HALT_SUPPORT_GAP,(message))
 #define NOT_PORTED(what) halt(HALT_NOT_PORTED,(what))
+// A halt of kind `kind` whose message names `value` at its `%d`, which dosNativeHaltError writes.
+__attribute__((noreturn)) static void halt_value(int32_t kind,const char *message,int64_t value){
+  prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
+    .value=value};
+  __builtin_trap();
+}
+#define NOT_PORTED_VALUE(what,value) halt_value(HALT_NOT_PORTED,(what),(value))
 
 // --- Tracing and the routine frames ---
 //
@@ -73,6 +80,10 @@ static void frame_leave(const char *const *name){
 // Opens the enclosing function's routine frame, named by __func__, and leaves it on every return.
 #define ROUTINE() \
   __attribute__((cleanup(frame_leave),unused)) const char *const routine_frame_=frame_enter(__func__)
+// Opens a routine frame named by `name`, for a function that stands in a routine whose name it
+// cannot take; its stores name `name` as their site (record_put).
+#define ROUTINE_NAMED(name) \
+  __attribute__((cleanup(frame_leave),unused)) const char *const routine_frame_=frame_enter(name)
 
 // --- The store ---
 

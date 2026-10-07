@@ -26,6 +26,11 @@ static Rec_players *engine_player(EngineState *g,int64_t player){
     HALT("players: no player of that index in the engine state.");
   return &g->players[player];
 }
+// `BATTLE_UNIT[k]`, or a halt.
+static Rec_BATTLE_UNIT *engine_battle_unit(EngineState *g,int64_t k){
+  if(k<0||k>=DOS_BATTLE_UNIT_SLOTS)HALT("BATTLE_UNIT: no battle unit of that index.");
+  return &g->BATTLE_UNIT[k];
+}
 // The index of side `controller` into a per-side array of `count` words, or a halt.
 static int64_t side_index(int64_t controller,int64_t count){
   if(controller<0||controller>=count)
@@ -924,6 +929,10 @@ static RecordHead *probe_state_record(int32_t family,int32_t instance){
     case RECORD_holy_bonus:PROBE_ONE(g->holy_bonus);break;
     case RECORD_resistance_to_all:PROBE_ONE(g->resistance_to_all);break;
     case RECORD_leadership_bonus:PROBE_ONE(g->leadership_bonus);break;
+    case RECORD_battlefield:PROBE_ONE(g->battlefield);break;
+    case RECORD_grid:PROBE_ONE(g->grid);break;
+    case RECORD_nodes:PROBE_ARRAY(g->nodes,g->node_count);break;
+    case RECORD__CITIES:PROBE_ARRAY(g->_CITIES,g->city_count);break;
   }
   #undef PROBE_ONE
   #undef PROBE_ARRAY

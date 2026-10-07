@@ -88,6 +88,14 @@
 #define HA_LUCKY 0x08000000u
 #define HA_NOBLE 0x20000000u
 #define HA_AGILITY 0x80000000u
+#define HA_LEADERSHIP 0x0001u
+#define HA_SUPER_LEADERSHIP 0x0002u
+#define HA_PRAYERMASTER 0x01000000u
+#define HA_SUPER_PRAYERMASTER 0x02000000u
+#define UE_REGENERATION 0x0040u
+#define UA_REGENERATION 0x2000u
+#define BU_ATTRIBS2_HOLY_BONUS 0x0080u
+#define BU_ATTRIBS2_RESIST_ALL 0x0040u
 #define ATT_ARMOR_PIERCING 0x0001u
 #define ATT_FIRST_STRIKE 0x0002u
 #define ATT_POISON 0x0004u
@@ -250,12 +258,19 @@
 #define CHAOS_CHANNELS_OPTION_BREATH 1
 #define CHAOS_CHANNELS_OPTION_ARMOR 2
 #define MOM131_CHAOS_BREATH_RANGED_MAX 3
+#define COMBAT_ENCHANTMENT_FROM_CITY 2
+#define COMBAT_ENCHANTMENT_FROM_GLOBAL 3
+#define CE_CLEARED_BYTES 30
+#define COMBAT_STRUCTURE_CITY 1
+#define BATTLEFIELD_BONUS_SLOTS 7
+#define OE_ETERNAL_NIGHT 0
+#define DOS_MOVEMENT_LEFT 1
 
 // The engine constant tables (DOS_NATIVE_ARRAYS).
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xFE566DB9u
+#define NATIVE_FINGERPRINT 0x7F3B6F19u
 
 typedef struct {
   struct {
@@ -519,7 +534,11 @@ enum {
   PORT_SITE_BU_ProcessAttack_0x99EEC = 28,
   PORT_SITE_BU_ProcessAttack_0x99F49 = 29,
   PORT_SITE_BU_ProcessAttack_0x99F4F = 30,
+  PORT_SITE_COUNT = 31,
 };
+// Each site's routine (PORT_ROUTINE_*) and address, by PORT_SITE_*.
+static const int32_t PORT_SITE_ROUTINE[PORT_SITE_COUNT] = {4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 12, 12};
+static const uint32_t PORT_SITE_ADDRESS[PORT_SITE_COUNT] = {0x9903C, 0x990A6, 0x990B6, 0x990D5, 0x990F5, 0x9910B, 0x9912A, 0x99143, 0x7FD73, 0x7FD99, 0x7FDEC, 0x7FE00, 0x7FE58, 0x7FEC8, 0x7FF10, 0x87409, 0x8743F, 0x874D3, 0x87500, 0x9A5F2, 0x9A62F, 0x9A64F, 0x9A6D3, 0x9A750, 0x9A766, 0x9A770, 0x9A784, 0x9A78D, 0x99EEC, 0x99F49, 0x99F4F};
 // BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).
 enum { SLOT_A_RANGED = 0, SLOT_A_SHARED = 1, SLOT_B_SHARED = 2, SLOT_A_MELEE = 3, SLOT_B_MELEE = 4, ATTACK_SLOT_COUNT = 5 };
 
@@ -1574,7 +1593,7 @@ enum { PREP_LOG_ENTER = 0, PREP_LOG_LEAVE = 1, PREP_LOG_STORE = 2, PREP_LOG_STAT
 
 typedef struct {
   int64_t index;                         // the store's index
-  int64_t value;                         // the store's value
+  int64_t value;                         // the store's value, or the value the message names
   int32_t kind;                          // the halt's kind, HALT_*
   uint32_t message;                      // its message
   int32_t field;                         // a halted store's field descriptor, or -1
@@ -2001,10 +2020,14 @@ typedef struct {
   int32_t received_count;                // g.receivedBattlefieldBonuses.length
   int32_t received_owner;                // g.receivedBattlefieldBonuses[0].owner
   int32_t received[2];                   // g.receivedBattlefieldBonuses[0].values
+  Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
+  Rec__UNITS entry_unit;                 // g.preparationEntry.unit
+  int32_t entry_stated;                  // whether g.preparationEntry is stated
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
+  uint8_t unsupported[64];               // dosPrepareNativeUnit's unsupported reason
 } EngineState;
-_Static_assert(sizeof(EngineState)==15000,"EngineState size");
+_Static_assert(sizeof(EngineState)==15224,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==72,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==144,"EngineState.BATTLE_UNIT");
@@ -2031,5 +2054,9 @@ _Static_assert(__builtin_offsetof(EngineState,combat_square.wp)==7812,"EngineSta
 _Static_assert(__builtin_offsetof(EngineState,received_count)==7816,"EngineState.received_count");
 _Static_assert(__builtin_offsetof(EngineState,received_owner)==7820,"EngineState.received_owner");
 _Static_assert(__builtin_offsetof(EngineState,received)==7824,"EngineState.received");
-_Static_assert(__builtin_offsetof(EngineState,special_type_word)==7832,"EngineState.special_type_word");
-_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==7834,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,entry_battle)==7832,"EngineState.entry_battle");
+_Static_assert(__builtin_offsetof(EngineState,entry_unit)==7952,"EngineState.entry_unit");
+_Static_assert(__builtin_offsetof(EngineState,entry_stated)==7988,"EngineState.entry_stated");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==7992,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==7994,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,unsupported)==15158,"EngineState.unsupported");

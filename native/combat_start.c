@@ -1,0 +1,771 @@
+// Combat start: the routines of `Reference docs/DOS reconstructed/combat.c` that
+// Calculator/dos_combat.js ports from its start through FUN_6B110, with Battle_Unit_Moves2:
+// `Calc_Battlefield_Bonuses` and the MoM 1.31 combat-start path, the combat routine's entry to its
+// loop (F399), the unit loader, the all-unit preparation pass, the non-input side turn, the
+// combat-entry writers F424 reconstructed and the battlefield builder (F425, F426). Conventions
+// are native/unitcalc.c's: each function is the routine of its name, with its arguments, control
+// flow, call order and the reconstruction's address for each store, made through the recorder.
+//
+// The path's opaque callees are named where they are called and do nothing (dosOpaqueCall): those
+// that write nothing the stat and attack routines read (screen, sound, picture and graphics
+// setup; F399 *Census of the path's callees*), and the first actions of a turn (F399 open
+// question 1), which are not modelled: no action precedes the click. Callees whose effects the
+// port does not execute halt as not ported, at sites the support table keeps unreachable.
+//
+// The path prepares one card's unit (CLAUDE.md, *Architecture*). The combat-start tests that
+// remove a unit from the battle or end it before the click are matchup queries
+// (native/click_admission.c), not stores here: the loader's exclusion of the special type
+// (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5), the per-side status pass (`0x9E979`, which the
+// loader's calls of `0x87823` reach, 131:0x76242..0x76250), and the end-of-combat test after the
+// combat-start passes (131:0x6B3EE). The loader's exclusion of a non-flying sailing transport in a
+// city combat (131:0x761C8..0x76233) is not reached by any admitted matchup: Sailing with a stated
+// city refuses the matchup (CLAUDE.md, *Deliberate deviations*).
+// Part of the engine module; included by native/engine.c, not compiled alone.
+
+// `_CITIES[i]`, a record the translation states (dosCity), or a halt.
+static Rec__CITIES *engine_city(EngineState *g,int64_t i){
+  if(i<0||i>=g->city_count)HALT("_CITIES: no stated record below num_cities.");
+  return &g->_CITIES[i];
+}
+
+// The grid word of square (a, b, c) (dosCombatSquareWord): the translation states only the
+// combat square's, and a read of any other square's halts.
+static int64_t combat_square_word(const EngineState *g,int64_t a,int64_t b,int64_t c){
+  if(g->combat_square.wx!=a||g->combat_square.wy!=b||g->combat_square.wp!=c)
+    HALT("The grid word of a square other than the combat square is read, and the translation "
+      "states only the combat square's.");
+  return g->grid.square;
+}
+
+// The received battlefield bonuses (dosApplyReceivedBattlefieldBonuses,
+// Calculator/dos_translate.js): the off-card contributions each original side states (CLAUDE.md,
+// *Rulings*), stated on the side's word of each record where they exceed it. Called after the
+// native clear and before its provider scan; the native final fold follows.
+static void apply_received_battlefield_bonuses(EngineState *g){
+  for(int32_t k=0;k<g->received_count;k++){
+    int64_t owner=g->received_owner;
+    for(int r=0;r<RECEIVED_COUNT;r++){
+      int64_t value=g->received[r];
+      if(r==RECEIVED_HOLY_BONUS){
+        if(value>SIDE_VALUE(g->holy_bonus,owner))
+          PUT_STATED_AT(&g->holy_bonus,value,owner,value,CARD_SOURCE(owner,
+            "Received holy bonus; ruling:off-card side maximum"));
+      }else if(r==RECEIVED_RESISTANCE_TO_ALL){
+        if(value>SIDE_VALUE(g->resistance_to_all,owner))
+          PUT_STATED_AT(&g->resistance_to_all,value,owner,value,CARD_SOURCE(owner,
+            "Received res. to all; ruling:off-card side maximum"));
+      }else HALT("A received battlefield bonus names no record.");
+    }
+  }
+}
+
+// Calc_Battlefield_Bonuses(combat_structure) -- combat.c:3678 [R6.5d].
+static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  Rec_combat_enchantments *ce=&g->combat_enchantments;
+  if(g->battlefield.city_enchantments[CITY_ENCHANT_CLOUD_OF_SHADOW]>0)         // 131:0x9A8B3
+    PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,0x9A8BF);
+  if(g->battlefield.city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT]>0)          // 131:0x9A8C8
+    PUT_AT(ce,CE,CE_TRUE_LIGHT_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,0x9A8D4);
+  for(int64_t side=0;side<D->num_players;++side){                              // 131:0x9A8DD,0x9A930,0x9A931
+    if(engine_player(g,side)->Globals[OE_ETERNAL_NIGHT]>0                      // 131:0x9A8E1
+        &&ce->CE[CE_TRUE_LIGHT_DEFENDER]!=COMBAT_ENCHANTMENT_FROM_CITY){       // 131:0x9A8F1
+      if(side==D->_combat_attacker_player){                                    // 131:0x9A8FC
+        PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A902);
+      }else if(side==D->_combat_defender_player){                              // 131:0x9A90D
+        PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A913);
+      }else{
+        PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A91E);
+        PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A927);
+      }
+    }
+  }
+  for(int side=0;side<BATTLEFIELD_BONUS_SLOTS;++side){                         // 131:0x9A937,0x9A968,0x9A969
+    PUT_AT(&g->holy_bonus,value,side,0,0x9A93B);
+    PUT_AT(&g->resistance_to_all,value,side,0,0x9A94A);
+    PUT_AT(&g->leadership_bonus,value,side,0,0x9A959);
+  }
+  apply_received_battlefield_bonuses(g);
+  for(int64_t unit_i=0;unit_i<D->_combat_total_unit_count;++unit_i){           // 131:0x9A96E,0x9ACCF
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,unit_i);
+    if(bu->status!=bus_Active)continue;                                        // 131:0x9A978..0x9A98C
+    if(combat_structure==COMBAT_STRUCTURE_CITY                                 // 131:0x9A98F
+        &&bu->controller_idx==D->_combat_defender_player){                     // 131:0x9A995
+      PUT(bu,defense,(int64_t)bu->defense+3,0x9A9CF);
+    }
+    int64_t controller=bu->controller_idx;                                     // 131:0x9A9D3
+    if((bu->Attribs_2&BU_ATTRIBS2_HOLY_BONUS)!=0                               // 131:0x9A9E7
+        &&bu->Spec_Att_Attrib>SIDE_VALUE(g->holy_bonus,controller)){
+      PUT_AT(&g->holy_bonus,value,controller,bu->Spec_Att_Attrib,0x9AA1C);
+    }
+    if((bu->Attribs_2&BU_ATTRIBS2_RESIST_ALL)!=0                               // 131:0x9AA3B
+        &&bu->Spec_Att_Attrib>SIDE_VALUE(g->resistance_to_all,controller)){
+      PUT_AT(&g->resistance_to_all,value,controller,bu->Spec_Att_Attrib,0x9AA70);
+    }
+    if(engine_unit(g,bu->unit_idx)->Hero_Slot<0)continue;                      // 131:0x9AA8F..0x9AAB1
+    Rec__UNITS *unit=engine_unit(g,bu->unit_idx);
+    // This build indexes the hero table by battle controller; the constructor uses owner.
+    Rec_s_HERO *hero=engine_hero_record(g,controller,unit->type);              // 131:0x9AAB4..0x9AAF6
+    int64_t level_plus_one=(int64_t)unit->Level+1;
+    if((hero->abilities&HA_PRAYERMASTER)                                       // 131:0x9AAF6
+        &&level_plus_one>SIDE_VALUE(g->resistance_to_all,controller)){         // 131:0x9AB1C
+      PUT_AT(&g->resistance_to_all,value,controller,level_plus_one,0x9AB2E);
+    }
+    if(hero->abilities&HA_SUPER_PRAYERMASTER){                                 // 131:0x9AB70..0x9AB80
+      int64_t v=level_plus_one*3/2;                                            // 131:0x9AB82..0x9ABAD
+      if(v>SIDE_VALUE(g->resistance_to_all,controller))                        // 131:0x9ABB0
+        PUT_AT(&g->resistance_to_all,value,controller,v,0x9ABC2);
+    }
+    int64_t leadership_candidate=0;                                            // 131:0x9A973
+    if(hero->abilities&HA_LEADERSHIP)                                          // 131:0x9AC04..0x9AC14
+      leadership_candidate=level_plus_one/3;                                   // 131:0x9AC16..0x9AC3D
+    if(hero->abilities&HA_SUPER_LEADERSHIP)                                    // 131:0x9AC72..0x9AC82
+      leadership_candidate=level_plus_one/2;                                   // 131:0x9AC84..0x9ACAA
+    if(leadership_candidate>SIDE_VALUE(g->leadership_bonus,controller))        // 131:0x9ACAD
+      PUT_AT(&g->leadership_bonus,value,controller,leadership_candidate,0x9ACBF);
+  }
+  for(int64_t side=0;side<D->num_players;++side){                              // 131:0x9ACD9,0x9ACF7,0x9ACF8
+    PUT_AT(&g->resistance_to_all,value,side,
+      SIDE_VALUE(g->resistance_to_all,side)+SIDE_VALUE(g->holy_bonus,side),0x9ACDD);
+  }
+}
+
+// FUN_ED6A5(a, b, c) -- combat.c, section F424: classifies a square's grid word. The grid word is
+// the one the translation states for the combat square; the routine is only ever asked about
+// that square on the ported path.
+static int64_t FUN_ED6A5(EngineState *g,int64_t a,int64_t b,int64_t c){
+  ROUTINE();
+  int64_t t=combat_square_word(g,a,b,c)%0x2FA;                                 // 131:0xED6A8..0xED6D1
+  if(t>=0x25A)return 0;                                                        // 131:0xED6D3..0xED6DB
+  if(t>0x1D8)return 1;                                                         // 131:0xED6DD..0xED6E3
+  if(t>0x1D3)return 0;                                                         // 131:0xED6E5..0xED6EB
+  if(t>0x1C3)return 1;                                                         // 131:0xED6ED..0xED6F3
+  if(t>0xE8)return 0;                                                          // 131:0xED6F5..0xED6FB
+  if(t>0xC4)return 1;                                                          // 131:0xED6FD..0xED703
+  if(t>0xA1)return 0;                                                          // 131:0xED705..0xED70B
+  if(t==1)return 0;                                                            // 131:0xED70D..0xED712
+  return 1;                                                                    // 131:0xED714
+}
+
+// FUN_9E8C0(a, b, c, d) -- combat.c, section F424: the combat-start classifier.
+static int64_t FUN_9E8C0(EngineState *g,int64_t a,int64_t b,int64_t c,int64_t d){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  int64_t r=0;                                                                 // 131:0x9E8C5
+  if(FUN_ED6A5(g,a,b,c)!=0)r=6;                                                // 131:0x9E8C7..0x9E8DC
+  if(D->g_9284==1){                                                            // 131:0x9E8DF..0x9E8E4
+    Rec__CITIES *city=engine_city(g,D->g_9286);
+    if(city->city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT]>0)                 // 131:0x9E8E6..0x9E8F9
+      PUT_AT(&g->combat_enchantments,CE,CE_TRUE_LIGHT_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,
+        0x9E8FF);
+    if(city->city_enchantments[CITY_ENCHANT_CLOUD_OF_SHADOW]>0)                // 131:0x9E904..0x9E917
+      PUT_AT(&g->combat_enchantments,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,
+        0x9E91D);
+    if(d==1)r=1;                                                               // 131:0x9E922..0x9E928
+  }
+  int64_t t=combat_square_word(g,a,b,c)%0x2FA;                                 // 131:0x9E92B..0x9E954
+  if(t==0xA8)r=2;                                                              // 131:0x9E956..0x9E95C
+  if(t==0xA9)r=3;                                                              // 131:0x9E95F..0x9E965
+  if(t==0xAA)r=4;                                                              // 131:0x9E968..0x9E96E
+  return r;                                                                    // 131:0x9E971
+}
+
+// FUN_7A46B() -- combat.c, section F424: the node lookup that sets _combat_node_type. The node
+// table holds the rows the translation states; a later row is not stated.
+static void FUN_7A46B(EngineState *g){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  int64_t found=-1;                                                            // 131:0x7A470
+  for(int cx=0;cx<0x1E&&found==-1;cx++){                                       // 131:0x7A473..0x7A503
+    if(cx>=g->node_count)break;
+    const Rec_nodes *row=&g->nodes[cx];
+    if(row->wp!=D->g_C47C)continue;                                            // 131:0x7A485..0x7A48E
+    for(int64_t si=0;si<row->count&&found==-1;si++){                           // 131:0x7A490..0x7A4F6
+      if(si>=(int64_t)(sizeof row->wx/sizeof row->wx[0]))
+        HALT("FUN_7A46B: a node row's count exceeds the squares its record holds.");
+      if(row->wx[si]==D->g_C480&&row->wy[si]==D->g_C47E){                      // 131:0x7A494..0x7A4C6
+        found=row->node_type;                                                  // 131:0x7A4C8..0x7A4DA
+      }
+    }
+  }
+  PUT(D,_combat_node_type,found,0x7A506);
+}
+
+// FUN_7AB77() -- combat.c, section F424: battle memory setup. The allocations are the records the
+// translation already built; the graphics loads (FUN_08283, 131:0x7ABEF..0x7AF30) and 0x7AF70
+// write picture handles and nothing modelled.
+static void FUN_7AB77(EngineState *g){
+  ROUTINE();
+  for(int si=0;si<CE_CLEARED_BYTES;si++)                                       // 131:0x7AC96..0x7ACA8
+    PUT_AT(&g->combat_enchantments,CE,si,0,0x7ACA0);
+}
+
+// FUN_75D93(count, list) -- combat.c, section F399: the combat unit loader. Returns the count of
+// the defender's units it loaded.
+static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  for(int si=0;si<DOS_BATTLE_UNIT_SLOTS;si++){                                 // 131:0x75D98..0x75DC5
+    PUT(&g->BATTLE_UNIT[si],status,6,0x75DA9);
+    PUT(&g->BATTLE_UNIT[si],bufpi,-1,0x75DBB);
+  }
+  PUT(D,_combat_total_unit_count,0,0x75DC7);
+  for(int64_t si=0;si<count;si++){                                             // 131:0x75DCD..0x75EF0
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,D->_combat_total_unit_count);
+    Load_Battle_Unit(g,list[si],bu);                                           // 131:0x75DD2..0x75DF0
+    // 131:0x75DF8..0x75E39: the special type's exclusion is a matchup query (above).
+    // 131:0x75E3E..0x75E72: `bufpi = Combat_Figure_Load(type, si)`, the figure picture; not
+    // modelled.
+    PUT(bu,controller_idx,D->_combat_attacker_player,0x75E87);
+    if(bu->controller_idx!=D->g_BD8C){                                         // 131:0x75E8B..0x75EA2
+      PUT(engine_unit(g,bu->unit_idx),Status,0,0x75EC0);
+      PUT(engine_unit(g,bu->unit_idx),Rd_Constr_Left,-1,0x75EE1);
+    }
+    PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,0x75EE6);
+  }
+  if(D->_combat_attacker_player!=D->g_BD8C)                                    // 131:0x75EF3..0x75EFA
+    PUT(D,g_C43E,D->_combat_attacker_player,0x75EFF);
+  int64_t di=0;                                                                // 131:0x75F02
+  for(int64_t si=0;si<D->g_BD92;si++){                                         // 131:0x75F04..0x7604D
+    Rec__UNITS *unit=engine_unit(g,si);
+    if(unit->wx!=D->g_C480)continue;                                           // 131:0x75F09..0x75F1F
+    if(unit->wy!=D->g_C47E)continue;                                           // 131:0x75F22..0x75F39
+    if(unit->wp!=D->g_C47C)continue;                                           // 131:0x75F3C..0x75F53
+    if(unit->owner_idx!=D->_combat_defender_player)continue;                   // 131:0x75F56..0x75F6D
+    if(unit->owner_idx!=D->g_BD8C)PUT(unit,Status,0,0x75F93);
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,D->_combat_total_unit_count);
+    Load_Battle_Unit(g,si,bu);                                                 // 131:0x75F98..0x75FAC
+    // 131:0x75FB4..0x75FF5: the special type's exclusion is a matchup query (above).
+    PUT(bu,controller_idx,D->_combat_defender_player,0x7603D);
+    di++;                                                                      // 131:0x76041
+    PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,0x76042);
+  }
+  if(D->_combat_defender_player==-1)PUT(D,_combat_defender_player,6,0x76057);
+  if(D->_combat_attacker_player==-1)PUT(D,_combat_attacker_player,6,0x76064);
+  if(D->_combat_defender_player!=D->g_BD8C)                                    // 131:0x7606A..0x76071
+    PUT(D,g_C43E,D->_combat_defender_player,0x76076);
+  if(D->g_C43E==-1)PUT(D,g_C43E,6,0x76080);
+  if(D->_combat_attacker_player==D->g_BD8C){                                   // 131:0x76086..0x7608D
+    PUT(D,g_C436,D->_combat_attacker_player,0x76092);
+    PUT(D,g_C434,D->_combat_defender_player,0x760A3);
+  }else{
+    PUT(D,g_C436,D->_combat_defender_player,0x7609D);
+    PUT(D,g_C434,D->_combat_attacker_player,0x760A3);
+  }
+  for(int64_t si=0;si<D->_combat_total_unit_count;si++){                       // 131:0x760A6..0x7623F
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
+    PUT(bu,cgx,0,0x760B8);
+    PUT(bu,cgy,0,0x760CB);
+    PUT(bu,target_cgx,0,0x760DE);
+    PUT(bu,target_cgy,0,0x760F1);
+    PUT(bu,move_anim_ctr,0,0x76104);
+    PUT(bu,outline_magic_realm,0,0x76117);
+    PUT(bu,Atk_FigLoss,0,0x7612A);
+    PUT(bu,Moving,0,0x7613D);
+    PUT(bu,action,0,0x76150);
+    PUT(bu,gibs,0,0x76163);
+    PUT(bu,Unknown_5A,0,0x76176);
+    PUT(bu,Always_Animate,0,0x76189);
+    PUT(bu,Melee_Anim,0,0x7619C);
+    PUT(bu,Image_Effect,0,0x761AF);
+    PUT(bu,Move_Bob,0,0x761C2);
+    // Participation reads the loaded records here, before the combat-start passes and combat
+    // requests: the snapshot keeps them for the standalone matchup query.
+    g->entry_battle=*bu;
+    g->entry_unit=*engine_unit(g,bu->unit_idx);
+    g->entry_stated=1;
+    // 131:0x761C8..0x76233: the sailing transport's exclusion in a city combat (above).
+  }
+  // 131:0x76242..0x76250: `0x87823` for each side, the per-side status pass (above). Its direct
+  // writes are the positions +0x44..+0x4A (F399, schedule row 2), which the click states.
+  // 131:0x76256..0x762ED: player words +0x4C / +0x52 / +0x56 copied or cleared; nothing
+  // modelled reads them.
+  return di;                                                                   // 131:0x762F3
+}
+
+// FUN_6D18C(idx) -- combat.c, section F399: active-unit select.
+static void FUN_6D18C(EngineState *g,int64_t idx){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  PUT(engine_battle_unit(g,D->g_C582),Moving,0,0x6D19D);
+  PUT(D,g_C582,idx,0x6D1A6);
+}
+
+// Battle_Unit_Moves2(bu_idx) -- unitcalc.c, MoM 1.31 body (F662); 03E0:003E, 131:0x9F12D. It writes
+// nothing and makes no calls. While the unit's signed `Web_HP` is positive it returns 0. Otherwise
+// it returns the movement computation, whose Endurance term reads a frame word most paths never
+// write (F662.web.evidence.md, *`Battle_Unit_Moves2` notes*). Movement is out of scope, so that
+// return is taken to be some movement left, DOS_MOVEMENT_LEFT (CLAUDE.md, *Rulings*: the attacker
+// has movement left).
+static int64_t Battle_Unit_Moves2(EngineState *g,int64_t bu_idx){
+  ROUTINE();
+  if(engine_battle_unit(g,bu_idx)->Web_HP>0)return 0;                          // 131:0x9F138..0x9F14E
+  return DOS_MOVEMENT_LEFT;                                                    // 131:0x9F151..0x9F3DC
+}
+
+// FUN_6C5C7() -- combat.c, section F399: the all-unit preparation pass.
+static void FUN_6C5C7(EngineState *g){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  const int8_t *CE=g->combat_enchantments.CE;
+  PUT(D,g_C8B0,(int64_t)D->g_C8B0+1,0x6C5D4);
+  PUT(D,g_C51C,(int64_t)D->g_C51C+1,0x6C5D8);
+  PUT(D,g_C430,0,0x6C5E8);
+  // 131:0x6C5EE: 0x87E1D acts only when CE[0x1A] or CE[0x1B] is positive (F399, *One pass*).
+  if(CE[0x1A]>0||CE[0x1B]>0)NOT_PORTED("FUN_87E1D (131:0x6C5EE)");
+  if(CE[0x12]!=0)NOT_PORTED("FUN_AE3E9 (131:0x6C602)");
+  if(CE[0x13]!=0)NOT_PORTED("FUN_AE3E9 (131:0x6C617)");
+  if(CE[0x08]!=0)NOT_PORTED("FUN_AE126 (131:0x6C62C)");
+  if(CE[0x09]!=0)NOT_PORTED("FUN_AE126 (131:0x6C641)");
+  // 131:0x6C647..0x6C655: 0xAFA31 with g_C582 saved and restored; no direct battle-unit write.
+  // An opaque call (FUN_AFA31).
+  Calc_Battlefield_Bonuses(g,D->g_C520);                                       // 131:0x6C658..0x6C65C
+  // 131:0x6C664: 0x6D85B counts into g_C418 only.
+  for(int64_t si=0;si<D->_combat_total_unit_count;si++){                       // 131:0x6C667..0x6CB5C
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
+    PUT(bu,Suppression,0,0x6C679);
+    if(bu->status!=0)continue;                                                 // 131:0x6C67E..0x6C692
+    BU_Construct(g,bu);                                                        // 131:0x6C695..0x6C6A7
+    BU_Apply_Battlefield_Effects(g,bu);                                        // 131:0x6C6AE..0x6C6C0
+    PUT(bu,movement_points,Battle_Unit_Moves2(g,si),0x6C6DD);                  // 131:0x6C6C7..0x6C6DD
+    PUT(bu,action,0,0x6C6EE);
+    if((CE[0x10]!=0&&bu->controller_idx==D->_combat_defender_player)
+        ||(CE[0x11]!=0&&bu->controller_idx==D->_combat_attacker_player)){      // 131:0x6C6F4..0x6C73B
+      NOT_PORTED("the pass's Combat_Resistance_Check block (131:0x6C73D..0x6C7B2)");
+    }
+    if((CE[0x18]!=0&&bu->controller_idx==D->_combat_defender_player)
+        ||(CE[0x19]!=0&&bu->controller_idx==D->_combat_attacker_player)){      // 131:0x6C7B7..0x6C7FB
+      NOT_PORTED("the pass's movement reduction (131:0x6C7FD..0x6C858)");
+    }
+    if(bu->Web_HP>0)NOT_PORTED("the pass's web reduction (131:0x6C874..0x6C9A2)");
+    if(bu->Combat_Effects&BUE_BLACK_SLEEP){                                    // 131:0x6C9A7..0x6C9BA
+      PUT(bu,action,4,0x6C9C9);
+      PUT(bu,movement_points,0,0x6C9CF);
+    }
+    PUT(bu,Confusion_State,0,0x6C9EE);
+    if(bu->Combat_Effects&0x02)NOT_PORTED("the pass's Confusion roll (131:0x6CA0B..0x6CAAD)");
+    if((bu->enchantments&UE_REGENERATION)||(bu->item_enchantments&UE_REGENERATION)
+        ||(engine_unit(g,bu->unit_idx)->enchantments&UE_REGENERATION)
+        ||(bu->Abilities&UA_REGENERATION)){                                    // 131:0x6CAB1..0x6CB2F
+      if(bu->status==0)Battle_Unit_Heal_Record(g,si,1,TEMP_HITS_DISABLED);     // 131:0x6CB31..0x6CB4D
+    }
+  }
+}
+
+// FUN_7B750() -- combat.c, section F399: the end-of-combat test.
+static int64_t FUN_7B750(EngineState *g){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  int64_t di=0;                                                                // 131:0x7B758
+  int64_t l_2=0;                                                               // 131:0x7B75A
+  for(int64_t si=0;si<D->_combat_total_unit_count;si++){                       // 131:0x7B75F..0x7B7E4
+    const Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
+    if(bu->status!=0)continue;                                                 // 131:0x7B763..0x7B775
+    if(bu->controller_idx==D->_combat_attacker_player){                        // 131:0x7B777..0x7B78D
+      if(bu->Confusion_State==2)l_2++;else di++;                               // 131:0x7B78F..0x7B7A8
+    }else if(bu->controller_idx==D->_combat_defender_player){                  // 131:0x7B7AB..0x7B7C1
+      if(bu->Confusion_State==2)di++;else l_2++;                               // 131:0x7B7C3..0x7B7DA
+    }
+  }
+  if(di==0)return D->_combat_defender_player;                                  // 131:0x7B7E7..0x7B7EE
+  if(l_2==0)return D->_combat_attacker_player;                                 // 131:0x7B7F1..0x7B7FA
+  if(D->g_C51C>50)return D->_combat_defender_player;                           // 131:0x7B7FC..0x7B803
+  if(D->g_C434==5)return -1;                                                   // 131:0x7B805..0x7B80C
+  if(D->g_C408!=0)return -1;                                                   // 131:0x7B80F..0x7B814
+  if(D->g_C51C<=1)return -1;                                                   // 131:0x7B816..0x7B81B
+  // 131:0x7B81D..0x7B82A: `0x9F7B8(g_C434)` decides whether that side retreats before the click.
+  // It is not reconstructed. The click is stated, so the combat reached it: the side did not
+  // retreat here, which is the answer that returns -1.
+  return -1;                                                                   // 131:0x7B894
+}
+
+// FUN_7464F(side) -- combat.c, section F399: one side's non-input turn. The turn's actions are the
+// first actions F399 leaves open (open question 1). None is modelled: the click is the first
+// action of the combat (CLAUDE.md, *Purpose and scope*).
+static void FUN_7464F(EngineState *g,int64_t side){
+  ROUTINE();
+  // 131:0x74656..0x74673: where `side` is not g_C436, an opaque call (FUN_831CB).
+  (void)side;
+  FUN_7B750(g);                                                                // 131:0x7467B
+  // 131:0x74683..0x74687: where its return is -1, two opaque calls, FUN_744A0 (131:0x7468A;
+  // DGROUP lists only) and FUN_8972C (131:0x7468E; the side's turn).
+}
+
+// --- The battlefield builder: combat.c, sections F425 and F426 ---
+//
+// The port makes the builder's wall stores (`walls`, `walled`, `wall_of_fire`,
+// `wall_of_darkness`), which the click and attack routines read. Its other stores are not made:
+// they feed graphics, the slot list, unit placement, whose squares are stated at the click, or
+// movement, which is out of scope. The movement stores are the source grids `+0x39C` and
+// `+0x56A`, the location code `+0x14F2`, and the cost grids `+0x738`, `+0x906`, `+0xAD4` and
+// `+0xCA2` that `0xDB3C8` fills from the three (F571), which `Set_Movement_Cost_Map` reads (F571,
+// *Remaining dependencies*); the port reads none of them. The terrain callees of the kinds other
+// than 0 (`arg0E`) write only those grids and the lists `+0xE70..+0x1078` and
+// `+0x10CA..+0x127A` (F426, *Callee battlefield writes*), which the port does not make either.
+//
+// The generator state (`g_7846:g_7848`) is not modelled; the port weighs each die it resolves
+// exactly instead. `0xD89F0` saves the state, seeds it from the square and restores it
+// (131:0xD8F2C..0xD8F5F, 0xD8FB6), and `0xD8FC8` saves and restores it around its switch
+// (131:0xD9008, 0xD95DA). The draws inside those brackets are the slot list's `Random` calls in
+// cases 2 and 3, the terrain callees' and any `0xF2710` makes (F425 open question 2). All of them
+// feed only stores the port does not make, so no distribution is taken for them.
+
+// A frame word the routine has not assigned when it is read (DOS_UNASSIGNED): `0xD89F0`'s `l_0E`,
+// `l_10`, `l_16` and `l_1A` are assigned only by a matching city record (F425, *Unassigned
+// locals*). A value the routine assigns but the port does not compute (DOS_VALUE_NOT_MODELLED),
+// because only stores it does not make read it: `l_10` (the DS:0x1D9C word by race, read only by
+// the slot list), `l_12` (the `[0x9CB4]` grid's bit 0x10, read only as `g_CFA0`). Each is a value no
+// word holds; no ported statement reads a value not modelled.
+#define DOS_UNASSIGNED INT64_MIN
+#define DOS_VALUE_NOT_MODELLED (INT64_MIN+1)
+// Halts where the word `value`, named by `what` (a string literal), is read while unassigned. The
+// binary reads whatever the stack word holds there, so the value is unresolved.
+#define ASSERT_ASSIGNED(value,what) do{if((value)==DOS_UNASSIGNED)HALT("Engine port: " what \
+  " is read while unassigned. The binary reads whatever the stack word holds there (F425 open " \
+  "question 1, F426 *Consequences for the combat start*), so the value is unresolved.");}while(0)
+
+// A record of one of the builder's location tables at far [0x9CC0], [0x9CC4] or [0x9CC8]
+// (dosLocationRecord). The translation states no record in them (dos_translate.js, conventions),
+// so every lookup finds none. Their layouts are not collated
+// (`Reference docs/DOS reconstructed/F425.battlefield-builder.evidence.md`, open question 6), and
+// a stated record could not be read.
+typedef struct {int64_t unknown_00,unknown_01,unknown_02,unknown_03,unknown_04;} LocationRecord;
+static const LocationRecord *location_record(const EngineState *g,int table,int64_t i){
+  (void)g;(void)table;(void)i;
+  return 0;
+}
+enum {LOCATION_TABLE_9CC0,LOCATION_TABLE_9CC4,LOCATION_TABLE_9CC8};
+
+// `walls[row][col]`, row stride 8 bytes and column stride 2 (F398, *Battlefield*).
+static int64_t wall_index(int64_t row,int64_t col){return row*4+col;}
+
+// --- ovl161 square predicates (x, y, layer) -- combat.c, section F425 ---
+// Each reads the grid word of the square, which the translation states for the combat square.
+static int64_t FUN_ECC94(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  if(x<0)x+=60;                                                                // 131:0xECC9F, 0xECCA3
+  if(x>=60)x-=60;                                                              // 131:0xECCA6, 0xECCAB
+  if(y<0)return 0;                                                             // 131:0xECCAE, 0xECCB2
+  if(y>=40)return 0;                                                           // 131:0xECCB6
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xECCBD
+  if(t>0x1D8)return 0;                                                         // 131:0xECCE6
+  if(t>0x1D3)return 1;                                                         // 131:0xECCEE
+  if(t>0x102)return 0;                                                         // 131:0xECCF6
+  if(t>0xE8)return 1;                                                          // 131:0xECCFE
+  if(t>0xC4)return 0;                                                          // 131:0xECD06
+  if(t>0xB8)return 1;                                                          // 131:0xECD0E, 0xECD14
+  return 0;                                                                    // 131:0xECD19
+}
+
+// FUN_ED62B tests the `[0x9CB0]` byte before the residue. Both tests only read, so testing the
+// residue first returns the same answer; the port tests it first because the translation does not
+// state the `[0x9CB0]` grid. For a residue outside the four, the byte is then never read.
+static int64_t FUN_ED62B(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED636
+  if(t!=0xA3&&t!=0xB7&&t!=0xB8&&t!=0xA9){                                      // 131:0xED682..0xED694
+    return 0;                                                                  // 131:0xED69F
+  }
+  NOT_PORTED("FUN_ED62B's [0x9CB0] grid byte (131:0xED65F..0xED67C), which the translation does "
+    "not state");
+}
+
+static int64_t FUN_ED8B7(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED8BA
+  if(t==0xAB)return 1;                                                         // 131:0xED8E5, 0xED8EB
+  if(t>0x112&&t<0x124)return 1;                                                // 131:0xED8F0, 0xED8F6, 0xED8FC
+  return 0;                                                                    // 131:0xED8FE
+}
+
+static int64_t FUN_ED904(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED907
+  if(t==0xA4||t==0xAA||t==0xB3)return 1;                                       // 131:0xED932..0xED944
+  if(t>0x102&&t<0x113)return 1;                                                // 131:0xED949, 0xED94F, 0xED955
+  return 0;                                                                    // 131:0xED957
+}
+
+static int64_t FUN_ED95D(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED960
+  if(t>0x123&&t<0x1C4)return 1;                                                // 131:0xED98B, 0xED991, 0xED997
+  if(t==0xA5||t==0xAE||t==0xAF||t==0xB0)return 1;                              // 131:0xED99C..0xED9B4
+  return 0;                                                                    // 131:0xED9B6
+}
+
+static int64_t FUN_ED9BC(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED9BF
+  if(t==0xA7||t==0xB5||t==0xB6)return 1;                                       // 131:0xED9EA..0xED9FC
+  if(t>0x25A)return 1;                                                         // 131:0xEDA01, 0xEDA07
+  return 0;                                                                    // 131:0xEDA09
+}
+
+static int64_t FUN_EDA0F(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xEDA12
+  if(t==0xA6||t==0xB1||t==0xB2)return 1;                                       // 131:0xEDA3D..0xEDA4F
+  return 0;                                                                    // 131:0xEDA54
+}
+
+static int64_t FUN_EDA5A(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xEDA5D
+  if(t==0xA2||t==0xAC||t==0xAD                                                 // 131:0xEDA88..0xEDA94
+      ||t==0xB4||t==0xA8)return 1;                                             // 131:0xEDA9A..0xEDAA6
+  return 0;                                                                    // 131:0xEDAAB
+}
+
+static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *arg0A,
+  int64_t arg0C,int64_t arg0E,const int64_t *arg10,int64_t arg12,int64_t arg14,int64_t arg16,
+  int64_t arg18,int64_t arg1A,int64_t arg1C);
+
+// FUN_D89F0(x, y, layer) -- combat.c, section F425: the battlefield builder.
+static void FUN_D89F0(EngineState *g,int64_t x,int64_t y,int64_t layer){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  Rec_battlefield *bf=&g->battlefield;
+  // 131:0xD89FB: `g_9272 = 0`; not made.
+  int64_t l_1C=0;                                                              // 131:0xD8A01
+  for(int si=0;si<0x1E;si++)                                                   // 131:0xD8A17, 0xD8A24, 0xD8A28
+    PUT_AT(bf,city_enchantments,si,0,0xD8A1B);
+  int64_t l_0C=0;                                                              // 131:0xD8A2A
+  int64_t l_0E=DOS_UNASSIGNED;
+  int64_t l_10=DOS_UNASSIGNED;
+  int64_t l_16=DOS_UNASSIGNED;
+  int64_t l_1A=DOS_UNASSIGNED;
+  for(int64_t si=0;si<D->num_cities;si++){                                     // 131:0xD8A2F, 0xD8C1F, 0xD8C24
+    const Rec__CITIES *rec=engine_city(g,si);
+    if(rec->wx!=x)continue;                                                    // 131:0xD8A34, 0xD8A48
+    if(rec->wy!=y)continue;                                                    // 131:0xD8A4D, 0xD8A62
+    if(rec->wp!=layer)continue;                                                // 131:0xD8A67, 0xD8A7C
+    // Read `cbw` (131:0xD8A92). `unknown_14`'s signedness is unresolved (F398), so the recorder
+    // admits only 0..0x7F to it, where the signed and the unsigned readings agree.
+    l_0E=rec->unknown_14;                                                      // 131:0xD8A81
+    if(l_0E==0){                                                               // 131:0xD8A96
+      l_0C=1;                                                                  // 131:0xD8A9C
+    }else{
+      l_0C=2;                                                                  // 131:0xD8AA4
+      for(int64_t l_02=0;l_02<D->num_players;l_02++){                          // 131:0xD8AA9, 0xD8B11, 0xD8B14
+        const LocationRecord *row=location_record(g,LOCATION_TABLE_9CC8,l_02);
+        if(row&&row->unknown_03==1&&row->unknown_00==x                         // 131:0xD8AB0, 0xD8AC4
+            &&row->unknown_01==y&&row->unknown_02==layer){                     // 131:0xD8AD9, 0xD8AF0
+          l_0C=3;                                                              // 131:0xD8B07 (l_18, unread)
+        }
+      }
+      // 131:0xD8B1D..0xD8B50: the DS:0x1D9C word for the record's race, with 1 and 2 exchanged.
+      l_10=DOS_VALUE_NOT_MODELLED;
+      l_16=rec->city_enchantments[0x4B-0x43]!=0?1:0;                           // 131:0xD8B55, 0xD8B69, 0xD8B70
+      l_1C=0;                                                                  // 131:0xD8B75
+      if(rec->city_enchantments[0x43-0x43]!=0)l_1C=1;                          // 131:0xD8B7A, 0xD8B8E
+      if(rec->city_enchantments[0x5A-0x43]!=0)l_1C+=2;                         // 131:0xD8B93, 0xD8BA7
+      l_1A=rec->city_walls>=0?1:0;                                             // 131:0xD8BAB, 0xD8BBF, 0xD8BC6
+    }
+    // Both arms: record bytes +0x43..+0x5C to battlefield +0x157E... The loop compares 16-bit
+    // offsets only (`combat.c`, section F425); the records here have no offsets, so its 26 bytes
+    // are copied.
+    for(int k=0;k<=0x5C-0x43;k++)                                              // 131:0xD8BCB, 0xD8C0A
+      PUT_AT(bf,city_enchantments,k,rec->city_enchantments[k],0xD8BF8);
+  }
+  // 131:0xD8C29: battlefield `+0x157C = layer`; not made.
+  for(int64_t si=0;si<6;si++){                                                 // 131:0xD8C35, 0xD8C68, 0xD8C6C
+    const LocationRecord *row=location_record(g,LOCATION_TABLE_9CC4,si);
+    if(row&&row->unknown_00==x&&row->unknown_01==y){                           // 131:0xD8C39, 0xD8C4D
+      l_0C=4;                                                                  // 131:0xD8C63
+    }
+  }
+  for(int si=0;si<0x1E;si++){                                                  // 131:0xD8C6E, 0xD8CCF, 0xD8CD3
+    // The node table holds the rows the translation states; a later row is not stated (FUN_7A46B
+    // reads the table the same way).
+    if(si>=g->node_count)continue;
+    const Rec_nodes *row=&g->nodes[si];
+    if(row->unknown_00==x&&row->unknown_01==y                                  // 131:0xD8C72, 0xD8C87
+        &&row->wp==layer){                                                     // 131:0xD8C9E
+      l_0C=7-row->node_type;                                                   // 131:0xD8CB5
+    }
+  }
+  for(int64_t si=0;si<0x66;si++){                                              // 131:0xD8CD5, 0xD8D48, 0xD8D4C
+    const LocationRecord *row=location_record(g,LOCATION_TABLE_9CC0,si);
+    if(row&&row->unknown_00==x&&row->unknown_01==y                             // 131:0xD8CD9, 0xD8CEE
+        &&row->unknown_02==layer&&row->unknown_03==1){                         // 131:0xD8D05, 0xD8D1C
+      l_0C=row->unknown_04+4;                                                  // 131:0xD8D30
+    }
+  }
+  // 131:0xD8D4E..0xD8E26: `l_36` and `l_48` are zeroed, `l_36` then marks the 3x3 squares whose
+  // `[0x9CB4]` byte has bit 0x08, and `l_12` is the square's bit 0x10. The translation does not
+  // state that grid, and the three reach only `g_CFA0` and the terrain callees `0xDA0AE` and
+  // `0xDA7F3`, so the marks are not computed.
+  const int64_t l_36[9]={0};                                                   // 131:0xD8D52
+  const int64_t l_48[9]={0};                                                   // 131:0xD8D69
+  int64_t l_12=DOS_VALUE_NOT_MODELLED;
+  int64_t l_14=0;                                                              // 131:0xD8E2B
+  if(FUN_ED62B(g,x,y,layer)==1){                                               // 131:0xD8E30, 0xD8E42
+    l_14=6;                                                                    // 131:0xD8E44
+  }else if(FUN_ED8B7(g,x,y,layer)==1){                                         // 131:0xD8E4C, 0xD8E5E
+    l_14=2;                                                                    // 131:0xD8E60
+  }else if(FUN_ED904(g,x,y,layer)==1){                                         // 131:0xD8E68, 0xD8E7A
+    l_14=4;                                                                    // 131:0xD8E7C; g_706E = 0 not made
+  }else if(FUN_ED95D(g,x,y,layer)==1){                                         // 131:0xD8E8A, 0xD8E9C
+    l_14=3;                                                                    // 131:0xD8E9E; g_706E = 0 not made
+  }else if(FUN_EDA0F(g,x,y,layer)==1                                           // 131:0xD8EAB, 0xD8EBD
+           ||FUN_EDA5A(g,x,y,layer)==1){                                       // 131:0xD8EBF, 0xD8ED1
+    l_14=1;                                                                    // 131:0xD8ED3
+  }else if(FUN_ECC94(g,x,y,layer)==1){                                         // 131:0xD8EDA, 0xD8EEC
+    l_14=1;                                                                    // 131:0xD8EEE
+  }else if(FUN_ED9BC(g,x,y,layer)==1){                                         // 131:0xD8EF5, 0xD8F07
+    l_14=5;                                                                    // 131:0xD8F09
+  }else{
+    l_14=0;                                                                    // 131:0xD8F10
+  }
+  if(l_0C==6)l_14=6;                                                           // 131:0xD8F15, 0xD8F1B
+  // 131:0xD8F20..0xD8F26: `g_706E = 1` on layer 1; not made.
+  // 131:0xD8F2C..0xD8F5F: the generator state is saved and seeded from the square; not modelled.
+  // 131:0xD8F66, 0xD8F6C: an opaque call (FUN_F2710).
+  if(D->g_709C==0){                                                            // 131:0xD8F73, 0xD8F78
+    FUN_D8FC8(g,l_0C,l_10,l_36,l_12,l_14,l_48,l_16,                            // 131:0xD8F7A, 0xD8FA4
+      D->g_D382,D->g_D380,l_1A,l_0E,l_1C);
+  }
+  PUT(D,g_D152,0,0xD8FAA);
+  // 131:0xD8FB0..0xD8FB6: the generator state is restored.
+  // 131:0xD8FBD: an opaque call (FUN_F2840).
+}
+
+// FUN_D8FC8(arg06 .. arg1C) -- combat.c, section F426: the walls and the layout. Parameters are
+// named by frame offset, as the reconstruction names them.
+static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *arg0A,
+  int64_t arg0C,int64_t arg0E,const int64_t *arg10,int64_t arg12,int64_t arg14,int64_t arg16,
+  int64_t arg18,int64_t arg1A,int64_t arg1C){
+  ROUTINE();
+  (void)arg0A;(void)arg0C;(void)arg10;(void)arg12;(void)arg14;(void)arg16;
+  Rec_battlefield *bf=&g->battlefield;
+  // 131:0xD8FD0: the slot count `+0x14F4 = 0`; not made.
+  for(int64_t row=0;row<=3;row++){                                             // 131:0xD8FDB, 0xD9003
+    for(int64_t col=0;col<=3;col++){                                           // 131:0xD8FDF, 0xD8FFD
+      PUT_AT(bf,walls,wall_index(row,col),0,0xD8FE3);
+    }
+  }
+  // 131:0xD9008: the generator state is saved; not modelled.
+  // The switch is unsigned (131:0xD9013, 0xD9016): a negative index or one above 14 takes no
+  // case. Each case stores a code to `+0x14F2`, which is not made (above).
+  switch(arg06){
+    case 2:                                                                    // 131:0xD9041
+      // The slot list `+0x14F4..+0x1555` (131:0xD904C..0xD9242) is not made: its cells come from
+      // generator draws, and `arg08` and `arg1A` are read only by it.
+      ASSERT_ASSIGNED(arg1A,"FUN_D8FC8 case 2's arg1A (0xD89F0's l_0E)");
+      ASSERT_ASSIGNED(arg08,"FUN_D8FC8 case 2's arg08 (0xD89F0's l_10)");
+      ASSERT_ASSIGNED(arg18,"FUN_D8FC8 case 2's arg18 (0xD89F0's l_1A)");
+      PUT(bf,walled,arg18,0xD9253);
+      if(arg18==1){                                                            // 131:0xD925F
+        for(int64_t row=0;row<=3;row++){                                       // 131:0xD9265, 0xD928D
+          for(int64_t col=0;col<=3;col++){                                     // 131:0xD9269, 0xD9287
+            PUT_AT(bf,walls,wall_index(row,col),1,0xD926D);
+          }
+        }
+        PUT_AT(bf,walls,wall_index(1,1),0,0xD9292);
+        PUT_AT(bf,walls,wall_index(2,1),0,0xD929D);
+        PUT_AT(bf,walls,wall_index(1,2),0,0xD92A8);
+        PUT_AT(bf,walls,wall_index(2,2),0,0xD92B3);
+      }
+      break;                                                                   // 131:0xD92BE
+    case 3:                                                                    // 131:0xD92C1
+      // The slot list (131:0xD92CC..0xD94DD) is not made, as in case 2.
+      ASSERT_ASSIGNED(arg1A,"FUN_D8FC8 case 3's arg1A (0xD89F0's l_0E)");
+      ASSERT_ASSIGNED(arg08,"FUN_D8FC8 case 3's arg08 (0xD89F0's l_10)");
+      ASSERT_ASSIGNED(arg18,"FUN_D8FC8 case 3's arg18 (0xD89F0's l_1A)");
+      PUT(bf,walled,arg18,0xD94EE);
+      if(arg18==1){                                                            // 131:0xD94FA
+        for(int64_t row=0;row<=3;row++){                                       // 131:0xD9500, 0xD9528
+          for(int64_t col=0;col<=3;col++){                                     // 131:0xD9504, 0xD9522
+            PUT_AT(bf,walls,wall_index(row,col),1,0xD9508);
+          }
+        }
+        PUT_AT(bf,walls,wall_index(1,1),0,0xD952D);
+        PUT_AT(bf,walls,wall_index(2,1),0,0xD9538);
+        PUT_AT(bf,walls,wall_index(1,2),0,0xD9543);
+        PUT_AT(bf,walls,wall_index(2,2),0,0xD954E);
+      }
+      break;                                                                   // 131:0xD9559
+    default:
+      // Case 0 (131:0xD9025) stores only its code.
+      if(arg06!=0)NOT_PORTED_VALUE("FUN_D8FC8 battlefield kind %d: its case is not ported",arg06);
+      break;
+  }
+  // 131:0xD95D4..0xD95DA: the generator state is restored.
+  // 131:0xD95E1..0xD9608: the `+0x1324` grid is cleared; not made.
+  if(arg1C&0x0001){                                                            // 131:0xD960A
+    PUT(bf,wall_of_fire,1,0xD9611);
+  }else{
+    PUT(bf,wall_of_fire,0,0xD961E);
+  }
+  if(arg1C&0x0002){                                                            // 131:0xD9629
+    PUT(bf,wall_of_darkness,1,0xD9630);
+  }else{
+    PUT(bf,wall_of_darkness,0,0xD963D);
+  }
+  // 131:0xD9648: `g_CFA0 = arg0C`; not made.
+  // 131:0xD964E..0xD97F0: the `+0x56A` grid is cleared and, on terrain kind 0, the `+0x39C` grid
+  // is filled with 4 and `+0x56A` marked from `arg14` and `arg16`; on the other kinds `+0x39C`
+  // is cleared (131:0xD97F9). Not made (above).
+  if(arg0E!=0){                                                                // 131:0xD9677
+    // 131:0xD9822..0xD9863: the cluster counts, read only by the two `0xDB7D5` calls.
+    // Opaque calls: FUN_DB7D5 twice (131:0xD987F, 0xD9895), FUN_DA7F3 where `arg0E` is 1
+    // (131:0xD989B, 0xD98A6), FUN_DA0AE (131:0xD98B2), FUN_DAAB6 (131:0xD98BC) and FUN_DA9E1
+    // (131:0xD98C2).
+  }
+  // 131:0xD98CA: an opaque call (FUN_DAC50).
+  // 131:0xD98D6: `0xDB3C8` fills the cost grids; not made (above).
+  // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made.
+  // 131:0xD98DB: where `arg0E` is not 0, opaque calls of FUN_D994E (131:0xD9917) and FUN_D9D83
+  // (131:0xD9924).
+}
+
+// FUN_6B110(p6, p8, pA, pC, pE, p10, p12) -- combat.c, section F399: the combat routine from its
+// entry to the end of its combat-start passes (131:0x6B3E8). The loop body is read only in F399
+// and is not ported: the click happens in its first iteration.
+static void FUN_6B110(EngineState *g,int64_t p6,int64_t p8,const int64_t *pA,int64_t pC,
+                      int64_t pE,int64_t p10,int64_t p12){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  PUT(D,g_C8B0,0,0x6B118);
+  PUT(D,g_C408,0,0x6B11E);
+  if(D->g_9284==1&&p8!=5)PUT(D,g_C408,1,0x6B131);
+  // 131:0x6B142..0x6B19B: screen, palette and sound setup (0x22515, 0x1E9D3, 0x6E38, 0x1278A,
+  // 0xB9E0, 0x225C1; 0x8211 when g_9284 == 1), opaque calls; 131:0x6B1A3, the battlefield
+  // allocation (FUN_F2B08), an opaque call.
+  FUN_7AB77(g);                                                                // 131:0x6B1A8
+  PUT(D,g_C480,pE,0x6B1B0);
+  PUT(D,g_C47E,p10,0x6B1B6);
+  PUT(D,g_C47C,p12,0x6B1BC);
+  PUT(D,_combat_attacker_player,p6,0x6B1C2);
+  PUT(D,_combat_defender_player,p8,0x6B1C8);
+  // 131:0x6B1CB: an opaque call (FUN_3A681).
+  FUN_D89F0(g,pE,p10,p12);                                                     // 131:0x6B1D0..0x6B1D9
+  int64_t l_32=FUN_75D93(g,pC,pA);                                             // 131:0x6B1E1..0x6B1EE
+  PUT(D,g_C520,FUN_9E8C0(g,pE,p10,p12,0),0x6B22F);
+  // 131:0x6B232: an opaque call (FUN_744A0).
+  FUN_7A46B(g);                                                                // 131:0x6B237
+  PUT(D,g_C51C,0,0x6B242);
+  Calc_Battlefield_Bonuses(g,D->g_C520);                                       // 131:0x6B256..0x6B25A
+  // 131:0x6B260..0x6B337: music, screen and figure setup, opaque calls.
+  FUN_6D18C(g,D->_combat_attacker_player==D->g_BD8C
+    ?0:(int64_t)D->_combat_total_unit_count-l_32);                             // 131:0x6B33C..0x6B350
+  PUT(D,g_C432,0,0x6B383);
+  FUN_6C5C7(g);                                                                // 131:0x6B389
+  FUN_6D18C(g,D->_combat_attacker_player==D->g_BD8C
+    ?0:(int64_t)D->_combat_total_unit_count-l_32);                             // 131:0x6B394..0x6B3A8
+  PUT(D,g_C430,0,0x6B3CA);
+  if(D->_combat_defender_player==D->g_C434){                                   // 131:0x6B3D0..0x6B3D7
+    FUN_7464F(g,D->_combat_defender_player);                                   // 131:0x6B3D9..0x6B3DD
+    FUN_6C5C7(g);                                                              // 131:0x6B3E3
+    PUT(D,g_C430,1,0x6B3E8);
+  }
+  // Preparation ends here, and retains its stat calls even when a later matchup cannot
+  // participate (CLAUDE.md, *Architecture*). From 131:0x6B3EE the routine reads the pair: the
+  // end-of-combat test (`0x7B750`), the active-unit select (`0x7A80A` or `0x6D18C`,
+  // 131:0x6B407..0x6B422), and the redraw and grid fill (131:0x6B428..0x6B44B). The native
+  // click's admission derives the end-of-combat test and the redraw's and the fill's
+  // clicked-cell result on its stated squares (native/click_admission.c), and card A's unit
+  // makes the click (CLAUDE.md, *Rulings*).
+}

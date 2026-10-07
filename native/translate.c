@@ -117,6 +117,10 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   g->received_count=0;
   g->node_count=g->city_count=0;
   g->special_type_word=0x00BE;
+  RECORD_INIT(&g->entry_battle,0);
+  RECORD_INIT(&g->entry_unit,0);
+  g->entry_stated=0;
+  __builtin_memset(g->unsupported,0,sizeof g->unsupported);
   PUT_STATED(&g->DGROUP,num_players,2,"convention:two players");
   PUT_STATED(&g->DGROUP,g_BD92,2,"convention:two units");
   PUT_STATED(&g->DGROUP,g_709C,0,"convention:g_709C holds its file-image 0");
@@ -227,19 +231,6 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     PUT_STATED(&g->DGROUP,g_9284,1,"convention:an overland move into an enemy city");
     PUT_STATED(&g->DGROUP,g_9286,0,"convention:an overland move into an enemy city");
   }
-}
-
-// One card's preparation from the input at native_prep_input, traced or not: for now, the
-// engine state it starts from, at native_prep_state. An input outside the ranges JavaScript packs
-// halts.
-__attribute__((export_name("native_prepare_unit")))
-void native_prepare_unit(int32_t traced){
-  const NativePreparation *in=&prep_input;
-  if(in->card>1||in->strategic_defender>1||in->request_count>PREPARATION_REQUESTS
-      ||in->wizard_global_count>sizeof in->wizard_globals)
-    HALT("The preparation input is not one JavaScript packs.");
-  prep_begin(traced);
-  translate_unit_state(&prep_state,in);
 }
 
 // --- Probe exports ---
