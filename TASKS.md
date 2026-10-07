@@ -19,7 +19,6 @@ functioning 1.31 calculator.
 | 11.33 | **F700** | Matrix global labels come from the control tables, with the frame's wording. Category: other. |
 | 11.34 | **F701** | Delete the globals frame's never-shown `data-tooltip` text in `index.html`. Category: other. |
 | 11.35 | **F702** | The matrix name filters move into the page state. Category: other. |
-| 11.36 | **F703** | Delete `tools/matrix_wasm_worker_results.md`. Category: documentation. |
 | 11.37 | **F704** | Delete `tools/build_cas_citation_map.js` if it is dead. Category: other. |
 | 11.38 | **F705** | Closed task ids leave fixture `desc` strings and test titles. Category: other. |
 | 11.39 | **F647** | Measure what probability pruning would gain in matrix time and lose in accuracy. Category: other. |
@@ -175,11 +174,6 @@ Approved 2026-10-07 by the user in conversation. *Category: other.* The matrix n
 (`MATRIX_FILTER_STORAGE_KEY`, `Calculator/ui_matrix.js`), so share links do not carry them. Move
 them into the page state (user, 2026-10-07). The settings panel's open/closed state is a per-viewer
 convenience and stays where it is. INV-6 must hold.
-
-### F703 — The WASM worker notes
-
-Approved 2026-10-07 by the user in conversation. *Category: documentation.* `tools/matrix_wasm_worker_results.md` is F629's 2026-10-04
-measurement record of a worker that no longer exists; F630 re-measures. Delete it.
 
 ### F704 — The CAS citation map builder
 
