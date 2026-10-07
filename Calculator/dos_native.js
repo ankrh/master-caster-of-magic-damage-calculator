@@ -1341,14 +1341,14 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   // A Black-Sleeping attacker runs no phase.
   if (!kinds.length) return { phases: null, ...common };
   const flags = dosNativeCardFlags(card);
-  // The ranged exchange publishes no phase rows: its volley's riders are the result's.
+  // The ranged exchange publishes no phase rows: its volley's riders are the result's. It is
+  // Hasted where BU_AttackTarget makes the second call (131:0x9944B), on its Haste repeat gate.
   if (kinds[0] === 'ranged') {
-    const hasted = flags.click.haste_ranged_repeat && flags.slots.aRanged.strength
-      && alive(0) > 0 && bRemHP > 0;
     return { phases: null,
       riders: dosNativeRidersWithChains(dosNativeCardRiderRows(card, 0, 0), 'ranged', 'a', click,
         riderChains),
-      attackLabels: { def: hasted ? 'Hasted Ranged' : 'Ranged' }, ...common };
+      attackLabels: { def: flags.click.haste_ranged_repeat ? 'Hasted Ranged' : 'Ranged' },
+      ...common };
   }
   const destroyed = (j, side) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + side];
   const dist = (j, side) => card.dists[CARD_DIST_PHASE + 2 * j + side] || [1];

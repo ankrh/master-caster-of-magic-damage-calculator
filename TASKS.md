@@ -20,7 +20,6 @@ functioning 1.31 calculator.
 | 11.31 | **F685.2** | Every version's card-control table, with its own labels; subgroup gating retired. Category: other. |
 | 11.32 | **F685.3** | The globals frame from the tables. Needs F685.2. Category: other. |
 | 11.33 | **F692** | Delete the remaining unread state: `riderKey`, `made`/`fear`/`fear_fails`, the `stats.modernAttacks` branches, `undeadDamage`. Category: other. |
-| 11.34 | **F693** | The "Hasted Ranged" title keys on the native repeat gate alone. Category: faithfulness. |
 | 11.35 | **F695** | Delete the matrix-row migrations in `restoreMatrixPropertyState`. Category: other. |
 | 11.36 | **F696** | The matrix rows have one storage home. Category: other. |
 | 11.37 | **F694** | One native table from attack roll to rider bits. Category: other. |
@@ -197,14 +196,6 @@ click flags `fear` and `fear_fails` (`native/plan.c`, `dosNativeCardFlags`); the
 `stats.modernAttacks` branches of `hasConventionalRangedAttack` and `assertPresetRangedMode`
 (`Calculator/card_state.js`) and of `recalculate` (`Calculator/ui.js`); and the stat view's
 `undeadDamage` (`dosPreparedStatView`, `Calculator/dos_run.js`). Delete them.
-
-### F693 — The Hasted Ranged title
-
-Approved 2026-10-07 by the user in conversation. *Category: faithfulness.* The card's "Hasted Ranged" title (`dosNativeCardResolve`,
-`Calculator/dos_native.js`) also requires ranged strength, living figures and defender HP.
-F681's agent reports that MoM 1.31's repeat is gated only by Haste and `Can_Attack_Again`
-(131:0x9935C..0x993F3; `haste_ranged_repeat`, `native/attack_calls.c`). Key the title on the
-native repeat gate alone.
 
 ### F695 — Matrix-row migrations
 
