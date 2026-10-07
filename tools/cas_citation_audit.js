@@ -479,11 +479,4 @@ function run(argv) {
   return bad ? 1 : 0;
 }
 
-if (require.main === module) process.exit(run(process.argv.slice(2)));
-// `citingSources` and `extractContinuations` are exported for `tools/build_cas_citation_map.js`,
-// so the conversion map enumerates the sources this audit gates on, and attributes the
-// bare `:N` continuations the grammar says a conversion has to expand, from this file's readers
-// rather than from a second copy of them.
-module.exports = {
-  run, loadScriptSets, citingSources, extract, extractContinuations, resolve, DEPRECATED_BUDGET,
-};
+process.exit(run(process.argv.slice(2)));
