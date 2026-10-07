@@ -9,8 +9,9 @@
 // every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants, the
 // admission's codes, the shared routines' record words and the pending words after them, the
 // trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
-// structs, exits and resistance rolls, the cell result, and the card result with its riders and
-// flags; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
+// structs, exits and resistance rolls, the cell result, the card result with its riders and
+// flags, the engine records with their field descriptors and selectors, and the halt and the
+// preparation log; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
 // module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
 // dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -30,8 +31,10 @@ const root = path.resolve(__dirname, '..');
 
 // The engine module: one translation unit (native/engine.c), so LTO adds nothing. Built without
 // SIMD: with Zig 0.17.0, -msimd128 slows its sampler and leaves its exact solve unchanged.
+// The stack pointer is exported so that JavaScript can restore it after a halt's trap
+// (dosNativePrepCall, Calculator/dos_native.js).
 const ENGINE_FLAGS = Object.freeze(['-target', 'wasm32-freestanding', '-O3', '-g0',
-  '-nostdlib', '-Wl,--no-entry', '-Wl,--export-memory']);
+  '-nostdlib', '-Wl,--no-entry', '-Wl,--export-memory', '-Wl,--export=__stack_pointer']);
 // `module` is the file the module is linked as, which names it; `product` is its script form.
 const ENGINE_PRODUCT = Object.freeze({ source: 'native/engine.c', module: 'dos_engine.wasm',
   product: 'Calculator/dos_engine.wasm.js', flags: ENGINE_FLAGS });
@@ -93,7 +96,8 @@ function nativeHeader() {
   const { types, input, statuses, flags, values, clicks, sites, queries, recordWords, pendingWords,
     kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, attackRolls,
     clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
-    cardIndex, card } = tables;
+    cardIndex, card, recordFamilies, fieldStores, recordStructs, recordField, recordFields,
+    haltKinds, prepLogKinds, prepStructs } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
   if (unread.length) throw new Error(`Declarations the header does not emit: ${unread.join(', ')}`);
   const twice = Object.keys(flags).filter(name => name in values);
@@ -202,6 +206,63 @@ function nativeHeader() {
     "// The card result's indices (DOS_NATIVE_CARD_INDEX).",
     ...Object.entries(cardIndex).map(([name, value]) => constantLine(name, value, false)),
     ...structLines(card));
+  // The engine records: the families and field stores, the head and record structs, each
+  // family's size, the field descriptors, each family's field indices, and the selectors by which
+  // a store (native/recorder.c) names its field and its record's family from the record's type.
+  const families = recordFamilies.map(identifier);
+  out.push('', '// The record families, from 1 (DOS_NATIVE_RECORD_FAMILIES), and the field stores',
+    '// (DOS_NATIVE_FIELD_STORES).',
+    `enum { ${families.map((family, code) => `RECORD_${family} = ${code + 1}`).join(', ')}, `
+      + `RECORD_FAMILY_END = ${families.length + 1} };`,
+    `enum { ${fieldStores.map((store, code) => `FIELD_STORE_${identifier(store)} = ${code}`)
+      .join(', ')} };`, '',
+    '// The record head and the records (DOS_NATIVE_RECORD_STRUCTS), and the field descriptor',
+    '// (DOS_NATIVE_RECORD_FIELD).');
+  for (const struct of [...recordStructs, recordField]) out.push(...structLines(struct));
+  const records = recordStructs.slice(1);
+  if (records.length !== families.length
+      || records.some((struct, f) => struct.name !== `Rec_${families[f]}`)) {
+    throw new Error('DOS_NATIVE_RECORD_STRUCTS does not follow DOS_NATIVE_RECORD_FAMILIES');
+  }
+  out.push('', "// Each family's record size, by RECORD_* (0 names none).",
+    `static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, ${records.map(struct =>
+      struct.size).join(', ')} };`,
+    '// The field descriptors (DOS_NATIVE_RECORD_FIELDS), by the index a store names.',
+    `#define RECORD_FIELD_COUNT ${recordFields.length}`,
+    'static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {',
+    ...recordFields.map((field, code) => `  {.family = RECORD_${identifier(field.family)}, `
+      + `.offset = ${field.offset}, .width = ${field.width}, .bytes = ${field.bytes}, `
+      + `.store = FIELD_STORE_${identifier(field.store)}, .count = ${field.count}},`
+      + ` // ${code}: ${field.family}.${field.name}`),
+    '};', '',
+    "// Each family's field indices into RECORD_FIELDS, by field name.");
+  for (const family of families) {
+    const fields = recordFields.map((field, code) => [field, code])
+      .filter(([field]) => field.family === family);
+    out.push(`typedef struct { ${fields.map(([field]) => `int32_t ${identifier(field.name)};`)
+      .join(' ')} } RecordFieldIndex_${family};`,
+    `static const RecordFieldIndex_${family} record_field_index_${family} = { ${fields.map(
+      ([field, code]) => `.${field.name} = ${code}`).join(', ')} };`);
+  }
+  // A selector on the record type `rec` points to; a pointer to anything else does not compile.
+  const select = (name, value) => [`#define ${name}(rec) _Generic((rec), \\`,
+    ...families.map((family, f) => `  Rec_${family} *: ${value(family)}`
+      + (f < families.length - 1 ? ', \\' : ')'))];
+  out.push('', '// The field indices and the family of the record `rec` points to, and the index of',
+    '// its field `field`.',
+    ...select('RECORD_FIELD_INDEX', family => `record_field_index_${family}`),
+    ...select('RECORD_FAMILY', family => `RECORD_${family}`),
+    '#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)');
+  // The preparation log and the halt.
+  const [, , prepLog] = prepStructs;
+  out.push('', '// The halt kinds (DOS_NATIVE_HALT_KINDS) and the preparation log\'s entry kinds',
+    '// (DOS_NATIVE_PREP_LOG_KINDS).',
+    `enum { ${haltKinds.map((name, code) => `HALT_${identifier(name)} = ${code}`).join(', ')} };`,
+    `enum { ${prepLogKinds.map((name, code) => `PREP_LOG_${identifier(name)} = ${code}`)
+      .join(', ')} };`,
+    "// The halt, the preparation log's entry, the log and the area (DOS_NATIVE_PREP_STRUCTS).",
+    `#define PREP_LOG_CAP ${count(prepLog, 'entry')}`);
+  for (const struct of prepStructs) out.push(...structLines(struct));
   return Buffer.from(out.join('\n') + '\n');
 }
 

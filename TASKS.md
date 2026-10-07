@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.41 | **F688.1** | Native records and recorder: generated record structs, one recorder, its log, the halt. Category: other. |
 | 11.42 | **F688.2** | The translation's engine state built in the module from a packed preparation input; differential scaffolding. Category: other. |
 | 11.43 | **F688.3** | `dos_unitcalc.js`'s routines in the module. Category: other. |
 | 11.44 | **F688.4** | The combat-start path in the module, with the shared routines on full records. Category: other. |
@@ -182,12 +181,6 @@ Design (main agent, 2026-10-07, for the user's review):
 - Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
   supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
   packed `NativeUnit`s must be identical.
-
-### F688.1 — Native records and recorder
-
-*Category: other.* The generated record structs and field descriptors, the recorder with its
-log and frames, the halt, the JavaScript log decoder, and a scaffolding comparison of the
-recorder's narrowing against `portStore` for every field.
 
 ### F688.2 — Translation's engine state in the module
 

@@ -2,10 +2,12 @@
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
 // its statuses, the engine constants and flag words its C reads, the admission's codes, the
 // shared routines' record words and area, the pending damage words the solver carries after the
-// record words, the trace's vocabulary, the cell result, the card result and the click's call
-// structs, all collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
+// record words, the trace's vocabulary, the cell result, the card result, the click's call
+// structs, and the engine records with their field descriptors, the preparation log and the halt,
+// all collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
 // The rest of the file packs the input, reads the cell result, decodes the card result and its
-// click, loads the module, calls the shared routines and decodes the trace.
+// click, loads the module, calls the shared routines and decodes the trace, and calls the
+// preparation exports and decodes their log, halts and records.
 'use strict';
 
 // --- The native statuses ---
@@ -218,6 +220,10 @@ const DOS_NATIVE_TYPES = Object.freeze({
   // (DOS_NATIVE_CELL_RESULT, DOS_NATIVE_CARD_RESULT).
   float64: Object.freeze({ bytes: 8, min: -Infinity, max: Infinity, set: 'setFloat64',
     c: 'double' }),
+  // Output only, read as a BigInt: a halted store's index and value (PrepHalt,
+  // DOS_NATIVE_PREP_STRUCTS).
+  int64: Object.freeze({ bytes: 8, min: -Infinity, max: Infinity, set: 'setBigInt64',
+    c: 'int64_t' }),
 });
 
 // How a non-record field's source value becomes its integer; undefined where it has none.
@@ -837,6 +843,120 @@ const DOS_NATIVE_CLICK_STRUCTS = (() => {
 })();
 const DOS_NATIVE_ATTACK_TARGET = DOS_NATIVE_CLICK_STRUCTS[DOS_NATIVE_CLICK_STRUCTS.length - 1];
 
+// --- The engine records and their recorder ---
+//
+// The module's engine records and the recorder every store into one goes through
+// (native/recorder.c). tools/build_native.js declares them to C:
+// - DOS_NATIVE_RECORD_FAMILIES: the record families the engine state holds (dosNewEngineState,
+//   Calculator/dos_translate.js, with the decoded `unit_types` rows and the records it states
+//   later: `_HEROES2`'s s_HERO, `hero_slots`, `nodes` and `_CITIES`), as RECORD_<family>, from 1,
+//   so a zeroed record names none.
+// - DOS_NATIVE_FIELD_STORES: how a field's store narrows a value, FIELD_STORE_<name>, as
+//   portCompileFieldStore does (Calculator/port_trace.js): wrapped to its width and read back
+//   signed or unsigned (`bits` is unsigned), held only on [0, half) for an unresolved
+//   signedness, and held as an integer for the integer-HP deviation.
+// - DOS_NATIVE_RECORD_STRUCTS: RecordHead (the record's family and its instance within the
+//   family, the identity its log entries carry), then one struct per family, Rec_<family>: its
+//   head at offset 0, then every field of its layout (DOS_RECORD_LAYOUTS) typed as
+//   dosNativeRecord types it.
+// - DOS_NATIVE_RECORD_FIELD: RecordField, one field's descriptor; DOS_NATIVE_RECORD_FIELDS, the
+//   descriptors of every family's fields, families in their order and each family's fields in its
+//   layout's, which the header states as the table RECORD_FIELDS and a store names by index.
+const DOS_NATIVE_RECORD_FAMILIES = Object.freeze(['DGROUP', '_UNITS', 'BATTLE_UNIT', 'players',
+  's_HERO', 'hero_slots', 'battlefield', 'combat_enchantments', 'holy_bonus', 'resistance_to_all',
+  'leadership_bonus', 'grid', 'nodes', '_CITIES', 'unit_types']);
+const DOS_NATIVE_FIELD_STORES = Object.freeze(['SIGNED', 'UNSIGNED', 'UNRESOLVED', 'INTEGER']);
+const DOS_NATIVE_RECORD_STRUCTS = (() => {
+  const word = (name, path) => dosNativeField(name, 'int32', { path });
+  const head = dosNativeLayout({ name: 'RecordHead', members: [
+    word('family', 'the record\'s family, RECORD_*'),
+    word('instance', 'the record\'s index among its family\'s'),
+  ] });
+  const records = DOS_NATIVE_RECORD_FAMILIES.map(family => {
+    const fields = Object.keys(DOS_LAYOUTS[family].fields);
+    if (fields.includes('head')) throw new Error(`Native records: ${family} has a field head.`);
+    const struct = dosNativeLayout({ name: `Rec_${family}`, members: [
+      dosNativeStructMember('head', head, 'the record\'s family and instance'),
+      ...dosNativeRecord(family, family, family, fields).members] });
+    if (struct.members[0].name !== 'head' || struct.members[0].offset !== 0) {
+      throw new Error(`Native records: Rec_${family}'s head is not at its start.`);
+    }
+    return struct;
+  });
+  return Object.freeze([head, ...records]);
+})();
+const DOS_NATIVE_RECORD_FIELD = dosNativeLayout({ name: 'RecordField', members: [
+  ['family', 'its family, RECORD_*'], ['offset', 'its member\'s offset in Rec_<family>'],
+  ['width', 'its width in bytes, which a store wraps to'],
+  ['bytes', 'its member\'s element size in bytes'], ['store', 'its store, FIELD_STORE_*'],
+  ['count', 'its element count, 0 for a scalar'],
+].map(([name, path]) => dosNativeField(name, 'int32', { path })) });
+const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMap((family, f) =>
+  Object.values(DOS_LAYOUTS[family].fields).map(field => {
+    const member = DOS_NATIVE_RECORD_STRUCTS[f + 1].members.find(({ name }) => name === field.name);
+    const store = portIntegerHPField(family, field.name) ? 'INTEGER' : field.sign === null
+      ? 'UNRESOLVED' : field.sign === 's' ? 'SIGNED' : 'UNSIGNED';
+    return Object.freeze({ family, name: field.name, offset: member.offset, width: field.width,
+      bytes: DOS_NATIVE_TYPES[member.type].bytes, store, count: field.count || 0 });
+  })));
+
+// The preparation log and the halt (native/recorder.c). tools/build_native.js declares the two
+// tables to C as enums in their order and each struct of DOS_NATIVE_PREP_STRUCTS as a typedef, in
+// this order.
+// - DOS_NATIVE_HALT_KINDS, HALT_<name>: what stopped the module. NONE, until a halt; ERROR, a
+//   fault (Error); SUPPORT_GAP, an input the port does not execute (combatSupportGap,
+//   Calculator/engine.js); NOT_PORTED, a reconstructed branch the port does not execute
+//   (portNotPorted, Calculator/port_trace.js).
+// - DOS_NATIVE_PREP_LOG_KINDS, PREP_LOG_<name>: a routine frame's entry (its name at `site`) and
+//   its leave; a routine's store (the routine's name at `site`, its address at `address`) and a
+//   stated store (its source at `site`).
+// - DOS_NATIVE_PREP_STRUCTS: PrepHalt (the halt: its kind and message, and for a store's halt the
+//   field descriptor, or -1, the store's site, the innermost routine frame, the index and the
+//   value); PrepLogEntry (one log entry: a store's field descriptor, record instance, index, or -1
+//   for a scalar, and the words before and after, each its field's bits as a signed word);
+//   PrepLog (the entry count and up to PREP_LOG_CAP entries); PrepArea (the halt and the log, at
+//   `native_prep_area`). Strings are pointers to NUL-terminated text in the module's memory.
+const DOS_NATIVE_HALT_KINDS = Object.freeze(['NONE', 'ERROR', 'SUPPORT_GAP', 'NOT_PORTED']);
+const DOS_NATIVE_HALT_KIND = Object.freeze(Object.fromEntries(
+  DOS_NATIVE_HALT_KINDS.map((name, code) => [name, code])));
+const DOS_NATIVE_PREP_LOG_KINDS = Object.freeze(['ENTER', 'LEAVE', 'STORE', 'STATED']);
+const DOS_NATIVE_PREP_LOG_KIND = Object.freeze(Object.fromEntries(
+  DOS_NATIVE_PREP_LOG_KINDS.map((name, code) => [name, code])));
+const DOS_NATIVE_PREP_STRUCTS = (() => {
+  const member = (name, type, path) => dosNativeField(name, type, { path });
+  const halt = dosNativeLayout({ name: 'PrepHalt', members: [
+    member('kind', 'int32', 'the halt\'s kind, HALT_*'),
+    member('message', 'uint32', 'its message'),
+    member('field', 'int32', 'a halted store\'s field descriptor, or -1'),
+    member('stated', 'int32', 'whether the store is stated'),
+    member('site', 'uint32', 'the store\'s routine name or stated source'),
+    member('address', 'uint32', 'the store\'s address'),
+    member('frame', 'uint32', 'the innermost routine frame\'s name, or 0'),
+    member('index', 'int64', 'the store\'s index'),
+    member('value', 'int64', 'the store\'s value'),
+  ] });
+  const entry = dosNativeLayout({ name: 'PrepLogEntry', members: [
+    member('kind', 'int32', 'the entry kind, PREP_LOG_*'),
+    member('field', 'int32', 'the field descriptor'),
+    member('instance', 'int32', 'the record\'s instance'),
+    member('index', 'int32', 'the element, or -1'),
+    member('before', 'int32', 'the field\'s word before'),
+    member('after', 'int32', 'the field\'s word after'),
+    member('site', 'uint32', 'the routine name or stated source'),
+    member('address', 'uint32', 'the store\'s address'),
+  ] });
+  const log = dosNativeLayout({ name: 'PrepLog', members: [
+    member('count', 'int32', 'the entries listed'),
+    dosNativeStructMember('entry', entry, 'the entries', 16384),
+  ] });
+  const area = dosNativeLayout({ name: 'PrepArea', members: [
+    dosNativeStructMember('halt', halt, 'the halt'),
+    dosNativeStructMember('log', log, 'the log of the last traced run'),
+  ] });
+  return Object.freeze([halt, entry, log, area]);
+})();
+const DOS_NATIVE_PREP_AREA = DOS_NATIVE_PREP_STRUCTS[3];
+
 // --- The declarations and their fingerprint ---
 //
 // Every table tools/build_native.js declares to C, under the name it reads it by; the generator
@@ -860,6 +980,10 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   cardRiders: DOS_NATIVE_CARD_RIDERS.map(({ key }) => key),
   cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS, cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS,
   cardIndex: DOS_NATIVE_CARD_INDEX, card: DOS_NATIVE_CARD_RESULT,
+  recordFamilies: DOS_NATIVE_RECORD_FAMILIES, fieldStores: DOS_NATIVE_FIELD_STORES,
+  recordStructs: DOS_NATIVE_RECORD_STRUCTS, recordField: DOS_NATIVE_RECORD_FIELD,
+  recordFields: DOS_NATIVE_RECORD_FIELDS, haltKinds: DOS_NATIVE_HALT_KINDS,
+  prepLogKinds: DOS_NATIVE_PREP_LOG_KINDS, prepStructs: DOS_NATIVE_PREP_STRUCTS,
 });
 const DOS_NATIVE_FINGERPRINT = (() => {
   const text = JSON.stringify(DOS_NATIVE_DECLARATIONS,
@@ -1723,4 +1847,186 @@ function dosNativeClickChains(entries) {
     }
   });
   return chains;
+}
+
+// --- The preparation calls, the log and the records ---
+//
+// The module's preparation runs on its engine records through one recorder (native/recorder.c),
+// which logs a traced run's routine frames and stores in the area at `native_prep_area`
+// (DOS_NATIVE_PREP_AREA), and records a halt there before it traps.
+
+// The members of the area the calls read and write.
+const DOS_PREP_AREA_MEMBERS = Object.freeze(Object.fromEntries([['halt', 'halt'],
+  ['haltKind', 'halt.kind'], ['count', 'log.count'], ['entry', 'log.entry']]
+  .map(([key, path]) => [key, dosNativeMemberAt(DOS_NATIVE_PREP_AREA, path)])));
+
+// The NUL-terminated UTF-8 string at `pointer` of `wasm`'s memory. The module's strings are its
+// literals, which neither move nor change, so each is read once per instance.
+const DOS_NATIVE_STRINGS = new WeakMap();
+function dosNativeString(wasm, pointer) {
+  let strings = DOS_NATIVE_STRINGS.get(wasm);
+  if (!strings) DOS_NATIVE_STRINGS.set(wasm, strings = new Map());
+  let text = strings.get(pointer);
+  if (text !== undefined) return text;
+  const bytes = new Uint8Array(wasm.memory.buffer);
+  if (!pointer || pointer >= bytes.length) {
+    throw new Error(`Native string: ${pointer} is not an address in the module's memory.`);
+  }
+  let end = pointer;
+  while (end < bytes.length && bytes[end]) end++;
+  if (end === bytes.length) throw new Error(`Native string: the text at ${pointer} has no end.`);
+  const codes = [];
+  for (let at = pointer; at < end;) {
+    const lead = bytes[at];
+    const extra = lead < 0x80 ? 0 : lead >= 0xF8 ? -1 : lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2
+      : lead >= 0xC0 ? 1 : -1;
+    if (extra < 0 || at + extra >= end) {
+      throw new Error(`Native string: the text at ${pointer} is not UTF-8.`);
+    }
+    let code = extra ? lead & (0x3F >> extra) : lead;
+    for (let k = 1; k <= extra; k++) {
+      if ((bytes[at + k] & 0xC0) !== 0x80) {
+        throw new Error(`Native string: the text at ${pointer} is not UTF-8.`);
+      }
+      code = code * 64 + (bytes[at + k] & 0x3F);
+    }
+    codes.push(code);
+    at += extra + 1;
+  }
+  text = String.fromCodePoint(...codes);
+  strings.set(pointer, text);
+  return text;
+}
+
+// A halted store's index for a scalar field (RECORD_NO_INDEX, native/recorder.c).
+const DOS_NATIVE_NO_INDEX = -(2n ** 63n);
+
+// The site of a store: `<routine>@<build>:0x<ADDRESS>`, the address in upper-case hexadecimal as
+// portCheckSite reads it, or `stated:<source>`. The module ports the build the record layouts
+// collate (DOS_RECORD_LAYOUTS.binary).
+function dosNativeSite(wasm, stated, site, address) {
+  const name = dosNativeString(wasm, site);
+  return stated ? `stated:${name}`
+    : `${name}@${DOS_RECORD_LAYOUTS.binary}:0x${address.toString(16).toUpperCase()}`;
+}
+
+// The error of the halt `halt` (PrepHalt): a support gap (combatSupportGap) and a branch not
+// ported (portNotPorted) as the port raises them, and a fault as an Error, which for a refused
+// store names the field, the site, the value and the innermost routine frame.
+function dosNativeHaltError(wasm, halt) {
+  const KIND = DOS_NATIVE_HALT_KIND;
+  const message = dosNativeString(wasm, halt.message);
+  if (halt.kind === KIND.SUPPORT_GAP) combatSupportGap(message);
+  if (halt.kind === KIND.NOT_PORTED) portNotPorted(message);
+  if (halt.kind !== KIND.ERROR) throw new Error(`Native halt: kind ${halt.kind} is not declared.`);
+  if (halt.field < 0) return new Error(`Native halt: ${message}`);
+  const field = DOS_NATIVE_RECORD_FIELDS[halt.field];
+  const index = halt.index === DOS_NATIVE_NO_INDEX ? '' : `[${halt.index}]`;
+  const site = halt.site ? dosNativeSite(wasm, halt.stated, halt.site, halt.address) : 'no site';
+  const frame = halt.frame ? dosNativeString(wasm, halt.frame) : 'no routine frame';
+  return new Error(`put: ${field ? `${field.family}.${field.name}` : `field ${halt.field}`}`
+    + `${index} (${site}) would store ${halt.value}: ${message} (inside ${frame}).`);
+}
+
+// Calls the export `name` of `wasm` with `args` and returns its result: the one call every
+// preparation export goes through. A halt's trap (native/recorder.c) leaves the exported
+// __stack_pointer where it trapped; it is restored, and the halt's error thrown
+// (dosNativeHaltError). A trap with no halt recorded rethrows the trap.
+function dosNativePrepCall(wasm, name, args = []) {
+  const { haltKind, halt } = DOS_PREP_AREA_MEMBERS;
+  const base = wasm.native_prep_area();
+  dosNativeWriteMember(new DataView(wasm.memory.buffer), base + haltKind.offset, haltKind.member,
+    0, DOS_NATIVE_HALT_KIND.NONE);
+  const stack = wasm.__stack_pointer.value;
+  try {
+    return wasm[name](...args);
+  } catch (error) {
+    if (!(error instanceof WebAssembly.RuntimeError)) throw error;
+    wasm.__stack_pointer.value = stack;
+    const record = dosNativeReadStruct(new DataView(wasm.memory.buffer), base + halt.offset,
+      halt.member.struct);
+    if (record.kind === DOS_NATIVE_HALT_KIND.NONE) throw error;
+    throw dosNativeHaltError(wasm, record);
+  }
+}
+
+// A field's word in the log (PrepLogEntry) as the value the field holds: an unsigned field's word
+// read back unsigned.
+function dosNativeFieldValue(field, word) {
+  return field.store === 'UNSIGNED' ? word >>> 0 : word;
+}
+
+// The key a log entry names its record by: `<family>[<instance>]`, the family's name in
+// DOS_RECORD_LAYOUTS and the record's index among the engine state's records of that family
+// (RecordHead).
+function dosNativeRecordKey(family, instance) {
+  return `${family}[${instance}]`;
+}
+
+// The log of `wasm`'s last traced preparation run, in the shape portStore logs its entries: each
+// store's routine stack and call serials (numbered from 1 per run, as portEnter numbers them;
+// the entries one call logs itself share one frame, as portFrame's do), its record's key
+// (dosNativeRecordKey) and family, its field and index (undefined for a scalar), the values
+// before and after, and its site (dosNativeSite).
+function dosNativeLog(wasm) {
+  const KIND = DOS_NATIVE_PREP_LOG_KIND;
+  const { count: countAt, entry } = DOS_PREP_AREA_MEMBERS;
+  const view = new DataView(wasm.memory.buffer);
+  const base = wasm.native_prep_area();
+  const count = dosNativeReadMember(view, base + countAt.offset, countAt.member);
+  if (count > entry.member.count) {
+    throw new Error(`Native log: ${count} entries outgrew the area's ${entry.member.count}.`);
+  }
+  const stack = [];
+  const calls = [];
+  const frames = [];
+  let serial = 0;
+  const empty = Object.freeze({ stack: Object.freeze([]), calls: Object.freeze([]) });
+  const log = [];
+  for (let k = 0; k < count; k++) {
+    const e = dosNativeReadStruct(view, base + entry.offset + k * entry.member.struct.size,
+      entry.member.struct);
+    if (e.kind === KIND.ENTER) {
+      stack.push(dosNativeString(wasm, e.site));
+      calls.push(++serial);
+      frames.push(null);
+    } else if (e.kind === KIND.LEAVE) {
+      if (!stack.length || stack[stack.length - 1] !== dosNativeString(wasm, e.site)) {
+        throw new Error(`Native log: ${dosNativeString(wasm, e.site)} leaves inside `
+          + `${stack[stack.length - 1] || 'no frame'}.`);
+      }
+      stack.pop();
+      calls.pop();
+      frames.pop();
+    } else if (e.kind === KIND.STORE || e.kind === KIND.STATED) {
+      const field = DOS_NATIVE_RECORD_FIELDS[e.field];
+      if (!field) throw new Error(`Native log: field descriptor ${e.field} is not declared.`);
+      const level = frames.length - 1;
+      const frame = level < 0 ? empty : frames[level] || (frames[level] = Object.freeze({
+        stack: Object.freeze(stack.slice()), calls: Object.freeze(calls.slice()) }));
+      log.push({ stack: frame.stack, calls: frame.calls,
+        record: dosNativeRecordKey(field.family, e.instance), family: field.family,
+        field: field.name, index: e.index < 0 ? undefined : e.index,
+        before: dosNativeFieldValue(field, e.before), after: dosNativeFieldValue(field, e.after),
+        site: dosNativeSite(wasm, e.kind === KIND.STATED, e.site, e.address) });
+    } else throw new Error(`Native log: entry kind ${e.kind} is not declared.`);
+  }
+  if (stack.length) throw new Error(`Native log: ${stack[stack.length - 1]} does not leave.`);
+  return log;
+}
+
+// The record of family `family` at `pointer` of `wasm`'s memory: `record`, a plain object of its
+// layout's fields in their order (DOS_RECORD_LAYOUTS), an array field as an array; and its
+// `instance`. A record whose head names another family halts.
+function dosNativeRecordRead(wasm, pointer, family) {
+  const f = DOS_NATIVE_RECORD_FAMILIES.indexOf(family);
+  if (f < 0) throw new Error(`Native record: no record family '${family}'.`);
+  const struct = DOS_NATIVE_RECORD_STRUCTS[f + 1];
+  const read = dosNativeReadStruct(new DataView(wasm.memory.buffer), pointer, struct);
+  if (read.head.family !== f + 1) {
+    throw new Error(`Native record: the record at ${pointer} is not a ${family} record.`);
+  }
+  const record = {};
+  for (const name of Object.keys(DOS_LAYOUTS[family].fields)) record[name] = read[name];
+  return { record, instance: read.head.instance };
 }

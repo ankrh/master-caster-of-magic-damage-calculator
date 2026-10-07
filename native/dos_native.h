@@ -157,7 +157,7 @@
 #define F509_IE_INVISIBLE_HIDDEN 5
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xCBE082DCu
+#define NATIVE_FINGERPRINT 0x275FB2A6u
 
 typedef struct {
   struct {
@@ -700,3 +700,832 @@ _Static_assert(__builtin_offsetof(NativeCardResult,rider_present)==252,"NativeCa
 _Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==324,"NativeCardResult.dist_low");
 _Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1172,"NativeCardResult.dist_count");
 _Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2020,"NativeCardResult.dist_bins");
+
+// The record families, from 1 (DOS_NATIVE_RECORD_FAMILIES), and the field stores
+// (DOS_NATIVE_FIELD_STORES).
+enum { RECORD_DGROUP = 1, RECORD__UNITS = 2, RECORD_BATTLE_UNIT = 3, RECORD_players = 4, RECORD_s_HERO = 5, RECORD_hero_slots = 6, RECORD_battlefield = 7, RECORD_combat_enchantments = 8, RECORD_holy_bonus = 9, RECORD_resistance_to_all = 10, RECORD_leadership_bonus = 11, RECORD_grid = 12, RECORD_nodes = 13, RECORD__CITIES = 14, RECORD_unit_types = 15, RECORD_FAMILY_END = 16 };
+enum { FIELD_STORE_SIGNED = 0, FIELD_STORE_UNSIGNED = 1, FIELD_STORE_UNRESOLVED = 2, FIELD_STORE_INTEGER = 3 };
+
+// The record head and the records (DOS_NATIVE_RECORD_STRUCTS), and the field descriptor
+// (DOS_NATIVE_RECORD_FIELD).
+
+typedef struct {
+  int32_t family;                        // the record's family, RECORD_*
+  int32_t instance;                      // the record's index among its family's
+} RecordHead;
+_Static_assert(sizeof(RecordHead)==8,"RecordHead size");
+_Static_assert(__builtin_offsetof(RecordHead,family)==0,"RecordHead.family");
+_Static_assert(__builtin_offsetof(RecordHead,instance)==4,"RecordHead.instance");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t path_length;                   // DGROUP.path_length
+  int16_t g_D152;                        // DGROUP.g_D152
+  int16_t g_D380;                        // DGROUP.g_D380
+  int16_t g_D382;                        // DGROUP.g_D382
+  int16_t g_9284;                        // DGROUP.g_9284
+  int16_t g_9286;                        // DGROUP.g_9286
+  int16_t g_709C;                        // DGROUP.g_709C
+  int16_t num_players;                   // DGROUP.num_players
+  int16_t g_BD8C;                        // DGROUP.g_BD8C
+  int16_t g_BD92;                        // DGROUP.g_BD92
+  int16_t num_cities;                    // DGROUP.num_cities
+  int16_t g_C408;                        // DGROUP.g_C408
+  int16_t _defender_sees_illusions;      // DGROUP._defender_sees_illusions
+  int16_t _attacker_sees_illusions;      // DGROUP._attacker_sees_illusions
+  int16_t g_C430;                        // DGROUP.g_C430
+  int16_t g_C432;                        // DGROUP.g_C432
+  int16_t g_C434;                        // DGROUP.g_C434
+  int16_t g_C436;                        // DGROUP.g_C436
+  int16_t g_C43E;                        // DGROUP.g_C43E
+  int16_t g_C47C;                        // DGROUP.g_C47C
+  int16_t g_C47E;                        // DGROUP.g_C47E
+  int16_t g_C480;                        // DGROUP.g_C480
+  int16_t g_C51C;                        // DGROUP.g_C51C
+  int16_t g_C520;                        // DGROUP.g_C520
+  int16_t g_C582;                        // DGROUP.g_C582
+  int16_t _combat_defender_player;       // DGROUP._combat_defender_player
+  int16_t _combat_attacker_player;       // DGROUP._combat_attacker_player
+  int16_t _combat_total_unit_count;      // DGROUP._combat_total_unit_count
+  int16_t _combat_node_type;             // DGROUP._combat_node_type
+  int16_t g_C8A6;                        // DGROUP.g_C8A6
+  int16_t g_C8B0;                        // DGROUP.g_C8B0
+} Rec_DGROUP;
+_Static_assert(sizeof(Rec_DGROUP)==72,"Rec_DGROUP size");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,head)==0,"Rec_DGROUP.head");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,path_length)==8,"Rec_DGROUP.path_length");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_D152)==10,"Rec_DGROUP.g_D152");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_D380)==12,"Rec_DGROUP.g_D380");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_D382)==14,"Rec_DGROUP.g_D382");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_9284)==16,"Rec_DGROUP.g_9284");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_9286)==18,"Rec_DGROUP.g_9286");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_709C)==20,"Rec_DGROUP.g_709C");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,num_players)==22,"Rec_DGROUP.num_players");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_BD8C)==24,"Rec_DGROUP.g_BD8C");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_BD92)==26,"Rec_DGROUP.g_BD92");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,num_cities)==28,"Rec_DGROUP.num_cities");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C408)==30,"Rec_DGROUP.g_C408");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,_defender_sees_illusions)==32,"Rec_DGROUP._defender_sees_illusions");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,_attacker_sees_illusions)==34,"Rec_DGROUP._attacker_sees_illusions");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C430)==36,"Rec_DGROUP.g_C430");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C432)==38,"Rec_DGROUP.g_C432");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C434)==40,"Rec_DGROUP.g_C434");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C436)==42,"Rec_DGROUP.g_C436");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C43E)==44,"Rec_DGROUP.g_C43E");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C47C)==46,"Rec_DGROUP.g_C47C");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C47E)==48,"Rec_DGROUP.g_C47E");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C480)==50,"Rec_DGROUP.g_C480");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C51C)==52,"Rec_DGROUP.g_C51C");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C520)==54,"Rec_DGROUP.g_C520");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C582)==56,"Rec_DGROUP.g_C582");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,_combat_defender_player)==58,"Rec_DGROUP._combat_defender_player");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,_combat_attacker_player)==60,"Rec_DGROUP._combat_attacker_player");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,_combat_total_unit_count)==62,"Rec_DGROUP._combat_total_unit_count");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,_combat_node_type)==64,"Rec_DGROUP._combat_node_type");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C8A6)==66,"Rec_DGROUP.g_C8A6");
+_Static_assert(__builtin_offsetof(Rec_DGROUP,g_C8B0)==68,"Rec_DGROUP.g_C8B0");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  uint32_t enchantments;                 // _UNITS.enchantments
+  int16_t XP;                            // _UNITS.XP
+  int16_t in_tower;                      // _UNITS.in_tower
+  int8_t wx;                             // _UNITS.wx
+  int8_t wy;                             // _UNITS.wy
+  int8_t wp;                             // _UNITS.wp
+  int8_t owner_idx;                      // _UNITS.owner_idx
+  int8_t moves2_max;                     // _UNITS.moves2_max
+  uint8_t type;                          // _UNITS.type
+  int8_t Hero_Slot;                      // _UNITS.Hero_Slot
+  int8_t Finished;                       // _UNITS.Finished
+  int8_t moves2;                         // _UNITS.moves2
+  int8_t dst_wx;                         // _UNITS.dst_wx
+  int8_t dst_wy;                         // _UNITS.dst_wy
+  int8_t Status;                         // _UNITS.Status
+  int8_t Level;                          // _UNITS.Level
+  uint8_t Move_Failed;                   // _UNITS.Move_Failed
+  int8_t Damage;                         // _UNITS.Damage
+  int8_t Draw_Priority;                  // _UNITS.Draw_Priority
+  int8_t Sight_Range;                    // _UNITS.Sight_Range
+  uint8_t mutations;                     // _UNITS.mutations
+  int8_t Rd_Constr_Left;                 // _UNITS.Rd_Constr_Left
+} Rec__UNITS;
+_Static_assert(sizeof(Rec__UNITS)==36,"Rec__UNITS size");
+_Static_assert(__builtin_offsetof(Rec__UNITS,head)==0,"Rec__UNITS.head");
+_Static_assert(__builtin_offsetof(Rec__UNITS,enchantments)==8,"Rec__UNITS.enchantments");
+_Static_assert(__builtin_offsetof(Rec__UNITS,XP)==12,"Rec__UNITS.XP");
+_Static_assert(__builtin_offsetof(Rec__UNITS,in_tower)==14,"Rec__UNITS.in_tower");
+_Static_assert(__builtin_offsetof(Rec__UNITS,wx)==16,"Rec__UNITS.wx");
+_Static_assert(__builtin_offsetof(Rec__UNITS,wy)==17,"Rec__UNITS.wy");
+_Static_assert(__builtin_offsetof(Rec__UNITS,wp)==18,"Rec__UNITS.wp");
+_Static_assert(__builtin_offsetof(Rec__UNITS,owner_idx)==19,"Rec__UNITS.owner_idx");
+_Static_assert(__builtin_offsetof(Rec__UNITS,moves2_max)==20,"Rec__UNITS.moves2_max");
+_Static_assert(__builtin_offsetof(Rec__UNITS,type)==21,"Rec__UNITS.type");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Hero_Slot)==22,"Rec__UNITS.Hero_Slot");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Finished)==23,"Rec__UNITS.Finished");
+_Static_assert(__builtin_offsetof(Rec__UNITS,moves2)==24,"Rec__UNITS.moves2");
+_Static_assert(__builtin_offsetof(Rec__UNITS,dst_wx)==25,"Rec__UNITS.dst_wx");
+_Static_assert(__builtin_offsetof(Rec__UNITS,dst_wy)==26,"Rec__UNITS.dst_wy");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Status)==27,"Rec__UNITS.Status");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Level)==28,"Rec__UNITS.Level");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Move_Failed)==29,"Rec__UNITS.Move_Failed");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Damage)==30,"Rec__UNITS.Damage");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Draw_Priority)==31,"Rec__UNITS.Draw_Priority");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Sight_Range)==32,"Rec__UNITS.Sight_Range");
+_Static_assert(__builtin_offsetof(Rec__UNITS,mutations)==33,"Rec__UNITS.mutations");
+_Static_assert(__builtin_offsetof(Rec__UNITS,Rd_Constr_Left)==34,"Rec__UNITS.Rd_Constr_Left");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t hits;                          // BATTLE_UNIT.hits
+  uint32_t item_enchantments;            // BATTLE_UNIT.item_enchantments
+  int32_t Extra_Hits;                    // BATTLE_UNIT.Extra_Hits
+  int32_t front_figure_damage;           // BATTLE_UNIT.front_figure_damage
+  uint32_t enchantments;                 // BATTLE_UNIT.enchantments
+  int16_t unknown_08;                    // BATTLE_UNIT.unknown_08
+  int16_t bufpi;                         // BATTLE_UNIT.bufpi
+  uint16_t Attribs_1;                    // BATTLE_UNIT.Attribs_1
+  uint16_t Abilities;                    // BATTLE_UNIT.Abilities
+  uint16_t attack_attributes;            // BATTLE_UNIT.attack_attributes
+  uint16_t Combat_Effects;               // BATTLE_UNIT.Combat_Effects
+  uint16_t melee_attack_attributes;      // BATTLE_UNIT.melee_attack_attributes
+  uint16_t ranged_attack_attributes;     // BATTLE_UNIT.ranged_attack_attributes
+  int16_t unit_idx;                      // BATTLE_UNIT.unit_idx
+  int16_t cgx;                           // BATTLE_UNIT.cgx
+  int16_t cgy;                           // BATTLE_UNIT.cgy
+  int16_t target_cgx;                    // BATTLE_UNIT.target_cgx
+  int16_t target_cgy;                    // BATTLE_UNIT.target_cgy
+  int16_t move_anim_ctr;                 // BATTLE_UNIT.move_anim_ctr
+  int16_t Atk_FigLoss;                   // BATTLE_UNIT.Atk_FigLoss
+  int16_t outline_magic_realm;           // BATTLE_UNIT.outline_magic_realm
+  int16_t Moving;                        // BATTLE_UNIT.Moving
+  int16_t action;                        // BATTLE_UNIT.action
+  int16_t gibs;                          // BATTLE_UNIT.gibs
+  int16_t Unknown_5A;                    // BATTLE_UNIT.Unknown_5A
+  int16_t Always_Animate;                // BATTLE_UNIT.Always_Animate
+  int16_t Melee_Anim;                    // BATTLE_UNIT.Melee_Anim
+  int16_t Image_Effect;                  // BATTLE_UNIT.Image_Effect
+  int16_t Move_Bob;                      // BATTLE_UNIT.Move_Bob
+  int8_t melee;                          // BATTLE_UNIT.melee
+  int8_t ranged;                         // BATTLE_UNIT.ranged
+  int8_t ranged_type;                    // BATTLE_UNIT.ranged_type
+  int8_t ammo;                           // BATTLE_UNIT.ammo
+  int8_t tohit;                          // BATTLE_UNIT.tohit
+  int8_t defense;                        // BATTLE_UNIT.defense
+  int8_t resist;                         // BATTLE_UNIT.resist
+  int8_t movement_points;                // BATTLE_UNIT.movement_points
+  int8_t upkeep;                         // BATTLE_UNIT.upkeep
+  int8_t race;                           // BATTLE_UNIT.race
+  int8_t Cur_Figures;                    // BATTLE_UNIT.Cur_Figures
+  int8_t UNKNOWN_12;                     // BATTLE_UNIT.UNKNOWN_12
+  int8_t Max_Figures;                    // BATTLE_UNIT.Max_Figures
+  int8_t unknown_14;                     // BATTLE_UNIT.unknown_14
+  int8_t Spec_Att_Attrib;                // BATTLE_UNIT.Spec_Att_Attrib
+  uint8_t Move_Flags;                    // BATTLE_UNIT.Move_Flags
+  uint8_t Attribs_2;                     // BATTLE_UNIT.Attribs_2
+  int8_t melee_tohit;                    // BATTLE_UNIT.melee_tohit
+  int8_t ranged_tohit;                   // BATTLE_UNIT.ranged_tohit
+  int8_t toblock;                        // BATTLE_UNIT.toblock
+  int8_t Weapon_Plus1;                   // BATTLE_UNIT.Weapon_Plus1
+  int8_t Web_HP;                         // BATTLE_UNIT.Web_HP
+  int8_t status;                         // BATTLE_UNIT.status
+  int8_t controller_idx;                 // BATTLE_UNIT.controller_idx
+  uint8_t damage[3];                     // BATTLE_UNIT.damage
+  int8_t Suppression;                    // BATTLE_UNIT.Suppression
+  uint8_t mana_max;                      // BATTLE_UNIT.mana_max
+  uint8_t mana;                          // BATTLE_UNIT.mana
+  int8_t Item_Charges;                   // BATTLE_UNIT.Item_Charges
+  int8_t Poison_Strength;                // BATTLE_UNIT.Poison_Strength
+  int8_t target_battle_unit_idx;         // BATTLE_UNIT.target_battle_unit_idx
+  int8_t Confusion_State;                // BATTLE_UNIT.Confusion_State
+  int8_t Gold_Melee;                     // BATTLE_UNIT.Gold_Melee
+  int8_t Gold_Ranged;                    // BATTLE_UNIT.Gold_Ranged
+  int8_t Gold_Defense;                   // BATTLE_UNIT.Gold_Defense
+  int8_t Gold_Resist;                    // BATTLE_UNIT.Gold_Resist
+  int8_t Gold_Hits;                      // BATTLE_UNIT.Gold_Hits
+  int8_t Grey_Melee;                     // BATTLE_UNIT.Grey_Melee
+  int8_t Grey_Ranged;                    // BATTLE_UNIT.Grey_Ranged
+  int8_t Grey_Defense;                   // BATTLE_UNIT.Grey_Defense
+  int8_t Grey_Resist;                    // BATTLE_UNIT.Grey_Resist
+  int8_t Grey_Hits;                      // BATTLE_UNIT.Grey_Hits
+} Rec_BATTLE_UNIT;
+_Static_assert(sizeof(Rec_BATTLE_UNIT)==120,"Rec_BATTLE_UNIT size");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,head)==0,"Rec_BATTLE_UNIT.head");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,hits)==8,"Rec_BATTLE_UNIT.hits");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,item_enchantments)==12,"Rec_BATTLE_UNIT.item_enchantments");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Extra_Hits)==16,"Rec_BATTLE_UNIT.Extra_Hits");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,front_figure_damage)==20,"Rec_BATTLE_UNIT.front_figure_damage");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,enchantments)==24,"Rec_BATTLE_UNIT.enchantments");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,unknown_08)==28,"Rec_BATTLE_UNIT.unknown_08");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,bufpi)==30,"Rec_BATTLE_UNIT.bufpi");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Attribs_1)==32,"Rec_BATTLE_UNIT.Attribs_1");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Abilities)==34,"Rec_BATTLE_UNIT.Abilities");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,attack_attributes)==36,"Rec_BATTLE_UNIT.attack_attributes");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Combat_Effects)==38,"Rec_BATTLE_UNIT.Combat_Effects");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,melee_attack_attributes)==40,"Rec_BATTLE_UNIT.melee_attack_attributes");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,ranged_attack_attributes)==42,"Rec_BATTLE_UNIT.ranged_attack_attributes");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,unit_idx)==44,"Rec_BATTLE_UNIT.unit_idx");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,cgx)==46,"Rec_BATTLE_UNIT.cgx");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,cgy)==48,"Rec_BATTLE_UNIT.cgy");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,target_cgx)==50,"Rec_BATTLE_UNIT.target_cgx");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,target_cgy)==52,"Rec_BATTLE_UNIT.target_cgy");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,move_anim_ctr)==54,"Rec_BATTLE_UNIT.move_anim_ctr");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Atk_FigLoss)==56,"Rec_BATTLE_UNIT.Atk_FigLoss");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,outline_magic_realm)==58,"Rec_BATTLE_UNIT.outline_magic_realm");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Moving)==60,"Rec_BATTLE_UNIT.Moving");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,action)==62,"Rec_BATTLE_UNIT.action");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,gibs)==64,"Rec_BATTLE_UNIT.gibs");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Unknown_5A)==66,"Rec_BATTLE_UNIT.Unknown_5A");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Always_Animate)==68,"Rec_BATTLE_UNIT.Always_Animate");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Melee_Anim)==70,"Rec_BATTLE_UNIT.Melee_Anim");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Image_Effect)==72,"Rec_BATTLE_UNIT.Image_Effect");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Move_Bob)==74,"Rec_BATTLE_UNIT.Move_Bob");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,melee)==76,"Rec_BATTLE_UNIT.melee");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,ranged)==77,"Rec_BATTLE_UNIT.ranged");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,ranged_type)==78,"Rec_BATTLE_UNIT.ranged_type");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,ammo)==79,"Rec_BATTLE_UNIT.ammo");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,tohit)==80,"Rec_BATTLE_UNIT.tohit");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,defense)==81,"Rec_BATTLE_UNIT.defense");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,resist)==82,"Rec_BATTLE_UNIT.resist");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,movement_points)==83,"Rec_BATTLE_UNIT.movement_points");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,upkeep)==84,"Rec_BATTLE_UNIT.upkeep");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,race)==85,"Rec_BATTLE_UNIT.race");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Cur_Figures)==86,"Rec_BATTLE_UNIT.Cur_Figures");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,UNKNOWN_12)==87,"Rec_BATTLE_UNIT.UNKNOWN_12");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Max_Figures)==88,"Rec_BATTLE_UNIT.Max_Figures");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,unknown_14)==89,"Rec_BATTLE_UNIT.unknown_14");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Spec_Att_Attrib)==90,"Rec_BATTLE_UNIT.Spec_Att_Attrib");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Move_Flags)==91,"Rec_BATTLE_UNIT.Move_Flags");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Attribs_2)==92,"Rec_BATTLE_UNIT.Attribs_2");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,melee_tohit)==93,"Rec_BATTLE_UNIT.melee_tohit");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,ranged_tohit)==94,"Rec_BATTLE_UNIT.ranged_tohit");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,toblock)==95,"Rec_BATTLE_UNIT.toblock");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Weapon_Plus1)==96,"Rec_BATTLE_UNIT.Weapon_Plus1");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Web_HP)==97,"Rec_BATTLE_UNIT.Web_HP");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,status)==98,"Rec_BATTLE_UNIT.status");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,controller_idx)==99,"Rec_BATTLE_UNIT.controller_idx");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,damage)==100,"Rec_BATTLE_UNIT.damage");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Suppression)==103,"Rec_BATTLE_UNIT.Suppression");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,mana_max)==104,"Rec_BATTLE_UNIT.mana_max");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,mana)==105,"Rec_BATTLE_UNIT.mana");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Item_Charges)==106,"Rec_BATTLE_UNIT.Item_Charges");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Poison_Strength)==107,"Rec_BATTLE_UNIT.Poison_Strength");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,target_battle_unit_idx)==108,"Rec_BATTLE_UNIT.target_battle_unit_idx");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Confusion_State)==109,"Rec_BATTLE_UNIT.Confusion_State");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Gold_Melee)==110,"Rec_BATTLE_UNIT.Gold_Melee");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Gold_Ranged)==111,"Rec_BATTLE_UNIT.Gold_Ranged");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Gold_Defense)==112,"Rec_BATTLE_UNIT.Gold_Defense");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Gold_Resist)==113,"Rec_BATTLE_UNIT.Gold_Resist");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Gold_Hits)==114,"Rec_BATTLE_UNIT.Gold_Hits");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Grey_Melee)==115,"Rec_BATTLE_UNIT.Grey_Melee");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Grey_Ranged)==116,"Rec_BATTLE_UNIT.Grey_Ranged");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Grey_Defense)==117,"Rec_BATTLE_UNIT.Grey_Defense");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Grey_Resist)==118,"Rec_BATTLE_UNIT.Grey_Resist");
+_Static_assert(__builtin_offsetof(Rec_BATTLE_UNIT,Grey_Hits)==119,"Rec_BATTLE_UNIT.Grey_Hits");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int8_t warlord;                        // players.warlord
+  int8_t famous;                         // players.famous
+  int8_t Globals[24];                    // players.Globals
+} Rec_players;
+_Static_assert(sizeof(Rec_players)==36,"Rec_players size");
+_Static_assert(__builtin_offsetof(Rec_players,head)==0,"Rec_players.head");
+_Static_assert(__builtin_offsetof(Rec_players,warlord)==8,"Rec_players.warlord");
+_Static_assert(__builtin_offsetof(Rec_players,famous)==9,"Rec_players.famous");
+_Static_assert(__builtin_offsetof(Rec_players,Globals)==10,"Rec_players.Globals");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  uint32_t abilities;                    // s_HERO.abilities
+  int8_t CastingSkill;                   // s_HERO.CastingSkill
+} Rec_s_HERO;
+_Static_assert(sizeof(Rec_s_HERO)==16,"Rec_s_HERO size");
+_Static_assert(__builtin_offsetof(Rec_s_HERO,head)==0,"Rec_s_HERO.head");
+_Static_assert(__builtin_offsetof(Rec_s_HERO,abilities)==8,"Rec_s_HERO.abilities");
+_Static_assert(__builtin_offsetof(Rec_s_HERO,CastingSkill)==12,"Rec_s_HERO.CastingSkill");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t unit_idx;                      // hero_slots.unit_idx
+  int16_t Items[3];                      // hero_slots.Items
+} Rec_hero_slots;
+_Static_assert(sizeof(Rec_hero_slots)==16,"Rec_hero_slots size");
+_Static_assert(__builtin_offsetof(Rec_hero_slots,head)==0,"Rec_hero_slots.head");
+_Static_assert(__builtin_offsetof(Rec_hero_slots,unit_idx)==8,"Rec_hero_slots.unit_idx");
+_Static_assert(__builtin_offsetof(Rec_hero_slots,Items)==10,"Rec_hero_slots.Items");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t unknown_14F2;                  // battlefield.unknown_14F2
+  int16_t walled;                        // battlefield.walled
+  int16_t walls[16];                     // battlefield.walls
+  int16_t wall_of_fire;                  // battlefield.wall_of_fire
+  int16_t wall_of_darkness;              // battlefield.wall_of_darkness
+  uint8_t unknown_039C[462];             // battlefield.unknown_039C
+  uint8_t unknown_056A[462];             // battlefield.unknown_056A
+  uint8_t grid_0738[462];                // battlefield.grid_0738
+  uint8_t grid_0906[462];                // battlefield.grid_0906
+  uint8_t grid_0AD4[462];                // battlefield.grid_0AD4
+  uint8_t grid_0CA2[462];                // battlefield.grid_0CA2
+  int8_t city_enchantments[30];          // battlefield.city_enchantments
+} Rec_battlefield;
+_Static_assert(sizeof(Rec_battlefield)==2852,"Rec_battlefield size");
+_Static_assert(__builtin_offsetof(Rec_battlefield,head)==0,"Rec_battlefield.head");
+_Static_assert(__builtin_offsetof(Rec_battlefield,unknown_14F2)==8,"Rec_battlefield.unknown_14F2");
+_Static_assert(__builtin_offsetof(Rec_battlefield,walled)==10,"Rec_battlefield.walled");
+_Static_assert(__builtin_offsetof(Rec_battlefield,walls)==12,"Rec_battlefield.walls");
+_Static_assert(__builtin_offsetof(Rec_battlefield,wall_of_fire)==44,"Rec_battlefield.wall_of_fire");
+_Static_assert(__builtin_offsetof(Rec_battlefield,wall_of_darkness)==46,"Rec_battlefield.wall_of_darkness");
+_Static_assert(__builtin_offsetof(Rec_battlefield,unknown_039C)==48,"Rec_battlefield.unknown_039C");
+_Static_assert(__builtin_offsetof(Rec_battlefield,unknown_056A)==510,"Rec_battlefield.unknown_056A");
+_Static_assert(__builtin_offsetof(Rec_battlefield,grid_0738)==972,"Rec_battlefield.grid_0738");
+_Static_assert(__builtin_offsetof(Rec_battlefield,grid_0906)==1434,"Rec_battlefield.grid_0906");
+_Static_assert(__builtin_offsetof(Rec_battlefield,grid_0AD4)==1896,"Rec_battlefield.grid_0AD4");
+_Static_assert(__builtin_offsetof(Rec_battlefield,grid_0CA2)==2358,"Rec_battlefield.grid_0CA2");
+_Static_assert(__builtin_offsetof(Rec_battlefield,city_enchantments)==2820,"Rec_battlefield.city_enchantments");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int8_t CE[30];                         // combat_enchantments.CE
+} Rec_combat_enchantments;
+_Static_assert(sizeof(Rec_combat_enchantments)==40,"Rec_combat_enchantments size");
+_Static_assert(__builtin_offsetof(Rec_combat_enchantments,head)==0,"Rec_combat_enchantments.head");
+_Static_assert(__builtin_offsetof(Rec_combat_enchantments,CE)==8,"Rec_combat_enchantments.CE");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t value[7];                      // holy_bonus.value
+} Rec_holy_bonus;
+_Static_assert(sizeof(Rec_holy_bonus)==24,"Rec_holy_bonus size");
+_Static_assert(__builtin_offsetof(Rec_holy_bonus,head)==0,"Rec_holy_bonus.head");
+_Static_assert(__builtin_offsetof(Rec_holy_bonus,value)==8,"Rec_holy_bonus.value");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t value[7];                      // resistance_to_all.value
+} Rec_resistance_to_all;
+_Static_assert(sizeof(Rec_resistance_to_all)==24,"Rec_resistance_to_all size");
+_Static_assert(__builtin_offsetof(Rec_resistance_to_all,head)==0,"Rec_resistance_to_all.head");
+_Static_assert(__builtin_offsetof(Rec_resistance_to_all,value)==8,"Rec_resistance_to_all.value");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t value[7];                      // leadership_bonus.value
+} Rec_leadership_bonus;
+_Static_assert(sizeof(Rec_leadership_bonus)==24,"Rec_leadership_bonus size");
+_Static_assert(__builtin_offsetof(Rec_leadership_bonus,head)==0,"Rec_leadership_bonus.head");
+_Static_assert(__builtin_offsetof(Rec_leadership_bonus,value)==8,"Rec_leadership_bonus.value");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  uint16_t square;                       // grid.square
+} Rec_grid;
+_Static_assert(sizeof(Rec_grid)==12,"Rec_grid size");
+_Static_assert(__builtin_offsetof(Rec_grid,head)==0,"Rec_grid.head");
+_Static_assert(__builtin_offsetof(Rec_grid,square)==8,"Rec_grid.square");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int8_t unknown_00;                     // nodes.unknown_00
+  int8_t unknown_01;                     // nodes.unknown_01
+  int8_t wp;                             // nodes.wp
+  int8_t count;                          // nodes.count
+  int8_t wx[20];                         // nodes.wx
+  int8_t wy[20];                         // nodes.wy
+  int8_t node_type;                      // nodes.node_type
+} Rec_nodes;
+_Static_assert(sizeof(Rec_nodes)==56,"Rec_nodes size");
+_Static_assert(__builtin_offsetof(Rec_nodes,head)==0,"Rec_nodes.head");
+_Static_assert(__builtin_offsetof(Rec_nodes,unknown_00)==8,"Rec_nodes.unknown_00");
+_Static_assert(__builtin_offsetof(Rec_nodes,unknown_01)==9,"Rec_nodes.unknown_01");
+_Static_assert(__builtin_offsetof(Rec_nodes,wp)==10,"Rec_nodes.wp");
+_Static_assert(__builtin_offsetof(Rec_nodes,count)==11,"Rec_nodes.count");
+_Static_assert(__builtin_offsetof(Rec_nodes,wx)==12,"Rec_nodes.wx");
+_Static_assert(__builtin_offsetof(Rec_nodes,wy)==32,"Rec_nodes.wy");
+_Static_assert(__builtin_offsetof(Rec_nodes,node_type)==52,"Rec_nodes.node_type");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int8_t race;                           // _CITIES.race
+  int8_t wx;                             // _CITIES.wx
+  int8_t wy;                             // _CITIES.wy
+  int8_t wp;                             // _CITIES.wp
+  int8_t unknown_14;                     // _CITIES.unknown_14
+  int8_t city_walls;                     // _CITIES.city_walls
+  int8_t city_enchantments[26];          // _CITIES.city_enchantments
+} Rec__CITIES;
+_Static_assert(sizeof(Rec__CITIES)==40,"Rec__CITIES size");
+_Static_assert(__builtin_offsetof(Rec__CITIES,head)==0,"Rec__CITIES.head");
+_Static_assert(__builtin_offsetof(Rec__CITIES,race)==8,"Rec__CITIES.race");
+_Static_assert(__builtin_offsetof(Rec__CITIES,wx)==9,"Rec__CITIES.wx");
+_Static_assert(__builtin_offsetof(Rec__CITIES,wy)==10,"Rec__CITIES.wy");
+_Static_assert(__builtin_offsetof(Rec__CITIES,wp)==11,"Rec__CITIES.wp");
+_Static_assert(__builtin_offsetof(Rec__CITIES,unknown_14)==12,"Rec__CITIES.unknown_14");
+_Static_assert(__builtin_offsetof(Rec__CITIES,city_walls)==13,"Rec__CITIES.city_walls");
+_Static_assert(__builtin_offsetof(Rec__CITIES,city_enchantments)==14,"Rec__CITIES.city_enchantments");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t name;                          // unit_types.name
+  int16_t unknown_0A;                    // unit_types.unknown_0A
+  int16_t unknown_10;                    // unit_types.unknown_10
+  uint16_t Attribs_1;                    // unit_types.Attribs_1
+  uint16_t Abilities;                    // unit_types.Abilities
+  uint16_t attack_attributes;            // unit_types.attack_attributes
+  int8_t Melee;                          // unit_types.Melee
+  int8_t Ranged;                         // unit_types.Ranged
+  int8_t ranged_type;                    // unit_types.ranged_type
+  int8_t ammo;                           // unit_types.ammo
+  int8_t To_Hit;                         // unit_types.To_Hit
+  int8_t Defense;                        // unit_types.Defense
+  int8_t Resist;                         // unit_types.Resist
+  int8_t Move_Halves;                    // unit_types.Move_Halves
+  int8_t unknown_0C;                     // unit_types.unknown_0C
+  int8_t race;                           // unit_types.race
+  uint8_t unknown_0E;                    // unit_types.unknown_0E
+  uint8_t unknown_0F;                    // unit_types.unknown_0F
+  int8_t Hits;                           // unit_types.Hits
+  int8_t Sight;                          // unit_types.Sight
+  int8_t Transport;                      // unit_types.Transport
+  int8_t Figures;                        // unit_types.Figures
+  int8_t unknown_16;                     // unit_types.unknown_16
+  int8_t Spec_Att_Attrib;                // unit_types.Spec_Att_Attrib
+  uint8_t Move_Flags;                    // unit_types.Move_Flags
+  uint8_t Attribs_2;                     // unit_types.Attribs_2
+  uint8_t unknown_22;                    // unit_types.unknown_22
+} Rec_unit_types;
+_Static_assert(sizeof(Rec_unit_types)==44,"Rec_unit_types size");
+_Static_assert(__builtin_offsetof(Rec_unit_types,head)==0,"Rec_unit_types.head");
+_Static_assert(__builtin_offsetof(Rec_unit_types,name)==8,"Rec_unit_types.name");
+_Static_assert(__builtin_offsetof(Rec_unit_types,unknown_0A)==10,"Rec_unit_types.unknown_0A");
+_Static_assert(__builtin_offsetof(Rec_unit_types,unknown_10)==12,"Rec_unit_types.unknown_10");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Attribs_1)==14,"Rec_unit_types.Attribs_1");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Abilities)==16,"Rec_unit_types.Abilities");
+_Static_assert(__builtin_offsetof(Rec_unit_types,attack_attributes)==18,"Rec_unit_types.attack_attributes");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Melee)==20,"Rec_unit_types.Melee");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Ranged)==21,"Rec_unit_types.Ranged");
+_Static_assert(__builtin_offsetof(Rec_unit_types,ranged_type)==22,"Rec_unit_types.ranged_type");
+_Static_assert(__builtin_offsetof(Rec_unit_types,ammo)==23,"Rec_unit_types.ammo");
+_Static_assert(__builtin_offsetof(Rec_unit_types,To_Hit)==24,"Rec_unit_types.To_Hit");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Defense)==25,"Rec_unit_types.Defense");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Resist)==26,"Rec_unit_types.Resist");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Move_Halves)==27,"Rec_unit_types.Move_Halves");
+_Static_assert(__builtin_offsetof(Rec_unit_types,unknown_0C)==28,"Rec_unit_types.unknown_0C");
+_Static_assert(__builtin_offsetof(Rec_unit_types,race)==29,"Rec_unit_types.race");
+_Static_assert(__builtin_offsetof(Rec_unit_types,unknown_0E)==30,"Rec_unit_types.unknown_0E");
+_Static_assert(__builtin_offsetof(Rec_unit_types,unknown_0F)==31,"Rec_unit_types.unknown_0F");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Hits)==32,"Rec_unit_types.Hits");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Sight)==33,"Rec_unit_types.Sight");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Transport)==34,"Rec_unit_types.Transport");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Figures)==35,"Rec_unit_types.Figures");
+_Static_assert(__builtin_offsetof(Rec_unit_types,unknown_16)==36,"Rec_unit_types.unknown_16");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Spec_Att_Attrib)==37,"Rec_unit_types.Spec_Att_Attrib");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Move_Flags)==38,"Rec_unit_types.Move_Flags");
+_Static_assert(__builtin_offsetof(Rec_unit_types,Attribs_2)==39,"Rec_unit_types.Attribs_2");
+_Static_assert(__builtin_offsetof(Rec_unit_types,unknown_22)==40,"Rec_unit_types.unknown_22");
+
+typedef struct {
+  int32_t family;                        // its family, RECORD_*
+  int32_t offset;                        // its member's offset in Rec_<family>
+  int32_t width;                         // its width in bytes, which a store wraps to
+  int32_t bytes;                         // its member's element size in bytes
+  int32_t store;                         // its store, FIELD_STORE_*
+  int32_t count;                         // its element count, 0 for a scalar
+} RecordField;
+_Static_assert(sizeof(RecordField)==24,"RecordField size");
+_Static_assert(__builtin_offsetof(RecordField,family)==0,"RecordField.family");
+_Static_assert(__builtin_offsetof(RecordField,offset)==4,"RecordField.offset");
+_Static_assert(__builtin_offsetof(RecordField,width)==8,"RecordField.width");
+_Static_assert(__builtin_offsetof(RecordField,bytes)==12,"RecordField.bytes");
+_Static_assert(__builtin_offsetof(RecordField,store)==16,"RecordField.store");
+_Static_assert(__builtin_offsetof(RecordField,count)==20,"RecordField.count");
+
+// Each family's record size, by RECORD_* (0 names none).
+static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, 72, 36, 120, 36, 16, 16, 2852, 40, 24, 24, 24, 12, 56, 40, 44 };
+// The field descriptors (DOS_NATIVE_RECORD_FIELDS), by the index a store names.
+#define RECORD_FIELD_COUNT 189
+static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
+  {.family = RECORD_DGROUP, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 0: DGROUP.path_length
+  {.family = RECORD_DGROUP, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 1: DGROUP.g_D152
+  {.family = RECORD_DGROUP, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 2: DGROUP.g_D380
+  {.family = RECORD_DGROUP, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 3: DGROUP.g_D382
+  {.family = RECORD_DGROUP, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 4: DGROUP.g_9284
+  {.family = RECORD_DGROUP, .offset = 18, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 5: DGROUP.g_9286
+  {.family = RECORD_DGROUP, .offset = 20, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 6: DGROUP.g_709C
+  {.family = RECORD_DGROUP, .offset = 22, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 7: DGROUP.num_players
+  {.family = RECORD_DGROUP, .offset = 24, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 8: DGROUP.g_BD8C
+  {.family = RECORD_DGROUP, .offset = 26, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 9: DGROUP.g_BD92
+  {.family = RECORD_DGROUP, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 10: DGROUP.num_cities
+  {.family = RECORD_DGROUP, .offset = 30, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 11: DGROUP.g_C408
+  {.family = RECORD_DGROUP, .offset = 32, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 12: DGROUP._defender_sees_illusions
+  {.family = RECORD_DGROUP, .offset = 34, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 13: DGROUP._attacker_sees_illusions
+  {.family = RECORD_DGROUP, .offset = 36, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 14: DGROUP.g_C430
+  {.family = RECORD_DGROUP, .offset = 38, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 15: DGROUP.g_C432
+  {.family = RECORD_DGROUP, .offset = 40, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 16: DGROUP.g_C434
+  {.family = RECORD_DGROUP, .offset = 42, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 17: DGROUP.g_C436
+  {.family = RECORD_DGROUP, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 18: DGROUP.g_C43E
+  {.family = RECORD_DGROUP, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 19: DGROUP.g_C47C
+  {.family = RECORD_DGROUP, .offset = 48, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 20: DGROUP.g_C47E
+  {.family = RECORD_DGROUP, .offset = 50, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 21: DGROUP.g_C480
+  {.family = RECORD_DGROUP, .offset = 52, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 22: DGROUP.g_C51C
+  {.family = RECORD_DGROUP, .offset = 54, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 23: DGROUP.g_C520
+  {.family = RECORD_DGROUP, .offset = 56, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 24: DGROUP.g_C582
+  {.family = RECORD_DGROUP, .offset = 58, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 25: DGROUP._combat_defender_player
+  {.family = RECORD_DGROUP, .offset = 60, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 26: DGROUP._combat_attacker_player
+  {.family = RECORD_DGROUP, .offset = 62, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 27: DGROUP._combat_total_unit_count
+  {.family = RECORD_DGROUP, .offset = 64, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 28: DGROUP._combat_node_type
+  {.family = RECORD_DGROUP, .offset = 66, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 29: DGROUP.g_C8A6
+  {.family = RECORD_DGROUP, .offset = 68, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 30: DGROUP.g_C8B0
+  {.family = RECORD__UNITS, .offset = 16, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 31: _UNITS.wx
+  {.family = RECORD__UNITS, .offset = 17, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 32: _UNITS.wy
+  {.family = RECORD__UNITS, .offset = 18, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 33: _UNITS.wp
+  {.family = RECORD__UNITS, .offset = 19, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 34: _UNITS.owner_idx
+  {.family = RECORD__UNITS, .offset = 20, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 35: _UNITS.moves2_max
+  {.family = RECORD__UNITS, .offset = 21, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 36: _UNITS.type
+  {.family = RECORD__UNITS, .offset = 22, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 37: _UNITS.Hero_Slot
+  {.family = RECORD__UNITS, .offset = 23, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 38: _UNITS.Finished
+  {.family = RECORD__UNITS, .offset = 24, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 39: _UNITS.moves2
+  {.family = RECORD__UNITS, .offset = 25, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 40: _UNITS.dst_wx
+  {.family = RECORD__UNITS, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 41: _UNITS.dst_wy
+  {.family = RECORD__UNITS, .offset = 27, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 42: _UNITS.Status
+  {.family = RECORD__UNITS, .offset = 28, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 43: _UNITS.Level
+  {.family = RECORD__UNITS, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 44: _UNITS.XP
+  {.family = RECORD__UNITS, .offset = 29, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 45: _UNITS.Move_Failed
+  {.family = RECORD__UNITS, .offset = 30, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 46: _UNITS.Damage
+  {.family = RECORD__UNITS, .offset = 31, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 47: _UNITS.Draw_Priority
+  {.family = RECORD__UNITS, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 48: _UNITS.in_tower
+  {.family = RECORD__UNITS, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 49: _UNITS.Sight_Range
+  {.family = RECORD__UNITS, .offset = 33, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 50: _UNITS.mutations
+  {.family = RECORD__UNITS, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 51: _UNITS.enchantments
+  {.family = RECORD__UNITS, .offset = 34, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 52: _UNITS.Rd_Constr_Left
+  {.family = RECORD_BATTLE_UNIT, .offset = 76, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 53: BATTLE_UNIT.melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 77, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 54: BATTLE_UNIT.ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 78, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 55: BATTLE_UNIT.ranged_type
+  {.family = RECORD_BATTLE_UNIT, .offset = 79, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 56: BATTLE_UNIT.ammo
+  {.family = RECORD_BATTLE_UNIT, .offset = 80, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 57: BATTLE_UNIT.tohit
+  {.family = RECORD_BATTLE_UNIT, .offset = 81, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 58: BATTLE_UNIT.defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 82, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 59: BATTLE_UNIT.resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 83, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 60: BATTLE_UNIT.movement_points
+  {.family = RECORD_BATTLE_UNIT, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 61: BATTLE_UNIT.unknown_08
+  {.family = RECORD_BATTLE_UNIT, .offset = 84, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 62: BATTLE_UNIT.upkeep
+  {.family = RECORD_BATTLE_UNIT, .offset = 85, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 63: BATTLE_UNIT.race
+  {.family = RECORD_BATTLE_UNIT, .offset = 86, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 64: BATTLE_UNIT.Cur_Figures
+  {.family = RECORD_BATTLE_UNIT, .offset = 30, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 65: BATTLE_UNIT.bufpi
+  {.family = RECORD_BATTLE_UNIT, .offset = 8, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0}, // 66: BATTLE_UNIT.hits
+  {.family = RECORD_BATTLE_UNIT, .offset = 87, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 67: BATTLE_UNIT.UNKNOWN_12
+  {.family = RECORD_BATTLE_UNIT, .offset = 88, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 68: BATTLE_UNIT.Max_Figures
+  {.family = RECORD_BATTLE_UNIT, .offset = 89, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 69: BATTLE_UNIT.unknown_14
+  {.family = RECORD_BATTLE_UNIT, .offset = 90, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 70: BATTLE_UNIT.Spec_Att_Attrib
+  {.family = RECORD_BATTLE_UNIT, .offset = 91, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 71: BATTLE_UNIT.Move_Flags
+  {.family = RECORD_BATTLE_UNIT, .offset = 32, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 72: BATTLE_UNIT.Attribs_1
+  {.family = RECORD_BATTLE_UNIT, .offset = 92, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 73: BATTLE_UNIT.Attribs_2
+  {.family = RECORD_BATTLE_UNIT, .offset = 34, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 74: BATTLE_UNIT.Abilities
+  {.family = RECORD_BATTLE_UNIT, .offset = 36, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 75: BATTLE_UNIT.attack_attributes
+  {.family = RECORD_BATTLE_UNIT, .offset = 38, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 76: BATTLE_UNIT.Combat_Effects
+  {.family = RECORD_BATTLE_UNIT, .offset = 93, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 77: BATTLE_UNIT.melee_tohit
+  {.family = RECORD_BATTLE_UNIT, .offset = 94, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 78: BATTLE_UNIT.ranged_tohit
+  {.family = RECORD_BATTLE_UNIT, .offset = 95, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 79: BATTLE_UNIT.toblock
+  {.family = RECORD_BATTLE_UNIT, .offset = 96, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 80: BATTLE_UNIT.Weapon_Plus1
+  {.family = RECORD_BATTLE_UNIT, .offset = 40, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 81: BATTLE_UNIT.melee_attack_attributes
+  {.family = RECORD_BATTLE_UNIT, .offset = 42, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 82: BATTLE_UNIT.ranged_attack_attributes
+  {.family = RECORD_BATTLE_UNIT, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 83: BATTLE_UNIT.item_enchantments
+  {.family = RECORD_BATTLE_UNIT, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 84: BATTLE_UNIT.unit_idx
+  {.family = RECORD_BATTLE_UNIT, .offset = 16, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0}, // 85: BATTLE_UNIT.Extra_Hits
+  {.family = RECORD_BATTLE_UNIT, .offset = 97, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 86: BATTLE_UNIT.Web_HP
+  {.family = RECORD_BATTLE_UNIT, .offset = 98, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 87: BATTLE_UNIT.status
+  {.family = RECORD_BATTLE_UNIT, .offset = 99, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 88: BATTLE_UNIT.controller_idx
+  {.family = RECORD_BATTLE_UNIT, .offset = 100, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 3}, // 89: BATTLE_UNIT.damage
+  {.family = RECORD_BATTLE_UNIT, .offset = 20, .width = 1, .bytes = 4, .store = FIELD_STORE_INTEGER, .count = 0}, // 90: BATTLE_UNIT.front_figure_damage
+  {.family = RECORD_BATTLE_UNIT, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 91: BATTLE_UNIT.enchantments
+  {.family = RECORD_BATTLE_UNIT, .offset = 103, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 92: BATTLE_UNIT.Suppression
+  {.family = RECORD_BATTLE_UNIT, .offset = 104, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 93: BATTLE_UNIT.mana_max
+  {.family = RECORD_BATTLE_UNIT, .offset = 105, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 94: BATTLE_UNIT.mana
+  {.family = RECORD_BATTLE_UNIT, .offset = 106, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 95: BATTLE_UNIT.Item_Charges
+  {.family = RECORD_BATTLE_UNIT, .offset = 107, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 96: BATTLE_UNIT.Poison_Strength
+  {.family = RECORD_BATTLE_UNIT, .offset = 108, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 97: BATTLE_UNIT.target_battle_unit_idx
+  {.family = RECORD_BATTLE_UNIT, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 98: BATTLE_UNIT.cgx
+  {.family = RECORD_BATTLE_UNIT, .offset = 48, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 99: BATTLE_UNIT.cgy
+  {.family = RECORD_BATTLE_UNIT, .offset = 50, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 100: BATTLE_UNIT.target_cgx
+  {.family = RECORD_BATTLE_UNIT, .offset = 52, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 101: BATTLE_UNIT.target_cgy
+  {.family = RECORD_BATTLE_UNIT, .offset = 54, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 102: BATTLE_UNIT.move_anim_ctr
+  {.family = RECORD_BATTLE_UNIT, .offset = 56, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 103: BATTLE_UNIT.Atk_FigLoss
+  {.family = RECORD_BATTLE_UNIT, .offset = 58, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 104: BATTLE_UNIT.outline_magic_realm
+  {.family = RECORD_BATTLE_UNIT, .offset = 60, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 105: BATTLE_UNIT.Moving
+  {.family = RECORD_BATTLE_UNIT, .offset = 62, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 106: BATTLE_UNIT.action
+  {.family = RECORD_BATTLE_UNIT, .offset = 109, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 107: BATTLE_UNIT.Confusion_State
+  {.family = RECORD_BATTLE_UNIT, .offset = 64, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 108: BATTLE_UNIT.gibs
+  {.family = RECORD_BATTLE_UNIT, .offset = 66, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 109: BATTLE_UNIT.Unknown_5A
+  {.family = RECORD_BATTLE_UNIT, .offset = 68, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 110: BATTLE_UNIT.Always_Animate
+  {.family = RECORD_BATTLE_UNIT, .offset = 70, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 111: BATTLE_UNIT.Melee_Anim
+  {.family = RECORD_BATTLE_UNIT, .offset = 72, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 112: BATTLE_UNIT.Image_Effect
+  {.family = RECORD_BATTLE_UNIT, .offset = 74, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 113: BATTLE_UNIT.Move_Bob
+  {.family = RECORD_BATTLE_UNIT, .offset = 110, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 114: BATTLE_UNIT.Gold_Melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 111, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 115: BATTLE_UNIT.Gold_Ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 112, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 116: BATTLE_UNIT.Gold_Defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 113, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 117: BATTLE_UNIT.Gold_Resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 114, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 118: BATTLE_UNIT.Gold_Hits
+  {.family = RECORD_BATTLE_UNIT, .offset = 115, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 119: BATTLE_UNIT.Grey_Melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 116, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 120: BATTLE_UNIT.Grey_Ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 117, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 121: BATTLE_UNIT.Grey_Defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 118, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 122: BATTLE_UNIT.Grey_Resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 119, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 123: BATTLE_UNIT.Grey_Hits
+  {.family = RECORD_players, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 124: players.warlord
+  {.family = RECORD_players, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 125: players.famous
+  {.family = RECORD_players, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 24}, // 126: players.Globals
+  {.family = RECORD_s_HERO, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 127: s_HERO.abilities
+  {.family = RECORD_s_HERO, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 128: s_HERO.CastingSkill
+  {.family = RECORD_hero_slots, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 129: hero_slots.unit_idx
+  {.family = RECORD_hero_slots, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 3}, // 130: hero_slots.Items
+  {.family = RECORD_battlefield, .offset = 48, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 131: battlefield.unknown_039C
+  {.family = RECORD_battlefield, .offset = 510, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 132: battlefield.unknown_056A
+  {.family = RECORD_battlefield, .offset = 972, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 133: battlefield.grid_0738
+  {.family = RECORD_battlefield, .offset = 1434, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 134: battlefield.grid_0906
+  {.family = RECORD_battlefield, .offset = 1896, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 135: battlefield.grid_0AD4
+  {.family = RECORD_battlefield, .offset = 2358, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 462}, // 136: battlefield.grid_0CA2
+  {.family = RECORD_battlefield, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 137: battlefield.unknown_14F2
+  {.family = RECORD_battlefield, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 138: battlefield.walled
+  {.family = RECORD_battlefield, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 16}, // 139: battlefield.walls
+  {.family = RECORD_battlefield, .offset = 44, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 140: battlefield.wall_of_fire
+  {.family = RECORD_battlefield, .offset = 46, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 141: battlefield.wall_of_darkness
+  {.family = RECORD_battlefield, .offset = 2820, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 30}, // 142: battlefield.city_enchantments
+  {.family = RECORD_combat_enchantments, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 30}, // 143: combat_enchantments.CE
+  {.family = RECORD_holy_bonus, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7}, // 144: holy_bonus.value
+  {.family = RECORD_resistance_to_all, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7}, // 145: resistance_to_all.value
+  {.family = RECORD_leadership_bonus, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 7}, // 146: leadership_bonus.value
+  {.family = RECORD_grid, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 147: grid.square
+  {.family = RECORD_nodes, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 148: nodes.unknown_00
+  {.family = RECORD_nodes, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 149: nodes.unknown_01
+  {.family = RECORD_nodes, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 150: nodes.wp
+  {.family = RECORD_nodes, .offset = 11, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 151: nodes.count
+  {.family = RECORD_nodes, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 20}, // 152: nodes.wx
+  {.family = RECORD_nodes, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 20}, // 153: nodes.wy
+  {.family = RECORD_nodes, .offset = 52, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 154: nodes.node_type
+  {.family = RECORD__CITIES, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 155: _CITIES.race
+  {.family = RECORD__CITIES, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 156: _CITIES.wx
+  {.family = RECORD__CITIES, .offset = 10, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 157: _CITIES.wy
+  {.family = RECORD__CITIES, .offset = 11, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 158: _CITIES.wp
+  {.family = RECORD__CITIES, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 159: _CITIES.unknown_14
+  {.family = RECORD__CITIES, .offset = 13, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 160: _CITIES.city_walls
+  {.family = RECORD__CITIES, .offset = 14, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 26}, // 161: _CITIES.city_enchantments
+  {.family = RECORD_unit_types, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 162: unit_types.name
+  {.family = RECORD_unit_types, .offset = 20, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 163: unit_types.Melee
+  {.family = RECORD_unit_types, .offset = 21, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 164: unit_types.Ranged
+  {.family = RECORD_unit_types, .offset = 22, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 165: unit_types.ranged_type
+  {.family = RECORD_unit_types, .offset = 23, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 166: unit_types.ammo
+  {.family = RECORD_unit_types, .offset = 24, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 167: unit_types.To_Hit
+  {.family = RECORD_unit_types, .offset = 25, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 168: unit_types.Defense
+  {.family = RECORD_unit_types, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 169: unit_types.Resist
+  {.family = RECORD_unit_types, .offset = 27, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 170: unit_types.Move_Halves
+  {.family = RECORD_unit_types, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0}, // 171: unit_types.unknown_0A
+  {.family = RECORD_unit_types, .offset = 28, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 172: unit_types.unknown_0C
+  {.family = RECORD_unit_types, .offset = 29, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 173: unit_types.race
+  {.family = RECORD_unit_types, .offset = 30, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 174: unit_types.unknown_0E
+  {.family = RECORD_unit_types, .offset = 31, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 175: unit_types.unknown_0F
+  {.family = RECORD_unit_types, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0}, // 176: unit_types.unknown_10
+  {.family = RECORD_unit_types, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 177: unit_types.Hits
+  {.family = RECORD_unit_types, .offset = 33, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 178: unit_types.Sight
+  {.family = RECORD_unit_types, .offset = 34, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 179: unit_types.Transport
+  {.family = RECORD_unit_types, .offset = 35, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 180: unit_types.Figures
+  {.family = RECORD_unit_types, .offset = 36, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 181: unit_types.unknown_16
+  {.family = RECORD_unit_types, .offset = 37, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0}, // 182: unit_types.Spec_Att_Attrib
+  {.family = RECORD_unit_types, .offset = 38, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 183: unit_types.Move_Flags
+  {.family = RECORD_unit_types, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 184: unit_types.Attribs_1
+  {.family = RECORD_unit_types, .offset = 39, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 185: unit_types.Attribs_2
+  {.family = RECORD_unit_types, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 186: unit_types.Abilities
+  {.family = RECORD_unit_types, .offset = 18, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 187: unit_types.attack_attributes
+  {.family = RECORD_unit_types, .offset = 40, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0}, // 188: unit_types.unknown_22
+};
+
+// Each family's field indices into RECORD_FIELDS, by field name.
+typedef struct { int32_t path_length; int32_t g_D152; int32_t g_D380; int32_t g_D382; int32_t g_9284; int32_t g_9286; int32_t g_709C; int32_t num_players; int32_t g_BD8C; int32_t g_BD92; int32_t num_cities; int32_t g_C408; int32_t _defender_sees_illusions; int32_t _attacker_sees_illusions; int32_t g_C430; int32_t g_C432; int32_t g_C434; int32_t g_C436; int32_t g_C43E; int32_t g_C47C; int32_t g_C47E; int32_t g_C480; int32_t g_C51C; int32_t g_C520; int32_t g_C582; int32_t _combat_defender_player; int32_t _combat_attacker_player; int32_t _combat_total_unit_count; int32_t _combat_node_type; int32_t g_C8A6; int32_t g_C8B0; } RecordFieldIndex_DGROUP;
+static const RecordFieldIndex_DGROUP record_field_index_DGROUP = { .path_length = 0, .g_D152 = 1, .g_D380 = 2, .g_D382 = 3, .g_9284 = 4, .g_9286 = 5, .g_709C = 6, .num_players = 7, .g_BD8C = 8, .g_BD92 = 9, .num_cities = 10, .g_C408 = 11, ._defender_sees_illusions = 12, ._attacker_sees_illusions = 13, .g_C430 = 14, .g_C432 = 15, .g_C434 = 16, .g_C436 = 17, .g_C43E = 18, .g_C47C = 19, .g_C47E = 20, .g_C480 = 21, .g_C51C = 22, .g_C520 = 23, .g_C582 = 24, ._combat_defender_player = 25, ._combat_attacker_player = 26, ._combat_total_unit_count = 27, ._combat_node_type = 28, .g_C8A6 = 29, .g_C8B0 = 30 };
+typedef struct { int32_t wx; int32_t wy; int32_t wp; int32_t owner_idx; int32_t moves2_max; int32_t type; int32_t Hero_Slot; int32_t Finished; int32_t moves2; int32_t dst_wx; int32_t dst_wy; int32_t Status; int32_t Level; int32_t XP; int32_t Move_Failed; int32_t Damage; int32_t Draw_Priority; int32_t in_tower; int32_t Sight_Range; int32_t mutations; int32_t enchantments; int32_t Rd_Constr_Left; } RecordFieldIndex__UNITS;
+static const RecordFieldIndex__UNITS record_field_index__UNITS = { .wx = 31, .wy = 32, .wp = 33, .owner_idx = 34, .moves2_max = 35, .type = 36, .Hero_Slot = 37, .Finished = 38, .moves2 = 39, .dst_wx = 40, .dst_wy = 41, .Status = 42, .Level = 43, .XP = 44, .Move_Failed = 45, .Damage = 46, .Draw_Priority = 47, .in_tower = 48, .Sight_Range = 49, .mutations = 50, .enchantments = 51, .Rd_Constr_Left = 52 };
+typedef struct { int32_t melee; int32_t ranged; int32_t ranged_type; int32_t ammo; int32_t tohit; int32_t defense; int32_t resist; int32_t movement_points; int32_t unknown_08; int32_t upkeep; int32_t race; int32_t Cur_Figures; int32_t bufpi; int32_t hits; int32_t UNKNOWN_12; int32_t Max_Figures; int32_t unknown_14; int32_t Spec_Att_Attrib; int32_t Move_Flags; int32_t Attribs_1; int32_t Attribs_2; int32_t Abilities; int32_t attack_attributes; int32_t Combat_Effects; int32_t melee_tohit; int32_t ranged_tohit; int32_t toblock; int32_t Weapon_Plus1; int32_t melee_attack_attributes; int32_t ranged_attack_attributes; int32_t item_enchantments; int32_t unit_idx; int32_t Extra_Hits; int32_t Web_HP; int32_t status; int32_t controller_idx; int32_t damage; int32_t front_figure_damage; int32_t enchantments; int32_t Suppression; int32_t mana_max; int32_t mana; int32_t Item_Charges; int32_t Poison_Strength; int32_t target_battle_unit_idx; int32_t cgx; int32_t cgy; int32_t target_cgx; int32_t target_cgy; int32_t move_anim_ctr; int32_t Atk_FigLoss; int32_t outline_magic_realm; int32_t Moving; int32_t action; int32_t Confusion_State; int32_t gibs; int32_t Unknown_5A; int32_t Always_Animate; int32_t Melee_Anim; int32_t Image_Effect; int32_t Move_Bob; int32_t Gold_Melee; int32_t Gold_Ranged; int32_t Gold_Defense; int32_t Gold_Resist; int32_t Gold_Hits; int32_t Grey_Melee; int32_t Grey_Ranged; int32_t Grey_Defense; int32_t Grey_Resist; int32_t Grey_Hits; } RecordFieldIndex_BATTLE_UNIT;
+static const RecordFieldIndex_BATTLE_UNIT record_field_index_BATTLE_UNIT = { .melee = 53, .ranged = 54, .ranged_type = 55, .ammo = 56, .tohit = 57, .defense = 58, .resist = 59, .movement_points = 60, .unknown_08 = 61, .upkeep = 62, .race = 63, .Cur_Figures = 64, .bufpi = 65, .hits = 66, .UNKNOWN_12 = 67, .Max_Figures = 68, .unknown_14 = 69, .Spec_Att_Attrib = 70, .Move_Flags = 71, .Attribs_1 = 72, .Attribs_2 = 73, .Abilities = 74, .attack_attributes = 75, .Combat_Effects = 76, .melee_tohit = 77, .ranged_tohit = 78, .toblock = 79, .Weapon_Plus1 = 80, .melee_attack_attributes = 81, .ranged_attack_attributes = 82, .item_enchantments = 83, .unit_idx = 84, .Extra_Hits = 85, .Web_HP = 86, .status = 87, .controller_idx = 88, .damage = 89, .front_figure_damage = 90, .enchantments = 91, .Suppression = 92, .mana_max = 93, .mana = 94, .Item_Charges = 95, .Poison_Strength = 96, .target_battle_unit_idx = 97, .cgx = 98, .cgy = 99, .target_cgx = 100, .target_cgy = 101, .move_anim_ctr = 102, .Atk_FigLoss = 103, .outline_magic_realm = 104, .Moving = 105, .action = 106, .Confusion_State = 107, .gibs = 108, .Unknown_5A = 109, .Always_Animate = 110, .Melee_Anim = 111, .Image_Effect = 112, .Move_Bob = 113, .Gold_Melee = 114, .Gold_Ranged = 115, .Gold_Defense = 116, .Gold_Resist = 117, .Gold_Hits = 118, .Grey_Melee = 119, .Grey_Ranged = 120, .Grey_Defense = 121, .Grey_Resist = 122, .Grey_Hits = 123 };
+typedef struct { int32_t warlord; int32_t famous; int32_t Globals; } RecordFieldIndex_players;
+static const RecordFieldIndex_players record_field_index_players = { .warlord = 124, .famous = 125, .Globals = 126 };
+typedef struct { int32_t abilities; int32_t CastingSkill; } RecordFieldIndex_s_HERO;
+static const RecordFieldIndex_s_HERO record_field_index_s_HERO = { .abilities = 127, .CastingSkill = 128 };
+typedef struct { int32_t unit_idx; int32_t Items; } RecordFieldIndex_hero_slots;
+static const RecordFieldIndex_hero_slots record_field_index_hero_slots = { .unit_idx = 129, .Items = 130 };
+typedef struct { int32_t unknown_039C; int32_t unknown_056A; int32_t grid_0738; int32_t grid_0906; int32_t grid_0AD4; int32_t grid_0CA2; int32_t unknown_14F2; int32_t walled; int32_t walls; int32_t wall_of_fire; int32_t wall_of_darkness; int32_t city_enchantments; } RecordFieldIndex_battlefield;
+static const RecordFieldIndex_battlefield record_field_index_battlefield = { .unknown_039C = 131, .unknown_056A = 132, .grid_0738 = 133, .grid_0906 = 134, .grid_0AD4 = 135, .grid_0CA2 = 136, .unknown_14F2 = 137, .walled = 138, .walls = 139, .wall_of_fire = 140, .wall_of_darkness = 141, .city_enchantments = 142 };
+typedef struct { int32_t CE; } RecordFieldIndex_combat_enchantments;
+static const RecordFieldIndex_combat_enchantments record_field_index_combat_enchantments = { .CE = 143 };
+typedef struct { int32_t value; } RecordFieldIndex_holy_bonus;
+static const RecordFieldIndex_holy_bonus record_field_index_holy_bonus = { .value = 144 };
+typedef struct { int32_t value; } RecordFieldIndex_resistance_to_all;
+static const RecordFieldIndex_resistance_to_all record_field_index_resistance_to_all = { .value = 145 };
+typedef struct { int32_t value; } RecordFieldIndex_leadership_bonus;
+static const RecordFieldIndex_leadership_bonus record_field_index_leadership_bonus = { .value = 146 };
+typedef struct { int32_t square; } RecordFieldIndex_grid;
+static const RecordFieldIndex_grid record_field_index_grid = { .square = 147 };
+typedef struct { int32_t unknown_00; int32_t unknown_01; int32_t wp; int32_t count; int32_t wx; int32_t wy; int32_t node_type; } RecordFieldIndex_nodes;
+static const RecordFieldIndex_nodes record_field_index_nodes = { .unknown_00 = 148, .unknown_01 = 149, .wp = 150, .count = 151, .wx = 152, .wy = 153, .node_type = 154 };
+typedef struct { int32_t race; int32_t wx; int32_t wy; int32_t wp; int32_t unknown_14; int32_t city_walls; int32_t city_enchantments; } RecordFieldIndex__CITIES;
+static const RecordFieldIndex__CITIES record_field_index__CITIES = { .race = 155, .wx = 156, .wy = 157, .wp = 158, .unknown_14 = 159, .city_walls = 160, .city_enchantments = 161 };
+typedef struct { int32_t name; int32_t Melee; int32_t Ranged; int32_t ranged_type; int32_t ammo; int32_t To_Hit; int32_t Defense; int32_t Resist; int32_t Move_Halves; int32_t unknown_0A; int32_t unknown_0C; int32_t race; int32_t unknown_0E; int32_t unknown_0F; int32_t unknown_10; int32_t Hits; int32_t Sight; int32_t Transport; int32_t Figures; int32_t unknown_16; int32_t Spec_Att_Attrib; int32_t Move_Flags; int32_t Attribs_1; int32_t Attribs_2; int32_t Abilities; int32_t attack_attributes; int32_t unknown_22; } RecordFieldIndex_unit_types;
+static const RecordFieldIndex_unit_types record_field_index_unit_types = { .name = 162, .Melee = 163, .Ranged = 164, .ranged_type = 165, .ammo = 166, .To_Hit = 167, .Defense = 168, .Resist = 169, .Move_Halves = 170, .unknown_0A = 171, .unknown_0C = 172, .race = 173, .unknown_0E = 174, .unknown_0F = 175, .unknown_10 = 176, .Hits = 177, .Sight = 178, .Transport = 179, .Figures = 180, .unknown_16 = 181, .Spec_Att_Attrib = 182, .Move_Flags = 183, .Attribs_1 = 184, .Attribs_2 = 185, .Abilities = 186, .attack_attributes = 187, .unknown_22 = 188 };
+
+// The field indices and the family of the record `rec` points to, and the index of
+// its field `field`.
+#define RECORD_FIELD_INDEX(rec) _Generic((rec), \
+  Rec_DGROUP *: record_field_index_DGROUP, \
+  Rec__UNITS *: record_field_index__UNITS, \
+  Rec_BATTLE_UNIT *: record_field_index_BATTLE_UNIT, \
+  Rec_players *: record_field_index_players, \
+  Rec_s_HERO *: record_field_index_s_HERO, \
+  Rec_hero_slots *: record_field_index_hero_slots, \
+  Rec_battlefield *: record_field_index_battlefield, \
+  Rec_combat_enchantments *: record_field_index_combat_enchantments, \
+  Rec_holy_bonus *: record_field_index_holy_bonus, \
+  Rec_resistance_to_all *: record_field_index_resistance_to_all, \
+  Rec_leadership_bonus *: record_field_index_leadership_bonus, \
+  Rec_grid *: record_field_index_grid, \
+  Rec_nodes *: record_field_index_nodes, \
+  Rec__CITIES *: record_field_index__CITIES, \
+  Rec_unit_types *: record_field_index_unit_types)
+#define RECORD_FAMILY(rec) _Generic((rec), \
+  Rec_DGROUP *: RECORD_DGROUP, \
+  Rec__UNITS *: RECORD__UNITS, \
+  Rec_BATTLE_UNIT *: RECORD_BATTLE_UNIT, \
+  Rec_players *: RECORD_players, \
+  Rec_s_HERO *: RECORD_s_HERO, \
+  Rec_hero_slots *: RECORD_hero_slots, \
+  Rec_battlefield *: RECORD_battlefield, \
+  Rec_combat_enchantments *: RECORD_combat_enchantments, \
+  Rec_holy_bonus *: RECORD_holy_bonus, \
+  Rec_resistance_to_all *: RECORD_resistance_to_all, \
+  Rec_leadership_bonus *: RECORD_leadership_bonus, \
+  Rec_grid *: RECORD_grid, \
+  Rec_nodes *: RECORD_nodes, \
+  Rec__CITIES *: RECORD__CITIES, \
+  Rec_unit_types *: RECORD_unit_types)
+#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)
+
+// The halt kinds (DOS_NATIVE_HALT_KINDS) and the preparation log's entry kinds
+// (DOS_NATIVE_PREP_LOG_KINDS).
+enum { HALT_NONE = 0, HALT_ERROR = 1, HALT_SUPPORT_GAP = 2, HALT_NOT_PORTED = 3 };
+enum { PREP_LOG_ENTER = 0, PREP_LOG_LEAVE = 1, PREP_LOG_STORE = 2, PREP_LOG_STATED = 3 };
+// The halt, the preparation log's entry, the log and the area (DOS_NATIVE_PREP_STRUCTS).
+#define PREP_LOG_CAP 16384
+
+typedef struct {
+  int64_t index;                         // the store's index
+  int64_t value;                         // the store's value
+  int32_t kind;                          // the halt's kind, HALT_*
+  uint32_t message;                      // its message
+  int32_t field;                         // a halted store's field descriptor, or -1
+  int32_t stated;                        // whether the store is stated
+  uint32_t site;                         // the store's routine name or stated source
+  uint32_t address;                      // the store's address
+  uint32_t frame;                        // the innermost routine frame's name, or 0
+} PrepHalt;
+_Static_assert(sizeof(PrepHalt)==48,"PrepHalt size");
+_Static_assert(__builtin_offsetof(PrepHalt,index)==0,"PrepHalt.index");
+_Static_assert(__builtin_offsetof(PrepHalt,value)==8,"PrepHalt.value");
+_Static_assert(__builtin_offsetof(PrepHalt,kind)==16,"PrepHalt.kind");
+_Static_assert(__builtin_offsetof(PrepHalt,message)==20,"PrepHalt.message");
+_Static_assert(__builtin_offsetof(PrepHalt,field)==24,"PrepHalt.field");
+_Static_assert(__builtin_offsetof(PrepHalt,stated)==28,"PrepHalt.stated");
+_Static_assert(__builtin_offsetof(PrepHalt,site)==32,"PrepHalt.site");
+_Static_assert(__builtin_offsetof(PrepHalt,address)==36,"PrepHalt.address");
+_Static_assert(__builtin_offsetof(PrepHalt,frame)==40,"PrepHalt.frame");
+
+typedef struct {
+  int32_t kind;                          // the entry kind, PREP_LOG_*
+  int32_t field;                         // the field descriptor
+  int32_t instance;                      // the record's instance
+  int32_t index;                         // the element, or -1
+  int32_t before;                        // the field's word before
+  int32_t after;                         // the field's word after
+  uint32_t site;                         // the routine name or stated source
+  uint32_t address;                      // the store's address
+} PrepLogEntry;
+_Static_assert(sizeof(PrepLogEntry)==32,"PrepLogEntry size");
+_Static_assert(__builtin_offsetof(PrepLogEntry,kind)==0,"PrepLogEntry.kind");
+_Static_assert(__builtin_offsetof(PrepLogEntry,field)==4,"PrepLogEntry.field");
+_Static_assert(__builtin_offsetof(PrepLogEntry,instance)==8,"PrepLogEntry.instance");
+_Static_assert(__builtin_offsetof(PrepLogEntry,index)==12,"PrepLogEntry.index");
+_Static_assert(__builtin_offsetof(PrepLogEntry,before)==16,"PrepLogEntry.before");
+_Static_assert(__builtin_offsetof(PrepLogEntry,after)==20,"PrepLogEntry.after");
+_Static_assert(__builtin_offsetof(PrepLogEntry,site)==24,"PrepLogEntry.site");
+_Static_assert(__builtin_offsetof(PrepLogEntry,address)==28,"PrepLogEntry.address");
+
+typedef struct {
+  int32_t count;                         // the entries listed
+  PrepLogEntry entry[16384];             // the entries
+} PrepLog;
+_Static_assert(sizeof(PrepLog)==524292,"PrepLog size");
+_Static_assert(__builtin_offsetof(PrepLog,count)==0,"PrepLog.count");
+_Static_assert(__builtin_offsetof(PrepLog,entry)==4,"PrepLog.entry");
+
+typedef struct {
+  PrepHalt halt;                         // the halt
+  PrepLog log;                           // the log of the last traced run
+} PrepArea;
+_Static_assert(sizeof(PrepArea)==524344,"PrepArea size");
+_Static_assert(__builtin_offsetof(PrepArea,halt)==0,"PrepArea.halt");
+_Static_assert(__builtin_offsetof(PrepArea,log)==48,"PrepArea.log");
