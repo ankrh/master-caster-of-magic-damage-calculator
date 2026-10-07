@@ -532,11 +532,6 @@ function dosFreezePrepared(value, seen = new Set()) {
   return Object.freeze(value);
 }
 
-// The `unit_types` row of persistent unit `unitIndex`.
-function dosUnitTypeFor(g, unitIndex) {
-  return g.unit_types[g._UNITS[unitIndex].type];
-}
-
 // Publish each request once, preserving the declared order without replaying its native stores.
 function dosPreparedRequestOutcomes(a, b) {
   const order = DOS_REQUEST_ORDER[a.context.globals.version];

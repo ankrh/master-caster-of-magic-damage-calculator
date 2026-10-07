@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.17 | **F674** | Delete the dead `g.unitPreparation` branches and the unread cost-grid writes. Category: other. |
 | 11.18 | **F675** | Cheaper record writes in the port's recorder. Category: other. |
 | 11.19 | **F676** | One fingerprint over every generated native declaration; the cell result, admission and routine area are generated too. Category: other. |
 | 11.20 | **F677** | Named record words in the native module, and the sampler on the same record layout. Category: other. |
@@ -169,17 +168,6 @@ Approved 2026-10-06 by the user in conversation. *Category: other.* An instrumen
 calculator behaviour: measure, over the matrix workloads, how much matrix time pruning frontier
 rows below a mass threshold would save and how far the means move, for a range of thresholds and
 pruning sites. Report the trade-off; adopting pruning is a separate decision.
-
-### F674 — Dead preparation branches and cost grids
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* `g.unitPreparation` is set true at its only store
-(`Calculator/dos_translate.js`) and never cleared, so the `!g.unitPreparation` branches in
-`Calculator/dos_combat.js` and the routines reached only through them never run; their live
-counterparts are in `native/click_admission.c`. Delete them. `FUN_DB3C8` fills the battlefield
-cost grids (`grid_0738`, `grid_0906`, `grid_0AD4`, `grid_0CA2`) and `FUN_D8FC8` writes their
-inputs; nothing reads them (verified by grep, 2026-10-07), and a review measured them at about
-90% of the write log. Delete those writes, as the port already omits other unread stores; the
-record layout rows stay. Both digests stay identical.
 
 ### F675 — Cheaper record writes
 

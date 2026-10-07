@@ -2,8 +2,8 @@
 //
 // `Calc_Battlefield_Bonuses` and the MoM 1.31 combat-start path: the combat routine's entry to
 // its loop (F399), the unit loader, the all-unit preparation pass, the non-input side turn, the
-// combat-entry writers F424 reconstructed, the battlefield builder (F425, F426) and its cost grids
-// (F571), the redraw's `Image_Effect` values (F509), and the combat casts. Conventions
+// combat-entry writers F424 reconstructed, the battlefield builder (F425, F426), the redraw's
+// `Image_Effect` values (F509), and the combat casts. Conventions
 // are `dos_unitcalc.js`'s: `g` is the engine's global data, every record write goes through `put`
 // with the reconstruction's address, and only the MoM 1.31 arm is ported.
 //
@@ -12,6 +12,16 @@
 // path's callees*) are no-ops. Those whose effects the port does not execute are named with
 // `portNotPorted` at a site the support table keeps unreachable, or, where they are the first
 // actions of a turn (F399 open question 1), are not modelled: no action precedes the click.
+//
+// The path prepares one card's unit (CLAUDE.md, *Architecture*: each unit is prepared from its own
+// card and the fixed settings, and matchup queries decide participation without rerunning
+// preparation). The combat-start tests that remove a unit from the battle or end it before the
+// click are therefore matchup queries (`native/click_admission.c`), not stores here: the loader's
+// exclusion of the special type (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5), the per-side status
+// pass (`0x9E979`, which the loader's calls of `0x87823` reach, 131:0x76242..0x76250), and the
+// end-of-combat test after the combat-start passes (131:0x6B3EE). The loader's exclusion of a non-flying sailing transport in
+// a city combat (131:0x761C8..0x76233) is not reached by any admitted matchup: Sailing with a
+// stated city refuses the matchup (CLAUDE.md, *Deliberate deviations*).
 
 // Opaque callees on the combat-start path. Their write census is in
 // `Reference docs/DOS reconstructed/F399.combat-start.evidence.md`; the builder's
@@ -148,41 +158,6 @@ const FUN_9E8C0 = portRoutine('FUN_9E8C0', (g, a, b, c, d) => {
   return r;                                                    // 131:0x9E971
 });
 
-// --- FUN_9E979(p) -- combat.c, section F424: the per-side status pass ---
-const FUN_9E979 = portRoutine('FUN_9E979', (g, p) => {
-  const D = g.DGROUP;
-  let n = 0;                                                   // 131:0x9E97E
-  if (FUN_ED6A5(g, D.g_C480, D.g_C47E, D.g_C47C) === 1) { // 131:0x9E980..0x9E999
-    for (let si = 0; si < D._combat_total_unit_count; si++) {  // 131:0x9E99C..0x9EA32
-      const bu = g.BATTLE_UNIT[si];
-      if (bu.controller_idx !== p) continue;                   // 131:0x9E9A1..0x9E9B6
-      const unit = g._UNITS[bu.unit_idx];
-      if ((bu.Abilities & 0x1000)                              // 131:0x9E9B8..0x9E9CB
-          || (unit.enchantments & 0x00010000)                  // 131:0x9E9CD..0x9E9F8
-          || unit.type === g.special_type_word) {              // 131:0x9E9FA..0x9EA24
-        return 0;                                              // 131:0x9EA26
-      }
-    }
-    for (let si = 0; si < D._combat_total_unit_count; si++) {  // 131:0x9EA35..0x9EAA4
-      const bu = g.BATTLE_UNIT[si];
-      if (bu.controller_idx === p && bu.UNKNOWN_12 === 0       // 131:0x9EA39..0x9EA62
-          && !(bu.Move_Flags & 0x08) && !(bu.Move_Flags & 0x04)) { // 131:0x9EA64..0x9EA8A
-        put(bu, 'status', 3, 'FUN_9E979@mom131:0x9EA99');
-        n++;                                                   // 131:0x9EA9E
-      }
-    }
-  }
-  return n;                                                    // 131:0x9EAA6
-});
-
-// --- FUN_87823(side): read only in F399; its one call on the ported path is 0x9E979 ---
-// Its direct writes are the positions +0x44..+0x4A (F399, schedule row 2). Positions are not
-// modelled on the combat-start path: the click states them (`dos_run.js`) from the cards' City
-// walls, Wall of Fire and the click's distance (`dos_translate.js`, conventions).
-const FUN_87823 = portRoutine('FUN_87823', (g, side) => {
-  FUN_9E979(g, side);                                          // 131:0x8782E
-});
-
 // --- FUN_7A46B() -- combat.c, section F424: the node lookup that sets _combat_node_type ---
 const FUN_7A46B = portRoutine('FUN_7A46B', (g) => {
   const D = g.DGROUP;
@@ -209,12 +184,6 @@ const FUN_7AB77 = portRoutine('FUN_7AB77', (g) => {
   }
 });
 
-// The loader excludes this SPELL_DATA-selected type on both sides before placement
-// (combat.c, F399, 131:0x75DF8..0x75E39 and 0x75FB4..0x75FF5).
-function dosLoaderSpecialUnit(g, bu) {
-  return g._UNITS[bu.unit_idx].type === g.special_type_word;
-}
-
 // --- FUN_75D93(count, list) -- combat.c, section F399: the combat unit loader ---
 const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
   const D = g.DGROUP;
@@ -227,10 +196,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
   for (let si = 0; si < count; si++) {                         // 131:0x75DCD..0x75EF0
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, list[si], bu);                         // 131:0x75DD2..0x75DF0
-    if (!g.unitPreparation && dosLoaderSpecialUnit(g, bu)) {  // 131:0x75DF8..0x75E23
-      put(D, 'g_D382', 1, S + '0x75E25');
-      put(bu, 'status', 3, S + '0x75E39');
-    }
+    // 131:0x75DF8..0x75E39: the special type's exclusion is a matchup query (above).
     // 131:0x75E3E..0x75E72: `bufpi = Combat_Figure_Load(type, si)`, the figure picture; not modelled.
     put(bu, 'controller_idx', D._combat_attacker_player, S + '0x75E87');
     if (bu.controller_idx !== D.g_BD8C) {                      // 131:0x75E8B..0x75EA2
@@ -252,10 +218,7 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
     if (unit.owner_idx !== D.g_BD8C) put(unit, 'Status', 0, S + '0x75F93');
     const bu = g.BATTLE_UNIT[D._combat_total_unit_count];
     Load_Battle_Unit(g, si, bu);                               // 131:0x75F98..0x75FAC
-    if (!g.unitPreparation && dosLoaderSpecialUnit(g, bu)) {  // 131:0x75FB4..0x75FDF
-      put(D, 'g_D380', 1, S + '0x75FE1');
-      put(bu, 'status', 3, S + '0x75FF5');
-    }
+    // 131:0x75FB4..0x75FF5: the special type's exclusion is a matchup query (above).
     put(bu, 'controller_idx', D._combat_defender_player, S + '0x7603D');
     di++;                                                      // 131:0x76041
     put(D, '_combat_total_unit_count', D._combat_total_unit_count + 1, S + '0x76042');
@@ -292,19 +255,12 @@ const FUN_75D93 = portRoutine('FUN_75D93', (g, count, list) => {
     put(bu, 'Move_Bob', 0, S + '0x761C2');
     // Participation reads the loaded records here, before the combat-start passes and
     // combat requests. Preserve that boundary for the standalone matchup query.
-    if (g.unitPreparation) {
-      g.preparationEntry = { battle: dosCopyPreparedValue(bu),
-        unit: dosCopyPreparedValue(g._UNITS[bu.unit_idx]) };
-    }
-    if (!g.unitPreparation && D.g_9284 === 1                  // 131:0x761C8..0x761CD
-        && dosUnitTypeFor(g, bu.unit_idx).Transport > 0 // 131:0x761CF..0x761FC
-        && (bu.Move_Flags & MV_SAILING)                        // 131:0x761FE..0x76210
-        && !(bu.Move_Flags & MV_FLYING)) {                     // 131:0x76212..0x76224
-      put(bu, 'status', 3, S + '0x76233');
-    }
+    g.preparationEntry = { battle: dosCopyPreparedValue(bu),
+      unit: dosCopyPreparedValue(g._UNITS[bu.unit_idx]) };
+    // 131:0x761C8..0x76233: the sailing transport's exclusion in a city combat (above).
   }
-  if (!g.unitPreparation) FUN_87823(g, D._combat_attacker_player);                     // 131:0x76242..0x76246
-  if (!g.unitPreparation) FUN_87823(g, D._combat_defender_player);                     // 131:0x7624B..0x76250
+  // 131:0x76242..0x76250: `0x87823` for each side, the per-side status pass (above). Its direct
+  // writes are the positions +0x44..+0x4A (F399, schedule row 2), which the click states.
   // 131:0x76256..0x762ED: player words +0x4C / +0x52 / +0x56 copied or cleared; nothing
   // modelled reads them.
   return di;                                                   // 131:0x762F3
@@ -410,123 +366,16 @@ const FUN_7464F = portRoutine('FUN_7464F', (g, side) => {
   }
 });
 
-// --- FUN_7A80A(side) -- combat.c, section F399 ---
-// Its loop calls 0x7A8C7, which writes `action` only where it is 5 (F399 census); the path's
-// earlier stores are 0, 4 and 0x96, so the call is a no-op here.
-const FUN_7A80A = portRoutine('FUN_7A80A', (g, side) => {
-  const D = g.DGROUP;
-  if (g.BATTLE_UNIT[D.g_C582].controller_idx !== D.g_C436) {  // 131:0x7A87F..0x7A896
-    for (let si = 0; si < D._combat_total_unit_count; si++) {  // 131:0x7A898..0x7A8BF
-      if (g.BATTLE_UNIT[si].controller_idx === D._combat_attacker_player) { // 131:0x7A89C..0x7A8B2
-        put(D, 'g_C582', si, 'FUN_7A80A@mom131:0x7A8B4');
-        break;
-      }
-    }
-  }
-});
-
-// --- Battlefield cost grids -- combat.c, section F571 ---
-const FUN_DB3C8 = portRoutine('FUN_DB3C8', (g) => {
-  const bf = g.battlefield;
-  const S = 'FUN_DB3C8@mom131:';
-  for (let r = 0; r < 22; r++) {
-    for (let c = 0; c < 21; c++) {
-      const k = r * 21 + c;
-      const v = bf.unknown_039C[k];
-      if (v > 4) continue;                                    // 131:0xDB3F4
-      switch (v) {
-        case 0: case 2:
-          put(bf, 'grid_0738', 2, S + '0xDB40F', k);
-          put(bf, 'grid_0906', 2, S + '0xDB424', k);
-          put(bf, 'grid_0AD4', 2, S + '0xDB439', k);
-          put(bf, 'grid_0CA2', 255, S + '0xDB44E', k);
-          break;
-        case 1:
-          put(bf, 'grid_0738', 4, S + '0xDB466', k);
-          put(bf, 'grid_0906', 2, S + '0xDB47B', k);
-          put(bf, 'grid_0AD4', 4, S + '0xDB490', k);
-          put(bf, 'grid_0CA2', 255, S + '0xDB44E', k);
-          break;
-        case 3:
-          put(bf, 'grid_0738', 4, S + '0xDB4AA', k);
-          put(bf, 'grid_0906', 2, S + '0xDB4BF', k);
-          put(bf, 'grid_0AD4', 4, S + '0xDB4D4', k);
-          put(bf, 'grid_0CA2', 2, S + '0xDB52A', k);
-          break;
-        case 4:
-          put(bf, 'grid_0738', 255, S + '0xDB4EB', k);
-          put(bf, 'grid_0906', 2, S + '0xDB500', k);
-          put(bf, 'grid_0AD4', 255, S + '0xDB515', k);
-          put(bf, 'grid_0CA2', 2, S + '0xDB52A', k);
-          break;
-      }
-    }
-  }
-  for (let r = 0; r < 22; r++) {
-    for (let c = 0; c < 21; c++) {
-      const k = r * 21 + c;
-      const v = bf.unknown_056A[k];
-      if (v !== 0 && v !== 129) {
-        put(bf, 'grid_0738', 1, S + '0xDB57E', k);
-        put(bf, 'grid_0906', 2, S + '0xDB593', k);
-        put(bf, 'grid_0AD4', 1, S + '0xDB5A8', k);
-        put(bf, 'grid_0CA2', 255, S + '0xDB5BD', k);
-      }
-    }
-  }
-  for (let r = 0; r < 11; r++) {
-    for (let c = 0; 11 - r > c; c++) {
-      const k = r * 21 + c;
-      put(bf, 'grid_0738', 255, S + '0xDB5E9', k);
-      put(bf, 'grid_0906', 255, S + '0xDB5FE', k);
-      put(bf, 'grid_0AD4', 255, S + '0xDB613', k);
-      put(bf, 'grid_0CA2', 255, S + '0xDB628', k);
-    }
-  }
-  for (let r = 10; r < 22; r++) {
-    for (let c = 0; r - 9 > c; c++) {
-      const k = r * 21 + c;
-      put(bf, 'grid_0738', 255, S + '0xDB656', k);
-      put(bf, 'grid_0906', 255, S + '0xDB66B', k);
-      put(bf, 'grid_0AD4', 255, S + '0xDB680', k);
-      put(bf, 'grid_0CA2', 255, S + '0xDB695', k);
-    }
-  }
-  for (let r = 0; r < 12; r++) {
-    for (let c = r + 10; c < 21; c++) {
-      const k = r * 21 + c;
-      put(bf, 'grid_0738', 255, S + '0xDB6C7', k);
-      put(bf, 'grid_0906', 255, S + '0xDB6DC', k);
-      put(bf, 'grid_0AD4', 255, S + '0xDB6F1', k);
-      put(bf, 'grid_0CA2', 255, S + '0xDB706', k);
-    }
-  }
-  for (let r = 10; r < 22; r++) {
-    for (let c = 32 - r; c < 21; c++) {
-      const k = r * 21 + c;
-      put(bf, 'grid_0738', 255, S + '0xDB735', k);
-      put(bf, 'grid_0906', 255, S + '0xDB74A', k);
-      put(bf, 'grid_0AD4', 255, S + '0xDB75F', k);
-      put(bf, 'grid_0CA2', 255, S + '0xDB774', k);
-    }
-  }
-  if (bf.unknown_14F2 !== 0) {
-    if (bf.unknown_14F2 !== 2) {
-      put(bf, 'grid_0738', 255, S + '0xDB7A2', 237);
-      put(bf, 'grid_0906', 255, S + '0xDB7AC', 237);
-      put(bf, 'grid_0AD4', 255, S + '0xDB7B6', 237);
-      put(bf, 'grid_0CA2', 255, S + '0xDB7C0', 237);
-    }
-  }
-});
-
 // --- The battlefield builder: combat.c, sections F425 and F426 ---
 //
-// The builder writes the wall state and the source grids consumed by FUN_DB3C8. Current
-// translated squares give arg0E0; other terrain branches require their producer routines.
-// Omitted stores feed graphics, the slot list or unit placement, whose squares are stated
-// at the click. FUN_DAC50 writes only the battlefield's graphics prefix below+0x39C
-// (F426 callee census), so it does not supply the cost-grid inputs.
+// The port makes the builder's wall stores (`walls`, `walled`, `wall_of_fire`,
+// `wall_of_darkness`), which the click and attack routines read. Its other stores are not made:
+// they feed graphics, the slot list, unit placement, whose squares are stated at the click, or
+// movement, which is out of scope. The movement stores are the source grids `+0x39C` and
+// `+0x56A`, the location code `+0x14F2`, and the cost grids `+0x738`, `+0x906`, `+0xAD4` and
+// `+0xCA2` that `0xDB3C8` fills from the three (F571), which `Set_Movement_Cost_Map` reads (F571,
+// *Remaining dependencies*); the port reads none of them. The translated squares give terrain
+// kind 0 (`arg0E`); another kind's callees are not ported.
 //
 // The generator state (`g_7846:g_7848`) is not modelled; the port weighs each die it resolves
 // exactly instead. `0xD89F0` saves the state, seeds it from the square and restores it
@@ -777,10 +626,9 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
   }
   // 131:0xD9008: the generator state is saved; not modelled.
   // The switch is unsigned (131:0xD9013, 0xD9016): a negative index or one above 14 takes no
-  // case. Each case stores a code to `+0x14F2`.
+  // case. Each case stores a code to `+0x14F2`, which is not made (above).
   switch (arg06) {
     case 2:                                                    // 131:0xD9041
-      put(bf, 'unknown_14F2', 2, S + '0xD9041');
       // The slot list `+0x14F4..+0x1555` (131:0xD904C..0xD9242) is not made: its cells come from
       // generator draws, and `arg08` and `arg1A` are read only by it.
       dosAssertAssigned(arg1A, `FUN_D8FC8 case 2's arg1A (0xD89F0's l_0E)`);
@@ -800,7 +648,6 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
       }
       break;                                                   // 131:0xD92BE
     case 3:                                                    // 131:0xD92C1
-      put(bf, 'unknown_14F2', 3, S + '0xD92C1');
       // The slot list (131:0xD92CC..0xD94DD) is not made, as in case 2.
       dosAssertAssigned(arg1A, `FUN_D8FC8 case 3's arg1A (0xD89F0's l_0E)`);
       dosAssertAssigned(arg08, `FUN_D8FC8 case 3's arg08 (0xD89F0's l_10)`);
@@ -819,8 +666,10 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
       }
       break;                                                   // 131:0xD9559
     default:
-      if (arg06 === 0) put(bf, 'unknown_14F2', 0, S + '0xD9025');
-      else return portNotPorted(`FUN_D8FC8 battlefield kind ${arg06}: its grid stores are not ported`);
+      // Case 0 (131:0xD9025) stores only its code.
+      if (arg06 !== 0) {
+        return portNotPorted(`FUN_D8FC8 battlefield kind ${arg06}: its case is not ported`);
+      }
       break;
   }
   // 131:0xD95D4..0xD95DA: the generator state is restored.
@@ -836,66 +685,20 @@ const FUN_D8FC8 = portRoutine('FUN_D8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E
     put(bf, 'wall_of_darkness', 0, S + '0xD963D');
   }
   // 131:0xD9648: `g_CFA0 = arg0C`; not made.
-  for (let row = 0; row < 22; row++) {
-    for (let col = 0; col < 21; col++) put(bf, 'unknown_056A', 0, S + '0xD9665', row * 21 + col);
-  }
-  if (arg0E === 0) {                                           // 131:0xD9677
-    for (let row = 0; row < 22; row++) {
-      for (let col = 0; col < 21; col++) put(bf, 'unknown_039C', 4, S + '0xD9697', row * 21 + col);
-    }
-    if (arg16 === 1) {
-      put(bf, 'unknown_056A', 128, S + '0xD96B3', 257);
-      put(bf, 'unknown_056A', 128, S + '0xD96BD', 258);
-      put(bf, 'unknown_056A', 128, S + '0xD96C7', 259);
-      put(bf, 'unknown_056A', 128, S + '0xD96D1', 236);
-      put(bf, 'unknown_056A', 128, S + '0xD96DB', 237);
-      put(bf, 'unknown_056A', 128, S + '0xD96E5', 238);
-      put(bf, 'unknown_056A', 128, S + '0xD96EF', 278);
-      put(bf, 'unknown_056A', 128, S + '0xD96F9', 279);
-      put(bf, 'unknown_056A', 128, S + '0xD9703', 280);
-      put(bf, 'unknown_056A', 129, S + '0xD970D', 281);
-    }
-    if (arg14 === 1) {
-      if (arg16 === 1) {
-      put(bf, 'unknown_056A', 128, S + '0xD9726', 260);
-      put(bf, 'unknown_056A', 128, S + '0xD9730', 261);
-      put(bf, 'unknown_056A', 128, S + '0xD973A', 262);
-      put(bf, 'unknown_056A', 128, S + '0xD9744', 263);
-      put(bf, 'unknown_056A', 128, S + '0xD974E', 240);
-      put(bf, 'unknown_056A', 128, S + '0xD9758', 241);
-      put(bf, 'unknown_056A', 128, S + '0xD9762', 242);
-      put(bf, 'unknown_056A', 128, S + '0xD976C', 282);
-      put(bf, 'unknown_056A', 128, S + '0xD9776', 283);
-      put(bf, 'unknown_056A', 128, S + '0xD9780', 284);
-      put(bf, 'unknown_056A', 129, S + '0xD978A', 285);
-      } else {
-      put(bf, 'unknown_056A', 128, S + '0xD9796', 247);
-      put(bf, 'unknown_056A', 128, S + '0xD97A0', 248);
-      put(bf, 'unknown_056A', 128, S + '0xD97AA', 249);
-      put(bf, 'unknown_056A', 128, S + '0xD97B4', 226);
-      put(bf, 'unknown_056A', 128, S + '0xD97BE', 227);
-      put(bf, 'unknown_056A', 128, S + '0xD97C8', 228);
-      put(bf, 'unknown_056A', 128, S + '0xD97D2', 268);
-      put(bf, 'unknown_056A', 128, S + '0xD97DC', 269);
-      put(bf, 'unknown_056A', 128, S + '0xD97E6', 270);
-      put(bf, 'unknown_056A', 129, S + '0xD97F0', 271);
-      }
-    }
-  } else {
-    return portNotPorted(`FUN_D8FC8 terrain kind ${arg0E}: its source-grid producers`);
+  // 131:0xD964E..0xD97F0: the `+0x56A` grid is cleared and, on terrain kind 0, the `+0x39C` grid
+  // is filled with 4 and `+0x56A` marked from `arg14` and `arg16`; not made (above).
+  if (arg0E !== 0) {                                           // 131:0xD9677
+    return portNotPorted(`FUN_D8FC8 terrain kind ${arg0E}: its terrain callees`);
   }
   dosOpaqueCall('FUN_DAC50');                                  // 131:0xD98CA
-  FUN_DB3C8(g);                                               // 131:0xD98D6
-  // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made.
-  if (arg0E !== 0) {
-    dosOpaqueCall('FUN_D994E');                                // 131:0xD990F, 0xD9917
-    dosOpaqueCall('FUN_D9D83');                                // 131:0xD991C, 0xD9924
-  }
+  // 131:0xD98D6: `0xDB3C8` fills the cost grids; not made (above).
+  // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made. The calls of
+  // `0xD994E` and `0xD9D83` (131:0xD9917, 0xD9924) are on the other terrain kinds' arm.
 });
 
 // --- FUN_6B110(p6, p8, pA, pC, pE, p10, p12) -- combat.c, section F399 ---
-// The combat routine from its entry to the first iteration of its loop. The loop body is read
-// only in F399 and is not ported: the click happens in its first iteration, after this returns.
+// The combat routine from its entry to the end of its combat-start passes (131:0x6B3E8). The
+// loop body is read only in F399 and is not ported: the click happens in its first iteration.
 const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => {
   const D = g.DGROUP;
   const S = 'FUN_6B110@mom131:';
@@ -934,24 +737,13 @@ const FUN_6B110 = portRoutine('FUN_6B110', (g, p6, p8, pA, pC, pE, p10, p12) => 
     FUN_6C5C7(g);                                              // 131:0x6B3E3
     put(D, 'g_C430', 1, S + '0x6B3E8');
   }
-  // Preparation retains its stat calls even when a later matchup cannot participate
-  // (CLAUDE.md, Architecture). Entry/targeting queries belong to that later matchup.
-  if (g.unitPreparation) return { ended: -1 };
-  const l_2E = FUN_7B750(g);                                   // 131:0x6B3EE
-  // When the test names a side, `l_4 = -1` (131:0x6B3FC) and the loop the click happens in
-  // (`while (l_4 == 0)`, 131:0x6C2F6..0x6C2FC) never runs: there is no click. The port stops here
-  // and returns that side.
-  if (l_2E !== -1) return { ended: l_2E };
-  if (D._combat_attacker_player === D.g_BD8C) {                // 131:0x6B407..0x6B40E
-    FUN_7A80A(g, D.g_BD8C);                                    // 131:0x6B410..0x6B419
-  } else {
-    FUN_6D18C(g, D._combat_total_unit_count - l_32);           // 131:0x6B41B..0x6B422
-  }
-  // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617. The native
-  // click's admission derives the redraw's and the fill's clicked-cell result on its stated
-  // squares (native/click_admission.c).
-  dosOpaqueCall('screen setup');
-  return { ended: -1 };
+  // Preparation ends here, and retains its stat calls even when a later matchup cannot
+  // participate (CLAUDE.md, *Architecture*). From 131:0x6B3EE the routine reads the pair: the
+  // end-of-combat test (`0x7B750`), the active-unit select (`0x7A80A` or `0x6D18C`,
+  // 131:0x6B407..0x6B422), and the redraw and grid fill (131:0x6B428..0x6B44B). The native
+  // click's admission derives the end-of-combat test and the redraw's and the fill's
+  // clicked-cell result on its stated squares (native/click_admission.c), and card A's unit
+  // makes the click (CLAUDE.md, *Rulings*).
 });
 
 // --- The redraw's Image_Effect -- combat.c, sections R6.5a and F509 ---

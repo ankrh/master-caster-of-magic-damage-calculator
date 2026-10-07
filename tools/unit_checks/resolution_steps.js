@@ -298,16 +298,6 @@ function runResolutionStepChecks(ctx) {
     { identity: { templateId: 35, baseRace: 'Generic' }, atk: 6, def: 4, res: 4, hp: 10 }).result;
   assert(shipDefender.refusal && shipDefender.refusal.test === 'FUN_9E979',
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
-  // Preparation runs the battlefield builder's movement-cost producer before the combat loader.
-  const filled = portClick131(ctx,
-    { hp: 10, rtb: 1, rtbType: 'magic_c', cityPosition: 'inner', abilities: { ccFlight: true } },
-    { hp: 10, cityPosition: 'wall' },
-    { cityWalls: 'intact', rangedCheck: true, rangedDist: '2' });
-  const preparationLog = filled.prepared.a.log;
-  const firstProducer = preparationLog.findIndex(row => row.stack.includes('FUN_DB3C8'));
-  const firstLoader = preparationLog.findIndex(row => row.stack.includes('FUN_75D93'));
-  assert(firstProducer >= 0 && firstLoader > firstProducer,
-    'MoM 1.31: native cost producer precedes loader');
 }
 
 module.exports = { runResolutionStepChecks };

@@ -29,15 +29,16 @@
 //     unit has movement left (CLAUDE.md, *Rulings*, the custom card's `unit_types` row):
 //     `Unit_Moves2` reads it (131:0x985B2) for
 //     `BU_Construct`'s movement store (0x8F2B2), which the click handler tests (0x6D299). Past
-//     `Load_Battle_Unit`'s row copy, the ported routines read no other unstated byte but
-//     Transport (the loader, 131:0x761CF), and the engine's beyond them only Transport
-//     (`Unit_Moves2`, `Battle_Unit_Moves2`) and the upkeep byte +0x0C, into a battle-record
-//     field the click does not read (131:0x96264).
+//     `Load_Battle_Unit`'s row copy, the ported routines read no other unstated byte, and the
+//     engine's beyond them only Transport (the loader, 131:0x761CF, for a sailing unit in a city
+//     combat, which the Sailing deviation refuses; `Unit_Moves2`, `Battle_Unit_Moves2`) and the
+//     upkeep byte +0x0C, into a battle-record field the click does not read (131:0x96264).
 //     The engine's tests of a type range answer from the card's Fantastic control (CLAUDE.md,
 //     *Rulings*): a non-Fantastic card's row is below Magic Spirit's, 0x9A, and a Fantastic
 //     card's at or above it, which is what `Calc_Unit_Level`'s two tests read (131:0x9764A,
 //     0x977EF). No candidate row is one a ported equality test names: Floating Island's, the
-//     loader's and the per-side status pass's (`special_type_word`, below), or one of
+//     loader's and the per-side status pass's, which the matchup's admission tests
+//     (`special_type_word`, below), or one of
 //     `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122). No candidate is a hero's or a
 //     ship's row. Each side keeps a fixed candidate in its private unit-type table;
 //     matchup readers resolve that row per unit, even when native type ids coincide.
@@ -892,7 +893,6 @@ function dosTranslateUnitState(card, side, globals) {
     putStated(g.DGROUP, 'g_9284', 1, 'convention:an overland move into an enemy city');
     putStated(g.DGROUP, 'g_9286', 0, 'convention:an overland move into an enemy city');
   }
-  g.unitPreparation = true;
   return {
     supported: true, g, side,
     args: { L: attackerPlayer, S: defenderPlayer,
