@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.565 | **F721** | The MoM 1.31 fixtures that state card numbers outside their controls' ranges are restated inside them. Category: other. |
 | 11.57 | **F717** | The remainder of the harness consolidation, waiting on its `PROPOSALS.md` entries: the corpus resolves once per `npm test`; `backlog_checks` goes; the matrix readers become their own family. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -154,6 +155,16 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("file all of them in your order and run them"),
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
+
+### F721 — Fixtures inside the controls' ranges
+
+Approved 2026-10-08 by the user in conversation ("let's change the fixtures"). *Category: other.*
+Found by F718: about 65 fixtures state `hp=100`, 8 `def=100`, 11 `toHitMod=-30` and one
+`hitRanged=80`, outside the ranges their controls offer (`Calculator/fields.js`). The page computes
+them, but a state saved after applying one halts on restore (INV-6). Restate each fixture inside
+the ranges so that it still makes its claim, and take each new expectation from the attack
+instrument (`AGENT_WORKFLOW.md`, *Game evidence for a MoM 1.31 fixture*). The ranges stay as they
+are.
 
 ### F717 — Test harness consolidation
 

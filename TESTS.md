@@ -64,7 +64,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 
 ## 2. node-unit-checks
 
-- Command: `node tools/node_unit_checks.js`; `--only <suite>` runs one hosted suite alone.
+- Command: `node tools/node_unit_checks.js`; `--only <family>` runs one family file alone.
 - Only it can fail: the engine port's records and translation, and the native card's click on
   probe cards, headless, in a `vm` context built from `index.html`'s script manifest — the claims
   about internal structure that no published number reaches. It evaluates no preset itself.
@@ -79,7 +79,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
 | `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
 | `preset_applier` | `presetToCardState` over the corpus, control-free |
-| `resolution_steps` | the MoM 1.31 attack calls and refusals the native card publishes, and the native plan's deadline and sampling |
+| `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, and the native plan's deadline and sampling |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
 
 ## 3. citations
@@ -109,12 +109,15 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 ## 5. preset-equivalence-gate
 
 - Command: `npx playwright test tests/preset-equivalence-gate.spec.js`
-- Only it can fail: **the numbers the shipped page renders.** Everything after the card states are
-  collected — `readCardClick`, `recalculate`, `renderDistPanel` — is reached by no Node runner,
-  and a defect there moves a number while every card-state field still matches. It
-  applies and recalculates all fixtures, reads the rendered moments off the `.avg` span, and
-  compares them to the same `expected` blocks. It also compares the card states and globals the
-  page and Node build from each fixture, field by field, and carries the page's own preset harness
+- Only it can fail: **the numbers the shipped page renders.** Everything after the page applies a
+  fixture — `commitPageState` computing the card, `renderDistPanel` — is reached by no Node
+  runner, and a defect there moves a number while every card-state field still matches. It
+  applies all fixtures, reads the rendered moments off the `.avg` span, and compares them to the
+  same `expected` blocks. It also compares, field by field, the card states and globals the page's
+  controls hold after each fixture against the ones Node builds with `presetToCardState`. The
+  page applies a fixture through that same applier, so this comparison can fail the page's
+  transition around it (`pageStateApplyPreset`), its rendering of the state into the controls
+  and its reading of them back, not the applier's rules. It carries the page's own preset harness
   over the derived control-path sample (`tools/preset_control_path_sample.js`, which derives the
   sample rather than listing it and halts if the vocabulary goes uncovered).
   A fixture the engine port does not execute is pending, as in entry 1: the page renders no
