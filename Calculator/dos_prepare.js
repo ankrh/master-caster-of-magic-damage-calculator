@@ -210,14 +210,6 @@ function dosNativePreparation(state, side, context, { trace = false, engineState
 
 // --- The prepared unit's stat view ---
 
-// Build the page's realm token from the battle record's race and Fantastic bit.
-function dosUnitTypeToken(bu) {
-  const realm = { 15: 'arcane', 16: 'nature', 17: 'sorcery', 18: 'chaos', 19: 'life',
-    20: 'death', 21: 'unaligned' }[bu.race];
-  if (!(bu.Abilities & UA_FANTASTIC)) return realm ? `normal_${realm}` : 'normal';
-  return `fantastic_${realm || 'arcane'}`;
-}
-
 const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
   Object.entries(DOS_RACE_BYTES).map(([name, byte]) => [byte, name])));
 
@@ -364,7 +356,9 @@ function dosPreparedStatView(prepared) {
     hp: bu.hits,
     rangedType: dosConventionalRangedType(bu.ranged_type) ? dosRangedTypeToken(bu.ranged_type)
       : 'none',
-    unitType: dosUnitTypeToken(bu),
+    // The record's race, by its `DOS_RACE_BYTES` name, and its Fantastic bit.
+    race: DOS_RACE_NAMES[bu.race],
+    fantastic: !!(bu.Abilities & UA_FANTASTIC),
     // The persistent unit's type byte.
     unittype: prepared.unit.type,
     dmg: dosBattleDamage(bu),

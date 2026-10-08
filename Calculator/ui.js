@@ -533,16 +533,15 @@ function renderCombatStateSummary(container, prefix, dists, version) {
 // --- Main Calculate ---
 // Reads stats once, updates displays, resolves combat, renders results.
 
-const REALM_PANEL_CLASSES = ['panel-realm-life','panel-realm-nature','panel-realm-sorcery','panel-realm-chaos','panel-realm-death','panel-realm-arcane','panel-realm-normal'];
+// The card's panel is coloured by its prepared record's realm (`unitRealmColour`, `ui_units.js`).
+const REALM_PANEL_CLASSES = [...Object.values(REALM_COLOURS), 'normal']
+  .map(realm => 'panel-realm-' + realm);
 
-function applyPanelRealmClass(panelId, unitType) {
+function applyPanelRealmClass(panelId, view) {
   const el = document.getElementById(panelId);
-  if (!el || !unitType) return;
+  if (!el) return;
   el.classList.remove(...REALM_PANEL_CLASSES);
-  let realm = unitType.startsWith('fantastic_') ? unitType.slice('fantastic_'.length) : 'normal';
-  if (realm === 'unaligned') realm = 'arcane';
-  if (!REALM_PANEL_CLASSES.includes('panel-realm-' + realm)) realm = 'normal';
-  el.classList.add('panel-realm-' + realm);
+  el.classList.add('panel-realm-' + (unitRealmColour(view.fantastic, view.race) || 'normal'));
 }
 
 // The results area when the engine port does not execute the click: the inputs that kept it
@@ -593,8 +592,8 @@ function recalculate() {
     return;
   }
 
-  applyPanelRealmClass('panelA', stats.a.unitType);
-  applyPanelRealmClass('panelB', stats.b.unitType);
+  applyPanelRealmClass('panelA', stats.a);
+  applyPanelRealmClass('panelB', stats.b);
 
   updateModifiedDisplay('a', stats.a);
   updateModifiedDisplay('b', stats.b);

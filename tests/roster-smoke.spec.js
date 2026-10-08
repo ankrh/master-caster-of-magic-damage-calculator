@@ -152,7 +152,7 @@ test('a predefined preset cannot replace roster-owned identity with synthetic fi
     PRESETS[presetName] = {
       version,
       aUnitName: roster.name,
-      a: { race: 'Synthetic Race', name: 'Synthetic Name' },
+      a: { identity: { baseRace: 'Synthetic Race', name: 'Synthetic Name' } },
     };
     try {
       applyPreset(presetName);

@@ -67,7 +67,7 @@ function containsRun(haystack, needle) {
 // So the fixture says. `vacuity` is a flat map from one of this sweep's own findings to the reason
 // an adjudicator settled it: the key is either a preset-level bucket name (`no-ablatable-feature`,
 // `every-feature-inert`, `name-binds-nothing`) or the candidate id of an inert named feature
-// (`a.ability.longRange`, `a.unitType=hero`, `combat.chaosSurge`). A declared finding is cleared
+// (`a.ability.longRange`, `a.identity.isHero=true`, `combat.chaosSurge`). A declared finding is cleared
 // and not reported; an undeclared one is reported as before. A bare candidate id clears only the
 // two findings that say the feature moves nothing; `roster-shadowed` and `hp-cap-hides` name a
 // defect rather than a deliberate absence and are cleared only in full, as `declarationKeyFor`
@@ -205,11 +205,9 @@ function installSweep() {
   const UNIT_FIELD_DEFAULTS = {
     weapon: UNIT_DEFAULTS.weapon, armor: UNIT_DEFAULTS.armor,
     level: UNIT_DEFAULTS.level, cityPosition: UNIT_DEFAULTS.cityPosition,
-    unitType: UNIT_DEFAULTS.unitType, specialUnit: 'none', race: DEFAULT_BASE_RACE,
   };
-  // Both race defaults, because a card states its race in either place: the flat `race` field beside
-  // a `unitType` token, and `identity.baseRace`. `''` is a race in neither
-  // — ablating a race to it would halt at `statedBaseRace` rather than produce an inert card.
+  // `''` is not a race — ablating `baseRace` to it would halt at `statedBaseRace` rather than
+  // produce an inert card.
   const IDENTITY_DEFAULTS = {
     isHero: false, baseFantastic: false, baseRace: DEFAULT_BASE_RACE, specialUnit: 'none' };
 
@@ -330,8 +328,6 @@ function installSweep() {
         });
       }
       for (const field of Object.keys(UNIT_FIELD_DEFAULTS)) {
-        // Explicit identity owns these fields; legacy spellings cannot ablate it.
-        if (unit.identity && ['unitType', 'specialUnit', 'race'].includes(field)) continue;
         const value = unit[field];
         if (value === undefined || value === UNIT_FIELD_DEFAULTS[field]) continue;
         list.push({

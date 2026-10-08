@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.56 | **F716** | Fixtures state `identity`; the `unitType` token and its four race-to-realm mappings go. Category: other. |
 | 11.57 | **F717** | One source loader for the tools; the corpus resolves once per `npm test`; the checkers' self-testing and comparison modes are pruned. Category: other. |
 | 11.58 | **F718** | One registry for the globals and card fields generates the markup, the matrix definitions and the readers. Category: other. |
 | 11.59 | **F719** | One page state model with pure transitions, one boot and one input listener. Category: other. |
@@ -158,13 +157,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("file all of them in your order and run them"),
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
-
-### F716 — Fixtures state identity
-
-*Category: other.* 266 fixtures use the `unitType` token, the rest an `identity` block; race to
-realm is mapped in `DOS_RACE_BYTES`, `dosUnitTypeToken`, `legacyUnitTypeFromIdentity` and
-`presetIdentity`'s regex, and the page parses the token back apart. Migrate the fixtures and
-publish `{fantastic, realm}`.
 
 ### F717 — Test harness consolidation
 
@@ -493,7 +485,7 @@ Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 cl
 
 ## F382 — Pillar of Faith range and floor
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **faithfulness**. F338 filing 5. `CreateUnit.CAS`'s Pillar block sums eleven `FAITH=FAITH+1` terms, so the count is 0..11, and a Pillar city holding k of Altar of Storm, Altar of the Sun, Altar of the Moon and Basilica has faith of at least k. Set the control's maximum to 11, correct the tooltip (only the resulting Resistance is uncapped), extend the T02 faith-floor refusal (`Calculator/cast_execution.js`) from Moon and Basilica to all four, and retire or rewrite `pillarOfFaithResistanceUncappedWarlord`. User decision: saved states above 11 halt on restore, with no migration. Re-derive every claim.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **faithfulness**. F338 filing 5. `CreateUnit.CAS`'s Pillar block sums eleven `FAITH=FAITH+1` terms, so the count is 0..11, and a Pillar city holding k of Altar of Storm, Altar of the Sun, Altar of the Moon and Basilica has faith of at least k. Set the control's maximum to 11, correct the tooltip (only the resulting Resistance is uncapped), extend the T02 faith-floor refusal (formerly `Calculator/cast_execution.js`, in the deleted JavaScript port) from Moon and Basilica to all four, and retire or rewrite `pillarOfFaithResistanceUncappedWarlord`. User decision: saved states above 11 halt on restore, with no migration. Re-derive every claim.
 
 ## F384 — DOS Haste admission
 
@@ -532,7 +524,7 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 
 Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block. Category: **faithfulness**. Takes over the remainder of C04.M and F371. Model the `OLSpell.CAS`:800-813 arm (condition line `IF (HASGLOBAL(W,GEDoomMastery) THEN {`, Doom Mastery absent) on the branch the CLAUDE.md bracket ruling selects (per F374's readings, accepted by the user on 2026-09-24: the ELSE copy at :808-811; re-derive), then remove the Warlord branch of `modernC04Refusals` (`Calculator/cast_execution.js`) so Warlord Apotheosis beside a Chaos Channels mark runs native, and confirm or correct the Warlord Chaos Channels single-outcome qualification (F371 claim 5).
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block. Category: **faithfulness**. Takes over the remainder of C04.M and F371. Model the `OLSpell.CAS`:800-813 arm (condition line `IF (HASGLOBAL(W,GEDoomMastery) THEN {`, Doom Mastery absent) on the branch the CLAUDE.md bracket ruling selects (per F374's readings, accepted by the user on 2026-09-24: the ELSE copy at :808-811; re-derive), then remove the Warlord branch of `modernC04Refusals` (formerly `Calculator/cast_execution.js`, in the deleted JavaScript port) so Warlord Apotheosis beside a Chaos Channels mark runs native, and confirm or correct the Warlord Chaos Channels single-outcome qualification (F371 claim 5).
 
 ## F376 — modelled unbalanced `IF` lines against the bracket rule
 
@@ -633,8 +625,8 @@ Absorbed into the CoM 1 port: resolve within or after F457.
 
 Category: **faithfulness**. Filed 2026-09-01 on the user's approval, out of the F224.1 sweep.
 
-`supremeLightActiveForUnit` ([combat_abilities.js:301](Calculator/combat_abilities.js:301), called
-at [stats.js:1788](Calculator/stats.js:1788)) reads the compact type token, but the block at
+`supremeLightActiveForUnit` (`combat_abilities.js:301`, called at `stats.js:1788`, both in the
+deleted JavaScript port) read the compact type token, but the block at
 `$005A6FDF..$005A744B` compares `U.race = RCLife`. A hero whose race is Life — Torin, any Sanctified
 hero — passes the binary's test and fails the calculator's.
 
@@ -764,8 +756,8 @@ Category: **faithfulness**. Filed 2026-09-16 on the user's approval, split out o
 terrain keys could migrate without it.
 
 Wraith Form is the one C09 key that is **not a carrier conversion**. There is no `c:wraithForm`, no
-`DOS_SPECIALS_FLAGS` entry, no `steps.js` scope row, no manifest position and no PROVENANCE anchor.
-Its effects are read straight off the finished ability map by two combat helpers —
+`DOS_SPECIALS_FLAGS` entry, no `steps.js` scope row, no manifest position and no PROVENANCE anchor in the deleted JavaScript
+port, whose file and line pointers this row cites. Its effects were read straight off the finished ability map by two combat helpers —
 `hasWeaponImmunityEffect` and `hasNonCorporealEffect` (`combat_special_attacks.js:742`, `:782`) —
 plus the post-run `wraithFormBypassesWI` (`stats.js:2852-2855`) feeding the finished weapon ladder,
 and the `encMagic` disjunct at `stats.js:1430`.
@@ -804,7 +796,7 @@ Category: **faithfulness**. Filed 2026-09-16 on the user's approval, out of C09.
 
 `unitcalc.c:1109` gates the CoM 1 Land Link ranged write on `if (bu->ranged_type > RAT_THROWN)`,
 annotated *"breath/gaze only"* — every ranged type above Thrown, which includes gaze. The calculator
-models it as `slotHasBreath` (`combat_abilities.js:265-267`), which is
+models it as `slotHasBreath` (`combat_abilities.js:265-267`, in the deleted JavaScript port), which is
 `isBreathThrownType(u[channel.thrownTypeField])` — breath alone. A CoM 1 gaze unit therefore loses a
 `+2` the binary grants.
 
@@ -825,7 +817,7 @@ the absence is evidence rather than a transcription omission, and
 that branch's own tests are the Land Link bit at `com1:0x8F75C` plus the race test at `0x8F765`
 (`unitcalc.c:1104-1106`), with no melee test.
 
-The calculator applies `hasMeleeAttackAt` (`stats.js:1374`, `runCtx.base.atk > 0`) on every version,
+The calculator applied `hasMeleeAttackAt` (`stats.js:1374` in the deleted JavaScript port, `runCtx.base.atk > 0`) on every version,
 so a Fantastic CoM 1 unit at attack 0 is denied the `+2`. Reachable from the UI with a custom unit:
 `landLinkingRangedCoM` is exactly that card, and its rationale states the calculator's gate as though
 it were the binary's.

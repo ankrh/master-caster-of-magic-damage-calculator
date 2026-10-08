@@ -172,5 +172,5 @@ const UNIT_DEFAULTS = {
   // unit type has none.
   toHitMod: 0, cityPosition: 'outside',
   hitChance: 0, hitMelee: 0, hitRanged: 0, hitThrown: 0, hitBreath: 0,
-  toBlkMod: 0, hp: 1, dmg: 0, weapon: 'normal', armor: 'normal', level: 'normal', unitType: 'normal', abilities: {},
+  toBlkMod: 0, hp: 1, dmg: 0, weapon: 'normal', armor: 'normal', level: 'normal', abilities: {},
 };

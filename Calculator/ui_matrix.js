@@ -171,11 +171,6 @@ function rangedMatrixCellColor(value) {
   };
 }
 
-function matrixRealmClassForUnitType(unitType) {
-  const realm = String(unitType || '').replace(/^fantastic_/, '');
-  return ['life', 'death', 'chaos', 'nature', 'sorcery', 'arcane'].includes(realm) ? `realm-${realm}` : '';
-}
-
 // Which side the ranged matrix shoots with. Only side A attacks in ranged mode, so the roster
 // row and the custom row must agree on the test; it is written once here.
 function isRangedMatrixAttacker(matrixMode, prefix) {
@@ -283,10 +278,10 @@ function readMatrixCustomCardState(prefix) {
 
 // A row's display facts, off the identity its card states.
 function matrixIdentityTags(state) {
-  const unitType = legacyUnitTypeFromIdentity(state.identity);
-  const classTag = state.identity.isHero ? 'Hero'
-    : state.identity.baseFantastic ? 'Fantastic' : 'Normal';
-  return { classTag, realmClass: matrixRealmClassForUnitType(unitType) };
+  const { isHero, baseFantastic, baseRace } = state.identity;
+  const classTag = isHero ? 'Hero' : baseFantastic ? 'Fantastic' : 'Normal';
+  const realm = unitRealmColour(baseFantastic, baseRace);
+  return { classTag, realmClass: realm ? `realm-${realm}` : '' };
 }
 
 function selectedMatrixUnitRow(prefix) {

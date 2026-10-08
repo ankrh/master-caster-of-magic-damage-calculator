@@ -21,9 +21,9 @@ const NO_SPECIAL = { magnitude: 0, flags: { stoningTouch: false, deathTouch: fal
 const LEVELLED_CARDS = {
   desc: 'modifier-traces: two levelled MoM 1.31 custom cards.',
   version: 'mom_1.31',
-  a: { race: 'Barbarian', figs: 2, atk: 3, def: 2, res: 5, hp: 4, level: 'elite',
+  a: { figs: 2, atk: 3, def: 2, res: 5, hp: 4, level: 'elite',
     weapon: 'mithril', dosSpecial: NO_SPECIAL },
-  b: { race: 'Barbarian', figs: 3, atk: 4, def: 3, res: 6, hp: 5, level: 'veteran',
+  b: { figs: 3, atk: 4, def: 3, res: 6, hp: 5, level: 'veteran',
     dosSpecial: NO_SPECIAL },
   expected: { dmgToA: 0, dmgToB: 0 },
 };
@@ -258,10 +258,10 @@ test('each rider histogram carries its chain, headed by the realm its roll named
     desc: 'modifier-traces: three rider realms of one defender inside one attack.',
     version: 'mom_1.31',
     cityWalls: 'damaged',
-    a: { race: 'Barbarian', atk: 4, hp: 10, dosSpecial: { magnitude: 2, flags: {
+    a: { atk: 4, hp: 10, dosSpecial: { magnitude: 2, flags: {
       stoningTouch: true, deathTouch: true, lifeSteal: false, poison: true, holyBonus: false,
       resistanceToAll: false } } },
-    b: { race: 'Barbarian', figs: 2, def: 4, res: 8, hp: 6, cityPosition: 'wall',
+    b: { figs: 2, def: 4, res: 8, hp: 6, cityPosition: 'wall',
       dosSpecial: NO_SPECIAL },
     expected: { dmgToA: 0, dmgToB: 0 },
   });
@@ -300,10 +300,10 @@ test('a rider that cannot land keeps its chain, which is what makes the zero rea
   await applySyntheticPreset(page, 'modifierTracesStoningHighRes', {
     desc: 'modifier-traces: Stoning Touch that cannot land.',
     version: 'mom_1.31',
-    a: { race: 'Barbarian', atk: 1, hp: 10, dosSpecial: { magnitude: 3, flags: {
+    a: { atk: 1, hp: 10, dosSpecial: { magnitude: 3, flags: {
       stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false,
       resistanceToAll: false } } },
-    b: { race: 'Barbarian', def: 1, res: 13, hp: 10, dosSpecial: NO_SPECIAL },
+    b: { def: 1, res: 13, hp: 10, dosSpecial: NO_SPECIAL },
     expected: { dmgToA: 0, dmgToB: 0 },
   });
   const chains = await riderChainTooltips(page);

@@ -241,17 +241,6 @@ function createCustomUnitIdentity(version, values = {}) {
   });
 }
 
-// The compact unit-type token the page's realm styling and legacy controls use.
-function legacyUnitTypeFromIdentity(identity) {
-  if (!identity) return 'normal';
-  if (!identity.baseFantastic) return identity.isHero ? 'hero' : 'normal';
-  const realm = {
-    Life: 'life', Death: 'death', Chaos: 'chaos', Nature: 'nature',
-    Sorcery: 'sorcery', Arcane: 'arcane', 'Fantastic, no realm': 'unaligned',
-  }[identity.baseRace] || 'arcane';
-  return 'fantastic_' + realm;
-}
-
 // The identity a caller states with the four editable identity fields and nothing else: no source
 // roster, so no template or hero-type id, a base race the version offers (`versionBaseRaces`,
 // `data.js`), and the special-unit key clamped to the selected version the way the `Special unit`
@@ -278,41 +267,29 @@ function customCardIdentity(values, version, source) {
   };
 }
 
-// A preset fixture's identity. A fixture states `identity` directly or states the compact
-// `unitType` token beside `race` and `specialUnit`, and this is the one-way translation of that
-// token. The compact token never overwrites an explicit identity.
-//
-// It lives in this file because what it produces is a *card state* identity: the clamp
-// `customCardIdentity` applies is this file's rule, and applying it here is what makes a fixture
-// resolve without controls exactly as the control path resolves it.
+// A preset fixture's identity: its `identity` block, resolved by `customCardIdentity` exactly as
+// the controls resolve it, so a fixture applied without controls has the identity the control path
+// gives it. A side with no block states the default custom identity. A flat `unitType`, `race` or
+// `specialUnit` beside the block would be read by nothing, so it halts.
 //
 // The fixture's display name travels with the identity, so this function is the whole preset
 // identity rather than one half merged with the name beside it. Inert on the DOM path:
 // `setIdentityControls` and `populateSpecialUnitOptions` read no `name`.
 function presetIdentity(fixture, version, source) {
   const stated = fixture || {};
-  const named = block => (typeof block.name === 'string' && block.name)
-    ? block.name : stated.name;
-  if (stated.identity && typeof stated.identity === 'object') {
-    return customCardIdentity({ ...stated.identity, name: named(stated.identity) },
-      version, source);
+  const flat = ['unitType', 'race', 'specialUnit']
+    .filter(field => Object.prototype.hasOwnProperty.call(stated, field));
+  if (flat.length) {
+    throw new Error(`${source} states ${flat.join(', ')} beside its identity; a fixture states `
+      + "its unit's identity only in the `identity` block.");
   }
-  const legacyType = stated.unitType || UNIT_DEFAULTS.unitType;
-  const match = /^fantastic_(life|death|chaos|nature|sorcery|arcane)$/.exec(legacyType);
-  return customCardIdentity({
-    isHero: legacyType === 'hero',
-    baseFantastic: !!match,
-    // The legacy `race` spelling reaches `statedBaseRace` as the fixture wrote it, so an explicit
-    // `''` halts there as the retired value rather than being read as "unfilled" by a `||` and
-    // silently taking the default. Absent is the unfilled
-    // case and becomes `undefined`, which takes `DEFAULT_BASE_RACE`; a realm token still supplies
-    // its own realm where the fixture names no race.
-    baseRace: stated.race == null
-      ? (match ? match[1][0].toUpperCase() + match[1].slice(1) : undefined)
-      : stated.race,
-    specialUnit: stated.specialUnit || 'none',
-    name: stated.name,
-  }, version, source);
+  const block = stated.identity === undefined ? {} : stated.identity;
+  if (!block || typeof block !== 'object' || Array.isArray(block)) {
+    throw new TypeError(`${source} states identity ${JSON.stringify(block)}, which is not an `
+      + 'identity block.');
+  }
+  const name = typeof block.name === 'string' && block.name ? block.name : stated.name;
+  return customCardIdentity({ ...block, name }, version, source);
 }
 
 // --- Version gating: the state half of `updateTypeVisibility` ---
