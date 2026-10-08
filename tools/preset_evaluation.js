@@ -1,28 +1,22 @@
-// INSTRUMENT: one fixture, from its `expected` block to the resolved distribution. Read by whoever is debugging that fixture.
 'use strict';
 
-// One fixture, from the shipped `expected` block's neighbours to the numbers a runner compares.
-//
-// This is the *only* headless evaluation of the preset corpus. `tools/preset_checks.js` shares it
-// with the generator that writes the standard deviations into the fixture files
-// (`tools/generate_preset_stdev.js`), because a generator with its own copy of the translation would write values the checker never computes.
-// It never reconstructs the page's preset path in Node: `presetToCardState`, `portPrepareCards`
-// and `dosNativeCard` are shipped sources, not a reconstruction, and this module only calls them.
+// The headless evaluation of the preset corpus: one fixture, from the fixture object to the
+// numbers a runner compares. `tools/preset_checks.js` (`TESTS.md` entry 1) and
+// `tools/port_site_audit.js` resolve the corpus through it, and so do the generator that writes
+// the standard deviations into the fixture files (`tools/generate_preset_stdev.js`) and the 1.31
+// attack instrument, so none of them carries its own copy of the translation. It never
+// reconstructs the page's preset path: `presetToCardState`, `portPrepareCards` and
+// `dosNativeCard` are shipped sources, and this module only calls them.
 
-const {
-  loadPresetSourcesIntoRealm,
-} = require('./calculator_sources');
+const { bindings, loadCalculatorContext } = require('./calculator_sources');
 
 // `presetToCardState`'s `origin`, as `applyPreset` passes it for a fixture the repository ships.
 const ORIGIN = 'authored';
 
-// The bindings an evaluation needs. A calculator source's top-level `const` lands in the realm's
-// *lexical* global scope and never on `globalThis`, exactly as it does for a classic `<script>` in
-// the browser — so the bindings are captured by evaluating their names rather than read off the
-// global object, which would silently see `undefined` for half of them.
+// The bindings an evaluation needs.
 const REALM_BINDINGS = [
   'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'assertPresetCorpus', 'presetToCardState',
-  'portPrepareCards', 'dosNativeCard',
+  'portPrepareCards', 'dosNativeCard', 'dosNativeTrace', 'dosEngineRoutines',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/distributions.js`).
@@ -30,8 +24,6 @@ const REALM_BINDINGS = [
   // The per-category and healing quantities: the key list the fixture fields follow,
   // and the mean the page's own panel is rendered from.
   'COMBAT_CATEGORY_KEYS', 'expectedDamage',
-  // `--compare-base` only; listed here so a rename halts the run rather than one flag.
-  'presetDefaultCardState', 'rosterRecordsForVersion', 'applyRosterUnit',
 ];
 
 // The page reads its two averages out of the rendered panels:
@@ -50,11 +42,8 @@ function renderedMean(realm, dist) {
   return parseFloat(realm.expectedDamage(dist).toFixed(3));
 }
 
-// The spread, through the shipped `distributionStdDev` the page's panel uses. Restating the
-// arithmetic here would be a second implementation of a claim the corpus is about to assert 2,306
-// times, so this one is borrowed from the realm — as `renderedMean` above borrows the mean from
-// the realm's `expectedDamage`, which is what the page's panel calls too. What is
-// local to these two functions is the rounding, and only the rounding.
+// The spread, through the shipped `distributionStdDev` the page's panel uses, as `renderedMean`
+// borrows the page's `expectedDamage`. What is local to these two functions is the rounding.
 function renderedStdDev(realm, dist) {
   return parseFloat(realm.distributionStdDev(dist).toFixed(3));
 }
@@ -87,43 +76,36 @@ function renderedCategoryMoments(realm, result, name) {
   return moments;
 }
 
-// Memoised: the sources may be run into a realm only once. A calculator source's top-level `const`
-// would collide with itself on a second load, which is a SyntaxError, not a silent reload.
+// One realm per process, shared by every caller in it.
 let preparedRealm = null;
 
+// `realm` holds `REALM_BINDINGS`; `context` is the realm itself, for a caller that needs another
+// binding (`bindings`, `tools/calculator_sources.js`).
 function prepareRealm(startVersion) {
   if (preparedRealm) return preparedRealm;
-  loadPresetSourcesIntoRealm();
-  let realm;
-  try {
-    realm = require('vm').runInThisContext(`({ ${REALM_BINDINGS.join(', ')} })`,
-      { filename: 'preset evaluation realm bindings' });
-  } catch (err) {
-    throw new Error('preset_evaluation: the loaded sources do not define every binding an '
-      + `evaluation needs (${REALM_BINDINGS.join(', ')}) — ${String((err && err.message) || err)}. `
-      + 'The manifest in index.html is the file list this realm was built from; a rename that '
-      + 'reached the page and not the manifest would look exactly like this.');
-  }
+  const context = loadCalculatorContext({ fixtures: true });
+  const realm = bindings(context, REALM_BINDINGS);
   realm.assertPresetCorpus(realm.PRESETS, realm.TEST_TREE);
   if (typeof startVersion !== 'string' || !realm.VERSION_DATA[startVersion]) {
     throw new Error(`preset_evaluation: the start version is ${JSON.stringify(startVersion)}, `
       + `which names none of ${Object.keys(realm.VERSION_DATA).join(', ')}. It comes from `
       + "index.html's <option selected> in the gameVersion select.");
   }
-  preparedRealm = { realm };
+  preparedRealm = { realm, context };
   return preparedRealm;
 }
 
 // One fixture, from the fixture object to the native card's result, or to the list of inputs the
-// port does not execute. `realm` is the caller's own global, which already holds every source.
+// port does not execute. `prepared` is the traced pair, whose write logs `port_site_audit.js`
+// reads; the click's own trace is the engine module's until its next call (`dosNativeTrace`).
 function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
   // Traced, as the card runs it (`readCardClick`, `ui_card.js`), so a chain that throws is a
   // failure here exactly as it is a console error there.
-  const card = realm.dosNativeCard(realm.portPrepareCards(state.a, state.b, state.globals,
-    { trace: true }));
-  if (!card.supported) return { state, pending: card.unsupported };
-  return { state, result: card.result };
+  const prepared = realm.portPrepareCards(state.a, state.b, state.globals, { trace: true });
+  const card = realm.dosNativeCard(prepared);
+  if (!card.supported) return { state, prepared, pending: card.unsupported };
+  return { state, prepared, result: card.result };
 }
 
 // One fixture, from the fixture object to the four numbers the page would publish, or its

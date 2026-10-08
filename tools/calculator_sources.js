@@ -1,13 +1,11 @@
 'use strict';
 
-// Node reader for the source manifest. The <script src="Calculator/..."> tags in index.html are
-// the single home for the calculator's file list and load order; Node has no DOM, so it reads the
-// same tags out of the file. This is the pattern tests/helpers.js already uses for the gameVersion
-// <option> list, and for the same reason: a hardcoded second copy can only fail in the direction
-// that looks fine — miss a file and the suite runs less of the calculator while still reporting
-// green. Every throw below exists so a manifest that stopped parsing is loud instead of empty.
+// The Node loader of the calculator sources. The <script src="Calculator/..."> tags in index.html
+// are the single home for the calculator's file list and load order; Node has no DOM, so it reads
+// the same tags out of the file. Every throw below exists so a manifest that stopped parsing is
+// loud instead of empty: a run over a short list still reports green.
 //
-// Browser consumers do not need this module: ui.js queries the same tags through the DOM.
+// Browser consumers do not need this module: ui_matrix.js queries the same tags through the DOM.
 
 const fs = require('fs');
 const path = require('path');
@@ -17,34 +15,42 @@ const repoRoot = path.resolve(__dirname, '..');
 
 const SCRIPT_TAG = /<script\s+src="(Calculator\/[^"]+)"([^>]*)>/g;
 
-let cached = null;
-
-// The version a fresh page has selected. `index.html`'s `<option selected>` is its single home,
-// and this is the single reader of it: a Node caller that needs the page's starting version asks
-// here rather than restating `mom_1.31`. (`tests/helpers.js` reads the same select for the
-// version *list*, which is a different fact.) A hardcoded copy can only fail in the direction
-// that still looks green.
-function defaultSelectedVersion() {
-  const html = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
-  const select = /<select id="gameVersion">([\s\S]*?)<\/select>/.exec(html);
-  if (!select) {
-    throw new Error('defaultSelectedVersion: no <select id="gameVersion"> in index.html');
-  }
-  const selected = /<option value="([^"]+)"\s+selected>/.exec(select[1]);
-  if (!selected) {
-    throw new Error('defaultSelectedVersion: no <option ... selected> in the gameVersion select; '
-      + 'the starting version is what a Node walk of the corpus has to begin from.');
-  }
-  return selected[1];
+function readIndex() {
+  return fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
 }
 
+// The `gameVersion` select: its options in document order and the one a fresh page has selected.
+function versionSelect() {
+  const select = /<select id="gameVersion">([\s\S]*?)<\/select>/.exec(readIndex());
+  if (!select) throw new Error('calculator_sources: no <select id="gameVersion"> in index.html');
+  const versions = [...select[1].matchAll(/<option value="([^"]+)"/g)].map(m => m[1]);
+  if (!versions.length) throw new Error('calculator_sources: the gameVersion select has no options');
+  const selected = /<option value="([^"]+)"\s+selected>/.exec(select[1]);
+  if (!selected) {
+    throw new Error('calculator_sources: no <option ... selected> in the gameVersion select; '
+      + 'the starting version is what a Node walk of the corpus has to begin from.');
+  }
+  return { versions, selected: selected[1] };
+}
+
+// The versions the page offers, and the one a fresh page starts on.
+const gameVersions = () => versionSelect().versions;
+const defaultSelectedVersion = () => versionSelect().selected;
+
+let cached = null;
+
 function readManifest() {
-  const html = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
   const entries = [];
-  for (const [, file, attributes] of html.matchAll(SCRIPT_TAG)) {
+  for (const [, file, attributes] of readIndex().matchAll(SCRIPT_TAG)) {
     const scope = /\bdata-scope="([^"]*)"/.exec(attributes);
     if (!scope || !['core', 'page', 'worker'].includes(scope[1])) {
       throw new Error(`calculatorSources: ${file} needs data-scope="core", "page" or "worker" in index.html`);
+    }
+    if (entries.some(entry => entry.file === file)) {
+      throw new Error(`calculatorSources: ${file} is listed twice in index.html`);
+    }
+    if (!fs.existsSync(path.join(repoRoot, ...file.split('/')))) {
+      throw new Error(`calculatorSources: index.html lists ${file}, which does not exist`);
     }
     entries.push({ file, scope: scope[1] });
   }
@@ -63,45 +69,29 @@ function readManifest() {
     }
   }
 
-  const select = predicate => entries.filter(predicate).map(entry => entry.file);
-  return {
+  const select = scope => entries.filter(entry => entry.scope === scope).map(entry => entry.file);
+  const manifest = {
     all: entries.map(entry => entry.file),
-    core: select(entry => entry.scope === 'core'),
-    page: select(entry => entry.scope === 'page'),
+    core: select('core'),
+    page: select('page'),
     // Loaded only by the matrix worker, after the core sources; the page does not execute it.
-    worker: select(entry => entry.scope === 'worker'),
+    worker: select('worker'),
   };
+  if (!manifest.core.length || !manifest.page.length) {
+    throw new Error('calculatorSources: index.html lists no data-scope="core" or no "page" source');
+  }
+  return manifest;
 }
 
-// Load order matters, so the lists stay in document order. Cached because several suites read the
-// manifest repeatedly and the file cannot change mid-run.
+// Load order matters, so the lists stay in document order.
 function calculatorSources() {
   if (!cached) cached = readManifest();
   return cached;
 }
 
-// `filename` is set so a throw inside a source reports that source.
-function runSource(context, file) {
-  const absolute = path.join(repoRoot, ...file.split('/'));
-  vm.runInContext(fs.readFileSync(absolute, 'utf8'), context, { filename: file });
-}
-
-// The headless calculator context every Node suite runs against: the `core` files, in manifest
-// order, in one vm context. `performance` is the engine module's deadline clock
-// (`dosEngineImports`, `dos_module.js`), as the page's and the worker's realms have it.
-function loadCalculatorContext() {
-  const context = { console, performance };
-  vm.createContext(context);
-  for (const file of calculatorSources().core) runSource(context, file);
-  return context;
-}
-
-// The preset fixtures are data-scope="page" because the page is their only consumer, but they are
-// plain data and need no DOM, so the core context can load them. Selected by name — the
-// `presets*.js` parts and `test_tree.js` — so a new part file added to the manifest is picked up
-// without a second list. This exposes PRESETS and TEST_TREE both for key-level checks and for
-// evaluating a fixture headlessly (`tools/preset_checks.js`). What
-// each runner's result is taken to prove is `TESTS.md`'s to state, not this loader's.
+// The preset fixtures are data-scope="page" because the page is their only shipped consumer, but
+// they are plain data and need no DOM. Selected by name — the `presets*.js` parts and
+// `test_tree.js` — so a new part file added to the manifest is picked up without a second list.
 const FIXTURE_SOURCE = /^Calculator\/(presets[^/]*|test_tree)\.js$/;
 
 function presetFixtureSources() {
@@ -112,36 +102,54 @@ function presetFixtureSources() {
   return fixtures;
 }
 
-function loadPresetContext() {
-  const context = loadCalculatorContext();
-  for (const file of presetFixtureSources()) runSource(context, file);
-  return context;
+// An expression evaluated in a realm: a context from `loadCalculatorContext`, or `globalThis` for
+// the process's own. A source's top-level `const` is a global *lexical* binding, not a property of
+// the global object, so it is reached through the realm's evaluator rather than read off it.
+function evalInContext(realm, expression, filename = 'calculator_sources expression') {
+  return realm === globalThis
+    ? vm.runInThisContext(expression, { filename })
+    : vm.runInContext(expression, realm, { filename });
 }
 
-// The same ordered file list `loadPresetContext` runs, for a consumer that runs the sources in its
-// own realm's global scope instead of in a `vm` context — `vm.runInThisContext` rather than
-// `vm.runInContext`. A `worker_threads` worker already owns its isolate and its globals, so a
-// second global inside it buys no isolation, and it is not free: measured on the shipped corpus,
-// the whole preset evaluation costs **116.9 s** inside a `vm` context and **21.3 s** in
-// the realm's own global, the gap concentrated in the four heaviest fixtures (one alone: 59.1 s
-// against 7.6 s). Property lookups on a `vm` context's global proxy do not stay on V8's fast path,
-// and the derivation is nothing but such lookups.
-//
-// The manifest remains the one home for the file list either way; only the execution target
-// differs. A caller in the main thread should prefer `loadPresetContext`, whose context is
-// disposable — this one permanently populates the caller's own globals.
-function presetSourceFiles() {
-  return [...calculatorSources().core, ...presetFixtureSources()];
+// The named bindings of a realm as one object. A name the sources do not define halts.
+function bindings(realm, names) {
+  return evalInContext(realm, `({ ${names.join(', ')} })`, 'calculator_sources bindings');
 }
 
-function loadPresetSourcesIntoRealm() {
-  for (const file of presetSourceFiles()) {
-    const absolute = path.join(repoRoot, ...file.split('/'));
-    vm.runInThisContext(fs.readFileSync(absolute, 'utf8'), { filename: file });
+// `filename` is set so a throw inside a source reports that source.
+function runSources(realm, files) {
+  for (const file of files) {
+    evalInContext(realm, fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8'), file);
   }
 }
 
+// The headless calculator realm: the `core` sources in manifest order, then the preset fixtures
+// when `fixtures` is set, then the named `page` sources, each of which must be one.
+//
+// The realm is a `vm` context whose global is an ordinary object (`DONT_CONTEXTIFY`). A
+// contextified sandbox's global is an interceptor, whose property lookups leave V8's fast path,
+// and the calculation is nothing but such lookups: the corpus evaluates several times slower in
+// one. `performance` is the engine module's deadline clock (`dosEngineImports`, `dos_module.js`),
+// as the page's and the worker's realms have it; `globals` adds what a page source reads, such as
+// a stub `document`.
+//
+// `into: globalThis` runs the same files into the process's own realm instead, for a harness that
+// stubs the page around them there.
+function loadCalculatorContext({ fixtures = false, page = [], globals = {}, into = null } = {}) {
+  const { page: pageSources } = calculatorSources();
+  for (const file of page) {
+    if (!pageSources.includes(file)) {
+      throw new Error(`loadCalculatorContext: ${file} is not a data-scope="page" source in index.html`);
+    }
+  }
+  const realm = into || vm.createContext(vm.constants.DONT_CONTEXTIFY);
+  if (!into) Object.assign(realm, { console, performance });
+  Object.assign(realm, globals);
+  runSources(realm, [...calculatorSources().core, ...(fixtures ? presetFixtureSources() : []), ...page]);
+  return realm;
+}
+
 module.exports = {
-  calculatorSources, loadCalculatorContext, loadPresetContext, presetSourceFiles,
-  presetFixtureSources, loadPresetSourcesIntoRealm, repoRoot, defaultSelectedVersion,
+  bindings, calculatorSources, defaultSelectedVersion, evalInContext, gameVersions,
+  loadCalculatorContext, presetFixtureSources, repoRoot,
 };

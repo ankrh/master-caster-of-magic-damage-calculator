@@ -20,9 +20,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const {
-  loadCalculatorContext, presetFixtureSources, repoRoot,
+  bindings, evalInContext, loadCalculatorContext, presetFixtureSources, repoRoot,
 } = require('./calculator_sources');
 
 // A per-side field whose sub-keys are one control each. The sub-key name is not the interesting
@@ -42,17 +41,17 @@ function loadCorpus() {
   let seen = new Set();
   for (const file of files) {
     const source = fs.readFileSync(path.join(repoRoot, file), 'utf8');
-    vm.runInContext(source, context, { filename: file });
-    const presets = vm.runInContext('typeof PRESETS === "object" ? PRESETS : null', context);
+    evalInContext(context, source, file);
+    const presets = evalInContext(context, 'typeof PRESETS === "object" ? PRESETS : null');
     if (!presets) continue;
     for (const key of Object.keys(presets)) {
       if (!seen.has(key)) fileOf[key] = file;
     }
     seen = new Set(Object.keys(presets));
   }
-  const PRESETS = vm.runInContext('PRESETS', context);
-  const TEST_TREE = vm.runInContext('TEST_TREE', context);
-  vm.runInContext('assertPresetCorpus', context)(PRESETS, TEST_TREE);
+  const { PRESETS, TEST_TREE, assertPresetCorpus } =
+    bindings(context, ['PRESETS', 'TEST_TREE', 'assertPresetCorpus']);
+  assertPresetCorpus(PRESETS, TEST_TREE);
   const unattributed = Object.keys(PRESETS).filter(name => !fileOf[name]);
   if (unattributed.length) {
     throw new Error('controlPathSample: '

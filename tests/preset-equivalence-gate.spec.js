@@ -9,11 +9,13 @@ const { expectNoConsoleErrors, openCalculator, gameVersions, scopedPresetNames }
 // --- Card states: Node against the page ---
 const {
   FIELD_WALK_SOURCE, syntheticFixtures,
-  presetDerivationInputs, censusUnvariedFields, UNSTATEABLE_FIELDS, loadPresetContext,
+  presetDerivationInputs, censusUnvariedFields, UNSTATEABLE_FIELDS,
   censusIdenticalFieldVectors, explainVectorGroup,
 } = require('../tools/preset_derivation_inputs');
 // The page's starting version has one Node reader; this spec asserts the page agrees.
-const { defaultSelectedVersion } = require('../tools/calculator_sources');
+const {
+  defaultSelectedVersion, evalInContext, loadCalculatorContext,
+} = require('../tools/calculator_sources');
 
 // One evaluate per chunk. `applyPreset` recalculates, so the walk is the expensive part of this
 // spec; the chunking exists to keep one serialised payload small, not to parallelise anything —
@@ -200,11 +202,11 @@ async function runGate(page, { fixtures, names = scopedPresetNames(fixtures), vi
 // makes on the page. The states cross into the realm as JSON, so every object the port reads is
 // that realm's own.
 function nodeExecutedPresets(states) {
-  const realm = loadPresetContext();
+  const realm = loadCalculatorContext({ fixtures: true });
   realm.__gateStates = JSON.stringify(states);
-  return new Set(require('vm').runInContext(`Object.entries(JSON.parse(__gateStates))
+  return new Set(evalInContext(realm, `Object.entries(JSON.parse(__gateStates))
     .filter(([, st]) => dosNativeCard(portPrepareCards(st.a, st.b, st.globals)).supported)
-    .map(([name]) => name)`, realm));
+    .map(([name]) => name)`));
 }
 
 // The first fixture satisfying `stated` whose click the port executes when it is applied over the
@@ -214,7 +216,7 @@ async function executedProbeSource(page, stated) {
   const base = await page.evaluate(() => ({
     a: collectCardState('a'), b: collectCardState('b'),
   }));
-  const corpus = require('vm').runInContext('PRESETS', loadPresetContext());
+  const corpus = evalInContext(loadCalculatorContext({ fixtures: true }), 'PRESETS');
   const candidates = scopedPresetNames(corpus).filter(name => stated(corpus[name].expected));
   for (const name of candidates) {
     const states = presetDerivationInputs({ names: [name], base, chain: false }).states;
@@ -235,8 +237,8 @@ const RENDER_TOLERANCE = 0.002;
 const MOMENT_FIELDS = ['dmgToA', 'dmgToB', 'sdDmgToA', 'sdDmgToB'];
 
 function expectRenderedMoments(result, executed) {
-  const context = loadPresetContext();
-  const PRESETS = require('vm').runInContext('PRESETS', context);
+  const context = loadCalculatorContext({ fixtures: true });
+  const PRESETS = evalInContext(context, 'PRESETS');
 
   // The page renders moments for exactly the fixtures the port executes in Node, and for no
   // pending one.
@@ -353,10 +355,10 @@ test('a preset states the same unit applied on its own as applied after the othe
 
     // The port's outcome for both finished states of each differing fixture, in one Node realm.
     // The states cross into it as JSON, so every object the port reads is that realm's own.
-    const realm = loadPresetContext();
+    const realm = loadCalculatorContext({ fixtures: true });
     realm.__gateStates = JSON.stringify(Object.fromEntries(differing.map(name =>
       [name, { chained: chained.states[name], alone: independent.states[name] }])));
-    const outcomeDiffs = require('vm').runInContext(`(() => {
+    const outcomeDiffs = evalInContext(realm, `(() => {
       // A distribution's offset is a property of its array, which JSON would drop.
       const distributions = (key, value) => Array.isArray(value) && value.offset !== undefined
         ? { offset: value.offset, bins: [...value] } : value;
@@ -374,7 +376,7 @@ test('a preset states the same unit applied on its own as applied after the othe
         }
       }
       return diffs;
-    })()`, realm);
+    })()`);
 
     // Every scoped fixture is compared even if all its fields are now explicit and no
     // inheritance remains. That stronger equality must not fail a stale difference-count guard.
@@ -400,7 +402,7 @@ test('a preset states the same unit applied on its own as applied after the othe
 test('the fields no shipped fixture varies agree between Node and the page too', async ({ page }) => {
   test.setTimeout(300_000);
   const errors = await openCalculator(page);
-  const fixtures = syntheticFixtures(loadPresetContext(), gameVersions());
+  const fixtures = syntheticFixtures(loadCalculatorContext({ fixtures: true }), gameVersions());
   const names = Object.keys(fixtures);
   // Nine saturating fixtures per version plus the two defender-roster ones, which is what makes
   // every ability row carry its own vector of values rather than moving with its neighbours.
@@ -417,9 +419,9 @@ test('the fields no shipped fixture varies agree between Node and the page too',
 // Constants forced by controls unavailable in the selected rule sets are outside the
 // scoped census. Their clearing is defended by version-gating, not by varying a hidden input.
 function scopedConstants() {
-  const context = loadPresetContext();
+  const context = loadCalculatorContext({ fixtures: true });
   context.scopeVersions = gameVersions();
-  return require('vm').runInContext(`(() => {
+  return evalInContext(context, `(() => {
     const out = {};
     for (const side of ['a', 'b']) {
       for (const def of abilityUiDefs()) if (scopeVersions.every(v => abilityVersionGated(def, v))) {
@@ -445,11 +447,11 @@ function scopedConstants() {
         && scopeVersions.every(v => !globalEnchantmentAllowedForVersion(field, v)))
       out['globals.' + field] = 'version-hidden global';
     return out;
-  })()`, context);
+  })()`);
 }
 
 test('no card-state or globals field is compared at one single value', () => {
-  const fixtures = syntheticFixtures(loadPresetContext(), gameVersions());
+  const fixtures = syntheticFixtures(loadCalculatorContext({ fixtures: true }), gameVersions());
   const built = presetDerivationInputs({ fixtures, names: [...scopedPresetNames(), ...scopedPresetNames(fixtures)] });
   const unvaried = censusUnvariedFields(built.cases);
   const constants = { ...UNSTATEABLE_FIELDS, ...scopedConstants() };
@@ -529,7 +531,7 @@ test('the control-path sample holds through the real controls', async ({ page })
     a: collectCardState('a'), b: collectCardState('b'),
   }));
   const sampled = new Set(sample.names);
-  const sampleOrder = Object.keys(require('vm').runInContext('PRESETS', loadPresetContext()))
+  const sampleOrder = Object.keys(evalInContext(loadCalculatorContext({ fixtures: true }), 'PRESETS'))
     .filter(name => sampled.has(name));
   const executed = nodeExecutedPresets(
     presetDerivationInputs({ names: sampleOrder, base }).states);
@@ -600,7 +602,7 @@ test('runTests with no filter still selects the whole corpus', async ({ page }) 
       .join() === presetNamesToRun(sampleNames).join(),
   }), sample.names);
 
-  const corpus = require('vm').runInContext('PRESETS', loadPresetContext());
+  const corpus = evalInContext(loadCalculatorContext({ fixtures: true }), 'PRESETS');
   expect(selection.corpus).toBe(Object.keys(corpus).length);
   expect(selection.withExpectation).toBe(Object.values(corpus).filter(preset => preset.expected).length);
   expect(selection.unfiltered, 'an unfiltered runTests no longer selects the whole corpus')
@@ -629,11 +631,10 @@ test('runTests with no filter still selects the whole corpus', async ({ page }) 
   expectNoConsoleErrors(errors);
 });
 
-// The browser half of `preset_checks`' `runSelfChecks`, and the reason it exists: Node pins its own
-// comparison predicate with literal cases, and none of that reaches `runTests`. Dropping
-// `&& errSdA < tolerance && errSdB < tolerance` from `runTests`'s `pass` expression left every
-// suite green — the sample only ever runs fixtures that pass, and the counts it checks are counts
-// of what the corpus *states*, not of what the predicate can fail on.
+// `runTests`' comparison predicate, driven directly. Dropping
+// `&& errSdA < tolerance && errSdB < tolerance` from `runTests`'s `pass` expression would leave
+// every other check green: the sample only ever runs fixtures that pass, and the counts it checks
+// are counts of what the corpus *states*, not of what the predicate can fail on.
 //
 // So this drives the predicate directly: one shipped fixture, cloned under a probe name with one
 // number of its expectation moved, four times. `expectNoConsoleErrors` is deliberately absent —

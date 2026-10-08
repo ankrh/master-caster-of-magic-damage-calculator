@@ -232,7 +232,7 @@ const DOS_STAT_CHAINS = Object.freeze({
   resistance: { fields: ['resist'], read: r => r.resist, base: row => row.Resist },
   hits: { fields: ['hits'], read: r => r.hits, base: row => row.Hits },
   // ENGINE-CLAIM[runRecordChances]
-// PROVENANCE[runRecordChances]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:21:340f6a1d0b01887de1987e3a | Reference docs/DOS reconstructed/combat.c@span:22:f1bd863bb2e19d690ca89983
+// PROVENANCE[runRecordChances]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:340f6a1d0b01887de1987e3a | Reference docs/DOS reconstructed/combat.c@span:22:f1bd863bb2e19d690ca89983
 // The chances as the view publishes them before an attack: 30% plus 10% per stored step
   // (`CMB_AttackRoll`, `combat.c` 131:0x98F84; `CMB_DefenseRoll`, 131:0x98FB5..0x98FBA). The
   // ranged distance penalty is the attack's, not the record's, and is not in the chain.

@@ -1093,13 +1093,7 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 // `buildDefaultCalculatorState` applies `DEFAULT_UNITS`, so a fresh load
 // and the Reset button both finish with Hell Hounds and War Bears
 // (`ui_state.js`). Every page preset caller passes its own `base`; control-free preset callers
-// such as `tools/preset_checks.js` can omit one. That the corpus is insensitive to which of the
-// two cards it starts from is measured rather
-// than assumed, and by a comparison that contrasts exactly those two cards:
-// `node tools/preset_checks.js --compare-base` walks the corpus from this card and then from the
-// page's own (Hell Hounds and War Bears), and reports any fixture whose two damage averages
-// differ. 0 of 1,161 do. (`tests/preset-equivalence-gate.spec.js`'s chaining test does *not*
-// settle this: it hands the page's card to both of its walks and varies the chaining instead.)
+// such as `tools/preset_checks.js` can omit one.
 //
 // A preset restates every field of both cards except four, so this is the whole surface on which
 // `options.base` can change the answer:

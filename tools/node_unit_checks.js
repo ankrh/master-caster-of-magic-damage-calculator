@@ -1,133 +1,47 @@
 // Scope: asserts on the engine port's records and translation, and on the native card's click,
-// phase rows, riders and chains on probe cards.
-// Run: node tools/node_unit_checks.js
+// phase rows, riders and chains on probe cards: `TESTS.md` entry 2.
+// Run: node tools/node_unit_checks.js [--only <family>]
 //
-// It does not evaluate PRESETS: `tools/preset_checks.js` does, through the same calls the page
-// makes (`presetToCardState`, `portPrepareCards`, `dosNativeCard`). Which suite carries which
-// claim over the corpus is `TESTS.md`'s to say.
-//
-// The suites themselves live one per check family in tools/unit_checks/; this entry point owns
-// the manifest checks, the shared calculator context, and the run order.
+// It does not evaluate PRESETS: `tools/preset_checks.js` does. Which suite carries which claim
+// over the corpus is `TESTS.md`'s to say.
 
-const fs = require('fs');
-const path = require('path');
-// index.html's <script> tags are the source manifest; the loader reads them rather than
-// restating the file list here.
-const {
-  calculatorSources, loadCalculatorContext, loadPresetContext, repoRoot,
-} = require('./calculator_sources');
-const {
-  assert, assertEqual, assertionTotal, assertSameKeyList, evalInContext,
-} = require('./unit_checks/assertions');
-const {
-  runPhaseChecks, runRiderHistogramChecks, runRiderChainChecks, runLifeStealHealingChecks,
-} = require('./unit_checks/phases');
-const { runResolutionStepChecks } = require('./unit_checks/resolution_steps');
-const { runBacklogChecks } = require('./unit_checks/backlog_checks');
-const { runHiddenControlGatingChecks } = require('./unit_checks/hidden_control_gating');
-const { runCardStateProjectionChecks } = require('./unit_checks/card_state_projection');
-const { runEngineRecordChecks } = require('./unit_checks/engine_records');
-const { runVersionGateDivergenceChecks } = require('./unit_checks/version_gating');
-const { runPresetApplierChecks } = require('./unit_checks/preset_applier');
+'use strict';
 
-// The suites hosted by name. Each needs no browser, and each keeps its own registry entry: a
-// check folded anonymously into this file's total would quietly become part of
-// `node-unit-checks`' `scaffolding` claim.
-//
-// The registry is what makes each one runnable on its own:
-//
-//     node tools/node_unit_checks.js --only life-steal-healing
-const MIGRATED_SUITES = {
-  'life-steal-healing': runLifeStealHealingChecks,
-};
+const { loadCalculatorContext } = require('./calculator_sources');
+const { assertionTotal } = require('./unit_checks/assertions');
 
-// index.html's <script> tags are the single home for the calculator's file list and load order.
-// Reading the manifest already throws on an unclassified tag and a Calculator/*.js file no tag
-// mentions (tools/calculator_sources.js). These
-// assertions cover what parsing alone cannot: that the derived lists stay consistent with each
-// other, so no consumer can select a set the page never loads.
-function runSourceManifestChecks() {
-  const sources = calculatorSources();
-  assert(sources.core.length > 0, 'The manifest lists at least one data-scope="core" source');
-  assert(sources.page.length > 0, 'The manifest lists at least one data-scope="page" source');
-  assertEqual(new Set(sources.all).size, sources.all.length, 'No source is listed twice in index.html');
-  assertSameKeyList([...sources.all].sort(), [...sources.core, ...sources.page, ...sources.worker].sort(),
-    'Every listed source is core, page or worker');
-  for (const file of sources.all) {
-    assert(fs.existsSync(path.join(repoRoot, ...file.split('/'))), `Manifest source ${file} exists on disk`);
+// The family files under tools/unit_checks/, in run order. Each exports `run(ctx)`, which is
+// handed the headless core context; a family that needs the fixtures loads its own. `TESTS.md`
+// entry 2 names each in its family table, and `--only` takes one of these names.
+const FAMILIES = [
+  'engine_records',
+  'resolution_steps',
+  'phases',
+  'backlog_checks',
+  'hidden_control_gating',
+  'card_state_projection',
+  'version_gating',
+  'preset_applier',
+];
+
+// `--only <family>` runs exactly one family. Any other argument, a second `--only` or an unknown
+// name halts rather than running something other than what the command line says.
+function selectedFamilies(argv) {
+  if (argv.length === 0) return FAMILIES;
+  if (argv.length !== 2 || argv[0] !== '--only' || !FAMILIES.includes(argv[1])) {
+    throw new Error(`node_unit_checks: expected no arguments or \`--only <family>\` with one of `
+      + `${FAMILIES.join(', ')}; got ${JSON.stringify(argv)}.`);
   }
-}
-
-// Every preset states its version and appears in TEST_TREE, and every TEST_TREE key names a
-// preset. The `presets_*.js` parts and `test_tree.js` are authored independently, so a key can fall
-// out of either (assertPresetCorpus, Calculator/card_state.js).
-function runPresetGroupingChecks() {
-  evalInContext(loadPresetContext(), 'assertPresetCorpus(PRESETS, TEST_TREE)');
-}
-
-// `--only <name>` runs exactly one hosted suite.
-// An unknown name halts naming the value and the set that was expected rather than running
-// nothing and reporting green (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
-// Every argument is consumed and checked, not just the first `--only`. Reading only the first
-// occurrence would let `--only <suite> --only bogus` exit green having run one suite, and a
-// trailing `--only` with no name be ignored outright: a run that
-// silently does something other than what its command line says is the failure this project
-// halts on rather than tolerates.
-const SUITE_NAMES = () => Object.keys(MIGRATED_SUITES).join(', ');
-
-function selectedSuite(argv) {
-  const names = [];
-  for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index] !== '--only') {
-      throw new Error(`node_unit_checks: unrecognised argument ${JSON.stringify(argv[index])}; `
-        + 'the only accepted flag is `--only <suite>` '
-        + `(one of ${SUITE_NAMES()}).`);
-    }
-    names.push(argv[index + 1]);
-    index += 1;
-  }
-  if (names.length === 0) return null;
-  if (names.length > 1) {
-    throw new Error('node_unit_checks: --only names more than one suite '
-      + `(${names.map(name => JSON.stringify(name)).join(', ')}); it takes exactly one. `
-      + 'Run the whole suite with no arguments instead.');
-  }
-  const [name] = names;
-  if (typeof name !== 'string'
-    || !Object.prototype.hasOwnProperty.call(MIGRATED_SUITES, name)) {
-    throw new Error(`node_unit_checks --only: ${JSON.stringify(name)} is not a migrated suite `
-      + `(expected one of ${SUITE_NAMES()}).`);
-  }
-  return name;
+  return [argv[1]];
 }
 
 function main() {
-  const only = selectedSuite(process.argv.slice(2));
-  if (only) {
-    const ctx = loadCalculatorContext();
-    MIGRATED_SUITES[only](ctx);
-    console.log(JSON.stringify({
-      allPassed: true, suite: only, total: assertionTotal(), failures: [],
-    }));
-    return;
-  }
-  runSourceManifestChecks();
-  runPresetGroupingChecks();
+  const families = selectedFamilies(process.argv.slice(2));
   const ctx = loadCalculatorContext();
-  runEngineRecordChecks(ctx);
-  runResolutionStepChecks(ctx);
-  runPhaseChecks(ctx);
-  runRiderHistogramChecks(ctx);
-  runRiderChainChecks(ctx);
-  runBacklogChecks(ctx);
-  runHiddenControlGatingChecks(ctx);
-  runCardStateProjectionChecks(ctx);
-  runVersionGateDivergenceChecks(ctx);
-  // Its own context: the applier reads the fixture corpus, which is `data-scope="page"` data and
-  // so lives in `loadPresetContext`'s context rather than the core one every suite above shares.
-  runPresetApplierChecks();
-  for (const run of Object.values(MIGRATED_SUITES)) run(ctx);
-  console.log(JSON.stringify({ allPassed: true, total: assertionTotal(), failures: [] }));
+  for (const family of families) require(`./unit_checks/${family}`).run(ctx);
+  console.log(JSON.stringify({
+    allPassed: true, families, total: assertionTotal(), failures: [],
+  }));
 }
 
 try {

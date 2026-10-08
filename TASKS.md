@@ -16,7 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.57 | **F717** | One source loader for the tools; the corpus resolves once per `npm test`; the checkers' self-testing and comparison modes are pruned. Category: other. |
+| 11.57 | **F717** | The remainder of the harness consolidation, waiting on its `PROPOSALS.md` entries: the corpus resolves once per `npm test`; `backlog_checks` goes; the matrix readers become their own family. Category: other. |
 | 11.58 | **F718** | One registry for the globals and card fields generates the markup, the matrix definitions and the readers. Category: other. |
 | 11.59 | **F719** | One page state model with pure transitions, one boot and one input listener. Category: other. |
 | 11.60 | **F720** | The matrix compares the prepared units' battle-wide records once per matrix, not once per cell. Category: other. |
@@ -160,12 +160,11 @@ verified by reading the code at 08b0b38; re-verify before changing.
 
 ### F717 — Test harness consolidation
 
-*Category: other.* The corpus is resolved by `preset_checks.js`, `port_site_audit.js`'s executed
-half and `unit_checks/preset_applier.js`; `provenance_audit_tests.js` reruns the audit and a
-manifest generator; there are five ways to load the sources; `preset_checks.js` carries
-self-mutation tests and one-off comparison modes; `node_unit_checks.js` keeps `MIGRATED_SUITES`;
-`provenance_audit.js` keeps its own file-role list. Consolidate; `TESTS.md` changes go through
-`PROPOSALS.md`.
+*Category: other.* Done in part (one loader, pruned checkers, `--only <family>`): what remains
+waits on the user's decision on the F717 entries in `PROPOSALS.md`. With them: `preset_checks.js`
+reads each fixture's traced run for the executed sites and the gating and ranged-mode facts, so
+`port_site_audit.js`'s executed half and `preset_applier`'s corpus loop go; `backlog_checks.js` is
+deleted; the matrix-reader checks move out of `card_state_projection.js` into `matrix_readers`.
 
 ### F718 — One field registry
 

@@ -3,12 +3,12 @@
 
 'use strict';
 
-const { evalInContext } = require('./assertions');
+const { evalInContext } = require('../calculator_sources');
 
-function runBacklogChecks(ctx) {
+function run(ctx) {
   for (const version of Object.keys(evalInContext(ctx, 'CONTROL_TABLES'))) {
     evalInContext(ctx, `controlTable(${JSON.stringify(version)})`);
   }
 }
 
-module.exports = { runBacklogChecks };
+module.exports = { run };

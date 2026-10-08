@@ -3,16 +3,9 @@
 
 'use strict';
 
-const vm = require('vm');
+const { evalInContext } = require('../calculator_sources');
 
 let assertionCount = 0;
-
-// `const`/`let` at the top level of a script are global *lexical* bindings, not properties
-// of the context object — later scripts see them, but `ctx.NAME` does not. Reach those
-// (`VERSION_DATA`, …) through the context's own evaluator.
-function evalInContext(context, expression) {
-  return vm.runInContext(expression, context);
-}
 
 function assert(condition, message) {
   assertionCount += 1;
@@ -70,8 +63,7 @@ function assertIs(actual, expected, message) {
     `${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 }
 
-// Set-wise list comparison that reports what moved rather than dumping both lists. Shared by
-// the canonical version-scope checks and the source-manifest checks.
+// Set-wise list comparison that reports what moved rather than dumping both lists.
 function assertSameKeyList(actual, expected, message) {
   const actualText = actual.join(', ');
   const expectedText = expected.join(', ');
@@ -156,6 +148,6 @@ function assertionTotal() {
 
 module.exports = {
   assert, assertClose, assertEqual, assertionTotal, assertIs, assertSameKeyList,
-  assertStrictArrayEqual, evalInContext, nativeClick131, portCard131, portClick131,
+  assertStrictArrayEqual, nativeClick131, portCard131, portClick131,
   portGlobals131, portResolve131,
 };

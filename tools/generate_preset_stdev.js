@@ -36,7 +36,7 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  defaultSelectedVersion, presetFixtureSources, repoRoot, loadPresetContext,
+  bindings, defaultSelectedVersion, loadCalculatorContext, presetFixtureSources, repoRoot,
 } = require('./calculator_sources');
 const { ORIGIN, prepareRealm, evaluatePreset } = require('./preset_evaluation');
 
@@ -392,8 +392,7 @@ function main() {
 // fails here, because here the question is not "did a line change" but "does the object the
 // runners read state what this tool computed".
 function verifyWritten(moments) {
-  const context = loadPresetContext();
-  const written = require('vm').runInContext('PRESETS', context);
+  const written = bindings(loadCalculatorContext({ fixtures: true }), ['PRESETS']).PRESETS;
   const names = Object.keys(written);
   if (names.length !== moments.size) {
     throw new Error(`generate_preset_stdev: the files just written load ${names.length} fixtures `

@@ -5,8 +5,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { assert, assertEqual, assertIs, evalInContext, portCard131, portGlobals131 } = require('./assertions');
-const { loadPresetContext, repoRoot } = require('../calculator_sources');
+const { assert, assertEqual, assertIs, portCard131, portGlobals131 } = require('./assertions');
+const { evalInContext, loadCalculatorContext, repoRoot } = require('../calculator_sources');
 
 // Whether `run` halts with a message matching `pattern`.
 function assertHalts(run, pattern, message) {
@@ -233,7 +233,7 @@ function runWriteLogChecks(ctx) {
 // The hero records and their readers on fixture cards, prepared as the page prepares them, in a
 // context that loads the fixtures.
 function runHeroRecordChecks() {
-  const ctx = loadPresetContext();
+  const ctx = loadCalculatorContext({ fixtures: true });
   const run = expression => evalInContext(ctx, expression);
   const prepared = name => run(`(() => {
     const state = presetToCardState(${JSON.stringify(name)}, PRESETS[${JSON.stringify(name)}],
@@ -285,4 +285,4 @@ function runEngineRecordChecks(ctx) {
   runHeroRecordChecks();
 }
 
-module.exports = { runEngineRecordChecks };
+module.exports = { run: runEngineRecordChecks };

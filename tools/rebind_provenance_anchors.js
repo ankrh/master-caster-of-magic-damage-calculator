@@ -12,28 +12,11 @@
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
-const {
-  commentSources, computeVerifiedBinding, readProvenanceComments, validateVerifiedComment,
-} = require('./provenance_audit');
+const { verifiedBindings, verifiedManifestPath } = require('./provenance_audit');
 
-const repoRoot = path.resolve(__dirname, '..');
-const manifestPath = path.join(__dirname, 'provenance_verified_anchors.json');
-
-const next = {};
-for (const file of commentSources) {
-  const absolute = path.join(repoRoot, ...file.split('/'));
-  const lines = fs.readFileSync(absolute, 'utf8').split(/\r?\n/);
-  for (const comment of readProvenanceComments(file, lines)) {
-    if (!comment.body.startsWith('VERIFIED ')) continue;
-    const parsed = validateVerifiedComment(comment);
-    if (Object.hasOwn(next, comment.id)) throw new Error(`duplicate PROVENANCE[${comment.id}]`);
-    next[comment.id] = computeVerifiedBinding(parsed.versions, parsed.citations);
-  }
-}
-
-const current = fs.existsSync(manifestPath)
-  ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : {};
+const next = verifiedBindings();
+const current = fs.existsSync(verifiedManifestPath)
+  ? JSON.parse(fs.readFileSync(verifiedManifestPath, 'utf8')) : {};
 
 const removed = Object.keys(current).filter(id => !(id in next));
 const added = Object.keys(next).filter(id => !(id in current));
@@ -46,8 +29,8 @@ for (const id of rehashed) console.log(`  ~ ${id}  ${current[id].slice(0, 12)} -
 if (!removed.length && !added.length && !rehashed.length) console.log('  (no change)');
 
 if (process.argv.includes('--write')) {
-  fs.writeFileSync(manifestPath, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`wrote ${manifestPath}`);
+  fs.writeFileSync(verifiedManifestPath, `${JSON.stringify(next, null, 2)}\n`);
+  console.log(`wrote ${verifiedManifestPath}`);
 } else {
   console.log('(dry run; pass --write to apply)');
 }

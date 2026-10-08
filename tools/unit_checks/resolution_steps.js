@@ -5,7 +5,8 @@
 'use strict';
 
 const { assert, assertEqual, nativeClick131, portClick131, portCard131, portGlobals131,
-  evalInContext } = require('./assertions');
+} = require('./assertions');
+const { evalInContext } = require('../calculator_sources');
 
 // The engine module's sampling of an admitted plan (`native_plan_sample`, native/plan_sample.c), on
 // which the matrix worker estimates a cell whose exact solve stopped.
@@ -311,4 +312,4 @@ function runResolutionStepChecks(ctx) {
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
 }
 
-module.exports = { runResolutionStepChecks };
+module.exports = { run: runResolutionStepChecks };

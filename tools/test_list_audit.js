@@ -24,9 +24,9 @@
 //
 //   file -> registry   a test file named by no entry and scheduled by nothing.
 //   registry -> file   an entry whose command names a path that is gone, or a
-//                      `--only` suite the runner no longer accepts. A stale entry
-//                      is worse than a missing one: it reads as coverage.
-//   runner -> registry a `--only` suite the runner accepts that no entry names.
+//                      family the runner no longer runs. A stale entry is worse
+//                      than a missing one: it reads as coverage.
+//   runner -> registry a family the runner runs that no entry names.
 //
 // It reports. It does not decide. `--strict` exits 1 when anything is unaccounted
 // for, which is the form a CI step wants.
@@ -66,20 +66,19 @@ function testFiles() {
   return out;
 }
 
-// The suite names `node_unit_checks.js --only` accepts, read off MIGRATED_SUITES'
-// keys. Parsed rather than required: requiring the runner builds the whole
-// calculator context, and this tool must stay a second-scale diagnostic.
-function runnerSuites() {
+// The families `node_unit_checks.js` runs, which are also the names its `--only`
+// accepts, read off its FAMILIES list. Parsed rather than required: requiring the
+// runner runs it.
+function runnerFamilies() {
   if (!fs.existsSync(RUNNER)) return null;
   const text = fs.readFileSync(RUNNER, 'utf8');
-  const start = text.indexOf('const MIGRATED_SUITES = {');
+  const start = text.indexOf('const FAMILIES = [');
   if (start === -1) {
-    throw new Error('test_list_audit: MIGRATED_SUITES not found in tools/node_unit_checks.js; '
+    throw new Error('test_list_audit: FAMILIES not found in tools/node_unit_checks.js; '
       + 'the runner changed shape and this parse must be updated rather than skipped');
   }
-  const end = text.indexOf('\n};', start);
-  const body = text.slice(start, end);
-  return new Set(Array.from(body.matchAll(/^\s*'([\w.-]+)':/gm), (m) => m[1]));
+  const body = text.slice(start, text.indexOf('];', start));
+  return new Set(Array.from(body.matchAll(/'([\w.-]+)'/g), (m) => m[1]));
 }
 
 // Only `- Command:` blocks name a suite. A path mentioned in an entry's prose is
@@ -103,12 +102,9 @@ function registryClaims(registry) {
   );
   const text = commands.join('\n');
   const paths = new Set(Array.from(text.matchAll(/(?:tests|tools)\/[\w./-]+\.js/g), (m) => m[0]));
-  for (const name of tabled) {
-    const rel = `tools/unit_checks/${name}.js`;
-    if (fs.existsSync(path.join(ROOT, rel))) paths.add(rel);
-  }
+  for (const name of tabled) paths.add(`tools/unit_checks/${name}.js`);
   const only = new Set(Array.from(text.matchAll(/--only\s+([\w.-]+)/g), (m) => m[1]));
-  return { paths, only };
+  return { paths, only, tabled: new Set(tabled) };
 }
 
 function scheduledDeletion(rel) {
@@ -128,17 +124,14 @@ function main(argv) {
 
   const registry = read(TESTS_MD, 'TESTS.md');
   const tasks = read(TASKS_MD, 'TASKS.md');
-  const { paths: named, only } = registryClaims(registry);
+  const { paths: named, only, tabled } = registryClaims(registry);
   const live = new Set(Array.from(tasks.matchAll(TASK_ID_RE), (m) => m[1]));
-  const suites = runnerSuites();
+  const families = runnerFamilies();
 
   // Families the runner reaches through the aggregate entry rather than by name.
   const aggregate = new Set();
-  if (named.has('tools/node_unit_checks.js') && fs.existsSync(RUNNER)) {
-    const text = fs.readFileSync(RUNNER, 'utf8');
-    for (const m of text.matchAll(/require\(['"]\.\/unit_checks\/([\w.-]+)['"]\)/g)) {
-      aggregate.add(`tools/unit_checks/${m[1].replace(/\.js$/, '')}.js`);
-    }
+  if (named.has('tools/node_unit_checks.js') && families) {
+    for (const name of families) aggregate.add(`tools/unit_checks/${name}.js`);
   }
 
   const permanent = [];
@@ -158,8 +151,9 @@ function main(argv) {
 
   // registry -> file, and runner -> registry.
   const deadPaths = [...named].filter((p) => !fs.existsSync(path.join(ROOT, p))).sort();
-  const deadOnly = suites ? [...only].filter((n) => !suites.has(n)).sort() : [];
-  const unnamedSuites = suites ? [...suites].filter((n) => !only.has(n)).sort() : [];
+  const deadOnly = families
+    ? [...new Set([...only, ...tabled])].filter((n) => !families.has(n)).sort() : [];
+  const unnamedSuites = families ? [...families].filter((n) => !tabled.has(n)).sort() : [];
 
   const L = [];
   L.push(`permanent (named in TESTS.md): ${permanent.length}`);
@@ -188,12 +182,12 @@ function main(argv) {
   }
   if (deadOnly.length) {
     L.push('');
-    L.push(`REGISTRY NAMES A --only SUITE THE RUNNER REJECTS: ${deadOnly.length}`);
+    L.push(`REGISTRY NAMES A FAMILY THE RUNNER DOES NOT RUN: ${deadOnly.length}`);
     for (const n of deadOnly) L.push(`  ${n}`);
   }
   if (unnamedSuites.length) {
     L.push('');
-    L.push(`runner accepts --only suites no entry names: ${unnamedSuites.length}`);
+    L.push(`RUNNER RUNS A FAMILY NO ENTRY NAMES: ${unnamedSuites.length}`);
     for (const n of unnamedSuites) L.push(`  ${n}`);
   }
 
@@ -254,7 +248,7 @@ function main(argv) {
   }
 
   const bad = stale.length + unaccounted.length + deadPaths.length + deadOnly.length
-    + unclaimed.length;
+    + unnamedSuites.length + unclaimed.length;
   L.push('');
   L.push(bad === 0 ? 'Every test is accounted for in both directions.' : `${bad} problem(s).`);
   console.log(L.join('\n'));

@@ -21,6 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { bindings, calculatorSources, loadCalculatorContext } = require('./calculator_sources');
 
 const repoRoot = path.resolve(__dirname, '..');
 const nativeDirectory = path.join(repoRoot, 'native');
@@ -34,52 +35,14 @@ const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
   .filter(entry => entry.isFile() && /\.[ch]$/.test(entry.name)).map(entry => `native/${entry.name}`)
   .filter(file => !excludedNative.has(file)).sort();
 // One population for source-claim comments, the citation census and quotation checks, as
-// repository paths. Port record writes keep their existing site audit; explicit prose claims use
-// ENGINE-CLAIM here. The provenance manifest generator and the census read it from here rather
-// than repeating the list. Every other Calculator/*.js must be excluded below or matched by the
-// generated-set pattern in runAudit(), which fails loudly on an unclassified file.
+// repository paths. Port record writes keep their own site audit (`tools/port_site_audit.js`);
+// explicit prose claims use ENGINE-CLAIM here. The census reads the list from here. A claim
+// marker in any other calculator or native source fails (`strayMarkers`).
 const commentSources = [
   'Calculator/versions.js', 'Calculator/dos_records.js', 'Calculator/control_tables.js',
   'Calculator/dos_translate.js', 'Calculator/dos_sites.js', 'Calculator/dos_prepare.js',
   'Calculator/dos_card.js', 'Calculator/dos_heroes.js',
 ].concat(nativeSources);
-const excludedJavaScript = new Map([
-  ['Calculator/data.js', 'declarative UI/version metadata'],
-  ['Calculator/abilities.js', 'declarative UI ability metadata'],
-  ['Calculator/enchantments.js', 'declarative UI enchantment metadata'],
-  // Version gating and the two modern record shapes: which controls a version offers and what
-  // shape a modern card produces. It states no stat formula.
-  ['Calculator/ability_gating.js', 'ability/enchantment version gating and modern record shapes'],
-  ['Calculator/presets.js', 'numeric preset fixtures'],
-  ['Calculator/test_tree.js', 'preset browser grouping tree'],
-  ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
-  ['Calculator/distributions.js', 'distribution arrays and their moments'],
-  ['Calculator/dos_abi.js', 'native engine interface declarations and their layout; no stat formulas'],
-  ['Calculator/dos_module.js', 'native engine module loader, its calls, halts and trace; no stat formulas'],
-  ['Calculator/dos_engine.wasm.js', 'generated native engine module (base64)'],
-  ['Calculator/card_labels.js', 'the card\'s phase and attack labels; presentation, no formulas'],
-  ['Calculator/lz-string.min.js', 'vendored compression library'],
-  ['Calculator/versions.js', 'engine versions and their named sets'],
-  ['Calculator/card_state.js', 'card control state, unit identity and version gating'],
-  // The engine port's JavaScript side. Each record store of the native port (native/*.c) is cited
-  // at its site, `<routine>@<build>:<address>`, the reconstruction's own annotation, rather than
-  // by a PROVENANCE comment (tools/port_site_audit.js).
-  ['Calculator/dos_records.js', 'engine port: DOS record layouts (F398) and constants'],
-  ['Calculator/control_tables.js', 'the controls each version offers: descriptions, kinds and request order'],
-  ['Calculator/dos_translate.js', 'engine port: card state into the native preparation input, the support table'],
-  ['Calculator/dos_sites.js', 'engine port: the click admission sites and their messages'],
-  ['Calculator/dos_prepare.js', 'engine port: the native preparation, the prepared unit and its stat chains'],
-  ['Calculator/dos_card.js', 'engine port: the native click input, admission and card result decoding'],
-  ['Calculator/dos_heroes.js', 'native hero starting-state data and stated outcome translation'],
-  ['Calculator/ui.js', 'UI rendering, formatting, and page wiring'],
-  ['Calculator/ui_abilities.js', 'UI ability controls and version gating'],
-  ['Calculator/ui_units.js', 'UI unit selection and identity controls'],
-  ['Calculator/ui_card.js', 'UI stat card reading and display'],
-  ['Calculator/ui_state.js', 'UI state, presets, and share payloads'],
-  ['Calculator/ui_matrix_properties.js', 'UI matrix property drawer state'],
-  ['Calculator/ui_matrix.js', 'UI matrix view rendering and export'],
-  ['Calculator/ui_matrix_worker.js', 'UI matrix worker message handler'],
-]);
 const allowedImplementationRoots = [
   'Reference docs/DOS reconstructed/',
   'Reference docs/Caster binary/',
@@ -90,6 +53,14 @@ const forbiddenSourceSuffixes = [
   '.md', '.html', '.txt',
 ];
 const provenancePattern = /^\s*\/\/\s*PROVENANCE\[([^\]]+)\]:\s*(.+?)\s*$/;
+// The calculator's versions, which a `versions=` list names (`Calculator/versions.js`).
+let engineVersions = null;
+function knownVersions() {
+  if (!engineVersions) {
+    engineVersions = bindings(loadCalculatorContext(), ['ENGINE_VERSIONS']).ENGINE_VERSIONS;
+  }
+  return engineVersions;
+}
 const stableSpanPrefixLength = 24;
 const sourceSnapshotCache = new Map();
 
@@ -273,11 +244,22 @@ function validateSourceCitation(comment, citation) {
   }
 }
 
+function parseVersions(comment, list) {
+  const versions = list.split(',').map(value => value.trim()).filter(Boolean);
+  if (versions.length === 0) fail(`${comment.file}:${comment.line} names no versions`);
+  for (const version of versions) {
+    if (!knownVersions().includes(version)) {
+      fail(`${comment.file}:${comment.line} names the version ${version}, which is none of `
+        + `${knownVersions().join(', ')}`);
+    }
+  }
+  return versions;
+}
+
 function validateVerifiedComment(comment) {
   const match = /^VERIFIED\s+versions=([^;]+);\s*sources=(.+)$/.exec(comment.body);
   if (!match) fail(`${comment.file}:${comment.line} has malformed VERIFIED comment`);
-  const versions = match[1].split(',').map(value => value.trim()).filter(Boolean);
-  if (versions.length === 0) fail(`${comment.file}:${comment.line} VERIFIED entry has no versions`);
+  const versions = parseVersions(comment, match[1]);
   const citations = match[2].split('|').map(value => value.trim()).filter(Boolean);
   if (citations.length === 0) fail(`${comment.file}:${comment.line} VERIFIED entry has no citations`);
   citations.forEach(citation => validateSourceCitation(comment, citation));
@@ -290,6 +272,7 @@ function validateUnverifiedComment(comment) {
   if (!match[1].trim() || !match[2].trim() || !match[3].trim()) {
     fail(`${comment.file}:${comment.line} UNVERIFIED entry needs versions, gap, and strongest pointer`);
   }
+  parseVersions(comment, match[1]);
   const pointer = normalizeRepoPath(match[3].trim());
   if (/^(Calculator|Manual)\//.test(pointer)) {
     fail(`${comment.file}:${comment.line} UNVERIFIED pointer cannot point back to calculator/manual prose`);
@@ -304,27 +287,46 @@ function computeVerifiedBinding(versions, citations, root = repoRoot) {
   return crypto.createHash('sha256').update(JSON.stringify({ versions, citations, sourceDigests })).digest('hex');
 }
 
-function runAudit() {
-  const calculatorDirectory = path.join(repoRoot, 'Calculator');
-  for (const entry of fs.readdirSync(calculatorDirectory, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith('.js')) continue;
-    const file = `Calculator/${entry.name}`;
-    // units_*.js are generated rosters and presets_*.js are numeric fixtures cut by ability
-    // family; both are open-ended sets, so they are matched rather than listed one by one.
-    if (commentSources.includes(file) || excludedJavaScript.has(file)
-        || /^Calculator\/(?:units_(?:mom|com|com2|warlord)|presets_[a-z_]+)\.js$/.test(file)) continue;
-    fail(`${file} is not classified as a comment source, generated roster, or explicitly excluded`);
+// A claim marker outside `commentSources`: in a calculator source or a native source, where no
+// check would read it.
+const markerLine = /^\s*\/\/\s*(?:ENGINE-CLAIM|PROVENANCE)\[/;
+function strayMarkers() {
+  const files = [...calculatorSources().all, ...fs.readdirSync(nativeDirectory)
+    .filter(name => /\.[ch]$/.test(name)).map(name => `native/${name}`)];
+  for (const file of files.filter(file => !commentSources.includes(file))) {
+    const lines = fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8').split(/\r?\n/);
+    const at = lines.findIndex(line => markerLine.test(line));
+    if (at >= 0) fail(`${file}:${at + 1} carries a claim marker, and ${file} is not a comment source`);
   }
+}
+
+function readSourceComments() {
   const sites = [];
   const comments = [];
   for (const file of commentSources) {
-    const absolute = path.join(repoRoot, ...file.split('/'));
-    const text = fs.readFileSync(absolute, 'utf8');
-    const lines = text.split(/\r?\n/);
+    const text = fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8');
     sites.push(...discoverEngineClaimSites(file, text));
-    comments.push(...readProvenanceComments(file, lines));
+    comments.push(...readProvenanceComments(file, text.split(/\r?\n/)));
   }
+  return { sites, comments };
+}
 
+// The binding of every VERIFIED comment, by id: what the manifest holds once each is reviewed
+// (`tools/rebind_provenance_anchors.js`).
+function verifiedBindings() {
+  const bindingsById = {};
+  for (const comment of readSourceComments().comments) {
+    if (!comment.body.startsWith('VERIFIED ')) continue;
+    const { versions, citations } = validateVerifiedComment(comment);
+    if (Object.hasOwn(bindingsById, comment.id)) fail(`duplicate PROVENANCE[${comment.id}] comments`);
+    bindingsById[comment.id] = computeVerifiedBinding(versions, citations);
+  }
+  return bindingsById;
+}
+
+function runAudit() {
+  strayMarkers();
+  const { sites, comments } = readSourceComments();
   const manifest = fs.existsSync(verifiedManifestPath)
     ? JSON.parse(fs.readFileSync(verifiedManifestPath, 'utf8')) : {};
   return validateBindings(sites, comments, manifest);
@@ -391,7 +393,6 @@ if (require.main === module) {
 
 module.exports = {
   commentSources, computeVerifiedBinding, discoverEngineClaimSites, hasImplementationWrite,
-  isReconstructedCodeFence,
   makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments,
-  validateBindings, validateVerifiedComment,
+  validateBindings, verifiedBindings, verifiedManifestPath,
 };

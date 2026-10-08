@@ -230,7 +230,7 @@ static SolveStatus card_riders_pair(int source,uint32_t present,double weight){
 // `state` less its remaining HP on the row).
 // Life Steal's healing is not a second view of its drain: the engine heals the attacker's
 // record with it (Battle_Unit_Heal, 131:0x9A196), so it is its own rider on a source-HP axis.
-// PROVENANCE[touchSourceHealing]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+// PROVENANCE[touchSourceHealing]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // ENGINE-CLAIM[touchSourceHealing]
 static SolveStatus card_rider_heal(int source,uint32_t present,const int64_t *state,int64_t raw,
                                    double weight){

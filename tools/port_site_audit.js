@@ -27,8 +27,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
-const { defaultSelectedVersion, loadPresetContext } = require('./calculator_sources');
+const { defaultSelectedVersion } = require('./calculator_sources');
+const { ORIGIN, prepareRealm, resolvePreset } = require('./preset_evaluation');
 
 const repoRoot = path.resolve(__dirname, '..');
 const reconstructionDir = path.join(repoRoot, 'Reference docs', 'DOS reconstructed');
@@ -270,32 +270,28 @@ function cFunctions(blanked) {
 
 // --- The executed sites: the fixture corpus as the card runs it, traced ---
 //
-// The click's trace is the one native_card_resolve leaves (dosNativeTrace), read after
-// dosNativeCard returns.
+// Each fixture resolved as `tools/preset_checks.js` resolves it (`resolvePreset`), its prepared
+// pair's write logs read, and the click's trace, the one native_card_resolve leaves
+// (`dosNativeTrace`), read after the native card returns.
 
-function executedSites(ctx) {
-  const run = expression => vm.runInContext(expression, ctx);
-  const outcome = run(`(() => {
-    const sites = new Set();
-    let supported = 0;
-    assertPresetCorpus(PRESETS, TEST_TREE);
-    for (const [name, preset] of Object.entries(PRESETS)) {
-      const state = presetToCardState(name, preset,
-        { version: ${JSON.stringify(defaultSelectedVersion())} });
-      const prepared = portPrepareCards(state.a, state.b, state.globals, { trace: true });
-      if (!dosNativeCard(prepared).supported) continue;
-      supported++;
-      for (const entry of [...prepared.a.log, ...prepared.b.log]) {
-        if (!entry.site.startsWith('stated:')) sites.add(entry.site);
-      }
-      for (const entry of dosNativeTrace(dosEngineRoutines())) {
-        if (entry.kind === 'STORE' || entry.kind === 'VALUE') sites.add(entry.site);
-      }
+function executedSites() {
+  const version = defaultSelectedVersion();
+  const { realm } = prepareRealm(version);
+  const sites = new Set();
+  let supported = 0;
+  for (const [name, preset] of Object.entries(realm.PRESETS)) {
+    const { prepared, pending } = resolvePreset(realm, name, preset, { origin: ORIGIN, version });
+    if (pending) continue;
+    supported++;
+    for (const entry of [...prepared.a.log, ...prepared.b.log]) {
+      if (!entry.site.startsWith('stated:')) sites.add(entry.site);
     }
-    return { sites: [...sites], supported };
-  })()`);
-  if (outcome.supported === 0) fail('No fixture runs through the port, so no write site was executed.');
-  return outcome;
+    for (const entry of realm.dosNativeTrace(realm.dosEngineRoutines())) {
+      if (entry.kind === 'STORE' || entry.kind === 'VALUE') sites.add(entry.site);
+    }
+  }
+  if (supported === 0) fail('No fixture runs through the port, so no write site was executed.');
+  return { sites: [...sites], supported };
 }
 
 function main() {
@@ -303,7 +299,6 @@ function main() {
   const index = reconstructionIndex();
   const sources = nativeSources();
   const sites = routineStores(sources);
-  const ctx = loadPresetContext();
   let resolved = 0;
   for (const [site, where] of [...sites].sort()) {
     const [, routine, build, address] = SITE_RE.exec(site);
@@ -324,7 +319,7 @@ function main() {
   }
   let executed = { sites: [], supported: 0 };
   try {
-    executed = executedSites(ctx);
+    executed = executedSites();
   } catch (err) {
     fail(`The corpus run halted: ${String((err && err.message) || err)}`);
   }

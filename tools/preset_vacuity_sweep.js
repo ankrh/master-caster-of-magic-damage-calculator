@@ -25,8 +25,7 @@
 
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
-const { loadPresetContext } = require('./calculator_sources');
-const { evalInContext } = require('./unit_checks/assertions');
+const { evalInContext, loadCalculatorContext } = require('./calculator_sources');
 
 // Browser dependencies are loaded only for the numerical sweep.
 let playwrightConfig;
@@ -652,7 +651,7 @@ function parseArgs(argv) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
 
-  const context = loadPresetContext();
+  const context = loadCalculatorContext({ fixtures: true });
   const presets = evalInContext(context, 'PRESETS');
   const tree = evalInContext(context, 'TEST_TREE');
   const enchantmentDefs = evalInContext(context, 'ENCHANTMENT_DEFS');

@@ -14,8 +14,10 @@
 //     it reaches them and on a probe fixture where it does not;
 //  3. every halt the applier states is reachable, with the message it states.
 
-const { assert, assertEqual, evalInContext } = require('./assertions');
-const { loadPresetContext, defaultSelectedVersion } = require('../calculator_sources');
+const { assert, assertEqual } = require('./assertions');
+const {
+  defaultSelectedVersion, evalInContext, loadCalculatorContext,
+} = require('../calculator_sources');
 
 // The version a fixture that names none is applied under. `applyPreset` reads the version select
 // for it, whose initial value is the page's default — read from `index.html` rather than restated
@@ -32,7 +34,7 @@ function halts(context, expression) {
 }
 
 function runPresetApplierChecks() {
-  const context = loadPresetContext();
+  const context = loadCalculatorContext({ fixtures: true });
   // The page input `applyPreset` reads off the page and the applier takes as an option: the
   // selected version. The roster is not among them — the applier reads `VERSION_DATA` itself
   // through `rosterRecordsForVersion`, so there is no provider for a caller to get wrong.
@@ -417,4 +419,4 @@ function runPresetApplierChecks() {
     'A fixture naming a special unit the version disallows clamps rather than halting');
 }
 
-module.exports = { runPresetApplierChecks };
+module.exports = { run: runPresetApplierChecks };

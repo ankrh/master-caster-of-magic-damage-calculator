@@ -314,8 +314,9 @@ function main() {
   const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
   const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache']);
   const all = args.includes('--all');
-  const { realm } = prepareRealm(VERSION);
-  useRealm(realm);
+  const prepared = prepareRealm(VERSION);
+  const { realm } = prepared;
+  useRealm(prepared);
   const names = all
     ? Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === VERSION)
     : args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));

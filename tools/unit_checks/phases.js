@@ -5,9 +5,10 @@
 'use strict';
 
 const {
-  evalInContext, assert, assertEqual, assertClose, assertSameKeyList, assertIs,
+  assert, assertEqual, assertClose, assertSameKeyList, assertIs,
   assertStrictArrayEqual, nativeClick131, portClick131, portResolve131,
 } = require('./assertions');
+const { evalInContext } = require('../calculator_sources');
 
 // The matrix's means against the card's distributions, on the same prepared pair: the matrix
 // worker's calls (`Calculator/ui_matrix_worker.js`) on the engine module the card resolved with.
@@ -629,6 +630,11 @@ function runLifeStealHealingChecks(ctx) {
   assertIs(damaged.Cur_Figures, 1, 'the damaged high-HP figure remains alive');
 }
 
-module.exports = {
-  runPhaseChecks, runRiderHistogramChecks, runRiderChainChecks, runLifeStealHealingChecks,
-};
+function run(ctx) {
+  runPhaseChecks(ctx);
+  runRiderHistogramChecks(ctx);
+  runRiderChainChecks(ctx);
+  runLifeStealHealingChecks(ctx);
+}
+
+module.exports = { run };

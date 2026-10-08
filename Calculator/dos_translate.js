@@ -226,7 +226,7 @@ function dosRangedTypeToken(rangedType) {
   if (cls === RAT_CLASS_MISSILE) return 'missile';
   if (cls === RAT_CLASS_MAGIC) {
 // ENGINE-CLAIM[translateRangedRealms]
-// PROVENANCE[translateRangedRealms]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:35:cf4ab0cdb857e3fc2fb98537 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1
+// PROVENANCE[translateRangedRealms]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:35:cf4ab0cdb857e3fc2fb98537 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1
 // `Battle_Unit_Attack_Magic_Realm` maps 1.31 types 30, 31, 33 and 36 to Chaos, 32 to Sorcery,
 // and 34, 35, 37 and 38 to Nature.
     if ([30, 31, 33, 36].includes(rangedType)) return 'magic_c';
@@ -480,7 +480,7 @@ function dosTranslateCard(state, table, version, side) {
       unsupported(`Caster is not marked and the ${shipped.name} row carries a Caster bit`);
     }
     // ENGINE-CLAIM[translateSpecialModifierReaders]
-// PROVENANCE[translateSpecialModifierReaders]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:23:2234f29ab73155b20f6f9dcf | Reference docs/DOS reconstructed/combat.c@span:21:a0b0d5d9a84bb893b2200abf | Reference docs/DOS reconstructed/combat.c@span:21:aefb67ee23d3dff6389ef494 | Reference docs/DOS reconstructed/combat.c@span:26:472a7ca2a700a9e31375faed | Reference docs/DOS reconstructed/combat.c@span:21:62d478bd475eb442f9dbc7b2 | Reference docs/DOS reconstructed/unitcalc.c@span:11:a5f993085ab58a75681a528b
+// PROVENANCE[translateSpecialModifierReaders]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:23:2234f29ab73155b20f6f9dcf | Reference docs/DOS reconstructed/combat.c@span:21:a0b0d5d9a84bb893b2200abf | Reference docs/DOS reconstructed/combat.c@span:21:aefb67ee23d3dff6389ef494 | Reference docs/DOS reconstructed/combat.c@span:26:472a7ca2a700a9e31375faed | Reference docs/DOS reconstructed/combat.c@span:21:62d478bd475eb442f9dbc7b2 | Reference docs/DOS reconstructed/unitcalc.c@span:11:a5f993085ab58a75681a528b
 // The special byte, as its readers read it. The touch riders and the gazes read
 // `-abs((int8_t)Spec_Att_Attrib)` (`combat.c`, `BU_ProcessAttack`), so only its magnitude
 // matters to them; Poison copies it (`unitcalc.c`, `Load_Battle_Unit`) and the side maxima

@@ -24,11 +24,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline');
-const vm = require('vm');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 const harness = require('./matrix_node_harness');
-const { repoRoot } = require('./calculator_sources');
+const { bindings, repoRoot } = require('./calculator_sources');
 
 const VERSION = 'mom_1.31';
 const TOLERANCE = 1e-9;
@@ -144,9 +143,9 @@ async function main() {
   const write = value => fs.appendFileSync(out, zlib.gzipSync(canonical(value) + '\n'));
   // The harness loads the core and page sources into this realm; the bindings are read from it.
   harness.loadMatrixRealm(VERSION);
-  realm = vm.runInThisContext(`({ PRESETS, TEST_TREE, assertPresetCorpus,
-    presetToCardState, portPrepareCards, dosPreparedStatView, dosNativeCardRun, dosNativeCardResult,
-    dosNativeCardClick })`);
+  realm = bindings(globalThis, ['PRESETS', 'TEST_TREE', 'assertPresetCorpus',
+    'presetToCardState', 'portPrepareCards', 'dosPreparedStatView', 'dosNativeCardRun',
+    'dosNativeCardResult', 'dosNativeCardClick']);
   fs.writeFileSync(out, '');
   write({ source: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim(),
     dirty: spawnSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim() !== '',

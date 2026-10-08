@@ -1,26 +1,12 @@
 // Shared helpers for the Playwright UI suite.
 const { expect } = require('@playwright/test');
-const fs = require('fs');
-const path = require('path');
 
-// The gameVersion <option> list in index.html is the authoritative set of versions — one the
-// dropdown does not offer cannot be selected. Read it instead of restating it here, so a
-// version added or renamed there is covered automatically.
-//
-// A hardcoded copy can only fail in the direction that looks fine: miss a version and the
-// suite silently tests fewer of them while still reporting green. Hence the throws below —
-// returning an empty list would generate zero tests and pass.
-//
-// Synchronous on purpose: Playwright collects tests at module load, before any page exists,
-// so this cannot read the list out of a live DOM.
-function allGameVersions() {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const select = html.match(/<select id="gameVersion">([\s\S]*?)<\/select>/);
-  if (!select) throw new Error('helpers.gameVersions: no <select id="gameVersion"> in index.html');
-  const versions = [...select[1].matchAll(/<option value="([^"]+)"/g)].map(m => m[1]);
-  if (!versions.length) throw new Error('helpers.gameVersions: gameVersion select has no <option> values');
-  return versions;
-}
+// The gameVersion <option> list in index.html is the authoritative set of versions, read from the
+// file (`tools/calculator_sources.js`) because Playwright collects tests at module load, before
+// any page exists.
+const {
+  defaultSelectedVersion, evalInContext, gameVersions: allGameVersions, loadCalculatorContext,
+} = require('../tools/calculator_sources');
 
 // Scope is explicit and checked in both test generation and fixture selection.
 const requestedVersion = process.env.UI_TEST_VERSION;
@@ -31,13 +17,11 @@ function gameVersions() {
   return requestedVersion === 'all' ? allGameVersions() : [requestedVersion];
 }
 function versionEnabled(version) { return gameVersions().includes(version); }
-if (!versionEnabled(require('../tools/calculator_sources').defaultSelectedVersion())) {
+if (!versionEnabled(defaultSelectedVersion())) {
   throw new Error('UI_TEST_VERSION must include the page startup version; other versions may not execute even during setup.');
 }
 function scopedPresetNames(fixtures) {
-  const vm = require('vm');
-  const context = require('../tools/preset_derivation_inputs').loadPresetContext();
-  const corpus = fixtures || vm.runInContext('PRESETS', context);
+  const corpus = fixtures || evalInContext(loadCalculatorContext({ fixtures: true }), 'PRESETS');
   return Object.keys(corpus).filter(name => versionEnabled(corpus[name].version));
 }
 

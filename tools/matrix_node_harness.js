@@ -20,10 +20,11 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const vm = require('vm');
 const { pathToFileURL, fileURLToPath } = require('url');
 const { Worker: ThreadWorker } = require('worker_threads');
-const { calculatorSources, repoRoot } = require('./calculator_sources');
+const {
+  bindings, calculatorSources, evalInContext, loadCalculatorContext, repoRoot,
+} = require('./calculator_sources');
 
 // A workload is the matrix property rows it marks, `{ key, value }` per box (`a`, `b`, `global`),
 // keyed as `matrixPropertyDef` (`Calculator/ui_matrix_properties.js`) keys them. The core
@@ -196,16 +197,13 @@ function loadMatrixRealm(version, { workers } = {}) {
     postMessage(message) { this.thread.postMessage(message); }
     terminate() { threads.delete(this.thread); this.thread.terminate(); }
   });
-  for (const file of [...core, ...page.filter(file => file !== 'Calculator/ui.js')]) {
-    const absolute = path.join(repoRoot, ...file.split('/'));
-    vm.runInThisContext(fs.readFileSync(absolute, 'utf8'), { filename: file });
-  }
-  const setters = vm.runInThisContext(`({
+  loadCalculatorContext({ page: page.filter(file => file !== 'Calculator/ui.js'), into: globalThis });
+  const setters = evalInContext(globalThis, `({
     setPropertyState: state => { matrixPropertyState = state; },
     setMode: mode => { activeMatrixMode = mode; },
     // Script-scope constants, which this module's scope cannot name.
     constants: () => ({ DOS_REQUEST_ORDER, CITY_STATING_GLOBALS, MATRIX_GLOBAL_DEFS }),
-  })`);
+  })`, 'matrix_node_harness setters');
   loadUnitDatabase(version);
   populateUnitDropdown('aUnit', unitDatabases[version]);
   populateUnitDropdown('bUnit', unitDatabases[version]);
@@ -424,7 +422,7 @@ function sampledCardPairs(run, every, offset = 0) {
 // a time: a pair of another workload empties it.
 function cardPairPreparer() {
   const { dosCreatePreparationContext, dosPrepareUnit } =
-    vm.runInThisContext('({ dosCreatePreparationContext, dosPrepareUnit })');
+    bindings(globalThis, ['dosCreatePreparationContext', 'dosPrepareUnit']);
   let workload = null, contexts = new Map(), rows = new Map();
   return pair => {
     if (workload !== pair.workload) {

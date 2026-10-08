@@ -122,7 +122,7 @@ static void Load_Battle_Unit(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu
   PUT(bu,Image_Effect,0,0x8ED3D);
   PUT(bu,Move_Bob,0,0x8ED46);
   // ENGINE-CLAIM[heroEmptyItemCharges]
-  // PROVENANCE[heroEmptyItemCharges]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:2dd56ea47e0b7e9184477867
+  // PROVENANCE[heroEmptyItemCharges]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:2dd56ea47e0b7e9184477867
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8ED5D
     // D41: the first equipped item supplies charges only for a signed item index > -1.
     // HeroSlot_Create_Unit_AC2B6 initializes each empty slot to -1 (F505, 131:0xAC396).
@@ -173,7 +173,7 @@ static void BU_Construct(EngineState *g,Rec_BATTLE_UNIT *bu){
     ADD(Gold_Resist,1,0x8EFAA);
   }
   // ENGINE-CLAIM[heroConstructorPrerequisites]
-  // PROVENANCE[heroConstructorPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:7e3e0ac26de010a212e0acb5
+  // PROVENANCE[heroConstructorPrerequisites]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:7e3e0ac26de010a212e0acb5
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8EFC3
     if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x8EFD7);
     BU_Apply_Hero_Abilities(g,si,bu);                                          // 131:0x8EFE5
@@ -457,7 +457,7 @@ static void BU_Apply_Specials(EngineState *g,Rec_BATTLE_UNIT *bu,uint32_t ench,i
 
 // BU_Apply_Hero_Abilities(unit_idx, bu) -- unitcalc.c [R6.1f].
 // ENGINE-CLAIM[heroTemplateAbilities]
-// PROVENANCE[heroTemplateAbilities]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:19:a83a69595e12e8ead794af5f | Reference docs/DOS reconstructed/unitcalc.c@span:29:d668ec3b5679aa3975f5a496 | Reference docs/DOS reconstructed/unitcalc.c@span:16:051c05a8b71da49f707a6702 | Reference docs/DOS reconstructed/unitcalc.c@span:21:28e86a1fcb3997ce6456fea4 | Reference docs/DOS reconstructed/unitcalc.c@span:26:bdd5381b7eb0e71abd8e68ca | Reference docs/DOS reconstructed/unitcalc.c@span:36:97f80c7d68f359ed5a8d030d | Reference docs/DOS reconstructed/unitcalc.c@span:22:c19db6c807806a57198a556d | Reference docs/DOS reconstructed/unitcalc.c@span:27:bbf75e252540096b897ea713
+// PROVENANCE[heroTemplateAbilities]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:19:a83a69595e12e8ead794af5f | Reference docs/DOS reconstructed/unitcalc.c@span:29:d668ec3b5679aa3975f5a496 | Reference docs/DOS reconstructed/unitcalc.c@span:16:051c05a8b71da49f707a6702 | Reference docs/DOS reconstructed/unitcalc.c@span:21:28e86a1fcb3997ce6456fea4 | Reference docs/DOS reconstructed/unitcalc.c@span:26:bdd5381b7eb0e71abd8e68ca | Reference docs/DOS reconstructed/unitcalc.c@span:36:97f80c7d68f359ed5a8d030d | Reference docs/DOS reconstructed/unitcalc.c@span:22:c19db6c807806a57198a556d | Reference docs/DOS reconstructed/unitcalc.c@span:27:bbf75e252540096b897ea713
 static void BU_Apply_Hero_Abilities(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);                                    // 131:0x8FB47..0x8FB6E
@@ -502,7 +502,7 @@ static void BU_Apply_Hero_Abilities(EngineState *g,int64_t unit_idx,Rec_BATTLE_U
 // BU_Apply_Hero_Items(si, bu) -- unitcalc.c [R6.1e]; empty equipment only. Returns the battle
 // record's item_enchantments.
 // ENGINE-CLAIM[heroEmptyEquipment]
-// PROVENANCE[heroEmptyEquipment]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:bfedc026ac2dac41e25003e6
+// PROVENANCE[heroEmptyEquipment]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:bfedc026ac2dac41e25003e6
 static uint32_t BU_Apply_Hero_Items(EngineState *g,int64_t si,Rec_BATTLE_UNIT *bu){
   ROUTINE();
   PUT(bu,item_enchantments,0,0x8DBDB);
@@ -530,7 +530,7 @@ static int64_t BU_HitPoints(EngineState *g,int64_t si){
   if(unit->enchantments&UE_BLACK_CHANNELS)hits++;                              // 0x8E6ED, 0x8E6EF
   if(unit->enchantments&UE_LION_HEART)hits+=3;                                 // 0x8E70D, 0x8E70F
   // ENGINE-CLAIM[heroHitPointPrerequisites]
-  // PROVENANCE[heroHitPointPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:32:9e155c400dbe87e32f750c81
+  // PROVENANCE[heroHitPointPrerequisites]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:32:9e155c400dbe87e32f750c81
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 0x8E724
     if(level>0)hits++;                                                         // 131:0x8E729..0x8E72F
     if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION)
@@ -603,7 +603,7 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
   ADD(Gold_Defense,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),0x9017B);
   #undef LOW_BYTE
   // ENGINE-CLAIM[heroEmptyItemHaste]
-  // PROVENANCE[heroEmptyItemHaste]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:74a0ffafeeff00592019ac71
+  // PROVENANCE[heroEmptyItemHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:74a0ffafeeff00592019ac71
   if(engine_unit(g,si)->Hero_Slot>HERO_SLOT_NONE){                             // 131:0x9019E
     for(int i=0;i<HERO_ITEM_SLOTS;i++){                                        // 131:0x901B5..0x90234
       Rec__UNITS *unit=engine_unit(g,si);
@@ -810,7 +810,7 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
     ADD(Gold_Hits,3,0x8E953);
   }
   // ENGINE-CLAIM[heroRecomputedHitPoints]
-  // PROVENANCE[heroRecomputedHitPoints]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:2d77a81f2a45c3e25b57e432
+  // PROVENANCE[heroRecomputedHitPoints]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:2d77a81f2a45c3e25b57e432
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8E970
     if(level>0)hits++;                                                         // 131:0x8E97A..0x8E980
     if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION)

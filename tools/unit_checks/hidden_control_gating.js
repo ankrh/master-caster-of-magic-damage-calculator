@@ -11,8 +11,8 @@
 
 'use strict';
 
-const vm = require('vm');
 const { assert, assertEqual, assertSameKeyList } = require('./assertions');
+const { evalInContext } = require('../calculator_sources');
 
 function valuesFor(def) {
   if (def.type === 'bool') return [true];
@@ -34,7 +34,7 @@ function cardDigest(card) {
 }
 
 function runHiddenControlGatingChecks(ctx) {
-  const read = expression => vm.runInContext(expression, ctx);
+  const read = expression => evalInContext(ctx, expression);
   const versions = read('ENGINE_VERSIONS');
   const abilityVersionGated = read('abilityVersionGated');
   const cardStateAbilityUiKey = read('cardStateAbilityUiKey');
@@ -128,4 +128,4 @@ function runHiddenControlGatingChecks(ctx) {
     'A control hidden for a version does not move what the card computes (INV-2)');
 }
 
-module.exports = { runHiddenControlGatingChecks };
+module.exports = { run: runHiddenControlGatingChecks };

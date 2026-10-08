@@ -15,9 +15,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const { assert, assertEqual, assertSameKeyList, evalInContext } = require('./assertions');
-
-const repoRoot = path.resolve(__dirname, '..', '..');
+const { assert, assertEqual, assertSameKeyList } = require('./assertions');
+const { evalInContext, repoRoot } = require('../calculator_sources');
 
 // The CoM2-named halves of the Warlord renames, and the Warlord twin each renames. Each pair
 // writes one `calcKey`: Warlord's control table has a row for the Warlord-named half and none for
@@ -320,4 +319,4 @@ function runVersionGateDivergenceChecks(ctx) {
     'applyGlobalVersionGating halts naming a disallowed global it cannot clear');
 }
 
-module.exports = { runVersionGateDivergenceChecks };
+module.exports = { run: runVersionGateDivergenceChecks };

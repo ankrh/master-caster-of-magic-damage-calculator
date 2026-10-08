@@ -9,16 +9,14 @@
 // repo and resolves it against `Reference docs/Script source/<set>/`.
 //
 // EXIT CONTRACT. Every in-scope citation must resolve, and a line-list citation (a `:N` or
-// `:N-M` locator, a bare continuation, or `/N` after a locator) into any script fails:
-// each per-script ceiling in `DEPRECATED_BUDGET` is 0, so plain mode and `--strict` are the same
-// check. The other hard failures are everything else the grammar can decide: a malformed
+// `:N-M` locator, a bare continuation, or `/N` after a locator) into any script fails. The other
+// hard failures are everything else the grammar can decide: a malformed
 // locator, an anchor that does not resolve, a path prefix naming no shipped script set, a `@span`
 // nobody audits, or a citation in a source this file does not classify. Out-of-scope sources are
 // counted and printed and never gate.
 //
 // Usage:
 //   node tools/cas_citation_audit.js             census + gate
-//   node tools/cas_citation_audit.js --strict    every ceiling forced to 0; equal to plain mode while the rows are 0
 //   node tools/cas_citation_audit.js --list      every citation, one per line
 //   node tools/cas_citation_audit.js --list=bad  only the ones that do not resolve
 
@@ -29,24 +27,8 @@ const repoRoot = path.resolve(__dirname, '..');
 const scriptSourceRoot = path.join(repoRoot, 'Reference docs', 'Script source');
 const DEFAULT_SET = 'Warlord 1.5.12.9';
 
-// One ceiling per script, every one 0; a script with no row
-// has a ceiling of 0 too. Kept per script so that a regression names the script it landed in,
-// and so that a future script swap can hold a deliberate, dated ceiling while its citations are
-// re-anchored — the only case in which `--strict` again differs from plain mode.
-const DEPRECATED_BUDGET = new Map([
-  ['UnitCalcPre.CAS', 0],
-  ['UnitCalc.CAS', 0],
-  ['CreateUnit.CAS', 0],
-  ['OLSpell.CAS', 0],
-  ['OverlandEndTurn.CAS', 0],
-  ['MASTER.CAS', 0],
-  ['DisAbil.CAS', 0],
-  ['COSpell.CAS', 0],
-  ['CombatEndTurn.CAS', 0],
-  ['SpellMysticSurge.CAS', 0],
-]);
 // The grammar document has to show the deprecated form in order to define it, so its own
-// examples are resolved like any other citation but do not count against the budget.
+// examples are resolved like any other citation but do not fail.
 const GRAMMAR_DOC = 'Reference docs/CAS citation grammar.md';
 
 // Which sources gate the exit. A citation in an in-scope source must resolve; a citation in an
@@ -377,10 +359,8 @@ function extractContinuations(source) {
 // ---------------------------------------------------------------- report
 
 function run(argv) {
-  const strict = argv.includes('--strict');
   const listArg = argv.find((a) => a === '--list' || a.startsWith('--list='));
   const listMode = listArg ? (listArg.split('=')[1] || 'all') : null;
-  const budgetFor = (script) => (strict ? 0 : (DEPRECATED_BUDGET.get(script) || 0));
 
   const sets = loadScriptSets();
   const sources = citingSources();
@@ -425,27 +405,15 @@ function run(argv) {
     console.log('');
   }
 
-  // Per-script-file census of the budgeted deprecated population: the conversion worklist.
+  // The deprecated line-list citations in scope, outside the grammar's own examples.
   const staleContinuations = continuations.filter((c) => c.script && c.inScope && c.source !== GRAMMAR_DOC);
-  const budgeted = bucket('deprecated', true).filter((c) => c.source !== GRAMMAR_DOC);
-  const perScript = new Map();
-  for (const c of budgeted) perScript.set(c.scriptFile, (perScript.get(c.scriptFile) || 0) + 1);
-  for (const c of staleContinuations) perScript.set(c.file, (perScript.get(c.file) || 0) + 1);
+  const deprecated = bucket('deprecated', true).filter((c) => c.source !== GRAMMAR_DOC);
   console.log('CAS citation audit — grammar: Reference docs/CAS citation grammar.md');
   console.log(`scanned ${sources.length} sources; script sets: ${[...sets.keys()].join(', ')}\n`);
   const col = (a, b, c) => `${String(a).padEnd(12)}${String(b).padStart(8)}${String(c).padStart(14)}`;
   console.log(col('kind', 'in-scope', 'out-of-scope'));
   for (const k of kinds) console.log(col(k, bucket(k, true).length, bucket(k, false).length));
   console.log(col('TOTAL', cites.filter((c) => c.inScope).length, cites.filter((c) => !c.inScope).length));
-  console.log('\ndeprecated line-list citations, in scope and budgeted, by script (count / ceiling):');
-  const over = [];
-  const scripts = new Set([...perScript.keys(), ...DEPRECATED_BUDGET.keys()]);
-  for (const k of [...scripts].sort((a, b) => (perScript.get(b) || 0) - (perScript.get(a) || 0))) {
-    const n = perScript.get(k) || 0;
-    const b = budgetFor(k);
-    if (n > b) over.push([k, n, b]);
-    console.log(`  ${String(n).padStart(4)} / ${String(b).padStart(4)}  ${k}${n > b ? '   OVER' : ''}`);
-  }
   console.log(`\nbare line references: ${continuations.filter((c) => c.script).length} script, ${continuations.filter((c) => !c.script).length} non-script (non-script reported, ungated)`);
 
   let bad = false;
@@ -460,20 +428,14 @@ function run(argv) {
     console.log(`\nFAIL — ${failures.length} citation(s) do not resolve against the shipped script set:`);
     for (const c of failures) console.log(`  ${c.source}:${c.srcLine}  ${c.text}\n      ${c.result.why}`);
   }
-  const dep = budgeted.length + staleContinuations.length;
-  if (over.length) {
+  if (deprecated.length || staleContinuations.length) {
     bad = true;
-    console.log('\nFAIL — deprecated line-list citations over their ceiling:');
-    for (const [k, n, b] of over) console.log(`  ${k}: ${n} > ${b}`);
-    for (const c of staleContinuations) {
-      console.log(`  ${c.source}:${c.srcLine}  ${c.file} ${c.ref}`);
-    }
+    console.log(`\nFAIL — ${deprecated.length + staleContinuations.length} deprecated line-list citation(s):`);
+    for (const c of deprecated) console.log(`  ${c.source}:${c.srcLine}  ${c.text}`);
+    for (const c of staleContinuations) console.log(`  ${c.source}:${c.srcLine}  ${c.file} ${c.ref}`);
     console.log('  Write a new citation as a label or text anchor (see the grammar).');
   }
-  if (!bad) {
-    console.log(`\nPASS — every in-scope citation resolves; ${dep} deprecated line citations remain,`);
-    console.log('  each script at or under its ceiling.');
-  }
+  if (!bad) console.log('\nPASS — every in-scope citation resolves, and none is a line list.');
   return bad ? 1 : 0;
 }
 

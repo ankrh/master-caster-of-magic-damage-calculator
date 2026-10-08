@@ -355,7 +355,7 @@ static SpellCall Check_Wall_Of_Fire_Attack(const ClickBattle *bt,const NativeUni
 // so the gate reads the records as the click finds them. Its stores, mana -= 3
 // (131:0x993BF..0x993D4) and --ammo (131:0x99405..0x9941A), are not made: nothing in the click
 // reads either field again.
-// PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:33:ead97363c25b6d39330c2697 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
+// PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:ead97363c25b6d39330c2697 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
 // ENGINE-CLAIM[runRangedHasteGate]
 static int haste_ranged_repeat(const NativeUnit *unit){
   return (unit->battle.Attribs_1&USA_CASTER_MASK)?((unit->battle.mana&255)>MOM_HASTE_MANA_FLOOR)
@@ -409,7 +409,7 @@ static int BU_AttackTarget(const ClickBattle *bt,ClickAdmission *admission,Attac
   CombatClick *click=&admission->click;
   // BU_AttackTarget asks Check_Attack_Ranged on every call (131:0x992CF), and tests it on a
   // ranged exchange alone.
-  // PROVENANCE[runRangedVisibilityQuery]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:72717cca0c3846faba62d5b3
+  // PROVENANCE[runRangedVisibilityQuery]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:26:72717cca0c3846faba62d5b3
   // ENGINE-CLAIM[runRangedVisibilityQuery]
   int ranged_check=Check_Attack_Ranged(bt,a,b,admission->square[0],
     admission->square[1]);                                                     // 131:0x992CF

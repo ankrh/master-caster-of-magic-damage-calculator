@@ -24,9 +24,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { performance } = require('perf_hooks');
-const vm = require('vm');
 const { spawnSync } = require('child_process');
-const { loadCalculatorContext } = require('./calculator_sources');
+const { bindings, loadCalculatorContext } = require('./calculator_sources');
 
 const ZIG_VERSION = '0.17.0';
 const root = path.resolve(__dirname, '..');
@@ -84,9 +83,8 @@ function constantLine(name, value, flag) {
 }
 
 function nativeHeader() {
-  const context = loadCalculatorContext();
-  const { declarations, fingerprint } = vm.runInContext(
-    '({ declarations: DOS_NATIVE_DECLARATIONS, fingerprint: DOS_NATIVE_FINGERPRINT })', context);
+  const { DOS_NATIVE_DECLARATIONS: declarations, DOS_NATIVE_FINGERPRINT: fingerprint } =
+    bindings(loadCalculatorContext(), ['DOS_NATIVE_DECLARATIONS', 'DOS_NATIVE_FINGERPRINT']);
   // Every declaration is emitted: one this reads that is not declared halts, and so does one
   // declared that this does not read.
   const read = new Set();

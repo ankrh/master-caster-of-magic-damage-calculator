@@ -217,7 +217,7 @@ static SolveStatus repeat_heals(const FrontierHeal *heal,const int64_t *initial,
   // pending damage's figures before the heals: it strikes with the first strike's
   // figures plus those the heals restored. The counterattacker's repeat passes the first
   // strike's Figs again (131:0x99876), so B's repeats add no restored figure.
-  // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+  // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
   // ENGINE-CLAIM[touchRepeatFigures]
   int second_figures=repeat
     ?figures+(int)first->state[REC_CUR_FIGURES]-(int)initial[REC_CUR_FIGURES]:0;
@@ -315,7 +315,7 @@ static SolveStatus counter_keep(const FrontierStep *s,const FrontierRow *row,int
 // (131:0x9A196) before the melee reads it, so the melee's target is B as the counter left it.
 // A's melee figures are counted after the counter from A's record and the gaze counter's
 // damage alone (Feared_Figures, 131:0x998F3), neither of which the counter changes.
-// PROVENANCE[stateCounterBeforeMelee]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:27:4e9d30b247207a03ac463531 | Reference docs/DOS reconstructed/combat.c@span:27:d4a7e975b6bfd718bb6073e3 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+// PROVENANCE[stateCounterBeforeMelee]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:4e9d30b247207a03ac463531 | Reference docs/DOS reconstructed/combat.c@span:27:d4a7e975b6bfd718bb6073e3 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // ENGINE-CLAIM[stateCounterBeforeMelee]
 static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int src,int dst){
   const FrontierPhase *b=s->phase;
@@ -391,7 +391,7 @@ static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,i
     // A's first strike, its outcomes kept on the card for its repeat's.
     // The counter's Life Steal heals B's record (131:0x9A196) before A's strike and its repeat
     // (131:0x9999D) reach it, so their target is B as the counter left it.
-    // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
+    // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
     // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
     StrikeRead first;
     if((status=strike_read(a,target,k,1,&first))||
@@ -481,7 +481,7 @@ static SolveStatus melee_row(const FrontierStep *s,const FrontierRow *row){
   // After a First Strike with Haste, A's repeat reads Cur_Figures again and takes off the First
   // Strike's Feared_Figures (131:0x9996C..0x9999D): the draw the row retained, plus the figures
   // the First Strike's heals restored to A's record.
-  // PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+  // PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
   // ENGINE-CLAIM[stateFirstStrikeFearReuse]
   if(s->mode==2){
     if(row->fear_k<0||row->origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;

@@ -267,7 +267,7 @@ static uint32_t record_merged_enchantments(const Rec__UNITS *unit,const Rec_BATT
 // hero record is read only for a hero.
 static int record_hero_charmed(const Rec__UNITS *unit,const Rec_s_HERO *hero){
   // ENGINE-CLAIM[heroCharmedResistance]
-  // PROVENANCE[heroCharmedResistance]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
+  // PROVENANCE[heroCharmedResistance]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
   return unit->Hero_Slot>HERO_SLOT_NONE                                        // 131:0x9905A
     &&(hero->abilities&HA_CHARMED)!=0;                                         // 131:0x9905C..0x990A4
 }

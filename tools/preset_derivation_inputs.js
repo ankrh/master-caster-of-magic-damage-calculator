@@ -18,9 +18,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const {
-  loadPresetContext, repoRoot, defaultSelectedVersion,
+  defaultSelectedVersion, evalInContext, loadCalculatorContext, repoRoot,
 } = require('./calculator_sources');
 
 // --- The one field walk, shared by both realms ----------------------------------------------
@@ -294,7 +293,7 @@ function syntheticFixtures(context, selectedVersions = null) {
 // --- The walk -------------------------------------------------------------------------------
 
 function runInContext(context, expression) {
-  return vm.runInContext(`(${expression})`, context, { filename: 'preset_derivation_inputs' });
+  return evalInContext(context, `(${expression})`, 'preset_derivation_inputs');
 }
 
 // One pass over a list of preset names, chained the way the page chains them: a preset is applied
@@ -318,10 +317,10 @@ function runInContext(context, expression) {
 // (`tools/preset_checks.js` parallelises across cores), and it is not the model the page has — so the difference
 // between the two walks is exactly what such an evaluator would get wrong. The gate measures it.
 function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
-  const context = loadPresetContext();
+  const context = loadCalculatorContext({ fixtures: true });
   if (fixtures) {
-    vm.runInContext(`Object.assign(PRESETS, ${JSON.stringify(fixtures)});`, context,
-      { filename: 'preset_derivation_inputs fixtures' });
+    evalInContext(context, `Object.assign(PRESETS, ${JSON.stringify(fixtures)});`,
+      'preset_derivation_inputs fixtures');
   }
   const order = names || Object.keys(runInContext(context, 'PRESETS'));
   const version = defaultSelectedVersion();
@@ -459,6 +458,6 @@ function explainVectorGroup(fields, explainedConstants) {
 module.exports = {
   FIELD_WALK_SOURCE, flattenFields, selectOptions,
   syntheticFixtures, presetDerivationInputs, censusUnvariedFields, UNSTATEABLE_FIELDS,
-  loadPresetContext, runInPresetContext: runInContext, censusIdenticalFieldVectors,
+  censusIdenticalFieldVectors,
   explainVectorGroup, fieldControlIdentity,
 };

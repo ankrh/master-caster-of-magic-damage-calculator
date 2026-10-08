@@ -51,7 +51,7 @@ static int pending_fits(const int64_t *record,const int64_t *low,const int64_t *
 // SOLVE_INVALID_OUTCOME, the record unchanged, where a pending word would leave the signed word's
 // range (pending_fits); SOLVE_NATIVE_GAP where applying the booked damage reaches the native signed
 // division by zero (record_divides_by_zero).
-// PROVENANCE[statePendingDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
+// PROVENANCE[statePendingDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62 | Reference docs/DOS reconstructed/combat.c@span:15:5021254a3bebe7928d556502
 // ENGINE-CLAIM[statePendingDamage]
 static SolveStatus record_book(int64_t *record,int64_t normal,int64_t undead,int64_t irreversible){
   const int64_t added[3]={normal,undead,irreversible};
@@ -477,7 +477,7 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
   int64_t shift=out->kind[0]+out->kind[1]+out->kind[2];
   // A phase whose damage BU_ApplyDamage applies to the record at once rather than leaving it
   // pending beside it: the Wall of Fire burn.
-  // PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
+  // PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
   // ENGINE-CLAIM[stateImmediateWallDamage]
   if(immediate){
     for(int i=0;i<3;i++)record[REC_PENDING+i]=out->kind[i];

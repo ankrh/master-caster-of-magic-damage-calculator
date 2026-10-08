@@ -97,6 +97,7 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 const { prepareRealm, ORIGIN } = require('./preset_evaluation');
+const { bindings } = require('./calculator_sources');
 
 const VERSION = 'mom_1.31';
 // The custom rows (see the header): Barbarian Settlers and Gnoll Settlers, below Magic Spirit's
@@ -208,10 +209,10 @@ function int(v, what) {
 let realmRef = null;
 // The prepared realm, the three card-state readers the mapping needs beside its bindings, and the
 // request order and the raw roster table (the mapping does not take translated engine state).
-function useRealm(realm) {
-  const vm = require('vm');
-  realmRef = { ...realm, ...vm.runInThisContext(
-    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue, DOS_REQUEST_ORDER, dosUnitTypeTable, MV_SAILING, dosPreparedRequestOutcomes })') };
+function useRealm({ realm, context }) {
+  realmRef = { ...realm, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
+    'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'dosUnitTypeTable', 'MV_SAILING',
+    'dosPreparedRequestOutcomes']) };
 }
 
 // The card's ability controls that are on, by source, as calc keys.
@@ -447,8 +448,9 @@ function main() {
   const asJson = args.includes('--json');
   const oracleOnly = args.includes('--oracle-only');
   const only = args.filter(a => !a.startsWith('--'));
-  const { realm } = prepareRealm(VERSION);
-  useRealm(realm);
+  const prepared = prepareRealm(VERSION);
+  const { realm } = prepared;
+  useRealm(prepared);
   const names = Object.keys(realm.PRESETS).filter(n =>
     realm.PRESETS[n].version === VERSION && (!only.length || only.includes(n)));
 

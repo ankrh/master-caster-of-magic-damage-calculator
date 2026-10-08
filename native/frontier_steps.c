@@ -192,7 +192,7 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
       ATTACK_ROLL_DEATH_TOUCH))||
     // Each attacking figure's failed Chaos save adds the target record's hits to its irreversible
     // damage, local_damage[2] (131:0x9A19E..0x9A1E3).
-    // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
+    // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
     // ENGINE-CLAIM[touchDestructionBucket]
     (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,
       t->destruction_fail,ATTACK_ROLL_DESTRUCTION)))
@@ -602,11 +602,11 @@ static SolveStatus heal_paths(const FrontierHeal *heal,const int64_t *initial,in
 // subtracts the failures from a figure count of its own: the counterattack's living figures
 // (131:0x997FB), or, by 1.31's argument order, the attacker's (131:0x996CA, 0x998D6;
 // Reference docs/MoM binary analysis.md, Cause Fear direction and resistance modifier).
-// PROVENANCE[touchFearDirection]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6 | Reference docs/DOS reconstructed/combat.c@span:34:fcc50c00fd36d0aa28eb44ec
+// PROVENANCE[touchFearDirection]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6 | Reference docs/DOS reconstructed/combat.c@span:34:fcc50c00fd36d0aa28eb44ec
 // ENGINE-CLAIM[touchFearDirection]
 // Failures beyond `figures` leave none: the counterattack's Figs > 0 (131:0x99803), and
 // BU_ProcessAttack's return on its own figures (131:0x99A89).
-// PROVENANCE[touchFearFigureFloor]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6
+// PROVENANCE[touchFearFigureFloor]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6
 // ENGINE-CLAIM[touchFearFigureFloor]
 static double fear_weight(const FrontierFear *fear,int figures,int rolled,int k){
   if(!fear->active)return k==figures?1:0;
@@ -707,7 +707,7 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
   int64_t first_figures;
   // The attacker's figures the block strikes with are its own count (record_first_figures),
   // where a count of zero or less makes no attack (131:0x99A89).
-  // PROVENANCE[stateFirstStrikeFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:42ce4cfbf613ff3af9e2513b | Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b
+  // PROVENANCE[stateFirstStrikeFigures]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:26:42ce4cfbf613ff3af9e2513b | Reference docs/DOS reconstructed/combat.c@span:11:57c2a2e83e8fa2b6f4457b8b
   // ENGINE-CLAIM[stateFirstStrikeFigures]
   if(record_first_figures(before->side[0],&first_figures))return SOLVE_NATIVE_GAP;
   int figures=(int)first_figures;if(figures<0)figures=0;
@@ -779,7 +779,7 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   // The kill loops, as Cause Fear does (fear_weight), count the target's record Cur_Figures:
   // BU_AttackTarget keeps the calls' damage pending in its arrays, so that pending damage has not
   // reduced the record they read.
-  // PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:21:50ae295c7c9e8a31e5298add | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
+  // PROVENANCE[stateTargetRecordFigures]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:21:50ae295c7c9e8a31e5298add | Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:25:b473ea9cda4d3593ef596d62
   // ENGINE-CLAIM[stateTargetRecordFigures]
   int target_figures=(int)before->side[target][REC_CUR_FIGURES];
   // Kill loops read record figures; the call itself stops at exhausted HP. On the card the
@@ -827,7 +827,7 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
         out.probability*=stoning[k]*death[j];
         // A call reaching the Stoning Gaze loop rolls over the target's record figures and adds its
         // hits to local_damage[2] (kill_kind), before the per-attacker-figure loop.
-        // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
+        // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
         // ENGINE-CLAIM[touchStoningGazeBucket]
         out.kind[p->kill.kill_kind]+=(int64_t)k*before->side[target][REC_HITS];
         out.kind[DMG_REGULAR]+=(int64_t)j*before->side[target][REC_HITS]+
