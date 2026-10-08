@@ -371,7 +371,7 @@ function dosTranslateCard(state, table, version, side) {
   let hero = null;
   if (identity.isHero) {
     if (!Number.isInteger(identity.heroTypeId) || identity.heroTypeId !== identity.templateId) {
-      unsupported('hero: no predefined native hero type states its initialization');
+      unsupported("Hero: only the game's own heroes can be calculated");
     } else {
       hero = dosHeroResolve(identity.heroTypeId, state.hero);
       if (!hero.supported) unsupported(hero.reason);
@@ -384,7 +384,10 @@ function dosTranslateCard(state, table, version, side) {
     throw new Error(`Preparation: side ${side} states city position `
       + `${JSON.stringify(state.cityPosition)}, which is none of ${table.cityPosition.join(', ')}.`);
   }
-  if (!table.armor.includes(state.armor)) unsupported(`armor '${state.armor}'`);
+  if (!table.armor.includes(state.armor)) {
+    const [, armor] = cardField('armor').options.find(([value]) => value === state.armor);
+    unsupported(`Armor ${armor} is not available in this version`);
+  }
   if (!(state.level in table.level)) {
     throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
       + `which is none of ${Object.keys(table.level).join(', ')}.`);
@@ -398,7 +401,7 @@ function dosTranslateCard(state, table, version, side) {
       throw new Error(`Preparation: side ${side} states ranged type `
         + `${JSON.stringify(state.rtbType)}, which is none of ${SHARED_SLOT_ATTACK_TYPES.join(', ')}.`);
     }
-    unsupported(`ranged type '${state.rtbType}'`);
+    unsupported(`Ranged/special ${ATTACK_TYPE_LABELS[state.rtbType]} is not available in this version`);
   }
 
   // The marked controls, by what the engine state makes of each.
@@ -445,7 +448,7 @@ function dosTranslateCard(state, table, version, side) {
   }
   // The card's one To hit is the unit type's To_Hit, which serves every attack (UC:2308).
   const toHit = dosInteger(state.toHitMod, `side ${side} To hit`);
-  if (toHit % 10 !== 0) unsupported(`To hit ${toHit}% is not a whole To_Hit step`);
+  if (toHit % 10 !== 0) unsupported(`To hit ${toHit}% is not a multiple of 10%`);
   const damage = dosInteger(state.dmg, `side ${side} Damage Taken`);
   if (damage < 0) {
     throw new Error(`Preparation: side ${side} states Damage Taken ${damage}.`);
@@ -565,8 +568,8 @@ function dosTranslateCard(state, table, version, side) {
   // whole amount (131:0x873F8, 0x8747E), and the combat readers take the unit's damage from the
   // one total.
   if (damage > BU_DAMAGE_CEILING) {
-    unsupported(`Damage Taken ${damage} is more than the ${BU_DAMAGE_CEILING} a battle record's `
-      + 'damage byte holds (BU_ApplyDamage, 131:0x873F8)');
+    unsupported(`Damage Taken ${damage} is more than the ${BU_DAMAGE_CEILING} the game can `
+      + 'store for a unit in combat');
   }
   // The XP the card's base experience states (conventions above).
   const level = hero && hero.supported ? hero.rank.level : table.level[state.level];
@@ -619,6 +622,17 @@ function dosOrderedRequests(version, table, controls, side, globalKeys) {
   return requests;
 }
 
+// The label of the control `key` in the place `place` of the control tables ('panel' or
+// 'globals'), as the first engine version offering it states it; a control no version offers
+// halts. An unsupported reason names a control the selected version does not offer by it.
+function dosOfferedControlLabel(place, key) {
+  for (const version of ENGINE_VERSIONS) {
+    const row = controlTable(version)[place].get(key);
+    if (row) return row.label;
+  }
+  throw new Error(`dosOfferedControlLabel: no version offers the ${place} control '${key}'.`);
+}
+
 // The fixed settings both sides' preparations and their matchup share, checked and translated
 // once: the globals; each card's City position, which only the matchup reads (CLAUDE.md,
 // *Rulings*: City positions); the reasons every card the context prepares is unsupported for,
@@ -646,7 +660,9 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
     const off = fieldOffValue(row);
     const value = globals[field];
     const isOff = row.type === 'num' ? dosInteger(value, field) === off : value === off;
-    if (!isOff) reasons.push(`Globals: ${field}: not offered in this version`);
+    if (!isOff) {
+      reasons.push(`${dosOfferedControlLabel('globals', field)} is not available in this version`);
+    }
   }
   const globalKeys = Object.keys(table.globalRequests).filter(field => {
     if (typeof globals[field] !== 'boolean') {
@@ -661,7 +677,11 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   }
   for (const side of ['a', 'b']) {
     const cross = (globals.perSide || {})[side] || {};
-    if (cross.eyeOfHeaven) reasons.push(`Globals: side ${side} Eye of Heaven: no 1.31 engine field`);
+    if (cross.eyeOfHeaven) {
+      const def = crossSideEnchantmentDefs().find(entry => entry.key === 'eyeOfHeaven');
+      reasons.push(`${side === 'a' ? 'Attacker' : 'Defender'}: `
+        + `${dosOfferedControlLabel('panel', def.uiKey)} is not available in this version`);
+    }
   }
   if (!table.strategicDefender.includes(globals.strategicDefender)) {
     throw new Error(`Preparation: strategic defender ${JSON.stringify(globals.strategicDefender)} `
@@ -711,7 +731,8 @@ function dosPreparationInput(state, side, context) {
   if (!context.supported) {
     if (!MODERN_SLOT_RANGED_TYPES.includes(state.rtbType)) return context;
     return { supported: false, unsupported: [...context.unsupported,
-      `${side === 'a' ? 'Attacker' : 'Defender'}: ranged type '${state.rtbType}'`] };
+      `${side === 'a' ? 'Attacker' : 'Defender'}: Ranged/special `
+        + `${ATTACK_TYPE_LABELS[state.rtbType]} is not available in this version`] };
   }
   if (!(side in DOS_CARD_UNIT)) throw new Error(`Preparation: unknown side ${side}.`);
   const version = context.globals.version;

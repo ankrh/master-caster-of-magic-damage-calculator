@@ -18,7 +18,7 @@ const DOS_HERO_RANKS = Object.freeze([
 // PROVENANCE[heroTalentVocabulary]: VERIFIED versions=mom_1.31; sources=TABLE=Reference docs/DOS reconstructed/hero_init.c@span:25:50eb7f07efd1e03424f42e77 | Reference docs/DOS reconstructed/hero_init.c@span:10:cfce49c2bb0c6eaa876fabbc
 const DOS_HERO_TALENTS = Object.freeze([
   ['leadership', 'Leadership', HA_LEADERSHIP, HA_SUPER_LEADERSHIP,
-    'Adds the native side bonus to eligible melee and nonmagic ranged attacks, including this hero.'],
+    "Adds its side's Leadership bonus to eligible melee and nonmagic ranged attacks, including this hero's."],
   ['legendary', 'Legendary', 0x00000008, 0x00000010,
     'This talent does not change the modeled combat click.'],
   ['armsmaster', 'Armsmaster', 0x00000200, 0x00000400,
@@ -27,18 +27,18 @@ const DOS_HERO_TALENTS = Object.freeze([
     'Raises the hero\'s shared To Hit with rank, including ranged attacks.'],
   ['might', 'Might', HA_MIGHT, HA_SUPER_MIGHT, 'Raises melee attack with hero rank.'],
   ['constitution', 'Constitution', HA_CONSTITUTION, HA_SUPER_CONSTITUTION,
-    'Raises hit points with hero rank. Super Constitution uses the larger native bonus.'],
+    'Raises hit points with hero rank. Super Constitution uses the larger bonus.'],
   ['arcanePower', 'Arcane Power', HA_ARCANE_POWER, HA_SUPER_ARCANE_POWER,
     'Raises magic ranged attack with hero rank. It changes no physical ranged attack.'],
   ['prayerMaster', 'Prayermaster', HA_PRAYERMASTER, HA_SUPER_PRAYERMASTER,
-    'Supplies the native side resistance bonus, including this hero.'],
+    "Supplies its side's resistance bonus, including to this hero."],
   ['noble', 'Noble', HA_NOBLE, 0,
     'This talent does not change the modeled combat click.'],
   ['charmed', 'Charmed', HA_CHARMED, 0,
     'Hero talent: adds +30 Resistance to every resistance roll.\nConditional realm bonuses are added afterward.\nDoes not change displayed Resistance.'],
   ['lucky', 'Lucky', HA_LUCKY, 0, null],
   ['agility', 'Agility', HA_AGILITY, HA_SUPER_AGILITY,
-    'Raises defense with hero rank. Super Agility uses the larger native bonus.'],
+    'Raises defense with hero rank. Super Agility uses the larger bonus.'],
   ['sage', 'Sage', 0x00200000, 0x00400000,
     'This talent does not change the modeled combat click.'],
 ].map(([id, label, normal, superMask, tooltip]) => Object.freeze({
@@ -213,13 +213,13 @@ function dosHeroResolve(type, state) {
   for (const t of DOS_HERO_TALENTS) {
     const tier = p.talents[t.id] + (extras[t.id] || 0);
     if (tier > (t.super ? 2 : 1)) {
-      return { supported: false, reason: `${t.label}: the stated extra exceeds its native talent tiers` };
+      return { supported: false, reason: `Extra ${t.label} goes past the talent's highest tier` };
     }
     abilities = ((abilities & ~(t.normal | t.super)) | (tier === 2 ? t.super : tier === 1 ? t.normal : 0)) >>> 0;
   }
   const CastingSkill = p.casting + (extras.casting || 0);
   const legal = dosHeroOutcomes(type).some(n => n.bits === abilities && n.skill === CastingSkill);
   if (!legal) return { supported: false,
-    reason: `hero talents: state a complete outcome of the native ${p.count} random selection${p.count === 1 ? '' : 's'}; the current combination cannot be drawn` };
+    reason: `Hero talents: the game's ${p.count === 1 ? 'random talent pick' : `${p.count} random talent picks`} for this hero cannot produce this combination` };
   return { supported: true, rank, abilities, CastingSkill };
 }

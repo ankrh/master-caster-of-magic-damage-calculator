@@ -264,7 +264,8 @@ function runCardStateProjectionChecks(ctx) {
       const click = cardOf(cardState('a', { rtbType, rtb: '3' }), cardState('b'),
         handBuiltGlobals(version));
       const expected = [...(version === 'mom_1.31' ? [] : [`${version} is not ported yet`]),
-        `Attacker: ranged type '${rtbType}'`];
+        `Attacker: Ranged/special ${read('ATTACK_TYPE_LABELS')[rtbType]} is not available in this `
+          + 'version'];
       assertEqual(JSON.stringify(click.unsupported), JSON.stringify(expected),
         `${version} names the shared slot's ${rtbType} projectile as unsupported`);
     }
@@ -324,8 +325,9 @@ function runCardStateProjectionChecks(ctx) {
   assertEqual(`${surge.g.players[0].Globals[0x0A]}/${surge.g.players[1].Globals[0x0A]}`, '1/0',
     "Player 0 holds Chaos Surge states player 0's Globals[OE_CHAOS_SURGE] alone");
   refused({ identity: { ...cardState('a').identity, isHero: true } }, {},
-    /hero: no predefined native hero type/, 'a custom hero without a native template');
-  refused({}, { hurricane: true }, /Globals: hurricane/, 'a global the port does not execute');
+    /Hero: only the game's own heroes can be calculated/, 'a custom hero without a native template');
+  refused({}, { hurricane: true }, /^Hurricane is not available in this version$/,
+    'a global the port does not execute');
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
   // *Rulings*): the store takes the odd byte when that player is not the attacker (131:0x827DB).
   for (const [defender, slots] of [['b', '1/0'], ['a', '0/1']]) {

@@ -11,7 +11,8 @@
 //
 // A cause that is a MoM 1.31 page control is named by that control's key and carries no label of
 // its own: its display name is the control's label (`control_tables.js`). Any other cause has its
-// display name here. Each cause has a kind:
+// display name here, and may have a second one for the write log (`logLabel`), which names the
+// engine state the display name leaves out. Each cause has a kind:
 //   change     the write moves the field for this cause;
 //   reset      the write sets the field to its unit-type value, its initial value, or a value
 //              combat setup assigns, whatever it held before;
@@ -70,11 +71,12 @@ const DOS_WRITE_CAUSES = (() => {
     named('deathRace', 'change', 'Death creature'),
     named('massInvisibility', 'change', 'Mass Invisibility'),
     named('eternalNight', 'change', 'Eternal Night'),
-    named('combatEffect0400', 'change', 'Combat effect 0x0400 (unidentified)'),
+    named('combatEffect0400', 'change', 'Unidentified combat effect',
+      { logLabel: 'Unidentified combat effect (Combat_Effects bit 0x0400)' }),
     named('leadershipSide', 'change', "Side's Leadership"),
     named('holyBonusSide', 'change', "Side's Holy Bonus"),
     named('resistanceToAllSide', 'change', "Side's Resistance to All"),
-    named('cityStructure', 'change', 'City combat structure'),
+    named('cityStructure', 'change', 'Defending a city'),
     named('cityEnchantments', 'change', "The city's enchantments"),
     named('targetScreen', 'change', 'Spell target screen'),
     named('regeneration', 'change', 'Regeneration'),
@@ -111,6 +113,10 @@ const DOS_WRITE_CAUSES = (() => {
     if (!cause.control && (typeof cause.label !== 'string' || !cause.label)) {
       throw new Error(`${where} has no display name.`);
     }
+    if (cause.logLabel !== undefined && (cause.control || typeof cause.logLabel !== 'string'
+        || !cause.logLabel)) {
+      throw new Error(`${where} has a write-log name it cannot carry.`);
+    }
   }
   return Object.freeze(list.map(cause => Object.freeze(cause)));
 })();
@@ -141,10 +147,10 @@ function dosWriteCauseCode(key) {
 }
 
 // The display name of the cause `key` in `version`: a control's label in that version's table,
-// or the list's own.
-function dosWriteCauseLabel(key, version) {
+// or the list's own; in the write log (`log`), the list's write-log name where it has one.
+function dosWriteCauseLabel(key, version, { log = false } = {}) {
   const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(key) - 1];
-  if (!cause.control) return cause.label;
+  if (!cause.control) return log && cause.logLabel ? cause.logLabel : cause.label;
   const row = CONTROL_TABLES[version] && CONTROL_TABLES[version].find(entry => entry.key === key);
   if (!row) throw new Error(`dosWriteCauseLabel: ${version} has no control '${key}'.`);
   return row.label;

@@ -278,8 +278,8 @@ function runResolutionStepChecks(ctx) {
   'Sailing with supported city settings refuses the matchup and preserves the prepared city');
   const wards = ctx.dosNativeCard(ctx.portPrepareCards(navalState.a, navalState.b,
     { ...navalState.globals, realmWard: 'life', spellWard: 'death' }));
-  assert(!wards.supported && wards.unsupported.some(r => /realmWard/.test(r))
-    && wards.unsupported.some(r => /spellWard/.test(r)),
+  assert(!wards.supported && wards.unsupported.some(r => /^Realm Ward is not available/.test(r))
+    && wards.unsupported.some(r => /^Spell Ward is not available/.test(r)),
   'Sailing never hides unsupported wards behind a supported zero result');
   assertEqual(JSON.stringify(navalState.globals), statedGlobals, 'matchups preserve fixed globals');
   let badWalls = null;

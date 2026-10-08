@@ -33,10 +33,13 @@ function dosClickSite(name, status, site, test, explanation = {}) {
 }
 
 // A test of the click handler `Combat_Click_Grid_Square` after which it makes no
-// `Battle_Unit_Attack` call: why in plain words, and in the engine's.
+// `Battle_Unit_Attack` call: why in plain words, or a function of the refusal's arguments
+// (dosClickRefusal) stating them, and in the engine's.
 function dosClickHandlerSite(address, plain, why) {
   return dosClickSite(address, 'STOPPED', `Combat_Click_Grid_Square@mom131:0x${address}`,
-    'Combat_Click_Grid_Square', { refusal: () => `Attack refused: ${plain}.`,
+    'Combat_Click_Grid_Square', {
+      refusal: (...args) => 'Attack refused: '
+        + `${typeof plain === 'function' ? plain(...args) : plain}.`,
       detail: () => `Refused by the click handler Combat_Click_Grid_Square (131:0x${address}): `
         + `${why}.` });
 }
@@ -63,6 +66,20 @@ function dosEntrySite(name, site, test, message, detail) {
   return dosClickSite(name, 'ENTRY', site, test, { refusal: () => message, detail: () => detail });
 }
 
+// The cause that left the attacker no movement, for the click handler's movement test
+// (131:0x6D299): the display name (dosWriteCauseLabel) of the last logged write that moved its
+// battle record's movement points, where that write is a change, such as Black Sleep's store
+// (131:0x8237F), which a later recompute storing the same 0 does not replace; null where the
+// preparation `attacker` (dosPrepareUnit) was not traced or the write is a recomputed total, which
+// names no single cause.
+function dosMovementStoreCause(attacker) {
+  if (!attacker || !attacker.traced) return null;
+  const store = attacker.log.findLast(entry => entry.record === attacker.battleKey
+    && entry.field === 'movement_points' && entry.before !== entry.after);
+  if (!store || store.causeKind !== 'change') return null;
+  return dosWriteCauseLabel(store.cause, attacker.context.globals.version);
+}
+
 // The pair's distance as the click makes it: the ranged distance where the globals state a
 // ranged attack, else 1.
 function dosClickDistance(globals) {
@@ -86,7 +103,10 @@ const DOS_CLICK_SITES = Object.freeze([
     'the clicked unit is on the attacker\'s side'),
   dosClickHandlerSite('6D209', 'the target is not an active unit in the battle',
     'the clicked unit\'s battle status is not 0'),
-  dosClickHandlerSite('6D299', 'the Attacker has no movement left',
+  dosClickHandlerSite('6D299', (admission, context, attacker) => {
+    const cause = dosMovementStoreCause(attacker);
+    return `the Attacker has no movement left${cause ? ` (${cause})` : ''}`;
+  },
     'the attacker has no movement points left'),
   dosClickHandlerSite('6D2ED', 'the wall square is not next to the Attacker, and the Attacker '
     + 'has no missile, boulder or magical ranged attack',
@@ -201,16 +221,17 @@ const DOS_CLICK_SITE = Object.freeze(Object.fromEntries(
   DOS_CLICK_SITES.map(({ name }, code) => [name, code])));
 
 // The refusal the decoded admission `admission` (dosNativeAdmissionResult) reports, explained, for
-// a pair prepared under `context` (dosCreatePreparationContext): the test, the site, whether it
-// is the wall arm's, the message and its detail; null where the admission reports none.
-function dosClickRefusal(admission, context) {
+// a pair prepared under `context` (dosCreatePreparationContext), whose attacker's preparation is
+// `attacker` where the caller has it (dosPrepareUnit): the test, the site, whether it is the wall
+// arm's, the message and its detail; null where the admission reports none.
+function dosClickRefusal(admission, context, attacker = null) {
   if (admission.refusal === null) return null;
   const entry = DOS_CLICK_SITES[admission.refusal];
   if (!entry || !entry.refusal) {
     throw new Error(`dosClickRefusal: site code ${admission.refusal} explains no refusal.`);
   }
   return { test: entry.test, site: entry.site, ...(entry.wall ? { wall: true } : {}),
-    message: entry.refusal(admission, context), detail: entry.detail(admission, context) };
+    message: entry.refusal(admission, context, attacker), detail: entry.detail(admission, context) };
 }
 
 // The exchange the admitted click `admission` makes: whether `Battle_Unit_Attack` passes

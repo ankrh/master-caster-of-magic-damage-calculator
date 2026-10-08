@@ -123,7 +123,7 @@ function buildHeroControls(prefix) {
     label.htmlFor = heroExtraControlId(prefix, def.id);
     label.textContent = 'Extra ' + def.label;
     label.dataset.tooltip = heroTalentTooltip(def, document.getElementById('gameVersion').value) + '\n\nAdded above this hero’s fixed talent. '
-      + 'The choices offered for one talent still require a complete native combination.';
+      + 'Only a combination of talents the game can roll for this hero can be calculated.';
     const select = document.createElement('select');
     select.id = label.htmlFor;
     select.dataset.tooltip = label.dataset.tooltip;

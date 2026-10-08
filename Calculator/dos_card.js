@@ -522,12 +522,14 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines()) {
   }
   const card = dosNativeCardRead(wasm);
   if (card.status === SOLVE.CAPACITY) {
-    return { unsupported: ['The click\'s exact distributions need more memory than the engine '
-      + 'module can hold.'] };
+    return { unsupported: ['The exact calculation of this attack needs more memory than the '
+      + 'calculator has.'] };
   }
+  // The engine's record arithmetic reaches a signed division by zero hits, or a Life Steal
+  // restore of a figure of no hits.
   if (card.status === SOLVE.NATIVE_GAP) {
-    return { unsupported: ['The click\'s native record arithmetic reaches a signed division by '
-      + 'zero hits or a Life Steal restore of a figure of no hits.'] };
+    return { unsupported: ['This attack would divide by zero hit points per figure, or Life Steal '
+      + 'would restore a figure of no hit points; the calculator cannot compute it.'] };
   }
   if (card.status !== SOLVE.OK) {
     const name = Object.keys(SOLVE).find(key => SOLVE[key] === card.status);
@@ -536,7 +538,7 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines()) {
   const cell = dosNativeCellResultReader(wasm);
   const admission = cell.admission();
   const refused = pair === PAIR.REFUSED;
-  const refusal = refused ? dosClickRefusal(admission, a.context) : null;
+  const refusal = refused ? dosClickRefusal(admission, a.context, a) : null;
   return { card, refused, refusal, exchange: refusal ? null : dosClickExchange(admission),
     remainingHp: cell.caps(), chains: dosNativeClickChains(trace) };
 }

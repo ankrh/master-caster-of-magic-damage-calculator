@@ -227,7 +227,7 @@ test('a ticked request the engine did not apply is marked and stays enabled', as
   await item('bAbil_vertigo').scrollIntoViewIfNeeded();
   await page.waitForTimeout(900);
   await item('bAbil_vertigo').hover();
-  await expect(page.locator('#tt')).toContainText('Not applied: the engine did not apply');
+  await expect(page.locator('#tt')).toContainText('Not applied: the game would not apply');
 
   await setValue(page, 'bAbil_resistMagic', false);
   await expect(mark('bAbil_vertigo')).toHaveCount(0);

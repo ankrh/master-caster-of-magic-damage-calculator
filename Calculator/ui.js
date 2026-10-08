@@ -719,8 +719,8 @@ function renderRequestMarks(version, outcomes) {
         + `${outcome.side} has no control.`);
     }
     item.dataset.notApplied = outcome.side === null
-      ? 'Not applied: the engine did not apply this effect.'
-      : 'Not applied: the engine did not apply this effect to this card’s unit.';
+      ? 'Not applied: the game would not apply this effect here.'
+      : 'Not applied: the game would not apply this effect to this unit.';
     item.insertAdjacentHTML('beforeend', '<span class="not-applied-mark">not applied</span>');
     touched.push(item);
   }

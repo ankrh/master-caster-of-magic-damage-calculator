@@ -135,7 +135,7 @@ function cardPanelHtml(p) {
   stat('figs', 'Figures', 'Number of figures in the unit. Each living figure contributes attacks.', 'FigsMod')}${
   stat('atk', 'Melee', 'Melee attack strength — number of dice rolled per figure.', 'AtkMod')}${
   row('card-row-wide dos-special-attack', `
-        <label class="dos-special-attack" for="${id('rtbType')}" data-tooltip="The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;The DOS engines share one attack-strength field between them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Ranged/special</label>
+        <label class="dos-special-attack" for="${id('rtbType')}" data-tooltip="The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;MoM 1.31 &amp; 1.60 and CoM 1 store one attack strength for all of them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Ranged/special</label>
         ${control('rtbType', 'class="mid dos-special-attack"')}
         ${control('rtb', 'class="dos-special-attack"')}
         <span class="mod-val dos-special-attack" id="${id('rtb')}Mod"></span>`)}${
@@ -151,26 +151,26 @@ function cardPanelHtml(p) {
   stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}${
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
   row('dos-chance', `
-        <label class="dos-chance" for="${id('toHitMod')}" data-tooltip="The unit type's To hit (its To_Hit byte): base 30% + this value is the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value&#10;for melee and for the ranged, thrown, breath or gaze attack alike;&#10;the chances per die below show each chance with every modifier applied.">To hit</label>
+        <label class="dos-chance" for="${id('toHitMod')}" data-tooltip="The unit's To hit: base 30% + this value is the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value&#10;for melee and for the ranged, thrown, breath or gaze attack alike;&#10;the chances per die below show each chance with every modifier applied.">To hit</label>
         <span class="prefix dos-chance">30% +</span>
         ${control('toHitMod', 'class="dos-chance"')}
         <span class="mod-val"></span>`)}${
   row('modern-chance version-hidden', `
-        <label class="modern-chance version-hidden" for="${id('hitChance')}" data-tooltip="CoM2 &amp; Warlord: the record's one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.">To hit</label>
+        <label class="modern-chance version-hidden" for="${id('hitChance')}" data-tooltip="CoM2 &amp; Warlord: the unit's one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.">To hit</label>
         <span class="prefix modern-chance version-hidden">30% +</span>
         ${control('hitChance', 'class="modern-chance version-hidden"')}
         <span class="mod-val modern-chance version-hidden" id="${id('hitChance')}Disp"></span>`)}${
   modernChance('hitMelee', 'To hit melee', 'CoM2 &amp; Warlord: melee to-hit modifier.&#10;Added to the common chance for melee attacks only.')}${
   modernChance('hitRanged', 'To hit ranged', 'CoM2 &amp; Warlord: ranged to-hit modifier.&#10;Added to the common chance for the conventional Ranged channel only.&#10;The range distance penalty applies on top of the total.')}${
   modernChance('hitThrown', 'To hit thrown', 'CoM2 &amp; Warlord: thrown to-hit modifier.&#10;Added to the common chance for the Thrown channel only.')}${
-  modernChance('hitBreath', 'To hit breath', 'CoM2 &amp; Warlord: breath to-hit modifier.&#10;One record field serves Fire Breath and Lightning Breath alike.&#10;Added to the common chance for both breath channels.')}${
+  modernChance('hitBreath', 'To hit breath', 'CoM2 &amp; Warlord: breath to-hit modifier.&#10;One value serves Fire Breath and Lightning Breath alike.&#10;Added to the common chance for both breath channels.')}${
   row('card-row-wide chance-line', `
         <span class="chance-line-label">Chance per die</span>
-        <span class="chance-item dos-chance"><label class="dos-chance" data-tooltip="The melee chance per die to score a hit: the To hit above plus every&#10;modifier the engine applies to the battle record's melee to-hit.">Melee hit</label>
+        <span class="chance-item dos-chance"><label class="dos-chance" data-tooltip="The melee chance per die to score a hit: the To hit above plus every&#10;modifier the game applies to the unit's melee To hit in combat.">Melee hit</label>
           <span class="mod-val dos-chance" id="${p}ToHitMeleeMod"></span></span>
-        <span class="chance-item dos-chance"><label class="dos-chance" data-tooltip="The ranged, thrown, breath and gaze chance per die to score a hit: the To&#10;hit above plus every modifier the engine applies to the battle record's&#10;ranged to-hit. The ranged distance penalty is the attack's and is not included.">Ranged hit</label>
+        <span class="chance-item dos-chance"><label class="dos-chance" data-tooltip="The ranged, thrown, breath and gaze chance per die to score a hit: the To&#10;hit above plus every modifier the game applies to the unit's ranged&#10;To hit in combat. The ranged distance penalty is the attack's and is not included.">Ranged hit</label>
           <span class="mod-val dos-chance" id="${p}ToHitRtbDisp"></span></span>
-        <span class="chance-item"><label for="${id('toBlkMod')}" data-tooltip="Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the record's To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no base To block; every unit starts at&#10;30%, and the value shown is the chance with every modifier applied.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.">Block</label>
+        <span class="chance-item"><label for="${id('toBlkMod')}" data-tooltip="Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the unit's To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no base To block; every unit starts at&#10;30%, and the value shown is the chance with every modifier applied.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.">Block</label>
           <span class="prefix modern-chance version-hidden">30% +</span>
           ${control('toBlkMod', 'class="modern-chance version-hidden"')}
           <span class="mod-val" id="${id('toBlkMod')}Disp"></span></span>`)}
@@ -550,16 +550,17 @@ function chainLevelName(level) {
 }
 
 // What a chain entry names as its cause, in the chain's version: the cause's display name
-// (dosWriteCauseLabel). A level-bonus write names the level it was made at instead, and, where the
-// log's last write to that level is a change, the cause of that write.
-function chainCauseLabel(entry, chain) {
+// (dosWriteCauseLabel), or in the write log (`log`) its write-log name. A level-bonus write names
+// the level it was made at instead, and, where the log's last write to that level is a change, the
+// cause of that write.
+function chainCauseLabel(entry, chain, log = false) {
   if (!chain.version) throw new Error(`chainCauseLabel: the chain of ${entry.site} names no version.`);
   if (entry.cause === 'levelBonus' && entry.level) {
     const by = entry.level.causeKind === 'change'
-      ? ` (${dosWriteCauseLabel(entry.level.cause, chain.version)})` : '';
+      ? ` (${dosWriteCauseLabel(entry.level.cause, chain.version, { log })})` : '';
     return `${chainLevelName(entry.level)}${by}`;
   }
-  return dosWriteCauseLabel(entry.cause, chain.version);
+  return dosWriteCauseLabel(entry.cause, chain.version, { log });
 }
 
 // The steps a chain's value took to its result, each `{ entry, label }`. A reset returns the value
@@ -676,7 +677,7 @@ function formatWriteChainTooltip(chain) {
       lines.push(path + ':');
       heading = path;
     }
-    const cause = entry.cause ? ' ' + chainCauseLabel(entry, chain) : '';
+    const cause = entry.cause ? ' ' + chainCauseLabel(entry, chain, true) : '';
     lines.push('  ' + entry.site.slice(entry.site.indexOf(':') + 1) + cause + ': ' + change);
   }
   checkChainEndsOnResult(shown, chain, 'formatWriteChainTooltip');
