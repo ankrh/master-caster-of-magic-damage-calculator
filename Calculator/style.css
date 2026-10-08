@@ -76,7 +76,19 @@
   --shadow-strong: color-mix(in srgb, var(--shadow) 60%, transparent);
   --accent-glow: color-mix(in srgb, var(--accent) 45%, transparent);
   --accent-glow-strong: color-mix(in srgb, var(--accent) 75%, transparent);
+  /* The results column: two distribution panels of 250px side by side. */
   --two-panel-width: calc(250px * 2 + 1.5rem);
+  /* The narrowest a unit card is laid out at, and the widest it grows to. The page breakpoints
+     (*Page columns* below) derive from --card-min. */
+  --card-min: 300px;
+  --card-max: 440px;
+  --column-gap: 1rem;
+  /* The card's three type sizes: its title, its body, and its section headings and tags. */
+  --card-title: 0.9375rem;
+  --card-body: 0.8125rem;
+  --card-small: 0.6875rem;
+  /* The column a calculated value takes beside its editable base. */
+  --mod-width: 2.25rem;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-color: var(--border) transparent; }
 .tt {
@@ -171,29 +183,61 @@ h1 {
 .reset-btn:hover,
 .copy-link-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-/* --- Input Panels --- */
+/* --- Page columns ---
+   The two cards and the results column. `.main-content` is the size container, so the
+   breakpoints measure the space the columns actually have, scrollbar excluded. Container
+   conditions cannot read custom properties, so each threshold is written out from --card-min
+   (300px), --column-gap (16px) and the results column (--two-panel-width, 524px):
+   - two cards side by side, results below: 2 × 300 + 16 = 616px;
+   - three columns, results between the cards: 2 × 300 + 524 + 2 × 16 = 1156px.
+   Below 616px the attacker, defender and results stack in one column. */
+.main-content { container: page / inline-size; }
 .four-col-row {
-  display: flex;
-  gap: 1.5rem;
-  align-items: flex-start;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "a" "b" "results";
+  gap: 0.75rem;
+  align-items: start;
   margin: 0 auto 1rem;
-  width: fit-content;
+}
+#panelA { grid-area: a; }
+#panelB { grid-area: b; }
+.results-area { grid-area: results; }
+@container page (min-width: 616px) {
+  .four-col-row {
+    grid-template-columns: repeat(2, minmax(var(--card-min), var(--card-max)));
+    grid-template-areas: "a b" "results results";
+    justify-content: center;
+    gap: var(--column-gap);
+  }
+  .results-area {
+    justify-self: center;
+    width: 100%;
+    max-width: var(--two-panel-width);
+  }
+}
+@container page (min-width: 1156px) {
+  .four-col-row {
+    grid-template-columns: minmax(var(--card-min), var(--card-max)) var(--two-panel-width)
+      minmax(var(--card-min), var(--card-max));
+    grid-template-areas: "a results b";
+  }
 }
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 1.25rem;
-  flex: 0 0 auto;
-  width: min-content;
+  padding: 1rem;
+  min-width: 0;
+  /* The card's width is the column's; its rows lay out by it (*Unit cards* below). */
+  container: card / inline-size;
+  font-size: var(--card-body);
 }
 .results-area {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  flex: 0 0 auto;
-  width: var(--two-panel-width);
+  min-width: 0;
 }
 .results-top {
   display: grid;
@@ -205,20 +249,21 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--border);
 }
 .panel-header h2 {
-  font-size: 1rem;
+  font-size: var(--card-title);
   margin: 0;
 }
 .unit-combobox {
   position: relative;
-  max-width: 180px;
+  flex: 0 1 180px;
+  min-width: 0;
 }
 .unit-search {
-  font-size: 0.8rem;
+  font-size: var(--card-body);
   padding: 0.25rem 0.4rem;
   border: 1px solid var(--control-border);
   border-radius: 4px;
@@ -267,6 +312,10 @@ h1 {
 .unit-dropdown-item.unit-dropdown-active {
   background: var(--border);
 }
+/* --- Unit cards ---
+   A card's rows wrap or switch to one column rather than widen it. Its inside uses two
+   columns where its content box is at least 372px wide: two stat rows of a label, a 3.75rem
+   input and a --mod-width value side by side. */
 /* Controls a roster selection disables (refreshUnitLockDom) grey out uniformly. */
 .panel-fields input:disabled,
 .panel-fields select:disabled {
@@ -274,73 +323,134 @@ h1 {
   pointer-events: none;
 }
 /* Controls that don't exist in the selected game version (e.g. armor in MoM). */
-.panel-fields .version-hidden {
+.panel-fields .version-hidden,
+.panel-fields .card-cell:has(> select.version-hidden) {
   display: none;
 }
 .panel-fields {
-  display: grid;
-  grid-template-columns: auto 1fr 62px auto;
-  align-items: center;
-  row-gap: 0.65rem;
-  column-gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 .panel-fields label {
-  font-size: 0.9rem;
-  white-space: nowrap;
-  grid-column: 1;
+  font-size: var(--card-body);
 }
 .panel-fields input, .panel-fields select {
-  padding: 0.35rem 0.5rem;
+  padding: 0.3rem 0.4rem;
   border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--field);
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--card-body);
   text-align: center;
 }
-/* standalone input: skip col 2, land in col 3 */
-.panel-fields > input[type="number"] {
-  grid-column: 3;
-}
-/* standalone select: span cols 2-4 */
-.panel-fields > select {
-  grid-column: 2 / 5;
+.panel-fields select {
   text-align: left;
 }
-/* Identity selectors with a calculated live projection retain the same single final-value
-   column as numeric stats. Special unit remains a full-width control because it is a source,
-   never a calculated output. */
-.panel-fields > select.calculated-base-select {
-  grid-column: 2 / 4;
-}
-/* dropdown + input combos */
-.panel-fields > select.mid {
-  grid-column: 2;
-  text-align: left;
-}
-/* Gaze/touch/special values (CoM2 & Warlord): two label+input pairs per row, spanning the
-   whole stat grid. */
-.modern-special-grid {
-  grid-column: 1 / 5;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+/* One label with its controls and calculated value. The label takes the free space, so the
+   inputs and values of every row line up at the card's right edge; a row with a select gives
+   the free space to the select instead. */
+.card-row {
+  display: flex;
   align-items: center;
-  row-gap: 0.5rem;
-  column-gap: 0.4rem;
+  gap: 0.4rem;
+  min-width: 0;
 }
-/* Column 1 of each pair: on/off checkbox (numcheck entries only) beside the label. */
+.card-row > label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.card-row > input[type="number"] {
+  flex: none;
+  width: 3.75rem;
+}
+.card-row:has(> select) > label {
+  flex: 0 1 auto;
+}
+.card-row > select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* A select that ends its row ends where the calculated values' column starts. */
+.card-row > select:last-child {
+  margin-right: calc(var(--mod-width) + 0.4rem);
+}
+.card-row > select.mid {
+  flex: 1 1 6rem;
+  max-width: 9rem;
+  margin-left: auto;
+}
+/* Hero and Fantastic share one row. */
+.card-row.identity-flags > label {
+  flex: none;
+}
+.card-row.identity-flags > input + label {
+  margin-left: 1rem;
+}
+.card-row.identity-flags > .mod-val {
+  margin-left: auto;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem 1.25rem;
+}
+.stat-grid > .card-row-wide,
+.stat-grid > .dos-special-grid {
+  grid-column: 1 / -1;
+}
+@container card (min-width: 372px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* The chances per die: one line of small labelled values, wrapping where the card is narrow. */
+.chance-line {
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+.chance-line-label {
+  flex: 1 0 100%;
+  color: var(--muted);
+}
+@container card (min-width: 372px) {
+  .chance-line-label { flex: 0 0 auto; }
+}
+.chance-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.chance-item > label {
+  font-size: var(--card-small);
+  color: var(--muted);
+}
+.chance-item > input[type="number"] {
+  width: 3.75rem;
+}
+.chance-item .mod-val {
+  min-width: 0;
+  font-weight: 600;
+}
+/* Gaze/touch/special values (CoM2 & Warlord): label+input pairs, two to a row where the card
+   is wide enough. */
+.modern-special-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.75rem;
+  align-items: center;
+  gap: 0.45rem 0.4rem;
+}
+@container card (min-width: 372px) {
+  .modern-special-grid {
+    grid-template-columns: minmax(0, 1fr) 3.75rem minmax(0, 1fr) 3.75rem;
+    column-gap: 0.75rem;
+  }
+}
 .modern-special-grid .modern-special-label {
-  grid-column: auto;   /* override .panel-fields label's hard column 1 */
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.modern-special-grid label {
-  grid-column: auto;
-  font-size: 0.8rem;
-  white-space: nowrap;
+  min-width: 0;
 }
 .modern-special-grid input[type="number"] {
   min-width: 0;
@@ -350,79 +460,75 @@ h1 {
   flex: none;
   padding: 0;
 }
-/* The DOS shared special-value block: one magnitude plus its consumer flags, laid out as
-   two label+control pairs per row like the modern grid above. */
+/* The DOS shared special-value block: the magnitude on its own row, its input aligned with the
+   stat inputs above it, then its consumer flags two to a row. */
 .dos-special-grid {
-  grid-column: 1 / 5;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  row-gap: 0.5rem;
-  column-gap: 0.4rem;
+  gap: 0.35rem 0.75rem;
 }
 .dos-special-grid .dos-special-label {
-  grid-column: auto;   /* override .panel-fields label's hard column 1 */
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.dos-special-grid label {
-  grid-column: auto;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.dos-special-grid input[type="number"] {
   min-width: 0;
-  width: 100%;
 }
 .dos-special-grid input[type="checkbox"] {
   flex: none;
   padding: 0;
 }
-/* The magnitude leads the block in the first pair; the flags flow on from it. */
-.dos-special-grid .dos-special-magnitude {
-  grid-column: 1;
-}
 .dos-special-grid input.dos-special-magnitude {
-  grid-column: 2;
+  width: 3.75rem;
+  justify-self: end;
+  margin-right: calc(var(--mod-width) + 0.4rem);
 }
 /* Card section heading. Matches .abil-group-header, which heads the lower section. */
 .panel-section-header {
-  font-size: 0.7rem;
+  font-size: var(--card-small);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.4rem;
   padding-bottom: 0.15rem;
   border-bottom: 1px solid var(--rule);
 }
-/* The "Training and condition" rows below the stat grid reuse its columns. */
 .loadout-header {
-  margin-top: 0.75rem;
+  margin-top: 0.85rem;
 }
-/* "30 +" prefix text in col 2, right-aligned */
+/* "Training and condition": label-over-control cells, two to a row. */
+.panel-fields.loadout-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+}
+.card-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.card-cell > select,
+.card-cell > input {
+  width: 100%;
+  min-width: 0;
+}
+.card-cell > input[type="number"] {
+  text-align: left;
+}
+/* "30% +" before a to-hit input. */
 .prefix {
-  grid-column: 2;
-  text-align: right;
+  flex: none;
   color: var(--muted);
-  font-size: 0.85rem;
   white-space: nowrap;
 }
-/* "%" suffix overlaps after col 3 */
-.suffix {
-  color: var(--muted);
-  font-size: 0.8rem;
-  margin-left: -0.3rem;
-}
-/* Modified stat value (col 4) */
+/* A calculated value beside its editable base. */
 .mod-val {
-  grid-column: 4;
-  font-size: 0.9rem;
+  flex: none;
   color: var(--text);
   white-space: nowrap;
-  min-width: 2.5em;
+  min-width: var(--mod-width);
   visibility: hidden;
 }
 .mod-val.visible {
@@ -533,7 +639,7 @@ h1 {
 }
 .page-layout {
   /* The bottom padding keeps the page's end clear of the results strip. */
-  padding: 0 1.5rem 3.5rem;
+  padding: 0 0 3.5rem;
   overflow-x: auto;
 }
 /* --- Results strip: pinned while the results area is out of view (`initResultsStrip`) --- */
@@ -605,6 +711,7 @@ h1 {
   padding: 0.75rem 1.25rem;
   margin: 0 auto 1rem;
   width: fit-content;
+  max-width: 100%;
 }
 .combat-enchantments .abil-check {
   font-size: 0.9rem;
@@ -632,8 +739,9 @@ h1 {
 }
 .globals-row-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 1.5rem;
+  gap: 0.75rem 1.5rem;
 }
 .enchant-row select, .enchant-row-select, .enchant-row input[type="number"] {
   padding: 0.35rem 0.5rem;
@@ -1373,9 +1481,8 @@ select:disabled[data-tooltip] {
 /* Per-rider histograms, one panel per rider that contributed damage inside the phase.
    The band wraps rather than collapsing: a rider that is present but landed with probability
    zero has to stay visible, or "immune" and "absent" read the same (CLAUDE.md, Input/output
-   contract). The track minimum matches a phase panel's own column, so the band is 2-up in the
-   results column and 1-up on a phone without a breakpoint of its own; `min()` keeps a track
-   from outgrowing a container narrower than the minimum, which would scroll the page sideways.
+   contract). Its columns stack with the phase panels' where the results column is narrower
+   than two distribution panels (*Responsive layout*).
    Riders are subordinate to the phase totals above them: smaller type, denser padding, and
    half the scroll height, so a ten-rider phase adds length without burying its own row. */
 .breakdown-rider-band {
@@ -1482,7 +1589,7 @@ select:disabled[data-tooltip] {
   border-radius: 4px;
   background: var(--field);
   color: var(--text);
-  font-size: 0.65rem;
+  font-size: var(--card-small);
   text-transform: none;
   letter-spacing: 0;
   cursor: pointer;
@@ -1512,15 +1619,14 @@ select:disabled[data-tooltip] {
   border-radius: 4px;
   background: var(--field);
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--card-body);
 }
-.hero-talents-hint { font-size: 0.72rem; color: var(--muted); }
+.hero-talents-hint { font-size: var(--card-small); color: var(--muted); }
 .hero-extras {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.3rem 0.5rem;
   align-items: center;
-  font-size: 0.75rem;
 }
 .hero-extras select { min-width: 0; }
 .abil-group-header {
@@ -1528,7 +1634,8 @@ select:disabled[data-tooltip] {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.7rem;
+  font-size: var(--card-small);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
@@ -1545,11 +1652,11 @@ select:disabled[data-tooltip] {
   gap: 0.2rem 0.5rem;
   margin-bottom: 0.4rem;
 }
-/* The Elements / Discipline / Breakthrough dropdowns sit together in a three-column row
-   (each stacks its label above the select via the per-key rules below). */
+/* The Elements / Discipline / Breakthrough dropdowns sit together in one row where the card is
+   wide enough (each stacks its label above the select via the per-key rules below). */
 .abil-grid.group-enchantments.ench-select-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: 0.2rem 0.5rem;
   margin-bottom: 0.4rem;
 }
@@ -1588,9 +1695,9 @@ select:disabled[data-tooltip] {
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.8rem;
+  font-size: var(--card-body);
   cursor: pointer;
-  white-space: nowrap;
+  min-width: 0;
 }
 .abil-check input[type="checkbox"] {
   margin: 0;
@@ -1598,7 +1705,7 @@ select:disabled[data-tooltip] {
 }
 /* A ticked request the engine did not apply (`renderRequestMarks`); the control is not dimmed. */
 .not-applied-mark {
-  font-size: 0.68rem;
+  font-size: var(--card-small);
   line-height: 1.2;
   padding: 0 0.3em;
   border: 1px solid currentColor;
@@ -1615,12 +1722,12 @@ select:disabled[data-tooltip] {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  font-size: var(--card-body);
   margin: 0.15rem 0;
 }
 .abil-num-row label {
   flex: 1;
-  white-space: nowrap;
+  min-width: 0;
 }
 .abil-num-row select {
   flex: none;
@@ -1629,8 +1736,9 @@ select:disabled[data-tooltip] {
   border-radius: 4px;
   background: var(--field);
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: var(--card-body);
   text-align: left;
+  min-width: 0;
 }
 .abil-num-row:has(select) label {
   flex: none;
@@ -1652,7 +1760,7 @@ select:disabled[data-tooltip] {
 .abil-num-row[data-abil-key="pillarOfFaithRes"] label,
 .abil-num-row[data-abil-key="powerMinerals"] label,
 .abil-num-row[data-abil-key="survivalInstinctToBlock"] label {
-  flex: none;
+  flex: 0 1 auto;
 }
 .abil-num-row input[type="checkbox"] {
   margin: 0 0.1rem 0 0;
@@ -1665,7 +1773,7 @@ select:disabled[data-tooltip] {
   border-radius: 4px;
   background: var(--field);
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: var(--card-body);
   text-align: center;
 }
 
@@ -1692,38 +1800,21 @@ select:disabled[data-tooltip] {
 .matrix-table thead th:has(.realm-arcane) { box-shadow: inset 0 6px 0 var(--realm-arcane), inset 0 -6px 0 var(--realm-arcane); }
 
 /* ============================================================
-   Responsive layout (main calculator only; matrix modal excluded)
-   Desktop (>=1411px) is untouched — all rules live in max-width blocks.
+   Responsive layout (main calculator only; matrix modal excluded). The page columns and the
+   cards' insides follow their containers (*Page columns*, *Unit cards*); the results column's
+   panels stack where it is narrower than two distribution panels.
    ============================================================ */
-
-/* --- Tablet: attacker + defender side by side, results full-width below --- */
-@media (max-width: 1410px) {
-  .four-col-row {
-    width: auto;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  #panelA { order: 1; }
-  #panelB { order: 2; }
-  .results-area {
-    order: 3;
-    flex-basis: 100%;
-    width: 100%;
-    max-width: var(--two-panel-width);
-    margin-left: auto;
-    margin-right: auto;
-  }
-  .combat-enchantments {
-    width: auto;
-    max-width: 100%;
-  }
-  .globals-row-controls {
-    flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
+.results-area { container: results / inline-size; }
+@container results (max-width: 523px) {
+  .results-top,
+  .breakdown-phase-panels,
+  .breakdown-rider-columns {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
   }
 }
 
-/* --- Phone: single-column stack (attacker -> defender -> results) --- */
+/* --- Phone: tighter page chrome and touch targets --- */
 @media (max-width: 700px) {
   body { padding: 0.5rem; }
   .page-layout { padding: 0 0.5rem 3.5rem; }
@@ -1731,43 +1822,7 @@ select:disabled[data-tooltip] {
   /* Keep the title clear of the fixed Test Cases tab at the left edge. */
   h1 { padding: 0 1.75rem; }
 
-  /* Stack the three columns: attacker -> defender -> results. */
-  .four-col-row {
-    gap: 0.75rem;
-  }
-  #panelA,
-  #panelB,
-  .results-area {
-    flex-basis: 100%;
-    width: 100%;
-    max-width: 100%;
-  }
-  #panelA { order: 1; }
-  #panelB { order: 2; }
-  .results-area { order: 3; }
-  .panel {
-    width: 100%;
-    padding: 0.85rem;
-  }
-
-  /* Distribution panels stack (distA above distB). */
-  .results-top {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-  }
-  .breakdown-phase-panels,
-  .breakdown-rider-columns {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-  }
-
-  /* Shrink the stat grid so a panel fits a 360px viewport. */
-  .panel-fields {
-    grid-template-columns: auto 1fr 54px auto;
-    column-gap: 0.35rem;
-  }
-  .panel-fields label { font-size: 0.85rem; }
-  .unit-combobox { max-width: 140px; }
+  .panel { padding: 0.85rem; }
 
   /* Touch targets: modest height bump (~34px) at phone size. */
   .panel-fields input,

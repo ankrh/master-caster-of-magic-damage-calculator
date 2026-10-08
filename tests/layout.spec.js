@@ -1,4 +1,4 @@
-// The page renders usably: layout invariants, the mobile breakpoint, and touch
+// The page renders usably: layout invariants, the page columns and card fit, and touch
 // tooltip behaviour. Nothing here asserts a number.
 const { test, expect } = require('@playwright/test');
 const {
@@ -39,65 +39,139 @@ for (const version of VERSIONS) {
   });
 }
 
-// --- Mobile layout ---
-async function childBoxes(page) {
+// --- Page columns and card fit ---
+// The layout `style.css` states (*Page columns*): from the cards' minimum width, the column gap
+// and the results column, the space at which two cards sit side by side and at which the results
+// stand between them. Read from the stylesheet's own tokens, so a threshold written out of step
+// with --card-min fails here.
+async function layoutState(page) {
   return page.evaluate(() => {
-    // results-area has no id — grab it as the middle flex child.
-    const row = document.querySelector('.four-col-row');
-    const kids = [
-      document.getElementById('panelA'),
-      row.querySelector('.results-area'),
-      document.getElementById('panelB'),
-    ];
-    return kids.map((el) => {
+    const px = (token) => {
+      const probe = document.createElement('div');
+      probe.style.width = `var(${token})`;
+      document.body.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width;
+    };
+    const cardMin = px('--card-min');
+    const gap = px('--column-gap');
+    const results = px('--two-panel-width');
+    const box = el => {
       const r = el.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
-    });
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width };
+    };
+    // Every rendered descendant of a card lies inside the card, and nothing in it scrolls
+    // sideways. The unit search's dropdown is an overlay and is excluded.
+    const overflow = [];
+    for (const id of ['panelA', 'panelB']) {
+      const panel = document.getElementById(id);
+      const p = panel.getBoundingClientRect();
+      if (panel.scrollWidth > panel.clientWidth) overflow.push(`${id} scrolls sideways`);
+      for (const el of panel.querySelectorAll('*')) {
+        if (el.closest('.unit-dropdown-list') || !el.getClientRects().length) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0) continue;
+        if (r.left < p.left - 0.5 || r.right > p.right + 0.5) {
+          overflow.push(`${id} ${el.tagName.toLowerCase()}#${el.id}.${el.className} by `
+            + Math.round(Math.max(p.left - r.left, r.right - p.right)) + 'px');
+        }
+      }
+    }
+    return {
+      container: document.querySelector('.main-content').clientWidth,
+      inner: window.innerWidth,
+      docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      twoAt: 2 * cardMin + gap,
+      threeAt: 2 * cardMin + results + 2 * gap,
+      cardMin,
+      a: box(document.getElementById('panelA')),
+      results: box(document.querySelector('.results-area')),
+      b: box(document.getElementById('panelB')),
+      main: box(document.querySelector('.main-content')),
+      overflow,
+    };
   });
 }
 
-test('main calculator is responsive across viewport widths', async ({ page }) => {
-  const errors = await openCalculator(page);
+async function setWidth(page, width) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
 
-  for (const width of [360, 390, 700, 768, 1200]) {
-    await page.setViewportSize({ width, height: 900 });
-    // Let layout settle.
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-
-    // (a) No horizontal document scroll.
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow, `no horizontal scroll at ${width}px`).toBeLessThanOrEqual(0);
-
-    // (b) At <=700 the three children stack attacker -> defender -> results.
-    if (width <= 700) {
-      const [a, results, b] = await childBoxes(page);
-      expect(b.top, `defender below attacker at ${width}px`)
-        .toBeGreaterThanOrEqual(a.bottom - 1);
-      expect(results.top, `results below defender at ${width}px`)
-        .toBeGreaterThanOrEqual(b.bottom - 1);
+// The page is in the layout its container width claims, with every column inside the page and
+// every card's content inside the card.
+function expectClaimedLayout(s, width) {
+  const at = `at ${width}px (container ${s.container}px)`;
+  expect(s.docOverflow, `no horizontal scroll ${at}`).toBeLessThanOrEqual(0);
+  expect(s.overflow, `card content inside its card ${at}`).toEqual([]);
+  const { a, results, b, main } = s;
+  if (s.container >= s.threeAt) {
+    expect(Math.abs(a.top - results.top), `attacker/results tops aligned ${at}`).toBeLessThanOrEqual(2);
+    expect(Math.abs(results.top - b.top), `results/defender tops aligned ${at}`).toBeLessThanOrEqual(2);
+    expect(a.right, `results right of the attacker ${at}`).toBeLessThanOrEqual(results.left + 1);
+    expect(results.right, `defender right of the results ${at}`).toBeLessThanOrEqual(b.left + 1);
+    expect(a.left, `attacker inside the page ${at}`).toBeGreaterThanOrEqual(main.left - 1);
+    expect(b.right, `defender inside the page ${at}`).toBeLessThanOrEqual(main.right + 1);
+    for (const card of [a, b]) {
+      expect(card.width, `card at least --card-min ${at}`).toBeGreaterThanOrEqual(s.cardMin - 1);
     }
+  } else if (s.container >= s.twoAt) {
+    expect(Math.abs(a.top - b.top), `attacker/defender tops aligned ${at}`).toBeLessThanOrEqual(2);
+    expect(a.right, `defender right of the attacker ${at}`).toBeLessThanOrEqual(b.left + 1);
+    expect(b.right, `defender inside the page ${at}`).toBeLessThanOrEqual(main.right + 1);
+    expect(results.top, `results below the cards ${at}`)
+      .toBeGreaterThanOrEqual(Math.max(a.bottom, b.bottom) - 1);
+    for (const card of [a, b]) {
+      expect(card.width, `card at least --card-min ${at}`).toBeGreaterThanOrEqual(s.cardMin - 1);
+    }
+  } else {
+    expect(b.top, `defender below attacker ${at}`).toBeGreaterThanOrEqual(a.bottom - 1);
+    expect(results.top, `results below defender ${at}`).toBeGreaterThanOrEqual(b.bottom - 1);
+  }
+}
+
+test('the page columns follow the cards\' minimum width, and every card fits its content', async ({ page }) => {
+  const errors = await openCalculator(page);
+  // Every ability and enchantment row shown on both cards: the widest content a card carries.
+  await page.evaluate(() => {
+    document.querySelectorAll('.toggle-abil-btn').forEach(btn => {
+      if (btn.textContent === 'Show all') btn.click();
+    });
+  });
+
+  for (const width of [360, 390, 700, 900, 1100, 1280, 1500, 1920]) {
+    await setWidth(page, width);
+    expectClaimedLayout(await layoutState(page), width);
   }
 
-  // (c) At a desktop width the three are side by side (tops roughly equal).
-  await page.setViewportSize({ width: 1500, height: 900 });
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const [a, results, b] = await childBoxes(page);
-  expect(Math.abs(a.top - results.top), 'attacker/results tops aligned at 1500px').toBeLessThanOrEqual(2);
-  expect(Math.abs(results.top - b.top), 'results/defender tops aligned at 1500px').toBeLessThanOrEqual(2);
-  // And genuinely horizontally separated.
-  expect(a.right).toBeLessThanOrEqual(results.left + 1);
-  expect(results.right).toBeLessThanOrEqual(b.left + 1);
+  // Either side of each threshold: the window width whose container is exactly the threshold,
+  // and one pixel narrower.
+  await setWidth(page, 1500);
+  const wide = await layoutState(page);
+  const chrome = wide.inner - wide.container;
+  for (const threshold of [wide.threeAt, wide.twoAt]) {
+    for (const width of [Math.ceil(threshold + chrome), Math.ceil(threshold + chrome) - 1]) {
+      await setWidth(page, width);
+      const state = await layoutState(page);
+      // The phone chrome is narrower; the claim is read from the container either way.
+      expectClaimedLayout(state, width);
+    }
+  }
+  await setWidth(page, Math.ceil(wide.threeAt + chrome));
+  const three = await layoutState(page);
+  expect(three.container, 'three columns claimed at their threshold').toBeGreaterThanOrEqual(three.threeAt);
+  expect(Math.abs(three.a.top - three.results.top), 'three columns at their threshold').toBeLessThanOrEqual(2);
 
   expectNoConsoleErrors(errors);
 });
 
 // The results strip is shown exactly while the results area is out of view, states the totals
 // panels' published means or that no numbers are computed, and a click on it brings the results
-// into view.
+// into view. At 1100px the results stand below the two cards.
 test('the results strip stands in for the results while they are out of view', async ({ page }) => {
   const errors = await openCalculator(page);
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1100, height: 800 });
   const strip = page.locator('#resultsStrip');
   const resultsInView = () => page.evaluate(() => {
     const r = document.querySelector('.results-area').getBoundingClientRect();
@@ -105,7 +179,7 @@ test('the results strip stands in for the results while they are out of view', a
   });
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  expect(await resultsInView(), 'results start below the fold at 1280x800').toBe(false);
+  expect(await resultsInView(), 'results start below the fold at 1100x800, under the cards').toBe(false);
   await expect(strip).toBeVisible();
   const means = await page.evaluate(() => ['distA', 'distB']
     .map(id => document.querySelector(`#${id} > .dist-header .avg`).textContent));

@@ -39,6 +39,9 @@ const STAT_OUTPUTS = {
   toBlock: ['ToBlkModDisp', null], race: ['RaceMod', null], fantastic: ['FantasticMod', null],
 };
 
+// The chances per die, which show their value whenever the click publishes their chain.
+const ALWAYS_SHOWN = new Set(['toHitMelee', 'toHitShared', 'toBlock']);
+
 // The open tooltip of a calculated output: its view's text, then the button that switches view.
 const TO_LOG = '\nShow write log';
 const TO_CAUSES = '\nShow changes by cause';
@@ -189,7 +192,7 @@ test('every calculated stat on both cards shows its changes by cause and its wri
   const errors = await openCalculator(page);
   await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);
 
-  const report = await page.evaluate(outputs => {
+  const report = await page.evaluate(([outputs, always]) => {
     const click = readCardClick();
     if (!click.supported) return { unsupported: click.unsupported };
     const rows = [];
@@ -204,6 +207,8 @@ test('every calculated stat on both cards shows its changes by cause and its wri
           log: el.dataset.tooltipLog,
           visible: el.classList.contains('visible'),
           control: control ? document.getElementById(side + control).value : null,
+          unmodified: chain && !chain.modified ? formatTraceValue(chain.result, chain) : null,
+          always: always.includes(key),
           chain: chain && chain.modified ? {
             text: formatTraceValue(chain.result, chain),
             tooltip: formatChainByCause(chain),
@@ -215,10 +220,18 @@ test('every calculated stat on both cards shows its changes by cause and its wri
       }
     }
     return { rows };
-  }, STAT_OUTPUTS);
+  }, [STAT_OUTPUTS, [...ALWAYS_SHOWN]]);
 
   expect(report.unsupported, 'the port executes this click').toBeUndefined();
   for (const row of report.rows) {
+    if (!row.chain && row.always && row.unmodified !== null) {
+      // An unmodified chance shows its value, with no changes by cause.
+      expect({ id: row.id, text: row.text, tooltip: row.tooltip, log: row.log,
+        visible: row.visible })
+        .toEqual({ id: row.id, text: row.unmodified, tooltip: undefined, log: undefined,
+          visible: true });
+      continue;
+    }
     if (!row.chain) {
       // The port publishes no chain for this output (a record without a shared attack), and the
       // card shows nothing for it.

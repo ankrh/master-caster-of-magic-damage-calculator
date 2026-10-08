@@ -905,15 +905,15 @@ function initTooltip() {
   tip.setAttribute('role', 'tooltip');
   let activeTooltip = null;
 
-  // Propagate data-tooltip from each label to the input/select siblings that follow it
-  // in the same panel-fields grid, until the next label resets the current tooltip.
-  document.querySelectorAll('.panel-fields').forEach(grid => {
+  // Propagate data-tooltip from each label of a card row or cell to the inputs and selects that
+  // follow it there, until the next label resets the current tooltip.
+  document.querySelectorAll('.panel-fields .card-row, .panel-fields .card-cell').forEach(row => {
     let cur = null;
-    for (const child of grid.children) {
+    for (const child of row.querySelectorAll('label, input, select')) {
       if (child.tagName === 'LABEL') {
         cur = child.dataset.tooltip || null;
-      } else if (cur && (child.tagName === 'INPUT' || child.tagName === 'SELECT')) {
-        if (!child.dataset.tooltip) child.dataset.tooltip = cur;
+      } else if (cur && !child.dataset.tooltip) {
+        child.dataset.tooltip = cur;
       }
     }
   });
