@@ -40,3 +40,22 @@ Text:
   Every engine-write site in the port stands in the routine it names, and names an address
   that routine's reconstruction annotates for that build; and every write states a cause of
   `DOS_WRITE_CAUSES` or hands one through from its caller.
+
+Document: TESTS.md
+Section: 9. modifier-traces
+Change: deletion
+Text:
+- Only it can fail: the hover-chain contract as the page presents it. Each calculated stat's
+  tooltip is its write-log chain, from the editable base to the displayed result, and a click
+  the port does not execute shows none; and the per-rider effective-resistance and
+  effective-defense chains, each header naming the realm its roll asked.
+
+Document: TESTS.md
+Section: 9. modifier-traces
+Change: addition
+Text:
+- Only it can fail: the hover-chain contract as the page presents it. Each calculated stat's
+  tooltip shows its changes by cause, from the editable base to the displayed result, and
+  switches by pointer and keyboard to its write log; a click the port does not execute shows
+  neither; and the per-rider effective-resistance and effective-defense chains, each header
+  naming the realm its roll asked.

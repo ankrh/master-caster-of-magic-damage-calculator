@@ -1,6 +1,7 @@
-// The hover chain: the write-log chain behind every calculated stat, read back from the engine
-// port (`dosStatChains`, `dos_prepare.js`) and formatted by `formatWriteChainTooltip` (`ui_card.js`),
-// and the same presentation on the per-rider histograms.
+// The hover chain behind every calculated stat, read back from the engine port's write log
+// (`dosStatChains`, `dos_prepare.js`): its changes by cause (`formatChainByCause`, `ui_card.js`) and,
+// one level down, its write log (`formatWriteChainTooltip`), and the log presentation on the
+// per-rider histograms.
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, openCalculator, setValue, versionEnabled } = require('./helpers');
 
@@ -38,21 +39,55 @@ const STAT_OUTPUTS = {
   toBlock: ['ToBlkModDisp', null], race: ['RaceMod', null], fantastic: ['FantasticMod', null],
 };
 
-test('the chain formatter groups writes under their calls and numbers repeated ones', async ({ page }) => {
+// The open tooltip of a calculated output: its view's text, then the button that switches view.
+const TO_LOG = '\nShow write log';
+const TO_CAUSES = '\nShow changes by cause';
+
+// No line of the changes by cause names an engine routine or address.
+const ENGINE_DETAIL = /0x[0-9A-F]|›|\bBU_|\bFUN_|Load_Battle_Unit|Spell_Resolve/;
+
+test('the chain formatters: changes by cause, and the write log grouped under its calls', async ({ page }) => {
   const errors = await openCalculator(page);
   const result = await page.evaluate(() => {
-    const write = (address, calls, from, to) => ({ site: `Inner@mom131:${address}`,
-      stack: ['Outer', 'Inner'], calls, from, to });
-    const chain = { base: 3, result: 6, entries: [
-      write('0x10', [1, 2], 0, 3),
-      write('0x20', [1, 3], 3, 5),
-      { site: 'stated:card a:level', stack: [], calls: [], from: 5, to: 6 },
+    const write = (address, calls, cause, causeKind, from, to, extra = {}) => ({
+      site: `Inner@mom131:${address}`, stack: ['Outer', 'Inner'], calls, cause, causeKind, from, to,
+      ...extra });
+    const elite = { level: { value: 3, hero: false, cause: 'heroism', causeKind: 'change' } };
+    // Two constructions: the second resets the value and rebuilds it to the same result.
+    const rebuilt = { version: 'mom_1.31', base: 1, result: 4, entries: [
+      write('0x10', [1, 2], 'unitType', 'reset', 0, 1),
+      write('0x20', [1, 2], 'levelBonus', 'change', 1, 2, elite),
+      write('0x21', [1, 2], 'levelBonus', 'change', 2, 3, elite),
+      write('0x30', [1, 2], 'giantStrength', 'change', 3, 4),
+      write('0x10', [1, 3], 'unitType', 'reset', 4, 1),
+      write('0x20', [1, 3], 'levelBonus', 'change', 1, 2, elite),
+      write('0x21', [1, 3], 'levelBonus', 'change', 2, 3, elite),
+      write('0x30', [1, 3], 'giantStrength', 'change', 3, 4),
     ] };
+    // A rebuild that does not repeat a step loses it, and a bound names its value only.
+    const lost = { version: 'mom_1.31', base: 3, result: 7, entries: [
+      write('0x10', [1, 2], 'giantStrength', 'change', 3, 5),
+      write('0x11', [1, 3], 'unitType', 'reset', 5, 3),
+      write('0x12', [1, 3], 'mindStorm', 'change', 3, -2),
+      write('0x13', [1, 3], 'floorAtZero', 'change', -2, 0),
+      { site: 'stated:card a:level', stack: [], calls: [], cause: 'card', causeKind: 'stated',
+        from: 0, to: 1 },
+      write('0x14', [1, 4], 'unitType', 'reset', 1, 7),
+    ] };
+    const unrouted = { site: 'stated:card a:level', stack: [], calls: [], from: 5, to: 6 };
+    const routed = (address, calls, from, to) => ({ site: `Inner@mom131:${address}`,
+      stack: ['Outer', 'Inner'], calls, from, to });
+    const plain = { base: 3, result: 6, entries: [routed('0x10', [1, 2], 0, 3),
+      routed('0x20', [1, 3], 3, 5), unrouted] };
     return {
-      repeated: formatWriteChainTooltip(chain),
-      single: formatWriteChainTooltip({ ...chain, result: 3, entries: chain.entries.slice(0, 1) }),
-      percent: formatWriteChainTooltip({ unit: 'percent', base: 30, result: 40,
-        entries: [write('0x30', [1, 2], 30, 40)] }),
+      byCause: formatChainByCause(rebuilt),
+      lost: formatChainByCause(lost),
+      percent: formatChainByCause({ version: 'mom_1.31', unit: 'percent', base: 30, result: 40,
+        entries: [write('0x30', [1, 2], 'levelBonus', 'change', 30, 40,
+          { level: { value: 1, hero: true, cause: 'card', causeKind: 'stated' } })] }),
+      log: formatWriteChainTooltip(rebuilt),
+      repeated: formatWriteChainTooltip(plain),
+      single: formatWriteChainTooltip({ ...plain, result: 3, entries: plain.entries.slice(0, 1) }),
       labelled: formatWriteChainTooltip({ baseLabel: 'Record value', resultLabel: 'Figure the roll used',
         base: 8, result: 8, entries: [] }),
       absentPercent: formatTraceValue(null, { unit: 'percent' }),
@@ -61,7 +96,34 @@ test('the chain formatter groups writes under their calls and numbers repeated o
       boolean: formatTraceValue(false),
     };
   });
-  // The path the writes share is dropped; the routine called twice is numbered per call.
+  // The reset and its identical rebuild add nothing; one cause's consecutive steps are one line;
+  // the level names its rank and the cause of the level's last write.
+  expect(result.byCause.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
+    'Editable base 1',
+    '+2 Elite level (Heroism) → 3',
+    '+1 Giant Strength → 4',
+    'Displayed result 4',
+  ]);
+  expect(result.byCause).not.toMatch(ENGINE_DETAIL);
+  // Giant Strength is not rebuilt after the reset, so it is gone; the bound and the stated value
+  // name their values; a reset to a value the steps never held is a step of its own.
+  expect(result.lost.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
+    'Editable base 3',
+    '-5 Mind Storm → -2',
+    'Floor at zero → 0',
+    'Card → 1',
+    'Unit-type value → 7',
+    'Displayed result 7',
+  ]);
+  expect(result.percent.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
+    'Editable base 30%', '+10% Myrmidon level → 40%', 'Displayed result 40%']);
+  // The write log keeps every write, under its calls, with its address and cause.
+  expect(result.log).toContain('Inner (call 1):\n  0x10 Unit-type value: 0 → 1\n'
+    + '  0x20 Elite level (Heroism): 1 → 2');
+  expect(result.log).toContain('Inner (call 2):\n  0x10 Unit-type value: 4 → 1');
+  expect(result.log.split('\n').at(-1)).toBe('Displayed result: 4');
+  // The path the writes share is dropped; the routine called twice is numbered per call. An
+  // entry with no cause, as a rider chain's, names none.
   expect(result.repeated).toBe([
     'Editable base: 3',
     'Inner (call 1):', '  0x10: 0 → 3',
@@ -70,7 +132,6 @@ test('the chain formatter groups writes under their calls and numbers repeated o
     'Displayed result: 6',
   ].join('\n'));
   expect(result.single).not.toContain('(call ');
-  expect(result.percent).toBe('Editable base: 30%\nInner:\n  0x30: 30% → 40%\nDisplayed result: 40%');
   expect(result.labelled).toBe('Record value: 8\nFigure the roll used: 8');
   expect(result.absentPercent).toBe('Not set');
   expect(result.absentPlain).toBe('Not set');
@@ -79,7 +140,7 @@ test('the chain formatter groups writes under their calls and numbers repeated o
   expectNoConsoleErrors(errors);
 });
 
-test('keyboard focus shows and refreshes the same chain; Escape dismisses it', async ({ page }) => {
+test('keyboard focus shows and refreshes the changes by cause; Enter switches to the write log; Escape dismisses', async ({ page }) => {
   const errors = await openCalculator(page);
   await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);
   const output = page.locator('#aAtkMod');
@@ -89,16 +150,28 @@ test('keyboard focus shows and refreshes the same chain; Escape dismisses it', a
   await expect(output).toBeFocused();
   await expect(output).toHaveAttribute('aria-describedby', 'tt');
   await expect(tip).toHaveAttribute('role', 'tooltip');
-  await expect(tip).toHaveText(await output.getAttribute('data-tooltip'));
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
 
   // Update through the existing driver without moving keyboard focus off the output.
   await setValue(page, 'aLevel', 'veteran');
   await expect(output).toBeFocused();
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(await output.getAttribute('data-tooltip'));
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
+
+  // Enter and Space switch the view, and focus stays on the output.
+  await page.keyboard.press('Enter');
+  await expect(output).toBeFocused();
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip-log') + TO_CAUSES);
+  await page.keyboard.press(' ');
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
+  await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await expect(tip).toBeHidden();
   await expect(output).not.toHaveAttribute('aria-describedby', /\btt\b/);
+  // A dismissed tooltip opens again on its short view.
+  await output.blur();
+  await output.focus();
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
 
   // Moving focus to an authored control uses the same overlay, with its own description.
   const input = page.locator('#aAtk');
@@ -108,7 +181,7 @@ test('keyboard focus shows and refreshes the same chain; Escape dismisses it', a
   expectNoConsoleErrors(errors);
 });
 
-test('every calculated stat on both cards shows its write-log chain', async ({ page }) => {
+test('every calculated stat on both cards shows its changes by cause and its write log', async ({ page }) => {
   const errors = await openCalculator(page);
   await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);
 
@@ -124,11 +197,13 @@ test('every calculated stat on both cards shows its write-log chain', async ({ p
           id: side + output,
           text: el.textContent,
           tooltip: el.dataset.tooltip,
+          log: el.dataset.tooltipLog,
           visible: el.classList.contains('visible'),
           control: control ? document.getElementById(side + control).value : null,
           chain: chain && chain.modified ? {
             text: formatTraceValue(chain.result, chain),
-            tooltip: formatWriteChainTooltip(chain),
+            tooltip: formatChainByCause(chain),
+            log: formatWriteChainTooltip(chain),
             steps: chain.entries.map(entry => [entry.from, entry.to]),
             result: chain.result,
           } : null,
@@ -143,37 +218,53 @@ test('every calculated stat on both cards shows its write-log chain', async ({ p
     if (!row.chain) {
       // The port publishes no chain for this output (a record without a shared attack), and the
       // card shows nothing for it.
-      expect({ id: row.id, text: row.text, tooltip: row.tooltip, visible: row.visible })
-        .toEqual({ id: row.id, text: '', tooltip: undefined, visible: false });
+      expect({ id: row.id, text: row.text, tooltip: row.tooltip, log: row.log,
+        visible: row.visible })
+        .toEqual({ id: row.id, text: '', tooltip: undefined, log: undefined, visible: false });
       continue;
     }
     expect(row.visible, row.id).toBe(true);
     expect(row.text, row.id).toBe(row.chain.text);
     expect(row.tooltip, row.id).toBe(row.chain.tooltip);
-    // The chain runs unbroken from write to write and ends on the displayed value.
+    expect(row.log, row.id).toBe(row.chain.log);
+    // The log runs unbroken from write to write and ends on the displayed value.
     for (let k = 1; k < row.chain.steps.length; k++) {
       expect(row.chain.steps[k][0], `${row.id} step ${k}`).toBe(row.chain.steps[k - 1][1]);
     }
     if (row.chain.steps.length) expect(row.chain.steps.at(-1)[1], row.id).toBe(row.chain.result);
-    const lines = row.tooltip.split('\n');
-    expect(lines.at(-1), row.id).toBe(`Displayed result: ${row.text}`);
-    if (row.control !== null) expect(lines[0], row.id).toBe(`Editable base: ${row.control}`);
+    const lines = row.tooltip.split('\n').map(line => line.replace(/ +/g, ' '));
+    expect(lines.at(-1), row.id).toBe(`Displayed result ${row.text}`);
+    if (row.control !== null) expect(lines[0], row.id).toBe(`Editable base ${row.control}`);
+    expect(row.tooltip, row.id).not.toMatch(ENGINE_DETAIL);
+    const logLines = row.log.split('\n');
+    expect(logLines.at(-1), row.id).toBe(`Displayed result: ${row.text}`);
+    if (row.control !== null) expect(logLines[0], row.id).toBe(`Editable base: ${row.control}`);
   }
 
   // Elite adds two melee through the level ladder on each of the three `BU_Construct` calls the
-  // click makes, and Mithril one more after it.
+  // click makes, and Mithril one more after it: the log keeps each call, and the changes by cause
+  // name each once. The card states the level, so no cause of it is named.
   const melee = report.rows.find(row => row.id === 'aAtkMod');
   expect(melee.text).toBe('6');
-  expect(melee.tooltip).toContain('BU_Apply_Level_Bonus (call 1):\n  0x8FAA8: 3 → 4');
-  expect(melee.tooltip).toContain('BU_Construct (call 3)');
+  expect(melee.log).toContain('BU_Apply_Level_Bonus (call 1):\n  0x8FAA8 Elite level: 3 → 4');
+  expect(melee.log).toContain('BU_Construct (call 3)');
+  expect(melee.tooltip.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
+    'Editable base 3', '+2 Elite level → 5', '+1 Weapon material → 6', 'Displayed result 6']);
   expect(report.rows.find(row => row.id === 'bAtkMod').text).toBe('5');
 
-  // Pointer hover shows the chain the attribute carries, on both cards.
+  // Pointer hover shows the changes by cause, on both cards; a click on the output switches it
+  // to the write log.
   for (const selector of ['#aAtkMod', '#bAtkMod']) {
-    const chain = await page.locator(selector).getAttribute('data-tooltip');
+    const summary = await page.locator(selector).getAttribute('data-tooltip');
+    const log = await page.locator(selector).getAttribute('data-tooltip-log');
     await page.locator(selector).hover();
     await expect(page.locator('#tt')).toBeVisible();
-    await expect(page.locator('#tt')).toHaveText(chain);
+    await expect(page.locator('#tt')).toHaveText(summary + TO_LOG);
+    await page.locator(selector).click();
+    await expect(page.locator('#tt')).toHaveText(log + TO_CAUSES);
+    await page.locator('#tt .tt-toggle').click();
+    await expect(page.locator('#tt')).toHaveText(summary + TO_LOG);
+    await page.locator(selector).blur();
   }
   expectNoConsoleErrors(errors);
 });
@@ -186,14 +277,14 @@ test('a click the port does not execute shows no chain, and a visible chain foll
   const tip = page.locator('#tt');
   await output.hover();
   const initial = await output.getAttribute('data-tooltip');
-  await expect(tip).toHaveText(initial);
+  await expect(tip).toHaveText(initial + TO_LOG);
 
   // A recalculation with the pointer stationary keeps the open tooltip on the new chain.
   await setValue(page, 'aLevel', 'veteran');
   const updated = await output.getAttribute('data-tooltip');
   expect(updated).not.toBe(initial);
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(updated);
+  await expect(tip).toHaveText(updated + TO_LOG);
 
   // Damage eliminating the starting unit is unsupported: no calculated value or chain,
   // the open tooltip closes, and the results area names the input that kept the click out.
@@ -202,6 +293,7 @@ test('a click the port does not execute shows no chain, and a visible chain foll
     for (const side of ['a', 'b']) {
       await expect(page.locator(`#${side}${id}`)).not.toHaveClass(/\bvisible\b/);
       await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('data-tooltip', /.+/);
+      await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('data-tooltip-log', /.+/);
       await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('tabindex', /.+/);
     }
   }
@@ -228,11 +320,12 @@ test('a click the port does not execute shows no chain, and a visible chain foll
   await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);
   for (const selector of ['#aAtk', '#aAbil_highPrayer', '#rangedCheck']) {
     const text = await page.locator(selector).getAttribute('data-tooltip');
-    expect(text || '').not.toContain('Editable base:');
-    expect(text || '').not.toContain('Displayed result:');
+    expect(text || '').not.toMatch(/^Editable base/m);
+    expect(text || '').not.toMatch(/^Displayed result/m);
   }
   const misplaced = await page.locator('[data-tooltip]').evaluateAll(elements => elements
-    .filter(el => el.dataset.tooltip.startsWith('Editable base:') && !el.matches('.mod-val'))
+    .filter(el => (el.dataset.tooltip.startsWith('Editable base') || el.dataset.tooltipLog)
+      && !el.matches('.mod-val'))
     .map(el => el.id || el.className));
   expect(misplaced, 'stat chains belong only to calculated-output spans').toEqual([]);
   expectNoConsoleErrors(errors);

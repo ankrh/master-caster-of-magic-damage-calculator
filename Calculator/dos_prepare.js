@@ -220,7 +220,10 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // every logged write to those fields of that record, in execution order, each with the value the
 // stat held before and after it and the write's cause (DOS_WRITE_CAUSES); a write that leaves the
 // stat where it was is not a transform and is left out. It ends on the value the record holds at
-// the click, which is the displayed result.
+// the click, which is the displayed result. A write of the experience level bonus also carries the
+// persistent record's `Level` as the log has it when the write is made, which `BU_Apply_Level_Bonus`
+// reads (`unitcalc.c` 131:0x8F889), with the cause of the last logged write to it, and whether the
+// unit is a hero (`Hero_Slot`), whose ladder that level names a rank of.
 // The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is unresolved
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`).
 const DOS_STAT_CHAINS = Object.freeze({
@@ -258,8 +261,8 @@ const DOS_STAT_CHAIN_READERS = (() => {
 
 // One stat's chain from `writes`, the positions in `log` of the logged writes to its fields of
 // `bu`, in execution order. A write after the position `loadEnd` is one after the record's
-// loading call.
-function dosStatChain(log, writes, bu, row, spec, loadEnd) {
+// loading call; `levels` holds the level of each level-bonus write's position (dosStatChains).
+function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, version) {
   // The fields as they stood before the first logged write to each, which is where the stat's
   // running value starts.
   const held = {};
@@ -280,7 +283,8 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd) {
     if (value === running) continue;
     if (position > loadEnd) modified = true;
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls,
-      cause: entry.cause, causeKind: entry.causeKind, from: running, to: value });
+      cause: entry.cause, causeKind: entry.causeKind,
+      ...(levels.has(position) ? { level: levels.get(position) } : {}), from: running, to: value });
     running = value;
   }
   const result = spec.read(bu);
@@ -289,14 +293,15 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd) {
       + `${running}, and the record holds ${result}: a write reached the record outside the `
       + 'recorder.');
   }
-  return { fields: spec.fields, ...(spec.unit ? { unit: spec.unit } : {}), base: spec.base(row),
-    entries, result, modified };
+  return { version, fields: spec.fields, ...(spec.unit ? { unit: spec.unit } : {}),
+    base: spec.base(row), entries, result, modified };
 }
 
-// Every displayed stat's chain for the battle record `bu`, whose log entries name it by `key`
-// (dosNativeRecordKey), or none when the preparation ran untraced. One pass over the log finds the
-// record's loading call and each displayed stat's writes.
-function dosStatChains(run, key, bu, row) {
+// Every displayed stat's chain in `version` for the battle record `bu`, whose log entries name it
+// by `key` (dosNativeRecordKey), and its persistent record `unit`, or none when the preparation ran
+// untraced. One pass over the log finds the record's loading call, each displayed stat's writes
+// and the persistent `Level` at each level-bonus write.
+function dosStatChains(run, key, bu, unit, row, version) {
   if (!run.traced) return {};
   // The first complete loader call establishes the baseline, including its nested
   // constructor. Preserve those writes in each chain, but only later changes to the
@@ -307,9 +312,21 @@ function dosStatChains(run, key, bu, row) {
   const log = run.log;
   let loadCall;
   let loadEnd = -1;
+  const unitKey = dosNativeRecordKey('_UNITS', bu.unit_idx);
+  const hero = unit.Hero_Slot > -1;
+  let level = null;
+  const levels = new Map();
   for (let position = 0; position < log.length; position++) {
     const entry = log[position];
+    if (entry.record === unitKey && entry.field === 'Level') {
+      level = { value: entry.after, hero, cause: entry.cause, causeKind: entry.causeKind };
+    }
     if (entry.record !== key) continue;
+    if (entry.cause === 'levelBonus') {
+      if (!level) throw new Error('dosStatChains: a level-bonus write precedes every logged write '
+        + 'to the persistent Level.');
+      levels.set(position, level);
+    }
     if (loadCall === undefined) {
       const depth = entry.stack.indexOf('Load_Battle_Unit');
       if (depth >= 0) loadCall = entry.calls[depth];
@@ -324,7 +341,7 @@ function dosStatChains(run, key, bu, row) {
   }
   const chains = {};
   for (const [key, spec] of shown) {
-    chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd);
+    chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd, levels, version);
   }
   return chains;
 }
@@ -413,7 +430,8 @@ function dosPrepareUnit(state, side, context, options = {}) {
     if (!native.supported) return { supported: false, unsupported: native.unsupported };
     const { battle, battleKey, unit, row, requests, log, nativeUnit } = native;
     return { supported: true, side, context, battle, battleKey, unit, row, requests, log, traced,
-      nativeUnit, modifierTraces: dosStatChains({ log, traced }, battleKey, battle, row) };
+      nativeUnit, modifierTraces: dosStatChains({ log, traced }, battleKey, battle, unit, row,
+        context.globals.version) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false, unsupported: [error.message] };

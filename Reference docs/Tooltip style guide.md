@@ -58,20 +58,42 @@ gaze
 
 A different kind of tooltip, and not an authored string: the chain a calculated output shows on
 hover is built from the ordered transform path that computed it, and only its wording is decided
-here. A card stat's chain lies between an `Editable base:` line and a `Displayed result:` line; a
-rider chain between a `Record value:` line and a `Figure the roll used:` line.
-The card shows a red result only when the displayed stat changes after its complete initial
-unit-loading call, including that call’s nested constructor. Later changes that cancel still
-show the result; initialization alone does not. Its complete write chain remains intact.
+here. The card shows a result only when the displayed stat changes after its complete initial
+unit-loading call, including that call's nested constructor. Later changes that cancel still
+show the result; initialization alone does not.
 
-A card stat's chain is the engine port's write log. Its writes stand under a heading naming the
-routines that made them, from the outermost call the chain's writes do not all share, as
-`Routine › Routine:`; a routine the chain calls more than once carries `(call N)`. Each write is
-one indented line, `  <address>: from → to`, the address being the reconstruction's annotation
-its site names. A value the translation states is `Stated by <source>: from → to`.
+A card stat's tooltip opens on its changes by cause:
 
-A rider chain is laid out the same way, read back from the values the attack routine that
-computed the figure logged (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`).
+```
+Editable base               1
++2 Elite level (Heroism)  → 3
++1 Giant Strength         → 4
+Displayed result            4
+```
+
+- Each line is one cause, named by the write site that made the write (`DOS_WRITE_CAUSES`):
+  a control's label, or the cause's own name. Consecutive writes of one cause are one line.
+- A numeric change states its amount and the value after it. A reset, a recomputed total
+  (`Hit points per figure`), a value the translation states (`Card`, `Ruling`) and a bound
+  (`Floor at zero`) state the value only.
+- A routine that resets the value and rebuilds it to the same result adds no line. A step the
+  rebuild does not repeat is gone; a reset to a value the chain never held is its own line.
+- A level-bonus line names the level the log holds at the write, on the hero or normal ladder,
+  and, when the level's last write is a change, that write's cause in parentheses.
+- No line names an engine routine or address.
+
+A button in the tooltip (`Show write log`), a click on the output, or Enter or Space while it has
+focus switches to the write log; the tooltip reopens on its changes by cause. The write log lies
+between an `Editable base:` line and a `Displayed result:` line. Its writes stand under a heading
+naming the routines that made them, from the outermost call the chain's writes do not all share,
+as `Routine › Routine:`; a routine the chain calls more than once carries `(call N)`. Each write
+is one indented line, `  <address> <cause>: from → to`, the address being the reconstruction's
+annotation its site names. A value the translation states is `Stated by <source>: from → to`.
+
+A rider chain has only the write-log layout, between a `Record value:` line and a
+`Figure the roll used:` line, read back from the values the attack routine that computed the
+figure logged (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`). Those values carry
+no cause, so its lines name none.
 
 A rider histogram inside a phase row carries the chains of the figures its roll was scored
 against, each under a heading naming what was computed and whose it is:

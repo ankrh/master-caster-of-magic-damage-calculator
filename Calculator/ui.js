@@ -138,8 +138,9 @@ const RIDER_SIDE_NAMES = Object.freeze({ a: 'attacker', b: 'defender' });
 //
 // The card hands each rider the chain records the attack routines that produced its number
 // logged, in the order they ran (`dosNativeRowChains`, `dos_card.js`). This layer only heads and
-// formats them, with `formatWriteChainTooltip` (`ui_card.js`) — the same formatter the card's
-// calculated values use, so the two presentations cannot drift.
+// formats them, with `formatWriteChainTooltip` (`ui_card.js`) — the formatter of the write log
+// the card's calculated values show one level down, so the two presentations cannot drift. A
+// rider chain's values carry no cause, so it has no changes by cause.
 //
 // A resistance chain is headed by the realm its roll named. One target has as many
 // simultaneously valid effective resistances inside one attack as its attacker has active
@@ -919,8 +920,12 @@ function initTooltip() {
   // second over different rects. One reader each, so a candidate one path accepts cannot be a
   // candidate the other silently drops.
   // A control whose request the engine did not apply adds that line (`renderRequestMarks`).
+  // A calculated output that also carries its write log (`data-tooltip-log`, `updateModifiedDisplay`)
+  // shows the log while its view is switched to it (toggleTooltipView).
   function tooltipTextOf(el) {
-    const text = el && el.dataset && el.dataset.tooltip;
+    const text = el && el.dataset
+      && (el.dataset.tooltipView === 'log' && el.dataset.tooltipLog
+        ? el.dataset.tooltipLog : el.dataset.tooltip);
     const marked = text && el.closest('[data-not-applied]');
     return marked ? `${text}
 
@@ -990,12 +995,24 @@ ${marked.dataset.notApplied}` : text;
     else anchor.removeAttribute('aria-describedby');
   }
 
-  // Dismiss drops ownership. Conceal keeps it during a calculated output's temporary rewrite,
-  // so the same output can refresh its open chain without another pointer or focus event.
+  // Dismiss drops ownership, and returns a calculated output to its short view. Conceal keeps it
+  // during a calculated output's temporary rewrite, so the same output can refresh its open chain
+  // without another pointer or focus event.
   function hideTooltip() {
     tip.style.display = 'none';
-    if (activeTooltip) describeAnchor(activeTooltip.anchor, false);
+    if (activeTooltip) {
+      describeAnchor(activeTooltip.anchor, false);
+      delete activeTooltip.el.dataset.tooltipView;
+    }
     activeTooltip = null;
+  }
+
+  // A calculated output's two views: its changes by cause, and its write log. The switch is the
+  // button the open tooltip carries (pointer or touch), a click on the output, or Enter or Space
+  // while it has focus.
+  function toggleTooltipView(el) {
+    if (el.dataset.tooltipView === 'log') delete el.dataset.tooltipView;
+    else el.dataset.tooltipView = 'log';
   }
 
   // Conceal: the owner is still under the pointer but currently has nothing to say. Keep it,
@@ -1036,6 +1053,21 @@ ${marked.dataset.notApplied}` : text;
     const text = tooltipTextOf(el);
     if (!text) { concealTooltip(); return; }
     tip.textContent = text;
+    if (el.dataset.tooltipLog) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'tt-toggle';
+      toggle.tabIndex = -1;
+      toggle.textContent = el.dataset.tooltipView === 'log' ? 'Show changes by cause'
+        : 'Show write log';
+      // Taking focus would move it off a focused output and close its tooltip.
+      toggle.addEventListener('mousedown', e => e.preventDefault());
+      toggle.addEventListener('click', () => {
+        toggleTooltipView(el);
+        renderActiveTooltip();
+      });
+      tip.append('\n', toggle);
+    }
     tip.style.display = 'block';
     describeAnchor(activeTooltip.anchor, true);
     if (activeTooltip.mode === 'pointer') {
@@ -1066,7 +1098,10 @@ ${marked.dataset.notApplied}` : text;
     const text = tooltipTextOf(el);
     if (text) {
       showTooltip(el, 'pointer', { x: e.clientX, y: e.clientY });
-    } else {
+    } else if (!(activeTooltip && activeTooltip.mode === 'focus'
+        && activeTooltip.el.dataset.tooltipLog)) {
+      // A calculated output that was clicked or focused keeps its tooltip while the pointer
+      // moves into it, to scroll the log or switch its view; leaving focus closes it.
       hideTooltip();
     }
   });
@@ -1089,7 +1124,25 @@ ${marked.dataset.notApplied}` : text;
     if (e.key === 'Escape') {
       clearTimeout(pressTimer);
       hideTooltip();
+      return;
     }
+    const el = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && el && el.dataset && el.dataset.tooltipLog
+        && activeTooltip && activeTooltip.el === el) {
+      e.preventDefault();
+      toggleTooltipView(el);
+      renderActiveTooltip();
+    }
+  });
+  // A click on a calculated output switches its view. A tap's synthetic click is left alone: a
+  // tap dismisses the tooltip, and the long-pressed tooltip's own button switches it.
+  document.addEventListener('click', e => {
+    if (Date.now() - lastTouchAt < 800 || tip.contains(e.target)) return;
+    const el = e.target.closest && e.target.closest('[data-tooltip-log]');
+    if (!el) return;
+    toggleTooltipView(el);
+    if (activeTooltip && activeTooltip.el === el) renderActiveTooltip();
+    else showTooltip(el, 'pointer', { x: e.clientX, y: e.clientY });
   });
 
   // Touch: long-press (500ms, without moving) on a tooltip-bearing control

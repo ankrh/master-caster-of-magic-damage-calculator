@@ -17,11 +17,13 @@
 //              points, its level, its movement points);
 //   stated     the translation states the value from a card or globals control, a convention or a
 //              ruling (PUT_STATED); the write's source names which.
+// A change that holds the field to a bound, whatever moved it there, is marked `bound`: the hover
+// chain names the value it is held to rather than an amount (formatChainByCause, `ui_card.js`).
 'use strict';
 
 const DOS_WRITE_CAUSES = (() => {
   const control = key => ({ key, kind: 'change', control: true });
-  const named = (key, kind, label) => ({ key, kind, label });
+  const named = (key, kind, label, extra = {}) => ({ key, kind, label, ...extra });
   const list = [
     // Resets.
     named('unitType', 'reset', 'Unit-type value'),
@@ -39,7 +41,7 @@ const DOS_WRITE_CAUSES = (() => {
     named('ruling', 'stated', 'Ruling'),
     // Changes no page control states.
     named('levelBonus', 'change', 'Experience level bonus'),
-    named('experienceCap', 'change', 'Experience cap'),
+    named('experienceCap', 'change', 'Experience cap', { bound: true }),
     named('weaponQuality', 'change', 'Weapon material'),
     named('fantasticWeapon', 'change', 'Magic weapon of a Fantastic or generic unit'),
     named('heroWeapon', 'change', 'Magic weapon of a hero'),
@@ -74,7 +76,7 @@ const DOS_WRITE_CAUSES = (() => {
     named('regeneration', 'change', 'Regeneration'),
     named('damageTaken', 'change', 'Damage Taken'),
     named('extraHits', 'change', 'Extra hits'),
-    named('floorAtZero', 'change', 'Floor at zero'),
+    named('floorAtZero', 'change', 'Floor at zero', { bound: true }),
     // Page controls.
     ...['lucky', 'caster', 'undead', 'nonCorporeal', 'poison', 'holyBonus', 'resistanceToAll',
       'holyArms', 'chaosSurgeHeld', 'nodeAura', 'cityWalls', 'wallOfFire', 'wallOfDarkness',
