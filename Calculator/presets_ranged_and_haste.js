@@ -651,7 +651,7 @@ definePresets({
   charmedPoisonMoM: {
     desc: 'Orc Warrior states Charmed as its one extra talent. Its native +30 roll Resistance prevents Poison; the weak missile still has its ordinary minimum hit chance.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
-    a: { rtbType:'missile', rtb:1, toHitMod:-30, hp:10,
+    a: { rtbType:'missile', rtb:1, toHitMod:-20, hp:10,
       dosSpecial:{magnitude:4,flags:{stoningTouch:false,deathTouch:false,lifeSteal:false,poison:true,holyBonus:false,resistanceToAll:false}} },
     bUnitName: 'Orc Warrior',
     b: { hero:{rank:'hero',extraTalents:{charmed:1}} },
@@ -664,7 +664,7 @@ definePresets({
   heroPoisonWithoutCharmed131: {
     desc: 'The same Orc Warrior states Noble instead of Charmed as its one extra talent. Poison now reaches the ordinary native Resistance roll.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
-    a: { rtbType:'missile', rtb:1, toHitMod:-30, hp:10,
+    a: { rtbType:'missile', rtb:1, toHitMod:-20, hp:10,
       dosSpecial:{magnitude:4,flags:{stoningTouch:false,deathTouch:false,lifeSteal:false,poison:true,holyBonus:false,resistanceToAll:false}} },
     bUnitName: 'Orc Warrior',
     b: { hero:{rank:'hero',extraTalents:{noble:1}} },
@@ -690,7 +690,7 @@ definePresets({
     version: V_MOM_131,
     aUnitName: 'Chaos Spawn',
     a: { abilities: { weakness: true } },
-    b: { atk:0, figs:1, def:50, res:5, hp:100,
+    b: { atk:0, figs:1, def:50, res:5, hp:99,
       abilities: { stoningImmunity: true, deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.992, sdDmgToB: 1.000 },
     vacuity: {

@@ -11,7 +11,7 @@ definePresets({
   receivedResistancePrayermasterMoM131: {
     desc: 'Paladin at Myrmidon rank supplies native Prayermaster Level+1, which exceeds Received Resistance to All 1 (combat.c 131:0x9AB2E). The initialized rank and the stronger hero maximum set the four Poison saves; its ordinary defense and counterattack remain native.',
     version: V_MOM_131,
-    a: { atk: 1, weapon: 'magic', hp: 100,
+    a: { atk: 1, weapon: 'magic', hp: 99,
       dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     bUnitName: 'Paladin',
     b: { hero: { rank: 'myrmidon', extraTalents: { noble: 1 } }, abilities: { enchantment_resistanceToAll: 1 } },
@@ -21,7 +21,7 @@ definePresets({
   receivedResistanceBeatsPrayermasterMoM131: {
     desc: 'Received Resistance to All 3 exceeds the Myrmidon Paladin native Prayermaster maximum Level+1 (combat.c 131:0x9AB2E). The external maximum replaces it without stacking; the extra resistance distinguishes the Poison saves from receivedResistancePrayermasterMoM131.',
     version: V_MOM_131,
-    a: { atk: 1, weapon: 'magic', hp: 100,
+    a: { atk: 1, weapon: 'magic', hp: 99,
       dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     bUnitName: 'Paladin',
     b: { hero: { rank: 'myrmidon', extraTalents: { noble: 1 } }, abilities: { enchantment_resistanceToAll: 3 } },
@@ -72,9 +72,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17.012, sdDmgToB: 1.448 },
   },
   elementalPairResistanceMoM: {
-    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP; the gaze\'s physical 1 at To hit −30 lands nothing → E[dmg] = 1.002 (WIZARDS.EXE, tools/mom131_attack_compare.js). Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP; the gaze\'s physical 1 at To hit −20 lands nothing → E[dmg] = 1.002 (WIZARDS.EXE, tools/mom131_attack_compare.js). Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
     version: 'mom_1.31',
-    a: { toHitMod: -30, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    a: { toHitMod: -20, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:1, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.998, sdDmgToB: 2.994, regDmgToB: 0.002, sdRegDmgToB: 0.045, irrDmgToB: 0.996, sdIrrDmgToB: 2.995 },
   },
@@ -1237,14 +1237,14 @@ definePresets({
     version: 'mom_1.31',
     desc: 'Bless +3 res vs Cause Fear (v1.31 self-fear bug fires even for immune A): B res 5+3=8, pFear=0.2; bug: E[A self-feared]=0.2 → E[A figs]=3.8 → dmgToB=11.4; E[B unfeared]=0.8 → dmgToA=2.4',
     a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true, deathImmunity: true } },
-    b: { atk:3, toHitMod:70, hp:100, def:0, res:5, abilities: { bless: true } },
+    b: { atk:3, toHitMod:70, hp:99, def:0, res:5, abilities: { bless: true } },
     expected: { dmgToA: 2.402, sdDmgToA: 1.198, dmgToB: 11.402, sdDmgToB: 1.198 },
   },
   blessCauseFearImmune: {
     version: 'mom_1.31',
     desc: 'Bless +3 res → effective res 10 immune to Fear (no self-fear bug: bPFear=0): B res 7+3=10, not feared, full counter 1×3=3',
     a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true, deathImmunity: true } },
-    b: { atk:3, toHitMod:70, hp:100, def:0, res:7, abilities: { bless: true } },
+    b: { atk:3, toHitMod:70, hp:99, def:0, res:7, abilities: { bless: true } },
     expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.fear':

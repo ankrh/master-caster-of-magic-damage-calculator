@@ -4,7 +4,7 @@ definePresets({
   heroFixedConstitution131: {
     desc: 'Dwarf at Hero rank keeps native fixed Constitution and empty equipment. Incoming overkill exposes its initialized hero hit points; the regular-damage record remains uncapped.',
     version: V_MOM_131,
-    a: { atk:30, toHitMod:70, hp:100 },
+    a: { atk:30, toHitMod:70, hp:99 },
     bUnitName: 'Dwarf',
     b: { hero: { rank:'hero', extraTalents:{} } },
     expected: { dmgToA: 1.494, sdDmgToA: 1.024, dmgToB: 11, sdDmgToB: 0.000,
@@ -13,7 +13,7 @@ definePresets({
   heroConstitutionDemigod131: {
     desc: 'Dwarf at Demi-God base experience uses the native hero XP and stat ladders, fixed Constitution and empty items. Incoming damage distinguishes its rank-scaled HP from both its base row and a normal unit ladder.',
     version: V_MOM_131,
-    a: { atk:30, toHitMod:70, hp:100 },
+    a: { atk:30, toHitMod:70, hp:99 },
     bUnitName: 'Dwarf',
     b: { hero: { rank:'demigod', extraTalents:{} } },
     expected: { dmgToA: 7.770, sdDmgToA: 1.768, dmgToB: 26.739, sdDmgToB: 0.600,
@@ -22,7 +22,7 @@ definePresets({
   heroRandomConstitution131: {
     desc: 'War Monk keeps fixed Super Agility and states Constitution as its one native random selection. Captain rank reaches the native hero ability and HP consumers with the complete generated record.',
     version: V_MOM_131,
-    a: { atk:30, toHitMod:70, hp:100 },
+    a: { atk:30, toHitMod:70, hp:99 },
     bUnitName: 'War Monk',
     b: { hero: { rank:'captain', extraTalents:{constitution:1} } },
     expected: { dmgToA: 3.187, sdDmgToA: 1.385, dmgToB: 11, sdDmgToB: 0.000,
@@ -41,7 +41,7 @@ definePresets({
     version: V_MOM_131,
     aUnitName: 'Dwarf',
     a: { abilities:{heroism:true}, hero:{rank:'hero',extraTalents:{}} },
-    b: { atk:30, toHitMod:70, hp:100 },
+    b: { atk:30, toHitMod:70, hp:99 },
     expected: { dmgToA: 17, sdDmgToA: 0.000, dmgToB: 3.187, sdDmgToB: 1.385,
       regDmgToA: 26.414, sdRegDmgToA: 1.586 },
   },

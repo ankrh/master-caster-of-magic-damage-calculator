@@ -1065,8 +1065,9 @@ function presetDefaultCardState(prefix, version) {
 
 // A field's value as a fixture states it, as its control holds it. A tick must be a boolean and a
 // select's value one it offers; a number must be an integer, and a card field's may lie outside
-// its control's range: fixtures state Hit Points and Defense of 100, To hit of -30 and a ranged
-// To hit of 80, which the card carries to the engine as stated. Anything else halts.
+// its control's range: the paused versions' fixtures state Hit Points and Defense of 100, To hit
+// of -30 and a ranged To hit of 80, which the card carries to the engine as stated. Anything else
+// halts.
 function presetFieldValue(field, value, source, { anyInteger = false } = {}) {
   const offence = anyInteger && field.type === 'num'
     ? (Number.isInteger(Number(value)) && String(value).trim() !== '' ? null

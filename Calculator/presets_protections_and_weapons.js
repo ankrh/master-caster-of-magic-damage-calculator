@@ -1199,13 +1199,13 @@ definePresets({
   holyArmsEligibleMoM131: {
     desc: 'MoM 1.31 Holy Arms grants Holy Weapon to a normal living unit in the constructor path. Attack 1 gains +10% To Hit, for mean 0.400.',
     version: V_MOM_131,
-    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:false }, abilities: { holyArms:true } }, b: { hp:100 },
+    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:false }, abilities: { holyArms:true } }, b: { hp:99 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyArmsRefusedFantasticMoM131: {
     desc: 'MoM 1.31 Holy Arms refuses a Fantastic unit. With no direct Holy Weapon cast, attack 2 remains at 30%, for mean 0.600.',
     version: V_MOM_131,
-    a: { atk:2, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { holyArms:true } }, b: { hp:100 },
+    a: { atk:2, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { holyArms:true } }, b: { hp:99 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.598, sdDmgToB: 0.647 },
   },
   holyArmsEligibleCP160: {
@@ -2133,13 +2133,13 @@ definePresets({
   },
 
   // --- Blur ---
-  // blurBasicMoM131: 10 atk, 100% to hit, def 0, hp 100 (no overflow). Buggy v1.31: skip-on-success.
+  // blurBasicMoM131: 10 atk, 100% to hit, def 0, hp 99 (no overflow). Buggy v1.31: skip-on-success.
   // E[negated] per DP recurrence = 0.9174, E[surviving] = 9.083.
   blurBasicMoM131: {
     desc: 'Blur v1.31 (buggy, 10%): 10 atk 100% hit, B has blur — skip-on-success bug, E[dmg]≈9.083',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true } },
+    b: { def:0, hp:99, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   // `blurBasicMoM131` with an established base race on each card and the shared To Hit
@@ -2155,7 +2155,7 @@ definePresets({
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10,
       identity: { baseRace: 'High Men', baseFantastic: false } },
-    b: { def:0, hp:100, identity: { baseRace: 'High Men', baseFantastic: false },
+    b: { def:0, hp:99, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
@@ -2184,7 +2184,7 @@ definePresets({
     desc: 'Blur v1.31 bug: defender illusionImmunity disables their own blur — E[dmg]=10 (no protection)',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true, illusionImmunity: true } },
+    b: { def:0, hp:99, abilities: { blur: true, illusionImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
@@ -2195,7 +2195,7 @@ definePresets({
     desc: 'Blur v1.31 bug: attacker illusionImmunity does NOT disable blur (checked on wrong unit) — E[dmg]≈9.083',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10, abilities: { illusionImmunity: true } },
-    b: { def:0, hp:100, abilities: { blur: true } },
+    b: { def:0, hp:99, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   blurIllImmFixed: {
@@ -2220,7 +2220,7 @@ definePresets({
     desc: 'Blur does not apply to automatic damage: against a defender in Black Sleep 1.31 makes the strike automatic (131:0x99EBD..0x99ECB), so atk 10 lands the full 10 although B has Blur.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true, blackSleep: true } },
+    b: { def:0, hp:99, abilities: { blur: true, blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
@@ -2275,7 +2275,7 @@ definePresets({
     desc: 'Blur applies to ranged missile (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:10, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true } },
+    b: { def:0, hp:99, abilities: { blur: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
@@ -2283,7 +2283,7 @@ definePresets({
     desc: 'Blur applies to boulder (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'boulder', rtb:10, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true } },
+    b: { def:0, hp:99, abilities: { blur: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
@@ -2291,7 +2291,7 @@ definePresets({
     desc: 'Blur applies to magic ranged (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'magic_c', rtb:10, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true } },
+    b: { def:0, hp:99, abilities: { blur: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
@@ -2300,21 +2300,21 @@ definePresets({
     desc: 'Blur applies to thrown (v1.31 buggy 10%): rtb=10 + atk=1 both 100% hit → E[dmg]≈9.983',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
-    b: { atk:0, def:0, hp:100, abilities: { blur: true } },
+    b: { atk:0, def:0, hp:99, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.986, sdDmgToB: 0.885 },
   },
   blurFireBreath131: {
     desc: 'Blur applies to fire breath (v1.31 buggy 10%): rtb=10 + atk=1 both 100% hit → E[dmg]≈9.983',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'fire', rtb:10, hp:10 },
-    b: { atk:0, def:0, hp:100, abilities: { blur: true } },
+    b: { atk:0, def:0, hp:99, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.986, sdDmgToB: 0.885 },
   },
   blurGazeRanged131: {
     desc: 'Blur applies to hidden gaze ranged component (v1.31 buggy 10%): shared gaze strength 10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:10, hp:10, abilities: {  } },
-    b: { def:0, hp:100, abilities: { stoningImmunity: true, blur: true } },
+    b: { def:0, hp:99, abilities: { stoningImmunity: true, blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
 
@@ -2369,7 +2369,7 @@ definePresets({
     desc: 'Invisibility cast overland on MoM 1.31 through the enchantment control alone (the innate control off), onto the permanent record: `BU_ProcessAttack` reads the enchantment bit and takes 10% off the melee To Hit (131:0x99CC4), 60% → 50%: 10 × 0.5 = 5.0 (without the cast: 6.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:30, hp:10 },
-    b: { def:0, hp:100, abilities: { enchantment_invisibility: true } },
+    b: { def:0, hp:99, abilities: { enchantment_invisibility: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.980, sdDmgToB: 1.581 },
   },
   magicImmunityCastMagicRangedMoM131: {
@@ -2383,7 +2383,7 @@ definePresets({
   cloakOfFearCastMoM131: {
     desc: 'Cloak of Fear cast overland on MoM 1.31 through the enchantment control alone, on the attacker: `BU_CauseFear` reads the permanent record\'s bit (131:0x9BBCE), and each of the defender\'s four figures (res 2) is frightened on 8 of 10 faces, so the counterattack of 4 × 2 at 100% falls to 1.6. The attack instrument (tools/mom131_attack_compare.js) agrees on both sides.',
     version: V_MOM_131,
-    a: { atk:1, toHitMod:70, hp:100, abilities: { enchantment_fear: true } },
+    a: { atk:1, toHitMod:70, hp:99, abilities: { enchantment_fear: true } },
     b: { figs:4, atk:2, toHitMod:70, def:0, res:2, hp:5 },
     expected: { dmgToA: 1.625, sdDmgToA: 1.609, dmgToB: 0.002, sdDmgToB: 0.041 },
   },
