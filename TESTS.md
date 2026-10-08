@@ -172,7 +172,8 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 ## 11. layout
 
 - Command: `npx playwright test tests/layout.spec.js`
-- Only it can fail: the page rendering usably — layout invariants, the mobile breakpoint, and touch
+- Only it can fail: the page rendering usably — layout invariants, the page columns the layout
+  claims from the cards' minimum width, a card's content fitting inside the card, and touch
   tooltip behaviour. Nothing here asserts a number.
 
 ## 12. matrix
