@@ -287,13 +287,6 @@ function setIdentityControls(prefix, values = {}) {
   }
 }
 
-function setIdentityControlsDisabled(prefix, disabled) {
-  for (const field of ['BaseHero', 'BaseFantastic', 'BaseRace', 'SpecialUnit']) {
-    const control = identityControl(prefix, field);
-    if (control) control.disabled = !!disabled;
-  }
-}
-
 function populateSpecialUnitOptions(prefix, version, preferred) {
   const select = identityControl(prefix, 'SpecialUnit');
   if (!select) return;
@@ -344,43 +337,16 @@ function cardIdentity(prefix) {
   return { templateId: null, heroTypeId: null, ...readIdentityControls(prefix), ...named };
 }
 
-function clearUnitInnateLocks(prefix) {
-  const abilCont = document.getElementById(prefix + 'Abilities');
-  abilCont.querySelectorAll('.abil-unit-locked').forEach(item => {
-    item.classList.remove('abil-unit-locked');
-    item.querySelectorAll('input, select').forEach(inp => { inp.disabled = false; });
-  });
-}
-
-// Mark active unit-ability items that are innate to a predefined unit. `abilValues` holds the
-// ability rows by `uiKey`, as `rosterRecordStatement` (`card_state.js`) states them.
-function markUnitInnateLocks(prefix, abilValues) {
-  for (const abil of abilityUiDefs()) {
-    if (abil.source !== 'ability') continue;
-    const val = abilValues[cardStateAbilityUiKey(abil)];
-    if (!abilityValueIsActive(abil, val)) continue;
-    const el = document.getElementById(abilityControlId(prefix, abil));
-    if (!el) continue;
-    const item = el.closest('.abil-item');
-    if (!item) continue;
-    item.classList.add('abil-unit-locked');
-  }
-}
-
-// The lock styling of side `prefix` under the page state `state`: a roster selection locks the
-// card's stat grid, its identity controls and its innate ability rows, and marks the innate
-// abilities its record states; the identity's loadout locks disable the Level, Weapon and Armor
-// selects (`updateLoadoutLocks`).
+// The roster lock of side `prefix` under the page state `state`: a roster selection disables every
+// control of the card's stat grid except City position, which no roster record states. Its innate
+// ability rows are disabled by `updateTypeVisibility` (`ui_abilities.js`), and the identity's
+// loadout locks disable the Level, Weapon and Armor selects (`updateLoadoutLocks`).
 function refreshUnitLockDom(prefix, state) {
   const isCustom = state.selections[prefix] === 'custom';
-  document.getElementById(prefix + 'Unit').closest('.panel').querySelector('.panel-fields')
-    .classList.toggle('locked', !isCustom);
-  document.getElementById(prefix + 'Abilities').classList.toggle('locked', !isCustom);
-  setIdentityControlsDisabled(prefix, !isCustom);
-  clearUnitInnateLocks(prefix);
-  if (!isCustom) {
-    const unit = pageStateRosterRecord(state.selections[prefix], state.version);
-    markUnitInnateLocks(prefix, rosterRecordStatement(unit, state.version).abilities);
+  const grid = document.getElementById(prefix + 'Unit').closest('.panel').querySelector('.panel-fields');
+  for (const control of grid.querySelectorAll('input, select')) {
+    if (control.id !== prefix + 'CityPosition') control.disabled = !isCustom;
   }
+  document.getElementById(prefix + 'Abilities').classList.toggle('locked', !isCustom);
   updateLoadoutLocks(prefix, state);
 }

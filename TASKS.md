@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F722** | A roster unit's locked stat grid and innate ability rows are `disabled`, not only `pointer-events: none`, so the keyboard cannot edit them. Category: other. |
 | 11.2 | **F723** | Level, Weapon, Armor and Ranged attack are never greyed or reset by identity or prepared stats; the engine decides. Category: other. |
 | 11.3 | **F724** | Each card's Level, Hero rank, Weapon, Armor and Damage Taken stand under their own "Training and condition" heading. Needs F723. Category: other. |
 | 11.4 | **F725** | The globals frame is three labelled rows: Attack, Battlefield, City. Category: other. |
@@ -163,13 +162,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("agree to all"), from the main agent's UI/UX
 review of the MoM 1.31 page at `2d1d9a8`. Run in this order. Pointers were verified by the main
 agent at that commit; re-verify before changing. MoM 1.31 scope only.
-
-### F722 — roster lock by `disabled`
-
-`.panel-fields.locked` and `.abil-item.abil-unit-locked` lock by CSS alone (`Calculator/style.css`,
-`refreshUnitLockDom` in `Calculator/ui_units.js`). Observed: focusing a roster Barbarian Bowmen's
-Figures and pressing ArrowUp set it to 7 and replaced the results with "Not computed yet …
-Figures 7 differs from the Bowmen row's 6". Tooltips must still show on the disabled controls.
 
 ### F723 — no identity or prepared-stat locks
 

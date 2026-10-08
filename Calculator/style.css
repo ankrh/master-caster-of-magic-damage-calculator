@@ -182,12 +182,9 @@ h1 {
 .unit-dropdown-item.unit-dropdown-active {
   background: var(--border);
 }
-.panel-fields.locked input,
-.panel-fields.locked select {
-  opacity: 0.5;
-  pointer-events: none;
-}
-/* Loadout selects the engine disregards (see updateLoadoutLocks) grey out uniformly. */
+/* Controls a roster selection (refreshUnitLockDom) or a loadout lock (updateLoadoutLocks)
+   disables grey out uniformly. */
+.panel-fields input:disabled,
 .panel-fields select:disabled {
   opacity: 0.5;
   pointer-events: none;
@@ -1374,13 +1371,6 @@ select:disabled[data-tooltip] {
    double-opacity that a separate label + input dim would produce. */
 .abilities-content.locked .group-abilities .abil-item {
   opacity: 0.35;
-}
-.abilities-content.locked .group-abilities input,
-.abilities-content.locked .group-abilities select {
-  pointer-events: none;
-}
-.abil-item.abil-unit-locked {
-  pointer-events: none;
 }
 .hero-talents[hidden] { display: none; }
 .hero-fixed {

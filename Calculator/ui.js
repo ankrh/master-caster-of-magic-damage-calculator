@@ -896,8 +896,8 @@ function initTooltip() {
       if (rectContainsPoint(rect, x, y)) {
         // Accept when nothing is on top, or the resolved element is the candidate itself, a
         // descendant of it, or an ancestor of it. The ancestor case covers pointer-events:none
-        // items (e.g. a locked unit's innate abilities), where elementFromPoint falls through
-        // to the enclosing grid.
+        // controls (a disabled control carrying a tooltip, `style.css`), where elementFromPoint
+        // falls through to the enclosing grid.
         if (!direct || direct === candidate || candidate.contains(direct) || direct.contains(candidate)) return candidate;
       }
     }
