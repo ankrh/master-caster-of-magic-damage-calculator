@@ -123,6 +123,7 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   __builtin_memset(g->unsupported,0,sizeof g->unsupported);
   __builtin_memset(g->outcome,REQUEST_OUTCOME_NOT_RUN,sizeof g->outcome);
   __builtin_memset(g->outcome_caster,0,sizeof g->outcome_caster);
+  __builtin_memset(g->outcome_overland,0,sizeof g->outcome_overland);
   __builtin_memset(g->outcome_refused,0,sizeof g->outcome_refused);
   PUT_STATED(&g->DGROUP,num_players,2,"convention:two players");
   PUT_STATED(&g->DGROUP,g_BD92,2,"convention:two units");

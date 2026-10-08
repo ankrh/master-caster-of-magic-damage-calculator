@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.46 | **F688.6** | The overland casts and the whole preparation in the module; the differential agrees over the corpus. Category: other. |
 | 11.47 | **F688.7** | Every consumer reads native preparation. Category: other. |
 | 11.48 | **F688.8** | Delete the JavaScript port and the routine replay seam; the audits read the C sources. Category: other. |
 | 11.49 | **F688.9** | One trace vocabulary for preparation and the click. Category: other. |
@@ -177,12 +176,6 @@ Design (main agent, 2026-10-07, for the user's review):
 - Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
   supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
   packed `NativeUnit`s must be identical.
-
-### F688.6 — Overland casts and the whole preparation in the module
-
-*Category: other.* The overland cast, picker, Chaos Channels and writer, and the overland
-request runner. Also `dosPrepareNativeUnit`'s sequence, the native `NativeUnit` and the
-request outcomes. The differential agrees over the whole corpus.
 
 ### F688.7 — Consumers on native preparation
 

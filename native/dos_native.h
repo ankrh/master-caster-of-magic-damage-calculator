@@ -55,6 +55,7 @@
 #define UA_WIND_WALKING 0x1000u
 #define UA_NEGATE_FIRST_STRIKE 0x8000u
 #define UA_FANTASTIC 0x0001u
+#define UA_PLANE_SHIFT 0x0004u
 #define MV_SAILING 0x0002u
 #define MV_SWIMMING 0x0004u
 #define MV_FLYING 0x0008u
@@ -76,6 +77,7 @@
 #define UM_CHAOS_CHANNELS_ARMOR 0x0004u
 #define UM_CHAOS_CHANNELS_WINGS 0x0008u
 #define UM_CHAOS_CHANNELS_BREATH 0x0010u
+#define DOS_CHAOS_CHANNELS_REFUSED_MUTATIONS 0x003Cu
 #define HA_CONSTITUTION 0x1000u
 #define HA_SUPER_CONSTITUTION 0x2000u
 #define HA_BLADEMASTER 0x0040u
@@ -293,6 +295,25 @@
 #define DOS_WEB_ACTION 4
 #define DOS_NO_TARGET 99
 #define DOS_ELIGIBILITY_NO_BOOK 5
+#define OE_NATURES_WRATH 8
+#define SPELL_STONE_SKIN 7
+#define SPELL_RESIST_ELEMENTS 2
+#define SPELL_RESIST_MAGIC 41
+#define SPELL_IMMOLATION 99
+#define SPELL_CLOAK_OF_FEAR 164
+#define SPELL_TRUE_SIGHT 131
+#define SPELL_MAGIC_IMMUNITY 69
+#define SPELL_PLANAR_TRAVEL 138
+#define SPELL_INVISIBILITY 62
+#define SPELL_WRAITH_FORM 181
+#define SPELL_WIND_WALKING 63
+#define SPELL_REGENERATION 31
+#define SPELL_CHAOS_CHANNELS 93
+#define SPELL_BLACK_CHANNELS 175
+#define SPELL_HEROISM 130
+#define DOS_PICK_OWN_UNIT_STACK 0
+#define DOS_PICK_RESULT_CANCEL 0
+#define F404_STATUS_CHOSEN 1
 #define REQUEST_OUTCOME_NOT_RUN 0
 #define REQUEST_OUTCOME_STORED 1
 #define REQUEST_OUTCOME_NOT_STORED 2
@@ -303,7 +324,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 10
 static const int32_t DOS_SPELL_ADJUSTMENTS_131[40] = {88, 0, 89, -1, 162, -2, 165, -2, 172, -1, 187, -1, 168, 1, 182, 1, 192, -5, 194, -2, 199, 0, 134, -4, 150, -2, 22, 0, 53, 0, 64, -3, 46, -4, 68, -5, 73, -2, 75, -3};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xC31DCA41u
+#define NATIVE_FINGERPRINT 0x2DE7571Du
 
 typedef struct {
   struct {
@@ -2062,8 +2083,9 @@ typedef struct {
   uint8_t unsupported[64];               // dosPrepareNativeUnit's unsupported reason
   uint8_t outcome[45];                   // each request's outcome, REQUEST_OUTCOME_*
   int8_t outcome_caster[45];             // each run request's caster player
+  uint8_t outcome_overland[45];          // whether each run request is overland
 } EngineState;
-_Static_assert(sizeof(EngineState)==15492,"EngineState size");
+_Static_assert(sizeof(EngineState)==15540,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==72,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==144,"EngineState.BATTLE_UNIT");
@@ -2099,3 +2121,4 @@ _Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8174,"EngineSta
 _Static_assert(__builtin_offsetof(EngineState,unsupported)==15338,"EngineState.unsupported");
 _Static_assert(__builtin_offsetof(EngineState,outcome)==15402,"EngineState.outcome");
 _Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15447,"EngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15492,"EngineState.outcome_overland");

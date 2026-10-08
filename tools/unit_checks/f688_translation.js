@@ -14,18 +14,22 @@
 // traced write logs; sweeps from a set of corpus sides store the same starting values into both
 // states first, so that every store site the ports name is reached, which the summary reports.
 // The preparation in the module (native_prepare_unit: the translation, the stated level, the
-// combat start of native/combat_start.c, the combat requests of native/combat_casts.c and the
-// Damage Taken) runs beside the JavaScript sequence (dosPrepareNativeUnit's steps,
-// Calculator/dos_run.js, without its overland requests, which neither runs) on every supported
-// side: both halt alike, or both leave identical records, preparation snapshots, unsupported
-// reasons, request outcomes (dosNativeOutcomes' rebuilt from the module's against dosRunRequests')
-// and traced write logs. Variants mark each combat request and combat-enchantment global of the
-// 1.31 control table on both sides. Sweeps from a set of sides run the combat-start routines, the
-// shared routines on full records and the combat casts (Calculator/dos_combat.js,
-// Calculator/dos_attack.js, dosRunRequests) step by step with stores between them; the summary
-// reports the store sites of those routines reached, the refusing sites and the request outcomes
-// seen.
-// Run: node tools/unit_checks/f688_translation.js
+// overland requests of native/overland.c, the combat start of native/combat_start.c, the combat
+// requests of native/combat_casts.c and the Damage Taken) runs beside the JavaScript sequence
+// (dosPrepareNativeUnit, Calculator/dos_run.js) on every supported side: both halt alike, or both
+// leave identical records, preparation snapshots, unsupported reasons, request outcomes
+// (dosNativeOutcomes' rebuilt from the module's against dosRunOverlandRequests' and
+// dosRunRequests') and traced write logs; a supported unit's kept records agree with those
+// dosPrepareUnit keeps, its NativeUnit as the module fills it is the bytes dosNativeUnitBytes packs
+// from either, and where both sides are supported the pair's published outcomes
+// (dosPreparedRequestOutcomes) agree. Variants mark each request and combat-enchantment global of
+// the 1.31 control table on both sides. Sweeps from a set of sides run the combat-start routines,
+// the shared routines on full records, the combat casts (Calculator/dos_combat.js,
+// Calculator/dos_attack.js, dosRunRequests) and the overland casts (Calculator/dos_overland.js,
+// dosRunOverlandRequests) step by step with stores between them, and compare the NativeUnit after
+// them; the summary reports the store sites of those routines reached, the refusing sites and the
+// request outcomes seen.
+// Run: node tools/unit_checks/f688_translation.js [--quick]; --quick compares the corpus alone.
 
 'use strict';
 
@@ -206,10 +210,37 @@ const ROUTINES = {
   }, (r, spell, side, beneficial, caster, draw, destroyedWeb) => {
     call('native_probe_request', [r, spell, side === null ? -1 : CARD_UNIT[side],
       beneficial ? 1 : 0, caster, draw, destroyedWeb ? 1 : 0]);
-    const engine = E('dosNativeEngineState')(wasm);
-    const [outcome] = E('dosNativeOutcomes')([{}], { outcome: [engine.outcome[r]],
-      outcome_caster: [engine.outcome_caster[r]], outcome_refused: [engine.outcome_refused[r]] });
+    return outcomeLabel(nativeOutcome(r));
+  }],
+  // The overland casts (native/overland.c, native/prepare.c). `overland` runs one overland request
+  // as the input's request `r` (dosRunOverlandRequests on the card on `side`) and returns its
+  // outcome as `request` does; `overlandCast` returns OverlandCast_B29D4's refusing site's address,
+  // or minus one less whether it stored; `picker` returns the picker's refusing site's address, or
+  // minus one less the unit it picks.
+  overland: [(g, r, spell, side, beneficial, draw) => {
+    const [outcome] = E('dosRunOverlandRequests')(g, [probeRequest(spell, side, beneficial, -1,
+      draw, false)], { [side]: CARD_UNIT[side] });
+    noteOutcome(outcome);
     return outcomeLabel(outcome);
+  }, (r, spell, side, beneficial, draw) => {
+    call('native_probe_overland_request', [r, spell, CARD_UNIT[side], beneficial ? 1 : 0, draw]);
+    return outcomeLabel(nativeOutcome(r));
+  }],
+  overlandCast: [(g, spell, selected, player, draw) => {
+    const cast = E('OverlandCast_B29D4')(g, spell, selected, player,
+      draw === -1 ? undefined : draw);
+    if (cast.refused) noteOutcome({ spell, overland: true, refused: cast.refused });
+    return cast.refused ? siteAddress(cast.refused) : -Number(cast.stored) - 1;
+  }, 'native_probe_overland_cast'],
+  picker: [(g, mode, selected, player) => {
+    const pick = E('Overland_Target_Picker')(g, mode, selected, player);
+    return pick.refused ? siteAddress(pick.refused) : -pick.unit - 1;
+  }, 'native_probe_overland_picker'],
+  // The NativeUnit of the state as it stands, as hexadecimal: dosNativeUnitBytes of the prepared
+  // unit dosPrepareUnit keeps (Calculator/dos_run.js:516-531), and native_unit_fill's.
+  nativeUnit: [g => hexBytes(E('dosNativeUnitBytes')(jsPreparedUnit(g, PROBE_CONTEXT))), () => {
+    call('native_probe_unit_fill', []);
+    return hexBytes(nativeUnitBytes());
   }],
   screen: [(g, spell, selected, player) => {
     const screen = E('Combat_Spell_Target_Screen')(g, spell, selected, player);
@@ -236,16 +267,44 @@ function probeRequest(spell, side, beneficial, caster, draw, destroyedWeb) {
   return { key: 'probe', side, spell, beneficial, ...(caster >= 0 ? { caster } : {}),
     ...(draw >= 0 ? { draw } : {}), ...(destroyedWeb ? { destroyedWeb: true } : {}) };
 }
-// A request outcome (dosRunRequests) as the request steps compare it.
+// A request outcome (dosRunRequests, dosRunOverlandRequests) as the request steps compare it.
 function outcomeLabel(outcome) {
   return `${'refused' in outcome ? `refused ${outcome.refused}` : `stored ${outcome.stored}`}, `
-    + `caster ${outcome.caster}`;
+    + `caster ${outcome.caster}${outcome.overland ? ', overland' : ''}`;
 }
-// The outcomes seen, by spell, outcome and refusing site.
+// The outcome the module states for the input's request `r`, rebuilt as dosNativeOutcomes
+// rebuilds it.
+function nativeOutcome(r) {
+  const engine = E('dosNativeEngineState')(wasm);
+  const [outcome] = E('dosNativeOutcomes')([{}], { outcome: [engine.outcome[r]],
+    outcome_caster: [engine.outcome_caster[r]], outcome_refused: [engine.outcome_refused[r]],
+    outcome_overland: [engine.outcome_overland[r]] });
+  return outcome;
+}
+// The outcomes seen, by spell, overland or not, outcome and refusing site.
 function noteOutcome(outcome) {
   const result = 'refused' in outcome ? outcome.refused : `stored ${outcome.stored}`;
-  const label = `${outcome.spell} ${result}`;
+  const label = `${outcome.spell}${outcome.overland ? ' overland' : ''} ${result}`;
   routineCoverage.outcomes.set(label, (routineCoverage.outcomes.get(label) || 0) + 1);
+}
+// The address of a refusing site, `131:0x<ADDRESS>`.
+const siteAddress = site => Number(/^131:(0x[0-9A-F]+)$/.exec(site)[1]);
+const hexBytes = bytes => Buffer.from(bytes).toString('hex');
+// The NativeUnit at native_prep_unit.
+function nativeUnitBytes() {
+  const at = wasm.native_prep_unit();
+  return new Uint8Array(wasm.memory.buffer.slice(at, at + E('DOS_NATIVE_UNIT.size')));
+}
+// The prepared unit dosPrepareUnit keeps of the JavaScript engine state `g`
+// (Calculator/dos_run.js:516-531), under `context`, with the request outcomes `requests`.
+const PROBE_CONTEXT = Object.freeze({ globals: Object.freeze({ version: 'mom_1.31' }) });
+function jsPreparedUnit(g, context, requests = []) {
+  const battle = g.BATTLE_UNIT[0];
+  const unit = g._UNITS[battle.unit_idx];
+  const kept = {};
+  for (const part of E('DOS_NATIVE_ENGINE_PARTS')) kept[part] = g[part];
+  return { supported: true, context, g: kept, battle, unit, row: g.unit_types[unit.type],
+    entry: g.preparationEntry, requests };
 }
 
 // --- The preparation's steps in JavaScript (dosPrepareNativeUnit, Calculator/dos_run.js) ---
@@ -275,18 +334,6 @@ function jsApplyDamage(g, side, damage) {
       + `${E('dosBattleDamage')(bu)} damage, and its card states ${damage}.`);
   }
   return unsupported;
-}
-// The JavaScript preparation of a supported translation `js`, without its overland requests: the
-// stated level, FUN_6B110 with the translation's arguments, the combat requests
-// (dos_run.js:37-38), and the damage. Returns the unsupported reasons and the requests' outcomes.
-function jsPrepare(js) {
-  const { g, args } = js;
-  for (const idx of Object.values(js.unitRecords)) jsStatedLevel(g, idx);
-  E('FUN_6B110')(g, args.L, args.S, args.list, args.list.length, args.square.wx, args.square.wy,
-    args.square.wp);
-  const outcomes = E('dosRunRequests')(g,
-    js.requests.filter(request => !E('dosRequestIsOverland')(g, request.spell)), js.click);
-  return { unsupported: jsApplyDamage(g, js.side, js.clickDamage[js.side]), outcomes };
 }
 
 // Both runs halted: alike, a branch not ported or a support gap with the same message, and any
@@ -646,7 +693,7 @@ function combatRuns(js) {
   const runs = [];
   const run = (label, steps) => runs.push([label, steps]);
   const prepared = (label, pre = [], after = []) => run(label, [...pre, level, start(),
-    ...after]);
+    ...after, ['call', 'nativeUnit']]);
   prepared('the combat start', [], [damage(js.clickDamage[side])]);
   // Damage Taken at its edges, and past the damage kind's ceiling on a unit of more hits.
   for (const [name, value] of [['0', () => 0], ['1', () => 1],
@@ -840,6 +887,7 @@ const isOverland = spell => SPELL_DATA[spell].eligibility >= 0
 const COMBAT_REQUESTS = Object.entries(TABLE.requests).filter(([, r]) => !isOverland(r.spell));
 const COMBAT_GLOBALS = Object.entries(TABLE.globalRequests)
   .filter(([, r]) => !isOverland(r.spell));
+const OVERLAND_REQUESTS = Object.entries(TABLE.requests).filter(([, r]) => isOverland(r.spell));
 function castRuns(js) {
   const { g, args, side } = js;
   const other = side === 'a' ? 'b' : 'a';
@@ -852,7 +900,7 @@ function castRuns(js) {
   const prefix = [['call', 'level', u], ['call', 'FUN_6B110', args.L, args.S, list,
     args.list.length, args.square.wx, args.square.wy, args.square.wp]];
   const runs = [];
-  const run = (label, steps) => runs.push([label, [...prefix, ...steps]]);
+  const run = (label, steps) => runs.push([label, [...prefix, ...steps, ['call', 'nativeUnit']]]);
   const request = (r, { spell, beneficial, draw = -1, destroyedWeb = false }, target,
     { caster = -1 } = {}) => ['call', 'request', r, spell, target, !!beneficial, caster, draw,
     destroyedWeb, side];
@@ -941,10 +989,119 @@ function runCastSweeps() {
   }
 }
 
+// --- The overland casts' sweeps ---
+//
+// Runs from a supported side's translated state, after its stated level: each overland request of
+// the 1.31 control table alone (then the combat start and the NativeUnit), by the other side's
+// caster, twice, on an Undead and a Fantastic unit, and with Nature's Wrath held by the other
+// player or the caster; the screen's enchantment tests; its unit-type tests on a type that has
+// each word's bit; Chaos Channels' draws on types its reroll refuses; Heroism at each level; the
+// picker's modes; and, from the first OVERLAND_CAST_BASES sides, OverlandCast_B29D4 on its own for
+// every stated SPELLDAT record.
+const OVERLAND_CAST_BASES = 4;
+function overlandRuns(js, castEvery) {
+  const { g, args, side } = js;
+  const u = CARD_UNIT[side];
+  const unit = `_UNITS[${u}]`;
+  const list = args.list.length ? args.list[0] : 0;
+  const level = ['call', 'level', u];
+  const tail = [['call', 'FUN_6B110', args.L, args.S, list, args.list.length, args.square.wx,
+    args.square.wy, args.square.wp], ['call', 'nativeUnit']];
+  const runs = [];
+  const run = (label, steps) => runs.push([label, [level, ...steps]]);
+  const overland = (r, { spell, beneficial, draw = -1 }) => ['call', 'overland', r, spell, side,
+    !!beneficial, draw];
+  const cast = (spell, { player = u, draw = -1 } = {}) => ['call', 'overlandCast', spell, u,
+    player, draw];
+  const R = TABLE.requests;
+  const type = (label, test) => {
+    const found = g.unit_types.findIndex(test);
+    if (found < 0) throw new Error(`overland sweep: no unit type ${label}`);
+    return found;
+  };
+  const fantastic = row => !!(row.Abilities & E('UA_FANTASTIC'));
+  const fantasticType = type('Fantastic', fantastic);
+  const wrath = player => poke(`players[${player}]`, 'Globals', 1, E('OE_NATURES_WRATH'));
+  for (const [key, entry] of OVERLAND_REQUESTS) {
+    run(key, [overland(0, entry), ...tail]);
+    run(`${key} by the other side`, [overland(0, { ...entry, beneficial: false })]);
+    run(`${key} twice`, [overland(0, entry), overland(1, entry), ...tail]);
+    run(`${key} on an Undead unit`, [poke(unit, 'mutations', E('UM_UNDEAD')), overland(0, entry),
+      ...tail]);
+    run(`${key} on a Fantastic unit`, [poke(unit, 'type', fantasticType), overland(0, entry)]);
+    run(`${key}, Nature's Wrath of the other player`, [wrath(1 - u), overland(0, entry)]);
+    run(`${key}, Nature's Wrath of the caster`, [wrath(u), overland(0, entry)]);
+  }
+  run("Nature's Wrath, seven players", [wrath(1 - u), poke('DGROUP[0]', 'num_players', 7),
+    overland(0, R.stoneSkin)]);
+  for (const [label, enchantment, entry] of [['Stone Skin on Iron Skin', 'UE_IRON_SKIN', R.stoneSkin],
+    ['Resist Elements on Elemental Armor', 'UE_ELEMENTAL_ARMOR', R.resistElements],
+    ['Resist Magic on Wraith Form', 'UE_WRAITH_FORM', R.resistMagic],
+    ['Iron Skin on Stone Skin', 'UE_STONE_SKIN', R.ironSkin]]) {
+    run(label, [poke(unit, 'enchantments', E(enchantment)), overland(0, entry), ...tail]);
+  }
+  for (const [spell, field, bit] of E('F404_SCREEN_TYPE_TESTS')) {
+    const t = type(`with ${field} bit ${bit}`, row => row[field] & bit);
+    run(`record ${spell} on type ${t}`, [poke(unit, 'type', t), cast(spell)]);
+  }
+  for (const xp of [0, 20, 60, 120, 450, 1000]) {
+    run(`Heroism, XP ${xp}`, [poke(unit, 'XP', xp), overland(0, R.heroism), ...tail]);
+    run(`Heroism, XP ${xp}, Warlord, Crusade`, [poke(unit, 'XP', xp),
+      poke(`players[${u}]`, 'warlord', 1), poke(`players[${u}]`, 'Globals', 1, E('OE_CRUSADE')),
+      overland(0, R.heroism), ...tail]);
+  }
+  run('Black Channels on a Fantastic Undead unit', [poke(unit, 'type', fantasticType),
+    poke(unit, 'mutations', E('UM_UNDEAD')), overland(0, R.blackChannels)]);
+  const chaos = ['ccFlight', 'ccFireBreath', 'ccDefense'].map(key => R[key]);
+  const MAX = E('MOM131_CHAOS_BREATH_RANGED_MAX');
+  for (const [label, test] of [['flying', row => row.Move_Flags & E('MV_FLYING')],
+    ['sailing', row => (row.Move_Flags & E('MV_SAILING')) && !(row.Move_Flags & E('MV_FLYING'))],
+    ['strong ranged', row => row.Ranged > MAX],
+    ['a missile', row => row.Ranged <= MAX && row.ranged_type !== E('RAT_NONE')
+      && row.ranged_type !== E('RAT_THROWN')]]) {
+    const t = type(label, row => !fantastic(row) && test(row));
+    for (const entry of chaos) {
+      run(`Chaos Channels ${entry.draw} on a ${label} type ${t}`, [poke(unit, 'type', t),
+        overland(0, entry), ...tail]);
+    }
+  }
+  for (const first of chaos) {
+    for (const second of chaos) {
+      run(`Chaos Channels ${first.draw}, then ${second.draw}`, [overland(0, first),
+        overland(1, second)]);
+    }
+  }
+  for (const draw of [-1, 0, 4]) {
+    run(`Chaos Channels draw ${draw}`, [cast(E('SPELL_CHAOS_CHANNELS'), { draw })]);
+  }
+  for (const mode of [0, 1]) {
+    for (const player of [u, 1 - u]) {
+      run(`picker mode ${mode}, player ${player}`, [['call', 'picker', mode, u, player]]);
+    }
+  }
+  if (castEvery) {
+    for (const spell of Object.keys(SPELL_DATA).map(Number)) {
+      run(`overland cast ${spell}`, [cast(spell, { draw: 1 })]);
+    }
+  }
+  return runs;
+}
+function runOverlandSweeps() {
+  for (const [index, { state, side }] of combatBases.entries()) {
+    const at = `overland sweep ${state.a.identity.templateId ?? 'custom'} vs `
+      + `${state.b.identity.templateId ?? 'custom'} side ${side}`;
+    sweepFrom(at, state, side, js => overlandRuns(js, index < OVERLAND_CAST_BASES));
+  }
+}
+
 // --- The whole preparation, both ways ---
 
-// The preparation of the card `state`'s side `side` in both, traced: both halt alike, or both
-// leave identical records, unsupported reasons and logs.
+// The preparation of the card `state`'s side `side` in both, traced: the JavaScript translation
+// and dosPrepareNativeUnit (Calculator/dos_run.js) against dosNativePreparation. Both halt alike,
+// or both leave identical records, unsupported reasons, request outcomes and logs; a supported
+// unit's kept records agree, and its NativeUnit, as the module fills it, is the bytes
+// dosNativeUnitBytes packs from the JavaScript prepared unit and from the module's decoded one.
+// Returns both prepared units where the unit is supported.
 function comparePreparation(at, state, side, context) {
   portTraceBegin(true);
   let js;
@@ -952,12 +1109,12 @@ function comparePreparation(at, state, side, context) {
   let jsLog;
   try {
     js = translate(state[side], side, context);
-    if (js.supported) jsRun = attempt(() => jsPrepare(js));
+    if (js.supported) jsRun = attempt(() => E('dosPrepareNativeUnit')(js));
     jsLog = portTraceLog();
   } finally {
     portTraceBegin(false);
   }
-  if (!js.supported) return;
+  if (!js.supported) return null;
   const nativeRun = attempt(() => native(state[side], side, context, { trace: true }));
   coverage.preparations += 1;
   if (jsRun.error || nativeRun.error) {
@@ -965,13 +1122,15 @@ function comparePreparation(at, state, side, context) {
     coverage.preparationHalts += 1;
     const message = jsRun.error.message.replace(/\d+/g, 'N').slice(0, 160);
     preparationHalts.set(message, (preparationHalts.get(message) || 0) + 1);
-    return;
+    return null;
   }
   const nat = nativeRun.value;
-  same(nat.unsupported, jsRun.value.unsupported, `${at}: the preparation's unsupported reasons`);
-  if (jsRun.value.unsupported.length) coverage.preparationUnsupported += 1;
-  same(nat.outcomes, jsRun.value.outcomes, `${at}: the request outcomes`);
-  for (const outcome of jsRun.value.outcomes) noteOutcome(outcome);
+  const run = jsRun.value;
+  same(nat.unsupported, run.unsupported, `${at}: the preparation's unsupported reasons`);
+  assertEqual(nat.supported, !run.unsupported.length, `${at}: supported in both`);
+  if (run.unsupported.length) coverage.preparationUnsupported += 1;
+  same(nat.requests, run.requests, `${at}: the request outcomes`);
+  for (const outcome of run.requests) noteOutcome(outcome);
   compareRecords(`${at} after the preparation`, js.g, nat.state);
   const { keys } = jsIdentities(js.g);
   const jsEntries = jsLog.map(entry => {
@@ -984,13 +1143,35 @@ function comparePreparation(at, state, side, context) {
   for (const entry of jsEntries) routineCoverage.sites.add(entry.site);
   considerCombatBase(state, side, js.g);
   considerCastBase(state, side, js.g);
+  if (run.unsupported.length) return null;
+  // The kept records and the NativeUnit.
+  const jsPrepared = jsPreparedUnit(js.g, context, run.requests);
+  for (const name of ['battle', 'unit', 'row']) {
+    same(fields(nat[name]), fields(jsPrepared[name]), `${at}: the prepared unit's ${name}`);
+  }
+  same([fields(nat.entry.battle), fields(nat.entry.unit)],
+    [fields(jsPrepared.entry.battle), fields(jsPrepared.entry.unit)],
+    `${at}: the prepared unit's snapshot`);
+  same(Object.keys(nat.g), Object.keys(jsPrepared.g), `${at}: the kept engine-state parts`);
+  for (const [part, value] of Object.entries(jsPrepared.g)) {
+    const shape = v => (v && v.__layout ? fields(v) : Array.isArray(v) ? v.map(shape) : v);
+    same(shape(nat.g[part]), shape(value), `${at}: the kept part ${part}`);
+  }
+  const bytes = hexBytes(nat.nativeUnit);
+  assertEqual(bytes, hexBytes(E('dosNativeUnitBytes')(jsPrepared)),
+    `${at}: the NativeUnit is the JavaScript prepared unit's`);
+  assertEqual(bytes, hexBytes(E('dosNativeUnitBytes')(nat)),
+    `${at}: the NativeUnit is the module's decoded prepared unit's`);
+  coverage.nativeUnits += 1;
+  return { js: jsPrepared, nat };
 }
 
 // The store sites dos_unitcalc.js names, `<routine>@mom131:<address>`, and the addresses of the
 // tests Apply_Chaos_Channels refuses a draw at; the store sites of dos_combat.js's routines the
 // module ports (COMBAT_ROUTINES), and those of the shared routines on full records, which their
-// ports replay (DOS_NATIVE_TRACE_SITES); and the sites the target screen refuses a cast at,
-// `131:<address>`.
+// ports replay (DOS_NATIVE_TRACE_SITES); the sites the target screen refuses a cast at,
+// `131:<address>`; and the store sites of dos_overland.js's routines, with the sites its screens
+// and the Chaos Channels writer refuse an overland cast at.
 const COMBAT_ROUTINES = ['Calc_Battlefield_Bonuses', 'FUN_ED6A5', 'FUN_9E8C0', 'FUN_7A46B',
   'FUN_7AB77', 'FUN_75D93', 'FUN_6D18C', 'FUN_6C5C7', 'FUN_7B750', 'FUN_7464F', 'FUN_ECC94',
   'FUN_ED62B', 'FUN_ED8B7', 'FUN_ED904', 'FUN_ED95D', 'FUN_ED9BC', 'FUN_EDA0F', 'FUN_EDA5A',
@@ -1008,8 +1189,10 @@ function declaredSites() {
   const combat = new Set();
   const refusals = new Set();
   const screenRefusals = new Set();
+  const overland = new Set();
+  const overlandRefusals = new Set();
   for (const [file, into, routines] of [['dos_unitcalc.js', sites, null],
-    ['dos_combat.js', combat, COMBAT_ROUTINES]]) {
+    ['dos_combat.js', combat, COMBAT_ROUTINES], ['dos_overland.js', overland, null]]) {
     for (const block of read(file).split(/(?=portRoutine\(\s*')/).slice(1)) {
       const routine = /^portRoutine\(\s*'(\w+)'/.exec(block)[1];
       if (routines && !routines.includes(routine)) continue;
@@ -1031,7 +1214,15 @@ function declaredSites() {
   for (const site of E('DOS_NATIVE_TRACE_SITES')) {
     if (/^(Battle_Unit_Heal|BU_ApplyDamage)@/.test(site)) combat.add(site);
   }
-  return { sites, combat, refusals, screenRefusals };
+  // The overland screens' refusing sites, their test tables' among them, and the Chaos Channels
+  // writer's, which the overland cast reports.
+  for (const [, address] of read('dos_overland.js').matchAll(/'131:(0x[0-9A-F]+)'/g)) {
+    overlandRefusals.add(`131:${address}`);
+  }
+  for (const address of refusals) {
+    overlandRefusals.add(`131:0x${address.toString(16).toUpperCase()}`);
+  }
+  return { sites, combat, refusals, screenRefusals, overland, overlandRefusals };
 }
 
 const coverage = { cases: 0, fixtures: 0, sides: 0, supported: 0, unsupported: 0, entries: 0,
@@ -1039,7 +1230,8 @@ const coverage = { cases: 0, fixtures: 0, sides: 0, supported: 0, unsupported: 0
   enchantments: { wallOfFire: 0, wallOfDarkness: 0, cloudOfShadow: 0, heavenlyLight: 0 },
   node: { none: 0, sorcery: 0, nature: 0, chaos: 0 }, chaosSurge: 0, defender: { a: 0, b: 0 },
   warlord: 0, wizardGlobals: 0, received: 0, damage: 0, requests: {}, routineEntries: 0,
-  preparations: 0, preparationHalts: 0, preparationUnsupported: 0, preparationEntries: 0 };
+  preparations: 0, preparationHalts: 0, preparationUnsupported: 0, preparationEntries: 0,
+  nativeUnits: 0, pairs: 0 };
 const decodedRows = new Set();
 const preparationHalts = new Map();
 
@@ -1062,7 +1254,7 @@ function compareSide(label, state, side) {
   if (!js.supported) {
     coverage.unsupported += 1;
     same(nat.unsupported, js.unsupported, `${at}: the same unsupported reasons`);
-    return;
+    return null;
   }
   coverage.supported += 1;
   const g = js.g;
@@ -1176,12 +1368,18 @@ function compareSide(label, state, side) {
   // The unit calculation routines on the translated state.
   compareRoutines(at, g, routineSteps(CARD_UNIT[side]));
   considerBase(state, side, g);
-  comparePreparation(at, state, side, context);
+  return comparePreparation(at, state, side, context);
 }
 
+// Both sides of one card state, and, where both are supported, the request outcomes the pair
+// publishes (dosPreparedRequestOutcomes, Calculator/dos_run.js), alike in both.
 function compareState(label, state) {
   coverage.cases += 1;
-  for (const side of ['a', 'b']) compareSide(label, state, side);
+  const [a, b] = ['a', 'b'].map(side => compareSide(label, state, side));
+  if (!a || !b) return;
+  same(E('dosPreparedRequestOutcomes')(a.nat, b.nat), E('dosPreparedRequestOutcomes')(a.js, b.js),
+    `${label}: the pair's published request outcomes`);
+  coverage.pairs += 1;
 }
 
 // The fixture corpus, as preset_checks reaches it.
@@ -1252,18 +1450,21 @@ function runVariants(states) {
         });
       }
     }
-    for (const [key] of COMBAT_REQUESTS) {
+    for (const key of Object.keys(TABLE.requests)) {
       vary(`${key} on both`, v => {
         v.a.abilities[key] = true;
         v.b.abilities[key] = true;
       });
     }
-    vary('every combat request on both', v => {
-      for (const [key] of COMBAT_REQUESTS) {
-        v.a.abilities[key] = true;
-        v.b.abilities[key] = true;
-      }
-    });
+    for (const [label, list] of [['combat', COMBAT_REQUESTS], ['overland', OVERLAND_REQUESTS],
+      ['', Object.entries(TABLE.requests)]]) {
+      vary(`every ${label ? `${label} ` : ''}request on both`, v => {
+        for (const [key] of list) {
+          v.a.abilities[key] = true;
+          v.b.abilities[key] = true;
+        }
+      });
+    }
     for (const [key] of COMBAT_GLOBALS) vary(`global ${key}`, v => { v.globals[key] = true; });
     vary('every combat global, defender a', v => {
       for (const [key] of COMBAT_GLOBALS) v.globals[key] = true;
@@ -1327,12 +1528,17 @@ function runSpellChecks() {
   return read;
 }
 
+// `--quick` compares the corpus alone.
+const quick = process.argv.includes('--quick');
 const states = runCorpus();
-runVariants(states);
-runSweeps();
-runCombatSweeps();
-runCastSweeps();
-const spellReads = runSpellChecks();
+if (!quick) {
+  runVariants(states);
+  runSweeps();
+  runCombatSweeps();
+  runCastSweeps();
+  runOverlandSweeps();
+}
+const spellReads = quick ? null : runSpellChecks();
 const declared = declaredSites();
 const order = E("DOS_REQUEST_ORDER['mom_1.31']");
 const requestKeys = [...order.immunities, ...order.buffs, ...order.debuffs];
@@ -1348,8 +1554,10 @@ console.log(JSON.stringify({ routineRuns: routineCoverage.runs,
   sitesReached: declared.sites.size - unreached.length, unreached,
   combatBases: combatBases.length, combatSites: declared.combat.size,
   combatSitesReached: declared.combat.size - combatUnreached.length, combatUnreached,
+  overlandSites: declared.overland.size,
+  overlandUnreached: [...declared.overland].filter(site => !routineCoverage.sites.has(site)),
   undeclaredSites: [...routineCoverage.sites].filter(site => !declared.sites.has(site)
-    && !declared.combat.has(site) && !site.startsWith('stated:')),
+    && !declared.combat.has(site) && !declared.overland.has(site) && !site.startsWith('stated:')),
   returns: Object.fromEntries([...routineCoverage.returns].map(([name, values]) =>
     [name, [...values].sort()])),
   chaosChannels: [...routineCoverage.chaos].map(hex),
@@ -1359,5 +1567,8 @@ console.log(JSON.stringify({ routineRuns: routineCoverage.runs,
   notPorted: [...routineCoverage.notPorted],
   outcomes: Object.fromEntries([...routineCoverage.outcomes].sort()),
   screenRefusalsUnreached: [...declared.screenRefusals].filter(site =>
-    ![...routineCoverage.outcomes.keys()].some(label => label.endsWith(` ${site}`))) }));
+    ![...routineCoverage.outcomes.keys()].some(label => label.endsWith(` ${site}`))),
+  overlandRefusalsUnreached: [...declared.overlandRefusals].filter(site =>
+    ![...routineCoverage.outcomes.keys()].some(label => /^\d+ overland /.test(label)
+      && label.endsWith(` ${site}`))) }));
 console.log(`f688_translation: ${assertionTotal()} assertions passed`);

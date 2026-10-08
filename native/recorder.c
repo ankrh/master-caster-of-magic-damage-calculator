@@ -39,6 +39,14 @@ __attribute__((noreturn)) static void halt_value(int32_t kind,const char *messag
   __builtin_trap();
 }
 #define NOT_PORTED_VALUE(what,value) halt_value(HALT_NOT_PORTED,(what),(value))
+// A halt of kind `kind` whose message names `value` at its first `%d` and `second` at its second;
+// the halt holds the second in its index, which only a halted store's halt otherwise reads.
+__attribute__((noreturn)) static void halt_values(int32_t kind,const char *message,int64_t value,
+                                                  int64_t second){
+  prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
+    .value=value,.index=second};
+  __builtin_trap();
+}
 
 // --- Tracing and the routine frames ---
 //

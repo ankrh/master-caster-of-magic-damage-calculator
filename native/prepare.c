@@ -1,10 +1,10 @@
 // Preparation: one card's unit prepared through the engine port (dosPrepareNativeUnit,
 // Calculator/dos_run.js), from the engine state the translation states (native/translate.c):
-// each unit's stored level is stated, then the combat routine's entry, its loader, the
-// preparation passes and any non-input side's turn run (FUN_6B110, native/combat_start.c), the
+// each unit's stored level is stated, the marked overland requests run on the persistent records
+// (run_overland_requests, through native/overland.c), then the combat routine's entry, its loader,
+// the preparation passes and any non-input side's turn run (FUN_6B110, native/combat_start.c), the
 // combat requests run (run_requests, through native/combat_casts.c), and the card's Damage Taken
-// is applied to its unit. The marked overland requests, which run before the combat routine's
-// entry, are not run here.
+// is applied to its unit. A supported unit is then packed for the click (native_unit_fill).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The battle unit the card's unit loads into: the combat routine loads it first, alone
@@ -128,14 +128,106 @@ static void run_requests(EngineState *g,const NativePreparation *in){
   }
 }
 
-// The preparation after the translation: the stored level, the combat start, the combat requests
-// and the damage.
+// --- The overland requests: each marked cast through the overland target screen and writer ---
+//
+// The request `request`, the input's request `r`, run as dosRunOverlandRequests runs each
+// (Calculator/dos_run.js): a cast stored on the persistent unit record before the combat loads
+// (CLAUDE.md, *Rulings*). Its target is the `_UNITS` record of the card it names, which only the
+// card's own side has (dosTranslateUnitState's `unitRecords`, Calculator/dos_translate.js); a
+// request on no card, or on the other card, names none and halts. The caster is the target's own
+// side for a beneficial spell and the other side for a curse, and the screen's player is the
+// caster's (OverlandCast_B29D4, native/overland.c). A refused request writes nothing, and its
+// outcome names the refusing site. The outcome is stated at `r`.
+static void run_overland_request(EngineState *g,const NativePreparation *in,int r,
+                                 const NativeRequest *request){
+  if(r<0||r>=PREPARATION_REQUESTS)HALT("A request's index is past the outcomes.");
+  if(request->side!=in->card)
+    HALT("dosRunOverlandRequests: the request names no unit record of the translation.");
+  int64_t target=in->card;
+  int64_t owner=engine_unit(g,target)->owner_idx;
+  int64_t caster=request->beneficial?owner:1-owner;
+  OverlandCast cast=OverlandCast_B29D4(g,request->spell,target,caster,request->draw);
+  g->outcome_caster[r]=(int8_t)caster;
+  g->outcome_overland[r]=1;
+  if(cast.refused){
+    g->outcome[r]=REQUEST_OUTCOME_REFUSED;
+    g->outcome_refused[r]=(uint32_t)cast.refused;
+    return;
+  }
+  g->outcome[r]=cast.stored?REQUEST_OUTCOME_STORED:REQUEST_OUTCOME_NOT_STORED;
+}
+
+// The input's overland requests, in the request list's order.
+static void run_overland_requests(EngineState *g,const NativePreparation *in){
+  for(int r=0;r<in->request_count;r++){
+    if(!request_is_overland(in->requests[r].spell))continue;
+    run_overland_request(g,in,r,&in->requests[r]);
+  }
+}
+
+// --- The prepared unit for the click ---
+//
+// The NativeUnit the click reads, filled from the engine state's records member for member as
+// dosNativeUnitBytes (Calculator/dos_native.js) packs it from the prepared unit (dosPrepareUnit,
+// Calculator/dos_run.js): its battle record, BATTLE_UNIT[CARD_BATTLE_UNIT]; its persistent record,
+// that record's `unit_idx`'s; its `unit_types` row; the loader's snapshot; the battlefield, DGROUP
+// and combat-enchantment words; the special type word; and Combat_Effective_Resistance's hero test
+// (dosHeroCharmed). Each member has its record field's type (DOS_NATIVE_UNIT), so the copy holds
+// its value; the padding is zero, as the packing leaves it. JavaScript reads it at
+// native_prep_unit.
+static NativeUnit prep_unit;
+__attribute__((export_name("native_prep_unit")))
+int32_t native_prep_unit(void){return (int32_t)(uintptr_t)&prep_unit;}
+
+#define UNIT_COPY(group,source,field) do{ \
+  _Static_assert(__builtin_types_compatible_p(__typeof__(out->group.field), \
+    __typeof__((source)->field)),"NativeUnit." #group "." #field " is not its field's type"); \
+  __builtin_memcpy(&out->group.field,&(source)->field,sizeof out->group.field); }while(0)
+static void native_unit_fill(EngineState *g,NativeUnit *out){
+  __builtin_memset(out,0,sizeof *out);
+  const Rec_BATTLE_UNIT *battle=engine_battle_unit(g,CARD_BATTLE_UNIT);
+  const Rec__UNITS *unit=engine_unit(g,battle->unit_idx);
+  Rec_unit_types row;
+  engine_unit_type(g,unit->type,&row);
+  if(!g->entry_stated)
+    HALT("Native matrix input: entry.battle is absent: the loader stated no snapshot.");
+  #define B(field) UNIT_COPY(battle,battle,field)
+  B(status);B(controller_idx);B(movement_points);B(Confusion_State);B(melee);B(ranged);
+  B(ranged_type);B(ammo);B(mana);B(tohit);B(melee_tohit);B(ranged_tohit);B(toblock);B(defense);
+  B(resist);B(race);B(Suppression);B(Weapon_Plus1);B(Cur_Figures);B(Max_Figures);B(hits);
+  B(Extra_Hits);B(damage);B(front_figure_damage);B(Move_Flags);B(Attribs_1);B(Attribs_2);
+  B(Abilities);B(attack_attributes);B(melee_attack_attributes);B(ranged_attack_attributes);
+  B(Combat_Effects);B(Spec_Att_Attrib);B(Poison_Strength);B(enchantments);B(item_enchantments);
+  #undef B
+  UNIT_COPY(unit,unit,type);UNIT_COPY(unit,unit,mutations);UNIT_COPY(unit,unit,enchantments);
+  UNIT_COPY(row,&row,Move_Flags);
+  UNIT_COPY(entry_battle,&g->entry_battle,UNKNOWN_12);
+  UNIT_COPY(entry_battle,&g->entry_battle,Move_Flags);
+  UNIT_COPY(entry_battle,&g->entry_battle,Abilities);
+  UNIT_COPY(entry_unit,&g->entry_unit,type);UNIT_COPY(entry_unit,&g->entry_unit,enchantments);
+  UNIT_COPY(battlefield,&g->battlefield,walled);UNIT_COPY(battlefield,&g->battlefield,walls);
+  UNIT_COPY(battlefield,&g->battlefield,wall_of_fire);
+  UNIT_COPY(battlefield,&g->battlefield,wall_of_darkness);
+  UNIT_COPY(dgroup,&g->DGROUP,_combat_attacker_player);
+  UNIT_COPY(dgroup,&g->DGROUP,_combat_defender_player);
+  UNIT_COPY(dgroup,&g->DGROUP,g_C436);UNIT_COPY(dgroup,&g->DGROUP,g_C51C);
+  UNIT_COPY(combat_enchantments,&g->combat_enchantments,CE);
+  out->special_type_word=g->special_type_word;
+  out->hero_charmed=(uint8_t)record_hero_charmed(g,unit);
+}
+#undef UNIT_COPY
+
+// The preparation after the translation: the stored level, the overland requests, the combat
+// start, the combat requests and the damage; then, for a supported unit, its NativeUnit, and a
+// zero NativeUnit for one whose Damage Taken is unsupported.
 static void prepare_unit(EngineState *g,const NativePreparation *in){
   // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
-  // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*).
+  // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*). A Heroism
+  // request's writer recomputes it with Heroism (overland_writer_splice, native/overland.c).
   int64_t level=Calc_Unit_Level(g,in->card);
   PUT_STATED(&g->_UNITS[in->card],Level,level,
     "ruling:the stored level is Calc_Unit_Level of the stated experience");
+  run_overland_requests(g,in);
   // The combat routine's arguments, as dosTranslateUnitState states them: the strategic attacker
   // and defender, and the list of the attacker's units, which holds the card's unit where its side
   // attacks; the defender's is found by the loader on the square
@@ -147,6 +239,8 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   FUN_6B110(g,L,S,list,count,g->combat_square.wx,g->combat_square.wy,g->combat_square.wp);
   run_requests(g,in);
   apply_card_damage(g,in);
+  if(g->unsupported[0])__builtin_memset(&prep_unit,0,sizeof prep_unit);
+  else native_unit_fill(g,&prep_unit);
 }
 
 // One card's preparation from the input at native_prep_input, traced or not: the engine state it
@@ -203,6 +297,35 @@ int32_t native_probe_request(int32_t r,int32_t spell,int32_t side,int32_t benefi
   run_request(&prep_state,&prep_input,r,&request);
   return prep_state.outcome[r];
 }
+// The overland request of `spell` on `side`, `beneficial`, with `draw` (-1 for none), run as the
+// input's request `r`; returns its outcome, whose caster and refusing site the engine state holds.
+__attribute__((export_name("native_probe_overland_request")))
+int32_t native_probe_overland_request(int32_t r,int32_t spell,int32_t side,int32_t beneficial,
+                                      int32_t draw){
+  NativeRequest request={.spell=(uint8_t)spell,.side=(int8_t)side,.beneficial=(uint8_t)beneficial,
+    .caster=-1,.draw=(int8_t)draw};
+  if(request.spell!=spell||request.side!=side||request.draw!=draw)
+    HALT("The probe's request is not one NativeRequest holds.");
+  run_overland_request(&prep_state,&prep_input,r,&request);
+  return prep_state.outcome[r];
+}
+// OverlandCast_B29D4 of `spell` on `_UNITS[selected]` for `player`, with `draw`: the refusing
+// site's address, or minus one less whether it stored.
+__attribute__((export_name("native_probe_overland_cast")))
+int32_t native_probe_overland_cast(int32_t spell,int32_t selected,int32_t player,int32_t draw){
+  OverlandCast cast=OverlandCast_B29D4(&prep_state,spell,selected,player,draw);
+  return cast.refused?(int32_t)cast.refused:-cast.stored-1;
+}
+// Overland_Target_Picker in `mode` of `_UNITS[selected]` for `player`: the refusing site's
+// address, or minus one less the unit it picks.
+__attribute__((export_name("native_probe_overland_picker")))
+int32_t native_probe_overland_picker(int32_t mode,int32_t selected,int32_t player){
+  OverlandPick pick=Overland_Target_Picker(&prep_state,mode,selected,player);
+  return pick.refused?(int32_t)pick.refused:-(int32_t)pick.unit-1;
+}
+// The NativeUnit of the engine state at native_prep_state, at native_prep_unit.
+__attribute__((export_name("native_probe_unit_fill")))
+void native_probe_unit_fill(void){native_unit_fill(&prep_state,&prep_unit);}
 // The target screen of `spell` on battle unit `selected` for `player`: the refusing site's
 // address, or minus one less the target it returns.
 __attribute__((export_name("native_probe_target_screen")))
