@@ -40,14 +40,14 @@ for (const version of VERSIONS) {
               && Number(figs) >= 1 && Number(hp) >= 1)) {
           bad.push({ id: u.id, name: u.name, figs, hp, atk, def, res });
         }
-        // The stored identity is the input shape, `unitIdentity[prefix]`, and carries the
+        // The page state's identity (`pageState`, `ui_state.js`) carries the
         // record's ids. Where the engine port executes the click, the ids and the permanent
         // race and Fantastic flag it stated reach the published record: `unittype` is the
         // record's `unit_types` row, and the race and Fantastic chains start from that row's
         // bytes (`dosStatChains`, `dos_prepare.js`) and end, for a roster unit no marked effect
         // converts, where they started. A click the port does not execute publishes no record,
         // and must name why.
-        const identity = unitIdentity['a'];
+        const identity = pageState.a.identity;
         const click = readCardClick();
         if (click.supported) {
           supported += 1;
@@ -88,13 +88,13 @@ for (const version of VERSIONS) {
       fantastic.dispatchEvent(new Event('change'));
       race.value = 'Chaos';
       race.dispatchEvent(new Event('change'));
-      const fantasticIdentity = { ...unitIdentity['a'] };
+      const fantasticIdentity = { ...pageState.a.identity };
       const hero = document.getElementById('aBaseHero');
       hero.checked = true;
       hero.dispatchEvent(new Event('change'));
       return { count: list.length, bad, identityBad, supported,
         ported: !!dosSupportTable(document.getElementById('gameVersion').value),
-        fantasticIdentity, storedCustomIdentity: unitIdentity['a'] };
+        fantasticIdentity, storedCustomIdentity: pageState.a.identity };
     });
 
     expect(report.count, 'the picker should have units for this version').toBeGreaterThan(0);
@@ -158,7 +158,7 @@ test('a predefined preset cannot replace roster-owned identity with synthetic fi
       applyPreset(presetName);
       return {
         source: createRosterUnitIdentity(version, roster),
-        actual: { ...unitIdentity.a },
+        actual: { ...pageState.a.identity },
       };
     } finally {
       delete PRESETS[presetName];

@@ -1,7 +1,8 @@
 // --- UI Layer: the stat card ---
-// Reads the panel controls into a card state, renders the modern and DOS special-value blocks
-// beside them, and writes the derived stats back onto the card. Turning a card state into
-// engine state is `dosNativePreparation` (`dos_prepare.js`), which touches no DOM.
+// Builds the card panels and the globals frame, writes a card state and the globals into their
+// controls and reads them back, renders the modern and DOS special-value blocks beside them, and
+// writes the derived stats onto the card. Turning a card state into engine state is
+// `dosNativePreparation` (`dos_prepare.js`), which touches no DOM.
 
 function cardNumberRange(el) {
   if (el.min === '' || el.max === '') {
@@ -9,62 +10,6 @@ function cardNumberRange(el) {
   }
   return { min: Number(el.min), max: Number(el.max) };
 }
-
-const acceptedCardNumbers = new WeakMap();
-
-// Programmatic writers (roster, preset, restore and Reset) finish by recalculating. Remember
-// their current values too, so refusing the next entry cannot resurrect a previous unit's stat.
-function rememberCardNumbers() {
-  for (const el of document.querySelectorAll('#calcMain input[type="number"]')) {
-    if (numberControlEntry(cardNumberRange(el), el.value) !== null) {
-      acceptedCardNumbers.set(el, el.value);
-      el.setCustomValidity('');
-    }
-  }
-}
-
-function cardNumberSnapshot(el) {
-  if (numberControlEntry(cardNumberRange(el), el.value) !== null) return el.value;
-  if (!acceptedCardNumbers.has(el)) {
-    throw new Error(`Number control #${el.id} has no accepted value.`);
-  }
-  return acceptedCardNumbers.get(el);
-}
-
-function initCardNumberEntries() {
-  const root = document.getElementById('calcMain');
-  const isNumber = el => el.tagName === 'INPUT' && el.type === 'number';
-  root.addEventListener('focusin', event => {
-    const el = event.target;
-    if (isNumber(el) && numberControlEntry(cardNumberRange(el), el.value) !== null) {
-      acceptedCardNumbers.set(el, el.value);
-      el.setCustomValidity('');
-    }
-  });
-  // Capture runs before the special-value synchronizers and the calculation handlers. A
-  // partial edit may remain in the field, but cannot reach them or the persisted snapshot.
-  for (const type of ['input', 'change']) {
-    root.addEventListener(type, event => {
-      const el = event.target;
-      if (!isNumber(el)) return;
-      const range = cardNumberRange(el);
-      if (numberControlEntry(range, el.value) !== null) {
-        acceptedCardNumbers.set(el, el.value);
-        el.setCustomValidity('');
-        return;
-      }
-      event.stopImmediatePropagation();
-      if (type === 'input') {
-        el.setCustomValidity('');
-        return;
-      }
-      el.value = cardNumberSnapshot(el);
-      el.setCustomValidity(`Enter a whole number from ${range.min} to ${range.max}.`);
-      el.reportValidity();
-    }, true);
-  }
-}
-
 
 // --- The card panels and the globals frame ---
 // Built once, before the ability panels (`buildAbilitiesUI`), from the field registry
@@ -296,16 +241,9 @@ function cardFieldControl(prefix, field) {
 }
 
 // The battlefield-wide controls, plus the two per-side enchantments the opposing card reads.
-// `overrides` states fields in place of the page's own controls: the ranged-mode pair the ranged
-// matrix and the ranged-check probes supply.
-function collectGlobals(overrides) {
-  const stated = overrides || {};
+function collectGlobals() {
   const globals = { version: document.getElementById('gameVersion').value };
   for (const field of GLOBAL_FIELDS) {
-    if (stated[field.key] !== undefined) {
-      globals[field.key] = stated[field.key];
-      continue;
-    }
     const control = document.getElementById(field.key);
     if (!control) throw new Error(`collectGlobals: the page has no control '${field.key}'.`);
     globals[field.key] = field.type === 'bool' ? control.checked : control.value;
@@ -319,8 +257,9 @@ function collectGlobals(overrides) {
   return { ...globals, perSide };
 }
 
-// The values a card writes, without touching controls. Reset and the saved-state default diff
-// consume this same projection; neither needs to render a temporary card to discover its values.
+// The values a card writes, by control id, without touching controls: the writer below writes
+// them, and a restore checks them against the controls first (`assertCalculatorStateWritable`,
+// `ui_state.js`).
 function cardStateControlValues(prefix, state, version, source) {
   const ids = {};
   const set = (suffix, value) => { ids[prefix + suffix] = String(value); };
@@ -355,7 +294,7 @@ function cardStateControlValues(prefix, state, version, source) {
     Object.assign(ids, abilityControlValues(prefix, abil,
       state.abilities[cardStateAbilityUiKey(abil)], source));
   }
-  // The modern nine-value block mirrors its ability controls (`syncModernSpecialCard` below).
+  // The modern nine-value block mirrors its ability controls (`syncModernSpecialAbility` below).
   for (const [key] of MODERN_SPECIAL_FIELDS) {
     const id = prefix + 'Abil_' + key;
     if (id in ids) ids[prefix + 'Modern_' + key] = ids[id];
@@ -376,12 +315,13 @@ function cardStateControlValues(prefix, state, version, source) {
 // states one field, and this writes that field back to it — so `collectCardState` after this is a
 // fixpoint over any state whose scalars are strings, which is what `applyRosterUnit` and
 // `presetToCardState` (`card_state.js`) both produce. Value decisions do not live here; this
-// function only moves them onto the page, which is what keeps the DOM path and the pure path from
-// computing different units.
+// function only moves them onto the page.
 //
-// The identity, which the reader takes from the page's own map (`unitIdentity`, which carries the
-// template ids and the display name a `<select>` cannot hold), is written too, because otherwise
-// the round trip would lose it.
+// The identity's template ids and display name, which a control cannot hold, are the page
+// state's (`cardIdentity`, `ui_units.js`); the four identity controls show the rest.
+//
+// The number field of an unticked numcheck is left as it stands: its value is not the card's, and
+// it is what the field holds when it is ticked again.
 //
 // What does **not** round-trip, and why:
 //
@@ -400,19 +340,19 @@ function writeCardStateToControls(prefix, state, source) {
 
   // Identity first: the option lists the base-race and special-unit selectors offer are
   // version-scoped and have to exist before the values are written.
-  setCardStateIdentityRecord(prefix, state.identity, version);
   populateBaseRaceOptions(prefix, version);
   populateSpecialUnitOptions(prefix, version, state.identity.specialUnit);
   setIdentityControls(prefix, state.identity);
   // The Level select's option list is version-scoped too.
   populateLevelOptions(prefix, version, state.level);
-  refreshHeroControls(prefix, state.hero || defaultCardHeroState());
+  refreshHeroControls(prefix, state.hero || defaultCardHeroState(), state.identity);
 
   // A card field's control is required, as the reader requires it; optional ability/special rows
   // are skipped just as the reader skips them. Every present control receives the common
   // projection.
   const required = new Set(CARD_FIELDS.map(field => prefix + field.control));
   for (const [id, value] of Object.entries(ids)) {
+    if (ids[id + '_on'] === false) continue;
     const el = document.getElementById(id);
     if (!el) {
       if (required.has(id)) {
@@ -427,16 +367,11 @@ function writeCardStateToControls(prefix, state, source) {
 }
 
 // The battlefield-wide writer: the inverse of `collectGlobals`, minus the two fields no control of
-// its own holds. `version` is the version selector, which a caller writes before anything else
+// its own holds. `version` is the version selector, which the renderer writes before anything else
 // because the whole page is rebuilt around it; `perSide` is Eternal Night and Eye of Heaven, which
 // are ability rows on the owning side's panel and are therefore written by
-// `writeCardStateToControls`.
-function globalsControlValues(globals) {
-  return Object.fromEntries(GLOBAL_FIELDS.map(field => [field.key, globals[field.key]]));
-}
-
-// Halts, before any control is written, on a field whose value its control does not offer
-// (`globalsValueOffences`, `fields.js`).
+// `writeCardStateToControls`. Halts, before any control is written, on a field whose value its
+// control does not offer (`globalsValueOffences`, `fields.js`).
 function writeGlobalsToControls(globals) {
   const offences = globalsValueOffences(globals);
   if (offences.length) {
@@ -450,39 +385,16 @@ function writeGlobalsToControls(globals) {
   }
 }
 
-// The two cards and the globals prepared through the engine port (`portPrepareCards`,
-// `dos_prepare.js`, `data-scope="core"`): `collectCardState`/`collectGlobals` read the controls, and
-// the port translates and prepares what they hold, as a caller that builds the card states
-// without controls does. The card shows each stat's chain, so the preparation is traced unless
-// `trace` is false.
-function readCardPreparation(overrides, trace = true) {
-  return portPrepareCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides),
-    { trace });
-}
-
-// Both cards' prepared stat views, made without a click (`portPreparedStats`, `dos_prepare.js`):
-// `{ supported: false, unsupported }`, or each side's displayed stats and their chains.
-function readCardStats(overrides, trace = true) {
-  return portPreparedStats(readCardPreparation(overrides, trace));
-}
-
-// The card the two prepared cards make (`dosNativeCard`, `dos_card.js`): both sides' stat views
-// and the click the engine module resolves, or the reasons it is not computed.
-function readCardClick(overrides) {
-  return dosNativeCard(readCardPreparation(overrides));
-}
-
-// The ability control stays the stored state (unit rosters, presets and state restore all
-// write it), so the two copies mirror each other in both directions.
-function syncModernSpecialCard(prefix) {
-  for (const [key] of MODERN_SPECIAL_FIELDS) {
-    const source = document.getElementById(prefix + 'Abil_' + key);
-    const target = document.getElementById(prefix + 'Modern_' + key);
-    if (source && target) target.value = source.value || 0;
-    const sourceChk = document.getElementById(prefix + 'Abil_' + key + '_on');
-    const targetChk = document.getElementById(prefix + 'Modern_' + key + '_on');
-    if (sourceChk && targetChk) targetChk.checked = sourceChk.checked;
-  }
+// The modern nine-value block mirrors its ability controls, which the card state reads: an edit of
+// the block is copied onto the ability control before the card is read (`calculatorControlEdit`,
+// `ui.js`), and the writer writes both (`cardStateControlValues`).
+function syncModernSpecialAbility(prefix, key) {
+  const card = document.getElementById(prefix + 'Modern_' + key);
+  const abil = document.getElementById(prefix + 'Abil_' + key);
+  if (card && abil) abil.value = card.value;
+  const cardChk = document.getElementById(prefix + 'Modern_' + key + '_on');
+  const abilChk = document.getElementById(prefix + 'Abil_' + key + '_on');
+  if (cardChk && abilChk) abilChk.checked = cardChk.checked;
 }
 
 // In CoM2 & Warlord these nine values get their own two-column block on the stat card, so the
@@ -494,15 +406,6 @@ function updateModernSpecialDuplicates(modern) {
   document.querySelectorAll('.abil-item').forEach(item => {
     if (keys.has(item.dataset.abilKey)) item.classList.toggle('abil-duplicate', modern);
   });
-}
-
-function syncModernSpecialAbility(prefix, key) {
-  const card = document.getElementById(prefix + 'Modern_' + key);
-  const abil = document.getElementById(prefix + 'Abil_' + key);
-  if (card && abil) abil.value = card.value;
-  const cardChk = document.getElementById(prefix + 'Modern_' + key + '_on');
-  const abilChk = document.getElementById(prefix + 'Abil_' + key + '_on');
-  if (cardChk && abilChk) abilChk.checked = cardChk.checked;
 }
 
 function buildModernSpecialCard(prefix) {
@@ -525,7 +428,6 @@ function buildModernSpecialCard(prefix) {
       const chk = document.createElement('input');
       chk.type = 'checkbox';
       chk.id = id + '_on';
-      chk.addEventListener('change', () => syncModernSpecialAbility(prefix, key));
       cell.appendChild(chk);
     }
     const lbl = document.createElement('label');
@@ -537,14 +439,7 @@ function buildModernSpecialCard(prefix) {
     input.type = 'number'; input.min = '-50'; input.max = '50'; input.value = '0';
     if (def && def.tooltip) input.dataset.tooltip = controlTooltip(def, document.getElementById('gameVersion').value);
     input.dataset.tooltipAbilityKey = key;
-    input.addEventListener('input', () => syncModernSpecialAbility(prefix, key));
-    input.addEventListener('change', () => syncModernSpecialAbility(prefix, key));
     grid.append(cell, input);
-    const source = document.getElementById(prefix + 'Abil_' + key);
-    if (source) source.addEventListener('input', () => syncModernSpecialCard(prefix));
-    if (source) source.addEventListener('change', () => syncModernSpecialCard(prefix));
-    const sourceChk = document.getElementById(prefix + 'Abil_' + key + '_on');
-    if (sourceChk) sourceChk.addEventListener('change', () => syncModernSpecialCard(prefix));
   }
 }
 // --- DOS shared special-value block ---

@@ -6,8 +6,8 @@
 // leaves must be exactly the unset card: the same unsupported list, or — for a supported MoM
 // 1.31 click — the same stat views and resolved click.
 //
-// No preset can reach these inputs, because `updateTypeVisibility` clears a version-gated control
-// before anything reads it, so the check is a sweep rather than a fixture.
+// No preset can reach these inputs, because the gating pass clears a version-gated control before
+// anything reads it, so the check is a sweep rather than a fixture.
 
 'use strict';
 

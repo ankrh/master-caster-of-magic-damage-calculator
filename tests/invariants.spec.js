@@ -119,11 +119,10 @@ test('collecting the saved state preserves the live page and transient interacti
     const section = document.querySelector('.abilities-section');
     ABIL_TOGGLE_GROUPS.forEach(group => section.classList.remove(groupHidingClass(group)));
     const before = collectState();
-    const records = JSON.stringify(unitIdentity);
+    const held = pageState;
+    const records = JSON.stringify(pageState);
     const className = section.className;
     const result = document.getElementById('breakdownGrid').firstElementChild;
-    const activeVersion = _activeVersion;
-    const restoring = _restoring;
     const saveTimer = _saveTimer;
     const observer = new MutationObserver(() => {});
     observer.observe(document.getElementById('calcMain'), {
@@ -134,12 +133,11 @@ test('collecting the saved state preserves the live page and transient interacti
     observer.disconnect();
     return {
       before, after, changes,
-      recordsUnchanged: records === JSON.stringify(unitIdentity),
+      recordsUnchanged: pageState === held && records === JSON.stringify(pageState),
       resultUnchanged: result === document.getElementById('breakdownGrid').firstElementChild,
       transientUnchanged: document.activeElement === search && search.value === 'unfinished search'
         && section.className === className,
-      executionUnchanged: _activeVersion === activeVersion && _restoring === restoring
-        && _saveTimer === saveTimer,
+      executionUnchanged: _saveTimer === saveTimer,
     };
   });
   expect(observed.after).toEqual(observed.before);
@@ -157,15 +155,15 @@ for (const version of gameVersions()) {
     const errors = await openCalculator(page);
     const observed = await page.evaluate((version) => {
       resetCalculatorState(version);
-      const built = buildDefaultCalculatorState(version);
+      const built = defaultPageState(version);
       return {
         built: { version: built.version, selections: built.selections, a: built.a, b: built.b,
-          globals: globalsControlValues(built.globals) },
+          globals: built.globals },
         rendered: {
           version: document.getElementById('gameVersion').value,
           selections: { a: document.getElementById('aUnit').value, b: document.getElementById('bUnit').value },
           a: collectCardState('a'), b: collectCardState('b'),
-          globals: globalsControlValues(collectGlobals()),
+          globals: globalsFrameFields(collectGlobals()),
         },
       };
     }, version);
@@ -504,8 +502,9 @@ test('an undefined special-unit key throws while a version-disallowed one still 
   test.skip(!versionEnabled('com2_1.05.11'), 'Modern-version coverage remains paused');
   const errors = await openCalculator(page);
   const result = await page.evaluate(() => {
-    document.getElementById('gameVersion').value = 'com2_1.05.11';
-    onVersionChange();
+    const select = document.getElementById('gameVersion');
+    select.value = 'com2_1.05.11';
+    select.dispatchEvent(new Event('change'));
     populateSpecialUnitOptions('a', 'com2_1.05.11', 'chosen');
     const allowed = document.getElementById('aSpecialUnit').value;
     // MoM has no special-unit templates at all, so a known key clamps rather than halting.

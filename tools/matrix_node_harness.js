@@ -8,8 +8,8 @@
 //
 // The process's own realm loads index.html's core sources and every page source but `ui.js` (the
 // one with top-level DOM work), so the matrix rows, globals and options come from the page's own
-// functions. The DOM they read is stubbed with a fresh page's values, and the custom rows' cards are
-// a fresh page's (`buildDefaultCalculatorState`). A worker thread runs the page's worker
+// functions. The DOM they read is stubbed with a fresh page's values, and the page state the matrix
+// reads is a fresh page's (`defaultPageState`, `Calculator/page_state.js`). A worker thread runs the page's worker
 // source unchanged, with `importScripts` reading the repository's files, and instantiates the
 // engine module this realm compiles (`dosEngineModule`, `Calculator/dos_module.js`).
 //
@@ -199,7 +199,7 @@ function loadMatrixRealm(version, { workers } = {}) {
   });
   loadCalculatorContext({ page: page.filter(file => file !== 'Calculator/ui.js'), into: globalThis });
   const setters = evalInContext(globalThis, `({
-    setPropertyState: state => { matrixPropertyState = state; },
+    setPropertyState: state => { pageState = { ...pageState, matrix: state }; },
     setMode: mode => { activeMatrixMode = mode; },
     // Script-scope constants, which this module's scope cannot name.
     constants: () => ({ DOS_REQUEST_ORDER, CITY_STATING_GLOBALS, MATRIX_GLOBAL_DEFS }),
@@ -207,13 +207,13 @@ function loadMatrixRealm(version, { workers } = {}) {
   loadUnitDatabase(version);
   populateUnitDropdown('aUnit', unitDatabases[version]);
   populateUnitDropdown('bUnit', unitDatabases[version]);
-  // A fresh page's cards, as `buildDefaultCalculatorState` (`ui_state.js`) decides them.
-  const fresh = buildDefaultCalculatorState(version);
+  // A fresh page's state (`defaultPageState`, `Calculator/page_state.js`).
+  const fresh = defaultPageState(version);
+  evalInContext(globalThis, 'fresh => { pageState = fresh; }', 'matrix_node_harness page state')(fresh);
   for (const prefix of ['a', 'b']) {
     const unit = unitDatabases[version].find(record => String(record.id) === fresh.selections[prefix]);
     elements.set(prefix + 'UnitSearch', { value: unit ? unit.name : '' });
   }
-  globalThis.collectCardState = prefix => structuredClone(fresh[prefix]);
   realm = { version, trace, setters, threads };
   return realm;
 }
@@ -337,7 +337,7 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
   const { trace, setters } = loadMatrixRealm(version, { workers });
   const marked = matrixWorkload(version, settings);
   if (!marked.modes.includes(mode)) throw new Error(`Matrix harness: workload ${settings} has no ${mode} run`);
-  const state = { a: [], b: [], global: [], _seeded: true };
+  const state = { a: [], b: [], global: [] };
   for (const box of ['a', 'b', 'global']) {
     const offered = new Set(offeredKeys(setters, box, mode));
     for (const { key, value } of marked[box]) {
@@ -356,7 +356,7 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
   setters.setPropertyState(state);
   for (const row of state.global) {
     const def = matrixPropertyDef('global', row.key);
-    if (def.shownWhen && !def.shownWhen()) {
+    if (def.shownWhen && !def.shownWhen(state.global, version)) {
       throw new Error(`Matrix harness: ${settings} marks ${row.key} where the matrix does not show it`);
     }
   }

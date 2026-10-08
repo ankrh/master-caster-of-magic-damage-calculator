@@ -2,10 +2,11 @@
 
 // The pure preset applier, exercised headlessly over the shipped fixture corpus.
 //
-// `presetToCardState` (`Calculator/card_state.js`, `data-scope="core"`) is the control-free twin of
-// `applyPreset` (`ui_state.js`). The browser side of the comparison — that the two produce the
-// *same* card states and globals, field for field — is `tests/preset-equivalence-gate.spec.js`,
-// which needs a page. What this suite adds is the half a page cannot show cheaply:
+// `presetToCardState` (`Calculator/card_state.js`, `data-scope="core"`) is the applier the page's
+// `applyPreset` (`ui_state.js`) applies a preset through. The browser side of the comparison —
+// that the controls the page renders hold the *same* card states and globals, field for field —
+// is `tests/preset-equivalence-gate.spec.js`, which needs a page. What this suite adds is the half
+// a page cannot show cheaply:
 //
 //  1. every fixture in the corpus applies and resolves through the card (`portPrepareCards`,
 //     `dosNativeCard`) with no DOM at all, and leaves both gating passes run;
@@ -19,9 +20,9 @@ const {
   defaultSelectedVersion, evalInContext, loadCalculatorContext,
 } = require('../calculator_sources');
 
-// The version a fixture that names none is applied under. `applyPreset` reads the version select
-// for it, whose initial value is the page's default — read from `index.html` rather than restated
-// here, so this family and the gate cannot disagree about where the corpus starts.
+// The version a fixture that names none is applied under. The page applies the corpus from its
+// default version — read from `index.html` rather than restated here, so this family and the gate
+// cannot disagree about where the corpus starts.
 
 // Run one expression in the preset context and report whether it threw, and with what.
 function halts(context, expression) {
@@ -35,8 +36,7 @@ function halts(context, expression) {
 
 function runPresetApplierChecks() {
   const context = loadCalculatorContext({ fixtures: true });
-  // The page input `applyPreset` reads off the page and the applier takes as an option: the
-  // selected version. The roster is not among them — the applier reads `VERSION_DATA` itself
+  // The page input the applier takes as an option: the selected version. The roster is not among them — the applier reads `VERSION_DATA` itself
   // through `rosterRecordsForVersion`, so there is no provider for a caller to get wrong.
   evalInContext(context, `
     var __apply = (name, preset, extra) => presetToCardState(name, preset, Object.assign({
@@ -312,7 +312,7 @@ function runPresetApplierChecks() {
   assertEqual(golem.b.abilities.resistElements, false,
     'while the side that did not name it keeps its own Resist Elements request');
 
-  // `updateUnitLock`'s loadout reset. It shows only on the roster path — a custom side's
+  // The selection's loadout reset. It shows only on the roster path — a custom side's
   // `level`/`weapon` are restated from the fixture, so the reset has nothing to undo there — and
   // only for a fixture naming no level of its own, since the fixture's level is applied after it.
   const locks = evalInContext(context, `(() => {
@@ -337,10 +337,11 @@ function runPresetApplierChecks() {
   assertEqual(locks.normalLevel, 'elite',
     `while a normal one (${locks.normal}) keeps the level the base state carried`);
 
-  // The lock rule itself, which `loadoutLockState` (`ui_abilities.js`) shares. The preset
-  // applier cannot reach the Spirit Link branch — the enchantment overlay runs *after*
-  // `updateUnitLock`, on the page as here, so a preset always computes its locks with the tick
-  // cleared — but the page reaches it on every recalculation, so the rule is asserted directly.
+  // The lock rule itself, which the page's transitions and renderer share (`cardLoadoutReset`,
+  // `page_state.js`; `updateLoadoutLocks`, `ui_abilities.js`). The preset applier cannot reach
+  // the Spirit Link branch — the enchantment overlay runs *after* the loadout reset, so a preset
+  // always computes its locks with the tick cleared — but the page reaches it on every edit, so
+  // the rule is asserted directly.
   const rule = evalInContext(context, `(() => {
     const fantastic = { isHero: false, baseFantastic: true, specialUnit: 'none' };
     const plain = { isHero: false, baseFantastic: false, specialUnit: 'none' };

@@ -28,7 +28,6 @@ async function renderMatrixSnapshot() {
   if (versionEl && gameVersion) {
     versionEl.textContent = `Game version: ${gameVersion.selectedOptions[0].textContent}`;
   }
-  ensureMatrixPropertyStateSeeded();
   renderAllMatrixPropLists();
   // The enchantment rows in card-state shape (`uiKey` -> control value): the roster rows overlay
   // them onto the card state `applyRosterUnit` produced.
@@ -234,10 +233,10 @@ function matrixRosterCardState(prefix, unit, enchantmentRows, version) {
 }
 
 // The card state of the user-customized row: innate abilities and base numeric stats come from
-// the main panel; level, weapon, armor, enchantments and global options come from matrix state.
+// the page's card; level, weapon, armor, enchantments and global options come from matrix state.
 function readMatrixCustomCardState(prefix) {
-  const version = document.getElementById('gameVersion').value;
-  const state = collectCardState(prefix);
+  const version = pageState.version;
+  const state = pageState[prefix];
   const abilities = { ...state.abilities };
   // The card supplies innate controls and special-value blocks; only the matrix supplies
   // enchantments. Reset every enchantment control before overlaying the matrix's uiKey rows.
@@ -281,7 +280,7 @@ function selectedMatrixUnitRow(prefix) {
 }
 
 function predefinedMatrixUnitRows(prefix, enchantmentRows) {
-  const version = document.getElementById('gameVersion').value;
+  const version = pageState.version;
   const unitsById = new Map((unitDatabases[version] || []).map(unit => [String(unit.id), unit]));
   return (unitComboboxData[prefix] || [])
     .map(entry => unitsById.get(entry.id))
@@ -501,7 +500,7 @@ function csvEscape(value) {
 function matrixCombatOptions(matrixMode) {
   return {
     isRanged: matrixMode === 'ranged',
-    version: document.getElementById('gameVersion').value,
+    version: pageState.version,
     exactTimeoutMs: matrixExactTimeout(),
   };
 }
@@ -578,6 +577,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     rows,
     defenders,
     mode: matrixMode,
+    globals,
   };
   if (onProgress) onProgress(0, attackers.length * defenders.length);
   // Every worker gets the input region, the context and each row's support, and pulls from one
@@ -638,8 +638,9 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   return cache;
 }
 
-function matrixNameFilterTerms(id) {
-  const text = document.getElementById(id)?.value || '';
+// The lines of the name filter of `side` (`attacker` or `defender`), trimmed and lowercased.
+function matrixNameFilterTerms(side) {
+  const text = pageState.matrixNameFilters[side];
   return text
     .split(/\r?\n/)
     .map(term => term.trim().toLowerCase())
@@ -714,43 +715,15 @@ function renderMatrixTable() {
   }
 }
 
+// The matchup of a cell opened on the card: each side's row card state, the one the cell was
+// computed from, and the matrix's globals (`pageStateApplyMatrixCell`, `page_state.js`).
 function applyMatrixCellToMain(attackerIndex, defenderIndex) {
   if (!matrixCache) return;
   const attackerInfo = matrixCache.rows[attackerIndex]?.info;
   const defenderInfo = matrixCache.defenders[defenderIndex];
   if (!attackerInfo || !defenderInfo) return;
-
-  const matrixMode = matrixCache.mode;
-
-  for (const [prefix, info] of [['a', attackerInfo], ['b', defenderInfo]]) {
-    if (info.unitId != null) {
-      const hiddenEl = document.getElementById(prefix + 'Unit');
-      hiddenEl.value = info.unitId;
-      syncUnitDisplay(prefix);
-      updateUnitLock(prefix);
-    }
-    // The card fields the matrix states (`matrixCardFields`, `fields.js`). A Level the unit locks
-    // keeps its locked value (`updateLoadoutLocks`).
-    for (const field of matrixCardFields()) {
-      const control = document.getElementById(prefix + field.control);
-      if (field.key === 'level' && control.disabled) continue;
-      control.value = matrixSideSetting(prefix, field.matrix.key);
-    }
-    refreshHeroControls(prefix, matrixHeroState(prefix, readCardHeroState(prefix)));
-    // A roster cell has already stated the card through `updateUnitLock` → `applyUnit` above,
-    // and the selected-unit row (`unitId == null`) is the card as it stands, which must not be
-    // reset to the roster record it was edited away from.
-
-    clearAbilities(prefix, 'enchantment');
-    applyAbilities(prefix, matrixAppliedEnchantments(prefix), 'enchantment');
-  }
-
-  writeGlobalsToControls(matrixGlobals(matrixMode, document.getElementById('gameVersion').value));
-  refreshAbilityFieldVisibility();
-  updateTypeVisibility();
-  updateAbilityVisibility();
-  recalculate();
-
+  commitPageState(pageStateApplyMatrixCell(pageState, { a: attackerInfo, b: defenderInfo },
+    matrixCache.globals));
   if (typeof closeMatrixModal === 'function') closeMatrixModal();
 }
 
@@ -760,8 +733,8 @@ function currentMatrixView() {
   const isRangedMatrix = matrixCache.mode === 'ranged';
   const sortDefenders = !!document.getElementById('matrixSortDefenders')?.checked;
   const sortAttackers = !!document.getElementById('matrixSortAttackers')?.checked;
-  const attackerFilterTerms = matrixNameFilterTerms('matrixAttackerNameFilter');
-  const defenderFilterTerms = matrixNameFilterTerms('matrixDefenderNameFilter');
+  const attackerFilterTerms = matrixNameFilterTerms('attacker');
+  const defenderFilterTerms = matrixNameFilterTerms('defender');
 
   const attackerIndexes = filterMeleeMatrixIndexes(
     matrixCache.allAttackerIndexes,
@@ -873,23 +846,7 @@ async function exportMatrixCsvToClipboard(button) {
 }
 
 async function swapMatrixSides() {
-  const attackerFilter = document.getElementById('matrixAttackerNameFilter');
-  const defenderFilter = document.getElementById('matrixDefenderNameFilter');
-  if (attackerFilter && defenderFilter) {
-    const tmp = attackerFilter.value;
-    attackerFilter.value = defenderFilter.value;
-    defenderFilter.value = tmp;
-  }
-  swapAttackerDefender();
-  const tmpRows = matrixPropertyState.a;
-  matrixPropertyState.a = matrixPropertyState.b;
-  matrixPropertyState.b = tmpRows;
-  // The Strategic defender follows its side, as on the card (`swapAttackerDefender`). Its row
-  // exists only while the matrix states a city, which a swap leaves as it was, so a swap adds or
-  // drops no row (`syncMatrixDependentRows`).
-  const strategicRow = matrixPropertyRow('global', 'strategicDefender');
-  if (strategicRow) strategicRow.value = strategicRow.value === 'a' ? 'b' : 'a';
-  saveMatrixPropertyState();
+  commitPageState(pageStateSwapMatrixSides(pageState));
   updateMatrixDrawerBadges();
   await renderMatrixSnapshot();
 }
@@ -967,21 +924,9 @@ function initMatrixHeaderScrollRouting() {
   wrap.addEventListener('touchcancel', () => { lastTouch = null; });
 }
 
-// The matrix's name filters, by the side whose roster they filter. Their values are page state
-// (`collectState`, `ui_state.js`), saved by the page state's save and written by its writer
-// (`writeCalculatorState`).
+// The matrix's name filters, by the side whose roster they filter. Their values are the page
+// state's (`matrixNameFilters`, `page_state.js`), written by the renderer.
 const MATRIX_NAME_FILTER_IDS = { attacker: 'matrixAttackerNameFilter', defender: 'matrixDefenderNameFilter' };
-
-// The name filters as the page state saves them: an empty filter is left out, as it restores, and
-// the page state leaves the whole object out when both are.
-function collectMatrixNameFilters() {
-  const filters = {};
-  for (const [side, id] of Object.entries(MATRIX_NAME_FILTER_IDS)) {
-    const value = document.getElementById(id).value;
-    if (value) filters[side] = value;
-  }
-  return filters;
-}
 
 // The stated name filters a textarea cannot hold: a filter is a string, and a textarea's value
 // has its line breaks normalised to LF, so a string with a CR is not one it offers. A side the
@@ -1000,9 +945,10 @@ function matrixNameFilterOffences(filters) {
   return offences;
 }
 
-function writeMatrixNameFilters(filters = {}) {
+function writeMatrixNameFilters(filters) {
   for (const [side, id] of Object.entries(MATRIX_NAME_FILTER_IDS)) {
-    document.getElementById(id).value = filters[side] === undefined ? '' : filters[side];
+    const el = document.getElementById(id);
+    if (el.value !== filters[side]) el.value = filters[side];
   }
 }
 
@@ -1031,8 +977,7 @@ function initMatrixModal() {
   const deadlineInput = document.getElementById('matrixExactTimeout');
   deadlineInput.addEventListener('change', async () => {
     if (!deadlineInput.checkValidity() || deadlineInput.value === '') return;
-    matrixPropertyState.exactTimeoutMs = Number(deadlineInput.value);
-    saveMatrixPropertyState();
+    setPageMatrix({ ...pageState.matrix, exactTimeoutMs: Number(deadlineInput.value) });
     deadlineInput.disabled = true;
     try { await renderMatrixSnapshot(); }
     catch (error) { if (!error.matrixCancelled) throw error; }
@@ -1061,6 +1006,7 @@ function initMatrixModal() {
     requestAnimationFrame(() => requestAnimationFrame(async () => {
       try {
         activeMatrixMode = matrixMode;
+        setPageMatrix(pageState.matrix);
         updateMatrixDrawerBadges();
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
@@ -1106,10 +1052,13 @@ function initMatrixModal() {
     if (!el) return;
     el.addEventListener('change', renderOpenMatrixTable);
   });
-  [attackerFilter, defenderFilter].forEach(el => {
-    if (!el) return;
-    el.addEventListener('input', () => { scheduleSaveState(); updateMatrixDrawerBadges(); scheduleFilterRender(); });
-  });
+  for (const [side, el] of [['attacker', attackerFilter], ['defender', defenderFilter]]) {
+    el.addEventListener('input', () => {
+      setPageMatrixState({ matrixNameFilters: { ...pageState.matrixNameFilters, [side]: el.value } });
+      updateMatrixDrawerBadges();
+      scheduleFilterRender();
+    });
+  }
   initMatrixSidePanel();
   initMatrixHeaderScrollRouting();
   modal.addEventListener('click', e => {

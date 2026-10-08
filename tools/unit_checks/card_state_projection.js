@@ -58,27 +58,24 @@ function handBuiltGlobals(version) {
 // record of every version. The card states are compared whole: the translation is a pure function
 // of the card state and the globals, so equal states are the stronger statement.
 
-// The stub DOM the matrix page sources need. They read exactly one element — the version
-// select — plus the drawer state, which is set to "no rows" so every side setting and global falls
-// to its own default: the matrix a user who has added no property row sees. `ui_abilities.js`
-// supplies the row label `matrixPropertyDef` reads.
+// The matrix page sources over a page state of no cards and no rows (`pageState`, `ui_state.js`,
+// which this context does not load), so every side setting and global falls to its own default:
+// the matrix a user who has added no property row sees. The checks set its version, rows and
+// cards directly. `ui_abilities.js` supplies the row label `matrixPropertyDef` reads. The matrix
+// page sources read no element.
 function matrixReaderContext() {
-  const state = { version: null };
+  const state = { version: null, matrix: { a: [], b: [], global: [] } };
   const context = loadCalculatorContext({
     page: ['Calculator/ui_abilities.js', 'Calculator/ui_matrix_properties.js',
       'Calculator/ui_matrix.js'],
     globals: {
-      document: {
-        getElementById: id => (id === 'gameVersion'
-          ? { value: state.version, selectedOptions: [{ textContent: state.version }] } : null),
-        querySelector: () => null,
-        querySelectorAll: () => [],
-      },
-      // Page save scheduling is outside these card-state projection claims.
-      _restoring: false, scheduleSaveState: () => {},
+      document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
+      pageState: state,
+      // The page's store of the matrix's own state; saving it is outside these card-state
+      // projection claims.
+      setPageMatrixState: patch => Object.assign(state, patch),
     },
   });
-  evalInContext(context, 'matrixPropertyState = { a: [], b: [], global: [], _seeded: true };');
   evalInContext(context, "activeMatrixMode = 'melee';");
   return { context, state };
 }
@@ -172,10 +169,12 @@ function runMatrixRosterParityChecks() {
   // The custom axis keeps card-owned innate fields, while the matrix supplies a complete
   // enchantment statement even with no property rows. Active card enchantments do not leak in.
   state.version = 'mom_1.31';
-  context.collectCardState = prefix => read(`presetToCardState('matrix custom projection', {
-    version: 'mom_1.31', ${prefix}: { abilities: { createUndead: true,
-      enchantment_holyBonus: 11, enchantment_resistanceToAll: 12 } }
-  }, {}).${prefix}`);
+  for (const prefix of ['a', 'b']) {
+    state[prefix] = read(`presetToCardState('matrix custom projection', {
+      version: 'mom_1.31', ${prefix}: { abilities: { createUndead: true,
+        enchantment_holyBonus: 11, enchantment_resistanceToAll: 12 } }
+    }, {}).${prefix}`);
+  }
   const customInput = read('readMatrixCustomCardState');
   for (const prefix of ['a', 'b']) {
     const empty = customInput(prefix);
@@ -186,12 +185,12 @@ function runMatrixRosterParityChecks() {
     assertEqual(empty.abilities.createUndead, true,
       `custom matrix ${prefix} retains its card-owned innate ability`);
   }
-  evalInContext(context, 'matrixPropertyState = ' + JSON.stringify({
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
     a: [{ key: 'enchantment_holyBonus', enabled: true, value: '7' },
       { key: 'enchantment_resistanceToAll', enabled: true, value: '8' }],
     b: [{ key: 'enchantment_holyBonus', enabled: true, value: '2' },
       { key: 'enchantment_resistanceToAll', enabled: true, value: '3' }],
-    global: [], _seeded: true,
+    global: [],
   }) + ';');
   const customContext = read('dosCreatePreparationContext')(customInput('a'), customInput('b'),
     handBuiltGlobals('mom_1.31'));
@@ -208,17 +207,17 @@ function runMatrixRosterParityChecks() {
     { count: 1, owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
     { count: 1, owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
   ]), 'custom matrix received values retain each card original side');
-  evalInContext(context, 'matrixPropertyState = { a: [], b: [], global: [], _seeded: true };');
+  evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
   // Matrix rank/addition settings cannot enter through a fixture: they are a second author of
   // card state. Ordinary and hero ranks have separate namespaces, and the selected custom
   // axis retains card-owned additions that no matrix row overrides.
   state.version = 'mom_1.31';
-  evalInContext(context, 'matrixPropertyState = ' + JSON.stringify({
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
     a: [{ key: 'level', enabled: true, value: 'veteran' },
       { key: 'heroRank', enabled: true, value: 'commander' },
       { key: 'heroExtra_might', enabled: true, value: '2' }],
-    b: [], global: [], _seeded: true,
+    b: [], global: [],
   }) + ';');
   const cardHero = { rank: 'captain', extraTalents: { casting: 1 } };
   const projectedHero = read('matrixHeroState')('a', cardHero);
@@ -238,7 +237,7 @@ function runMatrixRosterParityChecks() {
     { aHeroRank: 'commander', aHeroExtra_might: '2' })),
     JSON.stringify({ rank: 'commander', extraTalents: { might: 2 } }),
     'saved hero controls retain a globally offered addition for native per-hero validation');
-  evalInContext(context, 'matrixPropertyState = { a: [], b: [], global: [], _seeded: true };');
+  evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
   let compared = 0;
   for (const version of read('ENGINE_VERSIONS')) {
@@ -261,9 +260,9 @@ function runMatrixRosterParityChecks() {
 
   // The enchantment overlay, on a stride through each version's roster. The drawer rows and the
   // fixture's abilities state the same five controls, so the two paths must still agree.
-  evalInContext(context, 'matrixPropertyState = ' + JSON.stringify({
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
     a: F269_2_ENCHANTMENT_ROWS.map(row => ({ key: row.uiKey, enabled: true, value: row.value })),
-    b: [], global: [], _seeded: true,
+    b: [], global: [],
   }) + ';');
   const presetAbilities = Object.fromEntries(
     F269_2_ENCHANTMENT_ROWS.map(row => [row.presetKey, row.value]));
@@ -307,7 +306,7 @@ function runMatrixRosterParityChecks() {
   assert(overlaid > 40,
     'the matrix\'s enchantment rows overlay a roster card the way a fixture\'s abilities do '
     + `(${overlaid} records)`);
-  evalInContext(context, 'matrixPropertyState = { a: [], b: [], global: [], _seeded: true };');
+  evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
   // The named witnesses, through the matrix's own row statement.
   for (const [version, name, field, expected] of F269_2_WITNESS_RECORDS) {
@@ -326,12 +325,13 @@ function runMatrixRosterParityChecks() {
 
 // The matrix restore halts on a saved value its control does not offer, as the card's
 // restore does (CLAUDE.md, *Input/output contract*), so the page state carrying it is discarded
-// (`tryApplyState`); a row whose key no def names is dropped; every save halts likewise; and the
-// number field's entry refuses an entry outside its range rather than storing it.
+// (`restoredPageStateOrNull`, `ui_state.js`); a row whose key no def names is dropped; every
+// store halts likewise (`setPageMatrix`); and the number field's entry refuses an entry outside
+// its range rather than storing it.
 function runMatrixValueRestoreChecks(context, state) {
   const read = expression => evalInContext(context, expression);
   const restore = saved => read('restoreMatrixPropertyState')(
-    { a: [], b: [], global: [], _seeded: true, ...saved });
+    { a: [], b: [], global: [], ...saved }, state.version);
   const haltsOn = (saved, pattern, what) => {
     assert(haltsWith(() => restore(saved), pattern), `the matrix restore halts on ${what}`);
   };
@@ -375,9 +375,9 @@ function runMatrixValueRestoreChecks(context, state) {
   haltsOn({ a: [{ key: 'level', enabled: true, value: 'champion' }] }, /a level="champion"/,
     'a level MoM 1.31 does not offer, which only a switch into MoM 1.31 converts');
 
-  evalInContext(context, 'matrixPropertyState = ' + JSON.stringify({ a: [], b: [],
-    global: [{ key: 'chaosSurge', enabled: true, value: -1 }], _seeded: true }) + ';');
-  assert(haltsWith(() => read('saveMatrixPropertyState()'), /The matrix state names 1 value/),
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify({ a: [], b: [],
+    global: [{ key: 'chaosSurge', enabled: true, value: -1 }] }) + ';');
+  assert(haltsWith(() => read('setPageMatrix(pageState.matrix)'), /The matrix state names 1 value/),
     'a save halts on a value its control does not offer');
 
   const entry = read('(function (box, key, text) { return matrixNumberEntry(matrixPropertyDef(box, key), text); })');
@@ -392,7 +392,7 @@ function runMatrixValueRestoreChecks(context, state) {
     assertEqual(entry(box, key, text), expected,
       `the matrix number field's entry '${text}' for ${box} ${key} states ${expected}`);
   }
-  evalInContext(context, 'matrixPropertyState = { a: [], b: [], global: [], _seeded: true };');
+  evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 }
 
 // The matrix's globals are offered, read and drawn by the card's version rule
@@ -413,8 +413,8 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   const activeValue = def => (def.type === 'bool' ? true
     : def.type === 'select' ? def.options[1][0] : def.key === 'rangedDist' ? 3 : 2);
   const savedRows = defs.map(def => ({ key: def.key, enabled: true, value: activeValue(def) }));
-  evalInContext(context, 'matrixPropertyState = ' + JSON.stringify({
-    a: [], b: [], global: savedRows, _seeded: true }) + ';');
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
+    a: [], b: [], global: savedRows }) + ';');
   evalInContext(context, "activeMatrixMode = 'ranged';");
   const withheld = [];
   for (const version of Object.keys(read('VERSION_DATA'))) {
@@ -457,12 +457,12 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
 
   const restored = read('restoreMatrixPropertyState')({
-    a: [], b: [], global: [{ key: 'hurricane', enabled: true, value: true }], _seeded: true,
-  });
+    a: [], b: [], global: [{ key: 'hurricane', enabled: true, value: true }],
+  }, state.version);
   assertEqual(JSON.stringify(restored.global),
     JSON.stringify([{ key: 'hurricane', enabled: true, value: true }]),
     'a saved row for a global some versions withhold is restored unchanged');
-  evalInContext(context, 'matrixPropertyState = ' + JSON.stringify(restored) + ';');
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify(restored) + ';');
   state.version = 'mom_1.31';
   assertEqual(read("matrixGlobalValue('hurricane')"), false,
     'the restored Hurricane row reads off under a version withholding it');
@@ -475,8 +475,8 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   // The Strategic defender row is stored exactly while the matrix states a city, at card
   // B's side when it appears, and a save drops it once no city is stated.
   const syncedStrategic = globalRows => {
-    evalInContext(context, 'matrixPropertyState = ' + JSON.stringify({
-      a: [], b: [], global: globalRows, _seeded: true }) + '; saveMatrixPropertyState();');
+    evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
+      a: [], b: [], global: globalRows }) + '; setPageMatrix(pageState.matrix);');
     return JSON.stringify(read("matrixPropertyRow('global', 'strategicDefender')"));
   };
   state.version = 'mom_1.31';
@@ -487,7 +487,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   assertEqual(syncedStrategic([{ key: 'cityWalls', enabled: true, value: 'intact' }]),
     JSON.stringify({ key: 'strategicDefender', enabled: true, value: 'b' }),
     'city walls bring the Strategic defender row, at card B\'s side');
-  evalInContext(context, 'matrixPropertyState = { a: [], b: [], global: [], _seeded: true };');
+  evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
   evalInContext(context, "activeMatrixMode = 'melee';");
 }
 
@@ -501,8 +501,8 @@ function runBlazingEyesGlobalChecks(context, state) {
   const unit = Object.values(read('VERSION_DATA')[version])
     .find(record => record.name === 'Chaos Spawn');
   assert(!!unit, `${version} ships the Chaos Spawn roster record this check names`);
-  evalInContext(context, 'matrixPropertyState = ' + JSON.stringify({
-    a: [], b: [], global: [{ key: 'blazingEyes', enabled: true, value: 2 }], _seeded: true,
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
+    a: [], b: [], global: [{ key: 'blazingEyes', enabled: true, value: 2 }],
   }) + ';');
   const fromMatrix = read(`(function (prefix, unit, version) {
     return {

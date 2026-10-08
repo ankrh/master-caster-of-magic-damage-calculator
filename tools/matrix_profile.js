@@ -114,13 +114,12 @@ async function main() {
       }
       document.getElementById('gameVersion').value = 'mom_1.31';
       document.getElementById('gameVersion').dispatchEvent(new Event('change'));
-      ensureMatrixPropertyStateSeeded();
       const marked = mode === 'ranged' && !effects.global.some(row => row.key === 'rangedDist')
         ? { ...effects, global: [...effects.global, { key: 'rangedDist', value: rangedDistance }] } : effects;
       for (const box of ['a', 'b', 'global']) for (const { key, value } of marked[box]) {
         if (!matrixPropertyDef(box, key)) throw new Error(`No matrix property ${box} ${key}`);
-        matrixPropertyState[box] = matrixPropertyState[box].filter(row => row.key !== key);
-        matrixPropertyState[box].push({ key, enabled: true, value });
+        pageState.matrix[box] = pageState.matrix[box].filter(row => row.key !== key);
+        pageState.matrix[box].push({ key, enabled: true, value });
       }
       window.profile = null;
       // Optional counterfactual: apply the shipped name predicate before pairing. This is
@@ -368,7 +367,7 @@ async function main() {
             entry.b = matrixCache.defenders[entry.cell % p.dimensions[1]].label;
           }
         }
-        p.properties = structuredClone(matrixPropertyState);
+        p.properties = structuredClone(pageState.matrix);
         p.cellCoverage = {total:p.totalCells,unsupported:p.unsupportedCells,refused:p.refusedCells,
           exact:p.exactSuccessCells,sampled:p.sampledCells,exactUnsupported:p.exactUnsupportedCells};
         window.profile=null;

@@ -1,6 +1,7 @@
 // --- UI Layer: matrix property drawer ---
-// The editable Attacker, Defender and Global property lists shown in the matrix view, and
-// their persisted state. Each list is independent of the main calculator panels.
+// The editable Attacker, Defender and Global property lists shown in the matrix view, and their
+// rows, which are the page state's (`pageState.matrix`, `page_state.js`). Each list is independent
+// of the main calculator panels.
 
 // The matrix's global rows: every global the field registry gives a matrix row (`GLOBAL_FIELDS`,
 // `fields.js`), in its order, with its type and offered values. The version a global is offered in, and its
@@ -9,27 +10,26 @@
 // below, and the candidate list, the reader and the rendering all ask them. `rangedOnly` is a
 // matrix-mode rule, not a version rule. `shownWhen` marks a row the user does not add: it is
 // stored and shown exactly while the predicate holds, starts at the off value, and is dropped when
-// the predicate fails (`syncMatrixDependentRows`), so a hidden one carries no stored value.
+// the predicate fails (`normalMatrixState`), so a hidden one carries no stored value.
 const MATRIX_GLOBAL_DEFS = GLOBAL_FIELDS.filter(field => field.matrix !== false).map(field => ({
   key: field.key,
   type: field.type,
   ...(field.type === 'select' ? { options: field.options } : {}),
   ...(field.type === 'num' ? { min: field.min, max: field.max } : {}),
   ...(field.matrix === 'ranged' ? { rangedOnly: true, requiredInRanged: true } : {}),
-  ...(field.matrix === 'city' ? { shownWhen: () => matrixStrategicDefenderShown() } : {}),
+  ...(field.matrix === 'city' ? { shownWhen: matrixStrategicDefenderShown } : {}),
 }));
 
-let matrixPropertyState = { a: [], b: [], global: [], _seeded: false };
-const MATRIX_EXACT_TIMEOUT_MS = 60;
-function matrixExactTimeout(state = matrixPropertyState) {
-  const value = state.exactTimeoutMs === undefined ? MATRIX_EXACT_TIMEOUT_MS : state.exactTimeoutMs;
+function matrixExactTimeout(matrix = pageState.matrix) {
+  const value = matrix.exactTimeoutMs === undefined ? MATRIX_EXACT_TIMEOUT_MS : matrix.exactTimeoutMs;
   if (!Number.isFinite(value) || value < 0 || value > 60000) throw new Error('Matrix exact time limit must be between 0 and 60000 ms');
   return value;
 }
-// The matrix rows of a saved page state (`applyState`, `ui_state.js`), their only storage home.
-// A row whose key no def names is dropped, as a restore ignores a key this build no longer has.
-// Copy rows first so restoring never changes the supplied payload.
-function restoreMatrixPropertyState(parsed) {
+// The matrix rows of a saved page state (`restoredPageState`, `ui_state.js`), their only storage
+// home, under the restored `version`. A row whose key no def names is dropped, as a restore
+// ignores a key this build no longer has. Copy rows first so restoring never changes the supplied
+// payload.
+function restoreMatrixPropertyState(parsed, version) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new TypeError('Saved matrix state must be a property-row object.');
   }
@@ -40,90 +40,65 @@ function restoreMatrixPropertyState(parsed) {
       }
       return { ...row };
     }) : [];
-  const known = box => row => !!matrixPropertyDef(box, row.key);
+  const known = box => row => !!matrixPropertyDef(box, row.key, version);
   const restored = {
     exactTimeoutMs: matrixExactTimeout(parsed),
     a: copyRows('a').filter(known('a')),
     b: copyRows('b').filter(known('b')),
     global: copyRows('global').filter(known('global')),
-    _seeded: true,
   };
-  assertMatrixValuesOffered(restored, 'Saved matrix state');
+  assertMatrixValuesOffered(restored, 'Saved matrix state', version);
   return restored;
 }
 
-// MoM 1.31's Level control states the base experience (`cardLevelOptions`, `card_state.js`). On a
-// switch into MoM 1.31 (`onVersionChange`), a side's level row carrying Ultra Elite or Champion is
-// converted through `migrateRetiredMoM131Level`: the row states Elite, and the owning wizard's
-// Warlord retort, and for Champion Crusade, get a row enabled as the level row is (an existing row
-// is enabled and ticked when the level row is enabled). A level row is otherwise
-// version-independent state, but a value the active version's control does not offer cannot be
-// kept and read as off the way a withheld row is (`matrixGlobalValue`). A restore does not run
-// this: a restored level the active version does not offer halts (`assertMatrixValuesOffered`).
-// Returns whether it changed a row.
-function migrateRetiredMoM131MatrixLevel(state, version) {
-  if (!isMoM131Version(version)) return false;
-  let changed = false;
-  for (const rows of [state.a, state.b]) {
-    const level = rows.find(row => row.key === 'level');
-    const retired = level && migrateRetiredMoM131Level(level.value);
-    if (!retired) continue;
-    level.value = retired.level;
-    for (const key of ['warlordRetort', 'crusade']) {
-      if (!retired[key]) continue;
-      const row = rows.find(candidate => candidate.key === key);
-      if (!row) rows.push({ key, enabled: level.enabled, value: true });
-      else if (level.enabled) Object.assign(row, { enabled: true, value: true });
-    }
-    changed = true;
-  }
-  return changed;
-}
-
-// Every edit of the matrix state saves through here, so the dependent rows are brought in line
-// with the edit before it is stored, and no value its control does not offer is stored: the seed
-// copies the card's fields, which do not check their range.
-function collectMatrixPropertyState() {
-  syncMatrixDependentRows();
-  assertMatrixValuesOffered(matrixPropertyState, 'The matrix state');
+// The matrix rows as the page state saves them.
+function savedMatrixState(matrix) {
   return {
-    exactTimeoutMs: matrixExactTimeout(),
-    a: matrixPropertyState.a.map(row => ({ ...row })),
-    b: matrixPropertyState.b.map(row => ({ ...row })),
-    global: matrixPropertyState.global.map(row => ({ ...row })),
-    _seeded: true,
+    exactTimeoutMs: matrixExactTimeout(matrix),
+    a: matrix.a.map(row => ({ ...row })),
+    b: matrix.b.map(row => ({ ...row })),
+    global: matrix.global.map(row => ({ ...row })),
   };
 }
 
-// The rows are stored in the page state (`collectState`, `ui_state.js`), so an edit queues its save.
-function saveMatrixPropertyState() {
-  collectMatrixPropertyState();
-  if (!_restoring) scheduleSaveState();
+// Every edit of the matrix rows stores through here: the rows are normalised for the open matrix
+// mode (`normalMatrixState`), checked against their controls, and saved with the page state.
+// The card does not read them, so no card is computed.
+function setPageMatrix(matrix) {
+  const next = normalMatrixState(matrix, pageState.version, activeMatrixMode);
+  assertMatrixValuesOffered(next, 'The matrix state');
+  setPageMatrixState({ matrix: next });
 }
 
-// Returns the descriptor for a property key in a given box.
+// The row of `box` stated by `key`, with `patch` over it.
+function editMatrixRow(box, key, patch) {
+  const matrix = pageState.matrix;
+  setPageMatrix({ ...matrix,
+    [box]: matrix[box].map(row => (row.key === key ? { ...row, ...patch } : row)) });
+}
+
+// Returns the descriptor for a property key in a given box under `version`.
 // Box-side descriptors: 'level', 'weapon', 'armor' (synthetic) or any
 // enchantment whose uiKey matches.
-function matrixPropertyDef(box, key) {
+function matrixPropertyDef(box, key, version = pageState.version) {
   if (box === 'global') {
     const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
-    return def ? { ...def,
-      label: globalControlLabel(key, document.getElementById('gameVersion').value) } : null;
+    return def ? { ...def, label: globalControlLabel(key, version) } : null;
   }
   if (key === 'heroRank') return { key, label: 'Hero rank', type: 'select', hero: true,
     options: DOS_HERO_RANKS.map(def => [def.id, def.label]) };
   const heroExtra = heroExtraControlDefs().find(def => key === 'heroExtra_' + def.id);
   if (heroExtra) return { key, label: 'Extra hero ' + heroExtra.label, type: 'select',
-    hero: true, heroExtra: heroExtra.id, tooltip: heroTalentTooltip(heroExtra),
+    hero: true, heroExtra: heroExtra.id, tooltip: heroTalentTooltip(heroExtra, version),
     options: heroExtra.options.map(([value, label]) => [String(value), label]) };
   const field = CARD_FIELDS.find(row => row.matrix && row.matrix.key === key);
-  if (field) return matrixCardFieldDef(field, document.getElementById('gameVersion').value);
+  if (field) return matrixCardFieldDef(field, version);
   const abil = abilityUiDefs().find(a => a.source === 'enchantment' && a.uiKey === key);
   if (!abil) return null;
   const numeric = abil.type === 'num' || abil.type === 'numcheck';
   return {
     key: abil.uiKey,
-    label: controlLabel(abil, document.getElementById('gameVersion').value),
+    label: controlLabel(abil, version),
     type: abil.type,
     options: abil.options,
     ...(numeric ? abilityNumberRange(abil) : {}),
@@ -172,12 +147,12 @@ function matrixNumberEntry(def, text) {
 // Halts on a row whose value its control does not offer, or whose enabled flag is not a checkbox
 // state (CLAUDE.md, *Input/output contract*). A row whose key no def names is not checked: the
 // load drops it, as a restore ignores a key this build no longer has. Level's options are
-// the active version's (`cardLevelOptions`).
-function assertMatrixValuesOffered(state, source) {
+// `version`'s (`cardLevelOptions`).
+function assertMatrixValuesOffered(state, source, version = pageState.version) {
   const offenders = [];
   for (const box of ['a', 'b', 'global']) {
     for (const row of state[box]) {
-      const def = matrixPropertyDef(box, row.key);
+      const def = matrixPropertyDef(box, row.key, version);
       if (!def) continue;
       if (typeof row.enabled !== 'boolean') {
         offenders.push(`${box} ${row.key}: enabled=${JSON.stringify(row.enabled)} (offered: true, false)`);
@@ -196,16 +171,15 @@ function assertMatrixValuesOffered(state, source) {
 
 // All selectable properties for a given box (used by the search dropdown).
 function matrixPropertyCandidates(box) {
+  const version = pageState.version;
   if (box === 'global') {
     const isRanged = activeMatrixMode === 'ranged';
-    const version = document.getElementById('gameVersion').value;
     return MATRIX_GLOBAL_DEFS
       .filter(d => !d.shownWhen)
       .filter(d => !d.rangedOnly || isRanged)
       .filter(d => globalEnchantmentAllowedForVersion(d.key, version))
       .map(d => ({ key: d.key, label: globalControlLabel(d.key, version) }));
   }
-  const version = document.getElementById('gameVersion').value;
   // The card fields the version's matrix offers (`matrixCardFields`, `fields.js`). Armor quality
   // doesn't exist in MoM: `versionHasArmorQuality` (`ability_gating.js`) is the rule's one home,
   // shared with the card's row hiding and `applyVersionGating`.
@@ -238,80 +212,51 @@ function matrixDefaultValueForType(def) {
   return null;
 }
 
-// The rows the card states: each card field and global with a matrix row whose value is not its
-// off value (`fields.js`), the hero rows after the level, and each active enchantment.
-function seedMatrixPropertyStateFromDOM() {
-  const rows = { a: [], b: [], global: [] };
-  const matrixValue = (field, value) => (field.type === 'num' ? Number(value) : value);
-  for (const prefix of ['a', 'b']) {
-    const card = collectCardState(prefix);
-    for (const field of matrixCardFields()) {
-      const value = matrixValue(field, cardFieldValue(card, field));
-      if (value !== fieldOffValue(field)) {
-        rows[prefix].push({ key: field.matrix.key, enabled: true, value });
-      }
-      if (field.key !== 'level') continue;
-      if (card.hero.rank !== DOS_HERO_RANKS[0].id) {
-        rows[prefix].push({ key: 'heroRank', enabled: true, value: card.hero.rank });
-      }
-      for (const [id, value] of Object.entries(card.hero.extraTalents)) {
-        rows[prefix].push({ key: 'heroExtra_' + id, enabled: true, value: String(value) });
-      }
-    }
-    for (const abil of abilityUiDefs()) {
-      if (abil.source !== 'enchantment') continue;
-      const val = card.abilities[cardStateAbilityUiKey(abil)];
-      if (val === undefined) continue;
-      if (!abilityValueIsActive(abil, val)) continue;
-      rows[prefix].push({ key: abil.uiKey, enabled: true, value: val });
-    }
-  }
-  const globals = collectGlobals();
-  for (const def of MATRIX_GLOBAL_DEFS) {
-    const field = globalField(def.key);
-    const value = matrixValue(field, globals[def.key]);
-    if (value !== fieldOffValue(field)) rows.global.push({ key: def.key, enabled: true, value });
-  }
-  assertMatrixValuesOffered(rows, 'The matrix state seeded from the card');
-  matrixPropertyState = { ...rows, _seeded: true };
-  saveMatrixPropertyState();
-}
-
-// A state Reset builds holds no rows yet: they are seeded from the card the first time they are
-// read. A restored state is already seeded.
-function ensureMatrixPropertyStateSeeded() {
-  if (!matrixPropertyState._seeded) seedMatrixPropertyStateFromDOM();
-}
-
-// The Strategic defender row is shown when the matrix states a city, which belongs to the
-// strategic defender (`globalsStateCity`, CLAUDE.md, *Rulings*), under the active version.
-function matrixStrategicDefenderShown() {
+// The Strategic defender row is shown when the matrix's global rows `global` state a city, which
+// belongs to the strategic defender (`globalsStateCity`, CLAUDE.md, *Rulings*), under `version`.
+function matrixStrategicDefenderShown(global, version) {
   const globals = {};
   for (const key of Object.keys(CITY_STATING_GLOBALS)) {
-    globals[key] = matrixGlobalValue(key);
+    globals[key] = matrixGlobalValue(key, { global }, version);
   }
   return globalsStateCity(globals);
 }
 
-// Adds a `shownWhen` row, at its off value, where its predicate holds and it has none, and drops
-// it where the predicate fails.
-function syncMatrixDependentRows() {
-  const version = document.getElementById('gameVersion').value;
+// Whether a row of `box` is one the user cannot remove or disable in matrix mode `mode`: a
+// `shownWhen` row, and a row the ranged matrix requires while it is open.
+function isMatrixRowRequired(box, def, mode = activeMatrixMode) {
+  return box === 'global'
+    && (!!def.shownWhen || (def.requiredInRanged && mode === 'ranged'));
+}
+
+// The matrix rows `matrix` as matrix mode `mode` and `version` require them: in the ranged matrix
+// each row it requires is present (at its default value where it was missing) and enabled where it
+// is drawn; and each `shownWhen` row is present, enabled and at its off value exactly while its
+// predicate holds under `version`, and absent otherwise. Returns `matrix` itself where nothing
+// changes.
+function normalMatrixState(matrix, version, mode) {
+  const global = matrix.global.map(row => ({ ...row }));
+  for (const def of MATRIX_GLOBAL_DEFS) {
+    if (!def.requiredInRanged || mode !== 'ranged') continue;
+    const row = global.find(r => r.key === def.key);
+    if (!row) global.push({ key: def.key, enabled: true, value: matrixDefaultValueForType(def) });
+    else if (globalEnchantmentAllowedForVersion(def.key, version)) row.enabled = true;
+  }
   for (const def of MATRIX_GLOBAL_DEFS) {
     if (!def.shownWhen) continue;
-    const shown = globalEnchantmentAllowedForVersion(def.key, version) && def.shownWhen();
-    const rows = matrixPropertyState.global;
-    const row = rows.find(r => r.key === def.key);
-    if (shown && !row) rows.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def) });
+    const shown = globalEnchantmentAllowedForVersion(def.key, version) && def.shownWhen(global, version);
+    const row = global.find(r => r.key === def.key);
+    if (shown && !row) global.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def) });
     // A disabled row read as the off value; a shown one is required, so it states that value.
     if (shown && row && !row.enabled) Object.assign(row, { enabled: true, value: matrixGlobalOffValue(def) });
-    if (!shown && row) rows.splice(rows.indexOf(row), 1);
+    if (!shown && row) global.splice(global.indexOf(row), 1);
   }
+  return JSON.stringify(global) === JSON.stringify(matrix.global) ? matrix : { ...matrix, global };
 }
 
 // Find a row in the given box by key.
-function matrixPropertyRow(box, key) {
-  return (matrixPropertyState[box] || []).find(r => r.key === key) || null;
+function matrixPropertyRow(box, key, matrix = pageState.matrix) {
+  return (matrix[box] || []).find(r => r.key === key) || null;
 }
 
 // Read the effective value of a per-side select property.
@@ -330,7 +275,7 @@ function matrixSideSetting(prefix, key) {
 function matrixHeroState(prefix, base) {
   const hero = base || defaultCardHeroState();
   const extraTalents = { ...hero.extraTalents };
-  if (!isMoM131Version(document.getElementById('gameVersion').value)) {
+  if (!isMoM131Version(pageState.version)) {
     return { rank: hero.rank, extraTalents };
   }
   for (const def of heroExtraControlDefs()) {
@@ -351,29 +296,28 @@ function matrixGlobalOffValue(def) {
   return fieldOffValue(globalField(def.key));
 }
 
-// Read the effective value of a global property.
+// Read the effective value of a global property of the rows `matrix` under `version`.
 //
 // Restoration policy: a saved global row is version-independent state, like a side
-// enchantment row (`matrixEnchantmentValue` below). Switching version never rewrites
-// `matrixPropertyState` but for a level MoM 1.31 does not offer
-// (`migrateRetiredMoM131MatrixLevel`), and the restore (`restoreMatrixPropertyState`) applies no
-// version gating, so a row for a global the active version withholds is kept, neither
-// dropped nor a halt: its key is one this build has and its value is one the control offers in
-// the versions that have it. It is read here as the off value and not rendered
-// (`matrixPropertyRowShown`), and it comes back when a version offering it is chosen. A
-// `shownWhen` row is the exception: it is derived, not restored, and follows its predicate under
-// the active version (`syncMatrixDependentRows`). A key no def names halts rather than reading as
-// off.
-function matrixGlobalValue(key) {
+// enchantment row (`matrixEnchantmentValue` below). Switching version never rewrites the matrix
+// rows but for a level MoM 1.31 does not offer (`migratedMatrixLevel`, `page_state.js`), and the
+// restore (`restoreMatrixPropertyState`) applies no version gating, so a row for a global the
+// active version withholds is kept, neither dropped nor a halt: its key is one this build has and
+// its value is one the control offers in the versions that have it. It is read here as the off
+// value and not rendered (`matrixPropertyRowShown`), and it comes back when a version offering it
+// is chosen. A `shownWhen` row is the exception: it is derived, not restored, and follows its
+// predicate under the active version (`normalMatrixState`). A key no def names halts rather than
+// reading as off.
+function matrixGlobalValue(key, matrix = pageState.matrix, version = pageState.version) {
   const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
   if (!def) {
     throw new Error(`matrixGlobalValue: '${key}' is not a matrix global; expected one of `
       + MATRIX_GLOBAL_DEFS.map(d => d.key).join(', ') + '.');
   }
-  if (!globalEnchantmentAllowedForVersion(key, document.getElementById('gameVersion').value)) {
+  if (!globalEnchantmentAllowedForVersion(key, version)) {
     return matrixGlobalOffValue(def);
   }
-  const row = matrixPropertyRow('global', key);
+  const row = matrixPropertyRow('global', key, matrix);
   if (!row || !row.enabled) return matrixGlobalOffValue(def);
   return row.value;
 }
@@ -382,8 +326,8 @@ function matrixGlobalValue(key) {
 // through it, so they cannot disagree about whether a row is active.
 //
 // The version filter has to live here rather than in the stored state. Switching version hides a
-// row but never clears `matrixPropertyState`, so a row enabled under one version survives into
-// the next and stays readable. The card needs no such filter because `applyVersionGating`
+// row but never clears the matrix rows, so a row enabled under one version survives into the next
+// and stays readable. The card needs no such filter because `applyVersionGating`
 // (`card_state.js`) clears version-hidden controls, and a cleared checkbox reads unchecked; the
 // matrix has no equivalent cleaning step, and inheriting the card's assumption without its
 // cleaning would let a Warlord-only row reach DOS matrix runs, against INV-2.
@@ -402,12 +346,10 @@ function matrixEnchantmentValue(prefix, abil, version) {
 // control, keyed by `uiKey`, holding what the control would hold. Both roster and custom rows
 // overlay this onto their source-preserving card state. It is deliberately not folded
 // onto `calcKey`: a map keyed by `calcKey` cannot hold both the record's own value and the marked one for a key two controls name.
-//
-// One value reader serves both shapes: `matrixEnchantmentValue` decides whether a row is active
-// and what it holds, so this and `matrixAppliedEnchantments` below cannot disagree about a row.
+// Whether a row is active and what it holds is `matrixEnchantmentValue`'s.
 function matrixEnchantmentRows(prefix) {
   const rows = {};
-  const version = document.getElementById('gameVersion').value;
+  const version = pageState.version;
   for (const abil of abilityUiDefs()) {
     if (abil.source !== 'enchantment') continue;
     const value = matrixEnchantmentValue(prefix, abil, version);
@@ -415,21 +357,6 @@ function matrixEnchantmentRows(prefix) {
     rows[abil.uiKey || abil.key] = value;
   }
   return rows;
-}
-
-// Build the card's enchantment-row shape for the "open this matchup on the
-// card" action (`ui_matrix.js`). Both matrix calculation paths use `matrixEnchantmentRows`
-// above, retaining control sources until the shared card projection.
-function matrixAppliedEnchantments(prefix) {
-  const result = {};
-  const version = document.getElementById('gameVersion').value;
-  for (const abil of abilityUiDefs()) {
-    if (abil.source !== 'enchantment') continue;
-    const value = matrixEnchantmentValue(prefix, abil, version);
-    if (value === undefined) continue;
-    result[abil.calcKey || abil.key] = value;
-  }
-  return result;
 }
 
 // True if the matrix state has the named enchantment row active for the given side.
@@ -440,25 +367,7 @@ function matrixAppliedEnchantments(prefix) {
 function matrixHasActiveEnchantment(prefix, enchKey) {
   const abil = abilityUiDefs().find(a => a.source === 'enchantment' && a.key === enchKey);
   if (!abil) return false;
-  const version = document.getElementById('gameVersion').value;
-  return matrixEnchantmentValue(prefix, abil, version) !== undefined;
-}
-
-function ensureRequiredMatrixRows(box) {
-  if (box !== 'global') return;
-  if (activeMatrixMode !== 'ranged') return;
-  const arr = matrixPropertyState.global;
-  for (const def of MATRIX_GLOBAL_DEFS) {
-    if (!def.requiredInRanged) continue;
-    if (!arr.some(r => r.key === def.key)) {
-      arr.push({ key: def.key, enabled: true, value: matrixDefaultValueForType(def) });
-    }
-  }
-}
-
-function isMatrixRowRequired(box, def) {
-  return box === 'global'
-    && (!!def.shownWhen || (def.requiredInRanged && activeMatrixMode === 'ranged'));
+  return matrixEnchantmentValue(prefix, abil, pageState.version) !== undefined;
 }
 
 // Whether a stored row is drawn in its box under `version`. The version rules are the ones the
@@ -480,16 +389,14 @@ function matrixPropertyRowShown(box, row, version) {
 
 // Render the editable list for one box.
 function renderMatrixPropList(box) {
-  ensureRequiredMatrixRows(box);
-  if (box === 'global') syncMatrixDependentRows();
   const listId = box === 'a' ? 'matrixAttackerSettings'
               : box === 'b' ? 'matrixDefenderSettings'
               : 'matrixGlobalOptions';
   const list = document.getElementById(listId);
   if (!list) return;
   list.textContent = '';
-  const version = document.getElementById('gameVersion').value;
-  const rows = (matrixPropertyState[box] || [])
+  const version = pageState.version;
+  const rows = (pageState.matrix[box] || [])
     .filter(row => matrixPropertyRowShown(box, row, version));
   if (!rows.length) {
     const empty = document.createElement('li');
@@ -503,7 +410,6 @@ function renderMatrixPropList(box) {
     const def = matrixPropertyDef(box, row.key);
     if (!def) continue;
     const required = isMatrixRowRequired(box, def);
-    if (required) row.enabled = true;
     const li = document.createElement('li');
     li.className = 'matrix-prop-row';
 
@@ -512,9 +418,8 @@ function renderMatrixPropList(box) {
       cb.type = 'checkbox';
       cb.checked = !!row.enabled;
       cb.addEventListener('change', () => {
-        row.enabled = cb.checked;
-        labelSpan.classList.toggle('disabled', !row.enabled);
-        saveMatrixPropertyState();
+        labelSpan.classList.toggle('disabled', !cb.checked);
+        editMatrixRow(box, row.key, { enabled: cb.checked });
         void renderMatrixSnapshot();
       });
       li.appendChild(cb);
@@ -548,8 +453,7 @@ function renderMatrixPropList(box) {
         sel.appendChild(opt);
       }
       sel.addEventListener('change', () => {
-        row.value = sel.value;
-        saveMatrixPropertyState();
+        editMatrixRow(box, row.key, { value: sel.value });
         void renderMatrixSnapshot();
       });
       li.appendChild(sel);
@@ -570,8 +474,7 @@ function renderMatrixPropList(box) {
           return;
         }
         num.setCustomValidity('');
-        row.value = entered;
-        saveMatrixPropertyState();
+        editMatrixRow(box, row.key, { value: entered });
         void renderMatrixSnapshot();
       };
       num.addEventListener('input', () => num.setCustomValidity(''));
@@ -586,10 +489,8 @@ function renderMatrixPropList(box) {
       del.title = 'Remove';
       del.textContent = '×';
       del.addEventListener('click', () => {
-        const arr = matrixPropertyState[box];
-        const idx = arr.indexOf(row);
-        if (idx >= 0) arr.splice(idx, 1);
-        saveMatrixPropertyState();
+        setPageMatrix({ ...pageState.matrix,
+          [box]: pageState.matrix[box].filter(candidate => candidate.key !== row.key) });
         renderMatrixPropList(box);
         void renderMatrixSnapshot();
       });
@@ -632,10 +533,10 @@ function renderAllMatrixPropLists() {
 function addMatrixProperty(box, key) {
   const def = matrixPropertyDef(box, key);
   if (!def) return;
-  const arr = matrixPropertyState[box];
-  if (arr.some(r => r.key === key)) return;
-  arr.push({ key, enabled: true, value: matrixDefaultValueForType(def) });
-  saveMatrixPropertyState();
+  const rows = pageState.matrix[box];
+  if (rows.some(r => r.key === key)) return;
+  setPageMatrix({ ...pageState.matrix,
+    [box]: [...rows, { key, enabled: true, value: matrixDefaultValueForType(def) }] });
   renderMatrixPropList(box);
   void renderMatrixSnapshot();
 }
@@ -653,7 +554,7 @@ function initMatrixPropCombobox(box) {
   let activeIndex = -1;
 
   function availableOptions(query) {
-    const taken = new Set((matrixPropertyState[box] || []).map(r => r.key));
+    const taken = new Set((pageState.matrix[box] || []).map(r => r.key));
     const q = query.trim().toLowerCase();
     return matrixPropertyCandidates(box)
       .filter(c => !taken.has(c.key))

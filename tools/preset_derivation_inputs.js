@@ -171,7 +171,7 @@ function syntheticFixtures(context, selectedVersions = null) {
           // card field to another control cannot be seen where the two always agree.
           const num = seed => 1 + ((variant * 5 + seed * 3 + index * 7) % 17);
           // The attack sizes are kept small on purpose. These fixtures state every ability at
-          // once, and the page applies them through applyPreset, which recalculates: with 8
+          // once, and the page applies them through applyPreset, which computes the card: with 8
           // figures, 40 hit points and 17-dice channels the whole synthetic leg does not finish.
           // What the gate reads is the port's *input*, so the size of the numbers is free —
           // only that each field carries its own sequence of them is not.

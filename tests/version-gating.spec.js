@@ -83,8 +83,13 @@ test('a hidden ability does not leak into the result', async ({ page }) => {
   await configureMatchup(page);
   const off = await meanB(page);
 
-  // Seed a carried hidden value without executing a paused version.
-  await page.locator('#aAbil_merging').evaluate(el => { el.checked = true; });
+  // Seed a carried hidden value into the page state, as a switch from a version offering it would
+  // leave it, without executing a paused version.
+  await page.evaluate(() => {
+    pageState = { ...pageState,
+      a: { ...pageState.a, abilities: { ...pageState.a.abilities, merging: true } } };
+    renderControls(pageState, pageCardStats(pageCard));
+  });
   await expect(page.locator('#aAbil_merging')).toBeChecked();
 
   await setValue(page, 'gameVersion', 'mom_1.31');
@@ -140,30 +145,30 @@ test('a hidden enchantment does not leak into the matrix', async ({ page }) => {
 
   // The card is protected by `applyVersionGating` (`card_state.js`) clearing version-hidden
   // controls, so its readers need no version test. The matrix has no equivalent cleaning step: switching version only
-  // hides a row, and nothing clears `matrixPropertyState`. The filter therefore has to hold in
+  // hides a row, and nothing clears the matrix rows (`pageState.matrix`). The filter therefore has to hold in
   // the reader, which is what `matrixEnchantmentValue` is for. Eye of Heaven is Warlord-only and
   // reaches the click's globals as `perSide` (`matrixGlobals`), so a carried value would
   // reach DOS matrix runs.
   const ask = () => page.evaluate(() => ({
     active: matrixHasActiveEnchantment('b', 'eyeOfHeaven'),
-    applied: Object.prototype.hasOwnProperty.call(matrixAppliedEnchantments('b'), 'eyeOfHeaven'),
+    applied: Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('b'), 'eyeOfHeaven'),
   }));
 
   await page.evaluate(() => {
-    matrixPropertyState.b = (matrixPropertyState.b || []).filter(r => r.key !== 'eyeOfHeaven');
-    matrixPropertyState.b.push({ key: 'eyeOfHeaven', enabled: true, value: true });
+    pageState.matrix.b = pageState.matrix.b.filter(r => r.key !== 'eyeOfHeaven');
+    pageState.matrix.b.push({ key: 'eyeOfHeaven', enabled: true, value: true });
   });
 
   // Warlord offers the row, so it must read active here — otherwise the DOS assertion below
   // would pass on a row that was never live in the first place.
-  expect(await page.evaluate(() => matrixPropertyState.b.some(row => row.key === 'eyeOfHeaven' && row.enabled))).toBe(true);
+  expect(await page.evaluate(() => pageState.matrix.b.some(row => row.key === 'eyeOfHeaven' && row.enabled))).toBe(true);
 
   await setValue(page, 'gameVersion', 'mom_1.31');
 
   // The row is still stored: it is the reader's filter that must refuse it, not a cleanup step.
   // If this ever goes false the test below stops proving anything.
   const stillStored = await page.evaluate(() =>
-    (matrixPropertyState.b || []).some(r => r.key === 'eyeOfHeaven' && r.enabled));
+    pageState.matrix.b.some(r => r.key === 'eyeOfHeaven' && r.enabled));
   expect(stillStored).toBe(true);
 
   expect(await ask()).toEqual({ active: false, applied: false });
@@ -204,12 +209,11 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
       };
       const bad = [];
       for (const def of defs) {
-        matrixPropertyState.b = [{ key: def.uiKey, enabled: true, value: activeValue(def) }];
+        pageState.matrix.b = [{ key: def.uiKey, enabled: true, value: activeValue(def) }];
         const expected = !abilityVersionGated(def, version);
         const offered = matrixPropertyCandidates('b').some(row => row.key === def.uiKey);
         const active = matrixHasActiveEnchantment('b', def.key);
-        const applied = Object.prototype.hasOwnProperty.call(
-          matrixAppliedEnchantments('b'), def.calcKey || def.key);
+        const applied = Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('b'), def.uiKey);
         if (offered !== expected || active !== expected || applied !== expected) {
           bad.push(`${version}|${def.uiKey}: gate says ${expected}, `
             + `offered ${offered}, active ${active}, applied ${applied}`);
@@ -233,8 +237,8 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
   const result = await page.evaluate(pairs => {
     const value = key => (key === 'discipline' || key === 'disciplineWarlord') ? 'combat' : true;
     // Both halves of every pair are stored and enabled, exactly as a version switch would leave
-    // them: nothing clears `matrixPropertyState`, so the reader is the only filter.
-    matrixPropertyState.b = pairs.flatMap(([hidden, twin]) =>
+    // them: nothing clears the matrix rows, so the reader is the only filter.
+    pageState.matrix.b = pairs.flatMap(([hidden, twin]) =>
       [hidden, twin].map(key => ({ key, enabled: true, value: value(key) })));
     const offered = matrixPropertyCandidates('b').map(def => def.key);
     return pairs.map(([hidden, twin]) => ({
@@ -243,10 +247,10 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
       twinActive: matrixHasActiveEnchantment('b', twin),
       hiddenOffered: offered.includes(hidden),
       twinOffered: offered.includes(twin),
-      // Both halves write one calcKey, so `matrixAppliedEnchantments` must still carry it —
-      // from the twin. A reader that dropped both would pass the two flags above and be wrong.
-      applied: matrixAppliedEnchantments('b')[
-        abilityUiDefs().find(a => a.source === 'enchantment' && a.key === twin).calcKey || twin],
+      // Both halves write one calcKey, and the twin's row must still reach the card state the
+      // matrix states. A reader that dropped both would pass the two flags above and be wrong.
+      applied: matrixEnchantmentRows('b')[
+        abilityUiDefs().find(a => a.source === 'enchantment' && a.key === twin).uiKey],
     }));
   }, PAIRS);
 
@@ -259,7 +263,7 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
   }
 
   // The rows are still stored: it is the reader refusing them, not a cleanup step.
-  const stillStored = await page.evaluate(() => matrixPropertyState.b.length);
+  const stillStored = await page.evaluate(() => pageState.matrix.b.length);
   expect(stillStored).toBe(PAIRS.length * 2);
 
   expectNoConsoleErrors(errors);

@@ -61,8 +61,8 @@ function heroExtraControlDefs() {
 
 function heroExtraControlId(prefix, id) { return prefix + 'HeroExtra_' + id; }
 
-function heroTalentTooltip(def) {
-  const version = document.getElementById('gameVersion').value;
+// A hero talent control's description under `version`.
+function heroTalentTooltip(def, version) {
   const tooltip = def.tooltip || controlTooltip(abilityDefByKey(def.id), version);
   if (!tooltip) throw new Error(`Hero talent '${def.id}' states no modeled-effect tooltip.`);
   return tooltip;
@@ -122,7 +122,7 @@ function buildHeroControls(prefix) {
     const label = document.createElement('label');
     label.htmlFor = heroExtraControlId(prefix, def.id);
     label.textContent = 'Extra ' + def.label;
-    label.dataset.tooltip = heroTalentTooltip(def) + '\n\nAdded above this hero’s fixed talent. '
+    label.dataset.tooltip = heroTalentTooltip(def, document.getElementById('gameVersion').value) + '\n\nAdded above this hero’s fixed talent. '
       + 'The choices offered for one talent still require a complete native combination.';
     const select = document.createElement('select');
     select.id = label.htmlFor;
@@ -131,13 +131,14 @@ function buildHeroControls(prefix) {
   }
   section.append(heading, fixed, hint, extras);
   document.getElementById(prefix + 'Abilities').prepend(section);
-  refreshHeroControls(prefix, defaultCardHeroState());
+  refreshHeroControls(prefix, defaultCardHeroState(), { isHero: false });
 }
 
-function refreshHeroControls(prefix, heroState) {
+// Side `prefix`'s hero controls holding `hero`, for a card of identity `identity` under the
+// selected version: shown for a MoM 1.31 hero, with that hero type's fixed talents and the
+// additions it offers.
+function refreshHeroControls(prefix, hero, identity) {
   const version = document.getElementById('gameVersion').value;
-  const identity = cardIdentity(prefix);
-  const hero = heroState || readCardHeroState(prefix);
   const visible = isMoM131Version(version) && identity.isHero;
   const known = visible && Number.isInteger(identity.heroTypeId);
   const profile = known ? dosHeroProfile(identity.heroTypeId) : null;
@@ -167,7 +168,7 @@ function refreshHeroControls(prefix, heroState) {
       input.size = input.value.length;
       input.disabled = true;
       input.setAttribute('aria-label', 'Fixed hero talent');
-      input.dataset.tooltip = 'Fixed starting talent, locked.\n\n' + heroTalentTooltip(def);
+      input.dataset.tooltip = 'Fixed starting talent, locked.\n\n' + heroTalentTooltip(def, version);
       fixed.appendChild(input);
     }
     if (profile.casting) {
@@ -382,7 +383,7 @@ function sortEnchantmentGrid(grid) {
     .forEach(([el]) => grid.appendChild(el));
 }
 
-// One ability's control projection, shared by direct edits and the complete card writer.
+// One ability's control projection, for the card writer (`cardStateControlValues`, `ui_card.js`).
 // Presence is independent of magnitude: an enabled numcheck with value zero stays enabled.
 function abilityControlValues(prefix, abil, val, source) {
   const id = abilityControlId(prefix, abil);
@@ -392,18 +393,6 @@ function abilityControlValues(prefix, abil, val, source) {
     [id]: String(value == null ? 0 : value),
     ...(abil.type === 'numcheck' ? { [id + '_on']: value != null } : {}),
   };
-}
-
-function setAbilityControlValue(prefix, abil, val) {
-  const id = abilityControlId(prefix, abil);
-  if (!document.getElementById(id)) return;
-  for (const [controlId, value] of Object.entries(abilityControlValues(prefix, abil, val,
-    `Ability control '${id}'`))) {
-    const el = document.getElementById(controlId);
-    if (!el) continue;
-    if (el.type === 'checkbox') el.checked = !!value;
-    else el.value = value;
-  }
 }
 
 function getAbilityControlValue(prefix, abil) {
@@ -418,44 +407,11 @@ function getAbilityControlValue(prefix, abil) {
   return parseInt(el.value) || 0;
 }
 
-// The optional `source` narrowing the bulk apply/clear pair shares: an absent filter admits
-// every def, a present one admits only its own source. One rule, so the pair cannot drift into
-// applying over a wider set than it clears.
-function abilitySourceExcluded(abil, sourceFilter) {
-  return !!sourceFilter && abil.source !== sourceFilter;
-}
-
-function applyAbilities(prefix, abilValues, sourceFilter) {
-  for (const abil of abilityUiDefs()) {
-    if (abilitySourceExcluded(abil, sourceFilter)) continue;
-    const val = presetAbilityStatedValue(abil, abilValues);
-    setAbilityControlValue(prefix, abil, val);
-  }
-}
-
-function clearAbilities(prefix, sourceFilter) {
-  for (const abil of abilityUiDefs()) {
-    if (abilitySourceExcluded(abil, sourceFilter)) continue;
-    const defaultValue = abil.type === 'select' ? abil.options[0][0]
-      : abil.type === 'numcheck' ? null
-      : abil.type === 'bool' ? false
-      : 0;
-    setAbilityControlValue(prefix, abil, defaultValue);
-  }
-}
-
 // --- Visibility ---
 
-// Show/hide (and reset when hidden) the version-restricted controls in the global-enchantment
-// frame. Safe to call repeatedly; invoked on version change, reset, and state restore.
-// The one DOM home for a battlefield enchantment the selected version does not have: the row is
-// hidden, the control is disabled, and its value is cleared. The clearing is not decided here —
-// `applyGlobalVersionGating` (`card_state.js`) is its one implementation, and this writes back only
-// what that pass changed, exactly as the ability loop in `updateTypeVisibility` does.
-// `updateTypeVisibility` calls this instead of restating it.
+// The globals frame under `version`: a global the version's control table has no row for is
+// hidden and disabled. Its value is the gating pass's (`applyGlobalVersionGating`, `card_state.js`).
 function updateGlobalEnchantmentVisibility(version) {
-  const globals = { ...collectGlobals(), version };
-  const gated = applyGlobalVersionGating(globals);
   for (const id of GLOBAL_ENCHANTMENT_CONTROL_IDS) {
     const el = document.getElementById(id);
     if (!el) continue;
@@ -465,63 +421,42 @@ function updateGlobalEnchantmentVisibility(version) {
     wrapper.classList.toggle('version-hidden', !allowed);
     wrapper.classList.toggle('disabled-field', !allowed);
     el.disabled = !allowed;
-    if (gated[id] === globals[id]) continue;
-    if (el.type === 'checkbox') el.checked = gated[id]; else el.value = gated[id];
   }
 }
 
-// Which of the level/weapon/armor selects the engine disregards for the current unit:
-// fantastic units lock all three — except Zombies' weapons and,
-// in Warlord, level while Spirit Link is active — heroes lock level+weapon, and armor
-// additionally doesn't exist in MoM versions.
-// The rule itself is `cardStateLoadoutLocks` (`card_state.js`, `data-scope="core"`), so the page
-// and the preset applier lock the same fields; what stays here is the DOM half — which of the two
-// identity sources speaks, and the Spirit Link tick.
-function loadoutLockState(prefix) {
-  const version = document.getElementById('gameVersion').value;
-  const unitSel = document.getElementById(prefix + 'Unit');
-  const identity = unitSel.value === 'custom'
-    ? readIdentityControls(prefix)
-    : createRosterUnitIdentity(version,
-      (unitDatabases[version] || []).find(u => u.id === parseInt(unitSel.value)));
-  const spiritLinkEl = document.getElementById(prefix + 'Abil_spiritLink');
-  return cardStateLoadoutLocks(identity, spiritLinkEl && spiritLinkEl.checked, version);
-}
-
-// Single owner of the disabled + greyed-label styling for the three loadout selects,
-// so all three rows grey out consistently. Values are deliberately NOT reset here
-// (selection-time resets live in updateUnitLock / updateCustomLevelState) so state
-// restores and presets never get clobbered — except MoM armor, where the control
-// doesn't exist and a leftover orihalcon value would still reach the engine.
-function updateLoadoutLocks(prefix) {
-  const locks = loadoutLockState(prefix);
+// The Level, Weapon and Armor selects of side `prefix` under the page state `state`: disabled,
+// with their labels greyed, where the card's identity locks them (`cardStateLoadoutLocks`,
+// `card_state.js`), and the Armor row hidden in a version without armor quality
+// (`versionHasArmorQuality`, `ability_gating.js`).
+function updateLoadoutLocks(prefix, state) {
+  const card = state[prefix];
+  const locks = cardStateLoadoutLocks(card.identity, card.abilities.spiritLink, state.version);
   for (const [field, locked] of [['Level', locks.level], ['Weapon', locks.weapon], ['Armor', locks.armor]]) {
     const sel = document.getElementById(prefix + field);
     const label = document.querySelector(`label[for="${prefix + field}"]`);
     sel.disabled = locked;
     if (label) label.classList.toggle('disabled-field', locked);
   }
-  // Armor quality doesn't exist in MoM: hide the row entirely (and reset the value so
-  // a leftover orihalcon never reaches the engine).
-  const armorSel = document.getElementById(prefix + 'Armor');
+  const noArmor = !versionHasArmorQuality(state.version);
+  document.getElementById(prefix + 'Armor').classList.toggle('version-hidden', noArmor);
   const armorLabel = document.querySelector(`label[for="${prefix}Armor"]`);
-  // `versionHasArmorQuality` (`ability_gating.js`) is the rule's one home, so this reset and the
-  // one `applyVersionGating` performs on a card state cannot drift apart.
-  const noArmor = !versionHasArmorQuality(document.getElementById('gameVersion').value);
-  armorSel.classList.toggle('version-hidden', noArmor);
   if (armorLabel) armorLabel.classList.toggle('version-hidden', noArmor);
-  if (noArmor) armorSel.value = 'normal';
-  refreshHeroControls(prefix);
 }
 
-function updateTypeVisibility() {
-  ['aRtbType', 'bRtbType'].forEach(id => {
-    const sel = document.getElementById(id);
+// The DOM half of the version gating and the record shapes, under the page state `state` and the
+// prepared stat views `stats` (null where the card is not prepared): which engine family's attack
+// and To-Hit rows show, which ability controls are hidden for the version (`abilityVersionGated`)
+// or locked by a roster record, which globals show, and whether Ranged attack is offered. No
+// value is written: the gating pass (`pageStateGated`) and the ranged-mode withdrawal
+// (`pageStateSettle`, `page_state.js`) have decided them.
+function updateTypeVisibility(state, stats) {
+  for (const prefix of ['a', 'b']) {
+    const sel = document.getElementById(prefix + 'RtbType');
     const input = sel.nextElementSibling;
     if (input) input.classList.toggle('disabled-field', sel.value === 'none');
-  });
+  }
 
-  const version = document.getElementById('gameVersion').value;
+  const version = state.version;
   const modern = isModernVersion(version);
   document.querySelectorAll('.dos-special-attack').forEach(el => el.classList.toggle('version-hidden', modern));
   document.querySelectorAll('.modern-attack').forEach(el => el.classList.toggle('version-hidden', !modern));
@@ -532,87 +467,40 @@ function updateTypeVisibility() {
   document.querySelectorAll('.modern-chance').forEach(el => el.classList.toggle('version-hidden', !modern));
   document.querySelectorAll('.modern-special').forEach(el => el.classList.toggle('version-hidden', !modern));
   updateModernSpecialDuplicates(modern);
-  updateLoadoutLocks('a');
-  updateLoadoutLocks('b');
 
-  // Version restrictions on enchantments. The clearing is not done here: `applyVersionGating`
-  // (`card_state.js`, `data-scope="core"`) is its one implementation, and the panel writes back
-  // the values it decided. Anything the pure pass leaves alone is left alone here too, so the
-  // page and a control-free card state are gated by the same code rather than by two rules that
-  // agree until they don't. What stays here is the DOM half: the classes and the
-  // disabled attribute, neither of which is state.
   for (const prefix of ['a', 'b']) {
-    // A roster (non-custom) unit locks its panel: its innate ability controls become
-    // read-only. We disable them so they get the same native disabled styling as the
-    // version-gated controls below — but unlike version gating we must NOT clear their
-    // value, since those checkboxes carry the unit's innate abilities for the calculation.
-    const panelLocked = document.getElementById(prefix + 'Abilities').classList.contains('locked');
-    const cardState = collectCardState(prefix);
-    const gatedState = applyVersionGating(cardState, version);
+    // A roster (non-custom) unit locks its panel: its innate ability controls are disabled, with
+    // the same native styling as the version-gated ones, and keep the record's values.
+    const panelLocked = state.selections[prefix] !== 'custom';
     for (const abil of abilityUiDefs()) {
       const el = document.getElementById(abilityControlId(prefix, abil));
       if (!el) continue;
       const versionGated = abilityVersionGated(abil, version);
-      // Recorded on the item because updateAbilityVisibility must tell "impossible in this
-      // version" (never shown) apart from "locked by a roster unit" (shown when the group's
-      // toggle is on) — both of which merely set the control's disabled attribute.
+      // Recorded on the item because updateAbilityVisibility must tell a control the version
+      // cannot have (never shown) apart from one a roster unit locks (shown when the group's
+      // toggle is on): both merely set the control's disabled attribute.
       const gatedItem = el.closest('.abil-item');
       if (gatedItem) gatedItem.classList.toggle('abil-version-gated', versionGated);
-      if (versionGated) {
-        // Effect cannot exist in this version: disable, and write back whatever the gating pass
-        // cleared. Only a value it actually changed is written, so a control the pass leaves
-        // alone keeps what its box holds.
-        const uiKey = cardStateAbilityUiKey(abil);
-        if (gatedState.abilities[uiKey] !== cardState.abilities[uiKey]) {
-          setAbilityControlValue(prefix, abil, gatedState.abilities[uiKey]);
-        }
-        el.disabled = true;
-      } else if (abil.source === 'ability') {
-        // Innate ability of a roster unit: lock (value preserved). Enchantments stay
-        // editable on roster units, so they are intentionally not locked here.
-        el.disabled = panelLocked;
-      } else {
-        el.disabled = false;
-      }
-      // Keep a numcheck's on/off checkbox in lockstep with its number input (value preserved).
+      // Enchantments stay editable on roster units, so only innate abilities lock.
+      el.disabled = versionGated || (abil.source === 'ability' && panelLocked);
+      // Keep a numcheck's on/off checkbox in lockstep with its number input.
       const onChk = document.getElementById(abilityControlId(prefix, abil) + '_on');
       if (onChk) onChk.disabled = el.disabled;
     }
-    // The modern To Block, which a DOS card does not offer: the gating pass states it 0 there.
-    if (gatedState.toBlkMod !== cardState.toBlkMod) {
-      document.getElementById(prefix + 'ToBlkMod').value = gatedState.toBlkMod;
-    }
   }
 
-  // Version restrictions on global combat enchantments, stated once in
-  // `updateGlobalEnchantmentVisibility` above.
   updateGlobalEnchantmentVisibility(version);
 
-  // The attacker's prepared record decides; a card the port does not prepare publishes none,
-  // and then the control stays as the user left it.
-  const stats = readCardStats(undefined, false);
-  const hasRanged = !stats.supported || hasConventionalRangedAttack(stats.a);
-  const rangedCheck = document.getElementById('rangedCheck');
+  // Offered where a tick would survive the withdrawal (`rangedModeHeld`, `card_state.js`).
+  const hasRanged = rangedModeHeld(true, stats || { supported: false });
   document.getElementById('rangedCheckField').classList.toggle('disabled-field', !hasRanged);
-  rangedCheck.disabled = !hasRanged;
-  if (!hasRanged) rangedCheck.checked = false;
+  document.getElementById('rangedCheck').disabled = !hasRanged;
 }
 
-function refreshAbilityFieldVisibility() {
-  refreshControlLabels();
-  updateTypeVisibility();
-  updateAbilityVisibility();
-  refreshControlTooltips();
-}
-
-// Each control's label is the selected version's (`control_tables.js`): a version switch rewrites
-// the globals frame's labels, each into its `data-global-label` element, the ability and
-// enchantment labels and the DOS special block's, and re-sorts the enchantment grid by them.
-let labelledVersion = null;
-function refreshControlLabels() {
-  const version = document.getElementById('gameVersion').value;
-  if (version === labelledVersion) return;
-  labelledVersion = version;
+// Each control's label is `version`'s (`control_tables.js`): the globals frame's labels, each
+// into its `data-global-label` element, the ability and enchantment labels and the DOS special
+// block's, and the enchantment grid re-sorted by them.
+function refreshControlLabels(version) {
   for (const key of REQUIRED_GLOBAL_FIELDS) {
     if (key === 'version') continue;
     const label = document.querySelector(`[data-global-label="${key}"]`);
@@ -672,8 +560,8 @@ function conditionControlTooltip(key, version) {
   return MOM131_CONDITION_TOOLTIPS[key] || '';
 }
 
-function refreshControlTooltips() {
-  const version = document.getElementById('gameVersion').value;
+// Each control's description is `version`'s.
+function refreshControlTooltips(version) {
   const write = (element, text) => {
     if (!element) return;
     if (text) element.dataset.tooltip = text;

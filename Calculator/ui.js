@@ -1,9 +1,7 @@
 // --- UI Layer ---
-// All DOM interaction. Depends on data.js, the definition and preset sources, distributions.js, and the
-// combat_*.js sources.
-//
-// The page's entry point: result rendering, recalculate, and the bootstrap wiring, which is every
-// top-level statement in the UI layer. index.html owns the file list and load order.
+// The page's entry point: result rendering, the renderer of the page state, the one listener of
+// the calculator's controls, and the boot (`bootCalculator`), whose call is the one top-level
+// statement of the UI layer. index.html owns the file list and load order.
 
 // --- Rendering ---
 
@@ -530,8 +528,9 @@ function renderCombatStateSummary(container, prefix, dists, version) {
   container.appendChild(summary);
 }
 
-// --- Main Calculate ---
-// Reads stats once, updates displays, resolves combat, renders results.
+// --- The page ---
+// The renderer of the page state and its card (`renderPage`), the one listener of the
+// calculator's controls, and the boot.
 
 // The card's panel is coloured by its prepared record's realm (`unitRealmColour`, `ui_units.js`).
 const REALM_PANEL_CLASSES = [...Object.values(REALM_COLOURS), 'normal']
@@ -579,16 +578,20 @@ function renderEngineExchangeNote(exchange, isRanged) {
   grid.prepend(note);
 }
 
-function recalculate() {
-  rememberCardNumbers();
-  // The prepared stat views feed the card's stats; the engine module's card, the results.
-  const card = readCardClick();
-  const stats = card.supported ? card : card.stats;
+// The prepared stat views of the card `card` (`dosNativeCard`, `dos_card.js`), or null where
+// either card is not prepared.
+function pageCardStats(card) {
+  return card.supported ? card : card.stats;
+}
+
+// The results of the card `card` the page state `state` computes: each side's modified stats and
+// their chains, the totals and the phase rows, or why the click is not computed.
+function renderResults(state, card) {
+  const stats = pageCardStats(card);
   if (!stats) {
     updateModifiedDisplay('a', null);
     updateModifiedDisplay('b', null);
     renderUnsupportedClick(card.unsupported);
-    if (!_restoring) scheduleSaveState();
     return;
   }
 
@@ -598,24 +601,22 @@ function recalculate() {
   updateModifiedDisplay('a', stats.a);
   updateModifiedDisplay('b', stats.b);
 
-  // The ranged-mode control follows the attacker's derived ranged attack: `updateTypeVisibility`
-  // withdraws it in the same interaction as any edit that leaves the attacker without one, and
-  // every `recalculate()` call site runs it first. A tick surviving to here means that withdrawal
-  // regressed, and the exchange is one line from being resolved out of a state the UI contract
-  // forbids. Both resolutions manufacture a number: as melee it silently drops what the user
-  // asked for, as ranged it fires a volley from an attack the record does not have. So it halts
-  // (CLAUDE.md, *Architecture*: fail loud on out-of-range values) rather than picking one.
-  const isRanged = document.getElementById('rangedCheck').checked;
+  // The ranged-mode withdrawal (`pageStateSettle`, `page_state.js`) unticks Ranged attack wherever
+  // the attacker's prepared record carries no conventional ranged attack. A tick surviving to here
+  // means that withdrawal regressed, and the exchange is one line from being resolved out of a
+  // state the UI contract forbids. Both resolutions manufacture a number: as melee it silently
+  // drops what the user asked for, as ranged it fires a volley from an attack the record does not
+  // have. So it halts (CLAUDE.md, *Architecture*: fail loud on out-of-range values) rather than
+  // picking one.
+  const isRanged = state.globals.rangedCheck;
   if (isRanged && !hasConventionalRangedAttack(stats.a)) {
     const carried = `shared slot type ${JSON.stringify(stats.a.rangedType)} strength ${stats.a.rtb}`;
-    throw new Error('recalculate: ranged mode is ticked while the attacker\'s derived record '
-      + `carries no conventional ranged attack (${carried}). The control is expected to have been `
-      + 'cleared and disabled by updateTypeVisibility before this point.');
+    throw new Error('renderResults: ranged mode is ticked while the attacker\'s derived record '
+      + `carries no conventional ranged attack (${carried}). The withdrawal is expected to have `
+      + 'unticked it before this point.');
   }
-  const version = document.getElementById('gameVersion').value;
   if (!card.supported) {
     renderUnsupportedClick(card.unsupported);
-    if (!_restoring) scheduleSaveState();
     return;
   }
   const { result } = card;
@@ -633,159 +634,114 @@ function recalculate() {
     { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', b.damage, b.hitsPerFigure, b.figures,
     { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
-  renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, version);
-  renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, version);
-  renderLifeStealSummary(result, version);
-
-  // Persist the live page state, unless we're mid-restore (applyState calls recalculate
-  // once at the end; saving a half-applied blob would be wrong).
-  if (!_restoring) scheduleSaveState();
+  renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, state.version);
+  renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, state.version);
+  renderLifeStealSummary(result, state.version);
 }
 
-// --- Event Wiring ---
+// The version the controls' option lists, labels and descriptions were last rendered for.
+let renderedVersion = null;
 
-// Build the globals frame, the card panels and their ability panels
-buildGlobalsFrame();
-buildCardPanel('a');
-buildCardPanel('b');
-buildAbilitiesUI('a');
-buildAbilitiesUI('b');
-buildHeroControls('a');
-buildHeroControls('b');
-buildModernSpecialCard('a');
-buildModernSpecialCard('b');
-buildDosSpecialCard('a');
-buildDosSpecialCard('b');
-initCardNumberEntries();
-initMatrixModal();
-initMatrixPropCombobox('a');
-initMatrixPropCombobox('b');
-initMatrixPropCombobox('global');
+// The controls showing the page state `state`, with `stats` the prepared stat views (null where
+// either card is not prepared): the version, the roster pickers, the globals frame, the matrix's
+// name filters, each card and its lock styling, and the visibility of every control. A version's
+// roster lists, labels and descriptions are rendered when the version changes.
+function renderControls(state, stats) {
+  const versionChanged = state.version !== renderedVersion;
+  document.getElementById('gameVersion').value = state.version;
+  if (versionChanged) {
+    const units = loadUnitDatabase(state.version);
+    populateUnitDropdown('aUnit', units);
+    populateUnitDropdown('bUnit', units);
+  }
+  writeGlobalsToControls(state.globals);
+  writeMatrixNameFilters(state.matrixNameFilters);
+  for (const prefix of ['a', 'b']) {
+    document.getElementById(prefix + 'Unit').value = state.selections[prefix];
+    writeCardStateToControls(prefix, state[prefix], `Page state, side ${prefix}`);
+    refreshUnitLockDom(prefix, state);
+    syncUnitDisplay(prefix);
+  }
+  if (versionChanged) {
+    refreshControlLabels(state.version);
+    refreshControlTooltips(state.version);
+    renderedVersion = state.version;
+  }
+  updateTypeVisibility(state, stats);
+  updateAbilityVisibility();
+}
 
-// Independent identity controls -> update the custom source record and loadout availability.
-['a', 'b'].forEach(prefix => {
-  for (const field of ['BaseHero', 'BaseFantastic', 'BaseRace', 'SpecialUnit']) {
-    const control = document.getElementById(prefix + field);
-    if (!control) continue;
-    control.addEventListener('change', () => {
-      const unitSel = document.getElementById(prefix + 'Unit');
-      if (unitSel && unitSel.value === 'custom') {
-        setCustomUnitIdentity(prefix, document.getElementById('gameVersion').value, true);
+// The matrix rows and version the property lists were last rendered for.
+let renderedMatrix = null;
+let renderedMatrixVersion = null;
+
+// The whole page for the page state `state` and its card `card`.
+function renderPage(state, card) {
+  renderControls(state, pageCardStats(card));
+  if (state.matrix !== renderedMatrix || state.version !== renderedMatrixVersion) {
+    renderAllMatrixPropLists();
+    renderedMatrix = state.matrix;
+    renderedMatrixVersion = state.version;
+  }
+  renderResults(state, card);
+}
+
+// The transition an edit of the control `el` makes, as a thunk called once the edit is accepted,
+// or null where `el` holds no part of the page state this listener handles. An edit of a
+// card's control reads that whole side's controls (`collectCardState`, `ui_card.js`); an edit of
+// the modern special block is first copied onto the ability control it mirrors.
+function calculatorControlEdit(el) {
+  const id = el.id;
+  if (id === 'gameVersion') return () => pageStateSetVersion(pageState, el.value);
+  if (id === 'aUnit' || id === 'bUnit') return () => pageStateSelectUnit(pageState, id[0], el.value);
+  const global = GLOBAL_FIELDS.find(field => field.key === id);
+  if (global) {
+    return () => pageStateEditGlobals(pageState,
+      { ...pageState.globals, [id]: global.type === 'bool' ? el.checked : el.value });
+  }
+  const panel = el.closest('#panelA, #panelB');
+  if (!panel || id.endsWith('UnitSearch')) return null;
+  const side = panel.id === 'panelA' ? 'a' : 'b';
+  return () => {
+    const modern = /^[ab]Modern_(\w+?)(_on)?$/.exec(id);
+    if (modern) syncModernSpecialAbility(side, modern[1]);
+    return pageStateEditCard(pageState, side, collectCardState(side));
+  };
+}
+
+// The one listener of the calculator's controls, on the document in the capture phase so it also
+// hears the non-bubbling `change` the unit picker dispatches. A discrete control is read on
+// `change`; a number field on `input`, where an entry its range does not offer reaches no state
+// and stands in the field until it is committed, and on `change`, where such an entry is refused
+// and the field shows the state's value again.
+function onCalculatorControl(event) {
+  const el = event.target;
+  if (!el.id) return;
+  const edit = calculatorControlEdit(el);
+  if (!edit) return;
+  if (el.type === 'number') {
+    const range = cardNumberRange(el);
+    if (numberControlEntry(range, el.value) === null) {
+      if (event.type === 'change') {
+        renderControls(pageState, pageCardStats(pageCard));
+        // An unticked numcheck's field holds no state value to show (`writeCardStateToControls`).
+        if (numberControlEntry(range, el.value) === null) el.value = el.defaultValue;
+        el.setCustomValidity(`Enter a whole number from ${range.min} to ${range.max}.`);
+        el.reportValidity();
+      } else {
+        el.setCustomValidity('');
       }
-      refreshAbilityFieldVisibility();
-      updateCustomLevelState(prefix);
-      recalculate();
-    });
+      return;
+    }
+    el.setCustomValidity('');
+  } else if (event.type !== 'change') {
+    return;
   }
-});
-
-document.getElementById('gameVersion').addEventListener('change', onVersionChange);
-document.getElementById('swapBtn').addEventListener('click', swapAttackerDefender);
-document.getElementById('resetBtn').addEventListener('click', () => {
-  try { localStorage.removeItem(PAGE_STATE_KEY); } catch (err) { /* ignore */ }
-  resetCalculatorState();
-  renderAllMatrixPropLists();
-  if (matrixCache) void renderMatrixSnapshot();
-});
-document.getElementById('copyLinkBtn').addEventListener('click', () => {
-  const btn = document.getElementById('copyLinkBtn');
-  // Build the share URL as a string and copy that — we deliberately don't touch
-  // location.hash. Leaving our own address bar clean avoids a reload reverting to this
-  // snapshot (the URL would otherwise win over the user's later localStorage edits) and
-  // keeps the copy action from racing the hashchange importer below.
-  // Derive the base from location.href (minus any existing hash) rather than
-  // origin + pathname: under file:// the origin is the literal string "null", which
-  // would yield a broken "null/C:/...#s=..." link. href is correct for both http:// and
-  // file://. Note: a file:// link only reopens on a machine with the same local path.
-  const base = location.href.replace(/#.*$/, '');
-  const url = base + '#s=' + lzEncode(JSON.stringify(collectState()));
-  const original = btn.textContent;
-  const flash = msg => {
-    btn.textContent = msg;
-    setTimeout(() => { btn.textContent = original; }, 1500);
-  };
-  // Fallback for non-secure contexts (e.g. file://) where navigator.clipboard is absent.
-  const fallbackCopy = () => {
-    const ta = document.createElement('textarea');
-    ta.value = url;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
-    document.body.removeChild(ta);
-    return ok;
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url)
-      .then(() => flash('Copied to clipboard!'))
-      .catch(() => flash(fallbackCopy() ? 'Copied to clipboard!' : 'Copy failed'));
-  } else {
-    flash(fallbackCopy() ? 'Copied to clipboard!' : 'Copy failed');
-  }
-});
-// A #s= link pasted into an already-open tab is a same-document navigation: the browser
-// doesn't reload, so init never re-runs. Apply it live here instead. The copy button never
-// writes location.hash, so every hashchange here is a genuine incoming navigation.
-window.addEventListener('hashchange', importHashStateLive);
-// Delegated: the group toggles are built by buildAbilitiesUI, after this runs.
-document.addEventListener('click', e => {
-  const btn = e.target.closest('.toggle-abil-btn');
-  if (btn) toggleGroupInactive(btn.dataset.abilGroup, btn.closest('.abilities-section'));
-});
-document.getElementById('aUnit').addEventListener('change', () => {
-  updateUnitLock('a');
-  refreshAbilityFieldVisibility();
-  recalculate();
-});
-document.getElementById('bUnit').addEventListener('change', () => {
-  updateUnitLock('b');
-  refreshAbilityFieldVisibility();
-  recalculate();
-});
-initUnitCombobox('a');
-initUnitCombobox('b');
-
-// The level ladder is the engine's own (`BU_Apply_Level_Bonus`), so a level change re-states no
-// card field: these handlers only refresh and recalculate.
-document.getElementById('aLevel').addEventListener('change', () => {
-  refreshAbilityFieldVisibility();
-  recalculate();
-});
-document.getElementById('bLevel').addEventListener('change', () => {
-  refreshAbilityFieldVisibility();
-  recalculate();
-});
-
-// Global input/change handler for all fields. Controls with dedicated handlers above
-// (which already end in a recalc) and the transient search boxes are excluded so a
-// single interaction doesn't recalculate twice (or at all, for the search filters).
-const GLOBAL_RECALC_EXCLUDE = new Set([
-  'gameVersion', 'aUnit', 'bUnit', 'aLevel', 'bLevel',
-  'presetSearch', 'aUnitSearch', 'bUnitSearch',
-  'aBaseHero', 'aBaseFantastic', 'aBaseRace', 'aSpecialUnit',
-  'bBaseHero', 'bBaseFantastic', 'bBaseRace', 'bSpecialUnit',
-]);
-document.querySelectorAll('input, select').forEach(el => {
-  if (GLOBAL_RECALC_EXCLUDE.has(el.id) || el.id.startsWith('matrix')) return;
-  el.addEventListener('input', () => { updateTypeVisibility(); updateAbilityVisibility(); recalculate(); });
-  el.addEventListener('change', () => { updateTypeVisibility(); updateAbilityVisibility(); recalculate(); });
-});
-
-// Focus/blur on ability items: keep focused items visible, re-hide on blur
-document.querySelectorAll('.abil-item').forEach(item => {
-  item.addEventListener('focusin', () => {
-    item.classList.remove('abil-hidden');
-  });
-  item.addEventListener('focusout', () => {
-    // Delay to allow click on another element within the same item
-    setTimeout(() => updateAbilityVisibility(), 100);
-  });
-});
+  dispatchPageState(edit());
+}
 
 // Generate preset buttons as a flat, filterable list
-(function buildPresetButtons() {
+function buildPresetButtons() {
   const container = document.getElementById('presetButtons');
   const searchEl = document.getElementById('presetSearch');
 
@@ -883,19 +839,10 @@ document.querySelectorAll('.abil-item').forEach(item => {
   }
 
   if (searchEl) searchEl.addEventListener('input', applyFilter);
-})();
-
-// Initial load, once the page has the engine module: preparation and the click run there
-// (dosEngineLoad, dos_module.js). The module is compiled once without blocking the
-// page; the matrix hands it to its workers (buildMatrixCache, ui_matrix.js). The page is ready
-// when its state is applied (`calculatorReady`).
-dosEngineLoad().then(() => {
-  initStateFromSources();
-  window.calculatorReady = true;
-});
+}
 
 // --- Shared tooltip presentation ---
-(function initTooltip() {
+function initTooltip() {
   const tip = document.getElementById('tt');
   tip.setAttribute('role', 'tooltip');
   let activeTooltip = null;
@@ -993,8 +940,8 @@ dosEngineLoad().then(() => {
   }
 
   // Conceal: the owner is still under the pointer but currently has nothing to say. Keep it,
-  // because a calculated output loses its trace transiently whenever the page is rewritten
-  // by a state restore (applyState).
+  // because a calculated output loses its trace transiently whenever the page is rendered
+  // again (`renderPage`).
   // Dropping the owner there is permanent: with the pointer stationary no further mousemove
   // arrives, so no later refresh can re-show the overlay.
   function concealTooltip() {
@@ -1131,10 +1078,10 @@ dosEngineLoad().then(() => {
     else hideTooltip();
   }, true);
   window.addEventListener('resize', renderActiveTooltip);
-})();
+}
 
 // --- Presets Drawer ---
-(function() {
+function initPresetsDrawer() {
   const drawer = document.getElementById('presetsDrawer');
   const toggle = document.getElementById('presetsToggle');
   const overlay = document.getElementById('presetsOverlay');
@@ -1154,4 +1101,114 @@ dosEngineLoad().then(() => {
     drawer.classList.contains('open') ? close() : open();
   });
   overlay.addEventListener('click', close);
-})();
+}
+
+// --- Boot ---
+
+// The controls the page is built from: the globals frame, the card panels and their ability,
+// hero and special-value blocks, the preset list, the tooltip and the drawers.
+function buildCalculatorUi() {
+  buildGlobalsFrame();
+  for (const prefix of ['a', 'b']) {
+    buildCardPanel(prefix);
+    buildAbilitiesUI(prefix);
+    buildHeroControls(prefix);
+    buildModernSpecialCard(prefix);
+    buildDosSpecialCard(prefix);
+  }
+  buildPresetButtons();
+  initTooltip();
+  initPresetsDrawer();
+}
+
+// The share button copies a link carrying the saved state (`collectState`, `ui_state.js`).
+function copyShareLink() {
+  const btn = document.getElementById('copyLinkBtn');
+  // Build the share URL as a string and copy that — we deliberately don't touch
+  // location.hash. Leaving our own address bar clean avoids a reload reverting to this
+  // snapshot (the URL would otherwise win over the user's later localStorage edits) and
+  // keeps the copy action from racing the hashchange importer.
+  // Derive the base from location.href (minus any existing hash) rather than
+  // origin + pathname: under file:// the origin is the literal string "null", which
+  // would yield a broken "null/C:/...#s=..." link. href is correct for both http:// and
+  // file://. Note: a file:// link only reopens on a machine with the same local path.
+  const base = location.href.replace(/#.*$/, '');
+  const url = base + '#s=' + lzEncode(JSON.stringify(collectState()));
+  const original = btn.textContent;
+  const flash = msg => {
+    btn.textContent = msg;
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  };
+  // Fallback for non-secure contexts (e.g. file://) where navigator.clipboard is absent.
+  const fallbackCopy = () => {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url)
+      .then(() => flash('Copied to clipboard!'))
+      .catch(() => flash(fallbackCopy() ? 'Copied to clipboard!' : 'Copy failed'));
+  } else {
+    flash(fallbackCopy() ? 'Copied to clipboard!' : 'Copy failed');
+  }
+}
+
+// The page's listeners: the one listener of the calculator's controls (`onCalculatorControl`),
+// the buttons, the unit pickers, the matrix view and the share-link import.
+function wireCalculatorEvents() {
+  document.addEventListener('change', onCalculatorControl, true);
+  document.addEventListener('input', onCalculatorControl, true);
+  document.getElementById('swapBtn').addEventListener('click', swapAttackerDefender);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    try { localStorage.removeItem(PAGE_STATE_KEY); } catch (err) { /* ignore */ }
+    resetCalculatorState();
+    if (matrixCache) void renderMatrixSnapshot();
+  });
+  document.getElementById('copyLinkBtn').addEventListener('click', copyShareLink);
+  // A #s= link pasted into an already-open tab is a same-document navigation: the browser
+  // doesn't reload, so the boot never re-runs. The copy button never writes location.hash, so
+  // every hashchange here is a genuine incoming navigation.
+  window.addEventListener('hashchange', importHashStateLive);
+  // Each panel's show-all toggles, and its focused ability items, which stay visible while focused.
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.toggle-abil-btn');
+    if (btn) toggleGroupInactive(btn.dataset.abilGroup, btn.closest('.abilities-section'));
+  });
+  document.querySelectorAll('.abil-item').forEach(item => {
+    item.addEventListener('focusin', () => {
+      item.classList.remove('abil-hidden');
+    });
+    item.addEventListener('focusout', () => {
+      // Delay to allow click on another element within the same item
+      setTimeout(() => updateAbilityVisibility(), 100);
+    });
+  });
+  initUnitCombobox('a');
+  initUnitCombobox('b');
+  initMatrixModal();
+  initMatrixPropCombobox('a');
+  initMatrixPropCombobox('b');
+  initMatrixPropCombobox('global');
+}
+
+// The page's start: once the engine module is compiled (`dosEngineLoad`, `dos_module.js`), which
+// preparation and the click run in and the matrix hands to its workers, the controls are built, the
+// state the page loads with (`initialPageState`, `ui_state.js`) is committed, and the listeners are
+// wired. The page is ready then (`calculatorReady`).
+async function bootCalculator() {
+  await dosEngineLoad();
+  buildCalculatorUi();
+  commitPageState(initialPageState());
+  wireCalculatorEvents();
+  window.calculatorReady = true;
+}
+
+bootCalculator();

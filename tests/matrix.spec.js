@@ -10,12 +10,11 @@ const MATRIX_ROSTER_LIMIT = 40;
 test('a calculating matrix greys the one shown under a progress bar and renders once', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
-    ensureMatrixPropertyStateSeeded();
     const originalRows = predefinedMatrixUnitRows;
     predefinedMatrixUnitRows = (...args) => originalRows(...args)
       .slice(0, 16);
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
-    matrixPropertyState.exactTimeoutMs = 0;
+    pageState.matrix.exactTimeoutMs = 0;
     const modal = document.getElementById('matrixModal');
     modal.classList.add('is-open');
     const frame = document.getElementById('matrixFrame');
@@ -106,12 +105,11 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
   test.setTimeout(90000);
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
-    ensureMatrixPropertyStateSeeded();
     const originalRows = predefinedMatrixUnitRows;
     predefinedMatrixUnitRows = (...args) => originalRows(...args).filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));
     Object.defineProperty(navigator, 'hardwareConcurrency', {value:2});
-    matrixPropertyState.exactTimeoutMs = 0;
-    saveMatrixPropertyState();
+    pageState.matrix.exactTimeoutMs = 0;
+    setPageMatrix(pageState.matrix);
     renderAllMatrixPropLists();
     const first = await buildMatrixCache({}, {}, 'melee');
     const second = await buildMatrixCache({}, {}, 'melee');
@@ -122,8 +120,8 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
     // The rows persist in the page state: wait for the debounced save the edit queued.
     while (_saveTimer) await new Promise(resolve => setTimeout(resolve, 50));
     const restored = restoreMatrixPropertyState(
-      JSON.parse(lzDecode(localStorage.getItem(PAGE_STATE_KEY))).matrix);
-    matrixPropertyState.exactTimeoutMs = 60000;
+      JSON.parse(lzDecode(localStorage.getItem(PAGE_STATE_KEY))).matrix, pageState.version);
+    pageState.matrix.exactTimeoutMs = 60000;
     const exact = await buildMatrixCache({}, {}, 'melee');
     return {first:first.rows.flatMap(r => r.cells.map(c => ({ratio:c.ratio,sampled:c.sampled,note:c.note}))),
       second:second.rows.flatMap(r => r.cells.map(c => ({ratio:c.ratio,sampled:c.sampled,note:c.note}))),
@@ -147,12 +145,11 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
 test('a restarted matrix discards the cancelled worker result', async ({ page }) => {
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
-    ensureMatrixPropertyStateSeeded();
     const originalRows = predefinedMatrixUnitRows;
     predefinedMatrixUnitRows = (...args) => originalRows(...args)
       .filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));
     Object.defineProperty(navigator, 'hardwareConcurrency', {value:2});
-    matrixPropertyState.exactTimeoutMs = 0;
+    pageState.matrix.exactTimeoutMs = 0;
     const oldCache = matrixCache;
     const cancelled = buildMatrixCache({}, {}, 'melee').then(() => false,
       error => !!error.matrixCancelled);
@@ -194,12 +191,11 @@ test('custom matrix card state keeps provided and received sources independently
           state.abilities.holyBonus = provided;
           state.dosSpecial.magnitude = provided;
           state.dosSpecial.flags.holyBonus = true;
-          writeCardStateToControls(prefix, state, 'matrix source test');
-          const before = JSON.stringify(collectCardState(prefix));
-          matrixPropertyState = { a: [], b: [], global: [
+          pageState = { ...pageState, [prefix]: state, matrix: { a: [], b: [], global: [
             { key: 'rangedDist', enabled: true, value: 7 },
-          ] };
-          matrixPropertyState[prefix] = [
+          ] } };
+          const before = JSON.stringify(pageState[prefix]);
+          pageState.matrix[prefix] = [
             { key: key('holyBonus'), enabled: true, value: received },
             { key: key('holyWeapon'), enabled: false, value: true },
             { key: 'damageTaken', enabled: true, value: 2 },
@@ -216,10 +212,10 @@ test('custom matrix card state keeps provided and received sources independently
               damage: row.dmg, ranged: globals.rangedCheck, distance: globals.rangedDist };
           };
           const active = read();
-          matrixPropertyState[prefix][0].enabled = false;
+          pageState.matrix[prefix][0].enabled = false;
           const inactive = read();
           reports.push({ version, prefix, mode, provided, received, active, inactive,
-            unchanged: before === JSON.stringify(collectCardState(prefix)),
+            unchanged: before === JSON.stringify(pageState[prefix]),
             // A version that offers no Holy Bonus ability row carries the provided value in the
             // special block alone, and the row reads cleared.
             innateOffered: !abilityVersionGated(abilityDefByKey('holyBonus'), version) });
@@ -258,14 +254,13 @@ test('custom matrix card state keeps flags, attack records, aliases and matrix s
       state.identity.specialUnit = 'golem';
       state.modernAttacks = { ranged: '6', rangedType: 'magic', thrown: '3',
         fireBreath: '4', lightningBreath: '2' };
-      writeCardStateToControls('b', state, 'matrix record test');
-      matrixPropertyState = { a: [], b: [
+      pageState = { ...pageState, b: state, matrix: { a: [], b: [
         { key: key('magicImmunity'), enabled: !innate, value: true },
         { key: key('liability'), enabled: true, value: true },
         { key: key('elementalArmor'), enabled: true, value: true },
         ...Object.entries({ level: 'veteran', weapon: 'mithril', armor: 'orihalcon',
           cityPosition: 'wall', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
-      ], global: [{ key: 'wallOfFire', enabled: true, value: true }] };
+      ], global: [{ key: 'wallOfFire', enabled: true, value: true }] } };
       const row = readMatrixCustomCardState('b');
       const globals = matrixGlobals('ranged', select.value);
       return { innate: row.abilities.magicImmunity,
@@ -367,7 +362,7 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     card.hp = '3'; card.atk = '1'; card.def = '0';
     card.dosSpecial.magnitude = 1;
     card.dosSpecial.flags.lifeSteal = true;
-    writeCardStateToControls('b', card, 'matrix healing transport');
+    pageState = { ...pageState, b: card };
     const NativeWorker = Worker;
     const initializations = [];
     const dispatchKeys = [];
@@ -427,11 +422,9 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     for (const mode of ['melee', 'ranged']) for (const kind of ['unsupported', 'refusal']) {
       const a = presetDefaultCardState('a', version);
       const b = presetDefaultCardState('b', version);
-      writeCardStateToControls('a', a, 'matrix annotations');
-      writeCardStateToControls('b', b, 'matrix annotations');
-      matrixPropertyState = { a: kind === 'unsupported'
+      pageState = { ...pageState, a, b, matrix: { a: kind === 'unsupported'
         ? [{ key: 'damageTaken', enabled: true, value: 100 }]
-        : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] };
+        : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] } };
       const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
       const cell = cache.rows[0].cells[0];
       const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
@@ -639,6 +632,7 @@ test('the matrix offers Spell Lock as a defender property in exactly the gated v
     const select = document.getElementById('gameVersion');
     return versions.map(version => {
       select.value = version;
+      select.dispatchEvent(new Event('change'));
       return { version, offered: matrixPropertyCandidates('b').some(def => def.key === 'spellLock') };
     });
   }, gameVersions());

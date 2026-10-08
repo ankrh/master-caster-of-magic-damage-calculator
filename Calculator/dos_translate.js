@@ -467,8 +467,8 @@ function dosTranslateCard(state, table, version, side) {
     // A roster card states its row; a card differing from it would be a different unit. A
     // roster selection states the row itself (`mom131RosterRowStatement`, `card_state.js`), so
     // what this comparison guards is a card state no selection made: one restored from saved
-    // state or a share link, whose locked controls are restored as saved (`updateUnitLock` with
-    // `applyValues` false, `ui_units.js`), or a fixture's own `dosSpecial` beside a roster unit
+    // state or a share link, whose locked controls are restored as saved (`restoredCardState`,
+    // `page_state.js`), or a fixture's own `dosSpecial` beside a roster unit
     // (`presetToCardState`).
     if (dosRangedTypeToken(decoded.ranged_type) !== state.rtbType) {
       unsupported(`ranged type '${state.rtbType}' differs from the ${shipped.name} row's `

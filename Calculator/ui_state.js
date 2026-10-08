@@ -1,212 +1,65 @@
-// --- UI Layer: calculator state ---
-// Reset, swap and version switching; preset application; and the full page-state payload
-// behind the share link, the URL hash and localStorage. `runTests` runs the PRESETS suite.
+// --- UI Layer: the page's store ---
+// The page state (`page_state.js`) the page holds, the one commit every change goes through, the
+// page's own entry points onto the transitions (presets, swap, Reset), and the saved form behind
+// the share link and localStorage. `runTests` runs the PRESETS suite.
 
+// The page's one store: the state the controls show and the card computed from it. Both change
+// only in `commitPageState`.
+let pageState = null;
+let pageCard = null;
 
-const DEFAULT_GAME_VERSION = 'mom_1.31';
+// Makes `next` the page's state: settled (`pageStateSettle`), which prepares its cards once,
+// traced for the stat chains; its matrix rows normalised for the open matrix mode
+// (`normalMatrixState`, `ui_matrix_properties.js`); the card computed from that preparation
+// (`dosNativeCard`, `dos_card.js`); then rendered and saved.
+function commitPageState(next) {
+  const { state, prepared } = pageStateSettle(next, { trace: true });
+  pageState = { ...state, matrix: normalMatrixState(state.matrix, state.version, activeMatrixMode) };
+  pageCard = dosNativeCard(prepared);
+  renderPage(pageState, pageCard);
+  scheduleSaveState();
+}
 
-const DEFAULT_UNITS = {
-  a: 'Hell Hounds',
-  b: 'War Bears',
-};
+// A change of the matrix's own state (`matrix`, `matrixNameFilters`), which the card does not
+// read: stored and saved, with no card computed.
+function setPageMatrixState(patch) {
+  pageState = { ...pageState, ...patch };
+  scheduleSaveState();
+}
 
-// The fresh page's state, decided without rendering it. Card defaults, roster statements,
-// loadout locks and version gating are the same transforms the preset and selection paths use.
-// It has the saved state's shape (`collectState` below): Reset writes it with the writer a
-// restore uses.
-function buildDefaultCalculatorState(version) {
-  const units = rosterRecordsForVersion(version);
-  const states = {};
-  const selections = {};
-  for (const prefix of ['a', 'b']) {
-    const unit = units.find(record => record.name === DEFAULT_UNITS[prefix]);
-    let state = presetDefaultCardState(prefix, version);
-    if (unit) state = applyRosterUnit(state, unit, version);
-    const locks = cardStateLoadoutLocks(state.identity, state.abilities.spiritLink, version);
-    if (locks.level) state.level = 'normal';
-    if (locks.weapon) state.weapon = 'normal';
-    states[prefix] = applyVersionGating(state, version);
-    selections[prefix] = unit ? String(unit.id) : 'custom';
+// A transition's result from an edit of a control. A state equal to the page's changes nothing,
+// and the controls are rendered again so they show it: an edit the transition undoes, such as
+// ticking a control the version's gating clears, is undone on the page too.
+function dispatchPageState(next) {
+  if (JSON.stringify(next) === JSON.stringify(pageState)) {
+    renderControls(pageState, pageCardStats(pageCard));
+    return;
   }
-  const globals = applyGlobalVersionGating(presetGlobals({ rangedCheck: true }, version, states));
-  // An unprepared card publishes no attacker record, so the page keeps the ranged tick.
-  // Otherwise its prepared attacker decides the same withdrawal updateTypeVisibility applies.
-  const stats = portPreparedStats(portPrepareCards(states.a, states.b, globals));
-  if (stats.supported && !hasConventionalRangedAttack(stats.a)) globals.rangedCheck = false;
-  return { version, ...states, selections, globals,
-    matrix: { a: [], b: [], global: [], _seeded: false } };
+  commitPageState(next);
+}
+
+// The card the page's state computes (`dosNativeCard`, `dos_card.js`): both sides' stat views and
+// the click, or the reasons it is not computed.
+function readCardClick() {
+  return pageCard;
 }
 
 function resetAbilityPanelVisibility() {
   document.querySelectorAll('.abilities-section').forEach(section => {
     ABIL_TOGGLE_GROUPS.forEach(group => section.classList.add(groupHidingClass(group)));
   });
-  updateAbilityVisibility();
 }
 
+// The fresh page's state (`defaultPageState`) under `version`, with each panel's inactive
+// abilities hidden again.
 function resetCalculatorState(version) {
-  const state = buildDefaultCalculatorState(version || DEFAULT_GAME_VERSION);
-  matrixPropertyState = state.matrix;
-  writeCalculatorState(state, 'Default calculator state');
   resetAbilityPanelVisibility();
-  refreshAbilityFieldVisibility();
-  recalculate();
+  commitPageState(defaultPageState(version || DEFAULT_GAME_VERSION));
 }
 
-// The one writer of a whole calculator state, shared by Reset and a restore: the version and the
-// roster lists it scopes, the globals frame, the matrix's name filters (`writeMatrixNameFilters`,
-// `ui_matrix.js`), then each card's selection and card state through the card's own writer
-// (`writeCardStateToControls`, `ui_card.js`). Once the version's roster lists exist, every value
-// is checked against the control that will hold it before any control is written
-// (`assertCalculatorStateWritable`).
-function writeCalculatorState(state, source) {
-  if (!isPlainStateObject(state)) {
-    throw new TypeError(`${source} is not a calculator state object.`);
-  }
-  const versionSel = document.getElementById('gameVersion');
-  const offeredVersions = Array.from(versionSel.options).map(option => option.value);
-  if (!offeredVersions.includes(state.version)) {
-    throw new TypeError(`${source} names gameVersion=${JSON.stringify(state.version)}, which this `
-      + `build does not offer (${offeredVersions.join(', ')}).`);
-  }
-  const version = state.version;
-  versionSel.value = version;
-  _activeVersion = version;
-  const units = loadUnitDatabase(version);
-  populateUnitDropdown('aUnit', units);
-  populateUnitDropdown('bUnit', units);
-  assertCalculatorStateWritable(state, version, source);
-  writeGlobalsToControls(state.globals);
-  writeMatrixNameFilters(state.matrixNameFilters);
-  for (const prefix of ['a', 'b']) {
-    document.getElementById(prefix + 'Unit').value = state.selections[prefix];
-    writeCardStateToControls(prefix, { ...state[prefix], prefix }, `${source}, side ${prefix}`);
-    refreshUnitLockDom(prefix);
-    syncUnitDisplay(prefix);
-  }
-}
-
-// A swap moves each card's whole state to the other side through the card's own reader and writer
-// (`collectCardState`/`writeCardStateToControls`, `ui_card.js`), so every control the reader
-// carries is swapped without a second list of controls to keep in step. The roster selection,
-// which the card state does not carry, moves beside it. The lock styling is then rebuilt for each
-// side's new selection without re-applying roster values (`refreshUnitLockDom`), since a swap
-// exchanges hand-edited fields too.
 function swapAttackerDefender() {
-  const states = { a: collectCardState('a'), b: collectCardState('b') };
-  const selections = {
-    a: document.getElementById('aUnit').value,
-    b: document.getElementById('bUnit').value,
-  };
-
-  for (const [to, from] of [['a', 'b'], ['b', 'a']]) {
-    document.getElementById(to + 'Unit').value = selections[from];
-    writeCardStateToControls(to, states[from], `Swap of side ${from} onto side ${to}`);
-    refreshUnitLockDom(to);
-    syncUnitDisplay(to);
-  }
-
-  // The Strategic defender names a card, and the side it names follows its unit to the other
-  // card. The city on the square is that side's, so the city globals stay as they are.
-  const strategicDefender = document.getElementById('strategicDefender');
-  strategicDefender.value = strategicDefender.value === 'a' ? 'b' : 'a';
-
-  refreshAbilityFieldVisibility();
-  recalculate();
+  commitPageState(pageStateSwap(pageState));
 }
-
-// --- Version Change ---
-
-function findMatchingUnit(units, oldUnit) {
-  if (!oldUnit) return null;
-  const nonHeroes = units.filter(u => u.category !== 'Heroes'
-    || isMoM131Version(document.getElementById('gameVersion').value));
-  const oldName = oldUnit.name;
-  let match = nonHeroes.find(u => u.name === oldName);
-  if (match) return match;
-  const aliased = UNIT_NAME_ALIASES[oldName];
-  if (aliased) {
-    match = nonHeroes.find(u => u.name === aliased);
-    if (match) return match;
-  }
-  return null;
-}
-
-function onVersionChange() {
-  const version = document.getElementById('gameVersion').value;
-  // The version is persisted with the rest of the page state, by the recalculate save hook.
-  const aUnitSel = document.getElementById('aUnit');
-  const bUnitSel = document.getElementById('bUnit');
-  const oldAId = aUnitSel.value;
-  const oldBId = bUnitSel.value;
-  const prevDb = (_activeVersion && unitDatabases[_activeVersion]) || [];
-  const oldAUnit = oldAId !== 'custom' ? (prevDb.find(u => String(u.id) === oldAId) || null) : null;
-  const oldBUnit = oldBId !== 'custom' ? (prevDb.find(u => String(u.id) === oldBId) || null) : null;
-
-  const units = loadUnitDatabase(version);
-  populateUnitDropdown('aUnit', units);
-  populateUnitDropdown('bUnit', units);
-
-  for (const [prefix, oldUnit, sel] of [['a', oldAUnit, aUnitSel], ['b', oldBUnit, bUnitSel]]) {
-    if (!oldUnit) continue;
-    const matched = findMatchingUnit(units, oldUnit);
-    sel.value = matched ? String(matched.id) : 'custom';
-    syncUnitDisplay(prefix);
-  }
-
-  // Save user enchantments — updateUnitLock calls applyUnit which resets all abilities
-  const savedEnch = {};
-  for (const prefix of ['a', 'b']) {
-    savedEnch[prefix] = {};
-    for (const abil of abilityUiDefs()) {
-      if (abil.source !== 'enchantment') continue;
-      const val = getAbilityControlValue(prefix, abil);
-      if (val !== undefined) savedEnch[prefix][abil.uiKey || abil.key] = val;
-    }
-  }
-
-  // The Level select offers the version's options (`cardLevelOptions`). A level MoM 1.31 does not
-  // offer is migrated (`migrateRetiredMoM131Level`), and the marks it adds are restored with the
-  // saved enchantments below. The base-race select offers the version's races.
-  for (const prefix of ['a', 'b']) {
-    populateBaseRaceOptions(prefix, version);
-    const level = document.getElementById(prefix + 'Level').value;
-    const retired = isMoM131Version(version) && migrateRetiredMoM131Level(level);
-    if (retired) {
-      if (retired.warlordRetort) savedEnch[prefix].warlordRetort = true;
-      if (retired.crusade) savedEnch[prefix].crusade = true;
-    }
-    populateLevelOptions(prefix, version, retired ? retired.level : level);
-  }
-
-  _activeVersion = version;
-  updateUnitLock('a');
-  updateUnitLock('b');
-
-  // Restore user enchantments; updateTypeVisibility will still disable/uncheck version-incompatible ones
-  for (const prefix of ['a', 'b']) {
-    for (const abil of abilityUiDefs()) {
-      if (abil.source !== 'enchantment') continue;
-      const val = savedEnch[prefix][abil.uiKey || abil.key];
-      if (val === undefined) continue;
-      setAbilityControlValue(prefix, abil, val);
-    }
-  }
-
-  refreshAbilityFieldVisibility();
-  if (migrateRetiredMoM131MatrixLevel(matrixPropertyState, version)) saveMatrixPropertyState();
-  renderAllMatrixPropLists();
-  recalculate();
-}
-
-// --- Presets ---
-
-// The two asserts a preset takes — that the fixture states its own version's unit record, and
-// that a stated ranged mode survived the page's own withdrawal — are `card_state.js`
-// (`data-scope="core"`), beside the pure applier that must halt on exactly the same fixtures.
-// `assertPresetRangedMode` takes the withdrawal's outcome rather than reading the control, so the
-// two appliers decide it the same way: the tick survives only where side a's derived record
-// carries a conventional ranged attack.
 
 // `origin` is the caller's own statement of what it is applying: `authored` for a key of the
 // merged `PRESETS` corpus — the TEST_TREE buttons, `runTests`, and the specs that install a
@@ -215,119 +68,52 @@ function onVersionChange() {
 function applyPreset(name, { origin = 'authored' } = {}) {
   const preset = PRESETS[name];
   // Every caller names a key that is in `PRESETS` when the call is made, whether `definePresets`
-  // merged it or a harness installed it. Returning silently left the button inert and the suite
-  // one assertion short with nothing reporting it (`CLAUDE.md`, *Architecture*, the fail-loud rule).
+  // merged it or a harness installed it (`CLAUDE.md`, *Architecture*, the fail-loud rule).
   if (!preset) {
     throw new Error(`applyPreset: '${name}' is not a key of PRESETS.`);
   }
-  const versionSel = document.getElementById('gameVersion');
-  // The whole preset, decided before a single control is written. What a fixture states is
-  // `presetToCardState` (`card_state.js`, `data-scope="core"`) and nothing else — the version, both
-  // card states and the globals object, version gating and the two fail-loud asserts included — so
-  // the Test Cases drawer and a caller with no DOM cannot state the same fixture differently.
-  // `base` is the card as the user left it, because a preset is applied *over* the page: the few
-  // fields no fixture restates keep their values, and the version switch's loadout reset runs over
-  // them (`presetDefaultCardState` names the four).
-  const applied = presetToCardState(name, preset, {
-    origin,
-    version: versionSel.value,
-    base: { a: collectCardState('a'), b: collectCardState('b') },
-  });
-
-  // The version switch's *page* work: repopulating the roster dropdowns and rebuilding the ability
-  // panels and the version-scoped option lists. Its one state effect is already in `applied`, and
-  // every control it disturbs is written below.
-  if (versionSel.value !== applied.version) {
-    versionSel.value = applied.version;
-    onVersionChange();
-  }
-
-  for (const prefix of ['a', 'b']) {
-    const unitName = preset[prefix + 'UnitName'];
-    const select = document.getElementById(prefix + 'Unit');
-    if (unitName) {
-      // `presetToCardState` has already halted if the version's roster does not carry the name, so
-      // the lookup here cannot miss; it is the same roster, read through the page's cache.
-      // No `setRosterUnitRecords` beside it, deliberately: everything it would install is restated
-      // one line later. The identity comes off the card state, and the record halt it wraps
-      // (`assertRosterRecordStatable`) has already fired inside `applyRosterUnit`, which states
-      // the record itself.
-      select.value = String(loadUnitDatabase(applied.version).find(u => u.name === unitName).id);
-    } else {
-      select.value = 'custom';
-    }
-    writeCardStateToControls(prefix, applied[prefix], `Preset '${name}' side ${prefix}`);
-    // The DOM half, after the state and never before it: the lock styling, the innate marks the
-    // selection implies, the legacy token and the loadout lock row.
-    // `updateUnitLock` is deliberately not called — its custom branch would reset a locked Level or
-    // Weapon *after* the fixture's own, which the pure applier applies before.
-    refreshUnitLockDom(prefix);
-    syncUnitDisplay(prefix);
-  }
-
-  writeGlobalsToControls(applied.globals);
-  // The visibility pass, last, as it was: it clears nothing the gating in `applied` has not already
-  // cleared, and the ranged-mode withdrawal it performs is the `held` the applier already decided.
-  refreshAbilityFieldVisibility();
-  recalculate();
+  commitPageState(pageStateApplyPreset(pageState, name, preset, origin));
 }
 
 // --- Saved state and share links ---
 //
-// The saved state is the calculator state in the shape Reset builds (`buildDefaultCalculatorState`):
-// the version, each card's roster selection and card state, the globals frame's controls, the
-// matrix property rows and the matrix's non-empty name filters. The card states are read by the
-// card's own reader (`collectCardState`, `ui_card.js`) and restored by the writer Reset uses
-// (`writeCalculatorState`), so the saved state carries what the controls hold and nothing is
-// replayed.
+// The saved state is the page state (`page_state.js`) without its derived parts: the version,
+// each card's roster selection and saved card state (`savedCardState`), the globals frame's
+// fields, the matrix property rows and the matrix's non-empty name filters.
 //
 // A key this build does not have is ignored: a field of the payload, of a card state or of the
 // globals, and an ability key no def names. An ability key a saved card state lacks restores as
-// that control's off value (`abilityControlValueRoundTrip`, `card_state.js`), so the saved card
-// leaves those rows out; likewise a name filter the state lacks restores as empty
-// (`collectMatrixNameFilters`, `ui_matrix.js`). Any other value its control does not offer halts,
-// and `tryApplyState` discards the state.
+// that control's off value (`restoredCardState`, `page_state.js`); likewise a name filter the
+// state lacks restores as empty. Any other value its control does not offer halts, and the state
+// is discarded.
 const PAGE_STATE_VERSION = 3;
 
 function isPlainStateObject(value) {
   return Object.prototype.toString.call(value) === '[object Object]';
 }
 
-// A card state as it is saved: without its side, which the key states, and without the ability
-// rows at their off value (`versionGatedClearedValue`, `card_state.js`), which restore as off.
-function savedCardState(prefix) {
-  const { prefix: _side, ...state } = collectCardState(prefix);
-  const abilities = {};
-  for (const abil of abilityUiDefs()) {
-    const key = cardStateAbilityUiKey(abil);
-    if (key in state.abilities && state.abilities[key] !== versionGatedClearedValue(abil)) {
-      abilities[key] = state.abilities[key];
-    }
-  }
-  return { ...state, abilities };
-}
-
 function collectState() {
-  ensureMatrixPropertyStateSeeded();
-  const matrixNameFilters = collectMatrixNameFilters();
+  const state = pageState;
+  const matrixNameFilters = {};
+  for (const side of ['attacker', 'defender']) {
+    if (state.matrixNameFilters[side]) matrixNameFilters[side] = state.matrixNameFilters[side];
+  }
   return {
     v: PAGE_STATE_VERSION,
-    version: document.getElementById('gameVersion').value,
-    selections: { a: document.getElementById('aUnit').value, b: document.getElementById('bUnit').value },
-    a: savedCardState('a'),
-    b: savedCardState('b'),
-    // The globals frame's controls (`globalsControlValues`, `ui_card.js`): the version is stated
-    // once, above, and `perSide` by the card states' ability rows.
-    globals: globalsControlValues(collectGlobals()),
-    matrix: collectMatrixPropertyState(),
+    version: state.version,
+    selections: { ...state.selections },
+    a: savedCardState(state.a),
+    b: savedCardState(state.b),
+    globals: { ...state.globals },
+    matrix: savedMatrixState(state.matrix),
     ...(Object.keys(matrixNameFilters).length ? { matrixNameFilters } : {}),
   };
 }
 
-// The value checks of `writeCalculatorState`, run once the version's roster lists exist and before
-// any card or globals control is written. A check a writer already makes is not repeated here: the Level, base race
-// and special-unit writers check their version-scoped option lists, the shared-slot and modern
-// projectile writers theirs, and `copyCardHeroState` the hero rank and extra talents.
+// The value checks of a restore, run before any state is made from it. A check the restored card
+// state makes is not repeated here: the Level (`restoredCardState`) and the custom base race
+// (`restoredCardIdentity`, `page_state.js`), the shared-slot and modern projectile selects and the
+// hero rank and extra talents (`cardStateControlValues`, `ui_card.js`).
 const CARD_IDS_CHECKED_BY_THEIR_WRITERS = [
   'Level', 'BaseRace', 'SpecialUnit', 'RtbType', 'ModernRangedType', 'HeroRank',
 ];
@@ -362,10 +148,11 @@ function assertCalculatorStateWritable(state, version, source) {
     offenders.push(...globalsValueOffences(state.globals));
   }
   offenders.push(...matrixNameFilterOffences(state.matrixNameFilters));
+  const offeredUnits = ['custom',
+    ...rosterPickerList(loadUnitDatabase(version), version).map(unit => unit.id)];
   for (const prefix of ['a', 'b']) {
     const card = state[prefix];
     const selection = isPlainStateObject(state.selections) ? state.selections[prefix] : undefined;
-    const offeredUnits = ['custom', ...(unitComboboxData[prefix] || []).map(unit => unit.id)];
     const selectionOffered = offeredUnits.includes(selection);
     if (!selectionOffered) {
       offenders.push(`#${prefix}Unit=${describeStatedValue(selection)} (a ${version} roster id or custom)`);
@@ -397,9 +184,9 @@ function assertCalculatorStateWritable(state, version, source) {
   }
 }
 
-// The stated types of a card state's fields, as `collectCardState` reads them: string scalars, a
-// boolean for each checkbox, an integer or null for a ticked-or-unticked number, an integer for a
-// number. A field of the wrong type would otherwise be coerced on its way into a control.
+// The stated types of a card state's fields: string scalars, a boolean for each checkbox, an
+// integer or null for a ticked-or-unticked number, an integer for a number. A field of the wrong
+// type would otherwise be coerced on its way into a control.
 function cardStateTypeOffenders(prefix, card) {
   const offenders = [];
   const where = field => `card ${prefix} ${field}`;
@@ -457,10 +244,11 @@ function cardIdentityOffence(prefix, identity, unit, version) {
     : `card ${prefix} identity ${describeStatedValue(identity)} names a roster template on a custom card`;
 }
 
-// Restore a saved state. Its version and payload are checked before anything is written, and the
-// matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) against
-// the restored version. The page state is the rows' only storage home.
-function applyState(blob) {
+// The page state a saved state restores as. Its format, version and values are checked before
+// the state is made (`assertCalculatorStateWritable`), and the matrix rows are restored through
+// the matrix's own reader (`restoreMatrixPropertyState`) under the restored version.
+function restoredPageState(blob) {
+  const source = 'Saved page state';
   if (!isPlainStateObject(blob) || blob.v !== PAGE_STATE_VERSION) {
     throw new TypeError(`Saved page state has format ${describeStatedValue(blob && blob.v)}; this `
       + `build restores format ${PAGE_STATE_VERSION}.`);
@@ -468,19 +256,35 @@ function applyState(blob) {
   if (!isPlainStateObject(blob.matrix)) {
     throw new TypeError('Saved page state carries no matrix property rows.');
   }
-  const prevRestoring = _restoring;
-  _restoring = true;
-  try {
-    writeCalculatorState(blob, 'Saved page state');
-    refreshAbilityFieldVisibility();
-    matrixPropertyState = restoreMatrixPropertyState(blob.matrix);
-    syncMatrixDependentRows();
-    renderAllMatrixPropLists();
-    if (matrixCache) void renderMatrixSnapshot();
-  } finally {
-    _restoring = prevRestoring;
+  const offeredVersions = Array.from(document.getElementById('gameVersion').options)
+    .map(option => option.value);
+  if (!offeredVersions.includes(blob.version)) {
+    throw new TypeError(`${source} names gameVersion=${JSON.stringify(blob.version)}, which this `
+      + `build does not offer (${offeredVersions.join(', ')}).`);
   }
-  recalculate();
+  const version = blob.version;
+  assertCalculatorStateWritable(blob, version, source);
+  const filters = blob.matrixNameFilters || {};
+  return pageStateGated({
+    version,
+    selections: { a: blob.selections.a, b: blob.selections.b },
+    a: restoredCardState(blob.a, 'a', version, `${source}, side a`),
+    b: restoredCardState(blob.b, 'b', version, `${source}, side b`),
+    globals: globalsFrameFields(blob.globals),
+    matrix: restoreMatrixPropertyState(blob.matrix, version),
+    matrixNameFilters: { attacker: filters.attacker || '', defender: filters.defender || '' },
+  });
+}
+
+// The page state `blob` restores as, or null where it does not restore: an older format, a value
+// a control no longer offers, a hand-edited link. The reason is reported.
+function restoredPageStateOrNull(blob) {
+  try {
+    return restoredPageState(blob);
+  } catch (err) {
+    console.error('The saved or shared page state does not restore; it is discarded.', err);
+    return null;
+  }
 }
 
 // localStorage key for the persisted page state.
@@ -506,7 +310,7 @@ function scheduleSaveState() {
 }
 
 // A payload decoded from the share-link fragment or localStorage, or null where it does not
-// decode to JSON at all. Which format it states is `applyState`'s question.
+// decode to JSON at all. Which format it states is `restoredPageState`'s question.
 function decodeStatePayload(payload) {
   try {
     const json = lzDecode(payload);
@@ -517,7 +321,7 @@ function decodeStatePayload(payload) {
 }
 
 // The persisted page state, or null if there is none. A stored value that does not decode is
-// removed, as one that fails to apply is (`initStateFromSources`).
+// removed, as one that does not restore is (`initialPageState`).
 function readLocalState() {
   let raw = null;
   try { raw = localStorage.getItem(PAGE_STATE_KEY); } catch (err) { return null; }
@@ -537,53 +341,43 @@ function stripHash() {
   history.replaceState(null, '', location.pathname + location.search);
 }
 
-// Apply a state during init/import, recovering instead of crashing the page. A state this build
-// cannot restore — an older format, a value a control no longer offers, a hand-edited link — is
-// reported, the page falls back to clean defaults, and false tells the caller to discard the
-// source.
-function tryApplyState(blob) {
-  try {
-    applyState(blob);
-    return true;
-  } catch (err) {
-    console.error('Failed to apply persisted/shared state; falling back to defaults.', err);
-    resetCalculatorState();
-    return false;
-  }
-}
-
-// Consume a share-link hash (#s=<payload>) if present. The hash is dropped whether or not the
-// payload applies; foreign fragments are left alone. Returns true iff a state was imported, so
-// that on false the caller falls back to the recipient's own stored state. Shared by the init
-// path and the live hashchange handler.
-function importHashState() {
+// The page state a share-link hash (#s=<payload>) restores as, or null where there is none or it
+// does not restore. The hash is dropped either way; foreign fragments are left alone.
+function sharedPageState() {
   const m = /^#s=(.*)$/.exec(location.hash);
-  if (!m) return false;
+  if (!m) return null;
   stripHash();
   const blob = decodeStatePayload(m[1]);
   if (blob === null) {
     console.error('The share link does not decode; it is ignored.');
-    return false;
+    return null;
   }
-  return tryApplyState(blob);
+  return restoredPageStateOrNull(blob);
 }
 
 // A share link pasted into an open tab, which does not reload the page. A link that does not
-// apply leaves the page in the state it held.
+// restore leaves the page in the state it held.
 function importHashStateLive() {
   if (!/^#s=/.test(location.hash)) return;
-  const held = collectState();
-  if (!importHashState()) tryApplyState(held);
+  const shared = sharedPageState();
+  if (!shared) return;
+  commitPageState(shared);
+  if (matrixCache) void renderMatrixSnapshot();
 }
 
-function initStateFromSources() {
-  resetCalculatorState();
-  if (importHashState()) return;
+// The state a page loads with: a share link's, else the stored state, else the fresh page's
+// (`defaultPageState`). A stored state that does not restore is removed, so it cannot fail on
+// every reload.
+function initialPageState() {
+  const shared = sharedPageState();
+  if (shared) return shared;
   const stored = readLocalState();
-  if (stored !== null && !tryApplyState(stored)) {
-    // A persisted state that throws would re-throw on every reload; discard it.
-    try { localStorage.removeItem(PAGE_STATE_KEY); } catch (e) {}
+  if (stored !== null) {
+    const restored = restoredPageStateOrNull(stored);
+    if (restored) return restored;
+    try { localStorage.removeItem(PAGE_STATE_KEY); } catch (err) { /* ignore */ }
   }
+  return defaultPageState(DEFAULT_GAME_VERSION);
 }
 
 // --- Test Runner ---

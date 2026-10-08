@@ -2,9 +2,10 @@
 //
 // The card state is a plain object holding **what the controls hold**: one entry per control,
 // keyed by the def's `uiKey`, with both engine families' fields present and nothing merged.
-// `collectCardState` (`ui_card.js`) is the only place the DOM is read; everything in this file is
-// pure and `data-scope="core"`, so a card state built without the page is the same object the
-// page builds. The translation of a card state into engine state is the engine port's
+// The page holds its two card states in its page state (`page_state.js`) and reads an edit of the
+// controls back through `collectCardState` (`ui_card.js`); everything in this file is pure and
+// `data-scope="core"`, so a card state built without the page is the same object the page
+// builds. The translation of a card state into engine state is the engine port's
 // (`dos_translate.js`).
 //
 // Version is not part of the state. It arrives with `globals`, so the same state is read under
@@ -12,7 +13,7 @@
 //
 // The file holds the unit identity a card states, the version-gating pass, and the roster
 // record's statement of a card (`applyRosterUnit`) — one per section, all of them state
-// transforms the page routes its own writes through rather than restating beside them.
+// transforms the page's transitions (`page_state.js`) are built from.
 
 // The enchantments whose control sits on one side's panel but whose effect the opposing side
 // reads. They travel in `globals.perSide`, keyed by the side that owns them.
@@ -22,8 +23,9 @@ const CROSS_SIDE_ENCHANTMENT_KEYS = ['eternalNight', 'eyeOfHeaven'];
 // globals (`GLOBAL_FIELDS`, `fields.js`).
 const REQUIRED_GLOBAL_FIELDS = Object.freeze(['version', ...GLOBAL_FIELDS.map(field => field.key)]);
 
-// The globals some version's control table has no row for: the ones the page's visibility pass
-// hides and clears (`updateGlobalEnchantmentVisibility`, `ui_abilities.js`).
+// The globals some version's control table has no row for: the ones the gating pass clears
+// (`applyGlobalVersionGating`) and the page hides (`updateGlobalEnchantmentVisibility`,
+// `ui_abilities.js`).
 const GLOBAL_ENCHANTMENT_CONTROL_IDS = Object.freeze(REQUIRED_GLOBAL_FIELDS.filter(field =>
   field !== 'version'
   && ENGINE_VERSIONS.some(version => !globalEnchantmentAllowedForVersion(field, version))));
@@ -264,25 +266,22 @@ function presetIdentity(fixture, version, source) {
   return customCardIdentity({ ...block, name }, version, source);
 }
 
-// --- Version gating: the state half of `updateTypeVisibility` ---
+// --- Version gating ---
 //
-// `updateTypeVisibility` (`ui_abilities.js`) does four things: it toggles DOM classes, it sets the
-// disabled attribute, it **clears** the controls a version cannot have, and it withdraws the
-// ranged-mode control. Only the clearing is state, and this is its one implementation: the page
-// routes its own clearing through it, so a card state built without controls is gated by the same
-// code rather than by a second rule written beside it.
+// The clearing of the controls a version cannot have. This is its one implementation: every
+// transition of the page state ends in it (`pageStateGated`, `page_state.js`), and the page's
+// visibility pass only hides and disables what it cleared (`updateTypeVisibility`,
+// `ui_abilities.js`).
 //
 // The gating test is `abilityVersionGated` (`ability_gating.js`), and there is no parameter to
 // choose another, so the card, the preset path and the matrix reader all ask the one question.
 
-// What the page's clearing writes. Every control type has an off value here, and the page follows:
-// `updateTypeVisibility` writes back whatever this pass changed (`ui_abilities.js`), so the two
-// paths cannot disagree.
+// The value the clearing writes. Every control type has an off value here.
 //
 // **The numeric pair is cleared too.** Clearing it is what INV-2 says — a control hidden for the
 // active version cannot move a number, and a value left in the state is a number waiting to move.
 // An unticked numcheck is `null` and an empty num is `0` (`presetAbilityValues` below, and
-// `setAbilityControlValue` in `ui_abilities.js`).
+// `abilityControlValues` in `ui_abilities.js`).
 function versionGatedClearedValue(abil) {
   if (abil.type === 'bool') return false;
   if (abil.type === 'select') {
@@ -299,8 +298,8 @@ function versionGatedClearedValue(abil) {
     + `${JSON.stringify(abil.type)}, which is not one of bool/select/numcheck/num.`);
 }
 
-// Clear the controls the given version cannot have, on a copy. Also performs the MoM armor reset
-// `updateLoadoutLocks` performs on the card, so the two paths agree on the armor field as well.
+// Clear the controls the given version cannot have, on a copy, and the Armor of a version
+// without armor quality.
 function applyVersionGating(state, version) {
   if (!state || typeof state !== 'object' || !state.abilities) {
     throw new Error('applyVersionGating: expected a card state carrying `abilities`, got '
@@ -326,10 +325,8 @@ function applyVersionGating(state, version) {
 }
 
 // The same for the battlefield-wide controls, whose rule is `globalEnchantmentAllowedForVersion`.
-// The page clears a disallowed global in one place (`updateGlobalEnchantmentVisibility`); this is
-// the state twin the preset path needs. A withheld field is cleared to its off value
-// (`fieldOffValue`, `fields.js`); one holding a value its control does not offer halts rather than
-// being cleared as if it had been stated.
+// A withheld field is cleared to its off value (`fieldOffValue`, `fields.js`); one holding a value
+// its control does not offer halts rather than being cleared as if it had been stated.
 function applyGlobalVersionGating(globals) {
   if (!globals || typeof globals !== 'object' || typeof globals.version !== 'string') {
     throw new Error('applyGlobalVersionGating: expected a globals object carrying `version`, got '
@@ -362,9 +359,9 @@ function globalsStateCity(globals) {
 
 // --- The roster record's statement of a card ---
 //
-// A roster selection is a card state: one record in, one whole card out. `applyUnit`
-// (`ui_units.js`) computes it here and writes the result to the controls, so the page and a
-// control-free caller cannot state the same unit differently. Everything from here down is pure,
+// A roster selection is a card state: one record in, one whole card out. The page's selection
+// (`pageStateSelectUnit`, `page_state.js`) states it here, so the page and a control-free caller
+// cannot state the same unit differently. Everything from here down is pure,
 // and the readers the matrix and the card share live here with it: `predefinedUnitRtb`,
 // `predefinedUnitRtbType`, `parseAbilitiesFromUnit` and `specialUnitAllowed`, none of which
 // touches the DOM.
@@ -567,31 +564,22 @@ const DOS_SPECIAL_ABILITY_KEYS = [
   ...DOS_SPECIAL_CONSUMERS, ...DOS_GAZE_KEYS,
 ];
 
-// The identity a roster record implies, in the two shapes the code needs it. Neither restates the
-// special-unit answer — `createRosterUnitIdentity` already carries `specialUnitForRoster`'s, and a
-// second call would be a second map that could disagree with it.
-//
-// `rosterStoredIdentity` is the record the page keeps in its `unitIdentity` map, which the
-// persistence path still reads. `rosterCardIdentity` is the same identity in the shape the card
-// state carries: no `version`, because the projection supplies one, and the special-unit key
-// clamped through `customCardIdentity` so that a roster-stated card and a control-stated card are
-// clamped by one rule rather than two.
+// The identity a roster record states, in the shape the card state carries: the ids, flags, base
+// race and special-unit key `createRosterUnitIdentity` states (it carries `specialUnitForRoster`'s
+// answer, which is not asked again here) and the record's name, with no `version`, because the
+// projection supplies one, and the special-unit key clamped through `customCardIdentity` so that a
+// roster-stated card and a control-stated card are clamped by one rule rather than two.
 //
 // The clamp is inert on the roster — every answer `specialUnitForRoster` gives is guarded by a
 // version test at least as narrow as that key's own `versions` entry.
-function rosterStoredIdentity(unit, version) {
-  return { ...createRosterUnitIdentity(version, unit), name: unit.name };
-}
-
 function rosterCardIdentity(unit, version) {
-  const stored = rosterStoredIdentity(unit, version);
+  const stated = { ...createRosterUnitIdentity(version, unit), name: unit.name };
   return {
-    ...customCardIdentity(stored, version, `Base identity from ${rosterRecordLabel(unit)}`),
-    templateId: stored.templateId,
-    heroTypeId: stored.heroTypeId,
+    ...customCardIdentity(stated, version, `Base identity from ${rosterRecordLabel(unit)}`),
+    templateId: stated.templateId,
+    heroTypeId: stated.heroTypeId,
   };
 }
-
 
 // A stat the record may omit. `to_hit`, `to_block` and `figures` have defaults the card applies
 // when the record is silent, and `spec_att_attrib` is absent from every modern record — but a
@@ -724,20 +712,10 @@ function rosterRecordStatement(unit, version) {
     : rosterTextStatement(unit, version);
 }
 
-// The check a roster record must pass before anything states a card from it. `applyUnit` reaches
-// it through `applyRosterUnit`, but the **restore** path does not — `updateUnitLock`
-// (`ui_units.js`) with `applyValues` false rebuilds the JS-side records and the lock styling
-// without restating the card — so the check is named and called there on purpose.
-function assertRosterRecordStatable(unit, version) {
-  rosterRecordStatement(unit, version);
-}
-
-// The whole roster statement: one card state in, the state a selection of `unit` produces out —
-// the pure twin of `applyUnit`'s card writes. What stays on the page is the DOM half alone: the
-// innate-lock classes, the special-unit option list and the visibility refresh, none of which is
-// state. Version gating is deliberately *not* applied here, because on the page it runs after the
-// selection (`refreshAbilityFieldVisibility` -> `updateTypeVisibility`); a pure caller composes it
-// the same way, `applyVersionGating(applyRosterUnit(state, unit, version), version)`.
+// The whole roster statement: one card state in, the state a selection of `unit` produces out.
+// Version gating is not applied here: a selection's transition applies it after
+// (`pageStateSelectUnit`, `page_state.js`), as a pure caller composes it,
+// `applyVersionGating(applyRosterUnit(state, unit, version), version)`.
 function applyRosterUnit(state, unit, version) {
   if (!state || typeof state !== 'object' || !state.abilities) {
     throw new Error('applyRosterUnit: expected a card state carrying `abilities`, got '
@@ -796,36 +774,24 @@ function applyRosterUnit(state, unit, version) {
 // --- The preset applier ---
 //
 // `presetToCardState(name, preset, options)` is the whole state a preset produces — both sides'
-// card states and the globals object — computed without a single DOM reference. It runs the same
-// ordered sequence `applyPreset` (`ui_state.js`) runs, because order is what makes the two paths
-// agree: version, clear, unit (roster or custom), the roster-side enchantment overlay, identity,
-// the loadout fixups, the globals tail, version gating, and last the two
-// asserts.
+// card states and the globals object — computed without a single DOM reference. The page applies
+// a preset through it, with its own cards as the base (`pageStateApplyPreset`, `page_state.js`).
+// It runs in order: the version switch's loadout reset over the base, the clear, each side's unit
+// (roster or custom), the roster-side enchantment overlay, the fixture's own loadout, the globals
+// tail, version gating, and last the two asserts.
 //
-// What it deliberately does **not** reproduce is `onVersionChange`'s page work. That function
-// (`ui_state.js`) does five things, and only the first is state a preset can still be seen to
-// carry:
+// A fixture of another version is applied as a switch to it, and the one effect of the switch on
+// a field a fixture need not restate is the loadout reset under the new version: the base's Level
+// and Weapon its identity locks go back to Normal, and a Level MoM 1.31 does not offer is
+// converted. The case: a fantastic side holding `elite` under Warlord with Spirit Link ticked, and
+// a CoM2 preset naming an ordinary roster unit. CoM2's Spirit Link lifts no lock, so the level is
+// reset, and the preset restates neither.
 //
-// | `onVersionChange` step | Reproduced here |
-// |---|---|
-// | the version itself | **yes** — every rule below reads the resolved version |
-// | roster dropdown repopulation | no — DOM only |
-// | roster re-selection of the previously selected unit | **no, and it cannot matter**: each side is restated below, by `applyRosterUnit` or from the fixture |
-// | the enchantment save/restore around `updateUnitLock` | **no, and it cannot matter**: `applyPreset` clears both sides immediately afterwards |
-// | `updateUnitLock`'s loadout reset **under the new version** | **yes** — it lands on `level`/`weapon`, which a preset does not always restate |
-// | matrix state migration (`renderAllMatrixPropLists`) | no — matrix page state, outside the card |
-//
-// The fifth row's case: a fantastic side holding `elite` under Warlord with Spirit Link ticked,
-// and a CoM2 preset naming an ordinary roster unit. The page resets the level while switching version,
-// because CoM2's Spirit Link lifts no lock; the preset then restates neither. Skipping a page step
-// is only safe when something downstream restates the field, and `level` is one of the few a
-// preset need not.
-//
-// The remaining residue is the base state: the page applies a preset over whatever the card
-// already holds, and the few fields a preset never writes keep their previous values.
-// `options.base` is where a caller states that starting point; without one the applier starts from
-// a custom default card, which is **not** the card a fresh page holds — see
-// `presetDefaultCardState`. The fields this can differ on are named there too.
+// The remaining residue is the base state: a preset is applied over whatever the card already
+// holds, and the few fields a preset never writes keep their previous values. `options.base` is
+// where a caller states that starting point; without one the applier starts from a custom default
+// card, which is **not** the card a fresh page holds — see `presetDefaultCardState`. The fields
+// this can differ on are named there too.
 //
 // The fixture's own vocabulary check for the modern Ranged projectile: the values the control
 // offers (`cardField('rangedType')`, `fields.js`).
@@ -840,10 +806,10 @@ function presetModernRangedToken(token, source) {
   return token;
 }
 
-// Which of the three loadout selects the engine disregards for a unit — the rule half of
-// `loadoutLockState` (`ui_abilities.js`), which keeps the DOM half: reading the identity from the
-// roster selection or from the controls, and reading the Spirit Link tick. Stated over an identity
-// and that one tick, so the page and a control-free caller lock the same fields.
+// Which of the three loadout selects the engine disregards for a unit, stated over its identity
+// and its Spirit Link tick. The page's transitions put a locked Level and Weapon back to Normal by
+// it (`cardLoadoutReset`, `page_state.js`) and its renderer disables the locked selects
+// (`updateLoadoutLocks`, `ui_abilities.js`).
 function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
   const isMoM = !versionHasArmorQuality(version);
   const isHero = !!(identity && identity.isHero);
@@ -861,9 +827,9 @@ function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
 // because they state a level no base experience gives, on a switch into MoM 1.31. Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with
 // the Warlord retort and Crusade, the mapping the user approved on 2026-09-30. Returns `{ level, warlordRetort, crusade }`
 // for a retired value and null for any other. Every switch into MoM 1.31 that carries a level runs
-// through this one mapping: the card's (`onVersionChange`, `presetToCardState`) and the matrix
-// state's (`migrateRetiredMoM131MatrixLevel`, `ui_matrix_properties.js`). A restored level is not
-// mapped: one the active version does not offer halts.
+// through this one mapping: the card's (`pageStateSetVersion`, `presetToCardState`) and the matrix
+// rows' (`migratedMatrixLevel`, `page_state.js`). A restored level is not mapped: one the active
+// version does not offer halts.
 function migrateRetiredMoM131Level(level) {
   if (level === 'ultra_elite') return { level: 'elite', warlordRetort: true, crusade: false };
   if (level === 'champion') return { level: 'elite', warlordRetort: true, crusade: true };
@@ -876,6 +842,14 @@ function migrateRetiredMoM131Level(level) {
 // while its type says so, because the same byte also carries the gazes.
 function hasConventionalRangedAttack(stats) {
   return stats.rangedType !== 'none' && stats.rtb > 0;
+}
+
+// Whether a Ranged attack tick `rangedCheck` survives the ranged-mode withdrawal: a tick is
+// withdrawn where the attacker's prepared record carries no conventional ranged attack. `stats`
+// are the two cards' prepared stat views (`portPreparedStats`, `dos_prepare.js`); a card the port
+// does not prepare publishes no record, and its tick stays.
+function rangedModeHeld(rangedCheck, stats) {
+  return rangedCheck && (!stats.supported || hasConventionalRangedAttack(stats.a));
 }
 
 // **A fixture states its version's own unit record and only that one.** The two engine families
@@ -906,16 +880,17 @@ function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
     + `Expected ${(modern ? MODERN_ONLY_FIXTURE_FIELDS : DOS_ONLY_FIXTURE_FIELDS).join(', ')}.`);
 }
 
-// Ranged mode is a control the page withdraws on its own: `updateTypeVisibility` clears and
-// disables `#rangedCheck` whenever the attacker's *derived* record carries no conventional ranged
-// attack, and `recalculate` halts if a tick ever survives that withdrawal (its ranged-mode guard,
-// `ui.js`). For a live user the withdrawal is the page working — ticking Blaze of Glory empties the
-// Ranged field and takes ranged mode with it — so nothing here belongs in the shared path.
+// Ranged mode is a control the page withdraws on its own: the withdrawal unticks Ranged attack
+// whenever the attacker's *derived* record carries no conventional ranged attack
+// (`rangedModeWithdrawn`, `page_state.js`), the page disables the control there, and the renderer
+// halts if a tick ever survives that withdrawal (its ranged-mode guard, `renderResults`, `ui.js`).
+// For a live user the withdrawal is the page working — ticking Blaze of Glory empties the Ranged
+// field and takes ranged mode with it — so nothing here belongs in the shared path.
 //
 // A fixture is the other case. It states the controls it wants and then asserts a number, so a
 // `rangedCheck: true` the page withdraws means the fixture measured a melee exchange under a
-// ranged label and nothing said so: the preset's own statement was normalised away between
-// `applyPreset` and `recalculate` (`CLAUDE.md`, *Architecture*, the fail-loud rule).
+// ranged label and nothing said so: the preset's own statement was normalised away before the
+// card was computed (`CLAUDE.md`, *Architecture*, the fail-loud rule).
 //
 // The withdrawal is nonetheless a real assertion for a fixture whose subject is an attack an
 // effect empties or refuses to make live: with the tick in place a regression that leaves the
@@ -934,11 +909,9 @@ function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
 // ablation was derived from still takes the assertion on its own baseline pass.
 //
 // The withdrawal reads side a's *derived* record, which is why this assert is the last step of
-// both appliers rather than part of the gating pass: the card states are finished, the globals are
+// the applier rather than part of the gating pass: the card states are finished, the globals are
 // gated, side a is projected and derived, and only then is the tick's survival decided. `held` is
-// that decision — on the page the checkbox as `updateTypeVisibility` left it, in the pure applier
-// `declared && hasConventionalRangedAttack(sideA)`, which is the same thing because the tail wrote
-// the fixture's own value immediately before the withdrawal ran. `describeSideA` is a thunk,
+// that decision, `declared && hasConventionalRangedAttack(sideA)`. `describeSideA` is a thunk,
 // called only on the failing branch, so naming the record that lost the control costs nothing on
 // a passing one.
 const PRESET_ORIGINS = ['authored', 'ablation-probe'];
@@ -969,7 +942,7 @@ function assertPresetRangedMode(name, preset, origin, { held, describeSideA }) {
     const carried = `shared slot type ${JSON.stringify(a.rangedType)} strength ${a.rtb}`;
     throw new Error(
       `Preset '${name}': rangedCheck: true, but side a's derived record carries no conventional `
-      + `ranged attack (${carried}), so updateTypeVisibility withdrew the control and the fixture `
+      + `ranged attack (${carried}), so the page withdrew the control and the fixture `
       + `resolved a melee exchange under a ranged label. A valid configuration leaves side a a `
       + `finished Ranged strength above 0, or drops rangedCheck, or states `
       + `rangedModeWithdrawn: true where the withdrawal is what the fixture asserts.`);
@@ -985,11 +958,9 @@ function assertPresetRangedMode(name, preset, origin, { held, describeSideA }) {
   }
 }
 
-// Every ability control at the value the def's own "off" is — `clearAbilities` and
-// `applyAbilities` (`ui_abilities.js`) as one transform, because on the page they are one pass:
-// `applyAbilities` writes every def whether or not the fixture names it, and a def the fixture
-// does not name is written the same `undefined` `clearAbilities` writes. Values are stated the way
-// a control round-trips them, so the state is what the controls would hold.
+// Every ability control at the value the fixture states for it, a control the fixture does not
+// name at the def's own off value. Values are stated the way a control round-trips them, so the
+// state is what the controls would hold.
 //
 // A fixture can address an enchantment through its distinct uiKey when its key also names an
 // innate ability. This keeps DOS holyBonus in the marked half without restating the retired
@@ -1036,15 +1007,14 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 // default-state builder starts here before applying its default roster selections.
 //
 // It is **not** the state a fresh page has.
-// `buildDefaultCalculatorState` applies `DEFAULT_UNITS`, so a fresh load
-// and the Reset button both finish with Hell Hounds and War Bears
-// (`ui_state.js`). Every page preset caller passes its own `base`; control-free preset callers
-// such as `tools/preset_checks.js` can omit one.
+// `defaultPageState` (`page_state.js`) applies `DEFAULT_UNITS`, so a fresh load
+// and the Reset button both finish with Hell Hounds and War Bears. The page passes its own cards
+// as the `base`; control-free preset callers such as `tools/preset_checks.js` can omit one.
 //
 // A preset restates every field of both cards except four, so this is the whole surface on which
 // `options.base` can change the answer:
 //
-//  - `modernAttacks`, on a **custom** side under a **DOS** version. `applyPreset` writes the modern
+//  - `modernAttacks`, on a **custom** side under a **DOS** version. The applier states the modern
 //    channels solely in a modern run, so there a DOS preset inherits whatever the previous unit
 //    left. Nothing reads it — the DOS engine translation (`dos_translate.js`) reads no modern
 //    record — so it moves no number, but it is a real state difference. A roster side is not
@@ -1057,10 +1027,10 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 // Everything else — every stat, every ability row, both special blocks, the identity, `cityPosition`,
 // `dmg` and all of `globals` — is written unconditionally by the sequence below.
 //
-// Measured, those four differ on **no** shipped fixture: `tests/preset-equivalence-gate.spec.js`
-// compares the page's finished card against this applier's for the whole corpus, base included,
-// with no exemption for them. They are named here as the surface a caller's `base` can reach, not
-// as a known disagreement.
+// They are named here as the surface a caller's `base` can reach: a chained run of the corpus and
+// an independent one may finish on different card states there, and
+// `tests/preset-equivalence-gate.spec.js` asserts that no such difference reaches what the card
+// publishes.
 function defaultCardHeroState() {
   return { rank: DOS_HERO_RANKS[0].id, extraTalents: {} };
 }
@@ -1115,8 +1085,8 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   const s = { ...UNIT_DEFAULTS, ...fixture };
   const identity = presetIdentity(s, version, source);
   // A CoM2/Warlord fixture states the card's four named channels through `modernAttacks`, and that
-  // statement is complete: an unnamed channel is empty. Off the modern versions the page writes
-  // nothing here at all, so the base state's channels stand — see `presetDefaultCardState`.
+  // statement is complete: an unnamed channel is empty. Off the modern versions nothing is
+  // stated here at all, so the base state's channels stand — see `presetDefaultCardState`.
   const channels = s.modernAttacks || {};
   const strength = key => String((channels[key] && channels[key].strength) || 0);
   const modernAttacks = isModernVersion(version) ? {
@@ -1127,7 +1097,6 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
     fireBreath: strength('fireBreath'),
     lightningBreath: strength('lightningBreath'),
   } : { ...state.modernAttacks };
-  // `clearAbilities` then `applyAbilities`, which is one pass over every def.
   const abilities = presetAbilityValues(state.abilities, s.abilities, source);
   const scalars = Object.fromEntries(CARD_FIELDS.filter(field => !field.record)
     .map(field => [field.key, presetFieldValue(field, s[field.key], source, { anyInteger: true })]));
@@ -1230,7 +1199,7 @@ function assertPresetCorpus(presets, tree) {
 //  - `origin`     — the caller's own context, `assertPresetRangedMode`'s exemption (`PRESET_ORIGINS`).
 //  - `version`    — the version *selected when the preset is applied*: how the applier knows
 //                   whether the version changed, which decides the loadout reset above.
-//                   `applyPreset` reads the version select; a control-free caller states it.
+//                   The page states its own; a control-free caller states its own or none.
 //  - `base`       — `{ a, b }` card states the preset is applied over. Defaults to
 //                   the custom default card, which is not the one a fresh page holds; see
 //                   `presetDefaultCardState` for that and for the four fields `base` can change.
@@ -1251,8 +1220,8 @@ function presetToCardState(name, preset, options = {}) {
       + `${Object.keys(VERSION_DATA).join(', ')}.`);
   }
 
-  // `clearAbilities('a')` and `clearAbilities('b')`, before either side is stated. It is what
-  // makes the roster path's narrow overlay meaningful: the enchantment rows are empty when
+  // Every ability row of both sides cleared, before either side is stated. It is what makes the
+  // roster path's narrow overlay meaningful: the enchantment rows are empty when
   // `applyRosterUnit` restates the innate ones, so only the fixture's own enchantments survive.
   const states = {};
   for (const prefix of ['a', 'b']) {
@@ -1262,20 +1231,16 @@ function presetToCardState(name, preset, options = {}) {
       prefix,
       abilities: presetAbilityValues(start.abilities, {}, `Preset '${name}' side ${prefix}`),
     };
-    // The one state-bearing effect of the version switch. `applyPreset` runs `onVersionChange`
-    // before it states either side, and that runs `updateUnitLock` -> `updateCustomLevelState`,
-    // which resets a locked Level or Weapon **under the new version** — over the card as it
-    // stands, before the preset has touched it. It shows on a field the preset then does not
-    // restate, which is exactly the `level`/`weapon` residue named at `presetDefaultCardState`:
-    // a fantastic side carrying `elite` under Warlord with Spirit Link ticked loses the level
-    // when the preset switches to CoM2, where Spirit Link lifts no lock. The abilities are read
-    // from `start`, not from the cleared copy above, because
-    // on the page the clear has not happened yet at this point.
+    // The version switch's loadout reset (above): a locked Level or Weapon **under the new
+    // version** goes back to Normal over the card as it stands, before the preset has touched it.
+    // It shows on a field the preset then does not restate, which is exactly the `level`/`weapon`
+    // residue named at `presetDefaultCardState`. The Spirit Link tick is read from `start`, the
+    // card before the clear.
     if (options.version && options.version !== version) {
       const locks = cardStateLoadoutLocks(start.identity, start.abilities.spiritLink, version);
       if (locks.level) states[prefix].level = 'normal';
       if (locks.weapon) states[prefix].weapon = 'normal';
-      // A level MoM 1.31 does not offer, carried in from another version, as `onVersionChange`
+      // A level MoM 1.31 does not offer, carried in from another version, as a version switch
       // migrates it (`migrateRetiredMoM131Level`). The Warlord and Crusade marks it would add
       // are cleared with the rest of the card's abilities above.
       const retired = isMoM131Version(version) && migrateRetiredMoM131Level(states[prefix].level);
@@ -1283,7 +1248,7 @@ function presetToCardState(name, preset, options = {}) {
     }
   }
 
-  // Each side's unit, roster or custom, in `applyPreset`'s order. A fixture naming a roster unit is
+  // Each side's unit, roster or custom. A fixture naming a roster unit is
   // asserting a number about *that record*, so a name the version's roster does not carry halts
   // rather than falling back to the fixture's stat block.
   for (const prefix of ['a', 'b']) {
@@ -1302,10 +1267,9 @@ function presetToCardState(name, preset, options = {}) {
     }
     states[prefix].dosSpecial = presetDosSpecialBlock(fixture.dosSpecial,
       states[prefix].dosSpecial, version, `Preset '${name}' side ${prefix}`);
-    // `updateUnitLock`'s selection-time loadout reset, which runs for both paths: a unit whose
-    // identity locks Level or Weapon is put back to `normal` before the fixture's own level and
-    // weapon are re-applied below. `updateLoadoutLocks` resets Armor too, and so does the gating
-    // pass at the end.
+    // The selection's loadout reset, for both paths: a unit whose identity locks Level or Weapon is
+    // put back to `normal` before the fixture's own level and weapon are re-applied below. The
+    // gating pass at the end resets Armor where the version has no armor quality.
     const locks = cardStateLoadoutLocks(states[prefix].identity,
       states[prefix].abilities.spiritLink, version);
     if (locks.level) states[prefix].level = 'normal';
@@ -1350,8 +1314,8 @@ function presetToCardState(name, preset, options = {}) {
   }
 
 
-  // Version gating, last, exactly as `refreshAbilityFieldVisibility` runs it last, through
-  // `abilityVersionGated` (`ability_gating.js`) — the one gating test there is.
+  // Version gating, last, through `abilityVersionGated` (`ability_gating.js`) — the one gating
+  // test there is.
   const gated = {
     a: applyVersionGating(states.a, version),
     b: applyVersionGating(states.b, version),
@@ -1359,12 +1323,12 @@ function presetToCardState(name, preset, options = {}) {
   const globals = applyGlobalVersionGating(presetGlobals(preset, version, gated));
 
   // The ranged-mode withdrawal and the two asserts. The cards are prepared under the globals as
-  // the fixture stated them — which is the record `updateTypeVisibility` asks — and the tick
-  // survives only if side a's prepared record carries a conventional ranged attack. A card the
-  // port does not prepare publishes no record, so its tick stays as stated and it is not asserted.
+  // the fixture stated them, and the tick survives only if side a's prepared record carries a
+  // conventional ranged attack (`rangedModeHeld`). A card the port does not prepare publishes no
+  // record, so its tick stays as stated and it is not asserted.
   const stats = portPreparedStats(portPrepareCards(gated.a, gated.b, globals));
   if (stats.supported) {
-    const held = globals.rangedCheck && hasConventionalRangedAttack(stats.a);
+    const held = rangedModeHeld(globals.rangedCheck, stats);
     globals.rangedCheck = held;
     assertPresetRangedMode(name, preset, origin, { held, describeSideA: () => stats.a });
   }

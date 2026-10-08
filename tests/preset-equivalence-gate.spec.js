@@ -17,7 +17,7 @@ const {
   defaultSelectedVersion, evalInContext, loadCalculatorContext,
 } = require('../tools/calculator_sources');
 
-// One evaluate per chunk. `applyPreset` recalculates, so the walk is the expensive part of this
+// One evaluate per chunk. `applyPreset` computes the card, so the walk is the expensive part of this
 // spec; the chunking exists to keep one serialised payload small, not to parallelise anything —
 // the presets must be applied in corpus order, because each is applied over the card the previous
 // one left.
@@ -37,12 +37,12 @@ const pageWalk = ({ names, walkSource }) => {
     const globals = collectGlobals();
     const a = collectCardState('a');
     const b = collectCardState('b');
-    // The rendered means, read where `runTests` reads them. `applyPreset` has just recalculated,
-    // so this costs nothing here and closes what comparing *inputs* cannot see: everything the
-    // page does after collecting the card states — `readCardPreparation` handing them to the
-    // engine port, `recalculate` resolving the click in the engine module (`dosNativeCard`), and
-    // `renderDistPanel` computing the mean it prints. A defect there moves a number while every card-state field
-    // still matches.
+    // The rendered means, read where `runTests` reads them. `applyPreset` has just computed the
+    // card, so this costs nothing here and closes what comparing *inputs* cannot see: everything
+    // the page does with its state — `commitPageState` handing the cards to the engine port and
+    // resolving the click in the engine module (`dosNativeCard`), and `renderDistPanel` computing
+    // the mean it prints. A defect there moves a number while every card-state field still
+    // matches.
     // A click the port does not execute renders no damage panel (`renderUnsupportedClick`), so
     // its entry carries `null`, and the gate checks that set against Node's.
     const panels = document.querySelectorAll('#distA > .dist-header .avg, #distB > .dist-header .avg');
@@ -64,13 +64,14 @@ const pageWalk = ({ names, walkSource }) => {
 };
 
 // The saturating fixtures take a different route into the page, and this is the one deliberate
-// weakening in the gate. They state every ability at once, and the page's `recalculate()` renders a
+// weakening in the gate. They state every ability at once, and the page's card renders a
 // breakdown row and a rider chain for every one of them: measured, ~65 s per fixture in the
 // browser against 414 ms for the same combat in Node with chains asked for, so the whole saturated
-// leg through `applyPreset` does not finish. What runs instead is `applyPreset`'s body with its
-// last line left off — the version switch, the unit selection, the control writer for both sides,
-// the lock and display refresh, the globals writer and the visibility pass — and then the card is
-// read back and projected. The step not taken computes the numbers this gate does not read.
+// leg through `applyPreset` does not finish. What runs instead is the commit without its card —
+// the Node-built state with the unit selections made, the gating pass, the ranged-mode withdrawal
+// and the rendering of the controls (`renderControls`, `ui.js`) — and then the card is read back
+// from the controls and projected. The step not taken computes the numbers this gate does not
+// read.
 //
 // The corpus leg runs the full `applyPreset`, 1,161 times. What this leg adds is the values the
 // corpus never states.
@@ -79,23 +80,20 @@ const pageWriteWalk = ({ names, states, walkSource }) => {
   const out = {};
   for (const name of names) {
     const applied = states[name];
-    const versionSel = document.getElementById('gameVersion');
-    if (versionSel.value !== applied.version) {
-      versionSel.value = applied.version;
-      onVersionChange();
-    }
+    const selections = {};
     for (const prefix of ['a', 'b']) {
-      const select = document.getElementById(prefix + 'Unit');
       const unitName = applied.rosterNames[prefix];
-      select.value = unitName
+      selections[prefix] = unitName
         ? String(loadUnitDatabase(applied.version).find(u => u.name === unitName).id)
         : 'custom';
-      writeCardStateToControls(prefix, applied[prefix], `gate ${name} side ${prefix}`);
-      refreshUnitLockDom(prefix);
-      syncUnitDisplay(prefix);
     }
-    writeGlobalsToControls(applied.globals);
-    refreshAbilityFieldVisibility();
+    const { state, prepared } = pageStateSettle(pageStateGated({ ...pageState,
+      version: applied.version, selections, a: applied.a, b: applied.b,
+      globals: globalsFrameFields(applied.globals) }));
+    pageState = state;
+    const stats = portPreparedStats(prepared);
+    renderControls(state, stats.supported ? stats : null);
+    const versionSel = document.getElementById('gameVersion');
     const globals = collectGlobals();
     const a = collectCardState('a');
     const b = collectCardState('b');

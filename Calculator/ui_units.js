@@ -4,18 +4,10 @@
 
 
 const unitDatabases = {};
-// Base identity of the selected unit per side. Predefined records include their active
-// version-scoped source IDs; custom records are materialized at each calculation with null IDs.
-// Display name remains alongside the identity because a few Warlord building gates use it.
-const unitIdentity = {};
-let _activeVersion = null;
-// True while applyState() is rewriting controls, so the recalc-triggered save hook doesn't
-// persist a half-applied blob.
-let _restoring = false;
 
-// Version dispatch for the roster. `VERSION_DATA` names all five engine versions, and
-// `writeCalculatorState` rejects an id the page does not offer before anything reaches here, and
-// `rosterRecordsForVersion` halts on an unmapped id rather than returning an empty roster
+// Version dispatch for the roster. `VERSION_DATA` names all five engine versions, a restore
+// rejects an id the page does not offer before anything reaches here (`restoredPageState`,
+// `ui_state.js`), and `rosterRecordsForVersion` halts on an unmapped id rather than returning an empty roster
 // (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
 // The records themselves are `rosterRecordsForVersion` (`card_state.js`, `data-scope="core"`), so
 // the page and a caller with no controls read one roster for a version; this is the page's cache
@@ -28,11 +20,10 @@ function loadUnitDatabase(version) {
 
 const unitComboboxData = {};
 
-function populateUnitDropdown(selectId, units) {
-  const prefix = selectId[0];
-  const hiddenEl = document.getElementById(selectId);
-  const oldVal = hiddenEl.value;
-
+// The roster picker's list under `version`: the records of `units` in category order, then by sort
+// order or cost, as `{ id, name, cat }`. Outpost settlers, the Floating Island and, outside MoM
+// 1.31, the heroes are not offered.
+function rosterPickerList(units, version) {
   const CAT_NORMALIZE = {
     'General': 'Generic', 'Dwarf': 'Dwarven',
     'Life Creatures': 'Life', 'Death Creatures': 'Death', 'Chaos Creatures': 'Chaos',
@@ -57,27 +48,25 @@ function populateUnitDropdown(selectId, units) {
   for (const u of units) {
     if (u.abilities && u.abilities.includes('CreateOutpost')) continue;
     if (u.name === 'Floating Island') continue;
-    if (u.category === 'Heroes'
-        && !isMoM131Version(document.getElementById('gameVersion').value)) continue;
+    if (u.category === 'Heroes' && !isMoM131Version(version)) continue;
     const cat = CAT_NORMALIZE[u.category] || u.category;
     if (!groups[cat]) groups[cat] = [];
     groups[cat].push(u);
   }
 
   // A bucket `categoryOrder` does not name would be skipped by the emit loop below, which would
-  // remove its units from this combobox and from the matrix rows built off the same flat list,
+  // remove its units from the picker and from the matrix rows built off the same flat list,
   // so it halts — CLAUDE.md, *Architecture*: fail loud on out-of-range values. The DOS roster's
   // category is the source's race column copied verbatim (`tools/parse_tweaker_unit_data.py`),
   // so this is the only place an unenumerated category is checked at all.
   const unordered = Object.keys(groups).filter(cat => !categoryOrder.includes(cat));
   if (unordered.length) {
-    const version = document.getElementById('gameVersion').value;
     const detail = unordered
       .map(cat => `'${cat}' (${groups[cat].map(u => `[${u.id}] ${u.name}`).join(', ')})`)
       .join('; ');
     throw new Error(
-      `populateUnitDropdown: roster category ${detail} of the '${version}' roster is named by no `
-      + `entry in categoryOrder, so #${selectId} would omit those units silently `
+      `rosterPickerList: roster category ${detail} of the '${version}' roster is named by no `
+      + `entry in categoryOrder, so the picker would omit those units silently `
       + `(expected one of ${categoryOrder.join(', ')}).`);
   }
 
@@ -91,8 +80,16 @@ function populateUnitDropdown(selectId, units) {
       flatList.push({ id: String(u.id), name: u.name, cat });
     }
   }
-  unitComboboxData[prefix] = flatList;
+  return flatList;
+}
 
+// The picker of `selectId`'s side offers `units` (`rosterPickerList`) under the selected version.
+function populateUnitDropdown(selectId, units) {
+  const prefix = selectId[0];
+  const hiddenEl = document.getElementById(selectId);
+  const oldVal = hiddenEl.value;
+  const flatList = rosterPickerList(units, document.getElementById('gameVersion').value);
+  unitComboboxData[prefix] = flatList;
   hiddenEl.value = flatList.some(u => u.id === oldVal) ? oldVal : 'custom';
   syncUnitDisplay(prefix);
 }
@@ -222,18 +219,6 @@ function unitRealmColour(fantastic, race) {
     ? REALM_COLOURS[race] : null;
 }
 
-// --- Unit Application ---
-
-// The JS-side record for a roster unit, its intrinsic identity. Shared by applyUnit and
-// updateUnitLock's value-preserving restore path.
-function setRosterUnitRecords(prefix, unit, version) {
-  assertRosterRecordStatable(unit, version);
-  // `rosterStoredIdentity` (`card_state.js`) is the one statement of what a record's stored
-  // identity is, and `rosterCardIdentity` — the `identity` `applyRosterUnit` puts on the card
-  // state — is built from it, so the map and the state cannot disagree about a record.
-  unitIdentity[prefix] = rosterStoredIdentity(unit, version);
-}
-
 function identityControl(prefix, name) {
   return document.getElementById(prefix + name);
 }
@@ -348,65 +333,15 @@ function populateLevelOptions(prefix, version, value) {
   select.value = value;
 }
 
-// The card's identity, read from the page into the one field the card state carries. Which of
-// the two sources speaks is decided here rather than at calculation time: a stored record naming a
-// template is a roster pick and is authoritative, and without one the unit is custom and the four
-// editable controls state it. That choice is the DOM half of `rosterCardIdentity` and
-// `customCardIdentity` (`card_state.js`), which is what a caller with no controls writes instead.
-//
-// No clamp and no version here, deliberately. The controls cannot hold a key the selected version
-// disallows — `populateSpecialUnitOptions` rebuilds the option set per version and
-// `setIdentityControls` clamps before writing — so re-asking would only bake a version into a card
-// state that is version-free.
-//
+// The card's identity as side `prefix`'s controls state it. A roster card's is its record's, which
+// the page state carries (`rosterCardIdentity`, `card_state.js`) and the identity controls only
+// show; a custom card's is the four editable controls, with the display name the page state
+// carries for it.
 function cardIdentity(prefix) {
-  const stored = unitIdentity[prefix] || {};
-  const named = typeof stored.name === 'string' && stored.name ? { name: stored.name } : {};
-  if (Number.isInteger(stored.templateId)) {
-    return {
-      templateId: stored.templateId,
-      heroTypeId: Number.isInteger(stored.heroTypeId) ? stored.heroTypeId : null,
-      isHero: !!stored.isHero,
-      baseFantastic: !!stored.baseFantastic,
-      // No `: ''` fallback: a record that states no race is out of range. The halt is
-      // `createUnitIdentity`'s own — it applies `statedBaseRace` like the card does — so an
-      // absent race here takes `DEFAULT_BASE_RACE` and an explicit `''` stops. Substituting
-      // anything here would pre-empt that one boundary.
-      baseRace: stored.baseRace,
-      specialUnit: stored.specialUnit || 'none',
-      ...named,
-    };
-  }
+  const stated = pageState[prefix].identity;
+  if (Number.isInteger(stated.templateId)) return { ...stated };
+  const named = typeof stated.name === 'string' && stated.name ? { name: stated.name } : {};
   return { templateId: null, heroTypeId: null, ...readIdentityControls(prefix), ...named };
-}
-
-// Write the complete card identity into the page record.
-function setCardStateIdentityRecord(prefix, identity, version) {
-  if (Object.prototype.toString.call(identity) !== '[object Object]') {
-    throw new TypeError(
-      `setCardStateIdentityRecord: side '${prefix}' states no identity `
-      + `(got ${Object.prototype.toString.call(identity)}).`);
-  }
-  unitIdentity[prefix] = {
-    ...createUnitIdentity({ ...identity, version }),
-    ...(typeof identity.name === 'string' && identity.name ? { name: identity.name } : {}),
-  };
-}
-
-function setCustomUnitIdentity(prefix, version, preserveEditableIdentity) {
-  const previous = unitIdentity[prefix] || {};
-  const stored = preserveEditableIdentity ? previous : {};
-  const controls = readIdentityControls(prefix);
-  unitIdentity[prefix] = {
-    ...createCustomUnitIdentity(version, {
-      isHero: controls.isHero,
-      baseRace: controls.baseRace,
-      baseFantastic: controls.baseFantastic,
-      specialUnit: controls.specialUnit,
-    }),
-    specialUnit: controls.specialUnit || 'none',
-    ...(stored.name ? { name: stored.name } : {}),
-  };
 }
 
 function clearUnitInnateLocks(prefix) {
@@ -432,84 +367,20 @@ function markUnitInnateLocks(prefix, abilValues) {
   }
 }
 
-function applyUnit(prefix, unitIndex) {
-  const version = document.getElementById('gameVersion').value;
-  const units = unitDatabases[version] || [];
-  const unit = units.find(u => u.id === unitIndex);
-  if (!unit) return;
-
-  // The card's whole roster statement, computed before anything is written: `applyRosterUnit`
-  // (`card_state.js`, `data-scope="core"`) is the pure twin of these writes, so the page and a
-  // caller with no controls cannot state the same record differently. The DOS block
-  // takes its byte and flags from the record's statement (`rosterRecordStatement`) and writes
-  // them directly to the card.
-  const state = applyRosterUnit(collectCardState(prefix), unit, version);
-
-  setRosterUnitRecords(prefix, unit, version);
-  // One writer for both statements a card can carry. `applyRosterUnit` spreads the state it was
-  // given, so the fields a roster selection does not decide — the loadout, city walls and the
-  // enchantment rows — are written back at the values the card already held, which is why the
-  // card and the state never disagree about them.
-  writeCardStateToControls(prefix, state, rosterRecordLabel(unit));
-
-  clearUnitInnateLocks(prefix);
-  markUnitInnateLocks(prefix, state.abilities);
-
-  refreshAbilityFieldVisibility();
-}
-
-// Everything `updateUnitLock` does that writes no field value: the lock styling, the innate-ability
-// marks the current selection implies, the legacy compact token
-// and the loadout lock row. A caller that has already stated the whole card
-// (`writeCardStateToControls`, `ui_card.js`) needs this half and must not have the other one, whose
-// custom branch resets a locked Level or Weapon — a reset that on the preset path has already been
-// applied, before the fixture's own level and weapon were written over it.
-function refreshUnitLockDom(prefix) {
-  const sel = document.getElementById(prefix + 'Unit');
-  const isCustom = sel.value === 'custom';
-  const version = document.getElementById('gameVersion').value;
-  sel.closest('.panel').querySelector('.panel-fields').classList.toggle('locked', !isCustom);
+// The lock styling of side `prefix` under the page state `state`: a roster selection locks the
+// card's stat grid, its identity controls and its innate ability rows, and marks the innate
+// abilities its record states; the identity's loadout locks disable the Level, Weapon and Armor
+// selects (`updateLoadoutLocks`).
+function refreshUnitLockDom(prefix, state) {
+  const isCustom = state.selections[prefix] === 'custom';
+  document.getElementById(prefix + 'Unit').closest('.panel').querySelector('.panel-fields')
+    .classList.toggle('locked', !isCustom);
   document.getElementById(prefix + 'Abilities').classList.toggle('locked', !isCustom);
   setIdentityControlsDisabled(prefix, !isCustom);
   clearUnitInnateLocks(prefix);
   if (!isCustom) {
-    const unit = (unitDatabases[version] || []).find(u => u.id === parseInt(sel.value));
-    if (unit) markUnitInnateLocks(prefix, rosterRecordStatement(unit, version).abilities);
+    const unit = pageStateRosterRecord(state.selections[prefix], state.version);
+    markUnitInnateLocks(prefix, rosterRecordStatement(unit, state.version).abilities);
   }
-  updateLoadoutLocks(prefix);
+  updateLoadoutLocks(prefix, state);
 }
-
-function updateUnitLock(prefix) {
-  const sel = document.getElementById(prefix + 'Unit');
-  const fields = sel.closest('.panel').querySelector('.panel-fields');
-  const abilContent = document.getElementById(prefix + 'Abilities');
-  const isCustom = sel.value === 'custom';
-  const version = document.getElementById('gameVersion').value;
-  fields.classList.toggle('locked', !isCustom);
-  abilContent.classList.toggle('locked', !isCustom);
-  setIdentityControlsDisabled(prefix, !isCustom);
-
-  if (!isCustom) {
-    const locks = loadoutLockState(prefix);
-    if (locks.level) document.getElementById(prefix + 'Level').value = 'normal';
-    if (locks.weapon) document.getElementById(prefix + 'Weapon').value = 'normal';
-    applyUnit(prefix, parseInt(sel.value));
-  } else {
-    populateSpecialUnitOptions(prefix, version);
-    setCustomUnitIdentity(prefix, version, false);
-    updateCustomLevelState(prefix);
-  }
-  refreshUnitLockDom(prefix);
-}
-
-// Selection-time value resets for a custom unit whose type disallows a loadout
-// (values a preset sets afterwards are re-applied by applyPreset, so they survive).
-function updateCustomLevelState(prefix) {
-  const sel = document.getElementById(prefix + 'Unit');
-  if (sel.value !== 'custom') return;
-  const locks = loadoutLockState(prefix);
-  if (locks.level) document.getElementById(prefix + 'Level').value = 'normal';
-  if (locks.weapon) document.getElementById(prefix + 'Weapon').value = 'normal';
-  updateLoadoutLocks(prefix);
-}
-
