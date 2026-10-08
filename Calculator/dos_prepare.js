@@ -179,8 +179,8 @@ const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNI
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`
 // on `side` under `context`: the reasons the card is unsupported, as dosPreparationInput states
 // them; or `supported`, false where the stated damage is unsupported (`unsupported`, empty
-// where none), with the request outcomes (`requests`, dosNativeOutcomes), its log (dosNativeLog,
-// empty untraced), and with `engineState` the whole engine state it leaves (`state`,
+// where none), with the request outcomes (`requests`, dosNativeOutcomes), its log and its terms
+// (dosNativeLog, empty untraced), and with `engineState` the whole engine state it leaves (`state`,
 // dosNativeEngineState); and for a supported unit the records it keeps (dosNativePreparedRecords)
 // and its NativeUnit as the module fills it (`nativeUnit`).
 function dosNativePreparation(state, side, context, { trace = false, engineState = false } = {}) {
@@ -192,8 +192,9 @@ function dosNativePreparation(state, side, context, { trace = false, engineState
   dosNativeCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
   const engine = dosNativeEngineState(wasm, engineState ? null : DOS_NATIVE_PREPARED_PARTS);
   const unsupported = engine.unsupported ? [engine.unsupported] : [];
+  const { log, terms } = trace ? dosNativeLog(wasm) : { log: [], terms: [] };
   const prepared = { supported: !unsupported.length, side, context, unsupported,
-    requests: dosNativeOutcomes(input.requests, engine), log: trace ? dosNativeLog(wasm) : [],
+    requests: dosNativeOutcomes(input.requests, engine), log, terms,
     traced: trace, ...(engineState ? { state: engine } : {}) };
   if (unsupported.length) return prepared;
   const stride = DOS_LAYOUTS.unit_types.stride;
@@ -224,6 +225,11 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // persistent record's `Level` as the log has it when the write is made, which `BU_Apply_Level_Bonus`
 // reads (`unitcalc.c` 131:0x8F889), with the cause of the last logged write to it, and whether the
 // unit is a hero (`Hero_Slot`), whose ladder that level names a rank of.
+// A stat whose routine stores a total it computes without storing the parts (`terms`: its local
+// `quantity`, stored with the cause `store`) has, in place of each such store, the terms the call
+// that computed it traced with their causes (TRACE_TERM, native/recorder.c), the first of them
+// the `unit_types` value. A level-bonus term carries the level the routine's local holds at it:
+// the call's last `level` term before it, or else the persistent `Level` as for a write.
 // The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is unresolved
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`).
 const DOS_STAT_CHAINS = Object.freeze({
@@ -234,7 +240,9 @@ const DOS_STAT_CHAINS = Object.freeze({
     shown: bu => bu.ranged_type !== RAT_NONE },
   defense: { fields: ['defense'], read: r => r.defense, base: row => row.Defense },
   resistance: { fields: ['resist'], read: r => r.resist, base: row => row.Resist },
-  hits: { fields: ['hits'], read: r => r.hits, base: row => row.Hits },
+  // BU_HitPoints (131:0x8F306) and BU_Recompute_Hit_Points (131:0x90B81), `unitcalc.c`.
+  hits: { fields: ['hits'], read: r => r.hits, base: row => row.Hits,
+    terms: { quantity: 'hits', store: 'hitPoints' } },
   // ENGINE-CLAIM[runRecordChances]
 // PROVENANCE[runRecordChances]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:340f6a1d0b01887de1987e3a | Reference docs/DOS reconstructed/combat.c@span:22:f1bd863bb2e19d690ca89983
 // The chances as the view publishes them before an attack: 30% plus 10% per stored step
@@ -261,8 +269,10 @@ const DOS_STAT_CHAIN_READERS = (() => {
 
 // One stat's chain from `writes`, the positions in `log` of the logged writes to its fields of
 // `bu`, in execution order. A write after the position `loadEnd` is one after the record's
-// loading call; `levels` holds the level of each level-bonus write's position (dosStatChains).
-function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, version) {
+// loading call; `levels` holds the level of each level-bonus write's position, and `expansions`
+// the terms (each `{ term, level }`) that stand in place of each store of a computed total, by
+// its position (dosStatChains).
+function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, version) {
   // The fields as they stood before the first logged write to each, which is where the stat's
   // running value starts.
   const held = {};
@@ -277,6 +287,16 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, version) {
     const entry = log[position];
     if (entry.index !== undefined) {
       throw new Error(`dosStatChain: ${entry.family}.${entry.field} is an array field.`);
+    }
+    for (const { term, level } of expansions.get(position) || []) {
+      held[entry.field] = term.value;
+      const value = spec.read(held);
+      if (value === running) continue;
+      if (position > loadEnd) modified = true;
+      entries.push({ site: term.site, stack: term.stack, calls: term.calls, term: true,
+        cause: term.cause, causeKind: term.causeKind, ...(level ? { level } : {}),
+        from: running, to: value });
+      running = value;
     }
     held[entry.field] = entry.after;
     const value = spec.read(held);
@@ -300,7 +320,11 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, version) {
 // Every displayed stat's chain in `version` for the battle record `bu`, whose log entries name it
 // by `key` (dosNativeRecordKey), and its persistent record `unit`, or none when the preparation ran
 // untraced. One pass over the log finds the record's loading call, each displayed stat's writes
-// and the persistent `Level` at each level-bonus write.
+// and the persistent `Level` at each level-bonus write, and gives each store of a computed total
+// (`terms`, DOS_STAT_CHAINS) the terms of its call (`run.terms`, dosNativeLog): the one traced
+// call made from the store's own routine call that no earlier store took, whose last term of the
+// total is the stored value. A store with no such call, and a call whose total no store takes,
+// halt.
 function dosStatChains(run, key, bu, unit, row, version) {
   if (!run.traced) return {};
   // The first complete loader call establishes the baseline, including its nested
@@ -316,8 +340,54 @@ function dosStatChains(run, key, bu, unit, row, version) {
   const hero = unit.Hero_Slot > -1;
   let level = null;
   const levels = new Map();
-  for (let position = 0; position < log.length; position++) {
+  const expansions = new Map();
+  const totals = new Map(Object.values(DOS_STAT_CHAINS).filter(spec => spec.terms)
+    .map(spec => [spec.terms.store, spec.terms.quantity]));
+  // The traced calls whose terms no store has taken yet, by their call serial.
+  const pending = new Map();
+  let next = 0;
+  for (let position = 0; position <= log.length; position++) {
+    for (; next < run.terms.length && run.terms[next].position === position; next++) {
+      const term = run.terms[next];
+      const serial = term.calls[term.calls.length - 1];
+      if (!pending.has(serial)) pending.set(serial, { calls: term.calls.slice(0, -1), terms: [] });
+      pending.get(serial).terms.push(term);
+    }
+    if (position === log.length) break;
     const entry = log[position];
+    if (totals.has(entry.cause)) {
+      const quantity = totals.get(entry.cause);
+      const calls = [...pending].filter(([, call]) => call.calls.length === entry.calls.length
+        && call.calls.every((id, k) => id === entry.calls[k]));
+      const traced = calls.length === 1
+        ? calls[0][1].terms.filter(term => term.quantity === quantity) : [];
+      if (!traced.length || traced[traced.length - 1].value !== entry.after) {
+        throw new Error(`dosStatChains: the ${entry.cause} store at ${entry.site} takes `
+          + `${entry.after}, and ${calls.length} pending traced call(s) of its routine call `
+          + 'do not end on that total alone.');
+      }
+      const [serial, call] = calls[0];
+      pending.delete(serial);
+      if (entry.record === key) {
+        let local = null;
+        expansions.set(position, call.terms.flatMap(term => {
+          if (term.quantity !== quantity) {
+            if (term.quantity !== 'level') {
+              throw new Error(`dosStatChains: ${term.site} traces a term of ${term.quantity}.`);
+            }
+            local = { value: term.value, hero, local: true, cause: term.cause,
+              causeKind: term.causeKind };
+            return [];
+          }
+          if (term.cause !== 'levelBonus') return [{ term }];
+          if (!local && !level) {
+            throw new Error('dosStatChains: a level-bonus term precedes every logged write to '
+              + 'the persistent Level.');
+          }
+          return [{ term, level: local || level }];
+        }));
+      }
+    }
     if (entry.record === unitKey && entry.field === 'Level') {
       level = { value: entry.after, hero, cause: entry.cause, causeKind: entry.causeKind };
     }
@@ -339,9 +409,13 @@ function dosStatChains(run, key, bu, unit, row, version) {
   if (loadCall === undefined) {
     throw new Error('dosStatChains: the battle record has no traced loading call.');
   }
+  if (next !== run.terms.length || pending.size) {
+    throw new Error('dosStatChains: a traced total is taken by no store.');
+  }
   const chains = {};
   for (const [key, spec] of shown) {
-    chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd, levels, version);
+    chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd, levels, expansions,
+      version);
   }
   return chains;
 }
@@ -428,10 +502,10 @@ function dosPrepareUnit(state, side, context, options = {}) {
   try {
     const native = dosNativePreparation(state, side, context, { trace: traced });
     if (!native.supported) return { supported: false, unsupported: native.unsupported };
-    const { battle, battleKey, unit, row, requests, log, nativeUnit } = native;
-    return { supported: true, side, context, battle, battleKey, unit, row, requests, log, traced,
-      nativeUnit, modifierTraces: dosStatChains({ log, traced }, battleKey, battle, unit, row,
-        context.globals.version) };
+    const { battle, battleKey, unit, row, requests, log, terms, nativeUnit } = native;
+    return { supported: true, side, context, battle, battleKey, unit, row, requests, log, terms,
+      traced, nativeUnit, modifierTraces: dosStatChains({ log, terms, traced }, battleKey, battle,
+        unit, row, context.globals.version) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false, unsupported: [error.message] };

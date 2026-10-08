@@ -75,13 +75,18 @@ Editable base               1
 
 - Each line is one cause, named by the write site that made the write (`DOS_WRITE_CAUSES`):
   a control's label, or the cause's own name. Consecutive writes of one cause are one line.
-- A numeric change states its amount and the value after it. A reset, a recomputed total
-  (`Hit points per figure`), a value the translation states (`Card`, `Ruling`) and a bound
-  (`Floor at zero`) state the value only.
+- A numeric change states its amount and the value after it. A reset, a recomputed total, a
+  value the translation states (`Card`, `Ruling`) and a bound (`Floor at zero`) state the value
+  only.
+- A total the engine computes without storing its parts (Hit Points) is shown by the terms the
+  computing routine names with their causes, in place of its store: the unit-type value, then
+  each addition, such as `+3 Lionheart`, `+1 Elite level`, `+1 Charm of Life`.
 - A routine that resets the value and rebuilds it to the same result adds no line. A step the
   rebuild does not repeat is gone; a reset to a value the chain never held is its own line.
 - A level-bonus line names the level the log holds at the write, on the hero or normal ladder,
-  and, when the level's last write is a change, that write's cause in parentheses.
+  and, when the level's last write is a change, that write's cause in parentheses. A Hit Points
+  level term names the level the routine computes it at, with the cause that raised it there
+  (`Heroism`, `Owning wizard: Crusade`); a level past the ladder's top is `Level N`.
 - No line names an engine routine or address.
 
 A button in the tooltip (`Show write log`), a click on the output, or Enter or Space while it has
@@ -90,7 +95,8 @@ on an `Editable base:` line and, like the changes by cause, ends on the result. 
 naming the routines that made them, from the outermost call the chain's writes do not all share,
 as `Routine › Routine:`; a routine the chain calls more than once carries `(call N)`. Each write
 is one indented line, `  <address> <cause>: from → to`, the address being the reconstruction's
-annotation its site names. A value the translation states is `Stated by <source>: from → to`.
+annotation its site names. A term of a computed total is a line of the same form under the
+routine that computes it. A value the translation states is `Stated by <source>: from → to`.
 
 A rider chain has only the write-log layout, opening on a `Stored value:` line and ending on the
 value the roll used, read back from the values the attack routine that computed the

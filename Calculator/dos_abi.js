@@ -601,7 +601,8 @@ const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMa
 //   leave; a routine's store (the routine's name at `site`, its address at `address`) and a stated
 //   store (its source at `site`), each with its cause at `cause`; a value a routine's local takes
 //   (the routine's name at `site`, its address at `address`, the local's name at `quantity`, the
-//   value at `after`); and the click's tags: the slot of BU_AttackTarget's next attack call
+//   value at `after`, and at `cause` the cause of a term, a value the routine states one for
+//   (TRACE_TERM), otherwise 0); and the click's tags: the slot of BU_AttackTarget's next attack call
 //   (SLOT_*, at `index`), and the roll of BU_ProcessAttack's next resistance query
 //   (DOS_NATIVE_ATTACK_ROLLS, at `index`) with the riders its outcome is booked in (a bit per
 //   DOS_NATIVE_CARD_RIDERS index, at `after`).
@@ -642,7 +643,7 @@ const DOS_NATIVE_RUN_STRUCTS = (() => {
     member('site', 'uint32', 'the routine name or stated source'),
     member('address', 'uint32', 'the store\'s or value\'s address'),
     member('quantity', 'uint32', 'a value\'s local'),
-    member('cause', 'int32', 'a store\'s cause, CAUSE_*'),
+    member('cause', 'int32', 'a store\'s or a term\'s cause, CAUSE_*, or 0'),
   ] });
   const trace = dosNativeLayout({ name: 'Trace', members: [
     member('count', 'int32', 'the entries listed'),

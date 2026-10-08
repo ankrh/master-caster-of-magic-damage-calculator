@@ -1,7 +1,9 @@
 // --- The causes of the engine port's record writes ---
 //
 // Every write the native recorder makes (native/recorder.c) states its cause: the reason, read off
-// the branch the write stands in, that the write was made. This is the one list of those causes.
+// the branch the write stands in, that the write was made; so does every term a routine states for
+// a total it computes without storing the parts (TRACE_TERM), such as a unit's hit points. This is
+// the one list of those causes.
 // tools/build_native.js declares each to C as CAUSE_<KEY> (the key in upper snake case), numbered
 // from 1 in the list's order (DOS_NATIVE_WRITE_CAUSES, `dos_abi.js`); a write stating no cause of
 // the list halts (record_put). The write log names each write's cause by its key
@@ -60,6 +62,8 @@ const DOS_WRITE_CAUSES = (() => {
     named('heroSuperPrayermaster', 'change', 'Hero ability: Super Prayermaster'),
     named('heroLeadership', 'change', 'Hero ability: Leadership'),
     named('heroSuperLeadership', 'change', 'Hero ability: Super Leadership'),
+    named('heroConstitution', 'change', 'Hero ability: Constitution'),
+    named('heroSuperConstitution', 'change', 'Hero ability: Super Constitution'),
     named('famous', 'change', 'Famous retort'),
     named('waterWalking', 'change', 'Water Walking'),
     named('flight', 'change', 'Flight'),
@@ -88,7 +92,7 @@ const DOS_WRITE_CAUSES = (() => {
       'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight', 'blackChannels',
       'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight', 'darkness', 'webbed',
       'blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep', 'shatter', 'vertigo',
-      'warpAttack', 'warpDefense', 'warpReality'].map(control),
+      'warpAttack', 'warpDefense', 'warpReality', 'charmOfLife', 'crusade'].map(control),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));

@@ -244,7 +244,8 @@ function dosNativeRecordKey(family, instance) {
 // stated store, with its record's key (dosNativeRecordKey) and family, its field and index
 // (undefined for a scalar), the values before and after, its site (dosNativeSite), and its cause's
 // key and kind (DOS_WRITE_CAUSES); each value
-// a routine's local takes (`quantity`, the local's name; `value`; `site`); and the click's tags,
+// a routine's local takes (`quantity`, the local's name; `value`; `site`), with its cause's key and
+// kind where the routine states the value as a term (TRACE_TERM); and the click's tags,
 // a slot (`slot`, SLOT_*) and a roll (`roll`, ATTACK_ROLL_*; `riders`). A store and a value carry
 // the routine stack and its call serials (numbered from 1 per run; the entries one call lists
 // itself share one frame).
@@ -307,9 +308,11 @@ function dosNativeTrace(wasm) {
         cause: cause.key, causeKind: cause.kind });
     } else if (e.kind === KIND.VALUE) {
       const at = frame();
+      const cause = e.cause ? dosWriteCauseOfCode(e.cause) : null;
       trace.push({ kind: 'VALUE', stack: at.stack, calls: at.calls,
         quantity: dosNativeString(wasm, e.quantity), value: e.after,
-        site: dosNativeSite(wasm, false, e.site, e.address) });
+        site: dosNativeSite(wasm, false, e.site, e.address),
+        ...(cause ? { cause: cause.key, causeKind: cause.kind } : {}) });
     } else if (e.kind === KIND.SLOT) {
       trace.push({ kind: 'SLOT', slot: e.index });
     } else if (e.kind === KIND.ROLL) {
@@ -321,13 +324,16 @@ function dosNativeTrace(wasm) {
 }
 
 // The log of `wasm`'s last traced preparation run: its trace's stores (dosNativeTrace), each
-// without its kind.
+// without its kind, as `log`; and its terms, the values that state a cause (TRACE_TERM), each
+// without its kind and with `position`, the index in `log` of the first store after it.
 function dosNativeLog(wasm) {
   const log = [];
-  for (const { kind, ...store } of dosNativeTrace(wasm)) {
-    if (kind === 'STORE' || kind === 'STATED') log.push(store);
+  const terms = [];
+  for (const { kind, ...entry } of dosNativeTrace(wasm)) {
+    if (kind === 'STORE' || kind === 'STATED') log.push(entry);
+    else if (kind === 'VALUE' && entry.cause) terms.push({ ...entry, position: log.length });
   }
-  return log;
+  return { log, terms };
 }
 
 // The record of family `family` at `pointer` of `wasm`'s memory: `record`, a plain object of its

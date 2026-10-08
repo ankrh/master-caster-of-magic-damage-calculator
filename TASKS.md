@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F732** | A modified Hit Points value shows on the card with its hover chain, and the chain names the per-figure components by cause. Category: other. |
 | 11.3 | **F734** | Wording pass 2: the engine vocabulary still visible to fans. Category: other. |
 | 11.4 | **F735** | Rider chains (effective defense and resistance) name their causes and read like the stat chains. Category: other. |
 | 11.5 | **F736** | Identify `BUE_UNKNOWN_0400` in `BU_Apply_Battlefield_Effects`. Method B. Category: binary reconstruction. Low priority. |
@@ -133,19 +132,11 @@ functioning 1.31 calculator.
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
 
-## UI follow-ups (F732–F736)
+## UI follow-ups (F734–F736)
 
 Approved 2026-10-08 by the user in conversation ("file these", "file this"), from the closing
 block of the UI/UX review sequence F722–F731. Pointers verified by the main agent at `186f592`;
 re-verify before changing.
-
-### F732 — Hit Points chain
-
-Observed on MoM 1.31 at `186f592`: Chaos Spawn with Lionheart ticked shows Melee 1 → 4 with its
-chain, while Hit Points (base 15) shows no modified value and no tooltip (`aHPMod`, `showTrace` in
-`Calculator/ui_card.js`). The user: "It looks like HP does not show the modified stat at all". F729
-tagged the hits write as one recomputed total (`hitPoints`, kind recompute, `131:0x8F306`,
-`0x90B81`); per-component causes need the HP routine's terms in the log.
 
 ### F734 — wording pass 2
 

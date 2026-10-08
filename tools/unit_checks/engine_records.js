@@ -250,8 +250,11 @@ function runWriteLogChecks(ctx) {
   assertIs(visibility.plain.melee.entries.length, 1, 'the plain loading write remains in the chain');
   assertIs(visibility.plain.toHitMelee.modified, false,
     'innate To Hit initialized by the nested loading constructor is baseline');
-  assertIs(visibility.elite.hits.modified, false,
-    'Elite HP established entirely during loading does not mark the result');
+  assertIs(visibility.elite.hits.modified, true,
+    'the Elite HP recomputation, rebuilt from its traced terms after loading, marks the result');
+  assert(visibility.elite.hits.entries.some(entry => entry.term && entry.cause === 'levelBonus'
+    && entry.from === 4 && entry.to === 5),
+  'the HP chain names the Elite level term by its cause');
   assertIs(visibility.elite.melee.modified, true,
     'preparation resetting and reapplying the loaded Elite melee marks the result');
   assertIs(visibility.cancel.result, 4, 'opposing battlefield light effects restore melee 4');

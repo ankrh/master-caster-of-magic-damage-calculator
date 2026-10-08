@@ -57,7 +57,7 @@ static void halt_values(int32_t kind,const char *message,int64_t value,int64_t s
 // --- Tracing and the routine frames ---
 //
 // A traced run lists, in its order, each routine frame's entry and leave, each store, each value
-// a routine's local takes (TRACE_VALUE) and the click's tags (trace_tag), from the run's start
+// a routine's local takes (TRACE_VALUE; TRACE_TERM, with its cause) and the click's tags (trace_tag), from the run's start
 // (trace_begin) until trace_end; an untraced run lists nothing and keeps no frames, at one test per
 // frame, store and value. The trace holds TRACE_CAP entries and the frame stack FRAME_CAP frames;
 // past either, the run halts. Every export that runs a routine begins a run, so no run inherits
@@ -123,6 +123,21 @@ static void trace_value(const char *quantity,int64_t value,const char *site,int6
 }
 // A value of the enclosing routine's local `quantity` at the reconstruction's `address`.
 #define TRACE_VALUE(quantity,value,address) trace_value((quantity),(value),__func__,(address))
+// The value `value` the local `quantity` of the routine `site` takes at `address` for the cause
+// `cause` (CAUSE_*): a term of a total the routine computes without storing its parts, listed
+// while tracing as trace_value lists a value, with its cause. A cause outside the list halts,
+// traced or not.
+static void trace_term(const char *quantity,int64_t value,int32_t cause,const char *site,
+                       int64_t address){
+  if(cause<1||cause>=WRITE_CAUSE_END)HALT("A traced term states no cause of DOS_WRITE_CAUSES.");
+  if(!tracing)return;
+  trace_value(quantity,value,site,address);
+  run_area.trace.entry[run_area.trace.count-1].cause=cause;
+}
+// A term of the enclosing routine's local `quantity` for the cause `cause` at the
+// reconstruction's `address`.
+#define TRACE_TERM(quantity,value,cause,address) \
+  trace_term((quantity),(value),(cause),__func__,(address))
 // A tag of kind `kind` (TRACE_SLOT, TRACE_ROLL) with its code and, for a roll, its riders, listed
 // while tracing.
 static void trace_tag(int kind,int code,uint32_t riders){

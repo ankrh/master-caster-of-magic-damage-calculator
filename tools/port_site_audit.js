@@ -106,8 +106,8 @@ function annotationsIn(commentText) {
 }
 
 // Every function definition in the reconstruction, by name: the annotations of its whole text,
-// from its signature to its closing brace. A name defined more than once (a `#if BUILD` pair)
-// keeps the union.
+// from its signature to its closing brace. A name defined more than once (a `#if BUILD` pair,
+// of whole definitions or of signatures before one body) keeps the union.
 function reconstructionIndex() {
   const index = new Map();
   for (const file of fs.readdirSync(reconstructionDir).filter(f => f.endsWith('.c'))) {
@@ -119,8 +119,14 @@ function reconstructionIndex() {
       const name = m[1];
       const open = m.index + m[0].length - 1;
       const close = matchPair(blanked, open, '(', ')');
+      // The body follows the signature, past blank space and the preprocessor lines of a
+      // `#if BUILD` signature pair (`unitcalc.c`'s BU_HitPoints).
       let k = close;
-      while (k < blanked.length && /\s/.test(blanked[k])) k++;
+      for (;;) {
+        while (k < blanked.length && /\s/.test(blanked[k])) k++;
+        if (blanked[k] !== '#') break;
+        while (k < blanked.length && blanked[k] !== '\n') k++;
+      }
       if (blanked[k] !== '{') continue;
       const end = matchPair(blanked, k, '{', '}');
       const entry = index.get(name) || { files: new Set(), ranges: { 131: [], 160: [], com1: [] } };

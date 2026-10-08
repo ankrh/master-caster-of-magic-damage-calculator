@@ -524,36 +524,52 @@ static uint32_t BU_Apply_Hero_Items(EngineState *g,int64_t si,Rec_BATTLE_UNIT *b
 }
 
 // BU_HitPoints(si) -- unitcalc.c:1518 [R6.1e]; 1.31 returns hits in AX alone.
+// Each change of `hits`, and of `level`, is traced as a term with its cause (TRACE_TERM).
 static int64_t BU_HitPoints(EngineState *g,int64_t si){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,si);
   int64_t level=unit->Level;                                                   // 0x8E67D
-  if((unit->enchantments&UE_HEROISM)&&level<3)level=3;                         // 0x8E6A2..0x8E6AA
+  if((unit->enchantments&UE_HEROISM)&&level<3){                                // 0x8E6A2..0x8E6AA
+    level=3;
+    TRACE_TERM("level",level,CAUSE_HEROISM,0x8E6AA);
+  }
   Rec_unit_types type;
   engine_unit_type(g,unit->type,&type);
   int64_t hits=type.Hits;                                                      // 131:0x8E6BC..0x8E6CE
-  if(unit->enchantments&UE_BLACK_CHANNELS)hits++;                              // 0x8E6ED, 0x8E6EF
-  if(unit->enchantments&UE_LION_HEART)hits+=3;                                 // 0x8E70D, 0x8E70F
+  TRACE_TERM("hits",hits,CAUSE_UNIT_TYPE,0x8E6CE);
+  if(unit->enchantments&UE_BLACK_CHANNELS){                                    // 0x8E6ED
+    hits++;                                                                    // 0x8E6EF
+    TRACE_TERM("hits",hits,CAUSE_BLACK_CHANNELS,0x8E6EF);
+  }
+  if(unit->enchantments&UE_LION_HEART){                                        // 0x8E70D
+    hits+=3;                                                                   // 0x8E70F
+    TRACE_TERM("hits",hits,CAUSE_LIONHEART,0x8E70F);
+  }
   // ENGINE-CLAIM[heroHitPointPrerequisites]
   // PROVENANCE[heroHitPointPrerequisites]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:32:9e155c400dbe87e32f750c81
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 0x8E724
-    if(level>0)hits++;                                                         // 131:0x8E729..0x8E72F
-    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION)
+    if(level>0){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E729);}     // 131:0x8E729..0x8E72F
+    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION){
       hits+=level+1;                                                           // 131:0x8E730..0x8E77F
-    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_SUPER_CONSTITUTION)
+      TRACE_TERM("hits",hits,CAUSE_HERO_CONSTITUTION,0x8E730);
+    }
+    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_SUPER_CONSTITUTION){
       hits+=(level+1)*3/2;                                                     // 131:0x8E781..0x8E7DA
-    if(level>1)hits++;                                                         // 131:0x8E7DC..0x8E7E2
-    if(level>3)hits++;                                                         // 131:0x8E7E3..0x8E7E9
+      TRACE_TERM("hits",hits,CAUSE_HERO_SUPER_CONSTITUTION,0x8E781);
+    }
+    if(level>1){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E7DC);}     // 131:0x8E7DC..0x8E7E2
+    if(level>3){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E7E3);}     // 131:0x8E7E3..0x8E7E9
   }
-  if(level>2)hits++;                                                           // 0x8E7EE
-  if(level>4)hits++;                                                           // 0x8E7F5
-  if(level>5)hits++;                                                           // 0x8E7FC
-  if(level>6)hits++;                                                           // 0x8E803
-  if(level>7)hits++;                                                           // 0x8E80A
+  if(level>2){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E7EE);}       // 0x8E7EE
+  if(level>4){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E7F5);}       // 0x8E7F5
+  if(level>5){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E7FC);}       // 0x8E7FC
+  if(level>6){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E803);}       // 0x8E803
+  if(level>7){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E80A);}       // 0x8E80A
   if(engine_player(g,unit->owner_idx)->Globals[OE_CHARM_OF_LIFE]>0){           // 131:0x8E82B
     int64_t bonus=hits/4;                                                      // signed idiv 0x8E82D..0x8E835
     if(bonus<1)bonus=1;                                                        // 0x8E83C, 0x8E83E
     hits+=bonus;                                                               // 0x8E843
+    TRACE_TERM("hits",hits,CAUSE_CHARM_OF_LIFE,0x8E843);
   }
   return hits;                                                                 // AX=DI 0x8E846
 }
@@ -815,50 +831,66 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
 }
 
 // BU_Recompute_Hit_Points(bu) -- unitcalc.c:1654 [R6.1g].
+// Each change of `hits`, and of `level`, is traced as a term with its cause (TRACE_TERM).
 static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
   ROUTINE();
   int64_t si=bu->unit_idx;                                                     // 131:0x8E858..0x8E85F
   Rec__UNITS *unit=engine_unit(g,si);
   int64_t level=unit->Level;                                                   // 131:0x8E86F..0x8E874
   uint32_t ench=unit->enchantments|bu->enchantments|bu->item_enchantments;     // 131:0x8E884..0x8E89E
-  if((ench&UE_HEROISM)&&level<3)level=3;                                       // 131:0x8E8AE..0x8E8BE
+  if((ench&UE_HEROISM)&&level<3){                                              // 131:0x8E8AE..0x8E8BE
+    level=3;
+    TRACE_TERM("level",level,CAUSE_HEROISM,0x8E8BE);
+  }
   Rec_unit_types type;
   if(engine_player(g,bu->controller_idx)->Globals[OE_CRUSADE]>0){              // 131:0x8E8C3..0x8E8F9
     engine_unit_type(g,unit->type,&type);
-    if(!(type.Abilities&UA_FANTASTIC))level++;                                 // 131:0x8E8FB
+    if(!(type.Abilities&UA_FANTASTIC)){                                        // 131:0x8E8FB
+      level++;
+      TRACE_TERM("level",level,CAUSE_CRUSADE,0x8E8FB);
+    }
   }
   engine_unit_type(g,unit->type,&type);
   int64_t hits=type.Hits;                                                      // 131:0x8E8FE..0x8E91D
+  TRACE_TERM("hits",hits,CAUSE_UNIT_TYPE,0x8E91D);
   if(ench&UE_BLACK_CHANNELS){                                                  // 131:0x8E91F
     hits++;                                                                    // 131:0x8E92F
+    TRACE_TERM("hits",hits,CAUSE_BLACK_CHANNELS,0x8E92F);
     ADD(Gold_Hits,1,CAUSE_BLACK_CHANNELS,0x8E930);
   }
   if(ench&UE_LION_HEART){                                                      // 131:0x8E940
     hits+=3;                                                                   // 131:0x8E950
+    TRACE_TERM("hits",hits,CAUSE_LIONHEART,0x8E950);
     ADD(Gold_Hits,3,CAUSE_LIONHEART,0x8E953);
   }
   // ENGINE-CLAIM[heroRecomputedHitPoints]
   // PROVENANCE[heroRecomputedHitPoints]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:2d77a81f2a45c3e25b57e432
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8E970
-    if(level>0)hits++;                                                         // 131:0x8E97A..0x8E980
-    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION)
+    if(level>0){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8E97A);}     // 131:0x8E97A..0x8E980
+    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION){
       hits+=level+1;                                                           // 131:0x8E981..0x8E9D0
-    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_SUPER_CONSTITUTION)
+      TRACE_TERM("hits",hits,CAUSE_HERO_CONSTITUTION,0x8E981);
+    }
+    if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_SUPER_CONSTITUTION){
       hits+=(level+1)*3/2;                                                     // 131:0x8E9D2..0x8EA2B
-    if(level>1)hits++;                                                         // 131:0x8EA2D..0x8EA33
-    if(level>3)hits++;                                                         // 131:0x8EA34..0x8EA3A
+      TRACE_TERM("hits",hits,CAUSE_HERO_SUPER_CONSTITUTION,0x8E9D2);
+    }
+    if(level>1){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA2D);}     // 131:0x8EA2D..0x8EA33
+    if(level>3){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA34);}     // 131:0x8EA34..0x8EA3A
   }
-  if(level>2)hits++;                                                           // 131:0x8EA3B
-  if(level>4)hits++;                                                           // 131:0x8EA42
-  if(level>5)hits++;                                                           // 131:0x8EA49
-  if(level>6)hits++;                                                           // 131:0x8EA50
-  if(level>7)hits++;                                                           // 131:0x8EA57
+  if(level>2){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA3B);}       // 131:0x8EA3B
+  if(level>4){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA42);}       // 131:0x8EA42
+  if(level>5){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA49);}       // 131:0x8EA49
+  if(level>6){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA50);}       // 131:0x8EA50
+  if(level>7){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA57);}       // 131:0x8EA57
   if(engine_player(g,unit->owner_idx)->Globals[OE_CHARM_OF_LIFE]>0){           // 131:0x8EA5E..0x8EA7C
     int64_t charm=hits/4;                                                      // 131:0x8EA7E..0x8EA86
     if(charm<1)charm=1;                                                        // 131:0x8EA89, 0x8EA8F
     hits+=charm;                                                               // 131:0x8EA94
+    TRACE_TERM("hits",hits,CAUSE_CHARM_OF_LIFE,0x8EA94);
   }
   hits+=bu->Extra_Hits;                                                        // 131:0x8EA97..0x8EA9F
+  TRACE_TERM("hits",hits,CAUSE_EXTRA_HITS,0x8EA9F);
   ADD(Gold_Hits,bu->Extra_Hits,CAUSE_EXTRA_HITS,0x8EAA1);
   return hits;                                                                 // 131:0x8EAAF
 }

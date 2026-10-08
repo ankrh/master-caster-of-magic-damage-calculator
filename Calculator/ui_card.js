@@ -534,16 +534,19 @@ function formatTraceValue(value, trace) {
 }
 
 // The name of the level a level-bonus write was made at: the persistent `Level` the log carries
-// at the write (`dosStatChains`), on the hero ranks' ladder or the normal units'.
+// at the write, or the routine's local level at a term (`dosStatChains`), on the hero ranks'
+// ladder or the normal units'. A local level past the ladder's top (Crusade's increment) is named
+// by its number.
 const NORMAL_LEVEL_NAMES = Object.freeze(['Recruit',
   ...CARD_LEVEL_OPTIONS.slice(1).map(([, label]) => label)]);
 function chainLevelName(level) {
-  const name = level.hero ? (DOS_HERO_RANKS[level.value] || {}).label
-    : NORMAL_LEVEL_NAMES[level.value];
+  const ladder = level.hero ? DOS_HERO_RANKS.map(rank => rank.label) : NORMAL_LEVEL_NAMES;
+  if (level.local && level.value >= ladder.length) return `Level ${level.value}`;
+  const name = ladder[level.value];
   if (!name) {
     throw new Error(`chainLevelName: no ${level.hero ? 'hero rank' : 'level'} ${level.value}.`);
   }
-  return name;
+  return name + ' level';
 }
 
 // What a chain entry names as its cause, in the chain's version: the cause's display name
@@ -554,7 +557,7 @@ function chainCauseLabel(entry, chain) {
   if (entry.cause === 'levelBonus' && entry.level) {
     const by = entry.level.causeKind === 'change'
       ? ` (${dosWriteCauseLabel(entry.level.cause, chain.version)})` : '';
-    return `${chainLevelName(entry.level)} level${by}`;
+    return `${chainLevelName(entry.level)}${by}`;
   }
   return dosWriteCauseLabel(entry.cause, chain.version);
 }
