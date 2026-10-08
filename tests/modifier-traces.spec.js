@@ -88,8 +88,11 @@ test('the chain formatters: changes by cause, and the write log grouped under it
       log: formatWriteChainTooltip(rebuilt),
       repeated: formatWriteChainTooltip(plain),
       single: formatWriteChainTooltip({ ...plain, result: 3, entries: plain.entries.slice(0, 1) }),
-      labelled: formatWriteChainTooltip({ baseLabel: 'Stored value', resultLabel: 'Value the roll used',
-        base: 8, result: 8, entries: [] }),
+      labelled: formatWriteChainTooltip({ baseLabel: 'Stored value', base: 8, result: 8,
+        entries: [] }),
+      offResult: [formatChainByCause, formatWriteChainTooltip].map(format => {
+        try { format({ ...lost, result: 9 }); return null; } catch (e) { return e.message; }
+      }),
       absentPercent: formatTraceValue(null, { unit: 'percent' }),
       absentPlain: formatTraceValue(undefined),
       zero: formatTraceValue(0, { unit: 'percent' }),
@@ -102,7 +105,6 @@ test('the chain formatters: changes by cause, and the write log grouped under it
     'Editable base 1',
     '+2 Elite level (Heroism) → 3',
     '+1 Giant Strength → 4',
-    'Displayed result 4',
   ]);
   expect(result.byCause).not.toMatch(ENGINE_DETAIL);
   // Giant Strength is not rebuilt after the reset, so it is gone; the bound and the stated value
@@ -113,15 +115,14 @@ test('the chain formatters: changes by cause, and the write log grouped under it
     'Floor at zero → 0',
     'Card → 1',
     'Unit-type value → 7',
-    'Displayed result 7',
   ]);
   expect(result.percent.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
-    'Editable base 30%', '+10% Myrmidon level → 40%', 'Displayed result 40%']);
+    'Editable base 30%', '+10% Myrmidon level → 40%']);
   // The write log keeps every write, under its calls, with its address and cause.
   expect(result.log).toContain('Inner (call 1):\n  0x10 Unit-type value: 0 → 1\n'
     + '  0x20 Elite level (Heroism): 1 → 2');
   expect(result.log).toContain('Inner (call 2):\n  0x10 Unit-type value: 4 → 1');
-  expect(result.log.split('\n').at(-1)).toBe('Displayed result: 4');
+  expect(result.log.split('\n').at(-1)).toBe('  0x30 Giant Strength: 3 → 4');
   // The path the writes share is dropped; the routine called twice is numbered per call. An
   // entry with no cause, as a rider chain's, names none.
   expect(result.repeated).toBe([
@@ -129,10 +130,13 @@ test('the chain formatters: changes by cause, and the write log grouped under it
     'Inner (call 1):', '  0x10: 0 → 3',
     'Inner (call 2):', '  0x20: 3 → 5',
     'Stated by card a:level: 5 → 6',
-    'Displayed result: 6',
   ].join('\n'));
   expect(result.single).not.toContain('(call ');
-  expect(result.labelled).toBe('Stored value: 8\nValue the roll used: 8');
+  // No line repeats the result: the last value shown is it, and a chain ending elsewhere halts.
+  expect(result.labelled).toBe('Stored value: 8');
+  expect(result.offResult).toEqual([
+    'formatChainByCause: the chain ends on 7, not on its result 9.',
+    'formatWriteChainTooltip: the chain ends on 7, not on its result 9.']);
   expect(result.absentPercent).toBe('Not set');
   expect(result.absentPlain).toBe('Not set');
   expect(result.zero).toBe('0%');
@@ -233,11 +237,11 @@ test('every calculated stat on both cards shows its changes by cause and its wri
     }
     if (row.chain.steps.length) expect(row.chain.steps.at(-1)[1], row.id).toBe(row.chain.result);
     const lines = row.tooltip.split('\n').map(line => line.replace(/ +/g, ' '));
-    expect(lines.at(-1), row.id).toBe(`Displayed result ${row.text}`);
+    expect(lines.at(-1).endsWith(' ' + row.text), row.id).toBe(true);
     if (row.control !== null) expect(lines[0], row.id).toBe(`Editable base ${row.control}`);
     expect(row.tooltip, row.id).not.toMatch(ENGINE_DETAIL);
     const logLines = row.log.split('\n');
-    expect(logLines.at(-1), row.id).toBe(`Displayed result: ${row.text}`);
+    expect(logLines.at(-1).endsWith(' ' + row.text), row.id).toBe(true);
     if (row.control !== null) expect(logLines[0], row.id).toBe(`Editable base: ${row.control}`);
   }
 
@@ -249,7 +253,7 @@ test('every calculated stat on both cards shows its changes by cause and its wri
   expect(melee.log).toContain('BU_Apply_Level_Bonus (call 1):\n  0x8FAA8 Elite level: 3 → 4');
   expect(melee.log).toContain('BU_Construct (call 3)');
   expect(melee.tooltip.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
-    'Editable base 3', '+2 Elite level → 5', '+1 Weapon material → 6', 'Displayed result 6']);
+    'Editable base 3', '+2 Elite level → 5', '+1 Weapon material → 6']);
   expect(report.rows.find(row => row.id === 'bAtkMod').text).toBe('5');
 
   // Pointer hover shows the changes by cause, on both cards; a click on the output switches it
@@ -321,7 +325,6 @@ test('a click the port does not execute shows no chain, and a visible chain foll
   for (const selector of ['#aAtk', '#aAbil_highPrayer', '#rangedCheck']) {
     const text = await page.locator(selector).getAttribute('data-tooltip');
     expect(text || '').not.toMatch(/^Editable base/m);
-    expect(text || '').not.toMatch(/^Displayed result/m);
   }
   const misplaced = await page.locator('[data-tooltip]').evaluateAll(elements => elements
     .filter(el => (el.dataset.tooltip.startsWith('Editable base') || el.dataset.tooltipLog)
@@ -364,8 +367,8 @@ test('each rider histogram carries its chain, headed by the realm its roll named
   expect(chains['deathTouch|b']).toContain('Effective Resistance (defender) vs Death');
   expect(chains['poison|b']).toContain('Effective Resistance (defender), realm-less roll');
   for (const key of ['stoningTouch|b', 'deathTouch|b', 'poison|b']) {
-    expect(chains[key].split('\n'), key).toContain('Stored value: 8');
-    expect(chains[key].split('\n'), key).toContain('Value the roll used: 8');
+    // The stored value reaches the roll unchanged, so it is the chain's last line.
+    expect(chains[key].split('\n').at(-1), key).toBe('Stored value: 8');
   }
 
   // The base-roll slot is scored against Defense, not resistance, and says so, with the wall
@@ -373,8 +376,7 @@ test('each rider histogram carries its chain, headed by the realm its roll named
   expect(chains['melee|b']).toContain('Effective Defense (defender)');
   expect(chains['melee|b']).not.toContain('Effective Resistance');
   expect(chains['melee|b']).toContain('Stored value: 4');
-  expect(chains['melee|b']).toContain('BU_ProcessAttack:\n  0x99F4F: 4 → 5');
-  expect(chains['melee|b']).toContain('Value the roll used: 5');
+  expect(chains['melee|b']).toMatch(/BU_ProcessAttack:\n  0x99F4F: 4 → 5$/);
 
   // And the chain the reader sees on hover is the one the attribute carries.
   const name = page.locator('#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .rider-name');
@@ -401,6 +403,6 @@ test('a rider that cannot land keeps its chain, which is what makes the zero rea
   });
   const chains = await riderChainTooltips(page);
   expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
-  expect(chains['stoningTouch|b']).toContain('Value the roll used: 13');
+  expect(chains['stoningTouch|b'].split('\n').at(-1)).toBe('Stored value: 13');
   expectNoConsoleErrors(errors);
 });

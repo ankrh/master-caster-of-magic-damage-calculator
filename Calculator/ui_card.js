@@ -597,8 +597,18 @@ function chainStepsByCause(chain) {
   return steps;
 }
 
-// One card stat's changes by cause: the editable base, each change named by its cause with the
-// value after it, consecutive steps of one cause merged into one line, and the displayed result.
+// A chain's tooltip shows no result line of its own: its last value is the displayed result. Halts
+// when the last value a view shows (`shown`) is not the chain's result.
+function checkChainEndsOnResult(shown, chain, view) {
+  if (shown !== chain.result) {
+    throw new Error(`${view}: the chain ends on ${formatTraceValue(shown, chain)}, `
+      + `not on its result ${formatTraceValue(chain.result, chain)}.`);
+  }
+}
+
+// One card stat's changes by cause: the editable base, then each change named by its cause with
+// the value after it, consecutive steps of one cause merged into one line. The last value is the
+// displayed result (checkChainEndsOnResult).
 // A numeric change states its amount; a reset, a recomputed total, a stated value and a bound
 // state the value only. No line names an engine routine or address; those are the write log's.
 function formatChainByCause(chain) {
@@ -622,7 +632,7 @@ function formatChainByCause(chain) {
     before = after;
     k = end + 1;
   }
-  rows.push(['Displayed result', '', formatTraceValue(chain.result, chain)]);
+  checkChainEndsOnResult(before, chain, 'formatChainByCause');
   const width = Math.max(...rows.map(([label]) => label.length));
   return rows.map(([label, arrow, value]) => label.padEnd(width + 2) + arrow.padStart(2) + value)
     .join('\n');
@@ -632,8 +642,8 @@ function formatChainByCause(chain) {
 // the calls every write of the chain shares, each routine numbered where the chain holds more than
 // one of its calls. Each write is the reconstruction address its site names, its cause where the
 // entry carries one (chainCauseLabel), and the value before and after it. A stat chain starts from
-// the editable base and ends on the displayed result; a rider chain names its own two ends
-// (`baseLabel`, `resultLabel`).
+// the editable base, a rider chain from its own `baseLabel`; the last value is the result
+// (checkChainEndsOnResult).
 function formatWriteChainTooltip(chain) {
   const lines = [(chain.baseLabel || 'Editable base') + ': ' + formatTraceValue(chain.base, chain)];
   const routed = chain.entries.filter(entry => !entry.site.startsWith('stated:'));
@@ -651,7 +661,9 @@ function formatWriteChainTooltip(chain) {
     });
   }
   let heading = null;
+  let shown = chain.base;
   for (const entry of chain.entries) {
+    shown = entry.to;
     const change = formatTraceValue(entry.from, chain) + ' → ' + formatTraceValue(entry.to, chain);
     if (entry.site.startsWith('stated:')) {
       heading = null;
@@ -669,8 +681,7 @@ function formatWriteChainTooltip(chain) {
     const cause = entry.cause ? ' ' + chainCauseLabel(entry, chain) : '';
     lines.push('  ' + entry.site.slice(entry.site.indexOf(':') + 1) + cause + ': ' + change);
   }
-  lines.push((chain.resultLabel || 'Displayed result') + ': '
-    + formatTraceValue(chain.result, chain));
+  checkChainEndsOnResult(shown, chain, 'formatWriteChainTooltip');
   return lines.join('\n');
 }
 

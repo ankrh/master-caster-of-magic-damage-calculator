@@ -68,8 +68,10 @@ A card stat's tooltip opens on its changes by cause:
 Editable base               1
 +2 Elite level (Heroism)  → 3
 +1 Giant Strength         → 4
-Displayed result            4
 ```
+
+- No line repeats the result: the last value shown, or the base where nothing changed it, is the
+  displayed result.
 
 - Each line is one cause, named by the write site that made the write (`DOS_WRITE_CAUSES`):
   a control's label, or the cause's own name. Consecutive writes of one cause are one line.
@@ -83,15 +85,15 @@ Displayed result            4
 - No line names an engine routine or address.
 
 A button in the tooltip (`Show write log`), a click on the output, or Enter or Space while it has
-focus switches to the write log; the tooltip reopens on its changes by cause. The write log lies
-between an `Editable base:` line and a `Displayed result:` line. Its writes stand under a heading
+focus switches to the write log; the tooltip reopens on its changes by cause. The write log opens
+on an `Editable base:` line and, like the changes by cause, ends on the result. Its writes stand under a heading
 naming the routines that made them, from the outermost call the chain's writes do not all share,
 as `Routine › Routine:`; a routine the chain calls more than once carries `(call N)`. Each write
 is one indented line, `  <address> <cause>: from → to`, the address being the reconstruction's
 annotation its site names. A value the translation states is `Stated by <source>: from → to`.
 
-A rider chain has only the write-log layout, between a `Stored value:` line and a
-`Value the roll used:` line, read back from the values the attack routine that computed the
+A rider chain has only the write-log layout, opening on a `Stored value:` line and ending on the
+value the roll used, read back from the values the attack routine that computed the
 figure logged (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`). Those values carry
 no cause, so its lines name none.
 
