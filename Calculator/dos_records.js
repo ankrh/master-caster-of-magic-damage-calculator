@@ -331,7 +331,7 @@ const DOS_LAYOUTS = (() => {
 
 // Deliberate HP deviation (CLAUDE.md): these fields hold their calculated integers, while the
 // layout keeps the binary's width for decoding game evidence. The native records and the recorder
-// type and store them so (dosNativeRecord, DOS_NATIVE_RECORD_FIELDS, `dos_native.js`).
+// type and store them so (dosNativeRecord, DOS_NATIVE_RECORD_FIELDS, `dos_abi.js`).
 function dosIntegerHPField(family, fieldName) {
   return DOS_RECORD_LAYOUTS.binary === 'mom131' && family === 'BATTLE_UNIT'
     && ['hits', 'Extra_Hits', 'front_figure_damage'].includes(fieldName);
@@ -365,7 +365,7 @@ function dosDecodeUnitTypeRow(bytes) {
 // --- Constants, with the reconstructions' names and raw values ---
 // `unitcalc.c`:26-160 and `combat.c`:52-300 unless noted. These are the constants JavaScript reads;
 // those only the native module's C reads are in `native/engine_constants.h`. DOS_NATIVE_FLAGS,
-// DOS_NATIVE_VALUES and DOS_NATIVE_ARRAYS (`dos_native.js`) declare to the C those it reads too.
+// DOS_NATIVE_VALUES and DOS_NATIVE_ARRAYS (`dos_abi.js`) declare to the C those it reads too.
 
 const UE_BLACK_CHANNELS = 0x00000010;
 const UE_IRON_SKIN = 0x00001000;

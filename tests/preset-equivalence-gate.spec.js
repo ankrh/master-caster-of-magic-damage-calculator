@@ -196,7 +196,7 @@ async function runGate(page, { fixtures, names = scopedPresetNames(fixtures), vi
 }
 
 // The names, among the finished states a Node walk returns, whose click the engine port executes:
-// `dosNativeCard` (`dos_native.js`) run on each state in one Node realm, the call `readCardClick`
+// `dosNativeCard` (`dos_card.js`) run on each state in one Node realm, the call `readCardClick`
 // makes on the page. The states cross into the realm as JSON, so every object the port reads is
 // that realm's own.
 function nodeExecutedPresets(states) {
@@ -312,7 +312,7 @@ test('every shipped preset builds the same card states in Node as on the page, a
 // It is not empty: some shipped fixtures finish on a different **card state** when applied
 // independently. What this asserts is the part that decides whether the evaluator may parallelise — that
 // no such difference reaches what the card publishes for the click: `dosNativeCard`
-// (`dos_native.js`) is run in Node on both finished states of every differing fixture, and its
+// (`dos_card.js`) is run in Node on both finished states of every differing fixture, and its
 // outcome (both stat views and the card, or the reasons the click is not executed) must be the
 // same. A
 // fixture whose outcome differed would be a fixture whose number depends on what was applied

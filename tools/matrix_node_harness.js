@@ -11,7 +11,7 @@
 // functions. The DOM they read is stubbed with a fresh page's values, and the custom rows' cards are
 // a fresh page's (`buildDefaultCalculatorState`). A worker thread runs the page's worker
 // source unchanged, with `importScripts` reading the repository's files, and instantiates the
-// engine module this realm compiles (`dosEngineModule`, `Calculator/dos_native.js`).
+// engine module this realm compiles (`dosEngineModule`, `Calculator/dos_module.js`).
 //
 // The thread hook records the native per-cell facts through the production boundary: the pair,
 // solve and sample exports of the instance `dosEngineInstance` returns, whose calls it wraps, and
@@ -417,7 +417,7 @@ function sampledCardPairs(run, every, offset = 0) {
     .map(cell => cardPair(run, cell));
 }
 
-// A function preparing a card pair's two cards as `portPrepareCards` (`Calculator/dos_run.js`)
+// A function preparing a card pair's two cards as `portPrepareCards` (`Calculator/dos_prepare.js`)
 // prepares them, traced, in whichever realm of this process holds the calculator sources: one
 // context per pair of City positions and globals, and each distinct row once, since preparation
 // reads no state of the other card (CLAUDE.md, *Architecture*). It holds one workload's rows at

@@ -88,7 +88,7 @@ function runSource(context, file) {
 
 // The headless calculator context every Node suite runs against: the `core` files, in manifest
 // order, in one vm context. `performance` is the engine module's deadline clock
-// (`dosEngineImports`, `dos_native.js`), as the page's and the worker's realms have it.
+// (`dosEngineImports`, `dos_module.js`), as the page's and the worker's realms have it.
 function loadCalculatorContext() {
   const context = { console, performance };
   vm.createContext(context);

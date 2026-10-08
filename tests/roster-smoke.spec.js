@@ -44,7 +44,7 @@ for (const version of VERSIONS) {
         // record's ids. Where the engine port executes the click, the ids and the permanent
         // race and Fantastic flag it stated reach the published record: `unittype` is the
         // record's `unit_types` row, and the race and Fantastic chains start from that row's
-        // bytes (`dosStatChains`, `dos_run.js`) and end, for a roster unit no marked effect
+        // bytes (`dosStatChains`, `dos_prepare.js`) and end, for a roster unit no marked effect
         // converts, where they started. A click the port does not execute publishes no record,
         // and must name why.
         const identity = unitIdentity['a'];

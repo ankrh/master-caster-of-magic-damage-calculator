@@ -160,7 +160,7 @@ async function main() {
             nativePairMs:0,nativePairCalls:0,nativeSolveMs:0,nativeSolveCalls:0,
             nativeSampleMs:0,nativeSampleCalls:0,
             subcalls:{},top:[],cellTimings:[]});
-          if (${profileSubcalls}) for(const name of ['dosNativePreparationInput','dosNativeEngineState',
+          if (${profileSubcalls}) for(const name of ['dosPreparationInput','dosNativeEngineState',
             'dosNativePreparedRecords','dosStatChains','dosNativePreparedUnit',
             'dosNativeInputLoad']){
             const original=self[name];

@@ -16,8 +16,8 @@
 // A fixture whose inputs its version's support table does not cover is **pending**: listed and
 // counted per version with the inputs that kept it out, neither passed nor failed. Coverage
 // shrinks only by an edit to a support table (`Calculator/dos_translate.js`) or to the reasons
-// preparation and the native card add after it (`Calculator/dos_run.js`,
-// `Calculator/dos_native.js`).
+// preparation and the native card add after it (`Calculator/dos_prepare.js`,
+// `Calculator/dos_card.js`).
 //
 // ## Execution model
 //

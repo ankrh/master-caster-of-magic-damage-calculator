@@ -116,7 +116,7 @@ function portGlobals131(overrides = {}) {
   };
 }
 
-// A MoM 1.31 card as the page computes it (`dosNativeCard`, `Calculator/dos_native.js`), from
+// A MoM 1.31 card as the page computes it (`dosNativeCard`, `Calculator/dos_card.js`), from
 // compact card fields: both cards prepared, traced as the card prepares them, and the click
 // resolved by the engine module. `{ supported, prepared, a, b, result }`; a card the port does
 // not compute halts.

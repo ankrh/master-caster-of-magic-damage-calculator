@@ -65,7 +65,7 @@ function probeStore(ctx, family, field, value, { index = -1, mode = 0, traced = 
   const code = fields.findIndex(entry => entry.family === family && entry.name === field);
   if (code < 0) throw new Error(`probeStore: ${family} has no field descriptor ${field}.`);
   const wasm = evalInContext(ctx, 'dosEngineRoutines()');
-  return Number(evalInContext(ctx, 'dosNativePrepCall')(wasm, 'native_probe_store',
+  return Number(evalInContext(ctx, 'dosNativeCall')(wasm, 'native_probe_store',
     [code, index, BigInt(value), mode, traced ? 1 : 0]));
 }
 
@@ -152,7 +152,7 @@ function runWriteLogChecks(ctx) {
   }
   assertEqual(outcome.untraced, 0, 'with tracing off the write log stays empty');
 
-  // The hover chain is that log read back per displayed stat (`dosStatChains`, `dos_run.js`).
+  // The hover chain is that log read back per displayed stat (`dosStatChains`, `dos_prepare.js`).
   const chains = run(`(() => {
     const prepared = portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals,
       { trace: true });

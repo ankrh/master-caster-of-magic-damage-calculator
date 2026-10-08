@@ -5,9 +5,9 @@
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The click (CombatClick) and the matchup's admission (ClickAdmission) are declared in
-// Calculator/dos_native.js (DOS_NATIVE_CELL_STRUCTS), which decodes them
-// (dosNativeAdmissionResult): the click's status (CLICK_*), site (SITE_*) and query flags
-// (QUERY_*), and its clicked grid cell: a battle unit's index in the click, the wall mark
+// Calculator/dos_abi.js (DOS_NATIVE_CELL_STRUCTS), and decoded by the site table
+// (dosNativeAdmissionResult, Calculator/dos_card.js; DOS_CLICK_SITES, Calculator/dos_sites.js):
+// the click's status (CLICK_*), site (SITE_*) and query flags (QUERY_*), and its clicked grid cell: a battle unit's index in the click, the wall mark
 // CMB_GRID_WALL_CELL, or the fill's background byte CMB_GRID_BACKGROUND.
 enum { CELL_ATTACKER=0, CELL_DEFENDER=1 };
 

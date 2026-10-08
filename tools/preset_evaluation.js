@@ -25,7 +25,7 @@ const REALM_BINDINGS = [
   'portPrepareCards', 'dosNativeCard',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
-  // The second moment, shared with the page's `renderDistPanel` (`Calculator/engine.js`).
+  // The second moment, shared with the page's `renderDistPanel` (`Calculator/distributions.js`).
   'distributionStdDev', 'distributionOffset', 'distributionProbabilityAt', 'addDistProbability',
   // The per-category and healing quantities: the key list the fixture fields follow,
   // and the mean the page's own panel is rendered from.
@@ -71,7 +71,7 @@ function renderedCategoryMoments(realm, result, name) {
     if (!dists) {
       throw new Error(`renderedCategoryMoments: fixture '${name}' resolved to a card result `
         + `carrying no \`${prefix}PostCombatCategoryDists\`. Every \`dosNativeCardResolve\` `
-        + 'return publishes it (`Calculator/dos_native.js`), so a missing one is a return path '
+        + 'return publishes it (`Calculator/dos_card.js`), so a missing one is a return path '
         + 'that was added without it, and its category expectations would silently read as absent.');
     }
     const side_moments = {};

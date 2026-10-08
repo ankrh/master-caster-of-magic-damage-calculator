@@ -4,7 +4,7 @@
 // For every fixture whose version resolves to mom_1.31, map each card onto a MoM 1.31 engine
 // state, run WIZARDS.EXE's own Load_Battle_Unit / Calc_Battlefield_Bonuses / BU_Construct /
 // BU_Apply_Battlefield_Effects over it (tools/mom131_oracle.py), and set each battle record beside
-// the one the engine port's preparation (`portPrepareCards`, `Calculator/dos_run.js`) leaves, the
+// the one the engine port's preparation (`portPrepareCards`, `Calculator/dos_prepare.js`) leaves, the
 // record the click is made with, field by field. It reports; it asserts nothing.
 //
 // The mapping below is this instrument's own reading of the card, not the port's translation: it

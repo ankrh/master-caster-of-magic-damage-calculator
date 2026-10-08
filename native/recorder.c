@@ -1,32 +1,32 @@
 // Recorder: the stores into the engine records, the routine frames, the trace and the halt. The
 // records are the structs the header declares from the record layouts (DOS_NATIVE_RECORD_STRUCTS,
-// Calculator/dos_native.js), each with its family and instance at its head. Every store into one
+// Calculator/dos_abi.js), each with its family and instance at its head. Every store into one
 // goes through record_put: it narrows the value as the field's store (FIELD_STORE_*) states,
 // checks its index, writes it and, while tracing, lists it. A ported routine opens with ROUTINE(),
 // and its stores and traced values name their site by the routine's own name (__func__) and the
 // reconstruction's address for the statement, so a site names the routine it stands in by
 // construction; while tracing, a site whose routine is not the innermost frame halts. A value the
 // translation states on a record carries its source instead (PUT_STATED).
-// JavaScript reads the trace and the halt from the area at native_prep_area
-// (DOS_NATIVE_PREP_STRUCTS), and calls every export that can halt through dosNativePrepCall, which
+// JavaScript reads the trace and the halt from the area at native_run_area
+// (DOS_NATIVE_RUN_STRUCTS), and calls every export that can halt through dosNativeCall, which
 // turns a halt into its error.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
-static PrepArea prep_area;
+static RunArea run_area;
 
-__attribute__((export_name("native_prep_area")))
-int32_t native_prep_area(void){return (int32_t)(uintptr_t)&prep_area;}
+__attribute__((export_name("native_run_area")))
+int32_t native_run_area(void){return (int32_t)(uintptr_t)&run_area;}
 
 // --- The halt ---
 //
 // A halt records its kind and message in the area and traps. The trap unwinds the call into the
 // module without running its frames' cleanups, and leaves the exported __stack_pointer where the
-// trap left it; dosNativePrepCall restores it and throws the halt's error. A message is a string
+// trap left it; dosNativeCall restores it and throws the halt's error. A message is a string
 // literal: the area holds its address. The halts are not inlined: a site is a call, not a copy of
 // the area's store in every inlined copy of its routine.
 __attribute__((noreturn,noinline,cold))
 static void halt(int32_t kind,const char *message){
-  prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1};
+  run_area.halt=(Halt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1};
   __builtin_trap();
 }
 // A fault (Error); an input the port does not execute (combatSupportGap); a reconstructed branch
@@ -38,7 +38,7 @@ static void halt(int32_t kind,const char *message){
 // A halt of kind `kind` whose message names `value` at its `%d`, which dosNativeHaltError writes.
 __attribute__((noreturn,noinline,cold))
 static void halt_value(int32_t kind,const char *message,int64_t value){
-  prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
+  run_area.halt=(Halt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
     .value=value};
   __builtin_trap();
 }
@@ -47,7 +47,7 @@ static void halt_value(int32_t kind,const char *message,int64_t value){
 // the halt holds the second in its index, which only a halted store's halt otherwise reads.
 __attribute__((noreturn,noinline,cold))
 static void halt_values(int32_t kind,const char *message,int64_t value,int64_t second){
-  prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
+  run_area.halt=(Halt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
     .value=value,.index=second};
   __builtin_trap();
 }
@@ -68,7 +68,7 @@ static const char *frames[FRAME_CAP];
 static void trace_begin(int traced){
   tracing=traced;
   frame_depth=0;
-  prep_area.trace.count=0;
+  run_area.trace.count=0;
 }
 // Stops tracing, keeping what the run listed; every frame must have left.
 static void trace_end(void){
@@ -77,8 +77,8 @@ static void trace_end(void){
 }
 
 static TraceEntry *trace_next(void){
-  if(prep_area.trace.count>=TRACE_CAP)HALT("The trace outgrew TRACE_CAP entries.");
-  return &prep_area.trace.entry[prep_area.trace.count++];
+  if(run_area.trace.count>=TRACE_CAP)HALT("The trace outgrew TRACE_CAP entries.");
+  return &run_area.trace.entry[run_area.trace.count++];
 }
 
 static const char *frame_enter(const char *name){
@@ -177,7 +177,7 @@ static int64_t field_decode(const unsigned char *at,const RecordField *f){
 // Halts a store into field descriptor `field` of `value` at `index`, with `message`.
 __attribute__((noreturn)) static void record_refuse(const char *message,int32_t field,
     int64_t index,int64_t value,const char *site,int64_t address,int stated){
-  prep_area.halt=(PrepHalt){.kind=HALT_ERROR,.message=(uint32_t)(uintptr_t)message,.field=field,
+  run_area.halt=(Halt){.kind=HALT_ERROR,.message=(uint32_t)(uintptr_t)message,.field=field,
     .stated=stated,.site=(uint32_t)(uintptr_t)site,.address=(uint32_t)address,
     .frame=tracing&&frame_depth?(uint32_t)(uintptr_t)frames[frame_depth-1]:0,
     .index=index,.value=value};

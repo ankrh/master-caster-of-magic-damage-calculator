@@ -1,11 +1,11 @@
 // --- The card's phase labels ---
 // The names the card gives its phase rows and their attacks, built from the flags and riders the
-// engine module's click publishes (dosNativeCardRowLabels, Calculator/dos_native.js).
+// engine module's click publishes (dosNativeCardRowLabels, Calculator/dos_card.js).
 // Presentation only: no number is computed here.
 
 // --- Attack names ---
 // The name of the ordinary attack roll a phase makes. `melee` is the base-roll slot in every
-// phase (`DOS_NATIVE_CARD_RIDERS`, Calculator/dos_native.js), so the slot holds the gaze's own
+// phase (`DOS_NATIVE_CARD_RIDERS`, Calculator/dos_abi.js), so the slot holds the gaze's own
 // damage in a gaze row and the Thrown or Breath roll in a Thrown row; the UI labels it with the
 // row's own attack rather than printing "Melee" there. A row that resolves two directions at once
 // (melee + counter, 2nd strike + counter) names one attack per side, which is why these are

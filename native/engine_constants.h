@@ -1,7 +1,7 @@
 // The MoM 1.31 engine constants only the module's C reads, under the reconstructions' names with
 // their raw values: `unitcalc.c`:26-160 and `combat.c`:52-300 unless noted. A constant JavaScript
 // also reads is declared in Calculator/dos_records.js and reaches C through the generated header
-// (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES, Calculator/dos_native.js); tools/build_native.js halts on a
+// (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES, Calculator/dos_abi.js); tools/build_native.js halts on a
 // name declared in both. A flag word is unsigned, as the generated header writes one.
 // Part of the engine module; included by native/boundary.c after the generated header.
 

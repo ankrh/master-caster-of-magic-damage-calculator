@@ -16,12 +16,12 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.54 | **F714** | `dos_native.js` splits by job; one site table carries every refusal and exchange message; the translation emits the packed input and the globals are checked once per context. Category: other. |
 | 11.55 | **F715** | The card result is `sides.{a,b}` and `phases`, with ranged an ordinary row; the full click decode moves to the checks. Category: other. |
 | 11.56 | **F716** | Fixtures state `identity`; the `unitType` token and its four race-to-realm mappings go. Category: other. |
 | 11.57 | **F717** | One source loader for the tools; the corpus resolves once per `npm test`; the checkers' self-testing and comparison modes are pruned. Category: other. |
 | 11.58 | **F718** | One registry for the globals and card fields generates the markup, the matrix definitions and the readers. Category: other. |
 | 11.59 | **F719** | One page state model with pure transitions, one boot and one input listener. Category: other. |
+| 11.60 | **F720** | The matrix compares the prepared units' battle-wide records once per matrix, not once per cell. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -160,14 +160,6 @@ Approved 2026-10-08 by the user in conversation ("file all of them in your order
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
 
-### F714 — `dos_native.js` split and one site table
-
-*Category: other.* Split the 2,371-line file by job (interface declarations, module loader and
-halt, preparation, card decode); rename leftovers (`dos_run.js`, `steps.js`, `PrepArea` and kin).
-One table keyed by site code holds each refusal and exchange site's test and message, replacing
-the tables in `dos_native.js` and `dos_run.js`. `dosTranslateCard` emits the packed input's source,
-and the context-level globals checks run once per context.
-
 ### F715 — The card result shape
 
 *Category: other.* `dosNativeCardResolve` publishes `a*`/`b*` keys, `atk*`/`def*` row keys and
@@ -206,6 +198,17 @@ lazy seeding, `acceptedCardNumbers`); the version switch and the matrix-cell
 apply replay controls; every control fires both `input` and `change`, and one click prepares the
 cards about four times; listeners are wired before the module loads. One `PageState`, pure
 transitions in core, one `render` and `compute`, one async boot, one delegated listener.
+
+### F720 — The battlefield comparison once per matrix
+
+Approved 2026-10-08 by the user in conversation. *Category: other.* Since F713 (`da68388`),
+`click_battle` (`native/click_admission.c`) checks for every pair that the two prepared units'
+battlefields (about 3 KB with the builder's grids) and DGROUP words agree before merging them,
+which raised the summed pair time of a cold default melee matrix from 26 to 44 ms. Every row of a
+matrix is prepared under one context, so the check belongs where the rows are loaded: compare each
+row's battle-wide records once when the input region is loaded (or prove them equal by
+construction), and let the per-cell merge take the combat-enchantment union alone. Measure the
+matrix before and after.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

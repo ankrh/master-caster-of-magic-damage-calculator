@@ -1,6 +1,6 @@
 // Card sink: the card's distributions, accumulated as the plan's phase sequence (plan_run,
 // native/plan.c) runs over the frontier in card mode, and the card result native_card_resolve
-// publishes (NativeCardResult, declared by DOS_NATIVE_CARD_RESULT in Calculator/dos_native.js).
+// publishes (NativeCardResult, declared by DOS_NATIVE_CARD_RESULT in Calculator/dos_abi.js).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 // The frontier's steps call it where they book an outcome (frontier_expand), finish a bank
 // (frontier_finish), build a strike's components and draw its Fear and heals (the riders and

@@ -947,7 +947,7 @@ function migrateRetiredMoM131Level(level) {
   return null;
 }
 
-// Does this prepared stat view (`dosPreparedStatView`, `dos_run.js`) carry a conventional ranged
+// Does this prepared stat view (`dosPreparedStatView`, `dos_prepare.js`) carry a conventional ranged
 // attack? Asked by the page and by the preset applier, which is `data-scope="core"` and may not
 // reach a page symbol, so it lives here. The shared slot is a conventional ranged attack only
 // while its type says so, because the same byte also carries the gazes.

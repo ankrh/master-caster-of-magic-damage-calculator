@@ -1,5 +1,5 @@
 // --- UI Layer ---
-// All DOM interaction. Depends on data.js, the definition and preset sources, engine.js, and the
+// All DOM interaction. Depends on data.js, the definition and preset sources, distributions.js, and the
 // combat_*.js sources.
 //
 // The page's entry point: result rendering, recalculate, and the bootstrap wiring, which is every
@@ -125,9 +125,9 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
 
 // --- Per-rider histograms ---
 // One histogram per rider that contributes damage inside a combat phase, in that phase's row
-// (`CLAUDE.md`, *Input/output contract*). The card (`dosNativeCardResolve`, `dos_native.js`)
+// (`CLAUDE.md`, *Input/output contract*). The card (`dosNativeCardResolve`, `dos_card.js`)
 // emits `phase.riders` as `[{ key, side, quantity, dist }]`; this layer only labels and draws it,
-// each panel by its rider's `panel` name (`DOS_NATIVE_CARD_RIDERS`, `dos_native.js`).
+// each panel by its rider's `panel` name (`DOS_NATIVE_CARD_RIDERS`, `dos_abi.js`).
 //
 // `melee` has no panel name: it is the base-roll slot in every phase, so its name is the row's
 // own attack and comes from `phase.attackLabels[side]` — "Gaze" in a gaze row, "Thrown" in a
@@ -138,7 +138,7 @@ const RIDER_SIDE_NAMES = Object.freeze({ atk: 'attacker', def: 'defender' });
 // --- The chain a rider histogram shows on hover ---
 //
 // The card hands each rider the chain records the attack routines that produced its number
-// logged, in the order they ran (`dosNativeRowChains`, `dos_native.js`). This layer only heads and
+// logged, in the order they ran (`dosNativeRowChains`, `dos_card.js`). This layer only heads and
 // formats them, with `formatWriteChainTooltip` (`ui_card.js`) — the same formatter the card's
 // calculated values use, so the two presentations cannot drift.
 //
@@ -210,7 +210,7 @@ function riderDisplayName(row, rider) {
     throw new Error(`renderRiderPanels: row ${JSON.stringify(row.label)} carries a melee base-roll `
       + `slot on side ${JSON.stringify(rider.side)} but its attackLabels names no attack for that `
       + 'side. The card states one attack name per side that rolls '
-      + '(dosNativeCardRowLabels, Calculator/dos_native.js).');
+      + '(dosNativeCardRowLabels, Calculator/dos_card.js).');
   }
   return named;
 }
@@ -490,7 +490,7 @@ function writeCombatCategoryAttributes(summary, prefix, dists) {
   if (!dists) {
     throw new Error(`writeCombatCategoryAttributes: the combat result carries no `
       + `\`${prefix}PostCombatCategoryDists\`. Every card result publishes it `
-      + '(`dosNativeCardResolve`, `Calculator/dos_native.js`); without it the corpus would '
+      + '(`dosNativeCardResolve`, `Calculator/dos_card.js`); without it the corpus would '
       + 'compare four category expectations against NaN and pass.');
   }
   for (const attribute of COMBAT_CATEGORY_PANEL_ATTRIBUTES) {
@@ -569,7 +569,7 @@ function renderRefusedClick(refusal) {
 
 // The results area's note when the exchange the engine makes is not the one the card states: at
 // distance 1 a MoM 1.31 click's exchange is `Battle_Unit_Attack`'s choice (`dosClickExchange`,
-// `dos_run.js`), shown above the phases it produced.
+// `dos_sites.js`), shown above the phases it produced.
 function renderEngineExchangeNote(exchange, isRanged) {
   const grid = document.getElementById('breakdownGrid');
   if (!grid || !exchange || exchange.ranged === isRanged) return;
@@ -885,7 +885,7 @@ document.querySelectorAll('.abil-item').forEach(item => {
 })();
 
 // Initial load, once the page has the engine module: preparation and the click run there
-// (dosEngineLoad, dos_native.js). The module is compiled once without blocking the
+// (dosEngineLoad, dos_module.js). The module is compiled once without blocking the
 // page; the matrix hands it to its workers (buildMatrixCache, ui_matrix.js). The page is ready
 // when its state is applied (`calculatorReady`).
 dosEngineLoad().then(() => {

@@ -1,7 +1,7 @@
 // Translation: the engine state one card's preparation starts from, stated from its packed
 // preparation input. JavaScript translates the card and the fixed settings, decides what is
-// supported, and packs the input (NativePreparation, dosNativePreparationInput in
-// Calculator/dos_native.js); this states every record of the engine state from it, each with its
+// supported, and packs the input (NativePreparation, dosPreparationInput in
+// Calculator/dos_translate.js); this states every record of the engine state from it, each with its
 // source, through the recorder. The translation conventions each statement follows are listed in
 // Calculator/dos_translate.js. The records are the engine state's (EngineState), each the instance
 // of its family its index names; JavaScript reads them at native_prep_state.
@@ -116,11 +116,12 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   PUT_STATED(&g->battlefield,walled,0,"convention:walled is 0 before the battlefield builder");
 }
 
-// The engine state of one card's preparation, after JavaScript's checks (dosTranslateUnitChecks,
-// Calculator/dos_translate.js): the combat square and the card's unit standing on it, the other
-// card's absent unit, the hero record, the owning wizard, Chaos Surge, the node and the city. The
-// attacker's unit is the combat routine's list; the defender's is found by the loader on the
-// square (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
+// The engine state of one card's preparation, after JavaScript's checks
+// (dosCreatePreparationContext, dosPreparationInput, Calculator/dos_translate.js): the combat
+// square and the card's unit standing on it, the other card's absent unit, the hero record, the
+// owning wizard, Chaos Surge, the node and the city. The attacker's unit is the combat routine's
+// list; the defender's is found by the loader on the square
+// (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
 static void translate_unit_state(EngineState *g,const NativePreparation *in){
   engine_state_new(g,in);
   g->combat_square.wx=10;

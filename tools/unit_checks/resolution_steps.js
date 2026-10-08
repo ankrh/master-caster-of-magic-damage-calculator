@@ -1,4 +1,4 @@
-// The MoM 1.31 click as the native card publishes it (`dosNativeCard`, `Calculator/dos_native.js`):
+// The MoM 1.31 click as the native card publishes it (`dosNativeCard`, `Calculator/dos_card.js`):
 // the attack calls it makes, the refusals it states, and the engine module's deadline and sampling
 // of an admitted plan.
 

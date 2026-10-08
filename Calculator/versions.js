@@ -3,7 +3,7 @@
 // The engine versions and their named sets, with the family predicates every module asks
 // (`isMoMVersion` and the rest).
 //
-// No DOM dependencies; loaded before the combat_*.js sources.
+// No DOM dependencies.
 
 // --- Engine versions ---
 

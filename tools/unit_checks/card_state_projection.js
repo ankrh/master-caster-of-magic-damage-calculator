@@ -2,7 +2,7 @@
 
 // The translation of card state into engine state, and the support table, exercised in the
 // headless core context: `portPrepareCards`, the native preparation and the native card
-// (`Calculator/dos_run.js`, `dos_translate.js`, `dos_native.js`, `data-scope="core"`) run on
+// (`Calculator/dos_translate.js`, `dos_prepare.js`, `dos_card.js`, `data-scope="core"`) run on
 // hand-built card states with no DOM and no page
 // collector. The matrix's roster rows are also held here to the card's own roster statement,
 // because the translation takes a card state and the matrix is a second author of one.
@@ -151,7 +151,7 @@ const F269_2_ENCHANTMENT_ROWS = [
 const F269_2_GOLEM_VERSIONS = ['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9'];
 
 // The engine state the module's preparation of `state` on `side` leaves (dosNativePreparation,
-// Calculator/dos_native.js), read in the context `context`, as `g` with its `unit_types` rows
+// Calculator/dos_prepare.js), read in the context `context`, as `g` with its `unit_types` rows
 // decoded, and the card's Damage Taken as the preparation input packs it (`damage`); or the
 // reasons the card is unsupported. The translation's statements are read off the records the
 // module states from that input.
@@ -165,7 +165,7 @@ function nativeTranslation(context, state, side, preparationContext) {
   const decode = read('dosDecodeUnitTypeRow');
   const unit_types = Array.from({ length: bytes.length / stride - 1 },
     (_, type) => decode(bytes.subarray(type * stride, (type + 1) * stride)));
-  const input = read('dosNativePreparationInput')(state, side, preparationContext);
+  const input = read('dosPreparationInput')(state, side, preparationContext);
   return { supported: prepared.supported, g: { ...prepared.state, unit_types },
     damage: input.source.damage };
 }

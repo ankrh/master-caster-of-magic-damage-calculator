@@ -24,7 +24,7 @@ function nativeSinkAgreement(ctx, card) {
   const { result } = card;
   if (pair === PAIR.REFUSED) {
     return { refused: true,
-      same: JSON.stringify(ctx.dosNativeRefusalView(cell.admission(), a.context))
+      same: JSON.stringify(ctx.dosClickRefusal(cell.admission(), a.context))
         === JSON.stringify(result.refusal) && !!result.refusal };
   }
   if (pair !== PAIR.ADMITTED) throw new Error(`nativeSinkAgreement: pair status ${pair}`);
@@ -429,7 +429,7 @@ function runRiderChainChecks(ctx) {
   };
 
   // MoM 1.31 reads its chains back from the engine module's click trace
-  // (`dosNativeClickChains`, `dos_native.js`): each resistance chain is the values
+  // (`dosNativeClickChains`, `dos_card.js`): each resistance chain is the values
   // `Combat_Effective_Resistance` traced in the one call that produced the rider's figure, so it
   // starts from the record's `resist`, runs continuously, names only that routine's sites, and
   // ends on the resistance the rider rolled against. Dispel Evil is MoM's Life-realm rider; no

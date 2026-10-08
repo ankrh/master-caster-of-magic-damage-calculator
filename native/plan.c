@@ -8,7 +8,7 @@
 // (native/plan_sample.c). A card click needs one resolve call.
 
 // The published cell result (NativeCellResult, declared by DOS_NATIVE_CELL_STRUCTS in
-// Calculator/dos_native.js): the admission, each side's remaining HP at the click, a sampled
+// Calculator/dos_abi.js): the admission, each side's remaining HP at the click, a sampled
 // cell's RNG seed (native/plan_sample.c) and the two means, terminal or sampled.
 static NativeCellResult native_cell;
 __attribute__((export_name("native_cell_result_ptr")))
@@ -111,7 +111,7 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   // PROVENANCE[specialGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34 | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b | Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:20:c906572ff36f0d0682bbcc6c
   // ENGINE-CLAIM[specialGazeDefense]
   // An automatic call's base roll consults no defense, so the card shows no defense chain on it
-  // (dosNativeRowChains, Calculator/dos_native.js).
+  // (dosNativeRowChains, Calculator/dos_card.js).
   // PROVENANCE[resolveMeleeDoomChain]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
   // ENGINE-CLAIM[resolveMeleeDoomChain]
   p.attack=(FrontierAttack){
@@ -401,7 +401,7 @@ int32_t native_plan_solve(double deadline){
 }
 
 // The card click's BU_AttackTarget calls (AttackTarget, declared by DOS_NATIVE_CLICK_STRUCTS in
-// Calculator/dos_native.js, which decodes them: dosNativeCardClick). A refused click states its
+// Calculator/dos_abi.js, decoded by dosNativeCardClick, Calculator/dos_card.js). A refused click states its
 // sides alone.
 static AttackTarget native_card_target;
 __attribute__((export_name("native_card_target_ptr")))

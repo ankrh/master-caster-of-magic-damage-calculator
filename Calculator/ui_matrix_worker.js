@@ -83,7 +83,7 @@ self.onmessage = function(e) {
         +'engine module');
     }
     const { pair: PAIR, solve: SOLVE } = DOS_NATIVE_STATUS;
-    const status = dosNativePrepCall(matrixWasm, 'native_plan_pair', [
+    const status = dosNativeCall(matrixWasm, 'native_plan_pair', [
       nativeTransport.unitPointers.a[attackerIndex],
       nativeTransport.unitPointers.b[defenderIndex],
       nativeTransport.contextPointer]);
@@ -92,7 +92,7 @@ self.onmessage = function(e) {
     const admission = status === PAIR.REFUSED || !!nativeCell.ranged() !== isRanged
       ? nativeCell.admission() : null;
     if (status === PAIR.REFUSED) {
-      const refusal = dosNativeRefusalView(admission, matrixContext);
+      const refusal = dosClickRefusal(admission, matrixContext);
       if (!refusal) throw new Error('Native refusal lacks an explanation');
       refused[index] = true;
       notes[index] = refusal.message;
@@ -100,17 +100,10 @@ self.onmessage = function(e) {
     }
     const ranged = !!nativeCell.ranged();
     const [aRemHP, bRemHP] = nativeCell.caps();
-    if (ranged !== isRanged) {
-      const site = admission.click.site;
-      const why = DOS_EXCHANGE_DECIDED[site];
-      if (!why) throw new Error('Native exchange has no reason for '+site);
-      notes[index] = 'The engine makes this a '+(ranged?'ranged':'melee')+
-        ' attack, not the player: Battle_Unit_Attack ('+dosSiteAddress(site)+
-        ') chooses it because '+why+'.';
-    }
+    if (ranged !== isRanged) notes[index] = dosClickExchange(admission).message;
     const deadline = opts.exactTimeoutMs === undefined ? -1
       : performance.now() + opts.exactTimeoutMs;
-    const solveStatus = dosNativePrepCall(matrixWasm, 'native_plan_solve', [deadline]);
+    const solveStatus = dosNativeCall(matrixWasm, 'native_plan_solve', [deadline]);
     if (solveStatus === SOLVE.OK) {
       const [meanA, meanB] = nativeCell.means();
       return ratio(meanA, meanB, aRemHP, bRemHP);
@@ -118,7 +111,7 @@ self.onmessage = function(e) {
     if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE)
       throw new Error('Unexpected native solve status '+solveStatus);
     // An exact calculation that stopped is estimated from 100,000 samples of the same plan.
-    dosNativePrepCall(matrixWasm, 'native_plan_sample', [100000]);
+    dosNativeCall(matrixWasm, 'native_plan_sample', [100000]);
     const [meanA, meanB] = nativeCell.means();
     sampled[index] = true;
     notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '

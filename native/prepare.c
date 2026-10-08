@@ -22,7 +22,7 @@
 
 // The total damage the battle record `bu` holds: its damage kinds' sum, which must agree with its
 // figures, front-figure damage and no extra hits; a record that does not halts, as the readers
-// take one total (dosBattleDamage, Calculator/dos_run.js, reads the decoded record alike).
+// take one total (dosBattleDamage, Calculator/dos_prepare.js, reads the decoded record alike).
 static int64_t battle_damage(const Rec_BATTLE_UNIT *bu){
   int64_t total=0;
   for(int i=0;i<BATTLE_DAMAGE_KIND_COUNT;i++)total+=bu->damage[i]&0xFF;
@@ -175,7 +175,7 @@ static void run_overland_requests(EngineState *g,const NativePreparation *in){
 
 // --- The prepared unit for the click ---
 //
-// The NativeUnit the click reads (DOS_NATIVE_UNIT, Calculator/dos_native.js): the engine state's
+// The NativeUnit the click reads (DOS_NATIVE_UNIT, Calculator/dos_abi.js): the engine state's
 // records as the preparation leaves them, each copied whole: its battle record,
 // BATTLE_UNIT[CARD_BATTLE_UNIT]; its persistent record, that record's `unit_idx`'s; its owner's
 // `_HEROES2` record of its type where it is a hero (record_hero), zero for any other unit; its

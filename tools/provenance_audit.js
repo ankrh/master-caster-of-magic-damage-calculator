@@ -28,7 +28,7 @@ const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.j
 // The native engine module's sources: every C source and header under native/ but the header
 // tools/build_native.js generates.
 const excludedNative = new Map([
-  ['native/dos_native.h', 'generated from Calculator/dos_native.js by tools/build_native.js'],
+  ['native/dos_native.h', 'generated from Calculator/dos_abi.js by tools/build_native.js'],
 ]);
 const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
   .filter(entry => entry.isFile() && /\.[ch]$/.test(entry.name)).map(entry => `native/${entry.name}`)
@@ -39,8 +39,9 @@ const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
 // than repeating the list. Every other Calculator/*.js must be excluded below or matched by the
 // generated-set pattern in runAudit(), which fails loudly on an unclassified file.
 const commentSources = [
-  'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/control_tables.js',
-  'Calculator/dos_translate.js', 'Calculator/dos_run.js', 'Calculator/dos_heroes.js',
+  'Calculator/versions.js', 'Calculator/dos_records.js', 'Calculator/control_tables.js',
+  'Calculator/dos_translate.js', 'Calculator/dos_sites.js', 'Calculator/dos_prepare.js',
+  'Calculator/dos_card.js', 'Calculator/dos_heroes.js',
 ].concat(nativeSources);
 const excludedJavaScript = new Map([
   ['Calculator/data.js', 'declarative UI/version metadata'],
@@ -52,12 +53,13 @@ const excludedJavaScript = new Map([
   ['Calculator/presets.js', 'numeric preset fixtures'],
   ['Calculator/test_tree.js', 'preset browser grouping tree'],
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
-  ['Calculator/engine.js', 'distribution arrays and their moments'],
-  ['Calculator/dos_native.js', 'native engine interface declarations, numeric transport of prepared records, the module loader and the decoding of its results; no stat formulas'],
+  ['Calculator/distributions.js', 'distribution arrays and their moments'],
+  ['Calculator/dos_abi.js', 'native engine interface declarations and their layout; no stat formulas'],
+  ['Calculator/dos_module.js', 'native engine module loader, its calls, halts and trace; no stat formulas'],
   ['Calculator/dos_engine.wasm.js', 'generated native engine module (base64)'],
   ['Calculator/card_labels.js', 'the card\'s phase and attack labels; presentation, no formulas'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
-  ['Calculator/steps.js', 'engine versions and their named sets'],
+  ['Calculator/versions.js', 'engine versions and their named sets'],
   ['Calculator/card_state.js', 'card control state, unit identity and version gating'],
   // The engine port's JavaScript side. Each record store of the native port (native/*.c) is cited
   // at its site, `<routine>@<build>:<address>`, the reconstruction's own annotation, rather than
@@ -65,7 +67,9 @@ const excludedJavaScript = new Map([
   ['Calculator/dos_records.js', 'engine port: DOS record layouts (F398) and constants'],
   ['Calculator/control_tables.js', 'the controls each version offers: descriptions, kinds and request order'],
   ['Calculator/dos_translate.js', 'engine port: card state into the native preparation input, the support table'],
-  ['Calculator/dos_run.js', 'engine port: the prepared unit, its stat chains, and the click messages'],
+  ['Calculator/dos_sites.js', 'engine port: the click admission sites and their messages'],
+  ['Calculator/dos_prepare.js', 'engine port: the native preparation, the prepared unit and its stat chains'],
+  ['Calculator/dos_card.js', 'engine port: the native click input, admission and card result decoding'],
   ['Calculator/dos_heroes.js', 'native hero starting-state data and stated outcome translation'],
   ['Calculator/ui.js', 'UI rendering, formatting, and page wiring'],
   ['Calculator/ui_abilities.js', 'UI ability controls and version gating'],

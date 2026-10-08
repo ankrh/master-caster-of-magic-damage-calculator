@@ -1,9 +1,9 @@
 // --- Card state and globals into DOS engine state ---
 //
-// One card and the fixed settings are translated and checked here (`dosPreparationCard`,
-// `dosTranslateUnitChecks`) and packed into the native module's preparation input
-// (`dosNativePreparationInput`, `dos_native.js`), from which the module states the card's private
-// engine records (`native/translate.c`). Matchup geometry and participation are queried
+// The fixed settings are checked and translated once per context (`dosCreatePreparationContext`),
+// and each card into the native module's preparation input (`dosTranslateCard`,
+// `dosPreparationInput`): NativePreparation's source, from which the module states the card's
+// private engine records (`native/translate.c`). Matchup geometry and participation are queried
 // separately, in the native click's admission.
 //
 // **The support table.** Each version has one, below, and it declares every control and value
@@ -236,11 +236,6 @@ function dosRangedTypeToken(rangedType) {
   throw new Error(`dosRangedTypeToken: ranged_type ${rangedType} has no card token.`);
 }
 
-// The City positions' kinds, as the refusal of a city combat with no pair of squares of those
-// kinds at the click's distance names them (`dosNativeRefusalView`, `dos_native.js`).
-const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
-  wall: 'on a wall square', inner: 'on an inner square' });
-
 function dosSupportTable(version) {
   return DOS_SUPPORT_TABLES[version] || null;
 }
@@ -342,8 +337,10 @@ function dosMappedRowMask(table) {
   return mask;
 }
 
-// One card's unit: its `unit_types` row bytes, its `_UNITS` statement and its owning wizard's
-// `Globals[]`, or the reasons it is unsupported.
+// One card's unit as NativePreparation's members the card states (`source`, each member by its
+// name, DOS_NATIVE_PREPARATION): its `unit_types` row, its `_UNITS` and `_HEROES2` statements, its
+// Damage Taken and its owning wizard's retorts and `Globals[]`; the request controls it marks
+// (`requests`); and the reasons it is unsupported (`reasons`), where the source is not packed.
 function dosTranslateCard(state, table, version, side) {
   const reasons = [];
   const label = side === 'a' ? 'Attacker' : 'Defender';
@@ -387,7 +384,9 @@ function dosTranslateCard(state, table, version, side) {
   let caster = false;
   let mutations = 0;
   const wizardGlobals = [];
-  const wizardRetorts = [];
+  // Each retort row names the NativePreparation flag its byte is packed as.
+  const retorts = Object.fromEntries(Object.values(table.wizardRetorts).map(member =>
+    [member, false]));
   const requests = [];
   const receivedBonuses = {};
   for (const [uiKey, field] of Object.entries(table.receivedBonuses)) {
@@ -406,7 +405,7 @@ function dosTranslateCard(state, table, version, side) {
     else if (control.uiKey === 'caster') caster = true;
     else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
-    else if (control.uiKey in table.wizardRetorts) wizardRetorts.push(table.wizardRetorts[control.uiKey]);
+    else if (control.uiKey in table.wizardRetorts) retorts[table.wizardRetorts[control.uiKey]] = true;
     else {
       throw new Error(`Preparation: side ${side} marks '${control.uiKey}', which the `
         + `${version} control table does not offer.`);
@@ -498,8 +497,9 @@ function dosTranslateCard(state, table, version, side) {
         + `${decoded.Spec_Att_Attrib}`);
     }
   } else {
-    // The row index is the side's (`DOS_CUSTOM_UNIT_TYPES`, `dosPreparationCard`).
-    type = null;
+    // The shipped row the card's replaces is the side's (`DOS_CUSTOM_UNIT_TYPES`).
+    type = DOS_CUSTOM_UNIT_TYPES[version][identity.baseFantastic ? 'fantastic' : 'normal']
+      [DOS_CARD_UNIT[side]];
     const layout = DOS_LAYOUTS.unit_types;
     if (!(identity.baseRace in DOS_RACE_BYTES)) {
       throw new Error(`Preparation: side ${side} states base race `
@@ -551,32 +551,34 @@ function dosTranslateCard(state, table, version, side) {
   const xp = hero && hero.supported ? hero.rank.xp : TBL_EXPERIENCE[level];
   return {
     reasons,
-    roster,
-    fantastic: !!identity.baseFantastic,
-    type,
-    row,
-    hero,
-    unit: {
-      level,
-      xp,
-      mutations: table.weapon[state.weapon] | mutations,
-      damage,
-    },
-    wizardGlobals,
-    wizardRetorts,
-    receivedBonuses,
     requests,
+    source: {
+      card: DOS_CARD_UNIT[side],
+      custom: !roster,
+      row: roster ? new Array(DOS_LAYOUTS.unit_types.stride).fill(0) : Array.from(row),
+      unit: { type, Level: level, XP: xp, mutations: table.weapon[state.weapon] | mutations },
+      hero: !!hero,
+      hero_record: hero && hero.supported
+        ? { abilities: hero.abilities, CastingSkill: hero.CastingSkill }
+        : { abilities: 0, CastingSkill: 0 },
+      damage,
+      ...retorts,
+      wizard_global_count: wizardGlobals.length,
+      wizard_globals: dosPadded(wizardGlobals, Object.keys(table.wizardGlobals).length, 0,
+        'wizard globals'),
+      received: Object.values(table.receivedBonuses).map(field => receivedBonuses[field]),
+    },
   };
 }
 
-// One unit's requests, in the request list's order: its card's `{ key, side, spell, beneficial }`,
-// with `draw` for a Warp Creature outcome, and a marked global's `{ key, side: null, spell,
-// caster }`.
-function dosOrderedRequests(version, table, card, side, globalKeys) {
+// One unit's requests, in the request list's order: its card's `{ key, side, spell, beneficial }`
+// from the request controls `controls` it marks (dosTranslateCard), with `draw` for a Warp
+// Creature outcome, and a marked global's `{ key, side: null, spell, caster }`.
+function dosOrderedRequests(version, table, controls, side, globalKeys) {
   const order = DOS_REQUEST_ORDER[version];
   const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
   const requests = [];
-  const marked = [...globalKeys, ...card.requests.map(control => control.key)];
+  const marked = [...globalKeys, ...controls.map(control => control.key)];
   for (const key of marked) {
     if (!listed.includes(key)) {
       throw new Error(`Preparation: the ${version} request list does not place '${key}'.`);
@@ -586,7 +588,7 @@ function dosOrderedRequests(version, table, card, side, globalKeys) {
     if (globalKeys.includes(key)) {
       requests.push({ key, side: null, ...table.globalRequests[key] });
     }
-    const control = card.requests.find(marked => marked.key === key);
+    const control = controls.find(marked => marked.key === key);
     if (control) {
       requests.push({ key, side, ...table.requests[control.uiKey] });
     }
@@ -594,13 +596,20 @@ function dosOrderedRequests(version, table, card, side, globalKeys) {
   return requests;
 }
 
-// The checks of one translated card and the fixed settings before any record is stated: the
-// globals' values, the inputs the port does not execute, and what the statements read from the
-// support table. The native module states its records from what they return
-// (dosNativePreparationInput, `dos_native.js`).
-function dosTranslateUnitChecks(card, side, globals) {
+// The fixed settings both sides' preparations and their matchup share, checked and translated
+// once: the globals; each card's City position, which only the matchup reads (CLAUDE.md,
+// *Rulings*: City positions); the reasons every card the context prepares is unsupported for,
+// before its own: the globals the port does not execute (`globalsUnsupported`); the marked global
+// requests (`globalKeys`); NativePreparation's members the fixed settings state (`preparation`,
+// DOS_NATIVE_PREPARATION); and NativeContext's (`click`, DOS_NATIVE_CONTEXT). A version with no
+// support table is unsupported whole.
+function dosCreatePreparationContext(stateA, stateB, globals) {
+  if (!globals || typeof globals.version !== 'string') {
+    throw new Error('Preparation: globals state no version.');
+  }
   const version = globals.version;
   const table = dosSupportTable(version);
+  if (!table) return { supported: false, unsupported: [`${version} is not ported yet`] };
   if (!(globals.cityWalls in table.cityWalls)) {
     throw new Error(`Preparation: unknown city walls ${JSON.stringify(globals.cityWalls)}.`);
   }
@@ -637,47 +646,70 @@ function dosTranslateUnitChecks(card, side, globals) {
     throw new Error(`Preparation: strategic defender ${JSON.stringify(globals.strategicDefender)} `
       + `is none of ${table.strategicDefender.join(', ')}.`);
   }
-  // The city, inferred from the controls that state one (conventions above).
-  const wallsWord = table.cityWalls[globals.cityWalls];
-  const inCity = globalsStateCity(globals);
-  reasons.push(...card.reasons);
-  if (reasons.length) return { supported: false, unsupported: reasons };
   if (typeof globals.chaosSurgeHeld !== 'boolean') {
     throw new Error(`Preparation: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
       + 'which is not a boolean.');
   }
-  return { supported: true, table, version, globalKeys, wallsWord, inCity };
-}
-
-// The fixed settings both sides' preparations and their matchup share: the globals, and each
-// card's City position, which only the matchup reads (CLAUDE.md, *Rulings*: City positions).
-function dosCreatePreparationContext(stateA, stateB, globals) {
-  if (!globals || typeof globals.version !== 'string') {
-    throw new Error('Preparation: globals state no version.');
-  }
-  const table = dosSupportTable(globals.version);
-  if (!table) return { supported: false, unsupported: [`${globals.version} is not ported yet`] };
+  const node = table.nodeAura[globals.nodeAura];
+  const wallsWord = table.cityWalls[globals.cityWalls];
   return { supported: true, globals: dosCopyPreparedValue(globals),
-    sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } } };
+    sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } },
+    globalsUnsupported: reasons, globalKeys,
+    preparation: {
+      strategic_defender: DOS_CARD_UNIT[globals.strategicDefender],
+      // The city, inferred from the controls that state one (conventions above).
+      city: globalsStateCity(globals),
+      walls_word: wallsWord ?? 0,
+      wall_of_fire: !!globals.wallOfFire,
+      wall_of_darkness: !!globals.wallOfDarkness,
+      cloud_of_shadow: !!globals.cloudOfShadow,
+      heavenly_light: !!globals.heavenlyLight,
+      chaos_surge: globals.chaosSurgeHeld,
+      node: node !== null,
+      node_type: node === null ? 0 : node,
+    },
+    click: { ranged_check: globals.rangedCheck, ranged_dist: globals.rangedDist,
+      city_position: [stateA.cityPosition, stateB.cityPosition] } };
 }
 
-// The translated card of `state` on `side` (dosTranslateCard) with its row index, or the
-// context's reasons the card is unsupported.
-function dosPreparationCard(state, side, context) {
+// `list` padded with `filler` to `count` elements; a longer list halts.
+function dosPadded(list, count, filler, what) {
+  if (list.length > count) {
+    throw new Error(`Preparation: ${list.length} ${what}, more than its ${count}.`);
+  }
+  return [...list, ...Array.from({ length: count - list.length }, () => filler)];
+}
+
+// The preparation input of the card `state` on `side` under `context`
+// (dosCreatePreparationContext): `source`, NativePreparation's members by name
+// (DOS_NATIVE_PREPARATION), the card's (dosTranslateCard) with the fixed settings' and the
+// requests in the request list's order; and `requests`, those requests (dosOrderedRequests),
+// whose index names each in the module. Or the reasons it is unsupported: the context's, then the
+// card's.
+function dosPreparationInput(state, side, context) {
   if (!context.supported) {
     if (!MODERN_SLOT_RANGED_TYPES.includes(state.rtbType)) return context;
     return { supported: false, unsupported: [...context.unsupported,
       `${side === 'a' ? 'Attacker' : 'Defender'}: ranged type '${state.rtbType}'`] };
   }
   if (!(side in DOS_CARD_UNIT)) throw new Error(`Preparation: unknown side ${side}.`);
-  const { globals } = context;
-  const table = dosSupportTable(globals.version);
-  const card = dosTranslateCard(state, table, globals.version, side);
-  if (!card.roster) {
-    card.type = DOS_CUSTOM_UNIT_TYPES[globals.version][card.fantastic ? 'fantastic' : 'normal']
-      [DOS_CARD_UNIT[side]];
-  }
-  return { supported: true, card };
+  const version = context.globals.version;
+  const table = dosSupportTable(version);
+  const card = dosTranslateCard(state, table, version, side);
+  const unsupported = [...context.globalsUnsupported, ...card.reasons];
+  if (unsupported.length) return { supported: false, unsupported };
+  const requests = dosOrderedRequests(version, table, card.requests, side, context.globalKeys);
+  return { supported: true, side, requests, source: { ...card.source, ...context.preparation,
+    request_count: requests.length,
+    requests: dosPadded(requests.map(request => ({
+      spell: request.spell,
+      side: request.side === null ? -1 : DOS_CARD_UNIT[request.side],
+      beneficial: request.beneficial ?? false,
+      caster: request.caster ?? -1,
+      draw: request.draw ?? -1,
+      destroyed_web: request.destroyedWeb ?? false,
+    })), DOS_NATIVE_PREPARATION_REQUESTS, { spell: 0, side: 0, beneficial: false, caster: 0,
+      draw: 0, destroyed_web: false }, 'requests') } };
 }
 
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:

@@ -9,7 +9,7 @@
 //     `globalEnchantmentAllowedForVersion`, `ability_gating.js`). The globals some table has no
 //     row for are the ones the page hides and the gating clears (`GLOBAL_ENCHANTMENT_CONTROL_IDS`,
 //     `card_state.js`), and a DOS port holds a global its table has no row for to that cleared
-//     value (`dosTranslateUnitChecks`, `dos_translate.js`);
+//     value (`dosCreatePreparationContext`, `dos_translate.js`);
 //   - a row's label is the control's label in that version, which the page renders on a version
 //     switch (`refreshControlLabels`, `ui_abilities.js`);
 //   - the rows' order is the request order (`DOS_REQUEST_ORDER`, `dos_translate.js`);
@@ -338,7 +338,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Non-Chaos units: −20% common To Hit, affecting melee and the\nshared ranged/thrown/breath/gaze attack. Chaos units are exempt." },
 
   // The globals frame's other controls: battlefield settings the translation reads by their field
-  // (`dosNativePreparationInput`, `dos_native.js`).
+  // (`dosCreatePreparationContext`, `dos_translate.js`).
   { key: 'wallOfFire', label: 'Wall of Fire', kind: 'global',
     tooltip: "The city has Wall of Fire; ignored in water combat.\nA ground attacker crossing the fire line receives a strength-5\nfire area attack at 30% To Hit before melee. Flying, Teleporting\nand Merging units avoid it. Magic Immunity and Righteousness\nprevent its damage; Fire Immunity supplies 50 defense dice." },
   { key: 'wallOfDarkness', label: 'Wall of Darkness', kind: 'global',

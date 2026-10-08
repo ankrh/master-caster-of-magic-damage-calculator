@@ -1,5 +1,5 @@
 // The hover chain: the write-log chain behind every calculated stat, read back from the engine
-// port (`dosStatChains`, `dos_run.js`) and formatted by `formatWriteChainTooltip` (`ui_card.js`),
+// port (`dosStatChains`, `dos_prepare.js`) and formatted by `formatWriteChainTooltip` (`ui_card.js`),
 // and the same presentation on the per-rider histograms.
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, openCalculator, setValue, versionEnabled } = require('./helpers');
@@ -29,7 +29,7 @@ const LEVELLED_CARDS = {
 };
 
 // The card's calculated outputs, by the chain key the port publishes (`DOS_STAT_CHAINS`,
-// `dos_run.js`; `updateModifiedDisplay`, `ui_card.js`), with the editable control each one's
+// `dos_prepare.js`; `updateModifiedDisplay`, `ui_card.js`), with the editable control each one's
 // chain starts from where the card has one.
 const STAT_OUTPUTS = {
   figures: ['FigsMod', 'Figs'], melee: ['AtkMod', 'Atk'], sharedAttack: ['RtbMod', 'Rtb'],
@@ -240,7 +240,7 @@ test('a click the port does not execute shows no chain, and a visible chain foll
 
 // The same presentation on the per-rider histograms inside a phase row. Each rider's name
 // span carries the chain of the effective resistance or effective defense its roll used
-// (`dosNativeClickChains`, `dos_native.js`), headed by the realm the roll named, because one defender has one
+// (`dosNativeClickChains`, `dos_card.js`), headed by the realm the roll named, because one defender has one
 // effective resistance per realm its attacker's riders name, and this matchup has three at once.
 async function riderChainTooltips(page) {
   return page.evaluate(() => Object.fromEntries(

@@ -1,15 +1,6 @@
 // --- Distributions ---
-// The distribution arrays the card publishes and the page, the matrix and the tools read, and the
-// support-gap error. No DOM dependencies.
-
-// A support gap preparation reaches: the module's SUPPORT_GAP halt (`dosNativeHaltError`,
-// `dos_native.js`). Only this tagged error is converted to an unsupported result; arithmetic and
-// programming faults remain loud.
-function combatSupportGap(reason) {
-  const error = new Error(reason);
-  error.combatSupportGap = true;
-  throw error;
-}
+// The distribution arrays the card publishes and the page, the matrix and the tools read. No DOM
+// dependencies.
 
 // Array bin i represents i + offset; an absent offset keeps ordinary damage's zero origin.
 function distributionOffset(dist) {

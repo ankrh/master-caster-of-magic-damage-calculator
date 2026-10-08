@@ -1,5 +1,5 @@
 // INV-2's calculation half: a control hidden for a version cannot move the result. The result is
-// the card's (`dosNativeCard`, `dos_native.js`), and what stands between a hidden control and the
+// the card's (`dosNativeCard`, `dos_card.js`), and what stands between a hidden control and the
 // port is the version-gating pass (`applyVersionGating` / `applyGlobalVersionGating`,
 // `card_state.js`). For every version, every hidden ability control and every disallowed global
 // is set on a card state; the gating pass must clear it to its off value, and the card it

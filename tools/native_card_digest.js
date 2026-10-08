@@ -1,8 +1,8 @@
 // INSTRUMENT: digest of the MoM 1.31 native card's output over the fixture corpus and a deterministic sample of the core matrix workloads' pairs; read by whoever changes the card's native path or its callers and must show its output unchanged.
 // Run: node tools/native_card_digest.js [--out <file.jsonl.gz>] [--compare <baseline file>]
 //   [--every N] [--no-matrix]
-// Each card is prepared as the page prepares it (`portPrepareCards`, `Calculator/dos_run.js`,
-// traced) and resolved by the engine module (`dosNativeCardResolve`, `Calculator/dos_native.js`).
+// Each card is prepared as the page prepares it (`portPrepareCards`, `Calculator/dos_prepare.js`,
+// traced) and resolved by the engine module (`dosNativeCardResolve`, `Calculator/dos_card.js`).
 // Its entry is each side's prepared stat view (`dosPreparedStatView`), or the reasons a side is
 // not prepared, and the whole decoded card: refusal, totals, categories, phase rows, riders and
 // their hover chains, and each side's attack calls. The corpus section is every MoM 1.31 fixture;

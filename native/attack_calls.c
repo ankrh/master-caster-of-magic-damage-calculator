@@ -3,8 +3,8 @@
 // call states what its rolls are made with, and the plan (native/plan.c) takes their exact
 // distributions. The functions here carry the routines' names. The structs the calls
 // are stated in (ResistanceRoll, SpellCall, AttackCall, CauseFear, AttackSide, AttackTarget) and
-// their early returns (ATTACK_EXIT_*, SPELL_EXIT_*) are declared in Calculator/dos_native.js
-// (DOS_NATIVE_CLICK_STRUCTS), which decodes the card's (dosNativeCardClick).
+// their early returns (ATTACK_EXIT_*, SPELL_EXIT_*) are declared in Calculator/dos_abi.js
+// (DOS_NATIVE_CLICK_STRUCTS); Calculator/dos_card.js decodes the card's (dosNativeCardClick).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // Battle_Unit_Attack_Magic_Realm (combat.c:2714; 131:0x9A7A9..0x9A848). Key 0 is the melee
@@ -130,7 +130,7 @@ static int attack_roll_rider(int roll){
 
 // A resistance roll BU_ProcessAttack makes, its query tagged in the trace (TRACE_ROLL) with the
 // roll, ATTACK_ROLL_*, and its riders (ATTACK_ROLL_RIDERS). The card attributes the query's chain
-// from the tag (dosNativeClickChains, Calculator/dos_native.js).
+// from the tag (dosNativeClickChains, Calculator/dos_card.js).
 static ResistanceRoll attack_roll(const NativeUnit *target,int modifier,int realm,int kind,
                                   int roll){
   trace_tag(TRACE_ROLL,roll,ATTACK_ROLL_RIDERS[roll]);

@@ -1,7 +1,7 @@
 // --- UI Layer: the stat card ---
 // Reads the panel controls into a card state, renders the modern and DOS special-value blocks
 // beside them, and writes the derived stats back onto the card. Turning a card state into
-// engine state is `dosNativePreparation` (`dos_native.js`), which touches no DOM.
+// engine state is `dosNativePreparation` (`dos_prepare.js`), which touches no DOM.
 
 function cardNumberRange(el) {
   if (el.min === '' || el.max === '') {
@@ -358,7 +358,7 @@ function writeGlobalsToControls(globals) {
 }
 
 // The two cards and the globals prepared through the engine port (`portPrepareCards`,
-// `dos_run.js`, `data-scope="core"`): `collectCardState`/`collectGlobals` read the controls, and
+// `dos_prepare.js`, `data-scope="core"`): `collectCardState`/`collectGlobals` read the controls, and
 // the port translates and prepares what they hold, as a caller that builds the card states
 // without controls does. The card shows each stat's chain, so the preparation is traced unless
 // `trace` is false.
@@ -367,13 +367,13 @@ function readCardPreparation(overrides, trace = true) {
     { trace });
 }
 
-// Both cards' prepared stat views, made without a click (`portPreparedStats`, `dos_run.js`):
+// Both cards' prepared stat views, made without a click (`portPreparedStats`, `dos_prepare.js`):
 // `{ supported: false, unsupported }`, or each side's displayed stats and their chains.
 function readCardStats(overrides, trace = true) {
   return portPreparedStats(readCardPreparation(overrides, trace));
 }
 
-// The card the two prepared cards make (`dosNativeCard`, `dos_native.js`): both sides' stat views
+// The card the two prepared cards make (`dosNativeCard`, `dos_card.js`): both sides' stat views
 // and the click the engine module resolves, or the reasons it is not computed.
 function readCardClick(overrides) {
   return dosNativeCard(readCardPreparation(overrides));
@@ -525,9 +525,9 @@ function buildDosFlagCell(prefix, key) {
 let refreshVisibleTooltipForElement = () => {};
 
 // The chain presentation, for both kinds of chain the engine port publishes: a card stat's, read
-// back from the write log (`dosStatChains`, `dos_run.js`), and a rider histogram's effective
+// back from the write log (`dosStatChains`, `dos_prepare.js`), and a rider histogram's effective
 // resistance or defense, read back from the native trace of the attack routine that computed it
-// (`dosNativeClickChains`, `dos_native.js`; `renderRiderPanels`, `ui.js`).
+// (`dosNativeClickChains`, `dos_card.js`; `renderRiderPanels`, `ui.js`).
 function formatTraceValue(value, trace) {
   if (value === '' || value === null || value === undefined) return 'Not set';
   if (trace && trace.unit === 'percent') return String(value) + '%';

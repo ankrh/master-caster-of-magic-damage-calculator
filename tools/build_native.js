@@ -4,8 +4,8 @@
 //   node tools/build_native.js            rewrites every product
 //   node tools/build_native.js --check    fails if any checked-in product differs from a rebuild
 // `npm test` neither rebuilds nor checks the products (user, 2026-10-06): a change under native/
-// or to the declarations in Calculator/dos_native.js is followed by a rebuild and its --check.
-// The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js,
+// or to the declarations in Calculator/dos_abi.js is followed by a rebuild and its --check.
+// The header, native/dos_native.h, is generated from the declarations in Calculator/dos_abi.js,
 // every one of DOS_NATIVE_DECLARATIONS: the input context, the statuses, the engine constants and
 // constant tables JavaScript also reads (a name the hand-written native/engine_constants.h also
 // defines halts), the admission's codes, the shared routines' record words and the pending words
@@ -15,7 +15,7 @@
 // shipped unit_types and SPELLDAT tables, and the preparation input, engine state and prepared
 // unit; and their fingerprint
 // (DOS_NATIVE_FINGERPRINT), which the module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
-// dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
+// dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_module.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
 // code, so the build halts on any other. Builds carry no debug information, which would embed the
 // source and output paths, so a product depends only on the sources, the flags and the compiler.
@@ -34,7 +34,7 @@ const root = path.resolve(__dirname, '..');
 // The engine module: one translation unit (native/engine.c), so LTO adds nothing. Built without
 // SIMD: with Zig 0.17.0, -msimd128 slows its sampler and leaves its exact solve unchanged.
 // The stack pointer is exported so that JavaScript can restore it after a halt's trap
-// (dosNativePrepCall, Calculator/dos_native.js).
+// (dosNativeCall, Calculator/dos_module.js).
 const ENGINE_FLAGS = Object.freeze(['-target', 'wasm32-freestanding', '-O3', '-g0',
   '-nostdlib', '-Wl,--no-entry', '-Wl,--export-memory', '-Wl,--export=__stack_pointer']);
 // `module` is the file the module is linked as, which names it; `product` is its script form.
@@ -47,7 +47,7 @@ const HEADER = 'native/dos_native.h';
 // The engine constants only the C reads, hand-written.
 const CONSTANTS_HEADER = 'native/engine_constants.h';
 
-// The C declaration of one laid-out member of `struct`, each field's comment naming its source,
+// The C declaration of one laid-out member of `struct`, each field's comment naming what it holds,
 // and the asserts of its offsets from the struct's start; its group starts at `base`. `types` is
 // DOS_NATIVE_TYPES, which names each type's C type. A member of a struct type names its typedef,
 // whose own asserts state its fields.
@@ -57,7 +57,7 @@ function memberLines(types, member, struct, prefix, indent, base) {
   const assert = `_Static_assert(__builtin_offsetof(${struct},${path})==${offset},"${struct}.${path}");`;
   if (member.struct) {
     const declaration = `${indent}${member.struct.name} ${member.name}${member.count ? `[${member.count}]` : ''};`;
-    return { lines: [`${declaration.padEnd(40)} // ${member.path}`], asserts: [assert] };
+    return { lines: [`${declaration.padEnd(40)} // ${member.about}`], asserts: [assert] };
   }
   if (member.members) {
     const inner = member.members.map(field => memberLines(types, field, struct, path, indent + '  ',
@@ -66,7 +66,7 @@ function memberLines(types, member, struct, prefix, indent, base) {
       `${indent}} ${member.name};`], asserts: [assert, ...inner.flatMap(field => field.asserts)] };
   }
   const declaration = `${indent}${types[member.type].c} ${member.name}${member.count ? `[${member.count}]` : ''};`;
-  return { lines: [`${declaration.padEnd(40)} // ${member.path}`], asserts: [assert] };
+  return { lines: [`${declaration.padEnd(40)} // ${member.about}`], asserts: [assert] };
 }
 
 // The C macro of an engine constant: a flag word in unsigned hexadecimal, any other value in signed
@@ -101,7 +101,7 @@ function nativeHeader() {
     pendingWords, slots, routineStructs, attackExits, spellExits, attackRolls,
     clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
     cardIndex, card, recordFamilies, fieldStores, recordStructs, recordField, recordFields,
-    haltKinds, traceKinds, prepStructs, unitTypes, spellData, receivedFields,
+    haltKinds, traceKinds, runStructs, unitTypes, spellData, receivedFields,
     preparationStructs } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
   if (unread.length) throw new Error(`Declarations the header does not emit: ${unread.join(', ')}`);
@@ -111,7 +111,7 @@ function nativeHeader() {
     .concat([...Object.keys(flags), ...Object.keys(values), ...Object.keys(arrays)]
       .filter(name => handWritten.has(name)));
   if (twice.length) throw new Error(`Native constants declared twice: ${twice.join(', ')}`);
-  const out = ['// Generated by tools/build_native.js from the declarations in Calculator/dos_native.js.',
+  const out = ['// Generated by tools/build_native.js from the declarations in Calculator/dos_abi.js.',
     '// Do not edit.', '#include <stdint.h>', '',
     '// The engine constants (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES).',
     ...Object.entries(flags).map(([name, value]) => constantLine(name, value, true)),
@@ -135,7 +135,7 @@ function nativeHeader() {
   for (const struct of input) {
     out.push(...structLines(struct));
     for (const member of struct.members.filter(member => member.tokens)) {
-      out.push(`// ${member.path}`, `enum { ${member.tokens.map(token =>
+      out.push(`// ${member.about}`, `enum { ${member.tokens.map(token =>
         `${member.name}_${token}`.toUpperCase()).join(', ')} };`);
     }
   }
@@ -144,7 +144,7 @@ function nativeHeader() {
       `${group.toUpperCase()}_${name} = ${value}`).join(', ')} } ${type};`);
   }
   out.push('', "// The click's status (DOS_NATIVE_CLICK_STATUS).",
-    `enum { ${Object.keys(clicks).map((name, code) => `CLICK_${name} = ${code}`).join(', ')} };`,
+    `enum { ${clicks.map((name, code) => `CLICK_${name} = ${code}`).join(', ')} };`,
     '', "// The admission's site codes (DOS_NATIVE_SITES).", 'enum {',
     ...sites.map(([name, site], code) => site
       ? `${`  SITE_${name} = ${code},`.padEnd(26)}// ${site}` : `  SITE_${name} = ${code},`),
@@ -271,16 +271,16 @@ function nativeHeader() {
     ...select('RECORD_FAMILY', family => `RECORD_${family}`),
     '#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)');
   // The trace and the halt.
-  const [, , trace] = prepStructs;
+  const [, , trace] = runStructs;
   const count = (struct, name) => struct.members.find(member => member.name === name).count;
   out.push('', "// The halt kinds (DOS_NATIVE_HALT_KINDS) and the trace's entry kinds",
     '// (DOS_NATIVE_TRACE_KINDS).',
     `enum { ${haltKinds.map((name, code) => `HALT_${identifier(name)} = ${code}`).join(', ')} };`,
     `enum { ${traceKinds.map((name, code) => `TRACE_${identifier(name)} = ${code}`)
       .join(', ')} };`,
-    "// The halt, the trace's entry, the trace and the area (DOS_NATIVE_PREP_STRUCTS).",
+    "// The halt, the trace's entry, the trace and the area (DOS_NATIVE_RUN_STRUCTS).",
     `#define TRACE_CAP ${count(trace, 'entry')}`);
-  for (const struct of prepStructs) out.push(...structLines(struct));
+  for (const struct of runStructs) out.push(...structLines(struct));
   // The preparation's tables: the shipped unit_types rows with the zero row after them, and the
   // SPELLDAT records, each unstated field with spell_field's halt message; then the received
   // bonuses' records, the preparation input, the engine state and the prepared unit.
@@ -362,7 +362,7 @@ function buildProduct({ source, module, product, flags }) {
     const lines = [];
     for (let at = 0; at < base64.length; at += BASE64_LINE) lines.push(base64.slice(at, at + BASE64_LINE));
     const script = [`// Generated by tools/build_native.js: ${module}, the engine module built from ${source},`,
-      '// as base64. Calculator/dos_native.js loads it (dosEngineBytes). Do not edit.',
+      '// as base64. Calculator/dos_module.js loads it (dosEngineBytes). Do not edit.',
       "'use strict';", 'const DOS_ENGINE_WASM = `', ...lines, '`;', ''].join('\n');
     return { product, moduleBytes: bytes.length, content: Buffer.from(script) };
   } finally {

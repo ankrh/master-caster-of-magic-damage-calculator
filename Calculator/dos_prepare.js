@@ -1,11 +1,214 @@
-// --- The prepared unit, its stat chains and the click's messages ---
+// One card's unit prepared in the MoM 1.31 native module (`native_prepare_unit`,
+// `native/prepare.c`, which states the preparation sequence), and the prepared unit as the page
+// and the matrix read it: its records, its packed NativeUnit, its stat view and the stat chains of
+// its write log.
+'use strict';
+
+// The NativeUnit of the supported MoM 1.31 prepared unit `prepared` (dosPrepareUnit), as the
+// module filled it.
+function dosNativeUnitBytes(prepared) {
+  if (!prepared.supported || prepared.context.globals.version !== 'mom_1.31') {
+    throw new Error('Native matrix input: the NativeUnit of a supported MoM 1.31 unit only');
+  }
+  const bytes = prepared.nativeUnit;
+  if (!dosNativeIsBytes(bytes) || bytes.length !== DOS_NATIVE_UNIT.size) {
+    throw new Error(`Native matrix input: the prepared unit's NativeUnit is ${bytes.length} bytes, `
+      + `not ${DOS_NATIVE_UNIT.size}.`);
+  }
+  return bytes;
+}
+
+// A prepared unit as a matrix worker returns it to the page: its packed NativeUnit, or the
+// reasons the port does not prepare it.
+function dosNativePreparedUnit(prepared) {
+  return prepared.supported ? { supported: true, unit: dosNativeUnitBytes(prepared) }
+    : { supported: false, unsupported: prepared.unsupported };
+}
+
+// The value of the scalar field at the dotted member path `path` (`battle.ranged`) in the packed
+// NativeUnit `unit`.
+function dosNativeUnitValue(unit, path) {
+  if (!dosNativeIsBytes(unit) || unit.length !== DOS_NATIVE_UNIT.size) {
+    throw new Error('Native matrix input: the unit is not one packed NativeUnit.');
+  }
+  const { offset, member } = dosNativeMemberAt(DOS_NATIVE_UNIT, path);
+  if (member.count || member.struct || member.members) {
+    throw new Error(`Native matrix input: NativeUnit's ${path} is not a scalar field.`);
+  }
+  return dosNativeReadMember(new DataView(unit.buffer, unit.byteOffset, unit.length), offset,
+    member);
+}
+
+// --- One card's preparation in the module ---
 //
-// A card is prepared in the native module (`dosPrepareUnit`; `native_prepare_unit`,
-// `native/prepare.c`, which states the preparation sequence). The click itself, card a's unit
-// clicking card b's square, its attack calls and their resolution are the native module's too
-// (`dosNativeCard`, `dos_native.js`). This file holds the prepared unit as the page and the
-// matrix read it, the stat chains of a prepared unit, and the messages the native card's click is
-// explained by.
+// JavaScript translates the card and decides what is supported (dosPreparationInput,
+// `dos_translate.js`); the module states the engine state from the packed input
+// (native_prepare_unit, native/translate.c).
+
+// The packed NativePreparation of a preparation input's `source` (dosPreparationInput,
+// `dos_translate.js`).
+function dosNativePreparationBytes(source) {
+  const view = new DataView(new ArrayBuffer(DOS_NATIVE_PREPARATION.size));
+  dosNativePack(DOS_NATIVE_PREPARATION, source, view, 0);
+  return new Uint8Array(view.buffer);
+}
+
+// The engine state `wasm`'s last preparation left (EngineState, at native_prep_state): each
+// record member's records as dosNativeRecordRead reads them, a record array's records in their
+// instances' order and only those stated (node_count, city_count), `hero` and `hero_slot` null
+// where none is stated; the other members' values; and `unit_types_bytes` as bytes. With `parts`,
+// only the members it names, and of a record array only its first `parts[name]` records where
+// that is a number.
+// The member of EngineState named `name` and its offset (dosNativeMemberAt), looked up once.
+const DOS_NATIVE_ENGINE_STATE_MEMBERS = new Map();
+function dosNativeEngineStateMember(name) {
+  let found = DOS_NATIVE_ENGINE_STATE_MEMBERS.get(name);
+  if (!found) {
+    found = dosNativeMemberAt(DOS_NATIVE_ENGINE_STATE, name);
+    DOS_NATIVE_ENGINE_STATE_MEMBERS.set(name, found);
+  }
+  return found;
+}
+function dosNativeEngineState(wasm, parts = null) {
+  const view = new DataView(wasm.memory.buffer);
+  const base = wasm.native_prep_state();
+  const scalar = name => {
+    const { offset, member } = dosNativeEngineStateMember(name);
+    return dosNativeReadMember(view, base + offset, member);
+  };
+  const entry = scalar('entry_stated');
+  const stated = { nodes: scalar('node_count'), _CITIES: scalar('city_count'),
+    hero: scalar('hero_owner') < 0 ? 0 : 1, hero_slot: scalar('hero_slot_player') < 0 ? 0 : 1,
+    entry_battle: entry, entry_unit: entry };
+  // The snapshot's copies keep the instance of the record each copies.
+  const copies = ['entry_battle', 'entry_unit'];
+  const state = {};
+  for (const member of DOS_NATIVE_ENGINE_STATE.members) {
+    if (parts && !(member.name in parts)) continue;
+    const at = base + member.offset;
+    if (member.name === 'unit_types_bytes') {
+      state[member.name] = new Uint8Array(wasm.memory.buffer.slice(at, at + member.size));
+    } else if (member.name === 'unsupported') {
+      const bytes = dosNativeReadMember(view, at, member);
+      const end = bytes.indexOf(0);
+      if (end < 0) throw new Error('Native engine state: the unsupported reason has no end.');
+      state[member.name] = String.fromCharCode(...bytes.slice(0, end));
+    } else if (member.struct) {
+      const family = DOS_NATIVE_RECORD_FAMILIES[DOS_NATIVE_RECORD_STRUCTS.indexOf(member.struct) - 1];
+      const count = member.name in stated ? stated[member.name] : member.count || 1;
+      if (count > (member.count || 1)) {
+        throw new Error(`Native engine state: ${count} ${member.name} records, more than its `
+          + `${member.count || 1}.`);
+      }
+      const limited = parts && typeof parts[member.name] === 'number';
+      const read = limited ? parts[member.name] : count;
+      if (limited && (!member.count || !Number.isInteger(read) || read < 0 || read > count)) {
+        throw new Error(`Native engine state: ${read} ${member.name} records requested of `
+          + `${member.count ? count : 'a single record'}.`);
+      }
+      const records = Array.from({ length: read }, (_, i) => {
+        const { record, instance } = dosNativeRecordRead(wasm, at + i * member.struct.size, family);
+        if (instance !== i && !copies.includes(member.name)) {
+          throw new Error(`Native engine state: ${member.name}[${i}] is instance ${instance}.`);
+        }
+        return record;
+      });
+      state[member.name] = member.count ? records : records[0] || null;
+    } else if (member.members) state[member.name] = dosNativeReadStruct(view, at, member);
+    else state[member.name] = dosNativeReadMember(view, at, member);
+  }
+  return state;
+}
+
+// The outcomes of the requests `requests` (dosPreparationInput) the module ran, from the
+// engine state `engine` (dosNativeEngineState): the overland casts' in their order
+// (run_overland_requests, native/prepare.c), then the combat requests' in theirs (run_requests).
+// Each is the request with its caster, `overland: true` for
+// an overland cast, and whether its resolver or writer stored, or the site that refused it,
+// `131:0x<ADDRESS>`.
+function dosNativeOutcomes(requests, engine) {
+  const OUTCOME = Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) => [name, code]));
+  const overland = [];
+  const combat = [];
+  requests.forEach((request, i) => {
+    const code = engine.outcome[i];
+    const caster = engine.outcome_caster[i];
+    if (code === OUTCOME.NOT_RUN) return;
+    const head = engine.outcome_overland[i] ? { ...request, caster, overland: true }
+      : { ...request, caster };
+    let outcome;
+    if (code === OUTCOME.REFUSED) {
+      outcome = { ...head, refused: `131:0x${engine.outcome_refused[i].toString(16).toUpperCase()}` };
+    } else if (code === OUTCOME.STORED || code === OUTCOME.NOT_STORED) {
+      outcome = { ...head, stored: code === OUTCOME.STORED };
+    } else throw new Error(`Native preparation: request ${i}'s outcome ${code} is not declared.`);
+    (engine.outcome_overland[i] ? overland : combat).push(outcome);
+  });
+  for (let i = requests.length; i < engine.outcome.length; i++) {
+    if (engine.outcome[i] !== OUTCOME.NOT_RUN) {
+      throw new Error(`Native preparation: the module reports an outcome for request ${i}, past `
+        + `the ${requests.length} requested.`);
+    }
+  }
+  return [...overland, ...combat];
+}
+
+// The records a prepared unit keeps (dosPrepareUnit), from the engine state
+// `engine` (dosNativeEngineState) a supported preparation left and its unit's `unit_types` row
+// bytes `rowBytes`: the battle record and the key its log entries name it by (`battleKey`,
+// dosNativeRecordKey), its persistent record and its `unit_types` row. Each record carries its
+// layout as a non-enumerable member, `__layout`.
+function dosNativePreparedRecords(engine, rowBytes) {
+  const laid = (family, record) => Object.defineProperty(record, '__layout',
+    { value: DOS_LAYOUTS[family], enumerable: false });
+  const units = engine._UNITS.map(record => laid('_UNITS', record));
+  const battle = laid('BATTLE_UNIT', engine.BATTLE_UNIT[0]);
+  const unit = units[battle.unit_idx];
+  if (!unit) throw new Error(`Native preparation: the battle unit's unit_idx ${battle.unit_idx} `
+    + 'names no unit record.');
+  return { battle, battleKey: dosNativeRecordKey('BATTLE_UNIT', 0), unit,
+    row: dosDecodeUnitTypeRow(rowBytes) };
+}
+
+// The engine-state members a prepared unit is read from (dosNativeOutcomes,
+// dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first.
+const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNIT', 1],
+  ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_refused']
+    .map(name => [name, true])]));
+
+// One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`
+// on `side` under `context`: the reasons the card is unsupported, as dosPreparationInput states
+// them; or `supported`, false where the stated damage is unsupported (`unsupported`, empty
+// where none), with the request outcomes (`requests`, dosNativeOutcomes), its log (dosNativeLog,
+// empty untraced), and with `engineState` the whole engine state it leaves (`state`,
+// dosNativeEngineState); and for a supported unit the records it keeps (dosNativePreparedRecords)
+// and its NativeUnit as the module fills it (`nativeUnit`).
+function dosNativePreparation(state, side, context, { trace = false, engineState = false } = {}) {
+  const input = dosPreparationInput(state, side, context);
+  if (!input.supported) return input;
+  const wasm = dosEngineRoutines();
+  const bytes = dosNativePreparationBytes(input.source);
+  new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
+  dosNativeCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
+  const engine = dosNativeEngineState(wasm, engineState ? null : DOS_NATIVE_PREPARED_PARTS);
+  const unsupported = engine.unsupported ? [engine.unsupported] : [];
+  const prepared = { supported: !unsupported.length, side, context, unsupported,
+    requests: dosNativeOutcomes(input.requests, engine), log: trace ? dosNativeLog(wasm) : [],
+    traced: trace, ...(engineState ? { state: engine } : {}) };
+  if (unsupported.length) return prepared;
+  const stride = DOS_LAYOUTS.unit_types.stride;
+  const type = engine._UNITS[engine.BATTLE_UNIT[0].unit_idx]?.type;
+  if (!Number.isInteger(type)) throw new Error('Native preparation: the battle unit names no unit.');
+  const rowAt = wasm.native_prep_state() + dosNativeEngineStateMember('unit_types_bytes').offset
+    + type * stride;
+  const at = wasm.native_prep_unit();
+  return { ...prepared,
+    ...dosNativePreparedRecords(engine, new Uint8Array(wasm.memory.buffer.slice(rowAt,
+      rowAt + stride))),
+    nativeUnit: new Uint8Array(wasm.memory.buffer.slice(at, at + DOS_NATIVE_UNIT.size)) };
+}
+
+// --- The prepared unit's stat view ---
 
 // Build the page's realm token from the battle record's race and Fantastic bit.
 function dosUnitTypeToken(bu) {
@@ -133,61 +336,6 @@ function dosStatChains(run, key, bu, row) {
   return chains;
 }
 
-// --- The native card's click explained ---
-//
-// What the native card (`dosNativeCardClick`, `dos_native.js`) explains its click with: the
-// value chains of the figures its attack calls compute, and the messages of the click
-// handler's, `Battle_Unit_Attack`'s and `BU_AttackTarget`'s tests.
-//
-// `SpFx` is 1: `BU_AttackTarget`'s one caller pushes `mov ax, 1; push ax` as its last argument
-// (131:0x9AF2E..0x9AF31, ahead of the call at 0x9AF40), so the Cause Fear and the Life Steal
-// healing the routines gate on it run.
-const DOS_CLICK_SPFX = 1;
-
-const DOS_REALM_NAMES = Object.freeze({ [sbr_NONE]: null, [sbr_Nature]: 'nature',
-  [sbr_Sorcery]: 'sorcery', [sbr_Chaos]: 'chaos', [sbr_Life]: 'life', [sbr_Death]: 'death',
-  [sbr_Arcane]: 'arcane' });
-
-// A chain of one returned figure, read back from the values the routine that computed it took
-// (`dosNativeTrace`, `dos_native.js`): the first is the record field it starts from, and each
-// later value that moves the figure is a transform with its site. The shape is the stat chains'
-// (`dosStatChain`).
-function dosValueChain(values) {
-  if (!values.length) throw new Error('dosValueChain: the routine logged no value.');
-  const entries = [];
-  let running = values[0].value;
-  for (const entry of values.slice(1)) {
-    if (entry.value === running) continue;
-    entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
-      to: entry.value });
-    running = entry.value;
-  }
-  return { base: values[0].value, baseLabel: 'Record value', entries, result: running,
-    resultLabel: 'Figure the roll used' };
-}
-
-// The resistance chains of one run of a routine, one per `Combat_Effective_Resistance` call, in
-// call order.
-function dosResistanceChains(values) {
-  const groups = new Map();
-  for (const entry of values) {
-    if (entry.quantity !== 'resistance') continue;
-    const depth = entry.stack.lastIndexOf('Combat_Effective_Resistance');
-    const call = entry.calls[depth];
-    if (!groups.has(call)) groups.set(call, []);
-    groups.get(call).push(entry);
-  }
-  return [...groups.values()].map(dosValueChain);
-}
-
-// The values an `Apply_Battle_Unit_Damage_From_Spell` call logged, and the rest.
-const DOS_SPELL_ROUTINE = 'Apply_Battle_Unit_Damage_From_Spell';
-function dosSplitSpellValues(values) {
-  if (!values) return { spell: null, rest: null };
-  return { spell: values.filter(entry => entry.stack.includes(DOS_SPELL_ROUTINE)),
-    rest: values.filter(entry => !entry.stack.includes(DOS_SPELL_ROUTINE)) };
-}
-
 // The damage a battle record holds, and a check that its figure count and front-figure damage
 // say the same: the stat view publishes the one total.
 function dosBattleDamage(bu) {
@@ -201,121 +349,6 @@ function dosBattleDamage(bu) {
   return total;
 }
 
-// Why `Check_Attack_Ranged` (131:0x876C0) does not report the defender visible.
-const DOS_CHECK_RANGED_REASONS = Object.freeze({
-  [CHECK_RANGED_INVISIBLE]: 'the defender is invisible, and the attacker has neither True Sight '
-    + 'nor Illusion Immunity',
-  [CHECK_RANGED_DARKNESS]: 'Wall of Darkness hides the defender',
-});
-
-// Why the click handler made no `Battle_Unit_Attack` call, by the test after which it stopped
-// (`Combat_Click_Grid_Square`, native/click_admission.c).
-const DOS_CLICK_STOPPED_REASONS = Object.freeze({
-  'Combat_Click_Grid_Square@mom131:0x6D3C1': 'the clicked cell holds no unit: the defender is '
-    + 'invisible and no unit of the attacker\'s side has Illusions Immunity or stands within one '
-    + 'square of it, so the redraw gives it Image_Effect 5 (131:0x7BF54) and the grid fill '
-    + 'FUN_6D3EE writes no index on its square (131:0x6D61B)',
-  'Combat_Click_Grid_Square@mom131:0x6D1F3': 'the clicked unit is on the attacker\'s side',
-  'Combat_Click_Grid_Square@mom131:0x6D209': 'the clicked unit\'s battle status is not 0',
-  'Combat_Click_Grid_Square@mom131:0x6D299': 'the attacker has no movement points left',
-  'Combat_Click_Grid_Square@mom131:0x6D2ED': 'the clicked wall square is not adjacent, and the '
-    + 'attacker has no boulder, missile or magic ranged attack',
-  'Combat_Click_Grid_Square@mom131:0x6D30F': 'BU_Can_Reach_Target (131:0x7645F) finds the '
-    + 'defender flying, and the attacker neither flying nor with any ranged, thrown, breath or '
-    + 'gaze attack',
-  'Combat_Click_Grid_Square@mom131:0x6D36A': 'BU_Can_Melee_Across_City_Wall (131:0x87D2D) finds '
-    + 'the defender on an intact city wall the attacker cannot strike across from outside, and '
-    + 'the attacker has no boulder, missile or magic ranged attack to shoot with',
-  'Combat_Click_Grid_Square@mom131:0x6D3A9': 'the defender is not adjacent, and the attacker has '
-    + 'no boulder, missile or magic ranged attack',
-});
-
-// Which exchange `Battle_Unit_Attack` passes `BU_AttackTarget`, by the statement that decided it.
-const DOS_EXCHANGE_DECIDED = Object.freeze({
-  'Battle_Unit_Attack@mom131:0x9AE23': 'the defender is more than one square away',
-  'Battle_Unit_Attack@mom131:0x9AECF': 'at distance 1 the attacker shoots, since its ranged '
-    + 'strength exceeds half its melee strength, its attack is a boulder, missile or magic one, '
-    + 'and the defender is neither immune to it nor unseen',
-  'Battle_Unit_Attack@mom131:0x9AE55': 'at distance 1 the attacker\'s ranged strength does not '
-    + 'exceed half its melee strength',
-  'Battle_Unit_Attack@mom131:0x9AE5C': 'at distance 1 the attacker has no boulder, missile or '
-    + 'magic ranged attack',
-  'Battle_Unit_Attack@mom131:0x9AE8E': 'at distance 1 the defender has Missiles Immunity',
-  'Battle_Unit_Attack@mom131:0x9AEC0': 'at distance 1 the defender has Magic Immunity',
-  'Battle_Unit_Attack@mom131:0x9AEE1': 'at distance 1 Check_Attack_Ranged does not report the '
-    + 'defender visible',
-});
-
-// A site's address as the messages cite it: `131:0x6D30F`.
-function dosSiteAddress(site) { return site.slice(site.indexOf('@') + 1).replace(/^mom/, ''); }
-
-// The refused click, when the click reaches no `BU_AttackTarget` call: the handler's test
-// (`{ attack: null, stopped: site }`), or `Battle_Unit_Attack`'s refusal
-// (`{ attack: { refused: site, ranged_block } }`) or wall target
-// (`{ attack: { wall: true, admitted, decided: site } }`). Null when it reaches the call.
-function dosClickRefusal(attack) {
-  if (!attack.attack) {
-    const why = DOS_CLICK_STOPPED_REASONS[attack.stopped];
-    if (!why) throw new Error(`dosClickRefusal: no reason is stated for ${attack.stopped}.`);
-    return { test: 'Combat_Click_Grid_Square', site: attack.stopped,
-      message: 'Attack refused by the click handler Combat_Click_Grid_Square '
-        + `(${dosSiteAddress(attack.stopped)}): ${why}.` };
-  }
-  if (attack.attack.wall) {
-    const { admitted, decided } = attack.attack;
-    const why = admitted
-      ? 'the click targets the wall, not the hidden unit standing on it'
-      : ({
-        'Battle_Unit_Attack@mom131:0x9B20E': 'the attacker has no Wall Crusher ability',
-        'Battle_Unit_Attack@mom131:0x9B229': 'the attacker is controlled by the strategic defender',
-        'Battle_Unit_Attack@mom131:0x9B23B': 'the clicked segment is not an intact city wall',
-      })[decided];
-    if (!why) throw new Error(`dosClickRefusal: no wall reason is stated for ${decided}.`);
-    return { test: 'Battle_Unit_Attack', site: decided, wall: true,
-      message: `No unit attack: ${why} (${dosSiteAddress(decided)}). `
-        + 'Battle_Unit_Attack makes no BU_AttackTarget call, so neither unit takes damage.' };
-  }
-  if (attack.attack.refused) {
-    const why = DOS_CHECK_RANGED_REASONS[attack.attack.ranged_block];
-    return { test: 'Battle_Unit_Attack', site: attack.attack.refused,
-      message: `Attack refused by Battle_Unit_Attack (${dosSiteAddress(attack.attack.refused)}), `
-        + `testing Check_Attack_Ranged (131:0x876C0): ${why}.` };
-  }
-  return null;
-}
-
-// The exchange the click makes: `Battle_Unit_Attack`'s ranged flag and the statement that
-// decided it (`{ attack: { ranged_attack, decided: site } }`), and why.
-function dosClickExchange(attack) {
-  const { ranged_attack, decided } = attack.attack;
-  const why = DOS_EXCHANGE_DECIDED[decided];
-  if (!why) throw new Error(`dosClickExchange: no reason is stated for ${decided}.`);
-  const ranged = ranged_attack === ST_TRUE;
-  return { ranged, site: decided,
-    message: `The engine makes this a ${ranged ? 'ranged' : 'melee'} attack, not the player: `
-      + `Battle_Unit_Attack (${dosSiteAddress(decided)}) chooses it because ${why}.` };
-}
-
-// `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270): a ranged exchange whose attacker has no
-// `ranged` strength, or which `Check_Attack_Ranged` does not report visible, returns before any
-// attack call (131:0x992EF, 0x992F9; the return at 0x99489). The engine books
-// `RANGED_ATTACK_REFUSED` into the defender's damage kinds on that return; a refused attack deals
-// no damage to either side (CLAUDE.md, *Rulings*). `Battle_Unit_Attack` passes a ranged flag only
-// where `Check_Attack_Ranged` reports the defender visible, so a click the gate refuses is one
-// whose attacker has no ranged strength; `ranged_attack_check` is the click's own
-// `Check_Attack_Ranged` and halts where it is not visible.
-function dosAttackTargetRangedGate(ranged_attack_check) {
-  if (ranged_attack_check !== CHECK_RANGED_VISIBLE) {
-    throw new Error('dosAttackTargetRangedGate: the gate refused a click whose '
-      + `Check_Attack_Ranged returned ${ranged_attack_check}.`);
-  }
-  return { test: 'BU_AttackTarget', site: 'BU_AttackTarget@mom131:0x992EF',
-    message: 'Attack refused by BU_AttackTarget (131:0x992EF): the attacker has no ranged '
-      + 'strength.' };
-}
-
-// --- The prepared stat view ---
-//
 // One prepared unit's displayed stats, read off its battle record as preparation left it, which
 // is the record the click is made with, and its stat chains (`dosStatChains`). No click is made:
 // the page's modified display and the ranged control read it, and the click's own output is
@@ -369,7 +402,7 @@ function dosCopyPreparedValue(value) {
   return copy;
 }
 
-// One card's unit, prepared in the native module (dosNativePreparation, dos_native.js) from its
+// One card's unit, prepared in the native module (dosNativePreparation) from its
 // own card and `context`: no opponent record is constructed, and participation and targeting are
 // deferred under the preparation/refusal contract.
 //
