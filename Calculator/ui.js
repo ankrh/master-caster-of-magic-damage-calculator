@@ -573,6 +573,48 @@ function pageCardStats(card) {
   return card.supported ? card : card.stats;
 }
 
+// The results strip's text for the outcome `outcome` of the rendered click: 'unsupported',
+// 'refused', or 'computed', where it states the two means as the totals panels published them.
+function renderResultsStrip(outcome) {
+  const strip = document.getElementById('resultsStrip');
+  if (!strip) return;
+  let summary;
+  if (outcome === 'unsupported') {
+    summary = '<span class="results-strip-note">Not computed yet</span>';
+  } else if (outcome === 'refused') {
+    summary = '<span class="results-strip-note">Attack refused</span>';
+  } else {
+    const mean = id => {
+      const avg = document.querySelector(`#${id} > .dist-header .avg`);
+      return avg ? escHtmlAttr(avg.textContent) : '';
+    };
+    summary = '<span class="results-strip-lead">Mean damage</span>'
+      + `<span>to attacker <strong>${mean('distA')}</strong></span>`
+      + `<span>to defender <strong>${mean('distB')}</strong></span>`;
+  }
+  strip.innerHTML = `${summary}<span class="results-strip-jump">&#8595;`
+    + '<span class="results-strip-jump-label"> Results</span></span>';
+  strip.dataset.outcome = outcome;
+}
+
+// The results strip is shown exactly while the results area is outside the viewport, and a click
+// on it scrolls the results into view.
+function initResultsStrip() {
+  const strip = document.getElementById('resultsStrip');
+  const results = document.querySelector('.results-area');
+  if (!strip || !results) return;
+  strip.title = 'Scroll to the results';
+  strip.addEventListener('click', () => {
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    results.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  });
+  if (typeof IntersectionObserver !== 'function') return;
+  new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    strip.hidden = entry.isIntersecting;
+  }).observe(results);
+}
+
 // The results of the card `card` the page state `state` computes: each side's modified stats and
 // their chains, the totals and the phase rows, or why the click is not computed.
 function renderResults(state, card) {
@@ -581,6 +623,7 @@ function renderResults(state, card) {
     updateModifiedDisplay('a', null);
     updateModifiedDisplay('b', null);
     renderUnsupportedClick(card.unsupported);
+    renderResultsStrip('unsupported');
     return;
   }
 
@@ -589,6 +632,7 @@ function renderResults(state, card) {
 
   if (!card.supported) {
     renderUnsupportedClick(card.unsupported);
+    renderResultsStrip('unsupported');
     return;
   }
   const { result } = card;
@@ -609,6 +653,7 @@ function renderResults(state, card) {
   renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, state.version);
   renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, state.version);
   renderLifeStealSummary(result, state.version);
+  renderResultsStrip(result.refusal ? 'refused' : 'computed');
 }
 
 // The version the controls' option lists, labels and descriptions were last rendered for.
@@ -1168,6 +1213,7 @@ function wireCalculatorEvents() {
   initMatrixPropCombobox('a');
   initMatrixPropCombobox('b');
   initMatrixPropCombobox('global');
+  initResultsStrip();
 }
 
 // The page's start: once the engine module is compiled (`dosEngineLoad`, `dos_module.js`), which

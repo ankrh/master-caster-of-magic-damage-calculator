@@ -521,9 +521,41 @@ h1 {
   color: var(--muted);
 }
 .page-layout {
-  padding: 0 1.5rem;
+  /* The bottom padding keeps the page's end clear of the results strip. */
+  padding: 0 1.5rem 3.5rem;
   overflow-x: auto;
 }
+/* --- Results strip: pinned while the results area is out of view (`initResultsStrip`) --- */
+.results-strip {
+  position: fixed;
+  left: 50%;
+  bottom: 0.5rem;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  width: max-content;
+  max-width: calc(100vw - 1rem);
+  padding: 0.5rem 1rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 3px 10px var(--shadow-strong);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.results-strip[hidden] { display: none; }
+.results-strip:hover { box-shadow: 0 0 0 2px var(--accent-glow); }
+.results-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.results-strip strong { font-variant-numeric: tabular-nums; }
+.results-strip-lead,
+.results-strip-note { color: var(--muted); }
+.results-strip-jump { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .main-content {
   flex: 1;
   min-width: 0;
@@ -1670,10 +1702,10 @@ select:disabled[data-tooltip] {
   }
 }
 
-/* --- Phone: single-column stack (attacker -> results -> defender) --- */
+/* --- Phone: single-column stack (attacker -> defender -> results) --- */
 @media (max-width: 700px) {
   body { padding: 0.5rem; }
-  .page-layout { padding: 0 0.5rem; }
+  .page-layout { padding: 0 0.5rem 3.5rem; }
 
   /* Keep the title clear of the fixed Test Cases tab at the left edge. */
   h1 { padding: 0 1.75rem; }
@@ -1781,6 +1813,11 @@ select:disabled[data-tooltip] {
   input, select, textarea {
     font-size: 16px !important;
   }
+
+  /* The results strip keeps to one line: the numbers and the arrow. */
+  .results-strip { gap: 0.75rem; padding: 0.5rem 0.75rem; }
+  .results-strip-lead,
+  .results-strip-jump-label { display: none; }
 }
 
 /* Touch devices: tooltips are shown via long-press (see initTooltip), so

@@ -92,6 +92,42 @@ test('main calculator is responsive across viewport widths', async ({ page }) =>
   expectNoConsoleErrors(errors);
 });
 
+// The results strip is shown exactly while the results area is out of view, states the totals
+// panels' published means or that no numbers are computed, and a click on it brings the results
+// into view.
+test('the results strip stands in for the results while they are out of view', async ({ page }) => {
+  const errors = await openCalculator(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const strip = page.locator('#resultsStrip');
+  const resultsInView = () => page.evaluate(() => {
+    const r = document.querySelector('.results-area').getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight;
+  });
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect(await resultsInView(), 'results start below the fold at 1280x800').toBe(false);
+  await expect(strip).toBeVisible();
+  const means = await page.evaluate(() => ['distA', 'distB']
+    .map(id => document.querySelector(`#${id} > .dist-header .avg`).textContent));
+  for (const mean of means) await expect(strip).toContainText(mean);
+
+  await strip.click();
+  await expect.poll(resultsInView).toBe(true);
+  await expect(strip).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(strip).toBeVisible();
+  await setValue(page, 'aDmg', '100');
+  await expect(strip).toHaveText(/Not computed yet/);
+  await setValue(page, 'aDmg', '0');
+  await expect(strip).toContainText(means[0]);
+  // Black Sleep leaves the attacker no movement, so the engine refuses the click.
+  await setValue(page, 'aAbil_blackSleep', true);
+  await expect(strip).toHaveText(/Attack refused/);
+  await setValue(page, 'aAbil_blackSleep', false);
+  expectNoConsoleErrors(errors);
+});
+
 // --- Touch tooltips ---
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
