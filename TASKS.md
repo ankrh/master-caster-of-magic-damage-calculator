@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.4 | **F725** | The globals frame is three labelled rows: Attack, Battlefield, City. Category: other. |
 | 11.5 | **F726** | The cards are no longer coloured by realm, every page colour is a `:root` token, and the viewer chooses among the colour schemes. Category: other. |
 | 11.6 | **F727** | A results strip with both mean damages is pinned in view while the results are scrolled out of it. Category: other. |
 | 11.7 | **F728** | A ticked request the engine did not apply carries a "not applied" mark; the control stays enabled. Category: other. |

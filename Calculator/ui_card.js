@@ -34,9 +34,13 @@ function fieldControlHtml(field, id, attrs = '') {
   return `<select id="${id}"${at}>${options}</select>`;
 }
 
-// The globals frame's layout: the fields that start a new row of it. The frame shows every global
-// in the registry's order (`GLOBAL_FIELDS`).
-const GLOBALS_FRAME_ROW_STARTS = Object.freeze(['trueLight', 'rangedCheck']);
+// The globals frame's rows, in order, each by its key (a global's `frame`, `GLOBAL_FIELDS`) and
+// its visible label. A row shows its globals in the registry's order.
+const GLOBALS_FRAME_ROWS = Object.freeze([
+  Object.freeze({ key: 'attack', label: 'Attack' }),
+  Object.freeze({ key: 'battlefield', label: 'Battlefield' }),
+  Object.freeze({ key: 'city', label: 'City' }),
+]);
 
 // One global's control and its label, in a wrapper `#<key>Field` the visibility pass hides
 // (`updateGlobalEnchantmentVisibility`). The label's text is the version's
@@ -53,18 +57,25 @@ function globalControlHtml(field) {
     + '</span>';
 }
 
+// Halts on a global whose `frame` names no row, or on a row whose globals the registry does not
+// state contiguously in the rows' order.
 function buildGlobalsFrame() {
-  if (GLOBAL_FIELDS[0].key !== GLOBALS_FRAME_ROW_STARTS[0]) {
-    throw new Error('buildGlobalsFrame: the first global does not start a row.');
-  }
-  const rows = [];
-  for (const field of GLOBAL_FIELDS) {
-    if (GLOBALS_FRAME_ROW_STARTS.includes(field.key)) rows.push([]);
-    rows[rows.length - 1].push(globalControlHtml(field));
-  }
-  document.getElementById('globalsFrame').innerHTML = rows.map((row, index) =>
-    `<div class="enchant-row"${index ? ' style="justify-content: center; gap: 1.5rem;"' : ''}>`
-    + row.join('') + '</div>').join('');
+  const rowKeys = GLOBALS_FRAME_ROWS.map(row => row.key);
+  const order = GLOBAL_FIELDS.map(field => rowKeys.indexOf(field.frame));
+  GLOBAL_FIELDS.forEach((field, index) => {
+    if (order[index] < 0) {
+      throw new Error(`buildGlobalsFrame: global '${field.key}' names no frame row.`);
+    }
+    if (index && order[index] < order[index - 1]) {
+      throw new Error(`buildGlobalsFrame: global '${field.key}' is out of its row's order.`);
+    }
+  });
+  document.getElementById('globalsFrame').innerHTML = GLOBALS_FRAME_ROWS.map(row =>
+    `<div class="enchant-row" id="globalsRow_${row.key}">`
+    + `<span class="globals-row-label">${row.label}</span>`
+    + '<div class="globals-row-controls">'
+    + GLOBAL_FIELDS.filter(field => field.frame === row.key).map(globalControlHtml).join('')
+    + '</div></div>').join('');
 }
 
 const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });

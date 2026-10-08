@@ -494,11 +494,24 @@ h1 {
 }
 .enchant-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3rem;
+  align-items: baseline;
+  gap: 1rem;
   font-size: 0.9rem;
   margin-top: 0.3rem;
+}
+.enchant-row:first-child { margin-top: 0; }
+/* A globals-frame row's visible name (`GLOBALS_FRAME_ROWS`, `ui_card.js`). */
+.globals-row-label {
+  flex: 0 0 6rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.globals-row-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 1.5rem;
 }
 .enchant-row select, .enchant-row-select, .enchant-row input[type="number"] {
   padding: 0.35rem 0.5rem;
@@ -1578,7 +1591,7 @@ select:disabled[data-tooltip] {
     width: auto;
     max-width: 100%;
   }
-  .enchant-row {
+  .globals-row-controls {
     flex-wrap: wrap;
     gap: 0.75rem 1.5rem;
   }
@@ -1672,9 +1685,15 @@ select:disabled[data-tooltip] {
     padding: 0.6rem 1rem;
   }
 
-  /* Enchantment rows center and wrap tightly. */
+  /* A globals row's name sits above its controls, which wrap tightly. */
   .enchant-row {
-    justify-content: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    margin-top: 0.6rem;
+  }
+  .globals-row-label { flex-basis: auto; }
+  .globals-row-controls {
     gap: 0.6rem 1rem;
   }
   .combat-enchantments {

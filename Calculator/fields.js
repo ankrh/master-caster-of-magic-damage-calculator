@@ -26,6 +26,7 @@
 // (`applyGlobalVersionGating`), and the value a matrix row the user has not enabled reads.
 //
 // Global row fields:
+//   frame   the globals frame's row that shows it (`GLOBALS_FRAME_ROWS`, `ui_card.js`);
 //   realm   the realm whose colour the frame gives the label;
 //   city    marking the field off its off value states a city on the combat square (CLAUDE.md,
 //           *Rulings*; `globalsStateCity`, `card_state.js`);
@@ -107,35 +108,36 @@ function fieldRow(row) {
 }
 
 // In the globals frame's order (`buildGlobalsFrame`, `ui_card.js`), which is also the order a
-// globals object states them in and the matrix offers them in.
+// globals object states them in and the matrix offers them in. Each frame row's fields are
+// contiguous.
 const GLOBAL_FIELDS = Object.freeze([
-  { key: 'trueLight', type: 'bool', realm: 'life' },
-  { key: 'darkness', type: 'bool', realm: 'death' },
-  { key: 'wallOfFire', type: 'bool', realm: 'chaos', city: true },
-  { key: 'wallOfDarkness', type: 'bool', realm: 'death', city: true },
-  { key: 'heavenlyLight', type: 'bool', realm: 'life', city: true },
-  { key: 'cloudOfShadow', type: 'bool', realm: 'death', city: true },
-  { key: 'warpReality', type: 'bool', realm: 'chaos' },
-  { key: 'chaosConjunction', type: 'bool', realm: 'chaos' },
-  { key: 'hurricane', type: 'bool', realm: 'nature' },
+  { key: 'rangedCheck', type: 'bool', frame: 'attack', matrix: false },
+  { key: 'rangedDist', type: 'num', min: 1, max: 99, frame: 'attack', matrix: 'ranged' },
+  { key: 'trueLight', type: 'bool', frame: 'battlefield', realm: 'life' },
+  { key: 'darkness', type: 'bool', frame: 'battlefield', realm: 'death' },
+  { key: 'warpReality', type: 'bool', frame: 'battlefield', realm: 'chaos' },
+  { key: 'chaosConjunction', type: 'bool', frame: 'battlefield', realm: 'chaos' },
+  { key: 'hurricane', type: 'bool', frame: 'battlefield', realm: 'nature' },
   // The number of wizards holding Chaos Surge.
-  { key: 'chaosSurge', type: 'num', min: 0, max: 99, realm: 'chaos' },
+  { key: 'chaosSurge', type: 'num', min: 0, max: 99, frame: 'battlefield', realm: 'chaos' },
   // MoM 1.31: whether player 0 holds Chaos Surge.
-  { key: 'chaosSurgeHeld', type: 'bool', realm: 'chaos' },
-  { key: 'rangedCheck', type: 'bool', matrix: false },
-  { key: 'rangedDist', type: 'num', min: 1, max: 99, matrix: 'ranged' },
-  { key: 'cityWalls', type: 'select',
-    options: [['none', 'None'], ['damaged', 'Damaged'], ['intact', 'Intact']], city: true },
-  { key: 'strategicDefender', type: 'select',
-    options: [['b', "Card B's side"], ['a', "Card A's side"]], matrix: 'city' },
-  // The defending city's wards.
-  { key: 'realmWard', type: 'select', options: WARD_REALM_OPTIONS, city: true },
-  { key: 'spellWard', type: 'select', options: WARD_REALM_OPTIONS, city: true },
-  { key: 'nodeAura', type: 'select',
-    options: [['none', 'None'], ['chaos', 'Chaos'], ['nature', 'Nature'], ['sorcery', 'Sorcery']] },
-  { key: 'poxHost', type: 'bool' },
+  { key: 'chaosSurgeHeld', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   // The number of wizards holding the Blazing Eyes global (Chaos Embrace in Warlord).
-  { key: 'blazingEyes', type: 'num', min: 0, max: 14, realm: 'chaos' },
+  { key: 'blazingEyes', type: 'num', min: 0, max: 14, frame: 'battlefield', realm: 'chaos' },
+  { key: 'nodeAura', type: 'select', frame: 'battlefield',
+    options: [['none', 'None'], ['chaos', 'Chaos'], ['nature', 'Nature'], ['sorcery', 'Sorcery']] },
+  { key: 'poxHost', type: 'bool', frame: 'battlefield' },
+  { key: 'cityWalls', type: 'select', frame: 'city',
+    options: [['none', 'None'], ['damaged', 'Damaged'], ['intact', 'Intact']], city: true },
+  { key: 'wallOfFire', type: 'bool', frame: 'city', realm: 'chaos', city: true },
+  { key: 'wallOfDarkness', type: 'bool', frame: 'city', realm: 'death', city: true },
+  { key: 'heavenlyLight', type: 'bool', frame: 'city', realm: 'life', city: true },
+  { key: 'cloudOfShadow', type: 'bool', frame: 'city', realm: 'death', city: true },
+  // The defending city's wards.
+  { key: 'realmWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
+  { key: 'spellWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
+  { key: 'strategicDefender', type: 'select', frame: 'city',
+    options: [['b', "Card B's side"], ['a', "Card A's side"]], matrix: 'city' },
 ].map(fieldRow));
 
 // In the order a card state states them. A number field's range is its control's; a DOS card's
