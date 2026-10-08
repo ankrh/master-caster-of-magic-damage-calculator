@@ -17,7 +17,7 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.1 | **F732** | A modified Hit Points value shows on the card with its hover chain, and the chain names the per-figure components by cause. Category: other. |
-| 11.2 | **F733** | The card's stat grid fits the card at every width; nothing is clipped at 375 px. Category: other. |
+| 11.2 | **F733** | Adaptive unit cards: the cards narrow so the results stay between them in a much narrower window, and each card's inside uses one or two columns by the space it has. Category: other. |
 | 11.3 | **F734** | Wording pass 2: the engine vocabulary still visible to fans. Category: other. |
 | 11.4 | **F735** | Rider chains (effective defense and resistance) name their causes and read like the stat chains. Category: other. |
 | 11.5 | **F736** | Identify `BUE_UNKNOWN_0400` in `BU_Apply_Battlefield_Effects`. Method B. Category: binary reconstruction. Low priority. |
@@ -148,12 +148,33 @@ chain, while Hit Points (base 15) shows no modified value and no tooltip (`aHPMo
 tagged the hits write as one recomputed total (`hitPoints`, kind recompute, `131:0x8F306`,
 `0x90B81`); per-component causes need the HP routine's terms in the log.
 
-### F733 — stat grid width
+### F733 — adaptive unit cards
 
-At 375 px the stat grid's right edge (the wide selects and the Special value / flag row) is
-clipped. At 1500 px the DOS special grid's content is wider than the grid (scrollWidth 398 against
-390 at `186f592`). Possibly the same cause as the card-width question raised with the user on
-2026-10-08.
+Approved 2026-10-08 by the user ("let's do this" to the card-width rewrite; then, on the card
+mockup, the points below). Verified by the main agent at `186f592`: at 1500 px a card is 432 px
+wide (396 px on GitHub Pages, which predates the DOS special block); the three-column layout
+switches at a fixed 1410 px (`Calculator/style.css`, tablet block), so between 1411 and about
+1500 px the defender card runs off the right edge (seen at 1420 px); the widest row is the DOS
+special block's four-across flag grid, whose content overflows it (scrollWidth 398 against 390);
+at 375 px the stat grid's right edge is clipped.
+
+The user's words:
+- "what I actually considered the primary problem was the horizontal extent of the cards, which is
+  what makes the histogram frames get pushed below the unit cards. Maybe we could have an adaptive
+  layout that might use one or two columns inside the unit cards depending on the space available
+  in the browser window"
+- Font sizes: "it seems the font size on unit cards is quite inconsistent". The main agent counted
+  16 distinct `font-size` values in `style.css`; its mockup used three sizes (15 px card title,
+  13 px body, 11 px section headings and tags). Section headings: "I actually think these should
+  be heavier".
+- The To hit melee, To hit ranged/special and To block rows become values that always show, on
+  one line, under a label a fan understands ("at the click" was rejected as not understood).
+- Short labels "Damage" (Damage Taken) and "Position" (City position) are accepted.
+
+The card's width comes from the space available, not from its widest row; rows wrap or switch to
+one column rather than widen the card; the page-level breakpoints follow from the cards' minimum
+width, stated once. The layout suite fails when a card overflows or the three columns do not fit
+at the widths the layout claims them.
 
 ### F734 — wording pass 2
 
