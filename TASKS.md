@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.55 | **F715** | The card result is `sides.{a,b}` and `phases`, with ranged an ordinary row; the full click decode moves to the checks. Category: other. |
 | 11.56 | **F716** | Fixtures state `identity`; the `unitType` token and its four race-to-realm mappings go. Category: other. |
 | 11.57 | **F717** | One source loader for the tools; the corpus resolves once per `npm test`; the checkers' self-testing and comparison modes are pruned. Category: other. |
 | 11.58 | **F718** | One registry for the globals and card fields generates the markup, the matrix definitions and the readers. Category: other. |
@@ -159,14 +158,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("file all of them in your order and run them"),
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
-
-### F715 — The card result shape
-
-*Category: other.* `dosNativeCardResolve` publishes `a*`/`b*` keys, `atk*`/`def*` row keys and
-`click.a`/`click.b`, repeats means derivable from the category distributions, and publishes the
-ranged volley outside the phase rows. Publish `sides.{a,b}` and `phases` (ranged an ordinary row);
-move the full AttackTarget decode the page does not read into the checks. A `TESTS.md` wording
-change goes through `PROPOSALS.md`.
 
 ### F716 — Fixtures state identity
 

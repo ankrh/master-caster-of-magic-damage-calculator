@@ -241,10 +241,11 @@ function runHeroRecordChecks() {
     const pair = portPrepareCards(state.a, state.b, state.globals, { trace: true });
     const engine = dosNativePreparation(state.b, 'b',
       dosCreatePreparationContext(state.a, state.b, state.globals), { engineState: true }).state;
-    return { pair, card: dosNativeCard(pair), engine };
+    return { pair, engine };
   })()`);
   // Card b's Orc Warrior hero with Charmed: its owner is player 1.
-  const { pair, card, engine } = prepared('charmedPoisonMoM');
+  const { pair, engine } = prepared('charmedPoisonMoM');
+  const click = run('dosNativeCardClick')(run('dosNativeCardRun')(pair.a, pair.b));
   const hero = pair.b;
   const type = hero.unit.type;
   const record = engine.hero;
@@ -255,7 +256,7 @@ function runHeroRecordChecks() {
     && entry.site.startsWith('BU_Apply_Hero_Abilities@')),
   'the hero helper reads the owner and unit type template');
   // Combat_Effective_Resistance's hero test adds Charmed's +30 to the roll, not to the record.
-  const poison = card.result.click.a.calls.ranged.poison;
+  const poison = click.a.calls.ranged.poison;
   assertEqual(poison.chain.chain.entries[0].site, 'Combat_Effective_Resistance@mom131:0x990A6',
     'Charmed is the resistance roll\'s first transform');
   assertIs(poison.chain.chain.base, hero.battle.resist,

@@ -13,7 +13,7 @@
 //
 // What `native_plan_pair`, `native_card_resolve` and `native_plan_solve` return, and the card
 // result's status. tools/build_native.js declares them to C as the PairStatus and SolveStatus
-// enums, each name prefixed with its group's; the worker and dosNativeCardResolve read them here.
+// enums, each name prefixed with its group's; the worker and dosNativeCardRun read them here.
 // - pair: the plan was admitted, refused by the engine, or named no packed input.
 // - solve: the means or the card's distributions were published; or memory ran out (CAPACITY) or
 //   the deadline passed (DEADLINE), both resource failures on which the worker samples the plan
@@ -116,7 +116,7 @@ const DOS_NATIVE_PENDING_WORDS = Object.freeze([['pending', 0], ['pending', 1], 
 // --- The attack call slots ---
 //
 // DOS_NATIVE_ATTACK_SLOTS, SLOT_<side>_<call>: BU_AttackTarget's distinct BU_ProcessAttack calls,
-// in its order, by the calling side and the call the card publishes it as (dosNativeCardClick).
+// in its order, by the calling side and the call the click decode names it by (dosNativeCardCalls).
 // tools/build_native.js declares them to C as an enum in this order.
 const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
   ['b', 'shared'], ['a', 'melee'], ['b', 'melee']].map(Object.freeze));

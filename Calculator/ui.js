@@ -125,15 +125,16 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
 
 // --- Per-rider histograms ---
 // One histogram per rider that contributes damage inside a combat phase, in that phase's row
-// (`CLAUDE.md`, *Input/output contract*). The card (`dosNativeCardResolve`, `dos_card.js`)
-// emits `phase.riders` as `[{ key, side, quantity, dist }]`; this layer only labels and draws it,
-// each panel by its rider's `panel` name (`DOS_NATIVE_CARD_RIDERS`, `dos_abi.js`).
+// (`CLAUDE.md`, *Input/output contract*). The card (`dosNativeCardResult`, `dos_card.js`)
+// emits `phase.riders` as `[{ key, side, quantity, dist }]`, `side` being `a` or `b`; this
+// layer only labels and draws it, each panel by its rider's `panel` name
+// (`DOS_NATIVE_CARD_RIDERS`, `dos_abi.js`).
 //
 // `melee` has no panel name: it is the base-roll slot in every phase, so its name is the row's
 // own attack and comes from `phase.attackLabels[side]` — "Gaze" in a gaze row, "Thrown" in a
 // Thrown row, "Counter-attack" for the counter half of a simultaneous row.
 
-const RIDER_SIDE_NAMES = Object.freeze({ atk: 'attacker', def: 'defender' });
+const RIDER_SIDE_NAMES = Object.freeze({ a: 'attacker', b: 'defender' });
 
 // --- The chain a rider histogram shows on hover ---
 //
@@ -216,9 +217,9 @@ function riderDisplayName(row, rider) {
 }
 
 // The lead figure's remaining HP, which is what makes the figure-kill ticks land on the real
-// thresholds when the target started the exchange already damaged. `remHP` and `perFig` are the
-// row's own numbers; figures killed is read off the HP axis rather than emitted as a second
-// quantity (`CLAUDE.md`, *Input/output contract*).
+// thresholds when the target started the exchange already damaged. `remHP`, `perFig` and `figs`
+// are the side's (`result.sides`); figures killed is read off the HP axis rather than emitted as a
+// second quantity (`CLAUDE.md`, *Input/output contract*).
 function leadFigureRemainingHp(remHP, perFig, figs) {
   if (!(figs > 0) || !(perFig > 0)) return perFig;
   const lead = remHP - (figs - 1) * perFig;
@@ -233,8 +234,8 @@ function leadFigureRemainingHp(remHP, perFig, figs) {
 // panels above it do — the left column is the attacker, the right the defender. `rider.side` is
 // already that unit (the phase's target for damage, its source for a healing rider), so the
 // band is two columns rather than one wrapping run, and a side with no riders still holds its
-// column so the other stays under its own unit.
-function renderRiderPanels(container, row, riders) {
+// column so the other stays under its own unit. `sides` is the result's (`result.sides`).
+function renderRiderPanels(container, row, riders, sides) {
   if (!riders || !riders.length) return;
 
   const band = document.createElement('div');
@@ -251,7 +252,7 @@ function renderRiderPanels(container, row, riders) {
   band.appendChild(columns);
 
   const sideColumns = {};
-  for (const side of ['atk', 'def']) {
+  for (const side of ['a', 'b']) {
     const column = document.createElement('div');
     column.className = 'breakdown-rider-column';
     columns.appendChild(column);
@@ -272,7 +273,7 @@ function renderRiderPanels(container, row, riders) {
     const target = RIDER_SIDE_NAMES[rider.side];
     if (!target) {
       throw new Error(`renderRiderPanels: rider ${JSON.stringify(rider.key)} names side `
-        + `${JSON.stringify(rider.side)}; expected atk or def.`);
+        + `${JSON.stringify(rider.side)}; expected a or b.`);
     }
     sideColumns[rider.side].appendChild(panel);
     const title = `<span class="rider-name">${name}</span> <span class="rider-target">&rarr; ${target}</span>`;
@@ -295,14 +296,12 @@ function renderRiderPanels(container, row, riders) {
       throw new Error(`renderRiderPanels: rider ${JSON.stringify(rider.key)} names quantity `
         + `${JSON.stringify(rider.quantity)}; expected targetHp or sourceHp.`);
     }
-    const perFig = rider.side === 'atk' ? row.atkHPper : row.defHPper;
-    const figs = rider.side === 'atk' ? row.atkFigs : row.defFigs;
-    const remHP = rider.side === 'atk' ? row.atkHP : row.defHP;
-    renderDistPanel(panel, title, rider.dist, perFig, figs, {
+    const { remainingHp, hitsPerFigure, figures } = sides[rider.side];
+    renderDistPanel(panel, title, rider.dist, hitsPerFigure, figures, {
       barColor: '#f0c030',
       showSkulls: true,
       showDestroy: false,
-      firstFigRem: leadFigureRemainingHp(remHP, perFig, figs),
+      firstFigRem: leadFigureRemainingHp(remainingHp, hitsPerFigure, figures),
     });
   }
 
@@ -320,10 +319,15 @@ function renderRiderPanels(container, row, riders) {
   }
 }
 
-function renderBreakdownGrid(phases) {
+// The phase rows of the card result `result` (`dosNativeCardResult`, `dos_card.js`).
+function renderBreakdownGrid(result) {
+  const { phases, sides } = result;
   const grid = document.getElementById('breakdownGrid');
   grid.innerHTML = '';
-  if (!phases) return;
+  if (phases.length === 1 && phases[0].kind === 'ranged') {
+    renderRangedRiderGrid(grid, phases[0], sides);
+    return;
+  }
   // A single-phase breakdown is suppressed because its two panels repeat the totals above it,
   // unless the row carries a rider histogram, which has no other home in the page (`CLAUDE.md`,
   // *Input/output contract*). `melee` is the base-roll slot every row has, so it is not what makes
@@ -363,38 +367,37 @@ function renderBreakdownGrid(phases) {
     panelB.className = 'dist-panel';
     panels.appendChild(panelB);
 
-    if (phase.mode === 'feared') {
+    if (DOS_CARD_FEAR_PHASES.includes(phase.kind)) {
       // A feared row removes attacking figures and writes to no damage bucket, so it carries no
       // `riders` key at all; its own two panels are the whole story. Each plots the figures
       // removed from that side's strike: the failed rolls, capped by the figures still standing
       // (the strike's `Cur_Figures - Feared_Figures`, 131:0x99939).
       const fearOpts = { barColor: '#c080ff', colHeader: 'Figures' };
-      renderDistPanel(panelA, 'Attacker figures removed from its strike', phase.atkDist, 0, 0,
+      renderDistPanel(panelA, 'Attacker figures removed from its strike', phase.sides.a.dist, 0, 0,
         fearOpts);
-      renderDistPanel(panelB, 'Defender figures removed from its strike', phase.defDist, 0, 0,
+      renderDistPanel(panelB, 'Defender figures removed from its strike', phase.sides.b.dist, 0, 0,
         fearOpts);
     } else {
       // The lead figure's remaining HP is what the "% HP" denominator and the figure-kill ticks
       // are measured against, on the phase panels and the rider panels beneath them alike.
-      const atkLead = leadFigureRemainingHp(phase.atkHP, phase.atkHPper, phase.atkFigs);
-      const defLead = leadFigureRemainingHp(phase.defHP, phase.defHPper, phase.defFigs);
-      const atkOpts = { ...breakdownOpts, firstFigRem: atkLead,
-        ...(phase.atkDestroyPct != null ? { pDestroy: phase.atkDestroyPct } : {}) };
-      const defOpts = { ...breakdownOpts, firstFigRem: defLead,
-        ...(phase.defDestroyPct != null ? { pDestroy: phase.defDestroyPct } : {}) };
-      renderDistPanel(panelA, 'Mean damage to attacker', phase.atkDist, phase.atkHPper, phase.atkFigs, atkOpts);
-      renderDistPanel(panelB, 'Mean damage to defender', phase.defDist, phase.defHPper, phase.defFigs, defOpts);
-      renderRiderPanels(row, phase, phase.riders);
+      const sidePanel = (panel, title, k) => {
+        const { remainingHp, hitsPerFigure, figures } = sides[k];
+        renderDistPanel(panel, title, phase.sides[k].dist, hitsPerFigure, figures,
+          { ...breakdownOpts, firstFigRem: leadFigureRemainingHp(remainingHp, hitsPerFigure, figures),
+            pDestroy: phase.sides[k].destroyed });
+      };
+      sidePanel(panelA, 'Mean damage to attacker', 'a');
+      sidePanel(panelB, 'Mean damage to defender', 'b');
+      renderRiderPanels(row, phase, phase.riders, sides);
     }
   }
 }
 
-// The ranged volley is the click's one phase, so the card publishes no phase rows for it
-// (`phases: null`) and carries its riders at the top level. They are the only riders in that combat, so they get
-// the breakdown grid to themselves rather than a phase row inside it.
-function renderRangedRiderGrid(result) {
-  const grid = document.getElementById('breakdownGrid');
-  if (!result.riders || !result.riders.length) return;
+// The ranged volley `phase` is the click's one phase, so its two panels would repeat the totals
+// above it; its riders are the only riders in that combat, so they get the breakdown grid to
+// themselves rather than a phase row inside it.
+function renderRangedRiderGrid(grid, phase, sides) {
+  if (!phase.riders.length) return;
 
   const heading = document.createElement('div');
   heading.className = 'breakdown-heading';
@@ -405,12 +408,7 @@ function renderRangedRiderGrid(result) {
   row.className = 'breakdown-phase-row first-phase';
   grid.appendChild(row);
 
-  renderRiderPanels(row, {
-    label: 'Ranged volley',
-    attackLabels: result.attackLabels,
-    atkHP: result.aRemHP, atkHPper: result.aHP, atkFigs: result.aAlive,
-    defHP: result.bRemHP, defHPper: result.bHP, defFigs: result.bAlive,
-  }, result.riders);
+  renderRiderPanels(row, phase, phase.riders, sides);
 }
 
 // --- Life Steal Summary ---
@@ -419,11 +417,12 @@ function renderLifeStealSummary(result, version) {
   const el = document.getElementById('lifeStealSummary');
   if (!el) return;
 
-  const aLS = result.aLifeStealExpected;
-  const bLS = result.bLifeStealExpected;
+  const { a, b } = result.sides;
+  const aLS = expectedDamage(a.categories.healedDamage);
+  const bLS = expectedDamage(b.categories.healedDamage);
   const modernCombatHealing = isModernVersion(version);
-  const aRaw = result.aLifeStealRawExpected;
-  const bRaw = result.bLifeStealRawExpected;
+  const aRaw = expectedDamage(a.lifeStealDrain);
+  const bRaw = expectedDamage(b.lifeStealDrain);
 
   if (aLS < 0.001 && bLS < 0.001 && aRaw < 0.001 && bRaw < 0.001) {
     el.style.display = 'none';
@@ -488,10 +487,10 @@ const COMBAT_CATEGORY_PANEL_ATTRIBUTES = [
 
 function writeCombatCategoryAttributes(summary, prefix, dists) {
   if (!dists) {
-    throw new Error(`writeCombatCategoryAttributes: the combat result carries no `
-      + `\`${prefix}PostCombatCategoryDists\`. Every card result publishes it `
-      + '(`dosNativeCardResolve`, `Calculator/dos_card.js`); without it the corpus would '
-      + 'compare four category expectations against NaN and pass.');
+    throw new Error(`writeCombatCategoryAttributes: the combat result's side ${prefix} carries no `
+      + '`categories`. Every card result publishes them (`dosNativeCardResult`, '
+      + '`Calculator/dos_card.js`); without them the corpus would compare four category '
+      + 'expectations against NaN and pass.');
   }
   for (const attribute of COMBAT_CATEGORY_PANEL_ATTRIBUTES) {
     const dist = dists[attribute.metric];
@@ -500,9 +499,11 @@ function writeCombatCategoryAttributes(summary, prefix, dists) {
   }
 }
 
-function renderCombatStateSummary(container, prefix, mean, dists, version) {
-  const values = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0,
-    ...(mean || {}) };
+// The post-combat damage composition of side `prefix`, from its category distributions `dists`
+// (`result.sides[prefix].categories`).
+function renderCombatStateSummary(container, prefix, dists, version) {
+  const values = Object.fromEntries(['regularDamage', 'undeadDamage', 'irreversibleDamage']
+    .map(key => [key, expectedDamage(dists[key])]));
   const modern = isModernVersion(version);
   const categoryLabel = modern ? 'Irrecoverable' : 'Irreversible';
   const previous = container.querySelector('#' + prefix + 'CombatStateSummary');
@@ -625,18 +626,16 @@ function recalculate() {
   const bFirstFigRem = stats.b.hp > 0 && stats.b.dmg % stats.b.hp !== 0
     ? stats.b.hp - (stats.b.dmg % stats.b.hp) : stats.b.hp;
 
-  renderBreakdownGrid(result.phases);
+  const { a, b } = result.sides;
+  renderBreakdownGrid(result);
   if (result.refusal) renderRefusedClick(result.refusal);
-  else if (!result.phases) renderRangedRiderGrid(result);
-  renderEngineExchangeNote(result.click.a.exchange, isRanged);
-  renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', result.totalDmgToA, result.aHP, result.aAlive,
-    { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: result.aDestroyPct });
-  renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', result.totalDmgToB, result.bHP, result.bAlive,
-    { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: result.bDestroyPct });
-  renderCombatStateSummary(document.getElementById('distA'), 'a', result.aPostCombatStateMean,
-    result.aPostCombatCategoryDists, version);
-  renderCombatStateSummary(document.getElementById('distB'), 'b', result.bPostCombatStateMean,
-    result.bPostCombatCategoryDists, version);
+  renderEngineExchangeNote(result.exchange, isRanged);
+  renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', a.damage, a.hitsPerFigure, a.figures,
+    { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
+  renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', b.damage, b.hitsPerFigure, b.figures,
+    { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
+  renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, version);
+  renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, version);
   renderLifeStealSummary(result, version);
 
   // Persist the live page state, unless we're mid-restore (applyState calls recalculate

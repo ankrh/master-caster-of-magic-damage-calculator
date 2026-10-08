@@ -267,27 +267,27 @@ test('each rider histogram carries its chain, headed by the realm its roll named
   });
   const chains = await riderChainTooltips(page);
 
-  expect(chains['stoningTouch|def']).toContain('Effective Resistance (defender) vs Nature');
-  expect(chains['deathTouch|def']).toContain('Effective Resistance (defender) vs Death');
-  expect(chains['poison|def']).toContain('Effective Resistance (defender), realm-less roll');
-  for (const key of ['stoningTouch|def', 'deathTouch|def', 'poison|def']) {
+  expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
+  expect(chains['deathTouch|b']).toContain('Effective Resistance (defender) vs Death');
+  expect(chains['poison|b']).toContain('Effective Resistance (defender), realm-less roll');
+  for (const key of ['stoningTouch|b', 'deathTouch|b', 'poison|b']) {
     expect(chains[key].split('\n'), key).toContain('Record value: 8');
     expect(chains[key].split('\n'), key).toContain('Figure the roll used: 8');
   }
 
   // The base-roll slot is scored against Defense, not resistance, and says so, with the wall
   // square's defence named as its own write rather than hidden inside the base.
-  expect(chains['melee|def']).toContain('Effective Defense (defender)');
-  expect(chains['melee|def']).not.toContain('Effective Resistance');
-  expect(chains['melee|def']).toContain('Record value: 4');
-  expect(chains['melee|def']).toContain('BU_ProcessAttack:\n  0x99F4F: 4 → 5');
-  expect(chains['melee|def']).toContain('Figure the roll used: 5');
+  expect(chains['melee|b']).toContain('Effective Defense (defender)');
+  expect(chains['melee|b']).not.toContain('Effective Resistance');
+  expect(chains['melee|b']).toContain('Record value: 4');
+  expect(chains['melee|b']).toContain('BU_ProcessAttack:\n  0x99F4F: 4 → 5');
+  expect(chains['melee|b']).toContain('Figure the roll used: 5');
 
   // And the chain the reader sees on hover is the one the attribute carries.
   const name = page.locator('#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .rider-name');
   await name.scrollIntoViewIfNeeded();
   await name.hover();
-  await expect(page.locator('#tt')).toHaveText(chains['stoningTouch|def']);
+  await expect(page.locator('#tt')).toHaveText(chains['stoningTouch|b']);
 
   expectNoConsoleErrors(errors);
 });
@@ -307,7 +307,7 @@ test('a rider that cannot land keeps its chain, which is what makes the zero rea
     expected: { dmgToA: 0, dmgToB: 0 },
   });
   const chains = await riderChainTooltips(page);
-  expect(chains['stoningTouch|def']).toContain('Effective Resistance (defender) vs Nature');
-  expect(chains['stoningTouch|def']).toContain('Figure the roll used: 13');
+  expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
+  expect(chains['stoningTouch|b']).toContain('Figure the roll used: 13');
   expectNoConsoleErrors(errors);
 });

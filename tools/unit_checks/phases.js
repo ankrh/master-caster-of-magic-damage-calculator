@@ -6,7 +6,7 @@
 
 const {
   evalInContext, assert, assertEqual, assertClose, assertSameKeyList, assertIs,
-  assertStrictArrayEqual, portClick131, portResolve131,
+  assertStrictArrayEqual, nativeClick131, portClick131, portResolve131,
 } = require('./assertions');
 
 // The matrix's means against the card's distributions, on the same prepared pair: the matrix
@@ -31,9 +31,11 @@ function nativeSinkAgreement(ctx, card) {
   const solve = wasm.native_plan_solve(-1);
   if (solve !== SOLVE.OK) throw new Error(`nativeSinkAgreement: solve status ${solve}`);
   const means = cell.means();
-  const expected = [ctx.expectedDamage(result.totalDmgToA), ctx.expectedDamage(result.totalDmgToB)];
+  const { a: sideA, b: sideB } = result.sides;
+  const expected = [ctx.expectedDamage(sideA.damage), ctx.expectedDamage(sideB.damage)];
   const [aRemHP, bRemHP] = cell.caps();
-  return { refused: false, means, expected, caps: aRemHP === result.aRemHP && bRemHP === result.bRemHP,
+  return { refused: false, means, expected,
+    caps: aRemHP === sideA.remainingHp && bRemHP === sideB.remainingHp,
     same: !result.refusal && means.every((mean, side) => Math.abs(mean - expected[side]) <= 1e-12
       * Math.max(1, Math.abs(expected[side]))) };
 }
@@ -47,7 +49,7 @@ function runPhaseChecks(ctx) {
   assertEqual(portResolve131(ctx,
     { atk: 0, hp: 10, rtbType: 'gaze_death', rtb: 1, toHitMod: 70,
       dosSpecial: { magnitude: 10, flags: { stoningTouch: true } } },
-    { figs: 2, hp: 10, abilities: { deathImmunity: true } }).totalDmgToB[11], 1,
+    { figs: 2, hp: 10, abilities: { deathImmunity: true } }).sides.b.damage[11], 1,
   'B7 MoM 1.31 zero-strength melee abort leaves only the gaze-carried common touch');
 
   // One plan, two sinks: each phase kind the card publishes, run once into the matrix's means.
@@ -142,17 +144,18 @@ function runRiderHistogramChecks(ctx) {
   // that writes a non-normal bucket is placed here and its category asserted present: a wound
   // that is partly permanent must not read as wholly regular.
   const compositionOf = (result, side) => {
-    const mean = result[side + 'PostCombatStateMean'];
-    return { irrec: mean.irreversibleDamage, undead: mean.undeadDamage,
-      regular: mean.regularDamage };
+    const categories = result.sides[side].categories;
+    return { irrec: ctx.expectedDamage(categories.irreversibleDamage),
+      undead: ctx.expectedDamage(categories.undeadDamage),
+      regular: ctx.expectedDamage(categories.regularDamage) };
   };
   const compositionTarget = { figs: 4, atk: 1, res: 5, hp: 10 };
 
   // INV-1 on what a phase publishes, not just on what a rider does. Every distribution the
   // breakdown draws is a PMF.
   const phaseDistSums = (result, label) => {
-    for (const phase of result.phases || []) {
-      for (const [side, dist] of [['atk', phase.atkDist], ['def', phase.defDist]]) {
+    for (const phase of result.phases) {
+      for (const [side, { dist }] of Object.entries(phase.sides)) {
         assertClose(sum(dist), 1,
           `${label} ${phase.label} ${side} distribution is a PMF`, 1e-9);
       }
@@ -217,12 +220,12 @@ function runRiderHistogramChecks(ctx) {
       { figs: 4, atk: 1, res: 4, hp: 20 })],
   ]) {
     let partitioned = 0;
-    for (const phase of small.phases || []) {
+    for (const phase of small.phases) {
       const rows = (phase.riders || [])
-        .filter(rider => rider.side === 'def' && rider.quantity === 'targetHp');
+        .filter(rider => rider.side === 'b' && rider.quantity === 'targetHp');
       if (!rows.length) continue;
-      assertRidersPartitionTotal(rows, phase.defDist, phase.defHP,
-        `${label} ${phase.label} def`);
+      assertRidersPartitionTotal(rows, phase.sides.b.dist, small.sides.b.remainingHp,
+        `${label} ${phase.label} b`);
       partitioned++;
     }
     assert(partitioned > 0,
@@ -243,7 +246,7 @@ function runRiderHistogramChecks(ctx) {
   {
     // A Thrown attack gives the run a second row, and it is its own `am_ThrownOrBreath` call.
     const dos = portResolve131(ctx, { ...portAttacker, ...portThrown, ...portRiders }, portTarget);
-    const portRows = (dos.phases || []).filter(phase => (phase.riders || []).length);
+    const portRows = dos.phases.filter(phase => (phase.riders || []).length);
     assert(portRows.length >= 2,
       'mom_1.31 emits rider histograms on both the Thrown and the melee row');
     for (const phase of portRows) {
@@ -252,11 +255,10 @@ function runRiderHistogramChecks(ctx) {
         assert(rider.key !== 'destruction' && rider.key !== 'exorcise',
           `mom_1.31 emits no ${rider.key} histogram in ${phase.label}`);
       }
-      for (const [side, dist, remHP] of [['def', phase.defDist, phase.defHP],
-        ['atk', phase.atkDist, phase.atkHP]]) {
+      for (const side of ['b', 'a']) {
         assertRidersBoundTotal(
           phase.riders.filter(rider => rider.side === side && rider.quantity === 'targetHp'),
-          dist, remHP, `mom_1.31 ${phase.label} ${side}`);
+          phase.sides[side].dist, dos.sides[side].remainingHp, `mom_1.31 ${phase.label} ${side}`);
       }
     }
     const portKeys = new Set(portRows.flatMap(phase => phase.riders.map(rider => rider.key)));
@@ -269,7 +271,7 @@ function runRiderHistogramChecks(ctx) {
     // record into every non-melee call, so unlike a modern gaze the group is not jumped past.
     const portGaze = portResolve131(ctx,
       { ...portAttacker, rtbType: 'gaze_stoning', rtb: 1, ...portRiders }, portTarget);
-    const gazeRow = (portGaze.phases || []).find(phase => /Gaze/.test(phase.label));
+    const gazeRow = portGaze.phases.find(phase => /Gaze/.test(phase.label));
     assert(!!gazeRow, 'mom_1.31 deals an attacker gaze row');
     const gazeKeys = (gazeRow.riders || []).map(rider => rider.key);
     for (const key of portRiderKeys) {
@@ -278,30 +280,32 @@ function runRiderHistogramChecks(ctx) {
     }
     for (const rider of gazeRow.riders) assertRiderPmf(rider, 'mom_1.31 gaze');
     assertRidersBoundTotal(
-      gazeRow.riders.filter(rider => rider.side === 'def' && rider.quantity === 'targetHp'),
-      gazeRow.defDist, gazeRow.defHP, "mom_1.31 the DOS gaze row's");
+      gazeRow.riders.filter(rider => rider.side === 'b' && rider.quantity === 'targetHp'),
+      gazeRow.sides.b.dist, portGaze.sides.b.remainingHp, "mom_1.31 the DOS gaze row's");
   }
   {
-    // The ranged volley resolves without a joint and carries the same array at the top level,
-    // so it gets the same PMF and sum-to-total checks, against its own `totalDmgToB`.
+    // The ranged volley is the click's one row, and gets the same PMF and sum-to-total checks.
     const portVolley = portResolve131(ctx,
       { ...portAttacker, rtbType: 'missile', rtb: 3, ...portRiders }, portTarget, { isRanged: true });
-    const volleyKeys = (portVolley.riders || []).map(rider => rider.key);
+    assertSameKeyList(portVolley.phases.map(phase => phase.kind), ['ranged'],
+      'mom_1.31 the ranged volley is the click\'s one row');
+    const [volleyRow] = portVolley.phases;
+    const volleyKeys = volleyRow.riders.map(rider => rider.key);
     for (const key of portRiderKeys) {
       assert(volleyKeys.includes(key),
         `mom_1.31 the DOS ranged volley emits a ${key} histogram`);
     }
-    for (const rider of portVolley.riders) assertRiderPmf(rider, 'mom_1.31 volley');
+    for (const rider of volleyRow.riders) assertRiderPmf(rider, 'mom_1.31 volley');
     assertRidersBoundTotal(
-      portVolley.riders.filter(rider => rider.side === 'def' && rider.quantity === 'targetHp'),
-      portVolley.totalDmgToB, portVolley.bRemHP, "mom_1.31 the DOS ranged volley's");
+      volleyRow.riders.filter(rider => rider.side === 'b' && rider.quantity === 'targetHp'),
+      volleyRow.sides.b.dist, portVolley.sides.b.remainingHp, "mom_1.31 the DOS ranged volley's");
   }
   {
     // R5, first half: a placed rider whose roll can never succeed still draws, at 0.
     const portResistant = portResolve131(ctx,
       { ...portAttacker, ...portThrown, ...portSpecial(0, 'stoningTouch') },
       { ...portTarget, res: 10 });
-    const portStoningRows = (portResistant.phases || []).flatMap(
+    const portStoningRows = portResistant.phases.flatMap(
       phase => (phase.riders || []).filter(rider => rider.key === 'stoningTouch'));
     assert(portStoningRows.length > 0,
       'mom_1.31 a placed DOS rider that cannot land still emits a histogram');
@@ -319,7 +323,7 @@ function runRiderHistogramChecks(ctx) {
       { ...portAttacker, ...portThrown, abilities: { dispelEvil: true },
         ...portSpecial(3, 'stoningTouch', 'deathTouch', 'poison', 'lifeSteal') },
       { ...portTarget, abilities: { magicImmunity: true } });
-    const immuneKeys = new Set((portImmune.phases || [])
+    const immuneKeys = new Set(portImmune.phases
       .flatMap(phase => (phase.riders || []).map(rider => rider.key)));
     for (const key of ['dispelEvil', 'stoningTouch', 'deathTouch', 'lifeSteal', 'lifeStealHeal']) {
       assert(!immuneKeys.has(key),
@@ -336,19 +340,19 @@ function runRiderHistogramChecks(ctx) {
       { atk: 4, def: 1, hp: 10, figs: 1, abilities: { firstStrike: true },
         ...portSpecial(3, 'lifeSteal') },
       { figs: 2, atk: 1, res: 5, hp: 6 });
-    const drainRow = (portDrain.phases || []).find(
+    const drainRow = portDrain.phases.find(
       phase => (phase.riders || []).some(rider => rider.key === 'lifeSteal'));
     assert(!!drainRow, 'mom_1.31 emits a DOS Life Steal drain histogram');
     const drainHeal = drainRow.riders.find(rider => rider.key === 'lifeStealHeal');
     assert(!!drainHeal, 'mom_1.31 emits the DOS Life Steal healing histogram beside it');
     assertEqual(drainHeal.quantity, 'sourceHp',
       'mom_1.31 the DOS Life Steal healing plots source HP, not the shared axis');
-    assertEqual(drainHeal.side, 'atk',
+    assertEqual(drainHeal.side, 'a',
       'mom_1.31 the DOS Life Steal healing is drawn under the draining unit');
     for (const rider of drainRow.riders) assertRiderPmf(rider, 'mom_1.31 life-steal');
     assertRidersBoundTotal(
-      drainRow.riders.filter(rider => rider.side === 'def' && rider.quantity === 'targetHp'),
-      drainRow.defDist, drainRow.defHP, "mom_1.31 the DOS Life Steal row's");
+      drainRow.riders.filter(rider => rider.side === 'b' && rider.quantity === 'targetHp'),
+      drainRow.sides.b.dist, portDrain.sides.b.remainingHp, "mom_1.31 the DOS Life Steal row's");
   }
 
   // Every base-roll slot has a name for the side it rolled on.
@@ -359,20 +363,20 @@ function runRiderHistogramChecks(ctx) {
   // carry two `melee` entries — one per direction of a simultaneous exchange — so the name is
   // per side, and a name stated for the wrong side is as bad as a missing one.
   const portLabelShapes = [
-    ['Thrown', /^Thrown/, { def: 'Thrown' }, { atk: 4, hp: 10, rtbType: 'thrown', rtb: 3 }, {}],
-    ['Fire Breath', /^Fire Breath/, { def: 'Fire Breath' },
+    ['Thrown', /^Thrown/, { b: 'Thrown' }, { atk: 4, hp: 10, rtbType: 'thrown', rtb: 3 }, {}],
+    ['Fire Breath', /^Fire Breath/, { b: 'Fire Breath' },
       { atk: 4, hp: 10, rtbType: 'fire', rtb: 3 }, {}],
-    ['attacker gaze', /Gaze/, { def: 'Stoning Gaze' }, { atk: 4, hp: 10, rtbType: 'gaze_stoning',
+    ['attacker gaze', /Gaze/, { b: 'Stoning Gaze' }, { atk: 4, hp: 10, rtbType: 'gaze_stoning',
       rtb: 1, dosSpecial: { magnitude: 3 } }, {}],
-    ['defender gaze', /Gaze/, { atk: 'Stoning Gaze' }, { atk: 4, hp: 10 },
+    ['defender gaze', /Gaze/, { a: 'Stoning Gaze' }, { atk: 4, hp: 10 },
       { rtbType: 'gaze_stoning', rtb: 1, dosSpecial: { magnitude: 3 } }],
-    ['First Strike', /^First Strike/, { def: 'First Strike' },
+    ['First Strike', /^First Strike/, { b: 'First Strike' },
       { atk: 4, hp: 10, abilities: { firstStrike: true } }, {}],
   ];
   for (const [name, match, sides, aCard, bCard] of portLabelShapes) {
     const result = portResolve131(ctx, { figs: 2, def: 1, res: 1, ...aCard },
       { figs: 2, res: 5, hp: 6, atk: 3, ...bCard });
-    const rows = result.phases || [];
+    const rows = result.phases;
     const row = rows.find(phase => match.test(phase.label));
     assert(!!row, `mom_1.31 deals a ${name} row for the attack-label check`);
     for (const [side, expected] of Object.entries(sides)) {
@@ -392,11 +396,12 @@ function runRiderHistogramChecks(ctx) {
     const volley = portResolve131(ctx,
       { figs: 2, atk: 1, def: 1, hp: 10, rtbType: 'missile', rtb: 3 },
       { figs: 2, atk: 1, res: 5, hp: 6 }, { isRanged: true });
-    assert((volley.riders || []).some(rider => rider.key === 'melee'),
+    const [volleyRow] = volley.phases;
+    assert(volleyRow.riders.some(rider => rider.key === 'melee'),
       'mom_1.31 the ranged volley emits its base-roll slot');
-    for (const rider of volley.riders) {
+    for (const rider of volleyRow.riders) {
       if (rider.key !== 'melee') continue;
-      assertEqual((volley.attackLabels || {})[rider.side], 'Ranged',
+      assertEqual((volleyRow.attackLabels || {})[rider.side], 'Ranged',
         'mom_1.31 the ranged volley names its base-roll slot');
     }
   }
@@ -407,11 +412,8 @@ function runRiderHistogramChecks(ctx) {
 // and that its realm is the one the rider's source names (`combat.c:4556`/`:4617`/`:4641`/
 // `:4672`/`:4686`/`:4905`).
 function runRiderChainChecks(ctx) {
-  const allRiders = result => [
-    ...(result.phases || []).flatMap(phase => (phase.riders || []).map(
-      rider => ({ phase: phase.label, rider }))),
-    ...(result.riders || []).map(rider => ({ phase: 'Ranged volley', rider })),
-  ];
+  const allRiders = result => result.phases.flatMap(phase => (phase.riders || []).map(
+    rider => ({ phase: phase.label, rider })));
 
   // The realm each rider's roll names. `melee` is the base-roll slot and is not on this list:
   // what it carries is the phase's own effective defense, plus — on a gaze row — the kill
@@ -450,9 +452,9 @@ function runRiderChainChecks(ctx) {
     const click = portClick131(ctx, portChainAttacker, portChainTarget);
     const { result } = click;
     // The figure each rider rolled against, as the attack call published it.
-    const rolled = Object.fromEntries(result.click.a.calls.melee.riders
-      .map(roll => [roll.key, roll.resistance]));
-    rolled.poison = result.click.a.calls.melee.poison.resistance;
+    const { melee } = nativeClick131(ctx, click).a.calls;
+    const rolled = Object.fromEntries(melee.riders.map(roll => [roll.key, roll.resistance]));
+    rolled.poison = melee.poison.resistance;
     rolled.lifeStealHeal = rolled.lifeSteal;
     let sawResistanceChain = false;
     for (const { phase, rider } of allRiders(result)) {
@@ -487,7 +489,7 @@ function runRiderChainChecks(ctx) {
   {
     const click = portClick131(ctx, { atk: 1, hp: 4, abilities: { fear: true } },
       { figs: 1, atk: 1, res: 5, hp: 4, abilities: { magicImmunity: true } });
-    const chain = click.result.click.a.fear.roll.chain;
+    const chain = nativeClick131(ctx, click).a.fear.roll.chain;
     assertEqual(chain.realm, 'death', 'mom_1.31 the Cause Fear roll is a Death roll');
     assertEqual(chain.chain.base, 5, 'mom_1.31 the fear chain starts at the record 5');
     assertEqual(chain.chain.entries.map(entry => entry.site).join(),
@@ -505,7 +507,7 @@ function runRiderChainChecks(ctx) {
   const portGazed = { figs: 4, atk: 1, res: 5, hp: 10 };
   {
     const portGaze = portResolve131(ctx, portCombinedGazer, portGazed);
-    const row = (portGaze.phases || []).find(phase => /Gaze/.test(phase.label));
+    const row = portGaze.phases.find(phase => /Gaze/.test(phase.label));
     assert(!!row, 'mom_1.31 deals a DOS combined gaze row');
     const stoningRow = (row.riders || []).find(rider => rider.key === 'stoningGaze');
     assert(!!stoningRow, 'mom_1.31 the DOS stoning kill draws its own histogram');
@@ -524,7 +526,7 @@ function runRiderChainChecks(ctx) {
     // rather than a row of zeroes claiming a roll the engine never made (0x99D8F).
     const immune = portResolve131(ctx, portCombinedGazer,
       { ...portGazed, abilities: { stoningImmunity: true } });
-    const immuneRow = (immune.phases || []).find(phase => /Gaze/.test(phase.label));
+    const immuneRow = immune.phases.find(phase => /Gaze/.test(phase.label));
     assert(!(immuneRow.riders || []).some(rider => rider.key === 'stoningGaze'),
       'mom_1.31 Stoning Immunity skips the loop and draws no histogram');
   }
@@ -535,7 +537,7 @@ function runRiderChainChecks(ctx) {
     { atk: 1, def: 1, rtbType: 'gaze_stoning', rtb: 10, toHitMod: 70, hp: 10,
       figs: 1 },
     { figs: 1, atk: 1, def: 4, res: 8, hp: 20 });
-  const conventionalRows = (conventionalGaze.phases || [])
+  const conventionalRows = conventionalGaze.phases
     .filter(phase => /Gaze/.test(phase.label));
   assert(conventionalRows.length > 0, 'the conventional gazer emits its rows');
   for (const phase of conventionalRows) {
@@ -550,7 +552,7 @@ function runRiderChainChecks(ctx) {
     { atk: 1, def: 1, hp: 4, figs: 1, rtbType: 'missile', rtb: 6 },
     { figs: 1, atk: 1, def: 5, res: 8, hp: 4, abilities: { largeShield: true } },
     { isRanged: true });
-  const shieldedBase = (shielded.riders || []).find(rider => rider.key === 'melee');
+  const shieldedBase = shielded.phases[0].riders.find(rider => rider.key === 'melee');
   assert(shieldedBase && shieldedBase.chains, 'the 1.31 volley carries its Defense chain');
   const shieldedChain = shieldedBase.chains.find(record => record.quantity === 'defense');
   assert(shieldedChain, 'that chain is a Defense chain');

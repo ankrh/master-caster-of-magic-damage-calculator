@@ -2,11 +2,12 @@
 // Run: node tools/native_card_digest.js [--out <file.jsonl.gz>] [--compare <baseline file>]
 //   [--every N] [--no-matrix]
 // Each card is prepared as the page prepares it (`portPrepareCards`, `Calculator/dos_prepare.js`,
-// traced) and resolved by the engine module (`dosNativeCardResolve`, `Calculator/dos_card.js`).
+// traced) and resolved once by the engine module (`dosNativeCardRun`, `Calculator/dos_card.js`).
 // Its entry is each side's prepared stat view (`dosPreparedStatView`), or the reasons a side is
-// not prepared, and the whole decoded card: refusal, totals, categories, phase rows, riders and
-// their hover chains, and each side's attack calls. The corpus section is every MoM 1.31 fixture;
-// each matrix section is one core workload (MATRIX_WORKLOADS, tools/matrix_node_harness.js) in
+// not prepared, and the card: the reasons the module cannot resolve it, or the card result
+// (`dosNativeCardResult`: refusal, sides, phase rows, riders and their hover chains) and the full
+// click decode (`dosNativeCardClick`: each side's attack calls, checks and record). The corpus
+// section is every MoM 1.31 fixture; each matrix section is one core workload (MATRIX_WORKLOADS, tools/matrix_node_harness.js) in
 // one mode, run headlessly with no exact deadline, sampled: in the n-th workload every cell whose
 // index is n modulo --every (default CARD_SAMPLE_EVERY), its pair prepared by `cardPairPreparer`. --no-matrix records the corpus
 // alone.
@@ -75,7 +76,9 @@ function cardEntry(name, prepared) {
   const side = p => p.supported ? realm.dosPreparedStatView(p) : { unsupported: p.unsupported };
   const entry = { name, a: side(prepared.a), b: side(prepared.b) };
   if (prepared.a.supported && prepared.b.supported) {
-    entry.card = realm.dosNativeCardResolve(prepared.a, prepared.b);
+    const run = realm.dosNativeCardRun(prepared.a, prepared.b);
+    entry.card = run.unsupported ? run
+      : { result: realm.dosNativeCardResult(run), click: realm.dosNativeCardClick(run) };
   }
   return JSON.parse(canonical(entry));
 }
@@ -142,7 +145,8 @@ async function main() {
   // The harness loads the core and page sources into this realm; the bindings are read from it.
   harness.loadMatrixRealm(VERSION);
   realm = vm.runInThisContext(`({ PRESETS, TEST_TREE, assertPresetCorpus,
-    presetToCardState, portPrepareCards, dosPreparedStatView, dosNativeCardResolve })`);
+    presetToCardState, portPrepareCards, dosPreparedStatView, dosNativeCardRun, dosNativeCardResult,
+    dosNativeCardClick })`);
   fs.writeFileSync(out, '');
   write({ source: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim(),
     dirty: spawnSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim() !== '',

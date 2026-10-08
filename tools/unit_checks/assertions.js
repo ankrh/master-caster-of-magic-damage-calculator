@@ -129,6 +129,17 @@ function portClick131(ctx, aFields, bFields, globals = {}) {
   return card;
 }
 
+// The full decode of a computed card's click (`dosNativeCardClick`, `Calculator/dos_card.js`),
+// which the card result does not publish, from a run of the engine module on the card's own
+// prepared pair (`dosNativeCardRun`).
+function nativeClick131(ctx, card) {
+  const run = ctx.dosNativeCardRun(card.prepared.a, card.prepared.b);
+  if (run.unsupported) {
+    throw new Error(`nativeClick131: the click is not computed: ${run.unsupported.join('; ')}`);
+  }
+  return ctx.dosNativeCardClick(run);
+}
+
 // The resolved click of a `portClick131` card. A ranged click stands two squares off by default:
 // at adjacency the engine chooses the exchange (`Battle_Unit_Attack`), and 1.31's distance
 // penalty is nil below three squares.
@@ -145,6 +156,6 @@ function assertionTotal() {
 
 module.exports = {
   assert, assertClose, assertEqual, assertionTotal, assertIs, assertSameKeyList,
-  assertStrictArrayEqual, evalInContext, portCard131, portClick131, portGlobals131,
-  portResolve131,
+  assertStrictArrayEqual, evalInContext, nativeClick131, portCard131, portClick131,
+  portGlobals131, portResolve131,
 };

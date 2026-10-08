@@ -22,6 +22,10 @@ function thrownAttackName(rangedType, hasted) {
   return hasted ? 'Hasted ' + name : name;
 }
 
+function rangedAttackName(hasted) {
+  return hasted ? 'Hasted Ranged' : 'Ranged';
+}
+
 const FIRST_STRIKE_ATTACK_NAME = 'First Strike';
 
 function meleeAttackName(hasted) {

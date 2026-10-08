@@ -1,10 +1,11 @@
-// The MoM 1.31 click as the native card publishes it (`dosNativeCard`, `Calculator/dos_card.js`):
-// the attack calls it makes, the refusals it states, and the engine module's deadline and sampling
-// of an admitted plan.
+// The MoM 1.31 click as the native card resolves it (`dosNativeCard`, `Calculator/dos_card.js`):
+// the attack calls its click decode reads (`dosNativeCardClick`), the refusals the card states,
+// and the engine module's deadline and sampling of an admitted plan.
 
 'use strict';
 
-const { assert, assertEqual, portClick131, portCard131, portGlobals131, evalInContext } = require('./assertions');
+const { assert, assertEqual, nativeClick131, portClick131, portCard131, portGlobals131,
+  evalInContext } = require('./assertions');
 
 // The engine module's sampling of an admitted plan (`native_plan_sample`, native/plan_sample.c), on
 // which the matrix worker estimates a cell whose exact solve stopped.
@@ -69,7 +70,7 @@ function nativeCard(ctx, a, b) {
   return card;
 }
 
-// MoM 1.31's click as the native card publishes it: the figures `BU_ProcessAttack` rolls with,
+// MoM 1.31's click as the native card resolves it: the figures `BU_ProcessAttack` rolls with,
 // the refusals, and the admission.
 function runResolutionStepChecks(ctx) {
   runNativeSampleChecks(ctx);
@@ -88,15 +89,15 @@ function runResolutionStepChecks(ctx) {
   };
   const gateMatch = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'wall' },
     { cityWalls: 'intact' });
-  assert(!gateMatch.result.refusal && gateMatch.result.click.a.exchange,
+  assert(!gateMatch.result.refusal && gateMatch.result.exchange,
     'abstract city geometry retains native gate admission');
   const impossibleMatch = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'inner' },
     { heavenlyLight: true });
   assert(impossibleMatch.result.refusal && impossibleMatch.result.refusal.test === 'city positions'
-    && !impossibleMatch.result.click.a.exchange,
+    && !impossibleMatch.result.exchange,
   'independently stated city retains impossible category-distance refusal');
   const ignoredPositions = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'inner' });
-  assert(!ignoredPositions.result.refusal && ignoredPositions.result.click.a.exchange,
+  assert(!ignoredPositions.result.refusal && ignoredPositions.result.exchange,
     'positions alone do not establish a city');
 
   const rosterState = (name, side) => evalInContext(ctx, `(name, side) =>
@@ -130,25 +131,27 @@ function runResolutionStepChecks(ctx) {
   const preparedSource = ctx.dosPrepareUnit(source, 'a', context, { trace: true });
   const preparedTarget = ctx.dosPrepareUnit(target, 'b', context, { trace: true });
   const first = nativeCard(ctx, preparedSource, preparedTarget);
-  const originalClick = JSON.stringify(first.result.click);
+  const firstClick = nativeClick131(ctx, first);
+  const originalClick = JSON.stringify([first.result, firstClick]);
   const protectedTarget = ctx.dosPrepareUnit(portCard131(ctx, 'b',
     { hp: 10, abilities: { deathImmunity: true } }), 'b', context, { trace: true });
   const second = nativeCard(ctx, preparedSource, protectedTarget);
-  assert(first.result.click.a.fear.roll && !second.result.click.a.fear.roll,
+  assert(firstClick.a.fear.roll && !nativeClick131(ctx, second).a.fear.roll,
     'fear eligibility is queried per opponent from the same prepared source');
-  assertEqual(JSON.stringify(first.result.click), originalClick,
-    'a later card leaves an earlier card\'s click and its chains unchanged');
+  assertEqual(JSON.stringify([first.result, firstClick]), originalClick,
+    'a later card leaves an earlier card\'s result, click and chains unchanged');
 
   const healMatch = makeMatch({ figs: 1, hp: 4, atk: 1,
     dosSpecial: { magnitude: 1, flags: { lifeSteal: true } } }, { atk: 0, res: 5 });
-  assertEqual(JSON.stringify(healMatch.result.click.a.healingSource), JSON.stringify({ Max_Figures: 1 }),
+  const healClick = nativeClick131(ctx, healMatch);
+  assertEqual(JSON.stringify(healClick.a.healingSource), JSON.stringify({ Max_Figures: 1 }),
     'the healing side carries the heal\'s one input the cell record lacks, its figure count');
-  assert(healMatch.result.click.b.healingSource === null,
+  assert(healClick.b.healingSource === null,
     'a side that does not heal carries no healing context');
 
-  const ranged = (aFields, bFields) => portClick131(ctx,
+  const ranged = (aFields, bFields) => nativeClick131(ctx, portClick131(ctx,
     { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, ...aFields }, { hp: 4, ...bFields },
-    { rangedCheck: true, rangedDist: '2' }).result.click.a.calls.ranged;
+    { rangedCheck: true, rangedDist: '2' })).a.calls.ranged;
   // 1.31 writes the blanket marker first (131:0x9A66E) and the Weapon Immunity one after it
   // (0x9A68C), so Weapon Immunity overwrites Missile Immunity and its floor of 10 stands.
   assertEqual(ranged({}, { def: 4, abilities: { missileImmunity: true, weaponImmunity: true } })
@@ -161,32 +164,33 @@ function runResolutionStepChecks(ctx) {
   'MoM 1.31: Armor Piercing halves the Large Shield bonus with the base: trunc((4 + 2) / 2)');
   // The mask's second `/ 10` comparison is unsatisfiable, so Thrown never sets the Weapon bit
   // (131:0x99235).
-  const thrown = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'thrown', rtb: 4 },
-    { hp: 4, def: 4, abilities: { weaponImmunity: true } }).result.click.a.calls.shared;
+  const thrown = nativeClick131(ctx, portClick131(ctx, { atk: 1, hp: 4, rtbType: 'thrown', rtb: 4 },
+    { hp: 4, def: 4, abilities: { weaponImmunity: true } })).a.calls.shared;
   assertEqual(thrown.defense_special, 4, 'MoM 1.31: Thrown does not reach Weapon Immunity');
   // The melee To Hit takes the defender's To Block (131:0x99C21..0x99C41) and Invisibility's
   // -1 (131:0x99CC4); the counterattack is the defender's own call.
-  const melee = portClick131(ctx, { atk: 1, hp: 4 },
-    { hp: 4, abilities: { lucky: true, invisibility: true } }).result.click;
+  const melee = nativeClick131(ctx, portClick131(ctx, { atk: 1, hp: 4 },
+    { hp: 4, abilities: { lucky: true, invisibility: true } }));
   assertEqual(melee.a.calls.melee.to_hit, -2,
     'MoM 1.31: the defender\'s Lucky To Block and Invisibility each cost the melee To Hit 1');
   assertEqual(melee.b.calls.melee.counterattack_flag, 1,
     'MoM 1.31: the defender\'s melee call is its counterattack');
 
   // A refused click publishes its refusal and certain zero damage to both sides.
-  const zeroDamage = result => result.totalDmgToA.length === 1 && result.totalDmgToA[0] === 1
-    && result.totalDmgToB.length === 1 && result.totalDmgToB[0] === 1;
+  const zeroDamage = result => Object.values(result.sides)
+    .every(({ damage }) => damage.length === 1 && damage[0] === 1);
   // `Battle_Unit_Attack` refuses a shot `Check_Attack_Ranged` does not report visible
   // (131:0x9ADD0) before any attack call, and the refusal names the test: here Wall of Darkness
   // hides a defender inside the city from an attacker outside it (131:0x877EA..0x87809).
-  const unseen = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
+  const unseenCard = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
     { hp: 4, cityPosition: 'wall' },
-    { rangedCheck: true, rangedDist: '3', wallOfDarkness: true }).result;
-  assert(!unseen.click.a.calls.ranged && unseen.refusal
+    { rangedCheck: true, rangedDist: '3', wallOfDarkness: true });
+  const unseen = unseenCard.result;
+  assert(!nativeClick131(ctx, unseenCard).a.calls.ranged && unseen.refusal
     && unseen.refusal.test === 'Battle_Unit_Attack'
     && /Check_Attack_Ranged/.test(unseen.refusal.message),
   'MoM 1.31: a shot Wall of Darkness hides is refused on Check_Attack_Ranged, with no call');
-  assert(unseen.click.a.refusal === unseen.refusal && zeroDamage(unseen),
+  assert(zeroDamage(unseen),
     'MoM 1.31: the refused click publishes its refusal and no damage to either side');
   // A saved/offered distance remains stated even when native squares cannot realize it.
   // Numeric fixtures cannot see whether the refusal carries its geometry sources.
@@ -201,9 +205,10 @@ function runResolutionStepChecks(ctx) {
   // An invisible defender two squares off, with no Illusion Immunity on the other side, is
   // hidden from the click's grid by the redraw (131:0x7BF54, 0x6D61B): its square keeps the
   // fill's 0xFE (131:0x6D56C), and the click handler stops before `Battle_Unit_Attack`.
-  const hidden = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
-    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' }).result;
-  assert(!hidden.click.a.calls.ranged && hidden.refusal
+  const hiddenCard = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
+    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
+  const hidden = hiddenCard.result;
+  assert(!nativeClick131(ctx, hiddenCard).a.calls.ranged && hidden.refusal
     && hidden.refusal.site === 'Combat_Click_Grid_Square@mom131:0x6D3C1'
     && /Image_Effect 5/.test(hidden.refusal.message),
   'MoM 1.31: a click on a defender the redraw hides is refused at the grid, with no call');
@@ -211,8 +216,8 @@ function runResolutionStepChecks(ctx) {
   // and lets the shot through `Check_Attack_Ranged` (131:0x877AC).
   const seeing = portClick131(ctx,
     { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, abilities: { illusionImmunity: true } },
-    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' }).result;
-  assert(seeing.click.a.calls.ranged && !seeing.refusal,
+    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
+  assert(nativeClick131(ctx, seeing).a.calls.ranged && !seeing.result.refusal,
     'MoM 1.31: Illusion Immunity lets the attacker shoot an invisible defender');
   // The wall clicks, with the image effects the click's admission computed for each unit
   // (`dosNativeAdmissionResult`), read after the card resolves.
@@ -228,10 +233,10 @@ function runResolutionStepChecks(ctx) {
     return { card, imageEffects: admission.click.imageEffects };
   };
   const wall = wallClick({});
-  const wallClickView = wall.card.result.click;
+  const wallClickView = nativeClick131(ctx, wall.card);
   assert(wall.card.supported && wall.card.result.refusal.wall
     && /targets the wall, not the hidden unit/.test(wall.card.result.refusal.message)
-    && !wallClickView.a.exchange
+    && !wall.card.result.exchange
     && Object.keys(wallClickView.a.calls).length === 0 && Object.keys(wallClickView.b.calls).length === 0
     && wall.imageEffects[1] === 5,
   'MoM 1.31: hidden wall defender yields an admitted wall click with no unit exchange');
@@ -245,9 +250,10 @@ function runResolutionStepChecks(ctx) {
   'MoM 1.31: damaged wall cannot substitute a wall target for the hidden unit');
   // At adjacency the engine chooses the exchange, and the view names the statement that did.
   const adjacent = portClick131(ctx, { atk: 6, hp: 4, rtbType: 'missile', rtb: 2 }, { hp: 4 },
-    { rangedCheck: true, rangedDist: '1' }).result.click;
-  assert(!adjacent.a.exchange.ranged && adjacent.a.calls.melee
-    && adjacent.a.exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',
+    { rangedCheck: true, rangedDist: '1' });
+  const { exchange } = adjacent.result;
+  assert(!exchange.ranged && nativeClick131(ctx, adjacent).a.calls.melee
+    && exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',
   'MoM 1.31: a ranged click at adjacency is the melee exchange Battle_Unit_Attack chooses');
 
   const navalState = ctx.presetToCardState('naval admission unit check', {
@@ -292,8 +298,7 @@ function runResolutionStepChecks(ctx) {
   const walking = ctx.dosNativeCard(walkingPrepared);
   assert(walking.supported && walking.result.refusal
     && walking.result.refusal.test === 'FUN_9E979'
-    && Object.keys(walking.result.click.a.calls).length === 0
-    && Object.keys(walking.result.click.b.calls).length === 0
+    && Object.values(nativeClick131(ctx, walking)).every(half => !Object.keys(half.calls).length)
     && ctx.dosPreparedRequestOutcomes(walkingPrepared.a, walkingPrepared.b)
       .some(r => r.key === 'trueLight' && r.stored) && walking.b.dmg === 1,
   'MoM 1.31: the water-excluded walker retains prepared casts and stated damage without attack calls');

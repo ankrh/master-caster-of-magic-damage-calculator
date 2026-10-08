@@ -66,13 +66,13 @@ function renderedStdDev(realm, dist) {
 // quantities have fixture expectations. Extra Hits remains internal.
 function renderedCategoryMoments(realm, result, name) {
   const moments = {};
-  for (const [side, prefix] of [['A', 'a'], ['B', 'b']]) {
-    const dists = result[prefix + 'PostCombatCategoryDists'];
+  for (const [side, key] of [['A', 'a'], ['B', 'b']]) {
+    const dists = result.sides[key].categories;
     if (!dists) {
       throw new Error(`renderedCategoryMoments: fixture '${name}' resolved to a card result `
-        + `carrying no \`${prefix}PostCombatCategoryDists\`. Every \`dosNativeCardResolve\` `
-        + 'return publishes it (`Calculator/dos_card.js`), so a missing one is a return path '
-        + 'that was added without it, and its category expectations would silently read as absent.');
+        + `whose side ${key} carries no \`categories\`. Every \`dosNativeCardResult\` publishes `
+        + 'them (`Calculator/dos_card.js`), so a missing one is a return path that was added '
+        + 'without them, and its category expectations would silently read as absent.');
     }
     const side_moments = {};
     for (const key of realm.COMBAT_CATEGORY_KEYS) {
@@ -133,10 +133,10 @@ function evaluatePreset(realm, name, preset, options) {
   if (pending) return { state, pending };
   return {
     state,
-    dmgToA: renderedMean(realm, result.totalDmgToA),
-    dmgToB: renderedMean(realm, result.totalDmgToB),
-    sdToA: renderedStdDev(realm, result.totalDmgToA),
-    sdToB: renderedStdDev(realm, result.totalDmgToB),
+    dmgToA: renderedMean(realm, result.sides.a.damage),
+    dmgToB: renderedMean(realm, result.sides.b.damage),
+    sdToA: renderedStdDev(realm, result.sides.a.damage),
+    sdToB: renderedStdDev(realm, result.sides.b.damage),
     categories: renderedCategoryMoments(realm, result, name),
   };
 }

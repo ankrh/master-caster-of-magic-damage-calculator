@@ -85,7 +85,7 @@ test('a rider is drawn in the column of the unit whose HP it is', async ({ page 
   expect(placement.columns, 'both sides always hold a column').toBe(2);
   expect(placement.riders.length, 'the fixture placed a rider').toBeGreaterThan(0);
   for (const rider of placement.riders) {
-    const expected = rider.side === 'atk' ? 0 : 1;
+    const expected = rider.side === 'a' ? 0 : 1;
     expect(rider.column, `a ${rider.side} rider sits in the ${rider.side} column`)
       .toBe(expected);
     expect(rider.under, `and lands under the ${rider.side} phase panel`).toBe(expected);
@@ -106,7 +106,7 @@ test('a gated-on rider that cannot land is drawn with all its mass at 0', async 
   expect(titled.map(row => row.label), 'the row title names the rider whose roll is made')
     .toEqual([expect.stringContaining('Stoning Touch')]);
   expect(stoning[0].name).toBe('Stoning Touch');
-  expect(stoning[0].side).toBe('def');
+  expect(stoning[0].side).toBe('b');
   expect(stoning[0].quantity).toBe('targetHp');
   // All of its mass sits at 0, and the panel shows that rather than being suppressed.
   expect(stoning[0].bins).toEqual([{ value: '0', chance: '100.0%' }]);
@@ -144,10 +144,10 @@ test('the melee base-roll slot is labelled with the row\'s own attack', async ({
   const thrown = entries.find(([label]) => label.startsWith('Thrown'));
   expect(thrown, 'the Thrown row has a base-roll slot').toBeTruthy();
   expect(thrown[1]).toBe('Thrown');
-  const melee = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| def'));
+  const melee = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| b'));
   expect(melee, 'the melee row has a base-roll slot on the defender side').toBeTruthy();
   expect(melee[1]).toBe('Melee');
-  const counter = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| atk'));
+  const counter = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| a'));
   expect(counter, 'the counter half names the counter-attack').toBeTruthy();
   expect(counter[1]).toBe('Counter-attack');
   expectNoConsoleErrors(errors);
@@ -161,10 +161,10 @@ test('Life Steal healing is drawn off the shared target-HP axis', async ({ page 
   const heal = riders.find(rider => rider.key === 'lifeStealHeal');
   expect(drain, 'the drain is on the shared target-HP axis').toBeTruthy();
   expect(drain.quantity).toBe('targetHp');
-  expect(drain.side).toBe('def');
+  expect(drain.side).toBe('b');
   expect(heal, 'the healing is its own histogram').toBeTruthy();
   expect(heal.quantity).toBe('sourceHp');
-  expect(heal.side).toBe('atk');
+  expect(heal.side).toBe('a');
   expect(heal.name).toBe('Life Steal healing');
   // Nothing about the target's HP scale may leak onto it: not the column heading, not the
   // "% HP" denominator, not the "destroyed" line, and not a figure-kill tick — each of those
@@ -199,10 +199,10 @@ test('figures killed is a tick on the HP axis, not a second quantity', async ({ 
   expectNoConsoleErrors(errors);
 });
 
-test('the ranged volley draws its riders even though it has no phase rows', async ({ page }) => {
+test('the ranged volley draws its riders even though it draws no phase row', async ({ page }) => {
   const errors = await openCalculator(page);
-  // A ranged resolution returns `phases: null` and carries the rider array at the top level,
-  // so the grid holds a band and no phase row. Without it the volley's riders have no home.
+  // A ranged resolution's one phase row is the volley, whose panels would repeat the totals, so
+  // the grid holds its rider band and no phase row. Without it the volley's riders have no home.
   await preset(page, 'poisonRanged');
   const report = await page.evaluate(() => ({
     ranged: document.getElementById('rangedCheck').checked,
@@ -218,7 +218,7 @@ test('the ranged volley draws its riders even though it has no phase rows', asyn
   expect(report.riders.map(rider => rider.key)).toContain('poison');
   const base = report.riders.find(rider => rider.key === 'melee');
   expect(base, 'the volley draws its base-roll slot').toBeTruthy();
-  expect(base.side).toBe('def');
+  expect(base.side).toBe('b');
   expect(base.name, 'named after the volley, not "Melee"').toBe('Ranged');
   expectNoConsoleErrors(errors);
 });

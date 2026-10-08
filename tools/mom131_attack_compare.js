@@ -4,7 +4,7 @@
 // For each named MoM 1.31 fixture, map both cards onto an engine state with
 // tools/mom131_oracle_compare.js's mapping (`specFor`, whose conventions, skips and cast requests
 // apply here unchanged), run the game's own attack over it, and set the total damage each side
-// takes beside the calculator's `totalDmgToA` / `totalDmgToB` (the card's traced preparation
+// takes beside the calculator's `sides.a.damage` / `sides.b.damage` (the card's traced preparation
 // resolved by the engine module, `resolvePreset`, `tools/preset_evaluation.js`). A fixture the
 // port does not execute yet is skipped as pending. It reports; it asserts nothing.
 //
@@ -16,7 +16,7 @@
 // Beside the totals, the hit points each side's heals restore (the oracle's "attacker healed" and
 // "defender healed": Life Steal's Battle_Unit_Heal, each heal measured on the record as the
 // attack's damage to the unit so far would leave it) are set beside the calculator's
-// `healedDamage` (`aPostCombatCategoryDists`, `bPostCombatCategoryDists`), which a fixture's
+// `healedDamage` (each side's `categories`), which a fixture's
 // `healToA` / `healToB` states, and compared as the totals are. Neither is capped.
 //
 // enumerate compares exactly, with each die weighted by its 9-bit residue count (the oracle's
@@ -294,12 +294,13 @@ const RECORD_METRICS = [['regular after the damage', 'regularDamage'],
 function compareRecords(result, pmfs) {
   const rows = [];
   let worst = 0;
-  for (const [side, calc] of [['attacker', result.aPostCombatStateMean],
-    ['defender', result.bPostCombatStateMean]]) {
+  for (const [side, categories] of [['attacker', result.sides.a.categories],
+    ['defender', result.sides.b.categories]]) {
     for (const [key, metric] of RECORD_METRICS) {
       const engine = pmfs[`${side} record ${key}`].mean;
-      rows.push({ side, metric, calc: calc[metric], engine });
-      worst = Math.max(worst, Math.abs(calc[metric] - engine));
+      const calc = mean(categories[metric]);
+      rows.push({ side, metric, calc, engine });
+      worst = Math.max(worst, Math.abs(calc - engine));
     }
   }
   return { rows, worst };
@@ -351,13 +352,13 @@ function main() {
     const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
     const [ua, ub] = out.units;
     const sides = {
-      toB: compareSide(result.totalDmgToB, capped(pmfs['defender total'].pmf, remaining(ub)),
+      toB: compareSide(result.sides.b.damage, capped(pmfs['defender total'].pmf, remaining(ub)),
         method, samples),
-      toA: compareSide(result.totalDmgToA, capped(pmfs['attacker total'].pmf, remaining(ua)),
+      toA: compareSide(result.sides.a.damage, capped(pmfs['attacker total'].pmf, remaining(ua)),
         method, samples),
-      healToA: compareSide(result.aPostCombatCategoryDists.healedDamage,
+      healToA: compareSide(result.sides.a.categories.healedDamage,
         asArray(pmfs['attacker healed'].pmf), method, samples),
-      healToB: compareSide(result.bPostCombatCategoryDists.healedDamage,
+      healToB: compareSide(result.sides.b.categories.healedDamage,
         asArray(pmfs['defender healed'].pmf), method, samples),
     };
     // The means are compared at the enumeration's tolerance; a sampled mean is not exact.

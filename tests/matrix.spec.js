@@ -390,13 +390,13 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
         annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(card.unsupported);
         continue;
       }
-      const { result } = card;
-      const { refusal } = result;
-      const { exchange } = result.click.a;
+      const { refusal, exchange, sides } = card.result;
       const note = refusal ? refusal.message : exchange && exchange.ranged ? exchange.message : null;
       annotationsMatch &&= row.cells[index].note === note;
-      const a = result.aRemHP > 0 ? expectedDamage(result.totalDmgToA) / result.aRemHP : 0;
-      const b = result.bRemHP > 0 ? expectedDamage(result.totalDmgToB) / result.bRemHP : 0;
+      const share = ({ damage, remainingHp }) =>
+        remainingHp > 0 ? expectedDamage(damage) / remainingHp : 0;
+      const a = share(sides.a);
+      const b = share(sides.b);
       const ratio = a === 0 ? (b > 0 ? Infinity : 1) : b / a;
       const actual = row.cells[index].ratio;
       if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
