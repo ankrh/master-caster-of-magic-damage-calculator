@@ -2,44 +2,22 @@
 // The editable Attacker, Defender and Global property lists shown in the matrix view, and
 // their persisted state. Each list is independent of the main calculator panels.
 
-const MATRIX_WEAPON_OPTIONS = [['normal','Normal'],['magic','Magic'],['mithril','Mithril'],['adamantium','Adamantium']];
-const MATRIX_ARMOR_OPTIONS  = [['normal','Normal'],['orihalcon','Orihalcon']];
-const MATRIX_CITY_POSITION_OPTIONS = [['outside','Outside the city'],['wall','Inside, wall square'],['inner','Inside, inner square']];
-
-// The version a global is offered in, and its label there, are not stated here:
-// `globalEnchantmentAllowedForVersion` and `globalControlLabel` (`ability_gating.js`), the card's
-// rule and the globals frame's label, answer them for every key below, and the candidate list,
-// the reader and the rendering all ask them. `rangedOnly` is a matrix-mode rule, not a
-// version rule. `shownWhen` marks a row the user does not add: it is stored and shown exactly
-// while the predicate holds, starts at the off value, and is dropped when the predicate fails
-// (`syncMatrixDependentRows`), so a hidden one carries no stored value.
-const MATRIX_GLOBAL_DEFS = [
-  { key: 'trueLight',   type: 'bool' },
-  { key: 'darkness',    type: 'bool' },
-  { key: 'wallOfFire',  type: 'bool' },
-  { key: 'wallOfDarkness', type: 'bool' },
-  { key: 'heavenlyLight', type: 'bool' },
-  { key: 'cloudOfShadow', type: 'bool' },
-  { key: 'cityWalls',   type: 'select',
-    options: [['none','None'],['damaged','Damaged'],['intact','Intact']] },
-  { key: 'strategicDefender', type: 'select',
-    options: [['b',"Card B's side"],['a',"Card A's side"]],
-    shownWhen: () => matrixStrategicDefenderShown() },
-  { key: 'realmWard',   type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
-  { key: 'spellWard',   type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
-  { key: 'warpReality', type: 'bool' },
-  { key: 'chaosConjunction', type: 'bool' },
-  { key: 'hurricane',   type: 'bool' },
-  { key: 'poxHost',     type: 'bool' },
-  { key: 'chaosSurge',  type: 'num', min: 0, max: 99 },
-  // MoM 1.31: whether player 0 holds Chaos Surge, the globals-frame control of the same id.
-  { key: 'chaosSurgeHeld', type: 'bool' },
-  // A count of holding wizards, the globals-frame control of the same id.
-  { key: 'blazingEyes', type: 'num', min: 0, max: 14 },
-  { key: 'nodeAura',    type: 'select',
-    options: [['none','None'],['chaos','Chaos'],['nature','Nature'],['sorcery','Sorcery']] },
-  { key: 'rangedDist',  type: 'num', min: 1, max: 99, rangedOnly: true, requiredInRanged: true },
-];
+// The matrix's global rows: every global the field registry gives a matrix row (`GLOBAL_FIELDS`,
+// `fields.js`), in its order, with its type and offered values. The version a global is offered in, and its
+// label there, are not stated here: `globalEnchantmentAllowedForVersion` and `globalControlLabel`
+// (`ability_gating.js`), the card's rule and the globals frame's label, answer them for every key
+// below, and the candidate list, the reader and the rendering all ask them. `rangedOnly` is a
+// matrix-mode rule, not a version rule. `shownWhen` marks a row the user does not add: it is
+// stored and shown exactly while the predicate holds, starts at the off value, and is dropped when
+// the predicate fails (`syncMatrixDependentRows`), so a hidden one carries no stored value.
+const MATRIX_GLOBAL_DEFS = GLOBAL_FIELDS.filter(field => field.matrix !== false).map(field => ({
+  key: field.key,
+  type: field.type,
+  ...(field.type === 'select' ? { options: field.options } : {}),
+  ...(field.type === 'num' ? { min: field.min, max: field.max } : {}),
+  ...(field.matrix === 'ranged' ? { rangedOnly: true, requiredInRanged: true } : {}),
+  ...(field.matrix === 'city' ? { shownWhen: () => matrixStrategicDefenderShown() } : {}),
+}));
 
 let matrixPropertyState = { a: [], b: [], global: [], _seeded: false };
 const MATRIX_EXACT_TIMEOUT_MS = 60;
@@ -132,18 +110,14 @@ function matrixPropertyDef(box, key) {
     return def ? { ...def,
       label: globalControlLabel(key, document.getElementById('gameVersion').value) } : null;
   }
-  if (key === 'level')  return { key: 'level',  label: 'Unit level',  type: 'select',
-    options: cardLevelOptions(document.getElementById('gameVersion').value) };
   if (key === 'heroRank') return { key, label: 'Hero rank', type: 'select', hero: true,
     options: DOS_HERO_RANKS.map(def => [def.id, def.label]) };
   const heroExtra = heroExtraControlDefs().find(def => key === 'heroExtra_' + def.id);
   if (heroExtra) return { key, label: 'Extra hero ' + heroExtra.label, type: 'select',
     hero: true, heroExtra: heroExtra.id, tooltip: heroTalentTooltip(heroExtra),
     options: heroExtra.options.map(([value, label]) => [String(value), label]) };
-  if (key === 'weapon') return { key: 'weapon', label: 'Weapon type', type: 'select', options: MATRIX_WEAPON_OPTIONS };
-  if (key === 'armor')  return { key: 'armor',  label: 'Armor type',  type: 'select', options: MATRIX_ARMOR_OPTIONS };
-  if (key === 'cityPosition') return { key: 'cityPosition', label: 'City position', type: 'select', options: MATRIX_CITY_POSITION_OPTIONS };
-  if (key === 'damageTaken') return { key, label: 'Damage taken', type: 'num', min: 0, max: 999 };
+  const field = CARD_FIELDS.find(row => row.matrix && row.matrix.key === key);
+  if (field) return matrixCardFieldDef(field, document.getElementById('gameVersion').value);
   const abil = abilityUiDefs().find(a => a.source === 'enchantment' && a.uiKey === key);
   if (!abil) return null;
   const numeric = abil.type === 'num' || abil.type === 'numcheck';
@@ -154,6 +128,19 @@ function matrixPropertyDef(box, key) {
     options: abil.options,
     ...(numeric ? abilityNumberRange(abil) : {}),
     abil,
+  };
+}
+
+// A card field's matrix row (`CARD_FIELDS`, `fields.js`): its key and label there, the values its
+// control offers under `version`, and the field.
+function matrixCardFieldDef(field, version) {
+  return {
+    key: field.matrix.key,
+    label: field.matrix.label,
+    type: field.type,
+    ...(field.type === 'select' ? { options: field.levelOptions ? field.levelOptions(version)
+      : field.options } : { min: field.min, max: field.max }),
+    field,
   };
 }
 
@@ -219,15 +206,11 @@ function matrixPropertyCandidates(box) {
       .map(d => ({ key: d.key, label: globalControlLabel(d.key, version) }));
   }
   const version = document.getElementById('gameVersion').value;
-  const list = [
-    { key: 'level',  label: 'Unit level' },
-    { key: 'weapon', label: 'Weapon type' },
-    { key: 'cityPosition', label: 'City position' },
-    { key: 'damageTaken', label: 'Damage taken' },
-  ];
-  // Armor quality doesn't exist in MoM: `versionHasArmorQuality` (`ability_gating.js`) is the
-  // rule's one home, shared with the card's row hiding and `applyVersionGating`.
-  if (versionHasArmorQuality(version)) list.push({ key: 'armor', label: 'Armor type' });
+  // The card fields the version's matrix offers (`matrixCardFields`, `fields.js`). Armor quality
+  // doesn't exist in MoM: `versionHasArmorQuality` (`ability_gating.js`) is the rule's one home,
+  // shared with the card's row hiding and `applyVersionGating`.
+  const list = matrixCardFields(version)
+    .map(field => ({ key: field.matrix.key, label: field.matrix.label }));
   if (isMoM131Version(version)) {
     list.push({ key: 'heroRank', label: 'Hero rank' });
     for (const def of heroExtraControlDefs()) {
@@ -251,54 +234,43 @@ function matrixDefaultValueForType(def) {
     const opts = def.options || [];
     return opts.length > 1 ? opts[1][0] : (opts[0] ? opts[0][0] : null);
   }
-  if (def.type === 'numcheck') return 1;
-  if (def.type === 'num') {
-    if (def.key === 'rangedDist') return 1;
-    return 1;
-  }
+  if (def.type === 'numcheck' || def.type === 'num') return 1;
   return null;
 }
 
+// The rows the card states: each card field and global with a matrix row whose value is not its
+// off value (`fields.js`), the hero rows after the level, and each active enchantment.
 function seedMatrixPropertyStateFromDOM() {
   const rows = { a: [], b: [], global: [] };
+  const matrixValue = (field, value) => (field.type === 'num' ? Number(value) : value);
   for (const prefix of ['a', 'b']) {
-    const levelEl  = document.getElementById(prefix + 'Level');
-    const weaponEl = document.getElementById(prefix + 'Weapon');
-    const armorEl  = document.getElementById(prefix + 'Armor');
-    const cityPositionEl = document.getElementById(prefix + 'CityPosition');
-    if (levelEl  && levelEl.value  !== 'normal') rows[prefix].push({ key: 'level',  enabled: true, value: levelEl.value });
-    const hero = readCardHeroState(prefix);
-    if (hero.rank !== DOS_HERO_RANKS[0].id) {
-      rows[prefix].push({ key: 'heroRank', enabled: true, value: hero.rank });
+    const card = collectCardState(prefix);
+    for (const field of matrixCardFields()) {
+      const value = matrixValue(field, cardFieldValue(card, field));
+      if (value !== fieldOffValue(field)) {
+        rows[prefix].push({ key: field.matrix.key, enabled: true, value });
+      }
+      if (field.key !== 'level') continue;
+      if (card.hero.rank !== DOS_HERO_RANKS[0].id) {
+        rows[prefix].push({ key: 'heroRank', enabled: true, value: card.hero.rank });
+      }
+      for (const [id, value] of Object.entries(card.hero.extraTalents)) {
+        rows[prefix].push({ key: 'heroExtra_' + id, enabled: true, value: String(value) });
+      }
     }
-    for (const [id, value] of Object.entries(hero.extraTalents)) {
-      rows[prefix].push({ key: 'heroExtra_' + id, enabled: true, value: String(value) });
-    }
-    if (weaponEl && weaponEl.value !== 'normal') rows[prefix].push({ key: 'weapon', enabled: true, value: weaponEl.value });
-    if (armorEl  && armorEl.value  !== 'normal') rows[prefix].push({ key: 'armor',  enabled: true, value: armorEl.value });
-    if (cityPositionEl && cityPositionEl.value !== 'outside') rows[prefix].push({ key: 'cityPosition', enabled: true, value: cityPositionEl.value });
-    const damageTaken = parseInt(document.getElementById(prefix + 'Dmg').value, 10) || 0;
-    if (damageTaken) rows[prefix].push({ key: 'damageTaken', enabled: true, value: damageTaken });
     for (const abil of abilityUiDefs()) {
       if (abil.source !== 'enchantment') continue;
-      const val = getAbilityControlValue(prefix, abil);
+      const val = card.abilities[cardStateAbilityUiKey(abil)];
       if (val === undefined) continue;
       if (!abilityValueIsActive(abil, val)) continue;
       rows[prefix].push({ key: abil.uiKey, enabled: true, value: val });
     }
   }
+  const globals = collectGlobals();
   for (const def of MATRIX_GLOBAL_DEFS) {
-    const el = document.getElementById(def.key);
-    if (!el) continue;
-    if (def.type === 'bool') {
-      if (el.checked) rows.global.push({ key: def.key, enabled: true, value: true });
-    } else if (def.type === 'select') {
-      if (el.value && el.value !== 'none') rows.global.push({ key: def.key, enabled: true, value: el.value });
-    } else if (def.type === 'num') {
-      const n = parseInt(el.value, 10) || 0;
-      const seedDefault = def.key === 'rangedDist' ? 1 : 0;
-      if (n !== seedDefault) rows.global.push({ key: def.key, enabled: true, value: n });
-    }
+    const field = globalField(def.key);
+    const value = matrixValue(field, globals[def.key]);
+    if (value !== fieldOffValue(field)) rows.global.push({ key: def.key, enabled: true, value });
   }
   assertMatrixValuesOffered(rows, 'The matrix state seeded from the card');
   matrixPropertyState = { ...rows, _seeded: true };
@@ -376,10 +348,7 @@ function matrixHeroState(prefix, base) {
 
 // The value a global property states when it has no enabled row.
 function matrixGlobalOffValue(def) {
-  if (def.type === 'bool') return false;
-  if (def.type === 'select') return def.options[0][0];
-  if (def.key === 'rangedDist') return 1;
-  return 0;
+  return fieldOffValue(globalField(def.key));
 }
 
 // Read the effective value of a global property.
@@ -556,9 +525,8 @@ function renderMatrixPropList(box) {
     labelSpan.textContent = def.label;
     const tooltip = def.abil ? controlTooltip(def.abil, version)
       : box === 'global' ? globalControlTooltip(def.key, version)
-        : def.heroExtra ? def.tooltip : conditionControlTooltip(
-          ({ level: 'Level', heroRank: 'HeroRank', weapon: 'Weapon',
-            cityPosition: 'CityPosition', damageTaken: 'Dmg' })[def.key], version);
+        : def.heroExtra ? def.tooltip
+          : conditionControlTooltip(def.field ? def.field.control : 'HeroRank', version);
     if (tooltip) labelSpan.dataset.tooltip = tooltip;
     if (def.heroExtra) labelSpan.dataset.tooltip = def.tooltip + '\n\n' + (def.heroExtra === 'casting'
       ? 'Extra casting skill above each hero’s fixed casting skill.'

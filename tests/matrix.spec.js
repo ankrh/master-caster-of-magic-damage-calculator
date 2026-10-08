@@ -207,7 +207,7 @@ test('custom matrix card state keeps provided and received sources independently
           const read = () => {
             const row = readMatrixCustomCardState(prefix);
             // The globals `buildMatrixCache` hands every cell of this mode.
-            const globals = matrixGlobalsForSide('a', mode, version);
+            const globals = matrixGlobals(mode, version);
             return { innate: row.abilities.holyBonus,
               dosSpecial: { magnitude: row.dosSpecial.magnitude,
                 holyBonus: row.dosSpecial.flags.holyBonus },
@@ -267,7 +267,7 @@ test('custom matrix card state keeps flags, attack records, aliases and matrix s
           cityPosition: 'wall', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
       ], global: [{ key: 'wallOfFire', enabled: true, value: true }] };
       const row = readMatrixCustomCardState('b');
-      const globals = matrixGlobalsForSide('a', 'ranged', select.value);
+      const globals = matrixGlobals('ranged', select.value);
       return { innate: row.abilities.magicImmunity,
         marked: !!row.abilities[key('magicImmunity')], alias: row.abilities[key('liability')],
         elements: row.abilities[key('elementalArmor')],
@@ -381,7 +381,7 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
     const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), 'melee');
     discardMatrixWorkers();
     window.Worker = NativeWorker;
-    const globals = matrixGlobalsForSide('a', 'melee', version);
+    const globals = matrixGlobals('melee', version);
     let maxDifference = 0;
     let annotationsMatch = true;
     for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
@@ -435,7 +435,7 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
       const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
       const cell = cache.rows[0].cells[0];
       const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
-        cache.defenders[0].state, matrixGlobalsForSide('a', mode, version)));
+        cache.defenders[0].state, matrixGlobals(mode, version)));
       reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
         expectedNote: card.supported ? card.result.refusal.message : null });
     }

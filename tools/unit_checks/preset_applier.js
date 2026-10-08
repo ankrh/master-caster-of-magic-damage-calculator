@@ -59,8 +59,7 @@ function runPresetApplierChecks() {
         for (const field of Object.keys(state.globals)) {
           if (field === 'version' || field === 'perSide') continue;
           if (globalEnchantmentAllowedForVersion(field, state.version)) continue;
-          const off = Object.prototype.hasOwnProperty.call(GLOBAL_VALUE_CONTROL_OFF_VALUES, field)
-            ? GLOBAL_VALUE_CONTROL_OFF_VALUES[field] : false;
+          const off = fieldControlValue(globalField(field), fieldOffValue(globalField(field)));
           if (state.globals[field] !== off) {
             report.failures.push(name + ': global ' + field + ' survived the gating pass');
           }
@@ -225,7 +224,7 @@ function runPresetApplierChecks() {
       'names no type the control offers'],
     ['states a shared-slot type neither family has',
       `__apply('probe', { version: 'mom_1.31', a: { rtbType: 'trebuchet' } })`,
-      'names no type the shared slot offers'],
+      'rtbType="trebuchet"'],
     ['names a side Eternal Night cannot be on',
       `__apply('probe', { version: 'mom_1.31', eternalNight: 'both' })`,
       'which is neither attacker nor defender'],

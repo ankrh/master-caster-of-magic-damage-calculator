@@ -378,7 +378,7 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
   // The card states and globals each cell's pair is prepared from, as the card would take them.
   const cards = { attackers: cache.rows.map(row => row.info.state),
     defenders: cache.defenders.map(row => row.state),
-    globals: matrixGlobalsForSide('a', mode, version) };
+    globals: matrixGlobals(mode, version) };
   const defenders = cache.defenders.length;
   const native = new Map();
   for (const entry of trace.splice(0)) {

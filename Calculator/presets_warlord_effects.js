@@ -695,7 +695,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Exorcise cannot touch a non-fantastic defender, and the melee 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
       'a.ability.exorcise':
-        'Keep, and the absence is the rule under test. `exorciseFailProb` returns 0 for any defender that is not Fantastic (combat_special_attacks.js), and this fixture leaves b.unitType at the default \'normal\' (UNIT_DEFAULTS, data.js), so there is no banish roll for the ablation to remove. exorciseFantasticWarlord differs only in b.unitType and pins 8.000 against this 0; b.unitType is the live half.',
+        'Keep, and the absence is the rule under test. `exorciseFailProb` returns 0 for any defender that is not Fantastic (combat_special_attacks.js), and this fixture leaves b.unitType at the default \'normal\' (UNIT_DEFAULTS, fields.js), so there is no banish roll for the ablation to remove. exorciseFantasticWarlord differs only in b.unitType and pins 8.000 against this 0; b.unitType is the live half.',
     },
   },
   exorciseUndeadExtraPenaltyWarlord: {
@@ -882,7 +882,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.angelicGuardians':
-        'Keep, and the absence is the rule under test. With no Exorcise already on the record, the Angelic Guardians block (UnitCalc.CAS!NOANGELICGUARDIAN!) writes nothing whenever the base record is Fantastic and the calculated race is not Life. A fixture that states `unitType: \'fantastic_chaos\'` is base-Fantastic with realm Chaos, so the enchantment writes nothing and the ablation has nothing to take away. a.unitType=fantastic_chaos is the live half, which the sweep measures: angelicGuardiansGrantsExorciseRegularWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js), which is also the value the ablation writes (tools/preset_vacuity_sweep.js) — and pins 5.000 against this 0.',
+        'Keep, and the absence is the rule under test. With no Exorcise already on the record, the Angelic Guardians block (UnitCalc.CAS!NOANGELICGUARDIAN!) writes nothing whenever the base record is Fantastic and the calculated race is not Life. A fixture that states `unitType: \'fantastic_chaos\'` is base-Fantastic with realm Chaos, so the enchantment writes nothing and the ablation has nothing to take away. a.unitType=fantastic_chaos is the live half, which the sweep measures: angelicGuardiansGrantsExorciseRegularWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, fields.js), which is also the value the ablation writes (tools/preset_vacuity_sweep.js) — and pins 5.000 against this 0.',
     },
   },
   angelicGuardiansImprovesExistingExorciseOnChaosWarlord: {
@@ -1592,7 +1592,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.blazeOfGlory':
-        'Keep, and the absence is the rule under test. The Blaze of Glory cast refuses a hero (the spell record\'s `NonHero=True`), and `unitType: \'hero\'` makes the unit one, so the record never carries `EncBlazeOfGlory` and none of the Wall Crusher and Armor Piercing grants, the First Strike clear, the Armor-into-Melee move or the Ranged-into-Thrown transfer runs. a.identity.isHero=true is the live half, which the sweep measures: blazeOfGloryArmorToMeleeWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js), which is also the value the ablation writes (tools/preset_vacuity_sweep.js) — and pins 8.000 against this 2.000.',
+        'Keep, and the absence is the rule under test. The Blaze of Glory cast refuses a hero (the spell record\'s `NonHero=True`), and `unitType: \'hero\'` makes the unit one, so the record never carries `EncBlazeOfGlory` and none of the Wall Crusher and Armor Piercing grants, the First Strike clear, the Armor-into-Melee move or the Ranged-into-Thrown transfer runs. a.identity.isHero=true is the live half, which the sweep measures: blazeOfGloryArmorToMeleeWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, fields.js), which is also the value the ablation writes (tools/preset_vacuity_sweep.js) — and pins 8.000 against this 2.000.',
     },
   },
   // Two orders among the three offensive casts. Each reader asks the

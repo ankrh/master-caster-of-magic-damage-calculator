@@ -644,7 +644,10 @@ function recalculate() {
 
 // --- Event Wiring ---
 
-// Build ability UI
+// Build the globals frame, the card panels and their ability panels
+buildGlobalsFrame();
+buildCardPanel('a');
+buildCardPanel('b');
 buildAbilitiesUI('a');
 buildAbilitiesUI('b');
 buildHeroControls('a');

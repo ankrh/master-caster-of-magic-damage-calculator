@@ -142,7 +142,7 @@ test('a hidden enchantment does not leak into the matrix', async ({ page }) => {
   // controls, so its readers need no version test. The matrix has no equivalent cleaning step: switching version only
   // hides a row, and nothing clears `matrixPropertyState`. The filter therefore has to hold in
   // the reader, which is what `matrixEnchantmentValue` is for. Eye of Heaven is Warlord-only and
-  // reaches the click's globals as `perSide` (`matrixGlobalsForSide`), so a carried value would
+  // reaches the click's globals as `perSide` (`matrixGlobals`), so a carried value would
   // reach DOS matrix runs.
   const ask = () => page.evaluate(() => ({
     active: matrixHasActiveEnchantment('b', 'eyeOfHeaven'),

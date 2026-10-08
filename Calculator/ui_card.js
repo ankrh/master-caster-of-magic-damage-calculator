@@ -66,6 +66,185 @@ function initCardNumberEntries() {
 }
 
 
+// --- The card panels and the globals frame ---
+// Built once, before the ability panels (`buildAbilitiesUI`), from the field registry
+// (`CARD_FIELDS`, `GLOBAL_FIELDS`, `fields.js`): each field's control offers the type, the values
+// and the off value its row states. A card row's label and description are written here; a
+// global's are its control table's, written on a version switch (`refreshControlLabels`,
+// `refreshControlTooltips`, `ui_abilities.js`).
+
+// A registry field's control: a checkbox, a select of its options, or a number input of its range,
+// at its off value. `attrs` is further markup for the element.
+function fieldControlHtml(field, id, attrs = '') {
+  const at = attrs ? ' ' + attrs : '';
+  const off = fieldOffValue(field);
+  if (field.type === 'bool') return `<input type="checkbox" id="${id}"${at}>`;
+  if (field.type === 'num') {
+    return `<input type="number" id="${id}"${at} min="${field.min}" max="${field.max}" value="${off}">`;
+  }
+  const hidden = new Set(field.hidden || []);
+  const options = field.options.map(([value, label]) => `<option value="${escHtmlAttr(value)}"`
+    + `${value === off ? ' selected' : ''}${hidden.has(value) ? ' hidden' : ''}>`
+    + `${escHtmlAttr(label)}</option>`).join('');
+  return `<select id="${id}"${at}>${options}</select>`;
+}
+
+// The globals frame's layout: the fields that start a new row of it. The frame shows every global
+// in the registry's order (`GLOBAL_FIELDS`).
+const GLOBALS_FRAME_ROW_STARTS = Object.freeze(['trueLight', 'rangedCheck']);
+
+// One global's control and its label, in a wrapper `#<key>Field` the visibility pass hides
+// (`updateGlobalEnchantmentVisibility`). The label's text is the version's
+// (`data-global-label`, `refreshControlLabels`).
+function globalControlHtml(field) {
+  const realm = field.realm ? ` class="realm-${field.realm}"` : '';
+  const label = `<span${realm} data-global-label="${field.key}"></span>`;
+  if (field.type === 'bool') {
+    return `<label class="check-label" id="${field.key}Field">`
+      + `${fieldControlHtml(field, field.key)} ${label}</label>`;
+  }
+  return `<span class="field-group" id="${field.key}Field"><label for="${field.key}">${label}:</label>`
+    + fieldControlHtml(field, field.key, field.type === 'select' ? 'class="enchant-row-select"' : '')
+    + '</span>';
+}
+
+function buildGlobalsFrame() {
+  if (GLOBAL_FIELDS[0].key !== GLOBALS_FRAME_ROW_STARTS[0]) {
+    throw new Error('buildGlobalsFrame: the first global does not start a row.');
+  }
+  const rows = [];
+  for (const field of GLOBAL_FIELDS) {
+    if (GLOBALS_FRAME_ROW_STARTS.includes(field.key)) rows.push([]);
+    rows[rows.length - 1].push(globalControlHtml(field));
+  }
+  document.getElementById('globalsFrame').innerHTML = rows.map((row, index) =>
+    `<div class="enchant-row"${index ? ' style="justify-content: center; gap: 1.5rem;"' : ''}>`
+    + row.join('') + '</div>').join('');
+}
+
+const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
+
+// One side's card panel: the unit selector, the stat grid and the loadout rows. Its controls' ids
+// are the side prefix and the field's control (`CARD_FIELDS`); the identity controls' options are
+// the version's (`populateBaseRaceOptions`, `populateSpecialUnitOptions`, `ui_units.js`), as are
+// the Level's (`populateLevelOptions`) and the hero rank's (`buildHeroControls`). A row's
+// description is its label's `data-tooltip`; Base race / realm, City position, Level, Hero rank,
+// Weapon Type and Damage Taken take theirs from the condition descriptions
+// (`refreshControlTooltips`, `ui_abilities.js`).
+function cardPanelHtml(p) {
+  const id = key => p + cardField(key).control;
+  const control = (key, attrs) => fieldControlHtml(cardField(key), id(key), attrs);
+  const stat = (key, label, tooltip, mod) => `
+      <label for="${id(key)}" data-tooltip="${tooltip}">${label}</label>
+      ${control(key)}
+      <span class="mod-val" id="${p}${mod}"></span>`;
+  const modernStrength = (key, label, tooltip) => `
+      <label class="modern-attack version-hidden" for="${id(key)}" data-tooltip="${tooltip}">${label}</label>
+      <span class="modern-attack version-hidden"></span>${control(key, 'class="modern-attack version-hidden"')}<span class="mod-val modern-attack version-hidden" id="${id(key)}Mod"></span>`;
+  const modernChance = (key, label, tooltip) => `
+      <label class="modern-chance version-hidden" for="${id(key)}" data-tooltip="${tooltip}">${label}</label>
+      <span class="modern-chance version-hidden"></span>
+      ${control(key, 'class="modern-chance version-hidden"')}
+      <span class="mod-val modern-chance version-hidden" id="${id(key)}Disp"></span>`;
+  return `
+    <div class="panel-header">
+      <h2>${CARD_PANEL_HEADINGS[p]}</h2>
+      <div class="unit-combobox"><input type="text" id="${p}UnitSearch" class="unit-search" placeholder="Custom" autocomplete="off" enterkeyhint="search" autocapitalize="off" autocorrect="off"><div class="unit-dropdown-list" id="${p}UnitList"></div><input type="hidden" id="${p}Unit" value="custom"></div>
+    </div>
+    <div class="panel-section-header">Base stats and abilities</div>
+    <div class="panel-fields">
+      <label for="${p}BaseHero" data-tooltip="States that the base unit is a hero.&#10;Hero, Fantastic, and race/realm are tested separately.">Hero</label>
+      <input class="identity-checkbox" type="checkbox" id="${p}BaseHero">
+
+      <label for="${p}BaseFantastic" data-tooltip="States that the base unit is Fantastic.&#10;Hero, Fantastic, and race/realm are tested separately.">Fantastic</label>
+      <input class="identity-checkbox" type="checkbox" id="${p}BaseFantastic">
+      <span class="mod-val" id="${p}FantasticMod"></span>
+
+      <label for="${p}BaseRace">Base race / realm</label>
+      <select id="${p}BaseRace" class="identity-control calculated-base-select"></select>
+      <span class="mod-val" id="${p}RaceMod"></span>
+
+      <label for="${p}SpecialUnit" data-tooltip="Selects a named unit whose special rules apply to this custom card.">Special unit</label>
+      <select id="${p}SpecialUnit" class="identity-control">
+        <option value="none">Other / no exception</option>
+      </select>
+${stat('figs', 'Figures', 'Number of figures in the unit. Each living figure contributes attacks.', 'FigsMod')}
+${stat('atk', 'Melee', 'Melee attack strength — number of dice rolled per figure.', 'AtkMod')}
+
+      <label class="dos-special-attack" for="${id('rtbType')}" data-tooltip="The DOS engines share this attack-strength field between ranged,&#10;thrown, breath, and gaze.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Rng/Thr/Breath/Gaze</label>
+      ${control('rtbType', 'class="mid dos-special-attack"')}
+      ${control('rtb', 'class="dos-special-attack"')}
+      <span class="mod-val dos-special-attack" id="${id('rtb')}Mod"></span>
+
+      <label class="modern-attack version-hidden" for="${id('rangedType')}" data-tooltip="CoM2 &amp; Warlord: independent conventional ranged channel.&#10;Choose its projectile type and enter strength (dice per figure).&#10;It can coexist with Thrown and both Breath channels.&#10;Only this channel can initiate ranged combat.">Ranged</label>
+      ${control('rangedType', 'class="mid modern-attack version-hidden"')}
+      ${control('ranged', 'class="modern-attack version-hidden"')}
+      <span class="mod-val modern-attack version-hidden" id="${id('ranged')}Mod"></span>
+${modernStrength('thrown', 'Thrown', 'CoM2 &amp; Warlord: independent Thrown channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement before melee attacks.&#10;Can coexist with Ranged and both Breath channels.')}
+${modernStrength('fireBreath', 'Fire Breath', 'CoM2 &amp; Warlord: independent Fire Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Fire attack.&#10;Can coexist with Ranged, Thrown, and Lightning Breath.')}
+${modernStrength('lightningBreath', 'Lightning Breath', 'CoM2 &amp; Warlord: independent Lightning Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Lightning attack.&#10;Can coexist with Ranged, Thrown, and Fire Breath.')}
+
+      <label class="dos-chance" for="${id('toHitMod')}" data-tooltip="The unit type's To hit (its To_Hit byte): base 30% + this value is the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value&#10;for melee and for the ranged, thrown, breath or gaze attack alike;&#10;the two rows below show each chance at the click.">To hit</label>
+      <span class="prefix dos-chance">30% +</span>
+      ${control('toHitMod', 'class="dos-chance"')}
+      <span class="dos-chance"></span>
+
+      <label class="dos-chance" data-tooltip="The melee chance per die at the click: the To hit above plus every&#10;modifier the engine applies to the battle record's melee to-hit.">To hit melee</label>
+      <span class="dos-chance"></span><span class="dos-chance"></span>
+      <span class="mod-val dos-chance" id="${p}ToHitMeleeMod"></span>
+
+      <label class="dos-chance" data-tooltip="The ranged, thrown, breath and gaze chance per die at the click: the To&#10;hit above plus every modifier the engine applies to the battle record's&#10;ranged to-hit. The ranged distance penalty is the attack's and is not included.">To hit rng/thr/breath</label>
+      <span class="dos-chance"></span><span class="dos-chance"></span>
+      <span class="mod-val dos-chance" id="${p}ToHitRtbDisp"></span>
+
+      <label class="modern-chance version-hidden" for="${id('hitChance')}" data-tooltip="CoM2 &amp; Warlord: the record's one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.">To hit</label>
+      <span class="prefix modern-chance version-hidden">30% +</span>
+      ${control('hitChance', 'class="modern-chance version-hidden"')}
+      <span class="mod-val modern-chance version-hidden" id="${id('hitChance')}Disp"></span>
+${modernChance('hitMelee', 'To hit melee', 'CoM2 &amp; Warlord: melee to-hit modifier.&#10;Added to the common chance for melee attacks only.')}
+${modernChance('hitRanged', 'To hit ranged', 'CoM2 &amp; Warlord: ranged to-hit modifier.&#10;Added to the common chance for the conventional Ranged channel only.&#10;The range distance penalty applies on top of the total.')}
+${modernChance('hitThrown', 'To hit thrown', 'CoM2 &amp; Warlord: thrown to-hit modifier.&#10;Added to the common chance for the Thrown channel only.')}
+${modernChance('hitBreath', 'To hit breath', 'CoM2 &amp; Warlord: breath to-hit modifier.&#10;One record field serves Fire Breath and Lightning Breath alike.&#10;Added to the common chance for both breath channels.')}
+
+      <label for="${id('toBlkMod')}" data-tooltip="Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the record's To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no base To block; every unit starts at&#10;30%, and the value shown is the chance at the click.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.">To block</label>
+      <span class="prefix modern-chance version-hidden">30% +</span>
+      ${control('toBlkMod', 'class="modern-chance version-hidden"')}
+      <span class="dos-chance"></span><span class="dos-chance"></span>
+      <span class="mod-val" id="${id('toBlkMod')}Disp"></span>
+${stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one incoming hit.', 'DefMod')}
+${stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}
+${stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}
+
+      <label for="${id('cityPosition')}">City position</label>
+      ${control('cityPosition')}
+      <span class="mod-val"></span>
+
+    </div>
+    <div class="abilities-section hide-inactive-abilities hide-inactive-enchantments">
+      <div class="panel-fields loadout-fields">
+        <label for="${id('level')}">Level</label>
+        <select id="${id('level')}" disabled></select>
+        <label for="${p}HeroRank" class="version-hidden">Hero rank</label>
+        <select id="${p}HeroRank" class="version-hidden" disabled></select>
+
+        <label for="${id('weapon')}">Weapon Type</label>
+        ${control('weapon')}
+
+        <label for="${id('armor')}" data-tooltip="Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.">Armor Type</label>
+        ${control('armor')}
+
+        <label for="${id('dmg')}">Damage Taken</label>
+        ${control('dmg')}
+        <span class="mod-val"></span>
+      </div>
+      <div class="abilities-content" id="${p}Abilities"></div>
+    </div>`;
+}
+
+function buildCardPanel(prefix) {
+  document.getElementById('panel' + prefix.toUpperCase()).innerHTML = cardPanelHtml(prefix);
+}
+
 // --- The card's DOM read ---
 // Everything below reads controls and nothing else: what the projection then does with the
 // values lives in `card_state.js`, which holds no DOM reference and is `data-scope="core"`.
@@ -74,17 +253,6 @@ function initCardNumberEntries() {
 // engine families' fields present. What the controls hold, not what the engine translation wants.
 function collectCardState(prefix) {
   const el = id => document.getElementById(id);
-  // A card stat the calculation always needs: a card missing one is a broken page, not a default.
-  const required = suffix => {
-    const node = el(prefix + suffix);
-    if (!node) {
-      throw new Error(`collectCardState: the card for side '${prefix}' has no control `
-        + `'${prefix + suffix}'.`);
-    }
-    return node.value;
-  };
-  const optional = suffix => (el(prefix + suffix) || {}).value;
-
   const abilities = {};
   for (const abil of abilityUiDefs()) {
     const val = getAbilityControlValue(prefix, abil);
@@ -107,37 +275,10 @@ function collectCardState(prefix) {
       magnitude: magEl ? (parseInt(magEl.value, 10) || 0) : undefined,
       flags: dosFlags,
     },
-    level: required('Level'),
+    // Every card field (`CARD_FIELDS`, `fields.js`); a card missing one's control is a broken
+    // page, not a default. The projection states the version's family of them.
+    ...cardFieldsState(field => cardFieldControl(prefix, field).value),
     hero: readCardHeroState(prefix),
-    weapon: required('Weapon'),
-    armor: required('Armor'),
-    figs: required('Figs'),
-    atk: required('Atk'),
-    rtb: required('Rtb'),
-    def: required('Def'),
-    res: required('Res'),
-    hp: required('HP'),
-    dmg: required('Dmg'),
-    toBlkMod: required('ToBlkMod'),
-    cityPosition: required('CityPosition'),
-    // The DOS shared slot's type select. Absent on a card that has none, which states no type.
-    rtbType: optional('RtbType'),
-    // The modern card's four channels, raw. The projection nulls the whole record for a DOS
-    // version and halts there on a field a modern version needs and the card does not carry.
-    modernAttacks: {
-      ranged: optional('ModernRanged'),
-      rangedType: optional('ModernRangedType'),
-      thrown: optional('ModernThrown'),
-      fireBreath: optional('ModernFireBreath'),
-      lightningBreath: optional('ModernLightningBreath'),
-    },
-    // Both To-Hit records; the projection states the version's.
-    toHitMod: optional('ToHitMod'),
-    hitChance: optional('HitChance'),
-    hitMelee: optional('HitMelee'),
-    hitRanged: optional('HitRanged'),
-    hitThrown: optional('HitThrown'),
-    hitBreath: optional('HitBreath'),
     // One identity, already resolved between the roster record and the editable controls
     // (`cardIdentity`, `ui_units.js`). A caller with no controls states the same field through
     // `rosterCardIdentity`, `customCardIdentity` or `presetIdentity` (`card_state.js`).
@@ -145,83 +286,37 @@ function collectCardState(prefix) {
   };
 }
 
+// The control holding a card field on side `prefix`. Halts where the card has none.
+function cardFieldControl(prefix, field) {
+  const control = document.getElementById(prefix + field.control);
+  if (!control) {
+    throw new Error(`The card for side '${prefix}' has no control '${prefix + field.control}'.`);
+  }
+  return control;
+}
+
 // The battlefield-wide controls, plus the two per-side enchantments the opposing card reads.
-// `overrides` is the ranged-mode pair the ranged matrix and the ranged-check probes supply in
-// place of the page's own controls; both are globals, so this is where they land.
+// `overrides` states fields in place of the page's own controls: the ranged-mode pair the ranged
+// matrix and the ranged-check probes supply.
 function collectGlobals(overrides) {
-  const el = id => document.getElementById(id);
-  const overrideValues = overrides || {};
+  const stated = overrides || {};
+  const globals = { version: document.getElementById('gameVersion').value };
+  for (const field of GLOBAL_FIELDS) {
+    if (stated[field.key] !== undefined) {
+      globals[field.key] = stated[field.key];
+      continue;
+    }
+    const control = document.getElementById(field.key);
+    if (!control) throw new Error(`collectGlobals: the page has no control '${field.key}'.`);
+    globals[field.key] = field.type === 'bool' ? control.checked : control.value;
+  }
   const perSide = { a: {}, b: {} };
   for (const def of crossSideEnchantmentDefs()) {
     for (const side of ['a', 'b']) {
       perSide[side][def.key] = !!getAbilityControlValue(side, def);
     }
   }
-  return {
-    version: el('gameVersion').value,
-    nodeAura: el('nodeAura').value,
-    wallOfFire: !!el('wallOfFire').checked,
-    wallOfDarkness: !!el('wallOfDarkness').checked,
-    cityWalls: el('cityWalls').value,
-    strategicDefender: el('strategicDefender').value,
-    realmWard: el('realmWard').value,
-    spellWard: el('spellWard').value,
-    heavenlyLight: !!el('heavenlyLight').checked,
-    cloudOfShadow: !!el('cloudOfShadow').checked,
-    trueLight: !!el('trueLight').checked,
-    darkness: !!el('darkness').checked,
-    chaosSurge: el('chaosSurge').value,
-    chaosSurgeHeld: !!el('chaosSurgeHeld').checked,
-    rangedCheck: overrideValues.rangedCheck !== undefined
-      ? overrideValues.rangedCheck : !!el('rangedCheck').checked,
-    rangedDist: overrideValues.rangedDist !== undefined
-      ? overrideValues.rangedDist : el('rangedDist').value,
-    warpReality: !!el('warpReality').checked,
-    chaosConjunction: !!el('chaosConjunction').checked,
-    hurricane: !!el('hurricane').checked,
-    poxHost: !!el('poxHost').checked,
-    blazingEyes: el('blazingEyes').value,
-    perSide,
-  };
-}
-
-// The writer counterpart. Which token the slot ends up holding is `sharedSlotTypeForToken`
-// (`card_state.js`), so this writer and the pure roster statement resolve a projectile
-// identically. What stays here is the check that the rendered control really offers what the rule
-// produced: the rule reads the vocabulary constants `index.html`'s `<option>` list is built from,
-// and a drift between the two must be loud rather than leave a select holding a value it does not
-// offer.
-function setSharedSlotRangedType(prefix, token, source) {
-  const slot = document.getElementById(prefix + 'RtbType');
-  const resolved = sharedSlotTypeForToken(token, source);
-  const offered = Array.from(slot.options).map(opt => opt.value);
-  if (!offered.includes(resolved)) {
-    throw new Error(
-      `${source}: the shared slot resolves attack type '${token}' to '${resolved}', which #${prefix}`
-      + `RtbType does not offer (${offered.join(', ')}).`);
-  }
-  slot.value = resolved;
-}
-
-// The control each card-state scalar is held in. The card state's field names and the control ids
-// were spelled apart long before there was a card state, so the two vocabularies are related by
-// this table and nowhere else — which is what lets the writer below walk the *reader's* field lists
-// and halt on a field it has no control for.
-const CARD_CONTROL_SUFFIX = {
-  level: 'Level', weapon: 'Weapon', armor: 'Armor', figs: 'Figs', atk: 'Atk', rtb: 'Rtb',
-  def: 'Def', res: 'Res', hp: 'HP', dmg: 'Dmg', toBlkMod: 'ToBlkMod', cityPosition: 'CityPosition',
-  toHitMod: 'ToHitMod', hitChance: 'HitChance', hitMelee: 'HitMelee',
-  hitRanged: 'HitRanged', hitThrown: 'HitThrown', hitBreath: 'HitBreath',
-};
-
-function cardControlSuffix(field) {
-  const suffix = CARD_CONTROL_SUFFIX[field];
-  if (!suffix) {
-    throw new Error(`cardControlSuffix: the card state field '${field}' names no card control. `
-      + 'A field the card state carries is a field the card writes, so either the control is '
-      + 'missing from CARD_CONTROL_SUFFIX or the field does not belong on the state.');
-  }
-  return suffix;
+  return { ...globals, perSide };
 }
 
 // The values a card writes, without touching controls. Reset and the saved-state default diff
@@ -240,13 +335,16 @@ function cardStateControlValues(prefix, state, version, source) {
   for (const def of heroExtraControlDefs()) {
     ids[heroExtraControlId(prefix, def.id)] = String(hero.extraTalents[def.id] || 0);
   }
-  for (const field of [...REQUIRED_CARD_STATE_FIELDS,
-    ...DOS_TO_HIT_FIELDS, ...MODERN_TO_HIT_FIELDS]) set(cardControlSuffix(field), state[field]);
-  set('RtbType', sharedSlotTypeForToken(state.rtbType, source));
-  const attacks = state.modernAttacks || {};
-  for (const [field, suffix] of [['ranged', 'ModernRanged'], ['rangedType', 'ModernRangedType'],
-    ['thrown', 'ModernThrown'], ['fireBreath', 'ModernFireBreath'],
-    ['lightningBreath', 'ModernLightningBreath']]) set(suffix, attacks[field]);
+  for (const field of CARD_FIELDS) {
+    const value = cardFieldValue(state, field);
+    // A select's value its control does not offer halts here, before any control is written. The
+    // Level's options are the version's, which `populateLevelOptions` checks.
+    if (field.type === 'select' && !field.levelOptions) {
+      const offence = fieldValueOffence(field, value, undefined, '#' + prefix + field.control);
+      if (offence) throw new TypeError(`${source}: ${offence}.`);
+    }
+    set(field.control, value);
+  }
   const identity = state.identity;
   ids[prefix + 'BaseHero'] = !!identity.isHero;
   ids[prefix + 'BaseFantastic'] = !!identity.baseFantastic;
@@ -310,21 +408,10 @@ function writeCardStateToControls(prefix, state, source) {
   populateLevelOptions(prefix, version, state.level);
   refreshHeroControls(prefix, state.hero || defaultCardHeroState());
 
-  setSharedSlotRangedType(prefix, state.rtbType, source);
-  const attacks = state.modernAttacks || {};
-  const type = document.getElementById(prefix + 'ModernRangedType');
-  const offered = Array.from(type.options).map(opt => opt.value);
-  if (!offered.includes(attacks.rangedType)) {
-    throw new TypeError(
-      `${source}: the modern Ranged channel states projectile type `
-      + `${JSON.stringify(attacks.rangedType)}, which names no type #${prefix}ModernRangedType `
-      + `offers (${offered.join(', ')}).`);
-  }
-  // The reader's required fields halt on a missing control; optional ability/special rows are
-  // skipped just as the reader skips them. Every present control receives the common projection.
-  const required = new Set(REQUIRED_CARD_STATE_FIELDS.map(field => prefix + cardControlSuffix(field)));
-  for (const suffix of ['ModernRanged', 'ModernThrown', 'ModernFireBreath',
-    'ModernLightningBreath']) required.add(prefix + suffix);
+  // A card field's control is required, as the reader requires it; optional ability/special rows
+  // are skipped just as the reader skips them. Every present control receives the common
+  // projection.
+  const required = new Set(CARD_FIELDS.map(field => prefix + field.control));
   for (const [id, value] of Object.entries(ids)) {
     const el = document.getElementById(id);
     if (!el) {
@@ -345,15 +432,21 @@ function writeCardStateToControls(prefix, state, source) {
 // are ability rows on the owning side's panel and are therefore written by
 // `writeCardStateToControls`.
 function globalsControlValues(globals) {
-  return Object.fromEntries(REQUIRED_GLOBAL_FIELDS.filter(field => field !== 'version')
-    .map(field => [field, globals[field]]));
+  return Object.fromEntries(GLOBAL_FIELDS.map(field => [field.key, globals[field.key]]));
 }
 
+// Halts, before any control is written, on a field whose value its control does not offer
+// (`globalsValueOffences`, `fields.js`).
 function writeGlobalsToControls(globals) {
-  for (const [id, value] of Object.entries(globalsControlValues(globals))) {
-    const el = document.getElementById(id);
-    if (!el) throw new Error(`writeGlobalsToControls: the page has no control '${id}'.`);
-    if (el.type === 'checkbox') el.checked = !!value; else el.value = value;
+  const offences = globalsValueOffences(globals);
+  if (offences.length) {
+    throw new TypeError(`writeGlobalsToControls: ${offences.join('; ')}.`);
+  }
+  for (const field of GLOBAL_FIELDS) {
+    const control = document.getElementById(field.key);
+    if (!control) throw new Error(`writeGlobalsToControls: the page has no control '${field.key}'.`);
+    if (field.type === 'bool') control.checked = globals[field.key];
+    else control.value = globals[field.key];
   }
 }
 

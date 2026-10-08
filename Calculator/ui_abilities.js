@@ -459,9 +459,8 @@ function updateGlobalEnchantmentVisibility(version) {
   for (const id of GLOBAL_ENCHANTMENT_CONTROL_IDS) {
     const el = document.getElementById(id);
     if (!el) continue;
-    // A tick sits in a `.check-label`; a count (`GLOBAL_VALUE_CONTROL_OFF_VALUES`) is a number
-    // input in a `.field-group` beside its label.
-    const wrapper = el.closest('.check-label') || el.closest('.field-group') || el;
+    // The control and its label sit in one wrapper (`buildGlobalsFrame`, `ui_card.js`).
+    const wrapper = document.getElementById(id + 'Field');
     const allowed = globalEnchantmentAllowedForVersion(id, version);
     wrapper.classList.toggle('version-hidden', !allowed);
     wrapper.classList.toggle('disabled-field', !allowed);
@@ -593,16 +592,10 @@ function updateTypeVisibility() {
   // and then the control stays as the user left it.
   const stats = readCardStats(undefined, false);
   const hasRanged = !stats.supported || hasConventionalRangedAttack(stats.a);
-  const rangedCheckLabel = document.getElementById('rangedCheckLabel');
   const rangedCheck = document.getElementById('rangedCheck');
-  const rangedDist = document.getElementById('rangedDist');
-  rangedCheckLabel.classList.toggle('disabled-field', !hasRanged);
+  document.getElementById('rangedCheckField').classList.toggle('disabled-field', !hasRanged);
   rangedCheck.disabled = !hasRanged;
   if (!hasRanged) rangedCheck.checked = false;
-
-  document.getElementById('rangedDistLabel').classList.remove('disabled-field');
-  rangedDist.classList.remove('disabled-field');
-  rangedDist.disabled = false;
 }
 
 function refreshAbilityFieldVisibility() {

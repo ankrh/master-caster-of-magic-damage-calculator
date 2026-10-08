@@ -359,9 +359,7 @@ function assertCalculatorStateWritable(state, version, source) {
   if (!isPlainStateObject(state.globals)) {
     offenders.push('globals (not an object)');
   } else {
-    for (const [field, value] of Object.entries(globalsControlValues(state.globals))) {
-      offeredBy(field, value);
-    }
+    offenders.push(...globalsValueOffences(state.globals));
   }
   offenders.push(...matrixNameFilterOffences(state.matrixNameFilters));
   for (const prefix of ['a', 'b']) {
@@ -408,14 +406,12 @@ function cardStateTypeOffenders(prefix, card) {
   const string = (value, field) => {
     if (typeof value !== 'string') offenders.push(`${where(field)}=${describeStatedValue(value)} (a string)`);
   };
-  for (const field of [...REQUIRED_CARD_STATE_FIELDS, ...DOS_TO_HIT_FIELDS,
-    ...MODERN_TO_HIT_FIELDS, 'rtbType']) string(card[field], field);
-  if (!isPlainStateObject(card.modernAttacks)) {
-    offenders.push(`${where('modernAttacks')} (not an object)`);
-  } else {
-    for (const field of ['ranged', 'rangedType', 'thrown', 'fireBreath', 'lightningBreath']) {
-      string(card.modernAttacks[field], `modernAttacks.${field}`);
-    }
+  for (const field of CARD_FIELDS) {
+    if (field.record && !isPlainStateObject(card[field.record])) continue;
+    string(cardFieldValue(card, field), field.record ? `${field.record}.${field.key}` : field.key);
+  }
+  for (const record of new Set(CARD_FIELDS.map(field => field.record).filter(Boolean))) {
+    if (!isPlainStateObject(card[record])) offenders.push(`${where(record)} (not an object)`);
   }
   if (!isPlainStateObject(card.abilities)) {
     offenders.push(`${where('abilities')} (not an object)`);

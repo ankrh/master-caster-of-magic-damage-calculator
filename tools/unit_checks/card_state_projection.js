@@ -433,7 +433,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
       assertEqual(read('matrixPropertyRowShown')('global', row, version), ok,
         `the matrix draws a saved '${def.key}' row in ${version} exactly where the card rule allows it`);
     }
-    const globals = read('matrixGlobalsForSide')('a', 'ranged', version);
+    const globals = read('matrixGlobals')('ranged', version);
     const gated = read('applyGlobalVersionGating')(globals);
     if (JSON.stringify(globals) !== JSON.stringify(gated)) {
       throw new Error(`the matrix globals for ${version} carry a value the card's gating clears — `
@@ -507,7 +507,7 @@ function runBlazingEyesGlobalChecks(context, state) {
   const fromMatrix = read(`(function (prefix, unit, version) {
     return {
       state: matrixRosterCardState(prefix, unit, matrixEnchantmentRows(prefix), version),
-      blazingEyes: matrixGlobalsForSide(prefix, 'melee', version).blazingEyes,
+      blazingEyes: matrixGlobals('melee', version).blazingEyes,
     };
   })`)('a', unit, version);
   const fromCard = read(`(function (unitName, version) {

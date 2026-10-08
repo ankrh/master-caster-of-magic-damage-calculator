@@ -1761,7 +1761,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.innerPower':
-        'Keep, and the absence is the rule under test: Inner Power\'s block writes melee, Defense, Resistance, ranged, Fire Breath and Lightning Breath ($005A1957, Units.RecalculateUnits.pas) - no gaze among them - so the gaze stays at 5. The card is built so nothing else the block writes can surface: base melee is 0, so the melee gate `B.attack > 0` refuses the +3; and B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), so A\'s Defense and Resistance are never scored against. This is melee mode, so the gaze does fire. a.ability.doomGaze is the live half.',
+        'Keep, and the absence is the rule under test: Inner Power\'s block writes melee, Defense, Resistance, ranged, Fire Breath and Lightning Breath ($005A1957, Units.RecalculateUnits.pas) - no gaze among them - so the gaze stays at 5. The card is built so nothing else the block writes can surface: base melee is 0, so the melee gate `B.attack > 0` refuses the +3; and B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, fields.js), so A\'s Defense and Resistance are never scored against. This is melee mode, so the gaze does fire. a.ability.doomGaze is the live half.',
     },
   },
 
@@ -1792,7 +1792,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Orihalcon\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate - it reaches the ability maps, the seven UNIT_FIELD_DEFAULTS fields, the identity fields and the top-level combat fields (`candidates` in tools/preset_vacuity_sweep.js).',
       'a.armor=orihalcon':
-        'Keep, and the absence is the rule under test: Orihalcon\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A0E4B, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its other write, +1 Resistance, cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js) and no phase rolls against A\'s Resistance. orihalconMagicRangedBonusCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
+        'Keep, and the absence is the rule under test: Orihalcon\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A0E4B, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its other write, +1 Resistance, cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, fields.js) and no phase rolls against A\'s Resistance. orihalconMagicRangedBonusCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
     },
   },
   orihalconFocusMagicConvertedCoM2: {
@@ -1831,7 +1831,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Reinforce Magic\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate (`candidates` in tools/preset_vacuity_sweep.js).',
       'a.ability.reinforceMagic':
-        'Keep, and the absence is the rule under test: Reinforce Magic\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A1F12, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its unconditional +2 Resistance cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js) and no phase rolls against A\'s Resistance. reinforceMagicMagicRangedCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
+        'Keep, and the absence is the rule under test: Reinforce Magic\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A1F12, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its unconditional +2 Resistance cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, fields.js) and no phase rolls against A\'s Resistance. reinforceMagicMagicRangedCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
     },
   },
   reinforceMagicFocusConvertedCoM2: {
@@ -1912,7 +1912,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.ccDefense':
-        'Keep, and the absence is the rule under test: the claim is that a Chaos Channels conversion must not change which Tactician arm runs, so the spell is expected to move nothing. The Tactician block branches on `U.ishero` ($005A6135, Units.RecalculateUnits.pas), and Chaos Channels writes +3 Defense, which nothing scores against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), and the race and Fantastic flag - not the hero flag. So the hero arm\'s +2 melee runs either way and atk 1 ends at 3. a.ability.tactician and a.identity.isHero=true are the live halves: without the retort nothing writes the +2, and the non-hero arm writes Defense alone, leaving 1.',
+        'Keep, and the absence is the rule under test: the claim is that a Chaos Channels conversion must not change which Tactician arm runs, so the spell is expected to move nothing. The Tactician block branches on `U.ishero` ($005A6135, Units.RecalculateUnits.pas), and Chaos Channels writes +3 Defense, which nothing scores against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, fields.js), and the race and Fantastic flag - not the hero flag. So the hero arm\'s +2 melee runs either way and atk 1 ends at 3. a.ability.tactician and a.identity.isHero=true are the live halves: without the retort nothing writes the +2, and the non-hero arm writes Defense alone, leaving 1.',
     },
   },
   tacticianHeroCcDefenseCoM: {
@@ -1923,7 +1923,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.ccDefense':
-        'Keep, and the absence is the rule under test: the CoM 1 arm takes the same hero branch test the CoM2 member of this pair does. Chaos Channels cannot reach the hero flag: it writes +3 Defense, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), and the race and Fantastic flag. So the hero arm\'s +2 melee runs and atk 1 ends at 3; the arm\'s ranged half writes nothing because A\'s shared slot carries no type and no gaze. a.ability.tactician and a.identity.isHero=true are the live halves - the non-hero arm writes Defense alone, leaving 1.',
+        'Keep, and the absence is the rule under test: the CoM 1 arm takes the same hero branch test the CoM2 member of this pair does. Chaos Channels cannot reach the hero flag: it writes +3 Defense, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, fields.js), and the race and Fantastic flag. So the hero arm\'s +2 melee runs and atk 1 ends at 3; the arm\'s ranged half writes nothing because A\'s shared slot carries no type and no gaze. a.ability.tactician and a.identity.isHero=true are the live halves - the non-hero arm writes Defense alone, leaving 1.',
     },
   },
   tacticianHeroCcDefenseWarpAttackWarlord: {
@@ -1934,7 +1934,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.ccDefense':
-        'Keep, and the absence is the rule under test: the branch test is again `U.ishero` ($005A6135, Units.RecalculateUnits.pas), and Chaos Channels does not write it - it writes +3 Defense, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), and the race and Fantastic flag. What makes the branch visible on this card is the rescaling between the hero path\'s two halves: the early script hook\'s Tactician clawback (`UnitCalcPre.CAS!NOTTACTICIANHERO!`) takes 2 first, Warp Attack halves in the compiled magic calculation, and the compiled hero grant\'s +2 melee ($005A6135) comes after it. That is unchanged by the conversion, so 6 stays 4. a.ability.tactician, a.ability.warpAttack and a.identity.isHero=true are the live halves; the non-hero arm writes Defense alone and halves 6 to 3.',
+        'Keep, and the absence is the rule under test: the branch test is again `U.ishero` ($005A6135, Units.RecalculateUnits.pas), and Chaos Channels does not write it - it writes +3 Defense, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, fields.js), and the race and Fantastic flag. What makes the branch visible on this card is the rescaling between the hero path\'s two halves: the early script hook\'s Tactician clawback (`UnitCalcPre.CAS!NOTTACTICIANHERO!`) takes 2 first, Warp Attack halves in the compiled magic calculation, and the compiled hero grant\'s +2 melee ($005A6135) comes after it. That is unchanged by the conversion, so 6 stays 4. a.ability.tactician, a.ability.warpAttack and a.identity.isHero=true are the live halves; the non-hero arm writes Defense alone and halves 6 to 3.',
     },
   },
   tacticianHeroRangedCoM2: {
@@ -1956,7 +1956,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the hero package\'s +2 does not reach a Thrown channel, so neither feature the fixture adds can move the number. The discriminator is the thrown entry in a.modernAttacks, which candidates() does not enumerate (`candidates` in tools/preset_vacuity_sweep.js).',
       'a.ability.tactician':
-        'Keep, and the absence is the rule under test: the hero arm\'s secondary write is `if U.ranged > 0 then Inc(U.ranged, 2)` ($005A6135, Units.RecalculateUnits.pas), and a thrown attack is `U.thrown`, not `U.ranged`, so Thrown 1 stays 1. The arm\'s other writes cannot show either: the melee +2 is refused by `B.attack > 0` with base melee 0, and A\'s Defense and Resistance are never scored against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js).',
+        'Keep, and the absence is the rule under test: the hero arm\'s secondary write is `if U.ranged > 0 then Inc(U.ranged, 2)` ($005A6135, Units.RecalculateUnits.pas), and a thrown attack is `U.thrown`, not `U.ranged`, so Thrown 1 stays 1. The arm\'s other writes cannot show either: the melee +2 is refused by `B.attack > 0` with base melee 0, and A\'s Defense and Resistance are never scored against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, fields.js).',
       'a.identity.isHero=true':
         'Keep, and the absence is the rule under test: the hero flag is what selects the arm whose exclusion is being measured (`U.ishero`, $005A6135), so it has to stand on the card for the +2 to be attempted at all - but ablating it only substitutes the non-hero arm, whose single write is +1 Defense, and nothing scores against A\'s Defense here. Either arm leaves Thrown at 1.',
     },

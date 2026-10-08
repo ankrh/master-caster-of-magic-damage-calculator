@@ -195,8 +195,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // four. The Strategic defender: the card whose side it is.
     cityWalls: Object.freeze({ none: null, damaged: WALLS_CELL_DAMAGED,
       intact: WALLS_CELL_UNKNOWN_1 }),
-    cityPosition: Object.freeze(['outside', 'wall', 'inner']),
-    strategicDefender: Object.freeze(['a', 'b']),
+    cityPosition: Object.freeze(fieldValues(cardField('cityPosition'))),
+    strategicDefender: Object.freeze(fieldValues(globalField('strategicDefender'))),
     armor: Object.freeze(['normal']),
     // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
     nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
@@ -205,6 +205,28 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     ...dosControlSections('mom_1.31'),
   }),
 });
+
+// A support table's value maps and lists name values of the fields they translate
+// (`CARD_FIELDS`, `GLOBAL_FIELDS`, `fields.js`), under the table's version: a value no control
+// offers is not one the port can be asked to execute. Halts when the page loads otherwise.
+function assertSupportTableVocabulary(version, table) {
+  const fields = { level: cardField('level'), weapon: cardField('weapon'),
+    armor: cardField('armor'), rtbType: cardField('rtbType'),
+    cityPosition: cardField('cityPosition'), cityWalls: globalField('cityWalls'),
+    strategicDefender: globalField('strategicDefender'), nodeAura: globalField('nodeAura') };
+  for (const [name, field] of Object.entries(fields)) {
+    const offered = fieldValues(field, version);
+    const named = Array.isArray(table[name]) ? table[name] : Object.keys(table[name]);
+    const foreign = named.filter(value => !offered.includes(value));
+    if (foreign.length) {
+      throw new Error(`Support table ${version}: ${name} names ${foreign.join(', ')}, which its `
+        + `control does not offer (${offered.join(', ')}).`);
+    }
+  }
+}
+for (const [version, table] of Object.entries(DOS_SUPPORT_TABLES)) {
+  assertSupportTableVocabulary(version, table);
+}
 
 // The request list by group, each the version's request rows in the control table's order
 // (`controlRequestRows`, `control_tables.js`): a card control by its calc key, a global by its
@@ -615,16 +637,14 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   }
   // A global the version's control table has no row for is one the port does not execute: it is
   // held to the value the gating clears it to (`applyGlobalVersionGating`, `card_state.js`), and
-  // another value is unsupported. A count's off value is an integer string, compared as the
-  // integer it states.
+  // another value is unsupported. A count is compared as the integer its text states.
   const reasons = [];
   for (const field of GLOBAL_ENCHANTMENT_CONTROL_IDS) {
     if (globalEnchantmentAllowedForVersion(field, version)) continue;
-    const off = Object.hasOwn(GLOBAL_VALUE_CONTROL_OFF_VALUES, field)
-      ? GLOBAL_VALUE_CONTROL_OFF_VALUES[field] : false;
+    const row = globalField(field);
+    const off = fieldOffValue(row);
     const value = globals[field];
-    const isOff = typeof off === 'string' && /^\d+$/.test(off)
-      ? dosInteger(value, field) === Number(off) : value === off;
+    const isOff = row.type === 'num' ? dosInteger(value, field) === off : value === off;
     if (!isOff) reasons.push(`Globals: ${field}: not offered in this version`);
   }
   const globalKeys = Object.keys(table.globalRequests).filter(field => {

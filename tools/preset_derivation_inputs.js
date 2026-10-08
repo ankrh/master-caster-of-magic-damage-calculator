@@ -16,10 +16,8 @@
 // by construction, and equal numbers can hide two wrong inputs that happen to resolve the same,
 // so the input is what the gate compares.
 
-const fs = require('fs');
-const path = require('path');
 const {
-  defaultSelectedVersion, evalInContext, loadCalculatorContext, repoRoot,
+  defaultSelectedVersion, evalInContext, loadCalculatorContext,
 } = require('./calculator_sources');
 
 // --- The one field walk, shared by both realms ----------------------------------------------
@@ -59,23 +57,6 @@ const flattenFields = new Function(`${FIELD_WALK_SOURCE}; return flattenFields;`
 
 // --- What the page starts from -------------------------------------------------------------
 
-// The `<option>` values a card select offers, read from `index.html` for the same reason. Used
-// only by the synthetic fixtures below, which have to state a value the control can hold.
-function selectOptions(controlId) {
-  const html = fs.readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
-  const select = new RegExp(`<select[^>]*\\bid="${controlId}"[^>]*>([\\s\\S]*?)</select>`)
-    .exec(html);
-  if (!select) {
-    throw new Error(`selectOptions: index.html has no <select id="${controlId}">, so this build `
-      + 'offers no vocabulary for the field it holds.');
-  }
-  const values = [...select[1].matchAll(/<option value="([^"]*)"/g)].map(m => m[1]);
-  if (!values.length) {
-    throw new Error(`selectOptions: <select id="${controlId}"> offers no <option value>.`);
-  }
-  return values;
-}
-
 // --- The synthetic fixtures ----------------------------------------------------------------
 //
 // **A suite that takes its values from the shipped data compares a default against a default**:
@@ -89,8 +70,9 @@ function selectOptions(controlId) {
 // applies, and the spec asserts that set is empty apart from the fields named — and explained —
 // in `UNSTATEABLE_FIELDS`.
 //
-// Values come from the defs and from `index.html`'s own option lists, never from a list written
-// here: a vocabulary restated in this file would drift from the control it claims to describe.
+// Values come from the defs and from the field registry's option lists (`Calculator/fields.js`),
+// never from a list written here: a vocabulary restated in this file would drift from the control
+// it claims to describe.
 
 // Fields a custom fixture cannot state, with the reason each one is out of reach. Anything else
 // the census reports is a hole, not an exemption.
@@ -143,16 +125,16 @@ const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, v
 // build's own defs: the ability list, the DOS shared-slot vocabulary, the modern projectile list,
 // the version's base races and the special-unit definitions.
 function syntheticFixtures(context, selectedVersions = null) {
-  const vocabularies = {
-    weapon: selectOptions('aWeapon'),
-    armor: selectOptions('aArmor'),
-    cityPosition: selectOptions('aCityPosition'),
-    cityWalls: selectOptions('cityWalls'),
-    strategicDefender: selectOptions('strategicDefender'),
-    rtbType: selectOptions('aRtbType'),
-    modernRangedType: selectOptions('aModernRangedType'),
-    nodeAura: selectOptions('nodeAura'),
-  };
+  const vocabularies = runInContext(context, `({
+    weapon: fieldValues(cardField('weapon')),
+    armor: fieldValues(cardField('armor')),
+    cityPosition: fieldValues(cardField('cityPosition')),
+    cityWalls: fieldValues(globalField('cityWalls')),
+    strategicDefender: fieldValues(globalField('strategicDefender')),
+    rtbType: fieldValues(cardField('rtbType')),
+    modernRangedType: fieldValues(cardField('rangedType')),
+    nodeAura: fieldValues(globalField('nodeAura')),
+  })`);
   return runInContext(context, `((vocabularies, variantCount, selectedVersions) => {
     ${ABILITY_VALUE_SOURCE}
     // A value the control offers and an unstated field does not take.
@@ -456,7 +438,7 @@ function explainVectorGroup(fields, explainedConstants) {
 }
 
 module.exports = {
-  FIELD_WALK_SOURCE, flattenFields, selectOptions,
+  FIELD_WALK_SOURCE, flattenFields,
   syntheticFixtures, presetDerivationInputs, censusUnvariedFields, UNSTATEABLE_FIELDS,
   censusIdenticalFieldVectors,
   explainVectorGroup, fieldControlIdentity,

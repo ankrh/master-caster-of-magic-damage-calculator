@@ -1,0 +1,271 @@
+// --- Field registry ---
+//
+// The globals frame's fields and the card's own scalar fields, one row each: the state key, the
+// control type, and the values the control offers — `options` as `[value, label]`, or the
+// integer range `min` to `max`. Everything that states, reads, writes or checks one of these
+// fields loops over its row rather than spelling it again: the page builds the globals frame and
+// the card panels' controls from the rows (`buildGlobalsFrame`, `buildCardPanel`, `ui_card.js`),
+// the matrix its property rows (`MATRIX_GLOBAL_DEFS`, `matrixPropertyDef`,
+// `ui_matrix_properties.js`), and the readers, writers and checks of the card state and the
+// globals are loops over them.
+//
+// What a row does not state: a global's label and description in a version, and whether the
+// version offers it, are its control table's (`control_tables.js`; `globalControlLabel` and
+// `globalEnchantmentAllowedForVersion`, `ability_gating.js`). A card field's label and
+// description are the card panel's (`buildCardPanel`) and, for the conditions, the condition
+// descriptions (`conditionControlTooltip`, `ui_abilities.js`).
+//
+// A value in a card state or a globals object is what its control holds: a tick a boolean, a
+// select's value or a number field's text a string. A matrix row holds a number field's value as
+// a number (`ui_matrix_properties.js`).
+//
+// A field's off value is the value a statement that names it not takes: the tick unticked, a
+// select's first option, and a number field's integer nearest zero in its range. It is the value
+// a fixture that does not state the field gets (`presetGlobals`, `presetDefaultCardState`,
+// `card_state.js`), the value the version gating clears a withheld global to
+// (`applyGlobalVersionGating`), and the value a matrix row the user has not enabled reads.
+//
+// Global row fields:
+//   realm   the realm whose colour the frame gives the label;
+//   city    marking the field off its off value states a city on the combat square (CLAUDE.md,
+//           *Rulings*; `globalsStateCity`, `card_state.js`);
+//   matrix  how the matrix states it: absent, a property row the user adds; `ranged`, a row the
+//           ranged matrix requires and the melee matrix omits; `city`, a row the user does not
+//           add, shown exactly while the matrix states a city; false, not a matrix row (the matrix
+//           mode states it).
+// Card row fields:
+//   control       the card control's id after the side prefix;
+//   record        the card-state record holding the field, where it is not a top-level field;
+//   hidden        option values the control offers without showing them;
+//   levelOptions  the version's options, where they depend on the version;
+//   matrix        `{ key, label, offered }`: the matrix property row stating the field for every
+//                 unit of a side, its key and label there, and the versions it is offered in.
+
+// Card and matrix number controls offer the same integer-range rule. Empty text, fractions
+// and values outside the stated range are refused, never rounded or clamped.
+function numberControlEntry(range, text) {
+  if (!Number.isInteger(range.min) || !Number.isInteger(range.max)) {
+    throw new Error('Number control states no integer min and max.');
+  }
+  if (typeof text !== 'string' && typeof text !== 'number') return null;
+  const trimmed = String(text).trim();
+  const value = trimmed === '' ? NaN : Number(trimmed);
+  return Number.isInteger(value) && value >= range.min && value <= range.max ? value : null;
+}
+
+const WARD_REALM_OPTIONS = Object.freeze([['none', 'None'], ['nature', 'Nature'],
+  ['sorcery', 'Sorcery'], ['chaos', 'Chaos'], ['life', 'Life'], ['death', 'Death']]);
+
+// The Level control's options, as `[value, label]`, under a version. MoM 1.31's control states
+// the base experience the XP bands give a normal unit, Recruit to Elite: the stored level is
+// `Calc_Unit_Level` of it, Heroism, Crusade and the owner's Warlord retort (CLAUDE.md, *Rulings*),
+// and the last two are their own controls there. The other versions' control states the level.
+const CARD_LEVEL_OPTIONS = Object.freeze([['normal', 'Normal'], ['regular', 'Regular'],
+  ['veteran', 'Veteran'], ['elite', 'Elite'], ['ultra_elite', 'Ultra Elite'],
+  ['champion', 'Champion']]);
+const MOM131_BASE_EXPERIENCE_OPTIONS = 4;
+function cardLevelOptions(version) {
+  return isMoM131Version(version) ? CARD_LEVEL_OPTIONS.slice(0, MOM131_BASE_EXPERIENCE_OPTIONS)
+    // WIZARDS.EXE DS:3F46's first pointer names Recruit at file 0x2D973
+    // (F41.1-labels.evidence.md); the saved-state key remains `normal`.
+    .map(([value, label], index) => [value, index === 0 ? 'Recruit' : label])
+    : CARD_LEVEL_OPTIONS.slice();
+}
+
+// The shared slot's labels, by the tokens it offers (`SHARED_SLOT_ATTACK_TYPES`, `data.js`), and
+// the modern Ranged channel's (`MODERN_RANGED_TYPES`).
+const ATTACK_TYPE_LABELS = Object.freeze({
+  none: 'None', missile: 'Missile', boulder: 'Boulder', magic_c: 'Magic (C)',
+  magic_n: 'Magic (N)', magic_s: 'Magic (S)', thrown: 'Thrown', fire: 'Fire',
+  lightning: 'Lightning', gaze_stoning: 'Stoning Gaze', gaze_multiple: 'Multiple Gaze',
+  gaze_death: 'Death Gaze', magic: 'Magic', magic_lightning: 'Magic lightning',
+});
+function attackTypeOptions(tokens) {
+  return tokens.map(token => {
+    if (!Object.hasOwn(ATTACK_TYPE_LABELS, token)) {
+      throw new Error(`Field registry: attack type '${token}' has no label.`);
+    }
+    return [token, ATTACK_TYPE_LABELS[token]];
+  });
+}
+
+// Freezes a row, and halts on one that states no control type the registry knows, or a select
+// without options, or a number field without an integer range.
+function fieldRow(row) {
+  const where = `Field registry: '${row.key}'`;
+  if (row.type === 'select') {
+    if (!Array.isArray(row.options) || !row.options.length) throw new Error(`${where} states no options.`);
+    row.options = Object.freeze(row.options.map(option => Object.freeze([...option])));
+  } else if (row.type === 'num') {
+    if (!Number.isInteger(row.min) || !Number.isInteger(row.max) || row.min > row.max) {
+      throw new Error(`${where} states no integer range.`);
+    }
+  } else if (row.type !== 'bool') {
+    throw new Error(`${where} has control type ${JSON.stringify(row.type)}.`);
+  }
+  return Object.freeze(row);
+}
+
+// In the globals frame's order (`buildGlobalsFrame`, `ui_card.js`), which is also the order a
+// globals object states them in and the matrix offers them in.
+const GLOBAL_FIELDS = Object.freeze([
+  { key: 'trueLight', type: 'bool', realm: 'life' },
+  { key: 'darkness', type: 'bool', realm: 'death' },
+  { key: 'wallOfFire', type: 'bool', realm: 'chaos', city: true },
+  { key: 'wallOfDarkness', type: 'bool', realm: 'death', city: true },
+  { key: 'heavenlyLight', type: 'bool', realm: 'life', city: true },
+  { key: 'cloudOfShadow', type: 'bool', realm: 'death', city: true },
+  { key: 'warpReality', type: 'bool', realm: 'chaos' },
+  { key: 'chaosConjunction', type: 'bool', realm: 'chaos' },
+  { key: 'hurricane', type: 'bool', realm: 'nature' },
+  // The number of wizards holding Chaos Surge.
+  { key: 'chaosSurge', type: 'num', min: 0, max: 99, realm: 'chaos' },
+  // MoM 1.31: whether player 0 holds Chaos Surge.
+  { key: 'chaosSurgeHeld', type: 'bool', realm: 'chaos' },
+  { key: 'rangedCheck', type: 'bool', matrix: false },
+  { key: 'rangedDist', type: 'num', min: 1, max: 99, matrix: 'ranged' },
+  { key: 'cityWalls', type: 'select',
+    options: [['none', 'None'], ['damaged', 'Damaged'], ['intact', 'Intact']], city: true },
+  { key: 'strategicDefender', type: 'select',
+    options: [['b', "Card B's side"], ['a', "Card A's side"]], matrix: 'city' },
+  // The defending city's wards.
+  { key: 'realmWard', type: 'select', options: WARD_REALM_OPTIONS, city: true },
+  { key: 'spellWard', type: 'select', options: WARD_REALM_OPTIONS, city: true },
+  { key: 'nodeAura', type: 'select',
+    options: [['none', 'None'], ['chaos', 'Chaos'], ['nature', 'Nature'], ['sorcery', 'Sorcery']] },
+  { key: 'poxHost', type: 'bool' },
+  // The number of wizards holding the Blazing Eyes global (Chaos Embrace in Warlord).
+  { key: 'blazingEyes', type: 'num', min: 0, max: 14, realm: 'chaos' },
+].map(fieldRow));
+
+// In the order a card state states them. A number field's range is its control's; a DOS card's
+// strengths and To hit, and a modern card's channels and To-Hit record, are both present on every
+// card state (`applyVersionGating`, `card_state.js`, states which family a version reads).
+const CARD_FIELDS = Object.freeze([
+  { key: 'level', control: 'Level', type: 'select', options: CARD_LEVEL_OPTIONS,
+    levelOptions: cardLevelOptions, matrix: { key: 'level', label: 'Unit level' } },
+  { key: 'weapon', control: 'Weapon', type: 'select',
+    options: [['normal', 'Normal'], ['magic', 'Magic'], ['mithril', 'Mithril'],
+      ['adamantium', 'Adamantium']],
+    matrix: { key: 'weapon', label: 'Weapon type' } },
+  { key: 'armor', control: 'Armor', type: 'select',
+    options: [['normal', 'Normal'], ['orihalcon', 'Orihalcon']],
+    matrix: { key: 'armor', label: 'Armor type', offered: version => versionHasArmorQuality(version) } },
+  { key: 'cityPosition', control: 'CityPosition', type: 'select',
+    options: [['outside', 'Outside the city'], ['wall', 'Inside, wall square'],
+      ['inner', 'Inside, inner square']],
+    matrix: { key: 'cityPosition', label: 'City position' } },
+  { key: 'dmg', control: 'Dmg', type: 'num', min: 0, max: 999,
+    matrix: { key: 'damageTaken', label: 'Damage taken' } },
+  { key: 'figs', control: 'Figs', type: 'num', min: 1, max: 9 },
+  { key: 'atk', control: 'Atk', type: 'num', min: 0, max: 50 },
+  { key: 'rtbType', control: 'RtbType', type: 'select',
+    options: attackTypeOptions(SHARED_SLOT_ATTACK_TYPES), hidden: MODERN_SLOT_RANGED_TYPES },
+  { key: 'rtb', control: 'Rtb', type: 'num', min: 0, max: 50 },
+  { key: 'rangedType', record: 'modernAttacks', control: 'ModernRangedType', type: 'select',
+    options: attackTypeOptions(['none', ...MODERN_RANGED_TYPES]) },
+  { key: 'ranged', record: 'modernAttacks', control: 'ModernRanged', type: 'num', min: 0, max: 50 },
+  { key: 'thrown', record: 'modernAttacks', control: 'ModernThrown', type: 'num', min: 0, max: 50 },
+  { key: 'fireBreath', record: 'modernAttacks', control: 'ModernFireBreath', type: 'num',
+    min: 0, max: 50 },
+  { key: 'lightningBreath', record: 'modernAttacks', control: 'ModernLightningBreath',
+    type: 'num', min: 0, max: 50 },
+  // The DOS unit type's one To hit (its To_Hit byte, UC:2308), which serves every attack.
+  { key: 'toHitMod', control: 'ToHitMod', type: 'num', min: -20, max: 70 },
+  // The modern record's common To hit and its four channel modifiers.
+  { key: 'hitChance', control: 'HitChance', type: 'num', min: -20, max: 70 },
+  { key: 'hitMelee', control: 'HitMelee', type: 'num', min: -70, max: 70 },
+  { key: 'hitRanged', control: 'HitRanged', type: 'num', min: -70, max: 70 },
+  { key: 'hitThrown', control: 'HitThrown', type: 'num', min: -70, max: 70 },
+  { key: 'hitBreath', control: 'HitBreath', type: 'num', min: -70, max: 70 },
+  // The modern record's To Block. A DOS unit type has none, and the gating pass states it 0
+  // there (`applyVersionGating`).
+  { key: 'toBlkMod', control: 'ToBlkMod', type: 'num', min: -20, max: 70 },
+  { key: 'def', control: 'Def', type: 'num', min: 0, max: 50 },
+  { key: 'res', control: 'Res', type: 'num', min: 0, max: 50 },
+  { key: 'hp', control: 'HP', type: 'num', min: 1, max: 99 },
+].map(fieldRow));
+
+function registryRow(rows, key, what) {
+  const row = rows.find(field => field.key === key);
+  if (!row) throw new Error(`${what}: '${key}' is no field of the registry.`);
+  return row;
+}
+function globalField(key) { return registryRow(GLOBAL_FIELDS, key, 'globalField'); }
+function cardField(key) { return registryRow(CARD_FIELDS, key, 'cardField'); }
+
+// The values a field's control offers, in its order; a level's under `version` where one is given.
+function fieldValues(field, version) {
+  if (field.type === 'bool') return [false, true];
+  if (field.type === 'select') {
+    const options = field.levelOptions && version ? field.levelOptions(version) : field.options;
+    return options.map(([value]) => value);
+  }
+  throw new Error(`fieldValues: '${field.key}' is a number field.`);
+}
+
+// The field's off value, typed: a boolean, a select's value, or an integer.
+function fieldOffValue(field) {
+  if (field.type === 'bool') return false;
+  if (field.type === 'select') return field.options[0][0];
+  return Math.min(Math.max(0, field.min), field.max);
+}
+
+// `value` as the field's control holds it: a tick a boolean, anything else its text.
+function fieldControlValue(field, value) {
+  return field.type === 'bool' ? !!value : String(value);
+}
+
+// Why `value` is not one the field's control offers, or null where it is: a boolean for a tick,
+// one of a select's values, an integer in a number field's range (`numberControlEntry`). A level
+// is checked against `version`'s options where one is given. The offence names the field as `name`.
+function fieldValueOffence(field, value, version, name = field.key) {
+  if (field.type === 'bool') {
+    return typeof value === 'boolean' ? null
+      : `${name}=${describeStatedValue(value)} (offered: true, false)`;
+  }
+  if (field.type === 'select') {
+    const offered = fieldValues(field, version);
+    return typeof value === 'string' && offered.includes(value) ? null
+      : `${name}=${describeStatedValue(value)} (offered: ${offered.join(', ')})`;
+  }
+  return numberControlEntry(field, value) !== null ? null
+    : `${name}=${describeStatedValue(value)} (offered: integers ${field.min} to ${field.max})`;
+}
+
+// The offences of a globals object's fields, one per field whose value its control does not offer,
+// each naming its control `#<key>`. A field the object lacks is an offence too: every globals
+// object states every field.
+function globalsValueOffences(globals) {
+  return GLOBAL_FIELDS.map(field => fieldValueOffence(field, globals[field.key], undefined,
+    '#' + field.key)).filter(offence => offence !== null);
+}
+
+// A card state's value of `field`, which `record` nests where it states one.
+function cardFieldValue(state, field) {
+  return field.record ? (state[field.record] || {})[field.key] : state[field.key];
+}
+
+// A card state's fields from `valueOf(field)`, each record's nested in it.
+function cardFieldsState(valueOf) {
+  const state = {};
+  for (const field of CARD_FIELDS) {
+    const holder = field.record ? (state[field.record] = state[field.record] || {}) : state;
+    holder[field.key] = valueOf(field);
+  }
+  return state;
+}
+
+// The card fields a matrix property row states, under `version` where one is given.
+function matrixCardFields(version) {
+  return CARD_FIELDS.filter(field => field.matrix
+    && (!version || !field.matrix.offered || field.matrix.offered(version)));
+}
+
+// The custom default card's scalars and the fixture defaults a custom fixture side is stated over
+// (`presetCustomCardState`, `card_state.js`): each top-level field's off value, typed.
+const UNIT_DEFAULTS = Object.freeze({
+  ...Object.fromEntries(CARD_FIELDS.filter(field => !field.record)
+    .map(field => [field.key, fieldOffValue(field)])),
+  abilities: Object.freeze({}),
+});

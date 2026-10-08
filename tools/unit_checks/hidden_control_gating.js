@@ -44,7 +44,9 @@ function runHiddenControlGatingChecks(ctx) {
   const globalEnchantmentAllowedForVersion = read('globalEnchantmentAllowedForVersion');
   const versionHasArmorQuality = read('versionHasArmorQuality');
   const globalFields = read('REQUIRED_GLOBAL_FIELDS').filter(field => field !== 'version');
-  const countOffValues = read('GLOBAL_VALUE_CONTROL_OFF_VALUES');
+  const globalField = read('globalField');
+  const fieldOffValue = read('fieldOffValue');
+  const fieldControlValue = read('fieldControlValue');
 
   // A card's ability key is hidden when every def stating it is gated.
   const defsByUiKey = new Map();
@@ -95,9 +97,12 @@ function runHiddenControlGatingChecks(ctx) {
 
     for (const field of globalFields) {
       if (globalEnchantmentAllowedForVersion(field, version)) continue;
-      const counted = Object.prototype.hasOwnProperty.call(countOffValues, field);
-      const set = { ...globals, [field]: counted ? '3' : true };
-      const off = counted ? countOffValues[field] : false;
+      // A value off the field's off value: ticked, a select's last option, a count of 3.
+      const row = globalField(field);
+      const marked = row.type === 'bool' ? true
+        : row.type === 'select' ? row.options[row.options.length - 1][0] : '3';
+      const set = { ...globals, [field]: marked };
+      const off = fieldControlValue(row, fieldOffValue(row));
       if (applyGlobalVersionGating(set)[field] !== off) uncleared.push(`${version}|globals|${field}`);
       probe(`globals|${field}`, states.a, states.b, set);
     }

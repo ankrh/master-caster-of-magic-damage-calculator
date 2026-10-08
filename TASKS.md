@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.57 | **F717** | The remainder of the harness consolidation, waiting on its `PROPOSALS.md` entries: the corpus resolves once per `npm test`; `backlog_checks` goes; the matrix readers become their own family. Category: other. |
-| 11.58 | **F718** | One registry for the globals and card fields generates the markup, the matrix definitions and the readers. Category: other. |
 | 11.59 | **F719** | One page state model with pure transitions, one boot and one input listener. Category: other. |
 | 11.60 | **F720** | The matrix compares the prepared units' battle-wide records once per matrix, not once per cell. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -165,13 +164,6 @@ waits on the user's decision on the F717 entries in `PROPOSALS.md`. With them: `
 reads each fixture's traced run for the executed sites and the gating and ranged-mode facts, so
 `port_site_audit.js`'s executed half and `preset_applier`'s corpus loop go; `backlog_checks.js` is
 deleted; the matrix-reader checks move out of `card_state_projection.js` into `matrix_readers`.
-
-### F718 — One field registry
-
-*Category: other.* Each global is stated in the `index.html` options, `MATRIX_GLOBAL_DEFS`,
-`REQUIRED_GLOBAL_FIELDS`, the three globals builders (`collectGlobals`, `matrixGlobalsForSide`,
-`presetGlobals`) with their own defaults, and the support table; card fields likewise, and the two
-card panels are duplicated markup. One core registry generates them.
 
 ### F719 — One page state model
 

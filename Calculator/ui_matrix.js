@@ -177,42 +177,25 @@ function isRangedMatrixAttacker(matrixMode, prefix) {
   return matrixMode === 'ranged' && prefix === 'a';
 }
 
-// The battlefield the matrix states, in the shape the card's globals take. `perSide` carries the
-// two cross-side enchantments for **both** sides; the ranged pair is per-side, since only side a
-// shoots.
-function matrixGlobalsForSide(prefix, matrixMode, version) {
-  const rangedMatrixAttacker = isRangedMatrixAttacker(matrixMode, prefix);
-  const crossSide = side => ({
-    eternalNight: matrixHasActiveEnchantment(side, 'eternalNight'),
-    eyeOfHeaven: matrixHasActiveEnchantment(side, 'eyeOfHeaven'),
-  });
-  return {
-    version,
-    nodeAura: matrixGlobalValue('nodeAura'),
-    wallOfFire: !!matrixGlobalValue('wallOfFire'),
-    wallOfDarkness: !!matrixGlobalValue('wallOfDarkness'),
-    cityWalls: matrixGlobalValue('cityWalls'),
-    strategicDefender: matrixGlobalValue('strategicDefender'),
-    realmWard: matrixGlobalValue('realmWard'),
-    spellWard: matrixGlobalValue('spellWard'),
-    heavenlyLight: !!matrixGlobalValue('heavenlyLight'),
-    cloudOfShadow: !!matrixGlobalValue('cloudOfShadow'),
-    trueLight: !!matrixGlobalValue('trueLight'),
-    darkness: !!matrixGlobalValue('darkness'),
-    // The numeric globals are stringified because that is what the card's controls hold and
-    // what `collectGlobals` and `presetGlobals` therefore state, so a matrix globals object and a
-    // card one agree field for field.
-    chaosSurge: String(matrixGlobalValue('chaosSurge')),
-    chaosSurgeHeld: !!matrixGlobalValue('chaosSurgeHeld'),
-    rangedCheck: rangedMatrixAttacker,
-    rangedDist: String(rangedMatrixAttacker ? matrixGlobalValue('rangedDist') : 1),
-    warpReality: !!matrixGlobalValue('warpReality'),
-    chaosConjunction: !!matrixGlobalValue('chaosConjunction'),
-    hurricane: !!matrixGlobalValue('hurricane'),
-    poxHost: !!matrixGlobalValue('poxHost'),
-    blazingEyes: String(matrixGlobalValue('blazingEyes')),
-    perSide: { a: crossSide('a'), b: crossSide('b') },
-  };
+// The battlefield the matrix states, in the shape the card's globals take: each global's matrix
+// row, as its control holds it (`GLOBAL_FIELDS`, `fields.js`). The matrix mode states the ranged
+// pair, since only side a shoots: ranged mode is on exactly in the ranged matrix, and the melee
+// matrix states the distance's off value. `perSide` carries the cross-side enchantments for
+// **both** sides.
+function matrixGlobals(matrixMode, version) {
+  const ranged = isRangedMatrixAttacker(matrixMode, 'a');
+  const globals = { version };
+  for (const field of GLOBAL_FIELDS) {
+    const value = field.matrix === false ? ranged
+      : field.matrix === 'ranged' && !ranged ? fieldOffValue(field)
+        : matrixGlobalValue(field.key);
+    globals[field.key] = fieldControlValue(field, value);
+  }
+  const perSide = { a: {}, b: {} };
+  for (const def of crossSideEnchantmentDefs()) {
+    for (const side of ['a', 'b']) perSide[side][def.key] = matrixHasActiveEnchantment(side, def.key);
+  }
+  return { ...globals, perSide };
 }
 
 // One roster row's card state: the card's own roster statement, over the matrix's own settings.
@@ -530,7 +513,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const opts = matrixCombatOptions(matrixMode);
   const { version } = opts;
   const isRangedMatrix = matrixMode === 'ranged';
-  const globals = matrixGlobalsForSide('a', matrixMode, version);
+  const globals = matrixGlobals(matrixMode, version);
   // `pending` holds the run's requests still waiting for a reply (`matrixWorkerRequest`).
   const run = { pending:new Set(), cancelled:false, cancelError:null, cancel() {
     if (this.cancelled) return;
@@ -746,51 +729,23 @@ function applyMatrixCellToMain(attackerIndex, defenderIndex) {
       syncUnitDisplay(prefix);
       updateUnitLock(prefix);
     }
-    const level  = matrixSideSetting(prefix, 'level');
-    const weapon = matrixSideSetting(prefix, 'weapon');
-    const armor  = matrixSideSetting(prefix, 'armor');
-    const levelEl  = document.getElementById(prefix + 'Level');
-    const weaponEl = document.getElementById(prefix + 'Weapon');
-    const armorEl  = document.getElementById(prefix + 'Armor');
-    if (levelEl  && !levelEl.disabled)  levelEl.value  = level;
-    if (weaponEl) weaponEl.value = weapon;
-    if (armorEl)  armorEl.value  = armor;
+    // The card fields the matrix states (`matrixCardFields`, `fields.js`). A Level the unit locks
+    // keeps its locked value (`updateLoadoutLocks`).
+    for (const field of matrixCardFields()) {
+      const control = document.getElementById(prefix + field.control);
+      if (field.key === 'level' && control.disabled) continue;
+      control.value = matrixSideSetting(prefix, field.matrix.key);
+    }
     refreshHeroControls(prefix, matrixHeroState(prefix, readCardHeroState(prefix)));
     // A roster cell has already stated the card through `updateUnitLock` → `applyUnit` above,
     // and the selected-unit row (`unitId == null`) is the card as it stands, which must not be
     // reset to the roster record it was edited away from.
 
-    document.getElementById(prefix + 'Dmg').value = matrixSideSetting(prefix, 'damageTaken');
-
     clearAbilities(prefix, 'enchantment');
     applyAbilities(prefix, matrixAppliedEnchantments(prefix), 'enchantment');
   }
 
-  const isRanged = matrixMode === 'ranged';
-  const rangedCheckEl = document.getElementById('rangedCheck');
-  if (rangedCheckEl) rangedCheckEl.checked = isRanged;
-  const rangedDistEl = document.getElementById('rangedDist');
-  if (rangedDistEl) rangedDistEl.value = isRanged ? matrixGlobalValue('rangedDist') : 1;
-
-  document.getElementById('aCityPosition').value = matrixSideSetting('a', 'cityPosition');
-  document.getElementById('bCityPosition').value = matrixSideSetting('b', 'cityPosition');
-  for (const id of ['cityWalls', 'strategicDefender', 'realmWard', 'spellWard']) {
-    document.getElementById(id).value = matrixGlobalValue(id);
-  }
-  document.getElementById('wallOfDarkness').checked = !!matrixGlobalValue('wallOfDarkness');
-  document.getElementById('heavenlyLight').checked = !!matrixGlobalValue('heavenlyLight');
-  document.getElementById('cloudOfShadow').checked = !!matrixGlobalValue('cloudOfShadow');
-  document.getElementById('nodeAura').value   = matrixGlobalValue('nodeAura')   || 'none';
-  document.getElementById('trueLight').checked   = !!matrixGlobalValue('trueLight');
-  document.getElementById('darkness').checked    = !!matrixGlobalValue('darkness');
-  document.getElementById('wallOfFire').checked  = !!matrixGlobalValue('wallOfFire');
-  document.getElementById('warpReality').checked = !!matrixGlobalValue('warpReality');
-  document.getElementById('chaosConjunction').checked = !!matrixGlobalValue('chaosConjunction');
-  document.getElementById('hurricane').checked   = !!matrixGlobalValue('hurricane');
-  document.getElementById('poxHost').checked     = !!matrixGlobalValue('poxHost');
-  document.getElementById('chaosSurge').value    = matrixGlobalValue('chaosSurge') || 0;
-  document.getElementById('chaosSurgeHeld').checked = !!matrixGlobalValue('chaosSurgeHeld');
-  document.getElementById('blazingEyes').value   = matrixGlobalValue('blazingEyes') || 0;
+  writeGlobalsToControls(matrixGlobals(matrixMode, document.getElementById('gameVersion').value));
   refreshAbilityFieldVisibility();
   updateTypeVisibility();
   updateAbilityVisibility();

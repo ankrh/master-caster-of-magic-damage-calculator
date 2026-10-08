@@ -1,15 +1,3 @@
-// Card and matrix number controls offer the same integer-range rule. Empty text, fractions
-// and values outside the stated range are refused, never rounded or clamped.
-function numberControlEntry(range, text) {
-  if (!Number.isInteger(range.min) || !Number.isInteger(range.max)) {
-    throw new Error('Number control states no integer min and max.');
-  }
-  if (typeof text !== 'string' && typeof text !== 'number') return null;
-  const trimmed = String(text).trim();
-  const value = trimmed === '' ? NaN : Number(trimmed);
-  return Number.isInteger(value) && value >= range.min && value <= range.max ? value : null;
-}
-
 // --- Card state ---
 //
 // The card state is a plain object holding **what the controls hold**: one entry per control,
@@ -30,31 +18,15 @@ function numberControlEntry(range, text) {
 // reads. They travel in `globals.perSide`, keyed by the side that owns them.
 const CROSS_SIDE_ENCHANTMENT_KEYS = ['eternalNight', 'eyeOfHeaven'];
 
-// The battlefield-wide fields every globals object states.
-const REQUIRED_GLOBAL_FIELDS = [
-  'version', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge', 'chaosSurgeHeld',
-  'rangedCheck', 'rangedDist', 'warpReality', 'chaosConjunction', 'hurricane', 'poxHost',
-  'blazingEyes', 'cityWalls', 'wallOfDarkness', 'strategicDefender', 'realmWard', 'spellWard',
-  'heavenlyLight', 'cloudOfShadow',
-];
+// The battlefield-wide fields every globals object states: the version, then the registry's
+// globals (`GLOBAL_FIELDS`, `fields.js`).
+const REQUIRED_GLOBAL_FIELDS = Object.freeze(['version', ...GLOBAL_FIELDS.map(field => field.key)]);
 
 // The globals some version's control table has no row for: the ones the page's visibility pass
 // hides and clears (`updateGlobalEnchantmentVisibility`, `ui_abilities.js`).
 const GLOBAL_ENCHANTMENT_CONTROL_IDS = Object.freeze(REQUIRED_GLOBAL_FIELDS.filter(field =>
   field !== 'version'
   && ENGINE_VERSIONS.some(version => !globalEnchantmentAllowedForVersion(field, version))));
-
-// The card's own scalar controls. `toBlkMod` is the modern record's To Block: a DOS unit type has
-// none, and the gating pass states it 0 on a DOS version (`applyVersionGating`).
-const REQUIRED_CARD_STATE_FIELDS = [
-  'level', 'weapon', 'armor', 'figs', 'atk', 'rtb', 'def', 'res', 'hp', 'dmg',
-  'toBlkMod', 'cityPosition',
-];
-
-// The two To-Hit records, one per engine family. The card states its version's and only that one.
-// A DOS unit type has one To_Hit, which serves every attack (UC:2308).
-const MODERN_TO_HIT_FIELDS = ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath'];
-const DOS_TO_HIT_FIELDS = ['toHitMod'];
 
 // The `uiKey` under which a def's control state is stored. One entry per control: an ability and
 // its enchantment twin are distinct controls with distinct saved state.
@@ -354,41 +326,33 @@ function applyVersionGating(state, version) {
 }
 
 // The same for the battlefield-wide controls, whose rule is `globalEnchantmentAllowedForVersion`.
-// The page clears a disallowed global enchantment in one place (`updateGlobalEnchantmentVisibility`
-// and `updateTypeVisibility`); this is the state twin the preset path needs. Every field the rule
-// disallows must be a boolean or a count named in `GLOBAL_VALUE_CONTROL_OFF_VALUES`
-// (`ability_gating.js`), because there is no other stated "off" for a global — anything else
-// halts rather than being guessed at.
+// The page clears a disallowed global in one place (`updateGlobalEnchantmentVisibility`); this is
+// the state twin the preset path needs. A withheld field is cleared to its off value
+// (`fieldOffValue`, `fields.js`); one holding a value its control does not offer halts rather than
+// being cleared as if it had been stated.
 function applyGlobalVersionGating(globals) {
   if (!globals || typeof globals !== 'object' || typeof globals.version !== 'string') {
     throw new Error('applyGlobalVersionGating: expected a globals object carrying `version`, got '
       + JSON.stringify(globals) + '.');
   }
   const gated = { ...globals };
-  for (const field of REQUIRED_GLOBAL_FIELDS) {
-    if (field === 'version') continue;
-    if (globalEnchantmentAllowedForVersion(field, globals.version)) continue;
-    if (Object.prototype.hasOwnProperty.call(GLOBAL_VALUE_CONTROL_OFF_VALUES, field)) {
-      gated[field] = GLOBAL_VALUE_CONTROL_OFF_VALUES[field];
-      continue;
+  for (const field of GLOBAL_FIELDS) {
+    if (globalEnchantmentAllowedForVersion(field.key, globals.version)) continue;
+    const offence = fieldValueOffence(field, globals[field.key]);
+    if (offence) {
+      throw new TypeError(`applyGlobalVersionGating: ${globals.version} withholds ${offence}.`);
     }
-    if (typeof gated[field] !== 'boolean') {
-      throw new Error(`applyGlobalVersionGating: '${field}' is not available in `
-        + `${globals.version} but holds ${JSON.stringify(gated[field])}, which is not a boolean, `
-        + 'so there is no stated off value to clear it to.');
-    }
-    gated[field] = false;
+    gated[field.key] = fieldControlValue(field, fieldOffValue(field));
   }
   return gated;
 }
 
 // The globals that state a city on the combat square (CLAUDE.md, *Rulings*: city walls other than
-// None, or a city enchantment), each with the value that states none. `globalsStateCity` and the
-// matrix's Strategic defender row (`matrixStrategicDefenderShown`) both read this list.
-const CITY_STATING_GLOBALS = Object.freeze({
-  cityWalls: 'none', wallOfFire: false, wallOfDarkness: false, heavenlyLight: false,
-  cloudOfShadow: false, realmWard: 'none', spellWard: 'none',
-});
+// None, or a city enchantment), each with its off value, which states none (`GLOBAL_FIELDS`,
+// `fields.js`). `globalsStateCity` and the matrix's Strategic defender row
+// (`matrixStrategicDefenderShown`) both read this list.
+const CITY_STATING_GLOBALS = Object.freeze(Object.fromEntries(GLOBAL_FIELDS
+  .filter(field => field.city).map(field => [field.key, fieldOffValue(field)])));
 
 // Only fixed city settings establish city combat; unit positions describe that city.
 function globalsStateCity(globals) {
@@ -863,12 +827,10 @@ function applyRosterUnit(state, unit, version) {
 // a custom default card, which is **not** the card a fresh page holds — see
 // `presetDefaultCardState`. The fields this can differ on are named there too.
 //
-// The fixture's own vocabulary check for the modern Ranged projectile, stated the way
-// `writeCardStateToControls` (`ui_card.js`) states it against the control's option list. The
-// option list is built from `MODERN_RANGED_TYPES` plus the empty `none`, so the rule reads those
-// rather than a second spelling of them.
+// The fixture's own vocabulary check for the modern Ranged projectile: the values the control
+// offers (`cardField('rangedType')`, `fields.js`).
 function presetModernRangedToken(token, source) {
-  const offered = ['none', ...MODERN_RANGED_TYPES];
+  const offered = fieldValues(cardField('rangedType'));
   if (!offered.includes(token)) {
     throw new TypeError(
       `${source}: the modern Ranged channel states projectile type ${JSON.stringify(token)}, `
@@ -893,22 +855,6 @@ function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
     weapon: (isHero || isFantastic) && !isZombies,
     armor: isHero || isFantastic || isMoM,
   };
-}
-
-// The Level control's options, as `[value, label]`, under a version. MoM 1.31's control states
-// the base experience the XP bands give a normal unit, Recruit to Elite: the stored level is
-// `Calc_Unit_Level` of it, Heroism, Crusade and the owner's Warlord retort (CLAUDE.md, *Rulings*),
-// and the last two are their own controls there. The other versions' control states the level.
-const CARD_LEVEL_OPTIONS = Object.freeze([['normal', 'Normal'], ['regular', 'Regular'],
-  ['veteran', 'Veteran'], ['elite', 'Elite'], ['ultra_elite', 'Ultra Elite'],
-  ['champion', 'Champion']]);
-const MOM131_BASE_EXPERIENCE_OPTIONS = 4;
-function cardLevelOptions(version) {
-  return isMoM131Version(version) ? CARD_LEVEL_OPTIONS.slice(0, MOM131_BASE_EXPERIENCE_OPTIONS)
-    // WIZARDS.EXE DS:3F46's first pointer names Recruit at file 0x2D973
-    // (F41.1-labels.evidence.md); the saved-state key remains `normal`.
-    .map(([value, label], index) => [value, index === 0 ? 'Recruit' : label])
-    : CARD_LEVEL_OPTIONS.slice();
 }
 
 // The conversion of the Level values Ultra Elite and Champion, which MoM 1.31 does not offer
@@ -1085,8 +1031,8 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
   return next;
 }
 
-// The custom default card: `UNIT_DEFAULTS` for the scalars, an empty modern attack record,
-// no abilities and a custom identity. A preset caller stating no base starts here; the page's
+// The custom default card: every card field at its off value (`CARD_FIELDS`, `fields.js`), no
+// abilities and a custom identity. A preset caller stating no base starts here; the page's
 // default-state builder starts here before applying its default roster selections.
 //
 // It is **not** the state a fresh page has.
@@ -1136,38 +1082,28 @@ function copyCardHeroState(hero, source) {
 }
 
 function presetDefaultCardState(prefix, version) {
-  const s = UNIT_DEFAULTS;
   const source = `Default card state for side ${prefix}`;
-  const abilities = presetAbilityValues({}, {}, source);
   return {
     prefix,
-    abilities,
+    abilities: presetAbilityValues({}, {}, source),
     dosSpecial: emptyDosSpecialBlock(),
-    level: String(s.level),
+    ...cardFieldsState(field => fieldControlValue(field, fieldOffValue(field))),
     hero: defaultCardHeroState(),
-    weapon: String(s.weapon),
-    armor: String(s.armor),
-    figs: String(s.figs),
-    atk: String(s.atk),
-    rtb: String(s.rtb),
-    def: String(s.def),
-    res: String(s.res),
-    hp: String(s.hp),
-    dmg: String(s.dmg),
-    toBlkMod: String(s.toBlkMod),
-    cityPosition: String(s.cityPosition),
-    rtbType: String(s.rtbType),
-    modernAttacks: {
-      ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
-    },
-    toHitMod: String(s.toHitMod),
-    hitChance: String(s.hitChance),
-    hitMelee: String(s.hitMelee),
-    hitRanged: String(s.hitRanged),
-    hitThrown: String(s.hitThrown),
-    hitBreath: String(s.hitBreath),
     identity: customCardIdentity({}, version, source),
   };
+}
+
+// A field's value as a fixture states it, as its control holds it. A tick must be a boolean and a
+// select's value one it offers; a number must be an integer, and a card field's may lie outside
+// its control's range: fixtures state Hit Points and Defense of 100, To hit of -30 and a ranged
+// To hit of 80, which the card carries to the engine as stated. Anything else halts.
+function presetFieldValue(field, value, source, { anyInteger = false } = {}) {
+  const offence = anyInteger && field.type === 'num'
+    ? (Number.isInteger(Number(value)) && String(value).trim() !== '' ? null
+      : `${field.key}=${describeStatedValue(value)} (an integer)`)
+    : fieldValueOffence(field, value);
+  if (offence) throw new TypeError(`${source} states ${offence}.`);
+  return fieldControlValue(field, value);
 }
 
 // One side's card state as the fixture's own stat block states it. The card's number inputs hold
@@ -1193,6 +1129,8 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   } : { ...state.modernAttacks };
   // `clearAbilities` then `applyAbilities`, which is one pass over every def.
   const abilities = presetAbilityValues(state.abilities, s.abilities, source);
+  const scalars = Object.fromEntries(CARD_FIELDS.filter(field => !field.record)
+    .map(field => [field.key, presetFieldValue(field, s[field.key], source, { anyInteger: true })]));
   return {
     ...state,
     hero: defaultCardHeroState(),
@@ -1200,32 +1138,14 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
     // The DOS block is stated separately below; ability values cannot seed its byte.
     dosSpecial: emptyDosSpecialBlock(),
     identity,
-    figs: String(s.figs),
-    atk: String(s.atk),
-    rtbType: sharedSlotTypeForToken(s.rtbType, source),
-    rtb: String(s.rtb),
+    ...scalars,
     modernAttacks,
-    def: String(s.def),
-    res: String(s.res),
-    toHitMod: String(s.toHitMod),
-    hitChance: String(s.hitChance),
-    hitMelee: String(s.hitMelee),
-    hitRanged: String(s.hitRanged),
-    hitThrown: String(s.hitThrown),
-    hitBreath: String(s.hitBreath),
-    toBlkMod: String(s.toBlkMod),
-    hp: String(s.hp),
-    cityPosition: String(s.cityPosition),
-    dmg: String(s.dmg),
-    weapon: String(s.weapon),
-    armor: String(s.armor || 'normal'),
-    level: String(s.level),
   };
 }
 
-// The battlefield-wide statement, `applyPreset`'s globals tail as one object. The card's controls
-// hold strings, so the four that are selects or number inputs are stringified and the rest are
-// the booleans their checkboxes hold.
+// The battlefield-wide statement, `applyPreset`'s globals tail as one object: each field the
+// preset states, as its control holds it, and each it does not at its off value (`GLOBAL_FIELDS`,
+// `fields.js`). A value the control does not offer halts.
 //
 // `perSide` is not read from the preset: Eternal Night and Eye of Heaven are ability controls on
 // an owner's panel (`CROSS_SIDE_ENCHANTMENT_KEYS`), so the finished card states are what state
@@ -1238,30 +1158,13 @@ function presetGlobals(preset, version, states) {
       perSide[side][def.key] = !!states[side].abilities[cardStateAbilityUiKey(def)];
     }
   }
-  return {
-    version,
-    nodeAura: String(preset.nodeAura || 'none'),
-    wallOfFire: !!preset.wallOfFire,
-    wallOfDarkness: !!preset.wallOfDarkness,
-    cityWalls: String(preset.cityWalls || 'none'),
-    strategicDefender: String(preset.strategicDefender || 'b'),
-    realmWard: String(preset.realmWard || 'none'),
-    spellWard: String(preset.spellWard || 'none'),
-    heavenlyLight: !!preset.heavenlyLight,
-    cloudOfShadow: !!preset.cloudOfShadow,
-    trueLight: !!preset.trueLight,
-    darkness: !!preset.darkness,
-    chaosSurge: String(preset.chaosSurge || 0),
-    chaosSurgeHeld: !!preset.chaosSurgeHeld,
-    rangedCheck: !!preset.rangedCheck,
-    rangedDist: String(preset.rangedDist || 1),
-    warpReality: !!preset.warpReality,
-    chaosConjunction: !!preset.chaosConjunction,
-    hurricane: !!preset.hurricane,
-    poxHost: !!preset.poxHost,
-    blazingEyes: String(preset.blazingEyes || 0),
-    perSide,
-  };
+  const globals = { version };
+  for (const field of GLOBAL_FIELDS) {
+    const stated = preset[field.key];
+    globals[field.key] = presetFieldValue(field,
+      stated === undefined ? fieldOffValue(field) : stated, `Preset globals for ${version}`);
+  }
+  return { ...globals, perSide };
 }
 
 // The side an `eternalNight` fixture names. The page reads the token as a two-valued one — the

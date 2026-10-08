@@ -90,18 +90,10 @@ function abilityVersionGated(abil, version) {
   return !controlTable(version).panel.has(controlDefUiKey(abil));
 }
 
-// The globals-frame controls are markup in `index.html`, not built from the defs. A version
-// withholds the ones its control table has no row for (`globalEnchantmentAllowedForVersion`), and
-// a withheld one is also reset (unchecked) so a hidden enchantment can't silently keep affecting
-// the calculation (`applyGlobalVersionGating`, `card_state.js`).
-// The globals a version can withhold whose value is a count or a select rather than a tick, with
-// the value that states "none". `applyGlobalVersionGating` clears a withheld one to this, and the
-// page's visibility pass writes it back to the control. `blazingEyes` is the number of
-// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), and `chaosSurge` the
-// number holding Chaos Surge; the wards are the defending city's.
-const GLOBAL_VALUE_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0', realmWard: 'none',
-  spellWard: 'none', chaosSurge: '0' });
-
+// The globals-frame controls are built from the field registry (`GLOBAL_FIELDS`, `fields.js`). A
+// version withholds the ones its control table has no row for, and a withheld one is cleared to
+// its off value so a hidden global can't silently keep affecting the calculation
+// (`applyGlobalVersionGating`, `card_state.js`).
 // A version offers exactly the globals its control table (`control_tables.js`) has a row for.
 function globalEnchantmentAllowedForVersion(elementId, version) {
   if (elementId === 'version' || !REQUIRED_GLOBAL_FIELDS.includes(elementId)) {

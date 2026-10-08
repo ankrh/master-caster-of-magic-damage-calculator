@@ -17,8 +17,9 @@ const RANGED_TYPE_NORMALIZE = {
 };
 
 // The projectile tokens each engine family's card offers. `MODERN_RANGED_TYPES` is also the
-// `#*ModernRangedType` option list and `DOS_RANGED_TYPES` the conventional-ranged head of the
-// `#*RtbType` shared-slot list; a token outside its version's set cannot be selected there.
+// modern Ranged channel's option list and `DOS_RANGED_TYPES` the conventional-ranged head of the
+// shared slot's (`CARD_FIELDS`, `fields.js`); a token outside its version's set cannot be selected
+// there.
 const MODERN_RANGED_TYPES = ['missile', 'boulder', 'magic', 'magic_lightning'];
 const DOS_RANGED_TYPES = ['missile', 'boulder', 'magic_c', 'magic_n', 'magic_s'];
 const THROWN_TYPES = ['thrown', 'fire', 'lightning'];
@@ -28,9 +29,9 @@ const GAZE_TYPES = ['gaze_stoning', 'gaze_multiple', 'gaze_death'];
 // and the gazes, plus `none`, and the modern rosters' two projectiles no DOS record spells
 // (`magic`, `magic_lightning`), which a CoM2 or Warlord roster card states here. No port executes
 // those two: a card stating one is unsupported with the projectile named (`dosTranslateCard` and
-// `dosPreparationInput`, `dos_translate.js`). `index.html` offers them as hidden options, since
-// no DOS unit has them and the slot is hidden in the modern versions. `setSharedSlotRangedType`
-// (`ui_card.js`) checks the rendered option list against this, so the two cannot drift.
+// `dosPreparationInput`, `dos_translate.js`). The slot's control offers them as hidden options
+// (`CARD_FIELDS`, `fields.js`), since no DOS unit has them and the slot is hidden in the modern
+// versions.
 const MODERN_SLOT_RANGED_TYPES = MODERN_RANGED_TYPES.filter(type => !DOS_RANGED_TYPES.includes(type));
 const SHARED_SLOT_ATTACK_TYPES = ['none', ...DOS_RANGED_TYPES, ...THROWN_TYPES, ...GAZE_TYPES,
   ...MODERN_SLOT_RANGED_TYPES];
@@ -162,15 +163,3 @@ function carriedBaseRace(race, version) {
   const alias = BASE_RACE_ALIASES[race];
   return alias !== undefined && offered.includes(alias) ? alias : DEFAULT_BASE_RACE;
 }
-
-const UNIT_DEFAULTS = {
-  figs: 1, atk: 0, rtbType: 'none', rtb: 0,
-  def: 0, res: 0,
-  // The DOS unit type's one To hit (`toHitMod`, its To_Hit byte) and the modern record's five
-  // fields (`hitChance` common, plus one modifier per To-Hit field) are separate vocabularies; a
-  // fixture states the one its version has. To block (`toBlkMod`) is the modern record's; a DOS
-  // unit type has none.
-  toHitMod: 0, cityPosition: 'outside',
-  hitChance: 0, hitMelee: 0, hitRanged: 0, hitThrown: 0, hitBreath: 0,
-  toBlkMod: 0, hp: 1, dmg: 0, weapon: 'normal', armor: 'normal', level: 'normal', abilities: {},
-};
