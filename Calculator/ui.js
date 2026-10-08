@@ -537,7 +537,7 @@ function renderCombatStateSummary(container, prefix, dists, version) {
 // out, and no distribution.
 function renderUnsupportedClick(unsupported) {
   const message = '<div class="unsupported-click"><strong>Not computed yet.</strong> '
-    + 'The engine port does not execute these inputs:<ul>'
+    + 'The calculator does not support these inputs yet:<ul>'
     + unsupported.map(reason => `<li>${escHtmlAttr(reason)}</li>`).join('') + '</ul></div>';
   for (const id of ['distA', 'distB']) {
     const panel = document.getElementById(id);
@@ -547,12 +547,14 @@ function renderUnsupportedClick(unsupported) {
   if (grid) grid.innerHTML = message;
 }
 
-// The results area when the engine refuses the click: the test that refused it. The totals
-// above it are the refused attack's, no damage to either side.
+// The results area when the engine refuses the click: the test that refused it, in plain words,
+// with the engine site on hover. The totals above it are the refused attack's, no damage to
+// either side.
 function renderRefusedClick(refusal) {
   const grid = document.getElementById('breakdownGrid');
   if (grid) {
-    grid.innerHTML = `<div class="unsupported-click">${escHtmlAttr(refusal.message)}</div>`;
+    grid.innerHTML = `<div class="unsupported-click" data-tooltip="${escHtmlAttr(refusal.detail)}">`
+      + `${escHtmlAttr(refusal.message)}</div>`;
   }
 }
 
@@ -565,6 +567,7 @@ function renderEngineExchangeNote(exchange, isRanged) {
   const note = document.createElement('div');
   note.className = 'unsupported-click engine-exchange-note';
   note.textContent = exchange.message;
+  note.dataset.tooltip = exchange.detail;
   grid.prepend(note);
 }
 
@@ -849,7 +852,7 @@ function buildPresetButtons() {
       if (position && position !== 'outside') out.push(side, 'city position', position);
     }
     if (preset.cityWalls && preset.cityWalls !== 'none') out.push('city walls', preset.cityWalls);
-    if (preset.strategicDefender === 'a') out.push('strategic defender a');
+    if (preset.strategicDefender === 'a') out.push('overland defender attacker');
     if (preset.nodeAura && preset.nodeAura !== 'none') {
       out.push('node aura', preset.nodeAura);
     }

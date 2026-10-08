@@ -137,7 +137,7 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'realmWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
   { key: 'spellWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
   { key: 'strategicDefender', type: 'select', frame: 'city',
-    options: [['b', "Card B's side"], ['a', "Card A's side"]], matrix: 'city' },
+    options: [['b', "Defender's side"], ['a', "Attacker's side"]], matrix: 'city' },
 ].map(fieldRow));
 
 // In the order a card state states them. A number field's range is its control's; a DOS card's

@@ -646,8 +646,8 @@ function dosValueChain(values) {
       to: entry.value });
     running = entry.value;
   }
-  return { base: values[0].value, baseLabel: 'Record value', entries, result: running,
-    resultLabel: 'Figure the roll used' };
+  return { base: values[0].value, baseLabel: 'Stored value', entries, result: running,
+    resultLabel: 'Value the roll used' };
 }
 
 // The resistance chains of one run of a routine, one per `Combat_Effective_Resistance` call, in

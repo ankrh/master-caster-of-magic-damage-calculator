@@ -189,7 +189,7 @@ function runResolutionStepChecks(ctx) {
   const unseen = unseenCard.result;
   assert(!nativeClick131(ctx, unseenCard).a.calls.ranged && unseen.refusal
     && unseen.refusal.test === 'Battle_Unit_Attack'
-    && /Check_Attack_Ranged/.test(unseen.refusal.message),
+    && /Check_Attack_Ranged/.test(unseen.refusal.detail),
   'MoM 1.31: a shot Wall of Darkness hides is refused on Check_Attack_Ranged, with no call');
   assert(zeroDamage(unseen),
     'MoM 1.31: the refused click publishes its refusal and no damage to either side');
@@ -199,8 +199,8 @@ function runResolutionStepChecks(ctx) {
     { rangedCheck: true, rangedDist: '99' }).result;
   assert(impossible.refusal
     && /distance 99/.test(impossible.refusal.message)
-    && /Range_To_Battle_Unit.*0x9B53F.*0x9B585/.test(impossible.refusal.message)
-    && /grid bounds.*0xDB876.*0xDB890/.test(impossible.refusal.message)
+    && /Range_To_Battle_Unit.*0x9B53F.*0x9B585/.test(impossible.refusal.detail)
+    && /grid bounds.*0xDB876.*0xDB890/.test(impossible.refusal.detail)
     && zeroDamage(impossible),
   'MoM 1.31: impossible offered distance remains stated and publishes a sourced zero-damage refusal');
   // An invisible defender two squares off, with no Illusion Immunity on the other side, is
@@ -211,7 +211,7 @@ function runResolutionStepChecks(ctx) {
   const hidden = hiddenCard.result;
   assert(!nativeClick131(ctx, hiddenCard).a.calls.ranged && hidden.refusal
     && hidden.refusal.site === 'Combat_Click_Grid_Square@mom131:0x6D3C1'
-    && /Image_Effect 5/.test(hidden.refusal.message),
+    && /Image_Effect 5/.test(hidden.refusal.detail),
   'MoM 1.31: a click on a defender the redraw hides is refused at the grid, with no call');
   // The attacker's Illusion Immunity reveals the defender to the grid (131:0x7BEF2, 0x7BF1A)
   // and lets the shot through `Check_Attack_Ranged` (131:0x877AC).

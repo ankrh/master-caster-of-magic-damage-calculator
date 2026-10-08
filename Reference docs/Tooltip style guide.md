@@ -90,8 +90,8 @@ as `Routine › Routine:`; a routine the chain calls more than once carries `(ca
 is one indented line, `  <address> <cause>: from → to`, the address being the reconstruction's
 annotation its site names. A value the translation states is `Stated by <source>: from → to`.
 
-A rider chain has only the write-log layout, between a `Record value:` line and a
-`Figure the roll used:` line, read back from the values the attack routine that computed the
+A rider chain has only the write-log layout, between a `Stored value:` line and a
+`Value the roll used:` line, read back from the values the attack routine that computed the
 figure logged (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`). Those values carry
 no cause, so its lines name none.
 

@@ -281,8 +281,8 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   await page.locator(target).scrollIntoViewIfNeeded();
   const expected = await page.locator(target).getAttribute('data-tooltip');
   expect(expected).toContain('Effective Resistance (defender) vs Nature');
-  expect(expected).toContain('Record value:');
-  expect(expected).toContain('Figure the roll used:');
+  expect(expected).toContain('Stored value:');
+  expect(expected).toContain('Value the roll used:');
 
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);

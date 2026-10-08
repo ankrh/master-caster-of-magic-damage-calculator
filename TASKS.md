@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.10 | **F731** | Wording pass: side names, abbreviations, engine addresses in user-facing text, the rider chain's end label. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -148,19 +147,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## UI/UX review sequence (F722–F731)
-
-Approved 2026-10-08 by the user in conversation ("agree to all"), from the main agent's UI/UX
-review of the MoM 1.31 page at `2d1d9a8`. Run in this order. Pointers were verified by the main
-agent at that commit; re-verify before changing. MoM 1.31 scope only.
-
-### F731 — wording
-
-Cards are titled Attacker and Defender while the globals frame says "Card B's side" and "Player 0
-holds Chaos Surge". Also "Rng/Thr/Breath/Gaze", "Res. to all", "CC: …", "Warp: …", "Berserk (MoM)",
-engine addresses in the ranged-choice note and the unsupported-click message, and the rider chain's
-"Figure the roll used" (a figure is a soldier).
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

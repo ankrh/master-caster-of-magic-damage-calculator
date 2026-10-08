@@ -108,7 +108,7 @@ function cardPanelHtml(p) {
       <h2>${CARD_PANEL_HEADINGS[p]}</h2>
       <div class="unit-combobox"><input type="text" id="${p}UnitSearch" class="unit-search" placeholder="Custom" autocomplete="off" enterkeyhint="search" autocapitalize="off" autocorrect="off"><div class="unit-dropdown-list" id="${p}UnitList"></div><input type="hidden" id="${p}Unit" value="custom"></div>
     </div>
-    <div class="panel-section-header">Base stats and abilities</div>
+    <div class="panel-section-header">Unit type and base stats</div>
     <div class="panel-fields">
       <label for="${p}BaseHero" data-tooltip="States that the base unit is a hero.&#10;Hero, Fantastic, and race/realm are tested separately.">Hero</label>
       <input class="identity-checkbox" type="checkbox" id="${p}BaseHero">
@@ -128,7 +128,7 @@ function cardPanelHtml(p) {
 ${stat('figs', 'Figures', 'Number of figures in the unit. Each living figure contributes attacks.', 'FigsMod')}
 ${stat('atk', 'Melee', 'Melee attack strength — number of dice rolled per figure.', 'AtkMod')}
 
-      <label class="dos-special-attack" for="${id('rtbType')}" data-tooltip="The DOS engines share this attack-strength field between ranged,&#10;thrown, breath, and gaze.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Rng/Thr/Breath/Gaze</label>
+      <label class="dos-special-attack" for="${id('rtbType')}" data-tooltip="The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;The DOS engines share one attack-strength field between them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Ranged/special</label>
       ${control('rtbType', 'class="mid dos-special-attack"')}
       ${control('rtb', 'class="dos-special-attack"')}
       <span class="mod-val dos-special-attack" id="${id('rtb')}Mod"></span>
@@ -150,7 +150,7 @@ ${modernStrength('lightningBreath', 'Lightning Breath', 'CoM2 &amp; Warlord: ind
       <span class="dos-chance"></span><span class="dos-chance"></span>
       <span class="mod-val dos-chance" id="${p}ToHitMeleeMod"></span>
 
-      <label class="dos-chance" data-tooltip="The ranged, thrown, breath and gaze chance per die at the click: the To&#10;hit above plus every modifier the engine applies to the battle record's&#10;ranged to-hit. The ranged distance penalty is the attack's and is not included.">To hit rng/thr/breath</label>
+      <label class="dos-chance" data-tooltip="The ranged, thrown, breath and gaze chance per die at the click: the To&#10;hit above plus every modifier the engine applies to the battle record's&#10;ranged to-hit. The ranged distance penalty is the attack's and is not included.">To hit ranged/special</label>
       <span class="dos-chance"></span><span class="dos-chance"></span>
       <span class="mod-val dos-chance" id="${p}ToHitRtbDisp"></span>
 
@@ -465,7 +465,7 @@ function dosSpecialControlTooltip(version) {
   if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
   const common = 'The unit type’s shared special-value byte.\n'
     + 'Touch riders and gazes use its negative magnitude as a save modifier;\n'
-    + 'Holy Bonus and Res. to all use it as their bonus.\n';
+    + 'Holy Bonus and Resistance to all use it as their bonus.\n';
   return common + 'Poison copies it to its repeat count at combat load,\n'
     + 'then clears the value other effects read, except on Multiple Gaze.\n'
     + 'Dispel Evil and Destruction use fixed modifiers instead.';

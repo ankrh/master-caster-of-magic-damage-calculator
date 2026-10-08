@@ -88,7 +88,7 @@ test('the chain formatters: changes by cause, and the write log grouped under it
       log: formatWriteChainTooltip(rebuilt),
       repeated: formatWriteChainTooltip(plain),
       single: formatWriteChainTooltip({ ...plain, result: 3, entries: plain.entries.slice(0, 1) }),
-      labelled: formatWriteChainTooltip({ baseLabel: 'Record value', resultLabel: 'Figure the roll used',
+      labelled: formatWriteChainTooltip({ baseLabel: 'Stored value', resultLabel: 'Value the roll used',
         base: 8, result: 8, entries: [] }),
       absentPercent: formatTraceValue(null, { unit: 'percent' }),
       absentPlain: formatTraceValue(undefined),
@@ -132,7 +132,7 @@ test('the chain formatters: changes by cause, and the write log grouped under it
     'Displayed result: 6',
   ].join('\n'));
   expect(result.single).not.toContain('(call ');
-  expect(result.labelled).toBe('Record value: 8\nFigure the roll used: 8');
+  expect(result.labelled).toBe('Stored value: 8\nValue the roll used: 8');
   expect(result.absentPercent).toBe('Not set');
   expect(result.absentPlain).toBe('Not set');
   expect(result.zero).toBe('0%');
@@ -364,17 +364,17 @@ test('each rider histogram carries its chain, headed by the realm its roll named
   expect(chains['deathTouch|b']).toContain('Effective Resistance (defender) vs Death');
   expect(chains['poison|b']).toContain('Effective Resistance (defender), realm-less roll');
   for (const key of ['stoningTouch|b', 'deathTouch|b', 'poison|b']) {
-    expect(chains[key].split('\n'), key).toContain('Record value: 8');
-    expect(chains[key].split('\n'), key).toContain('Figure the roll used: 8');
+    expect(chains[key].split('\n'), key).toContain('Stored value: 8');
+    expect(chains[key].split('\n'), key).toContain('Value the roll used: 8');
   }
 
   // The base-roll slot is scored against Defense, not resistance, and says so, with the wall
   // square's defence named as its own write rather than hidden inside the base.
   expect(chains['melee|b']).toContain('Effective Defense (defender)');
   expect(chains['melee|b']).not.toContain('Effective Resistance');
-  expect(chains['melee|b']).toContain('Record value: 4');
+  expect(chains['melee|b']).toContain('Stored value: 4');
   expect(chains['melee|b']).toContain('BU_ProcessAttack:\n  0x99F4F: 4 → 5');
-  expect(chains['melee|b']).toContain('Figure the roll used: 5');
+  expect(chains['melee|b']).toContain('Value the roll used: 5');
 
   // And the chain the reader sees on hover is the one the attribute carries.
   const name = page.locator('#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .rider-name');
@@ -401,6 +401,6 @@ test('a rider that cannot land keeps its chain, which is what makes the zero rea
   });
   const chains = await riderChainTooltips(page);
   expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
-  expect(chains['stoningTouch|b']).toContain('Figure the roll used: 13');
+  expect(chains['stoningTouch|b']).toContain('Value the roll used: 13');
   expectNoConsoleErrors(errors);
 });

@@ -59,3 +59,39 @@ Text:
   switches by pointer and keyboard to its write log; a click the port does not execute shows
   neither; and the per-rider effective-resistance and effective-defense chains, each header
   naming the realm its roll asked.
+
+Document: CLAUDE.md
+Section: Rulings (the bullet "Card A's unit makes the click and is the tactical attacker")
+Change: deletion
+Text:
+  the globals' Strategic defender control, and a city on the combat square belongs to the
+
+Document: CLAUDE.md
+Section: Rulings (the bullet "Card A's unit makes the click and is the tactical attacker")
+Change: addition
+Text:
+  the globals' Overland defender control, and a city on the combat square belongs to the
+
+Document: CLAUDE.md
+Section: Rulings (the paragraph "In MoM 1.31, each Received holy bonus and Received res. to all control")
+Change: deletion
+Text:
+In MoM 1.31, each Received holy bonus and Received res. to all control states the strongest contribution supplied by off-card units of that card’s original side. Received res. to all is the resistance/Prayermaster maximum before Holy Bonus is added.
+
+Document: CLAUDE.md
+Section: Rulings (the paragraph "In MoM 1.31, each Received holy bonus and Received res. to all control")
+Change: addition
+Text:
+In MoM 1.31, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added.
+
+Document: CLAUDE.md
+Section: Rulings (the bullet "In every version, city context is fixed before preparing units")
+Change: deletion
+Text:
+  city enchantments and Strategic defender; changing either roster selection does not change
+
+Document: CLAUDE.md
+Section: Rulings (the bullet "In every version, city context is fixed before preparing units")
+Change: addition
+Text:
+  city enchantments and Overland defender; changing either roster selection does not change
