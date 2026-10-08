@@ -2196,11 +2196,21 @@ function dosNativePreparationBytes(source) {
 // where none is stated; the other members' values; and `unit_types_bytes` as bytes. With `parts`,
 // only the members it names, and of a record array only its first `parts[name]` records where
 // that is a number.
+// The member of EngineState named `name` and its offset (dosNativeMemberAt), looked up once.
+const DOS_NATIVE_ENGINE_STATE_MEMBERS = new Map();
+function dosNativeEngineStateMember(name) {
+  let found = DOS_NATIVE_ENGINE_STATE_MEMBERS.get(name);
+  if (!found) {
+    found = dosNativeMemberAt(DOS_NATIVE_ENGINE_STATE, name);
+    DOS_NATIVE_ENGINE_STATE_MEMBERS.set(name, found);
+  }
+  return found;
+}
 function dosNativeEngineState(wasm, parts = null) {
   const view = new DataView(wasm.memory.buffer);
   const base = wasm.native_prep_state();
   const scalar = name => {
-    const { offset, member } = dosNativeMemberAt(DOS_NATIVE_ENGINE_STATE, name);
+    const { offset, member } = dosNativeEngineStateMember(name);
     return dosNativeReadMember(view, base + offset, member);
   };
   const entry = scalar('entry_stated');
@@ -2281,12 +2291,13 @@ function dosNativeOutcomes(requests, engine) {
 }
 
 // The records a prepared unit keeps (dosPrepareUnit, Calculator/dos_run.js), from the engine state
-// `engine` (dosNativeEngineState) a supported preparation left: the battle record and the key its
-// log entries name it by (`battleKey`, dosNativeRecordKey), its persistent record and
-// `unit_types` row, the loader's snapshot (`entry`), and the engine-state parts DOS_NATIVE_UNIT's
-// paths read (DOS_NATIVE_ENGINE_PARTS), `_HEROES2` with the stated hero record at its player and
-// type. Each record carries its layout as a non-enumerable member, `__layout`.
-function dosNativePreparedRecords(engine) {
+// `engine` (dosNativeEngineState) a supported preparation left and its unit's `unit_types` row
+// bytes `rowBytes`: the battle record and the key its log entries name it by (`battleKey`,
+// dosNativeRecordKey), its persistent record and its `unit_types` row; and with `records`, the
+// loader's snapshot (`entry`) and the engine-state parts the click reads (`g`,
+// DOS_NATIVE_ENGINE_PARTS), `_HEROES2` with the stated hero record at its player and type. Each
+// record carries its layout as a non-enumerable member, `__layout`.
+function dosNativePreparedRecords(engine, rowBytes, records) {
   const laid = (family, record) => Object.defineProperty(record, '__layout',
     { value: DOS_LAYOUTS[family], enumerable: false });
   const units = engine._UNITS.map(record => laid('_UNITS', record));
@@ -2294,9 +2305,9 @@ function dosNativePreparedRecords(engine) {
   const unit = units[battle.unit_idx];
   if (!unit) throw new Error(`Native preparation: the battle unit's unit_idx ${battle.unit_idx} `
     + 'names no unit record.');
-  const stride = DOS_LAYOUTS.unit_types.stride;
-  const row = dosDecodeUnitTypeRow(engine.unit_types_bytes.subarray(unit.type * stride,
-    (unit.type + 1) * stride));
+  const kept = { battle, battleKey: dosNativeRecordKey('BATTLE_UNIT', 0), unit,
+    row: dosDecodeUnitTypeRow(rowBytes) };
+  if (!records) return kept;
   const heroes = Array.from({ length: DOS_PLAYERS }, () => []);
   if (engine.hero) heroes[engine.hero_owner][engine.hero_type] = laid('s_HERO', engine.hero);
   const parts = { DGROUP: laid('DGROUP', engine.DGROUP),
@@ -2310,38 +2321,51 @@ function dosNativePreparedRecords(engine) {
   }
   const entry = engine.entry_stated ? { battle: laid('BATTLE_UNIT', engine.entry_battle),
     unit: laid('_UNITS', engine.entry_unit) } : undefined;
-  return { g, battle, battleKey: dosNativeRecordKey('BATTLE_UNIT', 0), unit, row, entry };
+  return { ...kept, g, entry };
 }
 
 // The engine-state members a prepared unit is read from (dosNativeOutcomes,
-// dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first.
+// dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first; and, for
+// a prepared unit with its records view, those the view reads.
 const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNIT', 1],
-  ...['DGROUP', '_UNITS', 'hero', 'battlefield', 'combat_enchantments', 'hero_owner', 'hero_type',
-    'entry_battle', 'entry_unit', 'entry_stated', 'special_type_word', 'unit_types_bytes',
-    'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_refused']
+  ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_refused']
     .map(name => [name, true])]));
+const DOS_NATIVE_RECORDS_PARTS = Object.freeze({ ...DOS_NATIVE_PREPARED_PARTS,
+  ...Object.fromEntries(['DGROUP', 'hero', 'battlefield', 'combat_enchantments', 'hero_owner',
+    'hero_type', 'entry_battle', 'entry_unit', 'entry_stated', 'special_type_word']
+    .map(name => [name, true])) });
 
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`
 // on `side` under `context`: the reasons the card is unsupported, as dosNativePreparationInput
 // states them; or `supported`, false where the stated damage is unsupported (`unsupported`, empty
 // where none), with the request outcomes (`requests`, dosNativeOutcomes), its log (dosNativeLog,
 // empty untraced), and with `engineState` the whole engine state it leaves (`state`,
-// dosNativeEngineState); and for a supported unit the records it keeps (dosNativePreparedRecords)
-// and its NativeUnit as the module fills it (`nativeUnit`).
-function dosNativePreparation(state, side, context, { trace = false, engineState = false } = {}) {
+// dosNativeEngineState); and for a supported unit the records it keeps (dosNativePreparedRecords,
+// with their `records` view where asked or with `engineState`) and its NativeUnit as the module
+// fills it (`nativeUnit`).
+function dosNativePreparation(state, side, context,
+  { trace = false, engineState = false, records = false } = {}) {
   const input = dosNativePreparationInput(state, side, context);
   if (!input.supported) return input;
   const wasm = dosEngineRoutines();
   const bytes = dosNativePreparationBytes(input.source);
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
   dosNativePrepCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
-  const engine = dosNativeEngineState(wasm, engineState ? null : DOS_NATIVE_PREPARED_PARTS);
+  const engine = dosNativeEngineState(wasm, engineState ? null
+    : records ? DOS_NATIVE_RECORDS_PARTS : DOS_NATIVE_PREPARED_PARTS);
   const unsupported = engine.unsupported ? [engine.unsupported] : [];
   const prepared = { supported: !unsupported.length, side, context, unsupported,
     requests: dosNativeOutcomes(input.requests, engine), log: trace ? dosNativeLog(wasm) : [],
     traced: trace, ...(engineState ? { state: engine } : {}) };
   if (unsupported.length) return prepared;
+  const stride = DOS_LAYOUTS.unit_types.stride;
+  const type = engine._UNITS[engine.BATTLE_UNIT[0].unit_idx]?.type;
+  if (!Number.isInteger(type)) throw new Error('Native preparation: the battle unit names no unit.');
+  const rowAt = wasm.native_prep_state() + dosNativeEngineStateMember('unit_types_bytes').offset
+    + type * stride;
   const at = wasm.native_prep_unit();
-  return { ...prepared, ...dosNativePreparedRecords(engine),
+  return { ...prepared,
+    ...dosNativePreparedRecords(engine, new Uint8Array(wasm.memory.buffer.slice(rowAt,
+      rowAt + stride)), records || engineState),
     nativeUnit: new Uint8Array(wasm.memory.buffer.slice(at, at + DOS_NATIVE_UNIT.size)) };
 }

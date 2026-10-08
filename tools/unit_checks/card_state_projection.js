@@ -620,7 +620,7 @@ function runStandalonePreparationChecks(ctx) {
     const fixed = context(a, b, globals);
     for (const side of ['a', 'b']) {
       const own = side === 'a' ? a : b;
-      const prepared = prepare(own, side, fixed, { trace: true });
+      const prepared = prepare(own, side, fixed, { trace: true, records: true });
       assert(prepared.supported, 'a standalone native preparation is supported');
       assertEqual(prepared.g.DGROUP._combat_total_unit_count, 1,
         'standalone preparation constructs exactly one actual battle unit');
@@ -634,8 +634,11 @@ function runStandalonePreparationChecks(ctx) {
         'everything a prepared unit keeps is immutable');
       assert(!('unit_types' in prepared.g) && !('unit_types_bytes' in prepared.g)
         && Object.keys(prepared.g).every(part => read('DOS_NATIVE_ENGINE_PARTS').includes(part)),
-      'a prepared unit keeps only the engine state the native packing reads, and not its '
-        + 'private type table');
+      'a prepared unit\'s records view keeps only the engine state the click reads, and not '
+        + 'its private type table');
+      const plain = prepare(own, side, fixed);
+      assert(!('g' in plain) && !('entry' in plain),
+        'without its records view a prepared unit keeps no engine state beyond its own records');
       const other = make('Galley', side === 'a' ? 'b' : 'a');
       // Each of the opposing card's combat enchantments and wizard conditions differs from the
       // card the preparation above was made beside.
@@ -643,7 +646,7 @@ function runStandalonePreparationChecks(ctx) {
         metalFires: true, blur: true, blackPrayer: side === 'b', holyArms: true,
         charmOfLife: true, crusade: true, mindStorm: true };
       const changed = side === 'a' ? context(a, other, globals) : context(other, b, globals);
-      assertEqual(JSON.stringify(prepare(own, side, changed, { trace: true })),
+      assertEqual(JSON.stringify(prepare(own, side, changed, { trace: true, records: true })),
         JSON.stringify(prepared), 'changing the opposing card\'s identity, requests, combat '
           + 'enchantments and wizard conditions preserves all preparation');
       const trace = prepared.log.filter(e => e.record === prepared.battleKey);
@@ -656,7 +659,7 @@ function runStandalonePreparationChecks(ctx) {
   const a = make('Galley', 'a'), b = make('War Bears', 'b');
   a.abilities.prayer = true;
   const globals = { ...handBuiltGlobals('mom_1.31'), heavenlyLight: true };
-  const prepared = prepare(a, 'a', context(a, b, globals), { trace: true });
+  const prepared = prepare(a, 'a', context(a, b, globals), { trace: true, records: true });
   assert(prepared.supported && prepared.requests.some(r => r.key === 'prayer' && r.stored),
     'Sailing in a stated city still executes preparation and combat requests');
   assertEqual(prepared.g.DGROUP.g_9284, 1, 'Sailing never suppresses the fixed preparation city');
@@ -665,7 +668,8 @@ function runStandalonePreparationChecks(ctx) {
   'the immutable participation snapshot precedes the combat requests');
   const ordinary = make('War Bears', 'a');
   ordinary.abilities.blackSleep = true;
-  const sleeping = prepare(ordinary, 'a', context(ordinary, b, handBuiltGlobals('mom_1.31')));
+  const sleeping = prepare(ordinary, 'a', context(ordinary, b, handBuiltGlobals('mom_1.31')),
+    { records: true });
   assert(sleeping.entry.battle.Combat_Effects !== sleeping.battle.Combat_Effects,
     'participation reads the loaded record rather than a later landed combat curse');
   for (const [side, fantastic] of [['a', false], ['b', false], ['a', true], ['b', true]]) {
@@ -794,7 +798,8 @@ function runCardStateProjectionChecks(ctx) {
   // *Rulings*): the store takes the odd byte when that player is not the attacker (131:0x827DB).
   for (const [defender, slots] of [['b', '1/0'], ['a', '0/1']]) {
     const lit = portPrepareCards(cardState('a'), cardState('b'),
-      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender });
+      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender },
+      { records: true });
     for (const side of ['a', 'b']) {
       const CE = lit[side].g.combat_enchantments.CE;
       assertEqual(`${CE[0]}/${CE[1]}`, slots, `True Light with card ${defender} the strategic `

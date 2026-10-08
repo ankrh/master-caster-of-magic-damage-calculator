@@ -238,7 +238,7 @@ function runHeroRecordChecks() {
   const prepared = name => run(`(() => {
     const state = presetToCardState(${JSON.stringify(name)}, PRESETS[${JSON.stringify(name)}],
       { version: 'mom_1.31', presetVersions: presetVersionsFromTestTree(TEST_TREE) });
-    const pair = portPrepareCards(state.a, state.b, state.globals, { trace: true });
+    const pair = portPrepareCards(state.a, state.b, state.globals, { trace: true, records: true });
     return { pair, card: dosNativeCard(pair) };
   })()`);
   // Card b's Orc Warrior hero with Charmed: its owner is player 1.

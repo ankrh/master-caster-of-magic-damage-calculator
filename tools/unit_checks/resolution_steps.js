@@ -257,7 +257,7 @@ function runResolutionStepChecks(ctx) {
   });
   const statedGlobals = JSON.stringify(navalState.globals);
   const navalPrepared = ctx.portPrepareCards(navalState.a, navalState.b, navalState.globals,
-    { trace: true });
+    { trace: true, records: true });
   const naval = ctx.dosNativeCard(navalPrepared);
   assert(naval.supported && naval.result.refusal.test === 'Sailing with a stated city'
     && ['a', 'b'].every(side => navalPrepared[side].g.DGROUP.g_9284 === 1

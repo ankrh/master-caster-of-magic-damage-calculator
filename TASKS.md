@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.51 | **F710** | The matrix worker stops deep-freezing each prepared unit it only packs. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -148,16 +147,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-### F710 — Matrix preparation's freeze
-
-Added 2026-10-08 by the main agent under the user's overnight authorization. *Category: other.* After
-F688.7, `dosFreezePrepared` (`Calculator/dos_run.js`) took about 313 ms of the 751 ms of summed worker
-preparation time in a cold default melee matrix (`tools/matrix_profile.js`, F688.7's measurement),
-before and after the switch. It walks each prepared unit, the shared frozen context included, though
-the matrix worker keeps only the unit's `NativeUnit` bytes. Make the worker's preparation not pay for
-the freeze, without a second preparation path that duplicates `dosPrepareUnit`'s supported and
-support-gap handling, and measure the matrix before and after.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

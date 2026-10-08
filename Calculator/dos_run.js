@@ -380,19 +380,21 @@ function dosCopyPreparedValue(value) {
 // deferred under the preparation/refusal contract.
 //
 // The prepared unit keeps what is read after preparation: its battle record and the key its log
-// entries name it by (`battleKey`), its persistent record, its `unit_types` row, the
-// participation snapshot (`entry`), the requests, the write log and its chains, the parts of the
-// engine state DOS_NATIVE_UNIT's paths name (DOS_NATIVE_ENGINE_PARTS), and the NativeUnit the
-// module fills for the click (`nativeUnit`, as byte values). The rest of the engine state, the
-// private `unit_types` table among it, is left behind.
+// entries name it by (`battleKey`), its persistent record, its `unit_types` row, the requests, the
+// write log and its chains, and the NativeUnit the module fills for the click (`nativeUnit`, as
+// byte values). With `options.records` it also keeps the participation snapshot (`entry`) and the
+// engine-state parts the click reads (`g`, DOS_NATIVE_ENGINE_PARTS), which only checks read. The
+// rest of the engine state, the private `unit_types` table among it, is left behind.
 function dosPrepareUnit(state, side, context, options = {}) {
   const traced = !!options.trace;
   try {
-    const native = dosNativePreparation(state, side, context, { trace: traced });
+    const native = dosNativePreparation(state, side, context,
+      { trace: traced, records: !!options.records });
     if (!native.supported) return { supported: false, unsupported: native.unsupported };
-    const { battle, battleKey, unit, row, entry, g, requests, log } = native;
-    return dosFreezePrepared({ supported: true, side, context, g, battle, battleKey, unit, row,
-      entry, requests, log, traced, nativeUnit: Array.from(native.nativeUnit),
+    const { battle, battleKey, unit, row, requests, log } = native;
+    const view = options.records ? { g: native.g, entry: native.entry } : {};
+    return dosFreezePrepared({ supported: true, side, context, ...view, battle, battleKey, unit,
+      row, requests, log, traced, nativeUnit: Array.from(native.nativeUnit),
       modifierTraces: dosStatChains({ log, traced }, battleKey, battle, row) });
   } catch (error) {
     if (!error.combatSupportGap) throw error;
@@ -400,15 +402,20 @@ function dosPrepareUnit(state, side, context, options = {}) {
   }
 }
 
-// Freezes `value` and everything reachable from it. A typed array cannot be frozen, so one
-// reached halts.
+// Freezes `value` and everything reachable from it, and returns it. A typed array cannot be
+// frozen, so one reached halts. An object an earlier call froze whole, such as the preparation
+// context every unit of a matrix shares, is not walked again.
+const DOS_DEEP_FROZEN = new WeakSet();
 function dosFreezePrepared(value, seen = new Set()) {
-  if (!value || typeof value !== 'object' || seen.has(value)) return value;
+  if (!value || typeof value !== 'object' || seen.has(value) || DOS_DEEP_FROZEN.has(value)) {
+    return value;
+  }
   seen.add(value);
   if (ArrayBuffer.isView(value)) {
     throw new Error('dosFreezePrepared: a typed array is reachable, and it cannot be frozen.');
   }
   for (const child of Object.values(value)) dosFreezePrepared(child, seen);
+  DOS_DEEP_FROZEN.add(value);
   return Object.freeze(value);
 }
 
