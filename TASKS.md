@@ -24,7 +24,7 @@ functioning 1.31 calculator.
 | 11.6 | **F727** | A results strip with both mean damages is pinned in view while the results are scrolled out of it. Category: other. |
 | 11.7 | **F728** | A ticked request the engine did not apply carries a "not applied" mark; the control stays enabled. Category: other. |
 | 11.8 | **F729** | Every native write site states its cause, and the write log carries it. Category: other. |
-| 11.9 | **F730** | A stat's hover shows its changes by cause, with the full write log one level down. Needs F729 and the CLAUDE.md proposal. Category: other. |
+| 11.9 | **F730** | A stat's hover shows its changes by cause, with the full write log one level down. Needs F729. Category: other. |
 | 11.10 | **F731** | Wording pass: side names, abbreviations, engine addresses in user-facing text, the rider chain's end label. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -185,11 +185,11 @@ User decisions 2026-10-08: the realm panel colours go; the viewer selects the co
 the candidates ship (Stone and bronze, Spellbook, Parchment, Slate, and the current navy). Each
 scheme gives one accent to interactive controls only, ▲/▼ with up and down colours on modified
 values, a total histogram colour distinct from the breakdown colour, and realm colours on realm
-labels only (enchantments, matrix units). The matrix keeps its red-to-green scale. Every text
-colour meets 4.5:1 on its panel in every scheme; the navy scheme's Nature, Sorcery, muted and
-accent colours fall short today. The candidate values were mocked up in conversation; re-derive
-contrast before relying on them. The scheme's storage follows the colour-scheme proposal in
-`PROPOSALS.md`.
+labels only (enchantments, matrix units). The matrix keeps its red-to-green scale. Aim for 4.5:1
+for every text colour on its panel in every scheme, without dropping a scheme to get there; report
+the pairs that fall short (user, 2026-10-08). The navy scheme's Nature, Sorcery, muted and accent
+colours fall short today. The candidate values were mocked up in conversation; re-derive
+contrast before relying on them. The scheme's storage follows CLAUDE.md's colour-scheme paragraph.
 
 ### F727 — results strip
 

@@ -346,10 +346,13 @@ the side's owning wizard supplies, such as retorts.
 The calculator shows the probability mass functions for each of the damage and fear phases in the
 combat sequence (e.g. thrown, breath, gaze, melee, counterattack, wall of fire).
 
-Hovering a final modified value shows the complete chain that produced it: the editable base, then
-every applied transform with its source and running value before and after the write, and finally
-the displayed result. The chain follows the applicable binary/CAS execution order, not UI grouping
-or effect name. It is emitted from the same ordered transform path that computes the value, never
+Hovering a final modified value shows how it was produced: the editable base, then each change
+named by its cause (the spell, ability, level, battlefield effect or rule the engine applied) with
+the running value after it, and finally the displayed result. A routine that resets a value and
+rebuilds it to the same result is not a change. The complete write log stays available on the same
+output: every write with its site and its value before and after. Both follow the applicable
+binary/CAS execution order, not UI grouping, and each cause is stated by the write site that makes
+the write. Both are emitted from the same ordered transform path that computes the value, never
 reconstructed independently after calculation.
 
 There is also a melee and a ranged matrix view, where the user specifies filters for which units to
@@ -375,6 +378,10 @@ The page keeps its full state in `localStorage` and restores it on reload; Reset
 the state a fresh load has. A share link carries the same state in the URL fragment. On load a share
 link takes precedence over stored state, and it is one-shot: the fragment is dropped after import,
 so the recipient's later edits save to their own storage.
+
+The colour scheme is the viewer's preference, not calculator state. The viewer chooses it from the
+schemes the page offers; it is stored apart from the calculator state, a share link does not carry
+it, and Reset keeps it. A stored scheme the build no longer offers is discarded.
 
 Restoring a saved state ignores a key this build no longer has, but halts on a value outside
 the set its control offers. Retiring an option therefore obliges the build either to accept that
