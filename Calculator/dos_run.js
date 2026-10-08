@@ -150,7 +150,7 @@ const DOS_REALM_NAMES = Object.freeze({ [sbr_NONE]: null, [sbr_Nature]: 'nature'
   [sbr_Arcane]: 'arcane' });
 
 // A chain of one returned figure, read back from the values the routine that computed it took
-// (`dosNativeReplay`, `dos_native.js`): the first is the record field it starts from, and each
+// (`dosNativeTrace`, `dos_native.js`): the first is the record field it starts from, and each
 // later value that moves the figure is a transform with its site. The shape is the stat chains'
 // (`dosStatChain`).
 function dosValueChain(values) {

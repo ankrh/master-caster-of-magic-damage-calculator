@@ -275,12 +275,12 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
 }
 
 // The matchup of the units packed at `a` and `b` under the context packed at `context`, its
-// BU_AttackTarget calls stated in `target` and traced into `trace`. Returns PAIR_ADMITTED for an
-// admitted plan, PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for a pointer that names
-// no packed struct or a matchup past the square-pair capacity. A separate status means the solver
-// never invents a zero plan.
-static int32_t plan_pair(int32_t a,int32_t b,int32_t context,AttackTarget *target,
-                         Trace *trace){
+// BU_AttackTarget calls stated in `target` and, where `traced`, traced (native/recorder.c); the
+// admission is not. Returns PAIR_ADMITTED for an admitted plan, PAIR_REFUSED for a semantic
+// refusal, PAIR_INVALID_INPUT for a pointer that names no packed struct or a matchup past the
+// square-pair capacity. A separate status means the solver never invents a zero plan.
+static int32_t plan_pair(int32_t a,int32_t b,int32_t context,AttackTarget *target,int traced){
+  trace_begin(0);
   const NativeUnit *unit_a=native_input_at(a,sizeof(NativeUnit));
   const NativeUnit *unit_b=native_input_at(b,sizeof(NativeUnit));
   const NativeContext *ctx=native_input_at(context,sizeof(NativeContext));
@@ -289,7 +289,10 @@ static int32_t plan_pair(int32_t a,int32_t b,int32_t context,AttackTarget *targe
   if(!unit_a||!unit_b||!ctx)return PAIR_INVALID_INPUT;
   if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return PAIR_INVALID_INPUT;
   if(native_cell.admission.click.status!=CLICK_ATTACK)return PAIR_REFUSED;
-  if(BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,target,trace))return PAIR_REFUSED;
+  trace_begin(traced);
+  int refused=BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,target);
+  trace_end();
+  if(refused)return PAIR_REFUSED;
   plan_build(unit_a,unit_b,target,native_cell.admission.click.ranged);
   native_plan_admitted=1;
   return PAIR_ADMITTED;
@@ -384,6 +387,7 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
 // Solves the last admitted plan; on SOLVE_OK the cell result holds the two means.
 __attribute__((export_name("native_plan_solve")))
 int32_t native_plan_solve(double deadline){
+  trace_begin(0);
   double mean[2]={0,0};
   SolveStatus status=plan_run(&native_plan,0,deadline,mean);
   if(status==SOLVE_OK){
@@ -402,7 +406,7 @@ int32_t native_card_target_ptr(void){return (int32_t)(uintptr_t)&native_card_tar
 
 // The card click of the units packed at `a` and `b` under the context packed at `context`: the
 // pair's admission into the cell result (native_plan_pair), its BU_AttackTarget calls into
-// native_card_target, traced into the routine area's trace, and the card result of its plan run
+// native_card_target, traced (native/recorder.c), and the card result of its plan run
 // once into the card sink, exactly, with no deadline (NativeCardResult, native/card_sink.c). A
 // refused click's card result is its records'. Returns the pair status; the card result's status
 // is the run's, SOLVE_CAPACITY where memory cannot hold the frontier.
@@ -410,8 +414,7 @@ __attribute__((export_name("native_card_resolve")))
 int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
   native_card=(NativeCardResult){.status=SOLVE_INVALID_DESCRIPTOR};
   native_card_target=(AttackTarget){0};
-  routine_area.trace.count=0;
-  int32_t pair=plan_pair(a,b,context,&native_card_target,&routine_area.trace);
+  int32_t pair=plan_pair(a,b,context,&native_card_target,1);
   if(pair==PAIR_INVALID_INPUT)return pair;
   if(pair==PAIR_REFUSED){
     AttackSide *side=native_card_target.side;

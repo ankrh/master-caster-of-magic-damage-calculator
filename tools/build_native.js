@@ -8,12 +8,11 @@
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js,
 // every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants and
 // constant tables, the admission's codes, the shared routines' record words and the pending words
-// after them, the trace's kinds, quantities, routines, sites and attack slots, the routine area, the click's call
-// structs, exits and resistance rolls, the cell result, the card result with its riders and
-// flags, the engine records with their field descriptors and selectors, the halt and the
-// preparation log, the shipped unit_types and SPELLDAT tables, and the preparation input and
-// engine state; and their fingerprint (DOS_NATIVE_FINGERPRINT), which the
-// module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
+// after them, the attack slots, the routine area, the click's call structs, exits and resistance
+// rolls, the cell result, the card result with its riders and flags, the engine records with
+// their field descriptors and selectors, the halt and the trace, the shipped unit_types and
+// SPELLDAT tables, and the preparation input and engine state; and their fingerprint
+// (DOS_NATIVE_FINGERPRINT), which the module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
 // dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
 // code, so the build halts on any other. Builds carry no debug information, which would embed the
@@ -95,10 +94,10 @@ function nativeHeader() {
     return target[name];
   } });
   const { types, input, statuses, flags, values, arrays, clicks, sites, queries, recordWords,
-    pendingWords, kinds, quantities, routines, slots, routineStructs, attackExits, spellExits, attackRolls,
+    pendingWords, slots, routineStructs, attackExits, spellExits, attackRolls,
     clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
     cardIndex, card, recordFamilies, fieldStores, recordStructs, recordField, recordFields,
-    haltKinds, prepLogKinds, prepStructs, unitTypes, spellData, receivedFields,
+    haltKinds, traceKinds, prepStructs, unitTypes, spellData, receivedFields,
     preparationStructs } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
   if (unread.length) throw new Error(`Declarations the header does not emit: ${unread.join(', ')}`);
@@ -155,38 +154,15 @@ function nativeHeader() {
     "// The pending damage words the solver's frontier rows and the sampler carry after them, by",
     '// DMG_* kind (DOS_NATIVE_PENDING_WORDS).',
     `enum { ${fieldWords(recordWords.length, sideWords.length)}, SIDE_WORDS = ${sideWords.length} };`);
-  // The trace's vocabulary: each table an enum in its order.
+  // The attack call slots and the routine area.
   const identifier = name => {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`Native trace name ${name} is not a C identifier`);
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`Native name ${name} is not a C identifier`);
     return name;
   };
-  const addresses = routines.flatMap(([routine, list]) => list.map(address => {
-    if (!/^0x[0-9A-F]+$/.test(address)) throw new Error(`Native site ${routine}@${address} is not an address`);
-    return `PORT_SITE_${identifier(routine)}_${address}`;
-  }));
-  out.push('', "// The trace's entry kinds (DOS_NATIVE_TRACE_KINDS).",
-    `enum { ${kinds.map((kind, code) => `TRACE_${identifier(kind)} = ${code}`).join(', ')} };`,
-    "// The quantities a routine's local builds (DOS_NATIVE_QUANTITIES).",
-    `enum { ${quantities.map((name, code) => `QUANTITY_${identifier(name).toUpperCase()} = ${code}`).join(', ')} };`,
-    '// The traced routines (DOS_NATIVE_TRACE_ROUTINES).', 'enum {',
-    ...routines.map(([routine], code) => `  PORT_ROUTINE_${identifier(routine)} = ${code},`), '};',
-    '// The sites of their traced statements, each <routine>@mom131:<address> (DOS_NATIVE_TRACE_SITES).',
-    'enum {', ...addresses.map((name, code) => `  ${name} = ${code},`),
-    `  PORT_SITE_COUNT = ${addresses.length},`, '};',
-    "// Each site's routine (PORT_ROUTINE_*) and address, by PORT_SITE_*.",
-    `static const int32_t PORT_SITE_ROUTINE[PORT_SITE_COUNT] = {${routines.flatMap(([, list], code) =>
-      list.map(() => code)).join(', ')}};`,
-    `static const uint32_t PORT_SITE_ADDRESS[PORT_SITE_COUNT] = {${routines.flatMap(([, list]) =>
-      list).join(', ')}};`,
-    "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
+  out.push('', "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
     `enum { ${slots.map(([side, call], code) => `SLOT_${identifier(side).toUpperCase()}_`
-      + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`);
-  // The routine area's structs, and its trace's size.
-  const [, trace] = routineStructs;
-  const count = (struct, name) => struct.members.find(member => member.name === name).count;
-  out.push('',
-    "// The trace entry, the trace and the routine area (DOS_NATIVE_ROUTINE_STRUCTS).",
-    `#define TRACE_CAP ${count(trace, 'entry')}`);
+      + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`,
+    '', '// The routine area (DOS_NATIVE_ROUTINE_STRUCTS).');
   for (const struct of routineStructs) out.push(...structLines(struct));
   // The click's call structs, each a typedef after those it holds, and their exits.
   out.push('', "// BU_ProcessAttack's and Apply_Battle_Unit_Damage_From_Spell's early returns "
@@ -269,15 +245,16 @@ function nativeHeader() {
     ...select('RECORD_FIELD_INDEX', family => `record_field_index_${family}`),
     ...select('RECORD_FAMILY', family => `RECORD_${family}`),
     '#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)');
-  // The preparation log and the halt.
-  const [, , prepLog] = prepStructs;
-  out.push('', '// The halt kinds (DOS_NATIVE_HALT_KINDS) and the preparation log\'s entry kinds',
-    '// (DOS_NATIVE_PREP_LOG_KINDS).',
+  // The trace and the halt.
+  const [, , trace] = prepStructs;
+  const count = (struct, name) => struct.members.find(member => member.name === name).count;
+  out.push('', "// The halt kinds (DOS_NATIVE_HALT_KINDS) and the trace's entry kinds",
+    '// (DOS_NATIVE_TRACE_KINDS).',
     `enum { ${haltKinds.map((name, code) => `HALT_${identifier(name)} = ${code}`).join(', ')} };`,
-    `enum { ${prepLogKinds.map((name, code) => `PREP_LOG_${identifier(name)} = ${code}`)
+    `enum { ${traceKinds.map((name, code) => `TRACE_${identifier(name)} = ${code}`)
       .join(', ')} };`,
-    "// The halt, the preparation log's entry, the log and the area (DOS_NATIVE_PREP_STRUCTS).",
-    `#define PREP_LOG_CAP ${count(prepLog, 'entry')}`);
+    "// The halt, the trace's entry, the trace and the area (DOS_NATIVE_PREP_STRUCTS).",
+    `#define TRACE_CAP ${count(trace, 'entry')}`);
   for (const struct of prepStructs) out.push(...structLines(struct));
   // The preparation's tables: the shipped unit_types rows with the zero row after them, and the
   // SPELLDAT records, each unstated field with spell_field's halt message; then the received

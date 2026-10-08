@@ -1,14 +1,15 @@
-// Recorder: the stores into the engine records, the routine frames, the preparation log and the
-// halt. The records are the structs the header declares from the record layouts
-// (DOS_NATIVE_RECORD_STRUCTS, Calculator/dos_native.js), each with its family and instance at its
-// head. Every store into one goes through record_put: it narrows the value as the field's store
-// (FIELD_STORE_*) states, checks its index, writes it and, while tracing, logs it. A ported routine
-// opens with ROUTINE(), and its stores name their site by the routine's own name (__func__) and
-// the reconstruction's address for the statement, so a site names the routine it stands in by
-// construction; while tracing, a store whose routine is not the innermost frame halts. A value the
+// Recorder: the stores into the engine records, the routine frames, the trace and the halt. The
+// records are the structs the header declares from the record layouts (DOS_NATIVE_RECORD_STRUCTS,
+// Calculator/dos_native.js), each with its family and instance at its head. Every store into one
+// goes through record_put: it narrows the value as the field's store (FIELD_STORE_*) states,
+// checks its index, writes it and, while tracing, lists it. A ported routine opens with ROUTINE(),
+// and its stores and traced values name their site by the routine's own name (__func__) and the
+// reconstruction's address for the statement, so a site names the routine it stands in by
+// construction; while tracing, a site whose routine is not the innermost frame halts. A value the
 // translation states on a record carries its source instead (PUT_STATED).
-// JavaScript reads the log and the halt from the area at native_prep_area (DOS_NATIVE_PREP_STRUCTS)
-// and calls every preparation export through dosNativePrepCall, which turns a halt into its error.
+// JavaScript reads the trace and the halt from the area at native_prep_area
+// (DOS_NATIVE_PREP_STRUCTS), and calls every export that can halt through dosNativePrepCall, which
+// turns a halt into its error.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 static PrepArea prep_area;
@@ -50,48 +51,79 @@ __attribute__((noreturn)) static void halt_values(int32_t kind,const char *messa
 
 // --- Tracing and the routine frames ---
 //
-// A traced run logs each routine frame's entry and leave and each store, from the run's start
-// (prep_begin); an untraced run logs nothing and keeps no frames, at one test per frame and
-// store. The log holds PREP_LOG_CAP entries and the frame stack PREP_FRAME_CAP frames; past
-// either, the run halts.
-#define PREP_FRAME_CAP 64
-static int prep_traced,prep_depth;
-static const char *prep_frames[PREP_FRAME_CAP];
+// A traced run lists, in its order, each routine frame's entry and leave, each store, each value
+// a routine's local takes (TRACE_VALUE) and the click's tags (trace_tag), from the run's start
+// (trace_begin) until trace_end; an untraced run lists nothing and keeps no frames, at one test per
+// frame, store and value. The trace holds TRACE_CAP entries and the frame stack FRAME_CAP frames;
+// past either, the run halts. Every export that runs a routine begins a run, so no run inherits
+// another's tracing or frames, a halted one's included.
+#define FRAME_CAP 64
+static int tracing,frame_depth;
+static const char *frames[FRAME_CAP];
 
-// Starts a run, traced or not, with an empty log and no frames.
-static void prep_begin(int traced){
-  prep_traced=traced;
-  prep_depth=0;
-  prep_area.log.count=0;
+// Starts a run, traced or not, with an empty trace and no frames.
+static void trace_begin(int traced){
+  tracing=traced;
+  frame_depth=0;
+  prep_area.trace.count=0;
+}
+// Stops tracing, keeping what the run listed; every frame must have left.
+static void trace_end(void){
+  if(tracing&&frame_depth)HALT("A routine frame is open at the end of the traced run.");
+  tracing=0;
 }
 
-static PrepLogEntry *prep_log_next(void){
-  if(prep_area.log.count>=PREP_LOG_CAP)HALT("The preparation log outgrew PREP_LOG_CAP entries.");
-  return &prep_area.log.entry[prep_area.log.count++];
+static TraceEntry *trace_next(void){
+  if(prep_area.trace.count>=TRACE_CAP)HALT("The trace outgrew TRACE_CAP entries.");
+  return &prep_area.trace.entry[prep_area.trace.count++];
 }
 
 static const char *frame_enter(const char *name){
-  if(!prep_traced)return name;
-  if(prep_depth>=PREP_FRAME_CAP)HALT("The routine frames outgrew PREP_FRAME_CAP.");
-  prep_frames[prep_depth++]=name;
-  *prep_log_next()=(PrepLogEntry){.kind=PREP_LOG_ENTER,.field=-1,.index=-1,
+  if(!tracing)return name;
+  if(frame_depth>=FRAME_CAP)HALT("The routine frames outgrew FRAME_CAP.");
+  frames[frame_depth++]=name;
+  *trace_next()=(TraceEntry){.kind=TRACE_ENTER,.field=-1,.index=-1,
     .site=(uint32_t)(uintptr_t)name};
   return name;
 }
 static void frame_leave(const char *const *name){
-  if(!prep_traced)return;
-  if(!prep_depth||prep_frames[prep_depth-1]!=*name)HALT("A routine frame left out of order.");
-  prep_depth--;
-  *prep_log_next()=(PrepLogEntry){.kind=PREP_LOG_LEAVE,.field=-1,.index=-1,
+  if(!tracing)return;
+  if(!frame_depth||frames[frame_depth-1]!=*name)HALT("A routine frame left out of order.");
+  frame_depth--;
+  *trace_next()=(TraceEntry){.kind=TRACE_LEAVE,.field=-1,.index=-1,
     .site=(uint32_t)(uintptr_t)*name};
+}
+static void frame_leave_if(const char *const *name){
+  if(*name)frame_leave(name);
 }
 // Opens the enclosing function's routine frame, named by __func__, and leaves it on every return.
 #define ROUTINE() \
   __attribute__((cleanup(frame_leave),unused)) const char *const routine_frame_=frame_enter(__func__)
-// Opens a routine frame named by `name`, for a function that stands in a routine whose name it
-// cannot take; its stores name `name` as their site (record_put).
-#define ROUTINE_NAMED(name) \
-  __attribute__((cleanup(frame_leave),unused)) const char *const routine_frame_=frame_enter(name)
+// ROUTINE() where `cond` holds. A routine the solver runs on its hot path opens its frame only
+// where it stores through a sink (PUT_WORD, native/shared_routines.c): a call without one lists
+// nothing to frame, and the solver's calls, which pass a null sink, then test no global.
+#define ROUTINE_IF(cond) \
+  __attribute__((cleanup(frame_leave_if),unused)) const char *const routine_frame_= \
+    (cond)?frame_enter(__func__):0
+
+// The value `value` the local named `quantity` (a string literal) of the routine `site` takes at
+// `address`, listed while tracing; the routine must be the innermost frame.
+static void trace_value(const char *quantity,int64_t value,const char *site,int64_t address){
+  if(!tracing)return;
+  if(!frame_depth||frames[frame_depth-1]!=site)
+    HALT("A traced value's routine is not the innermost routine frame.");
+  *trace_next()=(TraceEntry){.kind=TRACE_VALUE,.field=-1,.index=-1,.after=(int32_t)value,
+    .site=(uint32_t)(uintptr_t)site,.address=(uint32_t)address,
+    .quantity=(uint32_t)(uintptr_t)quantity};
+}
+// A value of the enclosing routine's local `quantity` at the reconstruction's `address`.
+#define TRACE_VALUE(quantity,value,address) trace_value((quantity),(value),__func__,(address))
+// A tag of kind `kind` (TRACE_SLOT, TRACE_ROLL) with its code and, for a roll, its riders, listed
+// while tracing.
+static void trace_tag(int kind,int code,uint32_t riders){
+  if(!tracing)return;
+  *trace_next()=(TraceEntry){.kind=kind,.field=-1,.index=code,.after=(int32_t)riders};
+}
 
 // --- The store ---
 
@@ -114,7 +146,7 @@ __attribute__((noreturn)) static void record_refuse(const char *message,int32_t 
     int64_t index,int64_t value,const char *site,int64_t address,int stated){
   prep_area.halt=(PrepHalt){.kind=HALT_ERROR,.message=(uint32_t)(uintptr_t)message,.field=field,
     .stated=stated,.site=(uint32_t)(uintptr_t)site,.address=(uint32_t)address,
-    .frame=prep_traced&&prep_depth?(uint32_t)(uintptr_t)prep_frames[prep_depth-1]:0,
+    .frame=tracing&&frame_depth?(uint32_t)(uintptr_t)frames[frame_depth-1]:0,
     .index=index,.value=value};
   __builtin_trap();
 }
@@ -132,7 +164,7 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   if(field<0||field>=RECORD_FIELD_COUNT)REFUSE("the store names no field descriptor");
   const RecordField *f=&RECORD_FIELDS[field];
   if(stated&&(!site||!*site))REFUSE("the value is stated with no source");
-  if(prep_traced&&!stated&&(!prep_depth||prep_frames[prep_depth-1]!=site))
+  if(tracing&&!stated&&(!frame_depth||frames[frame_depth-1]!=site))
     REFUSE("the site's routine is not the innermost routine frame");
   if(!record||record->family!=f->family)REFUSE("the target is not a record of the field's family");
   int bits=8*f->width;
@@ -157,13 +189,13 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   else if(index!=RECORD_NO_INDEX)REFUSE("the store indexes a scalar field");
   #undef REFUSE
   unsigned char *at=(unsigned char *)record+f->offset+(f->count?index:0)*f->bytes;
-  int64_t before=prep_traced?record_load(at,f):0;
+  int64_t before=tracing?record_load(at,f):0;
   switch(f->bytes){
     case 1:*(uint8_t *)at=(uint8_t)after;break;
     case 2:*(uint16_t *)at=(uint16_t)after;break;
     case 4:*(uint32_t *)at=(uint32_t)after;break;
   }
-  if(prep_traced)*prep_log_next()=(PrepLogEntry){.kind=stated?PREP_LOG_STATED:PREP_LOG_STORE,
+  if(tracing)*trace_next()=(TraceEntry){.kind=stated?TRACE_STATED:TRACE_STORE,
     .field=field,.instance=record->instance,.index=f->count?(int32_t)index:-1,
     .before=(int32_t)before,.after=(int32_t)after,.site=(uint32_t)(uintptr_t)site,
     .address=stated?0:(uint32_t)address};
@@ -208,7 +240,7 @@ int64_t native_probe_store(int32_t field,int32_t index,int64_t value,int32_t mod
       >(int32_t)sizeof probe_record)HALT("The probe has no record for that field descriptor.");
   __builtin_memset(probe_record,0,sizeof probe_record);
   *(RecordHead *)probe_record=(RecordHead){.family=RECORD_FIELDS[field].family,.instance=0};
-  prep_begin(traced);
+  trace_begin(traced);
   int64_t at=index<0?RECORD_NO_INDEX:index;
   if(mode==0)return Probe_Store(field,at,value);
   if(mode==1)return record_put((RecordHead *)probe_record,field,at,value,"probe",0,1);

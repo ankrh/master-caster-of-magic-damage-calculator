@@ -2,13 +2,13 @@
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
 // its statuses, the engine constants, flag words and constant tables its C reads, the admission's
 // codes, the shared routines' record words and area, the pending damage words the solver carries
-// after the record words, the trace's vocabulary, the cell result, the card result, the click's
-// call structs, the engine records with their field descriptors, the preparation log and the halt,
-// the shipped unit_types and SPELLDAT tables, and the preparation input and engine state, all
-// collected in DOS_NATIVE_DECLARATIONS under one fingerprint. The rest of the file packs the input,
-// reads the cell result, decodes the card result and its click, loads the module, decodes the
-// click's trace, and packs the preparation input, calls the preparation exports and decodes their
-// log, halts, records and engine state.
+// after the record words, the attack slots, the cell result, the card result, the click's call
+// structs, the engine records with their field descriptors, the trace and the halt, the shipped
+// unit_types and SPELLDAT tables, and the preparation input and engine state, all collected in
+// DOS_NATIVE_DECLARATIONS under one fingerprint. The rest of the file packs the input, reads the
+// cell result, decodes the card result and its click, loads the module, decodes the click's value
+// chains, and packs the preparation input, calls the preparation exports and decodes the trace,
+// halts, records and engine state.
 'use strict';
 
 // --- The native statuses ---
@@ -200,51 +200,11 @@ const DOS_NATIVE_RECORD_WORDS = Object.freeze([['damage', 0], ['damage', 1], ['d
 const DOS_NATIVE_PENDING_WORDS = Object.freeze([['pending', 0], ['pending', 1], ['pending', 2]]
   .map(Object.freeze));
 
-// --- The trace ---
+// --- The attack call slots ---
 //
-// A traced run of the module's routines lists, in its order, entries of four words: the kind,
-// a code, a value and a site code (TraceEntry, DOS_NATIVE_ROUTINE_STRUCTS below).
-// tools/build_native.js declares each table here to C as an enum in its order.
-// - DOS_NATIVE_TRACE_KINDS, TRACE_<kind>: a record store (code: its record word), a value of a
-//   routine's local (code: its quantity), a traced routine's call and return (code: the
-//   routine), the slot of BU_AttackTarget's next attack call (code: the slot), and the tag of
-//   BU_ProcessAttack's next resistance query (code: its roll, DOS_NATIVE_ATTACK_ROLLS; value: the
-//   riders its outcome is booked in, a bit per DOS_NATIVE_CARD_RIDERS index).
-// - DOS_NATIVE_QUANTITIES, QUANTITY_<name>: what a routine's local builds, the name its value is
-//   replayed under (dosNativeReplay).
-// - DOS_NATIVE_TRACE_ROUTINES, PORT_ROUTINE_<routine>: the routines whose calls the module
-//   traces, each with the MoM 1.31 addresses of its traced statements. Each statement's site,
-//   `<routine>@mom131:<address>`, is PORT_SITE_<routine>_<address>, numbered in this order
-//   (DOS_NATIVE_TRACE_SITES).
-// - DOS_NATIVE_ATTACK_SLOTS, SLOT_<side>_<call>: BU_AttackTarget's distinct BU_ProcessAttack calls,
-//   in its order, by the calling side and the call the card publishes it as (dosNativeCardClick).
-const DOS_NATIVE_TRACE_KINDS = Object.freeze(['STORE', 'VALUE', 'ENTER', 'LEAVE', 'SLOT',
-  'ROLL']);
-const DOS_NATIVE_TRACE_KIND = Object.freeze(Object.fromEntries(
-  DOS_NATIVE_TRACE_KINDS.map((name, code) => [name, code])));
-const DOS_NATIVE_QUANTITIES = Object.freeze(['resistance', 'defense']);
-const DOS_NATIVE_TRACE_ROUTINES = Object.freeze([
-  ['Check_Attack_Ranged', []],
-  ['Range_To_Battle_Unit', []],
-  ['Battle_Unit_In_City_Wall_Box', []],
-  ['Combat_Grid_Cell_Has_City_Wall', []],
-  ['Combat_Effective_Resistance', ['0x9903C', '0x990A6', '0x990B6', '0x990D5', '0x990F5',
-    '0x9910B', '0x9912A', '0x99143']],
-  ['Battle_Unit_Heal', ['0x7FD73', '0x7FD99', '0x7FDEC', '0x7FE00', '0x7FE58', '0x7FEC8',
-    '0x7FF10']],
-  ['BU_ApplyDamage', ['0x87409', '0x8743F', '0x874D3', '0x87500']],
-  ['Battle_Unit_Has_Ranged_Attack', []],
-  ['Battle_Unit_Attack_Immunities', []],
-  ['Battle_Unit_Attack_Magic_Realm', []],
-  ['Battle_Unit_Defense_Special', ['0x9A5F2', '0x9A62F', '0x9A64F', '0x9A6D3', '0x9A750',
-    '0x9A766', '0x9A770', '0x9A784', '0x9A78D']],
-  ['Apply_Battle_Unit_Damage_From_Spell', []],
-  ['BU_ProcessAttack', ['0x99EEC', '0x99F49', '0x99F4F']],
-  ['BU_CauseFear', []],
-  ['Check_Wall_Of_Fire_Attack', []],
-].map(([routine, addresses]) => Object.freeze([routine, Object.freeze(addresses)])));
-const DOS_NATIVE_TRACE_SITES = Object.freeze(DOS_NATIVE_TRACE_ROUTINES.flatMap(([routine,
-  addresses]) => addresses.map(address => `${routine}@mom131:${address}`)));
+// DOS_NATIVE_ATTACK_SLOTS, SLOT_<side>_<call>: BU_AttackTarget's distinct BU_ProcessAttack calls,
+// in its order, by the calling side and the call the card publishes it as (dosNativeCardClick).
+// tools/build_native.js declares them to C as an enum in this order.
 const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
   ['b', 'shared'], ['a', 'melee'], ['b', 'melee']].map(Object.freeze));
 
@@ -589,12 +549,10 @@ function dosNativeRefusalView(admission, context) {
 // --- The routine area and the cell result ---
 //
 // tools/build_native.js declares each struct of DOS_NATIVE_ROUTINE_STRUCTS and
-// DOS_NATIVE_CELL_STRUCTS to C as a typedef, in this order, and the trace's size as TRACE_CAP;
-// JavaScript reads them through their declared members (dosNativeMemberAt, dosNativeReadMember).
-// - DOS_NATIVE_ROUTINE_STRUCTS: TraceEntry (one trace entry, above); Trace (the entry count and up
-//   to TRACE_CAP entries; past the cap only the count grows); RoutineArea (the area the card
-//   click leaves its trace in, with the record words DOS_NATIVE_RECORD_WORDS and the operand of
-//   the record routine probes, native/shared_routines.c).
+// DOS_NATIVE_CELL_STRUCTS to C as a typedef, in this order; JavaScript reads them through their
+// declared members (dosNativeMemberAt, dosNativeReadMember).
+// - DOS_NATIVE_ROUTINE_STRUCTS: RoutineArea (the record words DOS_NATIVE_RECORD_WORDS and the
+//   operand of the record routine probes, native/shared_routines.c).
 // - DOS_NATIVE_CELL_STRUCTS: Square (a combat grid square); CombatClick (one click on the
 //   defender's square, its status, site and query flags coded by the admission's tables above);
 //   ClickAdmission (the matchup's admission: the click on the squares the units stand on, and the
@@ -603,24 +561,13 @@ function dosNativeRefusalView(admission, context) {
 //   remaining HP at the click, a sampled cell's RNG seed and the two means, terminal or sampled).
 const DOS_NATIVE_ROUTINE_STRUCTS = (() => {
   const word = (name, path, count = null) => dosNativeField(name, 'int32', { path, count });
-  const entry = dosNativeLayout({ name: 'TraceEntry', members: [
-    word('kind', 'the entry kind, TRACE_*'),
-    word('code', 'its record word, quantity, routine or slot'),
-    word('value', 'the value stored or taken'),
-    word('site', 'its statement\'s site, PORT_SITE_*'),
-  ] });
-  const trace = dosNativeLayout({ name: 'Trace', members: [
-    word('count', 'the entries listed'),
-    dosNativeStructMember('entry', entry, 'the entries', 1024),
-  ] });
   const area = dosNativeLayout({ name: 'RoutineArea', members: [
     word('record', 'the record words DOS_NATIVE_RECORD_WORDS', DOS_NATIVE_RECORD_WORDS.length),
     word('operand', 'the operand of a record routine probe', 3),
-    dosNativeStructMember('trace', trace, 'the trace of the last traced click'),
   ] });
-  return Object.freeze([entry, trace, area]);
+  return Object.freeze([area]);
 })();
-const DOS_NATIVE_ROUTINE_AREA = DOS_NATIVE_ROUTINE_STRUCTS[2];
+const DOS_NATIVE_ROUTINE_AREA = DOS_NATIVE_ROUTINE_STRUCTS[0];
 const DOS_NATIVE_CELL_STRUCTS = (() => {
   const word = (name, path, count = null) => dosNativeField(name, 'int32', { path, count });
   const square = dosNativeLayout({ name: 'Square', members: [
@@ -968,28 +915,33 @@ const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMa
       layout_offset: field.offset });
   })));
 
-// The preparation log and the halt (native/recorder.c). tools/build_native.js declares the two
-// tables to C as enums in their order and each struct of DOS_NATIVE_PREP_STRUCTS as a typedef, in
-// this order.
+// The trace and the halt (native/recorder.c). tools/build_native.js declares the two tables to C
+// as enums in their order and each struct of DOS_NATIVE_PREP_STRUCTS as a typedef, in this order.
 // - DOS_NATIVE_HALT_KINDS, HALT_<name>: what stopped the module. NONE, until a halt; ERROR, a
 //   fault (Error); SUPPORT_GAP, an input the port does not execute (combatSupportGap,
 //   Calculator/engine.js); NOT_PORTED, a reconstructed branch the port does not execute
 //   (dosNativeHaltError).
-// - DOS_NATIVE_PREP_LOG_KINDS, PREP_LOG_<name>: a routine frame's entry (its name at `site`) and
-//   its leave; a routine's store (the routine's name at `site`, its address at `address`) and a
-//   stated store (its source at `site`).
+// - DOS_NATIVE_TRACE_KINDS, TRACE_<name>: a routine frame's entry (its name at `site`) and its
+//   leave; a routine's store (the routine's name at `site`, its address at `address`) and a stated
+//   store (its source at `site`); a value a routine's local takes (the routine's name at `site`,
+//   its address at `address`, the local's name at `quantity`, the value at `after`); and the
+//   click's tags: the slot of BU_AttackTarget's next attack call (SLOT_*, at `index`), and the
+//   roll of BU_ProcessAttack's next resistance query (DOS_NATIVE_ATTACK_ROLLS, at `index`) with
+//   the riders its outcome is booked in (a bit per DOS_NATIVE_CARD_RIDERS index, at `after`).
 // - DOS_NATIVE_PREP_STRUCTS: PrepHalt (the halt: its kind and message, and for a store's halt the
 //   field descriptor, or -1, the store's site, the innermost routine frame, the index and the
-//   value; for another halt, the value its message names at `%d`); PrepLogEntry (one log entry: a store's field descriptor, record instance, index, or -1
-//   for a scalar, and the words before and after, each its field's bits as a signed word);
-//   PrepLog (the entry count and up to PREP_LOG_CAP entries); PrepArea (the halt and the log, at
+//   value; for another halt, the value its message names at `%d`); TraceEntry (one trace entry:
+//   a store's field descriptor, or -1, record instance, index, or -1 for a scalar, and the words
+//   before and after, each its field's bits as a signed word); Trace (the entry count and up to
+//   TRACE_CAP entries); PrepArea (the halt and the trace of the last traced run, at
 //   `native_prep_area`). Strings are pointers to NUL-terminated text in the module's memory.
 const DOS_NATIVE_HALT_KINDS = Object.freeze(['NONE', 'ERROR', 'SUPPORT_GAP', 'NOT_PORTED']);
 const DOS_NATIVE_HALT_KIND = Object.freeze(Object.fromEntries(
   DOS_NATIVE_HALT_KINDS.map((name, code) => [name, code])));
-const DOS_NATIVE_PREP_LOG_KINDS = Object.freeze(['ENTER', 'LEAVE', 'STORE', 'STATED']);
-const DOS_NATIVE_PREP_LOG_KIND = Object.freeze(Object.fromEntries(
-  DOS_NATIVE_PREP_LOG_KINDS.map((name, code) => [name, code])));
+const DOS_NATIVE_TRACE_KINDS = Object.freeze(['ENTER', 'LEAVE', 'STORE', 'STATED', 'VALUE', 'SLOT',
+  'ROLL']);
+const DOS_NATIVE_TRACE_KIND = Object.freeze(Object.fromEntries(
+  DOS_NATIVE_TRACE_KINDS.map((name, code) => [name, code])));
 const DOS_NATIVE_PREP_STRUCTS = (() => {
   const member = (name, type, path) => dosNativeField(name, type, { path });
   const halt = dosNativeLayout({ name: 'PrepHalt', members: [
@@ -1003,25 +955,26 @@ const DOS_NATIVE_PREP_STRUCTS = (() => {
     member('index', 'int64', 'the store\'s index'),
     member('value', 'int64', 'the store\'s value, or the value the message names'),
   ] });
-  const entry = dosNativeLayout({ name: 'PrepLogEntry', members: [
-    member('kind', 'int32', 'the entry kind, PREP_LOG_*'),
+  const entry = dosNativeLayout({ name: 'TraceEntry', members: [
+    member('kind', 'int32', 'the entry kind, TRACE_*'),
     member('field', 'int32', 'the field descriptor'),
     member('instance', 'int32', 'the record\'s instance'),
-    member('index', 'int32', 'the element, or -1'),
+    member('index', 'int32', 'the element, or -1; a tag\'s slot or roll'),
     member('before', 'int32', 'the field\'s word before'),
-    member('after', 'int32', 'the field\'s word after'),
+    member('after', 'int32', 'the field\'s word after; a value; a roll\'s riders'),
     member('site', 'uint32', 'the routine name or stated source'),
-    member('address', 'uint32', 'the store\'s address'),
+    member('address', 'uint32', 'the store\'s or value\'s address'),
+    member('quantity', 'uint32', 'a value\'s local'),
   ] });
-  const log = dosNativeLayout({ name: 'PrepLog', members: [
+  const trace = dosNativeLayout({ name: 'Trace', members: [
     member('count', 'int32', 'the entries listed'),
     dosNativeStructMember('entry', entry, 'the entries', 16384),
   ] });
   const area = dosNativeLayout({ name: 'PrepArea', members: [
     dosNativeStructMember('halt', halt, 'the halt'),
-    dosNativeStructMember('log', log, 'the log of the last traced run'),
+    dosNativeStructMember('trace', trace, 'the trace of the last traced run'),
   ] });
-  return Object.freeze([halt, entry, log, area]);
+  return Object.freeze([halt, entry, trace, area]);
 })();
 const DOS_NATIVE_PREP_AREA = DOS_NATIVE_PREP_STRUCTS[3];
 
@@ -1196,8 +1149,6 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   arrays: DOS_NATIVE_ARRAYS,
   clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY,
   recordWords: DOS_NATIVE_RECORD_WORDS, pendingWords: DOS_NATIVE_PENDING_WORDS,
-  kinds: DOS_NATIVE_TRACE_KINDS,
-  quantities: DOS_NATIVE_QUANTITIES, routines: DOS_NATIVE_TRACE_ROUTINES,
   slots: DOS_NATIVE_ATTACK_SLOTS, routineStructs: DOS_NATIVE_ROUTINE_STRUCTS,
   attackExits: DOS_NATIVE_ATTACK_EXITS, spellExits: DOS_NATIVE_SPELL_EXITS,
   attackRolls: DOS_NATIVE_ATTACK_ROLLS, clickStructs: DOS_NATIVE_CLICK_STRUCTS,
@@ -1209,7 +1160,7 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   recordFamilies: DOS_NATIVE_RECORD_FAMILIES, fieldStores: DOS_NATIVE_FIELD_STORES,
   recordStructs: DOS_NATIVE_RECORD_STRUCTS, recordField: DOS_NATIVE_RECORD_FIELD,
   recordFields: DOS_NATIVE_RECORD_FIELDS, haltKinds: DOS_NATIVE_HALT_KINDS,
-  prepLogKinds: DOS_NATIVE_PREP_LOG_KINDS, prepStructs: DOS_NATIVE_PREP_STRUCTS,
+  traceKinds: DOS_NATIVE_TRACE_KINDS, prepStructs: DOS_NATIVE_PREP_STRUCTS,
   unitTypes: DOS_NATIVE_UNIT_TYPE_TABLE, spellData: DOS_NATIVE_SPELL_DATA,
   receivedFields: DOS_NATIVE_RECEIVED_FIELDS, preparationStructs: DOS_NATIVE_PREPARATION_STRUCTS,
 });
@@ -1634,8 +1585,10 @@ const COMBAT_CATEGORY_KEYS = Object.freeze(Object.keys(COMBAT_CATEGORY_METRICS))
 // that runs out of memory or reaches a native support gap is unsupported; any other status halts.
 function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   const transport = dosNativeTransport([a], [b], a.context, wasm);
-  const pair = wasm.native_card_resolve(transport.unitPointers.a[0], transport.unitPointers.b[0],
-    transport.contextPointer);
+  const pair = dosNativePrepCall(wasm, 'native_card_resolve', [transport.unitPointers.a[0],
+    transport.unitPointers.b[0], transport.contextPointer]);
+  // The trace of its BU_AttackTarget calls, read before another call into the module begins a run.
+  const trace = dosNativeTrace(wasm);
   const PAIR = DOS_NATIVE_STATUS.pair;
   const SOLVE = DOS_NATIVE_STATUS.solve;
   if (pair !== PAIR.ADMITTED && pair !== PAIR.REFUSED) {
@@ -1664,7 +1617,7 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
   const cell = dosNativeCellResultReader(wasm);
   const [aRemHP, bRemHP] = cell.caps();
   const { click, riderChains } = dosNativeCardClick(card, cell.admission(),
-    pair === PAIR.REFUSED, dosNativeClickChains(dosNativeTrace(wasm)), a, b);
+    pair === PAIR.REFUSED, dosNativeClickChains(trace), a, b);
   // Each side's living figures at the click: Max_Figures less the figures its damage removes.
   const alive = side => Math.max(0,
     card.figures[side] - Math.floor(card.damage[side] / card.hits[side]));
@@ -1838,183 +1791,98 @@ function dosEngineRoutines() {
   return dosEngineAdopt(dosEngineModuleNow());
 }
 
-// --- The click's trace ---
-
-// The routine area's member the click's trace is read from (DOS_NATIVE_ROUTINE_AREA).
-const DOS_ROUTINE_AREA_MEMBERS = Object.freeze(Object.fromEntries([['count', 'trace.count'],
-  ['entry', 'trace.entry']].map(([key, path]) => [key, dosNativeMemberAt(DOS_NATIVE_ROUTINE_AREA,
-  path)])));
-
-// The routine area of `wasm`: a view of the module's memory and the area's address in it. The
-// view is remade when the module's memory grows.
-let dosRoutineAreaView = null;
-function dosRoutineArea(wasm) {
-  if (dosRoutineAreaView && dosRoutineAreaView.wasm === wasm
-      && dosRoutineAreaView.view.buffer === wasm.memory.buffer) return dosRoutineAreaView;
-  dosRoutineAreaView = { wasm, view: new DataView(wasm.memory.buffer),
-    base: wasm.native_routine_area() };
-  return dosRoutineAreaView;
-}
-
 // Writes `value` as element `i` of the scalar member `member` at `at` of `view`.
 function dosNativeWriteMember(view, at, member, i, value) {
   const type = DOS_NATIVE_TYPES[member.type];
   view[type.set](at + i * type.bytes, value, true);
 }
 
-// The trace the last traced click of `wasm` left in its routine area. A trace that outgrew the
-// area halts.
-function dosNativeTrace(wasm) {
-  const { view, base } = dosRoutineArea(wasm);
-  const { count: countAt, entry } = DOS_ROUTINE_AREA_MEMBERS;
-  const count = dosNativeReadMember(view, base + countAt.offset, countAt.member);
-  if (count > entry.member.count) {
-    throw new Error(`Native trace: ${count} entries outgrew the area's ${entry.member.count}.`);
-  }
-  const entries = [];
-  for (let k = 0; k < count; k++) {
-    entries.push(dosNativeReadStruct(view, base + entry.offset + k * entry.member.struct.size,
-      entry.member.struct));
-  }
-  return entries;
-}
-
-// Replays trace entries on the routine stack `replay` (`{ stack, calls, frames, serial }`, from
-// dosNativeClickChains): a call and its return push and pop the routine and its call serial, and
-// each value of a routine's local is listed under its quantity with the stack, its call serials
-// and the site the module names, which must name the innermost routine on the stack. The entries
-// one call lists itself share one frozen frame. Returns the values, in their order. Slot and roll
-// tags are the click decoder's (dosNativeClickChains), and a store or another kind halts here.
-function dosNativeReplay(entries, replay) {
-  const KIND = DOS_NATIVE_TRACE_KIND;
-  const routine = code => {
-    const declared = DOS_NATIVE_TRACE_ROUTINES[code];
-    if (!declared) throw new Error(`Native trace: routine code ${code} is not declared.`);
-    return declared[0];
-  };
-  const values = [];
-  for (const entry of entries) {
-    if (entry.kind === KIND.ENTER) {
-      replay.stack.push(routine(entry.code));
-      replay.calls.push(++replay.serial);
-      replay.frames.push(null);
-    } else if (entry.kind === KIND.LEAVE) {
-      const name = routine(entry.code);
-      const top = replay.stack[replay.stack.length - 1];
-      if (top !== name) throw new Error(`Native trace: ${name} returns inside ${top || 'no call'}.`);
-      replay.stack.pop();
-      replay.calls.pop();
-      replay.frames.pop();
-    } else if (entry.kind === KIND.VALUE) {
-      const quantity = DOS_NATIVE_QUANTITIES[entry.code];
-      if (!quantity) throw new Error(`Native trace: quantity code ${entry.code} is not declared.`);
-      const site = DOS_NATIVE_TRACE_SITES[entry.site];
-      if (!site) throw new Error(`Native trace: site code ${entry.site} is not declared.`);
-      const level = replay.frames.length - 1;
-      const top = replay.stack[level];
-      if (site.slice(0, site.indexOf('@')) !== top) {
-        throw new Error(`Native trace: the value '${quantity}' at ${site} is taken inside `
-          + `${top || 'no traced routine'}.`);
-      }
-      const frame = replay.frames[level] || (replay.frames[level] = Object.freeze({
-        stack: Object.freeze(replay.stack.slice()), calls: Object.freeze(replay.calls.slice()) }));
-      values.push({ stack: frame.stack, calls: frame.calls, quantity, value: entry.value, site });
-    } else throw new Error(`Native trace: entry kind ${entry.kind} is not expected here.`);
-  }
-  return values;
-}
-
 // --- The click's value chains ---
 //
 // The chains of the figures BU_AttackTarget's calls compute, from the trace `entries` of the card
-// click (native_card_resolve): for each attack call made, by its side and call
-// (DOS_NATIVE_ATTACK_SLOTS), the defense chain of its Battle_Unit_Defense_Special call, the
-// resistance chain of each of its Combat_Effective_Resistance queries with the roll and riders
-// the query's tag names (`{ roll, riders, chain }`, TRACE_ROLL), and the defense chain of its
-// Immolation spell call; the defense chain of the Wall of Fire call; and the resistance chain of
-// the attacker's Cause Fear check. A call that returns before a figure has no chain for it. The
-// chains have the stat chains' shape (dosValueChain, Calculator/dos_run.js). The trace replays on
-// a routine stack of its own from call serial 0 (dosNativeReplay).
+// click (native_card_resolve, decoded by dosNativeTrace): for each attack call made, by its side
+// and call (DOS_NATIVE_ATTACK_SLOTS, its SLOT tag), the defense chain of its
+// Battle_Unit_Defense_Special call, the resistance chain of each of its
+// Combat_Effective_Resistance queries with the roll and riders the query's ROLL tag names
+// (`{ roll, riders, chain }`), and the defense chain of its Immolation spell call; the defense
+// chain of the Wall of Fire call; and the resistance chain of the attacker's Cause Fear check. A
+// call that returns before a figure has no chain for it. The chains have the stat chains' shape
+// (dosValueChain, Calculator/dos_run.js).
 function dosNativeClickChains(entries) {
-  const KIND = DOS_NATIVE_TRACE_KIND;
-  const RESISTANCE = DOS_NATIVE_TRACE_ROUTINES.findIndex(([routine]) =>
-    routine === 'Combat_Effective_Resistance');
   const groups = [];
   let depth = 0;
   let slot = null;
   // A roll tag, until the query it tags: the entry after it.
   let tag = null;
   for (const entry of entries) {
-    if (entry.kind === KIND.SLOT) { slot = entry.code; continue; }
-    if (entry.kind === KIND.ROLL) {
+    if (entry.kind === 'SLOT') { slot = entry.slot; continue; }
+    if (entry.kind === 'ROLL') {
       if (depth === 0 || tag) throw new Error('Native click trace: a roll tag tags no query.');
-      tag = { roll: entry.code, riders: entry.value };
+      tag = { roll: entry.roll, riders: entry.riders };
       continue;
     }
     if (tag) {
-      if (entry.kind !== KIND.ENTER || entry.code !== RESISTANCE) {
+      if (entry.kind !== 'ENTER' || entry.routine !== 'Combat_Effective_Resistance') {
         throw new Error('Native click trace: a roll tag is not followed by a resistance query.');
       }
       groups[groups.length - 1].tags.push(tag);
       tag = null;
     }
     if (depth === 0) {
-      if (entry.kind !== KIND.ENTER) {
-        throw new Error(`Native click trace: entry kind ${entry.kind} outside a routine call.`);
+      if (entry.kind !== 'ENTER') {
+        throw new Error(`Native click trace: a ${entry.kind} entry outside a routine call.`);
       }
-      groups.push({ routine: DOS_NATIVE_TRACE_ROUTINES[entry.code][0], slot, entries: [],
-        tags: [] });
+      groups.push({ routine: entry.routine, slot, values: [], tags: [] });
       slot = null;
     }
-    groups[groups.length - 1].entries.push(entry);
-    if (entry.kind === KIND.ENTER) depth++;
-    else if (entry.kind === KIND.LEAVE) depth--;
+    if (entry.kind === 'ENTER') depth++;
+    else if (entry.kind === 'LEAVE') depth--;
+    else if (entry.kind === 'VALUE') groups[groups.length - 1].values.push(entry);
+    else throw new Error(`Native click trace: a ${entry.kind} entry is not expected here.`);
   }
   if (tag) throw new Error('Native click trace: a roll tag tags no query.');
   if (depth !== 0) throw new Error('Native click trace: a routine call does not return.');
   const chains = { calls: { a: {}, b: {} }, wallOfFire: null, fear: null };
   const chainOf = values => (values.length ? dosValueChain(values) : null);
   const defense = values => values.filter(entry => entry.quantity === 'defense');
-  const replay = { stack: [], calls: [], frames: [], serial: 0 };
-  for (const group of groups) {
-    const values = dosNativeReplay(group.entries, replay);
+  for (const { routine, slot: code, values, tags } of groups) {
     const { spell, rest } = dosSplitSpellValues(values);
-    if (group.routine === 'BU_ProcessAttack') {
-      const [side, call] = DOS_NATIVE_ATTACK_SLOTS[group.slot] || [];
-      if (!side) throw new Error(`Native click trace: attack call slot ${group.slot}.`);
+    if (routine === 'BU_ProcessAttack') {
+      const [side, call] = DOS_NATIVE_ATTACK_SLOTS[code] || [];
+      if (!side) throw new Error(`Native click trace: attack call slot ${code}.`);
       // Each tag stands before its query, so with as many tags as queries the k-th tags the
       // k-th, the call's chains being in query order.
       const resistance = dosResistanceChains(rest);
-      if (resistance.length !== group.tags.length) {
-        throw new Error(`Native click trace: ${group.tags.length} roll tags for `
+      if (resistance.length !== tags.length) {
+        throw new Error(`Native click trace: ${tags.length} roll tags for `
           + `${resistance.length} resistance queries.`);
       }
       chains.calls[side][call] = { defense: chainOf(defense(rest)),
-        resistance: group.tags.map((tag, k) => ({ ...tag, chain: resistance[k] })),
+        resistance: tags.map((tag, k) => ({ ...tag, chain: resistance[k] })),
         immolation: chainOf(defense(spell)) };
-    } else if (group.tags.length) {
-      throw new Error(`Native click trace: ${group.routine} has a roll tag.`);
-    } else if (group.routine === 'Check_Wall_Of_Fire_Attack') {
+    } else if (tags.length) {
+      throw new Error(`Native click trace: ${routine} has a roll tag.`);
+    } else if (routine === 'Check_Wall_Of_Fire_Attack') {
       chains.wallOfFire = chainOf(defense(spell));
-    } else if (group.routine === 'BU_CauseFear') {
+    } else if (routine === 'BU_CauseFear') {
       chains.fear = dosResistanceChains(values)[0] || null;
-    } else if (group.routine !== 'Check_Attack_Ranged' || values.length) {
-      throw new Error(`Native click trace: ${group.routine} is not one of BU_AttackTarget's `
+    } else if (routine !== 'Check_Attack_Ranged' || values.length) {
+      throw new Error(`Native click trace: ${routine} is not one of BU_AttackTarget's `
         + 'traced calls.');
     }
   }
   return chains;
 }
 
-// --- The preparation calls, the log and the records ---
+// --- The module's calls, the trace and the records ---
 //
 // The module's preparation runs on its engine records through one recorder (native/recorder.c),
-// which logs a traced run's routine frames and stores in the area at `native_prep_area`
-// (DOS_NATIVE_PREP_AREA), and records a halt there before it traps.
+// which lists a traced run's routine frames, stores, values and the click's tags in the area at
+// `native_prep_area` (DOS_NATIVE_PREP_AREA), and records a halt there before it traps.
 
 // The members of the area the calls read and write.
 const DOS_PREP_AREA_MEMBERS = Object.freeze(Object.fromEntries([['halt', 'halt'],
-  ['haltKind', 'halt.kind'], ['count', 'log.count'], ['entry', 'log.entry']]
+  ['haltKind', 'halt.kind'], ['count', 'trace.count'], ['entry', 'trace.entry']]
   .map(([key, path]) => [key, dosNativeMemberAt(DOS_NATIVE_PREP_AREA, path)])));
 
 // The NUL-terminated UTF-8 string at `pointer` of `wasm`'s memory. The module's strings are its
@@ -2058,13 +1926,23 @@ function dosNativeString(wasm, pointer) {
 // A halted store's index for a scalar field (RECORD_NO_INDEX, native/recorder.c).
 const DOS_NATIVE_NO_INDEX = -(2n ** 63n);
 
-// The site of a store: `<routine>@<build>:0x<ADDRESS>`, the address in upper-case hexadecimal,
-// or `stated:<source>`. The module ports the build the record layouts
-// collate (DOS_RECORD_LAYOUTS.binary).
+// The site of a store or value: `<routine>@<build>:0x<ADDRESS>`, the address in upper-case
+// hexadecimal, or `stated:<source>`. The module ports the build the record layouts collate
+// (DOS_RECORD_LAYOUTS.binary). Each is built once per instance.
+const DOS_NATIVE_SITE_TEXTS = new WeakMap();
 function dosNativeSite(wasm, stated, site, address) {
+  let texts = DOS_NATIVE_SITE_TEXTS.get(wasm);
+  if (!texts) DOS_NATIVE_SITE_TEXTS.set(wasm, texts = new Map());
+  let bySite = texts.get(site);
+  if (!bySite) texts.set(site, bySite = new Map());
+  const key = stated ? -1 : address;
+  let text = bySite.get(key);
+  if (text !== undefined) return text;
   const name = dosNativeString(wasm, site);
-  return stated ? `stated:${name}`
+  text = stated ? `stated:${name}`
     : `${name}@${DOS_RECORD_LAYOUTS.binary}:0x${address.toString(16).toUpperCase()}`;
+  bySite.set(key, text);
+  return text;
 }
 
 // The error of the halt `halt` (PrepHalt): a support gap as combatSupportGap raises it; a branch
@@ -2094,8 +1972,8 @@ function dosNativeHaltError(wasm, halt) {
 }
 
 // Calls the export `name` of `wasm` with `args` and returns its result: the one call every
-// preparation export goes through. A halt's trap (native/recorder.c) leaves the exported
-// __stack_pointer where it trapped; it is restored, and the halt's error thrown
+// preparation export and the card click go through. A halt's trap (native/recorder.c) leaves the
+// exported __stack_pointer where it trapped; it is restored, and the halt's error thrown
 // (dosNativeHaltError). A trap with no halt recorded rethrows the trap.
 function dosNativePrepCall(wasm, name, args = []) {
   const { haltKind, halt } = DOS_PREP_AREA_MEMBERS;
@@ -2115,7 +1993,7 @@ function dosNativePrepCall(wasm, name, args = []) {
   }
 }
 
-// A field's word in the log (PrepLogEntry) as the value the field holds: an unsigned field's word
+// A field's word in the log (TraceEntry) as the value the field holds: an unsigned field's word
 // read back unsigned.
 function dosNativeFieldValue(field, word) {
   return field.store === 'UNSIGNED' ? word >>> 0 : word;
@@ -2128,54 +2006,91 @@ function dosNativeRecordKey(family, instance) {
   return `${family}[${instance}]`;
 }
 
-// The log of `wasm`'s last traced preparation run: each store's routine stack and call serials
-// (numbered from 1 per run; the entries one call logs itself share one frame), its record's key
-// (dosNativeRecordKey) and family, its field and index (undefined for a scalar), the values
-// before and after, and its site (dosNativeSite).
-function dosNativeLog(wasm) {
-  const KIND = DOS_NATIVE_PREP_LOG_KIND;
+// The trace of `wasm`'s last traced run (native/recorder.c), in its order, each entry with its
+// kind (DOS_NATIVE_TRACE_KINDS): each routine frame's entry and leave (`routine`); each store and
+// stated store, with its record's key (dosNativeRecordKey) and family, its field and index
+// (undefined for a scalar), the values before and after, and its site (dosNativeSite); each value
+// a routine's local takes (`quantity`, the local's name; `value`; `site`); and the click's tags,
+// a slot (`slot`, SLOT_*) and a roll (`roll`, ATTACK_ROLL_*; `riders`). A store and a value carry
+// the routine stack and its call serials (numbered from 1 per run; the entries one call lists
+// itself share one frame).
+// Each TraceEntry member's offset and DataView getter, by name.
+const DOS_TRACE_ENTRY_MEMBERS = Object.freeze(Object.fromEntries(
+  DOS_PREP_AREA_MEMBERS.entry.member.struct.members.map(member => [member.name, Object.freeze({
+    offset: member.offset, get: 'get' + DOS_NATIVE_TYPES[member.type].set.slice(3) })])));
+function dosNativeTrace(wasm) {
+  const KIND = DOS_NATIVE_TRACE_KIND;
   const { count: countAt, entry } = DOS_PREP_AREA_MEMBERS;
   const view = new DataView(wasm.memory.buffer);
   const base = wasm.native_prep_area();
   const count = dosNativeReadMember(view, base + countAt.offset, countAt.member);
   if (count > entry.member.count) {
-    throw new Error(`Native log: ${count} entries outgrew the area's ${entry.member.count}.`);
+    throw new Error(`Native trace: ${count} entries outgrew the area's ${entry.member.count}.`);
   }
+  const M = DOS_TRACE_ENTRY_MEMBERS;
+  const size = entry.member.struct.size;
   const stack = [];
   const calls = [];
   const frames = [];
   let serial = 0;
   const empty = Object.freeze({ stack: Object.freeze([]), calls: Object.freeze([]) });
-  const log = [];
+  const frame = () => {
+    const level = frames.length - 1;
+    return level < 0 ? empty : frames[level] || (frames[level] = Object.freeze({
+      stack: Object.freeze(stack.slice()), calls: Object.freeze(calls.slice()) }));
+  };
+  const trace = [];
   for (let k = 0; k < count; k++) {
-    const e = dosNativeReadStruct(view, base + entry.offset + k * entry.member.struct.size,
-      entry.member.struct);
+    const at = base + entry.offset + k * size;
+    const e = {};
+    for (const name in M) e[name] = view[M[name].get](at + M[name].offset, true);
     if (e.kind === KIND.ENTER) {
-      stack.push(dosNativeString(wasm, e.site));
+      const routine = dosNativeString(wasm, e.site);
+      stack.push(routine);
       calls.push(++serial);
       frames.push(null);
+      trace.push({ kind: 'ENTER', routine });
     } else if (e.kind === KIND.LEAVE) {
-      if (!stack.length || stack[stack.length - 1] !== dosNativeString(wasm, e.site)) {
-        throw new Error(`Native log: ${dosNativeString(wasm, e.site)} leaves inside `
+      const routine = dosNativeString(wasm, e.site);
+      if (!stack.length || stack[stack.length - 1] !== routine) {
+        throw new Error(`Native trace: ${routine} leaves inside `
           + `${stack[stack.length - 1] || 'no frame'}.`);
       }
       stack.pop();
       calls.pop();
       frames.pop();
+      trace.push({ kind: 'LEAVE', routine });
     } else if (e.kind === KIND.STORE || e.kind === KIND.STATED) {
       const field = DOS_NATIVE_RECORD_FIELDS[e.field];
-      if (!field) throw new Error(`Native log: field descriptor ${e.field} is not declared.`);
-      const level = frames.length - 1;
-      const frame = level < 0 ? empty : frames[level] || (frames[level] = Object.freeze({
-        stack: Object.freeze(stack.slice()), calls: Object.freeze(calls.slice()) }));
-      log.push({ stack: frame.stack, calls: frame.calls,
+      if (!field) throw new Error(`Native trace: field descriptor ${e.field} is not declared.`);
+      const at = frame();
+      trace.push({ kind: DOS_NATIVE_TRACE_KINDS[e.kind], stack: at.stack, calls: at.calls,
         record: dosNativeRecordKey(field.family, e.instance), family: field.family,
         field: field.name, index: e.index < 0 ? undefined : e.index,
         before: dosNativeFieldValue(field, e.before), after: dosNativeFieldValue(field, e.after),
         site: dosNativeSite(wasm, e.kind === KIND.STATED, e.site, e.address) });
-    } else throw new Error(`Native log: entry kind ${e.kind} is not declared.`);
+    } else if (e.kind === KIND.VALUE) {
+      const at = frame();
+      trace.push({ kind: 'VALUE', stack: at.stack, calls: at.calls,
+        quantity: dosNativeString(wasm, e.quantity), value: e.after,
+        site: dosNativeSite(wasm, false, e.site, e.address) });
+    } else if (e.kind === KIND.SLOT) {
+      trace.push({ kind: 'SLOT', slot: e.index });
+    } else if (e.kind === KIND.ROLL) {
+      trace.push({ kind: 'ROLL', roll: e.index, riders: e.after });
+    } else throw new Error(`Native trace: entry kind ${e.kind} is not declared.`);
   }
-  if (stack.length) throw new Error(`Native log: ${stack[stack.length - 1]} does not leave.`);
+  if (stack.length) throw new Error(`Native trace: ${stack[stack.length - 1]} does not leave.`);
+  return trace;
+}
+
+// The log of `wasm`'s last traced preparation run: its trace's stores (dosNativeTrace), each
+// without its kind.
+function dosNativeLog(wasm) {
+  const log = [];
+  for (const { kind, ...store } of dosNativeTrace(wasm)) {
+    if (kind === 'STORE' || kind === 'STATED') log.push(store);
+  }
   return log;
 }
 

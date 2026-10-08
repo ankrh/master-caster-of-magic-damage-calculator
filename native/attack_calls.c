@@ -10,6 +10,7 @@
 // Battle_Unit_Attack_Magic_Realm (combat.c:2714; 131:0x9A7A9..0x9A848). Key 0 is the melee
 // channel, which takes the realm from the race.
 static int Battle_Unit_Attack_Magic_Realm(int type,int race){
+  ROUTINE();
   if(type==RAT_MELEE_CHANNEL)return race<RACE_FIRST_FANTASTIC?sbr_NONE
     :race==RACE_FIRST_FANTASTIC?sbr_Arcane:race-RACE_REALM_BIAS;
   switch(type){
@@ -26,6 +27,7 @@ static int Battle_Unit_Attack_Magic_Realm(int type,int race){
 }
 // Battle_Unit_Attack_Immunities (combat.c:2661; 131:0x99157..0x9928B).
 static int Battle_Unit_Attack_Immunities(const NativeUnit *attacker,int mode){
+  ROUTINE();
   int type=attacker->battle.ranged_type,immunities=0;
   if(attacker->battle.attack_attributes&ATT_ILLUSIONARY)immunities|=USA_IMMUNITY_ILLUSION;
   if(mode>am_Melee){
@@ -46,19 +48,20 @@ static int Battle_Unit_Attack_Immunities(const NativeUnit *attacker,int mode){
 // Battle_Unit_Defense_Special (combat.c:2841; 131:0x9A592..0x9A79D). Each value its `defense`
 // local takes is traced.
 static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int immunities,
-                                       int flags,int realm,Trace *trace){
+                                       int flags,int realm){
+  ROUTINE();
   int attribs=defender->battle.Attribs_1;
   uint32_t ench=merged_enchantments(defender);
   int defense=defender->battle.defense,special=DEF_SPECIAL_NONE;
-  trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_Battle_Unit_Defense_Special_0x9A5F2);
+  TRACE_VALUE("defense",defense,0x9A5F2);
   if(immunities&attribs&USA_IMMUNITY_ILLUSION)immunities^=USA_IMMUNITY_ILLUSION;
   if(immunities&USA_IMMUNITY_ILLUSION){
-    trace_value(trace,QUANTITY_DEFENSE,0,PORT_SITE_Battle_Unit_Defense_Special_0x9A62F);
+    TRACE_VALUE("defense",0,0x9A62F);
     return 0;
   }
   if((defender->battle.Abilities&UA_LARGE_SHIELD)&&type!=RAT_MELEE_CHANNEL){
     defense+=MOM_LARGE_SHIELD_DEFENSE;
-    trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_Battle_Unit_Defense_Special_0x9A64F);
+    TRACE_VALUE("defense",defense,0x9A64F);
   }
   if((attribs&immunities)&&type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
   if(immunities&attribs&USA_IMMUNITY_WEAPON)special=DEF_SPECIAL_WEAPON_IMMUNITY;
@@ -66,7 +69,7 @@ static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int i
   if(realm==sbr_Chaos||realm==sbr_Death){
     if(ench&UE_BLESS){
       defense+=MOM_BLESS_DEFENSE;
-      trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_Battle_Unit_Defense_Special_0x9A6D3);
+      TRACE_VALUE("defense",defense,0x9A6D3);
     }
     if((defender->unit.enchantments|defender->battle.enchantments)&UE_RIGHTEOUSNESS){
       if(type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
@@ -75,35 +78,33 @@ static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int i
   if((realm==sbr_Chaos||realm==sbr_Nature)&&type!=RAT_MELEE_CHANNEL){
     if(ench&UE_ELEMENTAL_ARMOR){
       defense+=MOM_ELEMENTAL_ARMOR_DEFENSE;
-      trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_Battle_Unit_Defense_Special_0x9A750);
+      TRACE_VALUE("defense",defense,0x9A750);
     }else if(ench&UE_RESIST_ELEMENTS){
       defense+=MOM_RESIST_ELEMENTS_DEFENSE;
-      trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_Battle_Unit_Defense_Special_0x9A766);
+      TRACE_VALUE("defense",defense,0x9A766);
     }
   }
   if(flags&ATT_ARMOR_PIERCING){
     defense/=2;
-    trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_Battle_Unit_Defense_Special_0x9A770);
+    TRACE_VALUE("defense",defense,0x9A770);
   }
   if(special==DEF_SPECIAL_WEAPON_IMMUNITY&&defense<MOM_WEAPON_IMMUNITY_FLOOR){
     defense=MOM_WEAPON_IMMUNITY_FLOOR;
-    trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_Battle_Unit_Defense_Special_0x9A784);
+    TRACE_VALUE("defense",defense,0x9A784);
   }
   if(special==DEF_SPECIAL_FULL){
-    trace_value(trace,QUANTITY_DEFENSE,MOM_DEFENSE_SPECIAL_VALUE,
-      PORT_SITE_Battle_Unit_Defense_Special_0x9A78D);
+    TRACE_VALUE("defense",MOM_DEFENSE_SPECIAL_VALUE,0x9A78D);
     return MOM_DEFENSE_SPECIAL_VALUE;
   }
   return defense;
 }
 // One resistance roll a call reaches: its save modifier, the realm it asks, the target's
 // effective resistance, and the damage kind a failure books.
-static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int realm,int kind,
-                                      Trace *trace){
+static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int realm,int kind){
   uint32_t ench=merged_enchantments(target);
   return (ResistanceRoll){.reached=1,.save_modifier=modifier,.magic_realm=realm,
-    .resistance=ROUTINE_CALL(trace,Combat_Effective_Resistance,target->battle.resist,
-      target->battle.Attribs_1,ench,target->hero_charmed,realm,trace),.damage_kind=kind};
+    .resistance=Combat_Effective_Resistance(target->battle.resist,target->battle.Attribs_1,ench,
+      target->hero_charmed,realm),.damage_kind=kind};
 }
 
 // The riders whose histograms each resistance roll's outcome is booked in (CARD_RIDER_* bits), by
@@ -132,9 +133,9 @@ static int attack_roll_rider(int roll){
 // roll, ATTACK_ROLL_*, and its riders (ATTACK_ROLL_RIDERS). The card attributes the query's chain
 // from the tag (dosNativeClickChains, Calculator/dos_native.js).
 static ResistanceRoll attack_roll(const NativeUnit *target,int modifier,int realm,int kind,
-                                  int roll,Trace *trace){
-  trace_entry(trace,TRACE_ROLL,roll,ATTACK_ROLL_RIDERS[roll],-1);
-  return resistance_roll(target,modifier,realm,kind,trace);
+                                  int roll){
+  trace_tag(TRACE_ROLL,roll,ATTACK_ROLL_RIDERS[roll]);
+  return resistance_roll(target,modifier,realm,kind);
 }
 
 // Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball (SPELL_FIREBALL_*, its
@@ -143,7 +144,8 @@ static ResistanceRoll attack_roll(const NativeUnit *target,int modifier,int real
 // target's rolls, whether its damage is automatic, and Invulnerability's 2 after each defense
 // roll. Its damage is booked as regular damage (131:0x8737B..0x87381).
 static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
-                                                     int strength_override,Trace *trace){
+                                                     int strength_override){
+  ROUTINE();
   SpellCall call={.called=1,.damage_kind=DMG_REGULAR};
   int realm=SPELL_FIREBALL_MAGIC_REALM;
   uint32_t ench=merged_enchantments(target);
@@ -157,8 +159,8 @@ static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
   call.to_block=target->battle.toblock;                                       // 131:0x87144..0x87156
   if(flags&ATT_ELDRITCH_WEAPON)call.to_block--;                                // 131:0x8715E
   call.attack_strength=strength_override>0?strength_override:SPELL_FIREBALL_STRENGTH; // 131:0x8717E
-  call.defense=ROUTINE_CALL(trace,Battle_Unit_Defense_Special,target,
-    SPELL_DAMAGE_RANGED_TYPE_MOM,SPELL_FIREBALL_IMMUNITIES,flags,realm,trace); // 131:0x871BB
+  call.defense=Battle_Unit_Defense_Special(target,
+    SPELL_DAMAGE_RANGED_TYPE_MOM,SPELL_FIREBALL_IMMUNITIES,flags,realm);       // 131:0x871BB
   if(flags&ATT_AREA)flags|=ATT_DAMAGE_LIMIT;                                   // 131:0x871E2
   if(target->battle.Combat_Effects&BUE_BLACK_SLEEP)flags|=ATT_AUTOMATIC_DAMAGE; // 131:0x87214
   call.attack_flags=flags;
@@ -172,13 +174,14 @@ static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
 // `defense_special` local takes is traced.
 static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *attacker,
                                    const NativeUnit *defender,int mode,int counter,
-                                   Square at,Square to,Trace *trace){
+                                   Square at,Square to){
+  ROUTINE();
   AttackCall call={.attack_mode=mode,.counterattack_flag=counter};
   if(attacker->battle.Cur_Figures<=0){call.exit=ATTACK_EXIT_FIGURES;return call;} // 131:0x99A89
   int type=attacker->battle.ranged_type,flags=attacker->battle.attack_attributes;
   int channel,strength,realm;
   int tohit=attacker->battle.tohit,block=defender->battle.toblock;
-  int immunities=ROUTINE_CALL(trace,Battle_Unit_Attack_Immunities,attacker,mode);
+  int immunities=Battle_Unit_Attack_Immunities(attacker,mode);
   // Every call other than melee merges the ranged channel's attributes into its flags, a gaze
   // call's included (131:0x99ACA..0x99AE7).
   // PROVENANCE[phaseGazeRangedFlags]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:15:07ba7e21f174e7e6ad95ee8b
@@ -186,15 +189,15 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   if(mode>am_Melee){                                                           // 131:0x99ACA
     channel=attacker->battle.ranged_attack_attributes;flags|=channel;
     strength=attacker->battle.ranged;
-    realm=ROUTINE_CALL(trace,Battle_Unit_Attack_Magic_Realm,type,attacker->battle.race);
+    realm=Battle_Unit_Attack_Magic_Realm(type,attacker->battle.race);
     if(type==RAT_LIGHTNING_BREATH)flags|=ATT_ARMOR_PIERCING;
     if(type==RAT_MULTIPLE_GAZE)flags|=ATT_DOOM_DAMAGE;
     if(mode==am_Ranged){
-      if(!ROUTINE_CALL(trace,Battle_Unit_Has_Ranged_Attack,type))strength=0;  // 131:0x99BE1
+      if(!Battle_Unit_Has_Ranged_Attack(type))strength=0;                      // 131:0x99BE1
       else{
         tohit+=attacker->battle.ranged_tohit;
         if(RAT_CLASS(type)!=RAT_CLASS_MAGIC){
-          int penalty=ROUTINE_CALL(trace,Range_To_Battle_Unit,at,to)/MOM_RANGED_DISTANCE_DIVISOR;
+          int penalty=Range_To_Battle_Unit(at,to)/MOM_RANGED_DISTANCE_DIVISOR;
           if((attacker->battle.Abilities&UA_LONG_RANGE)&&penalty>0)
             penalty=LONG_RANGE_DISTANCE_PENALTY;
           tohit-=penalty;
@@ -205,7 +208,7 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
     channel=attacker->battle.melee_attack_attributes;flags|=channel;
     strength=attacker->battle.melee;
     tohit+=attacker->battle.melee_tohit-block;
-    realm=ROUTINE_CALL(trace,Battle_Unit_Attack_Magic_Realm,RAT_MELEE_CHANNEL,
+    realm=Battle_Unit_Attack_Magic_Realm(RAT_MELEE_CHANNEL,
       attacker->battle.race);
     type=RAT_MELEE_CHANNEL;                                                    // 131:0x99C66
   }
@@ -236,14 +239,13 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   // ENGINE-CLAIM[resolveGazeBeforeStrength]
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99D3F..0x99D47
     if(attacker->battle.Attribs_2&USA2_IMMOLATION)
-      call.immolation=ROUTINE_CALL(trace,Apply_Battle_Unit_Damage_From_Spell,defender,
-        MOM_IMMOLATION_STRENGTH,trace);                                        // 131:0x99D5E..0x99D70
+      call.immolation=Apply_Battle_Unit_Damage_From_Spell(defender,
+        MOM_IMMOLATION_STRENGTH);                                              // 131:0x99D5E..0x99D70
     if((type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE)&&!(da&USA_IMMUNITY_STONING))
       call.stoning_gaze=attack_roll(defender,-spec,sbr_Nature,DMG_IRREVERSIBLE,
-        ATTACK_ROLL_STONING_GAZE,trace);
+        ATTACK_ROLL_STONING_GAZE);
     if((type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE)&&!(da&USA_IMMUNITY_DEATH))
-      call.death_gaze=attack_roll(defender,-spec,sbr_Death,DMG_REGULAR,ATTACK_ROLL_DEATH_GAZE,
-        trace);
+      call.death_gaze=attack_roll(defender,-spec,sbr_Death,DMG_REGULAR,ATTACK_ROLL_DEATH_GAZE);
   }
   // The call's automatic-damage flag holds the attacker's stored Doom flag, Multiple Gaze's Doom
   // addition (131:0x99B55..0x99B61) and the target's Black Sleep (131:0x99EBD..0x99ECB).
@@ -256,19 +258,19 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
   // PROVENANCE[resolveRangedTouchAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5 | Reference docs/DOS reconstructed/combat.c@span:23:6cf4a91992e0810411cb9510
   // ENGINE-CLAIM[resolveRangedTouchAdmission]
   if(strength<=0){call.exit=ATTACK_EXIT_STRENGTH;return call;}                 // 131:0x99ED4
-  int defense=ROUTINE_CALL(trace,Battle_Unit_Defense_Special,defender,type,immunities,flags,
-    realm,trace);
-  trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_BU_ProcessAttack_0x99EEC);
+  int defense=Battle_Unit_Defense_Special(defender,type,immunities,flags,
+    realm);
+  TRACE_VALUE("defense",defense,0x99EEC);
   if(flags&ATT_ELDRITCH_WEAPON)call.defender_to_block--;                       // 131:0x99EF6
-  if(ROUTINE_CALL(trace,Battle_Unit_In_City_Wall_Box,to)
-      &&!ROUTINE_CALL(trace,Battle_Unit_In_City_Wall_Box,at)
+  if(Battle_Unit_In_City_Wall_Box(to)
+      &&!Battle_Unit_In_City_Wall_Box(at)
       &&defender->battlefield.walled){                                         // 131:0x99EFA..0x99F1A
-    if(click_cell_has_city_wall(ctx,defender,to,trace)){
+    if(click_cell_has_city_wall(ctx,defender,to)){
       defense+=3;
-      trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_BU_ProcessAttack_0x99F49);
+      TRACE_VALUE("defense",defense,0x99F49);
     }else{
       defense+=1;
-      trace_value(trace,QUANTITY_DEFENSE,defense,PORT_SITE_BU_ProcessAttack_0x99F4F);
+      TRACE_VALUE("defense",defense,0x99F4F);
     }
   }
   call.defense_special=defense;
@@ -276,21 +278,19 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
     if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death))
       call.dispel_evil=attack_roll(defender,
         -4-((defender->unit.mutations&UM_UNDEAD)?5:0),sbr_Life,DMG_IRREVERSIBLE,
-        ATTACK_ROLL_DISPEL_EVIL,trace);
+        ATTACK_ROLL_DISPEL_EVIL);
     if((flags&ATT_STONING_TOUCH)&&!(da&USA_IMMUNITY_STONING))
       call.stoning_touch=attack_roll(defender,
         -spec-((channel&ATT_STONING_TOUCH)?1:0),sbr_Nature,DMG_IRREVERSIBLE,
-        ATTACK_ROLL_STONING_TOUCH,trace);
+        ATTACK_ROLL_STONING_TOUCH);
     if((flags&ATT_DEATH_TOUCH)&&!(da&USA_IMMUNITY_DEATH))
       call.death_touch=attack_roll(defender,-spec-((channel&ATT_DEATH_TOUCH)?3:0),sbr_Death,
-        DMG_REGULAR,ATTACK_ROLL_DEATH_TOUCH,trace);
+        DMG_REGULAR,ATTACK_ROLL_DEATH_TOUCH);
     // The margin Combat_Resistance_Check returns is undeath damage (131:0x9A188..0x9A196).
     if((flags&ATT_LIFE_STEAL)&&!(da&USA_IMMUNITY_DEATH))
-      call.life_steal=attack_roll(defender,-spec,sbr_Death,DMG_UNDEATH,ATTACK_ROLL_LIFE_STEAL,
-        trace);
+      call.life_steal=attack_roll(defender,-spec,sbr_Death,DMG_UNDEATH,ATTACK_ROLL_LIFE_STEAL);
     if(flags&ATT_DESTRUCTION)
-      call.destruction=attack_roll(defender,0,sbr_Chaos,DMG_IRREVERSIBLE,ATTACK_ROLL_DESTRUCTION,
-        trace);
+      call.destruction=attack_roll(defender,0,sbr_Chaos,DMG_IRREVERSIBLE,ATTACK_ROLL_DESTRUCTION);
   }
   call.conventional_kind=((attacker->battle.Abilities&UA_CREATE_UNDEAD)
     &&!(da&USA_CREATE_UNDEAD_BLOCK_131))?DMG_UNDEATH:DMG_REGULAR;
@@ -311,7 +311,7 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
       &&defender->combat_enchantments.CE[0x1D]>0);
   call.blur=blur&&!(da&USA_IMMUNITY_ILLUSION);
   if((attacker->battle.attack_attributes&ATT_POISON)&&!(da&USA_IMMUNITY_POISON)){ // 131:0x9A2D8..0x9A303
-    call.poison=attack_roll(defender,0,sbr_NONE,call.conventional_kind,ATTACK_ROLL_POISON,trace);
+    call.poison=attack_roll(defender,0,sbr_NONE,call.conventional_kind,ATTACK_ROLL_POISON);
     call.poison_strength=attacker->battle.Poison_Strength;
   }
   return call;
@@ -319,22 +319,24 @@ static AttackCall BU_ProcessAttack(const NativeContext *ctx,const NativeUnit *at
 
 // BU_CauseFear (combat.c:2800; 131:0x9BB63..0x9BC0E) up to its per-figure roll, which books no
 // damage kind.
-static CauseFear BU_CauseFear(const NativeUnit *source,const NativeUnit *target,Trace *trace){
+static CauseFear BU_CauseFear(const NativeUnit *source,const NativeUnit *target){
+  ROUTINE();
   CauseFear fear={0};
   fear.fears=!!((source->battle.Attribs_2&USA2_CAUSE_FEAR)
     ||(merged_enchantments(source)&UE_CLOAK_OF_FEAR));
   if(fear.fears&&!(target->battle.Attribs_1&USA_IMMUNITY_DEATH))
-    fear.roll=resistance_roll(target,0,sbr_Death,0,trace);
+    fear.roll=resistance_roll(target,0,sbr_Death,0);
   return fear;
 }
 
 // Check_Wall_Of_Fire_Attack (combat.c:3198; 131:0x9EDB1..0x9EE6C) of the attacker on `from`
 // targeting `target`: its Fireball call, or none where the routine returns first.
 static SpellCall Check_Wall_Of_Fire_Attack(const NativeUnit *attacker,Square from,
-                                           Square target,Trace *trace){
+                                           Square target){
+  ROUTINE();
   if(attacker->battlefield.wall_of_fire<=0)return (SpellCall){0};
   if(attacker->battle.Move_Flags&(MV_FLYING|MV_TELEPORT|MV_MERGING))return (SpellCall){0};
-  if(ROUTINE_CALL(trace,Battle_Unit_In_City_Wall_Box,from))return (SpellCall){0}; // 131:0x9EE08
+  if(Battle_Unit_In_City_Wall_Box(from))return (SpellCall){0};                 // 131:0x9EE08
   if(target.cgx<CITY_WALL_BOX_CGX_FIRST||target.cgx>CITY_WALL_BOX_CGX_LAST
      ||target.cgy<CITY_WALL_BOX_CGY_FIRST||target.cgy>CITY_WALL_BOX_CGY_LAST)
     return (SpellCall){0};                                                     // 131:0x9EE10..0x9EE5E
@@ -342,8 +344,8 @@ static SpellCall Check_Wall_Of_Fire_Attack(const NativeUnit *attacker,Square fro
   // BU_ApplyDamage applies at once (plan_run, native/plan.c).
   // PROVENANCE[resolveWallOfFire]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:37:ff5177e395c761172603e836
   // ENGINE-CLAIM[resolveWallOfFire]
-  return ROUTINE_CALL(trace,Apply_Battle_Unit_Damage_From_Spell,attacker,
-    MOM_WALL_OF_FIRE_STRENGTH,trace);                                          // 131:0x9EE6C
+  return Apply_Battle_Unit_Damage_From_Spell(attacker,
+    MOM_WALL_OF_FIRE_STRENGTH);                                                // 131:0x9EE6C
 }
 
 // BU_AttackTarget's MoM 1.31 Haste repeat gate on a ranged exchange (combat.c:4309-4333,
@@ -395,18 +397,20 @@ static const struct { int source,mode,counterattack; } ATTACK_SLOTS[ATTACK_SLOT_
 // check: 1.31 calls BU_CauseFear(attacker, defender) at each of its sites (131:0x996CA, 0x997FB,
 // 0x998D6).
 static void attack_target_call(const NativeContext *ctx,const NativeUnit *const unit[2],
-                               const Square square[2],AttackTarget *t,int slot,Trace *trace){
+                               const Square square[2],AttackTarget *t,int slot){
   int s=ATTACK_SLOTS[slot].source;
   t->made[slot]=1;
-  trace_entry(trace,TRACE_SLOT,slot,0,-1);
-  t->call[slot]=ROUTINE_CALL(trace,BU_ProcessAttack,ctx,unit[s],unit[1-s],
-    ATTACK_SLOTS[slot].mode,ATTACK_SLOTS[slot].counterattack,square[s],square[1-s],trace);
+  trace_tag(TRACE_SLOT,slot,0);
+  t->call[slot]=BU_ProcessAttack(ctx,unit[s],unit[1-s],
+    ATTACK_SLOTS[slot].mode,ATTACK_SLOTS[slot].counterattack,square[s],square[1-s]);
 }
-// BU_AttackTarget (combat.c:4454) for the admitted click of `a` on `b`, its calls traced into
-// `trace`. Its tests on the click are published in the admission's query flags. Returns 1 where
-// its ranged gate refuses the attack, else 0 with the calls stated.
+// BU_AttackTarget (combat.c:4454) for the admitted click of `a` on `b`, its calls traced where
+// the run is traced (plan_pair). Its tests on the click are published in the admission's query
+// flags. Returns 1 where its ranged gate refuses the attack, else 0 with the calls stated. It
+// opens no routine frame of its own: the click's trace lists its calls at the top level, each
+// call of BU_ProcessAttack after the tag of its slot.
 static int BU_AttackTarget(const NativeContext *ctx,const NativeUnit *a,const NativeUnit *b,
-                           ClickAdmission *admission,AttackTarget *t,Trace *trace){
+                           ClickAdmission *admission,AttackTarget *t){
   *t=(AttackTarget){0};
   const NativeUnit *const unit[2]={a,b};
   CombatClick *click=&admission->click;
@@ -414,8 +418,8 @@ static int BU_AttackTarget(const NativeContext *ctx,const NativeUnit *a,const Na
   // ranged exchange alone.
   // PROVENANCE[runRangedVisibilityQuery]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:26:72717cca0c3846faba62d5b3
   // ENGINE-CLAIM[runRangedVisibilityQuery]
-  int ranged_check=ROUTINE_CALL(trace,Check_Attack_Ranged,a,b,admission->square[0],
-    admission->square[1],trace);                                               // 131:0x992CF
+  int ranged_check=Check_Attack_Ranged(a,b,admission->square[0],
+    admission->square[1]);                                                     // 131:0x992CF
   // The ranged arm makes its am_Ranged call and returns before the melee and counterattack
   // dispatch (131:0x99329, 0x9944B, 0x9946E).
   // PROVENANCE[resolveRangedDispatch]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:ace0fbea26a904a3f39c8312 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
@@ -424,35 +428,35 @@ static int BU_AttackTarget(const NativeContext *ctx,const NativeUnit *a,const Na
     if(a->battle.ranged<=0||ranged_check!=CHECK_RANGED_VISIBLE){               // 131:0x992EF, 0x992F9
       click->query_flags|=QUERY_RANGED_GATE;return 1;
     }
-    attack_target_call(ctx,unit,admission->square,t,SLOT_A_RANGED,trace);
+    attack_target_call(ctx,unit,admission->square,t,SLOT_A_RANGED);
   }else{
     if(a->battle.ranged_type>=RAT_THROWN)                                      // 131:0x99499
-      attack_target_call(ctx,unit,admission->square,t,SLOT_A_SHARED,trace);
+      attack_target_call(ctx,unit,admission->square,t,SLOT_A_SHARED);
     if(!(b->battle.Combat_Effects&BUE_BLACK_SLEEP)
        &&b->battle.ranged_type>=RAT_STONING_GAZE)                              // 131:0x99574..0x99592
-      attack_target_call(ctx,unit,admission->square,t,SLOT_B_SHARED,trace);
-    t->wall_of_fire=ROUTINE_CALL(trace,Check_Wall_Of_Fire_Attack,a,admission->square[0],
-      click->target,trace);                                                    // 131:0x99670
+      attack_target_call(ctx,unit,admission->square,t,SLOT_B_SHARED);
+    t->wall_of_fire=Check_Wall_Of_Fire_Attack(a,admission->square[0],
+      click->target);                                                          // 131:0x99670
     if(t->wall_of_fire.called)click->query_flags|=QUERY_WALL_OF_FIRE;
     // Ordinary melee is dispatched without a melee-strength gate; the counterattack block is gated
     // on the defender's Black Sleep, and each call on its own figures (131:0x99A89).
     // BU_ProcessAttack's strength abort ends only that call.
     // PROVENANCE[resolveMeleeAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
     // ENGINE-CLAIM[resolveMeleeAdmission]
-    attack_target_call(ctx,unit,admission->square,t,SLOT_A_MELEE,trace);
+    attack_target_call(ctx,unit,admission->square,t,SLOT_A_MELEE);
     // The counterattack block runs only for a defender not in Black Sleep (combat.c:4755).
     // The target's Black Sleep also adds Doom to each call on it (BU_ProcessAttack, 131:0x99EBD).
     // PROVENANCE[resolveBlackSleep]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:33:70537511081d651941a315d0
     // ENGINE-CLAIM[resolveBlackSleep]
     if(!(b->battle.Combat_Effects&BUE_BLACK_SLEEP))                            // 131:0x9975E
-      attack_target_call(ctx,unit,admission->square,t,SLOT_B_MELEE,trace);
+      attack_target_call(ctx,unit,admission->square,t,SLOT_B_MELEE);
     // The First Strike, ordinary melee and counterattack each call BU_CauseFear(attacker,
     // defender): the failed defender figures reduce the attacker's melee count too, so the
     // attacker's Death Immunity cannot prevent that self-fear, and the defender is never the
     // source of Fear.
     // PROVENANCE[resolveFearDirections]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071 | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8
     // ENGINE-CLAIM[resolveFearDirections]
-    t->fear=ROUTINE_CALL(trace,BU_CauseFear,a,b,trace);
+    t->fear=BU_CauseFear(a,b);
   }
   for(int side=0;side<2;side++)
     t->side[side]=attack_side(unit[side],side==0&&click->ranged);

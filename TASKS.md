@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.49 | **F688.9** | One trace vocabulary for preparation and the click. Category: other. |
 | 11.50 | **F709** | The MoM 1.31 attack-instrument sweep over the fixture corpus. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -148,37 +147,6 @@ variation and fresh-page startup separately, and distinguish unsupported/refused
 from calculated cells. Missing intended combat coverage cannot count as completion. The heroes with random talent
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
-
-### F688 — Unit preparation in the native module
-
-Approved 2026-10-07 by the user in conversation. *Category: other.* Port unit preparation (translation's engine state, the
-records and recorder, `dos_unitcalc.js`, `dos_combat.js`, `dos_overland.js`, `dos_heroes.js`) into
-the native module, so one language holds the whole port and the routine replay seam goes.
-Started by the user 2026-10-07 and split into F688.1–F688.9 the same day.
-
-Design (main agent, 2026-10-07, for the user's review):
-- Engine records are generated C structs, one per `DOS_RECORD_LAYOUTS` family, each member
-  typed by its width and signedness as `dosNativeRecord` types it. One recorder makes every
-  store: it narrows as `portStore` does and logs, while traced, the record, field, index, values
-  before and after, and the site.
-- A ported routine opens with a macro that enters its frame under `__func__` and leaves it on
-  every return. A site is the enclosing function's name and an address, so it names the routine
-  it stands in by construction. Stated writes carry their source as a C string. The log and the
-  halt messages hold string pointers, which JavaScript reads from module memory; no site table
-  is declared in JavaScript.
-- A halt stores its message and traps. The JavaScript wrapper restores the exported
-  `__stack_pointer` and throws, or reports the unsupported input for a support gap.
-- JavaScript keeps the card's translation into a packed preparation input (`dosTranslateCard`,
-  the support table) and the hover chains (`dosStatChains`), read off the decoded native log.
-  The module states every engine record from that input.
-- Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
-  supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
-  packed `NativeUnit`s must be identical.
-
-### F688.9 — One trace vocabulary
-
-*Category: other.* The click's trace adopts the preparation log's routine frames and sites, and
-the declared routine, site and quantity tables go where nothing else needs them.
 
 ### F709 — Attack-instrument sweep
 

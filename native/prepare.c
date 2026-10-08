@@ -260,7 +260,8 @@ __attribute__((export_name("native_prepare_unit")))
 void native_prepare_unit(int32_t traced){
   const NativePreparation *in=&prep_input;
   prepare_input_check(in);
-  prep_begin(traced);
+  trace_begin(traced);
   translate_unit_state(&prep_state,in);
   prepare_unit(&prep_state,in);
+  trace_end();
 }

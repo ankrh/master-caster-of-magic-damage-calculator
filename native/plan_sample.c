@@ -17,6 +17,7 @@ __attribute__((export_name("native_plan_sample")))
 void native_plan_sample(int32_t samples){
   if(!native_plan_admitted||native_plan.invalid||samples<1||samples>PLAN_SAMPLE_LIMIT)
     __builtin_trap();
+  trace_begin(0);
   u32 seed=2166136261u;
   const unsigned char *bytes=(const unsigned char *)&native_plan;
   for(unsigned i=0;i<sizeof native_plan;i++)seed=(seed^bytes[i])*16777619u;
