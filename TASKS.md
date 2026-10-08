@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.565 | **F721** | Two MoM 1.31 Life Steal fixtures state a DOS Special value above the control's 0..50; waiting on the user: widen the control or weaken a claim. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -154,18 +153,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("file all of them in your order and run them"),
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
-
-### F721 — Fixtures inside the controls' ranges
-
-Approved 2026-10-08 by the user in conversation ("let's change the fixtures"). *Category: other.*
-The 40 MoM 1.31 fixtures outside their controls' ranges in Hit Points, Defense and To hit are
-restated inside them with unchanged numbers. Two remain, whose DOS Special value exceeds its
-control's 0..50 (`ui_card.js`; the applier accepts 0..255), so a state saved after applying either
-halts on restore: `lifeStealIntegerFrontDamageMoM131` states 127, and its claim (single drains of
-128..137) cannot be made at 50 or below; `lifeStealIntegerExtraHitsHasteThrownMoM131` states 99,
-and at 50 its healed total no longer exceeds 255, only 127. Waiting on the user: widen the control,
-or restate the second at 50 and widen for the first. The paused versions' 46 such fixtures wait for
-their ports.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

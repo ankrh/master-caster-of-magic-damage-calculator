@@ -478,7 +478,7 @@ function buildDosSpecialCard(prefix) {
   magLabelCell.appendChild(magLabel);
   const magInput = document.createElement('input');
   magInput.id = prefix + 'DosSpecial';
-  magInput.type = 'number'; magInput.min = '0'; magInput.max = '50'; magInput.value = '0';
+  magInput.type = 'number'; magInput.min = '0'; magInput.max = '255'; magInput.value = '0';
   magInput.className = 'dos-special-magnitude';
   magInput.dataset.tooltip = magTip;
   grid.append(magLabelCell, magInput);
