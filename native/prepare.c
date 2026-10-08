@@ -7,9 +7,10 @@
 // non-input turn between them; with card a's side the strategic defender, one pass, and the click
 // is still card a's first action. The unit's stored level is stated first, then the marked
 // overland requests run on the persistent records the combat loads from (run_overland_requests,
-// through native/overland.c), then the combat start (FUN_6B110, native/combat_start.c), then the
-// combat requests (run_requests, through native/combat_casts.c), and then the card's Damage Taken
-// is applied to its unit; the records as they stand are the click's state. Which of the combat
+// through native/overland.c), then the combat start (FUN_6B110, native/combat_start.c) and the
+// damaged city walls on the battlefield it built, then the combat requests (run_requests, through
+// native/combat_casts.c), and then the card's Damage Taken is applied to its unit; the records as
+// they stand are the click's state. Which of the combat
 // requests and the damage comes first is a convention: both fall after the combat start and
 // before the click (CLAUDE.md, *Architecture* and *Rulings*), and taking the damage last leaves
 // the unit with the card's damage at the click. A supported unit is then packed for the click
@@ -174,54 +175,34 @@ static void run_overland_requests(EngineState *g,const NativePreparation *in){
 
 // --- The prepared unit for the click ---
 //
-// The NativeUnit the click reads (DOS_NATIVE_UNIT, Calculator/dos_native.js), filled from the
-// engine state's records member for member: its battle record, BATTLE_UNIT[CARD_BATTLE_UNIT]; its
-// persistent record, that record's `unit_idx`'s; its `unit_types` row; the loader's snapshot; the
-// battlefield, DGROUP and combat-enchantment words; the special type word; and
-// Combat_Effective_Resistance's hero test (record_hero_charmed). Each member has its record
-// field's type, so the copy holds its value; the padding is zero. JavaScript reads it at
-// native_prep_unit.
+// The NativeUnit the click reads (DOS_NATIVE_UNIT, Calculator/dos_native.js): the engine state's
+// records as the preparation leaves them, each copied whole: its battle record,
+// BATTLE_UNIT[CARD_BATTLE_UNIT]; its persistent record, that record's `unit_idx`'s; its owner's
+// `_HEROES2` record of its type where it is a hero (record_hero), zero for any other unit; its
+// `unit_types` row; the loader's snapshot; the battlefield, DGROUP and combat-enchantment records;
+// and the special type word. The padding is zero. JavaScript reads it at native_prep_unit.
 static NativeUnit prep_unit;
 __attribute__((export_name("native_prep_unit")))
 int32_t native_prep_unit(void){return (int32_t)(uintptr_t)&prep_unit;}
 
-#define UNIT_COPY(group,source,field) do{ \
-  _Static_assert(__builtin_types_compatible_p(__typeof__(out->group.field), \
-    __typeof__((source)->field)),"NativeUnit." #group "." #field " is not its field's type"); \
-  __builtin_memcpy(&out->group.field,&(source)->field,sizeof out->group.field); }while(0)
 static void native_unit_fill(EngineState *g,NativeUnit *out){
   __builtin_memset(out,0,sizeof *out);
   const Rec_BATTLE_UNIT *battle=engine_battle_unit(g,CARD_BATTLE_UNIT);
   const Rec__UNITS *unit=engine_unit(g,battle->unit_idx);
-  Rec_unit_types row;
-  engine_unit_type(g,unit->type,&row);
   if(!g->entry_stated)
     HALT("Native matrix input: entry.battle is absent: the loader stated no snapshot.");
-  #define B(field) UNIT_COPY(battle,battle,field)
-  B(status);B(controller_idx);B(movement_points);B(Confusion_State);B(melee);B(ranged);
-  B(ranged_type);B(ammo);B(mana);B(tohit);B(melee_tohit);B(ranged_tohit);B(toblock);B(defense);
-  B(resist);B(race);B(Suppression);B(Weapon_Plus1);B(Cur_Figures);B(Max_Figures);B(hits);
-  B(Extra_Hits);B(damage);B(front_figure_damage);B(Move_Flags);B(Attribs_1);B(Attribs_2);
-  B(Abilities);B(attack_attributes);B(melee_attack_attributes);B(ranged_attack_attributes);
-  B(Combat_Effects);B(Spec_Att_Attrib);B(Poison_Strength);B(enchantments);B(item_enchantments);
-  #undef B
-  UNIT_COPY(unit,unit,type);UNIT_COPY(unit,unit,mutations);UNIT_COPY(unit,unit,enchantments);
-  UNIT_COPY(row,&row,Move_Flags);
-  UNIT_COPY(entry_battle,&g->entry_battle,UNKNOWN_12);
-  UNIT_COPY(entry_battle,&g->entry_battle,Move_Flags);
-  UNIT_COPY(entry_battle,&g->entry_battle,Abilities);
-  UNIT_COPY(entry_unit,&g->entry_unit,type);UNIT_COPY(entry_unit,&g->entry_unit,enchantments);
-  UNIT_COPY(battlefield,&g->battlefield,walled);UNIT_COPY(battlefield,&g->battlefield,walls);
-  UNIT_COPY(battlefield,&g->battlefield,wall_of_fire);
-  UNIT_COPY(battlefield,&g->battlefield,wall_of_darkness);
-  UNIT_COPY(dgroup,&g->DGROUP,_combat_attacker_player);
-  UNIT_COPY(dgroup,&g->DGROUP,_combat_defender_player);
-  UNIT_COPY(dgroup,&g->DGROUP,g_C436);UNIT_COPY(dgroup,&g->DGROUP,g_C51C);
-  UNIT_COPY(combat_enchantments,&g->combat_enchantments,CE);
+  out->battle=*battle;
+  out->unit=*unit;
+  const Rec_s_HERO *hero=record_hero(g,unit);
+  if(hero)out->hero=*hero;
+  engine_unit_type(g,unit->type,&out->row);
+  out->entry_battle=g->entry_battle;
+  out->entry_unit=g->entry_unit;
+  out->battlefield=g->battlefield;
+  out->DGROUP=g->DGROUP;
+  out->combat_enchantments=g->combat_enchantments;
   out->special_type_word=g->special_type_word;
-  out->hero_charmed=(uint8_t)record_hero_charmed(g,unit);
 }
-#undef UNIT_COPY
 
 // The preparation after the translation: the stored level, the overland requests, the combat
 // start, the combat requests and the damage; then, for a supported unit, its NativeUnit, and a
@@ -243,6 +224,14 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   int64_t count=0;
   if(in->card==L)list[count++]=L;
   FUN_6B110(g,L,S,list,count,g->combat_square.wx,g->combat_square.wy,g->combat_square.wp);
+  // Damaged city walls are walls whose every segment Wall Crusher damaged, the `walls[]` word 2
+  // (CLAUDE.md, *Rulings*), before the click: each segment the builder (FUN_D8FC8) left intact is
+  // stated damaged.
+  if(in->walls_word==WALLS_CELL_DAMAGED)
+    for(int i=0;i<(int)(sizeof g->battlefield.walls/sizeof g->battlefield.walls[0]);i++)
+      if(g->battlefield.walls[i]==WALLS_CELL_UNKNOWN_1)
+        PUT_STATED_AT(&g->battlefield,walls,i,WALLS_CELL_DAMAGED,
+          "ruling:damaged city walls are walls whose every segment is damaged");
   run_requests(g,in);
   apply_card_damage(g,in);
   if(g->unsupported[0])__builtin_memset(&prep_unit,0,sizeof prep_unit);

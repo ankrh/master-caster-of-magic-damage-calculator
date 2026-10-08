@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.53 | **F713** | The click reads whole engine records and one per-click battlefield; damaged walls are stated record state. Category: other. |
 | 11.54 | **F714** | `dos_native.js` splits by job; one site table carries every refusal and exchange message; the translation emits the packed input and the globals are checked once per context. Category: other. |
 | 11.55 | **F715** | The card result is `sides.{a,b}` and `phases`, with ranged an ordinary row; the full click decode moves to the checks. Category: other. |
 | 11.56 | **F716** | Fixtures state `identity`; the `unitType` token and its four race-to-realm mappings go. Category: other. |
@@ -160,15 +159,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("file all of them in your order and run them"),
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
-
-### F713 — The click reads engine records
-
-*Category: other.* `native_unit_fill` copies a hand-picked ~50 fields into `NativeUnit`, so the
-record-word mapping is restated three times, there are two merged-enchantment helpers and two
-resistance wrappers, and battle-wide words (walls, DGROUP, combat enchantments) are read from
-whichever side's copy is at hand. Carry whole records and one per-click battlefield state, with the
-merge of the two preparations' battle-wide words stated once, and state damaged walls on the record
-after the builder instead of rewriting them at click time.
 
 ### F714 — `dos_native.js` split and one site table
 

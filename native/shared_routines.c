@@ -1,8 +1,7 @@
 // Shared routines: the engine routines unit preparation shares with the click, implemented once,
-// here. The click's layers call them on the transported records, and preparation calls
-// Combat_Effective_Resistance, Battle_Unit_Heal and BU_ApplyDamage on its engine state's battle
-// records through the functions at the end of this file, so preparation and the click execute the
-// same statements.
+// here. Preparation calls them on its engine state's records and the click on the prepared units'
+// (NativeUnit), Battle_Unit_Heal and BU_ApplyDamage through the record functions at the end of
+// this file, so preparation and the click execute the same statements.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The signed word a 16-bit store or local leaves.
@@ -22,26 +21,21 @@ static int64_t word(int64_t value){
 // too, through the recorder at the routine's site; the solver and the sampler pass no sink.
 typedef struct { Rec_BATTLE_UNIT *bu; int stores; } RecordSink;
 
-// The field descriptor of record word `word` (REC_*) in a battle record, and its index.
-static int32_t record_word_field(int word,int64_t *index){
-  *index=RECORD_NO_INDEX;
-  switch(word){
-    case REC_DAMAGE:case REC_DAMAGE+1:case REC_DAMAGE+2:
-      *index=word-REC_DAMAGE;return record_field_index_BATTLE_UNIT.damage;
-    case REC_FRONT_FIGURE_DAMAGE:return record_field_index_BATTLE_UNIT.front_figure_damage;
-    case REC_CUR_FIGURES:return record_field_index_BATTLE_UNIT.Cur_Figures;
-    case REC_EXTRA_HITS:return record_field_index_BATTLE_UNIT.Extra_Hits;
-    case REC_HITS:return record_field_index_BATTLE_UNIT.hits;
-  }
-  HALT("A record word has no field.");
+// The value record word `word` (REC_*) holds in the battle record `bu`: its field's
+// (RECORD_WORDS).
+static int64_t record_word(const Rec_BATTLE_UNIT *bu,int word){
+  if(word<0||word>=REC_WORDS)HALT("A record word has no field.");
+  const RecordField *f=&RECORD_FIELDS[RECORD_WORDS[word].field];
+  int32_t element=RECORD_WORDS[word].element;
+  return record_load((const unsigned char *)bu+f->offset+(element<0?0:element)*f->bytes,f);
 }
 // The store of `value` into word `word` of the sink's battle record by the routine `site` at
 // `address`, out of line: a run with no sink makes none.
 __attribute__((noinline)) static void record_sink_store(RecordSink *sink,int word,int64_t value,
                                                         const char *site,int64_t address){
-  int64_t index;
-  int32_t field=record_word_field(word,&index);
-  record_put(&sink->bu->head,field,index,value,site,address,0);
+  int32_t element=RECORD_WORDS[word].element;
+  record_put(&sink->bu->head,RECORD_WORDS[word].field,element<0?RECORD_NO_INDEX:element,value,
+    site,address,0);
   sink->stores++;
 }
 // A store of `value` into word `word` of `record` by the routine `site` at `address`, and into
@@ -150,19 +144,18 @@ static int Battle_Unit_In_City_Wall_Box(Square s){
   return s.cgx>=CITY_WALL_BOX_CGX_FIRST&&s.cgx<=CITY_WALL_BOX_CGX_LAST
     &&s.cgy>=CITY_WALL_BOX_CGY_FIRST&&s.cgy<=CITY_WALL_BOX_CGY_LAST;
 }
-// Combat_Grid_Cell_Has_City_Wall (combat.c:4394; 131:0x9F051..0x9F0AE) on the battlefield whose
-// `walled` and `walls` words are given: whether `s`, a square of the 4x4 other than the inner
-// four, carries an intact wall. It tests the 4x4 itself rather than calling
-// Battle_Unit_In_City_Wall_Box.
-static int Combat_Grid_Cell_Has_City_Wall(int walled,const int16_t *walls,Square s){
+// Combat_Grid_Cell_Has_City_Wall (combat.c:4394; 131:0x9F051..0x9F0AE) on the battlefield `bf`:
+// whether `s`, a square of the 4x4 other than the inner four, carries an intact wall. It tests the
+// 4x4 itself rather than calling Battle_Unit_In_City_Wall_Box.
+static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
   ROUTINE();
-  if(walled!=ST_TRUE)return 0;                                                 // 131:0x9F05D
+  if(bf->walled!=ST_TRUE)return 0;                                             // 131:0x9F05D
   if(s.cgx<CITY_WALL_BOX_CGX_FIRST||s.cgx>CITY_WALL_BOX_CGX_LAST
      ||s.cgy<CITY_WALL_BOX_CGY_FIRST||s.cgy>CITY_WALL_BOX_CGY_LAST)return 0;  // 131:0x9F05F..0x9F071
   if((s.cgx==WALL_PATCH_X_FIRST||s.cgx==WALL_PATCH_X_LAST)
      &&(s.cgy==WALL_PATCH_Y_FIRST||s.cgy==WALL_PATCH_Y_LAST))return 0;         // 131:0x9F073..0x9F085
   // int16_t[4][4], row stride 8, column stride 2 (131:0x9F087..0x9F0A5).
-  return walls[(s.cgy-CITY_WALL_BOX_CGY_FIRST)*4+s.cgx-CITY_WALL_BOX_CGX_FIRST]
+  return bf->walls[(s.cgy-CITY_WALL_BOX_CGY_FIRST)*4+s.cgx-CITY_WALL_BOX_CGX_FIRST]
     ==WALLS_CELL_UNKNOWN_1;                                                    // 131:0x9F0A7
 }
 
@@ -217,17 +210,6 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
 // through the recorder, at its site. Its status is then checked, and the record must hold the
 // words the routine left.
 
-// The value record word `word` holds in the battle record `bu`.
-static int64_t record_word(const Rec_BATTLE_UNIT *bu,int word){
-  switch(word){
-    case REC_DAMAGE:case REC_DAMAGE+1:case REC_DAMAGE+2:return bu->damage[word-REC_DAMAGE];
-    case REC_FRONT_FIGURE_DAMAGE:return bu->front_figure_damage;
-    case REC_CUR_FIGURES:return bu->Cur_Figures;
-    case REC_EXTRA_HITS:return bu->Extra_Hits;
-    case REC_HITS:return bu->hits;
-  }
-  HALT("A record word has no field.");
-}
 static void record_routine_load(const Rec_BATTLE_UNIT *bu,int64_t *words){
   for(int i=0;i<REC_WORDS;i++)words[i]=record_word(bu,i);
 }
@@ -269,27 +251,39 @@ static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *dama
   NOT_PORTED("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
 }
 
-// The merged 32-bit enchantment set the attack routines test of the battle record `bu`: the
-// persistent unit record's, the battle unit's own and its item enchantments (`combat.c`, `BU_ProcessAttack`, its `enchantments` local).
-static uint32_t record_merged_enchantments(EngineState *g,const Rec_BATTLE_UNIT *bu){
-  return engine_unit(g,bu->unit_idx)->enchantments|bu->enchantments|bu->item_enchantments;
+// --- On a unit's records ---
+//
+// A unit's battle record with its persistent and hero records: the engine state's, which
+// preparation reads, or a prepared unit's, which the click reads.
+
+// The merged 32-bit enchantment set the attack routines test of the battle record `bu`, whose
+// persistent unit record is `unit`: the persistent record's, the battle unit's own and its item
+// enchantments (`combat.c`, `BU_ProcessAttack`, its `enchantments` local).
+static uint32_t record_merged_enchantments(const Rec__UNITS *unit,const Rec_BATTLE_UNIT *bu){
+  return unit->enchantments|bu->enchantments|bu->item_enchantments;
 }
-// Whether the unit whose persistent record is `unit` is a hero whose owner's hero record has
-// Charmed: Combat_Effective_Resistance's hero test (131:0x9905A..0x990A4).
-static int record_hero_charmed(EngineState *g,const Rec__UNITS *unit){
+// Whether the unit whose persistent record is `unit` is a hero whose owner's hero record of its
+// type, `hero`, has Charmed: Combat_Effective_Resistance's hero test (131:0x9905A..0x990A4). The
+// hero record is read only for a hero.
+static int record_hero_charmed(const Rec__UNITS *unit,const Rec_s_HERO *hero){
   // ENGINE-CLAIM[heroCharmedResistance]
   // PROVENANCE[heroCharmedResistance]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
   return unit->Hero_Slot>HERO_SLOT_NONE                                        // 131:0x9905A
-    &&(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CHARMED)!=0; // 131:0x9905C..0x990A4
+    &&(hero->abilities&HA_CHARMED)!=0;                                         // 131:0x9905C..0x990A4
+}
+// The `_HEROES2` record of the engine state's unit whose persistent record is `unit`: its owner's
+// record of its type where it is a hero, else none.
+static const Rec_s_HERO *record_hero(EngineState *g,const Rec__UNITS *unit){
+  return unit->Hero_Slot>HERO_SLOT_NONE?engine_hero_record(g,unit->owner_idx,unit->type):0;
 }
 
 // Combat_Effective_Resistance(target, magic_realm) -- combat.c:2585 [R6.2d], of the battle record
-// `target`, which calls the routine above. The engine passes the target by value; nothing here
-// writes it.
-static int64_t Combat_Effective_Resistance_Record(EngineState *g,const Rec_BATTLE_UNIT *target,
+// `target`, whose persistent record is `unit` and hero record `hero` (record_hero_charmed), which
+// calls the routine above. The engine passes the target by value; nothing here writes it.
+static int64_t Combat_Effective_Resistance_Record(const Rec_BATTLE_UNIT *target,
+                                                  const Rec__UNITS *unit,const Rec_s_HERO *hero,
                                                   int64_t magic_realm){
-  uint32_t enchantments=record_merged_enchantments(g,target);                  // 131:0x99015..0x99039
-  int charmed=record_hero_charmed(g,engine_unit(g,target->unit_idx));
-  return Combat_Effective_Resistance(target->resist,target->Attribs_1,enchantments,charmed,
-    (int)magic_realm);                                                         // 131:0x99146
+  uint32_t enchantments=record_merged_enchantments(unit,target);              // 131:0x99015..0x99039
+  return Combat_Effective_Resistance(target->resist,target->Attribs_1,enchantments,
+    record_hero_charmed(unit,hero),(int)magic_realm);                          // 131:0x99146
 }

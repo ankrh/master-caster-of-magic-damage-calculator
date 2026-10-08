@@ -191,12 +191,10 @@ static void plan_seed(NativePlan *plan,const AttackSide side[2]){
   }
 }
 // Build the plan from the admitted click's BU_AttackTarget calls.
-static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarget *t,
-                       int ranged){
+static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   NativePlan *plan=&native_plan;
   plan_seed(plan,t->side);
   plan->ranged=ranged;
-  const NativeUnit *const unit[2]={a,b};
   // First Strike needs the attacker's flag and no Negate First Strike on the defender
   // (131:0x9969A, 0x996B3).
   // PROVENANCE[resolveFirstStrike]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:417d660211acc935e88cba0f
@@ -214,7 +212,7 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   }
   FrontierHeal heal[2]={{0},{0}};
   for(int side=0;side<2;side++)if(life_steal[side]){
-    heal[side].max_figures=unit[side]->battle.Max_Figures;
+    heal[side].max_figures=bt->unit[side]->battle.Max_Figures;
   }
   // Haste repeats the ranged volley after its resource gate (haste_ranged_repeat), repeats the
   // thrown or breath call (a gaze call has none: plan_phase), and repeats both the melee and the
@@ -274,11 +272,12 @@ static void plan_build(const NativeUnit *a,const NativeUnit *b,const AttackTarge
   }
 }
 
-// The matchup of the units packed at `a` and `b` under the context packed at `context`, its
-// BU_AttackTarget calls stated in `target` and, where `traced`, traced (native/recorder.c); the
-// admission is not. Returns PAIR_ADMITTED for an admitted plan, PAIR_REFUSED for a semantic
-// refusal, PAIR_INVALID_INPUT for a pointer that names no packed struct or a matchup past the
-// square-pair capacity. A separate status means the solver never invents a zero plan.
+// The matchup of the units packed at `a` and `b` under the context packed at `context`, in the
+// battle click_battle merges from them, its BU_AttackTarget calls stated in `target` and, where
+// `traced`, traced (native/recorder.c); the admission is not. Returns PAIR_ADMITTED for an
+// admitted plan, PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for a pointer that names
+// no packed struct or a matchup past the square-pair capacity. A separate status means the solver
+// never invents a zero plan.
 static int32_t plan_pair(int32_t a,int32_t b,int32_t context,AttackTarget *target,int traced){
   trace_begin(0);
   const NativeUnit *unit_a=native_input_at(a,sizeof(NativeUnit));
@@ -287,13 +286,15 @@ static int32_t plan_pair(int32_t a,int32_t b,int32_t context,AttackTarget *targe
   native_cell=(NativeCellResult){0};
   native_plan_admitted=0;
   if(!unit_a||!unit_b||!ctx)return PAIR_INVALID_INPUT;
-  if(match_prepared_units(ctx,unit_a,unit_b,&native_cell.admission))return PAIR_INVALID_INPUT;
+  ClickBattle bt;
+  click_battle(&bt,ctx,unit_a,unit_b);
+  if(match_prepared_units(&bt,&native_cell.admission))return PAIR_INVALID_INPUT;
   if(native_cell.admission.click.status!=CLICK_ATTACK)return PAIR_REFUSED;
   trace_begin(traced);
-  int refused=BU_AttackTarget(ctx,unit_a,unit_b,&native_cell.admission,target);
+  int refused=BU_AttackTarget(&bt,&native_cell.admission,target);
   trace_end();
   if(refused)return PAIR_REFUSED;
-  plan_build(unit_a,unit_b,target,native_cell.admission.click.ranged);
+  plan_build(&bt,target,native_cell.admission.click.ranged);
   native_plan_admitted=1;
   return PAIR_ADMITTED;
 }

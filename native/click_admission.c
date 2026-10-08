@@ -1,6 +1,7 @@
-// Click admission: the matchup's entry tests, the squares the two units stand on, and card A's
-// click on the defender's square through Combat_Click_Grid_Square and Battle_Unit_Attack up to
-// its BU_AttackTarget call. The functions here carry the routines' names.
+// Click admission: the battle the click is made in, the matchup's entry tests, the squares the
+// two units stand on, and card A's click on the defender's square through
+// Combat_Click_Grid_Square and Battle_Unit_Attack up to its BU_AttackTarget call. The functions
+// here carry the routines' names.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The click (CombatClick) and the matchup's admission (ClickAdmission) are declared in
@@ -24,22 +25,77 @@ static int ranged_class_fires(int ranged_type){
   int ranged_class=RAT_CLASS(ranged_type);
   return ranged_class>=RAT_CLASS_BOULDER&&ranged_class<=RAT_CLASS_MAGIC;
 }
-// Combat_Grid_Cell_Has_City_Wall at the click on `unit`'s battlefield words. Under a damaged City
-// walls setting each intact word reads WALLS_CELL_DAMAGED, Wall Crusher's damage stated before
-// the square search (CLAUDE.md, Rulings).
-static int click_cell_has_city_wall(const NativeContext *ctx,const NativeUnit *unit,Square s){
-  const int16_t *walls=unit->battlefield.walls;
-  int16_t damaged[16];
-  if(ctx->city_walls==CITY_WALLS_DAMAGED){
-    for(int i=0;i<16;i++)damaged[i]=walls[i]==WALLS_CELL_UNKNOWN_1?WALLS_CELL_DAMAGED:walls[i];
-    walls=damaged;
-  }
-  return Combat_Grid_Cell_Has_City_Wall(unit->battlefield.walled,walls,s);
+// --- The battle the click is made in ---
+//
+// Each preparation loads its own unit alone (prepare_unit, native/prepare.c), so each prepared unit
+// carries the battle-wide records its own load, casts and the fixed settings left. The click's
+// battle holds the two units (CELL_ATTACKER, CELL_DEFENDER), the fixed settings the records do
+// not, and one battlefield, DGROUP and combat-enchantment set, merged from the two units' by
+// click_battle.
+typedef struct {
+  const NativeContext *ctx;
+  const NativeUnit *unit[2];
+  const Rec_battlefield *battlefield;
+  Rec_DGROUP DGROUP;
+  Rec_combat_enchantments combat_enchantments;
+  int special_type_word;
+} ClickBattle;
+
+// Whether the `bytes` bytes at `p` and `q`, 4-aligned, are the same.
+static int words_equal(const void *p,const void *q,uint32_t bytes){
+  const uint32_t *x=p,*y=q;
+  for(uint32_t i=0;i<bytes/4;i++)if(x[i]!=y[i])return 0;
+  return 1;
 }
-// The merged enchantment set the engine's routines test (record_merged_enchantments): the
-// persistent unit record's, the battle unit's own and its item enchantments.
+_Static_assert(sizeof(Rec_battlefield)%4==0&&sizeof(Rec_DGROUP)%4==0,"records of whole words");
+
+// The battle of card A's prepared unit `a` and card B's `b` under `ctx`. The two preparations ran
+// the same fixed settings, translation and combat-start schedule, so:
+// - the battlefield, which the builder (FUN_D8FC8) and the damaged-walls statement make from the
+//   fixed settings, is the same in both, and is the battle's;
+// - DGROUP holds the same words in both, except two each preparation leaves for its own
+//   single-unit load and casts: the active unit FUN_6D18C selects (g_C582) and the last target
+//   screen's target type (g_C8A6, Combat_Spell_Target_Screen), which are zero here. The loader's
+//   unit count (_combat_total_unit_count) is a one-unit load's in both. The click reads none of
+//   the three;
+// - the combat enchantments: the combat start clears them (131:0x7ACA0) and stores the city's at
+//   the defender's slots (131:0x9E8FF, 0x9E91D), and F402 stores a cast at its spell's slot, odd
+//   where its caster is not _combat_attacker_player (131:0x827D2..0x827F9). Each preparation runs
+//   its own card's requests and the marked globals' (dosOrderedRequests,
+//   Calculator/dos_translate.js), so the battle's slot holds what either stored: a city's or a
+//   global's store is in both alike, a card's request in its own preparation's alone;
+// - the special type word is the same in both.
+// Any other disagreement halts.
+static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUnit *a,
+                         const NativeUnit *b){
+  bt->ctx=ctx;
+  bt->unit[CELL_ATTACKER]=a;
+  bt->unit[CELL_DEFENDER]=b;
+  if(!words_equal(&a->battlefield,&b->battlefield,sizeof a->battlefield))
+    HALT("click_battle: the two preparations' battlefields differ.");
+  bt->battlefield=&a->battlefield;
+  Rec_DGROUP other=b->DGROUP;
+  bt->DGROUP=a->DGROUP;
+  bt->DGROUP.g_C582=other.g_C582=0;
+  bt->DGROUP.g_C8A6=other.g_C8A6=0;
+  if(!words_equal(&bt->DGROUP,&other,sizeof other))
+    HALT("click_battle: the two preparations' DGROUP words differ beyond g_C582 and g_C8A6.");
+  bt->combat_enchantments=a->combat_enchantments;
+  int8_t *CE=bt->combat_enchantments.CE;
+  const int8_t *CE_b=b->combat_enchantments.CE;
+  for(int i=0;i<(int)(sizeof bt->combat_enchantments.CE);i++){
+    if(CE[i]&&CE_b[i]&&CE[i]!=CE_b[i])
+      HALT("click_battle: the two preparations store different combat enchantments in one slot.");
+    if(!CE[i])CE[i]=CE_b[i];
+  }
+  if(a->special_type_word!=b->special_type_word)
+    HALT("click_battle: the two preparations' special type words differ.");
+  bt->special_type_word=a->special_type_word;
+}
+
+// The merged enchantment set the engine's routines test (record_merged_enchantments) of `u`.
 static uint32_t merged_enchantments(const NativeUnit *u){
-  return u->unit.enchantments|u->battle.enchantments|u->battle.item_enchantments;
+  return record_merged_enchantments(&u->unit,&u->battle);
 }
 // Battle_Unit_Is_Flying (combat.c, section F442; 131:0x7635B..0x76455).
 static int Battle_Unit_Is_Flying(const NativeUnit *unit){
@@ -54,27 +110,27 @@ static int BU_Can_Reach_Target(const NativeUnit *attacker,const NativeUnit *defe
   return 1;
 }
 // BU_Can_Melee_Across_City_Wall (combat.c, section F442; 131:0x87D3C..0x87E0E).
-static int BU_Can_Melee_Across_City_Wall(const NativeContext *ctx,const NativeUnit *attacker,
+static int BU_Can_Melee_Across_City_Wall(const ClickBattle *bt,const NativeUnit *attacker,
                                          Square from,Square to){
-  if(!attacker->battlefield.walled)return 1;
+  if(!bt->battlefield->walled)return 1;
   if(attacker->battle.Move_Flags&(MV_FLYING|MV_TELEPORT|MV_MERGING))return 1;
   if(attacker->battle.Abilities&UA_NONCORPOREAL)return 1;
   if(!Battle_Unit_In_City_Wall_Box(to))return 1;
   if(Battle_Unit_In_City_Wall_Box(from))return 1;
   if(to.cgx==CITY_GATE_CGX&&to.cgy==CITY_GATE_CGY)return 1;
-  if(!click_cell_has_city_wall(ctx,attacker,to))return 1;
+  if(!Combat_Grid_Cell_Has_City_Wall(bt->battlefield,to))return 1;
   return 0;
 }
 // Check_Attack_Ranged (combat.c:4090; 131:0x876CE..0x87809).
-static int Check_Attack_Ranged(const NativeUnit *attacker,const NativeUnit *defender,
-                               Square from,Square to){
+static int Check_Attack_Ranged(const ClickBattle *bt,const NativeUnit *attacker,
+                               const NativeUnit *defender,Square from,Square to){
   ROUTINE();
   uint32_t ae=merged_enchantments(attacker),de=merged_enchantments(defender);
   int result=CHECK_RANGED_VISIBLE;
   if(!((ae&UE_TRUE_SIGHT)||(attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION))
       &&((de&UE_INVISIBILITY)||(defender->battle.Abilities&UA_INVISIBILITY)))
     result=CHECK_RANGED_INVISIBLE;
-  if(attacker->battlefield.wall_of_darkness&&!(ae&UE_TRUE_SIGHT)
+  if(bt->battlefield->wall_of_darkness&&!(ae&UE_TRUE_SIGHT)
       &&Battle_Unit_In_City_Wall_Box(to)
       &&!Battle_Unit_In_City_Wall_Box(from))
     result=CHECK_RANGED_DARKNESS;
@@ -83,7 +139,8 @@ static int Check_Attack_Ranged(const NativeUnit *attacker,const NativeUnit *defe
 
 // The redraw's click-visible Image_Effect of an active unit, with its one opposing witness at
 // `distance`. Its enchantment set is the battle and unit records'.
-static int click_image_effect(const NativeUnit *unit,const NativeUnit *other,int distance){
+static int click_image_effect(const ClickBattle *bt,const NativeUnit *unit,
+                              const NativeUnit *other,int distance){
   int effect=unit->battle.Combat_Effects;
   int image=effect&(BUE_WARPED_ATTACK|BUE_WARPED_DEFENSE|BUE_WARPED_RESIST)?F509_IE_WARPED
     :effect&BUE_BLACK_SLEEP?F509_IE_BLACK_SLEEP:F509_IE_NONE;
@@ -92,19 +149,20 @@ static int click_image_effect(const NativeUnit *unit,const NativeUnit *other,int
     int seen=unit->battle.controller_idx!=other->battle.controller_idx
       &&other->battle.status==bus_Active
       &&((other->battle.Attribs_1&USA_IMMUNITY_ILLUSION)||distance<F509_SEEN_RANGE);
-    image=(seen||unit->battle.controller_idx==unit->dgroup.g_C436)
+    image=(seen||unit->battle.controller_idx==bt->DGROUP.g_C436)
       ?F509_IE_INVISIBLE_SEEN:F509_IE_INVISIBLE_HIDDEN;
   }
   return image;
 }
 // FUN_6D3EE's final byte at the defender's square.
-static int direct_clicked_cell(const NativeUnit *attacker,const NativeUnit *defender,
-                               const CombatClick *click,Square from,Square to){
+static int direct_clicked_cell(const ClickBattle *bt,const NativeUnit *attacker,
+                               const NativeUnit *defender,const CombatClick *click,Square from,
+                               Square to){
   if(from.cgx==to.cgx&&from.cgy==to.cgy)return CELL_ATTACKER;
   if(defender->battle.status==bus_Active&&click->image_effect[1]!=F509_IE_INVISIBLE_HIDDEN)
     return CELL_DEFENDER;
-  if(attacker->battlefield.walled
-      &&attacker->battle.controller_idx==attacker->dgroup._combat_attacker_player
+  if(bt->battlefield->walled
+      &&attacker->battle.controller_idx==bt->DGROUP._combat_attacker_player
       &&(attacker->battle.Abilities&UA_WALL_CRUSHER)&&click->intact_wall)
     return CMB_GRID_WALL_CELL;
   return CMB_GRID_BACKGROUND;
@@ -115,8 +173,8 @@ static void click_stopped(CombatClick *click,int site){
 }
 // Battle_Unit_Attack (combat.c, section F442), to its BU_AttackTarget call (131:0x9AF40). The
 // ranged block is the pair's Check_Attack_Ranged (131:0x9AD5E), which direct_click states.
-static void Battle_Unit_Attack(const NativeUnit *attacker,const NativeUnit *defender,
-                               Square to,CombatClick *click){
+static void Battle_Unit_Attack(const ClickBattle *bt,const NativeUnit *attacker,
+                               const NativeUnit *defender,Square to,CombatClick *click){
   // A wall-cell byte sends the click to the wall arm (combat.c, section F549), which makes no
   // BU_AttackTarget call; match_prepared_units seeks a pair whose click is a unit attack.
   // PROVENANCE[runWallCellArm]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
@@ -124,7 +182,7 @@ static void Battle_Unit_Attack(const NativeUnit *attacker,const NativeUnit *defe
   if(click->clicked_cell==CMB_GRID_WALL_CELL){                               // 131:0x9AD2C
     click->status=CLICK_WALL;
     if(!(attacker->battle.Abilities&UA_WALL_CRUSHER)){click->site=SITE_9B20E;return;}
-    if(attacker->battle.controller_idx==attacker->dgroup._combat_defender_player){
+    if(attacker->battle.controller_idx==bt->DGROUP._combat_defender_player){
       click->site=SITE_9B229;return;
     }
     if(!click->intact_wall){click->site=SITE_9B23B;return;}
@@ -150,7 +208,7 @@ static void Battle_Unit_Attack(const NativeUnit *attacker,const NativeUnit *defe
   }
 }
 // Combat_Click_Grid_Square (combat.c, section F442) on the defender's square.
-static void Combat_Click_Grid_Square(const NativeContext *ctx,const NativeUnit *attacker,
+static void Combat_Click_Grid_Square(const ClickBattle *bt,const NativeUnit *attacker,
                                      const NativeUnit *defender,Square from,Square to,
                                      CombatClick *click){
   int target=click->clicked_cell;
@@ -170,25 +228,25 @@ static void Combat_Click_Grid_Square(const NativeContext *ctx,const NativeUnit *
   }else if(!BU_Can_Reach_Target(attacker,defender)){                         // 131:0x6D308
     click_stopped(click,SITE_6D30F);return;
   }else if(adjacent){                                                        // 131:0x6D317
-    if(!BU_Can_Melee_Across_City_Wall(ctx,attacker,from,to)&&!fires){
+    if(!BU_Can_Melee_Across_City_Wall(bt,attacker,from,to)&&!fires){
       click_stopped(click,SITE_6D36A);return;
     }
   }else if(!fires){click_stopped(click,SITE_6D3A9);return;}
-  Battle_Unit_Attack(attacker,defender,to,click);
+  Battle_Unit_Attack(bt,attacker,defender,to,click);
 }
 // The click with the units on `from` and `to`: the redraw's image effects,
 // the clicked cell, and the click handler. Every candidate pair publishes its distance, image
 // effects, wall and Check_Attack_Ranged, whether or not the click reaches Battle_Unit_Attack.
-static CombatClick direct_click(const NativeContext *ctx,const NativeUnit *attacker,
-                                const NativeUnit *defender,Square from,Square to){
+static CombatClick direct_click(const ClickBattle *bt,Square from,Square to){
+  const NativeUnit *attacker=bt->unit[CELL_ATTACKER],*defender=bt->unit[CELL_DEFENDER];
   CombatClick click={0};
   click.distance=Range_To_Battle_Unit(from,to);
-  click.image_effect[0]=click_image_effect(attacker,defender,click.distance);
-  click.image_effect[1]=click_image_effect(defender,attacker,click.distance);
-  click.intact_wall=click_cell_has_city_wall(ctx,attacker,to);
-  click.clicked_cell=direct_clicked_cell(attacker,defender,&click,from,to);
-  click.ranged_check=Check_Attack_Ranged(attacker,defender,from,to);
-  Combat_Click_Grid_Square(ctx,attacker,defender,from,to,&click);
+  click.image_effect[0]=click_image_effect(bt,attacker,defender,click.distance);
+  click.image_effect[1]=click_image_effect(bt,defender,attacker,click.distance);
+  click.intact_wall=Combat_Grid_Cell_Has_City_Wall(bt->battlefield,to);
+  click.clicked_cell=direct_clicked_cell(bt,attacker,defender,&click,from,to);
+  click.ranged_check=Check_Attack_Ranged(bt,attacker,defender,from,to);
+  Combat_Click_Grid_Square(bt,attacker,defender,from,to,&click);
   return click;
 }
 
@@ -268,22 +326,24 @@ static int open_square_pair(int distance,SquarePair *pairs){
 static int admission_refused(ClickAdmission *admission,int status,int site){
   admission->click.status=status;admission->click.site=site;return 0;
 }
-// The matchup of card A's unit `a` with card B's `b`: its entry tests,
-// then the click on the first candidate pair where it reaches BU_AttackTarget, or on the first
-// pair when none does. Returns -1 past the square-pair capacity, else 0 with the admission
-// stated.
-static int match_prepared_units(const NativeContext *ctx,const NativeUnit *a,
-                                const NativeUnit *b,ClickAdmission *admission){
+// The matchup in the battle `bt` of card A's unit with card B's: its entry tests, then the click
+// on the first candidate pair where it reaches BU_AttackTarget, or on the first pair when none
+// does. A city is on the combat square where the battle is a city combat (g_9284 1, CLAUDE.md,
+// *Rulings*). Returns -1 past the square-pair capacity, else 0 with the admission stated.
+static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission){
   *admission=(ClickAdmission){0};
+  const NativeContext *ctx=bt->ctx;
+  const NativeUnit *a=bt->unit[CELL_ATTACKER],*b=bt->unit[CELL_DEFENDER];
+  int city=bt->DGROUP.g_9284==1;
   int distance=ctx->ranged_check?ctx->ranged_dist:1;
   int water=(a->row.Move_Flags|b->row.Move_Flags)&MV_SAILING;
-  if(ctx->city&&water)return admission_refused(admission,CLICK_ENTRY,SITE_SAILING_CITY);
+  if(city&&water)return admission_refused(admission,CLICK_ENTRY,SITE_SAILING_CITY);
   // FUN_75D93 excludes the special type (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5).
-  int special=a->special_type_word;
+  int special=bt->special_type_word;
   if(a->unit.type==special||b->unit.type==special){
     const NativeUnit *u=a->unit.type==special?a:b;
     return admission_refused(admission,CLICK_ENTRY,u->battle.controller_idx
-      ==a->dgroup._combat_attacker_player?SITE_75E39:SITE_75FF5);
+      ==bt->DGROUP._combat_attacker_player?SITE_75E39:SITE_75FF5);
   }
   // FUN_9E979's water participation test of the loaded units.
   if(water){
@@ -302,25 +362,25 @@ static int match_prepared_units(const NativeContext *ctx,const NativeUnit *a,
   int active_b=b->battle.status==bus_Active;
   int confusion_a=a->battle.Confusion_State==2;
   int confusion_b=b->battle.Confusion_State==2;
-  int attack_player=a->dgroup._combat_attacker_player;
+  int attack_player=bt->DGROUP._combat_attacker_player;
   int effective_a=a->battle.controller_idx==attack_player;
   int effective_b=b->battle.controller_idx==attack_player;
   int attackers=(active_a&&(effective_a?!confusion_a:confusion_a))
     +(active_b&&(effective_b?!confusion_b:confusion_b));
   int defenders=(active_a&&(effective_a?confusion_a:!confusion_a))
     +(active_b&&(effective_b?confusion_b:!confusion_b));
-  if(!attackers||!defenders||a->dgroup.g_C51C>50)
+  if(!attackers||!defenders||bt->DGROUP.g_C51C>50)
     return admission_refused(admission,CLICK_ENTRY,SITE_7B750);
   SquarePair pairs[SQUARE_PAIR_CAP];
-  int count=ctx->city?city_square_pairs(ctx->city_position[0],ctx->city_position[1],distance,
+  int count=city?city_square_pairs(ctx->city_position[0],ctx->city_position[1],distance,
     pairs):open_square_pair(distance,pairs);
   if(count<0)return -1;
   admission->candidate_count=count;
   if(!count)return admission_refused(admission,CLICK_POSITION,
-    ctx->city?SITE_CITY_POSITIONS:SITE_GRID_DISTANCE);
+    city?SITE_CITY_POSITIONS:SITE_GRID_DISTANCE);
   CombatClick first={0};
   for(int i=0;i<count;i++){
-    CombatClick click=direct_click(ctx,a,b,pairs[i].a,pairs[i].b);
+    CombatClick click=direct_click(bt,pairs[i].a,pairs[i].b);
     if(i==0)first=click;
     if(click.status==CLICK_ATTACK){
       admission->click=click;

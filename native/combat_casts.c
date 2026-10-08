@@ -53,7 +53,9 @@ static int64_t curse_roll(int64_t resistance){
 static int64_t Combat_Resistance_Check(EngineState *g,const Rec_BATTLE_UNIT *target,
     int64_t resistance_modifier,int64_t magic_realm,int64_t (*roll)(int64_t)){
   ROUTINE();
-  int64_t resistance=Combat_Effective_Resistance_Record(g,target,magic_realm); // 131:0x98FDB, 0x98FE2
+  const Rec__UNITS *unit=engine_unit(g,target->unit_idx);
+  int64_t resistance=Combat_Effective_Resistance_Record(target,unit,record_hero(g,unit),
+    magic_realm);                                                              // 131:0x98FDB, 0x98FE2
   resistance+=resistance_modifier;                                             // 131:0x98FE8
   int64_t die=roll(resistance);                                                // 131:0x98FF1
   if(die<1||die>D10_SIDES)

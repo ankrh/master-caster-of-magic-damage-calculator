@@ -6,13 +6,14 @@
 // `npm test` neither rebuilds nor checks the products (user, 2026-10-06): a change under native/
 // or to the declarations in Calculator/dos_native.js is followed by a rebuild and its --check.
 // The header, native/dos_native.h, is generated from the declarations in Calculator/dos_native.js,
-// every one of DOS_NATIVE_DECLARATIONS: the input structs, the statuses, the engine constants and
+// every one of DOS_NATIVE_DECLARATIONS: the input context, the statuses, the engine constants and
 // constant tables JavaScript also reads (a name the hand-written native/engine_constants.h also
 // defines halts), the admission's codes, the shared routines' record words and the pending words
 // after them, the attack slots, the routine area, the click's call structs, exits and resistance
 // rolls, the cell result, the card result with its riders and flags, the engine records with
-// their field descriptors and selectors, the halt and the trace, the shipped unit_types and
-// SPELLDAT tables, and the preparation input and engine state; and their fingerprint
+// their field descriptors, selectors and the record words' fields, the halt and the trace, the
+// shipped unit_types and SPELLDAT tables, and the preparation input, engine state and prepared
+// unit; and their fingerprint
 // (DOS_NATIVE_FINGERPRINT), which the module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
 // dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_native.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -243,6 +244,23 @@ function nativeHeader() {
     `static const RecordFieldIndex_${family} record_field_index_${family} = { ${fields.map(
       ([field, code]) => `.${field.name} = ${code}`).join(', ')} };`);
   }
+  // Each record word's battle record field: its descriptor's index and its element, -1 for a
+  // scalar.
+  const wordFields = recordWords.map(([name, element]) => {
+    const code = recordFields.findIndex(field => field.family === 'BATTLE_UNIT'
+      && field.name === name);
+    const count = code < 0 ? 0 : recordFields[code].count;
+    if (code < 0 || (element === undefined ? count !== 0
+      : !(Number.isInteger(element) && element >= 0 && element < count))) {
+      throw new Error(`DOS_NATIVE_RECORD_WORDS: ${name}[${element}] is no BATTLE_UNIT field `
+        + 'element');
+    }
+    return `{${code}, ${element === undefined ? -1 : element}}`;
+  });
+  out.push('', "// Each record word's battle record field (DOS_NATIVE_RECORD_WORDS): its",
+    "// descriptor's index in RECORD_FIELDS and its element, -1 for a scalar.",
+    'typedef struct { int32_t field; int32_t element; } RecordWord;',
+    `static const RecordWord RECORD_WORDS[REC_WORDS] = { ${wordFields.join(', ')} };`);
   // A selector on the record type `rec` points to; a pointer to anything else does not compile.
   const select = (name, value) => [`#define ${name}(rec) _Generic((rec), \\`,
     ...families.map((family, f) => `  Rec_${family} *: ${value(family)}`
@@ -265,7 +283,7 @@ function nativeHeader() {
   for (const struct of prepStructs) out.push(...structLines(struct));
   // The preparation's tables: the shipped unit_types rows with the zero row after them, and the
   // SPELLDAT records, each unstated field with spell_field's halt message; then the received
-  // bonuses' records, the preparation input and the engine state.
+  // bonuses' records, the preparation input, the engine state and the prepared unit.
   const cString = text => {
     if (!/^[ -~]*$/.test(text)) throw new Error(`Native string ${text} is not printable ASCII`);
     return JSON.stringify(text);
@@ -301,7 +319,8 @@ function nativeHeader() {
   out.push('', "// The received battlefield bonuses' records (DOS_NATIVE_RECEIVED_FIELDS).",
     `enum { ${receivedFields.map((field, code) => `RECEIVED_${identifier(field).toUpperCase()} = `
       + `${code}`).join(', ')}, RECEIVED_COUNT = ${receivedFields.length} };`,
-    '// The request, the preparation input and the engine state (DOS_NATIVE_PREPARATION_STRUCTS).',
+    '// The request, the preparation input, the engine state and the prepared unit',
+    '// (DOS_NATIVE_PREPARATION_STRUCTS).',
     `#define PREPARATION_REQUESTS ${count(preparation, 'requests')}`);
   for (const struct of preparationStructs) out.push(...structLines(struct));
   return Buffer.from(out.join('\n') + '\n');

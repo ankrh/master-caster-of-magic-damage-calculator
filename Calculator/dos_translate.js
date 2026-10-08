@@ -83,8 +83,8 @@
 //     `0xD8FC8` rather than case 3 (131:0xD8AA4, 0xD8B07). The two cases write `walled` and
 //     `walls[]` alike (F413) and differ only in stores the port does not make (F426), so no
 //     ported read depends on which. Damaged walls are the twelve outer `walls[]` words 2, Wall
-//     Crusher's damage (CLAUDE.md, *Rulings*), which the native click's admission states after
-//     the combat start leaves them 1 (native/click_admission.c);
+//     Crusher's damage (CLAUDE.md, *Rulings*), which preparation states after the combat start
+//     leaves them 1 (prepare_unit, native/prepare.c);
 //   - positions (CLAUDE.md, *Rulings*): with no city, the attacker stands at (0, 0) and the
 //     defender `distance` squares along x where it fits, or y for distance 21, outside the city's
 //     4x4 (cgx 5..8, cgy 10..13). A distance beyond the grid's extent is refused. In a

@@ -205,7 +205,7 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     PUT_STATED(city,wy,g->combat_square.wy,"convention:the city is on the combat square");
     PUT_STATED(city,wp,g->combat_square.wp,"convention:the city is on the combat square");
     PUT_STATED(city,unknown_14,1,"convention:the city record's byte +0x14 is 1");
-    PUT_STATED(city,city_walls,in->city_walled?1:-1,"globals:city walls");
+    PUT_STATED(city,city_walls,in->walls_word?1:-1,"globals:city walls");
     for(int k=0;k<(int)(sizeof city->city_enchantments/sizeof city->city_enchantments[0]);k++){
       if(k==CITY_ENCHANT_WALL_OF_FIRE)
         PUT_STATED_AT(city,city_enchantments,k,in->wall_of_fire?1:0,"globals:wall of fire");

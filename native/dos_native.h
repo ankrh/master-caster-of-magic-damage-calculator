@@ -152,163 +152,17 @@
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xDA73F381u
-
-typedef struct {
-  struct {
-    int32_t hits;                        // battle.hits
-    int32_t Extra_Hits;                  // battle.Extra_Hits
-    int32_t front_figure_damage;         // battle.front_figure_damage
-    uint32_t enchantments;               // battle.enchantments
-    uint32_t item_enchantments;          // battle.item_enchantments
-    uint16_t Attribs_1;                  // battle.Attribs_1
-    uint16_t Abilities;                  // battle.Abilities
-    uint16_t attack_attributes;          // battle.attack_attributes
-    uint16_t melee_attack_attributes;    // battle.melee_attack_attributes
-    uint16_t ranged_attack_attributes;   // battle.ranged_attack_attributes
-    uint16_t Combat_Effects;             // battle.Combat_Effects
-    int8_t status;                       // battle.status
-    int8_t controller_idx;               // battle.controller_idx
-    int8_t movement_points;              // battle.movement_points
-    int8_t Confusion_State;              // battle.Confusion_State
-    int8_t melee;                        // battle.melee
-    int8_t ranged;                       // battle.ranged
-    int8_t ranged_type;                  // battle.ranged_type
-    int8_t ammo;                         // battle.ammo
-    uint8_t mana;                        // battle.mana
-    int8_t tohit;                        // battle.tohit
-    int8_t melee_tohit;                  // battle.melee_tohit
-    int8_t ranged_tohit;                 // battle.ranged_tohit
-    int8_t toblock;                      // battle.toblock
-    int8_t defense;                      // battle.defense
-    int8_t resist;                       // battle.resist
-    int8_t race;                         // battle.race
-    int8_t Suppression;                  // battle.Suppression
-    int8_t Weapon_Plus1;                 // battle.Weapon_Plus1
-    int8_t Cur_Figures;                  // battle.Cur_Figures
-    int8_t Max_Figures;                  // battle.Max_Figures
-    uint8_t damage[3];                   // battle.damage
-    uint8_t Move_Flags;                  // battle.Move_Flags
-    uint8_t Attribs_2;                   // battle.Attribs_2
-    int8_t Spec_Att_Attrib;              // battle.Spec_Att_Attrib
-    int8_t Poison_Strength;              // battle.Poison_Strength
-  } battle;
-  struct {
-    uint32_t enchantments;               // unit.enchantments
-    uint8_t type;                        // unit.type
-    uint8_t mutations;                   // unit.mutations
-  } unit;
-  struct {
-    uint32_t enchantments;               // entry.unit.enchantments
-    uint8_t type;                        // entry.unit.type
-  } entry_unit;
-  struct {
-    uint16_t Abilities;                  // entry.battle.Abilities
-    int8_t UNKNOWN_12;                   // entry.battle.UNKNOWN_12
-    uint8_t Move_Flags;                  // entry.battle.Move_Flags
-  } entry_battle;
-  struct {
-    int16_t walled;                      // g.battlefield.walled
-    int16_t walls[16];                   // g.battlefield.walls
-    int16_t wall_of_fire;                // g.battlefield.wall_of_fire
-    int16_t wall_of_darkness;            // g.battlefield.wall_of_darkness
-  } battlefield;
-  struct {
-    int16_t _combat_attacker_player;     // g.DGROUP._combat_attacker_player
-    int16_t _combat_defender_player;     // g.DGROUP._combat_defender_player
-    int16_t g_C436;                      // g.DGROUP.g_C436
-    int16_t g_C51C;                      // g.DGROUP.g_C51C
-  } dgroup;
-  uint16_t special_type_word;            // g.special_type_word
-  struct {
-    uint8_t Move_Flags;                  // row.Move_Flags
-  } row;
-  struct {
-    int8_t CE[30];                       // g.combat_enchantments.CE
-  } combat_enchantments;
-  uint8_t hero_charmed;                  // the hero record of g._UNITS[battle.unit_idx]
-} NativeUnit;
-_Static_assert(sizeof(NativeUnit)==160,"NativeUnit size");
-_Static_assert(__builtin_offsetof(NativeUnit,battle)==0,"NativeUnit.battle");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.hits)==0,"NativeUnit.battle.hits");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Extra_Hits)==4,"NativeUnit.battle.Extra_Hits");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.front_figure_damage)==8,"NativeUnit.battle.front_figure_damage");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.enchantments)==12,"NativeUnit.battle.enchantments");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.item_enchantments)==16,"NativeUnit.battle.item_enchantments");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Attribs_1)==20,"NativeUnit.battle.Attribs_1");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Abilities)==22,"NativeUnit.battle.Abilities");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.attack_attributes)==24,"NativeUnit.battle.attack_attributes");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.melee_attack_attributes)==26,"NativeUnit.battle.melee_attack_attributes");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.ranged_attack_attributes)==28,"NativeUnit.battle.ranged_attack_attributes");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Combat_Effects)==30,"NativeUnit.battle.Combat_Effects");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.status)==32,"NativeUnit.battle.status");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.controller_idx)==33,"NativeUnit.battle.controller_idx");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.movement_points)==34,"NativeUnit.battle.movement_points");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Confusion_State)==35,"NativeUnit.battle.Confusion_State");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.melee)==36,"NativeUnit.battle.melee");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.ranged)==37,"NativeUnit.battle.ranged");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.ranged_type)==38,"NativeUnit.battle.ranged_type");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.ammo)==39,"NativeUnit.battle.ammo");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.mana)==40,"NativeUnit.battle.mana");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.tohit)==41,"NativeUnit.battle.tohit");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.melee_tohit)==42,"NativeUnit.battle.melee_tohit");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.ranged_tohit)==43,"NativeUnit.battle.ranged_tohit");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.toblock)==44,"NativeUnit.battle.toblock");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.defense)==45,"NativeUnit.battle.defense");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.resist)==46,"NativeUnit.battle.resist");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.race)==47,"NativeUnit.battle.race");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Suppression)==48,"NativeUnit.battle.Suppression");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Weapon_Plus1)==49,"NativeUnit.battle.Weapon_Plus1");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Cur_Figures)==50,"NativeUnit.battle.Cur_Figures");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Max_Figures)==51,"NativeUnit.battle.Max_Figures");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.damage)==52,"NativeUnit.battle.damage");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Move_Flags)==55,"NativeUnit.battle.Move_Flags");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Attribs_2)==56,"NativeUnit.battle.Attribs_2");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Spec_Att_Attrib)==57,"NativeUnit.battle.Spec_Att_Attrib");
-_Static_assert(__builtin_offsetof(NativeUnit,battle.Poison_Strength)==58,"NativeUnit.battle.Poison_Strength");
-_Static_assert(__builtin_offsetof(NativeUnit,unit)==60,"NativeUnit.unit");
-_Static_assert(__builtin_offsetof(NativeUnit,unit.enchantments)==60,"NativeUnit.unit.enchantments");
-_Static_assert(__builtin_offsetof(NativeUnit,unit.type)==64,"NativeUnit.unit.type");
-_Static_assert(__builtin_offsetof(NativeUnit,unit.mutations)==65,"NativeUnit.unit.mutations");
-_Static_assert(__builtin_offsetof(NativeUnit,entry_unit)==68,"NativeUnit.entry_unit");
-_Static_assert(__builtin_offsetof(NativeUnit,entry_unit.enchantments)==68,"NativeUnit.entry_unit.enchantments");
-_Static_assert(__builtin_offsetof(NativeUnit,entry_unit.type)==72,"NativeUnit.entry_unit.type");
-_Static_assert(__builtin_offsetof(NativeUnit,entry_battle)==76,"NativeUnit.entry_battle");
-_Static_assert(__builtin_offsetof(NativeUnit,entry_battle.Abilities)==76,"NativeUnit.entry_battle.Abilities");
-_Static_assert(__builtin_offsetof(NativeUnit,entry_battle.UNKNOWN_12)==78,"NativeUnit.entry_battle.UNKNOWN_12");
-_Static_assert(__builtin_offsetof(NativeUnit,entry_battle.Move_Flags)==79,"NativeUnit.entry_battle.Move_Flags");
-_Static_assert(__builtin_offsetof(NativeUnit,battlefield)==80,"NativeUnit.battlefield");
-_Static_assert(__builtin_offsetof(NativeUnit,battlefield.walled)==80,"NativeUnit.battlefield.walled");
-_Static_assert(__builtin_offsetof(NativeUnit,battlefield.walls)==82,"NativeUnit.battlefield.walls");
-_Static_assert(__builtin_offsetof(NativeUnit,battlefield.wall_of_fire)==114,"NativeUnit.battlefield.wall_of_fire");
-_Static_assert(__builtin_offsetof(NativeUnit,battlefield.wall_of_darkness)==116,"NativeUnit.battlefield.wall_of_darkness");
-_Static_assert(__builtin_offsetof(NativeUnit,dgroup)==118,"NativeUnit.dgroup");
-_Static_assert(__builtin_offsetof(NativeUnit,dgroup._combat_attacker_player)==118,"NativeUnit.dgroup._combat_attacker_player");
-_Static_assert(__builtin_offsetof(NativeUnit,dgroup._combat_defender_player)==120,"NativeUnit.dgroup._combat_defender_player");
-_Static_assert(__builtin_offsetof(NativeUnit,dgroup.g_C436)==122,"NativeUnit.dgroup.g_C436");
-_Static_assert(__builtin_offsetof(NativeUnit,dgroup.g_C51C)==124,"NativeUnit.dgroup.g_C51C");
-_Static_assert(__builtin_offsetof(NativeUnit,special_type_word)==126,"NativeUnit.special_type_word");
-_Static_assert(__builtin_offsetof(NativeUnit,row)==128,"NativeUnit.row");
-_Static_assert(__builtin_offsetof(NativeUnit,row.Move_Flags)==128,"NativeUnit.row.Move_Flags");
-_Static_assert(__builtin_offsetof(NativeUnit,combat_enchantments)==129,"NativeUnit.combat_enchantments");
-_Static_assert(__builtin_offsetof(NativeUnit,combat_enchantments.CE)==129,"NativeUnit.combat_enchantments.CE");
-_Static_assert(__builtin_offsetof(NativeUnit,hero_charmed)==159,"NativeUnit.hero_charmed");
+#define NATIVE_FINGERPRINT 0xF6A776F8u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
   uint8_t ranged_check;                  // globals.rangedCheck
-  uint8_t city;                          // globalsStateCity(globals)
-  uint8_t city_walls;                    // globals.cityWalls
   uint8_t city_position[2];              // sides.<side>.cityPosition
 } NativeContext;
-_Static_assert(sizeof(NativeContext)==12,"NativeContext size");
+_Static_assert(sizeof(NativeContext)==8,"NativeContext size");
 _Static_assert(__builtin_offsetof(NativeContext,ranged_dist)==0,"NativeContext.ranged_dist");
 _Static_assert(__builtin_offsetof(NativeContext,ranged_check)==4,"NativeContext.ranged_check");
-_Static_assert(__builtin_offsetof(NativeContext,city)==5,"NativeContext.city");
-_Static_assert(__builtin_offsetof(NativeContext,city_walls)==6,"NativeContext.city_walls");
-_Static_assert(__builtin_offsetof(NativeContext,city_position)==7,"NativeContext.city_position");
-// globals.cityWalls
-enum { CITY_WALLS_NONE, CITY_WALLS_DAMAGED, CITY_WALLS_INTACT };
+_Static_assert(__builtin_offsetof(NativeContext,city_position)==5,"NativeContext.city_position");
 // sides.<side>.cityPosition
 enum { CITY_POSITION_OUTSIDE, CITY_POSITION_WALL, CITY_POSITION_INNER };
 
@@ -1346,6 +1200,11 @@ static const RecordFieldIndex__CITIES record_field_index__CITIES = { .race = 155
 typedef struct { int32_t name; int32_t Melee; int32_t Ranged; int32_t ranged_type; int32_t ammo; int32_t To_Hit; int32_t Defense; int32_t Resist; int32_t Move_Halves; int32_t unknown_0A; int32_t unknown_0C; int32_t race; int32_t unknown_0E; int32_t unknown_0F; int32_t unknown_10; int32_t Hits; int32_t Sight; int32_t Transport; int32_t Figures; int32_t unknown_16; int32_t Spec_Att_Attrib; int32_t Move_Flags; int32_t Attribs_1; int32_t Attribs_2; int32_t Abilities; int32_t attack_attributes; int32_t unknown_22; } RecordFieldIndex_unit_types;
 static const RecordFieldIndex_unit_types record_field_index_unit_types = { .name = 162, .Melee = 163, .Ranged = 164, .ranged_type = 165, .ammo = 166, .To_Hit = 167, .Defense = 168, .Resist = 169, .Move_Halves = 170, .unknown_0A = 171, .unknown_0C = 172, .race = 173, .unknown_0E = 174, .unknown_0F = 175, .unknown_10 = 176, .Hits = 177, .Sight = 178, .Transport = 179, .Figures = 180, .unknown_16 = 181, .Spec_Att_Attrib = 182, .Move_Flags = 183, .Attribs_1 = 184, .Attribs_2 = 185, .Abilities = 186, .attack_attributes = 187, .unknown_22 = 188 };
 
+// Each record word's battle record field (DOS_NATIVE_RECORD_WORDS): its
+// descriptor's index in RECORD_FIELDS and its element, -1 for a scalar.
+typedef struct { int32_t field; int32_t element; } RecordWord;
+static const RecordWord RECORD_WORDS[REC_WORDS] = { {89, 0}, {89, 1}, {89, 2}, {90, -1}, {64, -1}, {85, -1}, {66, -1} };
+
 // The field indices and the family of the record `rec` points to, and the index of
 // its field `field`.
 #define RECORD_FIELD_INDEX(rec) _Generic((rec), \
@@ -1709,7 +1568,8 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
 
 // The received battlefield bonuses' records (DOS_NATIVE_RECEIVED_FIELDS).
 enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_COUNT = 2 };
-// The request, the preparation input and the engine state (DOS_NATIVE_PREPARATION_STRUCTS).
+// The request, the preparation input, the engine state and the prepared unit
+// (DOS_NATIVE_PREPARATION_STRUCTS).
 #define PREPARATION_REQUESTS 45
 
 typedef struct {
@@ -1750,13 +1610,13 @@ typedef struct {
   uint8_t wizard_global_count;           // wizard_global_count
   uint8_t wizard_globals[3];             // wizard_globals
   uint8_t city;                          // city
-  uint8_t city_walled;                   // city_walled
   uint8_t wall_of_fire;                  // wall_of_fire
   uint8_t wall_of_darkness;              // wall_of_darkness
   uint8_t cloud_of_shadow;               // cloud_of_shadow
   uint8_t heavenly_light;                // heavenly_light
   uint8_t chaos_surge;                   // chaos_surge
   uint8_t node;                          // node
+  uint8_t walls_word;                    // walls_word
   int8_t node_type;                      // node_type
   uint8_t request_count;                 // request_count
   NativeRequest requests[45];            // requests
@@ -1781,13 +1641,13 @@ _Static_assert(__builtin_offsetof(NativePreparation,warlord)==66,"NativePreparat
 _Static_assert(__builtin_offsetof(NativePreparation,wizard_global_count)==67,"NativePreparation.wizard_global_count");
 _Static_assert(__builtin_offsetof(NativePreparation,wizard_globals)==68,"NativePreparation.wizard_globals");
 _Static_assert(__builtin_offsetof(NativePreparation,city)==71,"NativePreparation.city");
-_Static_assert(__builtin_offsetof(NativePreparation,city_walled)==72,"NativePreparation.city_walled");
-_Static_assert(__builtin_offsetof(NativePreparation,wall_of_fire)==73,"NativePreparation.wall_of_fire");
-_Static_assert(__builtin_offsetof(NativePreparation,wall_of_darkness)==74,"NativePreparation.wall_of_darkness");
-_Static_assert(__builtin_offsetof(NativePreparation,cloud_of_shadow)==75,"NativePreparation.cloud_of_shadow");
-_Static_assert(__builtin_offsetof(NativePreparation,heavenly_light)==76,"NativePreparation.heavenly_light");
-_Static_assert(__builtin_offsetof(NativePreparation,chaos_surge)==77,"NativePreparation.chaos_surge");
-_Static_assert(__builtin_offsetof(NativePreparation,node)==78,"NativePreparation.node");
+_Static_assert(__builtin_offsetof(NativePreparation,wall_of_fire)==72,"NativePreparation.wall_of_fire");
+_Static_assert(__builtin_offsetof(NativePreparation,wall_of_darkness)==73,"NativePreparation.wall_of_darkness");
+_Static_assert(__builtin_offsetof(NativePreparation,cloud_of_shadow)==74,"NativePreparation.cloud_of_shadow");
+_Static_assert(__builtin_offsetof(NativePreparation,heavenly_light)==75,"NativePreparation.heavenly_light");
+_Static_assert(__builtin_offsetof(NativePreparation,chaos_surge)==76,"NativePreparation.chaos_surge");
+_Static_assert(__builtin_offsetof(NativePreparation,node)==77,"NativePreparation.node");
+_Static_assert(__builtin_offsetof(NativePreparation,walls_word)==78,"NativePreparation.walls_word");
 _Static_assert(__builtin_offsetof(NativePreparation,node_type)==79,"NativePreparation.node_type");
 _Static_assert(__builtin_offsetof(NativePreparation,request_count)==80,"NativePreparation.request_count");
 _Static_assert(__builtin_offsetof(NativePreparation,requests)==81,"NativePreparation.requests");
@@ -1868,3 +1728,27 @@ _Static_assert(__builtin_offsetof(EngineState,unsupported)==15338,"EngineState.u
 _Static_assert(__builtin_offsetof(EngineState,outcome)==15402,"EngineState.outcome");
 _Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15447,"EngineState.outcome_caster");
 _Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15492,"EngineState.outcome_overland");
+
+typedef struct {
+  Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]
+  Rec__UNITS unit;                       // g._UNITS[battle.unit_idx]
+  Rec_s_HERO hero;                       // g._HEROES2[unit.owner_idx][unit.type], zero for a unit that is no hero
+  Rec_unit_types row;                    // unit_types[unit.type]
+  Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
+  Rec__UNITS entry_unit;                 // g.preparationEntry.unit
+  Rec_battlefield battlefield;           // g.battlefield
+  Rec_DGROUP DGROUP;                     // g.DGROUP
+  Rec_combat_enchantments combat_enchantments; // g.combat_enchantments
+  uint16_t special_type_word;            // g.special_type_word
+} NativeUnit;
+_Static_assert(sizeof(NativeUnit)==3340,"NativeUnit size");
+_Static_assert(__builtin_offsetof(NativeUnit,battle)==0,"NativeUnit.battle");
+_Static_assert(__builtin_offsetof(NativeUnit,unit)==120,"NativeUnit.unit");
+_Static_assert(__builtin_offsetof(NativeUnit,hero)==156,"NativeUnit.hero");
+_Static_assert(__builtin_offsetof(NativeUnit,row)==172,"NativeUnit.row");
+_Static_assert(__builtin_offsetof(NativeUnit,entry_battle)==216,"NativeUnit.entry_battle");
+_Static_assert(__builtin_offsetof(NativeUnit,entry_unit)==336,"NativeUnit.entry_unit");
+_Static_assert(__builtin_offsetof(NativeUnit,battlefield)==372,"NativeUnit.battlefield");
+_Static_assert(__builtin_offsetof(NativeUnit,DGROUP)==3224,"NativeUnit.DGROUP");
+_Static_assert(__builtin_offsetof(NativeUnit,combat_enchantments)==3296,"NativeUnit.combat_enchantments");
+_Static_assert(__builtin_offsetof(NativeUnit,special_type_word)==3336,"NativeUnit.special_type_word");
