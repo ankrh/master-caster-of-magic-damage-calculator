@@ -349,8 +349,8 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "The city has Cloud of Shadow; ignored in water combat.\nProvides Darkness for the whole battle." },
   // MoM 1.31 reads player 0's Chaos Surge alone (131:0x8F11C), so the control states whether
   // player 0 holds it.
-  { key: 'chaosSurgeHeld', label: 'Attacker’s wizard has Chaos Surge', kind: 'global',
-    tooltip: "The Attacker’s wizard has Chaos Surge.\nMoM 1.31 bug: that wizard’s flag affects Chaos units on both sides.\n+2 positive melee and shared ranged/thrown/breath/gaze strength.\nNo Resistance bonus. Chaos Channels assigns Fire Breath 2\nafterward, replacing that slot’s bonus." },
+  { key: 'chaosSurgeHeld', label: 'Human player has Chaos Surge', kind: 'global',
+    tooltip: "The human player has Chaos Surge.\nMoM 1.31 bug: the game reads only the human player’s Chaos Surge,\nand applies it to Chaos units on both sides.\n+2 positive melee and shared ranged/thrown/breath/gaze strength.\nNo Resistance bonus. Chaos Channels assigns Fire Breath 2\nafterward, replacing that slot’s bonus." },
   { key: 'nodeAura', label: 'Node aura', kind: 'global',
     tooltip: "Units of the node’s realm: +2 melee, +2 positive shared\nranged/thrown/breath/gaze, +2 defense and +2 Resistance.\nFantastic status is not required." },
   { key: 'rangedCheck', label: 'Ranged attack', kind: 'global',

@@ -11,7 +11,7 @@
      bars and Cause Fear's bars; bar-alpha: their opacity under the chance text.
    - up, down: the direction marks of a modified value; down also marks a request not applied.
    - realm-*: realm labels (enchantment labels and matrix unit labels).
-   - shadow: drop shadows. heading-font: the h1-h3 face. */
+   - shadow: drop shadows. */
 :root[data-scheme="stone"] {
   color-scheme: dark;
   --bg: #1c1b19; --panel: #2a2825; --field: #1f1e1b; --border: #4a443a; --control-border: #7a7264;
@@ -21,7 +21,7 @@
   --up: #7dd87f; --down: #ff7b72;
   --realm-life: #f2efe8; --realm-death: #c98be8; --realm-chaos: #ff8a4c;
   --realm-nature: #6fcf6a; --realm-sorcery: #6aaeff; --realm-arcane: #e0c25a;
-  --shadow: #000000; --heading-font: inherit;
+  --shadow: #000000;
 }
 :root[data-scheme="spellbook"] {
   color-scheme: dark;
@@ -32,7 +32,7 @@
   --up: #8ad98a; --down: #ff8577;
   --realm-life: #f7f1e3; --realm-death: #d39af0; --realm-chaos: #ff8f57;
   --realm-nature: #7fd47a; --realm-sorcery: #7fb6ff; --realm-arcane: #e6c862;
-  --shadow: #000000; --heading-font: Georgia, serif;
+  --shadow: #000000;
 }
 :root[data-scheme="parchment"] {
   color-scheme: light;
@@ -43,7 +43,7 @@
   --up: #22702a; --down: #b3261e;
   --realm-life: #4f5b66; --realm-death: #7a2d8c; --realm-chaos: #a8340c;
   --realm-nature: #2f6b1f; --realm-sorcery: #1f4fa8; --realm-arcane: #7a5c00;
-  --shadow: #5a4a2a; --heading-font: Georgia, serif;
+  --shadow: #5a4a2a;
 }
 :root[data-scheme="slate"] {
   color-scheme: dark;
@@ -54,7 +54,7 @@
   --up: #79d47d; --down: #ff7d73;
   --realm-life: #f4f4f4; --realm-death: #cf95ee; --realm-chaos: #ff8b52;
   --realm-nature: #74cf6e; --realm-sorcery: #74b2ff; --realm-arcane: #dcc35f;
-  --shadow: #000000; --heading-font: inherit;
+  --shadow: #000000;
 }
 :root[data-scheme="navy"] {
   color-scheme: dark;
@@ -65,7 +65,7 @@
   --up: #7ddc8a; --down: #ff8a7a;
   --realm-life: #ffffff; --realm-death: #ee82ee; --realm-chaos: #ff8026;
   --realm-nature: #5cc85c; --realm-sorcery: #66b2ff; --realm-arcane: #e6c020;
-  --shadow: #000000; --heading-font: inherit;
+  --shadow: #000000;
 }
 /* Tokens derived from a scheme's own. */
 :root {
@@ -78,7 +78,6 @@
   --accent-glow-strong: color-mix(in srgb, var(--accent) 75%, transparent);
   --two-panel-width: calc(250px * 2 + 1.5rem);
 }
-h1, h2, h3, .breakdown-heading { font-family: var(--heading-font); }
 * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-color: var(--border) transparent; }
 .tt {
   position: fixed;
