@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.5 | **F736** | Identify `BUE_UNKNOWN_0400` in `BU_Apply_Battlefield_Effects`. Method B. Category: binary reconstruction. Low priority. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -129,12 +128,6 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## UI follow-ups (F736)
-
-Approved 2026-10-08 by the user in conversation ("file these", "file this"), from the closing
-block of the UI/UX review sequence F722–F731. Pointers verified by the main agent at `186f592`;
-re-verify before changing.
 
 ## MoM 1.31 matrix performance sequence
 

@@ -114,7 +114,7 @@
 #define BUE_WARPED_ATTACK         0x0080
 #define BUE_WARPED_DEFENSE        0x0100
 #define BUE_WARPED_RESIST         0x0200
-#define BUE_UNKNOWN_0400          0x0400
+#define BUE_UNKNOWN_0400          0x0400 /* exe name "Mind Twist"; no 1.31 setter found (F736) */
 #define BUE_HASTE                 0x0800
 #define BUE_WEB                   0x1000
 
