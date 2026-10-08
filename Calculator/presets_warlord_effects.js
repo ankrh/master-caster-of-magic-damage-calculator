@@ -3,24 +3,28 @@
 definePresets({
   // --- Berserk ---
   berserkDoublesMelee: {
+    version: 'mom_1.31',
     desc: 'Berserk doubles melee attack: base 3 atk × 2 = 6, 100% hit vs 0 def → E[dmg]=6.0',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { berserk: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   berserkDoublesAfterHighPrayer: {
+    version: 'mom_1.31',
     desc: 'Berserk is a combat spell in 1.31 (SPELLDAT eligibility -2 keeps it out of the overland book, F405.spell-eligibility.evidence.md), so its cast stores the bit on the battle record alone (131:0x82673), and `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call doubles melee (131:0x90A1D) after High Prayer\'s +2 (131:0x902CF): (3 + 2) × 2 = 10 → E[dmg]=10.0 (without Berserk: 5.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { berserk: true, highPrayer: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   berserkSetsDefToZero: {
+    version: 'mom_1.31',
     desc: 'Berserk drives own def to -20, which the end-of-recalculation clamp floors to 0: Berserked unit has def=5 but effective def=0 → all atk hits land, E[dmg]=4.0',
     a: { race: 'Barbarian', atk:4, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:5, hp:10, abilities: { berserk: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   berserkNegativeDefenseAbsorbsHighPrayer: {
+    version: 'mom_1.31',
     desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is the clamp at the end of the recalculation. Berserk is a combat cast in 1.31 (SPELLDAT eligibility -2), so its block runs in `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call (131:0x90A1D), after High Prayer\'s +2 (131:0x902CF), and overwrites it: missile 4 at 100% hit vs def 5 → +2 → -20 → 0, no defence dice → 4.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*.',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10 },
     b: { race: 'Barbarian', def:5, hp:20, abilities: { berserk: true, highPrayer: true } },
@@ -32,6 +36,7 @@ definePresets({
     },
   },
   berserkIronSkinOverridden: {
+    version: 'mom_1.31',
     desc: 'Berserk overrides Iron Skin: Iron Skin would give +5 def, but Berserk forces def=0 → all hits land, E[dmg]=4.0',
     a: { race: 'Barbarian', atk:4, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { berserk: true, ironSkin: true } },
@@ -1609,12 +1614,14 @@ definePresets({
 
   // --- Black Channels ---
   blackChannelsMeleeBonus: {
+    version: 'mom_1.31',
     desc: 'Black Channels +2 melee: base 3 atk + BC = 5, 100% hit vs 0 def → E[dmg]=5.0',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackChannelsRangedBonus: {
+    version: 'mom_1.31',
     desc: 'Black Channels +1 ranged: base 2 rtb + BC = 3, 100% hit vs 0 def → E[dmg]=3.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1622,24 +1629,28 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blackChannelsDefBonus: {
+    version: 'mom_1.31',
     desc: 'Black Channels +1 def: 4 atk 100% hit vs def 0+1=1 (30% block) → E[dmg]=3.7',
     a: { race: 'Barbarian', atk:4, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.701, sdDmgToB: 0.458 },
   },
   blackChannelsResBonus: {
+    version: 'mom_1.31',
     desc: 'Black Channels +1 res: melee 1 (100% hit) vs def 0+1 (30% block) + Stoning -1 vs res 5+1=6 (effective 5, pFail 0.5) on hp 10+1=11 → 0.5 × 11 + 0.5 × 0.7 = 5.85',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.830, sdDmgToB: 5.160, regDmgToB: 0.701, sdRegDmgToB: 0.458, irrDmgToB: 5.479, sdIrrDmgToB: 5.500 },
   },
   blackChannelsHpBonus: {
+    version: 'mom_1.31',
     desc: 'Black Channels +1 HP: 1-fig unit hp=1+1=2; 3 atk 100% hit 0 def → damage capped at remHP=2',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:1, abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 2.492, sdRegDmgToB: 0.500 },
   },
   blackChannelsPoisonImmune: {
+    version: 'mom_1.31',
     desc: 'Black Channels grants Poison Immunity: poison 4 does nothing; melee 1 (100% hit) vs def 0+1 at 30% block → 0.7',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { blackChannels: true } },
@@ -1650,24 +1661,28 @@ definePresets({
     },
   },
   blackChannelsDeathImmune: {
+    version: 'mom_1.31',
     desc: 'Black Channels grants Death Immunity: Cause Fear does not affect BC unit → 3 atk land (minus BC +1 def at 30% block → E[dmg]=2.7)',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { race: 'Barbarian', res:0, hp:10, abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.701, sdDmgToB: 0.458 },
   },
   blackChannelsFantasticDeath: {
+    version: 'mom_1.31',
     desc: 'Black Channels → fantastic_death: triggers opponent Bless (+3 def vs death) → melee 1+2 = 3 (100% hit) vs def 3 at 30% block → 2.1',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { bless: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.104, sdDmgToB: 0.793 },
   },
   blackChannelsThrownBonus: {
+    version: 'mom_1.31',
     desc: 'Black Channels +1 thrown: atk 1+2=3, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=5.0 (thrown+melee)',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackChannelsCastUndeadDispelEvilMoM131: {
+    version: 'mom_1.31',
     desc: 'The Black Channels cast writes UM_UNDEAD 0x20 into the permanent mutation byte (131:0xB374F..0xB3762), and MoM Dispel Evil reads that byte: -4 for a Chaos or Death target, a further -5 when the mutation is set (131:0x99FA4..0x99FCB), so this defender resists at -9 rather than -4. That is the number the row pins, and it is reachable only through the cast on side B, because the mutation byte is what the cast writes. Independent arithmetic: Black Channels gives res 10+1=11, def 0+1=1, hp 10+1=11 on one figure. Dispel Evil fail probability is (10 - (11 - 9))/10 = 0.8, against 0.3 at the unmutated -4. A kill takes the whole 11 hp, so the melee half only contributes in the 0.2 where the target survives: 1 die at the ordinary 30% To Hit past 1 defence die at the ordinary 30% To Block is 0.3*0.7 = 0.21. E = 0.8*11 + 0.2*0.21 = 8.842. E[X^2] = 0.8*121 + 0.2*0.21 = 96.842, so sd = sqrt(96.842 - 8.842^2) = 4.320. Without the mutation write the same card gives 0.3*11 + 0.7*0.21 = 3.447 at sd 4.956. Neither side carries a To Hit or To Block override. The two category rows are the uncapped per-category accumulators rather than a split of the 8.842: the kill books 0.8*11 = 8.800 irreversible at sd 11*sqrt(0.16) = 4.400, and the melee books its whole 0.21 regular at sd sqrt(0.21*0.79) = 0.407, because a rider histogram is not capped and the riders bound the phase total rather than summing to it.',
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { dispelEvil: true } },
     b: { res:10, hp:10, identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },

@@ -166,7 +166,7 @@ async function runGate(page, { fixtures, names = scopedPresetNames(fixtures), vi
   // a page whose PRESETS differed would not merely test fewer fixtures, it would test a different
   // sequence and report the difference as a divergence.
   const pageOrder = await page.evaluate(versions => Object.keys(PRESETS).filter(name =>
-    versions.includes(PRESETS[name].version || PRESET_VERSIONS[name] || DEFAULT_GAME_VERSION)), gameVersions());
+    versions.includes(PRESETS[name].version)), gameVersions());
   const pageVersion = await page.evaluate(() => document.getElementById('gameVersion').value);
   expect(pageVersion, 'the page starts on the version index.html marks selected')
     .toBe(defaultSelectedVersion());
@@ -695,10 +695,8 @@ test('runTests can fail on either spread, not only on the means', async ({ page 
 // vanish and every suite would stay green — so a deleted pair is probed by name, and it is the case
 // this test exists for.
 //
-// The probe runs *behind its source fixture* rather than alone: a clone is in no `TEST_TREE` group,
-// so it inherits the page's currently selected version, and the shipped fixtures that state a
-// category pair are modern ones whose custom record a DOS version refuses. Running the real
-// fixture first puts the page on the right version, exactly as the whole-corpus run does.
+// The probe is a clone of its source fixture, its version included, and runs behind it as the
+// whole-corpus run does.
 test('runTests compares the category pairs a fixture states and the ones it omits', async ({ page }) => {
   await openCalculator(page);
   const source = await executedProbeSource(page,

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.51 | **F711** | Elegance review quick wins: dead code, instruments and stale docs go; native fail-loud gaps, decoder disagreement and the NUL byte are fixed; probes move to one file; fixtures state their version; the check-only records view and deep freeze go. Category: other. |
 | 11.52 | **F712** | Engine constants only C reads move to a hand-written C header. Category: other. |
 | 11.53 | **F713** | The click reads whole engine records and one per-click battlefield; damaged walls are stated record state. Category: other. |
 | 11.54 | **F714** | `dos_native.js` splits by job; one site table carries every refusal and exchange message; the translation emits the packed input and the globals are checked once per context. Category: other. |
@@ -163,26 +162,6 @@ Approved 2026-10-08 by the user in conversation ("file all of them in your order
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
 
-### F711 — Quick wins
-
-*Category: other.* Delete `cardStateIdentity` (`Calculator/card_state.js`, no callers); the
-`Check_Attack_Ranged` half of `dosAttackTargetRangedGate` (only ever called with `{ranged: 0}`);
-`ATT_WARP_LIGHTNING`; unused CSS (`.common-fields`, `.preset-group`, `.preset-subgroup`,
-`.modal-placeholder`, `.abil-full-row`, `.subtitle`; verify each); the instruments
-`tools/matrix_pruning_study.js` (pruning rejected, `bbbfd1f`) with the harness hooks only it uses,
-`matrix_wasm_sampled_accuracy.js`, `browser_check.js`, `drift_class_sweep.js` and
-`js_lexical_scan.js` (its `matchPair` moves into `port_site_audit.js`); the reference docs
-`MoM 1.31 compact exact solver design.md` and `Matrix state dependency audit.md`, and
-`Sampler coverage.md` down to its empirical bounds. Fix `native_plan_solve` solving a refused
-pair's stale plan (`native_plan_sample` guards); bare `__builtin_trap()` without a halt message;
-the three C byte decoders (`record_load`, `record_decode`, `field_decode`) reading unresolved and
-integer-HP fields differently; the literal NUL byte in `tools/preset_checks.js`; stale comments
-naming deleted files. Move the probe exports into `native/probes.c`. Give the fixtures that state
-no `version` an explicit one and drop `presetVersionsFromTestTree`'s inference. Drop the
-never-displayed `tooltip` prose in `abilities.js`/`enchantments.js` and the gate on it. Drop the
-check-only `records` view (checks read `engineState`) and the deep freeze with its `nativeUnit`
-byte-array round trip.
-
 ### F712 — Engine constants in C
 
 *Category: other.* About 180 of `Calculator/dos_records.js`'s constants are read by no JavaScript
@@ -242,7 +221,7 @@ card panels are duplicated markup. One core registry generates them.
 ### F719 — One page state model
 
 *Category: other.* The DOM is the store, with side stores (`unitIdentity`, `matrixPropertyState`'s
-lazy seeding, `acceptedCardNumbers`, `PRESET_VERSIONS`); the version switch and the matrix-cell
+lazy seeding, `acceptedCardNumbers`); the version switch and the matrix-cell
 apply replay controls; every control fires both `input` and `change`, and one click prepares the
 cards about four times; listeners are wired before the module loads. One `PageState`, pure
 transitions in core, one `render` and `compute`, one async boot, one delegated listener.
@@ -964,8 +943,9 @@ not supplied by an inferred formula.
 *Category: other.* Low priority and deliberately late, on the user's 2026-09-07 ruling.
 Nothing depends on this rewrite.
 
-Finish source verification of the authored control descriptions for CP 1.60, CoM 1, CoM2
-and Warlord in `ABILITY_DEFS`, `ENCHANTMENT_DEFS` and the page against each version's sources.
+Write and source-verify the control descriptions for CP 1.60, CoM 1, CoM2 and Warlord in each
+version's control table (`Calculator/control_tables.js`) against each version's sources. Drafts
+are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
 The modern Wall of Darkness description remains unsupported: the retained reconstructions
 do not establish its targeting/visibility tests or which abilities see through it. Establish
 that source before replacing the unsupported description with a precise mechanic.

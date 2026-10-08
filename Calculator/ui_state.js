@@ -201,8 +201,6 @@ function onVersionChange() {
 
 // --- Presets ---
 
-const PRESET_VERSIONS = {};
-
 // The two asserts a preset takes — that the fixture states its own version's unit record, and
 // that a stated ranged mode survived the page's own withdrawal — are `card_state.js`
 // (`data-scope="core"`), beside the pure applier that must halt on exactly the same fixtures.
@@ -233,7 +231,6 @@ function applyPreset(name, { origin = 'authored' } = {}) {
   const applied = presetToCardState(name, preset, {
     origin,
     version: versionSel.value,
-    presetVersions: PRESET_VERSIONS,
     base: { a: collectCardState('a'), b: collectCardState('b') },
   });
 

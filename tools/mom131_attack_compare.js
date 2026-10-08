@@ -313,17 +313,17 @@ function main() {
   const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
   const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache']);
   const all = args.includes('--all');
-  const { realm, presetVersions } = prepareRealm(VERSION);
+  const { realm } = prepareRealm(VERSION);
   useRealm(realm);
   const names = all
-    ? Object.keys(realm.PRESETS).filter(n => (realm.PRESETS[n].version || presetVersions[n]) === VERSION)
+    ? Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === VERSION)
     : args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!names.length) throw new Error('name at least one MoM 1.31 fixture, or pass --all');
   const report = [];
   for (const name of names) {
     const preset = realm.PRESETS[name];
     if (!preset) throw new Error(`no fixture ${name}`);
-    if ((preset.version || presetVersions[name]) !== VERSION) throw new Error(`${name} is not ${VERSION}`);
+    if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
     const { state, result, pending } = resolvePreset(realm, name, preset,
       { origin: ORIGIN, version: VERSION });
     if (pending) { report.push({ name, skip: `pending: ${pending.join('; ')}` }); continue; }

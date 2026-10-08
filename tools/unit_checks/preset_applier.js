@@ -33,15 +33,12 @@ function halts(context, expression) {
 
 function runPresetApplierChecks() {
   const context = loadPresetContext();
-  // The two page inputs `applyPreset` reads off the page and the applier takes as options: the
-  // selected version, and the TEST_TREE group-version map. The roster is not among them — the
-  // applier reads `VERSION_DATA` itself through `rosterRecordsForVersion`, so there is no provider
-  // for a caller to get wrong.
+  // The page input `applyPreset` reads off the page and the applier takes as an option: the
+  // selected version. The roster is not among them — the applier reads `VERSION_DATA` itself
+  // through `rosterRecordsForVersion`, so there is no provider for a caller to get wrong.
   evalInContext(context, `
-    var __presetVersions = presetVersionsFromTestTree(TEST_TREE);
     var __apply = (name, preset, extra) => presetToCardState(name, preset, Object.assign({
       version: ${JSON.stringify(defaultSelectedVersion())},
-      presetVersions: __presetVersions,
     }, extra || {}));
   `);
 
@@ -192,13 +189,15 @@ function runPresetApplierChecks() {
 
   // The declared-but-not-true form, and the caller's own exemption.
   assert((halts(context,
-    `__apply('probe', { rangedCheck: true, rangedDist: 2, rangedModeWithdrawn: 'false' })`) || '')
+    `__apply('probe', { version: 'mom_1.31', rangedCheck: true, rangedDist: 2,
+      rangedModeWithdrawn: 'false' })`) || '')
     .includes('and the only value it takes is true'),
     'A rangedModeWithdrawn that is not `true` halts rather than being coerced');
   assertEqual(halts(context,
-    `__apply('probe', { rangedCheck: true, rangedDist: 2 }, { origin: 'ablation-probe' })`), null,
+    `__apply('probe', { version: 'mom_1.31', rangedCheck: true, rangedDist: 2 },
+      { origin: 'ablation-probe' })`), null,
     'An ablation probe is exempt from the ranged-mode assert');
-  assert((halts(context, `__apply('probe', {}, { origin: 'harness' })`) || '')
+  assert((halts(context, `__apply('probe', { version: 'mom_1.31' }, { origin: 'harness' })`) || '')
     .includes('names no caller context this build defines'),
     'An origin this build does not define halts');
 
@@ -207,28 +206,33 @@ function runPresetApplierChecks() {
     ['names no fixture', `presetToCardState('probe', null, {})`,
       'which is not a preset object'],
     ['names no preset name', `presetToCardState('', {}, {})`, 'which is not a name'],
-    ['resolves no version', `presetToCardState('probe', {}, { version: 'mom_9.99' })`,
+    ['states no version', `presetToCardState('probe', {}, { version: 'mom_1.31' })`,
       'which names none of'],
     ['states a foreign DOS field under a modern version',
       `__apply('probe', { version: 'com2_1.05.11', a: { rtb: 4, rtbType: 'missile' } })`,
       'carries the modern unit record'],
     ['states a foreign modern field under a DOS version',
-      `__apply('probe', { a: { hitChance: 30 } })`, 'carries the DOS unit record'],
+      `__apply('probe', { version: 'mom_1.31', a: { hitChance: 30 } })`,
+      'carries the DOS unit record'],
     ['names a roster unit no version carries',
-      `__apply('probe', { aUnitName: 'Nonesuch' })`, 'is not in the mom_1.31 roster'],
+      `__apply('probe', { version: 'mom_1.31', aUnitName: 'Nonesuch' })`,
+      'is not in the mom_1.31 roster'],
     ['states a projectile the modern control does not offer',
       `__apply('probe', { version: 'com2_1.05.11',
         a: { modernAttacks: { ranged: { strength: 4, type: 'trebuchet' } } } })`,
       'names no type the control offers'],
     ['states a shared-slot type neither family has',
-      `__apply('probe', { a: { rtbType: 'trebuchet' } })`, 'names no type the shared slot offers'],
+      `__apply('probe', { version: 'mom_1.31', a: { rtbType: 'trebuchet' } })`,
+      'names no type the shared slot offers'],
     ['names a side Eternal Night cannot be on',
-      `__apply('probe', { eternalNight: 'both' })`, 'which is neither attacker nor defender'],
+      `__apply('probe', { version: 'mom_1.31', eternalNight: 'both' })`,
+      'which is neither attacker nor defender'],
     ['states a base race that is not a string',
-      `__apply('probe', { a: { identity: { baseRace: { name: 'High Men' } } } })`,
+      `__apply('probe', { version: 'mom_1.31',
+        a: { identity: { baseRace: { name: 'High Men' } } } })`,
       'which is not a string'],
     ['states a special unit this build does not define',
-      `__apply('probe', { a: { identity: { specialUnit: 'chimera' } } })`,
+      `__apply('probe', { version: 'mom_1.31', a: { identity: { specialUnit: 'chimera' } } })`,
       'chimera'],
   ];
   for (const [what, expression, fragment] of reachable) {
@@ -373,7 +377,8 @@ function runPresetApplierChecks() {
     `__apply('probe', { version: 'com2_1.05.11' }).globals.chaosConjunction`), false,
     'and a fixture that does not state it gets it off');
   assertEqual(evalInContext(context,
-    `__apply('probe', { chaosConjunction: true }).globals.chaosConjunction`), false,
+    `__apply('probe', { version: 'mom_1.31', chaosConjunction: true })
+      .globals.chaosConjunction`), false,
     'while a MoM fixture has it cleared by the globals gating pass');
 
   // The version switch's own loadout reset, which lands on the base state before the preset states
@@ -406,7 +411,8 @@ function runPresetApplierChecks() {
   // A fixture naming a version-disallowed special unit does **not** halt: it clamps to `none`, the
   // way the page's own selector leaves it. The two questions must keep their order.
   const clamped = evalInContext(context,
-    `__apply('probe', { a: { identity: { specialUnit: 'golem' } } }).a.identity.specialUnit`);
+    `__apply('probe', { version: 'mom_1.31', a: { identity: { specialUnit: 'golem' } } })
+      .a.identity.specialUnit`);
   assertEqual(clamped, 'none',
     'A fixture naming a special unit the version disallows clamps rather than halting');
 }

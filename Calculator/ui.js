@@ -790,7 +790,6 @@ document.querySelectorAll('.abil-item').forEach(item => {
 
   function makeButton(name) {
     const preset = PRESETS[name];
-    if (!preset) return null;
     const parts = preset.desc.split(/:\s*(.+)/);
     const title = parts[0];
     const sub = parts[1] || '';
@@ -847,29 +846,24 @@ document.querySelectorAll('.abil-item').forEach(item => {
     return out.join(' ');
   }
 
+  assertPresetCorpus(PRESETS, TEST_TREE);
+
   // Flat index of every preset reachable from TEST_TREE.
   const presetIndex = [];
-
-  // `presetVersionsFromTestTree` (`card_state.js`) is the rule; folding it in here keeps
-  // `PRESET_VERSIONS` the map every caller already reads.
-  Object.assign(PRESET_VERSIONS, presetVersionsFromTestTree(TEST_TREE));
 
   for (const group of TEST_TREE) {
     for (const sub of group.subs) {
       for (const key of sub.keys) {
         const preset = PRESETS[key];
-        if (!preset) continue;
         const btn = makeButton(key);
-        if (!btn) continue;
-        const resolvedVersion = preset.version || PRESET_VERSIONS[key] || '';
         const haystack = [
           key,
           preset.desc || '',
           group.name,
           sub.name,
-          versionTokens(resolvedVersion),
-          activeAbilityLabels(preset.a && preset.a.abilities, resolvedVersion),
-          activeAbilityLabels(preset.b && preset.b.abilities, resolvedVersion),
+          versionTokens(preset.version),
+          activeAbilityLabels(preset.a && preset.a.abilities, preset.version),
+          activeAbilityLabels(preset.b && preset.b.abilities, preset.version),
           combatStateTokens(preset),
         ].join(' ').toLowerCase();
         container.appendChild(btn);

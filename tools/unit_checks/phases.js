@@ -564,10 +564,10 @@ function runRiderChainChecks(ctx) {
 
 // --- life-steal-healing ---
 //
-// The heal, `Battle_Unit_Heal`, in the engine module
-// (native/shared_routines.c), on a record stated to hold the probe's damage: the corpus's healing
-// fixtures all heal an *undamaged* attacker, so the heal's category order and its Extra Hits arm
-// are reached only here.
+// The heal, `Battle_Unit_Heal`, in the engine module (native/shared_routines.c) through its probe
+// (native/probes.c), on a record stated to hold the probe's damage: the corpus's healing fixtures
+// all heal an *undamaged* attacker, so the heal's category order and its Extra Hits arm are
+// reached only here.
 function runLifeStealHealingChecks(ctx) {
   // MoM 1.31's `Battle_Unit_Heal(0, amount, 1)` on a battle record of the probe's figures, damage,
   // Extra Hits and hits: the record words the shared routines exchange

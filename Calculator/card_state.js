@@ -252,32 +252,6 @@ function legacyUnitTypeFromIdentity(identity) {
   return 'fantastic_' + realm;
 }
 
-// Identity, from the state's own `identity` field. The state carries one identity, not two raw
-// inputs to a choice: choosing between the stored roster record and the editable controls is part
-// of *stating* the identity rather than part of reading it. A roster statement writes
-// `rosterCardIdentity`; a unit stated by its controls writes `customCardIdentity`, whose template
-// ids are null; a preset writes `presetIdentity`. `createUnitIdentity` branches on `templateId`,
-// which is where a roster identity and a custom one differ. The version stays the projection's
-// parameter, so nothing bakes one into the state.
-//
-// Identity carries what createUnitIdentity reads, plus the unit name.
-function cardStateIdentity(state, version) {
-  const identity = state.identity;
-  // `[object Object]` rather than a prototype comparison, because the Node suites build a card
-  // state in one realm and project it inside a `vm` context in another, where `Object.prototype`
-  // is a different object. What must be rejected is a `Date`, a `RegExp`, an array or a scalar:
-  // spreading one of those yields an identity whose every field is the default, which is a
-  // *different unit* stated silently.
-  if (Object.prototype.toString.call(identity) !== '[object Object]') {
-    throw new TypeError(
-      `Card state for side '${state.prefix}' states no identity `
-      + `(got ${Object.prototype.toString.call(identity)}). Every card state states one, as a plain `
-      + `object: a roster statement writes rosterCardIdentity, a unit stated by its controls `
-      + `customCardIdentity, a preset presetIdentity.`);
-  }
-  return createUnitIdentity({ ...identity, version });
-}
-
 // The identity a caller states with the four editable identity fields and nothing else: no source
 // roster, so no template or hero-type id, a base race the version offers (`versionBaseRaces`,
 // `data.js`), and the special-unit key clamped to the selected version the way the `Special unit`
@@ -1347,30 +1321,42 @@ function rosterRecordsForVersion(version) {
   return Object.values(data);
 }
 
-// A fixture that names no `version` of its own takes its TEST_TREE group's. The tree is page data,
-// but the checks that must resolve a fixture the way the buttons do need the rule too. It is a
-// pure fold over the tree, so it is stated here and the renderer folds it in.
-function presetVersionsFromTestTree(tree) {
-  const versions = {};
-  for (const group of tree || []) {
-    if (!group.version) continue;
-    for (const sub of group.subs || []) {
-      for (const key of sub.keys || []) versions[key] = group.version;
+// Halts unless every fixture of `presets` states a game version `VERSION_DATA` has, every key of
+// the preset browser's tree `tree` (TEST_TREE) names a fixture, and every fixture is in the tree.
+// The tree is page data, but the runners that walk the corpus check it as the drawer does, so the
+// rule is stated here.
+function assertPresetCorpus(presets, tree) {
+  for (const [name, preset] of Object.entries(presets)) {
+    if (typeof preset.version !== 'string' || !VERSION_DATA[preset.version]) {
+      throw new Error(`Preset '${name}' states game version ${JSON.stringify(preset.version)}, `
+        + `which names none of ${Object.keys(VERSION_DATA).join(', ')}.`);
     }
   }
-  return versions;
+  const grouped = new Set();
+  for (const group of tree) {
+    for (const sub of group.subs) {
+      for (const key of sub.keys) {
+        if (!Object.prototype.hasOwnProperty.call(presets, key)) {
+          throw new Error(`TEST_TREE '${group.name}' / '${sub.name}' names ${key}, which no `
+            + 'preset defines.');
+        }
+        grouped.add(key);
+      }
+    }
+  }
+  const ungrouped = Object.keys(presets).filter(name => !grouped.has(name));
+  if (ungrouped.length) {
+    throw new Error(`${ungrouped.length} preset(s) in no TEST_TREE group: `
+      + `${ungrouped.slice(0, 8).join(', ')}.`);
+  }
 }
 
 // The whole applier. Options:
 //
 //  - `origin`     — the caller's own context, `assertPresetRangedMode`'s exemption (`PRESET_ORIGINS`).
-//  - `version`    — the version *selected when the preset is applied*. It is the fallback for a
-//                   fixture naming none, and it is also how the applier knows whether the version
-//                   changed, which decides the loadout reset above. `applyPreset` reads the version
-//                   select for both; a control-free caller states it.
-//  - `presetVersions` — the TEST_TREE group-version map (`PRESET_VERSIONS`, `ui_state.js`), whose
-//                   entry stands for a fixture that names no `version` of its own. Optional,
-//                   because a caller reading the corpus directly has no tree to read it from.
+//  - `version`    — the version *selected when the preset is applied*: how the applier knows
+//                   whether the version changed, which decides the loadout reset above.
+//                   `applyPreset` reads the version select; a control-free caller states it.
 //  - `base`       — `{ a, b }` card states the preset is applied over. Defaults to
 //                   the custom default card, which is not the one a fresh page holds; see
 //                   `presetDefaultCardState` for that and for the four fields `base` can change.
@@ -1383,13 +1369,12 @@ function presetToCardState(name, preset, options = {}) {
     throw new Error(`presetToCardState('${name}'): the fixture is `
       + JSON.stringify(preset) + ', which is not a preset object.');
   }
-  const { origin = 'authored', presetVersions, base } = options;
-  const version = preset.version || (presetVersions || {})[name] || options.version;
+  const { origin = 'authored', base } = options;
+  const version = preset.version;
   if (typeof version !== 'string' || !VERSION_DATA[version]) {
-    throw new Error(`presetToCardState('${name}'): the fixture resolves to game version `
+    throw new Error(`presetToCardState('${name}'): the fixture states game version `
       + `${JSON.stringify(version)}, which names none of `
-      + `${Object.keys(VERSION_DATA).join(', ')}. A fixture states its own \`version\`, or the `
-      + 'caller states the selected one.');
+      + `${Object.keys(VERSION_DATA).join(', ')}.`);
   }
 
   // `clearAbilities('a')` and `clearAbilities('b')`, before either side is stated. It is what

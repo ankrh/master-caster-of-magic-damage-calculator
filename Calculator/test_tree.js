@@ -1,11 +1,10 @@
 // The preset browser's grouping tree: which presets appear under which version and ability
-// group, and the version a group's presets inherit. Keys resolve against PRESETS
-// (presets.js); a key with no preset is skipped.
+// group. Each key names a fixture of PRESETS (presets.js), which states its own version
+// (assertPresetCorpus, card_state.js).
 
 const TEST_TREE = [
   {
     name: 'Artificial MoM 1.31 tests',
-    version: V_MOM_131,
     subs: [
       { name: 'Armor Piercing', keys: ['armorPiercingMelee', 'armorPiercingRanged', 'armorPiercingThrown', 'armorPiercingLightningNoDoubleHalve', 'armorPiercingDefenderCounter'] },
       { name: 'Berserk', keys: ['berserkDoublesMelee', 'berserkDoublesAfterHighPrayer', 'berserkSetsDefToZero', 'berserkNegativeDefenseAbsorbsHighPrayer', 'berserkIronSkinOverridden'] },
@@ -104,7 +103,6 @@ const TEST_TREE = [
   },
   {
     name: 'Predefined units tests',
-    version: V_MOM_131,
     subs: [
       {
         name: 'Basic matchups',

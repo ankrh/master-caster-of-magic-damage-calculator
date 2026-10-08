@@ -371,5 +371,4 @@ function main() {
   }
 }
 
-module.exports = { ZIG_VERSION, ENGINE_FLAGS, compile };
-if (require.main === module) main();
+main();

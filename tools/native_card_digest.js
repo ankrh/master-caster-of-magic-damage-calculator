@@ -81,10 +81,10 @@ function cardEntry(name, prepared) {
 }
 
 function corpusCards() {
-  const presetVersions = realm.presetVersionsFromTestTree(realm.TEST_TREE);
+  realm.assertPresetCorpus(realm.PRESETS, realm.TEST_TREE);
   const cards = [];
   for (const [name, preset] of Object.entries(realm.PRESETS)) {
-    const state = realm.presetToCardState(name, preset, { version: VERSION, presetVersions });
+    const state = realm.presetToCardState(name, preset, { version: VERSION });
     if (state.globals.version !== VERSION) continue;
     cards.push(cardEntry(name,
       realm.portPrepareCards(state.a, state.b, state.globals, { trace: true })));
@@ -141,7 +141,7 @@ async function main() {
   const write = value => fs.appendFileSync(out, zlib.gzipSync(canonical(value) + '\n'));
   // The harness loads the core and page sources into this realm; the bindings are read from it.
   harness.loadMatrixRealm(VERSION);
-  realm = vm.runInThisContext(`({ PRESETS, TEST_TREE, presetVersionsFromTestTree,
+  realm = vm.runInThisContext(`({ PRESETS, TEST_TREE, assertPresetCorpus,
     presetToCardState, portPrepareCards, dosPreparedStatView, dosNativeCardResolve })`);
   fs.writeFileSync(out, '');
   write({ source: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim(),

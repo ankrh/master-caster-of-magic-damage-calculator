@@ -656,8 +656,8 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   }
   const table = dosSupportTable(globals.version);
   if (!table) return { supported: false, unsupported: [`${globals.version} is not ported yet`] };
-  return dosFreezePrepared({ supported: true, globals: dosCopyPreparedValue(globals),
-    sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } } });
+  return { supported: true, globals: dosCopyPreparedValue(globals),
+    sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } } };
 }
 
 // The translated card of `state` on `side` (dosTranslateCard) with its row index, or the

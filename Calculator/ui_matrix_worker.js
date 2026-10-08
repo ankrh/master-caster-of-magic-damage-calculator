@@ -83,10 +83,10 @@ self.onmessage = function(e) {
         +'engine module');
     }
     const { pair: PAIR, solve: SOLVE } = DOS_NATIVE_STATUS;
-    const status = matrixWasm.native_plan_pair(
+    const status = dosNativePrepCall(matrixWasm, 'native_plan_pair', [
       nativeTransport.unitPointers.a[attackerIndex],
       nativeTransport.unitPointers.b[defenderIndex],
-      nativeTransport.contextPointer);
+      nativeTransport.contextPointer]);
     if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED)
       throw new Error('Native plan rejected valid prepared rows: status '+status);
     const admission = status === PAIR.REFUSED || !!nativeCell.ranged() !== isRanged
@@ -110,7 +110,7 @@ self.onmessage = function(e) {
     }
     const deadline = opts.exactTimeoutMs === undefined ? -1
       : performance.now() + opts.exactTimeoutMs;
-    const solveStatus = matrixWasm.native_plan_solve(deadline);
+    const solveStatus = dosNativePrepCall(matrixWasm, 'native_plan_solve', [deadline]);
     if (solveStatus === SOLVE.OK) {
       const [meanA, meanB] = nativeCell.means();
       return ratio(meanA, meanB, aRemHP, bRemHP);
@@ -118,7 +118,7 @@ self.onmessage = function(e) {
     if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE)
       throw new Error('Unexpected native solve status '+solveStatus);
     // An exact calculation that stopped is estimated from 100,000 samples of the same plan.
-    matrixWasm.native_plan_sample(100000);
+    dosNativePrepCall(matrixWasm, 'native_plan_sample', [100000]);
     const [meanA, meanB] = nativeCell.means();
     sampled[index] = true;
     notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '

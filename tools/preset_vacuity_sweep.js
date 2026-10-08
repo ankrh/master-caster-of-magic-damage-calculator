@@ -230,7 +230,7 @@ function installSweep() {
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
   function resolveVersion(key) {
-    return PRESETS[key].version || PRESET_VERSIONS[key] || document.getElementById('gameVersion').value;
+    return PRESETS[key].version;
   }
 
   function readMeasurement() {

@@ -39,17 +39,6 @@ static int64_t side_index(int64_t controller,int64_t count){
 #define SIDE_VALUE(rec,controller) \
   ((rec).value[side_index((controller),(int64_t)(sizeof (rec).value/sizeof (rec).value[0]))])
 
-// The value of field `f` at `at` of the engine's raw bytes, as dosDecodeField
-// (Calculator/dos_records.js) reads it: signed where the layout's field is signed (the integer-HP
-// deviation's fields are signed bytes there), otherwise unsigned.
-static int64_t field_decode(const unsigned char *at,const RecordField *f){
-  int64_t value=0;
-  for(int32_t b=f->width-1;b>=0;b--)value=value*256+at[b];
-  int64_t half=INT64_C(1)<<(8*f->width-1);
-  if((f->store==FIELD_STORE_SIGNED||f->store==FIELD_STORE_INTEGER)&&value>=half)value-=2*half;
-  return value;
-}
-
 // A store adding `amount` to, or ORing `bits` into, the field `field` of the battle record `bu`.
 #define ADD(field,amount,address) PUT(bu,field,(int64_t)bu->field+(amount),(address))
 #define OR_BITS(field,bits,address) PUT(bu,field,(int64_t)(bu->field|(bits)),(address))

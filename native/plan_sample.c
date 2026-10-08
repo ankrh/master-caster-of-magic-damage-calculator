@@ -15,8 +15,10 @@ _Static_assert(_Alignof(NativePlan)==4&&sizeof(NativePlan)%4==0,"NativePlan hold
 // build cannot take (`invalid`, plan_build) is not sampled.
 __attribute__((export_name("native_plan_sample")))
 void native_plan_sample(int32_t samples){
-  if(!native_plan_admitted||native_plan.invalid||samples<1||samples>PLAN_SAMPLE_LIMIT)
-    __builtin_trap();
+  if(!native_plan_admitted)HALT("native_plan_sample: the last pair is not admitted, so no plan is current.");
+  if(native_plan.invalid)HALT("native_plan_sample: the plan holds a descriptor its build cannot take.");
+  if(samples<1||samples>PLAN_SAMPLE_LIMIT)
+    halt_value(HALT_ERROR,"native_plan_sample: %d samples is outside 1..PLAN_SAMPLE_LIMIT.",samples);
   trace_begin(0);
   u32 seed=2166136261u;
   const unsigned char *bytes=(const unsigned char *)&native_plan;

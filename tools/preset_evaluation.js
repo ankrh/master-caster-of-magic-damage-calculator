@@ -21,7 +21,7 @@ const ORIGIN = 'authored';
 // the browser — so the bindings are captured by evaluating their names rather than read off the
 // global object, which would silently see `undefined` for half of them.
 const REALM_BINDINGS = [
-  'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'presetVersionsFromTestTree', 'presetToCardState',
+  'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'assertPresetCorpus', 'presetToCardState',
   'portPrepareCards', 'dosNativeCard',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
@@ -104,13 +104,13 @@ function prepareRealm(startVersion) {
       + 'The manifest in index.html is the file list this realm was built from; a rename that '
       + 'reached the page and not the manifest would look exactly like this.');
   }
-  const presetVersions = realm.presetVersionsFromTestTree(realm.TEST_TREE);
+  realm.assertPresetCorpus(realm.PRESETS, realm.TEST_TREE);
   if (typeof startVersion !== 'string' || !realm.VERSION_DATA[startVersion]) {
     throw new Error(`preset_evaluation: the start version is ${JSON.stringify(startVersion)}, `
       + `which names none of ${Object.keys(realm.VERSION_DATA).join(', ')}. It comes from `
       + "index.html's <option selected> in the gameVersion select.");
   }
-  preparedRealm = { realm, presetVersions };
+  preparedRealm = { realm };
   return preparedRealm;
 }
 

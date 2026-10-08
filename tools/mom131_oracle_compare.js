@@ -447,10 +447,10 @@ function main() {
   const asJson = args.includes('--json');
   const oracleOnly = args.includes('--oracle-only');
   const only = args.filter(a => !a.startsWith('--'));
-  const { realm, presetVersions } = prepareRealm(VERSION);
+  const { realm } = prepareRealm(VERSION);
   useRealm(realm);
   const names = Object.keys(realm.PRESETS).filter(n =>
-    (realm.PRESETS[n].version || presetVersions[n]) === VERSION && (!only.length || only.includes(n)));
+    realm.PRESETS[n].version === VERSION && (!only.length || only.includes(n)));
 
   const jobs = [];
   const skipped = {};

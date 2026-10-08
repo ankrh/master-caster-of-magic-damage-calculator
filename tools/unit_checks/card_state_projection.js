@@ -552,7 +552,8 @@ function haltsWith(run, pattern) {
   return false;
 }
 
-// A matrix reuses immutable preparations across opponents, including canonical request outcomes.
+// A matrix reuses preparations across opponents, and no cell changes them; each request outcome
+// is published once.
 function runPreparedMatrixChecks(ctx) {
   const read = expression => evalInContext(ctx, expression);
   const makeStates = read(`(side) => {
@@ -605,6 +606,9 @@ function runPreparedMatrixChecks(ctx) {
 function runStandalonePreparationChecks(ctx) {
   const read = expression => evalInContext(ctx, expression);
   const prepare = read('dosPrepareUnit');
+  // The engine state the module's preparation leaves, beside the records the unit keeps.
+  const native = (state, side, fixed, options = {}) => read('dosNativePreparation')(state, side,
+    fixed, { ...options, engineState: true });
   const context = read('dosCreatePreparationContext');
   const make = read(`(name, side) => applyVersionGating(applyRosterUnit(
     presetDefaultCardState(side, 'mom_1.31'),
@@ -620,25 +624,17 @@ function runStandalonePreparationChecks(ctx) {
     const fixed = context(a, b, globals);
     for (const side of ['a', 'b']) {
       const own = side === 'a' ? a : b;
-      const prepared = prepare(own, side, fixed, { trace: true, records: true });
+      const prepared = prepare(own, side, fixed, { trace: true });
+      const engine = native(own, side, fixed).state;
       assert(prepared.supported, 'a standalone native preparation is supported');
-      assertEqual(prepared.g.DGROUP._combat_total_unit_count, 1,
+      assertEqual(engine.DGROUP._combat_total_unit_count, 1,
         'standalone preparation constructs exactly one actual battle unit');
-      const reachable = new Set();
-      (function walk(value) {
-        if (!value || typeof value !== 'object' || reachable.has(value)) return;
-        reachable.add(value);
-        Object.values(value).forEach(walk);
-      })(prepared);
-      assert([...reachable].every(value => Object.isFrozen(value)),
-        'everything a prepared unit keeps is immutable');
-      assert(!('unit_types' in prepared.g) && !('unit_types_bytes' in prepared.g)
-        && Object.keys(prepared.g).every(part => read('DOS_NATIVE_ENGINE_PARTS').includes(part)),
-      'a prepared unit\'s records view keeps only the engine state the click reads, and not '
-        + 'its private type table');
-      const plain = prepare(own, side, fixed);
-      assert(!('g' in plain) && !('entry' in plain),
-        'without its records view a prepared unit keeps no engine state beyond its own records');
+      const kept = JSON.stringify(prepared);
+      read('dosPreparedStatView')(prepared);
+      assertEqual(JSON.stringify(prepared), kept, 'reading a prepared unit leaves it unchanged');
+      assert(!('state' in prepared) && !('g' in prepared) && !('unit_types_bytes' in prepared),
+        'a prepared unit keeps no engine state beyond its own records, and not its private '
+          + 'type table');
       const other = make('Galley', side === 'a' ? 'b' : 'a');
       // Each of the opposing card's combat enchantments and wizard conditions differs from the
       // card the preparation above was made beside.
@@ -646,9 +642,10 @@ function runStandalonePreparationChecks(ctx) {
         metalFires: true, blur: true, blackPrayer: side === 'b', holyArms: true,
         charmOfLife: true, crusade: true, mindStorm: true };
       const changed = side === 'a' ? context(a, other, globals) : context(other, b, globals);
-      assertEqual(JSON.stringify(prepare(own, side, changed, { trace: true, records: true })),
-        JSON.stringify(prepared), 'changing the opposing card\'s identity, requests, combat '
-          + 'enchantments and wizard conditions preserves all preparation');
+      assertEqual(JSON.stringify([prepare(own, side, changed, { trace: true }),
+        native(own, side, changed).state]), JSON.stringify([prepared, engine]),
+      'changing the opposing card\'s identity, requests, combat enchantments and wizard '
+        + 'conditions preserves all preparation');
       const trace = prepared.log.filter(e => e.record === prepared.battleKey);
       assert(trace.some(e => e.stack.includes('Load_Battle_Unit')),
         'standalone preparation preserves the native loader trace');
@@ -659,18 +656,18 @@ function runStandalonePreparationChecks(ctx) {
   const a = make('Galley', 'a'), b = make('War Bears', 'b');
   a.abilities.prayer = true;
   const globals = { ...handBuiltGlobals('mom_1.31'), heavenlyLight: true };
-  const prepared = prepare(a, 'a', context(a, b, globals), { trace: true, records: true });
+  const prepared = native(a, 'a', context(a, b, globals), { trace: true });
   assert(prepared.supported && prepared.requests.some(r => r.key === 'prayer' && r.stored),
     'Sailing in a stated city still executes preparation and combat requests');
-  assertEqual(prepared.g.DGROUP.g_9284, 1, 'Sailing never suppresses the fixed preparation city');
-  assert(prepared.entry.battle.Combat_Effects === 0
-    && prepared.requests.length > 0 && Object.isFrozen(prepared.entry.battle),
-  'the immutable participation snapshot precedes the combat requests');
+  assertEqual(prepared.state.DGROUP.g_9284, 1,
+    'Sailing never suppresses the fixed preparation city');
+  assert(prepared.state.entry_stated && prepared.state.entry_battle.Combat_Effects === 0
+    && prepared.requests.length > 0,
+  'the participation snapshot precedes the combat requests');
   const ordinary = make('War Bears', 'a');
   ordinary.abilities.blackSleep = true;
-  const sleeping = prepare(ordinary, 'a', context(ordinary, b, handBuiltGlobals('mom_1.31')),
-    { records: true });
-  assert(sleeping.entry.battle.Combat_Effects !== sleeping.battle.Combat_Effects,
+  const sleeping = native(ordinary, 'a', context(ordinary, b, handBuiltGlobals('mom_1.31')));
+  assert(sleeping.state.entry_battle.Combat_Effects !== sleeping.battle.Combat_Effects,
     'participation reads the loaded record rather than a later landed combat curse');
   for (const [side, fantastic] of [['a', false], ['b', false], ['a', true], ['b', true]]) {
     const own = read('presetDefaultCardState')(side, 'mom_1.31');
@@ -797,11 +794,10 @@ function runCardStateProjectionChecks(ctx) {
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
   // *Rulings*): the store takes the odd byte when that player is not the attacker (131:0x827DB).
   for (const [defender, slots] of [['b', '1/0'], ['a', '0/1']]) {
-    const lit = portPrepareCards(cardState('a'), cardState('b'),
-      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender },
-      { records: true });
+    const lit = read('dosCreatePreparationContext')(cardState('a'), cardState('b'),
+      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender });
     for (const side of ['a', 'b']) {
-      const CE = lit[side].g.combat_enchantments.CE;
+      const CE = nativeTranslation(ctx, cardState(side), side, lit).g.combat_enchantments.CE;
       assertEqual(`${CE[0]}/${CE[1]}`, slots, `True Light with card ${defender} the strategic `
         + `defender fills player 0's byte in card ${side}'s preparation`);
     }

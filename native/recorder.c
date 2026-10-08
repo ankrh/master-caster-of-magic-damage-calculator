@@ -130,7 +130,7 @@ static void trace_tag(int kind,int code,uint32_t riders){
 // A store's index for a scalar field.
 #define RECORD_NO_INDEX INT64_MIN
 
-// The value the field `f` holds at `at`.
+// The value the field `f`'s member holds at `at`.
 static int64_t record_load(const unsigned char *at,const RecordField *f){
   int u=f->store==FIELD_STORE_UNSIGNED;
   switch(f->bytes){
@@ -139,6 +139,36 @@ static int64_t record_load(const unsigned char *at,const RecordField *f){
     case 4:return u?(int64_t)*(const uint32_t *)at:(int64_t)*(const int32_t *)at;
   }
   HALT("A record field's element is not 1, 2 or 4 bytes.");
+}
+// Writes `value`, already narrowed to what the field holds, into the field `f`'s member at `at`.
+static void record_member_write(unsigned char *at,const RecordField *f,int64_t value){
+  switch(f->bytes){
+    case 1:*(uint8_t *)at=(uint8_t)value;return;
+    case 2:*(uint16_t *)at=(uint16_t)value;return;
+    case 4:*(uint32_t *)at=(uint32_t)value;return;
+  }
+  HALT("A record field's element is not 1, 2 or 4 bytes.");
+}
+
+// The value of field `f` at `at` of the engine's raw bytes, at the layout's width, as
+// dosDecodeField (Calculator/dos_records.js) reads it: signed where the layout's field is signed
+// (the integer-HP deviation's fields are signed bytes there), otherwise unsigned. A field of
+// unresolved signedness is read unsigned there; a value outside [0, half), which that reading and
+// the field's member would disagree on, halts.
+static int64_t field_decode(const unsigned char *at,const RecordField *f){
+  int64_t value=0;
+  for(int32_t b=f->width-1;b>=0;b--)value=value*256+at[b];
+  int64_t half=INT64_C(1)<<(8*f->width-1);
+  switch(f->store){
+    case FIELD_STORE_SIGNED:case FIELD_STORE_INTEGER:if(value>=half)value-=2*half;break;
+    case FIELD_STORE_UNSIGNED:break;
+    case FIELD_STORE_UNRESOLVED:
+      if(value>=half)HALT("A decoded field of unresolved signedness holds a value its two "
+        "readings disagree on.");
+      break;
+    default:HALT("A decoded field's store is not declared.");
+  }
+  return value;
 }
 
 // Halts a store into field descriptor `field` of `value` at `index`, with `message`.
@@ -190,11 +220,7 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   #undef REFUSE
   unsigned char *at=(unsigned char *)record+f->offset+(f->count?index:0)*f->bytes;
   int64_t before=tracing?record_load(at,f):0;
-  switch(f->bytes){
-    case 1:*(uint8_t *)at=(uint8_t)after;break;
-    case 2:*(uint16_t *)at=(uint16_t)after;break;
-    case 4:*(uint32_t *)at=(uint32_t)after;break;
-  }
+  record_member_write(at,f,after);
   if(tracing)*trace_next()=(TraceEntry){.kind=stated?TRACE_STATED:TRACE_STORE,
     .field=field,.instance=record->instance,.index=f->count?(int32_t)index:-1,
     .before=(int32_t)before,.after=(int32_t)after,.site=(uint32_t)(uintptr_t)site,
@@ -221,29 +247,3 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
 #define RECORD_INIT(rec,instance_) do{ \
   __builtin_memset((rec),0,sizeof *(rec)); \
   (rec)->head=(RecordHead){.family=RECORD_FAMILY(rec),.instance=(instance_)}; }while(0)
-
-// --- The store probe ---
-//
-// One store into a zeroed record of the family of field descriptor `field`, at element `index`
-// (-1 for a scalar), in a run traced or not: with `mode` 0 a routine's store inside its frame,
-// with 1 a stated store, with 2 a routine's store outside any frame. Returns the value the field
-// holds after. No preparation reaches every field's wrap and refusal, so the recorder's own check
-// (tools/unit_checks/engine_records.js) stores through this; nothing else calls it.
-static _Alignas(8) unsigned char probe_record[4096];
-static int64_t Probe_Store(int32_t field,int64_t index,int64_t value){
-  ROUTINE();
-  return record_put((RecordHead *)probe_record,field,index,value,__func__,0x1234,0);
-}
-__attribute__((export_name("native_probe_store")))
-int64_t native_probe_store(int32_t field,int32_t index,int64_t value,int32_t mode,int32_t traced){
-  if(field<0||field>=RECORD_FIELD_COUNT||RECORD_SIZES[RECORD_FIELDS[field].family]
-      >(int32_t)sizeof probe_record)HALT("The probe has no record for that field descriptor.");
-  __builtin_memset(probe_record,0,sizeof probe_record);
-  *(RecordHead *)probe_record=(RecordHead){.family=RECORD_FIELDS[field].family,.instance=0};
-  trace_begin(traced);
-  int64_t at=index<0?RECORD_NO_INDEX:index;
-  if(mode==0)return Probe_Store(field,at,value);
-  if(mode==1)return record_put((RecordHead *)probe_record,field,at,value,"probe",0,1);
-  if(mode==2)return record_put((RecordHead *)probe_record,field,at,value,"Probe_Unframed",0x1234,0);
-  HALT("The probe's store mode is not 0, 1 or 2.");
-}

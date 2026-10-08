@@ -22,7 +22,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const {
-  loadCalculatorContext, presetFixtureSources, repoRoot, defaultSelectedVersion,
+  loadCalculatorContext, presetFixtureSources, repoRoot,
 } = require('./calculator_sources');
 
 // A per-side field whose sub-keys are one control each. The sub-key name is not the interesting
@@ -52,7 +52,7 @@ function loadCorpus() {
   }
   const PRESETS = vm.runInContext('PRESETS', context);
   const TEST_TREE = vm.runInContext('TEST_TREE', context);
-  const presetVersions = vm.runInContext('presetVersionsFromTestTree', context)(TEST_TREE);
+  vm.runInContext('assertPresetCorpus', context)(PRESETS, TEST_TREE);
   const unattributed = Object.keys(PRESETS).filter(name => !fileOf[name]);
   if (unattributed.length) {
     throw new Error('controlPathSample: '
@@ -60,7 +60,7 @@ function loadCorpus() {
       + `[${unattributed.slice(0, 8).join(', ')}]. The manifest is the single home for that list, `
       + 'so a fixture it cannot attribute means the loader and the manifest disagree.');
   }
-  return { PRESETS, presetVersions, fileOf, files };
+  return { PRESETS, fileOf, files };
 }
 
 // How a rendered mean is shaped, which is what the render-and-read-back leg is sensitive to:
@@ -124,11 +124,10 @@ function tokensFor(preset, version, file) {
 }
 
 function controlPathSample({ versions } = {}) {
-  const { PRESETS, presetVersions, fileOf } = loadCorpus();
-  const startVersion = defaultSelectedVersion();
+  const { PRESETS, fileOf } = loadCorpus();
   // Sorted, so ties in the greedy step below break the same way on every run.
   const names = Object.keys(PRESETS).filter(name => !versions || versions.includes(
-    PRESETS[name].version || presetVersions[name] || startVersion)).sort();
+    PRESETS[name].version)).sort();
   if (!names.length) throw new Error('controlPathSample: the corpus is empty.');
 
   const tokensByName = new Map();
@@ -136,7 +135,7 @@ function controlPathSample({ versions } = {}) {
   for (const name of names) {
     const preset = PRESETS[name];
     if (!preset.expected) continue;         // `runTests` skips these, so they cannot be sampled
-    const version = preset.version || presetVersions[name] || startVersion;
+    const version = preset.version;
     versionOf[name] = version;
     tokensByName.set(name, tokensFor(preset, version, fileOf[name]));
   }

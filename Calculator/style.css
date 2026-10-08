@@ -85,12 +85,6 @@ h1 {
 .swap-btn:hover,
 .reset-btn:hover,
 .copy-link-btn:hover { border-color: var(--accent); color: var(--accent); }
-.subtitle {
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin-bottom: 1.5rem;
-}
 
 /* --- Input Panels --- */
 .four-col-row {
@@ -456,69 +450,10 @@ h1 {
   padding: 0 1.5rem;
   overflow-x: auto;
 }
-.preset-group {
-  margin-bottom: 0.5rem;
-}
-.preset-group > summary {
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 0.35rem 0.25rem;
-  cursor: pointer;
-  border-bottom: 1px solid var(--border);
-  list-style: revert;
-}
-.preset-subgroup {
-  margin: 0.25rem 0 0.25rem 0.5rem;
-}
-.preset-subgroup > summary {
-  font-size: 0.76rem;
-  font-weight: 500;
-  padding: 0.25rem 0.25rem;
-  cursor: pointer;
-  color: var(--text);
-  opacity: 0.85;
-  list-style: revert;
-}
-.preset-subgroup > summary:hover,
-.preset-group > summary:hover {
-  background: var(--border);
-  border-radius: 3px;
-}
-.preset-subgroup button {
-  margin-top: 0.3rem;
-}
 .main-content {
   flex: 1;
   min-width: 0;
 }
-/* --- Common Fields --- */
-.common-fields {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-}
-.common-fields label {
-  font-size: 0.9rem;
-  white-space: nowrap;
-  margin-left: 1rem;
-}
-.common-fields label:first-child {
-  margin-left: 0;
-}
-.common-fields input, .common-fields select {
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 0.9rem;
-  text-align: center;
-}
-.common-fields input { width: 62px; }
-.common-fields select { text-align: left; }
 /* --- Combat Enchantments Box --- */
 .matrix-actions {
   display: flex;
@@ -1171,10 +1106,6 @@ select:disabled[data-tooltip] {
 .matrix-table td.matrix-cell-refused {
   box-shadow: inset 0 0 0 2px var(--border);
 }
-.modal-placeholder {
-  color: var(--muted);
-  font-size: 0.95rem;
-}
 .life-steal-summary {
   text-align: center;
   font-size: 0.95rem;
@@ -1561,11 +1492,6 @@ select:disabled[data-tooltip] {
   font-size: 0.8rem;
   margin: 0.15rem 0;
 }
-.abil-full-row {
-  justify-content: center;
-  margin-bottom: 0.4rem;
-  width: 100%;
-}
 .abil-num-row label {
   flex: 1;
   white-space: nowrap;
@@ -1720,8 +1646,6 @@ select:disabled[data-tooltip] {
   /* Touch targets: modest height bump (~34px) at phone size. */
   .panel-fields input,
   .panel-fields select,
-  .common-fields input,
-  .common-fields select,
   .version-bar select,
   .enchant-row select,
   .enchant-row input[type="number"] {

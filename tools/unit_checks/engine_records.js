@@ -57,7 +57,7 @@ function runLayoutChecks(ctx) {
   assertEqual(bu.mana_max.sign, 'u', 'BATTLE_UNIT.mana_max is unsigned (F398)');
 }
 
-// One store through the native recorder's probe (`native_probe_store`, native/recorder.c) into a
+// One store through the native recorder's probe (`native_probe_store`, native/probes.c) into a
 // zeroed record of `family`: the value the field holds after, or the probe's halt. `mode` 0 is a
 // routine's store inside its frame, 1 a stated store, 2 a routine's store outside any frame.
 function probeStore(ctx, family, field, value, { index = -1, mode = 0, traced = false } = {}) {
@@ -237,16 +237,18 @@ function runHeroRecordChecks() {
   const run = expression => evalInContext(ctx, expression);
   const prepared = name => run(`(() => {
     const state = presetToCardState(${JSON.stringify(name)}, PRESETS[${JSON.stringify(name)}],
-      { version: 'mom_1.31', presetVersions: presetVersionsFromTestTree(TEST_TREE) });
-    const pair = portPrepareCards(state.a, state.b, state.globals, { trace: true, records: true });
-    return { pair, card: dosNativeCard(pair) };
+      { version: 'mom_1.31' });
+    const pair = portPrepareCards(state.a, state.b, state.globals, { trace: true });
+    const engine = dosNativePreparation(state.b, 'b',
+      dosCreatePreparationContext(state.a, state.b, state.globals), { engineState: true }).state;
+    return { pair, card: dosNativeCard(pair), engine };
   })()`);
   // Card b's Orc Warrior hero with Charmed: its owner is player 1.
-  const { pair, card } = prepared('charmedPoisonMoM');
+  const { pair, card, engine } = prepared('charmedPoisonMoM');
   const hero = pair.b;
   const type = hero.unit.type;
-  const record = hero.g._HEROES2[1][type];
-  assert(record && !hero.g._HEROES2[0][type],
+  const record = engine.hero;
+  assert(record && engine.hero_owner === 1 && engine.hero_type === type,
     'the hero template is stated at its owner, player 1, and its unit type');
   assert((record.abilities & run('HA_CHARMED')) !== 0, 'the stated template carries Charmed');
   assert(hero.log.some(entry => entry.record === hero.battleKey

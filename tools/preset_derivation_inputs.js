@@ -327,7 +327,6 @@ function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
   const version = defaultSelectedVersion();
   const walked = runInContext(context, `((order, startVersion, walkSource, startBase, chained) => {
       const flattenFields = new Function(walkSource + '; return flattenFields;')();
-      const presetVersions = presetVersionsFromTestTree(TEST_TREE);
       let version = startVersion;
       let base = startBase
         || { a: presetDefaultCardState('a', version), b: presetDefaultCardState('b', version) };
@@ -342,7 +341,7 @@ function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
             + ' is not a key of PRESETS.');
         }
         const applied = presetToCardState(name, preset, {
-          origin: 'authored', version, presetVersions, base,
+          origin: 'authored', version, base,
         });
         states[name] = {
           version: applied.version,

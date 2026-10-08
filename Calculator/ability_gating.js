@@ -36,8 +36,7 @@ function abilityUiDefs() {
 
 // A version's description and label of a control are its control table's (`control_tables.js`),
 // whose paused versions describe every control as unported; a control the table does not offer
-// has neither. The defs' own `tooltip` prose stays with them as source material for the deferred
-// ports (F270).
+// has neither.
 const UNPORTED_CONTROL_TOOLTIP = 'Combat calculation is not implemented for this version.\n'
   + 'This control cannot produce a calculated result yet.';
 function controlTooltip(def, version) {

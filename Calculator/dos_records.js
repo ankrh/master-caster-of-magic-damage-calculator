@@ -682,7 +682,6 @@ const MOM_RESIST_ELEMENTS_DEFENSE = 3;
 // overrides Immolation and Wall of Fire pass it (0 keeps the record's own strength).
 const ATT_DAMAGE_LIMIT = 0x2000;
 const ATT_AREA = 0x1000;
-const ATT_WARP_LIGHTNING = 0x8000;
 const SPELL_DAMAGE_RANGED_TYPE_MOM = 0x26;
 const INVULNERABILITY_DAMAGE_REDUCTION = 2;
 const MOM_IMMOLATION_STRENGTH = 4;

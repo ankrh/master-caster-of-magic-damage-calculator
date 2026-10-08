@@ -140,13 +140,13 @@ function fixtureFiles() {
 // numbers that runner compares.
 function evaluateCorpus() {
   const startVersion = defaultSelectedVersion();
-  const { realm, presetVersions } = prepareRealm(startVersion);
+  const { realm } = prepareRealm(startVersion);
   const moments = new Map();
   let withExpectation = 0;
   for (const name of Object.keys(realm.PRESETS)) {
     const preset = realm.PRESETS[name];
     const evaluated = evaluatePreset(realm, name, preset, {
-      origin: ORIGIN, version: startVersion, presetVersions,
+      origin: ORIGIN, version: startVersion,
     });
     moments.set(name, evaluated);
     if (preset.expected) withExpectation += 1;

@@ -38,9 +38,7 @@ function scopedPresetNames(fixtures) {
   const vm = require('vm');
   const context = require('../tools/preset_derivation_inputs').loadPresetContext();
   const corpus = fixtures || vm.runInContext('PRESETS', context);
-  const mapped = vm.runInContext('presetVersionsFromTestTree(TEST_TREE)', context);
-  const fallback = require('../tools/calculator_sources').defaultSelectedVersion();
-  return Object.keys(corpus).filter(name => versionEnabled(corpus[name].version || mapped[name] || fallback));
+  return Object.keys(corpus).filter(name => versionEnabled(corpus[name].version));
 }
 
 // Guard the execution boundary as well as test enumeration: direct page.evaluate loops,

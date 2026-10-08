@@ -16,7 +16,7 @@ INLINE void bin_reset(void) {
   bin_size=0;
 }
 INLINE void bin_prepare(int n,int t) {
-  if(n<0 || t<0 || t>512) __builtin_trap();
+  if(n<0 || t<0 || t>512)HALT("bin_prepare: a dice count or threshold is outside its range.");
   if(n==0 || t==0 || t==512 || n<BIN_MIN_N)return;
   if(n>BIN_MAX_N) return;
   if(bin_index[t][n])return;
@@ -51,12 +51,12 @@ INLINE double bin_uniform(Random *r) {
   return ((double)a*67108864.0+(double)b)*0x1p-53;
 }
 INLINE int count(Random *r,int n,int threshold) {
-  if(n<0 || threshold<0 || threshold>512)__builtin_trap();
+  if(n<0 || threshold<0 || threshold>512)HALT("count: a dice count or threshold is outside its range.");
   if(n<BIN_MIN_N || n>BIN_MAX_N)return dice_count(r,n,threshold);
   if(n && threshold && threshold<512 && !bin_index[threshold][n])return dice_count(r,n,threshold);
   if(n==0 || threshold==0)return 0;
   if(threshold==512)return n;
-  unsigned int index=bin_index[threshold][n];if(!index)__builtin_trap();
+  unsigned int index=bin_index[threshold][n];if(!index)HALT("count: no binomial table is built for the count.");
   const BinTable *table=&bin_storage[index-1];
   double x=bin_uniform(r)*(n+1);int column=(int)x;
   return x-column<table->value[column]?column:(int)table->alias[column];

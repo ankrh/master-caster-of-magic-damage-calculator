@@ -21,11 +21,13 @@ typedef struct { i64 damage[3]; } Outcome;
 #include "sampler_binomial.h"
 // count() has an int32 dice ABI; validate the count and the words before narrowing them.
 INLINE int sample_count(Random *r,i64 n,i64 words) {
-  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)__builtin_trap();
+  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)
+    HALT("sample_count: a dice count or threshold is outside its range.");
   return count(r,(int)n,(int)words);
 }
 INLINE void prepare_count(i64 n,i64 words) {
-  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)__builtin_trap();
+  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)
+    HALT("prepare_count: a dice count or threshold is outside its range.");
   bin_prepare((int)n,(int)words);
 }
 // Whether the Area spell call `area`, made where `called`, strikes: it does not exit.
@@ -78,7 +80,7 @@ INLINE i64 alive(const Side *s) {
   int total=sample_word(sample_pending(r));
   if(total<=0 || r[REC_CUR_FIGURES]<=0) return r[REC_CUR_FIGURES];
   total=sample_word(total+r[REC_FRONT_FIGURE_DAMAGE]);
-  if(total>0 && r[REC_HITS]==0)__builtin_trap();
+  if(total>0 && r[REC_HITS]==0)HALT("alive: a damaged side has zero hits per figure.");
   return total>0?max(0,byte_signed(r[REC_CUR_FIGURES]-min(r[REC_CUR_FIGURES],total/r[REC_HITS]))):r[REC_CUR_FIGURES];
 }
 INLINE i64 remaining(const Side *s) {
@@ -87,7 +89,7 @@ INLINE i64 remaining(const Side *s) {
   i64 figures=r[REC_CUR_FIGURES],front=r[REC_FRONT_FIGURE_DAMAGE];
   if(total>0 && figures>0) {
     total=sample_word(total+front);
-    if(total>0) { if(!hp)__builtin_trap();figures=max(0,byte_signed(figures-min(figures,total/hp))); front=total%hp; }
+    if(total>0) { if(!hp)HALT("remaining: a damaged side has zero hits per figure.");figures=max(0,byte_signed(figures-min(figures,total/hp))); front=total%hp; }
   }
   return max(0,figures*hp-front);
 }
@@ -140,7 +142,7 @@ INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcom
   else if(a->strength>0) for(int f=0;f<figures;f++) {
     int hits=sample_count(rng,a->strength,a->hit);
     if(a->blur) for(int i=0;i<hits;i++) if(random_word(rng)<(u32)a->blur) hits--;
-    if(hits>0 && hp<=0)__builtin_trap();
+    if(hits>0 && hp<=0)HALT("conventional damage: the target has no positive hits per figure.");
     while(hits>0) {
       i64 net=max(0,hits-sample_count(rng,a->defense,a->block)-a->invulnerability);
       if(net<hp) { conventional+=net; break; }
@@ -181,7 +183,8 @@ INLINE void phase(const NativePlan *plan,int slot,Side *source,const Side *targe
 // Books `o` on `s` through the exact solve's booking (record_book, native/frontier_state.c), which
 // fails loud at the pending word's bound and at the native division by zero.
 INLINE void book(Side *s,const Outcome *o) {
-  if(record_book(s->record,o->damage[0],o->damage[1],o->damage[2]))__builtin_trap();
+  if(record_book(s->record,o->damage[0],o->damage[1],o->damage[2]))
+    HALT("book: the outcome passes the pending word's bound or reaches the native division by zero.");
 }
 // Runs `samples` clicks of the admitted `plan` with the generator seeded by `seed`, and leaves each
 // side's damage summed over them in `sum`. A Black-Sleeping attacker's click is refused; a
@@ -222,12 +225,12 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
         i64 *regular=&ar[REC_DAMAGE+DMG_REGULAR];
         *regular=sample_word(*regular+wallDamage)>BU_DAMAGE_CEILING?BU_DAMAGE_CEILING:(*regular+wallDamage)&255;
         int total=sample_word(wallDamage+ar[REC_FRONT_FIGURE_DAMAGE]);
-        if(total>0) {i64 hp=ar[REC_HITS];if(!hp)__builtin_trap();ar[REC_CUR_FIGURES]=max(0,byte_signed(ar[REC_CUR_FIGURES]-min(ar[REC_CUR_FIGURES],total/hp)));ar[REC_FRONT_FIGURE_DAMAGE]=total%hp;}
+        if(total>0) {i64 hp=ar[REC_HITS];if(!hp)HALT("Wall of Fire: the attacker has zero hits per figure.");ar[REC_CUR_FIGURES]=max(0,byte_signed(ar[REC_CUR_FIGURES]-min(ar[REC_CUR_FIGURES],total/hp)));ar[REC_FRONT_FIGURE_DAMAGE]=total%hp;}
       }
       i64 figures,oldFigures=ar[REC_CUR_FIGURES];
       if(plan->first_strike) {
         int lost=0;
-        if(ar[REC_HITS]==0)__builtin_trap();
+        if(ar[REC_HITS]==0)HALT("First Strike: the attacker has zero hits per figure.");
         for(int k=0;k<3;k++) lost=sample_word(lost+ar[REC_PENDING+k]/ar[REC_HITS]);
         figures=max(0,sample_word(ar[REC_CUR_FIGURES]-lost));
         if(fear) figures=max(0,figures-sample_count(&rng,b.record[REC_CUR_FIGURES],fear));

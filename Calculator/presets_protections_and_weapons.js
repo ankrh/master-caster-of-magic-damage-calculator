@@ -504,18 +504,21 @@ definePresets({
 
   // --- Resistance to All ---
   resistanceToAllBasic: {
+    version: 'mom_1.31',
     desc: 'Resistance to All: melee 1 (100% hit vs 0 def) + Poison 4 vs base res 5 + RTA 2 → effective res 7, pFail 30% → 1 + 1.2 = 2.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.195, sdDmgToB: 0.915 },
   },
   resistanceToAllCap: {
+    version: 'mom_1.31',
     desc: 'Resistance to All caps immunity: melee 1 (100% hit vs 0 def) + Poison 4 vs res 8 + RTA 2 → effective res 10, pFail 0% → the melee 1 only',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:8, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   holyBonusPlusResistanceToAll: {
+    version: 'mom_1.31',
     desc: 'HB + RTA stacking: melee 1 (100% hit) vs def 0 + HB 1 at 30% block → 0.7; Poison 4 vs res 4 + HB 1 + RTA 1 → effective res 6, pFail 40% → 1.6; total 2.3',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:4, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: true } } },
@@ -524,12 +527,14 @@ definePresets({
 
   // --- Resist Magic ---
   resistMagicBlocks: {
+    version: 'mom_1.31',
     desc: 'Resist Magic +5 res vs stoning: melee 1 (100% hit vs 0 def) + stoningTouch -3 vs res 5+5=10 → effectiveRes 7, pFail 30% → 0.3 × 10 + 0.7 × 1 = 3.7. Without RM pFail=80% → 8.2.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { resistMagic: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.689, sdDmgToB: 4.120, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 2.988, sdIrrDmgToB: 4.577 },
   },
   resistMagicNotPoison: {
+    version: 'mom_1.31',
     desc: 'Resist Magic does not apply to poison: melee 1 (100% hit vs 0 def) + poison 4 vs res 5 → pFail 50% → 1 + 2.0 = 3.0 (1.0 if RM applied).',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { resistMagic: true } },
@@ -599,12 +604,14 @@ definePresets({
 
   // --- Stone Skin / Iron Skin ---
   stoneSkinDef: {
+    version: 'mom_1.31',
     desc: 'Stone Skin: +1 Def. 1 atk 100% hit vs def 0 + Stone Skin → def 1, 30% block → E[dmg]=0.7',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { stoneSkin: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.701, sdDmgToB: 0.458 },
   },
   ironSkinDef: {
+    version: 'mom_1.31',
     desc: 'Iron Skin: +5 Def. 5 atk 100% hit vs def 0 + Iron Skin → def 5, E[blocks]=1.5 → E[dmg]=3.5',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { ironSkin: true } },
@@ -626,6 +633,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   ironSkinStoneSkinNoStack: {
+    version: 'mom_1.31',
     desc: 'Iron Skin + Stone Skin do not stack: only +5 Def applies (not +6). 5 atk 100% hit vs def 5 → E[blocks]=1.5 → E[dmg]=3.5',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { ironSkin: true, stoneSkin: true } },
@@ -638,24 +646,28 @@ definePresets({
 
   // --- Invulnerability ---
   invulnerabilityMelee: {
+    version: 'mom_1.31',
     desc: 'Invulnerability: -2 damage per defense roll. 5 atk 100% hit vs def 0 + invuln → net 5-0-2=3 dmg (magic weapon bypasses granted WI)',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, weapon:'magic' },
     b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   invulnerabilityFloorsAtZero: {
+    version: 'mom_1.31',
     desc: 'Invulnerability: reduction cannot go negative. 1 atk 100% hit vs def 0 + invuln → max(0, 1-2) = 0 dmg',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, weapon:'magic' },
     b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   invulnerabilityGrantsWeaponImmunity: {
+    version: 'mom_1.31',
     desc: 'Invulnerability grants Weapon Immunity (def→10 vs normal weapons): 10 atk 100% hit vs 10 dice at 30% block → 7, less Invulnerability\'s 2 → 5.0',
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { invulnerability: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.012, sdDmgToB: 1.447 },
   },
   invulnerabilityRanged: {
+    version: 'mom_1.31',
     desc: 'Invulnerability vs ranged missile: 5 rtb 100% hit vs def 0, magic weapon bypasses WI → net 5-2=3',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, weapon:'magic' },
     b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true } },
@@ -670,6 +682,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.091, sdDmgToB: 0.314 },
   },
   invulnerabilityNotDoom: {
+    version: 'mom_1.31',
     desc: 'Invulnerability does not reduce automatic damage. Against a defender in Black Sleep 1.31 makes the strike automatic (131:0x99EBD..0x99ECB), so atk 6 lands in full against Invulnerability, an overland cast on the permanent record.',
     a: { race: 'Barbarian', atk:6, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true, blackSleep: true } },
@@ -680,6 +693,7 @@ definePresets({
     },
   },
   invulnerabilityMultiFigOverflow: {
+    version: 'mom_1.31',
     desc: 'Invulnerability -2 fires on each fresh defense roll during overflow. 5 atk 100% hit vs 3-fig hp=2: fig1 takes 2 (5-2=3, dies, excess 1), fig2 takes max(0,1-2)=0 → total 2 (vs 5 without invuln)',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, weapon:'magic' },
     b: { race: 'Barbarian', figs:3, hp:2, abilities: { invulnerability: true } },
@@ -688,12 +702,14 @@ definePresets({
 
   // --- Holy Armor ---
   holyArmorDef: {
+    version: 'mom_1.31',
     desc: 'Holy Armor: +2 Def. 2 atk 100% hit vs def 0 + Holy Armor → def 2, 30% block → E[dmg]=1.4',
     a: { race: 'Barbarian', atk:2, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { holyArmor: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.402, sdDmgToB: 0.647 },
   },
   holyArmorVsRanged: {
+    version: 'mom_1.31',
     desc: 'Holy Armor applies vs ranged too: 2 rtb 100% hit vs def 0 + Holy Armor → def 2 → E[dmg]=1.4',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { holyArmor: true } },
@@ -701,6 +717,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.402, sdDmgToB: 0.647 },
   },
   holyArmorStacksWithStoneSkin: {
+    version: 'mom_1.31',
     desc: 'Holy Armor (+2) stacks with Stone Skin (+1): 3 atk 100% hit vs def 0 → def 3, E[blocks]=0.9 → E[dmg]=2.1',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { holyArmor: true, stoneSkin: true } },
@@ -893,6 +910,7 @@ definePresets({
   // 1.31's own secondary arm is not left unstated by that: it names `== RAT_THROWN` outright
   // (131:0x8F1FF), and holyWeaponThrownMoM is the fixture that reads it.
   holyWeaponMelee: {
+    version: 'mom_1.31',
     desc: 'Holy Weapon melee: atk 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
     // The group's mom_1.31; see the family note above.
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { holyWeapon: true } },
@@ -951,6 +969,7 @@ definePresets({
     },
   },
   holyWeaponNotFireBreath: {
+    version: 'mom_1.31',
     desc: 'Holy Weapon does NOT boost fire breath: melee 1 @ 40% + fire rtb 1 @ 30% = 0.4+0.3=0.7',
     a: { race: 'Barbarian', atk:1, rtbType:'fire', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -993,6 +1012,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   holyWeaponBypassesWI: {
+    version: 'mom_1.31',
     desc: 'Holy Weapon bypasses Weapon Immunity: 10 atk normal weapon + HW vs WI def 0 → weapon treated as magic, WI does not trigger, 40% hit = E[dmg]=4.0',
     // The group's mom_1.31; see the family note above holyWeaponMelee.
     a: { race: 'Barbarian', atk:10, hp:10, abilities: { holyWeapon: true } },
@@ -1352,12 +1372,14 @@ definePresets({
 
   // --- Metal Fires / Flame Blade / Fiery Blade ---
   metalFiresMelee: {
+    version: 'mom_1.31',
     desc: 'Metal Fires +1 melee: base 1 atk + MF → 2 atk, 100% hit vs 0 def → E[dmg]=2.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   metalFiresFantasticUnaffected: {
+    version: 'mom_1.31',
     desc: 'Metal Fires is non-Fantastic-only: a Fantastic Chaos unit keeps melee 1 instead of receiving +1.',
     a: { atk:1, toHitMod:70, hp:10, unitType:'fantastic_chaos', abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1368,6 +1390,7 @@ definePresets({
     },
   },
   metalFiresFantasticMissileUnaffected: {
+    version: 'mom_1.31',
     desc: 'Metal Fires does not boost a Fantastic unit\'s missile attack: strength 1 stays 1.',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10,
       unitType:'fantastic_chaos', abilities: { metalFires: true } },
@@ -1380,6 +1403,7 @@ definePresets({
     },
   },
   metalFiresFantasticThrownUnaffected: {
+    version: 'mom_1.31',
     desc: 'Metal Fires does not boost a Fantastic unit\'s melee or Thrown attacks: strength 1 + 1 deals 2.',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10,
       unitType:'fantastic_chaos', abilities: { metalFires: true } },
@@ -1391,6 +1415,7 @@ definePresets({
     },
   },
   metalFiresMissile: {
+    version: 'mom_1.31',
     desc: 'Metal Fires +1 missile: base 1 + MF → 2 rtb, 100% hit vs 0 def → E[dmg]=2.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1398,6 +1423,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   metalFiresNotBoulder: {
+    version: 'mom_1.31',
     desc: 'Metal Fires does NOT boost boulder: base 1 boulder + MF → still 1 rtb → E[dmg]=1.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1411,24 +1437,28 @@ definePresets({
     },
   },
   metalFiresThrown: {
+    version: 'mom_1.31',
     desc: 'Metal Fires +1 thrown: atk 1+1=2, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=4.0 (thrown+melee)',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   metalFiresWeaponUpgrade: {
+    version: 'mom_1.31',
     desc: 'Metal Fires upgrades weapon to magic, bypassing WI: 1+1=2 atk (100% hit) vs def 0, WI skipped → E[dmg]=2.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   flameBladeMelee: {
+    version: 'mom_1.31',
     desc: 'Flame Blade +2 melee: base 1 atk + FB → 3 atk, 100% hit vs 0 def → E[dmg]=3.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   flameBladeMissile: {
+    version: 'mom_1.31',
     desc: 'Flame Blade +2 missile: base 1 + FB → 3 rtb, 100% hit vs 0 def → E[dmg]=3.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1436,6 +1466,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   flameBladeThrown: {
+    version: 'mom_1.31',
     desc: 'Flame Blade +2 thrown: atk 1+2=3, thrown 1+2=3, 100% hit vs 0 def → E[dmg]=6.0 (thrown+melee)',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1459,6 +1490,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   flameBladeMetalFiresNoStack: {
+    version: 'mom_1.31',
     desc: 'Flame Blade + Metal Fires do not stack: only +2 melee applies (not +3). base 1 atk + FB → 3 atk, 100% hit vs 0 def → E[dmg]=3.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { flameBlade: true, metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1854,16 +1886,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   ccFireBreathVsFireImmunity: {
+    version: 'mom_1.31',
     desc: 'CC Fire Breath vs Fire Immunity: breath blocked (def 50) → melee 1 only',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.001 },
     vacuity: {
       'a.ability.ccFireBreath':
-        'Keep. Inert as a consequence of the assertion: Fire Immunity has already closed the channel the grant writes, so removing the grant cannot move the number. The grant sets the shared slot\'s type to fire at the MoM strength 2 (the `UM_CHAOS_CHANNELS_BREATH` block of `BU_Apply_Specials`, native/unitcalc.c, 131:0x8F720..0x8F738), `Battle_Unit_Attack_Immunities` puts Fire Immunity\'s bit among a fire breath\'s attack immunities (131:0x991D0, 0x991D2), and `Battle_Unit_Defense_Special` (both native/attack_calls.c) returns Defence 50 for a defender carrying a bit of them (131:0x9A652..0x9A66E, 0x9A78D) - the breath contributes 0 either way and only the melee 1 lands. Fire Immunity is the live half: ccFireBreathBasic states the same two units without it (spelling `version: V_MOM_131` where this fixture inherits mom_1.31 from its group) and pins 3.000.',
+        'Keep. Inert as a consequence of the assertion: Fire Immunity has already closed the channel the grant writes, so removing the grant cannot move the number. The grant sets the shared slot\'s type to fire at the MoM strength 2 (the `UM_CHAOS_CHANNELS_BREATH` block of `BU_Apply_Specials`, native/unitcalc.c, 131:0x8F720..0x8F738), `Battle_Unit_Attack_Immunities` puts Fire Immunity\'s bit among a fire breath\'s attack immunities (131:0x991D0, 0x991D2), and `Battle_Unit_Defense_Special` (both native/attack_calls.c) returns Defence 50 for a defender carrying a bit of them (131:0x9A652..0x9A66E, 0x9A78D) - the breath contributes 0 either way and only the melee 1 lands. Fire Immunity is the live half: ccFireBreathBasic states the same two units without it and pins 3.000.',
     },
   },
   ccBypassWeaponImmunity: {
+    version: 'mom_1.31',
     desc: 'CC unit attacks Weapon Immune: CC makes unit fantastic_chaos, so WI does not apply → 3 dmg',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { ccDefense: true } },
     b: { race: 'Barbarian', hp:10, abilities: { weaponImmunity: true } },
@@ -1874,6 +1908,7 @@ definePresets({
     },
   },
   ccNodeAuraChaos: {
+    version: 'mom_1.31',
     desc: 'CC unit benefits from Chaos Node aura: +2 atk. 1 atk + CC (fantastic_chaos) + chaos node aura → 3 atk, 100% hit → 3 dmg',
     nodeAura: 'chaos',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true } },
@@ -1954,12 +1989,14 @@ definePresets({
 
   // --- Lucky ---
   luckyToHit: {
+    version: 'mom_1.31',
     desc: 'Lucky To Hit: 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → E[dmg] = 0.4',
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { lucky: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   luckyToHitRanged: {
+    version: 'mom_1.31',
     desc: 'Lucky To Hit Ranged: missile 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → 0.4',
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { lucky: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1967,12 +2004,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   luckyToBlock: {
+    version: 'mom_1.31',
     desc: 'Lucky To Block: 1 atk 90% hit (v1.31 Lucky penalty) vs def 1, 40% block → 0.9×0.6 = 0.54',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:1, hp:10, abilities: { lucky: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
   },
   luckyResistance: {
+    version: 'mom_1.31',
     desc: 'Lucky Resistance: Lucky\'s +1 To Block also comes off the attacker\'s melee To Hit (131:0x99C21..0x99C41), so melee 1 at 90% vs def 0 → 0.9; Poison 4 vs base res 5 + Lucky +1 = res 6, pFail 40% → 1.6; total 2.5',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { lucky: true } },
@@ -2048,6 +2087,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.104, sdDmgToB: 0.793 },
   },
   largeShieldMeleeNoEffect: {
+    version: 'mom_1.31',
     desc: 'Large Shield Melee: LS does NOT apply — atk 4 (100% hit) vs def 1 at 30% block → 3.7',
     a: { race: 'Barbarian', atk:4, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:1, hp:10, abilities: { largeShield: true } },
@@ -2060,12 +2100,14 @@ definePresets({
     },
   },
   largeShieldThrown: {
+    version: 'mom_1.31',
     desc: 'Large Shield Thrown: thrown 4 (100% hit) vs def 1+2=3 at 30% block → 3.1; melee 1 vs def 1 (no LS) → 0.7; total 3.8',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:4, hp:10 },
     b: { race: 'Barbarian', atk:0, def:1, hp:10, abilities: { largeShield: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.805, sdDmgToB: 0.915 },
   },
   largeShieldArmorPiercing: {
+    version: 'mom_1.31',
     desc: 'Large Shield + AP Ranged: def 4+2=6 halved to 3 — missile 4 (100% hit) vs 3 dice at 30% block → 3.1',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', def:4, hp:10, abilities: { largeShield: true } },
@@ -2073,6 +2115,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.104, sdDmgToB: 0.793 },
   },
   largeShieldFireBreath: {
+    version: 'mom_1.31',
     desc: 'Large Shield Breath: fire breath 4 (100% hit) vs def 1+2=3 at 30% block → 3.1; melee 1 vs def 1 (no LS) → 0.7; total 3.8',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'fire', rtb:4, hp:10 },
     b: { race: 'Barbarian', atk:0, def:1, hp:10, abilities: { largeShield: true } },

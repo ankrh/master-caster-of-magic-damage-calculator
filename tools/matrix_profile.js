@@ -161,7 +161,7 @@ async function main() {
             nativeSampleMs:0,nativeSampleCalls:0,
             subcalls:{},top:[],cellTimings:[]});
           if (${profileSubcalls}) for(const name of ['dosNativePreparationInput','dosNativeEngineState',
-            'dosNativePreparedRecords','dosStatChains','dosFreezePrepared','dosNativePreparedUnit',
+            'dosNativePreparedRecords','dosStatChains','dosNativePreparedUnit',
             'dosNativeInputLoad']){
             const original=self[name];
             let depth=0;

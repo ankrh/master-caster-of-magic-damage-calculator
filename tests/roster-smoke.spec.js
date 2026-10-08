@@ -53,9 +53,10 @@ for (const version of VERSIONS) {
           supported += 1;
           const traces = click.a.modifierTraces;
           if (!(click.a.unittype === source.templateId
-                && (!source.isHero || !!portPrepareCards(collectCardState('a'),
-                  collectCardState('b'), collectGlobals(), { records: true })
-                  .a.g._HEROES2[0][source.heroTypeId])
+                && (!source.isHero || (engine => !!engine.hero && engine.hero_owner === 0
+                  && engine.hero_type === source.heroTypeId)(dosNativePreparation(
+                  collectCardState('a'), 'a', dosCreatePreparationContext(collectCardState('a'),
+                    collectCardState('b'), collectGlobals()), { engineState: true }).state))
                 && traces.race.base === source.baseRace
                 && traces.race.result === source.baseRace
                 && traces.fantastic.base === source.baseFantastic

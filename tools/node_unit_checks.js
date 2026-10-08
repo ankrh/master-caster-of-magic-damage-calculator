@@ -58,28 +58,11 @@ function runSourceManifestChecks() {
   }
 }
 
-// Every preset has to appear in TEST_TREE. The two files are
-// authored independently — the `presets_*.js` parts by ability family, `test_tree.js` by browser
-// grouping — so neither derives the other and a key can fall out of either silently: a preset in no
-// group is unreachable from the browser, and a TEST_TREE key naming no preset is skipped without a
-// word. This asserts the stated contract in both directions and reports both in one message.
+// Every preset states its version and appears in TEST_TREE, and every TEST_TREE key names a
+// preset. The `presets_*.js` parts and `test_tree.js` are authored independently, so a key can fall
+// out of either (assertPresetCorpus, Calculator/card_state.js).
 function runPresetGroupingChecks() {
-  const context = loadPresetContext();
-  const presetKeys = new Set(Object.keys(evalInContext(context, 'PRESETS')));
-  const treeKeys = new Set();
-  const collect = nodes => {
-    for (const node of nodes) {
-      for (const key of node.keys || []) treeKeys.add(key);
-      if (node.subs) collect(node.subs);
-    }
-  };
-  collect(evalInContext(context, 'TEST_TREE'));
-  const ungrouped = [...presetKeys].filter(key => !treeKeys.has(key)).sort();
-  const orphaned = [...treeKeys].filter(key => !presetKeys.has(key)).sort();
-  assert(ungrouped.length === 0 && orphaned.length === 0,
-    'PRESETS and TEST_TREE name the same keys (Calculator/test_tree.js, preset grouping): '
-    + `${ungrouped.length} preset(s) in no TEST_TREE group [${ungrouped.join(', ')}]; `
-    + `${orphaned.length} TEST_TREE key(s) naming no preset [${orphaned.join(', ')}]`);
+  evalInContext(loadPresetContext(), 'assertPresetCorpus(PRESETS, TEST_TREE)');
 }
 
 // `--only <name>` runs exactly one hosted suite.

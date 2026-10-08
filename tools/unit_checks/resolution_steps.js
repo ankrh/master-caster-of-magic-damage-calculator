@@ -59,6 +59,7 @@ function runNativeSampleChecks(ctx) {
   assertEqual(wasm.native_plan_pair(0, transport.unitPointers.b[0], transport.contextPointer),
     PAIR.INVALID_INPUT, 'a pointer naming no packed unit is invalid input');
   assert(traps(() => wasm.native_plan_sample(samples)), 'sampling without an admitted plan fails loudly');
+  assert(traps(() => wasm.native_plan_solve(-1)), 'solving without an admitted plan fails loudly');
 }
 
 // The card of the prepared units `a` and `b` (`dosNativeCard`), with the click's own views.
@@ -257,11 +258,16 @@ function runResolutionStepChecks(ctx) {
   });
   const statedGlobals = JSON.stringify(navalState.globals);
   const navalPrepared = ctx.portPrepareCards(navalState.a, navalState.b, navalState.globals,
-    { trace: true, records: true });
+    { trace: true });
   const naval = ctx.dosNativeCard(navalPrepared);
+  const navalContext = ctx.dosCreatePreparationContext(navalState.a, navalState.b,
+    navalState.globals);
   assert(naval.supported && naval.result.refusal.test === 'Sailing with a stated city'
-    && ['a', 'b'].every(side => navalPrepared[side].g.DGROUP.g_9284 === 1
-      && navalPrepared[side].g.DGROUP.num_cities === 1),
+    && ['a', 'b'].every(side => {
+      const { DGROUP } = ctx.dosNativePreparation(navalState[side], side, navalContext,
+        { engineState: true }).state;
+      return DGROUP.g_9284 === 1 && DGROUP.num_cities === 1;
+    }),
   'Sailing with supported city settings refuses the matchup and preserves the prepared city');
   const wards = ctx.dosNativeCard(ctx.portPrepareCards(navalState.a, navalState.b,
     { ...navalState.globals, realmWard: 'life', spellWard: 'death' }));

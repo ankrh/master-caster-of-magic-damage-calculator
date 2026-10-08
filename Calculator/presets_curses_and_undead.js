@@ -4,6 +4,7 @@
 definePresets({
   // --- Righteousness ---
   righteousnessMagicChaos: {
+    version: 'mom_1.31',
     desc: 'Righteousness vs magic_c ranged: def→50, 3 rtb @100% hit all blocked',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
@@ -31,6 +32,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.014 },
   },
   righteousnessMagicNatureNotBlocked: {
+    version: 'mom_1.31',
     desc: 'Righteousness does NOT block magic_n ranged: 3 rtb @100% hit vs def 2 @30% block → 2.4',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_n', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
@@ -44,18 +46,21 @@ definePresets({
     },
   },
   righteousnessFireBreath: {
+    version: 'mom_1.31',
     desc: 'Righteousness vs Fire Breath: def→50 blocks breath; melee 5 @100% vs def 2 @30% block → 4.4',
     a: { race: 'Barbarian', atk:5, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.403, sdDmgToB: 0.648 },
   },
   righteousnessLightningBreath: {
+    version: 'mom_1.31',
     desc: 'Righteousness vs Lightning Breath: AP halves def then →50; melee 5 @100% vs def 2 @30% block → 4.4',
     a: { race: 'Barbarian', atk:5, rtbType:'lightning', rtb:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.403, sdDmgToB: 0.648 },
   },
   righteousnessPhysicalThrownNotBlocked: {
+    version: 'mom_1.31',
     desc: 'Righteousness does NOT block physical Thrown: 5 thrown @100% vs def 2 @30% block → 4.4, + melee 4.4 = 8.8',
     a: { race: 'Barbarian', atk:5, rtbType:'thrown', rtb:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { righteousness: true } },
@@ -68,6 +73,7 @@ definePresets({
     },
   },
   righteousnessMissileNotBlocked: {
+    version: 'mom_1.31',
     desc: 'Righteousness does NOT block missile ranged: 3 rtb @100% hit vs def 2 @30% block → 2.4',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
@@ -81,6 +87,7 @@ definePresets({
     },
   },
   righteousnessCauseFear: {
+    version: 'mom_1.31',
     desc: 'Righteousness vs Cause Fear: fear blocked, both do 5 dmg normally',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, def:0, abilities: { righteousness: true } },
@@ -91,6 +98,7 @@ definePresets({
     },
   },
   righteousnessLifeSteal: {
+    version: 'mom_1.31',
     desc: 'Righteousness vs Life Steal −3: blocked (+30 Res); melee 1 @100% vs def 0 → 1',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:20, abilities: { righteousness: true } },
@@ -101,6 +109,7 @@ definePresets({
     },
   },
   righteousnessLifeStealDrain: {
+    version: 'mom_1.31',
     desc: 'Righteousness vs Life Steal −30: the +30 is inside the resistance the drain is a margin over, so Res 5 → 35 − 30 = 5 drains 1.500 beside the melee 1 (100% hit vs def 0), 2.500 in all; an unbonused −25 would drain 30.500',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:60, abilities: { righteousness: true } },
@@ -114,6 +123,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
   },
   righteousnessDeathGaze: {
+    version: 'mom_1.31',
     desc: 'Righteousness vs Death Gaze −3: kill roll blocked by +30 res, AND the hidden physical component blocked too — Righteousness sets defence 50 against a Chaos/Death-realm gaze in MoM. Total 0 (would be ~8 without it)',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { righteousness: true } },
@@ -124,6 +134,7 @@ definePresets({
     },
   },
   righteousnessStoningGazeNotBlocked: {
+    version: 'mom_1.31',
     desc: 'Righteousness does NOT block Stoning Gaze (Nature realm): same behavior as baseline',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { righteousness: true } },
@@ -136,18 +147,21 @@ definePresets({
 
   // --- Black Sleep ---
   blackSleepIncomingMelee: {
+    version: 'mom_1.31',
     desc: 'Black Sleep: 5 figs atk 2 vs sleeping 0 def — Doom: 5×2=10 exact dmg, no to-hit or def rolls',
     a: { race: 'Barbarian', figs:5, atk:2, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   blackSleepIgnoresDef: {
+    version: 'mom_1.31',
     desc: 'Black Sleep: 1 fig atk 5 vs sleeping def 5 — Doom ignores defense → exact 5 dmg',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:5, hp:10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepIncomingRanged: {
+    version: 'mom_1.31',
     desc: 'Black Sleep: 3 figs missile rtb 3 vs sleeping 0 def — Doom: 3×3=9 exact dmg, no to-hit roll',
     a: { toHitMod: 70, race: 'Barbarian', figs:3, rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { blackSleep: true } },
@@ -155,24 +169,28 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
   },
   blackSleepIncomingGazeRanged: {
+    version: 'mom_1.31',
     desc: 'Black Sleep: hidden gaze ranged uses doom-style exact damage against sleeping targets, so shared gaze strength 1 always deals 1',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: {  } },
     b: { race: 'Barbarian', def:9, hp:10, abilities: { stoningImmunity: true, blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   blackSleepCannotAttack: {
+    version: 'mom_1.31',
     desc: 'Black Sleep: sleeping unit cannot attack — A melee 5 hits B for 5 Doom, B counter 0 (sleeping)',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:5, def:0, hp:10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepAttackerCannotInitiateMelee: {
+    version: 'mom_1.31',
     desc: 'Black Sleep on attacker: melee combat never starts — both sides take 0 damage',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { blackSleep: true } },
     b: { race: 'Barbarian', atk:5, def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   blackSleepAttackerCannotInitiateRanged: {
+    version: 'mom_1.31',
     desc: 'Black Sleep on the ranged attacker (MoM 1.31): the click is refused and both sides take zero damage. Without Black Sleep, three figures\' 3-strength missiles at distance 2 and 100% To Hit deal 9 against Defense 0. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { race: 'Barbarian', figs:3, rtbType:'missile', rtb:3, toHitMod:70, hp:10, abilities: { blackSleep: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
@@ -180,6 +198,7 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   blackSleepIgnoresMissileImmunity: {
+    version: 'mom_1.31',
     desc: 'Black Sleep vs Missile Immunity (MoM 1.31): Black Sleep\'s automatic damage bypasses the sleeping target\'s Missile Immunity, so 4 figs missile rtb 2 deal 8 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     a: { toHitMod: 70, race: 'Barbarian', figs:4, rtbType:'missile', rtb:2, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { blackSleep: true, missileImmunity: true } },
@@ -425,12 +444,14 @@ definePresets({
 
   // --- Warp Creature ---
   warpAttackMelee: {
+    version: 'mom_1.31',
     desc: 'Warp Attack melee: atk 6 → floor(6/2)=3, 100% hit vs 0 def → 3 dmg',
     a: { race: 'Barbarian', atk:6, toHitMod:70, hp:10, abilities: { warpAttack: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   warpAttackNotRangedMoM: {
+    version: 'mom_1.31',
     desc: 'Warp Attack: missile rtb NOT halved in MoM — rtb 5 unchanged, 100% hit → 5 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { warpAttack: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -452,6 +473,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   warpDefenseHalfMoM: {
+    version: 'mom_1.31',
     desc: 'Warp Defense MoM: def 9 → floor(9/2)=4, atk 5 100% hit vs 4 dice at 30% block → 5 − 1.2 = 3.8',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:9, hp:10, abilities: { warpDefense: true } },
@@ -465,12 +487,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   warpResistSetsToZero: {
+    version: 'mom_1.31',
     desc: 'Warp Resist zeroes Resistance 5 (MoM 1.31): modifier-0 Stoning Touch then always kills the 10-HP figure. One certain melee hit is booked as regular damage beside 10 irreversible damage, with the published total capped at 10. Without Warp Resist the game-weighted total mean is 5.482. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { warpResist: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   warpResistMagicSurvives: {
+    version: 'mom_1.31',
     desc: 'Warp Resist with Resist Magic (MoM 1.31): the base Resistance 5 is zeroed, but Resist Magic\'s +5 survives. Modifier-0 Stoning Touch kills on 255 of the die\'s 512 weighted outcomes; otherwise the one certain melee hit lands. Published total mean 5.482, irreversible mean 4.980 and regular damage 1.000. Without Warp Resist the total is 1.000; without Resist Magic it is 10.000. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { warpResist: true, resistMagic: true } },
@@ -619,12 +643,14 @@ definePresets({
 
   // --- Weakness ---
   weaknessMeleePenalty: {
+    version: 'mom_1.31',
     desc: 'Weakness melee: 5 atk − 2 = 3, 100% hit vs 0 def → 3 dmg',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   weaknessMissileRangedPenalty: {
+    version: 'mom_1.31',
     desc: 'Weakness missile ranged: 5 rtb − 2 = 3, 100% hit vs 0 def → 3 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -632,6 +658,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   weaknessThrownNotAffected131: {
+    version: 'mom_1.31',
     desc: 'Weakness thrown (MoM 1.31 bug): thrown 5 NOT reduced, melee 5 − 2 = 3 → total 8 dmg',
     a: { race: 'Barbarian', atk:5, rtbType:'thrown', rtb:5, toHitMod:70, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', atk:0, hp:10 },
@@ -659,6 +686,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   weaknessBoulderNotAffected: {
+    version: 'mom_1.31',
     desc: 'Weakness boulder: boulder rtb NOT reduced (only missile affected) — 5 rtb 100% vs 0 def → 5 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:5, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -766,12 +794,14 @@ definePresets({
     expected: { dmgToA: 6.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   mindStormMeleePenaltyMoM: {
+    version: 'mom_1.31',
     desc: 'Mind Storm MoM: 8 atk − 5 = 3, 100% hit vs 0 def → 3 dmg',
     a: { race: 'Barbarian', atk:8, toHitMod:70, hp:10, abilities: { mindStorm: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   mindStormRangedPenaltyMoM: {
+    version: 'mom_1.31',
     desc: 'Mind Storm MoM ranged: 8 rtb − 5 = 3, 100% hit vs 0 def → 3 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:8, hp:10, abilities: { mindStorm: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -779,6 +809,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   mindStormDefPenaltyMoM: {
+    version: 'mom_1.31',
     desc: 'Mind Storm MoM: -5 def. Defender 6 def reduced to 1, so 1 guaranteed hit vs 1 die at 30% block → 0.7',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:6, hp:10, abilities: { mindStorm: true } },
@@ -1190,12 +1221,14 @@ definePresets({
 
   // --- Lionheart ---
   lionheartMeleeAtk: {
+    version: 'mom_1.31',
     desc: 'Lionheart +3 melee: atk 5+3=8, 100% hit, def 0 → 8.0',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   lionheartRes: {
+    version: 'mom_1.31',
     desc: 'Lionheart +3 res: res 7+3=10 vs stoningTouch 0 → immune (pFail 0) → 1.0 (physical only)',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:2, def:0, res:7, hp:5, abilities: { lionheart: true } },
@@ -1223,12 +1256,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 1.000, sdIrrDmgToB: 0.000 },
   },
   charmOfLifeHpLow: {
+    version: 'mom_1.31',
     desc: 'Charm of Life +1 HP (base ≤ 7): hp 4→5 per figure; 6 hits (100%) vs def 1 at 30% block across the 2 figures → E[dmg] = 5.49 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { race: 'Barbarian', atk:6, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', figs:2, def:1, hp:4, abilities: { charmOfLife: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.492, sdDmgToB: 0.500 },
   },
   charmOfLifeHpHigh: {
+    version: 'mom_1.31',
     desc: 'Charm of Life +25% HP (base ≥ 8): hp 8+floor(8×0.25)=10 per figure; 12 hits (100%) vs def 2 at 30% block across the 2 figures → E[dmg] = 10.892 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { race: 'Barbarian', atk:12, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', figs:2, def:2, hp:8, abilities: { charmOfLife: true } },
@@ -1242,6 +1277,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.000, sdDmgToB: 0.000 },
   },
   lionheartMissileBonus: {
+    version: 'mom_1.31',
     desc: 'Lionheart +3 missile rtb: rtb 3+3=6, 100% hit → 6.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
@@ -1249,6 +1285,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   lionheartBoulderBonus: {
+    version: 'mom_1.31',
     desc: 'Lionheart +3 boulder rtb: rtb 3+3=6, 100% hit → 6.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
@@ -1256,6 +1293,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   lionheartNoMagicRangedBonus: {
+    version: 'mom_1.31',
     desc: 'Lionheart does not boost magic ranged: magic_c rtb 3 stays 3 → 3.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
@@ -1269,6 +1307,7 @@ definePresets({
     },
   },
   lionheartThrownBonus: {
+    version: 'mom_1.31',
     desc: 'Lionheart +3 thrown and +3 melee: thrown 3+3=6 + melee 1+3=4 → 10.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
@@ -1291,18 +1330,21 @@ definePresets({
 
   // --- Dispel Evil ---
   dispelEvilBasicDC: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil vs fantastic_death res:5 — pFail=0.9, 1 roll → E[dispel]=9, E[phys]=1 → 10.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, unitType: 'fantastic_death' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.984, sdDmgToB: 3.021, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
   dispelEvilUndead: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil vs undead res:7 — -9 penalty, pFail=1.0 → E[dispel]=10, E[phys]=1 → 11.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { race: 'Barbarian', figs:2, def:0, res:7, hp:10, abilities: { undead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   dispelEvilNormalImmune: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil vs normal unit — no valid target type, dispel has no effect → 1.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { race: 'Barbarian', figs:2, def:0, res:5, hp:10, unitType: 'normal' },
@@ -1315,6 +1357,7 @@ definePresets({
     },
   },
   dispelEvilMagicImmune: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil vs magic immune fantastic_death — Magic Immunity blocks dispel → 1.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, unitType: 'fantastic_death', abilities: { magicImmunity: true } },
@@ -1325,6 +1368,7 @@ definePresets({
     },
   },
   dispelEvilHighRes: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil vs fantastic_death res:14 — effectiveRes=10, immune → 1.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:14, hp:10, unitType: 'fantastic_death' },
@@ -1337,30 +1381,35 @@ definePresets({
     },
   },
   dispelEvilChaosChanneled: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil vs Chaos Channeled (fire breath) normal res:5 — pFail=0.9 → 10.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { race: 'Barbarian', figs:2, def:0, res:5, hp:10, unitType: 'normal', abilities: { ccFireBreath: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.984, sdDmgToB: 3.021, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
   dispelEvilChaos: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil vs fantastic_chaos res:5 — pFail=0.9 → 10.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, unitType: 'fantastic_chaos' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.984, sdDmgToB: 3.021, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
   dispelEvilMultiFig: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil 2-fig attacker vs 4-fig fantastic_death res:5 — 2 rolls pFail=0.9 → E[dispel]=18, E[phys]=2 → 20.0',
     a: { race: 'Barbarian', figs:2, atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:4, def:0, res:5, hp:10, unitType: 'fantastic_death' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 19.969, sdDmgToB: 4.272, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 17.969, sdIrrDmgToB: 4.272 },
   },
   dispelEvilThrown: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil on thrown vs 2-fig fantastic_death res:5: thrown 1 and melee 1 (100% hit vs def 0) and a dispel roll on each, pFail 0.9 → E[dmg] = 9.38',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:5, unitType: 'fantastic_death' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.370, sdDmgToB: 1.380, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 2.136 },
   },
   dispelEvilRanged: {
+    version: 'mom_1.31',
     desc: 'Dispel Evil on ranged missile vs fantastic_death res:5 — missile 1 (100% hit vs def 0) plus the dispel roll, pFail 0.9 → 0.9 × 10 + 0.1 × 1 = 9.1',
     a: { toHitMod: 70, race: 'Barbarian', atk:0, rtbType:'missile', rtb:1, hp:10, abilities: { dispelEvil: true } },
     b: { def:0, res:5, hp:10, unitType: 'fantastic_death' },

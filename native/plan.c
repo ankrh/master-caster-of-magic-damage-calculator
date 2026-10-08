@@ -384,9 +384,11 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
     card.destroyed[CARD_DESTROYED_PHASE+2*(card.phase_count-1)+side]=card.destroyed[side];
   return status;
 }
-// Solves the last admitted plan; on SOLVE_OK the cell result holds the two means.
+// Solves the last admitted plan; on SOLVE_OK the cell result holds the two means. Halts where the
+// last pair was not admitted, whose plan is another pair's.
 __attribute__((export_name("native_plan_solve")))
 int32_t native_plan_solve(double deadline){
+  if(!native_plan_admitted)HALT("native_plan_solve: the last pair is not admitted, so no plan is current.");
   trace_begin(0);
   double mean[2]={0,0};
   SolveStatus status=plan_run(&native_plan,0,deadline,mean);

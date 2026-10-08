@@ -2,9 +2,8 @@
 
 // Runs the shipped matrix pipeline headlessly: `buildMatrixCache` (`Calculator/ui_matrix.js`) and
 // the worker source it builds, with each matrix worker on a `worker_threads` thread, over the
-// matrix workloads below. Used by `tools/matrix_native_digest.js` and
-// `tools/matrix_pruning_study.js`, and for its card states and pair sample by
-// `tools/native_card_digest.js`; `tools/matrix_profile.js` reads the core workloads.
+// matrix workloads below. Used by `tools/matrix_native_digest.js`, and for its card states and
+// pair sample by `tools/native_card_digest.js`; `tools/matrix_profile.js` reads the core workloads.
 // Read by whoever runs or changes those tools.
 //
 // The process's own realm loads index.html's core sources and every page source but `ui.js` (the
@@ -16,9 +15,7 @@
 //
 // The thread hook records the native per-cell facts through the production boundary: the pair,
 // solve and sample exports of the instance `dosEngineInstance` returns, whose calls it wraps, and
-// the cell result reader (`dosNativeCellResultReader`). With `timeSolves` it also records each
-// cell's solve and sample calls' durations (`solveMs`, `sampleMs`). `setMatrixEngineModule`
-// substitutes a compiled engine module for the shipped one, in this realm and so in every worker.
+// the cell result reader (`dosNativeCellResultReader`).
 
 const fs = require('fs');
 const os = require('os');
@@ -77,7 +74,6 @@ globalThis.importScripts = (...urls) => {
   }
 };
 globalThis.postMessage = message => parentPort.postMessage(message);
-globalThis.harnessOptions = workerData.options;
 vm.runInThisContext(workerData.source, { filename: workerData.filename });
 vm.runInThisContext(workerData.hook, { filename: 'matrix_node_harness hook' });
 parentPort.on('message', data => {
@@ -92,7 +88,6 @@ const TRACE_HOOK = `
 (() => {
   const trace = [];
   let current = null;
-  const timeSolves = !!harnessOptions.timeSolves;
   const instance = dosEngineInstance;
   dosEngineInstance = module => {
     const raw = instance(module);
@@ -113,18 +108,14 @@ const TRACE_HOOK = `
       return status;
     };
     exports.native_plan_solve = deadline => {
-      const start = timeSolves ? performance.now() : 0;
       const status = raw.native_plan_solve(deadline);
-      if (timeSolves) current.solveMs = performance.now() - start;
       current.solve = status;
       if (status === 0) current.means = cell.means();
       return status;
     };
     exports.native_plan_sample = samples => {
-      const start = timeSolves ? performance.now() : 0;
       raw.native_plan_sample(samples);
       current.sample = { samples, seed: cell.sampleSeed(), means: cell.means() };
-      if (timeSolves) current.sample.sampleMs = performance.now() - start;
     };
     return exports;
   };
@@ -143,7 +134,7 @@ function defineGlobal(name, value) {
 }
 
 // Loads the page into this process's realm once. The process is the harness's own.
-function loadMatrixRealm(version, { workers, timeSolves = false } = {}) {
+function loadMatrixRealm(version, { workers } = {}) {
   if (realm) {
     if (realm.version !== version) throw new Error('Matrix harness: one version per process');
     return realm;
@@ -183,7 +174,7 @@ function loadMatrixRealm(version, { workers, timeSolves = false } = {}) {
       const source = blobs.has(href) ? blobs.get(href) : fs.readFileSync(fileURLToPath(href), 'utf8');
       this.onmessage = this.onerror = this.onmessageerror = null;
       this.thread = new ThreadWorker(THREAD_BOOTSTRAP, { eval: true,
-        workerData: { source, filename: href, hook: TRACE_HOOK, options: { timeSolves } } });
+        workerData: { source, filename: href, hook: TRACE_HOOK } });
       threads.add(this.thread);
       this.thread.on('message', data => {
         if (data && data.harnessWorkerError) {
@@ -225,19 +216,8 @@ function loadMatrixRealm(version, { workers, timeSolves = false } = {}) {
     elements.set(prefix + 'UnitSearch', { value: unit ? unit.name : '' });
   }
   globalThis.collectCardState = prefix => structuredClone(fresh[prefix]);
-  realm = { version, trace, setters, threads,
-    shippedEngine: { module: globalThis.dosEngineModule, now: globalThis.dosEngineModuleNow } };
+  realm = { version, trace, setters, threads };
   return realm;
-}
-
-// Makes the loaded realm's matrix runs use the compiled engine module `module`, or the shipped one
-// where it is null. The workers, which keep the instance they adopted, are discarded, so the next
-// run's workers instantiate it.
-function setMatrixEngineModule(module) {
-  if (!realm) throw new Error('Matrix harness: no realm is loaded');
-  globalThis.dosEngineModule = module ? () => Promise.resolve(module) : realm.shippedEngine.module;
-  globalThis.dosEngineModuleNow = module ? () => module : realm.shippedEngine.now;
-  discardMatrixWorkers();
 }
 
 // The matrix candidates of `box` under `mode`, as the page's property search offers them.
@@ -477,4 +457,4 @@ function closeMatrixRealm() {
 
 module.exports = { MATRIX_WORKLOADS, RANGED_DISTANCE, matrixWorkloadRuns, runMatrixWorkload,
   CARD_SAMPLE_EVERY, cardPair, sampledCardPairs, cardPairPreparer, loadMatrixRealm,
-  setMatrixEngineModule, closeMatrixRealm };
+  closeMatrixRealm };

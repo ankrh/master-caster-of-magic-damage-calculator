@@ -33,12 +33,10 @@
 // the four heavy ones. Fixtures are dispatched one at a time to whichever worker is free, so those
 // four (7.6 s, 4.8 s, 1.1 s, 1.0 s of a 21.3 s serial total) do not have to land in the same shard.
 //
-// **What independent application costs in coverage**, since it is not free: under it, every fixture
-// is handed `startVersion`, so the TEST_TREE group-version map becomes invisible — dropping it
-// changes no number here, while the page (which chains, and whose fallback is the *currently
-// selected* version) breaks at the 19th fixture, `thrownBasic` inheriting CoM2 from
-// `distPenaltyCoM2_16` and halting on the modern record. The map is still passed, and `--chained`
-// and `--compare-chained` still run the model that needs it.
+// **What independent application costs in coverage**, since it is not free: every fixture is
+// applied with `startVersion` selected, so the version switch's loadout reset runs only from that
+// version. `--chained` and `--compare-chained` run the page's model, where it runs from the previous
+// fixture's.
 
 const os = require('os');
 const path = require('path');
@@ -64,6 +62,7 @@ const TOLERANCE = 0.002;
 const SELF_FAIL_FLAG = '--self-fail-probe';
 const SELF_FAIL_NAME = '__selfFailProbe';
 const SELF_FAIL_FIXTURE = {
+  version: 'mom_1.31',
   expected: { dmgToA: -999, sdDmgToA: 0, dmgToB: -999, sdDmgToB: 0 },
 };
 
@@ -173,7 +172,7 @@ function judge(name, preset, evaluated, error, readExpectation) {
 
 function runWorker() {
   const { startVersion } = workerData;
-  const { realm, presetVersions } = prepareRealm(startVersion);
+  const { realm } = prepareRealm(startVersion);
   parentPort.on('message', message => {
     if (message.done) { parentPort.close(); return; }
     const name = message.name;
@@ -187,7 +186,7 @@ function runWorker() {
     const started = Date.now();
     try {
       evaluated = evaluatePreset(realm, name, preset, {
-        origin: ORIGIN, version: startVersion, presetVersions,
+        origin: ORIGIN, version: startVersion,
       });
     } catch (err) {
       error = String((err && err.message) || err);
@@ -246,30 +245,10 @@ function readCorpus() {
   }
   // Counting fixtures against `PRESETS` alone cannot see a whole fixture *file* dropped from the
   // manifest selector: both the main thread and the workers read the same selector, so both would
-  // agree on the short corpus and report it green. `TEST_TREE` is the
-  // independent enumeration: it is authored by browser grouping rather than by ability family,
-  // derives from neither, and `tools/node_unit_checks.js` (`runPresetGroupingChecks`) already
-  // requires the two to name the same keys. Comparing against it needs no hardcoded count.
-  const treeKeys = vm.runInContext(`(() => {
-    const keys = new Set();
-    const walk = nodes => {
-      for (const node of nodes || []) {
-        for (const key of node.keys || []) keys.add(key);
-        if (node.subs) walk(node.subs);
-      }
-    };
-    walk(TEST_TREE);
-    return [...keys];
-  })()`, context);
-  const missing = treeKeys.filter(key => !unique.has(key));
-  const extra = names.filter(name => !treeKeys.includes(name));
-  if (missing.length || extra.length) {
-    throw new Error(`preset_checks: the corpus and TEST_TREE name different fixtures — `
-      + `${missing.length} TEST_TREE key(s) missing from PRESETS [${missing.slice(0, 8).join(', ')}]`
-      + `, ${extra.length} preset(s) in no TEST_TREE group [${extra.slice(0, 8).join(', ')}]. A `
-      + 'fixture source missing from the manifest looks exactly like this, and it would otherwise '
-      + 'shorten the run rather than fail it.');
-  }
+  // agree on the short corpus and report it green. `TEST_TREE` is the independent enumeration: it
+  // is authored by browser grouping rather than by ability family, and `assertPresetCorpus`
+  // (`Calculator/card_state.js`) requires the two to name the same keys.
+  vm.runInContext('assertPresetCorpus(PRESETS, TEST_TREE)', context);
   return { names, context };
 }
 
@@ -294,7 +273,7 @@ function runSelfChecks(context) {
 
   // 2. A fixture that halts is reported as a failure, not as a pass. The halt is a real one:
   // `presetToCardState` refuses a roster name the version's roster does not carry.
-  const halting = { aUnitName: '  no such unit', expected: { dmgToA: 0, sdDmgToA: 0, dmgToB: 0, sdDmgToB: 0 } };
+  const halting = { version: 'mom_1.31', aUnitName: '\u0000 no such unit', expected: { dmgToA: 0, sdDmgToA: 0, dmgToB: 0, sdDmgToB: 0 } };
   let evaluated = null;
   let error = null;
   try {
@@ -537,7 +516,7 @@ function assertCorpusIsWhole(names, corpusSize) {
 // independent-application test (`tests/preset-equivalence-gate.spec.js`) asserts the two agree
 // on every derivation input.
 function runSerial(names, startVersion, chained, { wholeCorpus = true, startBase = null } = {}) {
-  const { realm, presetVersions } = prepareRealm(startVersion);
+  const { realm } = prepareRealm(startVersion);
   if (wholeCorpus) assertCorpusIsWhole(names, Object.keys(realm.PRESETS).length);
   const results = [];
   const timings = [];
@@ -550,7 +529,7 @@ function runSerial(names, startVersion, chained, { wholeCorpus = true, startBase
     const started = Date.now();
     try {
       evaluated = evaluatePreset(realm, name, preset, {
-        origin: ORIGIN, version, presetVersions, base,
+        origin: ORIGIN, version, base,
       });
     } catch (err) {
       error = String((err && err.message) || err);

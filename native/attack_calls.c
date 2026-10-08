@@ -122,10 +122,10 @@ static const uint32_t ATTACK_ROLL_RIDERS[ATTACK_ROLL_COUNT]={
   [ATTACK_ROLL_DESTRUCTION]=1u<<CARD_RIDER_DESTRUCTION,
   [ATTACK_ROLL_POISON]=1u<<CARD_RIDER_POISON,
 };
-// The rider a roll booked in one rider is captured as (CARD_RIDER_*); traps on any other roll.
+// The rider a roll booked in one rider is captured as (CARD_RIDER_*); halts on any other roll.
 static int attack_roll_rider(int roll){
   uint32_t riders=ATTACK_ROLL_RIDERS[roll];
-  if(riders==0||(riders&(riders-1)))__builtin_trap();
+  if(riders==0||(riders&(riders-1)))HALT("attack_roll_rider: the roll is not booked in exactly one rider.");
   return __builtin_ctz(riders);
 }
 

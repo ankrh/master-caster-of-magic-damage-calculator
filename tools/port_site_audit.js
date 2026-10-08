@@ -28,7 +28,6 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { matchPair } = require('./js_lexical_scan');
 const { defaultSelectedVersion, loadPresetContext } = require('./calculator_sources');
 
 const repoRoot = path.resolve(__dirname, '..');
@@ -46,6 +45,16 @@ const failures = [];
 const fail = message => failures.push(message);
 
 // --- The reconstruction: each routine's annotated addresses, per build ---
+
+// Index just past the delimiter matching the one at `from` in blanked text `b`.
+function matchPair(b, from, open, close) {
+  let d = 0;
+  for (let i = from; i < b.length; i++) {
+    if (b[i] === open) d++;
+    else if (b[i] === close) { d--; if (d === 0) return i + 1; }
+  }
+  return b.length;
+}
 
 // Blank C comments and string bodies, keeping offsets, and return the comment spans.
 function blankC(text) {
@@ -132,7 +141,7 @@ function reconstructionIndex() {
 
 // --- The native module: every routine store, attributed to the C function it stands in ---
 
-// The recorder's store probe (native/recorder.c), which the recorder's own check drives with a
+// The recorder's store probe (native/probes.c), which the recorder's own check drives with a
 // site no reconstruction annotates; no preparation reaches it.
 const PROBE_FUNCTIONS = new Set(['Probe_Store', 'native_probe_store']);
 
@@ -269,10 +278,10 @@ function executedSites(ctx) {
   const outcome = run(`(() => {
     const sites = new Set();
     let supported = 0;
-    const presetVersions = presetVersionsFromTestTree(TEST_TREE);
+    assertPresetCorpus(PRESETS, TEST_TREE);
     for (const [name, preset] of Object.entries(PRESETS)) {
       const state = presetToCardState(name, preset,
-        { version: ${JSON.stringify(defaultSelectedVersion())}, presetVersions });
+        { version: ${JSON.stringify(defaultSelectedVersion())} });
       const prepared = portPrepareCards(state.a, state.b, state.globals, { trace: true });
       if (!dosNativeCard(prepared).supported) continue;
       supported++;

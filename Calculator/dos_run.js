@@ -302,22 +302,17 @@ function dosClickExchange(attack) {
 // attack call (131:0x992EF, 0x992F9; the return at 0x99489). The engine books
 // `RANGED_ATTACK_REFUSED` into the defender's damage kinds on that return; a refused attack deals
 // no damage to either side (CLAUDE.md, *Rulings*). `Battle_Unit_Attack` passes a ranged flag only
-// where `Check_Attack_Ranged` reports the defender visible, so a click never meets the second
-// test. Returns the refusal with the test that made it, or null.
-function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
-  if (attacker.ranged <= 0) {
-    return { test: 'BU_AttackTarget', site: 'BU_AttackTarget@mom131:0x992EF',
-      message: 'Attack refused by BU_AttackTarget (131:0x992EF): the attacker has no ranged '
-        + 'strength.' };
+// where `Check_Attack_Ranged` reports the defender visible, so a click the gate refuses is one
+// whose attacker has no ranged strength; `ranged_attack_check` is the click's own
+// `Check_Attack_Ranged` and halts where it is not visible.
+function dosAttackTargetRangedGate(ranged_attack_check) {
+  if (ranged_attack_check !== CHECK_RANGED_VISIBLE) {
+    throw new Error('dosAttackTargetRangedGate: the gate refused a click whose '
+      + `Check_Attack_Ranged returned ${ranged_attack_check}.`);
   }
-  if (ranged_attack_check === CHECK_RANGED_VISIBLE) return null;
-  const why = DOS_CHECK_RANGED_REASONS[ranged_attack_check];
-  if (!why) {
-    throw new Error(`dosAttackTargetRangedGate: Check_Attack_Ranged returned ${ranged_attack_check}.`);
-  }
-  return { test: 'Check_Attack_Ranged', site: 'BU_AttackTarget@mom131:0x992F9',
-    message: 'Attack refused by Check_Attack_Ranged (131:0x876C0, tested by BU_AttackTarget at '
-      + `131:0x992F9): ${why}.` };
+  return { test: 'BU_AttackTarget', site: 'BU_AttackTarget@mom131:0x992EF',
+    message: 'Attack refused by BU_AttackTarget (131:0x992EF): the attacker has no ranged '
+      + 'strength.' };
 }
 
 // --- The prepared stat view ---
@@ -381,42 +376,21 @@ function dosCopyPreparedValue(value) {
 //
 // The prepared unit keeps what is read after preparation: its battle record and the key its log
 // entries name it by (`battleKey`), its persistent record, its `unit_types` row, the requests, the
-// write log and its chains, and the NativeUnit the module fills for the click (`nativeUnit`, as
-// byte values). With `options.records` it also keeps the participation snapshot (`entry`) and the
-// engine-state parts the click reads (`g`, DOS_NATIVE_ENGINE_PARTS), which only checks read. The
-// rest of the engine state, the private `unit_types` table among it, is left behind.
+// write log and its chains, and the NativeUnit the module fills for the click (`nativeUnit`). The
+// rest of the engine state, the private `unit_types` table among it, is left behind. A matrix
+// reuses a prepared unit across its opponents, so no reader writes to one.
 function dosPrepareUnit(state, side, context, options = {}) {
   const traced = !!options.trace;
   try {
-    const native = dosNativePreparation(state, side, context,
-      { trace: traced, records: !!options.records });
+    const native = dosNativePreparation(state, side, context, { trace: traced });
     if (!native.supported) return { supported: false, unsupported: native.unsupported };
-    const { battle, battleKey, unit, row, requests, log } = native;
-    const view = options.records ? { g: native.g, entry: native.entry } : {};
-    return dosFreezePrepared({ supported: true, side, context, ...view, battle, battleKey, unit,
-      row, requests, log, traced, nativeUnit: Array.from(native.nativeUnit),
-      modifierTraces: dosStatChains({ log, traced }, battleKey, battle, row) });
+    const { battle, battleKey, unit, row, requests, log, nativeUnit } = native;
+    return { supported: true, side, context, battle, battleKey, unit, row, requests, log, traced,
+      nativeUnit, modifierTraces: dosStatChains({ log, traced }, battleKey, battle, row) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false, unsupported: [error.message] };
   }
-}
-
-// Freezes `value` and everything reachable from it, and returns it. A typed array cannot be
-// frozen, so one reached halts. An object an earlier call froze whole, such as the preparation
-// context every unit of a matrix shares, is not walked again.
-const DOS_DEEP_FROZEN = new WeakSet();
-function dosFreezePrepared(value, seen = new Set()) {
-  if (!value || typeof value !== 'object' || seen.has(value) || DOS_DEEP_FROZEN.has(value)) {
-    return value;
-  }
-  seen.add(value);
-  if (ArrayBuffer.isView(value)) {
-    throw new Error('dosFreezePrepared: a typed array is reachable, and it cannot be frozen.');
-  }
-  for (const child of Object.values(value)) dosFreezePrepared(child, seen);
-  DOS_DEEP_FROZEN.add(value);
-  return Object.freeze(value);
 }
 
 // Publish each request once, preserving the declared order without replaying its native stores.

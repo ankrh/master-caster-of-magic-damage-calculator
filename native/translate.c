@@ -18,35 +18,15 @@ int32_t native_prep_state(void){return (int32_t)(uintptr_t)&prep_state;}
 // --- The tables ---
 
 // Decodes the engine's raw bytes `bytes` of a record into the record `rec`, whose head names its
-// family and instance: each field from its offset in the engine's record (layout_offset), at
-// its width, read back signed or unsigned as dosDecodeField (Calculator/dos_records.js) reads it.
-// An unresolved signedness is read unsigned there; a value outside [0, half), which that reading
-// and the member's would disagree on, halts.
+// family and instance: each field from its offset in the engine's record (layout_offset), as
+// field_decode (native/recorder.c) reads it.
 static void record_decode(RecordHead *rec,const unsigned char *bytes){
   for(int32_t i=0;i<RECORD_FIELD_COUNT;i++){
     const RecordField *f=&RECORD_FIELDS[i];
     if(f->family!=rec->family)continue;
-    int64_t half=INT64_C(1)<<(8*f->width-1);
-    for(int32_t e=0;e<(f->count?f->count:1);e++){
-      int64_t value=0;
-      for(int32_t b=f->width-1;b>=0;b--)value=value*256+bytes[f->layout_offset+e*f->width+b];
-      switch(f->store){
-        case FIELD_STORE_SIGNED:if(value>=half)value-=2*half;break;
-        case FIELD_STORE_UNSIGNED:break;
-        case FIELD_STORE_UNRESOLVED:
-          if(value>=half)HALT("A decoded field of unresolved signedness holds a value its two "
-            "readings disagree on.");
-          break;
-        default:HALT("A decoded field's store is not a width's.");
-      }
-      unsigned char *at=(unsigned char *)rec+f->offset+e*f->bytes;
-      switch(f->bytes){
-        case 1:*(uint8_t *)at=(uint8_t)value;break;
-        case 2:*(uint16_t *)at=(uint16_t)value;break;
-        case 4:*(uint32_t *)at=(uint32_t)value;break;
-        default:HALT("A decoded field's element is not 1, 2 or 4 bytes.");
-      }
-    }
+    for(int32_t e=0;e<(f->count?f->count:1);e++)
+      record_member_write((unsigned char *)rec+f->offset+e*f->bytes,f,
+        field_decode(bytes+f->layout_offset+e*f->width,f));
   }
 }
 

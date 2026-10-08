@@ -319,7 +319,7 @@ function buildAbilitiesUI(prefix) {
       lbl.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) lbl.dataset.alwaysVisible = 'true';
       if (abil.realm) lbl.dataset.realm = abil.realm;
-      if (abil.tooltip) lbl.dataset.tooltip = controlTooltip(abil, version);
+      lbl.dataset.tooltip = controlTooltip(abil, version);
       lbl.innerHTML = `<input type="checkbox" id="${id}"> ${labelHtml}`;
       itemParent.appendChild(lbl);
     } else if (abil.type === 'select') {
@@ -331,7 +331,7 @@ function buildAbilitiesUI(prefix) {
       row.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
       row.dataset.abilDefault = abil.options[0][0];
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, version);
+      row.dataset.tooltip = controlTooltip(abil, version);
       const opts = abil.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
       row.innerHTML = `<label for="${id}">${labelHtml}</label><select id="${id}">${opts}</select>`;
       itemParent.appendChild(row);
@@ -343,7 +343,7 @@ function buildAbilitiesUI(prefix) {
       row.dataset.abilSource = abil.source || '';
       row.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, version);
+      row.dataset.tooltip = controlTooltip(abil, version);
       const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<input type="checkbox" id="${id}_on"><label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);
@@ -356,7 +356,7 @@ function buildAbilitiesUI(prefix) {
       row.dataset.abilGroup = currentGroup;
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
       if (abil.realm) row.dataset.realm = abil.realm;
-      if (abil.tooltip) row.dataset.tooltip = controlTooltip(abil, version);
+      row.dataset.tooltip = controlTooltip(abil, version);
       const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);

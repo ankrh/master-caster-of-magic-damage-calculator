@@ -187,9 +187,8 @@ existing claim; one that finds real work files a row rather than doing it.
 
 ### triage
 
-Reading a deliberately over-inclusive tool's output to separate real findings from legitimate ones
-(`tools/drift_class_sweep.js`: "Triage is still a human step"). A flag is a lead, not a verdict, and
-a triage pass is itself reviewable.
+Reading a deliberately over-inclusive tool's output to separate real findings from legitimate ones.
+A flag is a lead, not a verdict, and a triage pass is itself reviewable.
 
 ## Task label letters
 

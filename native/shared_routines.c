@@ -209,50 +209,6 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
   return resistance;                                                           // 131:0x99146
 }
 
-// --- The record routine probes ---
-//
-// The routine area (RoutineArea, declared by DOS_NATIVE_ROUTINE_STRUCTS) carries the record words
-// (DOS_NATIVE_RECORD_WORDS) and the operand of the two record routine probes below: a battle
-// record a card cannot state, with undeath and irreversible damage, Extra Hits or hits past a
-// byte, reaches the heal's category order and its Extra Hits arm and the damage store only
-// through them. Their check (tools/unit_checks/phases.js) packs the record and the operand at
-// native_routine_area, calls, and reads back the record the routine left; nothing else calls
-// them. A probe returns the routine's SolveStatus, with SOLVE_INVALID_DESCRIPTOR where its record
-// outgrew 32 bits.
-static RoutineArea routine_area;
-
-__attribute__((export_name("native_routine_area")))
-int32_t native_routine_area(void){return (int32_t)(uintptr_t)&routine_area;}
-
-static void routine_record_load(int64_t *record){
-  trace_begin(0);
-  for(int i=0;i<REC_WORDS;i++)record[i]=routine_area.record[i];
-}
-static int32_t routine_record_unload(const int64_t *record,SolveStatus status){
-  for(int i=0;i<REC_WORDS;i++){
-    if(record[i]<INT32_MIN||record[i]>INT32_MAX)return SOLVE_INVALID_DESCRIPTOR;
-    routine_area.record[i]=(int32_t)record[i];
-  }
-  return status;
-}
-
-// BU_ApplyDamage of the operand's first three words on the area's record.
-__attribute__((export_name("native_probe_bu_apply_damage")))
-int32_t native_probe_bu_apply_damage(int32_t active){
-  int64_t record[REC_WORDS];
-  routine_record_load(record);
-  int64_t damage_types[3];
-  for(int i=0;i<3;i++)damage_types[i]=routine_area.operand[i];
-  return routine_record_unload(record,BU_ApplyDamage(record,damage_types,active,0));
-}
-// Battle_Unit_Heal of the area's record.
-__attribute__((export_name("native_probe_battle_unit_heal")))
-int32_t native_probe_battle_unit_heal(int32_t max_figures,int32_t healing,int32_t temp_hits){
-  int64_t record[REC_WORDS];
-  routine_record_load(record);
-  return routine_record_unload(record,Battle_Unit_Heal(record,max_figures,healing,temp_hits,0));
-}
-
 // --- On the engine state's battle records ---
 //
 // Unit preparation runs Battle_Unit_Heal and BU_ApplyDamage on a battle record of its engine state
