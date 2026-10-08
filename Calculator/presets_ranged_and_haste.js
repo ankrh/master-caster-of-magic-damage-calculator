@@ -212,8 +212,8 @@ definePresets({
     },
   },
   // Which projectile type the penalty asks about: the finished one, not the permanent one.
-  // Blaze of Glory's transfer empties the Ranged field and so withdraws ranged mode before any
-  // type is read; Focus Magic is the retype that leaves the attack live.
+  // Blaze of Glory's transfer empties the Ranged field, so no ranged attack is left for the type
+  // to be read on; Focus Magic is the retype that leaves the attack live.
   focusMagicRetypeSkipsDistancePenaltyCoM2: {
     desc: 'The distance penalty is a resolution-time read of the **finished** projectile type '
       + '(`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`). Focus Magic finds a live conventional Ranged attack '
@@ -988,10 +988,11 @@ definePresets({
     a: { toHitMod: 70, rtbType:'missile', rtb:0, atk:0, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     b: { atk:0, def:0, hp:10 },
     // The tick is the measuring instrument, not a configuration slip: a typed slot left at
-    // strength 0 carries no conventional ranged attack, so the page withdraws ranged mode and the
-    // exchange is melee for 0. Hand the slot the Holy Bonus 2 this fixture says it must not take
-    // and the withdrawal stops: the control is kept, the volley fires and the number is 2.
-    rangedCheck: true, rangedDist: 1, rangedModeWithdrawn: true,
+    // strength 0 carries no conventional ranged attack, and the expected 0 assumes the engine's
+    // click then makes the melee exchange. Hand the slot the Holy Bonus 2 this fixture says it
+    // must not take and the volley fires for 2. CoM 1's click is not ported, so the fallback is
+    // unverified until it is.
+    rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':

@@ -15,9 +15,7 @@
 //   matrix              the matrix's property rows: `{ exactTimeoutMs, a, b, global }`;
 //   matrixNameFilters   the matrix's two name filters, `{ attacker, defender }`.
 //
-// Every transition ends with the gating pass (`pageStateGated`). The ranged-mode withdrawal reads
-// the prepared attacker, so it is the separate last step (`pageStateSettle`), whose preparation
-// the page's card reuses.
+// Every transition ends with the gating pass (`pageStateGated`).
 
 const DEFAULT_GAME_VERSION = 'mom_1.31';
 
@@ -65,26 +63,14 @@ function pageStateGated(state) {
   };
 }
 
-// The ranged-mode withdrawal (`rangedModeHeld`, `card_state.js`) over the state, `stats` being
-// its cards' prepared stat views (`portPreparedStats`, `dos_prepare.js`).
-function rangedModeWithdrawn(state, stats) {
-  return rangedModeHeld(state.globals.rangedCheck, stats) === state.globals.rangedCheck ? state
-    : { ...state, globals: { ...state.globals, rangedCheck: false } };
+// The state's two cards prepared (`portPrepareCards`, `dos_prepare.js`), traced where `trace` is.
+function pageStatePrepare(state, { trace = false } = {}) {
+  return portPrepareCards(state.a, state.b, pageStateGlobals(state), { trace });
 }
 
-// The state with the ranged-mode withdrawal applied, and its two cards prepared under it
-// (`portPrepareCards`, `dos_prepare.js`), traced where `trace` is. The click reads the Ranged
-// attack tick from the preparation's context, so a withdrawal prepares the cards again.
-function pageStateSettle(state, { trace = false } = {}) {
-  const prepared = portPrepareCards(state.a, state.b, pageStateGlobals(state), { trace });
-  const settled = rangedModeWithdrawn(state, portPreparedStats(prepared));
-  return { state: settled, prepared: settled === state ? prepared
-    : portPrepareCards(settled.a, settled.b, pageStateGlobals(settled), { trace }) };
-}
-
-// The fresh page's state, settled: each side the version's `DEFAULT_UNITS` record over the custom
-// default card (`presetDefaultCardState`), the loadout locks and version gating applied, the
-// globals at their off values with Ranged attack ticked, and no matrix row or name filter.
+// The fresh page's state: each side the version's `DEFAULT_UNITS` record over the custom default
+// card (`presetDefaultCardState`), version gating applied, the globals at their off values, and no
+// matrix row or name filter.
 function defaultPageState(version) {
   const units = rosterRecordsForVersion(version);
   const cards = {};
@@ -93,24 +79,14 @@ function defaultPageState(version) {
     const unit = units.find(record => record.name === DEFAULT_UNITS[prefix]);
     let card = presetDefaultCardState(prefix, version);
     if (unit) card = applyRosterUnit(card, unit, version);
-    cards[prefix] = applyVersionGating(cardLoadoutReset(card, version), version);
+    cards[prefix] = applyVersionGating(card, version);
     selections[prefix] = unit ? String(unit.id) : 'custom';
   }
-  const globals = applyGlobalVersionGating(presetGlobals({ rangedCheck: true }, version, cards));
-  const state = {
+  const globals = applyGlobalVersionGating(presetGlobals({}, version, cards));
+  return {
     version, selections, a: cards.a, b: cards.b, globals: globalsFrameFields(globals),
     matrix: defaultMatrixState(), matrixNameFilters: { attacker: '', defender: '' },
   };
-  return rangedModeWithdrawn(state,
-    portPreparedStats(portPrepareCards(state.a, state.b, pageStateGlobals(state))));
-}
-
-// The card with the Level and Weapon the identity `identity` locks put back to Normal
-// (`cardStateLoadoutLocks`, `card_state.js`).
-function cardLoadoutReset(card, version, identity = card.identity) {
-  const locks = cardStateLoadoutLocks(identity, card.abilities.spiritLink, version);
-  return { ...card, ...(locks.level ? { level: 'normal' } : {}),
-    ...(locks.weapon ? { weapon: 'normal' } : {}) };
 }
 
 // The record a roster selection names, in the version's roster. Halts where it names none.
@@ -123,15 +99,13 @@ function pageStateRosterRecord(selection, version) {
 }
 
 // The card a side holds once `selection` is made under `version`. A roster selection states the
-// record over the card (`applyRosterUnit`), after the loadout locks of the record's identity put
-// a locked Level and Weapon back to Normal. A custom selection keeps the card's numbers and
+// record over the card (`applyRosterUnit`). A custom selection keeps the card's numbers and
 // abilities and its four editable identity fields, the special unit clamped to the version; it
-// names no roster template and no display name, and its identity's locks apply.
+// names no roster template and no display name.
 function cardForSelection(card, selection, version) {
   if (selection !== 'custom') {
     const unit = pageStateRosterRecord(selection, version);
-    return applyRosterUnit(cardLoadoutReset(card, version, createRosterUnitIdentity(version, unit)),
-      unit, version);
+    return applyRosterUnit(card, unit, version);
   }
   const held = card.identity;
   const identity = {
@@ -143,7 +117,7 @@ function cardForSelection(card, selection, version) {
     specialUnit: specialUnitAllowed(version, held.specialUnit, `Card ${card.prefix} identity`)
       ? (held.specialUnit || 'none') : 'none',
   };
-  return cardLoadoutReset({ ...card, identity }, version);
+  return { ...card, identity };
 }
 
 // --- Transitions ---
@@ -197,15 +171,9 @@ function pageStateSetVersion(state, version) {
   return pageStateGated(next);
 }
 
-// An edit of `side`'s controls, `card` being what they hold. A custom card whose identity the edit
-// changed takes its new identity's loadout locks.
+// An edit of `side`'s controls, `card` being what they hold.
 function pageStateEditCard(state, side, card) {
-  let next = { ...card, prefix: side };
-  if (state.selections[side] === 'custom'
-      && JSON.stringify(state[side].identity) !== JSON.stringify(next.identity)) {
-    next = cardLoadoutReset(next, state.version);
-  }
-  return pageStateGated({ ...state, [side]: next });
+  return pageStateGated({ ...state, [side]: { ...card, prefix: side } });
 }
 
 // An edit of the globals frame, `globals` being its fields.
@@ -244,10 +212,8 @@ function pageStateSwapMatrixSides(state) {
 // A preset fixture applied over the page (`presetToCardState`, `card_state.js`, with the page's
 // cards as its base). A fixture naming a roster unit selects its record. A fixture of another
 // version switches the matrix's level rows as a version switch does.
-function pageStateApplyPreset(state, name, preset, origin = 'authored') {
-  const applied = presetToCardState(name, preset, {
-    origin, version: state.version, base: { a: state.a, b: state.b },
-  });
+function pageStateApplyPreset(state, name, preset) {
+  const applied = presetToCardState(name, preset, { base: { a: state.a, b: state.b } });
   const selections = {};
   for (const side of ['a', 'b']) {
     const unitName = preset[side + 'UnitName'];

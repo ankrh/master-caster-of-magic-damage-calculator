@@ -88,7 +88,7 @@ test('a hidden ability does not leak into the result', async ({ page }) => {
   await page.evaluate(() => {
     pageState = { ...pageState,
       a: { ...pageState.a, abilities: { ...pageState.a.abilities, merging: true } } };
-    renderControls(pageState, pageCardStats(pageCard));
+    renderControls(pageState);
   });
   await expect(page.locator('#aAbil_merging')).toBeChecked();
 

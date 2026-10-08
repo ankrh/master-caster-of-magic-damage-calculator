@@ -424,32 +424,20 @@ function updateGlobalEnchantmentVisibility(version) {
   }
 }
 
-// The Level, Weapon and Armor selects of side `prefix` under the page state `state`: disabled,
-// with their labels greyed, where the card's identity locks them (`cardStateLoadoutLocks`,
-// `card_state.js`), and the Armor row hidden in a version without armor quality
-// (`versionHasArmorQuality`, `ability_gating.js`).
-function updateLoadoutLocks(prefix, state) {
-  const card = state[prefix];
-  const locks = cardStateLoadoutLocks(card.identity, card.abilities.spiritLink, state.version);
-  for (const [field, locked] of [['Level', locks.level], ['Weapon', locks.weapon], ['Armor', locks.armor]]) {
-    const sel = document.getElementById(prefix + field);
-    const label = document.querySelector(`label[for="${prefix + field}"]`);
-    sel.disabled = locked;
-    if (label) label.classList.toggle('disabled-field', locked);
-  }
+// The Armor row of side `prefix`, hidden under the page state `state` in a version without armor
+// quality (`versionHasArmorQuality`, `ability_gating.js`).
+function updateArmorVisibility(prefix, state) {
   const noArmor = !versionHasArmorQuality(state.version);
   document.getElementById(prefix + 'Armor').classList.toggle('version-hidden', noArmor);
   const armorLabel = document.querySelector(`label[for="${prefix}Armor"]`);
   if (armorLabel) armorLabel.classList.toggle('version-hidden', noArmor);
 }
 
-// The DOM half of the version gating and the record shapes, under the page state `state` and the
-// prepared stat views `stats` (null where the card is not prepared): which engine family's attack
-// and To-Hit rows show, which ability controls are hidden for the version (`abilityVersionGated`)
-// or locked by a roster record, which globals show, and whether Ranged attack is offered. No
-// value is written: the gating pass (`pageStateGated`) and the ranged-mode withdrawal
-// (`pageStateSettle`, `page_state.js`) have decided them.
-function updateTypeVisibility(state, stats) {
+// The DOM half of the version gating and the record shapes, under the page state `state`: which
+// engine family's attack and To-Hit rows show, which ability controls are hidden for the version
+// (`abilityVersionGated`) or locked by a roster record, and which globals show. No value is
+// written: the gating pass (`pageStateGated`, `page_state.js`) has decided them.
+function updateTypeVisibility(state) {
   for (const prefix of ['a', 'b']) {
     const sel = document.getElementById(prefix + 'RtbType');
     const input = sel.nextElementSibling;
@@ -490,11 +478,6 @@ function updateTypeVisibility(state, stats) {
   }
 
   updateGlobalEnchantmentVisibility(version);
-
-  // Offered where a tick would survive the withdrawal (`rangedModeHeld`, `card_state.js`).
-  const hasRanged = rangedModeHeld(true, stats || { supported: false });
-  document.getElementById('rangedCheckField').classList.toggle('disabled-field', !hasRanged);
-  document.getElementById('rangedCheck').disabled = !hasRanged;
 }
 
 // Each control's label is `version`'s (`control_tables.js`): the globals frame's labels, each

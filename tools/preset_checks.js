@@ -25,7 +25,7 @@ const {
 } = require('worker_threads');
 const { bindings, defaultSelectedVersion } = require('./calculator_sources');
 const {
-  ORIGIN, prepareRealm, resolvePreset, publishedMoments,
+  prepareRealm, resolvePreset, publishedMoments,
 } = require('./preset_evaluation');
 const { nativeSites } = require('./port_site_audit');
 
@@ -88,20 +88,18 @@ function judge(name, preset, evaluated, error, runFailures, readExpectation) {
 const RUN_BINDINGS = [
   'globalEnchantmentAllowedForVersion', 'globalField', 'fieldOffValue', 'fieldControlValue',
   'abilityUiDefs', 'abilityVersionGated', 'versionGatedClearedValue',
-  'hasConventionalRangedAttack',
 ];
 
 // What a fixture's resolution leaves that no published number shows:
 //   - both of `presetToCardState`'s gating passes ran: no global the version disallows and no
 //     version-gated ability on either side holds anything but its off value;
-//   - on a computed fixture, ranged mode stands exactly where the fixture ticks it and side a's
-//     published record carries a conventional ranged attack;
+//   - on a computed fixture, ranged mode stands exactly where the fixture ticks it;
 //   - on a computed fixture, every site its preparations' write logs and its click trace name
 //     (`dosNativeTrace`, read before the engine module's next call) is one `port_site_audit.js`
 //     collects from `native/` (`sites`), and the run names at least one.
 // A value the card's translation states (a `stated:` site) is the translation's, not a routine's.
 function tracedRunFailures(realm, run, preset, resolved, sites) {
-  const { state, prepared, card } = resolved;
+  const { state, prepared } = resolved;
   const failures = [];
   for (const field of Object.keys(state.globals)) {
     if (field === 'version' || field === 'perSide') continue;
@@ -121,9 +119,8 @@ function tracedRunFailures(realm, run, preset, resolved, sites) {
     }
   }
   if (resolved.pending) return failures;
-  if (state.globals.rangedCheck
-      !== (!!preset.rangedCheck && run.hasConventionalRangedAttack(card.a))) {
-    failures.push("ranged mode disagrees with the fixture and side a's record");
+  if (state.globals.rangedCheck !== !!preset.rangedCheck) {
+    failures.push('ranged mode disagrees with the fixture');
   }
   const traced = new Set();
   for (const entry of [...prepared.a.log, ...prepared.b.log]) {
@@ -158,7 +155,7 @@ function runWorker() {
     let error = null;
     const started = Date.now();
     try {
-      const resolved = resolvePreset(realm, name, preset, { origin: ORIGIN, version: startVersion });
+      const resolved = resolvePreset(realm, name, preset);
       // First, while the engine module still holds this click's trace.
       runFailures = tracedRunFailures(realm, run, preset, resolved, sites);
       evaluated = resolved.pending

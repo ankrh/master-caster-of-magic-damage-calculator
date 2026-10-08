@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.2 | **F723** | Level, Weapon, Armor and Ranged attack are never greyed or reset by identity or prepared stats; the engine decides. Category: other. |
-| 11.3 | **F724** | Each card's Level, Hero rank, Weapon, Armor and Damage Taken stand under their own "Training and condition" heading. Needs F723. Category: other. |
+| 11.3 | **F724** | Each card's Level, Hero rank, Weapon, Armor and Damage Taken stand under their own "Training and condition" heading. Category: other. |
 | 11.4 | **F725** | The globals frame is three labelled rows: Attack, Battlefield, City. Category: other. |
 | 11.5 | **F726** | The cards are no longer coloured by realm, every page colour is a `:root` token, and the viewer chooses among the colour schemes. Category: other. |
 | 11.6 | **F727** | A results strip with both mean damages is pinned in view while the results are scrolled out of it. Category: other. |
@@ -162,14 +161,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("agree to all"), from the main agent's UI/UX
 review of the MoM 1.31 page at `2d1d9a8`. Run in this order. Pointers were verified by the main
 agent at that commit; re-verify before changing. MoM 1.31 scope only.
-
-### F723 — no identity or prepared-stat locks
-
-User decision 2026-10-08: only a roster selection disables a control. Remove
-`cardStateLoadoutLocks` and `cardLoadoutReset` (`card_state.js`, `page_state.js`, their uses in
-`ui_abilities.js` and `ui_matrix.js`) and the ranged-tick withdrawal (`rangedModeHeld` and the
-fixtures' `rangedModeWithdrawn` statements). The `preset_applier` family's `TESTS.md` entry names
-loadout locks and ranged-mode withdrawal asserts; restate it through `PROPOSALS.md`.
 
 ### F726 — colour schemes
 

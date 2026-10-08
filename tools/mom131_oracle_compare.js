@@ -96,7 +96,7 @@
 
 const { execFileSync } = require('child_process');
 const path = require('path');
-const { prepareRealm, ORIGIN } = require('./preset_evaluation');
+const { prepareRealm } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
 
 const VERSION = 'mom_1.31';
@@ -458,7 +458,7 @@ function main() {
   const skipped = {};
   const pending = [];
   for (const name of names) {
-    const state = realm.presetToCardState(name, realm.PRESETS[name], { origin: ORIGIN, version: VERSION });
+    const state = realm.presetToCardState(name, realm.PRESETS[name]);
     const prepared = realm.portPrepareCards(state.a, state.b, state.globals);
     const unsupported = [...new Set([prepared.a, prepared.b]
       .flatMap(p => p.supported ? [] : p.unsupported))];

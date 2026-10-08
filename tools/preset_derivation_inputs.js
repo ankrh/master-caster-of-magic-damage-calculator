@@ -180,9 +180,6 @@ function syntheticFixtures(context, selectedVersions = null) {
             hitChance: 20 + num(1), hitMelee: num(2), hitRanged: num(3),
             hitThrown: num(4), hitBreath: num(5), toBlkMod: num(17),
             modernAttacks: {
-              // A conventional ranged attack, so a stated ranged mode survives the withdrawal
-              // and the ranged-mode tick is compared as true rather than as the false it
-              // withdraws to.
               ranged: { strength: small(6), type: other(vocabularies.modernRangedType, v) },
               thrown: { strength: small(7) },
               fireBreath: { strength: small(8) },
@@ -253,21 +250,6 @@ function syntheticFixtures(context, selectedVersions = null) {
       }
     }
 
-    // Ranged mode is the one field a fixture cannot simply state: the ranged-mode assert halts
-    // if the tick would not survive the page's own withdrawal, and whether it survives depends on
-    // what the saturated ability set does to side a's *derived* Ranged strength — which differs by
-    // version. So each fixture is applied here and the tick dropped where the withdrawal is what
-    // the build does. The outcome is decided once, in Node, and the finished fixture is shipped to
-    // the page as data, so both realms state exactly the same thing.
-    for (const [name, fixture] of Object.entries(fixtures)) {
-      try {
-        presetToCardState(name, fixture, { origin: 'authored', version: fixture.version });
-      } catch (err) {
-        if (!String(err.message || err).includes('carries no conventional ranged attack')) throw err;
-        delete fixture.rangedCheck;
-        presetToCardState(name, fixture, { origin: 'authored', version: fixture.version });
-      }
-    }
     return fixtures;
   })(${JSON.stringify(vocabularies)}, ${SYNTHETIC_VARIANTS}, ${JSON.stringify(selectedVersions)})`);
 }
@@ -279,10 +261,9 @@ function runInContext(context, expression) {
 }
 
 // One pass over a list of preset names, chained the way the page chains them: a preset is applied
-// over the card the previous one left, under the version the previous one selected. That is not a
-// detail — `presetToCardState`'s `base` and `options.version` are what carry the version switch's
-// loadout reset and the four fields no fixture restates, so a walk that restarted from the default
-// state for each fixture would compare a different sequence from the one the browser runs.
+// over the card the previous one left. That is not a detail — `presetToCardState`'s `base` carries
+// the field no fixture restates, so a walk that restarted from the default state for each fixture
+// would compare a different sequence from the one the browser runs.
 //
 // Returns, per preset, each side's port input as flattened JSON. Strings rather than objects
 // because the whole corpus is held at once and the spec compares chunk by chunk.
@@ -308,9 +289,8 @@ function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
   const version = defaultSelectedVersion();
   const walked = runInContext(context, `((order, startVersion, walkSource, startBase, chained) => {
       const flattenFields = new Function(walkSource + '; return flattenFields;')();
-      let version = startVersion;
-      let base = startBase
-        || { a: presetDefaultCardState('a', version), b: presetDefaultCardState('b', version) };
+      let base = startBase || { a: presetDefaultCardState('a', startVersion),
+        b: presetDefaultCardState('b', startVersion) };
       const cases = {};
       // The finished states themselves, for the caller that writes them onto the page instead of
       // applying the fixture there (pageWriteWalk, in the gate spec).
@@ -321,9 +301,7 @@ function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
           throw new Error('presetDerivationInputs: ' + JSON.stringify(name)
             + ' is not a key of PRESETS.');
         }
-        const applied = presetToCardState(name, preset, {
-          origin: 'authored', version, base,
-        });
+        const applied = presetToCardState(name, preset, { base });
         states[name] = {
           version: applied.version,
           a: applied.a,
@@ -338,10 +316,7 @@ function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
           state: JSON.stringify(flattenFields({
             a: applied.a, b: applied.b, globals: applied.globals })),
         };
-        if (chained) {
-          version = applied.version;
-          base = { a: applied.a, b: applied.b };
-        }
+        if (chained) base = { a: applied.a, b: applied.b };
       }
       return { cases, states };
     })(${JSON.stringify(order)}, ${JSON.stringify(version)}, ${JSON.stringify(FIELD_WALK_SOURCE)},

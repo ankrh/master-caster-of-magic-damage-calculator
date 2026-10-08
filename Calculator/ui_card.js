@@ -168,7 +168,7 @@ ${stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}
     <div class="abilities-section hide-inactive-abilities hide-inactive-enchantments">
       <div class="panel-fields loadout-fields">
         <label for="${id('level')}">Level</label>
-        <select id="${id('level')}" disabled></select>
+        <select id="${id('level')}"></select>
         <label for="${p}HeroRank" class="version-hidden">Hero rank</label>
         <select id="${p}HeroRank" class="version-hidden" disabled></select>
 

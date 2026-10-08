@@ -86,7 +86,7 @@ function corpusCards() {
   realm.assertPresetCorpus(realm.PRESETS, realm.TEST_TREE);
   const cards = [];
   for (const [name, preset] of Object.entries(realm.PRESETS)) {
-    const state = realm.presetToCardState(name, preset, { version: VERSION });
+    const state = realm.presetToCardState(name, preset);
     if (state.globals.version !== VERSION) continue;
     cards.push(cardEntry(name,
       realm.portPrepareCards(state.a, state.b, state.globals, { trace: true })));

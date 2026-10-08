@@ -68,8 +68,7 @@ const pageWalk = ({ names, walkSource }) => {
 // breakdown row and a rider chain for every one of them: measured, ~65 s per fixture in the
 // browser against 414 ms for the same combat in Node with chains asked for, so the whole saturated
 // leg through `applyPreset` does not finish. What runs instead is the commit without its card —
-// the Node-built state with the unit selections made, the gating pass, the ranged-mode withdrawal
-// and the rendering of the controls (`renderControls`, `ui.js`) — and then the card is read back
+// the Node-built state with the unit selections made, the gating pass and the rendering of the controls (`renderControls`, `ui.js`) — and then the card is read back
 // from the controls and projected. The step not taken computes the numbers this gate does not
 // read.
 //
@@ -87,12 +86,11 @@ const pageWriteWalk = ({ names, states, walkSource }) => {
         ? String(loadUnitDatabase(applied.version).find(u => u.name === unitName).id)
         : 'custom';
     }
-    const { state, prepared } = pageStateSettle(pageStateGated({ ...pageState,
+    const state = pageStateGated({ ...pageState,
       version: applied.version, selections, a: applied.a, b: applied.b,
-      globals: globalsFrameFields(applied.globals) }));
+      globals: globalsFrameFields(applied.globals) });
     pageState = state;
-    const stats = portPreparedStats(prepared);
-    renderControls(state, stats.supported ? stats : null);
+    renderControls(state);
     const versionSel = document.getElementById('gameVersion');
     const globals = collectGlobals();
     const a = collectCardState('a');
@@ -305,9 +303,8 @@ test('every shipped preset builds the same card states in Node as on the page, a
 
 // **The parallel execution model.** The page applies a preset over the card the previous
 // one left; a Node evaluator that parallelises across cores applies each preset over the starting
-// card instead. Those are different runs, and `presetToCardState` names four fields a `base` can
-// still reach (`modernAttacks` on a custom DOS side, and `level`/`weapon`/`armor` on an unlocked
-// roster side whose fixture states none), so the difference is not obviously empty.
+// card instead. Those are different runs, and `presetToCardState` names one field a `base` can
+// still reach (`modernAttacks` on a custom DOS side), so the difference is not obviously empty.
 //
 // It is not empty: some shipped fixtures finish on a different **card state** when applied
 // independently. What this asserts is the part that decides whether the evaluator may parallelise — that
@@ -384,12 +381,13 @@ test('a preset states the same unit applied on its own as applied after the othe
     // same.
     expect(outcomeDiffs, `a preset's port outcome depends on what was applied before it:\n  `
       + outcomeDiffs.slice(0, MAX_REPORTED_PRESETS).join(`\n  `)).toEqual([]);
-    // And the card-state differences stay inside the fields `presetDefaultCardState` documents as
-    // base-reachable. A fifth field appearing here is a new inheritance, which the parallel evaluator has to know.
+    // And the card-state differences stay inside the field `presetDefaultCardState` documents as
+    // base-reachable. A second field appearing here is a new inheritance, which the parallel
+    // evaluator has to know.
     const unexpected = [...stateFields.keys()]
-      .filter(field => !/^[ab]\.(modernAttacks\.|level$|weapon$|armor$)/.test(field));
+      .filter(field => !/^[ab]\.modernAttacks\./.test(field));
     expect(unexpected,
-      'a card-state field outside the four the applier documents as reachable from `base` now '
+      'a card-state field outside the one the applier documents as reachable from `base` now '
       + 'depends on what was applied before it').toEqual([]);
     expectNoConsoleErrors(errors);
   });

@@ -601,20 +601,6 @@ function renderResults(state, card) {
   updateModifiedDisplay('a', stats.a);
   updateModifiedDisplay('b', stats.b);
 
-  // The ranged-mode withdrawal (`pageStateSettle`, `page_state.js`) unticks Ranged attack wherever
-  // the attacker's prepared record carries no conventional ranged attack. A tick surviving to here
-  // means that withdrawal regressed, and the exchange is one line from being resolved out of a
-  // state the UI contract forbids. Both resolutions manufacture a number: as melee it silently
-  // drops what the user asked for, as ranged it fires a volley from an attack the record does not
-  // have. So it halts (CLAUDE.md, *Architecture*: fail loud on out-of-range values) rather than
-  // picking one.
-  const isRanged = state.globals.rangedCheck;
-  if (isRanged && !hasConventionalRangedAttack(stats.a)) {
-    const carried = `shared slot type ${JSON.stringify(stats.a.rangedType)} strength ${stats.a.rtb}`;
-    throw new Error('renderResults: ranged mode is ticked while the attacker\'s derived record '
-      + `carries no conventional ranged attack (${carried}). The withdrawal is expected to have `
-      + 'unticked it before this point.');
-  }
   if (!card.supported) {
     renderUnsupportedClick(card.unsupported);
     return;
@@ -629,7 +615,7 @@ function renderResults(state, card) {
   const { a, b } = result.sides;
   renderBreakdownGrid(result);
   if (result.refusal) renderRefusedClick(result.refusal);
-  renderEngineExchangeNote(result.exchange, isRanged);
+  renderEngineExchangeNote(result.exchange, state.globals.rangedCheck);
   renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', a.damage, a.hitsPerFigure, a.figures,
     { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', b.damage, b.hitsPerFigure, b.figures,
@@ -642,11 +628,10 @@ function renderResults(state, card) {
 // The version the controls' option lists, labels and descriptions were last rendered for.
 let renderedVersion = null;
 
-// The controls showing the page state `state`, with `stats` the prepared stat views (null where
-// either card is not prepared): the version, the roster pickers, the globals frame, the matrix's
+// The controls showing the page state `state`: the version, the roster pickers, the globals frame, the matrix's
 // name filters, each card and its lock styling, and the visibility of every control. A version's
 // roster lists, labels and descriptions are rendered when the version changes.
-function renderControls(state, stats) {
+function renderControls(state) {
   const versionChanged = state.version !== renderedVersion;
   document.getElementById('gameVersion').value = state.version;
   if (versionChanged) {
@@ -667,7 +652,7 @@ function renderControls(state, stats) {
     refreshControlTooltips(state.version);
     renderedVersion = state.version;
   }
-  updateTypeVisibility(state, stats);
+  updateTypeVisibility(state);
   updateAbilityVisibility();
 }
 
@@ -677,7 +662,7 @@ let renderedMatrixVersion = null;
 
 // The whole page for the page state `state` and its card `card`.
 function renderPage(state, card) {
-  renderControls(state, pageCardStats(card));
+  renderControls(state);
   if (state.matrix !== renderedMatrix || state.version !== renderedMatrixVersion) {
     renderAllMatrixPropLists();
     renderedMatrix = state.matrix;
@@ -723,7 +708,7 @@ function onCalculatorControl(event) {
     const range = cardNumberRange(el);
     if (numberControlEntry(range, el.value) === null) {
       if (event.type === 'change') {
-        renderControls(pageState, pageCardStats(pageCard));
+        renderControls(pageState);
         // An unticked numcheck's field holds no state value to show (`writeCardStateToControls`).
         if (numberControlEntry(range, el.value) === null) el.value = el.defaultValue;
         el.setCustomValidity(`Enter a whole number from ${range.min} to ${range.max}.`);

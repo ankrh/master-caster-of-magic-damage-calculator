@@ -1532,12 +1532,12 @@ definePresets({
     a: { toHitMod: 70, rtbType:'gaze_multiple', rtb:2, hp:10,
       abilities: { focusMagic: true } },
     b: { def:0, res:50, hp:10 },
-    // "Ranged mode falls back to melee" is the page withdrawing the control, and the tick is what
-    // makes that observable: arm 1 creates no ranged attack, so the record carries none and
-    // updateTypeVisibility clears the box, leaving the gaze phase's `!isRanged` gate open for 5.
-    // On arm 3 the slot holds a created attack, the control is kept, the volley fires instead of
-    // the gaze and the number is 3.
-    rangedCheck: true, rangedDist: 1, rangedModeWithdrawn: true,
+    // The tick is what makes "falls back to melee" observable: arm 1 creates no ranged attack, so
+    // the click asks for one the record does not carry, and the expected 5 assumes the engine's
+    // click then makes the melee exchange with the gaze. On arm 3 the slot holds a created
+    // attack, the volley fires instead of the gaze and the number is 3. CoM 1's click is not
+    // ported, so the fallback is unverified until it is.
+    rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   focusMagicDoomGazeCoM2: {

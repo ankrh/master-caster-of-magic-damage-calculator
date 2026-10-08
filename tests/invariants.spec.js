@@ -537,7 +537,6 @@ test('share link restores the full calculator state', async ({ page, context }) 
   await setValue(page, 'aAtk', '9');
   await setValue(page, 'bDef', '7');
   await setValue(page, 'aAbil_firstStrike', true);
-  // rangedCheck is only enabled when the attacker has a ranged attack.
   await setValue(page, 'aRtbType', 'missile');
   await setValue(page, 'aRtb', '4');
   await setValue(page, 'rangedCheck', true);

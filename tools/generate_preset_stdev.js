@@ -38,7 +38,7 @@ const path = require('path');
 const {
   bindings, defaultSelectedVersion, loadCalculatorContext, presetFixtureSources, repoRoot,
 } = require('./calculator_sources');
-const { ORIGIN, prepareRealm, evaluatePreset } = require('./preset_evaluation');
+const { prepareRealm, evaluatePreset } = require('./preset_evaluation');
 
 // A canonical one-line expectation, used after a block has been parsed and rewritten.
 const EXPECTED_LINE = /^(\s*)expected: \{(.*)\},\s*$/;
@@ -145,9 +145,7 @@ function evaluateCorpus() {
   let withExpectation = 0;
   for (const name of Object.keys(realm.PRESETS)) {
     const preset = realm.PRESETS[name];
-    const evaluated = evaluatePreset(realm, name, preset, {
-      origin: ORIGIN, version: startVersion,
-    });
+    const evaluated = evaluatePreset(realm, name, preset);
     moments.set(name, evaluated);
     if (preset.expected) withExpectation += 1;
     // A pending fixture has no numbers: its block is left as the corpus states it.

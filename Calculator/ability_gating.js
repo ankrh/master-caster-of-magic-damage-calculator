@@ -143,8 +143,8 @@ const MODERN_SPECIAL_FIELDS = [
 // views disagree, so there is deliberately nowhere for one to be selected from.
 // `tools/unit_checks/version_gating.js` fails if a second one appears.
 
-// Armor quality does not exist in the MoM engines: the card hides the row and resets the select
-// (`updateLoadoutLocks`), `applyVersionGating` performs the same reset on a card state so a state
+// Armor quality does not exist in the MoM engines: the card hides the row
+// (`updateArmorVisibility`), `applyVersionGating` resets the select on a card state so a state
 // built without controls carries what the page would carry, and the matrix omits the row
 // (`ui_matrix_properties.js`). Three readers, one rule.
 function versionHasArmorQuality(version) {

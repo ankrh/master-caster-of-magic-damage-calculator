@@ -9,14 +9,13 @@
 // resolutions leave (both gating passes run, ranged mode standing where the fixture ticks it) is
 // `tools/preset_checks.js`'s. What this family adds is the half no fixture reaches:
 //
-//  1. the ranged-mode withdrawal's fail-loud asserts, which read side a's published record and so
-//     run only on a click the port executes: live in both directions, on probe fixtures;
+//  1. a stated Ranged attack tick stands whatever side a's record carries;
 //  2. every halt the applier states is reachable, with the message it states;
 //  3. the applier's rules no shipped fixture exercises.
 
 const { assert, assertEqual } = require('./assertions');
 const {
-  defaultSelectedVersion, evalInContext, loadCalculatorContext,
+  evalInContext, loadCalculatorContext,
 } = require('../calculator_sources');
 
 // Run one expression in the preset context and report whether it threw, and with what.
@@ -31,13 +30,8 @@ function halts(context, expression) {
 
 function runPresetApplierChecks() {
   const context = loadCalculatorContext();
-  // The page input the applier takes as an option: the selected version, read from `index.html`
-  // as the page's default. The roster is not among them — the applier reads `VERSION_DATA` itself
-  // through `rosterRecordsForVersion`, so there is no provider for a caller to get wrong.
   evalInContext(context, `
-    var __apply = (name, preset, extra) => presetToCardState(name, preset, Object.assign({
-      version: ${JSON.stringify(defaultSelectedVersion())},
-    }, extra || {}));
+    var __apply = (name, preset, extra) => presetToCardState(name, preset, extra || {});
   `);
 
   // DOS presets state the shared byte directly; retired ability-key spellings halt.
@@ -85,50 +79,18 @@ function runPresetApplierChecks() {
     a: { dosSpecial: { magnitude: 7, flags: {} } } })`) || '').includes('no DOS special block'),
     'A modern fixture cannot state the DOS-only block');
 
-  // (1) The ranged-mode asserts are live, in both directions, on MoM 1.31 custom probes inside
-  // the port's slice. Each stands two squares off, where the exchange is ranged whatever the
-  // engine's choice at adjacency would be. Side a of the first has no ranged attack, so its tick
-  // is withdrawn; side a of the second has one, so its tick stands.
-  const withdrawnProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedDist: 2 }`;
-  const keptProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedDist: 2,
-    a: { rtb: 4, rtbType: 'missile' } }`;
-  assertEqual(evalInContext(context, `__apply('probe', Object.assign(${withdrawnProbe},
-    { rangedModeWithdrawn: true })).globals.rangedCheck`), false,
-    'A supported click whose side a has no conventional ranged attack withdraws ranged mode');
-  const undeclared = halts(context, `__apply('probe', ${withdrawnProbe})`);
-  assert(undeclared !== null && undeclared.includes('carries no conventional ranged attack'),
-    `A withdrawal the fixture does not declare halts (got ${undeclared})`);
-  assertEqual(evalInContext(context, `__apply('probe', ${keptProbe}).globals.rangedCheck`), true,
-    'A supported click whose side a has a conventional ranged attack keeps ranged mode');
-  const claimed = halts(context, `__apply('probe', Object.assign(${keptProbe},
-    { rangedModeWithdrawn: true }))`);
-  assert(claimed !== null && claimed.includes('rangedModeWithdrawn: true, but'),
-    `Claiming a withdrawal of a tick that stands halts (got ${claimed})`);
-  // A click the port does not execute publishes no record, so neither assert runs on it.
-  assertEqual(halts(context, `__apply('probe', { version: 'com2_1.05.11', rangedCheck: true,
-    rangedModeWithdrawn: true })`), null,
-    'The ranged-mode asserts do not run on a click the engine port does not execute');
-
-  // The declared-but-not-true form, and the caller's own exemption.
-  assert((halts(context,
-    `__apply('probe', { version: 'mom_1.31', rangedCheck: true, rangedDist: 2,
-      rangedModeWithdrawn: 'false' })`) || '')
-    .includes('and the only value it takes is true'),
-    'A rangedModeWithdrawn that is not `true` halts rather than being coerced');
-  assertEqual(halts(context,
-    `__apply('probe', { version: 'mom_1.31', rangedCheck: true, rangedDist: 2 },
-      { origin: 'ablation-probe' })`), null,
-    'An ablation probe is exempt from the ranged-mode assert');
-  assert((halts(context, `__apply('probe', { version: 'mom_1.31' }, { origin: 'harness' })`) || '')
-    .includes('names no caller context this build defines'),
-    'An origin this build does not define halts');
+  // (1) The tick is the fixture's statement and the engine decides what the click makes of it:
+  // side a of this MoM 1.31 probe has no ranged attack, and its tick stands.
+  assertEqual(evalInContext(context, `__apply('probe', { version: 'mom_1.31', rangedCheck: true,
+    rangedDist: 2 }).globals.rangedCheck`), true,
+    'A tick stands on a supported click whose side a has no conventional ranged attack');
 
   // (2) Every other halt the applier states, each reached once.
   const reachable = [
     ['names no fixture', `presetToCardState('probe', null, {})`,
       'which is not a preset object'],
     ['names no preset name', `presetToCardState('', {}, {})`, 'which is not a name'],
-    ['states no version', `presetToCardState('probe', {}, { version: 'mom_1.31' })`,
+    ['states no version', `presetToCardState('probe', {}, {})`,
       'which names none of'],
     ['states a foreign DOS field under a modern version',
       `__apply('probe', { version: 'com2_1.05.11', a: { rtb: 4, rtbType: 'missile' } })`,
@@ -233,10 +195,10 @@ function runPresetApplierChecks() {
   assertEqual(golem.b.abilities.resistElements, false,
     'while the side that did not name it keeps its own Resist Elements request');
 
-  // The selection's loadout reset. It shows only on the roster path — a custom side's
-  // `level`/`weapon` are restated from the fixture, so the reset has nothing to undo there — and
-  // only for a fixture naming no level of its own, since the fixture's level is applied after it.
-  const locks = evalInContext(context, `(() => {
+  // A roster side's loadout is stated: `applyRosterUnit` states none, so Level starts from the
+  // custom default rather than the base's, whatever the unit's identity, and the fixture's own
+  // level is applied over it.
+  const loadout = evalInContext(context, `(() => {
     const version = 'com2_warlord_1.5.12.9';
     const records = Object.values(VERSION_DATA[version]);
     const identity = u => createRosterUnitIdentity(version, u);
@@ -246,48 +208,20 @@ function runPresetApplierChecks() {
       a: Object.assign(presetDefaultCardState('a', version), { level: 'elite' }),
       b: presetDefaultCardState('b', version),
     });
-    const run = unit => __apply('probe',
-      { version, aUnitName: unit.name, a: {} }, { base: base() }).a.level;
+    const run = (unit, a) => __apply('probe',
+      { version, aUnitName: unit.name, a }, { base: base() }).a.level;
     return {
       fantastic: fantastic.name, normal: normal.name,
-      fantasticLevel: run(fantastic), normalLevel: run(normal),
+      fantasticLevel: run(fantastic, {}), normalLevel: run(normal, {}),
+      fantasticStated: run(fantastic, { level: 'veteran' }),
     };
   })()`);
-  assertEqual(locks.fantasticLevel, 'normal',
-    `A fantastic roster unit (${locks.fantastic}) has its level reset by the loadout lock`);
-  assertEqual(locks.normalLevel, 'elite',
-    `while a normal one (${locks.normal}) keeps the level the base state carried`);
-
-  // The lock rule itself, which the page's transitions and renderer share (`cardLoadoutReset`,
-  // `page_state.js`; `updateLoadoutLocks`, `ui_abilities.js`). The preset applier cannot reach
-  // the Spirit Link branch — the enchantment overlay runs *after* the loadout reset, so a preset
-  // always computes its locks with the tick cleared — but the page reaches it on every edit, so
-  // the rule is asserted directly.
-  const rule = evalInContext(context, `(() => {
-    const fantastic = { isHero: false, baseFantastic: true, specialUnit: 'none' };
-    const plain = { isHero: false, baseFantastic: false, specialUnit: 'none' };
-    return {
-      warlordLinked: cardStateLoadoutLocks(fantastic, true, 'com2_warlord_1.5.12.9'),
-      warlordPlain: cardStateLoadoutLocks(fantastic, false, 'com2_warlord_1.5.12.9'),
-      com2Linked: cardStateLoadoutLocks(fantastic, true, 'com2_1.05.11'),
-      zombies: cardStateLoadoutLocks(
-        { isHero: false, baseFantastic: true, specialUnit: 'zombies' }, false, 'com2_1.05.11'),
-      hero: cardStateLoadoutLocks(
-        { isHero: true, baseFantastic: false, specialUnit: 'none' }, false, 'com2_1.05.11'),
-      momPlain: cardStateLoadoutLocks(plain, false, 'mom_1.31'),
-      com2Plain: cardStateLoadoutLocks(plain, false, 'com2_1.05.11'),
-    };
-  })()`);
-  assertEqual(rule.warlordPlain.level, true, 'A fantastic creature has its level locked');
-  assertEqual(rule.warlordLinked.level, false, 'and Spirit Link lifts that lock in Warlord');
-  assertEqual(rule.com2Linked.level, true, 'but only in Warlord — CoM2 keeps the lock');
-  assertEqual(rule.zombies.weapon, false, "Zombies' weapon slot stays unlocked");
-  assertEqual(rule.warlordPlain.weapon, true, 'while another fantastic creature\'s is locked');
-  assertEqual(rule.hero.level, true, 'A hero has level locked');
-  assertEqual(rule.hero.weapon, true, 'and weapon locked');
-  assertEqual(rule.momPlain.armor, true, 'Armor quality does not exist in MoM');
-  assertEqual(rule.com2Plain.armor, false, 'and is free for an ordinary modern unit');
-  assertEqual(rule.momPlain.level, false, 'A normal MoM unit still takes the experience ladder');
+  assertEqual(loadout.fantasticLevel, 'normal',
+    `A fantastic roster unit (${loadout.fantastic}) does not inherit the base's level`);
+  assertEqual(loadout.normalLevel, 'normal',
+    `nor does a normal one (${loadout.normal})`);
+  assertEqual(loadout.fantasticStated, 'veteran',
+    'and a fantastic roster unit keeps the level its fixture states');
 
   // The `chaosConjunction` globals field is asserted in
   // both directions, including the version gating a globals field only gets by being on the
@@ -303,33 +237,6 @@ function runPresetApplierChecks() {
     `__apply('probe', { version: 'mom_1.31', chaosConjunction: true })
       .globals.chaosConjunction`), false,
     'while a MoM fixture has it cleared by the globals gating pass');
-
-  // The version switch's own loadout reset, which lands on the base state before the preset states
-  // either side. The counter-example: a fantastic side holding `elite` under
-  // Warlord with Spirit Link ticked, and a CoM2 preset naming an ordinary roster unit that
-  // restates neither level nor weapon.
-  const switched = evalInContext(context, `(() => {
-    const from = 'com2_warlord_1.5.12.9';
-    const to = 'com2_1.05.11';
-    const base = () => ({
-      a: Object.assign(presetDefaultCardState('a', from), {
-        level: 'elite',
-        identity: customCardIdentity({ baseFantastic: true }, from, 'probe'),
-        abilities: Object.assign(presetDefaultCardState('a', from).abilities, { spiritLink: true }),
-      }),
-      b: presetDefaultCardState('b', from),
-    });
-    const unit = Object.values(VERSION_DATA[to]).find(u =>
-      !createRosterUnitIdentity(to, u).baseFantastic && !createRosterUnitIdentity(to, u).isHero);
-    const run = target => __apply('probe', { version: target, aUnitName: unit.name, a: {} },
-      { version: from, base: base() }).a.level;
-    return { unit: unit.name, crossed: run(to), same: run(from) };
-  })()`);
-  assertEqual(switched.crossed, 'normal',
-    `Switching to a version where Spirit Link lifts no lock resets the inherited level `
-    + `(${switched.unit})`);
-  assertEqual(switched.same, 'elite',
-    'while staying on Warlord leaves it standing, because no version switch runs');
 
   // A fixture naming a version-disallowed special unit does **not** halt: it clamps to `none`, the
   // way the page's own selector leaves it. The two questions must keep their order.

@@ -1828,10 +1828,11 @@ definePresets({
       abilities: { supremeLight: true, mindStorm: true } },
     b: { figs:1, atk:0, def:0, toBlkMod:70, hp:20 },
     // The tick is the measuring instrument: the emptied Ranged field carries no conventional
-    // ranged attack, so the page withdraws ranged mode and the exchange is melee for 0. Let the
-    // +2 land on the emptied field and the withdrawal stops — the control is kept, the volley
-    // fires and the number is 2, which is the regression this fixture exists to catch.
-    rangedCheck: true, rangedDist: 1, rangedModeWithdrawn: true,
+    // ranged attack, and the expected 0 assumes the engine's click then makes the melee exchange.
+    // Let the +2 land on the emptied field and the volley fires for 2, which is the regression
+    // this fixture exists to catch. CoM2's click is not ported, so the fallback is unverified
+    // until it is.
+    rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.supremeLight':

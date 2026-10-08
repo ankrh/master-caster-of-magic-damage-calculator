@@ -205,10 +205,7 @@ function matrixGlobals(matrixMode, version) {
 // **controls**, keyed by `uiKey`, so a key an ability and an enchantment both name keeps two values
 // for the engine's later provided/received contention.
 //
-// Level, weapon and armor are written after the roster statement and are **not** put back by
-// `cardStateLoadoutLocks`. That is the preset applier's treatment of a fixture's own level, and
-// for the same reason: the matrix's settings are a statement about the whole filter, made after
-// the record was named, not a control the record locks.
+// Level, weapon and armor are written after the roster statement, which states none of them.
 //
 // Which gating rule reaches which control, since both run over this state:
 // `matrixEnchantmentValue` **refuses** a gated row, so a version-hidden enchantment never arrives

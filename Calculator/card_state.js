@@ -776,20 +776,12 @@ function applyRosterUnit(state, unit, version) {
 // `presetToCardState(name, preset, options)` is the whole state a preset produces — both sides'
 // card states and the globals object — computed without a single DOM reference. The page applies
 // a preset through it, with its own cards as the base (`pageStateApplyPreset`, `page_state.js`).
-// It runs in order: the version switch's loadout reset over the base, the clear, each side's unit
-// (roster or custom), the roster-side enchantment overlay, the fixture's own loadout, the globals
-// tail, version gating, and last the two asserts.
+// It runs in order: the clear, each side's unit (roster or custom), the roster-side enchantment
+// overlay, the fixture's own loadout, the globals tail, and version gating.
 //
-// A fixture of another version is applied as a switch to it, and the one effect of the switch on
-// a field a fixture need not restate is the loadout reset under the new version: the base's Level
-// and Weapon its identity locks go back to Normal, and a Level MoM 1.31 does not offer is
-// converted. The case: a fantastic side holding `elite` under Warlord with Spirit Link ticked, and
-// a CoM2 preset naming an ordinary roster unit. CoM2's Spirit Link lifts no lock, so the level is
-// reset, and the preset restates neither.
-//
-// The remaining residue is the base state: a preset is applied over whatever the card already
-// holds, and the few fields a preset never writes keep their previous values. `options.base` is
-// where a caller states that starting point; without one the applier starts from a custom default
+// A preset is applied over whatever the card already holds, and the one field a preset never
+// writes keeps its previous value. `options.base` is where a caller states that starting point;
+// without one the applier starts from a custom default
 // card, which is **not** the card a fresh page holds — see `presetDefaultCardState`. The fields
 // this can differ on are named there too.
 //
@@ -806,50 +798,17 @@ function presetModernRangedToken(token, source) {
   return token;
 }
 
-// Which of the three loadout selects the engine disregards for a unit, stated over its identity
-// and its Spirit Link tick. The page's transitions put a locked Level and Weapon back to Normal by
-// it (`cardLoadoutReset`, `page_state.js`) and its renderer disables the locked selects
-// (`updateLoadoutLocks`, `ui_abilities.js`).
-function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
-  const isMoM = !versionHasArmorQuality(version);
-  const isHero = !!(identity && identity.isHero);
-  const isFantastic = !!(identity && identity.baseFantastic);
-  const isZombies = !!identity && identity.specialUnit === 'zombies';
-  const spiritLink = isWarlordVersion(version) && !!spiritLinkOn;
-  return {
-    level: isHero || (isFantastic && !spiritLink),
-    weapon: (isHero || isFantastic) && !isZombies,
-    armor: isHero || isFantastic || isMoM,
-  };
-}
-
 // The conversion of the Level values Ultra Elite and Champion, which MoM 1.31 does not offer
 // because they state a level no base experience gives, on a switch into MoM 1.31. Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with
 // the Warlord retort and Crusade, the mapping the user approved on 2026-09-30. Returns `{ level, warlordRetort, crusade }`
 // for a retired value and null for any other. Every switch into MoM 1.31 that carries a level runs
-// through this one mapping: the card's (`pageStateSetVersion`, `presetToCardState`) and the matrix
+// through this one mapping: the card's (`pageStateSetVersion`) and the matrix
 // rows' (`migratedMatrixLevel`, `page_state.js`). A restored level is not mapped: one the active
 // version does not offer halts.
 function migrateRetiredMoM131Level(level) {
   if (level === 'ultra_elite') return { level: 'elite', warlordRetort: true, crusade: false };
   if (level === 'champion') return { level: 'elite', warlordRetort: true, crusade: true };
   return null;
-}
-
-// Does this prepared stat view (`dosPreparedStatView`, `dos_prepare.js`) carry a conventional ranged
-// attack? Asked by the page and by the preset applier, which is `data-scope="core"` and may not
-// reach a page symbol, so it lives here. The shared slot is a conventional ranged attack only
-// while its type says so, because the same byte also carries the gazes.
-function hasConventionalRangedAttack(stats) {
-  return stats.rangedType !== 'none' && stats.rtb > 0;
-}
-
-// Whether a Ranged attack tick `rangedCheck` survives the ranged-mode withdrawal: a tick is
-// withdrawn where the attacker's prepared record carries no conventional ranged attack. `stats`
-// are the two cards' prepared stat views (`portPreparedStats`, `dos_prepare.js`); a card the port
-// does not prepare publishes no record, and its tick stays.
-function rangedModeHeld(rangedCheck, stats) {
-  return rangedCheck && (!stats.supported || hasConventionalRangedAttack(stats.a));
 }
 
 // **A fixture states its version's own unit record and only that one.** The two engine families
@@ -878,84 +837,6 @@ function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
     + `record, so ${foreign.join(', ')} name${foreign.length === 1 ? 's' : ''} no card field it `
     + `has and nothing would read the value. `
     + `Expected ${(modern ? MODERN_ONLY_FIXTURE_FIELDS : DOS_ONLY_FIXTURE_FIELDS).join(', ')}.`);
-}
-
-// Ranged mode is a control the page withdraws on its own: the withdrawal unticks Ranged attack
-// whenever the attacker's *derived* record carries no conventional ranged attack
-// (`rangedModeWithdrawn`, `page_state.js`), the page disables the control there, and the renderer
-// halts if a tick ever survives that withdrawal (its ranged-mode guard, `renderResults`, `ui.js`).
-// For a live user the withdrawal is the page working — ticking Blaze of Glory empties the Ranged
-// field and takes ranged mode with it — so nothing here belongs in the shared path.
-//
-// A fixture is the other case. It states the controls it wants and then asserts a number, so a
-// `rangedCheck: true` the page withdraws means the fixture measured a melee exchange under a
-// ranged label and nothing said so: the preset's own statement was normalised away before the
-// card was computed (`CLAUDE.md`, *Architecture*, the fail-loud rule).
-//
-// The withdrawal is nonetheless a real assertion for a fixture whose subject is an attack an
-// effect empties or refuses to make live: with the tick in place a regression that leaves the
-// Ranged field live keeps ranged mode, fires the volley and moves the number, and without it the
-// same regression is invisible (measured: `holyBonusNeedsRangedStrengthCoM` 0 -> 2 with the tick,
-// 0 -> 0 without). So the fixture declares it — `rangedModeWithdrawn: true` — rather than dropping
-// the tick and the discriminator with it. Undeclared withdrawal halts, and so does a declaration
-// the page did not act on, so the claim cannot go stale in either direction.
-//
-// A harness that mutates a fixture and re-measures it is the one caller this cannot speak for: an
-// ablation may itself be what leaves the attacker without a ranged attack, and that delta is the
-// measurement. That exemption is the **caller's**, passed as `applyPreset(name, { origin })`, and
-// deliberately not a field of the fixture: a preset that could name its own exemption would be a
-// fixture authorising itself past the boundary this exists to hold
-// (`tools/preset_vacuity_sweep.js` is the one caller that passes it). The authored preset an
-// ablation was derived from still takes the assertion on its own baseline pass.
-//
-// The withdrawal reads side a's *derived* record, which is why this assert is the last step of
-// the applier rather than part of the gating pass: the card states are finished, the globals are
-// gated, side a is projected and derived, and only then is the tick's survival decided. `held` is
-// that decision, `declared && hasConventionalRangedAttack(sideA)`. `describeSideA` is a thunk,
-// called only on the failing branch, so naming the record that lost the control costs nothing on
-// a passing one.
-const PRESET_ORIGINS = ['authored', 'ablation-probe'];
-
-function assertPresetRangedMode(name, preset, origin, { held, describeSideA }) {
-  if (!PRESET_ORIGINS.includes(origin)) {
-    throw new Error(
-      `applyPreset('${name}'): origin ${JSON.stringify(origin)} names no caller context this `
-      + `build defines (offered: ${PRESET_ORIGINS.join(', ')}).`);
-  }
-  if (origin === 'ablation-probe') return;
-  // `true` or absent, and nothing else. A truthy-coerced declaration would let `'false'` clear the
-  // finding it is supposed to state, which is the same silence the halt below exists to break.
-  if (Object.prototype.hasOwnProperty.call(preset, 'rangedModeWithdrawn')
-      && preset.rangedModeWithdrawn !== true) {
-    throw new Error(
-      `Preset '${name}': rangedModeWithdrawn is `
-      + `${JSON.stringify(preset.rangedModeWithdrawn)}, and the only value it takes is true. `
-      + `A fixture that does not assert the withdrawal omits the field.`);
-  }
-  const declared = !!preset.rangedCheck;
-  const withdrawalClaimed = preset.rangedModeWithdrawn === true;
-  if (declared && !held && !withdrawalClaimed) {
-    // Name the record that lost the control, the way the ranged-mode guard in `ui.js` does: the
-    // fixture's stated Ranged field is often not the one standing here, because an effect the
-    // fixture configures is what emptied it.
-    const a = describeSideA();
-    const carried = `shared slot type ${JSON.stringify(a.rangedType)} strength ${a.rtb}`;
-    throw new Error(
-      `Preset '${name}': rangedCheck: true, but side a's derived record carries no conventional `
-      + `ranged attack (${carried}), so the page withdrew the control and the fixture `
-      + `resolved a melee exchange under a ranged label. A valid configuration leaves side a a `
-      + `finished Ranged strength above 0, or drops rangedCheck, or states `
-      + `rangedModeWithdrawn: true where the withdrawal is what the fixture asserts.`);
-  }
-  if (withdrawalClaimed && (held || !declared)) {
-    throw new Error(
-      `Preset '${name}': rangedModeWithdrawn: true, but ${declared
-        ? 'the attacker\'s derived record still carries a conventional ranged attack and the '
-          + 'control was kept'
-        : 'the fixture states no rangedCheck: true for it to be withdrawn'}. `
-      + `The declaration asserts that a stated rangedCheck: true is withdrawn; drop it, or state `
-      + `the rangedCheck: true it is about.`);
-  }
 }
 
 // Every ability control at the value the fixture states for it, a control the fixture does not
@@ -1011,23 +892,19 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 // and the Reset button both finish with Hell Hounds and War Bears. The page passes its own cards
 // as the `base`; control-free preset callers such as `tools/preset_checks.js` can omit one.
 //
-// A preset restates every field of both cards except four, so this is the whole surface on which
-// `options.base` can change the answer:
+// A preset restates every field of both cards except one, so this is the whole surface on which
+// `options.base` can change the answer: `modernAttacks`, on a **custom** side under a **DOS**
+// version. The applier states the modern channels solely in a modern run, so there a DOS preset
+// inherits whatever the previous unit left. Nothing reads it — the DOS engine translation
+// (`dos_translate.js`) reads no modern record — so it moves no number, but it is a real state
+// difference. A roster side is not affected: `applyRosterUnit` states all four channels in every
+// version.
 //
-//  - `modernAttacks`, on a **custom** side under a **DOS** version. The applier states the modern
-//    channels solely in a modern run, so there a DOS preset inherits whatever the previous unit
-//    left. Nothing reads it — the DOS engine translation (`dos_translate.js`) reads no modern
-//    record — so it moves no number, but it is a real state difference. A roster side is not
-//    affected: `applyRosterUnit` states all four channels in every version.
-//  - `level`, `weapon` and `armor`, on a **roster** side whose fixture names none of them and
-//    whose loadout the identity does not lock. `applyRosterUnit` does not state the three, and the
-//    only writes over them are the lock reset and the fixture's own. A custom side is not
-//    affected: `presetCustomCardState` restates all three from `UNIT_DEFAULTS`.
+// Everything else — every stat, every ability row, both special blocks, the identity, the
+// loadout, `cityPosition`, `dmg` and all of `globals` — is written unconditionally by the sequence
+// below.
 //
-// Everything else — every stat, every ability row, both special blocks, the identity, `cityPosition`,
-// `dmg` and all of `globals` — is written unconditionally by the sequence below.
-//
-// They are named here as the surface a caller's `base` can reach: a chained run of the corpus and
+// It is named here as the surface a caller's `base` can reach: a chained run of the corpus and
 // an independent one may finish on different card states there, and
 // `tests/preset-equivalence-gate.spec.js` asserts that no such difference reaches what the card
 // publishes.
@@ -1197,13 +1074,9 @@ function assertPresetCorpus(presets, tree) {
 
 // The whole applier. Options:
 //
-//  - `origin`     — the caller's own context, `assertPresetRangedMode`'s exemption (`PRESET_ORIGINS`).
-//  - `version`    — the version *selected when the preset is applied*: how the applier knows
-//                   whether the version changed, which decides the loadout reset above.
-//                   The page states its own; a control-free caller states its own or none.
 //  - `base`       — `{ a, b }` card states the preset is applied over. Defaults to
 //                   the custom default card, which is not the one a fresh page holds; see
-//                   `presetDefaultCardState` for that and for the four fields `base` can change.
+//                   `presetDefaultCardState` for that and for the one field `base` can change.
 function presetToCardState(name, preset, options = {}) {
   if (typeof name !== 'string' || !name) {
     throw new Error('presetToCardState: the preset name is '
@@ -1213,7 +1086,7 @@ function presetToCardState(name, preset, options = {}) {
     throw new Error(`presetToCardState('${name}'): the fixture is `
       + JSON.stringify(preset) + ', which is not a preset object.');
   }
-  const { origin = 'authored', base } = options;
+  const { base } = options;
   const version = preset.version;
   if (typeof version !== 'string' || !VERSION_DATA[version]) {
     throw new Error(`presetToCardState('${name}'): the fixture states game version `
@@ -1232,21 +1105,6 @@ function presetToCardState(name, preset, options = {}) {
       prefix,
       abilities: presetAbilityValues(start.abilities, {}, `Preset '${name}' side ${prefix}`),
     };
-    // The version switch's loadout reset (above): a locked Level or Weapon **under the new
-    // version** goes back to Normal over the card as it stands, before the preset has touched it.
-    // It shows on a field the preset then does not restate, which is exactly the `level`/`weapon`
-    // residue named at `presetDefaultCardState`. The Spirit Link tick is read from `start`, the
-    // card before the clear.
-    if (options.version && options.version !== version) {
-      const locks = cardStateLoadoutLocks(start.identity, start.abilities.spiritLink, version);
-      if (locks.level) states[prefix].level = 'normal';
-      if (locks.weapon) states[prefix].weapon = 'normal';
-      // A level MoM 1.31 does not offer, carried in from another version, as a version switch
-      // migrates it (`migrateRetiredMoM131Level`). The Warlord and Crusade marks it would add
-      // are cleared with the rest of the card's abilities above.
-      const retired = isMoM131Version(version) && migrateRetiredMoM131Level(states[prefix].level);
-      if (retired) states[prefix].level = retired.level;
-    }
   }
 
   // Each side's unit, roster or custom. A fixture naming a roster unit is
@@ -1268,13 +1126,6 @@ function presetToCardState(name, preset, options = {}) {
     }
     states[prefix].dosSpecial = presetDosSpecialBlock(fixture.dosSpecial,
       states[prefix].dosSpecial, version, `Preset '${name}' side ${prefix}`);
-    // The selection's loadout reset, for both paths: a unit whose identity locks Level or Weapon is
-    // put back to `normal` before the fixture's own level and weapon are re-applied below. The
-    // gating pass at the end resets Armor where the version has no armor quality.
-    const locks = cardStateLoadoutLocks(states[prefix].identity,
-      states[prefix].abilities.spiritLink, version);
-    if (locks.level) states[prefix].level = 'normal';
-    if (locks.weapon) states[prefix].weapon = 'normal';
   }
 
   // The roster side's enchantment overlay, after both sides are stated.
@@ -1289,11 +1140,15 @@ function presetToCardState(name, preset, options = {}) {
   // controls it wrote. A roster side keeps the record's identity, which is why the page's loop
   // skips it.
 
-  // The fixture's own level, weapon and Damage Taken, after the loadout reset above and therefore
-  // able to survive it. `applyPreset` writes them for both paths, so a roster fixture can state a
-  // level, or a wounded roster unit.
+  // The fixture's own level, weapon and Damage Taken. `applyRosterUnit` states no loadout, so a
+  // roster side's Level, Weapon and Armor start from the custom default's (`UNIT_DEFAULTS`), as a
+  // custom side's do in `presetCustomCardState`. `applyPreset` writes the fixture's own for both
+  // paths, so a roster fixture can state a level, or a wounded roster unit.
   for (const prefix of ['a', 'b']) {
     const fixture = preset[prefix];
+    if (preset[prefix + 'UnitName']) {
+      for (const key of ['level', 'weapon', 'armor']) states[prefix][key] = UNIT_DEFAULTS[key];
+    }
     states[prefix].hero = fixture && Object.prototype.hasOwnProperty.call(fixture, 'hero')
       ? copyCardHeroState(fixture.hero, `Preset '${name}' side ${prefix}`)
       : defaultCardHeroState();
@@ -1322,17 +1177,6 @@ function presetToCardState(name, preset, options = {}) {
     b: applyVersionGating(states.b, version),
   };
   const globals = applyGlobalVersionGating(presetGlobals(preset, version, gated));
-
-  // The ranged-mode withdrawal and the two asserts. The cards are prepared under the globals as
-  // the fixture stated them, and the tick survives only if side a's prepared record carries a
-  // conventional ranged attack (`rangedModeHeld`). A card the port does not prepare publishes no
-  // record, so its tick stays as stated and it is not asserted.
-  const stats = portPreparedStats(portPrepareCards(gated.a, gated.b, globals));
-  if (stats.supported) {
-    const held = rangedModeHeld(globals.rangedCheck, stats);
-    globals.rangedCheck = held;
-    assertPresetRangedMode(name, preset, origin, { held, describeSideA: () => stats.a });
-  }
 
   return { version, a: gated.a, b: gated.b, globals };
 }

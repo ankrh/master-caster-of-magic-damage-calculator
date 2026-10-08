@@ -197,7 +197,7 @@ function runVersionGateDivergenceChecks(ctx) {
     assertEqual(carriedNumerics > 0, !version.startsWith('com2_warlord_'),
       `only Warlord gates no number control (${version})`);
 
-    // The armor reset the card performs in `updateLoadoutLocks`, on the state.
+    // The armor reset for a version without armor quality, on the state.
     assertEqual(gated.armor, versionHasArmorQuality(version) ? 'orihalcon' : 'normal',
       `applyVersionGating resets armor exactly where the version has no armor quality (${version})`);
     // The modern record's To Block: a DOS unit type has none.

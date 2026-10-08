@@ -182,8 +182,7 @@ h1 {
 .unit-dropdown-item.unit-dropdown-active {
   background: var(--border);
 }
-/* Controls a roster selection (refreshUnitLockDom) or a loadout lock (updateLoadoutLocks)
-   disables grey out uniformly. */
+/* Controls a roster selection disables (refreshUnitLockDom) grey out uniformly. */
 .panel-fields input:disabled,
 .panel-fields select:disabled {
   opacity: 0.5;

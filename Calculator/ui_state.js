@@ -8,13 +8,13 @@
 let pageState = null;
 let pageCard = null;
 
-// Makes `next` the page's state: settled (`pageStateSettle`), which prepares its cards once,
-// traced for the stat chains; its matrix rows normalised for the open matrix mode
-// (`normalMatrixState`, `ui_matrix_properties.js`); the card computed from that preparation
-// (`dosNativeCard`, `dos_card.js`); then rendered and saved.
+// Makes `next` the page's state: its cards prepared once (`pageStatePrepare`), traced for the stat
+// chains; its matrix rows normalised for the open matrix mode (`normalMatrixState`,
+// `ui_matrix_properties.js`); the card computed from that preparation (`dosNativeCard`,
+// `dos_card.js`); then rendered and saved.
 function commitPageState(next) {
-  const { state, prepared } = pageStateSettle(next, { trace: true });
-  pageState = { ...state, matrix: normalMatrixState(state.matrix, state.version, activeMatrixMode) };
+  const prepared = pageStatePrepare(next, { trace: true });
+  pageState = { ...next, matrix: normalMatrixState(next.matrix, next.version, activeMatrixMode) };
   pageCard = dosNativeCard(prepared);
   renderPage(pageState, pageCard);
   scheduleSaveState();
@@ -32,7 +32,7 @@ function setPageMatrixState(patch) {
 // ticking a control the version's gating clears, is undone on the page too.
 function dispatchPageState(next) {
   if (JSON.stringify(next) === JSON.stringify(pageState)) {
-    renderControls(pageState, pageCardStats(pageCard));
+    renderControls(pageState);
     return;
   }
   commitPageState(next);
@@ -61,18 +61,15 @@ function swapAttackerDefender() {
   commitPageState(pageStateSwap(pageState));
 }
 
-// `origin` is the caller's own statement of what it is applying: `authored` for a key of the
-// merged `PRESETS` corpus — the TEST_TREE buttons, `runTests`, and the specs that install a
-// synthetic fixture to drive one path — and `ablation-probe` for a harness variant derived from
-// one of those. It reaches `assertPresetRangedMode` and nothing else.
-function applyPreset(name, { origin = 'authored' } = {}) {
+// The preset `name` applied over the page (`pageStateApplyPreset`, `page_state.js`).
+function applyPreset(name) {
   const preset = PRESETS[name];
   // Every caller names a key that is in `PRESETS` when the call is made, whether `definePresets`
   // merged it or a harness installed it (`CLAUDE.md`, *Architecture*, the fail-loud rule).
   if (!preset) {
     throw new Error(`applyPreset: '${name}' is not a key of PRESETS.`);
   }
-  commitPageState(pageStateApplyPreset(pageState, name, preset, origin));
+  commitPageState(pageStateApplyPreset(pageState, name, preset));
 }
 
 // --- Saved state and share links ---

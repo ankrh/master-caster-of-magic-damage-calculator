@@ -255,16 +255,9 @@ function installSweep() {
   }
 
   function measureFixture(fixture) {
-    // A variant, not an authored fixture. `applyPreset` asserts that a fixture's stated
-    // `rangedCheck: true` is the one the page kept (`assertPresetRangedMode`, ui_state.js), and an
-    // ablation is exactly the operation that can invalidate it: remove the feature that makes the
-    // attacker's Ranged attack live and the control is withdrawn, which is a delta the sweep is
-    // here to measure rather than a fixture defect. The exemption is stated here, by the caller,
-    // because a fixture that could state it would be authorising itself. The authored presets go
-    // through `measureKey` and do take the assertion.
     PRESETS[PROBE_KEY] = fixture;
     try {
-      applyPreset(PROBE_KEY, { origin: 'ablation-probe' });
+      applyPreset(PROBE_KEY);
       return readMeasurement();
     } finally {
       delete PRESETS[PROBE_KEY];
@@ -399,7 +392,6 @@ function installSweep() {
     const preset = PRESETS[key];
     const fixture = clone(preset);
     fixture.version = resolveVersion(key);
-    // The authored fixture retains the ranged-mode assertion; only variants are probes.
     const baseline = measureKey(key);
     const list = candidates(key);
     const results = [];

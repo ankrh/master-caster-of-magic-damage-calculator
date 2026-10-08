@@ -60,7 +60,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { prepareRealm, resolvePreset, ORIGIN } = require('./preset_evaluation');
+const { prepareRealm, resolvePreset } = require('./preset_evaluation');
 const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_compare');
 
 // The attack-time state `specFor` does not state. Each line is a convention of this instrument:
@@ -326,8 +326,7 @@ function main() {
     const preset = realm.PRESETS[name];
     if (!preset) throw new Error(`no fixture ${name}`);
     if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
-    const { state, result, pending } = resolvePreset(realm, name, preset,
-      { origin: ORIGIN, version: VERSION });
+    const { state, result, pending } = resolvePreset(realm, name, preset);
     if (pending) { report.push({ name, skip: `pending: ${pending.join('; ')}` }); continue; }
     const r = specFor(state);
     if (r.skip) { report.push({ name, skip: r.skip }); continue; }

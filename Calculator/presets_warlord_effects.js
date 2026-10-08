@@ -1576,7 +1576,7 @@ definePresets({
   // No fixture here asserts Blaze of Glory against the distance penalty. The block empties
   // the Ranged field (`UnitCalc.CAS!IMMUNETOROT!+18..+24 "BLAZETHROWN=GetStat(U,SRanged,0);" "SETSTAT(U,SRanged,0,((GetStat(U,SRanged,0))-BLAZETHROWN));"`)
   // and nothing later refills it, so a Blaze of Glory attacker never carries a conventional ranged
-  // attack at the end of the recalculation: the page withdraws ranged mode and the distance
+  // attack at the end of the recalculation: no volley is fired and the distance
   // penalty is never asked, so a claim about which projectile type it reads is not observable on
   // this ability at all. The distance penalty's finished-type read is asserted instead where a
   // retyped attack stays live: `focusMagicRetypeSkipsDistancePenaltyCoM2`

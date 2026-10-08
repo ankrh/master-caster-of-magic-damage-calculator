@@ -10,9 +10,6 @@
 
 const { bindings, loadCalculatorContext } = require('./calculator_sources');
 
-// `presetToCardState`'s `origin`, as `applyPreset` passes it for a fixture the repository ships.
-const ORIGIN = 'authored';
-
 // The bindings an evaluation needs.
 const REALM_BINDINGS = [
   'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'assertPresetCorpus', 'presetToCardState',
@@ -129,6 +126,6 @@ function evaluatePreset(realm, name, preset, options) {
 }
 
 module.exports = {
-  ORIGIN, REALM_BINDINGS, renderedMean, renderedStdDev, renderedCategoryMoments,
+  REALM_BINDINGS, renderedMean, renderedStdDev, renderedCategoryMoments,
   prepareRealm, resolvePreset, publishedMoments, evaluatePreset,
 };
