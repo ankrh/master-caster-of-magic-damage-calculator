@@ -272,16 +272,17 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   }
 }
 
-// The matchup of the units packed at `a` and `b` under the context packed at `context`, in the
-// battle click_battle merges from them, its BU_AttackTarget calls stated in `target` and, where
-// `traced`, traced (native/recorder.c); the admission is not. Returns PAIR_ADMITTED for an
-// admitted plan, PAIR_REFUSED for a semantic refusal, PAIR_INVALID_INPUT for a pointer that names
-// no packed struct or a matchup past the square-pair capacity. A separate status means the solver
+// The matchup of the input region's units at `a` and `b` (native_input_battle) under the context
+// packed at `context`, in the battle click_battle makes from them, its BU_AttackTarget calls
+// stated in `target` and, where `traced`, traced (native/recorder.c); the admission is not.
+// Returns PAIR_ADMITTED for an admitted plan, PAIR_REFUSED for a semantic refusal,
+// PAIR_INVALID_INPUT for a pointer that names no admitted unit or packed context, or a matchup
+// past the square-pair capacity. A separate status means the solver
 // never invents a zero plan.
 static int32_t plan_pair(int32_t a,int32_t b,int32_t context,AttackTarget *target,int traced){
   trace_begin(0);
-  const NativeUnit *unit_a=native_input_at(a,sizeof(NativeUnit));
-  const NativeUnit *unit_b=native_input_at(b,sizeof(NativeUnit));
+  const NativeUnit *unit_a=native_input_unit(a);
+  const NativeUnit *unit_b=native_input_unit(b);
   const NativeContext *ctx=native_input_at(context,sizeof(NativeContext));
   native_cell=(NativeCellResult){0};
   native_plan_admitted=0;
@@ -421,8 +422,8 @@ int32_t native_card_resolve(int32_t a,int32_t b,int32_t context){
   if(pair==PAIR_INVALID_INPUT)return pair;
   if(pair==PAIR_REFUSED){
     AttackSide *side=native_card_target.side;
-    side[0]=attack_side(native_input_at(a,sizeof(NativeUnit)),0);
-    side[1]=attack_side(native_input_at(b,sizeof(NativeUnit)),0);
+    side[0]=attack_side(native_input_unit(a),0);
+    side[1]=attack_side(native_input_unit(b),0);
     plan_seed(&native_plan,side);
     native_plan.refused=1;
   }

@@ -31,8 +31,9 @@ function dosNativeInputImage(context, aUnits, bUnits) {
 }
 
 // Copies the input region's bytes `image` (dosNativeInputImage) into the region the module
-// reserves, and returns the context's pointer and each row's unit pointer, null where the row has
-// no struct. An image whose offsets do not place its units one after another from
+// reserves, has the module admit its units once their battle-wide records agree
+// (native_input_battle), and returns the context's pointer and each row's unit pointer, null where
+// the row has no struct. An image whose offsets do not place its units one after another from
 // DOS_NATIVE_INPUT_UNITS_START, a's then b's, filling its bytes, halts.
 function dosNativeInputLoad(wasm, image) {
   const { bytes, offsets } = image;
@@ -53,6 +54,10 @@ function dosNativeInputLoad(wasm, image) {
     throw new Error('Native matrix input: the input region is misaligned');
   }
   new Uint8Array(wasm.memory.buffer, base, size).set(new Uint8Array(bytes));
+  if (dosNativeCall(wasm, 'native_input_battle',
+    [base + DOS_NATIVE_INPUT_UNITS_START, placed.length])) {
+    throw new Error('Native matrix input: the module cannot admit the units.');
+  }
   const pointer = offset => offset === null ? null : base + offset;
   return { contextPointer: base, unitPointers: { a: offsets.a.map(pointer),
     b: offsets.b.map(pointer) } };

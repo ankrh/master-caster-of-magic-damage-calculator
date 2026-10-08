@@ -815,8 +815,8 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
   // native/prepare.c), whole: its battle record, its persistent record, its owner's `_HEROES2`
   // record of its type where it is a hero (zero for any other unit), its `unit_types` row, the
   // loader's snapshot, the battle-wide records, and the word the loader compares unit types
-  // with. The click merges two units' battle-wide records into one battle (click_battle,
-  // native/click_admission.c).
+  // with. The click makes one battle of two units' battle-wide records (native_input_battle,
+  // click_battle, native/click_admission.c).
   const unit = dosNativeLayout({ name: 'NativeUnit', members: [
     record('battle', 'BATTLE_UNIT', 'g.BATTLE_UNIT[0]'),
     record('unit', '_UNITS', 'g._UNITS[battle.unit_idx]'),

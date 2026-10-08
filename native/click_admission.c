@@ -30,8 +30,25 @@ static int ranged_class_fires(int ranged_type){
 // Each preparation loads its own unit alone (prepare_unit, native/prepare.c), so each prepared unit
 // carries the battle-wide records its own load, casts and the fixed settings left. The click's
 // battle holds the two units (CELL_ATTACKER, CELL_DEFENDER), the fixed settings the records do
-// not, and one battlefield, DGROUP and combat-enchantment set, merged from the two units' by
-// click_battle.
+// not, and one battlefield, DGROUP and combat-enchantment set made from the units' records. Every
+// unit of the input region was prepared under the region's one context, with the same fixed
+// settings, translation and combat-start schedule, so:
+// - the battlefield, which the builder (FUN_D8FC8) and the damaged-walls statement make from the
+//   fixed settings, is the same in every unit, and is the battle's;
+// - DGROUP holds the same words in every unit, except two each preparation leaves for its own
+//   single-unit load and casts: the active unit FUN_6D18C selects (g_C582) and the last target
+//   screen's target type (g_C8A6, Combat_Spell_Target_Screen), which are zero in the battle. The
+//   loader's unit count (_combat_total_unit_count) is a one-unit load's in every unit. The click
+//   reads none of the three;
+// - the special type word is the same in every unit;
+// - the combat enchantments: the combat start clears them (131:0x7ACA0) and stores the city's at
+//   the defender's slots (131:0x9E8FF, 0x9E91D), and F402 stores a cast at its spell's slot, odd
+//   where its caster is not _combat_attacker_player (131:0x827D2..0x827F9). Each preparation runs
+//   its own card's requests and the marked globals' (dosOrderedRequests,
+//   Calculator/dos_translate.js), so the battle's slot holds what either of its two units stored:
+//   a city's or a global's store is in both alike, a card's request in its own preparation's alone.
+// native_input_battle checks the first three once per load, across the region's units, and
+// click_battle takes the union of the fourth for each pair. Any other disagreement halts.
 typedef struct {
   const NativeContext *ctx;
   const NativeUnit *unit[2];
@@ -49,37 +66,44 @@ static int words_equal(const void *p,const void *q,uint32_t bytes){
 }
 _Static_assert(sizeof(Rec_battlefield)%4==0&&sizeof(Rec_DGROUP)%4==0,"records of whole words");
 
-// The battle of card A's prepared unit `a` and card B's `b` under `ctx`. The two preparations ran
-// the same fixed settings, translation and combat-start schedule, so:
-// - the battlefield, which the builder (FUN_D8FC8) and the damaged-walls statement make from the
-//   fixed settings, is the same in both, and is the battle's;
-// - DGROUP holds the same words in both, except two each preparation leaves for its own
-//   single-unit load and casts: the active unit FUN_6D18C selects (g_C582) and the last target
-//   screen's target type (g_C8A6, Combat_Spell_Target_Screen), which are zero here. The loader's
-//   unit count (_combat_total_unit_count) is a one-unit load's in both. The click reads none of
-//   the three;
-// - the combat enchantments: the combat start clears them (131:0x7ACA0) and stores the city's at
-//   the defender's slots (131:0x9E8FF, 0x9E91D), and F402 stores a cast at its spell's slot, odd
-//   where its caster is not _combat_attacker_player (131:0x827D2..0x827F9). Each preparation runs
-//   its own card's requests and the marked globals' (dosOrderedRequests,
-//   Calculator/dos_translate.js), so the battle's slot holds what either stored: a city's or a
-//   global's store is in both alike, a card's request in its own preparation's alone;
-// - the special type word is the same in both.
-// Any other disagreement halts.
+// Admits the `count` NativeUnits from `first` as the input region's units (native_input_unit,
+// native/boundary.c) once each holds the first's battlefield, DGROUP words beyond g_C582 and g_C8A6,
+// and special type word. Returns 0, or 1 where the units do not lie in the region. dosNativeInputLoad
+// calls it once per load.
+__attribute__((export_name("native_input_battle")))
+int32_t native_input_battle(int32_t first,uint32_t count){
+  input_units=input_unit_count=0;
+  if(count>(input_end-input_start)/sizeof(NativeUnit)
+      ||(count&&!native_input_at(first,count*(uint32_t)sizeof(NativeUnit))))return 1;
+  const NativeUnit *unit=(const NativeUnit *)(uintptr_t)(uint32_t)first;
+  for(uint32_t i=1;i<count;i++){
+    if(!words_equal(&unit[0].battlefield,&unit[i].battlefield,sizeof unit[0].battlefield))
+      HALT("native_input_battle: two preparations' battlefields differ.");
+    Rec_DGROUP x=unit[0].DGROUP,y=unit[i].DGROUP;
+    x.g_C582=y.g_C582=0;
+    x.g_C8A6=y.g_C8A6=0;
+    if(!words_equal(&x,&y,sizeof x))
+      HALT("native_input_battle: two preparations' DGROUP words differ beyond g_C582 and g_C8A6.");
+    if(unit[0].special_type_word!=unit[i].special_type_word)
+      HALT("native_input_battle: two preparations' special type words differ.");
+  }
+  input_units=(uint32_t)first;
+  input_unit_count=count;
+  return 0;
+}
+
+// The battle of card A's prepared unit `a` and card B's `b`, units of the input region, under
+// `ctx`.
 static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUnit *a,
                          const NativeUnit *b){
   bt->ctx=ctx;
   bt->unit[CELL_ATTACKER]=a;
   bt->unit[CELL_DEFENDER]=b;
-  if(!words_equal(&a->battlefield,&b->battlefield,sizeof a->battlefield))
-    HALT("click_battle: the two preparations' battlefields differ.");
   bt->battlefield=&a->battlefield;
-  Rec_DGROUP other=b->DGROUP;
   bt->DGROUP=a->DGROUP;
-  bt->DGROUP.g_C582=other.g_C582=0;
-  bt->DGROUP.g_C8A6=other.g_C8A6=0;
-  if(!words_equal(&bt->DGROUP,&other,sizeof other))
-    HALT("click_battle: the two preparations' DGROUP words differ beyond g_C582 and g_C8A6.");
+  bt->DGROUP.g_C582=0;
+  bt->DGROUP.g_C8A6=0;
+  bt->special_type_word=a->special_type_word;
   bt->combat_enchantments=a->combat_enchantments;
   int8_t *CE=bt->combat_enchantments.CE;
   const int8_t *CE_b=b->combat_enchantments.CE;
@@ -88,9 +112,6 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
       HALT("click_battle: the two preparations store different combat enchantments in one slot.");
     if(!CE[i])CE[i]=CE_b[i];
   }
-  if(a->special_type_word!=b->special_type_word)
-    HALT("click_battle: the two preparations' special type words differ.");
-  bt->special_type_word=a->special_type_word;
 }
 
 // The merged enchantment set the engine's routines test (record_merged_enchantments) of `u`.
