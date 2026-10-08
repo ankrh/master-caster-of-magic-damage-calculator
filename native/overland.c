@@ -97,7 +97,8 @@ static uint32_t type_word(const Rec_unit_types *row,int32_t word){
   HALT("The overland screen's type test names no word of the unit type.");
 }
 
-static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit_idx);
+static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit_idx,
+                                   int32_t cause);
 static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_t selected,
                                         int64_t draw);
 
@@ -108,9 +109,10 @@ typedef struct{int stored;int64_t refused;}OverlandCast;
 // --- OverlandCast_B29D4(player_idx) -- overland.c, section F404, and its common exit ---
 // The class-1/15 case and the class-5 case's Chaos Channels call, for a request: `spell_idx` is
 // the player word the routine loads (131:0xB2A03), `selected` the unit the player clicks, and
-// `draw` the Chaos Channels face (Apply_Chaos_Channels).
+// `draw` the Chaos Channels face (Apply_Chaos_Channels), and `cause` the cast's, its request's
+// control (NativeRequest), which the writer's mask store states.
 static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t selected,
-                                       int64_t player_idx,int64_t draw){
+                                       int64_t player_idx,int64_t draw,int32_t cause){
   ROUTINE();
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);                        // 131:0xB2C82..0xB2CA0
   int64_t status;
@@ -161,7 +163,7 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
         status=DOS_PICK_RESULT_CANCEL;
       }else{
         // 131:0xB3681..0xB36D4: the human post-pick calls, then the writer.
-        overland_writer_splice(g,spell_idx,u);
+        overland_writer_splice(g,spell_idx,u,cause);
         stored=1;
       }
     }
@@ -222,19 +224,20 @@ static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_
 
 // --- overland_writer_splice -- overland.c, section F250.3 ---
 // The permanent writer (131:0xB36D9..0xB3766): the record's mask words ORed into the unit's
-// `enchantments`, Heroism's level call, and Black Channels' Undead mutation.
-static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit_idx){
+// `enchantments` for the cast's `cause`, Heroism's level call, and Black Channels' Undead mutation.
+static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit_idx,
+                                   int32_t cause){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   uint32_t lo=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);
   uint32_t hi=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_HI);
   uint32_t mask=lo|(hi<<16);                                                   // 131:0xB36FE..0xB3710
-  PUT(unit,enchantments,(int64_t)(unit->enchantments|mask),0xB3718);
+  PUT(unit,enchantments,(int64_t)(unit->enchantments|mask),cause,0xB3718);
   if(spell_idx==SPELL_HEROISM){                                                // 131:0xB371C
     // The call's AX, stored as its low byte (131:0xB3725, 0xB3738).
-    PUT(unit,Level,Calc_Unit_Level(g,unit_idx),0xB3738);
+    PUT(unit,Level,Calc_Unit_Level(g,unit_idx),CAUSE_HEROISM,0xB3738);
   }
   if(spell_idx==SPELL_BLACK_CHANNELS){                                         // 131:0xB373C
-    PUT(unit,mutations,unit->mutations|UM_UNDEAD,0xB3762);
+    PUT(unit,mutations,unit->mutations|UM_UNDEAD,CAUSE_BLACK_CHANNELS,0xB3762);
   }
 }

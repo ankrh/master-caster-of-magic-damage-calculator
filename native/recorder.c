@@ -6,7 +6,9 @@
 // and its stores and traced values name their site by the routine's own name (__func__) and the
 // reconstruction's address for the statement, so a site names the routine it stands in by
 // construction; while tracing, a site whose routine is not the innermost frame halts. A value the
-// translation states on a record carries its source instead (PUT_STATED).
+// translation states on a record carries its source instead (PUT_STATED). Every store also states
+// its cause, CAUSE_* (DOS_WRITE_CAUSES, Calculator/dos_write_causes.js), read off the branch it
+// stands in; a store stating none halts.
 // JavaScript reads the trace and the halt from the area at native_run_area
 // (DOS_NATIVE_RUN_STRUCTS), and calls every export that can halt through dosNativeCall, which
 // turns a halt into its error.
@@ -186,17 +188,19 @@ __attribute__((noreturn)) static void record_refuse(const char *message,int32_t 
 
 // Stores `value` into element `index` (RECORD_NO_INDEX for a scalar) of the field whose
 // descriptor is `field` in the record at `record`, at the site `site` (a routine's name) and
-// `address`, or with `stated` from the source `site`; returns the value the field holds after.
+// `address`, or with `stated` from the source `site`, for the cause `cause` (CAUSE_*); returns
+// the value the field holds after. A cause outside the list halts.
 // The value is wrapped to the field's width and read back signed or unsigned; a field of
 // unresolved signedness halts on any value outside [0, half); a field of the integer-HP deviation
 // holds the integer itself, the int32 the field's member holds, outside which the store halts. A record of another
 // family than the field's, an index outside the field's array and an index on a scalar halt.
 static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t value,
-                            const char *site,int64_t address,int stated){
+                            const char *site,int64_t address,int stated,int32_t cause){
   #define REFUSE(message) record_refuse((message),field,index,value,site,address,stated)
   if(field<0||field>=RECORD_FIELD_COUNT)REFUSE("the store names no field descriptor");
   const RecordField *f=&RECORD_FIELDS[field];
   if(stated&&(!site||!*site))REFUSE("the value is stated with no source");
+  if(cause<1||cause>=WRITE_CAUSE_END)REFUSE("the store states no cause of DOS_WRITE_CAUSES");
   if(tracing&&!stated&&(!frame_depth||frames[frame_depth-1]!=site))
     REFUSE("the site's routine is not the innermost routine frame");
   if(!record||record->family!=f->family)REFUSE("the target is not a record of the field's family");
@@ -227,25 +231,27 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   if(tracing)*trace_next()=(TraceEntry){.kind=stated?TRACE_STATED:TRACE_STORE,
     .field=field,.instance=record->instance,.index=f->count?(int32_t)index:-1,
     .before=(int32_t)before,.after=(int32_t)after,.site=(uint32_t)(uintptr_t)site,
-    .address=stated?0:(uint32_t)address};
+    .address=stated?0:(uint32_t)address,.cause=cause};
   return after;
 }
 
 // A store by the enclosing routine of `value` into field `field` of the record `rec` points to,
-// or into its element `index`, at the reconstruction's `address` (MoM 1.31). The field is named
-// by its member, and a record type or field the header does not declare does not compile.
-#define PUT(rec,field,value,address) \
-  record_put(&(rec)->head,RECORD_FIELD(rec,field),RECORD_NO_INDEX,(value),__func__,(address),0)
-#define PUT_AT(rec,field,index,value,address) \
+// or into its element `index`, for the cause `cause` (CAUSE_*), at the reconstruction's
+// `address` (MoM 1.31). The field is named by its member, and a record type or field the header
+// does not declare does not compile.
+#define PUT(rec,field,value,cause,address) \
+  record_put(&(rec)->head,RECORD_FIELD(rec,field),RECORD_NO_INDEX,(value),__func__,(address),0, \
+    (cause))
+#define PUT_AT(rec,field,index,value,cause,address) \
   record_put(&(rec)->head,RECORD_FIELD(rec,field)+0*(int32_t)sizeof((rec)->field[0]), \
-    (index),(value),__func__,(address),0)
-// A value stated on the record from `source`, a string literal: the card control, global or
-// convention it comes from, logged with the site `stated:<source>`.
-#define PUT_STATED(rec,field,value,source) \
-  record_put(&(rec)->head,RECORD_FIELD(rec,field),RECORD_NO_INDEX,(value),(source),0,1)
-#define PUT_STATED_AT(rec,field,index,value,source) \
+    (index),(value),__func__,(address),0,(cause))
+// A value stated on the record for the cause `cause` from `source`, a string literal: the card
+// control, global or convention it comes from, logged with the site `stated:<source>`.
+#define PUT_STATED(rec,field,value,cause,source) \
+  record_put(&(rec)->head,RECORD_FIELD(rec,field),RECORD_NO_INDEX,(value),(source),0,1,(cause))
+#define PUT_STATED_AT(rec,field,index,value,cause,source) \
   record_put(&(rec)->head,RECORD_FIELD(rec,field)+0*(int32_t)sizeof((rec)->field[0]), \
-    (index),(value),(source),0,1)
+    (index),(value),(source),0,1,(cause))
 // Zeroes the record `rec` points to and states its family and its instance within the family.
 #define RECORD_INIT(rec,instance_) do{ \
   __builtin_memset((rec),0,sizeof *(rec)); \

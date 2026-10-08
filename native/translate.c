@@ -110,10 +110,11 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   __builtin_memset(g->outcome_caster,0,sizeof g->outcome_caster);
   __builtin_memset(g->outcome_overland,0,sizeof g->outcome_overland);
   __builtin_memset(g->outcome_refused,0,sizeof g->outcome_refused);
-  PUT_STATED(&g->DGROUP,num_players,2,"convention:two players");
-  PUT_STATED(&g->DGROUP,g_BD92,2,"convention:two units");
-  PUT_STATED(&g->DGROUP,g_709C,0,"convention:g_709C holds its file-image 0");
-  PUT_STATED(&g->battlefield,walled,0,"convention:walled is 0 before the battlefield builder");
+  PUT_STATED(&g->DGROUP,num_players,2,CAUSE_CONVENTION,"convention:two players");
+  PUT_STATED(&g->DGROUP,g_BD92,2,CAUSE_CONVENTION,"convention:two units");
+  PUT_STATED(&g->DGROUP,g_709C,0,CAUSE_CONVENTION,"convention:g_709C holds its file-image 0");
+  PUT_STATED(&g->battlefield,walled,0,
+    CAUSE_CONVENTION,"convention:walled is 0 before the battlefield builder");
 }
 
 // The engine state of one card's preparation, after JavaScript's checks
@@ -127,48 +128,51 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
   g->combat_square.wx=10;
   g->combat_square.wy=10;
   g->combat_square.wp=0;
-  PUT_STATED(&g->grid,square,1,"convention:preparation has no opponent-dependent terrain");
+  PUT_STATED(&g->grid,square,1,
+    CAUSE_CONVENTION,"convention:preparation has no opponent-dependent terrain");
   for(int i=0;i<2;i++){
     Rec__UNITS *unit=&g->_UNITS[i];
     if(i!=in->card){
-      PUT_STATED(unit,wx,-1,"translation:no other unit is present during preparation");
-      PUT_STATED(unit,owner_idx,i,"convention:card side");
+      PUT_STATED(unit,wx,-1,
+        CAUSE_CONVENTION,"translation:no other unit is present during preparation");
+      PUT_STATED(unit,owner_idx,i,CAUSE_CONVENTION,"convention:card side");
       continue;
     }
-    PUT_STATED(unit,wx,g->combat_square.wx,"convention:combat square");
-    PUT_STATED(unit,wy,g->combat_square.wy,"convention:combat square");
-    PUT_STATED(unit,wp,g->combat_square.wp,"convention:combat square");
-    PUT_STATED(unit,owner_idx,i,"convention:card side");
+    PUT_STATED(unit,wx,g->combat_square.wx,CAUSE_CONVENTION,"convention:combat square");
+    PUT_STATED(unit,wy,g->combat_square.wy,CAUSE_CONVENTION,"convention:combat square");
+    PUT_STATED(unit,wp,g->combat_square.wp,CAUSE_CONVENTION,"convention:combat square");
+    PUT_STATED(unit,owner_idx,i,CAUSE_CONVENTION,"convention:card side");
     g->received_count=1;
     g->received_owner=i;
     for(int r=0;r<RECEIVED_COUNT;r++)g->received[r]=in->received[r];
-    PUT_STATED(unit,type,in->unit.type,CARD_SOURCE(i,"unit"));
+    PUT_STATED(unit,type,in->unit.type,CAUSE_CARD,CARD_SOURCE(i,"unit"));
     // ENGINE-CLAIM[heroStartingRecords]
     // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:63eb8b20ff754ea52b5d541b
-    PUT_STATED(unit,Hero_Slot,in->hero?0:HERO_SLOT_NONE,CARD_SOURCE(i,"hero identity"));
+    PUT_STATED(unit,Hero_Slot,in->hero?0:HERO_SLOT_NONE,CAUSE_CARD,CARD_SOURCE(i,"hero identity"));
     if(in->hero){
-      PUT_STATED(&g->hero,abilities,in->hero_record.abilities,
+      PUT_STATED(&g->hero,abilities,in->hero_record.abilities,CAUSE_CARD,
         CARD_SOURCE(i,"fixed hero talents and stated random outcome"));
-      PUT_STATED(&g->hero,CastingSkill,in->hero_record.CastingSkill,
+      PUT_STATED(&g->hero,CastingSkill,in->hero_record.CastingSkill,CAUSE_CARD,
         CARD_SOURCE(i,"fixed hero casting skill and stated random outcome"));
       g->hero_owner=i;
       g->hero_type=in->unit.type;
-      PUT_STATED(&g->hero_slot,unit_idx,i,CARD_SOURCE(i,"owned hero slot"));
+      PUT_STATED(&g->hero_slot,unit_idx,i,CAUSE_CARD,CARD_SOURCE(i,"owned hero slot"));
       for(int item=0;item<HERO_ITEM_SLOTS;item++)
-        PUT_STATED_AT(&g->hero_slot,Items,item,ITEM_SLOT_EMPTY,
+        PUT_STATED_AT(&g->hero_slot,Items,item,ITEM_SLOT_EMPTY,CAUSE_CONVENTION,
           "convention:hero equipment is empty");
       g->hero_slot_player=i;
     }
-    PUT_STATED(unit,Level,in->unit.Level,
+    PUT_STATED(unit,Level,in->unit.Level,CAUSE_CARD,
       in->hero?CARD_SOURCE(i,"hero rank"):CARD_SOURCE(i,"level"));
-    PUT_STATED(unit,XP,in->unit.XP,in->hero?CARD_SOURCE(i,"hero rank"):CARD_SOURCE(i,"level"));
-    PUT_STATED(&g->players[i],warlord,in->warlord?1:0,
+    PUT_STATED(unit,XP,in->unit.XP,
+      CAUSE_CARD,in->hero?CARD_SOURCE(i,"hero rank"):CARD_SOURCE(i,"level"));
+    PUT_STATED(&g->players[i],warlord,in->warlord?1:0,CAUSE_CARD,
       CARD_SOURCE(i,"owning wizard's Warlord retort"));
-    PUT_STATED(unit,mutations,in->unit.mutations,CARD_SOURCE(i,"weapon and undead"));
-    PUT_STATED(unit,Damage,0,"ruling:the unit enters the combat undamaged");
+    PUT_STATED(unit,mutations,in->unit.mutations,CAUSE_CARD,CARD_SOURCE(i,"weapon and undead"));
+    PUT_STATED(unit,Damage,0,CAUSE_RULING,"ruling:the unit enters the combat undamaged");
     // The side's wizard is the unit's owner, player `i`.
     for(int k=0;k<in->wizard_global_count;k++)
-      PUT_STATED_AT(&g->players[i],Globals,in->wizard_globals[k],1,
+      PUT_STATED_AT(&g->players[i],Globals,in->wizard_globals[k],1,CAUSE_CARD,
         CARD_SOURCE(i,"owning wizard"));
   }
   // Card A's side is player 0, the human player (CLAUDE.md, *Rulings*).
@@ -179,50 +183,60 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
   // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539).
   if(in->chaos_surge)
     PUT_STATED_AT(&g->players[PLAYER0_CHAOS_SURGE_PLAYER],Globals,OE_CHAOS_SURGE,1,
+      CAUSE_CHAOS_SURGE_HELD,
       "globals:player 0 holds Chaos Surge");
   if(in->node){
     if(g->node_count>=(int32_t)(sizeof g->nodes/sizeof g->nodes[0]))
       HALT("The engine state holds no further node row.");
     Rec_nodes *row=&g->nodes[g->node_count];
     RECORD_INIT(row,g->node_count);
-    PUT_STATED(row,wp,g->combat_square.wp,"globals:node aura");
-    PUT_STATED(row,count,1,"globals:node aura");
-    PUT_STATED_AT(row,wx,0,g->combat_square.wx,"globals:node aura");
-    PUT_STATED_AT(row,wy,0,g->combat_square.wy,"globals:node aura");
-    PUT_STATED(row,node_type,in->node_type,"globals:node aura");
-    PUT_STATED(row,unknown_00,0,"convention:the node is not on the combat square");
-    PUT_STATED(row,unknown_01,0,"convention:the node is not on the combat square");
+    PUT_STATED(row,wp,g->combat_square.wp,CAUSE_NODE_AURA,"globals:node aura");
+    PUT_STATED(row,count,1,CAUSE_NODE_AURA,"globals:node aura");
+    PUT_STATED_AT(row,wx,0,g->combat_square.wx,CAUSE_NODE_AURA,"globals:node aura");
+    PUT_STATED_AT(row,wy,0,g->combat_square.wy,CAUSE_NODE_AURA,"globals:node aura");
+    PUT_STATED(row,node_type,in->node_type,CAUSE_NODE_AURA,"globals:node aura");
+    PUT_STATED(row,unknown_00,0,CAUSE_CONVENTION,"convention:the node is not on the combat square");
+    PUT_STATED(row,unknown_01,0,CAUSE_CONVENTION,"convention:the node is not on the combat square");
     g->node_count++;
   }
   if(!in->city){
-    PUT_STATED(&g->DGROUP,g_9284,0,"convention:no control states a city");
-    PUT_STATED(&g->DGROUP,num_cities,0,"convention:no control states a city");
+    PUT_STATED(&g->DGROUP,g_9284,0,CAUSE_CONVENTION,"convention:no control states a city");
+    PUT_STATED(&g->DGROUP,num_cities,0,CAUSE_CONVENTION,"convention:no control states a city");
   }else{
     if(g->city_count>=(int32_t)(sizeof g->_CITIES/sizeof g->_CITIES[0]))
       HALT("The engine state holds no further city row.");
     Rec__CITIES *city=&g->_CITIES[g->city_count];
     RECORD_INIT(city,g->city_count);
-    PUT_STATED(city,wx,g->combat_square.wx,"convention:the city is on the combat square");
-    PUT_STATED(city,wy,g->combat_square.wy,"convention:the city is on the combat square");
-    PUT_STATED(city,wp,g->combat_square.wp,"convention:the city is on the combat square");
-    PUT_STATED(city,unknown_14,1,"convention:the city record's byte +0x14 is 1");
-    PUT_STATED(city,city_walls,in->walls_word?1:-1,"globals:city walls");
+    PUT_STATED(city,wx,g->combat_square.wx,
+      CAUSE_CONVENTION,"convention:the city is on the combat square");
+    PUT_STATED(city,wy,g->combat_square.wy,
+      CAUSE_CONVENTION,"convention:the city is on the combat square");
+    PUT_STATED(city,wp,g->combat_square.wp,
+      CAUSE_CONVENTION,"convention:the city is on the combat square");
+    PUT_STATED(city,unknown_14,1,CAUSE_CONVENTION,"convention:the city record's byte +0x14 is 1");
+    PUT_STATED(city,city_walls,in->walls_word?1:-1,CAUSE_GLOBALS,"globals:city walls");
     for(int k=0;k<(int)(sizeof city->city_enchantments/sizeof city->city_enchantments[0]);k++){
       if(k==CITY_ENCHANT_WALL_OF_FIRE)
-        PUT_STATED_AT(city,city_enchantments,k,in->wall_of_fire?1:0,"globals:wall of fire");
+        PUT_STATED_AT(city,city_enchantments,k,in->wall_of_fire?1:0,
+          CAUSE_GLOBALS,"globals:wall of fire");
       else if(k==CITY_ENCHANT_WALL_OF_DARKNESS)
-        PUT_STATED_AT(city,city_enchantments,k,in->wall_of_darkness?1:0,
+        PUT_STATED_AT(city,city_enchantments,k,in->wall_of_darkness?1:0,CAUSE_GLOBALS,
           "globals:wall of darkness");
       else if(k==CITY_ENCHANT_CLOUD_OF_SHADOW)
-        PUT_STATED_AT(city,city_enchantments,k,in->cloud_of_shadow?1:0,
+        PUT_STATED_AT(city,city_enchantments,k,in->cloud_of_shadow?1:0,CAUSE_GLOBALS,
           "globals:cloud of shadow");
       else if(k==CITY_ENCHANT_HEAVENLY_LIGHT)
-        PUT_STATED_AT(city,city_enchantments,k,in->heavenly_light?1:0,"globals:heavenly light");
-      else PUT_STATED_AT(city,city_enchantments,k,0,"convention:the city has no other enchantment");
+        PUT_STATED_AT(city,city_enchantments,k,in->heavenly_light?1:0,
+          CAUSE_GLOBALS,"globals:heavenly light");
+      else PUT_STATED_AT(city,city_enchantments,k,0,
+        CAUSE_CONVENTION,"convention:the city has no other enchantment");
     }
     g->city_count++;
-    PUT_STATED(&g->DGROUP,num_cities,1,"convention:the city is on the combat square");
-    PUT_STATED(&g->DGROUP,g_9284,1,"convention:an overland move into an enemy city");
-    PUT_STATED(&g->DGROUP,g_9286,0,"convention:an overland move into an enemy city");
+    PUT_STATED(&g->DGROUP,num_cities,1,
+      CAUSE_CONVENTION,"convention:the city is on the combat square");
+    PUT_STATED(&g->DGROUP,g_9284,1,
+      CAUSE_CONVENTION,"convention:an overland move into an enemy city");
+    PUT_STATED(&g->DGROUP,g_9286,0,
+      CAUSE_CONVENTION,"convention:an overland move into an enemy city");
   }
 }

@@ -599,17 +599,18 @@ const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMa
 //   (dosNativeHaltError).
 // - DOS_NATIVE_TRACE_KINDS, TRACE_<name>: a routine frame's entry (its name at `site`) and its
 //   leave; a routine's store (the routine's name at `site`, its address at `address`) and a stated
-//   store (its source at `site`); a value a routine's local takes (the routine's name at `site`,
-//   its address at `address`, the local's name at `quantity`, the value at `after`); and the
-//   click's tags: the slot of BU_AttackTarget's next attack call (SLOT_*, at `index`), and the
-//   roll of BU_ProcessAttack's next resistance query (DOS_NATIVE_ATTACK_ROLLS, at `index`) with
-//   the riders its outcome is booked in (a bit per DOS_NATIVE_CARD_RIDERS index, at `after`).
+//   store (its source at `site`), each with its cause at `cause`; a value a routine's local takes
+//   (the routine's name at `site`, its address at `address`, the local's name at `quantity`, the
+//   value at `after`); and the click's tags: the slot of BU_AttackTarget's next attack call
+//   (SLOT_*, at `index`), and the roll of BU_ProcessAttack's next resistance query
+//   (DOS_NATIVE_ATTACK_ROLLS, at `index`) with the riders its outcome is booked in (a bit per
+//   DOS_NATIVE_CARD_RIDERS index, at `after`).
 // - DOS_NATIVE_RUN_STRUCTS: Halt (the halt: its kind and message, and for a store's halt the
 //   field descriptor, or -1, the store's site, the innermost routine frame, the index and the
-//   value; for another halt, the value its message names at `%d`); TraceEntry (one trace entry:
-//   a store's field descriptor, or -1, record instance, index, or -1 for a scalar, and the words
-//   before and after, each its field's bits as a signed word); Trace (the entry count and up to
-//   TRACE_CAP entries); RunArea (the halt and the trace of the last traced run, at
+//   value; for another halt, the value its message names at `%d`); TraceEntry (one trace entry: a
+//   store's field descriptor, or -1, record instance, index, or -1 for a scalar, the words before
+//   and after, each its field's bits as a signed word, and its cause); Trace (the entry count and
+//   up to TRACE_CAP entries); RunArea (the halt and the trace of the last traced run, at
 //   `native_run_area`). Strings are pointers to NUL-terminated text in the module's memory.
 const DOS_NATIVE_HALT_KINDS = Object.freeze(['NONE', 'ERROR', 'SUPPORT_GAP', 'NOT_PORTED']);
 const DOS_NATIVE_HALT_KIND = Object.freeze(Object.fromEntries(
@@ -641,6 +642,7 @@ const DOS_NATIVE_RUN_STRUCTS = (() => {
     member('site', 'uint32', 'the routine name or stated source'),
     member('address', 'uint32', 'the store\'s or value\'s address'),
     member('quantity', 'uint32', 'a value\'s local'),
+    member('cause', 'int32', 'a store\'s cause, CAUSE_*'),
   ] });
   const trace = dosNativeLayout({ name: 'Trace', members: [
     member('count', 'int32', 'the entries listed'),
@@ -653,6 +655,10 @@ const DOS_NATIVE_RUN_STRUCTS = (() => {
   return Object.freeze([halt, entry, trace, area]);
 })();
 const DOS_NATIVE_RUN_AREA = DOS_NATIVE_RUN_STRUCTS[3];
+// The write causes (DOS_WRITE_CAUSES, `dos_write_causes.js`), CAUSE_<name> in C, numbered from 1:
+// a store's cause is one of them (record_put, native/recorder.c).
+const DOS_NATIVE_WRITE_CAUSES = Object.freeze(DOS_WRITE_CAUSES.map(cause =>
+  dosWriteCauseName(cause.key)));
 
 // --- The preparation input, the engine state and the tables they read ---
 //
@@ -674,7 +680,8 @@ const DOS_NATIVE_RUN_AREA = DOS_NATIVE_RUN_STRUCTS[3];
 // - DOS_NATIVE_PREPARATION_STRUCTS: NativeRequest (one request as dosOrderedRequests lists it: its
 //   spell; the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global;
 //   whether it is beneficial; a global's caster player, or -1; the stated draw, or -1; whether a
-//   stored web is destroyed); NativePreparation (one card's preparation input, below); EngineState
+//   stored web is destroyed; the cause its control is, CAUSE_*, which its cast's writes state);
+//   NativePreparation (one card's preparation input, below); EngineState
 //   (the engine state the translation states and preparation leaves, native/translate.c, below);
 //   NativeUnit (the prepared unit the click reads, below).
 const DOS_NATIVE_UNIT_TYPE_TABLE = (() => {
@@ -751,7 +758,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
   const request = dosNativeLayout({ name: 'NativeRequest', members: [
     at('spell', 'uint8'), at('side', 'int8', { min: -1, max: 1 }), flag('beneficial'),
     at('caster', 'int8', { min: -1, max: DOS_PLAYERS - 1 }), at('draw', 'int8', { min: -1 }),
-    flag('destroyed_web'),
+    flag('destroyed_web'), at('cause', 'uint8', { min: 1, max: DOS_NATIVE_WRITE_CAUSES.length }),
   ] });
   const wizardGlobals = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].wizardGlobals).length;
   const input = dosNativeLayout({ name: 'NativePreparation', members: [
@@ -865,6 +872,7 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   recordStructs: DOS_NATIVE_RECORD_STRUCTS, recordField: DOS_NATIVE_RECORD_FIELD,
   recordFields: DOS_NATIVE_RECORD_FIELDS, haltKinds: DOS_NATIVE_HALT_KINDS,
   traceKinds: DOS_NATIVE_TRACE_KINDS, runStructs: DOS_NATIVE_RUN_STRUCTS,
+  writeCauses: DOS_NATIVE_WRITE_CAUSES,
   unitTypes: DOS_NATIVE_UNIT_TYPE_TABLE, spellData: DOS_NATIVE_SPELL_DATA,
   receivedFields: DOS_NATIVE_RECEIVED_FIELDS, preparationStructs: DOS_NATIVE_PREPARATION_STRUCTS,
 });

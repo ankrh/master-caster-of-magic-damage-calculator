@@ -152,7 +152,7 @@
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xF1AA47BDu
+#define NATIVE_FINGERPRINT 0xED8EC0A4u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1245,6 +1245,121 @@ static const RecordWord RECORD_WORDS[REC_WORDS] = { {89, 0}, {89, 1}, {89, 2}, {
 // (DOS_NATIVE_TRACE_KINDS).
 enum { HALT_NONE = 0, HALT_ERROR = 1, HALT_SUPPORT_GAP = 2, HALT_NOT_PORTED = 3 };
 enum { TRACE_ENTER = 0, TRACE_LEAVE = 1, TRACE_STORE = 2, TRACE_STATED = 3, TRACE_VALUE = 4, TRACE_SLOT = 5, TRACE_ROLL = 6 };
+// The write causes (DOS_NATIVE_WRITE_CAUSES), numbered from 1; a store states one, below
+// WRITE_CAUSE_END.
+enum {
+  CAUSE_UNIT_TYPE = 1,
+  CAUSE_INITIAL = 2,
+  CAUSE_PERSISTENT_UNIT = 3,
+  CAUSE_COMBAT_SETUP = 4,
+  CAUSE_HIT_POINTS = 5,
+  CAUSE_UNIT_LEVEL = 6,
+  CAUSE_MOVEMENT = 7,
+  CAUSE_CARD = 8,
+  CAUSE_GLOBALS = 9,
+  CAUSE_CONVENTION = 10,
+  CAUSE_RULING = 11,
+  CAUSE_LEVEL_BONUS = 12,
+  CAUSE_EXPERIENCE_CAP = 13,
+  CAUSE_WEAPON_QUALITY = 14,
+  CAUSE_FANTASTIC_WEAPON = 15,
+  CAUSE_HERO_WEAPON = 16,
+  CAUSE_HERO_AGILITY = 17,
+  CAUSE_HERO_SUPER_AGILITY = 18,
+  CAUSE_HERO_BLADEMASTER = 19,
+  CAUSE_HERO_SUPER_BLADEMASTER = 20,
+  CAUSE_HERO_MIGHT = 21,
+  CAUSE_HERO_SUPER_MIGHT = 22,
+  CAUSE_HERO_ARCANE_POWER = 23,
+  CAUSE_HERO_SUPER_ARCANE_POWER = 24,
+  CAUSE_HERO_CASTING_SKILL = 25,
+  CAUSE_HERO_LUCKY = 26,
+  CAUSE_HERO_NOBLE = 27,
+  CAUSE_HERO_PRAYERMASTER = 28,
+  CAUSE_HERO_SUPER_PRAYERMASTER = 29,
+  CAUSE_HERO_LEADERSHIP = 30,
+  CAUSE_HERO_SUPER_LEADERSHIP = 31,
+  CAUSE_FAMOUS = 32,
+  CAUSE_WATER_WALKING = 33,
+  CAUSE_FLIGHT = 34,
+  CAUSE_DEATH_RACE = 35,
+  CAUSE_MASS_INVISIBILITY = 36,
+  CAUSE_ETERNAL_NIGHT = 37,
+  CAUSE_COMBAT_EFFECT0400 = 38,
+  CAUSE_LEADERSHIP_SIDE = 39,
+  CAUSE_HOLY_BONUS_SIDE = 40,
+  CAUSE_RESISTANCE_TO_ALL_SIDE = 41,
+  CAUSE_CITY_STRUCTURE = 42,
+  CAUSE_CITY_ENCHANTMENTS = 43,
+  CAUSE_TARGET_SCREEN = 44,
+  CAUSE_REGENERATION = 45,
+  CAUSE_DAMAGE_TAKEN = 46,
+  CAUSE_EXTRA_HITS = 47,
+  CAUSE_FLOOR_AT_ZERO = 48,
+  CAUSE_LUCKY = 49,
+  CAUSE_CASTER = 50,
+  CAUSE_UNDEAD = 51,
+  CAUSE_NON_CORPOREAL = 52,
+  CAUSE_POISON = 53,
+  CAUSE_HOLY_BONUS = 54,
+  CAUSE_RESISTANCE_TO_ALL = 55,
+  CAUSE_HOLY_ARMS = 56,
+  CAUSE_CHAOS_SURGE_HELD = 57,
+  CAUSE_NODE_AURA = 58,
+  CAUSE_CITY_WALLS = 59,
+  CAUSE_WALL_OF_FIRE = 60,
+  CAUSE_WALL_OF_DARKNESS = 61,
+  CAUSE_HEAVENLY_LIGHT = 62,
+  CAUSE_CLOUD_OF_SHADOW = 63,
+  CAUSE_ENCHANTMENT_HOLY_BONUS = 64,
+  CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL = 65,
+  CAUSE_ENCHANTMENT_MAGIC_IMMUNITY = 66,
+  CAUSE_GUARDIAN_WIND = 67,
+  CAUSE_FLAME_BLADE = 68,
+  CAUSE_ELDRITCH_WEAPON = 69,
+  CAUSE_ENCHANTMENT_IMMOLATION = 70,
+  CAUSE_HOLY_WEAPON = 71,
+  CAUSE_TRUE_SIGHT = 72,
+  CAUSE_RESIST_MAGIC = 73,
+  CAUSE_RESIST_ELEMENTS = 74,
+  CAUSE_ELEMENTAL_ARMOR = 75,
+  CAUSE_HASTE = 76,
+  CAUSE_BLESS = 77,
+  CAUSE_HOLY_ARMOR = 78,
+  CAUSE_INVULNERABILITY = 79,
+  CAUSE_IRON_SKIN = 80,
+  CAUSE_LIONHEART = 81,
+  CAUSE_HEROISM = 82,
+  CAUSE_ENCHANTMENT_INVISIBILITY = 83,
+  CAUSE_WRAITH_FORM = 84,
+  CAUSE_ENCHANTMENT_FEAR = 85,
+  CAUSE_STONE_SKIN = 86,
+  CAUSE_GIANT_STRENGTH = 87,
+  CAUSE_RIGHTEOUSNESS = 88,
+  CAUSE_CC_DEFENSE = 89,
+  CAUSE_CC_FIRE_BREATH = 90,
+  CAUSE_CC_FLIGHT = 91,
+  CAUSE_BLACK_CHANNELS = 92,
+  CAUSE_BERSERK = 93,
+  CAUSE_PRAYER = 94,
+  CAUSE_HIGH_PRAYER = 95,
+  CAUSE_METAL_FIRES = 96,
+  CAUSE_BLUR = 97,
+  CAUSE_TRUE_LIGHT = 98,
+  CAUSE_DARKNESS = 99,
+  CAUSE_WEBBED = 100,
+  CAUSE_BLACK_PRAYER = 101,
+  CAUSE_MIND_STORM = 102,
+  CAUSE_WARP_RESIST = 103,
+  CAUSE_WEAKNESS = 104,
+  CAUSE_BLACK_SLEEP = 105,
+  CAUSE_SHATTER = 106,
+  CAUSE_VERTIGO = 107,
+  CAUSE_WARP_ATTACK = 108,
+  CAUSE_WARP_DEFENSE = 109,
+  CAUSE_WARP_REALITY = 110,
+  WRITE_CAUSE_END = 111
+};
 // The halt, the trace's entry, the trace and the area (DOS_NATIVE_RUN_STRUCTS).
 #define TRACE_CAP 16384
 
@@ -1280,8 +1395,9 @@ typedef struct {
   uint32_t site;                         // the routine name or stated source
   uint32_t address;                      // the store's or value's address
   uint32_t quantity;                     // a value's local
+  int32_t cause;                         // a store's cause, CAUSE_*
 } TraceEntry;
-_Static_assert(sizeof(TraceEntry)==36,"TraceEntry size");
+_Static_assert(sizeof(TraceEntry)==40,"TraceEntry size");
 _Static_assert(__builtin_offsetof(TraceEntry,kind)==0,"TraceEntry.kind");
 _Static_assert(__builtin_offsetof(TraceEntry,field)==4,"TraceEntry.field");
 _Static_assert(__builtin_offsetof(TraceEntry,instance)==8,"TraceEntry.instance");
@@ -1291,12 +1407,13 @@ _Static_assert(__builtin_offsetof(TraceEntry,after)==20,"TraceEntry.after");
 _Static_assert(__builtin_offsetof(TraceEntry,site)==24,"TraceEntry.site");
 _Static_assert(__builtin_offsetof(TraceEntry,address)==28,"TraceEntry.address");
 _Static_assert(__builtin_offsetof(TraceEntry,quantity)==32,"TraceEntry.quantity");
+_Static_assert(__builtin_offsetof(TraceEntry,cause)==36,"TraceEntry.cause");
 
 typedef struct {
   int32_t count;                         // the entries listed
   TraceEntry entry[16384];               // the entries
 } Trace;
-_Static_assert(sizeof(Trace)==589828,"Trace size");
+_Static_assert(sizeof(Trace)==655364,"Trace size");
 _Static_assert(__builtin_offsetof(Trace,count)==0,"Trace.count");
 _Static_assert(__builtin_offsetof(Trace,entry)==4,"Trace.entry");
 
@@ -1304,7 +1421,7 @@ typedef struct {
   Halt halt;                             // the halt
   Trace trace;                           // the trace of the last traced run
 } RunArea;
-_Static_assert(sizeof(RunArea)==589880,"RunArea size");
+_Static_assert(sizeof(RunArea)==655416,"RunArea size");
 _Static_assert(__builtin_offsetof(RunArea,halt)==0,"RunArea.halt");
 _Static_assert(__builtin_offsetof(RunArea,trace)==48,"RunArea.trace");
 
@@ -1579,14 +1696,16 @@ typedef struct {
   int8_t caster;                         // caster
   int8_t draw;                           // draw
   uint8_t destroyed_web;                 // destroyed_web
+  uint8_t cause;                         // cause
 } NativeRequest;
-_Static_assert(sizeof(NativeRequest)==6,"NativeRequest size");
+_Static_assert(sizeof(NativeRequest)==7,"NativeRequest size");
 _Static_assert(__builtin_offsetof(NativeRequest,spell)==0,"NativeRequest.spell");
 _Static_assert(__builtin_offsetof(NativeRequest,side)==1,"NativeRequest.side");
 _Static_assert(__builtin_offsetof(NativeRequest,beneficial)==2,"NativeRequest.beneficial");
 _Static_assert(__builtin_offsetof(NativeRequest,caster)==3,"NativeRequest.caster");
 _Static_assert(__builtin_offsetof(NativeRequest,draw)==4,"NativeRequest.draw");
 _Static_assert(__builtin_offsetof(NativeRequest,destroyed_web)==5,"NativeRequest.destroyed_web");
+_Static_assert(__builtin_offsetof(NativeRequest,cause)==6,"NativeRequest.cause");
 
 typedef struct {
   struct {
@@ -1621,7 +1740,7 @@ typedef struct {
   uint8_t request_count;                 // request_count
   NativeRequest requests[45];            // requests
 } NativePreparation;
-_Static_assert(sizeof(NativePreparation)==352,"NativePreparation size");
+_Static_assert(sizeof(NativePreparation)==396,"NativePreparation size");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record)==0,"NativePreparation.hero_record");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.abilities)==0,"NativePreparation.hero_record.abilities");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.CastingSkill)==4,"NativePreparation.hero_record.CastingSkill");

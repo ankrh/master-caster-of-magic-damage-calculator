@@ -17,9 +17,10 @@ static int64_t word(int64_t value){
 // every other store narrows as the record's field does.
 //
 // A routine on the words stores each one through PUT_WORD. Where the words stand for a battle
-// record of the engine state, the routine's sink names that record, and each store is made on it
-// too, through the recorder at the routine's site; the solver and the sampler pass no sink.
-typedef struct { Rec_BATTLE_UNIT *bu; int stores; } RecordSink;
+// record of the engine state, the routine's sink names that record and the cause its caller
+// states for the call, and each store is made on the record too, through the recorder at the
+// routine's site, for that cause; the solver and the sampler pass no sink.
+typedef struct { Rec_BATTLE_UNIT *bu; int32_t cause; int stores; } RecordSink;
 
 // The value record word `word` (REC_*) holds in the battle record `bu`: its field's
 // (RECORD_WORDS).
@@ -35,7 +36,7 @@ __attribute__((noinline)) static void record_sink_store(RecordSink *sink,int wor
                                                         const char *site,int64_t address){
   int32_t element=RECORD_WORDS[word].element;
   record_put(&sink->bu->head,RECORD_WORDS[word].field,element<0?RECORD_NO_INDEX:element,value,
-    site,address,0);
+    site,address,0,sink->cause);
   sink->stores++;
 }
 // A store of `value` into word `word` of `record` by the routine `site` at `address`, and into
@@ -226,24 +227,27 @@ static void record_routine_check(const Rec_BATTLE_UNIT *bu,const int64_t *words,
 }
 
 // Battle_Unit_Heal(battle_unit_idx, healing, temp_hits) -- combat.c:3451 [R6.5b], on
-// BATTLE_UNIT[idx].
-static void Battle_Unit_Heal_Record(EngineState *g,int64_t idx,int64_t healing,int64_t temp_hits){
+// BATTLE_UNIT[idx], for the cause `cause`.
+static void Battle_Unit_Heal_Record(EngineState *g,int64_t idx,int64_t healing,int64_t temp_hits,
+                                    int32_t cause){
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,idx);
   int64_t words[REC_WORDS];
   record_routine_load(bu,words);
-  RecordSink sink={.bu=bu};
+  RecordSink sink={.bu=bu,.cause=cause};
   record_routine_check(bu,words,Battle_Unit_Heal(words,bu->Max_Figures,healing,(int)temp_hits,
     &sink),"Battle_Unit_Heal (MoM 1.31 0x7FE11) restores a figure of no hits.");
 }
 
-// BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f], on BATTLE_UNIT[idx].
+// BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f], on BATTLE_UNIT[idx],
+// for the cause `cause`.
 // The tail that eliminates a unit (131:0x8751B..0x876B5:
 // `Eliminated_Opponent`, the summon test and the status by damage kind) is not ported.
-static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *damage_types){
+static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *damage_types,
+                                  int32_t cause){
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,idx);
   int64_t words[REC_WORDS];
   record_routine_load(bu,words);
-  RecordSink sink={.bu=bu};
+  RecordSink sink={.bu=bu,.cause=cause};
   record_routine_check(bu,words,BU_ApplyDamage(words,damage_types,bu->status==bus_Active,&sink),
     "BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.");
   // A call that returned before its stores (131:0x873B7, 0x873CE) makes no figure test.

@@ -70,7 +70,7 @@ static void apply_card_damage(EngineState *g,const NativePreparation *in){
   }
   int64_t damage_types[3]={0,0,0};
   damage_types[DMG_REGULAR]=damage;
-  BU_ApplyDamage_Record(g,CARD_BATTLE_UNIT,damage_types);
+  BU_ApplyDamage_Record(g,CARD_BATTLE_UNIT,damage_types,CAUSE_DAMAGE_TAKEN);
   if(battle_damage(bu)!=damage)
     HALT("apply_card_damage: BU_ApplyDamage left the record holding other damage than its card "
       "states.");
@@ -124,7 +124,7 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
     return;
   }
   int stored=Spell_Resolve(g,request->spell,screen.target,DOS_CASTER_WIZARD_BASE+caster,
-    request->draw);
+    request->draw,request->cause);
   if(stored&&request->destroyed_web)state_destroyed_web(g,screen.target);
   g->outcome[r]=stored?REQUEST_OUTCOME_STORED:REQUEST_OUTCOME_NOT_STORED;
 }
@@ -154,7 +154,8 @@ static void run_overland_request(EngineState *g,const NativePreparation *in,int 
   int64_t target=in->card;
   int64_t owner=engine_unit(g,target)->owner_idx;
   int64_t caster=request->beneficial?owner:1-owner;
-  OverlandCast cast=OverlandCast_B29D4(g,request->spell,target,caster,request->draw);
+  OverlandCast cast=OverlandCast_B29D4(g,request->spell,target,caster,request->draw,
+    request->cause);
   g->outcome_caster[r]=(int8_t)caster;
   g->outcome_overland[r]=1;
   if(cast.refused){
@@ -212,7 +213,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*). A Heroism
   // request's writer recomputes it with Heroism (overland_writer_splice, native/overland.c).
   int64_t level=Calc_Unit_Level(g,in->card);
-  PUT_STATED(&g->_UNITS[in->card],Level,level,
+  PUT_STATED(&g->_UNITS[in->card],Level,level,CAUSE_RULING,
     "ruling:the stored level is Calc_Unit_Level of the stated experience");
   run_overland_requests(g,in);
   // The combat routine's arguments: the strategic attacker
@@ -230,7 +231,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   if(in->walls_word==WALLS_CELL_DAMAGED)
     for(int i=0;i<(int)(sizeof g->battlefield.walls/sizeof g->battlefield.walls[0]);i++)
       if(g->battlefield.walls[i]==WALLS_CELL_UNKNOWN_1)
-        PUT_STATED_AT(&g->battlefield,walls,i,WALLS_CELL_DAMAGED,
+        PUT_STATED_AT(&g->battlefield,walls,i,WALLS_CELL_DAMAGED,CAUSE_CITY_WALLS,
           "ruling:damaged city walls are walls whose every segment is damaged");
   run_requests(g,in);
   apply_card_damage(g,in);

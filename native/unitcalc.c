@@ -39,9 +39,11 @@ static int64_t side_index(int64_t controller,int64_t count){
 #define SIDE_VALUE(rec,controller) \
   ((rec).value[side_index((controller),(int64_t)(sizeof (rec).value/sizeof (rec).value[0]))])
 
-// A store adding `amount` to, or ORing `bits` into, the field `field` of the battle record `bu`.
-#define ADD(field,amount,address) PUT(bu,field,(int64_t)bu->field+(amount),(address))
-#define OR_BITS(field,bits,address) PUT(bu,field,(int64_t)(bu->field|(bits)),(address))
+// A store adding `amount` to, or ORing `bits` into, the field `field` of the battle record `bu`,
+// for the cause `cause`.
+#define ADD(field,amount,cause,address) PUT(bu,field,(int64_t)bu->field+(amount),(cause),(address))
+#define OR_BITS(field,bits,cause,address) \
+  PUT(bu,field,(int64_t)(bu->field|(bits)),(cause),(address))
 
 static void BU_Construct(EngineState *g,Rec_BATTLE_UNIT *bu);
 
@@ -61,66 +63,67 @@ static void Load_Battle_Unit(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu
     if(f->family!=RECORD_BATTLE_UNIT
         ||f->layout_offset+f->width*(f->count?f->count:1)>BATTLE_UNIT_TYPE_COPY_BYTES)continue;
     if(f->count)HALT("Load_Battle_Unit: an array field lies within the row copy.");
-    record_put(&bu->head,i,RECORD_NO_INDEX,field_decode(row+f->layout_offset,f),__func__,0x8EAEA,0);
+    record_put(&bu->head,i,RECORD_NO_INDEX,field_decode(row+f->layout_offset,f),__func__,0x8EAEA,0,
+      CAUSE_UNIT_TYPE);
   }
-  PUT(bu,Combat_Effects,0,0x8EAF5);
-  PUT(bu,melee_tohit,0,0x8EAFE);
-  PUT(bu,ranged_tohit,0,0x8EB06);
-  PUT(bu,tohit,0,0x8EB0E);
-  PUT(bu,toblock,0,0x8EB16);
-  PUT(bu,Weapon_Plus1,0,0x8EB1E);
-  PUT(bu,melee_attack_attributes,0,0x8EB26);
-  PUT(bu,ranged_attack_attributes,0,0x8EB2F);
-  PUT(bu,item_enchantments,0,0x8EB3E);
-  PUT(bu,Extra_Hits,0,0x8EB47);
-  PUT(bu,unit_idx,unit_idx,0x8EB4F);
-  PUT(bu,Web_HP,0,0x8EB56);
-  PUT(bu,Gold_Melee,0,0x8EB5E);
-  PUT(bu,Gold_Ranged,0,0x8EB66);
-  PUT(bu,Gold_Defense,0,0x8EB6E);
-  PUT(bu,Gold_Resist,0,0x8EB76);
-  PUT(bu,Gold_Hits,0,0x8EB7E);
-  PUT(bu,Grey_Melee,0,0x8EB86);
-  PUT(bu,Grey_Ranged,0,0x8EB8E);
-  PUT(bu,Grey_Defense,0,0x8EB96);
-  PUT(bu,Grey_Resist,0,0x8EB9E);
-  PUT(bu,bufpi,BU_PICTURE_UNASSIGNED,0x8EBA6);
-  PUT(bu,status,bus_Active,0x8EBAF);
-  PUT(bu,controller_idx,unit->owner_idx,0x8EBC7);
-  for(int i=0;i<BATTLE_DAMAGE_KIND_COUNT;++i)PUT_AT(bu,damage,i,0,0x8EBCF);
-  PUT(bu,enchantments,0,0x8EBE8);
-  PUT(bu,Suppression,0,0x8EBF1);
-  PUT(bu,mana_max,0,0x8EBF9);
-  PUT(bu,Item_Charges,0,0x8EC01);
-  PUT(bu,target_battle_unit_idx,BU_TARGET_NONE,0x8EC09);
-  PUT(bu,Poison_Strength,0,0x8EC11);
+  PUT(bu,Combat_Effects,0,CAUSE_INITIAL,0x8EAF5);
+  PUT(bu,melee_tohit,0,CAUSE_INITIAL,0x8EAFE);
+  PUT(bu,ranged_tohit,0,CAUSE_INITIAL,0x8EB06);
+  PUT(bu,tohit,0,CAUSE_INITIAL,0x8EB0E);
+  PUT(bu,toblock,0,CAUSE_INITIAL,0x8EB16);
+  PUT(bu,Weapon_Plus1,0,CAUSE_INITIAL,0x8EB1E);
+  PUT(bu,melee_attack_attributes,0,CAUSE_INITIAL,0x8EB26);
+  PUT(bu,ranged_attack_attributes,0,CAUSE_INITIAL,0x8EB2F);
+  PUT(bu,item_enchantments,0,CAUSE_INITIAL,0x8EB3E);
+  PUT(bu,Extra_Hits,0,CAUSE_INITIAL,0x8EB47);
+  PUT(bu,unit_idx,unit_idx,CAUSE_PERSISTENT_UNIT,0x8EB4F);
+  PUT(bu,Web_HP,0,CAUSE_INITIAL,0x8EB56);
+  PUT(bu,Gold_Melee,0,CAUSE_INITIAL,0x8EB5E);
+  PUT(bu,Gold_Ranged,0,CAUSE_INITIAL,0x8EB66);
+  PUT(bu,Gold_Defense,0,CAUSE_INITIAL,0x8EB6E);
+  PUT(bu,Gold_Resist,0,CAUSE_INITIAL,0x8EB76);
+  PUT(bu,Gold_Hits,0,CAUSE_INITIAL,0x8EB7E);
+  PUT(bu,Grey_Melee,0,CAUSE_INITIAL,0x8EB86);
+  PUT(bu,Grey_Ranged,0,CAUSE_INITIAL,0x8EB8E);
+  PUT(bu,Grey_Defense,0,CAUSE_INITIAL,0x8EB96);
+  PUT(bu,Grey_Resist,0,CAUSE_INITIAL,0x8EB9E);
+  PUT(bu,bufpi,BU_PICTURE_UNASSIGNED,CAUSE_INITIAL,0x8EBA6);
+  PUT(bu,status,bus_Active,CAUSE_INITIAL,0x8EBAF);
+  PUT(bu,controller_idx,unit->owner_idx,CAUSE_PERSISTENT_UNIT,0x8EBC7);
+  for(int i=0;i<BATTLE_DAMAGE_KIND_COUNT;++i)PUT_AT(bu,damage,i,0,CAUSE_INITIAL,0x8EBCF);
+  PUT(bu,enchantments,0,CAUSE_INITIAL,0x8EBE8);
+  PUT(bu,Suppression,0,CAUSE_INITIAL,0x8EBF1);
+  PUT(bu,mana_max,0,CAUSE_INITIAL,0x8EBF9);
+  PUT(bu,Item_Charges,0,CAUSE_INITIAL,0x8EC01);
+  PUT(bu,target_battle_unit_idx,BU_TARGET_NONE,CAUSE_INITIAL,0x8EC09);
+  PUT(bu,Poison_Strength,0,CAUSE_INITIAL,0x8EC11);
   // 131:0x8EC16..0x8EC20: `bu->upkeep = Unit_Upkeep_0x961F3(unit_idx)`. The callee is not
   // reconstructed and nothing modelled reads upkeep, so this store is not made.
   if(bu->attack_attributes&ATT_POISON){                                        // 131:0x8EC27
-    PUT(bu,Poison_Strength,bu->Spec_Att_Attrib,0x8EC39);
-    if(bu->ranged_type!=RAT_MULTIPLE_GAZE)PUT(bu,Spec_Att_Attrib,0,0x8EC4A);   // 131:0x8EC40
+    PUT(bu,Poison_Strength,bu->Spec_Att_Attrib,CAUSE_POISON,0x8EC39);
+    if(bu->ranged_type!=RAT_MULTIPLE_GAZE)PUT(bu,Spec_Att_Attrib,0,CAUSE_POISON,0x8EC4A);   // 131:0x8EC40
   }
   BU_Construct(g,bu);                                                          // 131:0x8EC57
-  PUT(bu,mana,bu->mana_max,0x8EC66);
-  PUT_AT(bu,damage,0,unit->Damage,0x8EC7D);
+  PUT(bu,mana,bu->mana_max,CAUSE_INITIAL,0x8EC66);
+  PUT_AT(bu,damage,0,unit->Damage,CAUSE_PERSISTENT_UNIT,0x8EC7D);
   // Two signed divide idioms, `cbw / cwd / idiv bx`: C's truncating `/` and `%`.
   if(!bu->hits)HALT("Load_Battle_Unit: the unit's hits are 0, which its Damage is divided by "
     "(131:0x8EC9F).");
-  PUT(bu,front_figure_damage,(int64_t)unit->Damage%bu->hits,0x8EC9F);
-  PUT(bu,Cur_Figures,bu->Max_Figures-(int64_t)unit->Damage/bu->hits,0x8ECD4);
-  PUT(bu,Atk_FigLoss,0,0x8ECDB);
-  PUT(bu,Confusion_State,0,0x8ECE4);
-  PUT(bu,gibs,0,0x8ECEC);
-  PUT(bu,Unknown_5A,0,0x8ECF5);
-  PUT(bu,Unknown_5A,0,0x8ECFE);
-  PUT(bu,Melee_Anim,0,0x8ED07);
-  PUT(bu,outline_magic_realm,0,0x8ED10);
-  PUT(bu,move_anim_ctr,0,0x8ED19);
-  PUT(bu,Moving,0,0x8ED22);
-  PUT(bu,action,0,0x8ED2B);
-  PUT(bu,Always_Animate,0,0x8ED34);
-  PUT(bu,Image_Effect,0,0x8ED3D);
-  PUT(bu,Move_Bob,0,0x8ED46);
+  PUT(bu,front_figure_damage,(int64_t)unit->Damage%bu->hits,CAUSE_PERSISTENT_UNIT,0x8EC9F);
+  PUT(bu,Cur_Figures,bu->Max_Figures-(int64_t)unit->Damage/bu->hits,CAUSE_PERSISTENT_UNIT,0x8ECD4);
+  PUT(bu,Atk_FigLoss,0,CAUSE_INITIAL,0x8ECDB);
+  PUT(bu,Confusion_State,0,CAUSE_INITIAL,0x8ECE4);
+  PUT(bu,gibs,0,CAUSE_INITIAL,0x8ECEC);
+  PUT(bu,Unknown_5A,0,CAUSE_INITIAL,0x8ECF5);
+  PUT(bu,Unknown_5A,0,CAUSE_INITIAL,0x8ECFE);
+  PUT(bu,Melee_Anim,0,CAUSE_INITIAL,0x8ED07);
+  PUT(bu,outline_magic_realm,0,CAUSE_INITIAL,0x8ED10);
+  PUT(bu,move_anim_ctr,0,CAUSE_INITIAL,0x8ED19);
+  PUT(bu,Moving,0,CAUSE_INITIAL,0x8ED22);
+  PUT(bu,action,0,CAUSE_INITIAL,0x8ED2B);
+  PUT(bu,Always_Animate,0,CAUSE_INITIAL,0x8ED34);
+  PUT(bu,Image_Effect,0,CAUSE_INITIAL,0x8ED3D);
+  PUT(bu,Move_Bob,0,CAUSE_INITIAL,0x8ED46);
   // ENGINE-CLAIM[heroEmptyItemCharges]
   // PROVENANCE[heroEmptyItemCharges]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:2dd56ea47e0b7e9184477867
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8ED5D
@@ -146,36 +149,36 @@ static void BU_Construct(EngineState *g,Rec_BATTLE_UNIT *bu){
   int64_t mutations=unit->mutations;                                           // 131:0x8EE0C
   Rec_unit_types type;
   engine_unit_type(g,unit->type,&type);
-  PUT(bu,tohit,type.To_Hit,0x8EE1F);
-  PUT(bu,melee_tohit,0,0x8EE48);
-  PUT(bu,ranged_tohit,0,0x8EE53);
-  PUT(bu,toblock,0,0x8EE5B);
-  PUT(bu,Gold_Melee,0,0x8EE63);
-  PUT(bu,Gold_Ranged,0,0x8EE6B);
-  PUT(bu,Gold_Defense,0,0x8EE73);
-  PUT(bu,Gold_Resist,0,0x8EE7B);
-  PUT(bu,Gold_Hits,0,0x8EE83);
-  PUT(bu,Grey_Melee,0,0x8EE8B);
-  PUT(bu,Grey_Ranged,0,0x8EE93);
-  PUT(bu,Grey_Defense,0,0x8EE9B);
-  PUT(bu,Grey_Resist,0,0x8EEA3);
-  PUT(bu,resist,type.Resist,0x8EEA8);
-  PUT(bu,defense,type.Defense,0x8EECC);
-  PUT(bu,melee,type.Melee,0x8EEF0);
-  PUT(bu,ranged,type.Ranged,0x8EF13);
-  if(bu->Attribs_1&USA_CASTER_40)PUT(bu,mana_max,40,0x8EF45);
-  if(bu->Attribs_1&USA_CASTER_20)PUT(bu,mana_max,20,0x8EF58);
+  PUT(bu,tohit,type.To_Hit,CAUSE_UNIT_TYPE,0x8EE1F);
+  PUT(bu,melee_tohit,0,CAUSE_INITIAL,0x8EE48);
+  PUT(bu,ranged_tohit,0,CAUSE_INITIAL,0x8EE53);
+  PUT(bu,toblock,0,CAUSE_INITIAL,0x8EE5B);
+  PUT(bu,Gold_Melee,0,CAUSE_INITIAL,0x8EE63);
+  PUT(bu,Gold_Ranged,0,CAUSE_INITIAL,0x8EE6B);
+  PUT(bu,Gold_Defense,0,CAUSE_INITIAL,0x8EE73);
+  PUT(bu,Gold_Resist,0,CAUSE_INITIAL,0x8EE7B);
+  PUT(bu,Gold_Hits,0,CAUSE_INITIAL,0x8EE83);
+  PUT(bu,Grey_Melee,0,CAUSE_INITIAL,0x8EE8B);
+  PUT(bu,Grey_Ranged,0,CAUSE_INITIAL,0x8EE93);
+  PUT(bu,Grey_Defense,0,CAUSE_INITIAL,0x8EE9B);
+  PUT(bu,Grey_Resist,0,CAUSE_INITIAL,0x8EEA3);
+  PUT(bu,resist,type.Resist,CAUSE_UNIT_TYPE,0x8EEA8);
+  PUT(bu,defense,type.Defense,CAUSE_UNIT_TYPE,0x8EECC);
+  PUT(bu,melee,type.Melee,CAUSE_UNIT_TYPE,0x8EEF0);
+  PUT(bu,ranged,type.Ranged,CAUSE_UNIT_TYPE,0x8EF13);
+  if(bu->Attribs_1&USA_CASTER_40)PUT(bu,mana_max,40,CAUSE_CASTER,0x8EF45);
+  if(bu->Attribs_1&USA_CASTER_20)PUT(bu,mana_max,20,CAUSE_CASTER,0x8EF58);
   BU_Apply_Level_Bonus(g,si,bu);                                               // 131:0x8EF66
   if(bu->Attribs_1&USA_LUCKY){                                                 // 131:0x8EF6F
-    ADD(tohit,1,0x8EF7A);
-    ADD(toblock,1,0x8EF8A);
-    ADD(resist,1,0x8EF9A);
-    ADD(Gold_Resist,1,0x8EFAA);
+    ADD(tohit,1,CAUSE_LUCKY,0x8EF7A);
+    ADD(toblock,1,CAUSE_LUCKY,0x8EF8A);
+    ADD(resist,1,CAUSE_LUCKY,0x8EF9A);
+    ADD(Gold_Resist,1,CAUSE_LUCKY,0x8EFAA);
   }
   // ENGINE-CLAIM[heroConstructorPrerequisites]
   // PROVENANCE[heroConstructorPrerequisites]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:7e3e0ac26de010a212e0acb5
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8EFC3
-    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x8EFD7);
+    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,CAUSE_HERO_WEAPON,0x8EFD7);
     BU_Apply_Hero_Abilities(g,si,bu);                                          // 131:0x8EFE5
     BU_Apply_Hero_Items(g,si,bu);                                              // 131:0x8EFF3
   }
@@ -183,20 +186,20 @@ static void BU_Construct(EngineState *g,Rec_BATTLE_UNIT *bu){
   int64_t quality=unit->mutations&UM_WEAPON_QUALITY_MASK;                      // 131:0x8F02A, re-read
   if(quality>0){                                                               // 131:0x8F035
     if(bu->melee>0){                                                           // 131:0x8F041
-      ADD(melee,quality-1,0x8F055);
-      ADD(Gold_Melee,quality-1,0x8F067);
-      ADD(melee_tohit,1,0x8F077);
+      ADD(melee,quality-1,CAUSE_WEAPON_QUALITY,0x8F055);
+      ADD(Gold_Melee,quality-1,CAUSE_WEAPON_QUALITY,0x8F067);
+      ADD(melee_tohit,1,CAUSE_WEAPON_QUALITY,0x8F077);
     }
     if(RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE                           // 131:0x8F089
         ||RAT_CLASS(bu->ranged_type)==RAT_CLASS_BOULDER                        // 131:0x8F09C
         ||bu->ranged_type==RAT_THROWN){                                        // 131:0x8F0A4
-      ADD(ranged,quality-1,0x8F0BA);
-      ADD(Gold_Ranged,quality-1,0x8F0CD);
-      ADD(ranged_tohit,1,0x8F0DD);
+      ADD(ranged,quality-1,CAUSE_WEAPON_QUALITY,0x8F0BA);
+      ADD(Gold_Ranged,quality-1,CAUSE_WEAPON_QUALITY,0x8F0CD);
+      ADD(ranged_tohit,1,CAUSE_WEAPON_QUALITY,0x8F0DD);
     }
-    ADD(defense,quality-1,0x8F0F0);
-    ADD(Gold_Defense,quality-1,0x8F103);
-    PUT(bu,Weapon_Plus1,quality+1,0x8F10F);
+    ADD(defense,quality-1,CAUSE_WEAPON_QUALITY,0x8F0F0);
+    ADD(Gold_Defense,quality-1,CAUSE_WEAPON_QUALITY,0x8F103);
+    PUT(bu,Weapon_Plus1,quality+1,CAUSE_WEAPON_QUALITY,0x8F10F);
   }
   // Chaos Surge. The loop's read carries no player term: every iteration reads player 0's byte
   // (DS:0xA356, `unitcalc.c`, `BU_Construct`, 131:0x8F11C), so any positive count of players
@@ -208,44 +211,44 @@ static void BU_Construct(EngineState *g,Rec_BATTLE_UNIT *bu){
   }
   if(chaos_flag==1&&bu->race==rt_Chaos){                                       // 131:0x8F12F, 0x8F138
     if(bu->ranged>0){                                                          // 131:0x8F142
-      ADD(ranged,2,0x8F155);
-      ADD(Gold_Ranged,2,0x8F165);
+      ADD(ranged,2,CAUSE_CHAOS_SURGE_HELD,0x8F155);
+      ADD(Gold_Ranged,2,CAUSE_CHAOS_SURGE_HELD,0x8F165);
     }
     if(bu->melee>0){                                                           // 131:0x8F16C
-      ADD(melee,2,0x8F17D);
-      ADD(Gold_Melee,2,0x8F18C);
+      ADD(melee,2,CAUSE_CHAOS_SURGE_HELD,0x8F17D);
+      ADD(Gold_Melee,2,CAUSE_CHAOS_SURGE_HELD,0x8F18C);
     }
   }
   // Holy Arms / Holy Weapon, inline in 1.31. `players[].holy_arms` is `Globals[0x13]`
   // (DS 0x9ECA + 0x495, `Reference docs/DOS reconstructed/F398.records.evidence.md`, *Player
   // record*).
-  int grant=0;
+  int32_t grant_cause=0;
   if(engine_player(g,unit->owner_idx)->Globals[OE_HOLY_ARMS]>0                 // 131:0x8F1A8
       &&!(bu->Abilities&UA_FANTASTIC)                                          // 131:0x8F1B2
       &&!(mutations&UM_UNDEAD)){                                               // 131:0x8F1BA
-    grant=1;                                                                   // 131:0x8F1D0
+    grant_cause=CAUSE_HOLY_ARMS;                                               // 131:0x8F1D0
   }else if(ench&UE_HOLY_WEAPON){                                               // 131:0x8F1C9
-    grant=1;
+    grant_cause=CAUSE_HOLY_WEAPON;
   }
-  if(grant){
-    OR_BITS(enchantments,UE_HOLY_WEAPON,0x8F1E8);
-    ADD(melee_tohit,1,0x8F1EF);
+  if(grant_cause){
+    OR_BITS(enchantments,UE_HOLY_WEAPON,grant_cause,0x8F1E8);
+    ADD(melee_tohit,1,grant_cause,0x8F1EF);
     if(bu->ranged_type==RAT_THROWN                                             // 131:0x8F1FF
         ||RAT_CLASS(bu->ranged_type)==RAT_CLASS_BOULDER                        // 131:0x8F214
         ||RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE){                      // 131:0x8F227
-      ADD(ranged_tohit,1,0x8F22F);
+      ADD(ranged_tohit,1,grant_cause,0x8F22F);
     }
-    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x8F249);
+    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,grant_cause,0x8F249);
   }
   if((bu->Abilities&UA_FANTASTIC)||bu->race>=rt_Generic){                      // 131:0x8F251, 0x8F25C
-    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x8F270);
+    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,CAUSE_FANTASTIC_WEAPON,0x8F270);
   }
-  if(bu->Abilities&UA_NONCORPOREAL)OR_BITS(Move_Flags,MV_SWIMMING,0x8F28C);    // 131:0x8F278
+  if(bu->Abilities&UA_NONCORPOREAL)OR_BITS(Move_Flags,MV_SWIMMING,CAUSE_NON_CORPOREAL,0x8F28C);    // 131:0x8F278
   BU_Apply_Specials(g,bu,ench,mutations);                                      // 131:0x8F2A2
   // 131:0x8F2A9..0x8F2B2: `bu->movement_points = Unit_Moves2(si)`, and 131:0x8F2C2..0x8F2F8,
   // the merged-enchantment recompute feeding Flight's `movement_points = 6`. Movement is out of
   // scope; neither store is made.
-  PUT(bu,hits,BU_HitPoints(g,si),0x8F306);
+  PUT(bu,hits,BU_HitPoints(g,si),CAUSE_HIT_POINTS,0x8F306);
 }
 
 // BU_Apply_Level_Bonus(unit_idx, bu) -- unitcalc.c:2756 [R6.1f].
@@ -257,7 +260,7 @@ static void BU_Apply_Level_Bonus(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT
   if((unit->enchantments&UE_HEROISM)||(bu->enchantments&UE_HEROISM)){          // 131:0x8F8A8..0x8F8C8
     if(si<3)si=3;                                                              // 131:0x8F8CF, 0x8F8D4
   }
-  #define INC(field,address) ADD(field,1,address)
+  #define INC(field,address) ADD(field,1,CAUSE_LEVEL_BONUS,address)
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8F8D7..0x8F8E8
     if(si>0){
       INC(resist,0x8F8F4);
@@ -342,116 +345,118 @@ static void BU_Apply_Level_Bonus(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT
 static void BU_Apply_Specials(EngineState *g,Rec_BATTLE_UNIT *bu,uint32_t ench,int64_t mut){
   ROUTINE();
   (void)g;
-  if(ench&UE_WATER_WALKING)OR_BITS(Move_Flags,MV_SWIMMING,0x8F32F);
-  if(ench&UE_TRUE_SIGHT)OR_BITS(Attribs_1,USA_IMMUNITY_ILLUSION,0x8F34F);
-  if(ench&UE_INVULNERABILITY)OR_BITS(Attribs_1,USA_IMMUNITY_WEAPON,0x8F370);
-  if(ench&UE_FLIGHT)OR_BITS(Move_Flags,MV_FLYING,0x8F391);
+  if(ench&UE_WATER_WALKING)OR_BITS(Move_Flags,MV_SWIMMING,CAUSE_WATER_WALKING,0x8F32F);
+  if(ench&UE_TRUE_SIGHT)OR_BITS(Attribs_1,USA_IMMUNITY_ILLUSION,CAUSE_TRUE_SIGHT,0x8F34F);
+  if(ench&UE_INVULNERABILITY)OR_BITS(Attribs_1,USA_IMMUNITY_WEAPON,CAUSE_INVULNERABILITY,0x8F370);
+  if(ench&UE_FLIGHT)OR_BITS(Move_Flags,MV_FLYING,CAUSE_FLIGHT,0x8F391);
   if(ench&UE_WRAITH_FORM){                                                     // 131:0x8F39A
-    OR_BITS(Abilities,UA_NONCORPOREAL,0x8F3B1);
-    OR_BITS(Attribs_1,USA_IMMUNITY_WEAPON,0x8F3C2);
-    OR_BITS(Move_Flags,MV_SWIMMING,0x8F3D3);
+    OR_BITS(Abilities,UA_NONCORPOREAL,CAUSE_WRAITH_FORM,0x8F3B1);
+    OR_BITS(Attribs_1,USA_IMMUNITY_WEAPON,CAUSE_WRAITH_FORM,0x8F3C2);
+    OR_BITS(Move_Flags,MV_SWIMMING,CAUSE_WRAITH_FORM,0x8F3D3);
   }
   if(mut&UM_UNDEAD){                                                           // 131:0x8F3DC
-    PUT(bu,race,rt_Death,0x8F3E4);
-    OR_BITS(Abilities,UA_FANTASTIC,0x8F3F0);
+    PUT(bu,race,rt_Death,CAUSE_UNDEAD,0x8F3E4);
+    OR_BITS(Abilities,UA_FANTASTIC,CAUSE_UNDEAD,0x8F3F0);
   }
   if(ench&UE_BLACK_CHANNELS){                                                  // 131:0x8F3FA
     if(bu->melee>0){                                                           // 131:0x8F410
-      ADD(melee,2,0x8F41C);
-      ADD(Gold_Melee,2,0x8F42B);
+      ADD(melee,2,CAUSE_BLACK_CHANNELS,0x8F41C);
+      ADD(Gold_Melee,2,CAUSE_BLACK_CHANNELS,0x8F42B);
     }
     if(bu->ranged_type!=RAT_NONE){                                             // 131:0x8F437
-      ADD(ranged,1,0x8F445);
-      ADD(Gold_Ranged,1,0x8F455);
+      ADD(ranged,1,CAUSE_BLACK_CHANNELS,0x8F445);
+      ADD(Gold_Ranged,1,CAUSE_BLACK_CHANNELS,0x8F455);
     }
-    ADD(defense,1,0x8F465);
-    ADD(Gold_Defense,1,0x8F475);
-    ADD(resist,1,0x8F485);
-    ADD(Gold_Resist,1,0x8F495);
-    PUT(bu,race,rt_Death,0x8F4A1);
-    OR_BITS(Abilities,UA_FANTASTIC,0x8F4AD);
-    OR_BITS(Attribs_1,USA_IMMUNITY_ILLUSION|USA_IMMUNITY_COLD|USA_IMMUNITY_POISON,0x8F4BE);
+    ADD(defense,1,CAUSE_BLACK_CHANNELS,0x8F465);
+    ADD(Gold_Defense,1,CAUSE_BLACK_CHANNELS,0x8F475);
+    ADD(resist,1,CAUSE_BLACK_CHANNELS,0x8F485);
+    ADD(Gold_Resist,1,CAUSE_BLACK_CHANNELS,0x8F495);
+    PUT(bu,race,rt_Death,CAUSE_BLACK_CHANNELS,0x8F4A1);
+    OR_BITS(Abilities,UA_FANTASTIC,CAUSE_BLACK_CHANNELS,0x8F4AD);
+    OR_BITS(Attribs_1,USA_IMMUNITY_ILLUSION|USA_IMMUNITY_COLD|USA_IMMUNITY_POISON,
+      CAUSE_BLACK_CHANNELS,0x8F4BE);
   }
   if(ench&UE_IRON_SKIN){                                                       // 131:0x8F4C8
-    ADD(defense,5,0x8F4E0);
-    ADD(Gold_Defense,5,0x8F4F0);
+    ADD(defense,5,CAUSE_IRON_SKIN,0x8F4E0);
+    ADD(Gold_Defense,5,CAUSE_IRON_SKIN,0x8F4F0);
   }else if(ench&UE_STONE_SKIN){                                                // 131:0x8F4FB
-    ADD(defense,1,0x8F513);
-    ADD(Gold_Defense,1,0x8F523);
+    ADD(defense,1,CAUSE_STONE_SKIN,0x8F513);
+    ADD(Gold_Defense,1,CAUSE_STONE_SKIN,0x8F523);
   }
-  if(ench&UE_GUARDIAN_WIND)OR_BITS(Attribs_1,USA_IMMUNITY_MISSILES,0x8F543);
-  if(ench&UE_MAGIC_IMMUNITY)OR_BITS(Attribs_1,USA_IMMUNITY_MAGIC,0x8F564);
+  if(ench&UE_GUARDIAN_WIND)OR_BITS(Attribs_1,USA_IMMUNITY_MISSILES,CAUSE_GUARDIAN_WIND,0x8F543);
+  if(ench&UE_MAGIC_IMMUNITY)OR_BITS(Attribs_1,USA_IMMUNITY_MAGIC,
+    CAUSE_ENCHANTMENT_MAGIC_IMMUNITY,0x8F564);
   if(ench&UE_FLAME_BLADE){                                                     // 131:0x8F56E
     if(bu->melee>0){                                                           // 131:0x8F581
-      ADD(melee,2,0x8F58D);
-      ADD(Gold_Melee,2,0x8F59C);
+      ADD(melee,2,CAUSE_FLAME_BLADE,0x8F58D);
+      ADD(Gold_Melee,2,CAUSE_FLAME_BLADE,0x8F59C);
     }
     if(bu->ranged_type==RAT_THROWN                                             // 131:0x8F5A8
         ||RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE){                      // 131:0x8F5B2
-      ADD(ranged,2,0x8F5C9);
-      ADD(Gold_Ranged,2,0x8F5D9);
+      ADD(ranged,2,CAUSE_FLAME_BLADE,0x8F5C9);
+      ADD(Gold_Ranged,2,CAUSE_FLAME_BLADE,0x8F5D9);
     }
-    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x8F5EF);
+    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,CAUSE_FLAME_BLADE,0x8F5EF);
   }
   if(ench&UE_GIANT_STRENGTH){                                                  // 131:0x8F5F4
     if(bu->melee>0){                                                           // 131:0x8F607
-      ADD(melee,1,0x8F613);
-      ADD(Gold_Melee,1,0x8F622);
+      ADD(melee,1,CAUSE_GIANT_STRENGTH,0x8F613);
+      ADD(Gold_Melee,1,CAUSE_GIANT_STRENGTH,0x8F622);
     }
     if(bu->ranged_type==RAT_THROWN){                                           // 131:0x8F62E
-      ADD(ranged,1,0x8F63C);
-      ADD(Gold_Ranged,1,0x8F64C);
+      ADD(ranged,1,CAUSE_GIANT_STRENGTH,0x8F63C);
+      ADD(Gold_Ranged,1,CAUSE_GIANT_STRENGTH,0x8F64C);
     }
   }
-  if(ench&UE_IMMOLATION)OR_BITS(Attribs_2,USA2_IMMOLATION,0x8F66C);
+  if(ench&UE_IMMOLATION)OR_BITS(Attribs_2,USA2_IMMOLATION,CAUSE_ENCHANTMENT_IMMOLATION,0x8F66C);
   if(ench&UE_ELDRITCH_WEAPON){                                                 // 131:0x8F675
-    OR_BITS(melee_attack_attributes,ATT_ELDRITCH_WEAPON,0x8F68C);
+    OR_BITS(melee_attack_attributes,ATT_ELDRITCH_WEAPON,CAUSE_ELDRITCH_WEAPON,0x8F68C);
     if(RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE                           // 131:0x8F699
         ||bu->ranged_type==RAT_THROWN){                                        // 131:0x8F6AC
-      OR_BITS(ranged_attack_attributes,ATT_ELDRITCH_WEAPON,0x8F6BA);
+      OR_BITS(ranged_attack_attributes,ATT_ELDRITCH_WEAPON,CAUSE_ELDRITCH_WEAPON,0x8F6BA);
     }
-    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x8F6D1);
+    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,CAUSE_ELDRITCH_WEAPON,0x8F6D1);
   }
   if(mut&UM_CHAOS_CHANNELS_ARMOR){                                             // 131:0x8F6D6
-    ADD(defense,3,0x8F6E2);
-    ADD(Gold_Defense,3,0x8F6F2);
-    PUT(bu,race,rt_Chaos,0x8F6FE);
+    ADD(defense,3,CAUSE_CC_DEFENSE,0x8F6E2);
+    ADD(Gold_Defense,3,CAUSE_CC_DEFENSE,0x8F6F2);
+    PUT(bu,race,rt_Chaos,CAUSE_CC_DEFENSE,0x8F6FE);
   }
   if(mut&UM_CHAOS_CHANNELS_WINGS){                                             // 131:0x8F703
-    OR_BITS(Move_Flags,MV_FLYING,0x8F70F);
-    PUT(bu,race,rt_Chaos,0x8F71B);
+    OR_BITS(Move_Flags,MV_FLYING,CAUSE_CC_FLIGHT,0x8F70F);
+    PUT(bu,race,rt_Chaos,CAUSE_CC_FLIGHT,0x8F71B);
   }
   if(mut&UM_CHAOS_CHANNELS_BREATH){                                            // 131:0x8F720
-    PUT(bu,ranged,2,0x8F728);
-    PUT(bu,ranged_type,RAT_FIRE_BREATH,0x8F730);
-    PUT(bu,race,rt_Chaos,0x8F738);
+    PUT(bu,ranged,2,CAUSE_CC_FIRE_BREATH,0x8F728);
+    PUT(bu,ranged_type,RAT_FIRE_BREATH,CAUSE_CC_FIRE_BREATH,0x8F730);
+    PUT(bu,race,rt_Chaos,CAUSE_CC_FIRE_BREATH,0x8F738);
   }
   if(ench&UE_LION_HEART){                                                      // 131:0x8F73D
     if(bu->melee>0){                                                           // 131:0x8F753
-      ADD(melee,3,0x8F75F);
-      ADD(Gold_Melee,3,0x8F76E);
+      ADD(melee,3,CAUSE_LIONHEART,0x8F75F);
+      ADD(Gold_Melee,3,CAUSE_LIONHEART,0x8F76E);
     }
     if(RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE                           // 131:0x8F77A
         ||RAT_CLASS(bu->ranged_type)==RAT_CLASS_BOULDER                        // 131:0x8F78D
         ||bu->ranged_type==RAT_THROWN){                                        // 131:0x8F7A0
-      ADD(ranged,3,0x8F7AE);
-      ADD(Gold_Ranged,3,0x8F7BE);
+      ADD(ranged,3,CAUSE_LIONHEART,0x8F7AE);
+      ADD(Gold_Ranged,3,CAUSE_LIONHEART,0x8F7BE);
     }
-    ADD(resist,3,0x8F7CE);
-    ADD(Gold_Resist,3,0x8F7DE);
+    ADD(resist,3,CAUSE_LIONHEART,0x8F7CE);
+    ADD(Gold_Resist,3,CAUSE_LIONHEART,0x8F7DE);
   }
   if(ench&UE_HOLY_ARMOR){                                                      // 131:0x8F7E7
-    ADD(defense,2,0x8F7FE);
-    ADD(Gold_Defense,2,0x8F80E);
+    ADD(defense,2,CAUSE_HOLY_ARMOR,0x8F7FE);
+    ADD(Gold_Defense,2,CAUSE_HOLY_ARMOR,0x8F80E);
   }
-  if(bu->race==rt_Death)OR_BITS(Attribs_1,USA_IMMUNITY_DEATH,0x8F828);         // 131:0x8F817
+  if(bu->race==rt_Death)OR_BITS(Attribs_1,USA_IMMUNITY_DEATH,CAUSE_DEATH_RACE,0x8F828);         // 131:0x8F817
   if(ench&UE_BERSERK){                                                         // 131:0x8F832
     if(bu->melee>0){                                                           // 131:0x8F845
-      ADD(Gold_Melee,bu->melee,0x8F856);
-      PUT(bu,melee,(int64_t)bu->melee*2,0x8F860);                              // `shl 1`
+      ADD(Gold_Melee,bu->melee,CAUSE_BERSERK,0x8F856);
+      PUT(bu,melee,(int64_t)bu->melee*2,CAUSE_BERSERK,0x8F860);                              // `shl 1`
     }
-    PUT(bu,Grey_Defense,bu->defense,0x8F872);
-    PUT(bu,defense,-20,0x8F879);
+    PUT(bu,Grey_Defense,bu->defense,CAUSE_BERSERK,0x8F872);
+    PUT(bu,defense,-20,CAUSE_BERSERK,0x8F879);
   }
 }
 
@@ -464,38 +469,38 @@ static void BU_Apply_Hero_Abilities(EngineState *g,int64_t unit_idx,Rec_BATTLE_U
   Rec_s_HERO *hero=engine_hero_record(g,unit->owner_idx,unit->type);
   int64_t level=unit->Level;
   if((hero->abilities&HA_NOBLE)||engine_player(g,unit->owner_idx)->famous>0)   // 131:0x8FB83..0x8FBA3
-    PUT(bu,upkeep,0,0x8FBA8);
+    PUT(bu,upkeep,0,(hero->abilities&HA_NOBLE)?CAUSE_HERO_NOBLE:CAUSE_FAMOUS,0x8FBA8);
   if(hero->abilities&HA_AGILITY)                                               // 131:0x8FBC0..0x8FBD0
-    ADD(defense,(level&0xFF)+1,0x8FBEF);
+    ADD(defense,(level&0xFF)+1,CAUSE_HERO_AGILITY,0x8FBEF);
   if(hero->abilities&HA_SUPER_AGILITY)                                         // 131:0x8FC06..0x8FC16
-    ADD(defense,(level+1)*3/2,0x8FC41);
+    ADD(defense,(level+1)*3/2,CAUSE_HERO_SUPER_AGILITY,0x8FC41);
   if(hero->abilities&HA_BLADEMASTER)                                           // 131:0x8FC58..0x8FC68
-    ADD(tohit,(level+1)/2,0x8FC8E);
+    ADD(tohit,(level+1)/2,CAUSE_HERO_BLADEMASTER,0x8FC8E);
   if(hero->abilities&HA_SUPER_BLADEMASTER)                                     // 131:0x8FCA5..0x8FCB6
-    ADD(tohit,(level+1)*3/4,0x8FCE2);
+    ADD(tohit,(level+1)*3/4,CAUSE_HERO_SUPER_BLADEMASTER,0x8FCE2);
   if(hero->abilities&HA_MIGHT)                                                 // 131:0x8FCF9..0x8FD0A
-    ADD(melee,(level&0xFF)+1,0x8FD28);
+    ADD(melee,(level&0xFF)+1,CAUSE_HERO_MIGHT,0x8FD28);
   if(hero->abilities&HA_SUPER_MIGHT)                                           // 131:0x8FD3E..0x8FD4E
-    ADD(melee,(level+1)*3/2,0x8FD78);
+    ADD(melee,(level+1)*3/2,CAUSE_HERO_SUPER_MIGHT,0x8FD78);
   if((hero->abilities&HA_ARCANE_POWER)                                         // 131:0x8FD8E..0x8FD9E
       &&RAT_CLASS(bu->ranged_type)==RAT_CLASS_MAGIC)                           // 131:0x8FDA3..0x8FDB1
-    ADD(ranged,(level&0xFF)+1,0x8FDD0);
+    ADD(ranged,(level&0xFF)+1,CAUSE_HERO_ARCANE_POWER,0x8FDD0);
   if((hero->abilities&HA_SUPER_ARCANE_POWER)                                   // 131:0x8FDE7..0x8FDF7
       &&RAT_CLASS(bu->ranged_type)==RAT_CLASS_MAGIC)                           // 131:0x8FDFC..0x8FE0A
-    ADD(ranged,(level+1)*3/2,0x8FE35);
+    ADD(ranged,(level+1)*3/2,CAUSE_HERO_SUPER_ARCANE_POWER,0x8FE35);
   if(hero->CastingSkill>0){                                                    // 131:0x8FE4C..0x8FE51
     int64_t v=((int64_t)hero->CastingSkill+1)*(level+1);                       // 131:0x8FE66..0x8FE83
     // 131:0x8FE85..0x8FE88: AX of the 16-bit IMUL.
     v=(int16_t)(uint16_t)(v*5);
-    PUT(bu,mana_max,v/2,0x8FE92);                                              // 131:0x8FE8A..0x8FE8D
+    PUT(bu,mana_max,v/2,CAUSE_HERO_CASTING_SKILL,0x8FE92);                                              // 131:0x8FE8A..0x8FE8D
   }else{
-    PUT(bu,mana_max,0,0x8FE9B);
+    PUT(bu,mana_max,0,CAUSE_INITIAL,0x8FE9B);
   }
   if(hero->abilities&HA_LUCKY){                                                // 131:0x8FEB3..0x8FEC3
-    ADD(tohit,1,0x8FED1);
-    ADD(toblock,1,0x8FEE1);
-    ADD(resist,1,0x8FEF1);
-    ADD(Gold_Resist,1,0x8FF01);
+    ADD(tohit,1,CAUSE_HERO_LUCKY,0x8FED1);
+    ADD(toblock,1,CAUSE_HERO_LUCKY,0x8FEE1);
+    ADD(resist,1,CAUSE_HERO_LUCKY,0x8FEF1);
+    ADD(Gold_Resist,1,CAUSE_HERO_LUCKY,0x8FF01);
   }
 }
 
@@ -505,9 +510,9 @@ static void BU_Apply_Hero_Abilities(EngineState *g,int64_t unit_idx,Rec_BATTLE_U
 // PROVENANCE[heroEmptyEquipment]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:bfedc026ac2dac41e25003e6
 static uint32_t BU_Apply_Hero_Items(EngineState *g,int64_t si,Rec_BATTLE_UNIT *bu){
   ROUTINE();
-  PUT(bu,item_enchantments,0,0x8DBDB);
-  PUT(bu,melee_attack_attributes,0,0x8DBEA);
-  PUT(bu,ranged_attack_attributes,0,0x8DBF3);
+  PUT(bu,item_enchantments,0,CAUSE_INITIAL,0x8DBDB);
+  PUT(bu,melee_attack_attributes,0,CAUSE_INITIAL,0x8DBEA);
+  PUT(bu,ranged_attack_attributes,0,CAUSE_INITIAL,0x8DBF3);
   Rec__UNITS *unit=engine_unit(g,si);
   if(unit->Hero_Slot==HERO_SLOT_NONE)return 0;                                 // 131:0x8DC23..0x8DC2D
   for(int i=0;i<HERO_ITEM_SLOTS;i++){                                          // 131:0x8DC3A..0x8E013
@@ -555,6 +560,21 @@ static int64_t BU_HitPoints(EngineState *g,int64_t si){
 
 static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu);
 
+// The cause of the True Light or the Darkness BU_Apply_Battlefield_Effects applies, from the
+// pair's combat-enchantment bytes, the attacker's where both are set: a byte
+// COMBAT_ENCHANTMENT_FROM_CITY is the city enchantment's (`city`; Calc_Battlefield_Bonuses,
+// FUN_9E8C0), COMBAT_ENCHANTMENT_FROM_GLOBAL the overland global's (`global`;
+// Calc_Battlefield_Bonuses), and any other the cast's (`cast`; F402_Resolve_Combat_Enchantment). A
+// byte naming an origin the pair has no cause for halts.
+static int32_t combat_enchantment_cause(int8_t attacker,int8_t defender,int32_t cast,int32_t city,
+                                        int32_t global){
+  int8_t origin=attacker?attacker:defender;
+  int32_t cause=origin==COMBAT_ENCHANTMENT_FROM_CITY?city
+    :origin==COMBAT_ENCHANTMENT_FROM_GLOBAL?global:cast;
+  if(origin&&!cause)HALT("A combat enchantment's byte names an origin it has no cause for.");
+  return cause;
+}
+
 // BU_Apply_Battlefield_Effects(bu) -- unitcalc.c:3318 [R6.1c/R6.1d].
 static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
   ROUTINE();
@@ -570,37 +590,40 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
     node_match=1;                                                              // 131:0x8FF61
   }
   if(node_match!=0){                                                           // 131:0x8FF66
-    ADD(melee,2,0x8FF6F);
-    ADD(Gold_Melee,2,0x8FF7D);
+    ADD(melee,2,CAUSE_NODE_AURA,0x8FF6F);
+    ADD(Gold_Melee,2,CAUSE_NODE_AURA,0x8FF7D);
     if(bu->ranged>0){                                                          // 131:0x8FF8D
-      ADD(ranged,2,0x8FF97);
-      ADD(Gold_Ranged,2,0x8FFA7);
+      ADD(ranged,2,CAUSE_NODE_AURA,0x8FF97);
+      ADD(Gold_Ranged,2,CAUSE_NODE_AURA,0x8FFA7);
     }
-    ADD(resist,2,0x8FFB7);
-    ADD(Gold_Resist,2,0x8FFC7);
-    ADD(defense,2,0x8FFD7);
-    ADD(Gold_Defense,2,0x8FFE7);
+    ADD(resist,2,CAUSE_NODE_AURA,0x8FFB7);
+    ADD(Gold_Resist,2,CAUSE_NODE_AURA,0x8FFC7);
+    ADD(defense,2,CAUSE_NODE_AURA,0x8FFD7);
+    ADD(Gold_Defense,2,CAUSE_NODE_AURA,0x8FFE7);
   }
   int64_t controller=bu->controller_idx;
   // The three per-side arrays are read as their low byte, `(int8_t)` at every site.
   #define LOW_BYTE(value) ((int64_t)(int8_t)(uint8_t)(value))
   if(bu->melee>0&&bu->race<RACE_FIRST_FANTASTIC){                              // 131:0x8FFF7
-    ADD(melee,LOW_BYTE(SIDE_VALUE(g->leadership_bonus,controller)),0x9000A);
-    ADD(Gold_Melee,LOW_BYTE(SIDE_VALUE(g->leadership_bonus,controller)),0x9002B);
+    ADD(melee,LOW_BYTE(SIDE_VALUE(g->leadership_bonus,controller)),CAUSE_LEADERSHIP_SIDE,0x9000A);
+    ADD(Gold_Melee,LOW_BYTE(SIDE_VALUE(g->leadership_bonus,controller)),
+      CAUSE_LEADERSHIP_SIDE,0x9002B);
   }
   if(bu->ranged>0&&bu->race<RACE_FIRST_FANTASTIC
       &&RAT_CLASS(bu->ranged_type)!=RAT_CLASS_MAGIC){                          // 131:0x9004E
-    ADD(ranged,SIDE_VALUE(g->leadership_bonus,controller)/2,0x90075);
-    ADD(Gold_Ranged,SIDE_VALUE(g->leadership_bonus,controller)/2,0x9009D);
+    ADD(ranged,SIDE_VALUE(g->leadership_bonus,controller)/2,CAUSE_LEADERSHIP_SIDE,0x90075);
+    ADD(Gold_Ranged,SIDE_VALUE(g->leadership_bonus,controller)/2,CAUSE_LEADERSHIP_SIDE,0x9009D);
   }
   if(bu->melee>0){                                                             // 131:0x900C5
-    ADD(melee,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),0x900CE);
-    ADD(Gold_Melee,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),0x900EF);
+    ADD(melee,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),CAUSE_HOLY_BONUS_SIDE,0x900CE);
+    ADD(Gold_Melee,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),CAUSE_HOLY_BONUS_SIDE,0x900EF);
   }
-  ADD(resist,LOW_BYTE(SIDE_VALUE(g->resistance_to_all,controller)),0x90112);
-  ADD(Gold_Resist,LOW_BYTE(SIDE_VALUE(g->resistance_to_all,controller)),0x90135);
-  ADD(defense,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),0x90158);
-  ADD(Gold_Defense,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),0x9017B);
+  ADD(resist,LOW_BYTE(SIDE_VALUE(g->resistance_to_all,controller)),
+    CAUSE_RESISTANCE_TO_ALL_SIDE,0x90112);
+  ADD(Gold_Resist,LOW_BYTE(SIDE_VALUE(g->resistance_to_all,controller)),
+    CAUSE_RESISTANCE_TO_ALL_SIDE,0x90135);
+  ADD(defense,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),CAUSE_HOLY_BONUS_SIDE,0x90158);
+  ADD(Gold_Defense,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),CAUSE_HOLY_BONUS_SIDE,0x9017B);
   #undef LOW_BYTE
   // ENGINE-CLAIM[heroEmptyItemHaste]
   // PROVENANCE[heroEmptyItemHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:74a0ffafeeff00592019ac71
@@ -619,137 +642,142 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
   int prayed=0;
   if((CE[CE_HIGH_PRAYER_ATTACKER]==CE_PRAYER_ON&&is_attacker)
       ||(CE[CE_HIGH_PRAYER_DEFENDER]==CE_PRAYER_ON&&is_defender)){             // 131:0x9024E
-    ADD(tohit,1,0x90286);
-    ADD(toblock,1,0x90296);
-    ADD(resist,1,0x902A6);
-    ADD(Gold_Resist,1,0x902B6);
+    ADD(tohit,1,CAUSE_HIGH_PRAYER,0x90286);
+    ADD(toblock,1,CAUSE_HIGH_PRAYER,0x90296);
+    ADD(resist,1,CAUSE_HIGH_PRAYER,0x902A6);
+    ADD(Gold_Resist,1,CAUSE_HIGH_PRAYER,0x902B6);
     if(bu->melee>0){                                                           // 131:0x902C6
-      ADD(melee,2,0x902CF);
-      ADD(Gold_Melee,2,0x902DD);
+      ADD(melee,2,CAUSE_HIGH_PRAYER,0x902CF);
+      ADD(Gold_Melee,2,CAUSE_HIGH_PRAYER,0x902DD);
     }
-    ADD(resist,2,0x902ED);
-    ADD(Gold_Resist,2,0x902FD);
-    ADD(defense,2,0x9030D);
-    ADD(Gold_Defense,2,0x9031D);
+    ADD(resist,2,CAUSE_HIGH_PRAYER,0x902ED);
+    ADD(Gold_Resist,2,CAUSE_HIGH_PRAYER,0x902FD);
+    ADD(defense,2,CAUSE_HIGH_PRAYER,0x9030D);
+    ADD(Gold_Defense,2,CAUSE_HIGH_PRAYER,0x9031D);
     prayed=1;                                                                  // 131:0x9032D -> 0x903A1
   }
   if(!prayed&&((CE[CE_PRAYER_ATTACKER]==CE_PRAYER_ON&&is_attacker)
       ||(CE[CE_PRAYER_DEFENDER]==CE_PRAYER_ON&&is_defender))){                 // 131:0x9032F
-    ADD(tohit,1,0x90361);
-    ADD(toblock,1,0x90371);
-    ADD(resist,1,0x90381);
-    ADD(Gold_Resist,1,0x90391);
+    ADD(tohit,1,CAUSE_PRAYER,0x90361);
+    ADD(toblock,1,CAUSE_PRAYER,0x90371);
+    ADD(resist,1,CAUSE_PRAYER,0x90381);
+    ADD(Gold_Resist,1,CAUSE_PRAYER,0x90391);
   }
   int true_light=CE[CE_TRUE_LIGHT_ATTACKER]!=0||CE[CE_TRUE_LIGHT_DEFENDER]!=0;
   int darkness=CE[CE_DARKNESS_ATTACKER]!=0||CE[CE_DARKNESS_DEFENDER]!=0;
+  int32_t light_cause=combat_enchantment_cause(CE[CE_TRUE_LIGHT_ATTACKER],
+    CE[CE_TRUE_LIGHT_DEFENDER],CAUSE_TRUE_LIGHT,CAUSE_HEAVENLY_LIGHT,0);
+  int32_t dark_cause=combat_enchantment_cause(CE[CE_DARKNESS_ATTACKER],
+    CE[CE_DARKNESS_DEFENDER],CAUSE_DARKNESS,CAUSE_CLOUD_OF_SHADOW,CAUSE_ETERNAL_NIGHT);
   if(bu->race==rt_Life){                                                       // 131:0x903A1
     if(true_light){                                                            // 131:0x903AE
       if(bu->melee>0){                                                         // 131:0x903C6
-        ADD(melee,1,0x903CF);ADD(Gold_Melee,1,0x903DD);
+        ADD(melee,1,light_cause,0x903CF);ADD(Gold_Melee,1,light_cause,0x903DD);
       }
       if(bu->ranged>0){                                                        // 131:0x903ED
-        ADD(ranged,1,0x903F7);ADD(Gold_Ranged,1,0x90407);
+        ADD(ranged,1,light_cause,0x903F7);ADD(Gold_Ranged,1,light_cause,0x90407);
       }
-      ADD(resist,1,0x90417);
-      ADD(Gold_Resist,1,0x90427);
-      ADD(defense,1,0x90437);
-      ADD(Gold_Defense,1,0x90447);
+      ADD(resist,1,light_cause,0x90417);
+      ADD(Gold_Resist,1,light_cause,0x90427);
+      ADD(defense,1,light_cause,0x90437);
+      ADD(Gold_Defense,1,light_cause,0x90447);
     }
     if(darkness){                                                              // 131:0x90457
-      ADD(melee,-1,0x9046D);
-      ADD(Grey_Melee,1,0x9047B);
-      ADD(ranged,-1,0x9048B);
-      ADD(Grey_Ranged,1,0x9049B);
-      ADD(resist,-1,0x904AB);
-      ADD(Grey_Resist,1,0x904BB);
-      ADD(defense,-1,0x904CB);
-      ADD(Grey_Defense,1,0x904DB);
+      ADD(melee,-1,dark_cause,0x9046D);
+      ADD(Grey_Melee,1,dark_cause,0x9047B);
+      ADD(ranged,-1,dark_cause,0x9048B);
+      ADD(Grey_Ranged,1,dark_cause,0x9049B);
+      ADD(resist,-1,dark_cause,0x904AB);
+      ADD(Grey_Resist,1,dark_cause,0x904BB);
+      ADD(defense,-1,dark_cause,0x904CB);
+      ADD(Grey_Defense,1,dark_cause,0x904DB);
     }
   }
   if(bu->race==rt_Death){                                                      // 131:0x904EB
     if(darkness){                                                              // 131:0x904F8
       if(bu->melee>0){                                                         // 131:0x90511
-        ADD(melee,1,0x9051A);ADD(Gold_Melee,1,0x90528);
+        ADD(melee,1,dark_cause,0x9051A);ADD(Gold_Melee,1,dark_cause,0x90528);
       }
       if(bu->ranged>0){                                                        // 131:0x90538
-        ADD(ranged,1,0x90542);ADD(Gold_Ranged,1,0x90552);
+        ADD(ranged,1,dark_cause,0x90542);ADD(Gold_Ranged,1,dark_cause,0x90552);
       }
-      ADD(resist,1,0x90562);
-      ADD(Gold_Resist,1,0x90572);
-      ADD(defense,1,0x90582);
-      ADD(Gold_Defense,1,0x90592);
+      ADD(resist,1,dark_cause,0x90562);
+      ADD(Gold_Resist,1,dark_cause,0x90572);
+      ADD(defense,1,dark_cause,0x90582);
+      ADD(Gold_Defense,1,dark_cause,0x90592);
     }
     if(true_light){                                                            // 131:0x905A2
-      ADD(melee,-1,0x905B7);
-      ADD(Grey_Melee,1,0x905C5);
-      ADD(ranged,-1,0x905D5);
-      ADD(Grey_Ranged,1,0x905E5);
-      ADD(resist,-1,0x905F5);
-      ADD(Grey_Resist,1,0x90605);
-      ADD(defense,-1,0x90615);
-      ADD(Grey_Defense,1,0x90625);
+      ADD(melee,-1,light_cause,0x905B7);
+      ADD(Grey_Melee,1,light_cause,0x905C5);
+      ADD(ranged,-1,light_cause,0x905D5);
+      ADD(Grey_Ranged,1,light_cause,0x905E5);
+      ADD(resist,-1,light_cause,0x905F5);
+      ADD(Grey_Resist,1,light_cause,0x90605);
+      ADD(defense,-1,light_cause,0x90615);
+      ADD(Grey_Defense,1,light_cause,0x90625);
     }
   }
   uint32_t ench=engine_unit(g,bu->unit_idx)->enchantments|bu->enchantments;    // 131:0x90635..0x9065C
   if((CE[CE_METAL_FIRES_ATTACKER]!=0&&is_attacker)
       ||(CE[CE_METAL_FIRES_DEFENDER]!=0&&!is_attacker)){                       // 131:0x9065F
     if(!(bu->Abilities&UA_FANTASTIC)&&!(ench&UE_FLAME_BLADE)){                 // 131:0x9069A, 0x906A5
-      if(bu->melee>0){ADD(melee,1,0x906C1);ADD(Gold_Melee,1,0x906CF);}
+      if(bu->melee>0){ADD(melee,1,
+        CAUSE_METAL_FIRES,0x906C1);ADD(Gold_Melee,1,CAUSE_METAL_FIRES,0x906CF);}
       if(RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE||bu->ranged_type==RAT_THROWN){ // 131:0x906DC
-        ADD(ranged,1,0x906FC);
-        ADD(Gold_Ranged,1,0x9070C);
+        ADD(ranged,1,CAUSE_METAL_FIRES,0x906FC);
+        ADD(Gold_Ranged,1,CAUSE_METAL_FIRES,0x9070C);
       }
-      if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x90723);
+      if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,CAUSE_METAL_FIRES,0x90723);
     }
   }
   if((CE[CE_MASS_INVISIBILITY_ATTACKER]!=0&&is_attacker)
       ||(CE[CE_MASS_INVISIBILITY_DEFENDER]!=0&&!is_attacker)){                 // 131:0x9072B
-    OR_BITS(enchantments,UE_INVISIBILITY,0x9075D);
+    OR_BITS(enchantments,UE_INVISIBILITY,CAUSE_MASS_INVISIBILITY,0x9075D);
   }
   if((CE[CE_WARP_REALITY_ATTACKER]!=0||CE[CE_WARP_REALITY_DEFENDER]!=0)
       &&bu->race!=rt_Chaos){                                                   // 131:0x9077A
-    ADD(tohit,-2,0x9079D);
+    ADD(tohit,-2,CAUSE_WARP_REALITY,0x9079D);
   }
   if((CE[CE_BLACK_PRAYER_ATTACKER]!=0&&!is_attacker)
       ||(CE[CE_BLACK_PRAYER_DEFENDER]!=0&&is_attacker)){                       // 131:0x907AA
-    ADD(melee,-1,0x907E2);
-    ADD(ranged,-1,0x907F0);
-    ADD(resist,-2,0x90800);
-    ADD(Grey_Melee,1,0x90810);
-    ADD(Grey_Ranged,1,0x90820);
-    ADD(Grey_Resist,2,0x90830);
-    ADD(defense,-1,0x90840);
-    ADD(Grey_Defense,1,0x90850);
+    ADD(melee,-1,CAUSE_BLACK_PRAYER,0x907E2);
+    ADD(ranged,-1,CAUSE_BLACK_PRAYER,0x907F0);
+    ADD(resist,-2,CAUSE_BLACK_PRAYER,0x90800);
+    ADD(Grey_Melee,1,CAUSE_BLACK_PRAYER,0x90810);
+    ADD(Grey_Ranged,1,CAUSE_BLACK_PRAYER,0x90820);
+    ADD(Grey_Resist,2,CAUSE_BLACK_PRAYER,0x90830);
+    ADD(defense,-1,CAUSE_BLACK_PRAYER,0x90840);
+    ADD(Grey_Defense,1,CAUSE_BLACK_PRAYER,0x90850);
   }
   if(bu->Combat_Effects&BUE_UNKNOWN_0400){                                     // 131:0x90860
-    ADD(tohit,-1,0x9086B);
-    ADD(resist,-1,0x9087B);
-    ADD(Gold_Resist,1,0x9088B);
+    ADD(tohit,-1,CAUSE_COMBAT_EFFECT0400,0x9086B);
+    ADD(resist,-1,CAUSE_COMBAT_EFFECT0400,0x9087B);
+    ADD(Gold_Resist,1,CAUSE_COMBAT_EFFECT0400,0x9088B);
   }
   if(bu->Combat_Effects&BUE_VERTIGO){                                          // 131:0x9089B
-    ADD(tohit,-2,0x908A6);
-    ADD(defense,-1,0x908B6);
-    ADD(Grey_Defense,1,0x908C6);
+    ADD(tohit,-2,CAUSE_VERTIGO,0x908A6);
+    ADD(defense,-1,CAUSE_VERTIGO,0x908B6);
+    ADD(Grey_Defense,1,CAUSE_VERTIGO,0x908C6);
   }
   if(bu->Combat_Effects&BUE_WEAKNESS){                                         // 131:0x908D6
-    ADD(melee,-2,0x908E1);
-    ADD(Grey_Melee,2,0x908EF);
+    ADD(melee,-2,CAUSE_WEAKNESS,0x908E1);
+    ADD(Grey_Melee,2,CAUSE_WEAKNESS,0x908EF);
     // The second class divide at 0x90912 makes the raw Thrown comparison unreachable.
     if(RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE
         ||RAT_CLASS(bu->ranged_type)==RAT_THROWN){                             // 131:0x908FF
-      ADD(ranged,-2,0x90925);
-      ADD(Grey_Ranged,2,0x90935);
+      ADD(ranged,-2,CAUSE_WEAKNESS,0x90925);
+      ADD(Grey_Ranged,2,CAUSE_WEAKNESS,0x90935);
     }
   }
   if(bu->Combat_Effects&BUE_MIND_STORM){                                       // 131:0x90945
-    ADD(melee,-5,0x90950);
-    ADD(ranged,-5,0x9095E);
-    ADD(resist,-5,0x9096E);
-    ADD(defense,-5,0x9097E);
-    ADD(Grey_Defense,5,0x9098E);
-    ADD(Grey_Melee,5,0x9099E);
-    ADD(Grey_Ranged,5,0x909AE);
-    ADD(Grey_Resist,5,0x909BE);
+    ADD(melee,-5,CAUSE_MIND_STORM,0x90950);
+    ADD(ranged,-5,CAUSE_MIND_STORM,0x9095E);
+    ADD(resist,-5,CAUSE_MIND_STORM,0x9096E);
+    ADD(defense,-5,CAUSE_MIND_STORM,0x9097E);
+    ADD(Grey_Defense,5,CAUSE_MIND_STORM,0x9098E);
+    ADD(Grey_Melee,5,CAUSE_MIND_STORM,0x9099E);
+    ADD(Grey_Ranged,5,CAUSE_MIND_STORM,0x909AE);
+    ADD(Grey_Resist,5,CAUSE_MIND_STORM,0x909BE);
   }
   // The battle-only enchantments: bits the battle record carries and the permanent one does not.
   // 131:0x909CB..0x90A09
@@ -757,33 +785,33 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
   BU_Apply_Specials(g,bu,ench,mutations);                                      // 131:0x90A1D
   if(bu->Combat_Effects&BUE_WARPED_ATTACK){                                    // 131:0x90A26
     int64_t half=((int64_t)bu->melee+1)/2;
-    ADD(Grey_Melee,half,0x90A31);
-    ADD(melee,-(((int64_t)bu->melee+1)/2),0x90A4E);
+    ADD(Grey_Melee,half,CAUSE_WARP_ATTACK,0x90A31);
+    ADD(melee,-(((int64_t)bu->melee+1)/2),CAUSE_WARP_ATTACK,0x90A4E);
   }
   if(bu->Combat_Effects&BUE_WARPED_DEFENSE){                                   // 131:0x90A69
-    ADD(Grey_Defense,((int64_t)bu->defense+1)/2,0x90A74);
-    ADD(defense,-(((int64_t)bu->defense+1)/2),0x90A92);
+    ADD(Grey_Defense,((int64_t)bu->defense+1)/2,CAUSE_WARP_DEFENSE,0x90A74);
+    ADD(defense,-(((int64_t)bu->defense+1)/2),CAUSE_WARP_DEFENSE,0x90A92);
   }
   if(bu->Combat_Effects&BUE_WARPED_RESIST){                                    // 131:0x90AB0
-    ADD(Grey_Resist,bu->resist,0x90ABB);
-    PUT(bu,resist,0,0x90AC9);
+    ADD(Grey_Resist,bu->resist,CAUSE_WARP_RESIST,0x90ABB);
+    PUT(bu,resist,0,CAUSE_WARP_RESIST,0x90AC9);
   }
   if(bu->Combat_Effects&BUE_SHATTER){                                          // 131:0x90AD1
     if(bu->melee>1){
-      PUT(bu,melee,1,0x90AE5);
-      PUT(bu,Grey_Melee,(int64_t)bu->melee-1,0x90AF0);
+      PUT(bu,melee,1,CAUSE_SHATTER,0x90AE5);
+      PUT(bu,Grey_Melee,(int64_t)bu->melee-1,CAUSE_SHATTER,0x90AF0);
     }
     if(bu->ranged>1){
-      PUT(bu,ranged,1,0x90B07);
-      PUT(bu,Grey_Ranged,(int64_t)bu->ranged-1,0x90B0F);
+      PUT(bu,ranged,1,CAUSE_SHATTER,0x90B07);
+      PUT(bu,Grey_Ranged,(int64_t)bu->ranged-1,CAUSE_SHATTER,0x90B0F);
     }
   }
-  if(bu->melee<0)PUT(bu,melee,0,0x90B28);                                      // 131:0x90B1F
-  if(bu->ranged<0)PUT(bu,ranged,0,0x90B39);                                    // 131:0x90B2F
-  if(bu->defense<0)PUT(bu,defense,0,0x90B4B);                                  // 131:0x90B41
+  if(bu->melee<0)PUT(bu,melee,0,CAUSE_FLOOR_AT_ZERO,0x90B28);                                      // 131:0x90B1F
+  if(bu->ranged<0)PUT(bu,ranged,0,CAUSE_FLOOR_AT_ZERO,0x90B39);                                    // 131:0x90B2F
+  if(bu->defense<0)PUT(bu,defense,0,CAUSE_FLOOR_AT_ZERO,0x90B4B);                                  // 131:0x90B41
   if((bu->Combat_Effects&BUE_WEB)&&(bu->Move_Flags&MV_FLYING))                 // 131:0x90B53
-    PUT(bu,Move_Flags,bu->Move_Flags^MV_FLYING,0x90B68);
-  PUT(bu,hits,BU_Recompute_Hit_Points(g,bu),0x90B81);
+    PUT(bu,Move_Flags,bu->Move_Flags^MV_FLYING,CAUSE_WEBBED,0x90B68);
+  PUT(bu,hits,BU_Recompute_Hit_Points(g,bu),CAUSE_HIT_POINTS,0x90B81);
 }
 
 // BU_Recompute_Hit_Points(bu) -- unitcalc.c:1654 [R6.1g].
@@ -803,11 +831,11 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
   int64_t hits=type.Hits;                                                      // 131:0x8E8FE..0x8E91D
   if(ench&UE_BLACK_CHANNELS){                                                  // 131:0x8E91F
     hits++;                                                                    // 131:0x8E92F
-    ADD(Gold_Hits,1,0x8E930);
+    ADD(Gold_Hits,1,CAUSE_BLACK_CHANNELS,0x8E930);
   }
   if(ench&UE_LION_HEART){                                                      // 131:0x8E940
     hits+=3;                                                                   // 131:0x8E950
-    ADD(Gold_Hits,3,0x8E953);
+    ADD(Gold_Hits,3,CAUSE_LIONHEART,0x8E953);
   }
   // ENGINE-CLAIM[heroRecomputedHitPoints]
   // PROVENANCE[heroRecomputedHitPoints]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:2d77a81f2a45c3e25b57e432
@@ -831,7 +859,7 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
     hits+=charm;                                                               // 131:0x8EA94
   }
   hits+=bu->Extra_Hits;                                                        // 131:0x8EA97..0x8EA9F
-  ADD(Gold_Hits,bu->Extra_Hits,0x8EAA1);
+  ADD(Gold_Hits,bu->Extra_Hits,CAUSE_EXTRA_HITS,0x8EAA1);
   return hits;                                                                 // 131:0x8EAAF
 }
 
@@ -862,7 +890,10 @@ static int32_t Apply_Chaos_Channels(EngineState *g,int64_t unit_idx,int64_t draw
   int64_t bit=option==CHAOS_CHANNELS_OPTION_WINGS?UM_CHAOS_CHANNELS_WINGS
     :option==CHAOS_CHANNELS_OPTION_BREATH?UM_CHAOS_CHANNELS_BREATH
     :UM_CHAOS_CHANNELS_ARMOR;                                                  // 131:0xA4E8A
-  PUT(unit,mutations,unit->mutations|bit,0xA4EBA);
+  int32_t option_cause=option==CHAOS_CHANNELS_OPTION_WINGS?CAUSE_CC_FLIGHT
+    :option==CHAOS_CHANNELS_OPTION_BREATH?CAUSE_CC_FIRE_BREATH
+    :CAUSE_CC_DEFENSE;
+  PUT(unit,mutations,unit->mutations|bit,option_cause,0xA4EBA);
   return 0;
 }
 
@@ -884,13 +915,13 @@ static int64_t Calc_Unit_Level(EngineState *g,int64_t unit_idx){
         if(unit->XP>=TBL_EXPERIENCE[i])level=i;                                // 131:0x976B5..0x976C7
       }
       int64_t cap=TBL_EXPERIENCE[UNIT_LEVEL_HERO_XP_END-1];
-      if(unit->XP>=cap)PUT(unit,XP,cap,0x976F8);                               // 131:0x976DF..0x976E7
+      if(unit->XP>=cap)PUT(unit,XP,cap,CAUSE_EXPERIENCE_CAP,0x976F8);                               // 131:0x976DF..0x976E7
     }else{
       int64_t cap=TBL_EXPERIENCE[UNIT_LEVEL_NORMAL_XP_END-1];
-      if(unit->XP>=cap)PUT(unit,XP,cap,0x97723);                               // 131:0x9770A..0x97712
+      if(unit->XP>=cap)PUT(unit,XP,cap,CAUSE_EXPERIENCE_CAP,0x97723);                               // 131:0x9770A..0x97712
     }
     if(level>=UNIT_LEVEL_HEROISM&&(unit->enchantments&UE_HEROISM))             // 131:0x97727..0x97749
-      PUT(unit,enchantments,unit->enchantments^UE_HEROISM,0x97775);
+      PUT(unit,enchantments,unit->enchantments^UE_HEROISM,CAUSE_HEROISM,0x97775);
     if((unit->enchantments&UE_HEROISM)&&level<UNIT_LEVEL_HEROISM)              // 131:0x97785..0x9779B
       level=UNIT_LEVEL_HEROISM;                                                // 131:0x9779D
     if(engine_player(g,unit->owner_idx)->warlord>0)level++;                    // 131:0x977BA, 0x977C1

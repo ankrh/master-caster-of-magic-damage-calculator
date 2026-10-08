@@ -7,24 +7,27 @@
 // One store through the recorder (native/recorder.c) into a zeroed record of the family of field
 // descriptor `field`, at element `index` (-1 for a scalar), in a run traced or not: with `mode` 0
 // a routine's store inside its frame, with 1 a stated store, with 2 a routine's store outside any
-// frame. Returns the value the field holds after. No preparation reaches every field's wrap and
+// frame, each for the cause `cause` (CAUSE_*, or any other code, which the recorder refuses).
+// Returns the value the field holds after. No preparation reaches every field's wrap and
 // refusal, so the recorder's own check (tools/unit_checks/engine_records.js) stores through this.
 static _Alignas(8) unsigned char probe_record[4096];
-static int64_t Probe_Store(int32_t field,int64_t index,int64_t value){
+static int64_t Probe_Store(int32_t field,int64_t index,int64_t value,int32_t cause){
   ROUTINE();
-  return record_put((RecordHead *)probe_record,field,index,value,__func__,0x1234,0);
+  return record_put((RecordHead *)probe_record,field,index,value,__func__,0x1234,0,cause);
 }
 __attribute__((export_name("native_probe_store")))
-int64_t native_probe_store(int32_t field,int32_t index,int64_t value,int32_t mode,int32_t traced){
+int64_t native_probe_store(int32_t field,int32_t index,int64_t value,int32_t mode,int32_t traced,
+                           int32_t cause){
   if(field<0||field>=RECORD_FIELD_COUNT||RECORD_SIZES[RECORD_FIELDS[field].family]
       >(int32_t)sizeof probe_record)HALT("The probe has no record for that field descriptor.");
   __builtin_memset(probe_record,0,sizeof probe_record);
   *(RecordHead *)probe_record=(RecordHead){.family=RECORD_FIELDS[field].family,.instance=0};
   trace_begin(traced);
   int64_t at=index<0?RECORD_NO_INDEX:index;
-  if(mode==0)return Probe_Store(field,at,value);
-  if(mode==1)return record_put((RecordHead *)probe_record,field,at,value,"probe",0,1);
-  if(mode==2)return record_put((RecordHead *)probe_record,field,at,value,"Probe_Unframed",0x1234,0);
+  if(mode==0)return Probe_Store(field,at,value,cause);
+  if(mode==1)return record_put((RecordHead *)probe_record,field,at,value,"probe",0,1,cause);
+  if(mode==2)
+    return record_put((RecordHead *)probe_record,field,at,value,"Probe_Unframed",0x1234,0,cause);
   HALT("The probe's store mode is not 0, 1 or 2.");
 }
 

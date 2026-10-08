@@ -16,6 +16,14 @@
 // the recorder checks it against while tracing. An address that is not a hexadecimal literal is a
 // site this check cannot read, and fails. Each site must resolve.
 //
+// Every store also states its cause (`record_put`'s `cause`; DOS_WRITE_CAUSES,
+// `Calculator/dos_write_causes.js`). A C function or macro in native/ that takes a parameter named
+// `cause` is passed, at each call, either an expression naming causes, every CAUSE_* token of
+// which the generated header declares, or a cause handed through: a name, member or parameter
+// ending in `cause`, such as the enclosing routine's own parameter or a request's
+// (`request->cause`). Every CAUSE_* token in native/ is a declared cause. The recorder halts a
+// store whose cause is outside the list, so a handed-through cause is checked where it is stored.
+//
 // The collector is also a library (`nativeSites`): `tools/preset_checks.js` holds every site the
 // fixture corpus's traced runs name to the set it collects.
 //
@@ -239,6 +247,82 @@ function routineStores(sources, fail) {
   return sites;
 }
 
+// --- The native module: the causes its stores state ---
+
+// The causes the generated header declares (DOS_NATIVE_WRITE_CAUSES): every CAUSE_* enumerator.
+function declaredCauses() {
+  const header = fs.readFileSync(path.join(nativeDir, 'dos_native.h'), 'utf8');
+  return new Set(Array.from(header.matchAll(/^\s*(CAUSE_[A-Z0-9_]+)\s*=\s*\d+,/gm), m => m[1]));
+}
+
+// A cause argument handed through: a name, a member or a parenthesised name ending in `cause`.
+const HANDED_CAUSE_RE = /^\(?\s*(?:[A-Za-z_]\w*\s*(?:->|\.)\s*)*\w*cause\s*\)?$/;
+
+// A macro definition's text with its line continuations joined.
+const unfold = text => text.replace(/\\\n/g, ' ');
+// The text on a line before a prototype's name: its storage class and return type.
+const PROTOTYPE_PREFIX_RE = /^\s*(?:static\s+)?(?:const\s+)?\w+\s*\**\s*$/;
+
+// The cause arguments of the module: at each call of a C function or a macro whose parameter list
+// names `cause`, the argument at that position, which must name declared causes or hand one
+// through; and every CAUSE_* token, which must be declared. Returns the count of cause arguments.
+function causeArguments(sources, fail) {
+  const declared = declaredCauses();
+  if (!declared.size) fail('native/dos_native.h declares no write cause.');
+  const takers = new Map();
+  const noteTaker = (name, params, where) => {
+    const position = params.findIndex(param => /(?:^|[\s*])cause$/.test(param.trim()));
+    if (position < 0) return;
+    if (takers.has(name) && takers.get(name) !== position) {
+      fail(`${where}: ${name} takes its cause at another position than elsewhere.`);
+    }
+    takers.set(name, position);
+  };
+  for (const { rel, code, directives, functions, lineOf } of sources) {
+    for (const f of functions) {
+      const open = code.indexOf('(', f.start + code.slice(f.start).indexOf(f.name));
+      noteTaker(f.name, callArguments(code, open), `${rel}:${lineOf(f.start)}`);
+    }
+    for (const text of directives.map(unfold)) {
+      const m = /^\s*#\s*define\s+([A-Za-z_]\w*)\(([^)]*)\)/.exec(text);
+      if (m) noteTaker(m[1], m[2].split(','), rel);
+    }
+  }
+  let count = 0;
+  const call = new RegExp(`\\b(${[...takers.keys()].join('|')})\\s*\\(`, 'g');
+  for (const { rel, code, directives, functions, lineOf } of sources) {
+    const texts = [{ text: code, at: offset => `${rel}:${lineOf(offset)}`, definitions: functions },
+      ...directives.map(unfold).map(text => ({
+        text: text.replace(/^\s*#\s*define\s+\w+\([^)]*\)/, ''),
+        at: () => `${rel} (#define)`, definitions: [] }))];
+    for (const { text, at, definitions } of texts) {
+      for (const m of text.matchAll(/\bCAUSE_[A-Z0-9_]+\b/g)) {
+        if (!declared.has(m[0])) fail(`${at(m.index)}: ${m[0]} is no declared write cause.`);
+      }
+      for (const m of text.matchAll(call)) {
+        const open = m.index + m[0].length - 1;
+        // A definition's or a prototype's own parameter list is no call.
+        if (definitions.some(f => f.start <= m.index && open < code.indexOf('{', f.start))) {
+          continue;
+        }
+        const prefix = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
+        if (PROTOTYPE_PREFIX_RE.test(prefix) && !/^\s*return\s*$/.test(prefix)) continue;
+        const args = callArguments(text, open);
+        const argument = args[takers.get(m[1])];
+        count++;
+        if (argument === undefined) {
+          fail(`${at(m.index)}: ${m[1]} is called with no cause argument.`);
+        } else if (!HANDED_CAUSE_RE.test(argument)
+            && !/\bCAUSE_[A-Z0-9_]+\b/.test(argument)) {
+          fail(`${at(m.index)}: ${m[1]}'s cause argument ${JSON.stringify(argument)} names no `
+            + 'write cause and hands none through.');
+        }
+      }
+    }
+  }
+  return count;
+}
+
 // --- The native module: its C functions ---
 
 // The C function definitions of `blanked` text: name and extent, signature to closing brace.
@@ -295,7 +379,9 @@ function main() {
     resolved++;
     if (list) console.log(`${site}  ${where.join(', ')}`);
   }
-  console.log(`port_site_audit: ${sites.size} sites, ${resolved} resolved.`);
+  const causes = causeArguments(nativeSources(), fail);
+  console.log(`port_site_audit: ${sites.size} sites, ${resolved} resolved; ${causes} cause `
+    + 'arguments.');
   if (failures.length) {
     for (const message of failures) console.error(`  FAIL ${message}`);
     console.error(`port_site_audit: ${failures.length} failure(s).`);

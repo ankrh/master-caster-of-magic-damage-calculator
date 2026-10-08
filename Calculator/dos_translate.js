@@ -593,9 +593,10 @@ function dosTranslateCard(state, table, version, side) {
   };
 }
 
-// One unit's requests, in the request list's order: its card's `{ key, side, spell, beneficial }`
-// from the request controls `controls` it marks (dosTranslateCard), with `draw` for a Warp
-// Creature outcome, and a marked global's `{ key, side: null, spell, caster }`.
+// One unit's requests, in the request list's order: its card's `{ key, control, side, spell,
+// beneficial }` from the request controls `controls` it marks (dosTranslateCard), with `draw` for
+// a Warp Creature outcome, and a marked global's `{ key, control, side: null, spell, caster }`;
+// `control` is the request's row key in the version's control table.
 function dosOrderedRequests(version, table, controls, side, globalKeys) {
   const order = DOS_REQUEST_ORDER[version];
   const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
@@ -608,11 +609,11 @@ function dosOrderedRequests(version, table, controls, side, globalKeys) {
   }
   for (const key of listed) {
     if (globalKeys.includes(key)) {
-      requests.push({ key, side: null, ...table.globalRequests[key] });
+      requests.push({ key, control: key, side: null, ...table.globalRequests[key] });
     }
     const control = controls.find(marked => marked.key === key);
     if (control) {
-      requests.push({ key, side, ...table.requests[control.uiKey] });
+      requests.push({ key, control: control.uiKey, side, ...table.requests[control.uiKey] });
     }
   }
   return requests;
@@ -702,10 +703,10 @@ function dosPadded(list, count, filler, what) {
 
 // The preparation input of the card `state` on `side` under `context`
 // (dosCreatePreparationContext): `source`, NativePreparation's members by name
-// (DOS_NATIVE_PREPARATION), the card's (dosTranslateCard) with the fixed settings' and the
-// requests in the request list's order; and `requests`, those requests (dosOrderedRequests),
-// whose index names each in the module. Or the reasons it is unsupported: the context's, then the
-// card's.
+// (DOS_NATIVE_PREPARATION), the card's (dosTranslateCard) with the fixed settings' and the requests
+// in the request list's order, each with its control's write cause (DOS_WRITE_CAUSES), which its
+// cast's writes state; and `requests`, those requests (dosOrderedRequests), whose index names each
+// in the module. Or the reasons it is unsupported: the context's, then the card's.
 function dosPreparationInput(state, side, context) {
   if (!context.supported) {
     if (!MODERN_SLOT_RANGED_TYPES.includes(state.rtbType)) return context;
@@ -728,8 +729,9 @@ function dosPreparationInput(state, side, context) {
       caster: request.caster ?? -1,
       draw: request.draw ?? -1,
       destroyed_web: request.destroyedWeb ?? false,
+      cause: dosWriteCauseCode(request.control),
     })), DOS_NATIVE_PREPARATION_REQUESTS, { spell: 0, side: 0, beneficial: false, caster: 0,
-      draw: 0, destroyed_web: false }, 'requests') } };
+      draw: 0, destroyed_web: false, cause: 1 }, 'requests') } };
 }
 
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:

@@ -47,11 +47,12 @@ static void apply_received_battlefield_bonuses(EngineState *g){
       int64_t value=g->received[r];
       if(r==RECEIVED_HOLY_BONUS){
         if(value>SIDE_VALUE(g->holy_bonus,owner))
-          PUT_STATED_AT(&g->holy_bonus,value,owner,value,CARD_SOURCE(owner,
-            "Received holy bonus; ruling:off-card side maximum"));
+          PUT_STATED_AT(&g->holy_bonus,value,owner,value,CAUSE_ENCHANTMENT_HOLY_BONUS,
+            CARD_SOURCE(owner,"Received holy bonus; ruling:off-card side maximum"));
       }else if(r==RECEIVED_RESISTANCE_TO_ALL){
         if(value>SIDE_VALUE(g->resistance_to_all,owner))
-          PUT_STATED_AT(&g->resistance_to_all,value,owner,value,CARD_SOURCE(owner,
+          PUT_STATED_AT(&g->resistance_to_all,value,owner,value,
+            CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL,CARD_SOURCE(owner,
             "Received res. to all; ruling:off-card side maximum"));
       }else HALT("A received battlefield bonus names no record.");
     }
@@ -64,26 +65,30 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
   Rec_DGROUP *D=&g->DGROUP;
   Rec_combat_enchantments *ce=&g->combat_enchantments;
   if(g->battlefield.city_enchantments[CITY_ENCHANT_CLOUD_OF_SHADOW]>0)         // 131:0x9A8B3
-    PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,0x9A8BF);
+    PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,CAUSE_CLOUD_OF_SHADOW,0x9A8BF);
   if(g->battlefield.city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT]>0)          // 131:0x9A8C8
-    PUT_AT(ce,CE,CE_TRUE_LIGHT_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,0x9A8D4);
+    PUT_AT(ce,CE,CE_TRUE_LIGHT_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,CAUSE_HEAVENLY_LIGHT,0x9A8D4);
   for(int64_t side=0;side<D->num_players;++side){                              // 131:0x9A8DD,0x9A930,0x9A931
     if(engine_player(g,side)->Globals[OE_ETERNAL_NIGHT]>0                      // 131:0x9A8E1
         &&ce->CE[CE_TRUE_LIGHT_DEFENDER]!=COMBAT_ENCHANTMENT_FROM_CITY){       // 131:0x9A8F1
       if(side==D->_combat_attacker_player){                                    // 131:0x9A8FC
-        PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A902);
+        PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
+          CAUSE_ETERNAL_NIGHT,0x9A902);
       }else if(side==D->_combat_defender_player){                              // 131:0x9A90D
-        PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A913);
+        PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
+          CAUSE_ETERNAL_NIGHT,0x9A913);
       }else{
-        PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A91E);
-        PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,0x9A927);
+        PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
+          CAUSE_ETERNAL_NIGHT,0x9A91E);
+        PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
+          CAUSE_ETERNAL_NIGHT,0x9A927);
       }
     }
   }
   for(int side=0;side<BATTLEFIELD_BONUS_SLOTS;++side){                         // 131:0x9A937,0x9A968,0x9A969
-    PUT_AT(&g->holy_bonus,value,side,0,0x9A93B);
-    PUT_AT(&g->resistance_to_all,value,side,0,0x9A94A);
-    PUT_AT(&g->leadership_bonus,value,side,0,0x9A959);
+    PUT_AT(&g->holy_bonus,value,side,0,CAUSE_INITIAL,0x9A93B);
+    PUT_AT(&g->resistance_to_all,value,side,0,CAUSE_INITIAL,0x9A94A);
+    PUT_AT(&g->leadership_bonus,value,side,0,CAUSE_INITIAL,0x9A959);
   }
   apply_received_battlefield_bonuses(g);
   for(int64_t unit_i=0;unit_i<D->_combat_total_unit_count;++unit_i){           // 131:0x9A96E,0x9ACCF
@@ -91,16 +96,17 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
     if(bu->status!=bus_Active)continue;                                        // 131:0x9A978..0x9A98C
     if(combat_structure==COMBAT_STRUCTURE_CITY                                 // 131:0x9A98F
         &&bu->controller_idx==D->_combat_defender_player){                     // 131:0x9A995
-      PUT(bu,defense,(int64_t)bu->defense+3,0x9A9CF);
+      PUT(bu,defense,(int64_t)bu->defense+3,CAUSE_CITY_STRUCTURE,0x9A9CF);
     }
     int64_t controller=bu->controller_idx;                                     // 131:0x9A9D3
     if((bu->Attribs_2&BU_ATTRIBS2_HOLY_BONUS)!=0                               // 131:0x9A9E7
         &&bu->Spec_Att_Attrib>SIDE_VALUE(g->holy_bonus,controller)){
-      PUT_AT(&g->holy_bonus,value,controller,bu->Spec_Att_Attrib,0x9AA1C);
+      PUT_AT(&g->holy_bonus,value,controller,bu->Spec_Att_Attrib,CAUSE_HOLY_BONUS,0x9AA1C);
     }
     if((bu->Attribs_2&BU_ATTRIBS2_RESIST_ALL)!=0                               // 131:0x9AA3B
         &&bu->Spec_Att_Attrib>SIDE_VALUE(g->resistance_to_all,controller)){
-      PUT_AT(&g->resistance_to_all,value,controller,bu->Spec_Att_Attrib,0x9AA70);
+      PUT_AT(&g->resistance_to_all,value,controller,bu->Spec_Att_Attrib,
+        CAUSE_RESISTANCE_TO_ALL,0x9AA70);
     }
     if(engine_unit(g,bu->unit_idx)->Hero_Slot<0)continue;                      // 131:0x9AA8F..0x9AAB1
     Rec__UNITS *unit=engine_unit(g,bu->unit_idx);
@@ -111,24 +117,30 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
     int64_t level_plus_one=(int64_t)unit->Level+1;
     if((hero->abilities&HA_PRAYERMASTER)                                       // 131:0x9AAF6
         &&level_plus_one>SIDE_VALUE(g->resistance_to_all,controller)){         // 131:0x9AB1C
-      PUT_AT(&g->resistance_to_all,value,controller,level_plus_one,0x9AB2E);
+      PUT_AT(&g->resistance_to_all,value,controller,level_plus_one,CAUSE_HERO_PRAYERMASTER,0x9AB2E);
     }
     if(hero->abilities&HA_SUPER_PRAYERMASTER){                                 // 131:0x9AB70..0x9AB80
       int64_t v=level_plus_one*3/2;                                            // 131:0x9AB82..0x9ABAD
       if(v>SIDE_VALUE(g->resistance_to_all,controller))                        // 131:0x9ABB0
-        PUT_AT(&g->resistance_to_all,value,controller,v,0x9ABC2);
+        PUT_AT(&g->resistance_to_all,value,controller,v,CAUSE_HERO_SUPER_PRAYERMASTER,0x9ABC2);
     }
     int64_t leadership_candidate=0;                                            // 131:0x9A973
-    if(hero->abilities&HA_LEADERSHIP)                                          // 131:0x9AC04..0x9AC14
+    int32_t leadership_cause=0;
+    if(hero->abilities&HA_LEADERSHIP){                                         // 131:0x9AC04..0x9AC14
       leadership_candidate=level_plus_one/3;                                   // 131:0x9AC16..0x9AC3D
-    if(hero->abilities&HA_SUPER_LEADERSHIP)                                    // 131:0x9AC72..0x9AC82
+      leadership_cause=CAUSE_HERO_LEADERSHIP;
+    }
+    if(hero->abilities&HA_SUPER_LEADERSHIP){                                   // 131:0x9AC72..0x9AC82
       leadership_candidate=level_plus_one/2;                                   // 131:0x9AC84..0x9ACAA
+      leadership_cause=CAUSE_HERO_SUPER_LEADERSHIP;
+    }
     if(leadership_candidate>SIDE_VALUE(g->leadership_bonus,controller))        // 131:0x9ACAD
-      PUT_AT(&g->leadership_bonus,value,controller,leadership_candidate,0x9ACBF);
+      PUT_AT(&g->leadership_bonus,value,controller,leadership_candidate,leadership_cause,0x9ACBF);
   }
   for(int64_t side=0;side<D->num_players;++side){                              // 131:0x9ACD9,0x9ACF7,0x9ACF8
     PUT_AT(&g->resistance_to_all,value,side,
-      SIDE_VALUE(g->resistance_to_all,side)+SIDE_VALUE(g->holy_bonus,side),0x9ACDD);
+      SIDE_VALUE(g->resistance_to_all,side)+SIDE_VALUE(g->holy_bonus,side),
+        CAUSE_HOLY_BONUS_SIDE,0x9ACDD);
   }
 }
 
@@ -159,9 +171,11 @@ static int64_t FUN_9E8C0(EngineState *g,int64_t a,int64_t b,int64_t c,int64_t d)
     Rec__CITIES *city=engine_city(g,D->g_9286);
     if(city->city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT]>0)                 // 131:0x9E8E6..0x9E8F9
       PUT_AT(&g->combat_enchantments,CE,CE_TRUE_LIGHT_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,
+        CAUSE_HEAVENLY_LIGHT,
         0x9E8FF);
     if(city->city_enchantments[CITY_ENCHANT_CLOUD_OF_SHADOW]>0)                // 131:0x9E904..0x9E917
       PUT_AT(&g->combat_enchantments,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_CITY,
+        CAUSE_CLOUD_OF_SHADOW,
         0x9E91D);
     if(d==1)r=1;                                                               // 131:0x9E922..0x9E928
   }
@@ -190,7 +204,7 @@ static void FUN_7A46B(EngineState *g){
       }
     }
   }
-  PUT(D,_combat_node_type,found,0x7A506);
+  PUT(D,_combat_node_type,found,found==-1?CAUSE_COMBAT_SETUP:CAUSE_NODE_AURA,0x7A506);
 }
 
 // FUN_7AB77() -- combat.c, section F424: battle memory setup. The allocations are the records the
@@ -199,7 +213,7 @@ static void FUN_7A46B(EngineState *g){
 static void FUN_7AB77(EngineState *g){
   ROUTINE();
   for(int si=0;si<CE_CLEARED_BYTES;si++)                                       // 131:0x7AC96..0x7ACA8
-    PUT_AT(&g->combat_enchantments,CE,si,0,0x7ACA0);
+    PUT_AT(&g->combat_enchantments,CE,si,0,CAUSE_INITIAL,0x7ACA0);
 }
 
 // FUN_75D93(count, list) -- combat.c, section F399: the combat unit loader. Returns the count of
@@ -208,25 +222,26 @@ static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
   for(int si=0;si<DOS_BATTLE_UNIT_SLOTS;si++){                                 // 131:0x75D98..0x75DC5
-    PUT(&g->BATTLE_UNIT[si],status,6,0x75DA9);
-    PUT(&g->BATTLE_UNIT[si],bufpi,-1,0x75DBB);
+    PUT(&g->BATTLE_UNIT[si],status,6,CAUSE_INITIAL,0x75DA9);
+    PUT(&g->BATTLE_UNIT[si],bufpi,-1,CAUSE_INITIAL,0x75DBB);
   }
-  PUT(D,_combat_total_unit_count,0,0x75DC7);
+  PUT(D,_combat_total_unit_count,0,CAUSE_COMBAT_SETUP,0x75DC7);
   for(int64_t si=0;si<count;si++){                                             // 131:0x75DCD..0x75EF0
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,D->_combat_total_unit_count);
     Load_Battle_Unit(g,list[si],bu);                                           // 131:0x75DD2..0x75DF0
     // 131:0x75DF8..0x75E39: the special type's exclusion is a matchup query (above).
     // 131:0x75E3E..0x75E72: `bufpi = Combat_Figure_Load(type, si)`, the figure picture; not
     // modelled.
-    PUT(bu,controller_idx,D->_combat_attacker_player,0x75E87);
+    PUT(bu,controller_idx,D->_combat_attacker_player,CAUSE_COMBAT_SETUP,0x75E87);
     if(bu->controller_idx!=D->g_BD8C){                                         // 131:0x75E8B..0x75EA2
-      PUT(engine_unit(g,bu->unit_idx),Status,0,0x75EC0);
-      PUT(engine_unit(g,bu->unit_idx),Rd_Constr_Left,-1,0x75EE1);
+      PUT(engine_unit(g,bu->unit_idx),Status,0,CAUSE_COMBAT_SETUP,0x75EC0);
+      PUT(engine_unit(g,bu->unit_idx),Rd_Constr_Left,-1,CAUSE_COMBAT_SETUP,0x75EE1);
     }
-    PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,0x75EE6);
+    PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,
+      CAUSE_COMBAT_SETUP,0x75EE6);
   }
   if(D->_combat_attacker_player!=D->g_BD8C)                                    // 131:0x75EF3..0x75EFA
-    PUT(D,g_C43E,D->_combat_attacker_player,0x75EFF);
+    PUT(D,g_C43E,D->_combat_attacker_player,CAUSE_COMBAT_SETUP,0x75EFF);
   int64_t di=0;                                                                // 131:0x75F02
   for(int64_t si=0;si<D->g_BD92;si++){                                         // 131:0x75F04..0x7604D
     Rec__UNITS *unit=engine_unit(g,si);
@@ -234,43 +249,44 @@ static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
     if(unit->wy!=D->g_C47E)continue;                                           // 131:0x75F22..0x75F39
     if(unit->wp!=D->g_C47C)continue;                                           // 131:0x75F3C..0x75F53
     if(unit->owner_idx!=D->_combat_defender_player)continue;                   // 131:0x75F56..0x75F6D
-    if(unit->owner_idx!=D->g_BD8C)PUT(unit,Status,0,0x75F93);
+    if(unit->owner_idx!=D->g_BD8C)PUT(unit,Status,0,CAUSE_COMBAT_SETUP,0x75F93);
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,D->_combat_total_unit_count);
     Load_Battle_Unit(g,si,bu);                                                 // 131:0x75F98..0x75FAC
     // 131:0x75FB4..0x75FF5: the special type's exclusion is a matchup query (above).
-    PUT(bu,controller_idx,D->_combat_defender_player,0x7603D);
+    PUT(bu,controller_idx,D->_combat_defender_player,CAUSE_COMBAT_SETUP,0x7603D);
     di++;                                                                      // 131:0x76041
-    PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,0x76042);
+    PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,
+      CAUSE_COMBAT_SETUP,0x76042);
   }
-  if(D->_combat_defender_player==-1)PUT(D,_combat_defender_player,6,0x76057);
-  if(D->_combat_attacker_player==-1)PUT(D,_combat_attacker_player,6,0x76064);
+  if(D->_combat_defender_player==-1)PUT(D,_combat_defender_player,6,CAUSE_COMBAT_SETUP,0x76057);
+  if(D->_combat_attacker_player==-1)PUT(D,_combat_attacker_player,6,CAUSE_COMBAT_SETUP,0x76064);
   if(D->_combat_defender_player!=D->g_BD8C)                                    // 131:0x7606A..0x76071
-    PUT(D,g_C43E,D->_combat_defender_player,0x76076);
-  if(D->g_C43E==-1)PUT(D,g_C43E,6,0x76080);
+    PUT(D,g_C43E,D->_combat_defender_player,CAUSE_COMBAT_SETUP,0x76076);
+  if(D->g_C43E==-1)PUT(D,g_C43E,6,CAUSE_COMBAT_SETUP,0x76080);
   if(D->_combat_attacker_player==D->g_BD8C){                                   // 131:0x76086..0x7608D
-    PUT(D,g_C436,D->_combat_attacker_player,0x76092);
-    PUT(D,g_C434,D->_combat_defender_player,0x760A3);
+    PUT(D,g_C436,D->_combat_attacker_player,CAUSE_COMBAT_SETUP,0x76092);
+    PUT(D,g_C434,D->_combat_defender_player,CAUSE_COMBAT_SETUP,0x760A3);
   }else{
-    PUT(D,g_C436,D->_combat_defender_player,0x7609D);
-    PUT(D,g_C434,D->_combat_attacker_player,0x760A3);
+    PUT(D,g_C436,D->_combat_defender_player,CAUSE_COMBAT_SETUP,0x7609D);
+    PUT(D,g_C434,D->_combat_attacker_player,CAUSE_COMBAT_SETUP,0x760A3);
   }
   for(int64_t si=0;si<D->_combat_total_unit_count;si++){                       // 131:0x760A6..0x7623F
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
-    PUT(bu,cgx,0,0x760B8);
-    PUT(bu,cgy,0,0x760CB);
-    PUT(bu,target_cgx,0,0x760DE);
-    PUT(bu,target_cgy,0,0x760F1);
-    PUT(bu,move_anim_ctr,0,0x76104);
-    PUT(bu,outline_magic_realm,0,0x76117);
-    PUT(bu,Atk_FigLoss,0,0x7612A);
-    PUT(bu,Moving,0,0x7613D);
-    PUT(bu,action,0,0x76150);
-    PUT(bu,gibs,0,0x76163);
-    PUT(bu,Unknown_5A,0,0x76176);
-    PUT(bu,Always_Animate,0,0x76189);
-    PUT(bu,Melee_Anim,0,0x7619C);
-    PUT(bu,Image_Effect,0,0x761AF);
-    PUT(bu,Move_Bob,0,0x761C2);
+    PUT(bu,cgx,0,CAUSE_INITIAL,0x760B8);
+    PUT(bu,cgy,0,CAUSE_INITIAL,0x760CB);
+    PUT(bu,target_cgx,0,CAUSE_INITIAL,0x760DE);
+    PUT(bu,target_cgy,0,CAUSE_INITIAL,0x760F1);
+    PUT(bu,move_anim_ctr,0,CAUSE_INITIAL,0x76104);
+    PUT(bu,outline_magic_realm,0,CAUSE_INITIAL,0x76117);
+    PUT(bu,Atk_FigLoss,0,CAUSE_INITIAL,0x7612A);
+    PUT(bu,Moving,0,CAUSE_INITIAL,0x7613D);
+    PUT(bu,action,0,CAUSE_INITIAL,0x76150);
+    PUT(bu,gibs,0,CAUSE_INITIAL,0x76163);
+    PUT(bu,Unknown_5A,0,CAUSE_INITIAL,0x76176);
+    PUT(bu,Always_Animate,0,CAUSE_INITIAL,0x76189);
+    PUT(bu,Melee_Anim,0,CAUSE_INITIAL,0x7619C);
+    PUT(bu,Image_Effect,0,CAUSE_INITIAL,0x761AF);
+    PUT(bu,Move_Bob,0,CAUSE_INITIAL,0x761C2);
     // Participation reads the loaded records here, before the combat-start passes and combat
     // requests: the snapshot keeps them for the standalone matchup query.
     g->entry_battle=*bu;
@@ -289,8 +305,8 @@ static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
 static void FUN_6D18C(EngineState *g,int64_t idx){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
-  PUT(engine_battle_unit(g,D->g_C582),Moving,0,0x6D19D);
-  PUT(D,g_C582,idx,0x6D1A6);
+  PUT(engine_battle_unit(g,D->g_C582),Moving,0,CAUSE_INITIAL,0x6D19D);
+  PUT(D,g_C582,idx,CAUSE_COMBAT_SETUP,0x6D1A6);
 }
 
 // Battle_Unit_Moves2(bu_idx) -- unitcalc.c, MoM 1.31 body (F662); 03E0:003E, 131:0x9F12D. It writes
@@ -310,9 +326,9 @@ static void FUN_6C5C7(EngineState *g){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
   const int8_t *CE=g->combat_enchantments.CE;
-  PUT(D,g_C8B0,(int64_t)D->g_C8B0+1,0x6C5D4);
-  PUT(D,g_C51C,(int64_t)D->g_C51C+1,0x6C5D8);
-  PUT(D,g_C430,0,0x6C5E8);
+  PUT(D,g_C8B0,(int64_t)D->g_C8B0+1,CAUSE_COMBAT_SETUP,0x6C5D4);
+  PUT(D,g_C51C,(int64_t)D->g_C51C+1,CAUSE_COMBAT_SETUP,0x6C5D8);
+  PUT(D,g_C430,0,CAUSE_COMBAT_SETUP,0x6C5E8);
   // 131:0x6C5EE: 0x87E1D acts only when CE[0x1A] or CE[0x1B] is positive (F399, *One pass*).
   if(CE[0x1A]>0||CE[0x1B]>0)NOT_PORTED("FUN_87E1D (131:0x6C5EE)");
   if(CE[0x12]!=0)NOT_PORTED("FUN_AE3E9 (131:0x6C602)");
@@ -325,12 +341,12 @@ static void FUN_6C5C7(EngineState *g){
   // 131:0x6C664: 0x6D85B counts into g_C418 only.
   for(int64_t si=0;si<D->_combat_total_unit_count;si++){                       // 131:0x6C667..0x6CB5C
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
-    PUT(bu,Suppression,0,0x6C679);
+    PUT(bu,Suppression,0,CAUSE_INITIAL,0x6C679);
     if(bu->status!=0)continue;                                                 // 131:0x6C67E..0x6C692
     BU_Construct(g,bu);                                                        // 131:0x6C695..0x6C6A7
     BU_Apply_Battlefield_Effects(g,bu);                                        // 131:0x6C6AE..0x6C6C0
-    PUT(bu,movement_points,Battle_Unit_Moves2(g,si),0x6C6DD);                  // 131:0x6C6C7..0x6C6DD
-    PUT(bu,action,0,0x6C6EE);
+    PUT(bu,movement_points,Battle_Unit_Moves2(g,si),CAUSE_MOVEMENT,0x6C6DD);                  // 131:0x6C6C7..0x6C6DD
+    PUT(bu,action,0,CAUSE_INITIAL,0x6C6EE);
     if((CE[0x10]!=0&&bu->controller_idx==D->_combat_defender_player)
         ||(CE[0x11]!=0&&bu->controller_idx==D->_combat_attacker_player)){      // 131:0x6C6F4..0x6C73B
       NOT_PORTED("the pass's Combat_Resistance_Check block (131:0x6C73D..0x6C7B2)");
@@ -341,15 +357,16 @@ static void FUN_6C5C7(EngineState *g){
     }
     if(bu->Web_HP>0)NOT_PORTED("the pass's web reduction (131:0x6C874..0x6C9A2)");
     if(bu->Combat_Effects&BUE_BLACK_SLEEP){                                    // 131:0x6C9A7..0x6C9BA
-      PUT(bu,action,4,0x6C9C9);
-      PUT(bu,movement_points,0,0x6C9CF);
+      PUT(bu,action,4,CAUSE_BLACK_SLEEP,0x6C9C9);
+      PUT(bu,movement_points,0,CAUSE_BLACK_SLEEP,0x6C9CF);
     }
-    PUT(bu,Confusion_State,0,0x6C9EE);
+    PUT(bu,Confusion_State,0,CAUSE_INITIAL,0x6C9EE);
     if(bu->Combat_Effects&0x02)NOT_PORTED("the pass's Confusion roll (131:0x6CA0B..0x6CAAD)");
     if((bu->enchantments&UE_REGENERATION)||(bu->item_enchantments&UE_REGENERATION)
         ||(engine_unit(g,bu->unit_idx)->enchantments&UE_REGENERATION)
         ||(bu->Abilities&UA_REGENERATION)){                                    // 131:0x6CAB1..0x6CB2F
-      if(bu->status==0)Battle_Unit_Heal_Record(g,si,1,TEMP_HITS_DISABLED);     // 131:0x6CB31..0x6CB4D
+      if(bu->status==0)Battle_Unit_Heal_Record(g,si,1,TEMP_HITS_DISABLED,
+        CAUSE_REGENERATION);                                                   // 131:0x6CB31..0x6CB4D
     }
   }
 }
@@ -534,7 +551,7 @@ static void FUN_D89F0(EngineState *g,int64_t x,int64_t y,int64_t layer){
   // 131:0xD89FB: `g_9272 = 0`; not made.
   int64_t l_1C=0;                                                              // 131:0xD8A01
   for(int si=0;si<0x1E;si++)                                                   // 131:0xD8A17, 0xD8A24, 0xD8A28
-    PUT_AT(bf,city_enchantments,si,0,0xD8A1B);
+    PUT_AT(bf,city_enchantments,si,0,CAUSE_INITIAL,0xD8A1B);
   int64_t l_0C=0;                                                              // 131:0xD8A2A
   int64_t l_0E=DOS_UNASSIGNED;
   int64_t l_10=DOS_UNASSIGNED;
@@ -571,7 +588,7 @@ static void FUN_D89F0(EngineState *g,int64_t x,int64_t y,int64_t layer){
     // offsets only (`combat.c`, section F425); the records here have no offsets, so its 26 bytes
     // are copied.
     for(int k=0;k<=0x5C-0x43;k++)                                              // 131:0xD8BCB, 0xD8C0A
-      PUT_AT(bf,city_enchantments,k,rec->city_enchantments[k],0xD8BF8);
+      PUT_AT(bf,city_enchantments,k,rec->city_enchantments[k],CAUSE_CITY_ENCHANTMENTS,0xD8BF8);
   }
   // 131:0xD8C29: battlefield `+0x157C = layer`; not made.
   for(int64_t si=0;si<6;si++){                                                 // 131:0xD8C35, 0xD8C68, 0xD8C6C
@@ -631,7 +648,7 @@ static void FUN_D89F0(EngineState *g,int64_t x,int64_t y,int64_t layer){
     FUN_D8FC8(g,l_0C,l_10,l_36,l_12,l_14,l_48,l_16,                            // 131:0xD8F7A, 0xD8FA4
       D->g_D382,D->g_D380,l_1A,l_0E,l_1C);
   }
-  PUT(D,g_D152,0,0xD8FAA);
+  PUT(D,g_D152,0,CAUSE_INITIAL,0xD8FAA);
   // 131:0xD8FB0..0xD8FB6: the generator state is restored.
   // 131:0xD8FBD: an opaque call (FUN_F2840).
 }
@@ -647,7 +664,7 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
   // 131:0xD8FD0: the slot count `+0x14F4 = 0`; not made.
   for(int64_t row=0;row<=3;row++){                                             // 131:0xD8FDB, 0xD9003
     for(int64_t col=0;col<=3;col++){                                           // 131:0xD8FDF, 0xD8FFD
-      PUT_AT(bf,walls,wall_index(row,col),0,0xD8FE3);
+      PUT_AT(bf,walls,wall_index(row,col),0,CAUSE_INITIAL,0xD8FE3);
     }
   }
   // 131:0xD9008: the generator state is saved; not modelled.
@@ -660,17 +677,17 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
       ASSERT_ASSIGNED(arg1A,"FUN_D8FC8 case 2's arg1A (0xD89F0's l_0E)");
       ASSERT_ASSIGNED(arg08,"FUN_D8FC8 case 2's arg08 (0xD89F0's l_10)");
       ASSERT_ASSIGNED(arg18,"FUN_D8FC8 case 2's arg18 (0xD89F0's l_1A)");
-      PUT(bf,walled,arg18,0xD9253);
+      PUT(bf,walled,arg18,CAUSE_CITY_WALLS,0xD9253);
       if(arg18==1){                                                            // 131:0xD925F
         for(int64_t row=0;row<=3;row++){                                       // 131:0xD9265, 0xD928D
           for(int64_t col=0;col<=3;col++){                                     // 131:0xD9269, 0xD9287
-            PUT_AT(bf,walls,wall_index(row,col),1,0xD926D);
+            PUT_AT(bf,walls,wall_index(row,col),1,CAUSE_CITY_WALLS,0xD926D);
           }
         }
-        PUT_AT(bf,walls,wall_index(1,1),0,0xD9292);
-        PUT_AT(bf,walls,wall_index(2,1),0,0xD929D);
-        PUT_AT(bf,walls,wall_index(1,2),0,0xD92A8);
-        PUT_AT(bf,walls,wall_index(2,2),0,0xD92B3);
+        PUT_AT(bf,walls,wall_index(1,1),0,CAUSE_CITY_WALLS,0xD9292);
+        PUT_AT(bf,walls,wall_index(2,1),0,CAUSE_CITY_WALLS,0xD929D);
+        PUT_AT(bf,walls,wall_index(1,2),0,CAUSE_CITY_WALLS,0xD92A8);
+        PUT_AT(bf,walls,wall_index(2,2),0,CAUSE_CITY_WALLS,0xD92B3);
       }
       break;                                                                   // 131:0xD92BE
     case 3:                                                                    // 131:0xD92C1
@@ -678,17 +695,17 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
       ASSERT_ASSIGNED(arg1A,"FUN_D8FC8 case 3's arg1A (0xD89F0's l_0E)");
       ASSERT_ASSIGNED(arg08,"FUN_D8FC8 case 3's arg08 (0xD89F0's l_10)");
       ASSERT_ASSIGNED(arg18,"FUN_D8FC8 case 3's arg18 (0xD89F0's l_1A)");
-      PUT(bf,walled,arg18,0xD94EE);
+      PUT(bf,walled,arg18,CAUSE_CITY_WALLS,0xD94EE);
       if(arg18==1){                                                            // 131:0xD94FA
         for(int64_t row=0;row<=3;row++){                                       // 131:0xD9500, 0xD9528
           for(int64_t col=0;col<=3;col++){                                     // 131:0xD9504, 0xD9522
-            PUT_AT(bf,walls,wall_index(row,col),1,0xD9508);
+            PUT_AT(bf,walls,wall_index(row,col),1,CAUSE_CITY_WALLS,0xD9508);
           }
         }
-        PUT_AT(bf,walls,wall_index(1,1),0,0xD952D);
-        PUT_AT(bf,walls,wall_index(2,1),0,0xD9538);
-        PUT_AT(bf,walls,wall_index(1,2),0,0xD9543);
-        PUT_AT(bf,walls,wall_index(2,2),0,0xD954E);
+        PUT_AT(bf,walls,wall_index(1,1),0,CAUSE_CITY_WALLS,0xD952D);
+        PUT_AT(bf,walls,wall_index(2,1),0,CAUSE_CITY_WALLS,0xD9538);
+        PUT_AT(bf,walls,wall_index(1,2),0,CAUSE_CITY_WALLS,0xD9543);
+        PUT_AT(bf,walls,wall_index(2,2),0,CAUSE_CITY_WALLS,0xD954E);
       }
       break;                                                                   // 131:0xD9559
     default:
@@ -699,14 +716,14 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
   // 131:0xD95D4..0xD95DA: the generator state is restored.
   // 131:0xD95E1..0xD9608: the `+0x1324` grid is cleared; not made.
   if(arg1C&0x0001){                                                            // 131:0xD960A
-    PUT(bf,wall_of_fire,1,0xD9611);
+    PUT(bf,wall_of_fire,1,CAUSE_WALL_OF_FIRE,0xD9611);
   }else{
-    PUT(bf,wall_of_fire,0,0xD961E);
+    PUT(bf,wall_of_fire,0,CAUSE_INITIAL,0xD961E);
   }
   if(arg1C&0x0002){                                                            // 131:0xD9629
-    PUT(bf,wall_of_darkness,1,0xD9630);
+    PUT(bf,wall_of_darkness,1,CAUSE_WALL_OF_DARKNESS,0xD9630);
   }else{
-    PUT(bf,wall_of_darkness,0,0xD963D);
+    PUT(bf,wall_of_darkness,0,CAUSE_INITIAL,0xD963D);
   }
   // 131:0xD9648: `g_CFA0 = arg0C`; not made.
   // 131:0xD964E..0xD97F0: the `+0x56A` grid is cleared and, on terrain kind 0, the `+0x39C` grid
@@ -732,38 +749,38 @@ static void FUN_6B110(EngineState *g,int64_t p6,int64_t p8,const int64_t *pA,int
                       int64_t pE,int64_t p10,int64_t p12){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
-  PUT(D,g_C8B0,0,0x6B118);
-  PUT(D,g_C408,0,0x6B11E);
-  if(D->g_9284==1&&p8!=5)PUT(D,g_C408,1,0x6B131);
+  PUT(D,g_C8B0,0,CAUSE_COMBAT_SETUP,0x6B118);
+  PUT(D,g_C408,0,CAUSE_COMBAT_SETUP,0x6B11E);
+  if(D->g_9284==1&&p8!=5)PUT(D,g_C408,1,CAUSE_COMBAT_SETUP,0x6B131);
   // 131:0x6B142..0x6B19B: screen, palette and sound setup (0x22515, 0x1E9D3, 0x6E38, 0x1278A,
   // 0xB9E0, 0x225C1; 0x8211 when g_9284 == 1), opaque calls; 131:0x6B1A3, the battlefield
   // allocation (FUN_F2B08), an opaque call.
   FUN_7AB77(g);                                                                // 131:0x6B1A8
-  PUT(D,g_C480,pE,0x6B1B0);
-  PUT(D,g_C47E,p10,0x6B1B6);
-  PUT(D,g_C47C,p12,0x6B1BC);
-  PUT(D,_combat_attacker_player,p6,0x6B1C2);
-  PUT(D,_combat_defender_player,p8,0x6B1C8);
+  PUT(D,g_C480,pE,CAUSE_COMBAT_SETUP,0x6B1B0);
+  PUT(D,g_C47E,p10,CAUSE_COMBAT_SETUP,0x6B1B6);
+  PUT(D,g_C47C,p12,CAUSE_COMBAT_SETUP,0x6B1BC);
+  PUT(D,_combat_attacker_player,p6,CAUSE_COMBAT_SETUP,0x6B1C2);
+  PUT(D,_combat_defender_player,p8,CAUSE_COMBAT_SETUP,0x6B1C8);
   // 131:0x6B1CB: an opaque call (FUN_3A681).
   FUN_D89F0(g,pE,p10,p12);                                                     // 131:0x6B1D0..0x6B1D9
   int64_t l_32=FUN_75D93(g,pC,pA);                                             // 131:0x6B1E1..0x6B1EE
-  PUT(D,g_C520,FUN_9E8C0(g,pE,p10,p12,0),0x6B22F);
+  PUT(D,g_C520,FUN_9E8C0(g,pE,p10,p12,0),CAUSE_COMBAT_SETUP,0x6B22F);
   // 131:0x6B232: an opaque call (FUN_744A0).
   FUN_7A46B(g);                                                                // 131:0x6B237
-  PUT(D,g_C51C,0,0x6B242);
+  PUT(D,g_C51C,0,CAUSE_COMBAT_SETUP,0x6B242);
   Calc_Battlefield_Bonuses(g,D->g_C520);                                       // 131:0x6B256..0x6B25A
   // 131:0x6B260..0x6B337: music, screen and figure setup, opaque calls.
   FUN_6D18C(g,D->_combat_attacker_player==D->g_BD8C
     ?0:(int64_t)D->_combat_total_unit_count-l_32);                             // 131:0x6B33C..0x6B350
-  PUT(D,g_C432,0,0x6B383);
+  PUT(D,g_C432,0,CAUSE_COMBAT_SETUP,0x6B383);
   FUN_6C5C7(g);                                                                // 131:0x6B389
   FUN_6D18C(g,D->_combat_attacker_player==D->g_BD8C
     ?0:(int64_t)D->_combat_total_unit_count-l_32);                             // 131:0x6B394..0x6B3A8
-  PUT(D,g_C430,0,0x6B3CA);
+  PUT(D,g_C430,0,CAUSE_COMBAT_SETUP,0x6B3CA);
   if(D->_combat_defender_player==D->g_C434){                                   // 131:0x6B3D0..0x6B3D7
     FUN_7464F(g,D->_combat_defender_player);                                   // 131:0x6B3D9..0x6B3DD
     FUN_6C5C7(g);                                                              // 131:0x6B3E3
-    PUT(D,g_C430,1,0x6B3E8);
+    PUT(D,g_C430,1,CAUSE_COMBAT_SETUP,0x6B3E8);
   }
   // Preparation ends here, and retains its stat calls even when a later matchup cannot
   // participate (CLAUDE.md, *Architecture*). From 131:0x6B3EE the routine reads the pair: the

@@ -16,8 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.8 | **F729** | Every native write site states its cause, and the write log carries it. Category: other. |
-| 11.9 | **F730** | A stat's hover shows its changes by cause, with the full write log one level down. Needs F729. Category: other. |
+| 11.9 | **F730** | A stat's hover shows its changes by cause, with the full write log one level down. Category: other. |
 | 11.10 | **F731** | Wording pass: side names, abbreviations, engine addresses in user-facing text, the rider chain's end label. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -157,11 +156,12 @@ Approved 2026-10-08 by the user in conversation ("agree to all"), from the main 
 review of the MoM 1.31 page at `2d1d9a8`. Run in this order. Pointers were verified by the main
 agent at that commit; re-verify before changing. MoM 1.31 scope only.
 
-### F729, F730 — chains by cause
+### F730 — chains by cause
 
-The user chose the rewrite over a page-side address table (2026-10-08): the cause is stated where
-the write is recorded (`native/*.c` `ADD`/`PUT` sites), and resets that rebuild the same value are
-not changes. F730 also rewrites the chain section of `Reference docs/Tooltip style guide.md`.
+Each logged write and each chain entry carries its cause (`DOS_WRITE_CAUSES`,
+`Calculator/dos_write_causes.js`; `cause`, `causeKind`). Resets that rebuild the same value are
+not changes (user, 2026-10-08). F730 also rewrites the chain section of
+`Reference docs/Tooltip style guide.md`.
 
 ### F731 — wording
 

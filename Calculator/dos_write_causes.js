@@ -1,0 +1,145 @@
+// --- The causes of the engine port's record writes ---
+//
+// Every write the native recorder makes (native/recorder.c) states its cause: the reason, read off
+// the branch the write stands in, that the write was made. This is the one list of those causes.
+// tools/build_native.js declares each to C as CAUSE_<KEY> (the key in upper snake case), numbered
+// from 1 in the list's order (DOS_NATIVE_WRITE_CAUSES, `dos_abi.js`); a write stating no cause of
+// the list halts (record_put). The write log names each write's cause by its key
+// (dosNativeTrace, `dos_module.js`).
+//
+// A cause that is a MoM 1.31 page control is named by that control's key and carries no label of
+// its own: its display name is the control's label (`control_tables.js`). Any other cause has its
+// display name here. Each cause has a kind:
+//   change     the write moves the field for this cause;
+//   reset      the write sets the field to its unit-type value, its initial value, or a value
+//              combat setup assigns, whatever it held before;
+//   recompute  the write stores a total recomputed from several causes at once (a unit's hit
+//              points, its level, its movement points);
+//   stated     the translation states the value from a card or globals control, a convention or a
+//              ruling (PUT_STATED); the write's source names which.
+'use strict';
+
+const DOS_WRITE_CAUSES = (() => {
+  const control = key => ({ key, kind: 'change', control: true });
+  const named = (key, kind, label) => ({ key, kind, label });
+  const list = [
+    // Resets.
+    named('unitType', 'reset', 'Unit-type value'),
+    named('initial', 'reset', 'Initial value'),
+    named('persistentUnit', 'reset', 'Persistent unit record'),
+    named('combatSetup', 'reset', 'Combat setup'),
+    // Recomputed totals.
+    named('hitPoints', 'recompute', 'Hit points per figure'),
+    named('unitLevel', 'recompute', 'Experience level'),
+    named('movement', 'recompute', 'Movement points'),
+    // Translation-stated values.
+    named('card', 'stated', 'Card'),
+    named('globals', 'stated', 'Globals'),
+    named('convention', 'stated', 'Convention'),
+    named('ruling', 'stated', 'Ruling'),
+    // Changes no page control states.
+    named('levelBonus', 'change', 'Experience level bonus'),
+    named('experienceCap', 'change', 'Experience cap'),
+    named('weaponQuality', 'change', 'Weapon material'),
+    named('fantasticWeapon', 'change', 'Magic weapon of a Fantastic or generic unit'),
+    named('heroWeapon', 'change', 'Magic weapon of a hero'),
+    named('heroAgility', 'change', 'Hero ability: Agility'),
+    named('heroSuperAgility', 'change', 'Hero ability: Super Agility'),
+    named('heroBlademaster', 'change', 'Hero ability: Blademaster'),
+    named('heroSuperBlademaster', 'change', 'Hero ability: Super Blademaster'),
+    named('heroMight', 'change', 'Hero ability: Might'),
+    named('heroSuperMight', 'change', 'Hero ability: Super Might'),
+    named('heroArcanePower', 'change', 'Hero ability: Arcane Power'),
+    named('heroSuperArcanePower', 'change', 'Hero ability: Super Arcane Power'),
+    named('heroCastingSkill', 'change', 'Hero ability: Caster'),
+    named('heroLucky', 'change', 'Hero ability: Lucky'),
+    named('heroNoble', 'change', 'Hero ability: Noble'),
+    named('heroPrayermaster', 'change', 'Hero ability: Prayermaster'),
+    named('heroSuperPrayermaster', 'change', 'Hero ability: Super Prayermaster'),
+    named('heroLeadership', 'change', 'Hero ability: Leadership'),
+    named('heroSuperLeadership', 'change', 'Hero ability: Super Leadership'),
+    named('famous', 'change', 'Famous retort'),
+    named('waterWalking', 'change', 'Water Walking'),
+    named('flight', 'change', 'Flight'),
+    named('deathRace', 'change', 'Death creature'),
+    named('massInvisibility', 'change', 'Mass Invisibility'),
+    named('eternalNight', 'change', 'Eternal Night'),
+    named('combatEffect0400', 'change', 'Combat effect 0x0400 (unidentified)'),
+    named('leadershipSide', 'change', "Side's Leadership"),
+    named('holyBonusSide', 'change', "Side's Holy Bonus"),
+    named('resistanceToAllSide', 'change', "Side's Resistance to All"),
+    named('cityStructure', 'change', 'City combat structure'),
+    named('cityEnchantments', 'change', "The city's enchantments"),
+    named('targetScreen', 'change', 'Spell target screen'),
+    named('regeneration', 'change', 'Regeneration'),
+    named('damageTaken', 'change', 'Damage Taken'),
+    named('extraHits', 'change', 'Extra hits'),
+    named('floorAtZero', 'change', 'Floor at zero'),
+    // Page controls.
+    ...['lucky', 'caster', 'undead', 'nonCorporeal', 'poison', 'holyBonus', 'resistanceToAll',
+      'holyArms', 'chaosSurgeHeld', 'nodeAura', 'cityWalls', 'wallOfFire', 'wallOfDarkness',
+      'heavenlyLight', 'cloudOfShadow', 'enchantment_holyBonus', 'enchantment_resistanceToAll',
+      'enchantment_magicImmunity', 'guardianWind', 'flameBlade', 'eldritchWeapon',
+      'enchantment_immolation', 'holyWeapon', 'trueSight', 'resistMagic', 'resistElements',
+      'elementalArmor', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
+      'heroism', 'enchantment_invisibility', 'wraithForm', 'enchantment_fear', 'stoneSkin',
+      'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight', 'blackChannels',
+      'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight', 'darkness', 'webbed',
+      'blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep', 'shatter', 'vertigo',
+      'warpAttack', 'warpDefense', 'warpReality'].map(control),
+  ];
+  const kinds = ['change', 'reset', 'recompute', 'stated'];
+  const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));
+  const seen = new Set();
+  for (const cause of list) {
+    const where = `DOS_WRITE_CAUSES: '${cause.key}'`;
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(cause.key)) throw new Error(`${where} is no key.`);
+    const name = dosWriteCauseName(cause.key);
+    if (seen.has(name)) throw new Error(`${where} is listed twice, as CAUSE_${name}.`);
+    seen.add(name);
+    if (!kinds.includes(cause.kind)) throw new Error(`${where} has kind ${cause.kind}.`);
+    if (!!cause.control !== controls.has(cause.key)) {
+      throw new Error(cause.control ? `${where} names no MoM 1.31 control.`
+        : `${where} is a MoM 1.31 control; it is named by its key, with no label of its own.`);
+    }
+    if (!cause.control && (typeof cause.label !== 'string' || !cause.label)) {
+      throw new Error(`${where} has no display name.`);
+    }
+  }
+  return Object.freeze(list.map(cause => Object.freeze(cause)));
+})();
+
+// The C name of the cause `key`, without its CAUSE_ prefix: the key in upper snake case.
+function dosWriteCauseName(key) {
+  return key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
+}
+
+// The cause of each code the module writes, the list's order from 1, and the code of each key.
+const DOS_WRITE_CAUSE_BY_CODE = Object.freeze([null, ...DOS_WRITE_CAUSES]);
+const DOS_WRITE_CAUSE_CODE = Object.freeze(Object.fromEntries(
+  DOS_WRITE_CAUSES.map((cause, k) => [cause.key, k + 1])));
+
+// The cause the module wrote as `code`; a code outside the list halts.
+function dosWriteCauseOfCode(code) {
+  const cause = DOS_WRITE_CAUSE_BY_CODE[code];
+  if (!cause) throw new Error(`Native trace: write cause ${code} is not declared.`);
+  return cause;
+}
+
+// The code of the cause `key`; a key outside the list halts.
+function dosWriteCauseCode(key) {
+  if (!Object.hasOwn(DOS_WRITE_CAUSE_CODE, key)) {
+    throw new Error(`dosWriteCauseCode: '${key}' is no write cause.`);
+  }
+  return DOS_WRITE_CAUSE_CODE[key];
+}
+
+// The display name of the cause `key` in `version`: a control's label in that version's table,
+// or the list's own.
+function dosWriteCauseLabel(key, version) {
+  const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(key) - 1];
+  if (!cause.control) return cause.label;
+  const row = CONTROL_TABLES[version] && CONTROL_TABLES[version].find(entry => entry.key === key);
+  if (!row) throw new Error(`dosWriteCauseLabel: ${version} has no control '${key}'.`);
+  return row.label;
+}

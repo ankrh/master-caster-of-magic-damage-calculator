@@ -242,7 +242,8 @@ function dosNativeRecordKey(family, instance) {
 // The trace of `wasm`'s last traced run (native/recorder.c), in its order, each entry with its
 // kind (DOS_NATIVE_TRACE_KINDS): each routine frame's entry and leave (`routine`); each store and
 // stated store, with its record's key (dosNativeRecordKey) and family, its field and index
-// (undefined for a scalar), the values before and after, and its site (dosNativeSite); each value
+// (undefined for a scalar), the values before and after, its site (dosNativeSite), and its cause's
+// key and kind (DOS_WRITE_CAUSES); each value
 // a routine's local takes (`quantity`, the local's name; `value`; `site`); and the click's tags,
 // a slot (`slot`, SLOT_*) and a roll (`roll`, ATTACK_ROLL_*; `riders`). A store and a value carry
 // the routine stack and its call serials (numbered from 1 per run; the entries one call lists
@@ -297,11 +298,13 @@ function dosNativeTrace(wasm) {
       const field = DOS_NATIVE_RECORD_FIELDS[e.field];
       if (!field) throw new Error(`Native trace: field descriptor ${e.field} is not declared.`);
       const at = frame();
+      const cause = dosWriteCauseOfCode(e.cause);
       trace.push({ kind: DOS_NATIVE_TRACE_KINDS[e.kind], stack: at.stack, calls: at.calls,
         record: dosNativeRecordKey(field.family, e.instance), family: field.family,
         field: field.name, index: e.index < 0 ? undefined : e.index,
         before: dosNativeFieldValue(field, e.before), after: dosNativeFieldValue(field, e.after),
-        site: dosNativeSite(wasm, e.kind === KIND.STATED, e.site, e.address) });
+        site: dosNativeSite(wasm, e.kind === KIND.STATED, e.site, e.address),
+        cause: cause.key, causeKind: cause.kind });
     } else if (e.kind === KIND.VALUE) {
       const at = frame();
       trace.push({ kind: 'VALUE', stack: at.stack, calls: at.calls,

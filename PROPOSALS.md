@@ -25,3 +25,18 @@ Change: addition
 Text:
   `presetToCardState`'s gating passes ran; and ranged mode stands exactly where the fixture asks
   for it.
+
+Document: TESTS.md
+Section: 3. citations
+Change: deletion
+Text:
+  Every engine-write site in the port stands in the routine it names, and names an address
+  that routine's reconstruction annotates for that build.
+
+Document: TESTS.md
+Section: 3. citations
+Change: addition
+Text:
+  Every engine-write site in the port stands in the routine it names, and names an address
+  that routine's reconstruction annotates for that build; and every write states a cause of
+  `DOS_WRITE_CAUSES` or hands one through from its caller.

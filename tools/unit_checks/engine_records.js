@@ -59,14 +59,16 @@ function runLayoutChecks(ctx) {
 
 // One store through the native recorder's probe (`native_probe_store`, native/probes.c) into a
 // zeroed record of `family`: the value the field holds after, or the probe's halt. `mode` 0 is a
-// routine's store inside its frame, 1 a stated store, 2 a routine's store outside any frame.
-function probeStore(ctx, family, field, value, { index = -1, mode = 0, traced = false } = {}) {
+// routine's store inside its frame, 1 a stated store, 2 a routine's store outside any frame;
+// `cause` is the store's cause code (DOS_WRITE_CAUSES), by default the first.
+function probeStore(ctx, family, field, value, { index = -1, mode = 0, traced = false,
+  cause = 1 } = {}) {
   const fields = evalInContext(ctx, 'DOS_NATIVE_RECORD_FIELDS');
   const code = fields.findIndex(entry => entry.family === family && entry.name === field);
   if (code < 0) throw new Error(`probeStore: ${family} has no field descriptor ${field}.`);
   const wasm = evalInContext(ctx, 'dosEngineRoutines()');
   return Number(evalInContext(ctx, 'dosNativeCall')(wasm, 'native_probe_store',
-    [code, index, BigInt(value), mode, traced ? 1 : 0]));
+    [code, index, BigInt(value), mode, traced ? 1 : 0, cause]));
 }
 
 function runRecorderChecks(ctx) {
@@ -110,6 +112,16 @@ function runRecorderChecks(ctx) {
     'an untraced store keeps no frames, so its site is left to the site audit');
   assertIs(store('BATTLE_UNIT', 'melee', 1, { traced: true }), 1,
     'a traced store inside its routine\'s frame is made');
+  // Every store states a cause of DOS_WRITE_CAUSES; none is defaulted.
+  const causes = evalInContext(ctx, 'DOS_WRITE_CAUSES').length;
+  for (const mode of [0, 1]) {
+    halts(`a store in mode ${mode} stating no cause halts`, 'BATTLE_UNIT', 'melee', 1,
+      { mode, cause: 0 }, /states no cause/);
+    halts(`a store in mode ${mode} stating a code past the list halts`, 'BATTLE_UNIT', 'melee', 1,
+      { mode, cause: causes + 1 }, /states no cause/);
+  }
+  assertIs(store('BATTLE_UNIT', 'melee', 1, { cause: causes }), 1,
+    'a store stating the list\'s last cause is made');
 }
 
 function runWriteLogChecks(ctx) {
@@ -128,7 +140,9 @@ function runWriteLogChecks(ctx) {
       supported: traced.supported,
       final: bu.melee,
       entries: melee.map(entry => ({ site: entry.site, before: entry.before, after: entry.after,
-        top: entry.stack[entry.stack.length - 1] })),
+        top: entry.stack[entry.stack.length - 1], cause: entry.cause })),
+      causes: traced.log.map(entry => entry.cause),
+      causeKeys: DOS_WRITE_CAUSES.map(cause => cause.key),
       logged: traced.log.length,
       untraced: portPrepareCards(__probeCards.a, __probeCards.b,
         __probeCards.globals).a.log.length,
@@ -151,6 +165,17 @@ function runWriteLogChecks(ctx) {
       `a logged write's site names the routine that made it (${entry.site} in ${entry.top})`);
   }
   assertEqual(outcome.untraced, 0, 'with tracing off the write log stays empty');
+  // Each logged write names its cause, one of DOS_WRITE_CAUSES, read off the site's branch.
+  for (const cause of outcome.causes) {
+    assert(outcome.causeKeys.includes(cause), `a logged write's cause ${cause} is a write cause`);
+  }
+  const causeAt = site => outcome.entries.filter(entry => entry.site === site)
+    .map(entry => entry.cause);
+  assert(causeAt('BU_Apply_Level_Bonus@mom131:0x8FAA8').every(cause => cause === 'levelBonus'),
+    'the elite ladder\'s melee step is caused by the experience level bonus');
+  assert(causeAt('BU_Construct@mom131:0x8EEF0').length > 0
+    && causeAt('BU_Construct@mom131:0x8EEF0').every(cause => cause === 'unitType'),
+  'the constructor\'s melee store resets it to the unit-type value');
 
   // The hover chain is that log read back per displayed stat (`dosStatChains`, `dos_prepare.js`).
   const chains = run(`(() => {
@@ -164,7 +189,8 @@ function runWriteLogChecks(ctx) {
     const toHit = click.a.modifierTraces.toHitMelee;
     const strip = chain => ({ base: chain.base, result: chain.result, unit: chain.unit,
       entries: chain.entries.map(entry => ({ site: entry.site, from: entry.from, to: entry.to,
-        stack: entry.stack.slice(), calls: entry.calls.slice() })) });
+        cause: entry.cause, causeKind: entry.causeKind, stack: entry.stack.slice(),
+        calls: entry.calls.slice() })) });
     return {
       atk: click.a.atk, toHitMelee: 30 + 10 * (bu.tohit + bu.melee_tohit),
       melee: strip(melee), toHit: strip(toHit),
@@ -189,6 +215,14 @@ function runWriteLogChecks(ctx) {
     .filter(entry => entry.site === 'BU_Apply_Level_Bonus@mom131:0x8FAA8')
     .map(entry => entry.calls[entry.calls.length - 1]));
   assert(levelCalls.size > 1, 'each call of the level ladder is its own set of chain entries');
+  for (const entry of chains.melee.entries) {
+    assert(typeof entry.cause === 'string' && typeof entry.causeKind === 'string',
+      `the melee chain entry at ${entry.site} carries its write's cause and kind`);
+  }
+  assertEqual(chains.melee.entries
+    .filter(entry => entry.site === 'BU_Apply_Level_Bonus@mom131:0x8FAA8')
+    .map(entry => `${entry.cause}:${entry.causeKind}`)[0], 'levelBonus:change',
+  'the chain names the level step\'s cause and its kind');
   assertIs(chains.toHit.unit, 'percent', 'the To-Hit chain is in percent');
   assertIs(chains.toHit.result, chains.toHitMelee,
     'the melee To-Hit chain ends on the chance the record states');

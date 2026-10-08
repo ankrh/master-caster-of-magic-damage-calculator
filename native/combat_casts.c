@@ -69,20 +69,20 @@ static int64_t Combat_Resistance_Check(EngineState *g,const Rec_BATTLE_UNIT *tar
 // (131:0x85C29..0x85C47); each body stores the target type in `g_C8A6`.
 static void F272_3_supplied_class1_producer(EngineState *g){
   ROUTINE();
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,0x85C67);
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C67);
 }
 static void F325_class14_target_type(EngineState *g){
   ROUTINE();
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,0x85C4C);
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,0x85C4C);
 }
 // Class 13's table word enters the same body as class 14's (F322, *Player target dispatch*).
 static void F322_F323_class13_target_type(EngineState *g){
   ROUTINE();
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,0x85C4C);
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,0x85C4C);
 }
 static void A32_class16_target_type(EngineState *g){
   ROUTINE();
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_NORMAL,0x85C55);
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_NORMAL,CAUSE_TARGET_SCREEN,0x85C55);
 }
 // The class-5 body (131:0x85C8E): independent tests on the record, each storing a type; a record
 // none of them tests leaves `g_C8A6` as it was (F471, *The class-5 body*), which the port does not
@@ -93,7 +93,7 @@ static void F471_screen_class_bodies(EngineState *g,int64_t spell_idx){
     NOT_PORTED_VALUE("the target screen's class-5 body for record %d (131:0x85C8E..0x85D0C)",
       spell_idx);
   // Records 125, 137 and 195 fail their tests (131:0x85C8E, 0x85C99, 0x85C9F).
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,0x85CC9);
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,0x85CC9);
   // Records 1, 11, 105, 82, 205 and 47 fail theirs (131:0x85CCF..0x85D01).
 }
 
@@ -252,10 +252,10 @@ static void Spell_Resolve_Prefix(EngineState *g,int64_t spell_idx){
 // `combat.c`, section F402 (131:0x8277B..0x828E3). The store: `combat_enchantments[]` at the
 // record's slot, the odd byte when the caster's player is not `_combat_attacker_player`, and
 // the rebuild of every status-0 battle unit of both sides with its movement points kept.
-// `caster_player` is the resolver's (131:0x81DCC..0x81DED). Returns whether the effect was
-// stored.
+// `caster_player` is the resolver's (131:0x81DCC..0x81DED), and `cause` the cast's (Spell_Resolve).
+// Returns whether the effect was stored.
 static int F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
-                                           int64_t caster_player){
+                                           int64_t caster_player,int32_t cause){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x8277B..0x82790
@@ -268,7 +268,7 @@ static int F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
   if(spell_idx==0x30){                                                         // 131:0x827DE
     NOT_PORTED("Counter Magic's store of the caller's DI (131:0x827E3..0x827ED)");
   }
-  PUT_AT(&g->combat_enchantments,CE,slot,1,0x827F9);                           // 131:0x827F2..0x827F9
+  PUT_AT(&g->combat_enchantments,CE,slot,1,cause,0x827F9);                           // 131:0x827F2..0x827F9
   for(int64_t i=0;i<D->_combat_total_unit_count;i++){                          // 131:0x827FD, 0x828D1..0x828DB
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,i);
     if(bu->status!=bus_Active)continue;                                        // 131:0x82805..0x8281A
@@ -282,9 +282,9 @@ static int F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
     BU_Construct(g,bu);                                                        // 131:0x82876
     BU_Apply_Battlefield_Effects(g,bu);                                        // 131:0x82890
     if(moves_matched==1){                                                      // 131:0x82897..0x8289B
-      PUT(bu,movement_points,Battle_Unit_Moves2(g,i),0x828B6);
+      PUT(bu,movement_points,Battle_Unit_Moves2(g,i),CAUSE_MOVEMENT,0x828B6);
     }else{
-      PUT(bu,movement_points,saved_moves,0x828CD);
+      PUT(bu,movement_points,saved_moves,CAUSE_MOVEMENT,0x828CD);
     }
   }
   return 1;                                                                    // 131:0x828E0 -> 0x82F61
@@ -296,8 +296,10 @@ static int F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
 // reconstruction's wrapper around this island and the class-1/15 one; the port enters it only at
 // the class-14 entry, since the island's store and tail sites are annotated there. Web's stores
 // are `Web_HP` DOS_WEB_HP (`F250_MT_UNKNOWN_33_VALUE`) and `action` DOS_WEB_ACTION
-// (`F250_MT_UNKNOWN_54_VALUE`). Returns whether the effect was stored.
-static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t target_idx){
+// (`F250_MT_UNKNOWN_54_VALUE`). `cause` is the cast's (Spell_Resolve). Returns whether the effect
+// was stored.
+static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t target_idx,
+                                     int32_t cause){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   int accepted=1;
@@ -321,11 +323,11 @@ static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t ta
   }
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x824D5..0x824EA
   PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects
-    |spell_field(spell_idx,SPELL_FIELD_EFFECT_LO),0x82520);                    // 131:0x824FA..0x8251F
+    |spell_field(spell_idx,SPELL_FIELD_EFFECT_LO),cause,0x82520);                    // 131:0x824FA..0x8251F
   if(spell_idx==SPELL_WEB){                                                    // 131:0x82524..0x82527
-    PUT(bu,Web_HP,DOS_WEB_HP,0x82536);
-    PUT(bu,action,DOS_WEB_ACTION,0x82548);
-    PUT(bu,movement_points,0,0x8255B);
+    PUT(bu,Web_HP,DOS_WEB_HP,CAUSE_WEBBED,0x82536);
+    PUT(bu,action,DOS_WEB_ACTION,CAUSE_WEBBED,0x82548);
+    PUT(bu,movement_points,0,CAUSE_WEBBED,0x8255B);
   }
   // 131:0x82560..0x8256A: 00E0:001A, 0318:0020, 0008:0503, opaque calls.
   // The old-build tail (131:0x8256F..0x82619): byte +0x07 kept around the rebuild.
@@ -339,9 +341,9 @@ static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t ta
   BU_Construct(g,bu);                                                          // 131:0x825C3
   BU_Apply_Battlefield_Effects(g,bu);                                          // 131:0x825DC
   if(local_18==1){                                                             // 131:0x825E3..0x825E7
-    PUT(bu,movement_points,Battle_Unit_Moves2(g,target_idx),0x825FF);          // 131:0x825EA
+    PUT(bu,movement_points,Battle_Unit_Moves2(g,target_idx),CAUSE_MOVEMENT,0x825FF);          // 131:0x825EA
   }else{
-    PUT(bu,movement_points,local_16,0x82615);
+    PUT(bu,movement_points,local_16,CAUSE_MOVEMENT,0x82615);
   }
   return 1;                                                                    // 131:0x82619 -> 0x8262A
 }
@@ -357,9 +359,9 @@ static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t ta
 #define DOS_DESTROYED_WEB "control:Webbed (the web was destroyed in an earlier round)"
 static void state_destroyed_web(EngineState *g,int64_t target_idx){
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
-  PUT_STATED(bu,Web_HP,0,DOS_DESTROYED_WEB);
-  PUT_STATED(bu,action,0,DOS_DESTROYED_WEB);
-  PUT_STATED(bu,movement_points,Battle_Unit_Moves2(g,target_idx),DOS_DESTROYED_WEB);
+  PUT_STATED(bu,Web_HP,0,CAUSE_WEBBED,DOS_DESTROYED_WEB);
+  PUT_STATED(bu,action,0,CAUSE_WEBBED,DOS_DESTROYED_WEB);
+  PUT_STATED(bu,movement_points,Battle_Unit_Moves2(g,target_idx),CAUSE_WEBBED,DOS_DESTROYED_WEB);
 }
 
 // --- Spell_Resistance_Modifier(spell_idx) -- combat.c, section F470 ---
@@ -380,9 +382,9 @@ static int64_t Spell_Resistance_Modifier(EngineState *g,int64_t spell_idx){
 // The resolver's shared island for classes 13 and 16 (both table words 0x1F26 -> 131:0x82256;
 // F322, *Resolver join*). `A32_apply_class_16_effect` is its prefix, resistance check and store;
 // on a failed check it runs the three calls at 131:0x8243F..0x82449 and exits (0x822AF), storing
-// nothing. Returns whether the effect was stored.
+// nothing. `cause` is the cast's (Spell_Resolve). Returns whether the effect was stored.
 static int A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int64_t target_idx,
-                                     int64_t resistance_modifier){
+                                     int64_t resistance_modifier,int32_t cause){
   ROUTINE();
   Rec_BATTLE_UNIT *target=engine_battle_unit(g,target_idx);
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x82256..0x8226E
@@ -394,7 +396,7 @@ static int A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int64_t ta
     return 0;
   }
   PUT(target,Combat_Effects,(int64_t)target->Combat_Effects
-    |spell_field(spell_idx,SPELL_FIELD_EFFECT_LO),0x822E5);                    // 131:0x822B2..0x822E5
+    |spell_field(spell_idx,SPELL_FIELD_EFFECT_LO),cause,0x822E5);                    // 131:0x822B2..0x822E5
   return 1;
 }
 
@@ -410,9 +412,9 @@ static void F322_F323_after_successful_class13_common_tail(EngineState *g,int64_
   BU_Construct(g,bu);                                                          // 131:0x823E7
   BU_Apply_Battlefield_Effects(g,bu);                                          // 131:0x82400
   if(was_at_full_movement){                                                    // 131:0x82407..0x8240B
-    PUT(bu,movement_points,Battle_Unit_Moves2(g,target_idx),0x82423);
+    PUT(bu,movement_points,Battle_Unit_Moves2(g,target_idx),CAUSE_MOVEMENT,0x82423);
   }else{
-    PUT(bu,movement_points,saved_movement,0x82439);
+    PUT(bu,movement_points,saved_movement,CAUSE_MOVEMENT,0x82439);
   }
 }
 
@@ -422,8 +424,8 @@ static void F322_F323_after_successful_class13_common_tail(EngineState *g,int64_
 static void F323_after_successful_black_sleep_store(EngineState *g,int64_t target_idx){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
-  PUT(bu,action,4,0x8236C);                                                    // 131:0x8235F..0x8236C
-  PUT(bu,movement_points,0,0x8237F);                                           // 131:0x82372..0x8237F
+  PUT(bu,action,4,CAUSE_BLACK_SLEEP,0x8236C);                                                    // 131:0x8235F..0x8236C
+  PUT(bu,movement_points,0,CAUSE_BLACK_SLEEP,0x8237F);                                           // 131:0x82372..0x8237F
   F322_F323_after_successful_class13_common_tail(g,target_idx);                // 131:0x82384..0x8244E
 }
 
@@ -448,9 +450,9 @@ static int Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw){
   if(bu->Combat_Effects&bit)return 0;                                          // 131:0xAE066, 0xAE0AA, 0xAE0ED
   int64_t effects=(int64_t)bu->Combat_Effects|bit;
   switch(draw){
-    case 1:PUT(bu,Combat_Effects,effects,0xAE08E);break;
-    case 2:PUT(bu,Combat_Effects,effects,0xAE0D2);break;
-    default:PUT(bu,Combat_Effects,effects,0xAE115);break;
+    case 1:PUT(bu,Combat_Effects,effects,CAUSE_WARP_ATTACK,0xAE08E);break;
+    case 2:PUT(bu,Combat_Effects,effects,CAUSE_WARP_DEFENSE,0xAE0D2);break;
+    default:PUT(bu,Combat_Effects,effects,CAUSE_WARP_RESIST,0xAE115);break;
   }
   return 1;                                                                    // 131:0xAE11B..0xAE125
 }
@@ -489,9 +491,9 @@ static int F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_i
   BU_Construct(g,bu);                                                          // 131:0x82DFD
   BU_Apply_Battlefield_Effects(g,bu);                                          // 131:0x82E16
   if(full==1){                                                                 // 131:0x82E1D..0x82E21
-    PUT(bu,movement_points,Battle_Unit_Moves2(g,target_idx),0x82E39);
+    PUT(bu,movement_points,Battle_Unit_Moves2(g,target_idx),CAUSE_MOVEMENT,0x82E39);
   }else{
-    PUT(bu,movement_points,moves,0x82E4F);
+    PUT(bu,movement_points,moves,CAUSE_MOVEMENT,0x82E4F);
   }
   // Records 205, 47, 105, 1, 11, 82, 137 and 195 fail their tests (131:0x82E53..0x82EEA), and
   // the case ends at the resolver's exit (131:0x82EFD).
@@ -506,10 +508,11 @@ static int F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_i
 // casting). The other arguments are not taken: they feed the prefix's opaque animation or Counter
 // Magic's store, which is not ported, and `arg_12` is DOS_RESOLVER_ARG_12. `draw` is the Warp
 // writer's die, which the random-outcome Ruling states (Warp_Creature_Writer). The target is read
-// only by the islands that read it: a class-0x0A/0x15 cast's is DOS_NO_TARGET. Returns whether the
-// effect was stored.
+// only by the islands that read it: a class-0x0A/0x15 cast's is DOS_NO_TARGET. `cause` is the
+// cast's, its request's control (NativeRequest), which the stores of the spell's own effect state.
+// Returns whether the effect was stored.
 static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int64_t arg_0A,
-                         int64_t draw){
+                         int64_t draw,int32_t cause){
   ROUTINE();
   if(arg_0A<DOS_CASTER_WIZARD_BASE){                                           // 131:0x81DCC..0x81DD0
     NOT_PORTED("a battle unit's cast (131:0x81DDA)");
@@ -530,13 +533,13 @@ static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int
     Spell_Resolve_Prefix(g,spell_idx);                                         // 131:0x8262D..0x82642
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
     if(spell_idx==SPELL_HASTE_131){                                            // 131:0x82645..0x82648
-      PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects|BUE_HASTE,0x8266D);    // 131:0x82657, 0x8265B
+      PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects|BUE_HASTE,CAUSE_HASTE,0x8266D);    // 131:0x82657, 0x8265B
     }else{
       // 131:0x82673..0x826B6: the record's mask words ORed into the battle record's enchantments.
       uint32_t lo=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);
       uint32_t hi=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_HI);
       uint32_t mask=lo|(hi<<16);
-      PUT(bu,enchantments,(int64_t)(bu->enchantments|mask),0x82673);
+      PUT(bu,enchantments,(int64_t)(bu->enchantments|mask),cause,0x82673);
     }
     // 131:0x826BA..0x826C4: 00E0:001A, 0318:0020, 0008:0503, opaque calls.
     int64_t local_16=Battle_Unit_Moves2(g,target_idx);                         // 131:0x826C9
@@ -551,13 +554,13 @@ static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int
     // 131:0x8273D clears the flag before its test at 0x82742, so the reload branch
     // (131:0x82748) never runs and the saved byte is written back: a game bug, kept.
     local_18=ST_FALSE;
-    if(local_18!=ST_TRUE)PUT(bu,movement_points,local_16,0x82764);
+    if(local_18!=ST_TRUE)PUT(bu,movement_points,local_16,CAUSE_MOVEMENT,0x82764);
     stored=1;
   }else if(type==SPELL_CLASS_MENTAL_CURSE){                                    // table slot 14 -> 0x82451
-    stored=F250_MT_fragment_notation(g,spell_idx,target_idx);
+    stored=F250_MT_fragment_notation(g,spell_idx,target_idx,cause);
   }else if(type==SPELL_CLASS_SPECIAL_CURSE
       ||type==SPELL_CLASS_MUNDANE_CURSE){                                      // table slots 13, 16 -> 0x82256
-    stored=A32_apply_class_16_effect(g,spell_idx,target_idx,local_0A);
+    stored=A32_apply_class_16_effect(g,spell_idx,target_idx,local_0A,cause);
     if(stored){
       if(spell_idx==0xAC||spell_idx==0x49){                                    // 131:0x822E9..0x822F2
         NOT_PORTED("the class-13/16 controller block (131:0x822F4..0x82353)");
@@ -572,7 +575,7 @@ static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int
     stored=F471_Resolve_Class5(g,spell_idx,target_idx,local_0A,draw);
   }else if(type==SPELL_CLASS_UNKNOWN_0A
       ||type==SPELL_CLASS_UNKNOWN_15){                                         // table slots 10, 21 -> 0x8277B
-    stored=F402_Resolve_Combat_Enchantment(g,spell_idx,arg_0A-DOS_CASTER_WIZARD_BASE);
+    stored=F402_Resolve_Combat_Enchantment(g,spell_idx,arg_0A-DOS_CASTER_WIZARD_BASE,cause);
   }else{
     NOT_PORTED_VALUE("the resolver's class %d island (131:0x81F6A)",type);
   }

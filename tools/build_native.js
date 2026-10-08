@@ -12,8 +12,8 @@
 // after them, the attack slots, the routine area, the click's call structs, exits and resistance
 // rolls, the cell result, the card result with its riders and flags, the engine records with
 // their field descriptors, selectors and the record words' fields, the halt and the trace, the
-// shipped unit_types and SPELLDAT tables, and the preparation input, engine state and prepared
-// unit; and their fingerprint
+// write causes, the shipped unit_types and SPELLDAT tables, and the preparation input, engine
+// state and prepared unit; and their fingerprint
 // (DOS_NATIVE_FINGERPRINT), which the module exports and the loader checks. The module ships as the script Calculator/dos_engine.wasm.js, which holds
 // dos_engine.wasm as base64 (the loader is dosEngineBytes, Calculator/dos_module.js).
 // WASM_CC names the compiler, Zig 0.17.0 (`zig cc`). Another compiler or version emits different
@@ -99,7 +99,7 @@ function nativeHeader() {
     pendingWords, slots, routineStructs, attackExits, spellExits, attackRolls,
     clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
     cardIndex, card, recordFamilies, fieldStores, recordStructs, recordField, recordFields,
-    haltKinds, traceKinds, runStructs, unitTypes, spellData, receivedFields,
+    haltKinds, traceKinds, runStructs, writeCauses, unitTypes, spellData, receivedFields,
     preparationStructs } = tables;
   const unread = Object.keys(declarations).filter(name => !read.has(name));
   if (unread.length) throw new Error(`Declarations the header does not emit: ${unread.join(', ')}`);
@@ -276,6 +276,10 @@ function nativeHeader() {
     `enum { ${haltKinds.map((name, code) => `HALT_${identifier(name)} = ${code}`).join(', ')} };`,
     `enum { ${traceKinds.map((name, code) => `TRACE_${identifier(name)} = ${code}`)
       .join(', ')} };`,
+    "// The write causes (DOS_NATIVE_WRITE_CAUSES), numbered from 1; a store states one, below",
+    '// WRITE_CAUSE_END.',
+    'enum {', ...writeCauses.map((name, k) => `  CAUSE_${identifier(name)} = ${k + 1},`),
+    `  WRITE_CAUSE_END = ${writeCauses.length + 1}`, '};',
     "// The halt, the trace's entry, the trace and the area (DOS_NATIVE_RUN_STRUCTS).",
     `#define TRACE_CAP ${count(trace, 'entry')}`);
   for (const struct of runStructs) out.push(...structLines(struct));

@@ -215,11 +215,12 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 
 // --- The hover chains: the write log, read back per displayed stat ---
 //
-// Each chain is one displayed stat of one side's battle record: the fields it is read from, how
-// it is read, and the `unit_types` value the card states for it (the editable base). The chain is
+// Each chain is one displayed stat of one side's battle record: the fields it is read from, how it
+// is read, and the `unit_types` value the card states for it (the editable base). The chain is
 // every logged write to those fields of that record, in execution order, each with the value the
-// stat held before and after it; a write that leaves the stat where it was is not a transform and
-// is left out. It ends on the value the record holds at the click, which is the displayed result.
+// stat held before and after it and the write's cause (DOS_WRITE_CAUSES); a write that leaves the
+// stat where it was is not a transform and is left out. It ends on the value the record holds at
+// the click, which is the displayed result.
 // The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is unresolved
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`).
 const DOS_STAT_CHAINS = Object.freeze({
@@ -278,8 +279,8 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd) {
     const value = spec.read(held);
     if (value === running) continue;
     if (position > loadEnd) modified = true;
-    entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
-      to: value });
+    entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls,
+      cause: entry.cause, causeKind: entry.causeKind, from: running, to: value });
     running = value;
   }
   const result = spec.read(bu);
