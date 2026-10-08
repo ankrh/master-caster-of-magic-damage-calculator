@@ -584,6 +584,16 @@ function formatWriteChainTooltip(chain) {
 // the chain both come from the engine port's write log; the UI only formats them. A click the
 // port does not execute has no chains, and shows no value. Loading alone does not
 // mark a stat: the chain records whether its displayed value changed after loading.
+// The direction a modified value moved: its displayed result against its editable base. A value
+// that is not a number on both ends, such as a race or a Yes/No, has none.
+function modifiedValueDirection(trace) {
+  const { base, result } = trace;
+  if (typeof base !== 'number' || typeof result !== 'number') return null;
+  if (result > base) return 'up';
+  if (result < base) return 'down';
+  return null;
+}
+
 function updateModifiedDisplay(prefix, stats) {
   const traces = (stats && stats.modifierTraces) || {};
 
@@ -592,12 +602,16 @@ function updateModifiedDisplay(prefix, stats) {
     if (!el) return;
     if (trace && trace.modified) {
       el.textContent = formatTraceValue(trace.result, trace);
+      const direction = modifiedValueDirection(trace);
+      if (direction) el.dataset.direction = direction;
+      else delete el.dataset.direction;
       el.dataset.tooltip = formatWriteChainTooltip(trace);
       el.classList.add('visible');
       el.tabIndex = 0;
     } else {
       el.textContent = '';
       delete el.dataset.tooltip;
+      delete el.dataset.direction;
       el.classList.remove('visible');
       el.removeAttribute('tabindex');
     }

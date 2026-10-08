@@ -262,6 +262,19 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   const page = await dirtyCtx.newPage();
   const errors = await openPersistent(page);
 
+  // The colour scheme is the viewer's preference, not calculator state: a stored scheme the build
+  // does not offer is discarded, a chosen one survives Reset, and the saved state the Reset
+  // comparison below reads does not carry it.
+  await page.evaluate(() => localStorage.setItem(COLOUR_SCHEME_KEY, 'retired-scheme'));
+  await page.reload();
+  await page.waitForFunction(() => window.calculatorReady === true);
+  const defaultScheme = await page.evaluate(() => DEFAULT_COLOUR_SCHEME);
+  await expect(page.locator('html')).toHaveAttribute('data-scheme', defaultScheme);
+  expect(await page.evaluate(() => localStorage.getItem(COLOUR_SCHEME_KEY))).toBeNull();
+  const otherScheme = await page.evaluate(
+    () => COLOUR_SCHEMES.find(scheme => scheme.id !== DEFAULT_COLOUR_SCHEME).id);
+  await page.selectOption('#colourScheme', otherScheme);
+
   await setValue(page, 'gameVersion', 'mom_1.31');
   await setValue(page, 'aAtk', '13');
   await setValue(page, 'bRes', '9');
@@ -278,6 +291,9 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   expect(afterReset).toEqual(freshBlob);
   await expect(page.locator('#gameVersion')).toHaveValue('mom_1.31');
   await expect(page.locator('#matrixDefenderNameFilter')).toHaveValue('');
+  await expect(page.locator('html')).toHaveAttribute('data-scheme', otherScheme);
+  await expect(page.locator('#colourScheme')).toHaveValue(otherScheme);
+  expect(await page.evaluate(() => localStorage.getItem(COLOUR_SCHEME_KEY))).toBe(otherScheme);
 
   expectNoConsoleErrors(freshErrors);
   expectNoConsoleErrors(errors);

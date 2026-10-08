@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.5 | **F726** | The cards are no longer coloured by realm, every page colour is a `:root` token, and the viewer chooses among the colour schemes. Category: other. |
 | 11.6 | **F727** | A results strip with both mean damages is pinned in view while the results are scrolled out of it. Category: other. |
 | 11.7 | **F728** | A ticked request the engine did not apply carries a "not applied" mark; the control stays enabled. Category: other. |
 | 11.8 | **F729** | Every native write site states its cause, and the write log carries it. Category: other. |
@@ -159,18 +158,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("agree to all"), from the main agent's UI/UX
 review of the MoM 1.31 page at `2d1d9a8`. Run in this order. Pointers were verified by the main
 agent at that commit; re-verify before changing. MoM 1.31 scope only.
-
-### F726 — colour schemes
-
-User decisions 2026-10-08: the realm panel colours go; the viewer selects the colour scheme, and all
-the candidates ship (Stone and bronze, Spellbook, Parchment, Slate, and the current navy). Each
-scheme gives one accent to interactive controls only, ▲/▼ with up and down colours on modified
-values, a total histogram colour distinct from the breakdown colour, and realm colours on realm
-labels only (enchantments, matrix units). The matrix keeps its red-to-green scale. Aim for 4.5:1
-for every text colour on its panel in every scheme, without dropping a scheme to get there; report
-the pairs that fall short (user, 2026-10-08). The navy scheme's Nature, Sorcery, muted and accent
-colours fall short today. The candidate values were mocked up in conversation; re-derive
-contrast before relying on them. The scheme's storage follows CLAUDE.md's colour-scheme paragraph.
 
 ### F727 — results strip
 

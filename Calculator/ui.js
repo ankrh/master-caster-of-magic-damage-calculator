@@ -59,7 +59,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
     destroyPct = `<br>${formatPct(pDestroy)} destroyed`;
   }
 
-  const barColor = (opts && opts.barColor) || '#ff4d6a';
+  const barColor = (opts && opts.barColor) || 'var(--total)';
 
   let hpPct = '';
   if (numFigs > 0 && hp > 0) {
@@ -287,7 +287,7 @@ function renderRiderPanels(container, row, riders, sides) {
       // Off the shared target-HP axis: this is the signed HP change on the unit that dealt
       // the rider, so it carries no figure-kill ticks and no target HP denominator.
       renderDistPanel(panel, title, rider.dist, 0, 0,
-        { barColor: '#4fd18b', colHeader: 'HP change' });
+        { barColor: 'var(--up)', colHeader: 'HP change' });
       continue;
     }
     if (rider.quantity !== 'targetHp') {
@@ -296,7 +296,7 @@ function renderRiderPanels(container, row, riders, sides) {
     }
     const { remainingHp, hitsPerFigure, figures } = sides[rider.side];
     renderDistPanel(panel, title, rider.dist, hitsPerFigure, figures, {
-      barColor: '#f0c030',
+      barColor: 'var(--part)',
       showSkulls: true,
       showDestroy: false,
       firstFigRem: leadFigureRemainingHp(remainingHp, hitsPerFigure, figures),
@@ -334,7 +334,7 @@ function renderBreakdownGrid(result) {
     phase => (phase.riders || []).some(rider => rider.key !== 'melee'));
   if (phases.length <= 1 && !carriesRider) return;
 
-  const breakdownOpts = { barColor: '#f0c030' };
+  const breakdownOpts = { barColor: 'var(--part)' };
 
   const heading = document.createElement('div');
   heading.className = 'breakdown-heading';
@@ -370,7 +370,7 @@ function renderBreakdownGrid(result) {
       // `riders` key at all; its own two panels are the whole story. Each plots the figures
       // removed from that side's strike: the failed rolls, capped by the figures still standing
       // (the strike's `Cur_Figures - Feared_Figures`, 131:0x99939).
-      const fearOpts = { barColor: '#c080ff', colHeader: 'Figures' };
+      const fearOpts = { barColor: 'var(--fear)', colHeader: 'Figures' };
       renderDistPanel(panelA, 'Attacker figures removed from its strike', phase.sides.a.dist, 0, 0,
         fearOpts);
       renderDistPanel(panelB, 'Defender figures removed from its strike', phase.sides.b.dist, 0, 0,
@@ -532,17 +532,6 @@ function renderCombatStateSummary(container, prefix, dists, version) {
 // The renderer of the page state and its card (`renderPage`), the one listener of the
 // calculator's controls, and the boot.
 
-// The card's panel is coloured by its prepared record's realm (`unitRealmColour`, `ui_units.js`).
-const REALM_PANEL_CLASSES = [...Object.values(REALM_COLOURS), 'normal']
-  .map(realm => 'panel-realm-' + realm);
-
-function applyPanelRealmClass(panelId, view) {
-  const el = document.getElementById(panelId);
-  if (!el) return;
-  el.classList.remove(...REALM_PANEL_CLASSES);
-  el.classList.add('panel-realm-' + (unitRealmColour(view.fantastic, view.race) || 'normal'));
-}
-
 // The results area when the engine port does not execute the click: the inputs that kept it
 // out, and no distribution.
 function renderUnsupportedClick(unsupported) {
@@ -594,9 +583,6 @@ function renderResults(state, card) {
     renderUnsupportedClick(card.unsupported);
     return;
   }
-
-  applyPanelRealmClass('panelA', stats.a);
-  applyPanelRealmClass('panelB', stats.b);
 
   updateModifiedDisplay('a', stats.a);
   updateModifiedDisplay('b', stats.b);
@@ -740,7 +726,7 @@ function buildPresetButtons() {
     const btn = document.createElement('button');
     btn.onclick = () => { applyPreset(name); };
     btn.innerHTML = `${title}<br><small>${sub}</small>` +
-      (expLine ? `<br><small style="color:var(--accent)">${expLine}</small>` : '');
+      (expLine ? `<br><small class="preset-expected">${expLine}</small>` : '');
     return btn;
   }
 

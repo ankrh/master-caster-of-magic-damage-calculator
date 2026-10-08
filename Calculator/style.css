@@ -1,19 +1,91 @@
+/* --- Colour schemes ---
+   One block per scheme the picker offers (`COLOUR_SCHEMES`, `ui_scheme.js`, which sets
+   `data-scheme` on the root and states the default). These blocks are the only place a colour is
+   written; every other rule reads the tokens. The matrix's red-to-green cell scale is computed in
+   `ui_matrix.js` and is the same in every scheme.
+   - bg, panel, field: page background, card and frame surfaces, input and tooltip surfaces.
+   - border: frame outlines and dividers; control-border: input, select and button outlines.
+   - text, muted: body and secondary text.
+   - accent: interactive controls only (buttons, focus outlines, links); on-accent is text on it.
+   - total, part: the total and the breakdown histogram bars; up and fear: Life Steal's healing
+     bars and Cause Fear's bars; bar-alpha: their opacity under the chance text.
+   - up, down: the direction marks of a modified value.
+   - realm-*: realm labels (enchantment labels and matrix unit labels).
+   - shadow: drop shadows. heading-font: the h1-h3 face. */
+:root[data-scheme="stone"] {
+  color-scheme: dark;
+  --bg: #1c1b19; --panel: #2a2825; --field: #1f1e1b; --border: #4a443a; --control-border: #7a7264;
+  --text: #ece6da; --muted: #a59d8f;
+  --accent: #5fb8ad; --on-accent: #1c1b19;
+  --total: #e0607e; --part: #d4a843; --fear: #b48cff; --bar-alpha: 0.4;
+  --up: #7dd87f; --down: #ff7b72;
+  --realm-life: #f2efe8; --realm-death: #c98be8; --realm-chaos: #ff8a4c;
+  --realm-nature: #6fcf6a; --realm-sorcery: #6aaeff; --realm-arcane: #e0c25a;
+  --shadow: #000000; --heading-font: inherit;
+}
+:root[data-scheme="spellbook"] {
+  color-scheme: dark;
+  --bg: #1b120d; --panel: #2e1f17; --field: #20150f; --border: #5a3d2b; --control-border: #8a6a52;
+  --text: #f1e4cc; --muted: #bba684;
+  --accent: #86c3b0; --on-accent: #1b120d;
+  --total: #e8708f; --part: #d9b44f; --fear: #c49cff; --bar-alpha: 0.4;
+  --up: #8ad98a; --down: #ff8577;
+  --realm-life: #f7f1e3; --realm-death: #d39af0; --realm-chaos: #ff8f57;
+  --realm-nature: #7fd47a; --realm-sorcery: #7fb6ff; --realm-arcane: #e6c862;
+  --shadow: #000000; --heading-font: Georgia, serif;
+}
+:root[data-scheme="parchment"] {
+  color-scheme: light;
+  --bg: #e6dabd; --panel: #f6efdc; --field: #fffaf0; --border: #b9a57c; --control-border: #85704c;
+  --text: #2b2116; --muted: #6a5a42;
+  --accent: #8c2f1c; --on-accent: #fffaf0;
+  --total: #b0365e; --part: #9a6b00; --fear: #6b3fa0; --bar-alpha: 0.65;
+  --up: #22702a; --down: #b3261e;
+  --realm-life: #4f5b66; --realm-death: #7a2d8c; --realm-chaos: #a8340c;
+  --realm-nature: #2f6b1f; --realm-sorcery: #1f4fa8; --realm-arcane: #7a5c00;
+  --shadow: #5a4a2a; --heading-font: Georgia, serif;
+}
+:root[data-scheme="slate"] {
+  color-scheme: dark;
+  --bg: #1e2224; --panel: #2b3033; --field: #22272a; --border: #465055; --control-border: #6f7b81;
+  --text: #e8eaeb; --muted: #a3abb0;
+  --accent: #4cc3d9; --on-accent: #1e2224;
+  --total: #ef6f8c; --part: #c9b458; --fear: #b98cff; --bar-alpha: 0.4;
+  --up: #79d47d; --down: #ff7d73;
+  --realm-life: #f4f4f4; --realm-death: #cf95ee; --realm-chaos: #ff8b52;
+  --realm-nature: #74cf6e; --realm-sorcery: #74b2ff; --realm-arcane: #dcc35f;
+  --shadow: #000000; --heading-font: inherit;
+}
+:root[data-scheme="navy"] {
+  color-scheme: dark;
+  --bg: #232946; --panel: #2d3561; --field: #1d2438; --border: #3e4a7a; --control-border: #7684bd;
+  --text: #eeeeee; --muted: #a8a8a8;
+  --accent: #ff8597; --on-accent: #1d2438;
+  --total: #ff6b81; --part: #d4a93a; --fear: #c080ff; --bar-alpha: 0.35;
+  --up: #7ddc8a; --down: #ff8a7a;
+  --realm-life: #ffffff; --realm-death: #ee82ee; --realm-chaos: #ff8026;
+  --realm-nature: #5cc85c; --realm-sorcery: #66b2ff; --realm-arcane: #e6c020;
+  --shadow: #000000; --heading-font: inherit;
+}
+/* Tokens derived from a scheme's own. */
 :root {
-  --bg: #232946;
-  --panel: #2d3561;
-  --border: #3e4a7a;
-  --accent: #ff6b81;
-  --text: #eee;
-  --muted: #999;
+  --rule: color-mix(in srgb, var(--border) 45%, transparent);
+  --overlay: color-mix(in srgb, var(--bg) 72%, transparent);
+  --scroll-track: color-mix(in srgb, var(--text) 12%, transparent);
+  --shadow-soft: color-mix(in srgb, var(--shadow) 45%, transparent);
+  --shadow-strong: color-mix(in srgb, var(--shadow) 60%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent) 45%, transparent);
+  --accent-glow-strong: color-mix(in srgb, var(--accent) 75%, transparent);
   --two-panel-width: calc(250px * 2 + 1.5rem);
 }
+h1, h2, h3, .breakdown-heading { font-family: var(--heading-font); }
 * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-color: var(--border) transparent; }
 .tt {
   position: fixed;
   z-index: 9999;
   pointer-events: auto;
   display: none;
-  background: #161b30;
+  background: var(--field);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0.45rem 0.65rem;
@@ -26,7 +98,7 @@
   max-height: calc(100vh - 12px);
   overflow: auto;
   line-height: 1.45;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+  box-shadow: 0 3px 10px var(--shadow-strong);
 }
 .mod-val:focus-visible, .rider-name:focus-visible {
   outline: 2px solid var(--accent);
@@ -49,6 +121,7 @@ h1 {
 }
 .version-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -60,14 +133,14 @@ h1 {
 }
 .feedback-link {
   font-size: 0.9rem;
-  color: var(--text);
+  color: var(--accent);
   margin-left: 0.75rem;
 }
 .version-bar select {
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--bg);
+  background: var(--field);
   color: var(--text);
   font-size: 0.9rem;
 }
@@ -75,7 +148,8 @@ h1 {
 .reset-btn,
 .copy-link-btn {
   padding: 0.35rem 0.65rem;
-  border: 1px solid var(--border);
+  white-space: nowrap;
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--bg);
   color: var(--text);
@@ -135,9 +209,9 @@ h1 {
 .unit-search {
   font-size: 0.8rem;
   padding: 0.25rem 0.4rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
   width: 100%;
   text-align: left;
@@ -159,7 +233,7 @@ h1 {
   border: 1px solid var(--border);
   border-radius: 4px;
   z-index: 100;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 12px var(--shadow-soft);
 }
 .unit-dropdown-cat {
   font-size: 0.65rem;
@@ -206,9 +280,9 @@ h1 {
 }
 .panel-fields input, .panel-fields select {
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
   font-size: 0.9rem;
   text-align: center;
@@ -311,7 +385,7 @@ h1 {
   color: var(--muted);
   margin: 0 0 0.25rem;
   padding-bottom: 0.15rem;
-  border-bottom: 1px solid rgba(15, 52, 96, 0.4);
+  border-bottom: 1px solid var(--rule);
 }
 /* The "Training and condition" rows below the stat grid reuse its columns. */
 .loadout-header {
@@ -335,7 +409,7 @@ h1 {
 .mod-val {
   grid-column: 4;
   font-size: 0.9rem;
-  color: var(--accent);
+  color: var(--text);
   white-space: nowrap;
   min-width: 2.5em;
   visibility: hidden;
@@ -346,6 +420,9 @@ h1 {
 .mod-val[data-tooltip] {
   cursor: help;
 }
+/* The direction of a modified value against its editable base (`showTrace`, `ui_card.js`). */
+.mod-val[data-direction="up"]::after { content: " \25B2"; color: var(--up); font-size: 0.75em; }
+.mod-val[data-direction="down"]::after { content: " \25BC"; color: var(--down); font-size: 0.75em; }
 /* --- Presets Drawer --- */
 .presets-drawer {
   position: fixed;
@@ -414,9 +491,9 @@ h1 {
   font-size: 0.8rem;
   padding: 0.3rem 0.5rem;
   margin-bottom: 0.6rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
 }
 .preset-search:focus {
@@ -428,7 +505,7 @@ h1 {
   width: 100%;
   padding: 0.45rem 0.6rem;
   margin-bottom: 0.4rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--bg);
   color: var(--text);
@@ -438,7 +515,10 @@ h1 {
   line-height: 1.3;
 }
 .presets-inner button:hover {
-  background: var(--border);
+  border-color: var(--accent);
+}
+.presets-inner button .preset-expected {
+  color: var(--muted);
 }
 .page-layout {
   padding: 0 1.5rem;
@@ -459,7 +539,7 @@ h1 {
   padding: 0.6rem 2rem;
   min-width: 320px;
   height: 55px;
-  border: 1px solid #d4a93a;
+  border: 1px solid var(--accent);
   border-radius: 4px;
   background: var(--panel);
   color: var(--text);
@@ -467,14 +547,13 @@ h1 {
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 0 8px rgba(255, 196, 64, 0.55), 0 0 18px rgba(255, 196, 64, 0.25);
+  box-shadow: 0 0 8px var(--accent-glow), 0 0 18px var(--accent-glow);
   transition: box-shadow 0.18s, border-color 0.18s, color 0.18s;
 }
 .matrix-btn:hover,
 .matrix-btn:focus-visible {
-  border-color: #ffd76a;
-  color: #ffe9a8;
-  box-shadow: 0 0 12px rgba(255, 215, 106, 0.85), 0 0 28px rgba(255, 196, 64, 0.5);
+  color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow-strong), 0 0 28px var(--accent-glow);
 }
 .combat-enchantments {
   background: var(--panel);
@@ -515,9 +594,9 @@ h1 {
 }
 .enchant-row select, .enchant-row-select, .enchant-row input[type="number"] {
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--bg);
+  background: var(--field);
   color: var(--text);
   font-size: 0.9rem;
   text-align: left;
@@ -547,7 +626,7 @@ select:disabled[data-tooltip] {
   align-items: center;
   justify-content: center;
   padding: 0.5rem;
-  background: rgba(10, 13, 28, 0.72);
+  background: var(--overlay);
 }
 .modal-overlay.is-open {
   display: flex;
@@ -566,7 +645,7 @@ select:disabled[data-tooltip] {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 18px 48px rgba(0,0,0,0.45);
+  box-shadow: 0 18px 48px var(--shadow-soft);
 }
 /* Vertical scroller that encompasses the header, so scrolling hides it and
    the matrix gets the full modal height. Its scrollbar is hidden; the table
@@ -625,7 +704,7 @@ select:disabled[data-tooltip] {
   flex: 0 0 auto;
   width: 13.5rem;
   padding: 0.4rem 0.7rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--bg);
   color: var(--text);
@@ -656,7 +735,7 @@ select:disabled[data-tooltip] {
   z-index: 330;
   width: 2rem;
   height: 2rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--bg);
   color: var(--text);
@@ -682,16 +761,16 @@ select:disabled[data-tooltip] {
   height: 12px;
 }
 .matrix-table-wrap::-webkit-scrollbar-track {
-  background: rgba(255,255,255,0.12);
+  background: var(--scroll-track);
   border-radius: 6px;
 }
 .matrix-table-wrap::-webkit-scrollbar-thumb {
-  background: #7f8fd9;
+  background: var(--muted);
   border: 2px solid var(--bg);
   border-radius: 6px;
 }
 .matrix-table-wrap::-webkit-scrollbar-thumb:hover {
-  background: #9aa8f0;
+  background: var(--text);
 }
 /* --- Matrix side panel (combined Settings + Filters) --- */
 /* Push layout: the panel is a real flex item beside the matrix, so opening it
@@ -738,7 +817,7 @@ select:disabled[data-tooltip] {
   padding: 1rem;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #7f8fd9 rgba(255,255,255,0.12);
+  scrollbar-color: var(--muted) var(--scroll-track);
   scrollbar-width: thin;
 }
 .matrix-side-toggle {
@@ -772,8 +851,8 @@ select:disabled[data-tooltip] {
   min-width: 1.15rem;
   padding: 0 0.28rem;
   border-radius: 999px;
-  background: var(--accent, #2a75ff);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.2rem;
@@ -802,7 +881,7 @@ select:disabled[data-tooltip] {
 .matrix-swap-btn {
   align-self: center;
   padding: 0.35rem 0.55rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--panel);
   color: var(--text);
@@ -856,17 +935,17 @@ select:disabled[data-tooltip] {
   width: 3.5rem;
   font-size: 0.85rem;
   padding: 0.1rem 0.25rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 3px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
 }
 .matrix-prop-row select {
   font-size: 0.85rem;
   padding: 0.1rem 0.25rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 3px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
 }
 .matrix-prop-row .matrix-prop-del {
@@ -920,7 +999,7 @@ select:disabled[data-tooltip] {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--panel);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  box-shadow: 0 6px 18px var(--shadow-soft);
 }
 .matrix-progress-track {
   height: 0.5rem;
@@ -930,7 +1009,7 @@ select:disabled[data-tooltip] {
 }
 .matrix-progress-fill {
   height: 100%;
-  background: var(--accent);
+  background: var(--part);
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -988,9 +1067,9 @@ select:disabled[data-tooltip] {
   min-width: 0;
   min-height: 4.8rem;
   resize: vertical;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--panel);
+  background: var(--field);
   color: var(--text);
   font: inherit;
   font-size: 0.9rem;
@@ -998,7 +1077,7 @@ select:disabled[data-tooltip] {
   padding: 0.45rem 0.55rem;
 }
 .matrix-name-filter-box textarea:focus {
-  outline: 2px solid rgba(42, 117, 255, 0.25);
+  outline: 2px solid var(--accent-glow);
   border-color: var(--accent);
 }
 .matrix-table-wrap {
@@ -1007,7 +1086,7 @@ select:disabled[data-tooltip] {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #7f8fd9 rgba(255,255,255,0.12);
+  scrollbar-color: var(--muted) var(--scroll-track);
   scrollbar-width: thin;
 }
 .matrix-table {
@@ -1103,7 +1182,7 @@ select:disabled[data-tooltip] {
   cursor: pointer;
 }
 .matrix-table td.matrix-cell:hover {
-  outline: 2px solid var(--accent, #1d2438);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 .matrix-table td.matrix-cell-unsupported {
@@ -1140,7 +1219,7 @@ select:disabled[data-tooltip] {
   padding: 0.12rem 0;
 }
 .combat-state-summary strong {
-  color: var(--accent);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .dist-panel {
@@ -1155,11 +1234,9 @@ select:disabled[data-tooltip] {
   margin-bottom: 0.75rem;
   text-align: center;
 }
-.dist-header .avg {
-  color: var(--accent);
-}
+.dist-header .avg,
 .dist-header .hp-pct {
-  color: var(--accent);
+  color: var(--text);
 }
 .dist-table {
   width: 100%;
@@ -1181,7 +1258,7 @@ select:disabled[data-tooltip] {
   padding: 0.2rem 0.5rem;
   border: none;
 }
-.dist-table tr { border-bottom: 1px solid rgba(62, 74, 122, 0.4); }
+.dist-table tr { border-bottom: 1px solid var(--rule); }
 .dist-table .dmg-cell {
   text-align: left;
   font-weight: bold;
@@ -1198,7 +1275,7 @@ select:disabled[data-tooltip] {
   top: 1px;
   bottom: 1px;
   border-radius: 2px;
-  opacity: 0.55;
+  opacity: var(--bar-alpha);
 }
 .chance-text {
   position: relative;
@@ -1206,7 +1283,6 @@ select:disabled[data-tooltip] {
 }
 .dist-table .peak .chance-text {
   font-weight: bold;
-  color: #fff;
 }
 .dist-scroll {
   max-height: 460px;
@@ -1266,9 +1342,6 @@ select:disabled[data-tooltip] {
   flex-direction: column;
   gap: 0.4rem;
 }
-/* `--muted` (#999) on `--panel` (#2d3561) is about 4.0:1, under the 4.5:1 body-text threshold.
-   The page uses it elsewhere already; these two labels are new text, so they take `--text` and
-   get their subordinate rank from size and weight instead of from contrast. */
 .breakdown-rider-caption {
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -1362,9 +1435,9 @@ select:disabled[data-tooltip] {
 /* Per-group show-all toggle, seated at the right end of its group heading. */
 .toggle-abil-btn {
   padding: 0.1rem 0.5rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
   font-size: 0.65rem;
   text-transform: none;
@@ -1392,9 +1465,9 @@ select:disabled[data-tooltip] {
 .hero-fixed input, .hero-extras select {
   padding: 0.3rem;
   max-width: 100%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--bg);
+  background: var(--field);
   color: var(--text);
   font-size: 0.75rem;
 }
@@ -1418,7 +1491,7 @@ select:disabled[data-tooltip] {
   color: var(--muted);
   margin: 0.5rem 0 0.25rem;
   padding-bottom: 0.15rem;
-  border-bottom: 1px solid rgba(15, 52, 96, 0.4);
+  border-bottom: 1px solid var(--rule);
 }
 .abil-group-header:first-child {
   margin-top: 0;
@@ -1499,9 +1572,9 @@ select:disabled[data-tooltip] {
 .abil-num-row select {
   flex: none;
   padding: 0.2rem 0.3rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
   font-size: 0.8rem;
   text-align: left;
@@ -1535,35 +1608,35 @@ select:disabled[data-tooltip] {
 .abil-num-row input[type="number"] {
   width: 50px;
   padding: 0.2rem 0.3rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
-  background: var(--field-bg, var(--bg));
+  background: var(--field);
   color: var(--text);
   font-size: 0.8rem;
   text-align: center;
 }
 
-/* Realm colors for enchantments */
-.realm-life { font-weight: bold; }
-.realm-death { color: violet;  font-weight: bold; }
-.realm-nature { color: green;  font-weight: bold; }
-.realm-sorcery { color: dodgerblue;  font-weight: bold; }
-.realm-chaos { color: #ff7a1a;  font-weight: bold; }
-.realm-arcane { color: #e6c020;  font-weight: bold; }
+/* Realm labels: enchantment labels and matrix unit labels. */
+.realm-life { color: var(--realm-life); font-weight: bold; }
+.realm-death { color: var(--realm-death); font-weight: bold; }
+.realm-nature { color: var(--realm-nature); font-weight: bold; }
+.realm-sorcery { color: var(--realm-sorcery); font-weight: bold; }
+.realm-chaos { color: var(--realm-chaos); font-weight: bold; }
+.realm-arcane { color: var(--realm-arcane); font-weight: bold; }
 
-/* Realm border accents for matrix unit labels — inset so they stay inside the cell */
-.matrix-table tbody th:has(.realm-life)    { box-shadow: inset 6px 0 0 #d0d0d0, inset -6px 0 0 #d0d0d0; }
-.matrix-table tbody th:has(.realm-death)   { box-shadow: inset 6px 0 0 violet,   inset -6px 0 0 violet; }
-.matrix-table tbody th:has(.realm-nature)  { box-shadow: inset 6px 0 0 green,    inset -6px 0 0 green; }
-.matrix-table tbody th:has(.realm-sorcery) { box-shadow: inset 6px 0 0 dodgerblue, inset -6px 0 0 dodgerblue; }
-.matrix-table tbody th:has(.realm-chaos)   { box-shadow: inset 6px 0 0 #ff7a1a, inset -6px 0 0 #ff7a1a; }
-.matrix-table tbody th:has(.realm-arcane)  { box-shadow: inset 6px 0 0 #e6c020, inset -6px 0 0 #e6c020; }
-.matrix-table thead th:has(.realm-life)    { box-shadow: inset 0 6px 0 #d0d0d0, inset 0 -6px 0 #d0d0d0; }
-.matrix-table thead th:has(.realm-death)   { box-shadow: inset 0 6px 0 violet,   inset 0 -6px 0 violet; }
-.matrix-table thead th:has(.realm-nature)  { box-shadow: inset 0 6px 0 green,    inset 0 -6px 0 green; }
-.matrix-table thead th:has(.realm-sorcery) { box-shadow: inset 0 6px 0 dodgerblue, inset 0 -6px 0 dodgerblue; }
-.matrix-table thead th:has(.realm-chaos)   { box-shadow: inset 0 6px 0 #ff7a1a, inset 0 -6px 0 #ff7a1a; }
-.matrix-table thead th:has(.realm-arcane)  { box-shadow: inset 0 6px 0 #e6c020, inset 0 -6px 0 #e6c020; }
+/* Realm stripes on matrix unit labels, inset so they stay inside the cell. */
+.matrix-table tbody th:has(.realm-life) { box-shadow: inset 6px 0 0 var(--realm-life), inset -6px 0 0 var(--realm-life); }
+.matrix-table tbody th:has(.realm-death) { box-shadow: inset 6px 0 0 var(--realm-death), inset -6px 0 0 var(--realm-death); }
+.matrix-table tbody th:has(.realm-nature) { box-shadow: inset 6px 0 0 var(--realm-nature), inset -6px 0 0 var(--realm-nature); }
+.matrix-table tbody th:has(.realm-sorcery) { box-shadow: inset 6px 0 0 var(--realm-sorcery), inset -6px 0 0 var(--realm-sorcery); }
+.matrix-table tbody th:has(.realm-chaos) { box-shadow: inset 6px 0 0 var(--realm-chaos), inset -6px 0 0 var(--realm-chaos); }
+.matrix-table tbody th:has(.realm-arcane) { box-shadow: inset 6px 0 0 var(--realm-arcane), inset -6px 0 0 var(--realm-arcane); }
+.matrix-table thead th:has(.realm-life) { box-shadow: inset 0 6px 0 var(--realm-life), inset 0 -6px 0 var(--realm-life); }
+.matrix-table thead th:has(.realm-death) { box-shadow: inset 0 6px 0 var(--realm-death), inset 0 -6px 0 var(--realm-death); }
+.matrix-table thead th:has(.realm-nature) { box-shadow: inset 0 6px 0 var(--realm-nature), inset 0 -6px 0 var(--realm-nature); }
+.matrix-table thead th:has(.realm-sorcery) { box-shadow: inset 0 6px 0 var(--realm-sorcery), inset 0 -6px 0 var(--realm-sorcery); }
+.matrix-table thead th:has(.realm-chaos) { box-shadow: inset 0 6px 0 var(--realm-chaos), inset 0 -6px 0 var(--realm-chaos); }
+.matrix-table thead th:has(.realm-arcane) { box-shadow: inset 0 6px 0 var(--realm-arcane), inset 0 -6px 0 var(--realm-arcane); }
 
 /* ============================================================
    Responsive layout (main calculator only; matrix modal excluded)
@@ -1665,10 +1738,6 @@ select:disabled[data-tooltip] {
     padding-bottom: 0.3rem;
   }
 
-  /* Version bar wraps gracefully. */
-  .version-bar {
-    flex-wrap: wrap;
-  }
   .feedback-link { margin-left: 0; }
 
   /* Matrix buttons stack full-width. */
@@ -1728,11 +1797,3 @@ select:disabled[data-tooltip] {
     white-space: pre-wrap;
   }
 }
-
-/* Panel background by effective unit realm */
-.panel.panel-realm-life     { background: #4f4f4f; --field-bg: color-mix(in srgb, #4f4f4f 65%, black); }
-.panel.panel-realm-nature   { background: #2f5225; --field-bg: color-mix(in srgb, #2f5225 65%, black); }
-.panel.panel-realm-sorcery  { background: #172b70; --field-bg: color-mix(in srgb, #172b70 65%, black); }
-.panel.panel-realm-chaos    { background: #671212; --field-bg: color-mix(in srgb, #671212 65%, black); }
-.panel.panel-realm-death    { background: #520047; --field-bg: color-mix(in srgb, #520047 65%, black); }
-.panel.panel-realm-arcane   { background: #6a440b; --field-bg: color-mix(in srgb, #6a440b 65%, black); }

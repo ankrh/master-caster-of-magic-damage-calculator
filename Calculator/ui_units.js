@@ -207,10 +207,9 @@ function initUnitCombobox(prefix) {
 }
 
 // The realm colour of a unit: a Fantastic unit's realm race. A unit that is not Fantastic, a
-// Fantastic unit of a mundane race and 'Fantastic, no realm' have none. The card's panel asks it of
-// the prepared record (`dosPreparedStatView`), so an effect that writes the race or the Fantastic
-// bit recolours the card; a matrix row asks it of the identity its card states
-// (`matrixIdentityTags`, `ui_matrix.js`), because the row is labelled before a worker prepares it.
+// Fantastic unit of a mundane race and 'Fantastic, no realm' have none. A matrix unit label asks it
+// of the identity its card states (`matrixIdentityTags`, `ui_matrix.js`), because the label is
+// drawn before a worker prepares the unit.
 const REALM_COLOURS = Object.freeze({ Life: 'life', Death: 'death', Chaos: 'chaos',
   Nature: 'nature', Sorcery: 'sorcery', Arcane: 'arcane' });
 
