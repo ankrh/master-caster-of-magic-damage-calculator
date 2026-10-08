@@ -58,7 +58,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 - It also reads each computed fixture's traced run: every site its preparations' write logs and
   its click trace name is one `tools/port_site_audit.js` collects from `native/`; both of
   `presetToCardState`'s gating passes ran; and ranged mode stands exactly where the fixture asks
-  for it and side a's published record carries a conventional ranged attack.
+  for it.
 - **What the corpus cannot see.** It compares two moments, so: two distributions with the same first
   two moments are indistinguishable to it; a zero spread means determinism only to three decimals;
   and skew, multimodality and the joint across the two sides are invisible. A claim needing any of
@@ -82,7 +82,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
 | `matrix_readers` | the card states and globals the matrix's own sources (`ui_matrix_properties.js`, `ui_matrix.js`) read from its property rows under a stub DOM, held to the card's (`applyRosterUnit`, `presetToCardState`) |
 | `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
-| `preset_applier` | `presetToCardState`'s rules on synthetic fixtures (the DOS special block, side tokens, roster overlays, identity, loadout locks and gating), its halts and its ranged-mode withdrawal asserts, control-free |
+| `preset_applier` | `presetToCardState`'s rules on synthetic fixtures (the DOS special block, side tokens, roster overlays, identity, a roster side's stated loadout, a stated Ranged attack tick, and gating) and its halts, control-free |
 | `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, and the native plan's deadline and sampling |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
 
@@ -94,7 +94,8 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   shipped `.CAS` script resolves under `Reference docs/CAS citation grammar.md` — label and text
   anchors finding their landmark, and a line-list locator failing outright.
   Every engine-write site in the port stands in the routine it names, and names an address
-  that routine's reconstruction annotates for that build.
+  that routine's reconstruction annotates for that build; and every write states a cause of
+  `DOS_WRITE_CAUSES` or hands one through from its caller.
 
 ## 4. comment-quotations
 
@@ -155,9 +156,10 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 
 - Command: `npx playwright test tests/modifier-traces.spec.js`
 - Only it can fail: the hover-chain contract as the page presents it. Each calculated stat's
-  tooltip is its write-log chain, from the editable base to the displayed result, and a click
-  the port does not execute shows none; and the per-rider effective-resistance and
-  effective-defense chains, each header naming the realm its roll asked.
+  tooltip shows its changes by cause, from the editable base to the displayed result, and
+  switches by pointer and keyboard to its write log; a click the port does not execute shows
+  neither; and the per-rider effective-resistance and effective-defense chains, each header
+  naming the realm its roll asked.
 
 ## 10. rider-histograms
 

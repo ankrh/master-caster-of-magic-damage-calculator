@@ -180,15 +180,15 @@ Where the calculator cannot know what happened before the click, these rulings d
   Crusher. Damaged city walls are walls whose every segment is damaged.
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
   defender. Which side is the strategic attacker and which the strategic defender is stated by
-  the globals' Strategic defender control, and a city on the combat square belongs to the
+  the globals' Overland defender control, and a city on the combat square belongs to the
   strategic defender.
 
-In MoM 1.31, each Received holy bonus and Received res. to all control states the strongest contribution supplied by off-card units of that card’s original side. Received res. to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
+In MoM 1.31, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 
 - In every version, city context is fixed before preparing units. A city is present exactly
   when City walls is not None or a city enchantment is selected. City positions alone do not
   state a city. Fixed settings include both sides' City positions, distance, wall condition,
-  city enchantments and Strategic defender; changing either roster selection does not change
+  city enchantments and Overland defender; changing either roster selection does not change
   them. Sailing does not remove the stated city context; the Sailing/city deviation below
   decides the matchup. With no stated city, either unit's Sailing states water. Without
   Sailing, the combat square's terrain selects no special rule: an engine test of its terrain
