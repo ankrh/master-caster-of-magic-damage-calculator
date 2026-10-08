@@ -691,9 +691,47 @@ function renderControls(state) {
 let renderedMatrix = null;
 let renderedMatrixVersion = null;
 
-// The whole page for the page state `state` and its card `card`.
-function renderPage(state, card) {
+// The ticked requests the engine did not apply, among the request outcomes `outcomes`
+// (`dosPreparedRequestOutcomes`, `dos_prepare.js`): each refused or not stored. Its control's item
+// carries a "not applied" mark and `data-not-applied`, the line its description adds
+// (`initTooltip`); the control stays enabled. A card the port does not prepare publishes no
+// outcomes, so it shows no mark.
+function renderRequestMarks(version, outcomes) {
+  const touched = [...document.querySelectorAll('[data-not-applied]')];
+  for (const item of touched) {
+    delete item.dataset.notApplied;
+    for (const mark of item.querySelectorAll('.not-applied-mark')) mark.remove();
+  }
+  const unapplied = outcomes.filter(outcome => !outcome.stored);
+  const uiKeys = unapplied.length ? new Map(controlRequestRows(version)
+    .filter(row => row.kind === 'request')
+    .map(row => [abilityUiDefs().find(def => def.uiKey === row.key).calcKey, row.key])) : null;
+  for (const outcome of unapplied) {
+    const item = outcome.side === null ? document.getElementById(outcome.key + 'Field')
+      : document.getElementById(abilityControlId(outcome.side,
+        { uiKey: uiKeys.get(outcome.key) }))?.closest('.abil-item');
+    if (!item) {
+      throw new Error(`renderRequestMarks: request '${outcome.key}' on side `
+        + `${outcome.side} has no control.`);
+    }
+    item.dataset.notApplied = outcome.side === null
+      ? 'Not applied: the engine did not apply this effect.'
+      : 'Not applied: the engine did not apply this effect to this card’s unit.';
+    item.insertAdjacentHTML('beforeend', '<span class="not-applied-mark">not applied</span>');
+    touched.push(item);
+  }
+  for (const item of touched) {
+    for (const el of [item, ...item.querySelectorAll('[data-tooltip]')]) {
+      refreshVisibleTooltipForElement(el);
+    }
+  }
+}
+
+// The whole page for the page state `state`, its card `card` and its preparation's request
+// outcomes `outcomes`.
+function renderPage(state, card, outcomes) {
   renderControls(state);
+  renderRequestMarks(state.version, outcomes);
   if (state.matrix !== renderedMatrix || state.version !== renderedMatrixVersion) {
     renderAllMatrixPropLists();
     renderedMatrix = state.matrix;
@@ -880,8 +918,13 @@ function initTooltip() {
   // the render path ask the first; the tooltip hit test and the combobox suppression ask the
   // second over different rects. One reader each, so a candidate one path accepts cannot be a
   // candidate the other silently drops.
+  // A control whose request the engine did not apply adds that line (`renderRequestMarks`).
   function tooltipTextOf(el) {
-    return el && el.dataset && el.dataset.tooltip;
+    const text = el && el.dataset && el.dataset.tooltip;
+    const marked = text && el.closest('[data-not-applied]');
+    return marked ? `${text}
+
+${marked.dataset.notApplied}` : text;
   }
 
   function tooltipElementFrom(el) {

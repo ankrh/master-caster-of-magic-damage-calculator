@@ -124,6 +124,15 @@ function runPreparedMatrixChecks(ctx) {
           'a cross-side combat enchantment has one canonical outcome');
       }
     }
+    // A card not prepared publishes none of its requests, and card b's preparation then
+    // publishes the marked globals'.
+    const unprepared = { supported: false, unsupported: ['probe'] };
+    const onlyB = outcomes(unprepared, preparedB[0]);
+    assertEqual(JSON.stringify(onlyB), JSON.stringify(preparedB[0].requests),
+      'with card a unprepared, card b publishes its own and the globals\' requests');
+    assertEqual(outcomes(preparedA[0], unprepared).every(r => r.side !== 'b'), true,
+      'with card b unprepared, it publishes no request');
+    assertEqual(outcomes(unprepared, unprepared).length, 0, 'two unprepared cards publish none');
     assertEqual(JSON.stringify([preparedA, preparedB]), snapshot,
       'all matrix cells leave both prepared axes unchanged');
   }

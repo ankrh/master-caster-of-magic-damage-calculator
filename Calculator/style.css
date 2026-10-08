@@ -9,7 +9,7 @@
    - accent: interactive controls only (buttons, focus outlines, links); on-accent is text on it.
    - total, part: the total and the breakdown histogram bars; up and fear: Life Steal's healing
      bars and Cause Fear's bars; bar-alpha: their opacity under the chance text.
-   - up, down: the direction marks of a modified value.
+   - up, down: the direction marks of a modified value; down also marks a request not applied.
    - realm-*: realm labels (enchantment labels and matrix unit labels).
    - shadow: drop shadows. heading-font: the h1-h3 face. */
 :root[data-scheme="stone"] {
@@ -1584,6 +1584,16 @@ select:disabled[data-tooltip] {
 .abil-check input[type="checkbox"] {
   margin: 0;
   cursor: pointer;
+}
+/* A ticked request the engine did not apply (`renderRequestMarks`); the control is not dimmed. */
+.not-applied-mark {
+  font-size: 0.68rem;
+  line-height: 1.2;
+  padding: 0 0.3em;
+  border: 1px solid currentColor;
+  border-radius: 0.6em;
+  color: var(--down);
+  white-space: nowrap;
 }
 .abil-check:has(input:disabled),
 .abil-num-row:has(select:disabled),

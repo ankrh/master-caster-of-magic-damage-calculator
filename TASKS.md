@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.7 | **F728** | A ticked request the engine did not apply carries a "not applied" mark; the control stays enabled. Category: other. |
 | 11.8 | **F729** | Every native write site states its cause, and the write log carries it. Category: other. |
 | 11.9 | **F730** | A stat's hover shows its changes by cause, with the full write log one level down. Needs F729. Category: other. |
 | 11.10 | **F731** | Wording pass: side names, abbreviations, engine addresses in user-facing text, the rider chain's end label. Category: other. |
@@ -157,12 +156,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 Approved 2026-10-08 by the user in conversation ("agree to all"), from the main agent's UI/UX
 review of the MoM 1.31 page at `2d1d9a8`. Run in this order. Pointers were verified by the main
 agent at that commit; re-verify before changing. MoM 1.31 scope only.
-
-### F728 — not-applied mark
-
-The per-request outcome is `dosPreparedRequestOutcomes` (`dos_prepare.js`). The mark states only
-that the engine did not apply the request, with no reason, and the control stays enabled (user,
-2026-10-08).
 
 ### F729, F730 — chains by cause
 

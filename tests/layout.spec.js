@@ -128,6 +128,45 @@ test('the results strip stands in for the results while they are out of view', a
   expectNoConsoleErrors(errors);
 });
 
+// A ticked request the engine did not apply carries a "not applied" mark and a line in its
+// description, read from the preparation's published outcome; the control stays enabled and
+// undimmed. A card the port does not prepare shows no mark.
+test('a ticked request the engine did not apply is marked and stays enabled', async ({ page }) => {
+  const errors = await openCalculator(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const item = id => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "abil-item")][1]');
+  const mark = id => item(id).locator('.not-applied-mark');
+
+  // Holy Weapon on Hell Hounds: the target screen refuses it.
+  await setValue(page, 'aUnit', '142');
+  await setValue(page, 'aAbil_holyWeapon', true);
+  await expect(mark('aAbil_holyWeapon')).toBeVisible();
+  // Vertigo on Barbarian Bowmen with Resist Magic: no die passes the roll, so nothing is stored.
+  await setValue(page, 'bUnit', '42');
+  await setValue(page, 'bAbil_resistMagic', true);
+  await setValue(page, 'bAbil_vertigo', true);
+  await expect(mark('bAbil_vertigo')).toBeVisible();
+  await expect(mark('bAbil_resistMagic')).toHaveCount(0);
+  await expect(page.locator('#bAbil_vertigo')).toBeEnabled();
+  expect(await item('bAbil_vertigo').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+
+  await item('bAbil_vertigo').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(900);
+  await item('bAbil_vertigo').hover();
+  await expect(page.locator('#tt')).toContainText('Not applied: the engine did not apply');
+
+  await setValue(page, 'bAbil_resistMagic', false);
+  await expect(mark('bAbil_vertigo')).toHaveCount(0);
+  await setValue(page, 'bAbil_resistMagic', true);
+  await expect(mark('bAbil_vertigo')).toBeVisible();
+
+  // Card b unprepared (its stated damage is unsupported): its marks go, card a's stay.
+  await setValue(page, 'bDmg', '100');
+  await expect(page.locator('#panelB .not-applied-mark')).toHaveCount(0);
+  await expect(mark('aAbil_holyWeapon')).toBeVisible();
+  expectNoConsoleErrors(errors);
+});
+
 // --- Touch tooltips ---
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });

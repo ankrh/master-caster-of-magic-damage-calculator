@@ -420,11 +420,16 @@ function dosPrepareUnit(state, side, context, options = {}) {
 }
 
 // Publish each request once, preserving the declared order without replaying its native stores.
+// A card not prepared (dosPrepareUnit) publishes none of its requests; the marked globals'
+// outcomes are card a's preparation's, or card b's where card a is not prepared.
 function dosPreparedRequestOutcomes(a, b) {
-  const order = DOS_REQUEST_ORDER[a.context.globals.version];
+  const first = [a, b].find(prepared => prepared.supported);
+  if (!first) return [];
+  const order = DOS_REQUEST_ORDER[first.context.globals.version];
   const keys = [...order.immunities, ...order.buffs, ...order.debuffs];
-  const outcomes = [...a.requests.filter(r => r.side !== 'b'),
-    ...b.requests.filter(r => r.side === 'b')];
+  const outcomes = [...(a.supported ? a.requests.filter(r => r.side !== 'b') : []),
+    ...(b.supported ? b.requests.filter(r => r.side === 'b' || (r.side === null && !a.supported))
+      : [])];
   return outcomes.sort((x, y) => Number(!!y.overland) - Number(!!x.overland)
     || keys.indexOf(x.key) - keys.indexOf(y.key)
     || [null, 'a', 'b'].indexOf(x.side) - [null, 'a', 'b'].indexOf(y.side));
