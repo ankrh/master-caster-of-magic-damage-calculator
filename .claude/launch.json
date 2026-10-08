@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "calculator",
+      "runtimeExecutable": "C:\\Users\\ander\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+      "runtimeArgs": ["tools/nocache_server.py", "--host", "127.0.0.1", "--port", "8090"],
+      "port": 8090
+    }
+  ]
+}
