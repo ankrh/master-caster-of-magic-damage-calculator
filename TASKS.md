@@ -16,6 +16,11 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F732** | A modified Hit Points value shows on the card with its hover chain, and the chain names the per-figure components by cause. Category: other. |
+| 11.2 | **F733** | The card's stat grid fits the card at every width; nothing is clipped at 375 px. Category: other. |
+| 11.3 | **F734** | Wording pass 2: the engine vocabulary still visible to fans. Category: other. |
+| 11.4 | **F735** | Rider chains (effective defense and resistance) name their causes and read like the stat chains. Category: other. |
+| 11.5 | **F736** | Identify `BUE_UNKNOWN_0400` in `BU_Apply_Battlefield_Effects`. Method B. Category: binary reconstruction. Low priority. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -128,6 +133,39 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## UI follow-ups (F732–F736)
+
+Approved 2026-10-08 by the user in conversation ("file these", "file this"), from the closing
+block of the UI/UX review sequence F722–F731. Pointers verified by the main agent at `186f592`;
+re-verify before changing.
+
+### F732 — Hit Points chain
+
+Observed on MoM 1.31 at `186f592`: Chaos Spawn with Lionheart ticked shows Melee 1 → 4 with its
+chain, while Hit Points (base 15) shows no modified value and no tooltip (`aHPMod`, `showTrace` in
+`Calculator/ui_card.js`). The user: "It looks like HP does not show the modified stat at all". F729
+tagged the hits write as one recomputed total (`hitPoints`, kind recompute, `131:0x8F306`,
+`0x90B81`); per-component causes need the HP routine's terms in the log.
+
+### F733 — stat grid width
+
+At 375 px the stat grid's right edge (the wide selects and the Special value / flag row) is
+clipped. At 1500 px the DOS special grid's content is wider than the grid (scrollWidth 398 against
+390 at `186f592`). Possibly the same cause as the card-width question raised with the user on
+2026-10-08.
+
+### F734 — wording pass 2
+
+Remaining engine vocabulary a fan can see: the write cause "Combat effect 0x0400 (unidentified)",
+unsupported reasons naming field keys ("Globals: hurricane: not offered in this version") and
+"side a … no 1.31 engine field" (Eye of Heaven), and a Black-Sleeping attacker's refusal "the
+Attacker has no movement left", which is the engine's reason but does not mention sleep.
+
+### F735 — rider chain causes
+
+Rider chain entries are the trace's VALUE entries (`Combat_Effective_Resistance`,
+`Battle_Unit_Defense_Special`), which carry no cause, so `formatChainByCause` cannot apply.
 
 ## MoM 1.31 matrix performance sequence
 
