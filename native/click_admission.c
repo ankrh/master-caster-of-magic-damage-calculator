@@ -36,7 +36,7 @@ static int click_cell_has_city_wall(const NativeContext *ctx,const NativeUnit *u
   }
   return ROUTINE_CALL(trace,Combat_Grid_Cell_Has_City_Wall,unit->battlefield.walled,walls,s);
 }
-// The merged enchantment set the engine's routines test (dosMergedEnchantments): the
+// The merged enchantment set the engine's routines test (record_merged_enchantments): the
 // persistent unit record's, the battle unit's own and its item enchantments.
 static uint32_t merged_enchantments(const NativeUnit *u){
   return u->unit.enchantments|u->battle.enchantments|u->battle.item_enchantments;

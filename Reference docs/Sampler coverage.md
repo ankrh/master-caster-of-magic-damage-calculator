@@ -46,7 +46,8 @@ The safety bounds come from executable port paths, not just the editable control
 
 - `dos_translate.js` checks native row widths; record figures/strength/Poison_Strength are
   signed bytes. Current card figures are positive, at most nine; using 127 is conservative.
-  `dosPrepareNativeUnit` rejects Damage Taken that leaves nonpositive remaining HP.
+  Preparation (`apply_card_damage`, `native/prepare.c`) rejects Damage Taken that leaves
+  nonpositive remaining HP.
   Initial Extra_Hits is zero. `BU_Recompute_Hit_Points` applies fixed base modifiers before
   adding Extra_Hits. With current ranks and controls its base is below 512.
 - `Combat_Effective_Resistance` starts at a signed byte and only adds bonuses;

@@ -1,8 +1,8 @@
 // Combat casts: a player's combat cast on one battle unit, the routines of
-// `Reference docs/DOS reconstructed/combat.c` that Calculator/dos_combat.js ports from its target
-// types to the resolver, and Combat_Resistance_Check (Calculator/dos_attack.js). Conventions are
-// native/unitcalc.c's: each function is the routine of its name, with its arguments, control flow,
-// call order and the reconstruction's address for each store, made through the recorder.
+// `Reference docs/DOS reconstructed/combat.c` from its target types to the resolver, and
+// Combat_Resistance_Check. Conventions are native/unitcalc.c's: each function is the routine of its
+// name, with its arguments, control flow, call order and the reconstruction's address for each
+// store, made through the recorder.
 //
 // A request (run_requests, native/prepare.c) is one cast by a side's wizard on one battle unit.
 // The player's target screen (overlay 113, body 131:0x858B0) decides whether the target is valid,
@@ -32,15 +32,14 @@
 // port hands it the record, which it does not write.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
-// The die the curse Ruling states for a cast's resistance roll (dosCurseRoll,
-// Calculator/dos_combat.js; CLAUDE.md, *Rulings*: a unit curse is assumed to have succeeded its
-// resistance roll and landed, except where an immunity guarantees the unit cannot have been
-// affected; and a curse whose resistance roll no die can pass fails as it does against an
-// immunity). The callers read only whether the margin is above 0 (131:0x822A9..0x822AD,
-// 0x82D9C..0x82DA0), so the die is the top face: where some face exceeds the effective resistance
-// plus the spell's modifier, it does and the curse landed; where none does, whether Magic
-// Immunity's +30 (`Combat_Effective_Resistance`, 131:0x990AE..0x990B6) or anything else put the
-// resistance there, no face does and the curse is refused.
+// The die the curse Ruling states for a cast's resistance roll (CLAUDE.md, *Rulings*: a unit curse
+// is assumed to have succeeded its resistance roll and landed, except where an immunity guarantees
+// the unit cannot have been affected; and a curse whose resistance roll no die can pass fails as it
+// does against an immunity). The callers read only whether the margin is above 0
+// (131:0x822A9..0x822AD, 0x82D9C..0x82DA0), so the die is the top face: where some face exceeds the
+// effective resistance plus the spell's modifier, it does and the curse landed; where none does,
+// whether Magic Immunity's +30 (`Combat_Effective_Resistance`, 131:0x990AE..0x990B6) or anything
+// else put the resistance there, no face does and the curse is refused.
 static int64_t curse_roll(int64_t resistance){
   (void)resistance;
   return D10_SIDES;
@@ -342,7 +341,7 @@ static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t ta
   return 1;                                                                    // 131:0x82619 -> 0x8262A
 }
 
-// --- The Webbed control's destroyed web (dosStateDestroyedWeb, Calculator/dos_combat.js) ---
+// --- The Webbed control's destroyed web ---
 // The control states that Web landed on the unit and that its web was destroyed in an earlier
 // round, so only its remnants remain (user, 2026-10-06). A web a preparation pass breaks is left
 // with `Web_HP` 0 (`FUN_6C5C7`, 131:0x6C956, 0x6C97B), and nothing clears `BUE_WEB`
@@ -361,7 +360,7 @@ static void state_destroyed_web(EngineState *g,int64_t target_idx){
 // --- Spell_Resistance_Modifier(spell_idx) -- combat.c, section F470 ---
 // The per-record resistance modifier at 131:0x84DF8. Twenty independent tests, each storing
 // its record's value; any other record returns 0. The MoM 1.31 values, as record and value pairs
-// (DOS_SPELL_ADJUSTMENTS_131, Calculator/dos_combat.js, which cites each test).
+// (DOS_SPELL_ADJUSTMENTS_131, Calculator/dos_records.js, which cites each test).
 static int64_t Spell_Resistance_Modifier(EngineState *g,int64_t spell_idx){
   ROUTINE();
   (void)g;

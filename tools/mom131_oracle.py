@@ -394,7 +394,7 @@ class Machine:
 #
 # A "destroyed_web" request states, after a combat cast that set BUE_WEB, what the preparation
 # pass of a round after the web broke leaves (the calculator's convention for its Webbed control,
-# `dosStateDestroyedWeb`): Web_HP 0 (the pass's floor, 131:0x6C97B), action 0 (0x6C6EE), and
+# `state_destroyed_web`, native/combat_casts.c): Web_HP 0 (the pass's floor, 131:0x6C97B), action 0 (0x6C6EE), and
 # movement_points the game's own Battle_Unit_Moves2 (0x9F12D) of the unit (0x6C6C7..0x6C6DD).
 #
 # The human-UI loops are scripted, as the click mode states the grid (tools/mom131_attack_oracle.py):

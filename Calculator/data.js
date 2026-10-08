@@ -28,7 +28,7 @@ const GAZE_TYPES = ['gaze_stoning', 'gaze_multiple', 'gaze_death'];
 // and the gazes, plus `none`, and the modern rosters' two projectiles no DOS record spells
 // (`magic`, `magic_lightning`), which a CoM2 or Warlord roster card states here. No port executes
 // those two: a card stating one is unsupported with the projectile named (`dosTranslateCard` and
-// `dosTranslatePreparation`, `dos_translate.js`). `index.html` offers them as hidden options, since
+// `dosPreparationCard`, `dos_translate.js`). `index.html` offers them as hidden options, since
 // no DOS unit has them and the slot is hidden in the modern versions. `setSharedSlotRangedType`
 // (`ui_card.js`) checks the rendered option list against this, so the two cannot drift.
 const MODERN_SLOT_RANGED_TYPES = MODERN_RANGED_TYPES.filter(type => !DOS_RANGED_TYPES.includes(type));

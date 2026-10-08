@@ -1,142 +1,11 @@
-// --- Unit preparation through the DOS engine port ---
-//
-// Unit preparation runs combat entry on a single-unit translation
-// (`dos_translate.js`): the combat routine's entry, its loader, the preparation passes and any
-// non-input side's turn, as F399 schedules them for this click. Card a's unit is player 0's and
-// `g_BD8C` is 0 (CLAUDE.md, *Rulings*; `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`):
-// with card b's side the strategic defender that is F399's case A, two passes with the defender's non-input turn between them; with card a's side
-// the strategic defender, one pass, and the click is still card a's first action. Each unit's
-// stored level is stated first, then the marked overland requests run before the combat
-// routine's entry (`dosRunOverlandRequests`), on the persistent records the combat loads from. The combat requests run after the combat start
-// (`dosRunRequests`), then each card's Damage Taken is applied to its unit, and the records as
-// they stand are the click's state. Which of the combat requests and the damage comes first is a
-// convention: both fall after the combat start and before the click (CLAUDE.md, *Architecture*
-// and *Rulings*), and taking the damage last leaves the unit with the card's damage at the
-// click.
+// --- The prepared unit, its stat chains and the click's messages ---
 //
 // A card is prepared in the native module (`dosPrepareUnit`; `native_prepare_unit`,
-// `native/prepare.c`). `dosPrepareNativeUnit` and the request runners below are the sequence's
-// JavaScript port, which only the scaffolding check `tools/unit_checks/f688_translation.js` runs.
-//
-// The click itself, card a's unit clicking card b's square, its attack calls and their
-// resolution are the native module's (`dosNativeCard`, `dos_native.js`). This file also holds
-// the stat chains of a prepared unit and the messages the native card's click is explained by.
-
-
-// The engine's entry and stated damage, before the pair's positions and targeting queries.
-function dosPrepareNativeUnit(translation) {
-  const { g, args, click } = translation;
-  // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
-  // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*). A Heroism
-// request's writer recomputes it with Heroism (`overland.c`, `overland_writer_splice`).
-  for (const idx of Object.values(translation.unitRecords)) {
-    putStated(g._UNITS[idx], 'Level', Calc_Unit_Level(g, idx),
-      'ruling:the stored level is Calc_Unit_Level of the stated experience');
-  }
-  const overland = dosRunOverlandRequests(g,
-    translation.requests.filter(request => dosRequestIsOverland(g, request.spell)),
-    translation.unitRecords);
-  FUN_6B110(g, args.L, args.S, args.list, args.list.length,
-    args.square.wx, args.square.wy, args.square.wp);
-  const requests = dosRunRequests(g,
-    translation.requests.filter(request => !dosRequestIsOverland(g, request.spell)), click);
-  // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
-  // received the card's damage during the combat, after the combat-start passes and before the
-  // click (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own
-// `BU_ApplyDamage` (`combat.c`, section R6.2f). Damage that leaves no figure standing would take the routine into its
-  // elimination tail, which is not ported: the unit could not make or receive the click.
-  const unsupported = [];
-  for (const side of Object.keys(translation.unitRecords)) {
-    const idx = click.units[side];
-    const bu = g.BATTLE_UNIT[idx];
-    const damage = translation.clickDamage[side];
-    if (damage >= bu.Cur_Figures * bu.hits - bu.front_figure_damage) {       // 131:0x8747E, 0x87518
-      const reason = `${side === 'a' ? 'Attacker' : 'Defender'}: Damage Taken ${damage} `
-        + 'leaves no figure standing';
-      unsupported.push(reason);
-      continue;
-    }
-    const damage_types = [0, 0, 0];
-    damage_types[DMG_REGULAR] = damage;
-    BU_ApplyDamage(g, idx, damage_types);
-    if (dosBattleDamage(bu) !== damage) {
-      throw new Error(`dosPrepareNativeUnit: BU_ApplyDamage left side ${side}'s record holding `
-        + `${dosBattleDamage(bu)} damage, and its card states ${damage}.`);
-    }
-  }
-  return { g, click, requests: [...overland, ...requests], unsupported };
-}
-
-// --- The overland requests: each marked cast through the overland target screen and writer ---
-//
-// A spell that can also be cast overland is an overland cast, stored on the persistent unit
-// record before the combat loads (CLAUDE.md, *Rulings*): a request is one when its record is in
-// the overland spellbook: its signed eligibility is non-negative and not 5
-// (`Reference docs/DOS reconstructed/F405.spell-eligibility.evidence.md`, *The
-// spellbook builder*). The caster is the target's own side for a beneficial spell and the other
-// side for a curse, and the screen's player is the caster's (`OverlandCast_B29D4`,
-// `dos_overland.js`). A refused request writes nothing, and its outcome names the refusing site.
-const DOS_ELIGIBILITY_NO_BOOK = 5;
-function dosRequestIsOverland(g, spell) {
-  const eligibility = dosSpellField(g, spell, 'eligibility');
-  return eligibility >= 0 && eligibility !== DOS_ELIGIBILITY_NO_BOOK;
-}
-
-function dosRunOverlandRequests(g, requests, unitRecords) {
-  const outcomes = [];
-  for (const request of requests) {
-    const target = unitRecords[request.side];
-    const owner = g._UNITS[target].owner_idx;
-    const caster = request.beneficial ? owner : 1 - owner;
-    const result = OverlandCast_B29D4(g, request.spell, target, caster, request.draw);
-    outcomes.push({ ...request, caster, overland: true, ...result });
-  }
-  return outcomes;
-}
-
-// --- The combat requests: each marked cast through the engine's target screen and resolver ---
-//
-// A request is a cast by one side's wizard on one card's unit, in the request list's order
-// (`dos_translate.js`). The caster is the target's own side for a beneficial spell and the other
-// side for a curse, and the target screen is read with the caster's side as its player (CLAUDE.md,
-// *Rulings*: the target screen). A wizard casts: the resolver's caster argument is 0x14 plus its
-// player (131:0x81DCC). A combat enchantment, class 0x0A or 0x15, has no target: the caster's
-// routine skips the screen and passes the resolver the target 0x63 (131:0x83C01..0x83C1F,
-// 0x83CBF), and the side it addresses is the caster's own or the enemy's as for a unit target.
-// A marked global's request (`side` null) is a combat enchantment its caster player casts.
-// A request the screen refuses writes nothing, and its outcome names the site that left the
-// screen's validity clear; one the resolver refuses stores nothing. A stored request marked
-// `destroyedWeb` (the Webbed control) is then given its destroyed web (`dosStateDestroyedWeb`).
-const DOS_NO_TARGET = 0x63;
-function dosRunRequests(g, requests, click) {
-  const outcomes = [];
-  for (const request of requests) {
-    const type = dosSpellField(g, request.spell, 'type');
-    const enchantment = type === SPELL_CLASS_UNKNOWN_0A || type === SPELL_CLASS_UNKNOWN_15;
-    let caster = request.caster;
-    let target = null;
-    if (request.side === null) {
-      if (!enchantment) {
-        throw new Error(`dosRunRequests: the global '${request.key}' is not a combat enchantment.`);
-      }
-    } else {
-      target = click.units[request.side];
-      const owner = DOS_CARD_UNIT[request.side];
-      caster = request.beneficial ? owner : 1 - owner;
-    }
-    const screen = enchantment ? { target: DOS_NO_TARGET }
-      : Combat_Spell_Target_Screen(g, request.spell, target, caster);
-    if (screen.refused) {
-      outcomes.push({ ...request, caster, refused: screen.refused });
-      continue;
-    }
-    const stored = Spell_Resolve(g, request.spell, screen.target,
-      DOS_CASTER_WIZARD_BASE + caster, request.draw);
-    if (stored && request.destroyedWeb) dosStateDestroyedWeb(g, screen.target);
-    outcomes.push({ ...request, caster, stored });
-  }
-  return outcomes;
-}
+// `native/prepare.c`, which states the preparation sequence). The click itself, card a's unit
+// clicking card b's square, its attack calls and their resolution are the native module's too
+// (`dosNativeCard`, `dos_native.js`). This file holds the prepared unit as the page and the
+// matrix read it, the stat chains of a prepared unit, and the messages the native card's click is
+// explained by.
 
 // Build the page's realm token from the battle record's race and Fantastic bit, using
 // `RACE_FIRST_FANTASTIC` and `RACE_REALM_BIAS` (`dos_records.js`).
@@ -222,7 +91,8 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd) {
   const result = spec.read(bu);
   if (running !== result) {
     throw new Error(`dosStatChain: the write log of ${spec.fields.join(', ')} ends on `
-      + `${running}, and the record holds ${result}: a write reached the record outside put.`);
+      + `${running}, and the record holds ${result}: a write reached the record outside the `
+      + 'recorder.');
   }
   return { fields: spec.fields, ...(spec.unit ? { unit: spec.unit } : {}), base: spec.base(row),
     entries, result, modified };
@@ -279,9 +149,10 @@ const DOS_REALM_NAMES = Object.freeze({ [sbr_NONE]: null, [sbr_Nature]: 'nature'
   [sbr_Sorcery]: 'sorcery', [sbr_Chaos]: 'chaos', [sbr_Life]: 'life', [sbr_Death]: 'death',
   [sbr_Arcane]: 'arcane' });
 
-// A chain of one returned figure, read back from the values the routine that computed it logged
-// (`portValue`): the first is the record field it starts from, and each later value that moves
-// the figure is a transform with its site. The shape is the stat chains' (`dosStatChain`).
+// A chain of one returned figure, read back from the values the routine that computed it took
+// (`dosNativeReplay`, `dos_native.js`): the first is the record field it starts from, and each
+// later value that moves the figure is a transform with its site. The shape is the stat chains'
+// (`dosStatChain`).
 function dosValueChain(values) {
   if (!values.length) throw new Error('dosValueChain: the routine logged no value.');
   const entries = [];

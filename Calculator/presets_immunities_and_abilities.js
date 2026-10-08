@@ -82,7 +82,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: a non-normal weapon leaves `Weapon_Plus1` above 0 (`BU_Construct`, dos_unitcalc.js), so `Battle_Unit_Attack_Immunities` sets no Weapon Immunity bit and the floor of 10 in `Battle_Unit_Defense_Special` (both native/attack_calls.c) never runs. a.weapon=magic is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: a non-normal weapon leaves `Weapon_Plus1` above 0 (`BU_Construct`, native/unitcalc.c), so `Battle_Unit_Attack_Immunities` sets no Weapon Immunity bit and the floor of 10 in `Battle_Unit_Defense_Special` (both native/attack_calls.c) never runs. a.weapon=magic is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
   weaponImmunityFantastic: {
@@ -92,7 +92,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the marker is offered only against a Normal-type attacker - `BU_Construct` (dos_unitcalc.js) raises a fantastic unit\'s `Weapon_Plus1` to 1, so `Battle_Unit_Attack_Immunities` never sets the Weapon Immunity bit - and the floor of 10 in `Battle_Unit_Defense_Special` (both native/attack_calls.c) never runs. The unit type is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
+        'Keep, and the absence is the rule under test: the marker is offered only against a Normal-type attacker - `BU_Construct` (native/unitcalc.c) raises a fantastic unit\'s `Weapon_Plus1` to 1, so `Battle_Unit_Attack_Immunities` never sets the Weapon Immunity bit - and the floor of 10 in `Battle_Unit_Defense_Special` (both native/attack_calls.c) never runs. The unit type is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
   weaponImmunityHero: {
@@ -179,7 +179,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: 1.31 marks generic hulls as carrying a magical weapon - `BU_Construct` (dos_unitcalc.js) raises `Weapon_Plus1` to 1 for a race at or above Generic - so `Battle_Unit_Attack_Immunities` refuses the marker and the floor of 10 in `Battle_Unit_Defense_Special` (both native/attack_calls.c) never runs. NonCorporeal admits the defender to water combat; removing it ends combat before the click.',
+        'Keep, and the absence is the rule under test: 1.31 marks generic hulls as carrying a magical weapon - `BU_Construct` (native/unitcalc.c) raises `Weapon_Plus1` to 1 for a race at or above Generic - so `Battle_Unit_Attack_Immunities` refuses the marker and the floor of 10 in `Battle_Unit_Defense_Special` (both native/attack_calls.c) never runs. NonCorporeal admits the defender to water combat; removing it ends combat before the click.',
     },
   },
   waterWalkingRefused131: {
@@ -225,7 +225,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a generic hull bypasses Weapon Immunity in 1.31 on the ranged path too, so the only feature the fixture adds cannot move the number. The discriminator is aUnitName, which candidates() does not reach.',
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: a boulder is a physical shot and passes the ranged branch\'s own class test (`Battle_Unit_Attack_Immunities`, native/attack_calls.c), so it is the generic hull\'s `Weapon_Plus1` write in `BU_Construct` (dos_unitcalc.js) alone that refuses the marker here. weaponImmunityGenericCatapultPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 3.000.',
+        'Keep, and the absence is the rule under test: a boulder is a physical shot and passes the ranged branch\'s own class test (`Battle_Unit_Attack_Immunities`, native/attack_calls.c), so it is the generic hull\'s `Weapon_Plus1` write in `BU_Construct` (native/unitcalc.c) alone that refuses the marker here. weaponImmunityGenericCatapultPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 3.000.',
     },
   },
   weaponImmunityGenericCatapultPatched: {
@@ -519,7 +519,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.208, sdDmgToB: 1.119 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity (131:0x8F34F, `BU_Apply_Specials`, dos_unitcalc.js), and `Battle_Unit_Defense_Special` (native/attack_calls.c) clears Illusion\'s bit from the attack immunities of a target carrying it (131:0x9A613..0x9A625), so the zeroing return (131:0x9A62F) is not taken and the defender keeps its own 6. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
+        'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity (131:0x8F34F, `BU_Apply_Specials`, native/unitcalc.c), and `Battle_Unit_Defense_Special` (native/attack_calls.c) clears Illusion\'s bit from the attack immunities of a target carrying it (131:0x9A613..0x9A625), so the zeroing return (131:0x9A62F) is not taken and the defender keeps its own 6. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
     },
   },
   trueSightRangedToHitWarlord: {

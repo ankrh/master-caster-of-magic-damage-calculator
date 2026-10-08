@@ -570,15 +570,33 @@ function runRiderChainChecks(ctx) {
 // are reached only here.
 function runLifeStealHealingChecks(ctx) {
   // MoM 1.31's `Battle_Unit_Heal(0, amount, 1)` on a battle record of the probe's figures, damage,
-  // Extra Hits and hits (`dosRoutineCall`, `dos_native.js`): the record words the shared routines
-  // exchange, and the figure count its restore reads.
-  const routine = (name, args, record, operand) => {
-    const call = evalInContext(ctx, 'dosRoutineCall')(name, args, record, operand);
-    evalInContext(ctx, 'dosRoutineStatus')(call.result, `${name} reaches a native gap`);
-    return call.record;
+  // Extra Hits and hits: the record words the shared routines exchange
+  // (DOS_NATIVE_RECORD_WORDS), packed into the routine area with an operand, the probe export
+  // called (native/shared_routines.c), and the record it leaves read back.
+  const E = expression => evalInContext(ctx, expression);
+  const routine = (name, args, record, operand = []) => {
+    const wasm = E('dosEngineRoutines()');
+    const at = path => E('dosNativeMemberAt')(E('DOS_NATIVE_ROUTINE_AREA'), path);
+    const words = at('record');
+    const operandAt = at('operand');
+    const base = wasm.native_routine_area();
+    const view = () => new DataView(wasm.memory.buffer);
+    const recordWords = E('DOS_NATIVE_RECORD_WORDS');
+    recordWords.forEach(([field, index], w) => view().setInt32(base + words.offset + 4 * w,
+      index === undefined ? record[field] : record[field][index], true));
+    operand.forEach((value, i) => view().setInt32(base + operandAt.offset + 4 * i, value, true));
+    const status = wasm[name](...args);
+    assertIs(status, E('DOS_NATIVE_STATUS.solve.OK'), `${name} returns OK`);
+    const left = {};
+    recordWords.forEach(([field, index], w) => {
+      const value = view().getInt32(base + words.offset + 4 * w, true);
+      if (index === undefined) left[field] = value;
+      else (left[field] = left[field] || [])[index] = value;
+    });
+    return left;
   };
   const portHeal = ({ figures, hits, damage, Cur_Figures, front_figure_damage, Extra_Hits },
-    amount) => routine('native_battle_unit_heal', [figures, amount, 1],
+    amount) => routine('native_probe_battle_unit_heal', [figures, amount, 1],
     { damage, Cur_Figures, front_figure_damage, Extra_Hits, hits });
 
   // [LSH-7] The record heals its regular bucket before its undead bucket, and never its
@@ -602,7 +620,7 @@ function runLifeStealHealingChecks(ctx) {
   assertIs(momExtra.hits, 15, '[LSH-9] which the rebuild adds to the hits of the record');
 
   // `BU_ApplyDamage` with the damage pending (131:0x87389), on a record whose hits exceed a byte.
-  const damaged = routine('native_bu_apply_damage', [1], { damage: [0, 0, 0],
+  const damaged = routine('native_probe_bu_apply_damage', [1], { damage: [0, 0, 0],
     Cur_Figures: 1, front_figure_damage: 0, Extra_Hits: 201, hits: 300 }, [170, 0, 0]);
   assertIs(damaged.front_figure_damage, 170,
     'damage cells retain front-figure damage above the signed-byte range');

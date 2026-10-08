@@ -27,7 +27,8 @@ are in `Reference docs/DOS reconstructed/F398.records.evidence.md`.
 
 ### write, site, write log
 
-A **write** is one assignment to a record field, made through `put` in `port_trace.js`. Its
+A **write** is one assignment to a record field, made through the native recorder (`record_put`,
+`native/recorder.c`). Its
 **site** is `<routine>@<build>:<address>`, the reconstruction's annotation for that statement; the
 citations check resolves it. The **write log** is the traced sequence of writes, and the hover
 chain is that log filtered to one field.

@@ -1,22 +1,24 @@
 #!/usr/bin/env node
 'use strict';
 
-// The engine port's write-site check, run by `npm run citations`. Every record write the port
-// makes goes through `put` (`Calculator/port_trace.js`) with the site `<routine>@<build>:<address>`.
-// A site resolves when the reconstruction of `<routine>` in `Reference docs/DOS reconstructed/*.c`
-// carries, inside that routine's definition, an address annotation for `<build>` naming
-// `<address>`: a single address, or an address inside an annotated range.
+// The engine port's write-site check, run by `npm run citations`. Every record store the native
+// module makes goes through its recorder (`native/recorder.c`) with the site
+// `<routine>@mom131:<address>`. A site resolves when the reconstruction of `<routine>` in
+// `Reference docs/DOS reconstructed/*.c` carries, inside that routine's definition, an address
+// annotation for `<build>` naming `<address>`: a single address, or an address inside an
+// annotated range.
 //
 // Two halves:
-//   - Static. Every site literal in a source that defines ported routines (`portRoutine(`) is
-//     collected: a whole site (`'R@b:0x..'`), or a site prefix (`'R@b:'`) and the bare address
-//     literals (`'0x..'`) of the routine that declares it. Each must stand inside the routine it
-//     names, and each must resolve. A bare address in a routine with no prefix, or a prefix naming
-//     a routine other than the one it stands in, is a site whose form this check cannot read, and
-//     fails. The native module's sites are read the same way: every `PORT_SITE_<R>_<address>` in
-//     `native/*.c`, the site `R@mom131:<address>` (`DOS_NATIVE_TRACE_SITES`,
-//     `Calculator/dos_native.js`), must stand inside the C function named `R` and resolve, and
-//     every site the declaration lists must stand somewhere in `native/`.
+//   - Static. Every routine store in `native/*.c` is collected: each `PUT`, `PUT_AT` and
+//     `unitcalc.c`'s `ADD` and `OR_BITS`, and each direct `record_put` naming `__func__`, inside a C
+//     function. Its site is that function's name, which the macros store as `__func__`, and its
+//     address literal; the function must open its own routine frame (`ROUTINE()`), so that the
+//     site names the frame the recorder checks it against while tracing. An address that is not a
+//     hexadecimal literal is a site this check cannot read, and fails. The shared routines' sites
+//     are read from their tables: every `PORT_SITE_<R>_<address>`, the site `R@mom131:<address>`
+//     (`DOS_NATIVE_TRACE_SITES`, `Calculator/dos_native.js`), must stand inside the C function
+//     named `R`, and every site the declaration lists must stand somewhere in `native/`; a
+//     `ROUTINE_NAMED` frame stores only the sites those tables name. Each site must resolve.
 //   - Executed. The fixture corpus is run as the card runs it, preparation traced and the click
 //     resolved by the native card (`dosNativeCard`), and every site the preparations' write logs
 //     and the click's native trace record must be one the static half collected. A write whose
@@ -27,12 +29,11 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { blank, matchPair } = require('./js_lexical_scan');
+const { matchPair } = require('./js_lexical_scan');
 const { defaultSelectedVersion, loadPresetContext } = require('./calculator_sources');
 
 const repoRoot = path.resolve(__dirname, '..');
 const reconstructionDir = path.join(repoRoot, 'Reference docs', 'DOS reconstructed');
-const calculatorDir = path.join(repoRoot, 'Calculator');
 const nativeDir = path.join(repoRoot, 'native');
 
 // The build tokens a site names, and the token the reconstruction's annotations use for them.
@@ -130,60 +131,110 @@ function reconstructionIndex() {
   return index;
 }
 
-// --- The port: every site literal, attributed to the routine it stands in ---
+// --- The native module: every routine store, attributed to the C function it stands in ---
 
-function portSites() {
-  const sites = new Map();   // site -> [file:line, ...]
-  for (const file of fs.readdirSync(calculatorDir).filter(f => f.endsWith('.js'))) {
-    const rel = `Calculator/${file}`;
-    const text = fs.readFileSync(path.join(calculatorDir, file), 'utf8');
-    if (!/\bportRoutine\(\s*'/.test(text) || file === 'port_trace.js') continue;
-    const code = blank(text, { strings: false });
-    const lineOf = offset => text.slice(0, offset).split('\n').length;
-    const routines = [];
-    for (const m of code.matchAll(/\bportRoutine\(\s*'([A-Za-z_]\w*)'/g)) {
-      const open = code.indexOf('(', m.index);
-      routines.push({ name: m[1], start: m.index, end: matchPair(code, open, '(', ')'), prefixes: [] });
+// The recorder's store probe (native/recorder.c), which the recorder's own check drives with a
+// site no reconstruction annotates; no preparation reaches it.
+const PROBE_FUNCTIONS = new Set(['Probe_Store', 'native_probe_store']);
+
+// The module's C sources: every C file under native/ (the generated header declares no store),
+// with its preprocessor lines, continuations included, blanked out of the code the stores are
+// read from, and listed apart.
+const DIRECTIVE_RE = /^[ \t]*#(?:[^\n]*\\\n)*[^\n]*/gm;
+function nativeSources() {
+  return fs.readdirSync(nativeDir).filter(f => f.endsWith('.c')).sort().map(file => {
+    const text = fs.readFileSync(path.join(nativeDir, file), 'utf8');
+    const { blanked } = blankC(text);
+    const directives = [...blanked.matchAll(DIRECTIVE_RE)].map(m => m[0]);
+    const code = blanked.replace(DIRECTIVE_RE, line => line.replace(/[^\n]/g, ' '));
+    return { rel: `native/${file}`, text, code, directives, functions: cFunctions(code),
+      lineOf: offset => text.slice(0, offset).split('\n').length };
+  });
+}
+
+// The top-level comma-separated arguments of the call whose `(` is at `open` in `code`.
+function callArguments(code, open) {
+  const close = matchPair(code, open, '(', ')') - 1;
+  const args = [];
+  let depth = 0;
+  let start = open + 1;
+  for (let k = open + 1; k < close; k++) {
+    const c = code[k];
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    else if (c === ',' && depth === 0) { args.push(code.slice(start, k).trim()); start = k + 1; }
+  }
+  args.push(code.slice(start, close).trim());
+  return args;
+}
+
+// The store macros: the recorder's routine stores, PUT and PUT_AT, whose last parameter is the
+// address, and every macro defined in native/ whose body makes one of them, which must name its
+// last parameter `address` too (unitcalc.c's ADD, OR_BITS and INC).
+function storeMacros(sources) {
+  const macros = new Set(['PUT', 'PUT_AT']);
+  const defines = sources.flatMap(({ rel, directives }) => directives.map(text => ({ rel, text })));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const { rel, text } of defines) {
+      const m = /^\s*#\s*define\s+([A-Za-z_]\w*)\(([^)]*)\)([\s\S]*)$/.exec(text);
+      if (!m || macros.has(m[1])) continue;
+      const calls = [...m[3].matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map(call => call[1]);
+      if (!calls.some(name => macros.has(name))) continue;
+      const params = m[2].split(',').map(param => param.trim());
+      if (params[params.length - 1] !== 'address') {
+        fail(`${rel}: the store macro ${m[1]} takes no last parameter \`address\`; its sites `
+          + 'cannot be read.');
+        continue;
+      }
+      macros.add(m[1]);
+      grew = true;
     }
-    const routineAt = offset => routines.find(r => offset > r.start && offset < r.end);
-    const literals = [...code.matchAll(/'([^'\\\n]*)'/g)].map(m => ({ value: m[1], at: m.index }));
-    const record = (site, at) => {
-      const where = `${rel}:${lineOf(at)}`;
+  }
+  return macros;
+}
+
+// The routine stores of the module (site -> [file:line, ...]): each store macro's address, its
+// last argument, and each direct record_put naming `__func__`, its sixth, in the C function it
+// stands in. Fails a store outside a function, one in a function that opens no routine frame of
+// its own, and one whose address is no hexadecimal literal.
+function routineStores(sources) {
+  const macros = storeMacros(sources);
+  const call = new RegExp(`\\b(${[...macros, 'record_put'].join('|')})\\s*\\(`, 'g');
+  const sites = new Map();
+  for (const { rel, code, functions, lineOf } of sources) {
+    for (const m of code.matchAll(call)) {
+      const open = m.index + m[0].length - 1;
+      const where = `${rel}:${lineOf(m.index)}`;
+      const inside = functions.find(f => m.index > f.start && m.index < f.end);
+      if (inside && (inside.name === 'record_put' || PROBE_FUNCTIONS.has(inside.name))) continue;
+      const args = callArguments(code, open);
+      let address = args[args.length - 1];
+      if (m[1] === 'record_put') {
+        // A replayed store names its ROUTINE_NAMED frame and a PORT_SITE_* address, which the
+        // shared routines' tables carry (nativeSites).
+        if (args[4] !== '__func__') continue;
+        address = args[5];
+      }
+      if (!inside) {
+        fail(`${where}: a ${m[1]} store stands in no C function.`);
+        continue;
+      }
+      const body = code.slice(inside.start, inside.end);
+      if (/\bROUTINE_NAMED\s*\(/.test(body) || !/\bROUTINE\s*\(\s*\)/.test(body)) {
+        fail(`${where}: ${inside.name}'s ${m[1]} store names its site by __func__, but `
+          + `${inside.name} opens no routine frame of its own (ROUTINE()).`);
+        continue;
+      }
+      const literal = /^\(?\s*0x([0-9A-Fa-f]+)\s*\)?$/.exec(address);
+      if (!literal) {
+        fail(`${where}: ${inside.name}'s ${m[1]} store names the address `
+          + `${JSON.stringify(address)}, which is no hexadecimal literal; its site cannot be read.`);
+        continue;
+      }
+      const site = `${inside.name}@mom131:0x${literal[1].toUpperCase()}`;
       if (!sites.has(site)) sites.set(site, []);
       sites.get(site).push(where);
-    };
-    for (const literal of literals) {
-      const prefix = PREFIX_RE.exec(literal.value);
-      if (!prefix) continue;
-      const routine = routineAt(literal.at);
-      if (!routine || routine.name !== prefix[1]) {
-        fail(`${rel}:${lineOf(literal.at)}: the site prefix '${literal.value}' stands in `
-          + `${routine ? routine.name : 'no ported routine'}.`);
-        continue;
-      }
-      routine.prefixes.push(literal.value);
-    }
-    for (const literal of literals) {
-      const whole = SITE_RE.exec(literal.value);
-      if (whole) {
-        const routine = routineAt(literal.at);
-        if (!routine || routine.name !== whole[1]) {
-          fail(`${rel}:${lineOf(literal.at)}: the site '${literal.value}' stands in `
-            + `${routine ? routine.name : 'no ported routine'}.`);
-        }
-        record(literal.value, literal.at);
-        continue;
-      }
-      if (!ADDRESS_RE.test(literal.value)) continue;
-      const routine = routineAt(literal.at);
-      const prefixes = routine ? [...new Set(routine.prefixes)] : [];
-      if (prefixes.length !== 1) {
-        fail(`${rel}:${lineOf(literal.at)}: the address '${literal.value}' stands in `
-          + `${routine ? routine.name : 'no ported routine'}, which declares `
-          + `${prefixes.length} site prefixes; its site cannot be read.`);
-        continue;
-      }
-      record(prefixes[0] + literal.value, literal.at);
     }
   }
   return sites;
@@ -207,17 +258,12 @@ function cFunctions(blanked) {
   return functions;
 }
 
-// Adds every native site to `sites` (site -> [file:line, ...]) and returns them. The module is
-// MoM 1.31's, so its sites name that build.
+// Adds every shared routine's table site to `sites` (site -> [file:line, ...]) and returns them.
+// The module is MoM 1.31's, so its sites name that build.
 const NATIVE_SITE_RE = /\bPORT_SITE_([A-Za-z_]\w*)_(0x[0-9A-F]+)\b/g;
-function nativeSites(sites) {
+function nativeSites(sources, sites) {
   const found = new Set();
-  for (const file of fs.readdirSync(nativeDir).filter(f => f.endsWith('.c')).sort()) {
-    const rel = `native/${file}`;
-    const text = fs.readFileSync(path.join(nativeDir, file), 'utf8');
-    const { blanked } = blankC(text);
-    const functions = cFunctions(blanked);
-    const lineOf = offset => text.slice(0, offset).split('\n').length;
+  for (const { rel, code: blanked, functions, lineOf } of sources) {
     for (const m of blanked.matchAll(NATIVE_SITE_RE)) {
       const site = `${m[1]}@mom131:${m[2]}`;
       const where = `${rel}:${lineOf(m.index)}`;
@@ -269,9 +315,11 @@ function executedSites(ctx) {
 function main() {
   const list = process.argv.includes('--list');
   const index = reconstructionIndex();
-  const sites = portSites();
+  const sources = nativeSources();
+  const sites = routineStores(sources);
+  const stores = sites.size;
   const ctx = loadPresetContext();
-  const native = nativeSites(sites);
+  const native = nativeSites(sources, sites);
   for (const site of vm.runInContext('DOS_NATIVE_TRACE_SITES', ctx)) {
     if (!native.has(site)) {
       fail(`Calculator/dos_native.js declares the native site ${site}, which no statement in `
@@ -304,10 +352,11 @@ function main() {
   }
   for (const site of executed.sites) {
     if (!sites.has(site)) {
-      fail(`The corpus logs a write at ${site}, which no site literal in the port states.`);
+      fail(`The corpus logs a write at ${site}, which no store or site table in native/ states.`);
     }
   }
-  console.log(`port_site_audit: ${sites.size} write sites (${native.size} native), ${resolved} resolved; `
+  console.log(`port_site_audit: ${sites.size} write sites (${stores} routine stores, `
+    + `${native.size} shared-routine table sites), ${resolved} resolved; `
     + `${executed.sites.length} executed over ${executed.supported} supported fixtures.`);
   if (failures.length) {
     for (const message of failures) console.error(`  FAIL ${message}`);

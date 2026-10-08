@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.48 | **F688.8** | Delete the JavaScript port and the routine replay seam; the audits read the C sources. Category: other. |
 | 11.49 | **F688.9** | One trace vocabulary for preparation and the click. Category: other. |
 | 11.50 | **F709** | The MoM 1.31 attack-instrument sweep over the fixture corpus. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -175,12 +174,6 @@ Design (main agent, 2026-10-07, for the user's review):
 - Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
   supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
   packed `NativeUnit`s must be identical.
-
-### F688.8 — The JavaScript port and the replay seam go
-
-*Category: other.* Delete the JavaScript routines, the recorder and the routine exports. Move
-the audits and the record checks onto the C sources and the native recorder, and delete the
-scaffolding.
 
 ### F688.9 — One trace vocabulary
 

@@ -418,10 +418,10 @@ function compareSide(port, engine) {
   return rows;
 }
 
-// Each request's admission, the port's (`dosRunRequests`, `dosRunOverlandRequests`) beside the
-// engine's: whether a screen, picker or overland test refused it. A combat writer's reroll is not
-// an admission refusal: the port reports it as a cast that stored nothing, as it does a failed
-// resistance roll, and the records show which.
+// Each request's admission, the port's (`run_request`, `run_overland_request`, native/prepare.c)
+// beside the engine's: whether a screen, picker or overland test refused it. A combat writer's
+// reroll is not an admission refusal: the port reports it as a cast that stored nothing, as it does
+// a failed resistance roll, and the records show which.
 function compareCasts(portRequests, requests, casts) {
   return requests.map((request, k) => {
     const port = portRequests.find(r => r.key === request.key && r.side === request.side);

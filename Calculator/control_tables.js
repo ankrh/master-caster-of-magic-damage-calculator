@@ -9,7 +9,7 @@
 //     `globalEnchantmentAllowedForVersion`, `ability_gating.js`). The globals some table has no
 //     row for are the ones the page hides and the gating clears (`GLOBAL_ENCHANTMENT_CONTROL_IDS`,
 //     `card_state.js`), and a DOS port holds a global its table has no row for to that cleared
-//     value (`dosTranslateUnitState`, `dos_translate.js`);
+//     value (`dosTranslateUnitChecks`, `dos_translate.js`);
 //   - a row's label is the control's label in that version, which the page renders on a version
 //     switch (`refreshControlLabels`, `ui_abilities.js`);
 //   - the rows' order is the request order (`DOS_REQUEST_ORDER`, `dos_translate.js`);
@@ -35,10 +35,11 @@
 // that ability, by the ability's own row.
 //
 // The MoM 1.31 descriptions follow the ported routines: `Combat_Effective_Resistance`,
-// `Battle_Unit_Defense_Special` and `BU_ProcessAttack` (`dos_attack.js`), `Load_Battle_Unit`,
-// `BU_Construct`, `BU_Apply_Specials`, `BU_Apply_Battlefield_Effects`, `BU_HitPoints` and
-// `BU_Recompute_Hit_Points` (`dos_unitcalc.js`), and the spell target screens (`dos_overland.js`,
-// `dos_combat.js`). X is the shared Special value, after the native Poison load-time copy and
+// `Battle_Unit_Defense_Special` and `BU_ProcessAttack` (`native/shared_routines.c`,
+// `native/attack_calls.c`), `Load_Battle_Unit`, `BU_Construct`, `BU_Apply_Specials`,
+// `BU_Apply_Battlefield_Effects`, `BU_HitPoints` and `BU_Recompute_Hit_Points`
+// (`native/unitcalc.c`), and the spell target screens (`native/overland.c`,
+// `native/combat_casts.c`). X is the shared Special value, after the native Poison load-time copy and
 // clear.
 
 const MOM131_CONTROLS = Object.freeze([
@@ -165,7 +166,7 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'warlordRetort', label: 'Owning wizard: Warlord retort', kind: 'retort', byte: 'warlord',
     tooltip: "The owning wizard has the Warlord retort.\nFantastic units are excluded.\n+1 level above the unit’s experience." },
   // The strongest off-card contributions of the card's original side (CLAUDE.md, *Rulings*), each
-  // the side maximum it joins (`dosApplyReceivedBattlefieldBonuses`, `dos_translate.js`).
+  // the side maximum it joins (`apply_received_battlefield_bonuses`, `native/combat_start.c`).
   { key: 'enchantment_holyBonus', label: 'Received holy bonus', kind: 'receivedBonus',
     field: 'holy_bonus',
     tooltip: "States the strongest off-card Holy Bonus for the original side.\nTakes the maximum with participating units’ Holy Bonus.\nAdds that maximum to positive melee, defense and resistance.\nThe unit receives its current controller’s side bonus." },
@@ -183,7 +184,7 @@ const MOM131_CONTROLS = Object.freeze([
   // A request states the SPELLDAT record cast (dos_records.js) and whether the spell addresses its
   // caster's own side (a beneficial spell) or the enemy's (a curse; CLAUDE.md, *Rulings*: the target
   // screen). Whether a request is an overland or a combat cast is its record's
-  // (`dosRequestIsOverland`, `dos_run.js`). A Warp Creature or Chaos Channels outcome also states
+  // (`request_is_overland`, `native/prepare.c`). A Warp Creature or Chaos Channels outcome also states
   // the `Random(3)` face its writer draws, assumed drawn (CLAUDE.md, *Rulings*: a spell whose effect
   // is drawn at random; `Warp_Creature_Writer`, `Apply_Chaos_Channels`). A global request is a
   // combat enchantment the globals frame states for the whole battlefield, cast by player 0, the
@@ -300,7 +301,8 @@ const MOM131_CONTROLS = Object.freeze([
   // Webbed, which rolls no resistance check, comes first: the other debuffs are taken to be cast
   // after its web was destroyed, so their stores, such as Black Sleep's movement (131:0x8237F),
   // follow its stated state.
-  // Webbed states Web cast and its web destroyed since (`dosStateDestroyedWeb`).
+  // Webbed states Web cast and its web destroyed since (`state_destroyed_web`,
+  // `native/combat_casts.c`).
   { key: 'webbed', label: 'Webbed', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_WEB, beneficial: false, destroyedWeb: true },
     tooltip: "The enemy wizard’s Web landed, and its web has since been\ndestroyed, so only the remnants remain.\nNon-Corporeal units are unaffected; Magic Immunity does not protect.\nThe unit cannot fly for the rest of the battle: it attacks and is\nattacked as a ground unit, including across city walls." },
@@ -336,7 +338,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Non-Chaos units: −20% common To Hit, affecting melee and the\nshared ranged/thrown/breath/gaze attack. Chaos units are exempt." },
 
   // The globals frame's other controls: battlefield settings the translation reads by their field
-  // (`dosTranslateUnitState`, `dos_translate.js`).
+  // (`dosNativePreparationInput`, `dos_native.js`).
   { key: 'wallOfFire', label: 'Wall of Fire', kind: 'global',
     tooltip: "The city has Wall of Fire; ignored in water combat.\nA ground attacker crossing the fire line receives a strength-5\nfire area attack at 30% To Hit before melee. Flying, Teleporting\nand Merging units avoid it. Magic Immunity and Righteousness\nprevent its damage; Fire Immunity supplies 50 defense dice." },
   { key: 'wallOfDarkness', label: 'Wall of Darkness', kind: 'global',

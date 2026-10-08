@@ -34,7 +34,7 @@
 //   node tools/comment_citation_census.js                    per-file totals
 //   node tools/comment_citation_census.js --list             every unsourced block
 //   node tools/comment_citation_census.js --list --pointer   every pointer block too
-//   node tools/comment_citation_census.js --list Calculator/dos_combat.js   one source
+//   node tools/comment_citation_census.js --list Calculator/dos_translate.js   one source
 
 const fs = require('fs');
 const path = require('path');

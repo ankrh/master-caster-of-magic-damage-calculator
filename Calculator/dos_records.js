@@ -3,15 +3,16 @@
 // The engine's own records under the reconstructions' field names, and the per-build constants
 // the ported routines test. The MoM 1.31 layouts are the F398 collation
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`); a field that collation marks
-// unresolved is absent here, so a write to it halts in `put` (`port_trace.js`). This file is the
+// unresolved is absent here, so a store to it does not compile in the native module's recorder
+// (`native/recorder.c`). This file is the
 // single code home for those layouts: `tools/mom131_oracle.py` and `tools/scan_mom_binary.py` read
 // the block between the two `DOS-RECORD-LAYOUTS` markers below as JSON, so it stays JSON.
 //
 // A field states its offset, its width in bytes, its signedness and, for an array, its count.
 // Signedness is F398's column: `s` signed, `u` unsigned, `bits` a flag set (unsigned), and `null`
-// where the census leaves it unresolved. Except for the integer-HP deviation in CLAUDE.md,
-// `put` wraps a value to the stated width; for an
-// unresolved signedness it halts on any value the two readings would disagree about.
+// where the census leaves it unresolved. Except for the integer-HP deviation in CLAUDE.md, the
+// recorder wraps a value to the stated width; for an unresolved signedness it halts on any value
+// the two readings would disagree about.
 //
 // The city table `_CITIES` and the DGROUP word `num_cities` are collated in the same document,
 // section *City record*, and the DGROUP word `g_C8B0` in its section *`g_C8B0`*.
@@ -328,21 +329,16 @@ const DOS_LAYOUTS = (() => {
   return Object.freeze(out);
 })();
 
-// A zeroed record of one family. The layout travels on the record as a non-enumerable member, so
-// `put` can check a field against it and a copy made with a spread does not carry it silently.
-function dosNewRecord(family) {
-  const layout = DOS_LAYOUTS[family];
-  if (!layout) throw new Error(`dosNewRecord: no record family '${family}'.`);
-  const rec = {};
-  for (const field of Object.values(layout.fields)) {
-    rec[field.name] = field.count ? new Array(field.count).fill(0) : 0;
-  }
-  Object.defineProperty(rec, '__layout', { value: layout, enumerable: false });
-  return rec;
+// Deliberate HP deviation (CLAUDE.md): these fields hold their calculated integers, while the
+// layout keeps the binary's width for decoding game evidence. The native records and the recorder
+// type and store them so (dosNativeRecord, DOS_NATIVE_RECORD_FIELDS, `dos_native.js`).
+function dosIntegerHPField(family, fieldName) {
+  return DOS_RECORD_LAYOUTS.binary === 'mom131' && family === 'BATTLE_UNIT'
+    && ['hits', 'Extra_Hits', 'front_figure_damage'].includes(fieldName);
 }
 
 // One field's value from raw little-endian bytes, at its width and signedness. An unresolved
-// signedness is read unsigned; `put` guards the range where that choice would matter.
+// signedness is read unsigned; the recorder guards the range where that choice would matter.
 function dosDecodeField(bytes, base, field) {
   let value = 0;
   for (let i = field.width - 1; i >= 0; i--) value = value * 256 + bytes[base + i];
@@ -883,15 +879,100 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Death, eligibility: 0, effect_lo: 0x0020, effect_hi: 0x0000 }),
 });
 
-// One byte of a stated record, as the engine reads it through `_SPELL_DATA[spell_idx]`.
-function dosSpellField(g, spell_idx, field) {
-  if (g.build !== 'mom131') throw new Error(`dosSpellField: no SPELLDAT table for ${g.build}.`);
-  const record = DOS_SPELL_DATA_131[spell_idx];
-  if (!record) throw new Error(`dosSpellField: SPELLDAT record ${spell_idx} is not stated.`);
-  const value = record[field];
-  if (value === null || value === undefined) {
-    throw new Error(`dosSpellField: ${record.name}'s ${field} is not stated: no ported read of `
-      + 'that record needed it.');
-  }
-  return value;
-}
+// --- The constants of the routines the native module ports ---
+//
+// Declared to the module's C by DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES and DOS_NATIVE_ARRAYS
+// (`dos_native.js`).
+
+// `Apply_Chaos_Channels` (`unitcalc.c`:404, F6): the options `Random(3) - 1` draws, Wings, Fire
+// Breath and Armor, and the row's Ranged strength above which the reroll rejects Fire Breath
+// (131:0xA4E4F).
+const CHAOS_CHANNELS_OPTION_WINGS = 0;
+const CHAOS_CHANNELS_OPTION_BREATH = 1;
+const CHAOS_CHANNELS_OPTION_ARMOR = 2;
+const MOM131_CHAOS_BREATH_RANGED_MAX = 3;
+
+// The movement points `Battle_Unit_Moves2`'s movement computation is taken to return, and a custom
+// card's row states as its Move_Halves (`dosTranslateCard`): a positive half-point count
+// satisfying the click handler's movement test (`combat.c`, section F442, 131:0x6D299).
+const DOS_MOVEMENT_LEFT = 1;
+
+// The redraw's Image_Effect (`combat.c`, sections R6.5a and F509): every call of the redraw
+// `0x767A0` near-calls the per-unit pass `0x774FB` at 131:0x767AF (F509, *The pass `0x774FB`*),
+// which writes each active unit's `Image_Effect` (`+0x60`), and the click's grid fill reads it
+// (`0x6D3EE`, 131:0x6D61B): a unit whose value is 5 gets no index on its square. 0x7BE3B's reveal
+// range: an enemy active unit at `Range_To_Battle_Unit` below it sees the unit
+// (131:0x7BF95..0x7BF99, signed). Then the values `Image_Effect` is written.
+const F509_SEEN_RANGE = 2;
+const F509_IE_NONE = 0;
+const F509_IE_BLACK_SLEEP = 1;
+const F509_IE_WARPED = 3;
+const F509_IE_INVISIBLE_SEEN = 4;
+const F509_IE_INVISIBLE_HIDDEN = 5;
+
+// The resolver's caster argument for a wizard's cast: player `p` is `0x14 + p` (131:0x81DCC,
+// 0x81DD2); a smaller value is a battle unit casting.
+const DOS_CASTER_WIZARD_BASE = 0x14;
+
+// The target types the class table's bodies store, named as at the top of `combat.c`.
+const TARGET_TYPE_ENEMY_UNIT = 0x0A;
+const TARGET_TYPE_ENEMY_NORMAL = 0x0B;
+const TARGET_TYPE_OWN_UNIT = 0x14;
+const TARGET_TYPE_OWN_NORMAL = 0x15;
+const TARGET_TYPE_OWN_HERO = 0x17;
+
+// The resolver's `arg_12`, which it passes to the prefix as `a4`: both callers of the resolver
+// push 1 (131:0x83CD8 before the call at 0x83CEA; F402, *Callers and arguments*).
+const DOS_RESOLVER_ARG_12 = 1;
+
+// The target argument the caster's routine passes the resolver for a combat enchantment, class
+// 0x0A or 0x15, which has no target (131:0x83C01..0x83C1F, 0x83CBF).
+const DOS_NO_TARGET = 0x63;
+
+// Web's stores (`combat.c`, section F250.3): `Web_HP` 0x0C (`F250_MT_UNKNOWN_33_VALUE`) and
+// `action` 4 (`F250_MT_UNKNOWN_54_VALUE`).
+const DOS_WEB_HP = 0x0C;
+const DOS_WEB_ACTION = 4;
+
+// `Spell_Resistance_Modifier(spell_idx)` (`combat.c`, section F470): the per-record resistance
+// modifier at 131:0x84DF8. Twenty independent tests, each storing its record's value; any other
+// record returns 0. The MoM 1.31 values, as record and value pairs.
+const DOS_SPELL_ADJUSTMENTS_131 = Object.freeze([
+  [SPELL_SHATTER, 0],          // 131:0x84E00, 0x84E05
+  [SPELL_WARP_CREATURE, -1],   // 131:0x84E07, 0x84E0C
+  [SPELL_WEAKNESS, -2],        // 131:0x84E0F, 0x84E15
+  [SPELL_BLACK_SLEEP, -2],     // 131:0x84E18, 0x84E1E
+  [0xAC, -1],                  // 131:0x84E21, 0x84E27 Possession
+  [0xBB, -1],                  // 131:0x84E2A, 0x84E30 Black Wind
+  [0xA8, 1],                   // 131:0x84E33, Terror
+  [0xB6, 1],                   // 131:0x84E3C, Wrack
+  [0xC0, -5],                  // 131:0x84E45, Word of Death
+  [0xC2, -2],                  // 131:0x84E4E, Death Spell
+  [0xC7, 0],                   // 131:0x84E57, Death Wish
+  [0x86, -4],                  // 131:0x84E5F, Dispel Evil
+  [0x96, -2],                  // 131:0x84E68, Holy Word
+  [0x16, 0],                   // 131:0x84E71, Petrify
+  [SPELL_VERTIGO, 0],          // 131:0x84E78
+  [0x40, -3],                  // 131:0x84E7F, Banish
+  [0x2E, -4],                  // 131:0x84E87, Confusion
+  [0x44, -5],                  // 131:0x84E8F, Stasis
+  [0x49, -2],                  // 131:0x84E97, Creature Binding
+  [0x4B, -3],                  // 131:0x84E9F, Great Unsummoning
+]);
+
+// The SPELLDAT eligibility of a record in no spellbook (F405.spell-eligibility.evidence.md, *The
+// spellbook builder*): a request is an overland cast when its record's signed eligibility is
+// non-negative and not this (CLAUDE.md, *Rulings*).
+const DOS_ELIGIBILITY_NO_BOOK = 5;
+
+// `Overland_Target_Picker` (`overland.c`, section F404b): mode 0, the one both screen callers pass
+// (131:0xB3074, 0xA4F56); the picker's cancel result; and the status it returns with the clicked
+// unit when its `owner_idx` equals `g_BD8C` (131:0x50404..0x50430).
+const DOS_PICK_OWN_UNIT_STACK = 0;
+const DOS_PICK_RESULT_CANCEL = 0;
+const F404_STATUS_CHOSEN = 1;
+
+// `ChaosChannels_A4EEE` (`overland.c`, section F404; 131:0xA4EEE): a pick is refused, and
+// re-picked, when the unit's `mutations` carry a Chaos Channels outcome or Undead (0x3C).
+const DOS_CHAOS_CHANNELS_REFUSED_MUTATIONS = UM_CHAOS_CHANNELS_ARMOR | UM_CHAOS_CHANNELS_WINGS
+  | UM_CHAOS_CHANNELS_BREATH | UM_UNDEAD;

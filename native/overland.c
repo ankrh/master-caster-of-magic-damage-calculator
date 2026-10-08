@@ -1,10 +1,10 @@
 // Overland casts: the overland unit-enchantment cast's target screen, picker and writer (MoM 1.31),
-// the routines of `Reference docs/DOS reconstructed/overland.c` that Calculator/dos_overland.js
-// ports: the F404 section (the class-1/15 case of the overland cast routine 0xB29D4, the helper
-// 0x986BD and the Chaos Channels routine 0xA4EEE), the F404b section (the picker 0x50200) and the
-// F250.3 writer splice (0xB36D9..0xB3766). Conventions are native/unitcalc.c's: each function is
-// the routine of its name, with its arguments, control flow, call order and the reconstruction's
-// address for each store, made through the recorder.
+// the routines of `Reference docs/DOS reconstructed/overland.c`: the F404 section (the class-1/15
+// case of the overland cast routine 0xB29D4, the helper 0x986BD and the Chaos Channels routine
+// 0xA4EEE), the F404b section (the picker 0x50200) and the F250.3 writer splice (0xB36D9..0xB3766).
+// Conventions are native/unitcalc.c's: each function is the routine of its name, with its
+// arguments, control flow, call order and the reconstruction's address for each store, made through
+// the recorder.
 //
 // The cast is a request made before the combat loads (CLAUDE.md, *Architecture*; *Rulings*: a
 // spell that can also be cast overland is modelled as an overland cast), and it is admitted through
@@ -64,11 +64,10 @@ static OverlandPick Overland_Target_Picker(EngineState *g,int64_t mode,int64_t s
   return (OverlandPick){.status=F404_STATUS_CHOSEN,.unit=selected,.refused=0}; // 131:0x50430
 }
 
-// The class-1/15 screen's tests after the own-mask test, in the routine's order
-// (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *Tests per record*): the
-// record, the persistent enchantment it reads, and the refusing site (F404_SCREEN_TESTS,
-// Calculator/dos_overland.js). Enchantment bit 0x20 is Wraith Form; its message names Magic
-// Immunity (a game bug, kept).
+// The class-1/15 screen's tests after the own-mask test, in the routine's order (`Reference
+// docs/DOS reconstructed/F404.target-screen.evidence.md`, *Tests per record*): the record, the
+// persistent enchantment it reads, and the refusing site. Enchantment bit 0x20 is Wraith Form; its
+// message names Magic Immunity (a game bug, kept).
 static const struct{int32_t spell;uint32_t enchantment;int32_t site;}F404_SCREEN_TESTS[]={
   {SPELL_STONE_SKIN,UE_IRON_SKIN,0xB311D},
   {SPELL_RESIST_ELEMENTS,UE_ELEMENTAL_ARMOR,0xB317A},

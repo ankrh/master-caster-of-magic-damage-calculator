@@ -2,14 +2,13 @@
 // module's C header, native/dos_native.h, from the declarations here: the module's input structs,
 // its statuses, the engine constants, flag words and constant tables its C reads, the admission's
 // codes, the shared routines' record words and area, the pending damage words the solver carries
-// after the record words, the trace's vocabulary, the cell result, the card result, the click's call
-// structs, the engine records with their field descriptors, the preparation log and the halt, the
-// shipped unit_types and SPELLDAT tables, and the preparation input and engine state, all
-// collected in DOS_NATIVE_DECLARATIONS under one fingerprint.
-// The rest of the file packs the input, reads the cell result, decodes the card result and its
-// click, loads the module, calls the shared routines and decodes the trace, and packs the
-// preparation input, calls the preparation exports and decodes their log, halts, records and
-// engine state.
+// after the record words, the trace's vocabulary, the cell result, the card result, the click's
+// call structs, the engine records with their field descriptors, the preparation log and the halt,
+// the shipped unit_types and SPELLDAT tables, and the preparation input and engine state, all
+// collected in DOS_NATIVE_DECLARATIONS under one fingerprint. The rest of the file packs the input,
+// reads the cell result, decodes the card result and its click, loads the module, decodes the
+// click's trace, and packs the preparation input, calls the preparation exports and decodes their
+// log, halts, records and engine state.
 'use strict';
 
 // --- The native statuses ---
@@ -34,12 +33,11 @@ const DOS_NATIVE_STATUS = Object.freeze({
 
 // --- The engine constants ---
 //
-// The constants and flag words the module's C reads, each from its home in the engine port
-// (dos_records.js, dos_unitcalc.js, dos_combat.js, dos_overland.js, dos_run.js, engine.js).
-// tools/build_native.js
-// declares each to C as a macro of the same name: DOS_NATIVE_FLAGS as unsigned hexadecimal,
-// DOS_NATIVE_VALUES as signed decimal. A name the port does not have is a field of a record it
-// states (SPELL_FIREBALL_*) or a code of the module's own (REQUEST_OUTCOME_*).
+// The constants and flag words the module's C reads, each from its home (dos_records.js,
+// dos_translate.js, engine.js). tools/build_native.js declares each to C as a macro of the same
+// name: DOS_NATIVE_FLAGS as unsigned hexadecimal, DOS_NATIVE_VALUES as signed decimal. A name
+// with no home of its own is a field of a record the port states (SPELL_FIREBALL_*) or a code of
+// the module's own (REQUEST_OUTCOME_*).
 const DOS_NATIVE_FLAGS = Object.freeze({
   UE_CLOAK_OF_FEAR, UE_RESIST_ELEMENTS, UE_ELEMENTAL_ARMOR, UE_INVISIBILITY, UE_WIND_WALKING,
   UE_FLIGHT, UE_RESIST_MAGIC, UE_TRUE_SIGHT, UE_BLESS, UE_RIGHTEOUSNESS, UE_INVULNERABILITY,
@@ -132,7 +130,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   ...Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) =>
     [`REQUEST_OUTCOME_${name}`, code])),
 });
-// The engine's constant tables the module's C reads, each from its home in the engine port;
+// The engine's constant tables the module's C reads, each from its home (dos_records.js);
 // tools/build_native.js declares each to C as a static const int32_t array of the same name. A
 // table of pairs is declared flat, each pair's two words in turn.
 const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE,
@@ -186,13 +184,11 @@ const DOS_NATIVE_SITE = Object.freeze(Object.fromEntries(
   DOS_NATIVE_SITES.map(([name], code) => [name, code])));
 const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
 
-// --- The shared routines' exchange ---
+// --- The battle record words ---
 //
-// The engine routines unit preparation shares with the click execute in the module
-// (native/shared_routines.c), and their ports call it (dosRoutineCall). A record routine reads
-// and writes the battle record words DOS_NATIVE_RECORD_WORDS lists, in the order the module's
-// records carry them: word i is field i here, at its index into an array field. The routine area
-// (DOS_NATIVE_ROUTINE_AREA, below) holds those words, an operand and the module's trace (below).
+// The engine routines unit preparation shares with the click (native/shared_routines.c) read
+// and write the battle record words DOS_NATIVE_RECORD_WORDS lists, in the order the module's
+// records carry them: word i is field i here, at its index into an array field.
 // tools/build_native.js declares the words to C as REC_<FIELD>.
 const DOS_NATIVE_RECORD_WORDS = Object.freeze([['damage', 0], ['damage', 1], ['damage', 2],
   ['front_figure_damage'], ['Cur_Figures'], ['Extra_Hits'], ['hits']].map(Object.freeze));
@@ -214,8 +210,8 @@ const DOS_NATIVE_PENDING_WORDS = Object.freeze([['pending', 0], ['pending', 1], 
 //   routine), the slot of BU_AttackTarget's next attack call (code: the slot), and the tag of
 //   BU_ProcessAttack's next resistance query (code: its roll, DOS_NATIVE_ATTACK_ROLLS; value: the
 //   riders its outcome is booked in, a bit per DOS_NATIVE_CARD_RIDERS index).
-// - DOS_NATIVE_QUANTITIES, QUANTITY_<name>: what a routine's local builds, the name portValue
-//   logs it under.
+// - DOS_NATIVE_QUANTITIES, QUANTITY_<name>: what a routine's local builds, the name its value is
+//   replayed under (dosNativeReplay).
 // - DOS_NATIVE_TRACE_ROUTINES, PORT_ROUTINE_<routine>: the routines whose calls the module
 //   traces, each with the MoM 1.31 addresses of its traced statements. Each statement's site,
 //   `<routine>@mom131:<address>`, is PORT_SITE_<routine>_<address>, numbered in this order
@@ -257,11 +253,11 @@ const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
 // The module reads one NativeUnit per prepared unit and one NativeContext per matrix.
 // DOS_NATIVE_UNIT and DOS_NATIVE_CONTEXT declare every field it reads, once: tools/build_native.js
 // generates their C structs from them, native_unit_fill fills a NativeUnit (native/prepare.c), and
-// dosNativeInputImage packs a NativeContext.
-// A record field takes its C type from the width and signedness DOS_RECORD_LAYOUTS states and
-// holds the values a store into the record can leave (portFieldStore); any other field
-// states its type and how its source value is encoded. Each struct lays its members out as C does,
-// sorted by alignment, and the header asserts every offset.
+// dosNativeInputImage packs a NativeContext. A record field takes its C type from the width and
+// signedness DOS_RECORD_LAYOUTS states and holds the values a store into the record can leave
+// (record_put, native/recorder.c); any other field states its type and how its source value is
+// encoded. Each struct lays its members out as C does, sorted by alignment, and the header asserts
+// every offset.
 
 const DOS_NATIVE_TYPES = Object.freeze({
   int8: Object.freeze({ bytes: 1, min: -0x80, max: 0x7f, set: 'setInt8', c: 'int8_t' }),
@@ -307,7 +303,7 @@ function dosNativeRecord(name, path, family, fields) {
     const stated = layout.fields[field];
     if (!stated) throw new Error(`Native matrix input: ${family} has no field ${field}`);
     const options = { path: `${path}.${field}`, count: stated.count || null };
-    if (portIntegerHPField(family, field)) return dosNativeField(field, 'int32', options);
+    if (dosIntegerHPField(family, field)) return dosNativeField(field, 'int32', options);
     // An unresolved signedness holds only the values both readings agree on.
     if (stated.sign === null) options.min = 0;
     return dosNativeField(field,
@@ -365,15 +361,15 @@ const DOS_NATIVE_UNIT = dosNativeLayout({ name: 'NativeUnit', members: [
     '_combat_defender_player', 'g_C436', 'g_C51C']),
   dosNativeRecord('combat_enchantments', 'g.combat_enchantments', 'combat_enchantments', ['CE']),
   dosNativeField('special_type_word', 'uint16', { path: 'g.special_type_word' }),
-  // Combat_Effective_Resistance's hero test (dosHeroCharmed, Calculator/dos_attack.js).
+  // Combat_Effective_Resistance's hero test (record_hero_charmed, native/shared_routines.c).
   dosNativeField('hero_charmed', 'uint8', { path: 'the hero record of g._UNITS[battle.unit_idx]',
-    encode: 'flag',
-    read: prepared => dosHeroCharmed(prepared.g, prepared.g._UNITS[prepared.battle.unit_idx]) }),
+    encode: 'flag' }),
 ] });
 
-// The parts of a prepared unit's engine state `g` that DOS_NATIVE_UNIT reads: those its paths
-// name, and the `_UNITS` and `_HEROES2` records its hero test reads (dosHeroCharmed,
-// dosHeroRecord). A prepared unit keeps these parts of `g` alone (dosPrepareUnit, dos_run.js).
+// The parts of a prepared unit's engine state `g` that DOS_NATIVE_UNIT is filled from: those its
+// paths name, and the `_UNITS` and `_HEROES2` records its hero test reads (record_hero_charmed,
+// native/shared_routines.c). A prepared unit keeps these parts of `g` alone (dosPrepareUnit,
+// dos_run.js).
 const DOS_NATIVE_ENGINE_PARTS = Object.freeze([...new Set([
   ...(function paths(struct) {
     return struct.members.flatMap(member => member.members ? paths(member) : [member.path]);
@@ -441,18 +437,6 @@ function dosNativePack(struct, source, view, base) {
 // `vm` context makes its own.
 function dosNativeIsBytes(value, kind = 'Uint8Array') {
   return Object.prototype.toString.call(value) === `[object ${kind}]`;
-}
-
-// The NativeUnit packed from the records of the supported MoM 1.31 prepared unit `prepared` by
-// DOS_NATIVE_UNIT's paths. A prepared unit carries the NativeUnit the module fills
-// (dosNativeUnitBytes); the scaffolding differential packs its records to compare.
-function dosNativeUnitPack(prepared) {
-  if (!prepared.supported || prepared.context.globals.version !== 'mom_1.31') {
-    throw new Error('Native matrix input: a NativeUnit packs a supported MoM 1.31 unit only');
-  }
-  const view = new DataView(new ArrayBuffer(DOS_NATIVE_UNIT.size));
-  dosNativePack(DOS_NATIVE_UNIT, prepared, view, 0);
-  return new Uint8Array(view.buffer);
 }
 
 // The NativeUnit of the supported MoM 1.31 prepared unit `prepared` (dosPrepareUnit), as the
@@ -605,13 +589,12 @@ function dosNativeRefusalView(admission, context) {
 // --- The routine area and the cell result ---
 //
 // tools/build_native.js declares each struct of DOS_NATIVE_ROUTINE_STRUCTS and
-// DOS_NATIVE_CELL_STRUCTS to C as a typedef, in this order, and the routine area's operand and
-// trace sizes as ROUTINE_OPERAND_WORDS and TRACE_CAP; JavaScript reads and writes them through
-// their declared members (dosNativeMemberAt, dosNativeReadMember, dosNativeWriteMember).
+// DOS_NATIVE_CELL_STRUCTS to C as a typedef, in this order, and the trace's size as TRACE_CAP;
+// JavaScript reads them through their declared members (dosNativeMemberAt, dosNativeReadMember).
 // - DOS_NATIVE_ROUTINE_STRUCTS: TraceEntry (one trace entry, above); Trace (the entry count and up
-//   to TRACE_CAP entries; past the cap only the count grows); RoutineArea (the shared routines'
-//   area, native/shared_routines.c: the record words DOS_NATIVE_RECORD_WORDS, the operand and the
-//   trace).
+//   to TRACE_CAP entries; past the cap only the count grows); RoutineArea (the area the card
+//   click leaves its trace in, with the record words DOS_NATIVE_RECORD_WORDS and the operand of
+//   the record routine probes, native/shared_routines.c).
 // - DOS_NATIVE_CELL_STRUCTS: Square (a combat grid square); CombatClick (one click on the
 //   defender's square, its status, site and query flags coded by the admission's tables above);
 //   ClickAdmission (the matchup's admission: the click on the squares the units stand on, and the
@@ -632,8 +615,8 @@ const DOS_NATIVE_ROUTINE_STRUCTS = (() => {
   ] });
   const area = dosNativeLayout({ name: 'RoutineArea', members: [
     word('record', 'the record words DOS_NATIVE_RECORD_WORDS', DOS_NATIVE_RECORD_WORDS.length),
-    word('operand', 'the routine\'s operand', 3),
-    dosNativeStructMember('trace', trace, 'the trace of the last traced call'),
+    word('operand', 'the operand of a record routine probe', 3),
+    dosNativeStructMember('trace', trace, 'the trace of the last traced click'),
   ] });
   return Object.freeze([entry, trace, area]);
 })();
@@ -928,14 +911,14 @@ const DOS_NATIVE_ATTACK_TARGET = DOS_NATIVE_CLICK_STRUCTS[DOS_NATIVE_CLICK_STRUC
 //
 // The module's engine records and the recorder every store into one goes through
 // (native/recorder.c). tools/build_native.js declares them to C:
-// - DOS_NATIVE_RECORD_FAMILIES: the record families the engine state holds (dosNewEngineState,
-//   Calculator/dos_translate.js, with the decoded `unit_types` rows and the records it states
-//   later: `_HEROES2`'s s_HERO, `hero_slots`, `nodes` and `_CITIES`), as RECORD_<family>, from 1,
-//   so a zeroed record names none.
-// - DOS_NATIVE_FIELD_STORES: how a field's store narrows a value, FIELD_STORE_<name>, as
-//   portCompileFieldStore does (Calculator/port_trace.js): wrapped to its width and read back
-//   signed or unsigned (`bits` is unsigned), held only on [0, half) for an unresolved
-//   signedness, and held as an integer for the integer-HP deviation.
+// - DOS_NATIVE_RECORD_FAMILIES: the record families the engine state holds (EngineState, below:
+//   the records the translation states, `_HEROES2`'s s_HERO, `hero_slots`, `nodes` and `_CITIES`
+//   among them, and the decoded `unit_types` rows), as RECORD_<family>, from 1, so a zeroed record
+//   names none.
+// - DOS_NATIVE_FIELD_STORES: how a field's store narrows a value, FIELD_STORE_<name>: wrapped to
+//   its width and read back signed or unsigned (`bits` is unsigned), held only on [0, half) for an
+//   unresolved signedness, and held as an integer for the integer-HP deviation
+//   (dosIntegerHPField, dos_records.js).
 // - DOS_NATIVE_RECORD_STRUCTS: RecordHead (the record's family and its instance within the
 //   family, the identity its log entries carry), then one struct per family, Rec_<family>: its
 //   head at offset 0, then every field of its layout (DOS_RECORD_LAYOUTS) typed as
@@ -978,7 +961,7 @@ const DOS_NATIVE_RECORD_FIELD = dosNativeLayout({ name: 'RecordField', members: 
 const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMap((family, f) =>
   Object.values(DOS_LAYOUTS[family].fields).map(field => {
     const member = DOS_NATIVE_RECORD_STRUCTS[f + 1].members.find(({ name }) => name === field.name);
-    const store = portIntegerHPField(family, field.name) ? 'INTEGER' : field.sign === null
+    const store = dosIntegerHPField(family, field.name) ? 'INTEGER' : field.sign === null
       ? 'UNRESOLVED' : field.sign === 's' ? 'SIGNED' : 'UNSIGNED';
     return Object.freeze({ family, name: field.name, offset: member.offset, width: field.width,
       bytes: DOS_NATIVE_TYPES[member.type].bytes, store, count: field.count || 0,
@@ -991,7 +974,7 @@ const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMa
 // - DOS_NATIVE_HALT_KINDS, HALT_<name>: what stopped the module. NONE, until a halt; ERROR, a
 //   fault (Error); SUPPORT_GAP, an input the port does not execute (combatSupportGap,
 //   Calculator/engine.js); NOT_PORTED, a reconstructed branch the port does not execute
-//   (portNotPorted, Calculator/port_trace.js).
+//   (dosNativeHaltError).
 // - DOS_NATIVE_PREP_LOG_KINDS, PREP_LOG_<name>: a routine frame's entry (its name at `site`) and
 //   its leave; a routine's store (the routine's name at `site`, its address at `address`) and a
 //   stated store (its source at `site`).
@@ -1053,15 +1036,16 @@ const DOS_NATIVE_PREP_AREA = DOS_NATIVE_PREP_STRUCTS[3];
 //   (dosUnitTypeTable).
 // - DOS_NATIVE_SPELL_DATA: the SPELLDAT records the port states (DOS_SPELL_DATA_131,
 //   Calculator/dos_records.js), as SPELL_DATA by spell index, each field by SPELL_FIELD_<name>,
-//   with for each field a record does not state the message dosSpellField halts a read of it with.
+//   with for each field a record does not state the message spell_field (native/translate.c)
+//   halts a read of it with.
 // - DOS_NATIVE_RECEIVED_FIELDS: the records of the received battlefield bonuses
-//   (dosApplyReceivedBattlefieldBonuses), in the support table's order, RECEIVED_<field>, by which
+//   (apply_received_battlefield_bonuses, native/combat_start.c), in the support table's order, RECEIVED_<field>, by which
 //   a preparation input's and the engine state's `received` hold their values.
 // - DOS_NATIVE_PREPARATION_STRUCTS: NativeRequest (one request as dosOrderedRequests lists it: its
 //   spell; the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global;
 //   whether it is beneficial; a global's caster player, or -1; the stated draw, or -1; whether a
 //   stored web is destroyed); NativePreparation (one card's preparation input, below); EngineState
-//   (the engine state dosNewEngineState and dosTranslateUnitState state, below).
+//   (the engine state the translation states and preparation leaves, native/translate.c, below).
 const DOS_NATIVE_UNIT_TYPE_TABLE = (() => {
   const stride = DOS_LAYOUTS.unit_types.stride;
   const rows = dosShippedUnitTypeRows('mom_1.31').map((row, type) => {
@@ -1109,7 +1093,7 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 // - requests: the card's requests and the marked globals' (dosOrderedRequests), request_count of
 //   them, in the request list's order, the rest zero; a request's key stays in JavaScript, which
 //   names an outcome by its request's index.
-// EngineState holds the records dosNewEngineState makes, each the instance of its family its
+// EngineState holds the records the translation makes, each the instance of its family its
 // index names (RecordHead): DGROUP, the two `_UNITS`, the battle records, the players, the
 // battlefield records and the grid; `_HEROES2`'s one record, `hero`, player hero_owner's of type
 // hero_type, and the hero slot `hero_slot`, player hero_slot_player's first, each player -1 where
@@ -1181,7 +1165,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     record('entry_battle', 'BATTLE_UNIT', 'g.preparationEntry.battle'),
     record('entry_unit', '_UNITS', 'g.preparationEntry.unit'),
     word('entry_stated', 'whether g.preparationEntry is stated'),
-    dosNativeField('unsupported', 'uint8', { path: "dosPrepareNativeUnit's unsupported reason",
+    dosNativeField('unsupported', 'uint8', { path: "the preparation's unsupported reason",
       count: DOS_NATIVE_UNSUPPORTED_BYTES }),
     dosNativeField('outcome', 'uint8', { path: "each request's outcome, REQUEST_OUTCOME_*",
       count: DOS_NATIVE_PREPARATION_REQUESTS }),
@@ -1854,12 +1838,12 @@ function dosEngineRoutines() {
   return dosEngineAdopt(dosEngineModuleNow());
 }
 
-// --- The shared routines' calls ---
+// --- The click's trace ---
 
-// The routine area's members the calls write and read (DOS_NATIVE_ROUTINE_AREA).
-const DOS_ROUTINE_AREA_MEMBERS = Object.freeze(Object.fromEntries([['record', 'record'],
-  ['operand', 'operand'], ['count', 'trace.count'], ['entry', 'trace.entry']]
-  .map(([key, path]) => [key, dosNativeMemberAt(DOS_NATIVE_ROUTINE_AREA, path)])));
+// The routine area's member the click's trace is read from (DOS_NATIVE_ROUTINE_AREA).
+const DOS_ROUTINE_AREA_MEMBERS = Object.freeze(Object.fromEntries([['count', 'trace.count'],
+  ['entry', 'trace.entry']].map(([key, path]) => [key, dosNativeMemberAt(DOS_NATIVE_ROUTINE_AREA,
+  path)])));
 
 // The routine area of `wasm`: a view of the module's memory and the area's address in it. The
 // view is remade when the module's memory grows.
@@ -1878,16 +1862,7 @@ function dosNativeWriteMember(view, at, member, i, value) {
   view[type.set](at + i * type.bytes, value, true);
 }
 
-// A word the module takes: a signed 32-bit integer, or with `bits` any 32-bit pattern (an
-// enchantment set); anything else halts.
-function dosRoutineWord(value, what, bits = false) {
-  if (!Number.isInteger(value) || value < -0x80000000 || value > (bits ? 0xffffffff : 0x7fffffff)) {
-    throw new Error(`Native routine: ${what} is ${JSON.stringify(value)}, not a 32-bit integer.`);
-  }
-  return value;
-}
-
-// The trace the last traced call of `wasm` left in its routine area. A trace that outgrew the
+// The trace the last traced click of `wasm` left in its routine area. A trace that outgrew the
 // area halts.
 function dosNativeTrace(wasm) {
   const { view, base } = dosRoutineArea(wasm);
@@ -1904,112 +1879,49 @@ function dosNativeTrace(wasm) {
   return entries;
 }
 
-// Calls this realm's export `name` with `args`, on the battle record `record`'s words and the
-// `operand` words where given, and returns its result, the record it leaves (with
-// DOS_NATIVE_RECORD_WORDS' fields, or null) and its trace.
-function dosRoutineCall(name, args, record = null, operand = null) {
-  const wasm = dosEngineRoutines();
-  const { record: recordAt, operand: operandAt } = DOS_ROUTINE_AREA_MEMBERS;
-  let area = dosRoutineArea(wasm);
-  if (record) {
-    DOS_NATIVE_RECORD_WORDS.forEach(([field, index], word) => {
-      dosNativeWriteMember(area.view, area.base + recordAt.offset, recordAt.member, word,
-        dosRoutineWord(index === undefined ? record[field] : record[field][index],
-          `the record's ${field}`));
-    });
-  }
-  if (operand) {
-    if (operand.length > operandAt.member.count) {
-      throw new Error(`Native routine: ${name}'s operand is ${operand.length} words.`);
-    }
-    operand.forEach((value, i) => dosNativeWriteMember(area.view, area.base + operandAt.offset,
-      operandAt.member, i, dosRoutineWord(value, `${name}'s operand word ${i}`)));
-  }
-  const result = wasm[name](...args.map((arg, i) =>
-    dosRoutineWord(arg, `${name}'s argument ${i}`, true)));
-  area = dosRoutineArea(wasm);
-  let left = null;
-  if (record) {
-    const words = dosNativeReadMember(area.view, area.base + recordAt.offset, recordAt.member);
-    left = {};
-    DOS_NATIVE_RECORD_WORDS.forEach(([field, index], word) => {
-      if (index === undefined) left[field] = words[word];
-      else (left[field] = left[field] || [])[index] = words[word];
-    });
-  }
-  return { result, record: left, entries: dosNativeTrace(wasm) };
-}
-
-// A record routine's status: SOLVE_NATIVE_GAP is the support gap `gap` names, and any other
-// status but OK halts.
-function dosRoutineStatus(status, gap) {
-  const SOLVE = DOS_NATIVE_STATUS.solve;
-  if (status === SOLVE.OK) return;
-  if (status === SOLVE.NATIVE_GAP) combatSupportGap(gap);
-  const name = Object.keys(SOLVE).find(key => SOLVE[key] === status);
-  throw new Error(`Native routine: status ${name || status}.`);
-}
-
-// Replays trace entries on this realm's routine stack (port_trace.js): a call and its return
-// through portEnter and portLeave, each value of a routine's local through portValue under its
-// quantity, and each store into the engine record `bu` through `put`, at the site the module
-// names. Returns the last value replayed. Slot and roll tags are the click decoder's
-// (dosNativeClickChains), and halt here.
-function dosNativeReplay(entries, bu = null) {
+// Replays trace entries on the routine stack `replay` (`{ stack, calls, frames, serial }`, from
+// dosNativeClickChains): a call and its return push and pop the routine and its call serial, and
+// each value of a routine's local is listed under its quantity with the stack, its call serials
+// and the site the module names, which must name the innermost routine on the stack. The entries
+// one call lists itself share one frozen frame. Returns the values, in their order. Slot and roll
+// tags are the click decoder's (dosNativeClickChains), and a store or another kind halts here.
+function dosNativeReplay(entries, replay) {
   const KIND = DOS_NATIVE_TRACE_KIND;
   const routine = code => {
     const declared = DOS_NATIVE_TRACE_ROUTINES[code];
     if (!declared) throw new Error(`Native trace: routine code ${code} is not declared.`);
     return declared[0];
   };
-  const site = code => {
-    const declared = DOS_NATIVE_TRACE_SITES[code];
-    if (!declared) throw new Error(`Native trace: site code ${code} is not declared.`);
-    return declared;
-  };
-  let value;
+  const values = [];
   for (const entry of entries) {
-    if (entry.kind === KIND.ENTER) portEnter(routine(entry.code));
-    else if (entry.kind === KIND.LEAVE) {
+    if (entry.kind === KIND.ENTER) {
+      replay.stack.push(routine(entry.code));
+      replay.calls.push(++replay.serial);
+      replay.frames.push(null);
+    } else if (entry.kind === KIND.LEAVE) {
       const name = routine(entry.code);
-      if (PORT_TRACE.stack[PORT_TRACE.stack.length - 1] !== name) {
-        throw new Error(`Native trace: ${name} returns inside `
-          + `${PORT_TRACE.stack[PORT_TRACE.stack.length - 1] || 'no call'}.`);
-      }
-      portLeave();
-    }
-    else if (entry.kind === KIND.VALUE) {
+      const top = replay.stack[replay.stack.length - 1];
+      if (top !== name) throw new Error(`Native trace: ${name} returns inside ${top || 'no call'}.`);
+      replay.stack.pop();
+      replay.calls.pop();
+      replay.frames.pop();
+    } else if (entry.kind === KIND.VALUE) {
       const quantity = DOS_NATIVE_QUANTITIES[entry.code];
       if (!quantity) throw new Error(`Native trace: quantity code ${entry.code} is not declared.`);
-      value = portValue(quantity, entry.value, site(entry.site));
-    } else if (entry.kind === KIND.STORE) {
-      const [field, index] = DOS_NATIVE_RECORD_WORDS[entry.code] || [];
-      if (!field || !bu) throw new Error(`Native trace: record word ${entry.code} has no field.`);
-      put(bu, field, entry.value, site(entry.site), index);
+      const site = DOS_NATIVE_TRACE_SITES[entry.site];
+      if (!site) throw new Error(`Native trace: site code ${entry.site} is not declared.`);
+      const level = replay.frames.length - 1;
+      const top = replay.stack[level];
+      if (site.slice(0, site.indexOf('@')) !== top) {
+        throw new Error(`Native trace: the value '${quantity}' at ${site} is taken inside `
+          + `${top || 'no traced routine'}.`);
+      }
+      const frame = replay.frames[level] || (replay.frames[level] = Object.freeze({
+        stack: Object.freeze(replay.stack.slice()), calls: Object.freeze(replay.calls.slice()) }));
+      values.push({ stack: frame.stack, calls: frame.calls, quantity, value: entry.value, site });
     } else throw new Error(`Native trace: entry kind ${entry.kind} is not expected here.`);
   }
-  return value;
-}
-
-// Replays a shared routine's trace in its port, on the engine record `bu` where the routine has
-// one. Returns the call's result, which is the local's last value where it has one; the record
-// ends as the module left it.
-function dosRoutineReplay(call, bu) {
-  const value = dosNativeReplay(call.entries, bu);
-  if (value !== undefined && value !== call.result) {
-    throw new Error(`Native routine: its local ends on ${value}, and it returns ${call.result}.`);
-  }
-  if (bu) {
-    for (const [field, index] of DOS_NATIVE_RECORD_WORDS) {
-      const held = index === undefined ? bu[field] : bu[field][index];
-      const left = index === undefined ? call.record[field] : call.record[field][index];
-      if (held !== left) {
-        throw new Error(`Native routine: the record's ${field} holds ${held}, and the module `
-          + `left ${left}.`);
-      }
-    }
-  }
-  return call.result;
+  return values;
 }
 
 // --- The click's value chains ---
@@ -2022,7 +1934,7 @@ function dosRoutineReplay(call, bu) {
 // Immolation spell call; the defense chain of the Wall of Fire call; and the resistance chain of
 // the attacker's Cause Fear check. A call that returns before a figure has no chain for it. The
 // chains have the stat chains' shape (dosValueChain, Calculator/dos_run.js). The trace replays on
-// a routine stack of its own from call serial 0.
+// a routine stack of its own from call serial 0 (dosNativeReplay).
 function dosNativeClickChains(entries) {
   const KIND = DOS_NATIVE_TRACE_KIND;
   const RESISTANCE = DOS_NATIVE_TRACE_ROUTINES.findIndex(([routine]) =>
@@ -2063,35 +1975,34 @@ function dosNativeClickChains(entries) {
   const chains = { calls: { a: {}, b: {} }, wallOfFire: null, fear: null };
   const chainOf = values => (values.length ? dosValueChain(values) : null);
   const defense = values => values.filter(entry => entry.quantity === 'defense');
-  portTraceIsolated(() => {
-    for (const group of groups) {
-      const { values } = portCollectValues(true, () => dosNativeReplay(group.entries));
-      const { spell, rest } = dosSplitSpellValues(values);
-      if (group.routine === 'BU_ProcessAttack') {
-        const [side, call] = DOS_NATIVE_ATTACK_SLOTS[group.slot] || [];
-        if (!side) throw new Error(`Native click trace: attack call slot ${group.slot}.`);
-        // Each tag stands before its query, so with as many tags as queries the k-th tags the
-        // k-th, the call's chains being in query order.
-        const resistance = dosResistanceChains(rest);
-        if (resistance.length !== group.tags.length) {
-          throw new Error(`Native click trace: ${group.tags.length} roll tags for `
-            + `${resistance.length} resistance queries.`);
-        }
-        chains.calls[side][call] = { defense: chainOf(defense(rest)),
-          resistance: group.tags.map((tag, k) => ({ ...tag, chain: resistance[k] })),
-          immolation: chainOf(defense(spell)) };
-      } else if (group.tags.length) {
-        throw new Error(`Native click trace: ${group.routine} has a roll tag.`);
-      } else if (group.routine === 'Check_Wall_Of_Fire_Attack') {
-        chains.wallOfFire = chainOf(defense(spell));
-      } else if (group.routine === 'BU_CauseFear') {
-        chains.fear = dosResistanceChains(values)[0] || null;
-      } else if (group.routine !== 'Check_Attack_Ranged' || values.length) {
-        throw new Error(`Native click trace: ${group.routine} is not one of BU_AttackTarget's `
-          + 'traced calls.');
+  const replay = { stack: [], calls: [], frames: [], serial: 0 };
+  for (const group of groups) {
+    const values = dosNativeReplay(group.entries, replay);
+    const { spell, rest } = dosSplitSpellValues(values);
+    if (group.routine === 'BU_ProcessAttack') {
+      const [side, call] = DOS_NATIVE_ATTACK_SLOTS[group.slot] || [];
+      if (!side) throw new Error(`Native click trace: attack call slot ${group.slot}.`);
+      // Each tag stands before its query, so with as many tags as queries the k-th tags the
+      // k-th, the call's chains being in query order.
+      const resistance = dosResistanceChains(rest);
+      if (resistance.length !== group.tags.length) {
+        throw new Error(`Native click trace: ${group.tags.length} roll tags for `
+          + `${resistance.length} resistance queries.`);
       }
+      chains.calls[side][call] = { defense: chainOf(defense(rest)),
+        resistance: group.tags.map((tag, k) => ({ ...tag, chain: resistance[k] })),
+        immolation: chainOf(defense(spell)) };
+    } else if (group.tags.length) {
+      throw new Error(`Native click trace: ${group.routine} has a roll tag.`);
+    } else if (group.routine === 'Check_Wall_Of_Fire_Attack') {
+      chains.wallOfFire = chainOf(defense(spell));
+    } else if (group.routine === 'BU_CauseFear') {
+      chains.fear = dosResistanceChains(values)[0] || null;
+    } else if (group.routine !== 'Check_Attack_Ranged' || values.length) {
+      throw new Error(`Native click trace: ${group.routine} is not one of BU_AttackTarget's `
+        + 'traced calls.');
     }
-  });
+  }
   return chains;
 }
 
@@ -2147,8 +2058,8 @@ function dosNativeString(wasm, pointer) {
 // A halted store's index for a scalar field (RECORD_NO_INDEX, native/recorder.c).
 const DOS_NATIVE_NO_INDEX = -(2n ** 63n);
 
-// The site of a store: `<routine>@<build>:0x<ADDRESS>`, the address in upper-case hexadecimal as
-// portCheckSite reads it, or `stated:<source>`. The module ports the build the record layouts
+// The site of a store: `<routine>@<build>:0x<ADDRESS>`, the address in upper-case hexadecimal,
+// or `stated:<source>`. The module ports the build the record layouts
 // collate (DOS_RECORD_LAYOUTS.binary).
 function dosNativeSite(wasm, stated, site, address) {
   const name = dosNativeString(wasm, site);
@@ -2156,9 +2067,10 @@ function dosNativeSite(wasm, stated, site, address) {
     : `${name}@${DOS_RECORD_LAYOUTS.binary}:0x${address.toString(16).toUpperCase()}`;
 }
 
-// The error of the halt `halt` (PrepHalt): a support gap (combatSupportGap) and a branch not
-// ported (portNotPorted) as the port raises them, and a fault as an Error, which for a refused
-// store names the field, the site, the value and the innermost routine frame.
+// The error of the halt `halt` (PrepHalt): a support gap as combatSupportGap raises it; a branch
+// not ported, which the translation's support table should have refused, and a fault as an Error,
+// which for a refused store names the field, the site, the value and the innermost routine
+// frame.
 function dosNativeHaltError(wasm, halt) {
   const KIND = DOS_NATIVE_HALT_KIND;
   // A message that names a value holds `%d` where the halt's value is written, and one that names
@@ -2167,14 +2079,17 @@ function dosNativeHaltError(wasm, halt) {
   let message = dosNativeString(wasm, halt.message).replace('%d', String(halt.value));
   if (halt.field < 0) message = message.replace('%d', String(halt.index));
   if (halt.kind === KIND.SUPPORT_GAP) combatSupportGap(message);
-  if (halt.kind === KIND.NOT_PORTED) portNotPorted(message);
+  if (halt.kind === KIND.NOT_PORTED) {
+    throw new Error(`Engine port: ${message} is not ported. The translation's support table `
+      + 'should have refused the input that reached it.');
+  }
   if (halt.kind !== KIND.ERROR) throw new Error(`Native halt: kind ${halt.kind} is not declared.`);
   if (halt.field < 0) return new Error(`Native halt: ${message}`);
   const field = DOS_NATIVE_RECORD_FIELDS[halt.field];
   const index = halt.index === DOS_NATIVE_NO_INDEX ? '' : `[${halt.index}]`;
   const site = halt.site ? dosNativeSite(wasm, halt.stated, halt.site, halt.address) : 'no site';
   const frame = halt.frame ? dosNativeString(wasm, halt.frame) : 'no routine frame';
-  return new Error(`put: ${field ? `${field.family}.${field.name}` : `field ${halt.field}`}`
+  return new Error(`record_put: ${field ? `${field.family}.${field.name}` : `field ${halt.field}`}`
     + `${index} (${site}) would store ${halt.value}: ${message} (inside ${frame}).`);
 }
 
@@ -2213,9 +2128,8 @@ function dosNativeRecordKey(family, instance) {
   return `${family}[${instance}]`;
 }
 
-// The log of `wasm`'s last traced preparation run, in the shape portStore logs its entries: each
-// store's routine stack and call serials (numbered from 1 per run, as portEnter numbers them;
-// the entries one call logs itself share one frame, as portFrame's do), its record's key
+// The log of `wasm`'s last traced preparation run: each store's routine stack and call serials
+// (numbered from 1 per run; the entries one call logs itself share one frame), its record's key
 // (dosNativeRecordKey) and family, its field and index (undefined for a scalar), the values
 // before and after, and its site (dosNativeSite).
 function dosNativeLog(wasm) {
@@ -2295,8 +2209,8 @@ function dosNativePadded(list, count, filler, what) {
 }
 
 // The preparation input of the card `state` on `side` under `context`
-// (dosCreatePreparationContext): the card translated and checked as dosTranslatePreparation
-// translates and checks it (dosPreparationCard, dosTranslateUnitChecks), and `source`, the values
+// (dosCreatePreparationContext): the card translated and checked (dosPreparationCard,
+// dosTranslateUnitChecks, Calculator/dos_translate.js), and `source`, the values
 // NativePreparation packs (DOS_NATIVE_PREPARATION), with `requests`, the requests in the request
 // list's order (dosOrderedRequests), whose index names each in the module; or the reasons it is
 // unsupported.
@@ -2419,9 +2333,9 @@ function dosNativeEngineState(wasm, parts = null) {
 }
 
 // The outcomes of the requests `requests` (dosNativePreparationInput) the module ran, from the
-// engine state `engine` (dosNativeEngineState), as dosPrepareNativeUnit (Calculator/dos_run.js)
-// lists them: the overland casts' in their order (dosRunOverlandRequests), then the combat
-// requests' in theirs (dosRunRequests). Each is the request with its caster, `overland: true` for
+// engine state `engine` (dosNativeEngineState): the overland casts' in their order
+// (run_overland_requests, native/prepare.c), then the combat requests' in theirs (run_requests).
+// Each is the request with its caster, `overland: true` for
 // an overland cast, and whether its resolver or writer stored, or the site that refused it,
 // `131:0x<ADDRESS>`.
 function dosNativeOutcomes(requests, engine) {
@@ -2456,7 +2370,7 @@ function dosNativeOutcomes(requests, engine) {
 // log entries name it by (`battleKey`, dosNativeRecordKey), its persistent record and
 // `unit_types` row, the loader's snapshot (`entry`), and the engine-state parts DOS_NATIVE_UNIT's
 // paths read (DOS_NATIVE_ENGINE_PARTS), `_HEROES2` with the stated hero record at its player and
-// type. Each record carries its layout as the port's records do, which dosHeroRecord tests.
+// type. Each record carries its layout as a non-enumerable member, `__layout`.
 function dosNativePreparedRecords(engine) {
   const laid = (family, record) => Object.defineProperty(record, '__layout',
     { value: DOS_LAYOUTS[family], enumerable: false });

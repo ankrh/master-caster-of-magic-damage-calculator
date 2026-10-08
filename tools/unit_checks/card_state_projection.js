@@ -1,7 +1,7 @@
 'use strict';
 
 // The translation of card state into engine state, and the support table, exercised in the
-// headless core context: `portPrepareCards`, `dosTranslatePreparation` and the native card
+// headless core context: `portPrepareCards`, the native preparation and the native card
 // (`Calculator/dos_run.js`, `dos_translate.js`, `dos_native.js`, `data-scope="core"`) run on
 // hand-built card states with no DOM and no page
 // collector. The matrix's roster rows are also held here to the card's own roster statement,
@@ -150,6 +150,26 @@ const F269_2_ENCHANTMENT_ROWS = [
 // the case: the stride visits every 25th record and Golem is not guaranteed to be one of them.
 const F269_2_GOLEM_VERSIONS = ['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9'];
 
+// The engine state the module's preparation of `state` on `side` leaves (dosNativePreparation,
+// Calculator/dos_native.js), read in the context `context`, as `g` with its `unit_types` rows
+// decoded, and the card's Damage Taken as the preparation input packs it (`damage`); or the
+// reasons the card is unsupported. The translation's statements are read off the records the
+// module states from that input.
+function nativeTranslation(context, state, side, preparationContext) {
+  const read = expression => evalInContext(context, expression);
+  const prepared = read('dosNativePreparation')(state, side, preparationContext,
+    { engineState: true });
+  if (!prepared.state) return prepared;
+  const stride = read('DOS_LAYOUTS.unit_types.stride');
+  const bytes = prepared.state.unit_types_bytes;
+  const decode = read('dosDecodeUnitTypeRow');
+  const unit_types = Array.from({ length: bytes.length / stride - 1 },
+    (_, type) => decode(bytes.subarray(type * stride, (type + 1) * stride)));
+  const input = read('dosNativePreparationInput')(state, side, preparationContext);
+  return { supported: prepared.supported, g: { ...prepared.state, unit_types },
+    damage: input.source.damage };
+}
+
 function runMatrixRosterParityChecks() {
   const { context, state } = matrixReaderContext();
   const read = expression => evalInContext(context, expression);
@@ -188,14 +208,18 @@ function runMatrixRosterParityChecks() {
   }) + ';', context);
   const customContext = read('dosCreatePreparationContext')(customInput('a'), customInput('b'),
     handBuiltGlobals('mom_1.31'));
+  const receivedFields = read('DOS_NATIVE_RECEIVED_FIELDS');
   const customTranslated = Object.fromEntries(['a', 'b'].map(side =>
-    [side, read('dosTranslatePreparation')(customInput(side), side, customContext)]));
+    [side, nativeTranslation(context, customInput(side), side, customContext)]));
   assert(customTranslated.a.supported && customTranslated.b.supported,
     'configured custom matrix received bonuses translate');
-  assertEqual(JSON.stringify([...customTranslated.a.g.receivedBattlefieldBonuses,
-    ...customTranslated.b.g.receivedBattlefieldBonuses]), JSON.stringify([
-    { side: 'a', owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
-    { side: 'b', owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
+  assertEqual(JSON.stringify(['a', 'b'].map(side => {
+    const { received_count, received_owner, received } = customTranslated[side].g;
+    return { count: received_count, owner: received_owner, values: Object.fromEntries(
+      receivedFields.map((field, r) => [field, received[r]])) };
+  })), JSON.stringify([
+    { count: 1, owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
+    { count: 1, owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
   ]), 'custom matrix received values retain each card original side');
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
 
@@ -669,13 +693,13 @@ function runCardStateProjectionChecks(ctx) {
   const dosNativeCard = read('dosNativeCard');
   // The card the page computes from two card states and the globals.
   const cardOf = (a, b, globals, options) => dosNativeCard(portPrepareCards(a, b, globals, options));
-  const translate = (state, side, globals) => read('dosTranslatePreparation')(state, side,
+  const translate = (state, side, globals) => nativeTranslation(ctx, state, side,
     read('dosCreatePreparationContext')(state, state, globals));
 
   // The symbols the translation reads, named individually so a partial regression says which.
   for (const symbol of ['abilityUiDefs', 'abilityVersionGated',
     'globalEnchantmentAllowedForVersion', 'versionGatedClearedValue',
-    'portPrepareCards', 'dosNativeCard', 'dosTranslatePreparation']) {
+    'portPrepareCards', 'dosNativeCard', 'dosNativePreparation']) {
     assertEqual(read(`typeof ${symbol}`), 'function',
       `${symbol} is callable in the core context (data-scope="core")`);
   }
@@ -747,7 +771,7 @@ function runCardStateProjectionChecks(ctx) {
   assertEqual(unit.XP, 60, "Veteran states _UNITS.XP 60, its band's least (TBL_Experience[2])");
   assertEqual(unit.mutations, 2, 'Mithril states weapon quality 2 in _UNITS.mutations');
   assertEqual(unit.Damage, 0, 'the unit enters the combat undamaged');
-  assertEqual(translation.clickDamage.a, 3, 'Damage Taken is the damage at the click');
+  assertEqual(translation.damage, 3, 'Damage Taken is the damage at the click');
   assertEqual(unit.owner_idx, 0, "card a is player 0's unit");
   assertEqual(translation.g._UNITS[1].owner_idx, 1, "card b is player 1's unit");
 

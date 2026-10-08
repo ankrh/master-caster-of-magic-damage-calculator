@@ -1,13 +1,12 @@
-// Unit calculation: the routines of `Reference docs/DOS reconstructed/unitcalc.c` that
-// Calculator/dos_unitcalc.js ports, MoM 1.31's arm. Each function is the routine of its name, with
-// its arguments (the engine state `g` first), control flow, call order and the reconstruction's
-// address annotation for each statement; every record store goes through the recorder at that
-// address. The module states only the MoM 1.31 engine state (DOS_RECORD_LAYOUTS.binary), so no
-// routine asserts its build as dosAssertBuild does. Predefined heroes require a complete native
-// starting-talent outcome, stated by dos_heroes.js. Hero equipment remains deferred, and an
-// equipped slot halts where its unported item path would run. Movement is out of scope (CLAUDE.md,
-// *Purpose and scope*): the movement stores these routines make are named at their sites and not
-// made.
+// Unit calculation: the routines of `Reference docs/DOS reconstructed/unitcalc.c` that unit
+// preparation runs, MoM 1.31's arm. Each function is the routine of its name, with its arguments
+// (the engine state `g` first), control flow, call order and the reconstruction's address
+// annotation for each statement; every record store goes through the recorder at that address.
+// The module states only the MoM 1.31 engine state (DOS_RECORD_LAYOUTS.binary), so no routine
+// asserts its build. Predefined heroes require a complete native starting-talent outcome, stated
+// by Calculator/dos_heroes.js. Hero equipment remains deferred, and an equipped slot halts where
+// its unported item path would run. Movement is out of scope (CLAUDE.md, *Purpose and scope*):
+// the movement stores these routines make are named at their sites and not made.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // A ranged type's class (RAT_CLASS, Calculator/dos_records.js): C's signed division truncates
@@ -40,9 +39,9 @@ static int64_t side_index(int64_t controller,int64_t count){
 #define SIDE_VALUE(rec,controller) \
   ((rec).value[side_index((controller),(int64_t)(sizeof (rec).value/sizeof (rec).value[0]))])
 
-// The value of field `f` at `at` of the engine's raw bytes, as dosDecodeField reads it: signed
-// where the layout's field is signed (the integer-HP deviation's fields are signed bytes there),
-// otherwise unsigned.
+// The value of field `f` at `at` of the engine's raw bytes, as dosDecodeField
+// (Calculator/dos_records.js) reads it: signed where the layout's field is signed (the integer-HP
+// deviation's fields are signed bytes there), otherwise unsigned.
 static int64_t field_decode(const unsigned char *at,const RecordField *f){
   int64_t value=0;
   for(int32_t b=f->width-1;b>=0;b--)value=value*256+at[b];
@@ -133,6 +132,8 @@ static void Load_Battle_Unit(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu
   PUT(bu,Always_Animate,0,0x8ED34);
   PUT(bu,Image_Effect,0,0x8ED3D);
   PUT(bu,Move_Bob,0,0x8ED46);
+  // ENGINE-CLAIM[heroEmptyItemCharges]
+  // PROVENANCE[heroEmptyItemCharges]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:2dd56ea47e0b7e9184477867
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8ED5D
     // D41: the first equipped item supplies charges only for a signed item index > -1.
     // HeroSlot_Create_Unit_AC2B6 initializes each empty slot to -1 (F505, 131:0xAC396).
@@ -182,6 +183,8 @@ static void BU_Construct(EngineState *g,Rec_BATTLE_UNIT *bu){
     ADD(resist,1,0x8EF9A);
     ADD(Gold_Resist,1,0x8EFAA);
   }
+  // ENGINE-CLAIM[heroConstructorPrerequisites]
+  // PROVENANCE[heroConstructorPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:7e3e0ac26de010a212e0acb5
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8EFC3
     if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,0x8EFD7);
     BU_Apply_Hero_Abilities(g,si,bu);                                          // 131:0x8EFE5
@@ -464,6 +467,8 @@ static void BU_Apply_Specials(EngineState *g,Rec_BATTLE_UNIT *bu,uint32_t ench,i
 }
 
 // BU_Apply_Hero_Abilities(unit_idx, bu) -- unitcalc.c [R6.1f].
+// ENGINE-CLAIM[heroTemplateAbilities]
+// PROVENANCE[heroTemplateAbilities]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:19:a83a69595e12e8ead794af5f | Reference docs/DOS reconstructed/unitcalc.c@span:29:d668ec3b5679aa3975f5a496 | Reference docs/DOS reconstructed/unitcalc.c@span:16:051c05a8b71da49f707a6702 | Reference docs/DOS reconstructed/unitcalc.c@span:21:28e86a1fcb3997ce6456fea4 | Reference docs/DOS reconstructed/unitcalc.c@span:26:bdd5381b7eb0e71abd8e68ca | Reference docs/DOS reconstructed/unitcalc.c@span:36:97f80c7d68f359ed5a8d030d | Reference docs/DOS reconstructed/unitcalc.c@span:22:c19db6c807806a57198a556d | Reference docs/DOS reconstructed/unitcalc.c@span:27:bbf75e252540096b897ea713
 static void BU_Apply_Hero_Abilities(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);                                    // 131:0x8FB47..0x8FB6E
@@ -507,6 +512,8 @@ static void BU_Apply_Hero_Abilities(EngineState *g,int64_t unit_idx,Rec_BATTLE_U
 
 // BU_Apply_Hero_Items(si, bu) -- unitcalc.c [R6.1e]; empty equipment only. Returns the battle
 // record's item_enchantments.
+// ENGINE-CLAIM[heroEmptyEquipment]
+// PROVENANCE[heroEmptyEquipment]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:bfedc026ac2dac41e25003e6
 static uint32_t BU_Apply_Hero_Items(EngineState *g,int64_t si,Rec_BATTLE_UNIT *bu){
   ROUTINE();
   PUT(bu,item_enchantments,0,0x8DBDB);
@@ -533,6 +540,8 @@ static int64_t BU_HitPoints(EngineState *g,int64_t si){
   int64_t hits=type.Hits;                                                      // 131:0x8E6BC..0x8E6CE
   if(unit->enchantments&UE_BLACK_CHANNELS)hits++;                              // 0x8E6ED, 0x8E6EF
   if(unit->enchantments&UE_LION_HEART)hits+=3;                                 // 0x8E70D, 0x8E70F
+  // ENGINE-CLAIM[heroHitPointPrerequisites]
+  // PROVENANCE[heroHitPointPrerequisites]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:32:9e155c400dbe87e32f750c81
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 0x8E724
     if(level>0)hits++;                                                         // 131:0x8E729..0x8E72F
     if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION)
@@ -604,6 +613,8 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
   ADD(defense,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),0x90158);
   ADD(Gold_Defense,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),0x9017B);
   #undef LOW_BYTE
+  // ENGINE-CLAIM[heroEmptyItemHaste]
+  // PROVENANCE[heroEmptyItemHaste]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:74a0ffafeeff00592019ac71
   if(engine_unit(g,si)->Hero_Slot>HERO_SLOT_NONE){                             // 131:0x9019E
     for(int i=0;i<HERO_ITEM_SLOTS;i++){                                        // 131:0x901B5..0x90234
       Rec__UNITS *unit=engine_unit(g,si);
@@ -809,6 +820,8 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
     hits+=3;                                                                   // 131:0x8E950
     ADD(Gold_Hits,3,0x8E953);
   }
+  // ENGINE-CLAIM[heroRecomputedHitPoints]
+  // PROVENANCE[heroRecomputedHitPoints]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:2d77a81f2a45c3e25b57e432
   if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8E970
     if(level>0)hits++;                                                         // 131:0x8E97A..0x8E980
     if(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CONSTITUTION)
@@ -904,86 +917,3 @@ static int64_t Calc_Unit_Level(EngineState *g,int64_t unit_idx){
 
 #undef ADD
 #undef OR_BITS
-
-// --- Probe exports ---
-//
-// scaffolding — delete when F688.8 closes: the exports tools/unit_checks/f688_translation.js
-// drives: the routines above, each on the engine state at native_prep_state and within the run
-// native_probe_trace starts, and the check's own stores into that state, made outside the log.
-
-// The engine state's record of family `family` (RECORD_*) and instance `instance`, or a halt.
-static RecordHead *probe_state_record(int32_t family,int32_t instance){
-  EngineState *g=&prep_state;
-  #define PROBE_ONE(rec) do{if(instance!=0)break;return &(rec).head;}while(0)
-  #define PROBE_ARRAY(array,count) \
-    do{if(instance<0||instance>=(count))break;return &(array)[instance].head;}while(0)
-  switch(family){
-    case RECORD_DGROUP:PROBE_ONE(g->DGROUP);break;
-    case RECORD__UNITS:PROBE_ARRAY(g->_UNITS,2);break;
-    case RECORD_BATTLE_UNIT:PROBE_ARRAY(g->BATTLE_UNIT,DOS_BATTLE_UNIT_SLOTS);break;
-    case RECORD_players:
-      PROBE_ARRAY(g->players,(int32_t)(sizeof g->players/sizeof g->players[0]));break;
-    case RECORD_s_HERO:if(g->hero_owner<0)break;PROBE_ONE(g->hero);break;
-    case RECORD_hero_slots:if(g->hero_slot_player<0)break;PROBE_ONE(g->hero_slot);break;
-    case RECORD_combat_enchantments:PROBE_ONE(g->combat_enchantments);break;
-    case RECORD_holy_bonus:PROBE_ONE(g->holy_bonus);break;
-    case RECORD_resistance_to_all:PROBE_ONE(g->resistance_to_all);break;
-    case RECORD_leadership_bonus:PROBE_ONE(g->leadership_bonus);break;
-    case RECORD_battlefield:PROBE_ONE(g->battlefield);break;
-    case RECORD_grid:PROBE_ONE(g->grid);break;
-    case RECORD_nodes:PROBE_ARRAY(g->nodes,g->node_count);break;
-    case RECORD__CITIES:PROBE_ARRAY(g->_CITIES,g->city_count);break;
-  }
-  #undef PROBE_ONE
-  #undef PROBE_ARRAY
-  HALT("The probe has no engine state record of that family and instance.");
-}
-
-// Stores `value` into element `index` (-1 for a scalar) of field descriptor `field` of the
-// engine state's record `family`[`instance`], narrowed as the recorder narrows it, without
-// logging it; returns the value the field holds after.
-__attribute__((export_name("native_probe_poke")))
-int64_t native_probe_poke(int32_t family,int32_t instance,int32_t field,int32_t index,
-                          int64_t value){
-  RecordHead *record=probe_state_record(family,instance);
-  int traced=prep_traced;
-  prep_traced=0;
-  int64_t after=record_put(record,field,index<0?RECORD_NO_INDEX:index,value,"probe",0,1);
-  prep_traced=traced;
-  return after;
-}
-
-// Starts a run of the routines, traced or not, with an empty log.
-__attribute__((export_name("native_probe_trace")))
-void native_probe_trace(int32_t traced){prep_begin(traced);}
-
-static Rec_BATTLE_UNIT *probe_battle_unit(int32_t k){
-  if(k<0||k>=DOS_BATTLE_UNIT_SLOTS)HALT("The probe has no battle unit of that index.");
-  return &prep_state.BATTLE_UNIT[k];
-}
-__attribute__((export_name("native_probe_calc_unit_level")))
-int32_t native_probe_calc_unit_level(int32_t unit_idx){
-  return (int32_t)Calc_Unit_Level(&prep_state,unit_idx);
-}
-__attribute__((export_name("native_probe_load_battle_unit")))
-void native_probe_load_battle_unit(int32_t unit_idx,int32_t k){
-  Load_Battle_Unit(&prep_state,unit_idx,probe_battle_unit(k));
-}
-__attribute__((export_name("native_probe_bu_construct")))
-void native_probe_bu_construct(int32_t k){BU_Construct(&prep_state,probe_battle_unit(k));}
-__attribute__((export_name("native_probe_battlefield_effects")))
-void native_probe_battlefield_effects(int32_t k){
-  BU_Apply_Battlefield_Effects(&prep_state,probe_battle_unit(k));
-}
-__attribute__((export_name("native_probe_recompute_hit_points")))
-int32_t native_probe_recompute_hit_points(int32_t k){
-  return (int32_t)BU_Recompute_Hit_Points(&prep_state,probe_battle_unit(k));
-}
-__attribute__((export_name("native_probe_hit_points")))
-int32_t native_probe_hit_points(int32_t unit_idx){
-  return (int32_t)BU_HitPoints(&prep_state,unit_idx);
-}
-__attribute__((export_name("native_probe_chaos_channels")))
-int32_t native_probe_chaos_channels(int32_t unit_idx,int32_t draw){
-  return Apply_Chaos_Channels(&prep_state,unit_idx,draw);
-}

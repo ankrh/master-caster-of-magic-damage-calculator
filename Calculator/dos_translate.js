@@ -1,7 +1,10 @@
 // --- Card state and globals into DOS engine state ---
 //
-// `dosTranslatePreparation` translates one card and fixed settings into its private native
-// records. Matchup geometry and participation are queried separately in dos_run.js.
+// One card and the fixed settings are translated and checked here (`dosPreparationCard`,
+// `dosTranslateUnitChecks`) and packed into the native module's preparation input
+// (`dosNativePreparationInput`, `dos_native.js`), from which the module states the card's private
+// engine records (`native/translate.c`). Matchup geometry and participation are queried
+// separately, in the native click's admission.
 //
 // **The support table.** Each version has one, below, and it declares every control and value
 // the port executes: its control sections are views of the version's control table
@@ -18,8 +21,8 @@
 //     `HUMAN_PLAYER_IDX` (`Battle_Unit_Attack`), `g_BD8C` (0, its only stored value; F399,
 //     *Extraction*) in the combat-start passes, and `PLAYER0_CHAOS_SURGE_PLAYER`; the target
 //     screen follows its own Ruling. With card a on another player those reads take their
-//     branches for a player other than the human, so `dosTranslatePreparation` halts rather than
-//     translate such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
+//     branches for a player other than the human, so the translation (`native/translate.c`)
+//     halts rather than state such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
 //     *Rulings*). Card a's unit makes the click, as the tactical attacker.
 //     The strategic sides are the globals' Strategic defender: `_combat_attacker_player` and
 //     `_combat_defender_player` are the players of its other side and of it. The combat
@@ -47,8 +50,8 @@
 //     (`unitcalc.c`, 131:0x97D6D..0x97DD1). `Calc_Unit_Level` is the one ported reader of XP and
 //     reads only which threshold band the XP is in, so every XP of the band gives its result.
 //     `_UNITS[].Level` is stated as the same level, which `Calc_Unit_Level` returns unchanged
-//     for a type at or above Magic Spirit's row; `dosPrepareNativeUnit` stores its return, the stored
-//     level at the click (CLAUDE.md, *Rulings*);
+//     for a type at or above Magic Spirit's row; preparation (`prepare_unit`, `native/prepare.c`)
+//     stores its return, the stored level at the click (CLAUDE.md, *Rulings*);
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
 //     reader (F505, answer 5);
@@ -109,8 +112,9 @@
 //     (`F430.retreat-test.evidence.md`); matchup admission excludes that transport;
 //   - two players take part (`num_players` 2); preparation loads one actual unit;
 //   - the card's Damage Taken is the damage the unit has at the click, and the unit enters the
-//     combat undamaged (CLAUDE.md, *Rulings*): `_UNITS[].Damage` is 0, and `dosPrepareNativeUnit`
-//     (`dos_run.js`) applies the card's damage after the combat-start passes.
+//     combat undamaged (CLAUDE.md, *Rulings*): `_UNITS[].Damage` is 0, and preparation
+//     (`apply_card_damage`, `native/prepare.c`) applies the card's damage after the combat-start
+//     passes.
 
 // Each card's `_UNITS` index, which is also its owner's player (conventions above).
 const DOS_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
@@ -235,20 +239,6 @@ function dosRangedTypeToken(rangedType) {
 // kinds at the click's distance names them (`dosNativeRefusalView`, `dos_native.js`).
 const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
   wall: 'on a wall square', inner: 'on an inner square' });
-
-// The off-card contributions stated by each original side (CLAUDE.md, Rulings).
-// Called after the native clear and before its provider scan; the native final fold follows.
-function dosApplyReceivedBattlefieldBonuses(g) {
-  for (const input of g.receivedBattlefieldBonuses) {
-    for (const [field, value] of Object.entries(input.values)) {
-      if (value > g[field].value[input.owner]) {
-        putStated(g[field], 'value', value,
-          `card ${input.side}:Received ${field === 'holy_bonus' ? 'holy bonus' : 'res. to all'}; ruling:off-card side maximum`,
-          input.owner);
-      }
-    }
-  }
-}
 
 function dosSupportTable(version) {
   return DOS_SUPPORT_TABLES[version] || null;
@@ -507,7 +497,7 @@ function dosTranslateCard(state, table, version, side) {
         + `${decoded.Spec_Att_Attrib}`);
     }
   } else {
-    // The row index is the side's (`DOS_CUSTOM_UNIT_TYPES`, `dosTranslatePreparation`).
+    // The row index is the side's (`DOS_CUSTOM_UNIT_TYPES`, `dosPreparationCard`).
     type = null;
     const layout = DOS_LAYOUTS.unit_types;
     if (!(identity.baseRace in DOS_RACE_BYTES)) {
@@ -527,7 +517,7 @@ function dosTranslateCard(state, table, version, side) {
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };
     // The row's movement is some movement left (conventions above), as `Battle_Unit_Moves2`'s
-    // movement computation is taken to return (`DOS_MOVEMENT_LEFT`, `dos_combat.js`).
+    // movement computation is taken to return (`DOS_MOVEMENT_LEFT`, `dos_records.js`).
     values.Move_Halves = DOS_MOVEMENT_LEFT;
     // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); without a
     // Caster bit the row carries 4 ammunition (CLAUDE.md, *Rulings*), and otherwise none.
@@ -605,7 +595,7 @@ function dosOrderedRequests(version, table, card, side, globalKeys) {
 
 // The checks of one translated card and the fixed settings before any record is stated: the
 // globals' values, the inputs the port does not execute, and what the statements read from the
-// support table. The native module states its records from the same checks
+// support table. The native module states its records from what they return
 // (dosNativePreparationInput, `dos_native.js`).
 function dosTranslateUnitChecks(card, side, globals) {
   const version = globals.version;
@@ -658,129 +648,6 @@ function dosTranslateUnitChecks(card, side, globals) {
   return { supported: true, table, version, globalKeys, wallsWord, inCity };
 }
 
-// Translate one unit and the fixed battlefield settings into the native loader's records.
-function dosTranslateUnitState(card, side, globals) {
-  const checked = dosTranslateUnitChecks(card, side, globals);
-  if (!checked.supported) return checked;
-  const { table, version, globalKeys, wallsWord, inCity } = checked;
-  const g = dosNewEngineState(table.build, version, [card]);
-  const defenderPlayer = globals.strategicDefender === 'a' ? 0 : 1;
-  const attackerPlayer = 1 - defenderPlayer;
-  // The combat square and the prepared unit standing on it. The attacker's unit is the combat
-// routine's list; the defender's is found by the loader on the square
-// (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
-  const square = { wx: 10, wy: 10, wp: 0 };
-  g.combat_square = square;
-  putStated(g.grid, 'square', 1, 'convention:preparation has no opponent-dependent terrain');
-  for (const [name, i] of Object.entries(DOS_CARD_UNIT)) {
-    const unit = g._UNITS[i];
-    if (name !== side) {
-      putStated(unit, 'wx', -1, 'translation:no other unit is present during preparation');
-      putStated(unit, 'owner_idx', i, 'convention:card side');
-      continue;
-    }
-    putStated(unit, 'wx', square.wx, 'convention:combat square');
-    putStated(unit, 'wy', square.wy, 'convention:combat square');
-    putStated(unit, 'wp', square.wp, 'convention:combat square');
-    putStated(unit, 'owner_idx', i, 'convention:card side');
-    g.receivedBattlefieldBonuses.push({ side: name, owner: i, values: card.receivedBonuses });
-    putStated(unit, 'type', card.type, name === 'a' ? 'card a:unit' : 'card b:unit');
-    // ENGINE-CLAIM[heroStartingRecords]
-    // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:63eb8b20ff754ea52b5d541b
-    putStated(unit, 'Hero_Slot', card.hero ? 0 : HERO_SLOT_NONE, `card ${name}:hero identity`);
-    if (card.hero) {
-      const heroRecord = dosNewRecord('s_HERO');
-      putStated(heroRecord, 'abilities', card.hero.abilities,
-        `card ${name}:fixed hero talents and stated random outcome`);
-      putStated(heroRecord, 'CastingSkill', card.hero.CastingSkill,
-        `card ${name}:fixed hero casting skill and stated random outcome`);
-      g._HEROES2[i][card.type] = heroRecord;
-      const slot = dosNewRecord('hero_slots');
-      putStated(slot, 'unit_idx', i, `card ${name}:owned hero slot`);
-      for (let item = 0; item < HERO_ITEM_SLOTS; item++) {
-        putStated(slot, 'Items', ITEM_SLOT_EMPTY, 'convention:hero equipment is empty', item);
-      }
-      g.players[i].Heroes[0] = slot;
-    }
-    const experienceControl = card.hero ? 'hero rank' : 'level';
-    putStated(unit, 'Level', card.unit.level, `card ${name}:${experienceControl}`);
-    putStated(unit, 'XP', card.unit.xp, `card ${name}:${experienceControl}`);
-    putStated(g.players[i], 'warlord', card.wizardRetorts.includes('warlord') ? 1 : 0,
-      `card ${name}:owning wizard's Warlord retort`);
-    putStated(unit, 'mutations', card.unit.mutations, `card ${name}:weapon and undead`);
-    putStated(unit, 'Damage', 0, 'ruling:the unit enters the combat undamaged');
-    // The side's wizard is the unit's owner, player `i` (convention above).
-    for (const index of card.wizardGlobals) {
-      putStated(g.players[i], 'Globals', 1, `card ${name}:owning wizard`, index);
-    }
-  }
-  // Card A's side is player 0, the human player (CLAUDE.md, *Rulings*; conventions above).
-  const humanUnit = g._UNITS[DOS_CARD_UNIT.a];
-  if (humanUnit.owner_idx !== HUMAN_PLAYER_IDX || g.DGROUP.g_BD8C !== HUMAN_PLAYER_IDX
-      || PLAYER0_CHAOS_SURGE_PLAYER !== HUMAN_PLAYER_IDX) {
-    throw new Error(`Preparation: card a's unit is player ${humanUnit.owner_idx}'s, g_BD8C `
-      + `is ${g.DGROUP.g_BD8C} and the human player is ${HUMAN_PLAYER_IDX}; the Ruling that card A's `
-      + 'side is player 0, the human player, requires all three to be player 0.');
-  }
-  // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539).
-  if (globals.chaosSurgeHeld) {
-    putStated(g.players[PLAYER0_CHAOS_SURGE_PLAYER], 'Globals', 1,
-      'globals:player 0 holds Chaos Surge', OE_CHAOS_SURGE);
-  }
-  const node = table.nodeAura[globals.nodeAura];
-  if (node !== null) {
-    const row = dosNewRecord('nodes');
-    putStated(row, 'wp', square.wp, 'globals:node aura');
-    putStated(row, 'count', 1, 'globals:node aura');
-    putStated(row, 'wx', square.wx, 'globals:node aura', 0);
-    putStated(row, 'wy', square.wy, 'globals:node aura', 0);
-    putStated(row, 'node_type', node, 'globals:node aura');
-    putStated(row, 'unknown_00', 0, 'convention:the node is not on the combat square');
-    putStated(row, 'unknown_01', 0, 'convention:the node is not on the combat square');
-    g.nodes.push(row);
-  }
-  if (!inCity) {
-    putStated(g.DGROUP, 'g_9284', 0, 'convention:no control states a city');
-    putStated(g.DGROUP, 'num_cities', 0, 'convention:no control states a city');
-  } else {
-    const city = dosNewRecord('_CITIES');
-    putStated(city, 'wx', square.wx, 'convention:the city is on the combat square');
-    putStated(city, 'wy', square.wy, 'convention:the city is on the combat square');
-    putStated(city, 'wp', square.wp, 'convention:the city is on the combat square');
-    putStated(city, 'unknown_14', 1, 'convention:the city record\'s byte +0x14 is 1');
-    putStated(city, 'city_walls', wallsWord === null ? -1 : 1, 'globals:city walls');
-    for (let k = 0; k < city.city_enchantments.length; k++) {
-      if (k === CITY_ENCHANT_WALL_OF_FIRE) {
-        putStated(city, 'city_enchantments', globals.wallOfFire ? 1 : 0, 'globals:wall of fire', k);
-      } else if (k === CITY_ENCHANT_WALL_OF_DARKNESS) {
-        putStated(city, 'city_enchantments', globals.wallOfDarkness ? 1 : 0,
-          'globals:wall of darkness', k);
-      } else if (k === CITY_ENCHANT_CLOUD_OF_SHADOW) {
-        putStated(city, 'city_enchantments', globals.cloudOfShadow ? 1 : 0,
-          'globals:cloud of shadow', k);
-      } else if (k === CITY_ENCHANT_HEAVENLY_LIGHT) {
-        putStated(city, 'city_enchantments', globals.heavenlyLight ? 1 : 0,
-          'globals:heavenly light', k);
-      } else {
-        putStated(city, 'city_enchantments', 0, 'convention:the city has no other enchantment', k);
-      }
-    }
-    g._CITIES.push(city);
-    putStated(g.DGROUP, 'num_cities', 1, 'convention:the city is on the combat square');
-    putStated(g.DGROUP, 'g_9284', 1, 'convention:an overland move into an enemy city');
-    putStated(g.DGROUP, 'g_9286', 0, 'convention:an overland move into an enemy city');
-  }
-  return {
-    supported: true, g, side,
-    args: { L: attackerPlayer, S: defenderPlayer,
-      list: DOS_CARD_UNIT[side] !== attackerPlayer ? [] : [attackerPlayer], square },
-    click: { units: { [side]: 0 } },
-    unitRecords: { [side]: DOS_CARD_UNIT[side] },
-    clickDamage: { [side]: card.unit.damage },
-    requests: dosOrderedRequests(version, table, card, side, globalKeys),
-  };
-}
-
 // The fixed settings both sides' preparations and their matchup share: the globals, and each
 // card's City position, which only the matchup reads (CLAUDE.md, *Rulings*: City positions).
 function dosCreatePreparationContext(stateA, stateB, globals) {
@@ -791,16 +658,6 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   if (!table) return { supported: false, unsupported: [`${globals.version} is not ported yet`] };
   return dosFreezePrepared({ supported: true, globals: dosCopyPreparedValue(globals),
     sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } } });
-}
-
-// One unit, prepared from its own card and the globals: no state of the other card enters it.
-// In a version with no support table the card is unsupported with the version, and also names a
-// shared-slot projectile only the modern rosters state (`MODERN_SLOT_RANGED_TYPES`, `data.js`),
-// which no port executes (user, 2026-10-07).
-function dosTranslatePreparation(state, side, context) {
-  const prepared = dosPreparationCard(state, side, context);
-  if (!prepared.supported) return prepared;
-  return dosTranslateUnitState(prepared.card, side, context.globals);
 }
 
 // The translated card of `state` on `side` (dosTranslateCard) with its row index, or the
@@ -830,10 +687,8 @@ const DOS_CUSTOM_UNIT_TYPES = Object.freeze({
   'mom_1.31': Object.freeze({ normal: Object.freeze([44, 87]), fantastic: Object.freeze([165, 166]) }),
 });
 
-// A fresh engine state for one click: the records the combat-entry routines allocate, zeroed,
-// the `unit_types` table the click reads, and the DGROUP words the path reads before writing.
-// The shipped table, as bytes and as decoded read-only rows, built once per version, with one zero
-// row after it for the load's two-byte over-copy (`unitcalc.c`, `Load_Battle_Unit`,
+// The shipped `unit_types` table, as bytes and as decoded read-only rows, built once per version,
+// with one zero row after it for the load's two-byte over-copy (`unitcalc.c`, `Load_Battle_Unit`,
 // 131:0x8EAC1..0x8EAEA).
 const DOS_UNIT_TYPE_TABLES = {};
 function dosUnitTypeTable(version) {
@@ -854,44 +709,3 @@ function dosUnitTypeTable(version) {
 
 // The players the engine state holds records for.
 const DOS_PLAYERS = 6;
-function dosNewEngineState(build, version, cards) {
-  const stride = DOS_LAYOUTS.unit_types.stride;
-  const table = dosUnitTypeTable(version);
-  const bytes = Uint8Array.from(table.bytes);
-  const rows = table.rows.slice();
-  for (const card of cards) {
-    if (card.roster || !card.row) continue;
-    bytes.set(card.row, card.type * stride);
-    rows[card.type] = dosDecodeUnitTypeRow(card.row);
-  }
-  const g = {
-    build,
-    version,
-    unit_types_bytes: bytes,
-    unit_types: rows,
-    DGROUP: dosNewRecord('DGROUP'),
-    _UNITS: [dosNewRecord('_UNITS'), dosNewRecord('_UNITS')],
-    BATTLE_UNIT: Array.from({ length: DOS_BATTLE_UNIT_SLOTS }, () => dosNewRecord('BATTLE_UNIT')),
-    players: Array.from({ length: DOS_PLAYERS }, () => dosNewRecord('players')),
-    _HEROES2: Array.from({ length: DOS_PLAYERS }, () => []),
-    battlefield: dosNewRecord('battlefield'),
-    combat_enchantments: dosNewRecord('combat_enchantments'),
-    holy_bonus: dosNewRecord('holy_bonus'),
-    resistance_to_all: dosNewRecord('resistance_to_all'),
-    leadership_bonus: dosNewRecord('leadership_bonus'),
-    receivedBattlefieldBonuses: [],
-    grid: dosNewRecord('grid'),
-    nodes: [],
-    _CITIES: [],
-    table_9CC0: [],
-    table_9CC4: [],
-    table_9CC8: [],
-    special_type_word: 0x00BE,
-  };
-  for (const player of g.players) player.Heroes = [];
-  putStated(g.DGROUP, 'num_players', 2, 'convention:two players');
-  putStated(g.DGROUP, 'g_BD92', 2, 'convention:two units');
-  putStated(g.DGROUP, 'g_709C', 0, 'convention:g_709C holds its file-image 0');
-  putStated(g.battlefield, 'walled', 0, 'convention:walled is 0 before the battlefield builder');
-  return g;
-}

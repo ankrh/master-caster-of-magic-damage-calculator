@@ -11,9 +11,9 @@
 // module weights its dice so (native/plan.c).
 const MOM131_RANDOM_WORDS = 512;
 
-// A support gap preparation reaches: a native record routine's NATIVE_GAP status
-// (`dosRoutineStatus`, `dos_native.js`). Only this tagged error is converted to an unsupported
-// result; arithmetic and programming faults remain loud.
+// A support gap preparation reaches: the module's SUPPORT_GAP halt (`dosNativeHaltError`,
+// `dos_native.js`). Only this tagged error is converted to an unsupported result; arithmetic and
+// programming faults remain loud.
 function combatSupportGap(reason) {
   const error = new Error(reason);
   error.combatSupportGap = true;

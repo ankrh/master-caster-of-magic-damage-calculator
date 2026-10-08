@@ -455,7 +455,7 @@ function globalsStateCity(globals) {
 // touches the DOM.
 //
 // The record is stated exactly once, at selection. The card holds pre-level stats and the level ladder is the engine's own write
-// (`BU_Apply_Level_Bonus`, `dos_unitcalc.js`), so nothing here applies a level bonus and a level
+// (`BU_Apply_Level_Bonus`, `native/unitcalc.c`), so nothing here applies a level bonus and a level
 // change re-states nothing.
 
 function rosterRecordLabel(unit) {

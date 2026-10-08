@@ -1,9 +1,8 @@
 // Shared routines: the engine routines unit preparation shares with the click, implemented once,
-// here. The click's layers call them on the transported records; the JavaScript port's unit
-// preparation calls Combat_Effective_Resistance, Battle_Unit_Heal and BU_ApplyDamage through the
-// routine exports below, which the routines of the same names in Calculator/dos_attack.js wrap,
-// and the module's preparation calls all three on its engine state's battle records through the
-// functions at the end of this file, so preparation and the click execute the same statements.
+// here. The click's layers call them on the transported records, and preparation calls
+// Combat_Effective_Resistance, Battle_Unit_Heal and BU_ApplyDamage on its engine state's battle
+// records through the functions at the end of this file, so preparation and the click execute the
+// same statements.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // The signed word a 16-bit store or local leaves.
@@ -23,7 +22,7 @@ static int64_t word(int64_t value){
 // or value names its statement's site (PORT_SITE_*). The kinds, quantities, routines, sites,
 // slots, rolls and riders are declared in Calculator/dos_native.js (DOS_NATIVE_TRACE_*,
 // DOS_NATIVE_ATTACK_SLOTS, DOS_NATIVE_ATTACK_ROLLS, DOS_NATIVE_CARD_RIDERS), which decodes the
-// trace (dosNativeReplay, dosNativeClickChains). The entry and the trace, TraceEntry and Trace,
+// click's trace (dosNativeClickChains). The entry and the trace, TraceEntry and Trace,
 // are declared there too (DOS_NATIVE_ROUTINE_STRUCTS). A routine run without a trace (a null `trace`, as the matrix runs
 // them) lists nothing, at one test per statement. Past TRACE_CAP entries only the count grows.
 static void trace_entry(Trace *trace,int kind,int code,int64_t value,int site){
@@ -205,15 +204,18 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
   return resistance;                                                           // 131:0x99146
 }
 
-// --- The routine exports ---
+// --- The routine area ---
 //
-// Unit preparation calls the routines above through these (dosRoutineCall,
-// Calculator/dos_native.js). It packs a battle record and an operand into the routine area,
-// calls, and reads back the record the routine left and its trace, which it replays on its own
-// engine record. A record routine returns its SolveStatus, with SOLVE_CAPACITY where its trace
-// outgrew the area and SOLVE_INVALID_DESCRIPTOR where its record outgrew 32 bits. A card click
-// (native_card_resolve, native/plan.c) leaves its trace in the same area (RoutineArea, declared by
-// DOS_NATIVE_ROUTINE_STRUCTS).
+// A card click (native_card_resolve, native/plan.c) leaves its trace in the routine area
+// (RoutineArea, declared by DOS_NATIVE_ROUTINE_STRUCTS), which JavaScript reads at
+// native_routine_area (dosNativeTrace, Calculator/dos_native.js). The area's record words
+// (DOS_NATIVE_RECORD_WORDS) and operand carry the two record routine probes below: a battle record
+// a card cannot state, with undeath and irreversible damage, Extra Hits or hits past a byte,
+// reaches the heal's category order and its Extra Hits arm and the damage store only through them.
+// Their check (tools/unit_checks/phases.js) packs the record and the operand, calls, and reads back
+// the record the routine left; nothing else calls them. A record routine returns its SolveStatus,
+// with SOLVE_CAPACITY where its trace outgrew the area and SOLVE_INVALID_DESCRIPTOR where its
+// record outgrew 32 bits.
 static RoutineArea routine_area;
 
 __attribute__((export_name("native_routine_area")))
@@ -233,8 +235,8 @@ static int32_t routine_record_unload(const int64_t *record,SolveStatus status){
 }
 
 // BU_ApplyDamage of the operand's first three words on the area's record.
-__attribute__((export_name("native_bu_apply_damage")))
-int32_t native_bu_apply_damage(int32_t active){
+__attribute__((export_name("native_probe_bu_apply_damage")))
+int32_t native_probe_bu_apply_damage(int32_t active){
   int64_t record[REC_WORDS];
   routine_record_load(record);
   int64_t damage_types[3];
@@ -243,31 +245,21 @@ int32_t native_bu_apply_damage(int32_t active){
     BU_ApplyDamage(record,damage_types,active,&routine_area.trace));
 }
 // Battle_Unit_Heal of the area's record.
-__attribute__((export_name("native_battle_unit_heal")))
-int32_t native_battle_unit_heal(int32_t max_figures,int32_t healing,int32_t temp_hits){
+__attribute__((export_name("native_probe_battle_unit_heal")))
+int32_t native_probe_battle_unit_heal(int32_t max_figures,int32_t healing,int32_t temp_hits){
   int64_t record[REC_WORDS];
   routine_record_load(record);
   return routine_record_unload(record,
     Battle_Unit_Heal(record,max_figures,healing,temp_hits,&routine_area.trace));
 }
-// Combat_Effective_Resistance, whose values the area's trace lists.
-__attribute__((export_name("native_combat_effective_resistance")))
-int32_t native_combat_effective_resistance(int32_t resist,int32_t attribs,uint32_t enchantments,
-                                           int32_t hero_charmed,int32_t realm){
-  routine_area.trace.count=0;
-  return Combat_Effective_Resistance(resist,attribs,enchantments,hero_charmed,realm,
-    &routine_area.trace);
-}
 
 // --- On the engine state's battle records ---
 //
 // Unit preparation runs Battle_Unit_Heal and BU_ApplyDamage on a battle record of its engine state
-// (Rec_BATTLE_UNIT) through the functions above, as the JavaScript port does through the routine
-// exports (dosRoutineCall, dosRoutineStatus and dosRoutineReplay, Calculator/dos_native.js; the
-// ports in Calculator/dos_attack.js): the record's words are loaded, the routine runs on them with
-// a trace of its own, its status is checked, and each store the trace lists is then made on the
-// record through the recorder, in its order, at the site the trace names; the record must then
-// hold the words the routine left. The click's calls are unchanged.
+// (Rec_BATTLE_UNIT) through the functions above: the record's words are loaded, the routine runs
+// on them with a trace of its own, its status is checked, and each store the trace lists is then
+// made on the record through the recorder, in its order, at the site the trace names; the record
+// must then hold the words the routine left.
 static Trace record_routine_trace;
 static const char routine_name_Battle_Unit_Heal[]="Battle_Unit_Heal";
 static const char routine_name_BU_ApplyDamage[]="BU_ApplyDamage";
@@ -327,7 +319,7 @@ static void record_routine_replay(Rec_BATTLE_UNIT *bu,const int64_t *words,Solve
 }
 
 // Battle_Unit_Heal(battle_unit_idx, healing, temp_hits) -- combat.c:3451 [R6.5b], on
-// BATTLE_UNIT[idx]: the port of Calculator/dos_attack.js's.
+// BATTLE_UNIT[idx].
 static void Battle_Unit_Heal_Record(EngineState *g,int64_t idx,int64_t healing,int64_t temp_hits){
   ROUTINE_NAMED(routine_name_Battle_Unit_Heal);
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,idx);
@@ -340,8 +332,8 @@ static void Battle_Unit_Heal_Record(EngineState *g,int64_t idx,int64_t healing,i
     "Battle_Unit_Heal (MoM 1.31 0x7FE11) restores a figure of no hits.");
 }
 
-// BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f], on BATTLE_UNIT[idx]:
-// the port of Calculator/dos_attack.js's. The tail that eliminates a unit (131:0x8751B..0x876B5:
+// BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f], on BATTLE_UNIT[idx].
+// The tail that eliminates a unit (131:0x8751B..0x876B5:
 // `Eliminated_Opponent`, the summon test and the status by damage kind) is not ported.
 static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *damage_types){
   ROUTINE_NAMED(routine_name_BU_ApplyDamage);
@@ -357,23 +349,23 @@ static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *dama
   NOT_PORTED("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
 }
 
-// The merged 32-bit enchantment set the attack routines test of the battle record `bu`
-// (dosMergedEnchantments, Calculator/dos_attack.js): the persistent unit record's, the battle
-// unit's own and its item enchantments (`combat.c`, `BU_ProcessAttack`, its `enchantments` local).
+// The merged 32-bit enchantment set the attack routines test of the battle record `bu`: the
+// persistent unit record's, the battle unit's own and its item enchantments (`combat.c`, `BU_ProcessAttack`, its `enchantments` local).
 static uint32_t record_merged_enchantments(EngineState *g,const Rec_BATTLE_UNIT *bu){
   return engine_unit(g,bu->unit_idx)->enchantments|bu->enchantments|bu->item_enchantments;
 }
 // Whether the unit whose persistent record is `unit` is a hero whose owner's hero record has
-// Charmed (dosHeroCharmed, Calculator/dos_attack.js): Combat_Effective_Resistance's hero test.
+// Charmed: Combat_Effective_Resistance's hero test (131:0x9905A..0x990A4).
 static int record_hero_charmed(EngineState *g,const Rec__UNITS *unit){
+  // ENGINE-CLAIM[heroCharmedResistance]
+  // PROVENANCE[heroCharmedResistance]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
   return unit->Hero_Slot>HERO_SLOT_NONE                                        // 131:0x9905A
     &&(engine_hero_record(g,unit->owner_idx,unit->type)->abilities&HA_CHARMED)!=0; // 131:0x9905C..0x990A4
 }
 
 // Combat_Effective_Resistance(target, magic_realm) -- combat.c:2585 [R6.2d], of the battle record
-// `target`: the port of Calculator/dos_attack.js's, which calls the routine above through its
-// export. The engine passes the target by value; nothing here writes it, and the values its local
-// takes are not logged.
+// `target`, which calls the routine above. The engine passes the target by value; nothing here
+// writes it, and the values its local takes are not logged.
 static int64_t Combat_Effective_Resistance_Record(EngineState *g,const Rec_BATTLE_UNIT *target,
                                                   int64_t magic_realm){
   ROUTINE_NAMED(routine_name_Combat_Effective_Resistance);

@@ -1,13 +1,12 @@
 // Recorder: the stores into the engine records, the routine frames, the preparation log and the
 // halt. The records are the structs the header declares from the record layouts
 // (DOS_NATIVE_RECORD_STRUCTS, Calculator/dos_native.js), each with its family and instance at its
-// head. Every store into one goes through record_put: it narrows the value as the field's
-// store does (portCompileFieldStore, Calculator/port_trace.js), checks its index, writes it and,
-// while tracing, logs it. A ported routine opens with ROUTINE(), and its stores name their site
-// by the routine's own name (__func__) and the reconstruction's address for the statement, so a
-// site names the routine it stands in by construction; while tracing, a store whose routine is not
-// the innermost frame halts, as portCheckSite does. A value the translation states on a record
-// carries its source instead (PUT_STATED, as putStated).
+// head. Every store into one goes through record_put: it narrows the value as the field's store
+// (FIELD_STORE_*) states, checks its index, writes it and, while tracing, logs it. A ported routine
+// opens with ROUTINE(), and its stores name their site by the routine's own name (__func__) and
+// the reconstruction's address for the statement, so a site names the routine it stands in by
+// construction; while tracing, a store whose routine is not the innermost frame halts. A value the
+// translation states on a record carries its source instead (PUT_STATED).
 // JavaScript reads the log and the halt from the area at native_prep_area (DOS_NATIVE_PREP_STRUCTS)
 // and calls every preparation export through dosNativePrepCall, which turns a halt into its error.
 // Part of the engine module; included by native/engine.c, not compiled alone.
@@ -28,7 +27,8 @@ __attribute__((noreturn)) static void halt(int32_t kind,const char *message){
   __builtin_trap();
 }
 // A fault (Error); an input the port does not execute (combatSupportGap); a reconstructed branch
-// or callee the port does not execute, named by `what` (portNotPorted).
+// or callee the port does not execute, named by `what`, which the translation's support table
+// should have refused (dosNativeHaltError's message).
 #define HALT(message) halt(HALT_ERROR,(message))
 #define SUPPORT_GAP(message) halt(HALT_SUPPORT_GAP,(message))
 #define NOT_PORTED(what) halt(HALT_NOT_PORTED,(what))
@@ -122,10 +122,9 @@ __attribute__((noreturn)) static void record_refuse(const char *message,int32_t 
 // Stores `value` into element `index` (RECORD_NO_INDEX for a scalar) of the field whose
 // descriptor is `field` in the record at `record`, at the site `site` (a routine's name) and
 // `address`, or with `stated` from the source `site`; returns the value the field holds after.
-// As portStore does, the value is wrapped to the field's width and read back signed or unsigned;
-// a field of unresolved signedness halts on any value outside [0, half); a field of the
-// integer-HP deviation holds the integer itself. That rule is a safe integer in JavaScript; here
-// it is the int32 the field's member holds, outside which the store halts. A record of another
+// The value is wrapped to the field's width and read back signed or unsigned; a field of
+// unresolved signedness halts on any value outside [0, half); a field of the integer-HP deviation
+// holds the integer itself, the int32 the field's member holds, outside which the store halts. A record of another
 // family than the field's, an index outside the field's array and an index on a scalar halt.
 static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t value,
                             const char *site,int64_t address,int stated){
@@ -191,67 +190,28 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   __builtin_memset((rec),0,sizeof *(rec)); \
   (rec)->head=(RecordHead){.family=RECORD_FAMILY(rec),.instance=(instance_)}; }while(0)
 
-// --- Probe exports ---
+// --- The store probe ---
 //
-// scaffolding — delete when F688.8 closes: the exports tools/unit_checks/f688_recorder.js drives.
+// One store into a zeroed record of the family of field descriptor `field`, at element `index`
+// (-1 for a scalar), in a run traced or not: with `mode` 0 a routine's store inside its frame,
+// with 1 a stated store, with 2 a routine's store outside any frame. Returns the value the field
+// holds after. No preparation reaches every field's wrap and refusal, so the recorder's own check
+// (tools/unit_checks/engine_records.js) stores through this; nothing else calls it.
 static _Alignas(8) unsigned char probe_record[4096];
-static Rec_BATTLE_UNIT probe_units[2];
-static Rec_DGROUP probe_dgroup;
-
-// A zeroed record of family `family`, instance `instance`, in the probe's buffer.
-__attribute__((export_name("native_probe_record")))
-int32_t native_probe_record(int32_t family,int32_t instance){
-  if(family<=0||family>=RECORD_FAMILY_END||RECORD_SIZES[family]>(int32_t)sizeof probe_record)
-    HALT("The probe has no record of that family.");
-  __builtin_memset(probe_record,0,sizeof probe_record);
-  *(RecordHead *)probe_record=(RecordHead){.family=family,.instance=instance};
-  return (int32_t)(uintptr_t)probe_record;
-}
 static int64_t Probe_Store(int32_t field,int64_t index,int64_t value){
   ROUTINE();
   return record_put((RecordHead *)probe_record,field,index,value,__func__,0x1234,0);
 }
-// A store, or with `stated` a stated store, into the probe's record, traced or not.
 __attribute__((export_name("native_probe_store")))
-int64_t native_probe_store(int32_t field,int64_t index,int64_t value,int32_t stated,
-                           int32_t traced){
+int64_t native_probe_store(int32_t field,int32_t index,int64_t value,int32_t mode,int32_t traced){
+  if(field<0||field>=RECORD_FIELD_COUNT||RECORD_SIZES[RECORD_FIELDS[field].family]
+      >(int32_t)sizeof probe_record)HALT("The probe has no record for that field descriptor.");
+  __builtin_memset(probe_record,0,sizeof probe_record);
+  *(RecordHead *)probe_record=(RecordHead){.family=RECORD_FIELDS[field].family,.instance=0};
   prep_begin(traced);
-  if(stated)return record_put((RecordHead *)probe_record,field,index,value,"probe",0,1);
-  return Probe_Store(field,index,value);
-}
-
-static void Probe_Unframed(Rec_BATTLE_UNIT *bu){PUT(bu,melee,1,0x3000);}
-static void Probe_Inner(Rec_BATTLE_UNIT *bu,int64_t value){
-  ROUTINE();
-  PUT(bu,melee,value,0x1A2B);
-  PUT_AT(bu,damage,1,value+250,0x1A2C);
-}
-static void Probe_Outer(int scenario){
-  ROUTINE();
-  PUT(&probe_units[0],hits,1000,0x2000);
-  Probe_Inner(&probe_units[0],5);
-  Probe_Inner(&probe_units[1],-3);
-  PUT_STATED(&probe_dgroup,num_players,2,"convention:probe players");
-  PUT(&probe_units[1],enchantments,-1,0xABCDE);
-  PUT_STATED_AT(&probe_units[0],damage,2,7,"card:probe damage");
-  if(scenario==1)Probe_Unframed(&probe_units[0]);
-  if(scenario==2)HALT("A probe fault.");
-  if(scenario==3)SUPPORT_GAP("A probe support gap.");
-  if(scenario==4)NOT_PORTED("a probe branch");
-}
-static void Probe_Deep(int depth){ROUTINE();if(depth)Probe_Deep(depth-1);}
-static void Probe_Many(void){ROUTINE();for(int i=0;i<PREP_LOG_CAP;i++)PUT(&probe_units[0],ammo,i,0x4000);}
-// A traced or untraced run of probe routines: 0 nested frames and stores, 1 a store outside its
-// frame, 2..4 the three halts after the stores, 5 frames past PREP_FRAME_CAP, 6 a log past
-// PREP_LOG_CAP. Returns the records' instances' sum, so a run that does not halt returns.
-__attribute__((export_name("native_probe_run")))
-int32_t native_probe_run(int32_t scenario,int32_t traced){
-  prep_begin(traced);
-  RECORD_INIT(&probe_units[0],0);
-  RECORD_INIT(&probe_units[1],1);
-  RECORD_INIT(&probe_dgroup,0);
-  if(scenario==5)Probe_Deep(PREP_FRAME_CAP);
-  else if(scenario==6)Probe_Many();
-  else Probe_Outer(scenario);
-  return probe_units[0].head.instance+probe_units[1].head.instance+probe_dgroup.head.instance;
+  int64_t at=index<0?RECORD_NO_INDEX:index;
+  if(mode==0)return Probe_Store(field,at,value);
+  if(mode==1)return record_put((RecordHead *)probe_record,field,at,value,"probe",0,1);
+  if(mode==2)return record_put((RecordHead *)probe_record,field,at,value,"Probe_Unframed",0x1234,0);
+  HALT("The probe's store mode is not 0, 1 or 2.");
 }

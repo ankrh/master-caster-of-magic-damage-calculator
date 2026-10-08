@@ -181,12 +181,11 @@ function nativeHeader() {
     "// BU_AttackTarget's attack call slots (DOS_NATIVE_ATTACK_SLOTS).",
     `enum { ${slots.map(([side, call], code) => `SLOT_${identifier(side).toUpperCase()}_`
       + `${identifier(call).toUpperCase()} = ${code}`).join(', ')}, ATTACK_SLOT_COUNT = ${slots.length} };`);
-  // The routine area's structs, and its operand's and trace's sizes.
-  const [, trace, area] = routineStructs;
+  // The routine area's structs, and its trace's size.
+  const [, trace] = routineStructs;
   const count = (struct, name) => struct.members.find(member => member.name === name).count;
   out.push('',
-    "// The trace entry, the trace and the shared routines' area (DOS_NATIVE_ROUTINE_STRUCTS).",
-    `#define ROUTINE_OPERAND_WORDS ${count(area, 'operand')}`,
+    "// The trace entry, the trace and the routine area (DOS_NATIVE_ROUTINE_STRUCTS).",
     `#define TRACE_CAP ${count(trace, 'entry')}`);
   for (const struct of routineStructs) out.push(...structLines(struct));
   // The click's call structs, each a typedef after those it holds, and their exits.
@@ -281,7 +280,7 @@ function nativeHeader() {
     `#define PREP_LOG_CAP ${count(prepLog, 'entry')}`);
   for (const struct of prepStructs) out.push(...structLines(struct));
   // The preparation's tables: the shipped unit_types rows with the zero row after them, and the
-  // SPELLDAT records, each unstated field with dosSpellField's halt message; then the received
+  // SPELLDAT records, each unstated field with spell_field's halt message; then the received
   // bonuses' records, the preparation input and the engine state.
   const cString = text => {
     if (!/^[ -~]*$/.test(text)) throw new Error(`Native string ${text} is not printable ASCII`);
@@ -300,7 +299,7 @@ function nativeHeader() {
     `  ${new Array(stride).fill(0).join(', ')}, // the zero row`, '};');
   const { fields: spellFields, records: spells } = spellData;
   out.push('', "// The SPELLDAT records (DOS_NATIVE_SPELL_DATA), by spell index: each field's value, and for",
-    "// a field the record does not state, no value and dosSpellField's halt message. A record not",
+    "// a field the record does not state, no value and spell_field's halt message. A record not",
     '// stated has no name.',
     `enum { ${spellFields.map((field, code) => `SPELL_FIELD_${identifier(field).toUpperCase()} = ${code}`)
       .join(', ')}, SPELL_FIELD_COUNT = ${spellFields.length} };`,
@@ -311,7 +310,7 @@ function nativeHeader() {
     ...spells.map(({ spell, name, values }) => `  [${spell}] = {.name = ${cString(name)}, `
       + `.value = {${values.map(value => value === null ? 0 : value).join(', ')}}, `
       + `.unstated = {${values.map((value, f) => value !== null ? '0'
-        : cString(`dosSpellField: ${name}'s ${spellFields[f]} is not stated: no ported read of `
+        : cString(`spell_field: ${name}'s ${spellFields[f]} is not stated: no ported read of `
           + 'that record needed it.')).join(', ')}}},`),
     '};');
   const [, preparation] = preparationStructs;

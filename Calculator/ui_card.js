@@ -1,7 +1,7 @@
 // --- UI Layer: the stat card ---
 // Reads the panel controls into a card state, renders the modern and DOS special-value blocks
 // beside them, and writes the derived stats back onto the card. Turning a card state into
-// engine state is `dosTranslatePreparation` (`dos_translate.js`), which touches no DOM.
+// engine state is `dosNativePreparation` (`dos_native.js`), which touches no DOM.
 
 function cardNumberRange(el) {
   if (el.min === '' || el.max === '') {

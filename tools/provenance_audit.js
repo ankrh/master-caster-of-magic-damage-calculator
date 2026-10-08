@@ -39,10 +39,8 @@ const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
 // than repeating the list. Every other Calculator/*.js must be excluded below or matched by the
 // generated-set pattern in runAudit(), which fails loudly on an unclassified file.
 const commentSources = [
-  'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/port_trace.js',
-  'Calculator/dos_unitcalc.js', 'Calculator/dos_combat.js', 'Calculator/dos_overland.js',
-  'Calculator/dos_attack.js', 'Calculator/control_tables.js', 'Calculator/dos_translate.js',
-  'Calculator/dos_run.js', 'Calculator/dos_heroes.js',
+  'Calculator/steps.js', 'Calculator/dos_records.js', 'Calculator/control_tables.js',
+  'Calculator/dos_translate.js', 'Calculator/dos_run.js', 'Calculator/dos_heroes.js',
 ].concat(nativeSources);
 const excludedJavaScript = new Map([
   ['Calculator/data.js', 'declarative UI/version metadata'],
@@ -55,23 +53,19 @@ const excludedJavaScript = new Map([
   ['Calculator/test_tree.js', 'preset browser grouping tree'],
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
   ['Calculator/engine.js', 'distribution arrays and their moments'],
-  ['Calculator/dos_native.js', 'native engine interface declarations, numeric transport of prepared records, the module loader and the calls of the shared routines; no stat formulas'],
+  ['Calculator/dos_native.js', 'native engine interface declarations, numeric transport of prepared records, the module loader and the decoding of its results; no stat formulas'],
   ['Calculator/dos_engine.wasm.js', 'generated native engine module (base64)'],
   ['Calculator/card_labels.js', 'the card\'s phase and attack labels; presentation, no formulas'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
   ['Calculator/steps.js', 'engine versions and their named sets'],
   ['Calculator/card_state.js', 'card control state, unit identity and version gating'],
-  // The engine port. Each record write is cited at its `put` site, `<routine>@<build>:<address>`,
-  // the reconstruction's own annotation, rather than by a PROVENANCE comment.
+  // The engine port's JavaScript side. Each record store of the native port (native/*.c) is cited
+  // at its site, `<routine>@<build>:<address>`, the reconstruction's own annotation, rather than
+  // by a PROVENANCE comment (tools/port_site_audit.js).
   ['Calculator/dos_records.js', 'engine port: DOS record layouts (F398) and constants'],
-  ['Calculator/port_trace.js', 'engine port: the write recorder'],
-  ['Calculator/dos_unitcalc.js', 'engine port: unitcalc.c routines, cited at their write sites'],
-  ['Calculator/dos_combat.js', 'engine port: combat.c routines, cited at their write sites'],
-  ['Calculator/dos_overland.js', 'engine port: overland.c routines, cited at their write sites'],
-  ['Calculator/dos_attack.js', 'engine port: the combat.c routines preparation shares with the click'],
   ['Calculator/control_tables.js', 'the controls each version offers: descriptions, kinds and request order'],
-  ['Calculator/dos_translate.js', 'engine port: card state into engine state, the support table'],
-  ['Calculator/dos_run.js', 'engine port: unit preparation, its stat chains, and the click messages'],
+  ['Calculator/dos_translate.js', 'engine port: card state into the native preparation input, the support table'],
+  ['Calculator/dos_run.js', 'engine port: the prepared unit, its stat chains, and the click messages'],
   ['Calculator/dos_heroes.js', 'native hero starting-state data and stated outcome translation'],
   ['Calculator/ui.js', 'UI rendering, formatting, and page wiring'],
   ['Calculator/ui_abilities.js', 'UI ability controls and version gating'],

@@ -1,16 +1,16 @@
-// Combat start: the routines of `Reference docs/DOS reconstructed/combat.c` that
-// Calculator/dos_combat.js ports from its start through FUN_6B110, with Battle_Unit_Moves2:
-// `Calc_Battlefield_Bonuses` and the MoM 1.31 combat-start path, the combat routine's entry to its
-// loop (F399), the unit loader, the all-unit preparation pass, the non-input side turn, the
-// combat-entry writers F424 reconstructed and the battlefield builder (F425, F426). Conventions
-// are native/unitcalc.c's: each function is the routine of its name, with its arguments, control
-// flow, call order and the reconstruction's address for each store, made through the recorder.
+// Combat start: the routines of `Reference docs/DOS reconstructed/combat.c` from the combat start
+// through FUN_6B110, with Battle_Unit_Moves2: `Calc_Battlefield_Bonuses` and the MoM 1.31
+// combat-start path, the combat routine's entry to its loop (F399), the unit loader, the all-unit
+// preparation pass, the non-input side turn, the combat-entry writers F424 reconstructed and the
+// battlefield builder (F425, F426). Conventions are native/unitcalc.c's: each function is the
+// routine of its name, with its arguments, control flow, call order and the reconstruction's
+// address for each store, made through the recorder.
 //
-// The path's opaque callees are named where they are called and do nothing (dosOpaqueCall): those
-// that write nothing the stat and attack routines read (screen, sound, picture and graphics
-// setup; F399 *Census of the path's callees*), and the first actions of a turn (F399 open
-// question 1), which are not modelled: no action precedes the click. Callees whose effects the
-// port does not execute halt as not ported, at sites the support table keeps unreachable.
+// The path's opaque callees are named where they are called and do nothing: those that write
+// nothing the stat and attack routines read (screen, sound, picture and graphics setup; F399
+// *Census of the path's callees*), and the first actions of a turn (F399 open question 1), which
+// are not modelled: no action precedes the click. Callees whose effects the port does not execute
+// halt as not ported, at sites the support table keeps unreachable.
 //
 // The path prepares one card's unit (CLAUDE.md, *Architecture*). The combat-start tests that
 // remove a unit from the battle or end it before the click are matchup queries
@@ -22,14 +22,14 @@
 // city refuses the matchup (CLAUDE.md, *Deliberate deviations*).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
-// `_CITIES[i]`, a record the translation states (dosCity), or a halt.
+// `_CITIES[i]`, a record the translation states, or a halt.
 static Rec__CITIES *engine_city(EngineState *g,int64_t i){
   if(i<0||i>=g->city_count)HALT("_CITIES: no stated record below num_cities.");
   return &g->_CITIES[i];
 }
 
-// The grid word of square (a, b, c) (dosCombatSquareWord): the translation states only the
-// combat square's, and a read of any other square's halts.
+// The grid word of square (a, b, c): the translation states only the combat square's, and a read of
+// any other square's halts.
 static int64_t combat_square_word(const EngineState *g,int64_t a,int64_t b,int64_t c){
   if(g->combat_square.wx!=a||g->combat_square.wy!=b||g->combat_square.wp!=c)
     HALT("The grid word of a square other than the combat square is read, and the translation "
@@ -37,10 +37,9 @@ static int64_t combat_square_word(const EngineState *g,int64_t a,int64_t b,int64
   return g->grid.square;
 }
 
-// The received battlefield bonuses (dosApplyReceivedBattlefieldBonuses,
-// Calculator/dos_translate.js): the off-card contributions each original side states (CLAUDE.md,
-// *Rulings*), stated on the side's word of each record where they exceed it. Called after the
-// native clear and before its provider scan; the native final fold follows.
+// The received battlefield bonuses: the off-card contributions each original side states
+// (CLAUDE.md, *Rulings*), stated on the side's word of each record where they exceed it. Called
+// after the native clear and before its provider scan; the native final fold follows.
 static void apply_received_battlefield_bonuses(EngineState *g){
   for(int32_t k=0;k<g->received_count;k++){
     int64_t owner=g->received_owner;
@@ -106,6 +105,8 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
     if(engine_unit(g,bu->unit_idx)->Hero_Slot<0)continue;                      // 131:0x9AA8F..0x9AAB1
     Rec__UNITS *unit=engine_unit(g,bu->unit_idx);
     // This build indexes the hero table by battle controller; the constructor uses owner.
+    // ENGINE-CLAIM[heroBattlefieldTemplateAbilities]
+    // PROVENANCE[heroBattlefieldTemplateAbilities]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:36:f894a96e350dcc2a23cba5e3 | Reference docs/DOS reconstructed/combat.c@span:10:02d283b80305b6ea93d014a3 | Reference docs/DOS reconstructed/combat.c@span:12:301fb2a357f43bdd14a845ea
     Rec_s_HERO *hero=engine_hero_record(g,controller,unit->type);              // 131:0x9AAB4..0x9AAF6
     int64_t level_plus_one=(int64_t)unit->Level+1;
     if((hero->abilities&HA_PRAYERMASTER)                                       // 131:0x9AAF6
@@ -425,11 +426,11 @@ static void FUN_7464F(EngineState *g,int64_t side){
   " is read while unassigned. The binary reads whatever the stack word holds there (F425 open " \
   "question 1, F426 *Consequences for the combat start*), so the value is unresolved.");}while(0)
 
-// A record of one of the builder's location tables at far [0x9CC0], [0x9CC4] or [0x9CC8]
-// (dosLocationRecord). The translation states no record in them (dos_translate.js, conventions),
-// so every lookup finds none. Their layouts are not collated
-// (`Reference docs/DOS reconstructed/F425.battlefield-builder.evidence.md`, open question 6), and
-// a stated record could not be read.
+// A record of one of the builder's location tables at far [0x9CC0], [0x9CC4] or [0x9CC8]. The
+// translation states no record in them (Calculator/dos_translate.js, conventions), so every lookup
+// finds none. Their layouts are not collated
+// (`Reference docs/DOS reconstructed/F425.battlefield-builder.evidence.md`, open question 6), and a
+// stated record could not be read.
 typedef struct {int64_t unknown_00,unknown_01,unknown_02,unknown_03,unknown_04;} LocationRecord;
 static const LocationRecord *location_record(const EngineState *g,int table,int64_t i){
   (void)g;(void)table;(void)i;
@@ -458,9 +459,12 @@ static int64_t FUN_ECC94(EngineState *g,int64_t x,int64_t y,int64_t layer){
   return 0;                                                                    // 131:0xECD19
 }
 
-// FUN_ED62B tests the `[0x9CB0]` byte before the residue. Both tests only read, so testing the
-// residue first returns the same answer; the port tests it first because the translation does not
-// state the `[0x9CB0]` grid. For a residue outside the four, the byte is then never read.
+// ENGINE-CLAIM[portSquarePredicateReadOrder]
+// PROVENANCE[portSquarePredicateReadOrder]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/combat.c@span:13:fc826e7f635f9180733916fa
+// `combat.c`, F425 square predicate `FUN_ED62B`: the routine tests the `[0x9CB0]` byte before
+// the residue. Both tests only read, so testing the residue first returns the same answer; the
+// port tests it first because the translation does not state the `[0x9CB0]` grid. For a residue
+// outside the four, the byte is then never read.
 static int64_t FUN_ED62B(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED636

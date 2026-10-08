@@ -1,11 +1,10 @@
 // Translation: the engine state one card's preparation starts from, stated from its packed
 // preparation input. JavaScript translates the card and the fixed settings, decides what is
 // supported, and packs the input (NativePreparation, dosNativePreparationInput in
-// Calculator/dos_native.js); this states every record dosNewEngineState and dosTranslateUnitState
-// (Calculator/dos_translate.js) state, in their order and with their sources, through the
-// recorder. The conventions each statement follows are dos_translate.js's. The records are the
-// engine state's (EngineState), each the instance of its family its index names; JavaScript
-// reads them at native_prep_state.
+// Calculator/dos_native.js); this states every record of the engine state from it, each with its
+// source, through the recorder. The translation conventions each statement follows are listed in
+// Calculator/dos_translate.js. The records are the engine state's (EngineState), each the instance
+// of its family its index names; JavaScript reads them at native_prep_state.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 static NativePreparation prep_input;
@@ -20,9 +19,9 @@ int32_t native_prep_state(void){return (int32_t)(uintptr_t)&prep_state;}
 
 // Decodes the engine's raw bytes `bytes` of a record into the record `rec`, whose head names its
 // family and instance: each field from its offset in the engine's record (layout_offset), at
-// its width, read back signed or unsigned as dosDecodeField reads it. An unresolved signedness is
-// read unsigned there; a value outside [0, half), which that reading and the member's would
-// disagree on, halts.
+// its width, read back signed or unsigned as dosDecodeField (Calculator/dos_records.js) reads it.
+// An unresolved signedness is read unsigned there; a value outside [0, half), which that reading
+// and the member's would disagree on, halts.
 static void record_decode(RecordHead *rec,const unsigned char *bytes){
   for(int32_t i=0;i<RECORD_FIELD_COUNT;i++){
     const RecordField *f=&RECORD_FIELDS[i];
@@ -52,8 +51,8 @@ static void record_decode(RecordHead *rec,const unsigned char *bytes){
 }
 
 // The row of `type` in `g`'s `unit_types` table, decoded into `row` as the record
-// `unit_types[type]` (dosUnitType, Calculator/dos_unitcalc.js; dosDecodeUnitTypeRow,
-// Calculator/dos_records.js). The zero row after the table is no type's.
+// `unit_types[type]`, as dosDecodeUnitTypeRow (Calculator/dos_records.js) decodes a row. The
+// zero row after the table is no type's.
 static void engine_unit_type(const EngineState *g,int64_t type,Rec_unit_types *row){
   if(type<0||type>=UNIT_TYPE_ROWS)HALT("unit_types: no row of that type in the stated table.");
   RECORD_INIT(row,(int32_t)type);
@@ -61,26 +60,32 @@ static void engine_unit_type(const EngineState *g,int64_t type,Rec_unit_types *r
 }
 
 // The field SPELL_FIELD_* `field` of SPELLDAT record `spell_idx`, as the engine reads it through
-// `_SPELL_DATA[spell_idx]` (dosSpellField, Calculator/dos_records.js): a record or a field the
-// port does not state halts.
+// `_SPELL_DATA[spell_idx]` (SPELL_DATA, from DOS_SPELL_DATA_131 in Calculator/dos_records.js): a
+// record or a field the port does not state halts.
 static int32_t spell_field(int64_t spell_idx,int field){
   if(spell_idx<0||spell_idx>=SPELL_DATA_COUNT||!SPELL_DATA[spell_idx].name)
-    HALT("dosSpellField: the SPELLDAT record is not stated.");
-  if(field<0||field>=SPELL_FIELD_COUNT)HALT("dosSpellField: no SPELLDAT field of that index.");
+    HALT("spell_field: the SPELLDAT record is not stated.");
+  if(field<0||field>=SPELL_FIELD_COUNT)HALT("spell_field: no SPELLDAT field of that index.");
   if(SPELL_DATA[spell_idx].unstated[field])HALT(SPELL_DATA[spell_idx].unstated[field]);
   return SPELL_DATA[spell_idx].value[field];
 }
 
-// The `_HEROES2` record of player `owner`'s hero type `type` (dosHeroRecord,
-// Calculator/dos_unitcalc.js): the one the translation states, or a halt.
+// The `_HEROES2` record of player `owner`'s hero type `type`: the one the translation states, or
+// a halt. The per-owner template and the owned slot are distinct native records. A missing
+// retained template or slot is never replaced with zero abilities, zero CastingSkill, or empty
+// items.
+// ENGINE-CLAIM[heroRecordOwnerType]
+// PROVENANCE[heroRecordOwnerType]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:12:03ef08e5916a2ba160656134
 static Rec_s_HERO *engine_hero_record(EngineState *g,int64_t owner,int64_t type){
   if(g->hero_owner<0||owner!=g->hero_owner||type!=g->hero_type)
     HALT("_HEROES2: no stated hero record for that player and type.");
   return &g->hero;
 }
 
-// The hero slot `slot` of player `player` (dosHeroSlot, Calculator/dos_unitcalc.js): the one the
-// translation states, the player's first, or a halt.
+// The hero slot `slot` of player `player`: the one the translation states, the player's first,
+// or a halt.
+// ENGINE-CLAIM[heroOwnedSlotSelection]
+// PROVENANCE[heroOwnedSlotSelection]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:26fec5d68950e111203f9328
 static Rec_hero_slots *engine_hero_slot(EngineState *g,int64_t player,int64_t slot){
   if(g->hero_slot_player<0||player!=g->hero_slot_player||slot!=0)
     HALT("players[].Heroes: no stated slot of that index for that player.");
@@ -92,7 +97,7 @@ static Rec_hero_slots *engine_hero_slot(EngineState *g,int64_t player,int64_t sl
 // A source naming the card `card` (0 for a, 1 for b): `card a:<rest>` or `card b:<rest>`.
 #define CARD_SOURCE(card,rest) ((card)?"card b:" rest:"card a:" rest)
 
-// A fresh engine state for one click (dosNewEngineState): the records the combat-entry routines
+// A fresh engine state for one click: the records the combat-entry routines
 // allocate, zeroed, the shipped `unit_types` table with a custom card's row in place, and the
 // DGROUP words the path reads before writing.
 static void engine_state_new(EngineState *g,const NativePreparation *in){
@@ -131,9 +136,11 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   PUT_STATED(&g->battlefield,walled,0,"convention:walled is 0 before the battlefield builder");
 }
 
-// The engine state of one card's preparation (dosTranslateUnitState, after its checks): the
-// combat square and the card's unit standing on it, the other card's absent unit, the hero
-// record, the owning wizard, Chaos Surge, the node and the city.
+// The engine state of one card's preparation, after JavaScript's checks (dosTranslateUnitChecks,
+// Calculator/dos_translate.js): the combat square and the card's unit standing on it, the other
+// card's absent unit, the hero record, the owning wizard, Chaos Surge, the node and the city. The
+// attacker's unit is the combat routine's list; the defender's is found by the loader on the
+// square (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
 static void translate_unit_state(EngineState *g,const NativePreparation *in){
   engine_state_new(g,in);
   g->combat_square.wx=10;
@@ -155,6 +162,8 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     g->received_owner=i;
     for(int r=0;r<RECEIVED_COUNT;r++)g->received[r]=in->received[r];
     PUT_STATED(unit,type,in->unit.type,CARD_SOURCE(i,"unit"));
+    // ENGINE-CLAIM[heroStartingRecords]
+    // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom131; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:63eb8b20ff754ea52b5d541b
     PUT_STATED(unit,Hero_Slot,in->hero?0:HERO_SLOT_NONE,CARD_SOURCE(i,"hero identity"));
     if(in->hero){
       PUT_STATED(&g->hero,abilities,in->hero_record.abilities,
@@ -235,27 +244,4 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     PUT_STATED(&g->DGROUP,g_9284,1,"convention:an overland move into an enemy city");
     PUT_STATED(&g->DGROUP,g_9286,0,"convention:an overland move into an enemy city");
   }
-}
-
-// --- Probe exports ---
-//
-// scaffolding — delete when F688.8 closes: the exports tools/unit_checks/f688_translation.js
-// drives, each a read of the state's tables and records.
-static Rec_unit_types probe_unit_type;
-__attribute__((export_name("native_probe_unit_type")))
-int32_t native_probe_unit_type(int32_t type){
-  engine_unit_type(&prep_state,type,&probe_unit_type);
-  return (int32_t)(uintptr_t)&probe_unit_type;
-}
-__attribute__((export_name("native_probe_spell_field")))
-int32_t native_probe_spell_field(int32_t spell_idx,int32_t field){
-  return spell_field(spell_idx,field);
-}
-__attribute__((export_name("native_probe_hero_record")))
-int32_t native_probe_hero_record(int32_t owner,int32_t type){
-  return (int32_t)(uintptr_t)engine_hero_record(&prep_state,owner,type);
-}
-__attribute__((export_name("native_probe_hero_slot")))
-int32_t native_probe_hero_slot(int32_t player,int32_t slot){
-  return (int32_t)(uintptr_t)engine_hero_slot(&prep_state,player,slot);
 }
