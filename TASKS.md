@@ -16,6 +16,15 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.51 | **F711** | Elegance review quick wins: dead code, instruments and stale docs go; native fail-loud gaps, decoder disagreement and the NUL byte are fixed; probes move to one file; fixtures state their version; the check-only records view and deep freeze go. Category: other. |
+| 11.52 | **F712** | Engine constants only C reads move to a hand-written C header. Category: other. |
+| 11.53 | **F713** | The click reads whole engine records and one per-click battlefield; damaged walls are stated record state. Category: other. |
+| 11.54 | **F714** | `dos_native.js` splits by job; one site table carries every refusal and exchange message; the translation emits the packed input and the globals are checked once per context. Category: other. |
+| 11.55 | **F715** | The card result is `sides.{a,b}` and `phases`, with ranged an ordinary row; the full click decode moves to the checks. Category: other. |
+| 11.56 | **F716** | Fixtures state `identity`; the `unitType` token and its four race-to-realm mappings go. Category: other. |
+| 11.57 | **F717** | One source loader for the tools; the corpus resolves once per `npm test`; the checkers' self-testing and comparison modes are pruned. Category: other. |
+| 11.58 | **F718** | One registry for the globals and card fields generates the markup, the matrix definitions and the readers. Category: other. |
+| 11.59 | **F719** | One page state model with pure transitions, one boot and one input listener. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -147,6 +156,96 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+
+## Elegance review sequence (F711–F719)
+
+Approved 2026-10-08 by the user in conversation ("file all of them in your order and run them"),
+from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
+verified by reading the code at 08b0b38; re-verify before changing.
+
+### F711 — Quick wins
+
+*Category: other.* Delete `cardStateIdentity` (`Calculator/card_state.js`, no callers); the
+`Check_Attack_Ranged` half of `dosAttackTargetRangedGate` (only ever called with `{ranged: 0}`);
+`ATT_WARP_LIGHTNING`; unused CSS (`.common-fields`, `.preset-group`, `.preset-subgroup`,
+`.modal-placeholder`, `.abil-full-row`, `.subtitle`; verify each); the instruments
+`tools/matrix_pruning_study.js` (pruning rejected, `bbbfd1f`) with the harness hooks only it uses,
+`matrix_wasm_sampled_accuracy.js`, `browser_check.js`, `drift_class_sweep.js` and
+`js_lexical_scan.js` (its `matchPair` moves into `port_site_audit.js`); the reference docs
+`MoM 1.31 compact exact solver design.md` and `Matrix state dependency audit.md`, and
+`Sampler coverage.md` down to its empirical bounds. Fix `native_plan_solve` solving a refused
+pair's stale plan (`native_plan_sample` guards); bare `__builtin_trap()` without a halt message;
+the three C byte decoders (`record_load`, `record_decode`, `field_decode`) reading unresolved and
+integer-HP fields differently; the literal NUL byte in `tools/preset_checks.js`; stale comments
+naming deleted files. Move the probe exports into `native/probes.c`. Give the fixtures that state
+no `version` an explicit one and drop `presetVersionsFromTestTree`'s inference. Drop the
+never-displayed `tooltip` prose in `abilities.js`/`enchantments.js` and the gate on it. Drop the
+check-only `records` view (checks read `engineState`) and the deep freeze with its `nativeUnit`
+byte-array round trip.
+
+### F712 — Engine constants in C
+
+*Category: other.* About 180 of `Calculator/dos_records.js`'s constants are read by no JavaScript
+but their listing in `DOS_NATIVE_FLAGS`/`DOS_NATIVE_VALUES`. Move them with their citations to a
+hand-written `native/` header; the declarations keep only what both languages read. Also the
+literal spell ids in `native/combat_casts.c`'s probe-body list, `rtbType`'s literal ranged types,
+and `WALLS_CELL_DAMAGED` homed in the support table.
+
+### F713 — The click reads engine records
+
+*Category: other.* `native_unit_fill` copies a hand-picked ~50 fields into `NativeUnit`, so the
+record-word mapping is restated three times, there are two merged-enchantment helpers and two
+resistance wrappers, and battle-wide words (walls, DGROUP, combat enchantments) are read from
+whichever side's copy is at hand. Carry whole records and one per-click battlefield state, with the
+merge of the two preparations' battle-wide words stated once, and state damaged walls on the record
+after the builder instead of rewriting them at click time.
+
+### F714 — `dos_native.js` split and one site table
+
+*Category: other.* Split the 2,371-line file by job (interface declarations, module loader and
+halt, preparation, card decode); rename leftovers (`dos_run.js`, `steps.js`, `PrepArea` and kin).
+One table keyed by site code holds each refusal and exchange site's test and message, replacing
+the tables in `dos_native.js` and `dos_run.js`. `dosTranslateCard` emits the packed input's source,
+and the context-level globals checks run once per context.
+
+### F715 — The card result shape
+
+*Category: other.* `dosNativeCardResolve` publishes `a*`/`b*` keys, `atk*`/`def*` row keys and
+`click.a`/`click.b`, repeats means derivable from the category distributions, and publishes the
+ranged volley outside the phase rows. Publish `sides.{a,b}` and `phases` (ranged an ordinary row);
+move the full AttackTarget decode the page does not read into the checks. A `TESTS.md` wording
+change goes through `PROPOSALS.md`.
+
+### F716 — Fixtures state identity
+
+*Category: other.* 266 fixtures use the `unitType` token, the rest an `identity` block; race to
+realm is mapped in `DOS_RACE_BYTES`, `dosUnitTypeToken`, `legacyUnitTypeFromIdentity` and
+`presetIdentity`'s regex, and the page parses the token back apart. Migrate the fixtures and
+publish `{fantastic, realm}`.
+
+### F717 — Test harness consolidation
+
+*Category: other.* The corpus is resolved by `preset_checks.js`, `port_site_audit.js`'s executed
+half and `unit_checks/preset_applier.js`; `provenance_audit_tests.js` reruns the audit and a
+manifest generator; there are five ways to load the sources; `preset_checks.js` carries
+self-mutation tests and one-off comparison modes; `node_unit_checks.js` keeps `MIGRATED_SUITES`;
+`provenance_audit.js` keeps its own file-role list. Consolidate; `TESTS.md` changes go through
+`PROPOSALS.md`.
+
+### F718 — One field registry
+
+*Category: other.* Each global is stated in the `index.html` options, `MATRIX_GLOBAL_DEFS`,
+`REQUIRED_GLOBAL_FIELDS`, the three globals builders (`collectGlobals`, `matrixGlobalsForSide`,
+`presetGlobals`) with their own defaults, and the support table; card fields likewise, and the two
+card panels are duplicated markup. One core registry generates them.
+
+### F719 — One page state model
+
+*Category: other.* The DOM is the store, with side stores (`unitIdentity`, `matrixPropertyState`'s
+lazy seeding, `acceptedCardNumbers`, `PRESET_VERSIONS`); the version switch and the matrix-cell
+apply replay controls; every control fires both `input` and `change`, and one click prepares the
+cards about four times; listeners are wired before the module loads. One `PageState`, pure
+transitions in core, one `render` and `compute`, one async boot, one delegated listener.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
