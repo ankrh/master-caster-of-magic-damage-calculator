@@ -184,16 +184,17 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
     // realm for a conventional attack, not a type, so each such token takes one `ranged_type` of
     // its class and of the realm `Battle_Unit_Attack_Magic_Realm`'s value table gives it.
-    rtbType: Object.freeze({ none: RAT_NONE, boulder: 10, missile: 20, magic_c: 31,
-      magic_s: 32, magic_n: 37, thrown: RAT_THROWN, fire: RAT_FIRE_BREATH,
-      lightning: RAT_LIGHTNING_BREATH, gaze_stoning: RAT_STONING_GAZE,
+    rtbType: Object.freeze({ none: RAT_NONE, boulder: RAT_ROCK, missile: RAT_BOW,
+      magic_c: RAT_FIREBALL, magic_s: RAT_SORCERY, magic_n: RAT_SPRITE, thrown: RAT_THROWN,
+      fire: RAT_FIRE_BREATH, lightning: RAT_LIGHTNING_BREATH, gaze_stoning: RAT_STONING_GAZE,
       gaze_multiple: RAT_MULTIPLE_GAZE, gaze_death: RAT_DEATH_GAZE }),
     // The globals' City walls: `null` for none, else the word every outer `walls[]` square holds
 // at the click, 1 intact or 2 damaged by Wall Crusher (conventions above;
 // `Reference docs/DOS reconstructed/F413.city-wall-tests.evidence.md`). A card's
     // City position: outside the city's 4x4, one of its twelve outer squares, one of its inner
     // four. The Strategic defender: the card whose side it is.
-    cityWalls: Object.freeze({ none: null, damaged: 2, intact: WALLS_CELL_UNKNOWN_1 }),
+    cityWalls: Object.freeze({ none: null, damaged: WALLS_CELL_DAMAGED,
+      intact: WALLS_CELL_UNKNOWN_1 }),
     cityPosition: Object.freeze(['outside', 'wall', 'inner']),
     strategicDefender: Object.freeze(['a', 'b']),
     armor: Object.freeze(['normal']),

@@ -15,7 +15,7 @@ __attribute__((export_name("native_cell_result_ptr")))
 int32_t native_cell_result_ptr(void){return (int32_t)(uintptr_t)&native_cell;}
 
 // Random(D10_SIDES)'s faces as numerators over its MOM131_RANDOM_WORDS equiprobable words
-// (Calculator/engine.js): face f has (MOM131_RANDOM_WORDS-f)/D10_SIDES+1.
+// (native/engine_constants.h): face f has (MOM131_RANDOM_WORDS-f)/D10_SIDES+1.
 // The words of the faces at least `threshold`, or above it when `greater`.
 static int random10_words(int threshold,int greater){
   int count=0;

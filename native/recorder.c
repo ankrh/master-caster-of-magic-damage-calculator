@@ -22,8 +22,10 @@ int32_t native_prep_area(void){return (int32_t)(uintptr_t)&prep_area;}
 // A halt records its kind and message in the area and traps. The trap unwinds the call into the
 // module without running its frames' cleanups, and leaves the exported __stack_pointer where the
 // trap left it; dosNativePrepCall restores it and throws the halt's error. A message is a string
-// literal: the area holds its address.
-__attribute__((noreturn)) static void halt(int32_t kind,const char *message){
+// literal: the area holds its address. The halts are not inlined: a site is a call, not a copy of
+// the area's store in every inlined copy of its routine.
+__attribute__((noreturn,noinline,cold))
+static void halt(int32_t kind,const char *message){
   prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1};
   __builtin_trap();
 }
@@ -34,7 +36,8 @@ __attribute__((noreturn)) static void halt(int32_t kind,const char *message){
 #define SUPPORT_GAP(message) halt(HALT_SUPPORT_GAP,(message))
 #define NOT_PORTED(what) halt(HALT_NOT_PORTED,(what))
 // A halt of kind `kind` whose message names `value` at its `%d`, which dosNativeHaltError writes.
-__attribute__((noreturn)) static void halt_value(int32_t kind,const char *message,int64_t value){
+__attribute__((noreturn,noinline,cold))
+static void halt_value(int32_t kind,const char *message,int64_t value){
   prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
     .value=value};
   __builtin_trap();
@@ -42,8 +45,8 @@ __attribute__((noreturn)) static void halt_value(int32_t kind,const char *messag
 #define NOT_PORTED_VALUE(what,value) halt_value(HALT_NOT_PORTED,(what),(value))
 // A halt of kind `kind` whose message names `value` at its first `%d` and `second` at its second;
 // the halt holds the second in its index, which only a halted store's halt otherwise reads.
-__attribute__((noreturn)) static void halt_values(int32_t kind,const char *message,int64_t value,
-                                                  int64_t second){
+__attribute__((noreturn,noinline,cold))
+static void halt_values(int32_t kind,const char *message,int64_t value,int64_t second){
   prep_area.halt=(PrepHalt){.kind=kind,.message=(uint32_t)(uintptr_t)message,.field=-1,
     .value=value,.index=second};
   __builtin_trap();

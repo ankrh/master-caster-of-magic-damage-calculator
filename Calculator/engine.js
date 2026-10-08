@@ -1,15 +1,6 @@
 // --- Distributions ---
-// The distribution arrays the card publishes and the page, the matrix and the tools read, the
-// MoM 1.31 dice the native module weights, and the support-gap error. No DOM dependencies.
-
-// --- MoM 1.31 dice ---
-// Every die of the 1.31 attack is `Random(faces)` (131 file 0xFFA8..0x10037). It shifts nine bits
-// out of its 32-bit LFSR at DS:0x7846 into a word (0xFFCF..0x10009) and returns that word mod
-// faces, plus 1 (0x10022..0x10029). The word is taken uniform over 0..511, so a face's chance is
-// the number of words of its residue over 512, and a die whose face count does not divide 512
-// favours its low faces: a d10's 1 and 2 are 52/512 each, its other faces 51/512. The native
-// module weights its dice so (native/plan.c).
-const MOM131_RANDOM_WORDS = 512;
+// The distribution arrays the card publishes and the page, the matrix and the tools read, and the
+// support-gap error. No DOM dependencies.
 
 // A support gap preparation reaches: the module's SUPPORT_GAP halt (`dosNativeHaltError`,
 // `dos_native.js`). Only this tagged error is converted to an unsupported result; arithmetic and

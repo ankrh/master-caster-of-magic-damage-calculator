@@ -1,0 +1,322 @@
+// The MoM 1.31 engine constants only the module's C reads, under the reconstructions' names with
+// their raw values: `unitcalc.c`:26-160 and `combat.c`:52-300 unless noted. A constant JavaScript
+// also reads is declared in Calculator/dos_records.js and reaches C through the generated header
+// (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES, Calculator/dos_native.js); tools/build_native.js halts on a
+// name declared in both. A flag word is unsigned, as the generated header writes one.
+// Part of the engine module; included by native/boundary.c after the generated header.
+
+// --- Flag words ---
+
+#define UE_IMMOLATION                    0x00000001u
+#define UE_GUARDIAN_WIND                 0x00000002u
+#define UE_BERSERK                       0x00000004u
+#define UE_CLOAK_OF_FEAR                 0x00000008u
+#define UE_WRAITH_FORM                   0x00000020u
+#define UE_REGENERATION                  0x00000040u
+#define UE_WATER_WALKING                 0x00000100u
+#define UE_RESIST_ELEMENTS               0x00000200u
+#define UE_ELEMENTAL_ARMOR               0x00000400u
+#define UE_STONE_SKIN                    0x00000800u
+#define UE_INVISIBILITY                  0x00008000u
+#define UE_WIND_WALKING                  0x00010000u
+#define UE_FLIGHT                        0x00020000u
+#define UE_RESIST_MAGIC                  0x00040000u
+#define UE_MAGIC_IMMUNITY                0x00080000u
+#define UE_FLAME_BLADE                   0x00100000u
+#define UE_ELDRITCH_WEAPON               0x00200000u
+#define UE_TRUE_SIGHT                    0x00400000u
+#define UE_HOLY_WEAPON                   0x00800000u
+#define UE_HEROISM                       0x01000000u
+#define UE_BLESS                         0x02000000u
+#define UE_LION_HEART                    0x04000000u
+#define UE_GIANT_STRENGTH                0x08000000u
+#define UE_HOLY_ARMOR                    0x20000000u
+#define UE_RIGHTEOUSNESS                 0x40000000u
+#define UE_INVULNERABILITY               0x80000000u
+
+// `combat.c`:122: the 1.31 Attribs_1 bit that keeps Create Undead's damage regular.
+#define USA_CREATE_UNDEAD_BLOCK_131      USA_IMMUNITY_MAGIC
+
+#define UA_REGENERATION                  0x2000u
+// The overland target screen's Planar Travel and Wind Walking tests
+// (F404.target-screen.evidence.md, *Tests per record*; the executable's Abilities table rows
+// 0x2CFB0, 0x2D000).
+#define UA_PLANE_SHIFT                   0x0004u
+#define UA_WIND_WALKING                  0x1000u
+// `combat.c`, section F544: the Abilities bit the click's grid fill's wall-cell pass tests (Wall
+// Crusher, 131:0x6D5B1).
+#define UA_WALL_CRUSHER                  0x0008u
+
+#define MV_SWIMMING                      0x0004u
+#define MV_FLYING                        0x0008u
+#define MV_TELEPORT                      0x0010u
+#define MV_MERGING                       0x0080u
+
+#define BUE_MIND_STORM                   0x0008u
+#define BUE_UNKNOWN_0400                 0x0400u
+
+#define UM_CHAOS_CHANNELS_ARMOR          0x04u
+#define UM_CHAOS_CHANNELS_WINGS          0x08u
+
+#define ATT_AUTOMATIC_DAMAGE             ATT_DOOM_DAMAGE
+#define ATT_ELDRITCH_WEAPON              0x4000u
+
+// --- Races and ranged types ---
+
+#define rt_Generic                       0x0E
+#define rt_Nature                        0x10
+#define rt_Sorcery                       0x11
+#define rt_Life                          0x13
+#define RACE_REALM_BIAS                  0x10
+
+// `combat.c`:66: the key `Battle_Unit_Attack_Magic_Realm` and `Battle_Unit_Defense_Special` take
+// for a melee attack.
+#define RAT_MELEE_CHANNEL                0
+#define RAT_CANNON                       11
+#define RAT_SLING                        21
+#define RAT_UNKNOWN                      22
+#define RAT_LIGHTNING                    30
+#define RAT_DEATH_BOLT                   33
+#define RAT_ICE_BOLT                     34
+#define RAT_PRIEST_SHAMAN                35
+#define RAT_DROW                         36
+#define RAT_NATURE_BOLT                  38
+
+// --- Unit and hero records ---
+
+// Hero records: R6.1f's BU_Apply_Hero_Abilities reads owner*4 through DS:0x9232,
+// type*12, abilities at +0x02/+0x04 and signed CastingSkill at +0x06
+// (131:0x8FB70..0x8FB8E, 0x8FE39..0x8FE6A). Owned slots are player+0x76,
+// stride 0x1C; HeroSlot_Create_Unit_AC2B6 stores unit_idx at DS:0x9F40 and
+// clears the three Items at DS:0x9F50 (131:0xAC354..0xAC3B9, F505 evidence).
+#define HERO_SLOT_NONE                   (-1)
+#define HERO_ITEM_SLOTS                  3
+#define ITEM_SLOT_EMPTY                  (-1)
+// `unitcalc.c`, section F486 (`Calc_Unit_Level`, F486.calc-unit-level.evidence.md): the end of a
+// normal unit's and of a hero's threshold loop over `TBL_Experience`, the level Heroism raises a
+// unit to, the level cap, and the unit type the Crusade test compares below.
+#define UNIT_LEVEL_NORMAL_XP_END         4
+#define UNIT_LEVEL_HERO_XP_END           9
+#define UNIT_LEVEL_HEROISM               3
+#define UNIT_LEVEL_MAX                   8
+#define UT_MAGIC_SPIRIT                  0x9A
+#define bus_Active                       0
+#define BU_TARGET_NONE                   (-1)
+#define BU_PICTURE_UNASSIGNED            (-1)
+#define BATTLE_UNIT_TYPE_COPY_BYTES      0x24
+#define BATTLE_DAMAGE_KIND_COUNT         3
+
+// --- Combat and city enchantments, the city and the grid ---
+
+#define CE_TRUE_LIGHT_ATTACKER           0x00
+#define CE_TRUE_LIGHT_DEFENDER           0x01
+#define CE_DARKNESS_ATTACKER             0x02
+#define CE_DARKNESS_DEFENDER             0x03
+#define CE_WARP_REALITY_ATTACKER         0x04
+#define CE_WARP_REALITY_DEFENDER         0x05
+#define CE_BLACK_PRAYER_ATTACKER         0x06
+#define CE_BLACK_PRAYER_DEFENDER         0x07
+#define CE_METAL_FIRES_ATTACKER          0x0A
+#define CE_METAL_FIRES_DEFENDER          0x0B
+#define CE_PRAYER_ATTACKER               0x0C
+#define CE_PRAYER_DEFENDER               0x0D
+#define CE_HIGH_PRAYER_ATTACKER          0x0E
+#define CE_HIGH_PRAYER_DEFENDER          0x0F
+#define CE_MASS_INVISIBILITY_ATTACKER    0x16
+#define CE_MASS_INVISIBILITY_DEFENDER    0x17
+#define CE_PRAYER_ON                     1
+#define COMBAT_ENCHANTMENT_FROM_CITY     0x02
+#define COMBAT_ENCHANTMENT_FROM_GLOBAL   0x03
+// `combat.c`, the F424 block: the bytes `0x7AB77` clears (131:0x7ACA5).
+#define CE_CLEARED_BYTES                 0x1E
+
+// `city_enchantments[]` index 0x00, whose byte `0xD89F0` turns into the battlefield's
+// `wall_of_fire` (F398, *City record*).
+#define CITY_ENCHANT_WALL_OF_FIRE        0x00
+#define CITY_ENCHANT_CLOUD_OF_SHADOW     0x06
+#define CITY_ENCHANT_HEAVENLY_LIGHT      0x15
+// Index 0x17, whose byte `0xD89F0` turns into the battlefield's `wall_of_darkness` (F398).
+#define CITY_ENCHANT_WALL_OF_DARKNESS    0x17
+#define COMBAT_STRUCTURE_CITY            0x0001
+#define BATTLEFIELD_BONUS_SLOTS          7
+
+// `combat.c`:256-259 and 276-281: the city's 4x4 of squares the in-city test
+// `Battle_Unit_In_City_Wall_Box` accepts, and its inner four, which
+// `Combat_Grid_Cell_Has_City_Wall` rejects (F413).
+#define CITY_WALL_BOX_CGX_FIRST          5
+#define CITY_WALL_BOX_CGX_LAST           8
+#define CITY_WALL_BOX_CGY_FIRST          10
+#define CITY_WALL_BOX_CGY_LAST           13
+#define WALL_PATCH_X_FIRST               6
+#define WALL_PATCH_X_LAST                7
+#define WALL_PATCH_Y_FIRST               11
+#define WALL_PATCH_Y_LAST                12
+
+// `combat.c`, section F442: the click handler's wall-cell grid byte, the player whose clicks show
+// the ranged-refusal messages, and the city's gate, the square `BU_Can_Melee_Across_City_Wall`
+// exempts.
+#define CMB_GRID_WALL_CELL               0x63
+#define HUMAN_PLAYER_IDX                 0
+#define CITY_GATE_CGX                    8
+#define CITY_GATE_CGY                    12
+// `combat.c`, section F544: the fill's background byte 0xFE (131:0x6D56C), as the handler reads
+// it sign-extended.
+#define CMB_GRID_BACKGROUND              (-2)
+
+// --- Overland enchantments ---
+
+#define OE_ETERNAL_NIGHT                 0x00
+// The byte the overland cast's common exit scans, DS 0xA354 in the player stride
+// (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *Context*), is
+// `Globals[8]` of the `players` layout (Calculator/dos_records.js). The constant's Nature's Wrath
+// label is inferred; that evidence does not establish the enchantment's identity.
+#define OE_NATURES_WRATH                 0x08
+#define OE_CHAOS_SURGE                   0x0A
+// `unitcalc.c`:392 — MoM 1.31's unindexed Chaos Surge read is player 0's `Globals[0x0A]`:
+// DS:0xA356 is the player table 0x9ECA + 0x48C (F398, *Player record*).
+#define PLAYER0_CHAOS_SURGE_PLAYER       0
+
+// --- The attack ---
+
+// `combat.c`:30-31: the engine's false word (its true word is Calculator/dos_records.js's).
+#define ST_FALSE                         0
+// `combat.c`:50-54: `BU_ProcessAttack`'s attack mode.
+#define am_Melee                         0
+#define am_ThrownOrBreath                1
+#define am_Ranged                        2
+// `combat.c`:226-228, the MoM ranged distance divisor and the Long Range penalty.
+#define MOM_RANGED_DISTANCE_DIVISOR      3
+#define LONG_RANGE_DISTANCE_PENALTY      1
+// `combat.c`:142, the mana 1.31's Haste ranged repeat needs more than (131:0x993AB).
+#define MOM_HASTE_MANA_FLOOR             6
+// `combat.c`:236-237: the d10 rolls' faces and target.
+#define D10_SIDES                        10
+#define ROLL_TARGET_BASE                 8
+// Every die of the 1.31 attack is `Random(faces)` (131 file 0xFFA8..0x10037). It shifts nine bits
+// out of its 32-bit LFSR at DS:0x7846 into a word (0xFFCF..0x10009) and returns that word mod
+// faces, plus 1 (0x10022..0x10029). The word is taken uniform over 0..511, so a face's chance is
+// the number of words of its residue over 512, and a die whose face count does not divide 512
+// favours its low faces: a d10's 1 and 2 are 52/512 each, its other faces 51/512. The module
+// weights its dice so (native/plan.c).
+#define MOM131_RANDOM_WORDS              512
+// `combat.c`:261-274: `Battle_Unit_Defense_Special`'s markers and MoM constants.
+#define DEF_SPECIAL_NONE                 0
+#define DEF_SPECIAL_WEAPON_IMMUNITY      1
+#define DEF_SPECIAL_FULL                 2
+#define MOM_DEFENSE_SPECIAL_VALUE        50
+#define MOM_WEAPON_IMMUNITY_FLOOR        10
+#define MOM_BLESS_DEFENSE                3
+#define MOM_ELEMENTAL_ARMOR_DEFENSE      10
+#define MOM_RESIST_ELEMENTS_DEFENSE      3
+// `combat.c`:110-113, 222-229, 287: the spell-damage routine's damage-limit flag, the ranged type
+// it asks `Battle_Unit_Defense_Special` with, the Invulnerability reduction, and the strength
+// overrides Immolation and Wall of Fire pass it (0 keeps the record's own strength).
+#define ATT_DAMAGE_LIMIT                 0x2000u
+#define SPELL_DAMAGE_RANGED_TYPE_MOM     0x26
+#define INVULNERABILITY_DAMAGE_REDUCTION 2
+#define MOM_IMMOLATION_STRENGTH          4
+#define MOM_WALL_OF_FIRE_STRENGTH        0
+// `combat.c`:40-45: the battle record's damage kinds and `Battle_Unit_Heal`'s temp-hits argument.
+#define DMG_REGULAR                      0
+#define DMG_UNDEATH                      1
+#define DMG_IRREVERSIBLE                 2
+#define TEMP_HITS_DISABLED               0
+
+// The redraw's Image_Effect (`combat.c`, sections R6.5a and F509): every call of the redraw
+// `0x767A0` near-calls the per-unit pass `0x774FB` at 131:0x767AF (F509, *The pass `0x774FB`*),
+// which writes each active unit's `Image_Effect` (`+0x60`), and the click's grid fill reads it
+// (`0x6D3EE`, 131:0x6D61B): a unit whose value is 5 gets no index on its square. 0x7BE3B's reveal
+// range: an enemy active unit at `Range_To_Battle_Unit` below it sees the unit
+// (131:0x7BF95..0x7BF99, signed). Then the values `Image_Effect` is written.
+#define F509_SEEN_RANGE                  2
+#define F509_IE_NONE                     0
+#define F509_IE_BLACK_SLEEP              1
+#define F509_IE_WARPED                   3
+#define F509_IE_INVISIBLE_SEEN           4
+#define F509_IE_INVISIBLE_HIDDEN         5
+
+// --- `SPELLDAT.LBX` records and the cast routines ---
+
+// Record indices no JavaScript reads (the others are Calculator/dos_records.js's, by the same
+// convention): Planar Travel, Wind Walking and Regeneration (F405.spell-eligibility.evidence.md,
+// *Records*); Banish (F423.first-action.evidence.md); Creature Binding, Warp Wood and Healing
+// (`combat.c`, section F471, the `SPL_*` record names); and 0x7A, whose name the reconstruction
+// leaves unresolved (`combat.c`, section P1.3, `P1_3_SPELL_ID_UNKNOWN_7A`).
+#define SPELL_REGENERATION               0x1F
+#define SPELL_WIND_WALKING               0x3F
+#define SPELL_BANISH                     0x40
+#define SPELL_CREATURE_BINDING           0x49
+#define SPELL_WARP_WOOD                  0x51
+#define SPELL_UNKNOWN_7A                 0x7A
+#define SPELL_HEALING                    0x7D
+#define SPELL_PLANAR_TRAVEL              0x8A
+#define SPELL_CLASS_UNKNOWN_15           0x15
+
+// `Apply_Chaos_Channels` (`unitcalc.c`:404, F6): the options `Random(3) - 1` draws, Wings, Fire
+// Breath and Armor, and the row's Ranged strength above which the reroll rejects Fire Breath
+// (131:0xA4E4F).
+#define CHAOS_CHANNELS_OPTION_WINGS      0
+#define CHAOS_CHANNELS_OPTION_BREATH     1
+#define CHAOS_CHANNELS_OPTION_ARMOR      2
+#define MOM131_CHAOS_BREATH_RANGED_MAX   3
+// `ChaosChannels_A4EEE` (`overland.c`, section F404; 131:0xA4EEE): a pick is refused, and
+// re-picked, when the unit's `mutations` carry a Chaos Channels outcome or Undead (0x3C).
+#define DOS_CHAOS_CHANNELS_REFUSED_MUTATIONS \
+  (UM_CHAOS_CHANNELS_ARMOR|UM_CHAOS_CHANNELS_WINGS|UM_CHAOS_CHANNELS_BREATH|UM_UNDEAD)
+
+// The resolver's caster argument for a wizard's cast: player `p` is `0x14 + p` (131:0x81DCC,
+// 0x81DD2); a smaller value is a battle unit casting.
+#define DOS_CASTER_WIZARD_BASE           0x14
+// The target types the class table's bodies store, named as at the top of `combat.c`.
+#define TARGET_TYPE_ENEMY_UNIT           0x0A
+#define TARGET_TYPE_ENEMY_NORMAL         0x0B
+#define TARGET_TYPE_OWN_UNIT             0x14
+#define TARGET_TYPE_OWN_NORMAL           0x15
+#define TARGET_TYPE_OWN_HERO             0x17
+// The resolver's `arg_12`, which it passes to the prefix as `a4`: both callers of the resolver
+// push 1 (131:0x83CD8 before the call at 0x83CEA; F402, *Callers and arguments*).
+#define DOS_RESOLVER_ARG_12              1
+// The target argument the caster's routine passes the resolver for a combat enchantment, class
+// 0x0A or 0x15, which has no target (131:0x83C01..0x83C1F, 0x83CBF).
+#define DOS_NO_TARGET                    0x63
+// Web's stores (`combat.c`, section F250.3): `Web_HP` 0x0C (`F250_MT_UNKNOWN_33_VALUE`) and
+// `action` 4 (`F250_MT_UNKNOWN_54_VALUE`).
+#define DOS_WEB_HP                       0x0C
+#define DOS_WEB_ACTION                   4
+
+// `Spell_Resistance_Modifier(spell_idx)` (`combat.c`, section F470): the per-record resistance
+// modifier at 131:0x84DF8. Twenty independent tests, each storing its record's value; any other
+// record returns 0. The MoM 1.31 values, as record and value pairs.
+static const int32_t DOS_SPELL_ADJUSTMENTS_131[][2] = {
+  {SPELL_SHATTER, 0},          // 131:0x84E00, 0x84E05
+  {SPELL_WARP_CREATURE, -1},   // 131:0x84E07, 0x84E0C
+  {SPELL_WEAKNESS, -2},        // 131:0x84E0F, 0x84E15
+  {SPELL_BLACK_SLEEP, -2},     // 131:0x84E18, 0x84E1E
+  {0xAC, -1},                  // 131:0x84E21, 0x84E27 Possession
+  {0xBB, -1},                  // 131:0x84E2A, 0x84E30 Black Wind
+  {0xA8, 1},                   // 131:0x84E33, Terror
+  {0xB6, 1},                   // 131:0x84E3C, Wrack
+  {0xC0, -5},                  // 131:0x84E45, Word of Death
+  {0xC2, -2},                  // 131:0x84E4E, Death Spell
+  {0xC7, 0},                   // 131:0x84E57, Death Wish
+  {0x86, -4},                  // 131:0x84E5F, Dispel Evil
+  {0x96, -2},                  // 131:0x84E68, Holy Word
+  {0x16, 0},                   // 131:0x84E71, Petrify
+  {SPELL_VERTIGO, 0},          // 131:0x84E78
+  {SPELL_BANISH, -3},          // 131:0x84E7F
+  {0x2E, -4},                  // 131:0x84E87, Confusion
+  {0x44, -5},                  // 131:0x84E8F, Stasis
+  {SPELL_CREATURE_BINDING, -2},// 131:0x84E97
+  {0x4B, -3},                  // 131:0x84E9F, Great Unsummoning
+};
+
+// The SPELLDAT eligibility of a record in no spellbook (F405.spell-eligibility.evidence.md, *The
+// spellbook builder*): a request is an overland cast when its record's signed eligibility is
+// non-negative and not this (CLAUDE.md, *Rulings*).
+#define DOS_ELIGIBILITY_NO_BOOK          5
+// `Overland_Target_Picker` (`overland.c`, section F404b): mode 0, the one both screen callers pass
+// (131:0xB3074, 0xA4F56); the picker's cancel result; and the status it returns with the clicked
+// unit when its `owner_idx` equals `g_BD8C` (131:0x50404..0x50430).
+#define DOS_PICK_OWN_UNIT_STACK          0
+#define DOS_PICK_RESULT_CANCEL           0
+#define F404_STATUS_CHOSEN               1

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.52 | **F712** | Engine constants only C reads move to a hand-written C header. Category: other. |
 | 11.53 | **F713** | The click reads whole engine records and one per-click battlefield; damaged walls are stated record state. Category: other. |
 | 11.54 | **F714** | `dos_native.js` splits by job; one site table carries every refusal and exchange message; the translation emits the packed input and the globals are checked once per context. Category: other. |
 | 11.55 | **F715** | The card result is `sides.{a,b}` and `phases`, with ranged an ordinary row; the full click decode moves to the checks. Category: other. |
@@ -162,14 +161,6 @@ Approved 2026-10-08 by the user in conversation ("file all of them in your order
 from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
 verified by reading the code at 08b0b38; re-verify before changing.
 
-### F712 — Engine constants in C
-
-*Category: other.* About 180 of `Calculator/dos_records.js`'s constants are read by no JavaScript
-but their listing in `DOS_NATIVE_FLAGS`/`DOS_NATIVE_VALUES`. Move them with their citations to a
-hand-written `native/` header; the declarations keep only what both languages read. Also the
-literal spell ids in `native/combat_casts.c`'s probe-body list, `rtbType`'s literal ranged types,
-and `WALLS_CELL_DAMAGED` homed in the support table.
-
 ### F713 — The click reads engine records
 
 *Category: other.* `native_unit_fill` copies a hand-picked ~50 fields into `NativeUnit`, so the
@@ -269,7 +260,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F452 — CP 1.60 stat side
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Give the ported routines their `CP160` branches on the modelled path, following `Reference docs/DOS reconstructed/unitcalc.c` and `combat.c`. Include the relocated Holy Weapon tail in `BU_Apply_Specials`. Add the per-build constant aliases to `dos_records.js` from those reconstructions' constant tables, and a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`, `Calculator/engine.js`; `random10_words`, `native/plan.c`) and weight its dice to match. Needs F448, F449, F450.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Give the ported routines their `CP160` branches on the modelled path, following `Reference docs/DOS reconstructed/unitcalc.c` and `combat.c`. Include the relocated Holy Weapon tail in `BU_Apply_Specials`. Add the per-build constant aliases to `dos_records.js` from those reconstructions' constant tables, and a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`, `native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match. Needs F448, F449, F450.
 Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
 
 ## F453 — CP 1.60 combat readers
@@ -313,7 +304,7 @@ Approved 2026-09-28 by the user in conversation. Category: **binary reconstructi
 
 ## F460 — modern records and translator
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Implement the modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables (`Reference docs/CoM2 data tables.md`), a modern translator and a CoM2 support table admitting a plain-unit click. Use `modern_*.js` files for the compiled routines shared by CoM2 and Warlord, whose common executable is identified in `Reference docs/Caster binary/README.md`; their INI data and scripts remain version-specific as CLAUDE.md's *Architecture* requires. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`MOM131_RANDOM_WORDS`, `Calculator/engine.js`; `random10_words`, `native/plan.c`) and weight the modern dice to match. Needs F459.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Implement the modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables (`Reference docs/CoM2 data tables.md`), a modern translator and a CoM2 support table admitting a plain-unit click. Use `modern_*.js` files for the compiled routines shared by CoM2 and Warlord, whose common executable is identified in `Reference docs/Caster binary/README.md`; their INI data and scripts remain version-specific as CLAUDE.md's *Architecture* requires. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`MOM131_RANDOM_WORDS`, `native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight the modern dice to match. Needs F459.
 
 ## F415 — modern city-build rule
 

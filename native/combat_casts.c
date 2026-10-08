@@ -139,7 +139,8 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
     if(T==TARGET_TYPE_ENEMY_NORMAL&&bu->race<RACE_FIRST_FANTASTIC){            // 131:0x85F46
       DI=ST_TRUE;                                                              // 131:0x85F4D
     }
-    if(spell_idx==0x49||spell_idx==0x40||spell_idx==0x7A||spell_idx==0x51){    // 131:0x85F50..0x8603D, 0x860DA
+    if(spell_idx==SPELL_CREATURE_BINDING||spell_idx==SPELL_BANISH
+        ||spell_idx==SPELL_UNKNOWN_7A||spell_idx==SPELL_WARP_WOOD){            // 131:0x85F50..0x8603D, 0x860DA
       NOT_PORTED_VALUE("the target screen's spell %d probe body (131:0x85F55..0x86127)",spell_idx);
     }
     // Web's two bodies (`combat.c`, section F662); their refusal message calls are opaque.
@@ -175,7 +176,7 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
     if(T==TARGET_TYPE_OWN_NORMAL&&bu->race<RACE_FIRST_FANTASTIC)DI=ST_TRUE;    // 131:0x8632D
     if(T==TARGET_TYPE_OWN_HERO&&engine_unit(g,bu->unit_idx)->Hero_Slot>HERO_SLOT_NONE)
       DI=ST_TRUE;                                                              // 131:0x8635A
-    if(spell_idx==0x7D){                                                       // 131:0x8635D
+    if(spell_idx==SPELL_HEALING){                                              // 131:0x8635D
       NOT_PORTED("the target screen's spell 0x7D body (131:0x86362..0x863C5)");
     }
     if(type==SPELL_CLASS_UNIT_ENCHANTMENT||type==SPELL_CLASS_UNKNOWN_0F){      // 131:0x863C5..0x863ED
@@ -186,9 +187,11 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
         int64_t hi=spell_field(spell_idx,SPELL_FIELD_EFFECT_HI);
         if((merged&lo)|((merged>>16)&hi)){                                     // 131:0x86475..0x86485
           CLEAR(0x86487);
-        }else if(spell_idx==0x63||spell_idx==0xA4||spell_idx==0x83||spell_idx==0x45
-            ||spell_idx==0x8A||spell_idx==0x3E||spell_idx==0xB5||spell_idx==0x3F
-            ||spell_idx==0x1F){
+        }else if(spell_idx==SPELL_IMMOLATION||spell_idx==SPELL_CLOAK_OF_FEAR
+            ||spell_idx==SPELL_TRUE_SIGHT||spell_idx==SPELL_MAGIC_IMMUNITY
+            ||spell_idx==SPELL_PLANAR_TRAVEL||spell_idx==SPELL_INVISIBILITY
+            ||spell_idx==SPELL_WRAITH_FORM||spell_idx==SPELL_WIND_WALKING
+            ||spell_idx==SPELL_REGENERATION){
           // 131:0x864E4..0x86719: each record's probe body, which is not reconstructed.
           NOT_PORTED_VALUE("the target screen's spell %d probe body (131:0x864E4..0x8675B)",
             spell_idx);
@@ -359,15 +362,14 @@ static void state_destroyed_web(EngineState *g,int64_t target_idx){
 
 // --- Spell_Resistance_Modifier(spell_idx) -- combat.c, section F470 ---
 // The per-record resistance modifier at 131:0x84DF8. Twenty independent tests, each storing
-// its record's value; any other record returns 0. The MoM 1.31 values, as record and value pairs
-// (DOS_SPELL_ADJUSTMENTS_131, Calculator/dos_records.js, which cites each test).
+// its record's value; any other record returns 0. The MoM 1.31 values are record and value pairs
+// (DOS_SPELL_ADJUSTMENTS_131, native/engine_constants.h, which cites each test).
 static int64_t Spell_Resistance_Modifier(EngineState *g,int64_t spell_idx){
   ROUTINE();
   (void)g;
   int64_t adjustment=0;                                                        // 131:0x84DFE
-  for(int i=0;i+1<(int)(sizeof DOS_SPELL_ADJUSTMENTS_131/sizeof DOS_SPELL_ADJUSTMENTS_131[0]);
-      i+=2){
-    if(spell_idx==DOS_SPELL_ADJUSTMENTS_131[i])adjustment=DOS_SPELL_ADJUSTMENTS_131[i+1];
+  for(int i=0;i<(int)(sizeof DOS_SPELL_ADJUSTMENTS_131/sizeof DOS_SPELL_ADJUSTMENTS_131[0]);i++){
+    if(spell_idx==DOS_SPELL_ADJUSTMENTS_131[i][0])adjustment=DOS_SPELL_ADJUSTMENTS_131[i][1];
   }
   return adjustment;                                                           // 131:0x84EA7
 }

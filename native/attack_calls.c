@@ -138,8 +138,8 @@ static ResistanceRoll attack_roll(const NativeUnit *target,int modifier,int real
   return resistance_roll(target,modifier,realm,kind);
 }
 
-// Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball (SPELL_FIREBALL_*, its
-// SPELLDAT record), with the caller's strength override; 0 keeps the record's strength. Up to its
+// Apply_Battle_Unit_Damage_From_Spell (combat.c:3167) casting Fireball (its SPELLDAT record,
+// SPELL_FIREBALL), with the caller's strength override; 0 keeps the record's strength. Up to its
 // rolls: its early return, and otherwise its strength, flags, the defense and To Block of the
 // target's rolls, whether its damage is automatic, and Invulnerability's 2 after each defense
 // roll. Its damage is booked as regular damage (131:0x8737B..0x87381).
@@ -147,7 +147,7 @@ static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
                                                      int strength_override){
   ROUTINE();
   SpellCall call={.called=1,.damage_kind=DMG_REGULAR};
-  int realm=SPELL_FIREBALL_MAGIC_REALM;
+  int realm=spell_field(SPELL_FIREBALL,SPELL_FIELD_MAGIC_REALM);
   uint32_t ench=merged_enchantments(target);
   if((ench&UE_RIGHTEOUSNESS)&&(realm==sbr_Chaos||realm==sbr_Death)){         // 131:0x870D4..0x870FE
     call.exit=SPELL_EXIT_RIGHTEOUSNESS;return call;
@@ -155,12 +155,13 @@ static SpellCall Apply_Battle_Unit_Damage_From_Spell(const NativeUnit *target,
   if(target->battle.Attribs_1&USA_IMMUNITY_MAGIC){                            // 131:0x87113
     call.exit=SPELL_EXIT_MAGIC_IMMUNITY;return call;
   }
-  int flags=SPELL_FIREBALL_ATTRIBUTES;
+  int flags=spell_field(SPELL_FIREBALL,SPELL_FIELD_ATTRIBUTES);
   call.to_block=target->battle.toblock;                                       // 131:0x87144..0x87156
   if(flags&ATT_ELDRITCH_WEAPON)call.to_block--;                                // 131:0x8715E
-  call.attack_strength=strength_override>0?strength_override:SPELL_FIREBALL_STRENGTH; // 131:0x8717E
-  call.defense=Battle_Unit_Defense_Special(target,
-    SPELL_DAMAGE_RANGED_TYPE_MOM,SPELL_FIREBALL_IMMUNITIES,flags,realm);       // 131:0x871BB
+  call.attack_strength=strength_override>0?strength_override
+    :spell_field(SPELL_FIREBALL,SPELL_FIELD_STRENGTH);                        // 131:0x8717E
+  call.defense=Battle_Unit_Defense_Special(target,SPELL_DAMAGE_RANGED_TYPE_MOM,
+    spell_field(SPELL_FIREBALL,SPELL_FIELD_IMMUNITIES),flags,realm);           // 131:0x871BB
   if(flags&ATT_AREA)flags|=ATT_DAMAGE_LIMIT;                                   // 131:0x871E2
   if(target->battle.Combat_Effects&BUE_BLACK_SLEEP)flags|=ATT_AUTOMATIC_DAMAGE; // 131:0x87214
   call.attack_flags=flags;

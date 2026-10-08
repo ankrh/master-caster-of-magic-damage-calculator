@@ -7,8 +7,7 @@
 // matrix read it, the stat chains of a prepared unit, and the messages the native card's click is
 // explained by.
 
-// Build the page's realm token from the battle record's race and Fantastic bit, using
-// `RACE_FIRST_FANTASTIC` and `RACE_REALM_BIAS` (`dos_records.js`).
+// Build the page's realm token from the battle record's race and Fantastic bit.
 function dosUnitTypeToken(bu) {
   const realm = { 15: 'arcane', 16: 'nature', 17: 'sorcery', 18: 'chaos', 19: 'life',
     20: 'death', 21: 'unaligned' }[bu.race];
