@@ -890,8 +890,8 @@ document.querySelectorAll('.abil-item').forEach(item => {
   if (searchEl) searchEl.addEventListener('input', applyFilter);
 })();
 
-// Initial load, once the page has the engine module: preparation calls the routines it shares with
-// the click there (dosEngineLoad, dos_native.js). The module is compiled once without blocking the
+// Initial load, once the page has the engine module: preparation and the click run there
+// (dosEngineLoad, dos_native.js). The module is compiled once without blocking the
 // page; the matrix hands it to its workers (buildMatrixCache, ui_matrix.js). The page is ready
 // when its state is applied (`calculatorReady`).
 dosEngineLoad().then(() => {

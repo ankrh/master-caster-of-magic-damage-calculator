@@ -256,7 +256,8 @@ const DOS_NATIVE_ATTACK_SLOTS = Object.freeze([['a', 'ranged'], ['a', 'shared'],
 //
 // The module reads one NativeUnit per prepared unit and one NativeContext per matrix.
 // DOS_NATIVE_UNIT and DOS_NATIVE_CONTEXT declare every field it reads, once: tools/build_native.js
-// generates their C structs from them, and dosNativeUnitBytes and dosNativeInputImage pack them.
+// generates their C structs from them, native_unit_fill fills a NativeUnit (native/prepare.c), and
+// dosNativeInputImage packs a NativeContext.
 // A record field takes its C type from the width and signedness DOS_RECORD_LAYOUTS states and
 // holds the values a store into the record can leave (portFieldStore); any other field
 // states its type and how its source value is encoded. Each struct lays its members out as C does,
@@ -442,14 +443,30 @@ function dosNativeIsBytes(value, kind = 'Uint8Array') {
   return Object.prototype.toString.call(value) === `[object ${kind}]`;
 }
 
-// The packed NativeUnit of the supported MoM 1.31 prepared unit `prepared` (dosPrepareUnit).
-function dosNativeUnitBytes(prepared) {
+// The NativeUnit packed from the records of the supported MoM 1.31 prepared unit `prepared` by
+// DOS_NATIVE_UNIT's paths. A prepared unit carries the NativeUnit the module fills
+// (dosNativeUnitBytes); the scaffolding differential packs its records to compare.
+function dosNativeUnitPack(prepared) {
   if (!prepared.supported || prepared.context.globals.version !== 'mom_1.31') {
     throw new Error('Native matrix input: a NativeUnit packs a supported MoM 1.31 unit only');
   }
   const view = new DataView(new ArrayBuffer(DOS_NATIVE_UNIT.size));
   dosNativePack(DOS_NATIVE_UNIT, prepared, view, 0);
   return new Uint8Array(view.buffer);
+}
+
+// The NativeUnit of the supported MoM 1.31 prepared unit `prepared` (dosPrepareUnit), as the
+// module filled it, in a byte array of its own.
+function dosNativeUnitBytes(prepared) {
+  if (!prepared.supported || prepared.context.globals.version !== 'mom_1.31') {
+    throw new Error('Native matrix input: the NativeUnit of a supported MoM 1.31 unit only');
+  }
+  const bytes = Uint8Array.from(prepared.nativeUnit);
+  if (bytes.length !== DOS_NATIVE_UNIT.size) {
+    throw new Error(`Native matrix input: the prepared unit's NativeUnit is ${bytes.length} bytes, `
+      + `not ${DOS_NATIVE_UNIT.size}.`);
+  }
+  return bytes;
 }
 
 // A prepared unit as a matrix worker returns it to the page: its packed NativeUnit, or the
@@ -486,8 +503,8 @@ function dosNativeUnitValue(unit, path) {
 const DOS_NATIVE_INPUT_UNITS_START = Math.ceil(DOS_NATIVE_CONTEXT.size / DOS_NATIVE_UNIT.align)
   * DOS_NATIVE_UNIT.align;
 
-// The input region's bytes: the NativeContext of `context`, then the packed NativeUnits of
-// `aUnits` and `bUnits` (dosNativeUnitBytes) in order. A row the port does not prepare is null
+// The input region's bytes: the NativeContext of `context`, then the NativeUnits of `aUnits` and
+// `bUnits` (dosNativeUnitBytes) in order. A row the port does not prepare is null
 // there, and has no struct and a null offset.
 function dosNativeInputImage(context, aUnits, bUnits) {
   if (!context.supported || context.globals.version !== 'mom_1.31') {
@@ -1807,7 +1824,7 @@ function dosEngineInstance(module) {
   return dosEngineChecked(new WebAssembly.Instance(module, dosEngineImports()).exports);
 }
 
-// This realm's instance, whose exports the shared routines' ports call (dosEngineRoutines). The
+// This realm's instance, whose exports preparation and the click call (dosEngineRoutines). The
 // page loads it at startup, before it prepares a unit (dosEngineLoad); a matrix worker adopts an
 // instance of the compiled module the page hands it (dosEngineAdopt); any other realm compiles and
 // instantiates the module synchronously the first time a routine is called.
@@ -2347,8 +2364,10 @@ function dosNativePreparationBytes(source) {
 // The engine state `wasm`'s last preparation left (EngineState, at native_prep_state): each
 // record member's records as dosNativeRecordRead reads them, a record array's records in their
 // instances' order and only those stated (node_count, city_count), `hero` and `hero_slot` null
-// where none is stated; the other members' values; and `unit_types_bytes` as bytes.
-function dosNativeEngineState(wasm) {
+// where none is stated; the other members' values; and `unit_types_bytes` as bytes. With `parts`,
+// only the members it names, and of a record array only its first `parts[name]` records where
+// that is a number.
+function dosNativeEngineState(wasm, parts = null) {
   const view = new DataView(wasm.memory.buffer);
   const base = wasm.native_prep_state();
   const scalar = name => {
@@ -2363,6 +2382,7 @@ function dosNativeEngineState(wasm) {
   const copies = ['entry_battle', 'entry_unit'];
   const state = {};
   for (const member of DOS_NATIVE_ENGINE_STATE.members) {
+    if (parts && !(member.name in parts)) continue;
     const at = base + member.offset;
     if (member.name === 'unit_types_bytes') {
       state[member.name] = new Uint8Array(wasm.memory.buffer.slice(at, at + member.size));
@@ -2378,7 +2398,13 @@ function dosNativeEngineState(wasm) {
         throw new Error(`Native engine state: ${count} ${member.name} records, more than its `
           + `${member.count || 1}.`);
       }
-      const records = Array.from({ length: count }, (_, i) => {
+      const limited = parts && typeof parts[member.name] === 'number';
+      const read = limited ? parts[member.name] : count;
+      if (limited && (!member.count || !Number.isInteger(read) || read < 0 || read > count)) {
+        throw new Error(`Native engine state: ${read} ${member.name} records requested of `
+          + `${member.count ? count : 'a single record'}.`);
+      }
+      const records = Array.from({ length: read }, (_, i) => {
         const { record, instance } = dosNativeRecordRead(wasm, at + i * member.struct.size, family);
         if (instance !== i && !copies.includes(member.name)) {
           throw new Error(`Native engine state: ${member.name}[${i}] is instance ${instance}.`);
@@ -2426,11 +2452,11 @@ function dosNativeOutcomes(requests, engine) {
 }
 
 // The records a prepared unit keeps (dosPrepareUnit, Calculator/dos_run.js), from the engine state
-// `engine` (dosNativeEngineState) a supported preparation left: the battle record, its persistent
-// record and `unit_types` row, the loader's snapshot (`entry`), and the engine-state parts the
-// native packing reads (DOS_NATIVE_ENGINE_PARTS), `_HEROES2` with the stated hero record at its
-// player and type. Each record carries its layout as the port's records do, which
-// dosHeroRecord tests.
+// `engine` (dosNativeEngineState) a supported preparation left: the battle record and the key its
+// log entries name it by (`battleKey`, dosNativeRecordKey), its persistent record and
+// `unit_types` row, the loader's snapshot (`entry`), and the engine-state parts DOS_NATIVE_UNIT's
+// paths read (DOS_NATIVE_ENGINE_PARTS), `_HEROES2` with the stated hero record at its player and
+// type. Each record carries its layout as the port's records do, which dosHeroRecord tests.
 function dosNativePreparedRecords(engine) {
   const laid = (family, record) => Object.defineProperty(record, '__layout',
     { value: DOS_LAYOUTS[family], enumerable: false });
@@ -2455,28 +2481,36 @@ function dosNativePreparedRecords(engine) {
   }
   const entry = engine.entry_stated ? { battle: laid('BATTLE_UNIT', engine.entry_battle),
     unit: laid('_UNITS', engine.entry_unit) } : undefined;
-  return { g, battle, unit, row, entry };
+  return { g, battle, battleKey: dosNativeRecordKey('BATTLE_UNIT', 0), unit, row, entry };
 }
+
+// The engine-state members a prepared unit is read from (dosNativeOutcomes,
+// dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first.
+const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNIT', 1],
+  ...['DGROUP', '_UNITS', 'hero', 'battlefield', 'combat_enchantments', 'hero_owner', 'hero_type',
+    'entry_battle', 'entry_unit', 'entry_stated', 'special_type_word', 'unit_types_bytes',
+    'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_refused']
+    .map(name => [name, true])]));
 
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`
 // on `side` under `context`: the reasons the card is unsupported, as dosNativePreparationInput
 // states them; or `supported`, false where the stated damage is unsupported (`unsupported`, empty
-// where none), with the request outcomes (`requests`, dosNativeOutcomes), traced its log
-// (dosNativeLog), and the engine state it leaves (`state`, dosNativeEngineState); and for a
-// supported unit the records it keeps (dosNativePreparedRecords) and its NativeUnit as the module
-// fills it (`nativeUnit`, the bytes dosNativeUnitBytes packs).
-function dosNativePreparation(state, side, context, { trace = false } = {}) {
+// where none), with the request outcomes (`requests`, dosNativeOutcomes), its log (dosNativeLog,
+// empty untraced), and with `engineState` the whole engine state it leaves (`state`,
+// dosNativeEngineState); and for a supported unit the records it keeps (dosNativePreparedRecords)
+// and its NativeUnit as the module fills it (`nativeUnit`).
+function dosNativePreparation(state, side, context, { trace = false, engineState = false } = {}) {
   const input = dosNativePreparationInput(state, side, context);
   if (!input.supported) return input;
   const wasm = dosEngineRoutines();
   const bytes = dosNativePreparationBytes(input.source);
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
   dosNativePrepCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
-  const engine = dosNativeEngineState(wasm);
+  const engine = dosNativeEngineState(wasm, engineState ? null : DOS_NATIVE_PREPARED_PARTS);
   const unsupported = engine.unsupported ? [engine.unsupported] : [];
   const prepared = { supported: !unsupported.length, side, context, unsupported,
-    requests: dosNativeOutcomes(input.requests, engine), log: trace ? dosNativeLog(wasm) : null,
-    traced: trace, state: engine };
+    requests: dosNativeOutcomes(input.requests, engine), log: trace ? dosNativeLog(wasm) : [],
+    traced: trace, ...(engineState ? { state: engine } : {}) };
   if (unsupported.length) return prepared;
   const at = wasm.native_prep_unit();
   return { ...prepared, ...dosNativePreparedRecords(engine),

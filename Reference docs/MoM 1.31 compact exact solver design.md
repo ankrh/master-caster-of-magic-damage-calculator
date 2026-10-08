@@ -19,8 +19,9 @@ plan in the same module (`native/plan_sample.c`).
 
 ## Boundary and combat plan
 
-`portPrepareCards` and `dosPrepareUnit` retain card translation, request order,
-write traces, support checks and per-unit preparation in JavaScript. For a supported
+`portPrepareCards` and `dosPrepareUnit` keep card translation, request order and support
+checks in JavaScript; each unit is prepared in the module (`native/prepare.c`), which fills
+the `NativeUnit` the click reads and logs the writes the hover chains read. For a supported
 pair, the module admits the click (`native/click_admission.c`), states its attack calls
 (`native/attack_calls.c`) and compiles one numeric plan from them (`native/plan.c`), which
 both the exact solve and the sampler (`native/sampler.c`) read.

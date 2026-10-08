@@ -132,7 +132,7 @@ async function main() {
           return filterMeleeMatrixIndexes(rows.map((_,i)=>i), rows, prefilter.toLowerCase().split(',')).map(i=>rows[i]);
         };
       }
-      for (const name of ['dosTranslatePreparation', 'dosPrepareUnit', 'dosNativeInputImage']) {
+      for (const name of ['dosNativePreparation', 'dosPrepareUnit', 'dosNativeInputImage']) {
         const original = window[name];
         window[name] = function(...args) {
           const start = performance.now();
@@ -160,8 +160,9 @@ async function main() {
             nativePairMs:0,nativePairCalls:0,nativeSolveMs:0,nativeSolveCalls:0,
             nativeSampleMs:0,nativeSampleCalls:0,
             subcalls:{},top:[],cellTimings:[]});
-          if (${profileSubcalls}) for(const name of ['dosTranslatePreparation','dosPrepareNativeUnit',
-            'dosStatChains','dosFreezePrepared','dosNativePreparedUnit','dosNativeInputLoad']){
+          if (${profileSubcalls}) for(const name of ['dosNativePreparationInput','dosNativeEngineState',
+            'dosNativePreparedRecords','dosStatChains','dosFreezePrepared','dosNativePreparedUnit',
+            'dosNativeInputLoad']){
             const original=self[name];
             let depth=0;
             self[name]=function(...args){

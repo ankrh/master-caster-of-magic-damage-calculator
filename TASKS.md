@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.47 | **F688.7** | Every consumer reads native preparation. Category: other. |
 | 11.48 | **F688.8** | Delete the JavaScript port and the routine replay seam; the audits read the C sources. Category: other. |
 | 11.49 | **F688.9** | One trace vocabulary for preparation and the click. Category: other. |
 | 11.50 | **F709** | The MoM 1.31 attack-instrument sweep over the fixture corpus. Category: other. |
@@ -176,11 +175,6 @@ Design (main agent, 2026-10-07, for the user's review):
 - Until the JavaScript port is deleted, a scaffolding check runs both preparations over the
   supported fixture corpus. Records, write logs, request outcomes, unsupported reasons and
   packed `NativeUnit`s must be identical.
-
-### F688.7 — Consumers on native preparation
-
-*Category: other.* `dosPrepareUnit`, the card, the matrix worker and the tools read native
-preparation. The hover chains read the native log.
 
 ### F688.8 — The JavaScript port and the replay seam go
 

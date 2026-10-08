@@ -125,7 +125,8 @@ function runWriteLogChecks(ctx) {
   const outcome = run(`(() => {
     const traced = portPrepareCards(__probeCards.a, __probeCards.b, __probeCards.globals, { trace: true }).a;
     const bu = traced.battle;
-    const melee = traced.log.filter(entry => entry.record === bu && entry.field === 'melee');
+    const melee = traced.log.filter(entry => entry.record === traced.battleKey
+      && entry.field === 'melee');
     return {
       supported: traced.supported,
       final: bu.melee,
@@ -172,7 +173,7 @@ function runWriteLogChecks(ctx) {
       melee: strip(melee), toHit: strip(toHit),
       keys: Object.keys(click.a.modifierTraces).sort(),
       // The log's melee writes that move the value, in order: the chain has to be exactly these.
-      moved: log.filter(entry => entry.record === bu && entry.field === 'melee'
+      moved: log.filter(entry => entry.record === prepared.a.battleKey && entry.field === 'melee'
         && entry.before !== entry.after).map(entry => entry.site),
       untraced: Object.keys(plain.a.modifierTraces).length,
     };

@@ -622,7 +622,7 @@ function runStandalonePreparationChecks(ctx) {
       assertEqual(JSON.stringify(prepare(own, side, changed, { trace: true })),
         JSON.stringify(prepared), 'changing the opposing card\'s identity, requests, combat '
           + 'enchantments and wizard conditions preserves all preparation');
-      const trace = prepared.log.filter(e => e.record === prepared.battle);
+      const trace = prepared.log.filter(e => e.record === prepared.battleKey);
       assert(trace.some(e => e.stack.includes('Load_Battle_Unit')),
         'standalone preparation preserves the native loader trace');
       assert(trace.some(e => e.stack.includes('FUN_6C5C7')),
@@ -790,7 +790,8 @@ function runCardStateProjectionChecks(ctx) {
   const hydraBu = hydraPrepared.a.battle;
   assertEqual(`${hydraBu.Cur_Figures}/${hydraBu.front_figure_damage}/${hydraClick.a.dmg}`, '1/9/89',
     "the record holds the card's Damage Taken at the click: one figure with 1 hit point");
-  assertEqual(hydraPrepared.a.log.filter(entry => entry.record === hydraBu && entry.field === 'damage'
+  assertEqual(hydraPrepared.a.log.filter(entry => entry.record === hydraPrepared.a.battleKey
+    && entry.field === 'damage'
     && entry.index === 0 && entry.before !== entry.after)
     .map(entry => `${entry.site} ${entry.before}>${entry.after}`).join(),
   'BU_ApplyDamage@mom131:0x8743F 0>89', 'the one damage write is the ported BU_ApplyDamage');

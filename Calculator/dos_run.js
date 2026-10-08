@@ -14,6 +14,10 @@
 // and *Rulings*), and taking the damage last leaves the unit with the card's damage at the
 // click.
 //
+// A card is prepared in the native module (`dosPrepareUnit`; `native_prepare_unit`,
+// `native/prepare.c`). `dosPrepareNativeUnit` and the request runners below are the sequence's
+// JavaScript port, which only the scaffolding check `tools/unit_checks/f688_translation.js` runs.
+//
 // The click itself, card a's unit clicking card b's square, its attack calls and their
 // resolution are the native module's (`dosNativeCard`, `dos_native.js`). This file also holds
 // the stat chains of a prepared unit and the messages the native card's click is explained by.
@@ -224,9 +228,10 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd) {
     entries, result, modified };
 }
 
-// Every displayed stat's chain for one battle record, or none when the click ran untraced. One
-// pass over the log finds the record's loading call and each displayed stat's writes.
-function dosStatChains(run, bu, row) {
+// Every displayed stat's chain for the battle record `bu`, whose log entries name it by `key`
+// (dosNativeRecordKey), or none when the preparation ran untraced. One pass over the log finds the
+// record's loading call and each displayed stat's writes.
+function dosStatChains(run, key, bu, row) {
   if (!run.traced) return {};
   // The first complete loader call establishes the baseline, including its nested
   // constructor. Preserve those writes in each chain, but only later changes to the
@@ -239,7 +244,7 @@ function dosStatChains(run, bu, row) {
   let loadEnd = -1;
   for (let position = 0; position < log.length; position++) {
     const entry = log[position];
-    if (entry.record !== bu) continue;
+    if (entry.record !== key) continue;
     if (loadCall === undefined) {
       const depth = entry.stack.indexOf('Load_Battle_Unit');
       if (depth >= 0) loadCall = entry.calls[depth];
@@ -499,41 +504,28 @@ function dosCopyPreparedValue(value) {
   return copy;
 }
 
-// One actual unit, with a private unit-type table. No opponent record is constructed.
-// The native loader and preparation calls retain their order; participation and targeting
-// are deferred under the preparation/refusal contract.
+// One card's unit, prepared in the native module (dosNativePreparation, dos_native.js) from its
+// own card and `context`: no opponent record is constructed, and participation and targeting are
+// deferred under the preparation/refusal contract.
 //
-// The prepared unit keeps what is read after preparation: its battle and persistent records,
-// its `unit_types` row, the participation snapshot (`entry`), the requests, the write log and
-// its chains, and the parts of the engine state the native packing reads
-// (DOS_NATIVE_ENGINE_PARTS). The rest of the engine state, the private `unit_types` table among
-// it, is left behind.
+// The prepared unit keeps what is read after preparation: its battle record and the key its log
+// entries name it by (`battleKey`), its persistent record, its `unit_types` row, the
+// participation snapshot (`entry`), the requests, the write log and its chains, the parts of the
+// engine state DOS_NATIVE_UNIT's paths name (DOS_NATIVE_ENGINE_PARTS), and the NativeUnit the
+// module fills for the click (`nativeUnit`, as byte values). The rest of the engine state, the
+// private `unit_types` table among it, is left behind.
 function dosPrepareUnit(state, side, context, options = {}) {
-  portTraceBegin(!!options.trace);
+  const traced = !!options.trace;
   try {
-    const translation = dosTranslatePreparation(state, side, context);
-    if (!translation.supported) return translation;
-    const run = dosPrepareNativeUnit(translation);
-    if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
-    const g = run.g;
-    const battle = g.BATTLE_UNIT[0];
-    const unit = g._UNITS[battle.unit_idx];
-    const row = g.unit_types[unit.type];
-    const kept = {};
-    for (const part of DOS_NATIVE_ENGINE_PARTS) {
-      if (!(part in g)) throw new Error(`dosPrepareUnit: the engine state has no ${part}.`);
-      kept[part] = g[part];
-    }
-    const log = portTraceLog();
-    const traced = !!options.trace;
-    return dosFreezePrepared({ supported: true, side, context, g: kept, battle, unit,
-      row, entry: g.preparationEntry, requests: run.requests, log, traced,
-      modifierTraces: dosStatChains({ log, traced }, battle, row) });
+    const native = dosNativePreparation(state, side, context, { trace: traced });
+    if (!native.supported) return { supported: false, unsupported: native.unsupported };
+    const { battle, battleKey, unit, row, entry, g, requests, log } = native;
+    return dosFreezePrepared({ supported: true, side, context, g, battle, battleKey, unit, row,
+      entry, requests, log, traced, nativeUnit: Array.from(native.nativeUnit),
+      modifierTraces: dosStatChains({ log, traced }, battleKey, battle, row) });
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false, unsupported: [error.message] };
-  } finally {
-    portTraceBegin(false);
   }
 }
 

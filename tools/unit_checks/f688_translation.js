@@ -20,8 +20,10 @@
 // leave identical records, preparation snapshots, unsupported reasons, request outcomes
 // (dosNativeOutcomes' rebuilt from the module's against dosRunOverlandRequests' and
 // dosRunRequests') and traced write logs; a supported unit's kept records agree with those
-// dosPrepareUnit keeps, its NativeUnit as the module fills it is the bytes dosNativeUnitBytes packs
-// from either, and where both sides are supported the pair's published outcomes
+// the JavaScript port keeps, its NativeUnit as the module fills it is the bytes dosNativeUnitPack
+// packs from either, dosPrepareUnit (what the page and tools prepare with) keeps the module's
+// records, outcomes, log and NativeUnit, its hover chains are those the JavaScript log reads back
+// as (dosStatChains), and where both sides are supported the pair's published outcomes
 // (dosPreparedRequestOutcomes) agree. Variants mark each request and combat-enchantment global of
 // the 1.31 control table on both sides. Sweeps from a set of sides run the combat-start routines,
 // the shared routines on full records, the combat casts (Calculator/dos_combat.js,
@@ -236,9 +238,9 @@ const ROUTINES = {
     const pick = E('Overland_Target_Picker')(g, mode, selected, player);
     return pick.refused ? siteAddress(pick.refused) : -pick.unit - 1;
   }, 'native_probe_overland_picker'],
-  // The NativeUnit of the state as it stands, as hexadecimal: dosNativeUnitBytes of the prepared
-  // unit dosPrepareUnit keeps (Calculator/dos_run.js:516-531), and native_unit_fill's.
-  nativeUnit: [g => hexBytes(E('dosNativeUnitBytes')(jsPreparedUnit(g, PROBE_CONTEXT))), () => {
+  // The NativeUnit of the state as it stands, as hexadecimal: dosNativeUnitPack of the prepared
+  // unit the JavaScript port keeps (jsPreparedUnit), and native_unit_fill's.
+  nativeUnit: [g => hexBytes(E('dosNativeUnitPack')(jsPreparedUnit(g, PROBE_CONTEXT))), () => {
     call('native_probe_unit_fill', []);
     return hexBytes(nativeUnitBytes());
   }],
@@ -295,8 +297,8 @@ function nativeUnitBytes() {
   const at = wasm.native_prep_unit();
   return new Uint8Array(wasm.memory.buffer.slice(at, at + E('DOS_NATIVE_UNIT.size')));
 }
-// The prepared unit dosPrepareUnit keeps of the JavaScript engine state `g`
-// (Calculator/dos_run.js:516-531), under `context`, with the request outcomes `requests`.
+// The prepared unit the JavaScript port keeps of its engine state `g`, as dosPrepareUnit keeps the
+// module's (Calculator/dos_run.js), under `context`, with the request outcomes `requests`.
 const PROBE_CONTEXT = Object.freeze({ globals: Object.freeze({ version: 'mom_1.31' }) });
 function jsPreparedUnit(g, context, requests = []) {
   const battle = g.BATTLE_UNIT[0];
@@ -1100,7 +1102,7 @@ function runOverlandSweeps() {
 // and dosPrepareNativeUnit (Calculator/dos_run.js) against dosNativePreparation. Both halt alike,
 // or both leave identical records, unsupported reasons, request outcomes and logs; a supported
 // unit's kept records agree, and its NativeUnit, as the module fills it, is the bytes
-// dosNativeUnitBytes packs from the JavaScript prepared unit and from the module's decoded one.
+// dosNativeUnitPack packs from the JavaScript prepared unit and from the module's decoded one.
 // Returns both prepared units where the unit is supported.
 function comparePreparation(at, state, side, context) {
   portTraceBegin(true);
@@ -1115,7 +1117,8 @@ function comparePreparation(at, state, side, context) {
     portTraceBegin(false);
   }
   if (!js.supported) return null;
-  const nativeRun = attempt(() => native(state[side], side, context, { trace: true }));
+  const nativeRun = attempt(() => native(state[side], side, context,
+    { trace: true, engineState: true }));
   coverage.preparations += 1;
   if (jsRun.error || nativeRun.error) {
     compareHalts(`${at}: the preparation`, jsRun.error, nativeRun.error);
@@ -1158,11 +1161,25 @@ function comparePreparation(at, state, side, context) {
     same(shape(nat.g[part]), shape(value), `${at}: the kept part ${part}`);
   }
   const bytes = hexBytes(nat.nativeUnit);
-  assertEqual(bytes, hexBytes(E('dosNativeUnitBytes')(jsPrepared)),
+  assertEqual(bytes, hexBytes(E('dosNativeUnitPack')(jsPrepared)),
     `${at}: the NativeUnit is the JavaScript prepared unit's`);
-  assertEqual(bytes, hexBytes(E('dosNativeUnitBytes')(nat)),
+  assertEqual(bytes, hexBytes(E('dosNativeUnitPack')(nat)),
     `${at}: the NativeUnit is the module's decoded prepared unit's`);
   coverage.nativeUnits += 1;
+  // The prepared unit the page and tools read (dosPrepareUnit): the module's records, outcomes,
+  // log and NativeUnit, and the hover chains the JavaScript log reads back as by identity.
+  const page = E('dosPrepareUnit')(state[side], side, context, { trace: true });
+  assertEqual(page.supported, true, `${at}: dosPrepareUnit prepares the unit`);
+  for (const name of ['battle', 'unit', 'row']) {
+    same(fields(page[name]), fields(nat[name]), `${at}: dosPrepareUnit's ${name}`);
+  }
+  same(page.requests, nat.requests, `${at}: dosPrepareUnit's request outcomes`);
+  same(page.log, nat.log, `${at}: dosPrepareUnit's write log`);
+  assertEqual(hexBytes(E('dosNativeUnitBytes')(page)), bytes, `${at}: dosPrepareUnit's NativeUnit`);
+  same(page.modifierTraces, E('dosStatChains')({ log: jsEntries, traced: true },
+    keys.get(js.g.BATTLE_UNIT[0]), jsPrepared.battle, jsPrepared.row),
+  `${at}: dosPrepareUnit's hover chains are the JavaScript log's`);
+  coverage.pagePreparations += 1;
   return { js: jsPrepared, nat };
 }
 
@@ -1231,7 +1248,7 @@ const coverage = { cases: 0, fixtures: 0, sides: 0, supported: 0, unsupported: 0
   node: { none: 0, sorcery: 0, nature: 0, chaos: 0 }, chaosSurge: 0, defender: { a: 0, b: 0 },
   warlord: 0, wizardGlobals: 0, received: 0, damage: 0, requests: {}, routineEntries: 0,
   preparations: 0, preparationHalts: 0, preparationUnsupported: 0, preparationEntries: 0,
-  nativeUnits: 0, pairs: 0 };
+  nativeUnits: 0, pagePreparations: 0, pairs: 0 };
 const decodedRows = new Set();
 const preparationHalts = new Map();
 
