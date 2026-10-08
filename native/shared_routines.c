@@ -165,7 +165,8 @@ static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
 // Combat_Effective_Resistance (combat.c:2585; 131:0x9903C..0x99146) against `realm` of a target
 // whose record holds `resist` and `attribs` (Attribs_1), whose merged enchantment set is
 // `enchantments`, and which is or is not a hero with Charmed. The engine passes the target by
-// value; nothing here writes it. Each value its `resistance` local takes is traced.
+// value; nothing here writes it. Each value its `resistance` local takes after the stored one is
+// traced as a term with its cause (TRACE_TERM).
 static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantments,
                                        int hero_charmed,int realm){
   ROUTINE();
@@ -173,32 +174,32 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
   TRACE_VALUE("resistance",resistance,0x9903C);
   if(hero_charmed){                                                            // 131:0x9905A..0x990A4
     resistance+=30;
-    TRACE_VALUE("resistance",resistance,0x990A6);
+    TRACE_TERM("resistance",resistance,CAUSE_HERO_CHARMED,0x990A6);
   }
   if((attribs&USA_IMMUNITY_MAGIC)&&realm>=sbr_Nature){                         // 131:0x990AE, 0x990B4
     resistance+=30;
-    TRACE_VALUE("resistance",resistance,0x990B6);
+    TRACE_TERM("resistance",resistance,CAUSE_MAGIC_IMMUNITY,0x990B6);
   }
   if((enchantments&UE_RIGHTEOUSNESS)&&(realm==sbr_Chaos||realm==sbr_Death)){   // 131:0x990C7..0x990D3
     resistance+=30;
-    TRACE_VALUE("resistance",resistance,0x990D5);
+    TRACE_TERM("resistance",resistance,CAUSE_RIGHTEOUSNESS,0x990D5);
   }
   if(realm==sbr_Chaos||realm==sbr_Nature){                                     // 131:0x990D8..0x990E2
     if(enchantments&UE_ELEMENTAL_ARMOR){                                       // 131:0x990F3
       resistance+=10;
-      TRACE_VALUE("resistance",resistance,0x990F5);
+      TRACE_TERM("resistance",resistance,CAUSE_ELEMENTAL_ARMOR,0x990F5);
     }else if(enchantments&UE_RESIST_ELEMENTS){                                 // 131:0x99109
       resistance+=3;
-      TRACE_VALUE("resistance",resistance,0x9910B);
+      TRACE_TERM("resistance",resistance,CAUSE_RESIST_ELEMENTS,0x9910B);
     }
   }
   if((enchantments&UE_BLESS)&&(realm==sbr_Chaos||realm==sbr_Death)){           // 131:0x9911C..0x99128
     resistance+=3;
-    TRACE_VALUE("resistance",resistance,0x9912A);
+    TRACE_TERM("resistance",resistance,CAUSE_BLESS,0x9912A);
   }
   if((enchantments&UE_RESIST_MAGIC)&&realm>=sbr_Nature){                       // 131:0x9913B, 0x99141
     resistance+=5;
-    TRACE_VALUE("resistance",resistance,0x99143);
+    TRACE_TERM("resistance",resistance,CAUSE_RESIST_MAGIC,0x99143);
   }
   return resistance;                                                           // 131:0x99146
 }

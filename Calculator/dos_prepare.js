@@ -349,6 +349,9 @@ function dosStatChains(run, key, bu, unit, row, version) {
   for (let position = 0; position <= log.length; position++) {
     for (; next < run.terms.length && run.terms[next].position === position; next++) {
       const term = run.terms[next];
+      // A resistance term is a term of the figure a curse's resistance roll is made against
+      // (Combat_Effective_Resistance, under Combat_Resistance_Check), which no stat chain stores.
+      if (term.quantity === 'resistance') continue;
       const serial = term.calls[term.calls.length - 1];
       if (!pending.has(serial)) pending.set(serial, { calls: term.calls.slice(0, -1), terms: [] });
       pending.get(serial).terms.push(term);

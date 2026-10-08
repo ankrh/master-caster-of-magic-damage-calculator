@@ -46,54 +46,76 @@ static int Battle_Unit_Attack_Immunities(const NativeUnit *attacker,int mode){
   return immunities;
 }
 // Battle_Unit_Defense_Special (combat.c:2841; 131:0x9A592..0x9A79D). Each value its `defense`
-// local takes is traced.
+// local takes after the stored one is traced as a term with its cause (TRACE_TERM). The routine
+// sets its override selector in several branches, the last one taken deciding; `special_cause`
+// carries the cause of the branch that set it, for the value the override returns.
 static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int immunities,
                                        int flags,int realm){
   ROUTINE();
   int attribs=defender->battle.Attribs_1;
   uint32_t ench=merged_enchantments(defender);
-  int defense=defender->battle.defense,special=DEF_SPECIAL_NONE;
+  int defense=defender->battle.defense,special=DEF_SPECIAL_NONE,special_cause=0;
   TRACE_VALUE("defense",defense,0x9A5F2);
   if(immunities&attribs&USA_IMMUNITY_ILLUSION)immunities^=USA_IMMUNITY_ILLUSION;
   if(immunities&USA_IMMUNITY_ILLUSION){
-    TRACE_VALUE("defense",0,0x9A62F);
+    TRACE_TERM("defense",0,CAUSE_ILLUSION_DEFENSE,0x9A62F);
     return 0;
   }
   if((defender->battle.Abilities&UA_LARGE_SHIELD)&&type!=RAT_MELEE_CHANNEL){
     defense+=MOM_LARGE_SHIELD_DEFENSE;
-    TRACE_VALUE("defense",defense,0x9A64F);
+    TRACE_TERM("defense",defense,CAUSE_LARGE_SHIELD,0x9A64F);
   }
-  if((attribs&immunities)&&type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
-  if(immunities&attribs&USA_IMMUNITY_WEAPON)special=DEF_SPECIAL_WEAPON_IMMUNITY;
-  if((attribs&USA_IMMUNITY_MAGIC)&&realm>sbr_NONE&&type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
+  if((attribs&immunities)&&type!=RAT_MELEE_CHANNEL){                           // 131:0x9A652..0x9A66C
+    special=DEF_SPECIAL_FULL;                                                  // 131:0x9A66E
+    // The immunity the mask matched. Battle_Unit_Attack_Immunities sets at most one of these three
+    // for one attack type, beside Weapon; Weapon alone is overridden at 0x9A68C at once.
+    switch(attribs&immunities&~USA_IMMUNITY_WEAPON){
+      case 0:special_cause=CAUSE_WEAPON_IMMUNITY_FLOOR;break;
+      case USA_IMMUNITY_MISSILES:special_cause=CAUSE_MISSILE_IMMUNITY_DEFENSE;break;
+      case USA_IMMUNITY_FIRE:special_cause=CAUSE_FIRE_IMMUNITY_DEFENSE;break;
+      case USA_IMMUNITY_MAGIC:special_cause=CAUSE_MAGIC_IMMUNITY_DEFENSE;break;
+      default:HALT("Battle_Unit_Defense_Special: the immunity mask matched no one known immunity.");
+    }
+  }
+  if(immunities&attribs&USA_IMMUNITY_WEAPON){
+    special=DEF_SPECIAL_WEAPON_IMMUNITY;                                       // 131:0x9A68C
+    special_cause=CAUSE_WEAPON_IMMUNITY_FLOOR;
+  }
+  if((attribs&USA_IMMUNITY_MAGIC)&&realm>sbr_NONE&&type!=RAT_MELEE_CHANNEL){
+    special=DEF_SPECIAL_FULL;                                                  // 131:0x9A6B2
+    special_cause=CAUSE_MAGIC_IMMUNITY_DEFENSE;
+  }
   if(realm==sbr_Chaos||realm==sbr_Death){
     if(ench&UE_BLESS){
       defense+=MOM_BLESS_DEFENSE;
-      TRACE_VALUE("defense",defense,0x9A6D3);
+      TRACE_TERM("defense",defense,CAUSE_BLESS,0x9A6D3);
     }
     if((defender->unit.enchantments|defender->battle.enchantments)&UE_RIGHTEOUSNESS){
-      if(type!=RAT_MELEE_CHANNEL)special=DEF_SPECIAL_FULL;
+      if(type!=RAT_MELEE_CHANNEL){
+        special=DEF_SPECIAL_FULL;                                              // 131:0x9A728
+        special_cause=CAUSE_RIGHTEOUSNESS_DEFENSE;
+      }
     }
   }
   if((realm==sbr_Chaos||realm==sbr_Nature)&&type!=RAT_MELEE_CHANNEL){
     if(ench&UE_ELEMENTAL_ARMOR){
       defense+=MOM_ELEMENTAL_ARMOR_DEFENSE;
-      TRACE_VALUE("defense",defense,0x9A750);
+      TRACE_TERM("defense",defense,CAUSE_ELEMENTAL_ARMOR,0x9A750);
     }else if(ench&UE_RESIST_ELEMENTS){
       defense+=MOM_RESIST_ELEMENTS_DEFENSE;
-      TRACE_VALUE("defense",defense,0x9A766);
+      TRACE_TERM("defense",defense,CAUSE_RESIST_ELEMENTS,0x9A766);
     }
   }
   if(flags&ATT_ARMOR_PIERCING){
     defense/=2;
-    TRACE_VALUE("defense",defense,0x9A770);
+    TRACE_TERM("defense",defense,CAUSE_ARMOR_PIERCING,0x9A770);
   }
   if(special==DEF_SPECIAL_WEAPON_IMMUNITY&&defense<MOM_WEAPON_IMMUNITY_FLOOR){
     defense=MOM_WEAPON_IMMUNITY_FLOOR;
-    TRACE_VALUE("defense",defense,0x9A784);
+    TRACE_TERM("defense",defense,special_cause,0x9A784);
   }
   if(special==DEF_SPECIAL_FULL){
-    TRACE_VALUE("defense",MOM_DEFENSE_SPECIAL_VALUE,0x9A78D);
+    TRACE_TERM("defense",MOM_DEFENSE_SPECIAL_VALUE,special_cause,0x9A78D);
     return MOM_DEFENSE_SPECIAL_VALUE;
   }
   return defense;
@@ -130,7 +152,8 @@ static int attack_roll_rider(int roll){
 
 // A resistance roll BU_ProcessAttack makes, its query tagged in the trace (TRACE_ROLL) with the
 // roll, ATTACK_ROLL_*, and its riders (ATTACK_ROLL_RIDERS). The card attributes the query's chain
-// from the tag (dosNativeClickChains, Calculator/dos_card.js).
+// from the tag (dosNativeClickChains, Calculator/dos_card.js). BU_ProcessAttack traces each part of
+// a nonzero save modifier, as the running modifier, before the query (TRACE_TERM "save_modifier").
 static ResistanceRoll attack_roll(const NativeUnit *target,int modifier,int realm,int kind,
                                   int roll){
   trace_tag(TRACE_ROLL,roll,ATTACK_ROLL_RIDERS[roll]);
@@ -241,11 +264,15 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
     if(attacker->battle.Attribs_2&USA2_IMMOLATION)
       call.immolation=Apply_Battle_Unit_Damage_From_Spell(defender,
         MOM_IMMOLATION_STRENGTH);                                              // 131:0x99D5E..0x99D70
-    if((type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE)&&!(da&USA_IMMUNITY_STONING))
+    if((type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE)&&!(da&USA_IMMUNITY_STONING)){
+      TRACE_TERM("save_modifier",-spec,CAUSE_SPECIAL_VALUE,0x99D9E);
       call.stoning_gaze=attack_roll(defender,-spec,sbr_Nature,DMG_IRREVERSIBLE,
         ATTACK_ROLL_STONING_GAZE);
-    if((type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE)&&!(da&USA_IMMUNITY_DEATH))
+    }
+    if((type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE)&&!(da&USA_IMMUNITY_DEATH)){
+      TRACE_TERM("save_modifier",-spec,CAUSE_SPECIAL_VALUE,0x99E3C);
       call.death_gaze=attack_roll(defender,-spec,sbr_Death,DMG_REGULAR,ATTACK_ROLL_DEATH_GAZE);
+    }
   }
   // The call's automatic-damage flag holds the attacker's stored Doom flag, Multiple Gaze's Doom
   // addition (131:0x99B55..0x99B61) and the target's Black Sleep (131:0x99EBD..0x99ECB).
@@ -267,28 +294,48 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
       &&bt->battlefield->walled){                                              // 131:0x99EFA..0x99F1A
     if(Combat_Grid_Cell_Has_City_Wall(bt->battlefield,to)){
       defense+=3;
-      TRACE_VALUE("defense",defense,0x99F49);
+      TRACE_TERM("defense",defense,CAUSE_CITY_WALLS,0x99F49);
     }else{
       defense+=1;
-      TRACE_VALUE("defense",defense,0x99F4F);
+      TRACE_TERM("defense",defense,CAUSE_CITY_WALLS_NO_INTACT_SEGMENT,0x99F4F);
     }
   }
   call.defense_special=defense;
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D
-    if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death))
-      call.dispel_evil=attack_roll(defender,
-        -4-((defender->unit.mutations&UM_UNDEAD)?5:0),sbr_Life,DMG_IRREVERSIBLE,
+    if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death)){
+      int save=-4;
+      TRACE_TERM("save_modifier",save,CAUSE_DISPEL_EVIL,0x99FA4);
+      if(defender->unit.mutations&UM_UNDEAD){
+        save-=5;
+        TRACE_TERM("save_modifier",save,CAUSE_UNDEAD,0x99FCB);
+      }
+      call.dispel_evil=attack_roll(defender,save,sbr_Life,DMG_IRREVERSIBLE,
         ATTACK_ROLL_DISPEL_EVIL);
-    if((flags&ATT_STONING_TOUCH)&&!(da&USA_IMMUNITY_STONING))
-      call.stoning_touch=attack_roll(defender,
-        -spec-((channel&ATT_STONING_TOUCH)?1:0),sbr_Nature,DMG_IRREVERSIBLE,
+    }
+    if((flags&ATT_STONING_TOUCH)&&!(da&USA_IMMUNITY_STONING)){
+      int save=-spec;
+      TRACE_TERM("save_modifier",save,CAUSE_SPECIAL_VALUE,0x9A045);
+      if(channel&ATT_STONING_TOUCH){
+        save--;
+        TRACE_TERM("save_modifier",save,CAUSE_CHANNEL_TOUCH,0x9A051);
+      }
+      call.stoning_touch=attack_roll(defender,save,sbr_Nature,DMG_IRREVERSIBLE,
         ATTACK_ROLL_STONING_TOUCH);
-    if((flags&ATT_DEATH_TOUCH)&&!(da&USA_IMMUNITY_DEATH))
-      call.death_touch=attack_roll(defender,-spec-((channel&ATT_DEATH_TOUCH)?3:0),sbr_Death,
-        DMG_REGULAR,ATTACK_ROLL_DEATH_TOUCH);
+    }
+    if((flags&ATT_DEATH_TOUCH)&&!(da&USA_IMMUNITY_DEATH)){
+      int save=-spec;
+      TRACE_TERM("save_modifier",save,CAUSE_SPECIAL_VALUE,0x9A0C6);
+      if(channel&ATT_DEATH_TOUCH){
+        save-=3;
+        TRACE_TERM("save_modifier",save,CAUSE_CHANNEL_TOUCH,0x9A0D8);
+      }
+      call.death_touch=attack_roll(defender,save,sbr_Death,DMG_REGULAR,ATTACK_ROLL_DEATH_TOUCH);
+    }
     // The margin Combat_Resistance_Check returns is undeath damage (131:0x9A188..0x9A196).
-    if((flags&ATT_LIFE_STEAL)&&!(da&USA_IMMUNITY_DEATH))
+    if((flags&ATT_LIFE_STEAL)&&!(da&USA_IMMUNITY_DEATH)){
+      TRACE_TERM("save_modifier",-spec,CAUSE_SPECIAL_VALUE,0x9A14C);
       call.life_steal=attack_roll(defender,-spec,sbr_Death,DMG_UNDEATH,ATTACK_ROLL_LIFE_STEAL);
+    }
     if(flags&ATT_DESTRUCTION)
       call.destruction=attack_roll(defender,0,sbr_Chaos,DMG_IRREVERSIBLE,ATTACK_ROLL_DESTRUCTION);
   }

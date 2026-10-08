@@ -433,10 +433,11 @@ function runRiderChainChecks(ctx) {
 
   // MoM 1.31 reads its chains back from the engine module's click trace
   // (`dosNativeClickChains`, `dos_card.js`): each resistance chain is the values
-  // `Combat_Effective_Resistance` traced in the one call that produced the rider's figure, so it
-  // starts from the record's `resist`, runs continuously, names only that routine's sites, and
-  // ends on the resistance the rider rolled against. Dispel Evil is MoM's Life-realm rider; no
-  // DOS card places Destruction.
+  // `Combat_Effective_Resistance` traced in the one call that produced the rider's figure, then
+  // the save modifier terms `BU_ProcessAttack` traced for that roll, so it starts from the
+  // record's `resist`, runs continuously, names only those routines' sites, each change with its
+  // cause, and ends on the resistance plus the save modifier the rider rolled against. Dispel Evil
+  // is MoM's Life-realm rider; no DOS card places Destruction.
   const portChainAttacker = { atk: 4, def: 1, hp: 4, figs: 1, abilities: { dispelEvil: true },
     dosSpecial: { magnitude: 2, flags: { stoningTouch: true, deathTouch: true, poison: true } } };
   const portChainTarget = { figs: 1, atk: 1, def: 5, res: 8, hp: 4,
@@ -454,8 +455,9 @@ function runRiderChainChecks(ctx) {
     const { result } = click;
     // The figure each rider rolled against, as the attack call published it.
     const { melee } = nativeClick131(ctx, click).a.calls;
-    const rolled = Object.fromEntries(melee.riders.map(roll => [roll.key, roll.resistance]));
-    rolled.poison = melee.poison.resistance;
+    const rolled = Object.fromEntries(melee.riders.map(roll =>
+      [roll.key, roll.resistance + roll.save_modifier]));
+    rolled.poison = melee.poison.resistance + melee.poison.save_modifier;
     rolled.lifeStealHeal = rolled.lifeSteal;
     let sawResistanceChain = false;
     for (const { phase, rider } of allRiders(result)) {
@@ -463,11 +465,13 @@ function runRiderChainChecks(ctx) {
       assertEqual(rider.key === 'destruction', false, `${label} is not Destruction in a DOS build`);
       assert(rider.chains && rider.chains.length > 0, `${label} carries a chain`);
       for (const record of rider.chains) {
-        const routine = record.quantity === 'resistance'
-          ? 'Combat_Effective_Resistance' : 'Battle_Unit_Defense_Special';
+        const routines = [record.quantity === 'resistance'
+          ? 'Combat_Effective_Resistance' : 'Battle_Unit_Defense_Special', 'BU_ProcessAttack'];
         for (const entry of record.chain.entries) {
-          assertEqual(entry.stack[entry.stack.length - 1], routine,
-            `${label} ${record.quantity} chain names only ${routine}'s writes (${entry.site})`);
+          assert(routines.includes(entry.stack[entry.stack.length - 1]),
+            `${label} ${record.quantity} chain names only ${routines.join(' and ')}'s terms `
+            + `(${entry.site})`);
+          assert(!!entry.cause, `${label} ${record.quantity} chain names the cause at ${entry.site}`);
         }
         assertDosChain(record.chain, `${label} ${record.quantity} chain`);
         if (record.quantity !== 'resistance') continue;
@@ -562,6 +566,8 @@ function runRiderChainChecks(ctx) {
   assertEqual(shieldedChain.chain.entries.map(entry => entry.site).join(),
     'Battle_Unit_Defense_Special@mom131:0x9A64F',
     'the Large Shield bonus is one entry at its site, not none and not two');
+  assertEqual(shieldedChain.chain.entries[0].cause, 'largeShield',
+    'and it names Large Shield as its cause');
   assertDosChain(shieldedChain.chain, '1.31 Defense chain');
 }
 

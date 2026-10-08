@@ -20,8 +20,9 @@
 //              points, its level, its movement points);
 //   stated     the translation states the value from a card or globals control, a convention or a
 //              ruling (PUT_STATED); the write's source names which.
-// A change that holds the field to a bound, whatever moved it there, is marked `bound`: the hover
-// chain names the value it is held to rather than an amount (formatChainByCause, `ui_card.js`).
+// A change that holds the field to a bound, whatever moved it there, or that replaces the value
+// outright, is marked `bound`: the hover chain names the value it is held to rather than an amount
+// (formatChainByCause, `ui_card.js`).
 'use strict';
 
 const DOS_WRITE_CAUSES = (() => {
@@ -83,6 +84,19 @@ const DOS_WRITE_CAUSES = (() => {
     named('damageTaken', 'change', 'Damage Taken'),
     named('extraHits', 'change', 'Extra hits'),
     named('floorAtZero', 'change', 'Floor at zero', { bound: true }),
+    // The terms of a rider's effective defense and resistance (Battle_Unit_Defense_Special,
+    // Combat_Effective_Resistance, and the save modifier BU_ProcessAttack passes).
+    named('illusionDefense', 'change', 'Illusion', { bound: true }),
+    named('missileImmunityDefense', 'change', 'Missile Immunity', { bound: true }),
+    named('fireImmunityDefense', 'change', 'Fire Immunity', { bound: true }),
+    named('magicImmunityDefense', 'change', 'Magic Immunity', { bound: true }),
+    named('righteousnessDefense', 'change', 'Righteousness', { bound: true }),
+    named('weaponImmunityFloor', 'change', 'Weapon Immunity', { bound: true }),
+    named('cityWallsNoIntactSegment', 'change', 'City walls, no intact wall on the square'),
+    named('heroCharmed', 'change', 'Hero ability: Charmed'),
+    named('specialValue', 'change', 'Special value'),
+    named('channelTouch', 'change', 'Unidentified save modifier',
+      { logLabel: "Unidentified save modifier (the attack channel's own Stoning or Death Touch)" }),
     // Page controls.
     ...['lucky', 'caster', 'undead', 'nonCorporeal', 'poison', 'holyBonus', 'resistanceToAll',
       'holyArms', 'chaosSurgeHeld', 'nodeAura', 'cityWalls', 'wallOfFire', 'wallOfDarkness',
@@ -94,7 +108,8 @@ const DOS_WRITE_CAUSES = (() => {
       'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight', 'blackChannels',
       'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight', 'darkness', 'webbed',
       'blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep', 'shatter', 'vertigo',
-      'warpAttack', 'warpDefense', 'warpReality', 'charmOfLife', 'crusade'].map(control),
+      'warpAttack', 'warpDefense', 'warpReality', 'charmOfLife', 'crusade', 'largeShield',
+      'armorPiercing', 'magicImmunity', 'dispelEvil'].map(control),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));

@@ -308,9 +308,11 @@ function dosNativeSpellCall(spell, target, chain) {
 function dosNativeRoll(roll, chain) {
   const realm = DOS_REALM_NAMES[roll.magic_realm];
   if (realm === undefined) throw new Error(`Native card click: realm ${roll.magic_realm}.`);
-  if (!chain || chain.result !== roll.resistance) {
+  // Combat_Resistance_Check rolls against the effective resistance plus the save modifier
+  // (131:0x98FE8), where the chain ends.
+  if (!chain || chain.result !== roll.resistance + roll.save_modifier) {
     throw new Error(`Native card click: a resistance chain ends on ${chain && chain.result}, and `
-      + `the roll used ${roll.resistance}.`);
+      + `the roll used ${roll.resistance + roll.save_modifier}.`);
   }
   return { save_modifier: roll.save_modifier, magic_realm: roll.magic_realm,
     resistance: roll.resistance, realm,
@@ -540,7 +542,8 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines()) {
   const refused = pair === PAIR.REFUSED;
   const refusal = refused ? dosClickRefusal(admission, a.context, a) : null;
   return { card, refused, refusal, exchange: refusal ? null : dosClickExchange(admission),
-    remainingHp: cell.caps(), chains: dosNativeClickChains(trace) };
+    remainingHp: cell.caps(),
+    chains: dosNativeClickChains(trace, a.context.globals.version) };
 }
 
 // The card result of `run` (dosNativeCardRun), what the page renders: the refusal, the exchange,
@@ -634,35 +637,63 @@ function dosNativeCard(prepared) {
 
 // --- The click's value chains ---
 
-// A chain of one returned figure, read back from the values the routine that computed it took
-// (`dosNativeTrace`, `dos_module.js`): the first is the record field it starts from, and each
-// later value that moves the figure is a transform with its site. The shape is the stat chains'
-// (`dosStatChain`, `dos_prepare.js`).
-function dosValueChain(values) {
+// A chain of one returned figure in `version`, read back from the values the routine that
+// computed it took (`dosNativeTrace`, `dos_module.js`): the first is the record field it starts
+// from, and each later value that moves the figure is a term the routine traced with its cause
+// (TRACE_TERM), at its site. A value that moves the figure and states no cause halts. The shape is
+// the stat chains' (`dosStatChain`, `dos_prepare.js`).
+function dosValueChain(values, version) {
   if (!values.length) throw new Error('dosValueChain: the routine logged no value.');
   const entries = [];
   let running = values[0].value;
   for (const entry of values.slice(1)) {
     if (entry.value === running) continue;
+    if (!entry.cause) {
+      throw new Error(`dosValueChain: the ${entry.quantity} value ${entry.value} at ${entry.site} `
+        + 'moves the figure and states no cause.');
+    }
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
-      to: entry.value });
+      to: entry.value, cause: entry.cause, causeKind: entry.causeKind });
     running = entry.value;
   }
-  return { base: values[0].value, baseLabel: 'Stored value', entries, result: running };
+  return { base: values[0].value, baseLabel: 'Stored value', entries, result: running, version };
 }
 
-// The resistance chains of one run of a routine, one per `Combat_Effective_Resistance` call, in
-// call order.
-function dosResistanceChains(values) {
-  const groups = new Map();
+// The resistance chains of one run of a routine in `version`, one per `Combat_Effective_Resistance`
+// call, in call order. The save modifier terms the routine traces before a call (`save_modifier`,
+// BU_ProcessAttack, `native/attack_calls.c`), each the running modifier at its site, end that
+// call's chain: Combat_Resistance_Check adds the modifier to the effective resistance
+// (131:0x98FE8), so each term's value in the chain is the call's result plus the term. A term no
+// call follows halts.
+function dosResistanceChains(values, version) {
+  const groups = [];
+  let pending = [];
+  let call;
   for (const entry of values) {
+    if (entry.quantity === 'save_modifier') {
+      if (!entry.cause) {
+        throw new Error(`dosResistanceChains: the save term at ${entry.site} states no cause.`);
+      }
+      pending.push(entry);
+      continue;
+    }
     if (entry.quantity !== 'resistance') continue;
     const depth = entry.stack.lastIndexOf('Combat_Effective_Resistance');
-    const call = entry.calls[depth];
-    if (!groups.has(call)) groups.set(call, []);
-    groups.get(call).push(entry);
+    if (entry.calls[depth] !== call) {
+      call = entry.calls[depth];
+      groups.push({ values: [], save: pending });
+      pending = [];
+    }
+    groups[groups.length - 1].values.push(entry);
   }
-  return [...groups.values()].map(dosValueChain);
+  if (pending.length) {
+    throw new Error(`dosResistanceChains: the save term at ${pending[0].site} precedes no query.`);
+  }
+  return groups.map(({ values: group, save }) => {
+    const result = group[group.length - 1].value;
+    return dosValueChain([...group, ...save.map(term => ({ ...term, quantity: 'resistance',
+      value: result + term.value }))], version);
+  });
 }
 
 // The values an `Apply_Battle_Unit_Damage_From_Spell` call logged, and the rest.
@@ -681,8 +712,8 @@ function dosSplitSpellValues(values) {
 // (`{ roll, riders, chain }`), and the defense chain of its Immolation spell call; the defense
 // chain of the Wall of Fire call; and the resistance chain of the attacker's Cause Fear check. A
 // call that returns before a figure has no chain for it. The chains have the stat chains' shape
-// (dosValueChain).
-function dosNativeClickChains(entries) {
+// (dosValueChain), in `version`.
+function dosNativeClickChains(entries, version) {
   const groups = [];
   let depth = 0;
   let slot = null;
@@ -717,7 +748,7 @@ function dosNativeClickChains(entries) {
   if (tag) throw new Error('Native click trace: a roll tag tags no query.');
   if (depth !== 0) throw new Error('Native click trace: a routine call does not return.');
   const chains = { calls: { a: {}, b: {} }, wallOfFire: null, fear: null };
-  const chainOf = values => (values.length ? dosValueChain(values) : null);
+  const chainOf = values => (values.length ? dosValueChain(values, version) : null);
   const defense = values => values.filter(entry => entry.quantity === 'defense');
   for (const { routine, slot: code, values, tags } of groups) {
     const { spell, rest } = dosSplitSpellValues(values);
@@ -726,7 +757,7 @@ function dosNativeClickChains(entries) {
       if (!side) throw new Error(`Native click trace: attack call slot ${code}.`);
       // Each tag stands before its query, so with as many tags as queries the k-th tags the
       // k-th, the call's chains being in query order.
-      const resistance = dosResistanceChains(rest);
+      const resistance = dosResistanceChains(rest, version);
       if (resistance.length !== tags.length) {
         throw new Error(`Native click trace: ${tags.length} roll tags for `
           + `${resistance.length} resistance queries.`);
@@ -739,7 +770,7 @@ function dosNativeClickChains(entries) {
     } else if (routine === 'Check_Wall_Of_Fire_Attack') {
       chains.wallOfFire = chainOf(defense(spell));
     } else if (routine === 'BU_CauseFear') {
-      chains.fear = dosResistanceChains(values)[0] || null;
+      chains.fear = dosResistanceChains(values, version)[0] || null;
     } else if (routine !== 'Check_Attack_Ranged' || values.length) {
       throw new Error(`Native click trace: ${routine} is not one of BU_AttackTarget's `
         + 'traced calls.');

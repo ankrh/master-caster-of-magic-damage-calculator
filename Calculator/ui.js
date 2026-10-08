@@ -138,9 +138,9 @@ const RIDER_SIDE_NAMES = Object.freeze({ a: 'attacker', b: 'defender' });
 //
 // The card hands each rider the chain records the attack routines that produced its number
 // logged, in the order they ran (`dosNativeRowChains`, `dos_card.js`). This layer only heads and
-// formats them, with `formatWriteChainTooltip` (`ui_card.js`) — the formatter of the write log
-// the card's calculated values show one level down, so the two presentations cannot drift. A
-// rider chain's values carry no cause, so it has no changes by cause.
+// formats them, with the formatters of the card's calculated values (`ui_card.js`): the changes
+// by cause (`formatChainByCause`), and the write log one level down (`formatWriteChainTooltip`),
+// so the two presentations cannot drift.
 //
 // A resistance chain is headed by the realm its roll named. One target has as many
 // simultaneously valid effective resistances inside one attack as its attacker has active
@@ -178,17 +178,19 @@ function riderChainHeading(record, subject) {
 // A rider whose roll is made but cannot succeed still draws, with all its mass at 0
 // (`CLAUDE.md`, *Input/output contract*), and it shows the same chain any other rider does:
 // the chain is what makes the zero readable, since it is the figure the roll had to beat.
+// Returns the tooltip's changes by cause as `text` and its write log as `log`; a slot with no
+// chain has no log.
 function riderChainTooltip(title, chains, subject) {
-  const blocks = (chains || []).map(record =>
-    riderChainHeading(record, subject) + '\n' + formatWriteChainTooltip(record.chain));
-  if (!blocks.length) {
+  if (!(chains || []).length) {
     // Blood Sucker deals a flat amount after the per-figure loop and a Doom slot is not scored
     // against Defense, so neither has a figure to explain. Stated rather than left blank: an
     // empty hover reads as a defect.
-    blocks.push('This slot is scored against neither an effective resistance nor an '
-      + 'effective defense.');
+    return { text: [title, 'This slot is scored against neither an effective resistance nor an '
+      + 'effective defense.'].join('\n\n'), log: null };
   }
-  return [title, ...blocks].join('\n\n');
+  const view = format => [title, ...chains.map(record =>
+    riderChainHeading(record, subject) + '\n' + format(record.chain))].join('\n\n');
+  return { text: view(formatChainByCause), log: view(formatWriteChainTooltip) };
 }
 
 // A rider key with no display name, or a `melee` slot in a row that named no attack, is a
@@ -282,7 +284,7 @@ function renderRiderPanels(container, row, riders, sides) {
     // own column for Life Steal's healing.
     const chainSubject = RIDER_SIDE_NAMES[rider.chainSubject] || target;
     riderChains.push({ panel,
-      text: riderChainTooltip(`${name} → ${target}`, rider.chains, chainSubject) });
+      ...riderChainTooltip(`${name} → ${target}`, rider.chains, chainSubject) });
 
     if (rider.quantity === 'sourceHp') {
       // Off the shared target-HP axis: this is the signed HP change on the unit that dealt
@@ -307,13 +309,14 @@ function renderRiderPanels(container, row, riders, sides) {
   // `renderDistPanel` writes the header, so the name span exists only now. A panel whose header
   // was rendered without one is a contract break between the two functions, not a rider with
   // nothing to say, so it halts.
-  for (const { panel, text } of riderChains) {
+  for (const { panel, text, log } of riderChains) {
     const nameSpan = panel.querySelector('.dist-header .rider-name');
     if (!nameSpan) {
       throw new Error('renderRiderPanels: a rider panel header carries no .rider-name span to '
         + 'hang its chain on. renderDistPanel is expected to render the supplied title markup.');
     }
     nameSpan.dataset.tooltip = text;
+    if (log) nameSpan.dataset.tooltipLog = log;
     nameSpan.tabIndex = 0;
   }
 }

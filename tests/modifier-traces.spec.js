@@ -341,9 +341,9 @@ test('a click the port does not execute shows no chain, and a visible chain foll
   }
   const misplaced = await page.locator('[data-tooltip]').evaluateAll(elements => elements
     .filter(el => (el.dataset.tooltip.startsWith('Editable base') || el.dataset.tooltipLog)
-      && !el.matches('.mod-val'))
+      && !el.matches('.mod-val, .rider-name'))
     .map(el => el.id || el.className));
-  expect(misplaced, 'stat chains belong only to calculated-output spans').toEqual([]);
+  expect(misplaced, 'chains belong only to calculated-output and rider-name spans').toEqual([]);
   expectNoConsoleErrors(errors);
 });
 
@@ -351,12 +351,15 @@ test('a click the port does not execute shows no chain, and a visible chain foll
 // span carries the chain of the effective resistance or effective defense its roll used
 // (`dosNativeClickChains`, `dos_card.js`), headed by the realm the roll named, because one defender has one
 // effective resistance per realm its attacker's riders name, and this matchup has three at once.
-async function riderChainTooltips(page) {
-  return page.evaluate(() => Object.fromEntries(
-    [...document.querySelectorAll('#breakdownGrid .rider-panel')].map(panel => [
-      panel.dataset.riderKey + '|' + panel.dataset.riderSide,
-      (panel.querySelector('.rider-name') || {}).dataset.tooltip,
-    ])));
+// The chains' changes by cause, or with `log` their write logs, each line's spaces collapsed.
+async function riderChainTooltips(page, log = false) {
+  return page.evaluate(log => Object.fromEntries(
+    [...document.querySelectorAll('#breakdownGrid .rider-panel')].map(panel => {
+      const name = panel.querySelector('.rider-name') || { dataset: {} };
+      const text = log ? name.dataset.tooltipLog : name.dataset.tooltip;
+      return [panel.dataset.riderKey + '|' + panel.dataset.riderSide,
+        text && text.split('\n').map(line => line.replace(/(\S) +/g, '$1 ')).join('\n')];
+    })), log);
 }
 
 test('each rider histogram carries its chain, headed by the realm its roll named', async ({ page }) => {
@@ -379,23 +382,34 @@ test('each rider histogram carries its chain, headed by the realm its roll named
   expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
   expect(chains['deathTouch|b']).toContain('Effective Resistance (defender) vs Death');
   expect(chains['poison|b']).toContain('Effective Resistance (defender), realm-less roll');
+  // Poison's load clears the shared Special value, so no roll has a save modifier, and the
+  // stored value reaches each roll unchanged: it is the chain's last line.
   for (const key of ['stoningTouch|b', 'deathTouch|b', 'poison|b']) {
-    // The stored value reaches the roll unchanged, so it is the chain's last line.
-    expect(chains[key].split('\n').at(-1), key).toBe('Stored value: 8');
+    expect(chains[key].split('\n').at(-1), key).toBe('Stored value 8');
   }
 
   // The base-roll slot is scored against Defense, not resistance, and says so, with the wall
-  // square's defence named as its own write rather than hidden inside the base.
+  // square's defence named by its cause rather than hidden inside the base.
   expect(chains['melee|b']).toContain('Effective Defense (defender)');
   expect(chains['melee|b']).not.toContain('Effective Resistance');
-  expect(chains['melee|b']).toContain('Stored value: 4');
-  expect(chains['melee|b']).toMatch(/BU_ProcessAttack:\n  0x99F4F: 4 → 5$/);
+  expect(chains['melee|b'].split('\n').slice(-2)).toEqual(['Stored value 4',
+    '+1 City walls, no intact wall on the square → 5']);
+  expect(chains['melee|b']).not.toMatch(ENGINE_DETAIL);
+  // One level down, the write log names the routine and address of each term, with its cause.
+  const logs = await riderChainTooltips(page, true);
+  expect(logs['melee|b']).toContain('Stored value: 4');
+  expect(logs['melee|b'])
+    .toMatch(/BU_ProcessAttack:\n  0x99F4F City walls, no intact wall on the square: 4 → 5$/);
 
-  // And the chain the reader sees on hover is the one the attribute carries.
+  // And the chain the reader sees on hover is the one the attribute carries, which switches to
+  // its write log.
   const name = page.locator('#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .rider-name');
   await name.scrollIntoViewIfNeeded();
   await name.hover();
-  await expect(page.locator('#tt')).toHaveText(chains['stoningTouch|b']);
+  const tip = page.locator('#tt');
+  await expect(tip).toHaveText(await name.getAttribute('data-tooltip') + TO_LOG);
+  await name.click();
+  await expect(tip).toHaveText(await name.getAttribute('data-tooltip-log') + TO_CAUSES);
 
   expectNoConsoleErrors(errors);
 });
@@ -403,7 +417,7 @@ test('each rider histogram carries its chain, headed by the realm its roll named
 test('a rider that cannot land keeps its chain, which is what makes the zero readable', async ({ page }) => {
   const errors = await openCalculator(page);
   // Stoning Touch with a save modifier of 3 against Resistance 13 leaves 10, which no petrify roll
-  // can fail. The rider draws with all its mass at 0 (R5), and its chain names the figure it had
+  // can fail. The rider draws with all its mass at 0 (R5), and its chain ends on the figure it had
   // to beat.
   await applySyntheticPreset(page, 'modifierTracesStoningHighRes', {
     desc: 'modifier-traces: Stoning Touch that cannot land.',
@@ -416,6 +430,10 @@ test('a rider that cannot land keeps its chain, which is what makes the zero rea
   });
   const chains = await riderChainTooltips(page);
   expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
-  expect(chains['stoningTouch|b'].split('\n').at(-1)).toBe('Stored value: 13');
+  expect(chains['stoningTouch|b'].split('\n').slice(-2)).toEqual(['Stored value 13',
+    '-3 Special value → 10']);
+  // One level down, the save modifier is a term of the routine that computes it.
+  expect((await riderChainTooltips(page, true))['stoningTouch|b'])
+    .toMatch(/BU_ProcessAttack:\n  0x9A045 Special value: 13 → 10$/);
   expectNoConsoleErrors(errors);
 });

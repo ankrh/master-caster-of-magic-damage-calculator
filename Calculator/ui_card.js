@@ -523,9 +523,8 @@ let refreshVisibleTooltipForElement = () => {};
 // The chain presentation, for both kinds of chain the engine port publishes: a card stat's, read
 // back from the write log (`dosStatChains`, `dos_prepare.js`), and a rider histogram's effective
 // resistance or defense, read back from the native trace of the attack routine that computed it
-// (`dosNativeClickChains`, `dos_card.js`; `renderRiderPanels`, `ui.js`). A card stat shows its
-// changes by cause (formatChainByCause), with its write log one level down
-// (formatWriteChainTooltip); a rider chain's values carry no cause, so it shows its log.
+// (`dosNativeClickChains`, `dos_card.js`; `renderRiderPanels`, `ui.js`). Each shows its changes by
+// cause (formatChainByCause), with its write log one level down (formatWriteChainTooltip).
 function formatTraceValue(value, trace) {
   if (value === '' || value === null || value === undefined) return 'Not set';
   if (trace && trace.unit === 'percent') return String(value) + '%';
@@ -605,13 +604,13 @@ function checkChainEndsOnResult(shown, chain, view) {
   }
 }
 
-// One card stat's changes by cause: the editable base, then each change named by its cause with
-// the value after it, consecutive steps of one cause merged into one line. The last value is the
-// displayed result (checkChainEndsOnResult).
+// One chain's changes by cause: the editable base, or a rider chain's own `baseLabel`, then each
+// change named by its cause with the value after it, consecutive steps of one cause merged into
+// one line. The last value is the displayed result (checkChainEndsOnResult).
 // A numeric change states its amount; a reset, a recomputed total, a stated value and a bound
 // state the value only. No line names an engine routine or address; those are the write log's.
 function formatChainByCause(chain) {
-  const rows = [['Editable base', '', formatTraceValue(chain.base, chain)]];
+  const rows = [[chain.baseLabel || 'Editable base', '', formatTraceValue(chain.base, chain)]];
   const steps = chainStepsByCause(chain);
   let before = chain.base;
   for (let k = 0; k < steps.length;) {

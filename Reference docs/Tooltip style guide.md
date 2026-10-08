@@ -99,10 +99,21 @@ annotation its site names. A cause not yet identified names its engine flag here
 (`Unidentified combat effect (Combat_Effects bit 0x0400)`). A term of a computed total is a line of the same form under the
 routine that computes it. A value the translation states is `Stated by <source>: from → to`.
 
-A rider chain has only the write-log layout, opening on a `Stored value:` line and ending on the
-value the roll used, read back from the values the attack routine that computed the
-figure logged (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`). Those values carry
-no cause, so its lines name none.
+A rider chain has the same two views, opening on `Stored value` rather than `Editable base` and
+ending on the value the roll used, read back from the terms the attack routines that computed the
+figure traced with their causes (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`,
+and `BU_ProcessAttack`'s city-wall bonus and save modifier):
+
+```
+Stored value           5
++2 Large Shield      → 7
++3 City walls        → 10
+```
+
+A resistance chain ends on the resistance plus the roll's save modifier (`-2 Special value`,
+`-4 Dispel Evil`, `-5 Undead`): a d10 above it fails the save. An override states the value
+only: an immunity's 50 (`Missile Immunity → 50`), Weapon Immunity's floor of 10, an Illusion
+attack's 0.
 
 A rider histogram inside a phase row carries the chains of the figures its roll was scored
 against, each under a heading naming what was computed and whose it is:
