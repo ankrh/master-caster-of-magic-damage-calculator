@@ -16,6 +16,16 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F722** | A roster unit's locked stat grid and innate ability rows are `disabled`, not only `pointer-events: none`, so the keyboard cannot edit them. Category: other. |
+| 11.2 | **F723** | Level, Weapon, Armor and Ranged attack are never greyed or reset by identity or prepared stats; the engine decides. Category: other. |
+| 11.3 | **F724** | Each card's Level, Hero rank, Weapon, Armor and Damage Taken stand under their own "Training and condition" heading. Needs F723. Category: other. |
+| 11.4 | **F725** | The globals frame is three labelled rows: Attack, Battlefield, City. Category: other. |
+| 11.5 | **F726** | The cards are no longer coloured by realm, and the page uses the palette the user chooses. Category: other. |
+| 11.6 | **F727** | A results strip with both mean damages is pinned in view while the results are scrolled out of it. Category: other. |
+| 11.7 | **F728** | A ticked request the engine did not apply carries a "not applied" mark; the control stays enabled. Category: other. |
+| 11.8 | **F729** | Every native write site states its cause, and the write log carries it. Category: other. |
+| 11.9 | **F730** | A stat's hover shows its changes by cause, with the full write log one level down. Needs F729 and the CLAUDE.md proposal. Category: other. |
+| 11.10 | **F731** | Wording pass: side names, abbreviations, engine addresses in user-facing text, the rider chain's end label. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -148,11 +158,57 @@ picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
 
-## Elegance review sequence (F711–F719)
+## UI/UX review sequence (F722–F731)
 
-Approved 2026-10-08 by the user in conversation ("file all of them in your order and run them"),
-from the main agent's elegance review of the 1.31 codebase. Run in this order. The findings were
-verified by reading the code at 08b0b38; re-verify before changing.
+Approved 2026-10-08 by the user in conversation ("agree to all"), from the main agent's UI/UX
+review of the MoM 1.31 page at `2d1d9a8`. Run in this order. Pointers were verified by the main
+agent at that commit; re-verify before changing. MoM 1.31 scope only.
+
+### F722 — roster lock by `disabled`
+
+`.panel-fields.locked` and `.abil-item.abil-unit-locked` lock by CSS alone (`Calculator/style.css`,
+`refreshUnitLockDom` in `Calculator/ui_units.js`). Observed: focusing a roster Barbarian Bowmen's
+Figures and pressing ArrowUp set it to 7 and replaced the results with "Not computed yet …
+Figures 7 differs from the Bowmen row's 6". Tooltips must still show on the disabled controls.
+
+### F723 — no identity or prepared-stat locks
+
+User decision 2026-10-08: only a roster selection disables a control. Remove
+`cardStateLoadoutLocks` and `cardLoadoutReset` (`card_state.js`, `page_state.js`, their uses in
+`ui_abilities.js` and `ui_matrix.js`) and the ranged-tick withdrawal (`rangedModeHeld` and the
+fixtures' `rangedModeWithdrawn` statements). The `preset_applier` family's `TESTS.md` entry names
+loadout locks and ranged-mode withdrawal asserts; restate it through `PROPOSALS.md`.
+
+### F726 — palette
+
+The user approved removing the realm panel colours (2026-10-08) and asked for the page's colour
+scheme to be reconsidered; the scheme waits for the user's choice. Realm colours stay on realm
+labels and the matrix's unit labels.
+
+### F727 — results strip
+
+Below 1410 px the results stack under both cards (`Calculator/style.css`, tablet block). The strip
+shows both means and jumps to the results. The phone block's comment names an order its rules do
+not produce; correct it.
+
+### F728 — not-applied mark
+
+The per-request outcome is `dosPreparedRequestOutcomes` (`dos_prepare.js`). The mark states only
+that the engine did not apply the request, with no reason, and the control stays enabled (user,
+2026-10-08).
+
+### F729, F730 — chains by cause
+
+The user chose the rewrite over a page-side address table (2026-10-08): the cause is stated where
+the write is recorded (`native/*.c` `ADD`/`PUT` sites), and resets that rebuild the same value are
+not changes. F730 also rewrites the chain section of `Reference docs/Tooltip style guide.md`.
+
+### F731 — wording
+
+Cards are titled Attacker and Defender while the globals frame says "Card B's side" and "Player 0
+holds Chaos Surge". Also "Rng/Thr/Breath/Gaze", "Res. to all", "CC: …", "Warp: …", "Berserk (MoM)",
+engine addresses in the ranged-choice note and the unsupported-click message, and the rider chain's
+"Figure the roll used" (a figure is a soldier).
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
