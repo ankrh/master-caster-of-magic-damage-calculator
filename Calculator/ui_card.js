@@ -69,9 +69,10 @@ function buildGlobalsFrame() {
 
 const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 
-// One side's card panel: the unit selector, the stat grid and the loadout rows. Its controls' ids
-// are the side prefix and the field's control (`CARD_FIELDS`); the identity controls' options are
-// the version's (`populateBaseRaceOptions`, `populateSpecialUnitOptions`, `ui_units.js`), as are
+// One side's card panel: the unit selector, the stat grid a roster selection locks
+// (`refreshUnitLockDom`), the "Training and condition" rows no roster selection locks, and the
+// ability panels' section (`buildAbilitiesUI`). Its controls' ids are the side prefix and the
+// field's control (`CARD_FIELDS`); the identity controls' options are the version's (`populateBaseRaceOptions`, `populateSpecialUnitOptions`, `ui_units.js`), as are
 // the Level's (`populateLevelOptions`) and the hero rank's (`buildHeroControls`). A row's
 // description is its label's `data-tooltip`; Base race / realm, City position, Level, Hero rank,
 // Weapon Type and Damage Taken take theirs from the condition descriptions
@@ -160,28 +161,29 @@ ${stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one 
 ${stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}
 ${stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}
 
+    </div>
+    <div class="panel-section-header loadout-header">Training and condition</div>
+    <div class="panel-fields loadout-fields">
+      <label for="${id('level')}">Level</label>
+      <select id="${id('level')}"></select>
+      <label for="${p}HeroRank" class="version-hidden">Hero rank</label>
+      <select id="${p}HeroRank" class="version-hidden" disabled></select>
+
+      <label for="${id('weapon')}">Weapon Type</label>
+      ${control('weapon')}
+
+      <label for="${id('armor')}" data-tooltip="Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.">Armor Type</label>
+      ${control('armor')}
+
+      <label for="${id('dmg')}">Damage Taken</label>
+      ${control('dmg')}
+      <span class="mod-val"></span>
+
       <label for="${id('cityPosition')}">City position</label>
       ${control('cityPosition')}
       <span class="mod-val"></span>
-
     </div>
     <div class="abilities-section hide-inactive-abilities hide-inactive-enchantments">
-      <div class="panel-fields loadout-fields">
-        <label for="${id('level')}">Level</label>
-        <select id="${id('level')}"></select>
-        <label for="${p}HeroRank" class="version-hidden">Hero rank</label>
-        <select id="${p}HeroRank" class="version-hidden" disabled></select>
-
-        <label for="${id('weapon')}">Weapon Type</label>
-        ${control('weapon')}
-
-        <label for="${id('armor')}" data-tooltip="Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.">Armor Type</label>
-        ${control('armor')}
-
-        <label for="${id('dmg')}">Damage Taken</label>
-        ${control('dmg')}
-        <span class="mod-val"></span>
-      </div>
       <div class="abilities-content" id="${p}Abilities"></div>
     </div>`;
 }

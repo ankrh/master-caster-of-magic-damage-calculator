@@ -266,11 +266,6 @@ function buildAbilitiesUI(prefix) {
       header.append(title, toggle);
       container.appendChild(header);
       if (currentGroup === 'Enchantments') {
-        // Level/weapon/armor are selectable pre-combat conditions, not roster-locked base
-        // stats, so they belong under this heading rather than above the ability list.
-        const section = container.closest('.abilities-section');
-        const loadout = section && section.querySelector('.loadout-fields');
-        if (loadout) container.appendChild(loadout);
         // Checkbox block first (two columns), then the controls below it: a three-column row for
         // the Elements/Discipline/Breakthrough dropdowns, then the remaining controls.
         enchBoolsDiv = document.createElement('div');

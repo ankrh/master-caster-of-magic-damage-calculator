@@ -313,11 +313,9 @@ h1 {
   padding-bottom: 0.15rem;
   border-bottom: 1px solid rgba(15, 52, 96, 0.4);
 }
-/* The three loadout selects are moved under the Enchantments heading at build time
-   (buildAbilitiesUI) but reuse the stat grid. */
-.loadout-fields {
-  width: 100%;
-  margin-bottom: 0.5rem;
+/* The "Training and condition" rows below the stat grid reuse its columns. */
+.loadout-header {
+  margin-top: 0.75rem;
 }
 /* "30 +" prefix text in col 2, right-aligned */
 .prefix {

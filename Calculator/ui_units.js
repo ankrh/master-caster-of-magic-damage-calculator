@@ -338,15 +338,13 @@ function cardIdentity(prefix) {
 }
 
 // The roster lock of side `prefix` under the page state `state`: a roster selection disables every
-// control of the card's stat grid except City position, which no roster record states. Its innate
+// control of the card's stat grid; the "Training and condition" rows are never locked. Its innate
 // ability rows are disabled by `updateTypeVisibility` (`ui_abilities.js`). The Armor row's version
 // visibility is `updateArmorVisibility`'s.
 function refreshUnitLockDom(prefix, state) {
   const isCustom = state.selections[prefix] === 'custom';
   const grid = document.getElementById(prefix + 'Unit').closest('.panel').querySelector('.panel-fields');
-  for (const control of grid.querySelectorAll('input, select')) {
-    if (control.id !== prefix + 'CityPosition') control.disabled = !isCustom;
-  }
+  for (const control of grid.querySelectorAll('input, select')) control.disabled = !isCustom;
   document.getElementById(prefix + 'Abilities').classList.toggle('locked', !isCustom);
   updateArmorVisibility(prefix, state);
 }
