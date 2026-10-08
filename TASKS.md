@@ -20,7 +20,7 @@ functioning 1.31 calculator.
 | 11.2 | **F723** | Level, Weapon, Armor and Ranged attack are never greyed or reset by identity or prepared stats; the engine decides. Category: other. |
 | 11.3 | **F724** | Each card's Level, Hero rank, Weapon, Armor and Damage Taken stand under their own "Training and condition" heading. Needs F723. Category: other. |
 | 11.4 | **F725** | The globals frame is three labelled rows: Attack, Battlefield, City. Category: other. |
-| 11.5 | **F726** | The cards are no longer coloured by realm, and the page uses the palette the user chooses. Category: other. |
+| 11.5 | **F726** | The cards are no longer coloured by realm, every page colour is a `:root` token, and the viewer chooses among the colour schemes. Category: other. |
 | 11.6 | **F727** | A results strip with both mean damages is pinned in view while the results are scrolled out of it. Category: other. |
 | 11.7 | **F728** | A ticked request the engine did not apply carries a "not applied" mark; the control stays enabled. Category: other. |
 | 11.8 | **F729** | Every native write site states its cause, and the write log carries it. Category: other. |
@@ -179,11 +179,17 @@ User decision 2026-10-08: only a roster selection disables a control. Remove
 fixtures' `rangedModeWithdrawn` statements). The `preset_applier` family's `TESTS.md` entry names
 loadout locks and ranged-mode withdrawal asserts; restate it through `PROPOSALS.md`.
 
-### F726 — palette
+### F726 — colour schemes
 
-The user approved removing the realm panel colours (2026-10-08) and asked for the page's colour
-scheme to be reconsidered; the scheme waits for the user's choice. Realm colours stay on realm
-labels and the matrix's unit labels.
+User decisions 2026-10-08: the realm panel colours go; the viewer selects the colour scheme, and all
+the candidates ship (Stone and bronze, Spellbook, Parchment, Slate, and the current navy). Each
+scheme gives one accent to interactive controls only, ▲/▼ with up and down colours on modified
+values, a total histogram colour distinct from the breakdown colour, and realm colours on realm
+labels only (enchantments, matrix units). The matrix keeps its red-to-green scale. Every text
+colour meets 4.5:1 on its panel in every scheme; the navy scheme's Nature, Sorcery, muted and
+accent colours fall short today. The candidate values were mocked up in conversation; re-derive
+contrast before relying on them. The scheme's storage follows the colour-scheme proposal in
+`PROPOSALS.md`.
 
 ### F727 — results strip
 

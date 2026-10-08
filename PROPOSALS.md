@@ -22,3 +22,11 @@ output: every write with its site and its value before and after. Both follow th
 binary/CAS execution order, not UI grouping, and each cause is stated by the write site that makes
 the write. Both are emitted from the same ordered transform path that computes the value, never
 reconstructed independently after calculation.
+
+Document: CLAUDE.md
+Section: Input/output contract, new paragraph after the one beginning "The page keeps its full state"
+Change: addition
+Text:
+The colour scheme is the viewer's preference, not calculator state. The viewer chooses it from the
+schemes the page offers; it is stored apart from the calculator state, a share link does not carry
+it, and Reset keeps it. A stored scheme the build no longer offers is discarded.
