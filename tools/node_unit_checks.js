@@ -17,9 +17,9 @@ const FAMILIES = [
   'engine_records',
   'resolution_steps',
   'phases',
-  'backlog_checks',
   'hidden_control_gating',
   'card_state_projection',
+  'matrix_readers',
   'version_gating',
   'preset_applier',
 ];

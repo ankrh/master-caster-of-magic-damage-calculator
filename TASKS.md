@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11.565 | **F721** | The MoM 1.31 fixtures that state card numbers outside their controls' ranges are restated inside them. Category: other. |
-| 11.57 | **F717** | The remainder of the harness consolidation, waiting on its `PROPOSALS.md` entries: the corpus resolves once per `npm test`; `backlog_checks` goes; the matrix readers become their own family. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -165,14 +164,6 @@ them, but a state saved after applying one halts on restore (INV-6). Restate eac
 the ranges so that it still makes its claim, and take each new expectation from the attack
 instrument (`AGENT_WORKFLOW.md`, *Game evidence for a MoM 1.31 fixture*). The ranges stay as they
 are.
-
-### F717 — Test harness consolidation
-
-*Category: other.* Done in part (one loader, pruned checkers, `--only <family>`): what remains
-waits on the user's decision on the F717 entries in `PROPOSALS.md`. With them: `preset_checks.js`
-reads each fixture's traced run for the executed sites and the gating and ranged-mode facts, so
-`port_site_audit.js`'s executed half and `preset_applier`'s corpus loop go; `backlog_checks.js` is
-deleted; the matrix-reader checks move out of `card_state_projection.js` into `matrix_readers`.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

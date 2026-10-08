@@ -11,6 +11,10 @@
 // stated without its spread. A fixture the card does not compute is pending: listed and counted
 // per version with the inputs that kept it out, neither passed nor failed.
 //
+// Each fixture's traced run is read as well (`tracedRunFailures`): the sites its preparations'
+// write logs and its click trace name, the two gating passes of `presetToCardState`, and the
+// ranged mode it leaves.
+//
 // Each fixture is applied over the applier's own starting card under the page's start version, not
 // over the previous fixture's finished card, so the corpus is split across worker threads, one
 // fixture at a time to whichever worker is free.
@@ -19,8 +23,11 @@ const os = require('os');
 const {
   Worker, isMainThread, parentPort, workerData,
 } = require('worker_threads');
-const { defaultSelectedVersion } = require('./calculator_sources');
-const { ORIGIN, prepareRealm, evaluatePreset } = require('./preset_evaluation');
+const { bindings, defaultSelectedVersion } = require('./calculator_sources');
+const {
+  ORIGIN, prepareRealm, resolvePreset, publishedMoments,
+} = require('./preset_evaluation');
+const { nativeSites } = require('./port_site_audit');
 
 // `runTests(tolerance)`'s default: the two runners check the same claim only if they agree on it.
 const TOLERANCE = 0.002;
@@ -31,15 +38,16 @@ const TOLERANCE = 0.002;
 // stated pair, and each category and healing pair, whose absence `presetExpectation` reads as its
 // default. `comparisons` counts the side moments compared, so a fixture whose block states no mean
 // compares nothing and is not counted as checked.
-function judge(name, preset, evaluated, error, readExpectation) {
+function judge(name, preset, evaluated, error, runFailures, readExpectation) {
   const hasExpectedBlock = Boolean(preset && preset.expected);
   if (error) {
-    return { name, pass: false, checked: true, comparisons: 0, error, categoryFailures: [] };
+    return { name, pass: false, checked: true, comparisons: 0, error, categoryFailures: [],
+      runFailures: [] };
   }
   const expected = readExpectation(name, preset);
   if (evaluated.pending) {
-    return { name, pass: true, checked: false, pending: evaluated.pending,
-      version: evaluated.state.version, comparisons: 0, categoryFailures: [] };
+    return { name, pass: runFailures.length === 0, checked: false, pending: evaluated.pending,
+      version: evaluated.state.version, comparisons: 0, categoryFailures: [], runFailures };
   }
   const { comparedA, comparedB } = expected;
   const errA = comparedA ? Math.abs(evaluated.dmgToA - expected.dmgToA) : 0;
@@ -59,7 +67,7 @@ function judge(name, preset, evaluated, error, readExpectation) {
   return {
     name,
     pass: errA < TOLERANCE && errB < TOLERANCE && errSdA < TOLERANCE && errSdB < TOLERANCE
-      && categoryFailures.length === 0,
+      && categoryFailures.length === 0 && runFailures.length === 0,
     checked: comparedA || comparedB,
     hasExpectedBlock,
     comparisons: expected.comparisons,
@@ -70,28 +78,97 @@ function judge(name, preset, evaluated, error, readExpectation) {
     sdToA: evaluated.sdToA, expectedSdA: expected.sdDmgToA, errSdA: +errSdA.toFixed(4),
     sdToB: evaluated.sdToB, expectedSdB: expected.sdDmgToB, errSdB: +errSdB.toFixed(4),
     categoryFailures,
+    runFailures,
   };
+}
+
+// --- The traced run ---------------------------------------------------------------------------
+
+// The bindings the traced-run claims read, beside the evaluation's own (`REALM_BINDINGS`).
+const RUN_BINDINGS = [
+  'globalEnchantmentAllowedForVersion', 'globalField', 'fieldOffValue', 'fieldControlValue',
+  'abilityUiDefs', 'abilityVersionGated', 'versionGatedClearedValue',
+  'hasConventionalRangedAttack',
+];
+
+// What a fixture's resolution leaves that no published number shows:
+//   - both of `presetToCardState`'s gating passes ran: no global the version disallows and no
+//     version-gated ability on either side holds anything but its off value;
+//   - on a computed fixture, ranged mode stands exactly where the fixture ticks it and side a's
+//     published record carries a conventional ranged attack;
+//   - on a computed fixture, every site its preparations' write logs and its click trace name
+//     (`dosNativeTrace`, read before the engine module's next call) is one `port_site_audit.js`
+//     collects from `native/` (`sites`), and the run names at least one.
+// A value the card's translation states (a `stated:` site) is the translation's, not a routine's.
+function tracedRunFailures(realm, run, preset, resolved, sites) {
+  const { state, prepared, card } = resolved;
+  const failures = [];
+  for (const field of Object.keys(state.globals)) {
+    if (field === 'version' || field === 'perSide') continue;
+    if (run.globalEnchantmentAllowedForVersion(field, state.version)) continue;
+    const def = run.globalField(field);
+    if (state.globals[field] !== run.fieldControlValue(def, run.fieldOffValue(def))) {
+      failures.push(`global ${field} survived the globals gating pass`);
+    }
+  }
+  for (const side of ['a', 'b']) {
+    for (const abil of run.abilityDefs) {
+      if (!run.abilityVersionGated(abil, state.version)) continue;
+      const held = state[side].abilities[abil.uiKey || abil.key];
+      if (held !== run.versionGatedClearedValue(abil)) {
+        failures.push(`side ${side}: gated ${abil.key} holds ${JSON.stringify(held)}`);
+      }
+    }
+  }
+  if (resolved.pending) return failures;
+  if (state.globals.rangedCheck
+      !== (!!preset.rangedCheck && run.hasConventionalRangedAttack(card.a))) {
+    failures.push("ranged mode disagrees with the fixture and side a's record");
+  }
+  const traced = new Set();
+  for (const entry of [...prepared.a.log, ...prepared.b.log]) {
+    if (!entry.site.startsWith('stated:')) traced.add(entry.site);
+  }
+  for (const entry of realm.dosNativeTrace(realm.dosEngineRoutines())) {
+    if (entry.kind === 'STORE' || entry.kind === 'VALUE') traced.add(entry.site);
+  }
+  if (traced.size === 0) failures.push('the traced run names no site');
+  for (const site of traced) {
+    if (!sites.has(site)) {
+      failures.push(`the traced run names ${site}, which no site in native/ states`);
+    }
+  }
+  return failures;
 }
 
 // --- Worker side -----------------------------------------------------------------------------
 
 function runWorker() {
-  const { startVersion } = workerData;
-  const { realm } = prepareRealm(startVersion);
+  const { startVersion, sites: siteList } = workerData;
+  const { realm, context } = prepareRealm(startVersion);
+  const run = bindings(context, RUN_BINDINGS);
+  run.abilityDefs = run.abilityUiDefs();
+  const sites = new Set(siteList);
   parentPort.on('message', message => {
     if (message.done) { parentPort.close(); return; }
     const { name } = message;
     const preset = realm.PRESETS[name];
     let evaluated = null;
+    let runFailures = [];
     let error = null;
     const started = Date.now();
     try {
-      evaluated = evaluatePreset(realm, name, preset, { origin: ORIGIN, version: startVersion });
+      const resolved = resolvePreset(realm, name, preset, { origin: ORIGIN, version: startVersion });
+      // First, while the engine module still holds this click's trace.
+      runFailures = tracedRunFailures(realm, run, preset, resolved, sites);
+      evaluated = resolved.pending
+        ? { state: resolved.state, pending: resolved.pending }
+        : { state: resolved.state, ...publishedMoments(realm, name, resolved.result) };
     } catch (err) {
       error = String((err && err.message) || err);
     }
     parentPort.postMessage({
-      result: judge(name, preset, evaluated, error, realm.presetExpectation),
+      result: judge(name, preset, evaluated, error, runFailures, realm.presetExpectation),
       ms: Date.now() - started,
     });
   });
@@ -116,7 +193,7 @@ function parseArgs(argv) {
 
 // One fixture at a time to whichever worker is idle: the corpus is dominated by a few heavy
 // fixtures, and static shards would let one shard holding two of them decide the wall clock.
-function runParallel(names, startVersion, workerCount) {
+function runParallel(names, startVersion, sites, workerCount) {
   return new Promise((resolve, reject) => {
     const results = [];
     const timings = [];
@@ -133,7 +210,7 @@ function runParallel(names, startVersion, workerCount) {
       worker.postMessage({ name: names[next++] });
     };
     for (let i = 0; i < workerCount; i++) {
-      const worker = new Worker(__filename, { workerData: { startVersion } });
+      const worker = new Worker(__filename, { workerData: { startVersion, sites } });
       worker.on('message', message => {
         if (message.ready) {
           // Each worker loads the manifest itself; a run covers the main thread's list, so the
@@ -230,6 +307,7 @@ function report(names, results, timings, options, elapsedMs, workerCount) {
       dmgToB: f.dmgToB, expectedB: f.expectedB, errB: f.errB,
       sdToA: f.sdToA, expectedSdA: f.expectedSdA, errSdA: f.errSdA,
       sdToB: f.sdToB, expectedSdB: f.expectedSdB, errSdB: f.errSdB, error: f.error,
+      runFailures: f.runFailures,
     })),
   }));
   if (!allPassed) {
@@ -239,7 +317,8 @@ function report(names, results, timings, options, elapsedMs, workerCount) {
         + `B=${f.dmgToB} (expected ${f.expectedB}, err ${f.errB}), `
         + `sdA=${f.sdToA} (expected ${f.expectedSdA}, err ${f.errSdA}), `
         + `sdB=${f.sdToB} (expected ${f.expectedSdB}, err ${f.errSdB})`
-        + (f.categoryFailures.length ? `; ${f.categoryFailures.join('; ')}` : ''))).join('\n');
+        + (f.categoryFailures.length ? `; ${f.categoryFailures.join('; ')}` : '')
+        + (f.runFailures.length ? `; ${f.runFailures.join('; ')}` : ''))).join('\n');
     console.error(`${failures.length}/${checked.length} presets FAILED:\n${detail}`);
     process.exitCode = 1;
   }
@@ -252,7 +331,8 @@ async function main() {
   if (names.length === 0) throw new Error('preset_checks: PRESETS is empty.');
   const workerCount = Math.min(options.workers || os.availableParallelism(), names.length);
   const started = Date.now();
-  const { results, timings } = await runParallel(names, startVersion, workerCount);
+  const sites = [...nativeSites().keys()];
+  const { results, timings } = await runParallel(names, startVersion, sites, workerCount);
   report(names, results, timings, options, Date.now() - started, workerCount);
 }
 

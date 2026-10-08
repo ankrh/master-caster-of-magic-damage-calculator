@@ -4,31 +4,25 @@
 // The engine port's write-site check, run by `npm run citations`. Every record store the native
 // module makes goes through its recorder (`native/recorder.c`), and every value it traces is
 // listed, with the site `<routine>@mom131:<address>`. A site resolves when the reconstruction of
-// `<routine>` in
-// `Reference docs/DOS reconstructed/*.c` carries, inside that routine's definition, an address
-// annotation for `<build>` naming `<address>`: a single address, or an address inside an
-// annotated range.
+// `<routine>` in `Reference docs/DOS reconstructed/*.c` carries, inside that routine's
+// definition, an address annotation for `<build>` naming `<address>`: a single address, or an
+// address inside an annotated range.
 //
-// Two halves:
-//   - Static. Every routine site in `native/*.c` is collected: each use of a site macro (`PUT`,
-//     `PUT_AT`, `PUT_WORD`, `TRACE_VALUE` and the macros built on them, such as `unitcalc.c`'s
-//     `ADD` and `OR_BITS`), and each direct `record_put` naming `__func__`, inside a C function.
-//     Its site is that function's name, which the macros pass as `__func__`, and its address
-//     literal; the function must open its own routine frame (`ROUTINE()` or `ROUTINE_IF`), so that
-//     the site names the frame the recorder checks it against while tracing. An address that is
-//     not a hexadecimal literal is a site this check cannot read, and fails. Each site must
-//     resolve.
-//   - Executed. The fixture corpus is run as the card runs it, preparation traced and the click
-//     resolved by the native card (`dosNativeCard`), and every site the preparations' write logs
-//     and the click's trace list must be one the static half collected. A site the static half
-//     cannot see is one this check would otherwise pass without reading.
+// Every routine site in `native/*.c` is collected: each use of a site macro (`PUT`, `PUT_AT`,
+// `PUT_WORD`, `TRACE_VALUE` and the macros built on them, such as `unitcalc.c`'s `ADD` and
+// `OR_BITS`), and each direct `record_put` naming `__func__`, inside a C function. Its site is
+// that function's name, which the macros pass as `__func__`, and its address literal; the function
+// must open its own routine frame (`ROUTINE()` or `ROUTINE_IF`), so that the site names the frame
+// the recorder checks it against while tracing. An address that is not a hexadecimal literal is a
+// site this check cannot read, and fails. Each site must resolve.
+//
+// The collector is also a library (`nativeSites`): `tools/preset_checks.js` holds every site the
+// fixture corpus's traced runs name to the set it collects.
 //
 // Usage: node tools/port_site_audit.js [--list]
 
 const fs = require('fs');
 const path = require('path');
-const { defaultSelectedVersion } = require('./calculator_sources');
-const { ORIGIN, prepareRealm, resolvePreset } = require('./preset_evaluation');
 
 const repoRoot = path.resolve(__dirname, '..');
 const reconstructionDir = path.join(repoRoot, 'Reference docs', 'DOS reconstructed');
@@ -38,11 +32,6 @@ const nativeDir = path.join(repoRoot, 'native');
 const BUILD_ANNOTATION = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1' });
 const BUILDS = Object.keys(BUILD_ANNOTATION).join('|');
 const SITE_RE = new RegExp(`^([A-Za-z_]\\w*)@(${BUILDS}):(0x[0-9A-F]+)$`);
-const PREFIX_RE = new RegExp(`^([A-Za-z_]\\w*)@(${BUILDS}):$`);
-const ADDRESS_RE = /^0x[0-9A-F]+$/;
-
-const failures = [];
-const fail = message => failures.push(message);
 
 // --- The reconstruction: each routine's annotated addresses, per build ---
 
@@ -179,10 +168,10 @@ function callArguments(code, open) {
 // The site macros: every macro defined in native/ that takes parameters and whose body names
 // `__func__` (the recorder's PUT and PUT_AT, the shared routines' PUT_WORD, a traced value's
 // TRACE_VALUE), and every macro whose body uses one of them (unitcalc.c's ADD, OR_BITS and INC).
-// Each must name its last parameter `address`. The frame macros name `__func__` as the frame
-// they open, not as a site.
+// Each must name its last parameter `address`; `fail` is told of one that does not. The frame
+// macros name `__func__` as the frame they open, not as a site.
 const FRAME_MACROS = new Set(['ROUTINE', 'ROUTINE_IF']);
-function storeMacros(sources) {
+function storeMacros(sources, fail) {
   const macros = new Set();
   const defines = sources.flatMap(({ rel, directives }) => directives.map(text => ({ rel, text })));
   for (let grew = true; grew;) {
@@ -207,10 +196,10 @@ function storeMacros(sources) {
 
 // The routine sites of the module (site -> [file:line, ...]): each site macro's address, its last
 // argument, and each direct record_put naming `__func__`, its sixth, in the C function it stands
-// in. Fails a site outside a function, one in a function that opens no routine frame of its own,
-// and one whose address is no hexadecimal literal.
-function routineStores(sources) {
-  const macros = storeMacros(sources);
+// in. `fail` is told of a site outside a function, one in a function that opens no routine frame
+// of its own, and one whose address is no hexadecimal literal.
+function routineStores(sources, fail) {
+  const macros = storeMacros(sources, fail);
   const call = new RegExp(`\\b(${[...macros, 'record_put'].join('|')})\\s*\\(`, 'g');
   const sites = new Map();
   for (const { rel, code, functions, lineOf } of sources) {
@@ -268,37 +257,26 @@ function cFunctions(blanked) {
   return functions;
 }
 
-// --- The executed sites: the fixture corpus as the card runs it, traced ---
-//
-// Each fixture resolved as `tools/preset_checks.js` resolves it (`resolvePreset`), its prepared
-// pair's write logs read, and the click's trace, the one native_card_resolve leaves
-// (`dosNativeTrace`), read after the native card returns.
+// --- The collector as a library ---
 
-function executedSites() {
-  const version = defaultSelectedVersion();
-  const { realm } = prepareRealm(version);
-  const sites = new Set();
-  let supported = 0;
-  for (const [name, preset] of Object.entries(realm.PRESETS)) {
-    const { prepared, pending } = resolvePreset(realm, name, preset, { origin: ORIGIN, version });
-    if (pending) continue;
-    supported++;
-    for (const entry of [...prepared.a.log, ...prepared.b.log]) {
-      if (!entry.site.startsWith('stated:')) sites.add(entry.site);
-    }
-    for (const entry of realm.dosNativeTrace(realm.dosEngineRoutines())) {
-      if (entry.kind === 'STORE' || entry.kind === 'VALUE') sites.add(entry.site);
-    }
+// The routine sites of `native/` (site -> [file:line, ...]). A site the collector cannot read
+// halts, since the set it returns would then be short of it.
+function nativeSites() {
+  const unread = [];
+  const sites = routineStores(nativeSources(), message => unread.push(message));
+  if (unread.length) {
+    throw new Error(`port_site_audit: ${unread.length} site(s) in native/ cannot be read: `
+      + unread.join(' | '));
   }
-  if (supported === 0) fail('No fixture runs through the port, so no write site was executed.');
-  return { sites: [...sites], supported };
+  return sites;
 }
 
 function main() {
+  const failures = [];
+  const fail = message => failures.push(message);
   const list = process.argv.includes('--list');
   const index = reconstructionIndex();
-  const sources = nativeSources();
-  const sites = routineStores(sources);
+  const sites = routineStores(nativeSources(), fail);
   let resolved = 0;
   for (const [site, where] of [...sites].sort()) {
     const [, routine, build, address] = SITE_RE.exec(site);
@@ -317,19 +295,7 @@ function main() {
     resolved++;
     if (list) console.log(`${site}  ${where.join(', ')}`);
   }
-  let executed = { sites: [], supported: 0 };
-  try {
-    executed = executedSites();
-  } catch (err) {
-    fail(`The corpus run halted: ${String((err && err.message) || err)}`);
-  }
-  for (const site of executed.sites) {
-    if (!sites.has(site)) {
-      fail(`The corpus traces the site ${site}, which no site in native/ states.`);
-    }
-  }
-  console.log(`port_site_audit: ${sites.size} sites, ${resolved} resolved; `
-    + `${executed.sites.length} executed over ${executed.supported} supported fixtures.`);
+  console.log(`port_site_audit: ${sites.size} sites, ${resolved} resolved.`);
   if (failures.length) {
     for (const message of failures) console.error(`  FAIL ${message}`);
     console.error(`port_site_audit: ${failures.length} failure(s).`);
@@ -337,4 +303,6 @@ function main() {
   }
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { nativeSites };

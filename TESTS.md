@@ -55,6 +55,10 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   unsupported or the engine module cannot resolve the click, is pending:
   listed and counted, neither passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
   is checked halts.
+- It also reads each computed fixture's traced run: every site its preparations' write logs and
+  its click trace name is one `tools/port_site_audit.js` collects from `native/`; both of
+  `presetToCardState`'s gating passes ran; and ranged mode stands exactly where the fixture asks
+  for it and side a's published record carries a conventional ranged attack.
 - **What the corpus cannot see.** It compares two moments, so: two distributions with the same first
   two moments are indistinguishable to it; a zero spread means determinism only to three decimals;
   and skew, multimodality and the joint across the two sides are invisible. A claim needing any of
@@ -75,10 +79,10 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 |---|---|
 | `card_state_projection` | the translation of card state into engine state, and the support table, in the headless core context |
 | `engine_records` | record field widths and wrap, and the write log the hover chain reads back |
-| `backlog_checks` | the behaviour each settled backlog item fixed |
 | `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
+| `matrix_readers` | the card states and globals the matrix's own sources (`ui_matrix_properties.js`, `ui_matrix.js`) read from its property rows under a stub DOM, held to the card's (`applyRosterUnit`, `presetToCardState`) |
 | `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
-| `preset_applier` | `presetToCardState` over the corpus, control-free |
+| `preset_applier` | `presetToCardState`'s halts and its ranged-mode withdrawal asserts, control-free |
 | `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, and the native plan's deadline and sampling |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
 
@@ -90,9 +94,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   shipped `.CAS` script resolves under `Reference docs/CAS citation grammar.md` — label and text
   anchors finding their landmark, and a line-list locator failing outright.
   Every engine-write site in the port stands in the routine it names, and names an address
-  that routine's reconstruction annotates for that build; every site the fixture corpus's
-  traced preparations write through, and every site the native card's click trace names, is one
-  the check read.
+  that routine's reconstruction annotates for that build.
 
 ## 4. comment-quotations
 

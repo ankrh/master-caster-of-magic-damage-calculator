@@ -1,10 +1,10 @@
 'use strict';
 
 // The headless evaluation of the preset corpus: one fixture, from the fixture object to the
-// numbers a runner compares. `tools/preset_checks.js` (`TESTS.md` entry 1) and
-// `tools/port_site_audit.js` resolve the corpus through it, and so do the generator that writes
-// the standard deviations into the fixture files (`tools/generate_preset_stdev.js`) and the 1.31
-// attack instrument, so none of them carries its own copy of the translation. It never
+// numbers a runner compares. `tools/preset_checks.js` (`TESTS.md` entry 1) resolves the corpus
+// through it, and so do the generator that writes the standard deviations into the fixture files
+// (`tools/generate_preset_stdev.js`) and the 1.31 attack instrument, so none of them carries its
+// own copy of the translation. It never
 // reconstructs the page's preset path: `presetToCardState`, `portPrepareCards` and
 // `dosNativeCard` are shipped sources, and this module only calls them.
 
@@ -95,9 +95,10 @@ function prepareRealm(startVersion) {
   return preparedRealm;
 }
 
-// One fixture, from the fixture object to the native card's result, or to the list of inputs the
-// port does not execute. `prepared` is the traced pair, whose write logs `port_site_audit.js`
-// reads; the click's own trace is the engine module's until its next call (`dosNativeTrace`).
+// One fixture, from the fixture object to the native card (`card`) and its result, or to the list
+// of inputs the port does not execute. `prepared` is the traced pair, whose write logs
+// `preset_checks.js` reads; the click's own trace is the engine module's until its next call
+// (`dosNativeTrace`).
 function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
   // Traced, as the card runs it (`readCardClick`, `ui_card.js`), so a chain that throws is a
@@ -105,16 +106,12 @@ function resolvePreset(realm, name, preset, options) {
   const prepared = realm.portPrepareCards(state.a, state.b, state.globals, { trace: true });
   const card = realm.dosNativeCard(prepared);
   if (!card.supported) return { state, prepared, pending: card.unsupported };
-  return { state, prepared, result: card.result };
+  return { state, prepared, card, result: card.result };
 }
 
-// One fixture, from the fixture object to the four numbers the page would publish, or its
-// pending inputs.
-function evaluatePreset(realm, name, preset, options) {
-  const { state, result, pending } = resolvePreset(realm, name, preset, options);
-  if (pending) return { state, pending };
+// The four numbers the page would publish of a card result, and its category moments.
+function publishedMoments(realm, name, result) {
   return {
-    state,
     dmgToA: renderedMean(realm, result.sides.a.damage),
     dmgToB: renderedMean(realm, result.sides.b.damage),
     sdToA: renderedStdDev(realm, result.sides.a.damage),
@@ -123,7 +120,15 @@ function evaluatePreset(realm, name, preset, options) {
   };
 }
 
+// One fixture, from the fixture object to the numbers the page would publish, or its pending
+// inputs.
+function evaluatePreset(realm, name, preset, options) {
+  const { state, result, pending } = resolvePreset(realm, name, preset, options);
+  if (pending) return { state, pending };
+  return { state, ...publishedMoments(realm, name, result) };
+}
+
 module.exports = {
   ORIGIN, REALM_BINDINGS, renderedMean, renderedStdDev, renderedCategoryMoments,
-  prepareRealm, resolvePreset, evaluatePreset,
+  prepareRealm, resolvePreset, publishedMoments, evaluatePreset,
 };

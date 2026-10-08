@@ -1,28 +1,23 @@
 'use strict';
 
-// The pure preset applier, exercised headlessly over the shipped fixture corpus.
+// The pure preset applier's rules, exercised headlessly on probe fixtures.
 //
 // `presetToCardState` (`Calculator/card_state.js`, `data-scope="core"`) is the applier the page's
 // `applyPreset` (`ui_state.js`) applies a preset through. The browser side of the comparison —
 // that the controls the page renders hold the *same* card states and globals, field for field —
-// is `tests/preset-equivalence-gate.spec.js`, which needs a page. What this suite adds is the half
-// a page cannot show cheaply:
+// is `tests/preset-equivalence-gate.spec.js`, which needs a page; what the corpus's own
+// resolutions leave (both gating passes run, ranged mode standing where the fixture ticks it) is
+// `tools/preset_checks.js`'s. What this family adds is the half no fixture reaches:
 //
-//  1. every fixture in the corpus applies and resolves through the card (`portPrepareCards`,
-//     `dosNativeCard`) with no DOM at all, and leaves both gating passes run;
-//  2. the ranged-mode withdrawal and its fail-loud asserts, which read side a's published record
-//     and so run only on a click the port executes: live in both directions, on the corpus where
-//     it reaches them and on a probe fixture where it does not;
-//  3. every halt the applier states is reachable, with the message it states.
+//  1. the ranged-mode withdrawal's fail-loud asserts, which read side a's published record and so
+//     run only on a click the port executes: live in both directions, on probe fixtures;
+//  2. every halt the applier states is reachable, with the message it states;
+//  3. the applier's rules no shipped fixture exercises.
 
 const { assert, assertEqual } = require('./assertions');
 const {
   defaultSelectedVersion, evalInContext, loadCalculatorContext,
 } = require('../calculator_sources');
-
-// The version a fixture that names none is applied under. The page applies the corpus from its
-// default version — read from `index.html` rather than restated here, so this family and the gate
-// cannot disagree about where the corpus starts.
 
 // Run one expression in the preset context and report whether it threw, and with what.
 function halts(context, expression) {
@@ -35,80 +30,15 @@ function halts(context, expression) {
 }
 
 function runPresetApplierChecks() {
-  const context = loadCalculatorContext({ fixtures: true });
-  // The page input the applier takes as an option: the selected version. The roster is not among them — the applier reads `VERSION_DATA` itself
+  const context = loadCalculatorContext();
+  // The page input the applier takes as an option: the selected version, read from `index.html`
+  // as the page's default. The roster is not among them — the applier reads `VERSION_DATA` itself
   // through `rosterRecordsForVersion`, so there is no provider for a caller to get wrong.
   evalInContext(context, `
     var __apply = (name, preset, extra) => presetToCardState(name, preset, Object.assign({
       version: ${JSON.stringify(defaultSelectedVersion())},
     }, extra || {}));
   `);
-
-  const names = Object.keys(evalInContext(context, 'PRESETS'));
-  assert(names.length > 1000,
-    `The preset corpus is ${names.length} fixtures, which is too few to be the shipped one`);
-
-  // (1) Every fixture, applied and its click resolved, with no DOM.
-  const summary = evalInContext(context, `(() => {
-    const report = { applied: 0, failures: [], versions: {}, roster: 0, supported: 0,
-      withdrawn: [], ticked: [] };
-    for (const [name, preset] of Object.entries(PRESETS)) {
-      try {
-        const state = __apply(name, preset);
-        // The globals gating pass really ran: nothing the version disallows is left on.
-        for (const field of Object.keys(state.globals)) {
-          if (field === 'version' || field === 'perSide') continue;
-          if (globalEnchantmentAllowedForVersion(field, state.version)) continue;
-          const off = fieldControlValue(globalField(field), fieldOffValue(globalField(field)));
-          if (state.globals[field] !== off) {
-            report.failures.push(name + ': global ' + field + ' survived the gating pass');
-          }
-        }
-        // The ability gating pass really ran, on both sides.
-        for (const side of ['a', 'b']) {
-          for (const abil of abilityUiDefs()) {
-            if (!abilityVersionGated(abil, state.version)) continue;
-            const cleared = versionGatedClearedValue(abil);
-            const held = state[side].abilities[abil.uiKey || abil.key];
-            if (held !== cleared) {
-              report.failures.push(name + ' side ' + side + ': gated ' + abil.key
-                + ' holds ' + JSON.stringify(held));
-            }
-          }
-        }
-        // The click the applier left. On one the port executes, ranged mode is on exactly where
-        // the fixture asked for it and side a's published record carries a conventional ranged
-        // attack; on one it does not, the fixture's tick stands as stated.
-        const click = dosNativeCard(portPrepareCards(state.a, state.b, state.globals));
-        if (click.supported) {
-          report.supported++;
-          if (state.globals.rangedCheck
-              !== (!!preset.rangedCheck && hasConventionalRangedAttack(click.a))) {
-            report.failures.push(name + ': ranged mode disagrees with the fixture and the record');
-          }
-          if (preset.rangedModeWithdrawn === true) report.withdrawn.push(name);
-          else if (preset.rangedCheck) report.ticked.push(name);
-        } else if (state.globals.rangedCheck !== !!preset.rangedCheck) {
-          report.failures.push(name + ': ranged mode moved on a click the port does not execute');
-        }
-        report.versions[state.version] = (report.versions[state.version] || 0) + 1;
-        if (preset.aUnitName || preset.bUnitName) report.roster++;
-        report.applied++;
-      } catch (err) {
-        report.failures.push(name + ': ' + String(err.message || err));
-      }
-    }
-    return report;
-  })()`);
-
-  assertEqual(summary.failures.length, 0,
-    `Every shipped fixture applies and resolves headlessly: ${summary.failures.slice(0, 5).join(' | ')}`);
-  assertEqual(summary.applied, names.length,
-    'Every fixture in the corpus was applied');
-  assert(summary.roster > 0, 'The corpus exercises the roster-unit path');
-  assert(summary.supported > 0, 'Some fixture resolves to a click the engine port executes');
-  assert(Object.keys(summary.versions).length === 5,
-    `The corpus exercises all five versions, not ${Object.keys(summary.versions).join(', ')}`);
 
   // DOS presets state the shared byte directly; retired ability-key spellings halt.
   const dosBlock = evalInContext(context, `(() => {
@@ -155,34 +85,25 @@ function runPresetApplierChecks() {
     a: { dosSpecial: { magnitude: 7, flags: {} } } })`) || '').includes('no DOS special block'),
     'A modern fixture cannot state the DOS-only block');
 
-  // (2) The ranged-mode assert is live, in both directions. The corpus reaches it only on the
-  // clicks the port executes; a direction no such fixture reaches is probed with a MoM 1.31
-  // custom fixture inside the port's slice, whose side a has no ranged attack.
-  // It stands two squares off, where the exchange is ranged whatever the engine's choice at
-  // adjacency would be.
-  const withdrawnProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedDist: 2,
-    rangedModeWithdrawn: true }`;
-  const withdrawnCases = summary.withdrawn.map(name => [name, `PRESETS[${JSON.stringify(name)}]`]);
-  if (!withdrawnCases.length) withdrawnCases.push(['probe', withdrawnProbe]);
-  assertEqual(evalInContext(context,
-    `__apply('probe', ${withdrawnProbe}).globals.rangedCheck`), false,
+  // (1) The ranged-mode asserts are live, in both directions, on MoM 1.31 custom probes inside
+  // the port's slice. Each stands two squares off, where the exchange is ranged whatever the
+  // engine's choice at adjacency would be. Side a of the first has no ranged attack, so its tick
+  // is withdrawn; side a of the second has one, so its tick stands.
+  const withdrawnProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedDist: 2 }`;
+  const keptProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedDist: 2,
+    a: { rtb: 4, rtbType: 'missile' } }`;
+  assertEqual(evalInContext(context, `__apply('probe', Object.assign(${withdrawnProbe},
+    { rangedModeWithdrawn: true })).globals.rangedCheck`), false,
     'A supported click whose side a has no conventional ranged attack withdraws ranged mode');
-  for (const [name, fixture] of withdrawnCases) {
-    const message = halts(context,
-      `(() => { const p = Object.assign({}, ${fixture});
-        delete p.rangedModeWithdrawn; return __apply(${JSON.stringify(name)}, p); })()`);
-    assert(message !== null && message.includes('carries no conventional ranged attack'),
-      `'${name}' declares the withdrawal, so dropping the declaration must halt (got ${message})`);
-  }
-  assert(summary.ticked.length > 0,
-    'Some supported fixture states rangedCheck without the withdrawal, or this direction proves nothing');
-  for (const name of summary.ticked) {
-    const message = halts(context,
-      `__apply(${JSON.stringify(name)}, Object.assign({}, PRESETS[${JSON.stringify(name)}],
-        { rangedModeWithdrawn: true }))`);
-    assert(message !== null && message.includes('rangedModeWithdrawn: true, but'),
-      `'${name}' keeps ranged mode, so claiming the withdrawal must halt (got ${message})`);
-  }
+  const undeclared = halts(context, `__apply('probe', ${withdrawnProbe})`);
+  assert(undeclared !== null && undeclared.includes('carries no conventional ranged attack'),
+    `A withdrawal the fixture does not declare halts (got ${undeclared})`);
+  assertEqual(evalInContext(context, `__apply('probe', ${keptProbe}).globals.rangedCheck`), true,
+    'A supported click whose side a has a conventional ranged attack keeps ranged mode');
+  const claimed = halts(context, `__apply('probe', Object.assign(${keptProbe},
+    { rangedModeWithdrawn: true }))`);
+  assert(claimed !== null && claimed.includes('rangedModeWithdrawn: true, but'),
+    `Claiming a withdrawal of a tick that stands halts (got ${claimed})`);
   // A click the port does not execute publishes no record, so neither assert runs on it.
   assertEqual(halts(context, `__apply('probe', { version: 'com2_1.05.11', rangedCheck: true,
     rangedModeWithdrawn: true })`), null,
@@ -202,7 +123,7 @@ function runPresetApplierChecks() {
     .includes('names no caller context this build defines'),
     'An origin this build does not define halts');
 
-  // (3) Every other halt the applier states, each reached once.
+  // (2) Every other halt the applier states, each reached once.
   const reachable = [
     ['names no fixture', `presetToCardState('probe', null, {})`,
       'which is not a preset object'],
@@ -242,7 +163,7 @@ function runPresetApplierChecks() {
       `A preset that ${what} halts naming it (got ${JSON.stringify(message)})`);
   }
 
-  // A branch of `applyPreset`'s globals tail no shipped fixture reaches, the `eternalNight` side
+  // (3) A branch of `applyPreset`'s globals tail no shipped fixture reaches, the `eternalNight` side
   // token, so the browser comparison spec cannot speak for it; it is exercised here instead.
   // Eternal Night's control sits on one side's panel, so the token picks a card, not a global.
   // CoM 1 is used because MoM 1.31 does not offer the control (the Darkness global states it).
