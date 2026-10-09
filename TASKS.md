@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.3 | **F739** | Identify the channel-touch save modifier at `131:0x9A051` and `0x9A0D8`, and whether the modelled path can reach it. Method B. Category: binary reconstruction. Low priority. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -129,18 +128,6 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## Before the CP 1.60 work (F739)
-
-Approved 2026-10-09 by the user in conversation ("file them now before 1.60"), from the closing
-block of F732–F736. Pointers verified by the main agent at `5a8ee17`; re-verify before changing.
-
-### F739 — channel-touch save modifier
-
-Found by F735: `native/attack_calls.c` traces an extra save modifier when the attack channel's
-own attributes carry Stoning Touch (−1, `131:0x9A051`) or Death Touch (−3, `0x9A0D8`), cause
-`channelTouch`, labelled "Unidentified save modifier". F735 believed the modelled path only ever
-puts Eldritch Weapon in those attributes, so it never fires; that was not verified.
 
 ## MoM 1.31 matrix performance sequence
 
