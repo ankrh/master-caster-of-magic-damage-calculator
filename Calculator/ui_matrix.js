@@ -313,30 +313,102 @@ const MATRIX_CELL_BATCH_SIZE = 16;
 // from samples (CLAUDE.md, *Architecture*).
 const MATRIX_EXACT_TIMEOUT_MS = 60;
 
-// The worker imports the core sources the page already loaded and then its handler
+// A matrix worker loads the core sources the page already loaded and then its handler
 // (`ui_matrix_worker.js`), read from index.html's data-scope tags — the same manifest
 // tools/calculator_sources.js reads from Node. The file list is not restated here, nor in the
 // specs that build a worker to check main-thread/worker parity, so splitting a source is one
 // edit in index.html.
-function matrixWorkerSource() {
+function matrixWorkerScriptUrls() {
   const urls = [...document.querySelectorAll('script[data-scope="core"]')].map(script => script.src);
   if (!urls.length) throw new Error('matrixWorkerSource: no core <script> tags in index.html');
   const handlers = [...document.querySelectorAll('script[data-scope="worker"]')].map(script => script.src);
   if (handlers.length !== 1) throw new Error('matrixWorkerSource: index.html needs one data-scope="worker" <script> tag');
-  return `importScripts(${[...urls, ...handlers].map(url => JSON.stringify(url)).join(', ')});\n`;
+  return [...urls, ...handlers];
+}
+
+function matrixWorkerSource() {
+  return `importScripts(${matrixWorkerScriptUrls().map(url => JSON.stringify(url)).join(', ')});\n`;
+}
+
+// Chrome lets no worker of a page opened from a file read a file: `importScripts`, `fetch` and a
+// worker script URL are all refused for the page's opaque origin. There the matrix runs in one
+// frame worker (`matrixFrameWorker`) on the page's thread instead.
+function matrixInFrame() {
+  return location.protocol === 'file:';
 }
 
 function matrixWorkerCount(totalCells) {
+  if (matrixInFrame()) return 1;
   const cores = Number(navigator.hardwareConcurrency) || 2;
   return Math.max(1, Math.min(Math.max(1, cores - 1),
     Math.ceil(totalCells / MATRIX_CELL_BATCH_SIZE)));
 }
 
 function matrixWorkers(count) {
-  if (!matrixWorkerBlobUrl) matrixWorkerBlobUrl = URL.createObjectURL(
+  if (!matrixInFrame() && !matrixWorkerBlobUrl) matrixWorkerBlobUrl = URL.createObjectURL(
     new Blob([matrixWorkerSource()], { type: 'text/javascript' }));
   while (matrixWorkerPool.length < count) matrixWorkerPool.push(matrixWorker());
   return matrixWorkerPool.slice(0, count);
+}
+
+// A stand-in for a matrix worker that a page opened from a file can run: a hidden frame whose own
+// realm loads the same sources with `<script>` tags, which a file page may load, and runs the
+// same handler. It has a Worker's `postMessage`, `terminate` and event handlers, and takes each
+// message as a task on the page's thread, after the previous one. Messages are cloned into the
+// receiving realm, as a worker's are.
+function matrixFrameWorker() {
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  frame.setAttribute('aria-hidden', 'true');
+  frame.tabIndex = -1;
+  document.body.appendChild(frame);
+  const realm = frame.contentWindow;
+  let terminated = false;
+  // Each message is a task of its own, queued through a channel, since nested timeouts are
+  // clamped to 4 ms and a matrix sends two messages per batch.
+  const tasks = [];
+  const channel = new MessageChannel();
+  channel.port1.onmessage = () => tasks.shift()();
+  const task = run => {
+    tasks.push(run);
+    channel.port2.postMessage(null);
+  };
+  const endpoint = { onmessage: null, onerror: null, onmessageerror: null };
+  const fail = (message, filename = 'matrix frame', lineno = 0) => {
+    if (!terminated && endpoint.onerror) endpoint.onerror({ message, filename, lineno });
+  };
+  realm.addEventListener('error', event => fail(event.message, event.filename, event.lineno));
+  realm.postMessage = message => {
+    let data;
+    try { data = structuredClone(message); }
+    catch (error) {
+      if (!terminated && endpoint.onmessageerror) endpoint.onmessageerror(error);
+      return;
+    }
+    task(() => { if (!terminated && endpoint.onmessage) endpoint.onmessage({ data }); });
+  };
+  const loaded = matrixWorkerScriptUrls().reduce((ready, src) => ready.then(() =>
+    new Promise((resolve, reject) => {
+      const script = realm.document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(`${src} failed to load`));
+      realm.document.head.appendChild(script);
+    })), Promise.resolve());
+  endpoint.postMessage = message => {
+    const data = realm.structuredClone(message);
+    loaded.then(() => task(() => {
+      if (terminated) return;
+      try { realm.onmessage({ data }); }
+      catch (error) { fail(error.message); }
+    }), error => fail(error.message));
+  };
+  endpoint.terminate = () => {
+    terminated = true;
+    channel.port1.close();
+    frame.remove();
+  };
+  return endpoint;
 }
 
 function discardMatrixWorkers() {
@@ -354,7 +426,7 @@ let matrixWorkerRequestId = 0;
 // every cell. A worker error, or a reply that could not be deserialized, fails every request
 // the worker has waiting; a worker error with none waiting is thrown.
 function matrixWorker() {
-  const worker = new Worker(matrixWorkerBlobUrl);
+  const worker = matrixInFrame() ? matrixFrameWorker() : new Worker(matrixWorkerBlobUrl);
   worker.requests = new Map();
   const failWaiting = error => {
     for (const request of [...worker.requests.values()]) request.reject(error);

@@ -74,7 +74,8 @@ function readManifest() {
     all: entries.map(entry => entry.file),
     core: select('core'),
     page: select('page'),
-    // Loaded only by the matrix worker, after the core sources; the page does not execute it.
+    // Loaded only by the matrix worker or the frame standing in for one (`matrixFrameWorker`),
+    // after the core sources; the page does not execute it.
     worker: select('worker'),
   };
   if (!manifest.core.length || !manifest.page.length) {

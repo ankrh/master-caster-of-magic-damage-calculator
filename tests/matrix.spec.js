@@ -1,6 +1,8 @@
 // The matrix view's own surfaces: its drawers, and the property list it
 // assembles itself from the version select (`data-scope="page"`, so no Node
 // context reaches it).
+const path = require('path');
+const { pathToFileURL } = require('url');
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = require('./helpers');
 
@@ -717,4 +719,33 @@ test('matrix cell batches retain identities out of order, discard late replies a
   expect(report.allStopped).toBe(true);
   expect(report.failure).toContain('could not be deserialized');
   expectNoConsoleErrors(errors);
+});
+
+// Chrome gives the workers of a page opened from a file no source to import, so that page computes
+// the matrix in a frame on its own thread (`matrixFrameWorker`). Its cells are the workers'.
+test('a page opened from a file computes the matrix the workers compute over http', async ({ page, context }) => {
+  test.setTimeout(90000);
+  const matrixCells = async (target, url) => {
+    const errors = await openCalculator(target, url);
+    const report = await target.evaluate(async () => {
+      const originalRows = predefinedMatrixUnitRows;
+      predefinedMatrixUnitRows = (...args) => originalRows(...args).slice(0, 16);
+      // No deadline, so that no cell's exactness depends on the thread's speed.
+      const options = matrixCombatOptions;
+      matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: undefined });
+      document.getElementById('matrixModal').classList.add('is-open');
+      const completed = await renderMatrixSnapshot();
+      return { completed, inFrame: matrixInFrame(), cells: matrixCache.rows.map(row =>
+        row.cells.map(cell => [cell.ratio, cell.refused, cell.sampled])) };
+    });
+    expectNoConsoleErrors(errors);
+    return report;
+  };
+  const file = await matrixCells(page,
+    pathToFileURL(path.join(__dirname, '..', 'index.html')).href);
+  const http = await matrixCells(await context.newPage(), '/');
+  expect([file.completed, file.inFrame, http.completed, http.inFrame])
+    .toEqual([true, true, true, false]);
+  expect(file.cells.flat().some(([ratio]) => typeof ratio === 'number')).toBe(true);
+  expect(file.cells).toEqual(http.cells);
 });

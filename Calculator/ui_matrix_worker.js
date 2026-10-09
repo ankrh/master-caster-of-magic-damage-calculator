@@ -1,5 +1,6 @@
 // The matrix worker's message handler. It runs only in a matrix worker, which imports index.html's
-// core sources and then this file (`matrixWorkerSource`, `Calculator/ui_matrix.js`); its tag in
+// core sources and then this file (`matrixWorkerSource`, `Calculator/ui_matrix.js`), or in the
+// frame that stands in for one on a page opened from a file (`matrixFrameWorker`); its tag in
 // index.html is `data-scope="worker"` and does not execute on the page.
 //
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
