@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F740** | The unit card's insides are one stat-sheet table: every row has the same name, base and result columns, abilities are grouped by meaning, and enchantments sit under realm headers. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -128,6 +129,28 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## F740 — stat-sheet unit card
+
+Approved 2026-10-09 by the user in conversation ("let's try A"), from the main agent's mockup of
+two layouts. The design, as the main agent proposed it (option A):
+- One table for the whole card; every row has the same three columns: name, an editable base
+  value, and the result. The stat rows' columns are headed; To hit and To block become ordinary
+  rows with their chance in the result column, replacing the separate chance line.
+- Checkbox items use the same columns: checkbox and name in the first, a numeric ability's
+  strength in the third. The not-applied mark has a fixed slot at the row's right.
+- Abilities are grouped by meaning: "Touch and special attacks" (the DOS Special value and its six
+  flags, moved out of the stat grid, with the shared Special value as the group's number),
+  Immunities, Defensive, Movement/other.
+- Enchantments sit under realm headers (Life, Death, Chaos, Nature, Sorcery, Arcane) with a
+  coloured stripe, then "Owning wizard" (Crusade, Holy Arms, Warlord retort) and "Allies off the
+  card" (the two "Received …" numbers). Names use the normal text colour.
+- When the card is wide enough, the checkbox groups flow into two table columns with the same
+  structure.
+
+The user on the result column's header "In combat": "slightly misleading because it doesn't
+include attack specific modifiers". On long enchantment names in the first column: "some
+enchantment names are pretty long though, let's see how it goes".
 
 ## MoM 1.31 matrix performance sequence
 
