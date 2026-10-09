@@ -225,7 +225,7 @@ function isMatrixRowRequired(box, def, mode = activeMatrixMode) {
 }
 
 // The matrix rows `matrix` as matrix mode `mode` and `version` require them: in the ranged matrix
-// each row it requires is present (at its default value where it was missing) and enabled where it
+// each row it requires is present (at its off value where it was missing) and enabled where it
 // is drawn; and each `shownWhen` row is present, enabled and at its off value exactly while its
 // predicate holds under `version`, and absent otherwise. Returns `matrix` itself where nothing
 // changes.
@@ -234,7 +234,7 @@ function normalMatrixState(matrix, version, mode) {
   for (const def of MATRIX_GLOBAL_DEFS) {
     if (!def.requiredInRanged || mode !== 'ranged') continue;
     const row = global.find(r => r.key === def.key);
-    if (!row) global.push({ key: def.key, enabled: true, value: matrixDefaultValueForType(def) });
+    if (!row) global.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def) });
     else if (globalEnchantmentAllowedForVersion(def.key, version)) row.enabled = true;
   }
   for (const def of MATRIX_GLOBAL_DEFS) {

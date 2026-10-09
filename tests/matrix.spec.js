@@ -237,7 +237,7 @@ test('custom matrix card state keeps provided and received sources independently
     const common = { innate: row.innateOffered ? row.provided : 0,
       dosSpecial: { magnitude: row.provided, holyBonus: true },
       weapon: false, damage: '2', ranged: row.mode === 'ranged',
-      distance: row.mode === 'ranged' ? '7' : '1' };
+      distance: row.mode === 'ranged' ? '7' : '2' };
     expect(row.active, label).toEqual({ ...common, marked: row.received });
     expect(row.inactive, label).toEqual({ ...common, marked: 0 });
     expect(row.unchanged, label).toBe(true);

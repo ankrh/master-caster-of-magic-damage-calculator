@@ -107,7 +107,7 @@ function attackTypeOptions(tokens) {
 }
 
 // Freezes a row, and halts on one that states no control type the registry knows, or a select
-// without options, or a number field without an integer range.
+// without options, or a number field without an integer range or with an off value outside it.
 function fieldRow(row) {
   const where = `Field registry: '${row.key}'`;
   if (row.type === 'select') {
@@ -121,6 +121,10 @@ function fieldRow(row) {
       && row.min % row.step === 0 && row.max % row.step === 0)) {
       throw new Error(`${where} states a step its range does not end on.`);
     }
+    if (row.off !== undefined && !(Number.isInteger(row.off) && row.off >= row.min && row.off <= row.max
+      && (row.step === undefined || row.off % row.step === 0))) {
+      throw new Error(`${where} states an off value its control does not offer.`);
+    }
   } else if (row.type !== 'bool') {
     throw new Error(`${where} has control type ${JSON.stringify(row.type)}.`);
   }
@@ -132,7 +136,7 @@ function fieldRow(row) {
 // contiguous.
 const GLOBAL_FIELDS = Object.freeze([
   { key: 'rangedCheck', type: 'bool', frame: 'attack', matrix: false },
-  { key: 'rangedDist', type: 'num', min: 1, max: 99, frame: 'attack', matrix: 'ranged' },
+  { key: 'rangedDist', type: 'num', min: 1, max: 99, off: 2, frame: 'attack', matrix: 'ranged' },
   { key: 'trueLight', type: 'bool', frame: 'battlefield', realm: 'life' },
   { key: 'darkness', type: 'bool', frame: 'battlefield', realm: 'death' },
   { key: 'warpReality', type: 'bool', frame: 'battlefield', realm: 'chaos' },
@@ -227,10 +231,13 @@ function fieldValues(field, version) {
   throw new Error(`fieldValues: '${field.key}' is a number field.`);
 }
 
-// The field's off value, typed: a boolean, a select's value, or an integer.
+// The field's off value, typed: a boolean, a select's value, or an integer. A number field's is the
+// one its row states (`off`), else the value of its range nearest 0. A fresh page, Reset and a
+// fixture that does not state the field all hold it.
 function fieldOffValue(field) {
   if (field.type === 'bool') return false;
   if (field.type === 'select') return field.options[0][0];
+  if (field.off !== undefined) return field.off;
   return Math.min(Math.max(0, field.min), field.max);
 }
 

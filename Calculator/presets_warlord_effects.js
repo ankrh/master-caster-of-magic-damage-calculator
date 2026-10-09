@@ -69,7 +69,7 @@ definePresets({
     version: V_WARLORD,
     a: { identity: { isHero: true }, atk:0, modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { transmuteEquipment: true } },
     b: { hp:10 },
-    rangedCheck: true,
+    rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   transmuteEquipmentNonHeroAdamantiumWarlord: {
@@ -398,7 +398,7 @@ definePresets({
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { bloodLust: true } },
     b: { hp:10 },
-    rangedCheck: true,
+    rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -412,7 +412,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { bloodLust: true } },
     b: { hp:10 },
-    rangedCheck: true,
+    rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
