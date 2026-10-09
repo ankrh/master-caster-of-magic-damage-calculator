@@ -282,8 +282,8 @@ test('custom matrix card state keeps flags, attack records, aliases and matrix s
 async function useSmallRoster(page) {
   await page.evaluate((limit) => {
     const version = document.getElementById('gameVersion').value;
-    // populateUnitDropdown drops Heroes, and the DOS roster's first 35 templates are all
-    // heroes, so filter before slicing or the matrix comes back empty.
+    // The matrix offers no hero row (`matrixOffersRosterEntry`), and the MoM 1.31 roster's first
+    // templates are heroes, so filter before slicing or the trimmed matrix comes back short.
     unitDatabases[version] = unitDatabases[version]
       .filter(u => u.category !== 'Heroes')
       .slice(0, limit);
@@ -649,7 +649,8 @@ test('matrix cell batches retain identities out of order, discard late replies a
   const report = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 3 });
     const version = document.getElementById('gameVersion').value;
-    unitDatabases[version] = unitDatabases[version].slice(0, 23);
+    // The matrix offers no hero row (`matrixOffersRosterEntry`), so trim past the heroes.
+    unitDatabases[version] = unitDatabases[version].filter(u => !u.isHero).slice(0, 23);
     const NativeWorker = Worker;
     const workers = [];
     const arrivals = [];

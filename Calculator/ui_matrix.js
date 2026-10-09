@@ -276,10 +276,17 @@ function selectedMatrixUnitRow(prefix) {
   };
 }
 
+// Whether the matrix offers the roster picker's `entry` as a roster row. A hero is not offered
+// (user, 2026-10-09: "for now"); the picker list itself keeps them for a restore and a fixture.
+function matrixOffersRosterEntry(entry) {
+  return !entry.hero;
+}
+
 function predefinedMatrixUnitRows(prefix, enchantmentRows) {
   const version = pageState.version;
   const unitsById = new Map((unitDatabases[version] || []).map(unit => [String(unit.id), unit]));
   return (unitComboboxData[prefix] || [])
+    .filter(matrixOffersRosterEntry)
     .map(entry => unitsById.get(entry.id))
     .filter(Boolean)
     .map(unit => {

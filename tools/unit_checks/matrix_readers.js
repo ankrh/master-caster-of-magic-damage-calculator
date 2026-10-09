@@ -25,8 +25,8 @@ const { handBuiltGlobals, haltsWith, nativeTranslation } = require('./card_state
 function matrixReaderContext() {
   const state = { version: null, matrix: { a: [], b: [], global: [] } };
   const context = loadCalculatorContext({
-    page: ['Calculator/ui_abilities.js', 'Calculator/ui_matrix_properties.js',
-      'Calculator/ui_matrix.js'],
+    page: ['Calculator/ui_abilities.js', 'Calculator/ui_units.js',
+      'Calculator/ui_matrix_properties.js', 'Calculator/ui_matrix.js'],
     globals: {
       document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
       pageState: state,
@@ -257,9 +257,34 @@ function runMatrixRosterParityChecks() {
       `${version} ${name}: the matrix row states the card's own roster statement`);
   }
 
+  runMatrixRosterRowChecks(context, state);
   runBlazingEyesGlobalChecks(context, state);
   runMatrixGlobalAvailabilityChecks(context, state);
   runMatrixValueRestoreChecks(context, state);
+}
+
+// The matrix's roster rows are the picker list (`rosterPickerList`) without its heroes
+// (`matrixOffersRosterEntry`), in every version; MoM 1.31's list holds heroes, so the filter is
+// seen to remove some.
+function runMatrixRosterRowChecks(context, state) {
+  const read = expression => evalInContext(context, expression);
+  const rows = read(`(function (version) {
+    unitComboboxData.a = rosterPickerList(loadUnitDatabase(version), version);
+    return { picker: unitComboboxData.a,
+      rows: predefinedMatrixUnitRows('a', matrixEnchantmentRows('a')).map(row => row.unitId) };
+  })`);
+  for (const version of read('ENGINE_VERSIONS')) {
+    state.version = version;
+    const { picker, rows: rowIds } = rows(version);
+    const expected = picker.filter(entry => !entry.hero).map(entry => entry.id);
+    assertEqual(JSON.stringify(rowIds), JSON.stringify(expected),
+      `${version}: the matrix's roster rows are the picker list without its heroes`);
+    if (version === 'mom_1.31') {
+      assert(picker.length > expected.length,
+        'mom_1.31: the picker list holds heroes the matrix rows leave out');
+    }
+  }
+  read('delete unitComboboxData.a');
 }
 
 // The matrix restore halts on a saved value its control does not offer, as the card's

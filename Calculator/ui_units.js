@@ -22,9 +22,9 @@ const unitComboboxData = {};
 
 // The roster picker's list under `version`: the records of `units` in category order, then by sort
 // order or cost, as `{ id, name, cat, hero }`. Outpost settlers, the Floating Island and, outside
-// MoM 1.31, the heroes are not offered. The list is what a restore accepts (`ui_state.js`) and the
-// matrix's roster rows (`predefinedMatrixUnitRows`, `ui_matrix.js`); the search dropdown shows it
-// without its heroes (`initUnitCombobox`).
+// MoM 1.31, the heroes are not offered. The list is what a restore accepts (`ui_state.js`); the
+// search dropdown (`initUnitCombobox`) and the matrix's roster rows (`matrixOffersRosterEntry`,
+// `ui_matrix.js`) show it without its heroes.
 function rosterPickerList(units, version) {
   const CAT_NORMALIZE = {
     'General': 'Generic', 'Dwarf': 'Dwarven',
