@@ -117,9 +117,10 @@ function cardPanelHtml(p) {
   const label = (key, text, tooltip) =>
     `<label for="${id(key)}"${tooltip ? ` data-tooltip="${tooltip}"` : ''}>${text}</label>`;
   const stat = (key, text, tooltip, mod, cls = '') => row(cls, label(key, text, tooltip), control(key), p + mod);
-  // An attack's type: its select spans the base and calculated columns, as an ability's does.
-  const typeRow = (cls, key, text, tooltip) => row(cls, label(key, text, tooltip),
-    control(key, 'class="cell-select"'));
+  // An attack's type: its select sits beside its name and ends at the base column, as the other
+  // selects of the card do.
+  const typeRow = (cls, key, text, tooltip) => row(cls, label(key, text, tooltip) + control(key),
+    '', null, true);
   const modernStrength = (key, text, tooltip) => row('modern-attack version-hidden',
     label(key, text, tooltip), control(key), id(key) + 'Mod');
   const modernChance = (key, text, tooltip) => row('modern-chance version-hidden',
