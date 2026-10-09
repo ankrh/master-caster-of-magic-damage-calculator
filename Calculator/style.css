@@ -852,19 +852,24 @@ select:disabled[data-tooltip] {
   padding: 1rem;
 }
 .matrix-table-wrap::-webkit-scrollbar {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 .matrix-table-wrap::-webkit-scrollbar-track {
-  background: var(--scroll-track);
+  background: color-mix(in srgb, var(--text) 16%, var(--panel));
 }
 .matrix-table-wrap::-webkit-scrollbar-thumb {
-  background: var(--muted);
-  border: 2px solid var(--panel);
-  border-radius: 7px;
+  background: color-mix(in srgb, var(--text) 70%, var(--panel));
+  border: 3px solid var(--panel);
+  border-radius: 8px;
+  min-height: 40px;
+  min-width: 40px;
 }
 .matrix-table-wrap::-webkit-scrollbar-thumb:hover {
   background: var(--text);
+}
+.matrix-table-wrap::-webkit-scrollbar-corner {
+  background: color-mix(in srgb, var(--text) 16%, var(--panel));
 }
 /* --- Matrix side panel (combined Settings + Filters) --- */
 /* Push layout: the panel is a real flex item beside the matrix, so opening it
@@ -1178,11 +1183,20 @@ select:disabled[data-tooltip] {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+  /* Both bars always shown, as classic bars drawn by the ::-webkit-scrollbar rules above: in
+     Chromium a set scrollbar-color or scrollbar-width (the page's `*` rule sets the colour)
+     replaces those rules with the native bars, which Windows 11 hides while idle. Browsers
+     without ::-webkit-scrollbar get the standard properties instead. */
+  overflow: scroll;
   overscroll-behavior: contain;
-  /* Full-width bars, unlike the page's thin ones, with the muted thumb on a visible track. */
-  scrollbar-color: var(--muted) var(--scroll-track);
+  scrollbar-color: auto;
   scrollbar-width: auto;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .matrix-table-wrap {
+    scrollbar-color: color-mix(in srgb, var(--text) 70%, var(--panel))
+      color-mix(in srgb, var(--text) 16%, var(--panel));
+  }
 }
 .matrix-table {
   width: max-content;
