@@ -53,6 +53,8 @@
 #define MV_MERGING                       0x0080u
 
 #define BUE_MIND_STORM                   0x0008u
+// The Combat_Effects bit BU_Apply_Battlefield_Effects tests at 131:0x90860; nothing examined in
+// MoM 1.31 sets it, so its writes state an inactive cause (F736.mind-twist.evidence.md).
 #define BUE_UNKNOWN_0400                 0x0400u
 
 #define UM_CHAOS_CHANNELS_ARMOR          0x04u

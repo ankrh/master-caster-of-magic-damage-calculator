@@ -657,9 +657,10 @@ const DOS_NATIVE_RUN_STRUCTS = (() => {
 })();
 const DOS_NATIVE_RUN_AREA = DOS_NATIVE_RUN_STRUCTS[3];
 // The write causes (DOS_WRITE_CAUSES, `dos_write_causes.js`), CAUSE_<name> in C, numbered from 1:
-// a store's cause is one of them (record_put, native/recorder.c).
-const DOS_NATIVE_WRITE_CAUSES = Object.freeze(DOS_WRITE_CAUSES.map(cause =>
-  dosWriteCauseName(cause.key)));
+// a store's cause is one of them (record_put, native/recorder.c). Each carries its halt message
+// where it is inactive, and null otherwise.
+const DOS_NATIVE_WRITE_CAUSES = Object.freeze(DOS_WRITE_CAUSES.map(cause => Object.freeze({
+  name: dosWriteCauseName(cause.key), halt: cause.kind === 'inactive' ? cause.halt : null })));
 
 // --- The preparation input, the engine state and the tables they read ---
 //

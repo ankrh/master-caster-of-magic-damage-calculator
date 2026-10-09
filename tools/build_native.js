@@ -268,6 +268,10 @@ function nativeHeader() {
     ...select('RECORD_FIELD_INDEX', family => `record_field_index_${family}`),
     ...select('RECORD_FAMILY', family => `RECORD_${family}`),
     '#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)');
+  const cString = text => {
+    if (!/^[ -~]*$/.test(text)) throw new Error(`Native string ${text} is not printable ASCII`);
+    return JSON.stringify(text);
+  };
   // The trace and the halt.
   const [, , trace] = runStructs;
   const count = (struct, name) => struct.members.find(member => member.name === name).count;
@@ -278,18 +282,20 @@ function nativeHeader() {
       .join(', ')} };`,
     "// The write causes (DOS_NATIVE_WRITE_CAUSES), numbered from 1; a store states one, below",
     '// WRITE_CAUSE_END.',
-    'enum {', ...writeCauses.map((name, k) => `  CAUSE_${identifier(name)} = ${k + 1},`),
+    'enum {', ...writeCauses.map(({ name }, k) => `  CAUSE_${identifier(name)} = ${k + 1},`),
     `  WRITE_CAUSE_END = ${writeCauses.length + 1}`, '};',
+    '// The halt message of each inactive cause at its code, and null for every other: a store or',
+    '// term stating an inactive cause halts with it (record_put, trace_term).',
+    'static const char *const WRITE_CAUSE_INACTIVE[WRITE_CAUSE_END] = {',
+    ...writeCauses.filter(({ halt }) => halt !== null)
+      .map(({ name, halt }) => `  [CAUSE_${identifier(name)}] = ${cString(halt)},`),
+    '};',
     "// The halt, the trace's entry, the trace and the area (DOS_NATIVE_RUN_STRUCTS).",
     `#define TRACE_CAP ${count(trace, 'entry')}`);
   for (const struct of runStructs) out.push(...structLines(struct));
   // The preparation's tables: the shipped unit_types rows with the zero row after them, and the
   // SPELLDAT records, each unstated field with spell_field's halt message; then the received
   // bonuses' records, the preparation input, the engine state and the prepared unit.
-  const cString = text => {
-    if (!/^[ -~]*$/.test(text)) throw new Error(`Native string ${text} is not printable ASCII`);
-    return JSON.stringify(text);
-  };
   const comment = text => {
     if (!/^[ -~]*$/.test(text) || text.endsWith('\\')) throw new Error(`Native comment ${text}`);
     return text;

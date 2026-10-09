@@ -10,8 +10,8 @@
 // (dosNativeTrace, `dos_module.js`).
 //
 // A cause that is a MoM 1.31 page control is named by that control's key and carries no label of
-// its own: its display name is the control's label (`control_tables.js`). Any other cause has its
-// display name here, and may have a second one for the write log (`logLabel`), which names the
+// its own: its display name is the control's label (`control_tables.js`). Any other cause but an
+// inactive one has its display name here, and may have a second one for the write log (`logLabel`), which names the
 // engine state the display name leaves out. Each cause has a kind:
 //   change     the write moves the field for this cause;
 //   reset      the write sets the field to its unit-type value, its initial value, or a value
@@ -19,7 +19,10 @@
 //   recompute  the write stores a total recomputed from several causes at once (a unit's hit
 //              points, its level, its movement points);
 //   stated     the translation states the value from a card or globals control, a convention or a
-//              ruling (PUT_STATED); the write's source names which.
+//              ruling (PUT_STATED); the write's source names which;
+//   inactive   the write stands in a branch whose condition nothing in MoM 1.31 is found to set, so
+//              the cause has no display name; the recorder halts on it with its `halt` message
+//              (record_put, trace_term, native/recorder.c).
 // A change that holds the field to a bound, whatever moved it there, or that replaces the value
 // outright, is marked `bound`: the hover chain names the value it is held to rather than an amount
 // (formatChainByCause, `ui_card.js`).
@@ -28,6 +31,7 @@
 const DOS_WRITE_CAUSES = (() => {
   const control = key => ({ key, kind: 'change', control: true });
   const named = (key, kind, label, extra = {}) => ({ key, kind, label, ...extra });
+  const inactive = (key, halt) => ({ key, kind: 'inactive', halt });
   const list = [
     // Resets.
     named('unitType', 'reset', 'Unit-type value'),
@@ -72,8 +76,6 @@ const DOS_WRITE_CAUSES = (() => {
     named('deathRace', 'change', 'Death creature'),
     named('massInvisibility', 'change', 'Mass Invisibility'),
     named('eternalNight', 'change', 'Eternal Night'),
-    named('combatEffect0400', 'change', 'Unidentified combat effect',
-      { logLabel: 'Unidentified combat effect (Combat_Effects bit 0x0400)' }),
     named('leadershipSide', 'change', "Side's Leadership"),
     named('holyBonusSide', 'change', "Side's Holy Bonus"),
     named('resistanceToAllSide', 'change', "Side's Resistance to All"),
@@ -97,6 +99,10 @@ const DOS_WRITE_CAUSES = (() => {
     named('specialValue', 'change', 'Special value'),
     named('channelTouch', 'change', 'Unidentified save modifier',
       { logLabel: "Unidentified save modifier (the attack channel's own Stoning or Death Touch)" }),
+    // Inactive causes.
+    inactive('combatEffect0400', 'the cause is inactive: Combat_Effects bit 0x0400 is set, and '
+      + 'nothing examined in MoM 1.31 sets it (F736, Reference docs/DOS reconstructed/'
+      + 'F736.mind-twist.evidence.md)'),
     // Page controls.
     ...['lucky', 'caster', 'undead', 'nonCorporeal', 'poison', 'holyBonus', 'resistanceToAll',
       'holyArms', 'chaosSurgeHeld', 'nodeAura', 'cityWalls', 'wallOfFire', 'wallOfDarkness',
@@ -111,7 +117,7 @@ const DOS_WRITE_CAUSES = (() => {
       'warpAttack', 'warpDefense', 'warpReality', 'charmOfLife', 'crusade', 'largeShield',
       'armorPiercing', 'magicImmunity', 'dispelEvil'].map(control),
   ];
-  const kinds = ['change', 'reset', 'recompute', 'stated'];
+  const kinds = ['change', 'reset', 'recompute', 'stated', 'inactive'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));
   const seen = new Set();
   for (const cause of list) {
@@ -125,6 +131,16 @@ const DOS_WRITE_CAUSES = (() => {
       throw new Error(cause.control ? `${where} names no MoM 1.31 control.`
         : `${where} is a MoM 1.31 control; it is named by its key, with no label of its own.`);
     }
+    if (cause.kind === 'inactive') {
+      if (cause.control || cause.label !== undefined || cause.logLabel !== undefined) {
+        throw new Error(`${where} is inactive, and an inactive cause has no name.`);
+      }
+      if (typeof cause.halt !== 'string' || !/^[ -~]+$/.test(cause.halt)) {
+        throw new Error(`${where} is inactive with no printable halt message.`);
+      }
+      continue;
+    }
+    if (cause.halt !== undefined) throw new Error(`${where} carries a halt and is not inactive.`);
     if (!cause.control && (typeof cause.label !== 'string' || !cause.label)) {
       throw new Error(`${where} has no display name.`);
     }
@@ -162,9 +178,11 @@ function dosWriteCauseCode(key) {
 }
 
 // The display name of the cause `key` in `version`: a control's label in that version's table,
-// or the list's own; in the write log (`log`), the list's write-log name where it has one.
+// or the list's own; in the write log (`log`), the list's write-log name where it has one. An
+// inactive cause, which no write that completes states, halts.
 function dosWriteCauseLabel(key, version, { log = false } = {}) {
   const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(key) - 1];
+  if (cause.kind === 'inactive') throw new Error(`dosWriteCauseLabel: '${key}' is inactive.`);
   if (!cause.control) return log && cause.logLabel ? cause.logLabel : cause.label;
   const row = CONTROL_TABLES[version] && CONTROL_TABLES[version].find(entry => entry.key === key);
   if (!row) throw new Error(`dosWriteCauseLabel: ${version} has no control '${key}'.`);

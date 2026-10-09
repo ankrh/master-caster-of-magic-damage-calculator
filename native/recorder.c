@@ -8,7 +8,7 @@
 // construction; while tracing, a site whose routine is not the innermost frame halts. A value the
 // translation states on a record carries its source instead (PUT_STATED). Every store also states
 // its cause, CAUSE_* (DOS_WRITE_CAUSES, Calculator/dos_write_causes.js), read off the branch it
-// stands in; a store stating none halts.
+// stands in; a store stating none halts, and so does one stating an inactive cause.
 // JavaScript reads the trace and the halt from the area at native_run_area
 // (DOS_NATIVE_RUN_STRUCTS), and calls every export that can halt through dosNativeCall, which
 // turns a halt into its error.
@@ -125,11 +125,12 @@ static void trace_value(const char *quantity,int64_t value,const char *site,int6
 #define TRACE_VALUE(quantity,value,address) trace_value((quantity),(value),__func__,(address))
 // The value `value` the local `quantity` of the routine `site` takes at `address` for the cause
 // `cause` (CAUSE_*): a term of a total the routine computes without storing its parts, listed
-// while tracing as trace_value lists a value, with its cause. A cause outside the list halts,
-// traced or not.
+// while tracing as trace_value lists a value, with its cause. A cause outside the list or an
+// inactive one halts, traced or not.
 static void trace_term(const char *quantity,int64_t value,int32_t cause,const char *site,
                        int64_t address){
   if(cause<1||cause>=WRITE_CAUSE_END)HALT("A traced term states no cause of DOS_WRITE_CAUSES.");
+  if(WRITE_CAUSE_INACTIVE[cause])HALT(WRITE_CAUSE_INACTIVE[cause]);
   if(!tracing)return;
   trace_value(quantity,value,site,address);
   run_area.trace.entry[run_area.trace.count-1].cause=cause;
@@ -204,7 +205,8 @@ __attribute__((noreturn)) static void record_refuse(const char *message,int32_t 
 // Stores `value` into element `index` (RECORD_NO_INDEX for a scalar) of the field whose
 // descriptor is `field` in the record at `record`, at the site `site` (a routine's name) and
 // `address`, or with `stated` from the source `site`, for the cause `cause` (CAUSE_*); returns
-// the value the field holds after. A cause outside the list halts.
+// the value the field holds after. A cause outside the list halts, and an inactive one halts with
+// its message.
 // The value is wrapped to the field's width and read back signed or unsigned; a field of
 // unresolved signedness halts on any value outside [0, half); a field of the integer-HP deviation
 // holds the integer itself, the int32 the field's member holds, outside which the store halts. A record of another
@@ -216,6 +218,7 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   const RecordField *f=&RECORD_FIELDS[field];
   if(stated&&(!site||!*site))REFUSE("the value is stated with no source");
   if(cause<1||cause>=WRITE_CAUSE_END)REFUSE("the store states no cause of DOS_WRITE_CAUSES");
+  if(WRITE_CAUSE_INACTIVE[cause])REFUSE(WRITE_CAUSE_INACTIVE[cause]);
   if(tracing&&!stated&&(!frame_depth||frames[frame_depth-1]!=site))
     REFUSE("the site's routine is not the innermost routine frame");
   if(!record||record->family!=f->family)REFUSE("the target is not a record of the field's family");
