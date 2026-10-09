@@ -317,7 +317,7 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
       TRACE_TERM("save_modifier",save,CAUSE_SPECIAL_VALUE,0x9A045);
       if(channel&ATT_STONING_TOUCH){
         save--;
-        TRACE_TERM("save_modifier",save,CAUSE_CHANNEL_TOUCH,0x9A051);
+        TRACE_TERM("save_modifier",save,CAUSE_ITEM_POWER_STONING,0x9A051);
       }
       call.stoning_touch=attack_roll(defender,save,sbr_Nature,DMG_IRREVERSIBLE,
         ATTACK_ROLL_STONING_TOUCH);
@@ -327,7 +327,7 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
       TRACE_TERM("save_modifier",save,CAUSE_SPECIAL_VALUE,0x9A0C6);
       if(channel&ATT_DEATH_TOUCH){
         save-=3;
-        TRACE_TERM("save_modifier",save,CAUSE_CHANNEL_TOUCH,0x9A0D8);
+        TRACE_TERM("save_modifier",save,CAUSE_ITEM_POWER_DEATH,0x9A0D8);
       }
       call.death_touch=attack_roll(defender,save,sbr_Death,DMG_REGULAR,ATTACK_ROLL_DEATH_TOUCH);
     }

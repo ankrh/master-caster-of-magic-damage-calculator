@@ -95,8 +95,8 @@ on an `Editable base:` line and, like the changes by cause, ends on the result. 
 naming the routines that made them, from the outermost call the chain's writes do not all share,
 as `Routine › Routine:`; a routine the chain calls more than once carries `(call N)`. Each write
 is one indented line, `  <address> <cause>: from → to`, the address being the reconstruction's
-annotation its site names. A cause not yet identified names its engine flag here and only here
-(`Unidentified save modifier (the attack channel's own Stoning or Death Touch)`). A term of a computed total is a line of the same form under the
+annotation its site names. A cause not yet identified names its engine flag here and only here.
+A term of a computed total is a line of the same form under the
 routine that computes it. A value the translation states is `Stated by <source>: from → to`.
 
 A rider chain has the same two views, opening on `Stored value` rather than `Editable base` and

@@ -97,8 +97,10 @@ const DOS_WRITE_CAUSES = (() => {
     named('cityWallsNoIntactSegment', 'change', 'City walls, no intact wall on the square'),
     named('heroCharmed', 'change', 'Hero ability: Charmed'),
     named('specialValue', 'change', 'Special value'),
-    named('channelTouch', 'change', 'Unidentified save modifier',
-      { logLabel: "Unidentified save modifier (the attack channel's own Stoning or Death Touch)" }),
+    named('itemPowerStoning', 'change', 'Item power: Stoning',
+      { logLabel: 'Item power: Stoning (attack channel bit 0x80)' }),
+    named('itemPowerDeath', 'change', 'Item power: Death',
+      { logLabel: 'Item power: Death (attack channel bit 0x200)' }),
     // Inactive causes.
     inactive('combatEffect0400', 'the cause is inactive: Combat_Effects bit 0x0400 is set, and '
       + 'nothing examined in MoM 1.31 sets it (F736, Reference docs/DOS reconstructed/'
