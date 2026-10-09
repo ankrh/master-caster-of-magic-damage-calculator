@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F747** | The card's three chance rows start from the engine's fixed 30%, with the unit's own To hit as the first step of their chains; and what the "To hit, ranged" row covers is settled. Needs the hover-chain proposal in `PROPOSALS.md`. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -128,6 +129,24 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## F747 — chance rows from 30%
+
+Approved 2026-10-09 by the user in conversation ("ok"). The user's proposal: "showing the base to
+hit melee and base to hit ranged always as 30% and let the generic contribution be a part of the
+chain that calculates the modified values". Verified by the main agent against MoM 1.31
+`WIZARDS.EXE` (md5 `4123a5e1…`) and the port at `c4cf7fa`:
+- `BU_ProcessAttack` starts `to_hit` from the attacker's `tohit` (`0x99A63`); in melee it adds the
+  attacker's `melee_tohit` and subtracts the defender's `toblock` (`0x99C21..0x99C41`, `sub dx,ax`
+  at `0x99C3A`; CP 1.60 has `90 90` there); in ranged mode it adds `ranged_tohit` and subtracts
+  the distance penalty (`native/attack_calls.c`, the `am_Ranged` branch).
+- The roll (`0x98F78..0x98F8C`) hits when a 1–10 roll is at least 8 − `to_hit`, or is 10: 30%
+  plus 10% per step, never below 10%.
+- `BU_Construct` writes the unit type's To hit into `tohit` at `0x8EE1F` (cause `unitType`).
+Not verified: which attack mode thrown, breath and gaze run in. If not the ranged mode, they get
+no `ranged_tohit`, and the "To hit, ranged" row's claim to cover them, and the Holy Weapon
+tooltip's "+10% … thrown", need correcting. Settle it from the reconstruction before changing
+the row's wording.
 
 ## MoM 1.31 matrix performance sequence
 
