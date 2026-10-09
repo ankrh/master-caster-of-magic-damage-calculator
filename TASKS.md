@@ -16,7 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F743** | A melee click's attacker has no ammunition or Caster mana left, so the engine melees instead of shooting. Needs the Rulings proposal in `PROPOSALS.md`. Category: decision. |
+| 11.1 | **F743** | A melee click's attacker has no ammunition or Caster mana left, so the engine melees instead of shooting. Category: decision. |
+| 11.2 | **F744** | The card's To hit input sits on its own row for all attacks, and accepts only multiples of 10. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -136,8 +137,23 @@ Approved 2026-10-09 by the user in conversation, after F742 (`ef0d01f`) refused 
 default melee matrix's 33,856 cells as converted attacks: "Let's make it so that if the attack
 specified is melee type, ammo in the unit struct will be set to zero". The main agent added the
 Caster unit's mana, which the engine uses instead of ammunition (CLAUDE.md, *Rulings*, the
-ammunition bullet); the user has not yet confirmed that part. Verify in the engine port that
+ammunition bullet); the user approved the ruling with it (2026-10-09). Verify in the engine port that
 zero ammunition and mana make `Battle_Unit_Attack`'s exchange choice melee before relying on it.
+
+## F744 — To hit row and steps
+
+Approved 2026-10-09 by the user in conversation ("yes"), from the main agent's answer to the
+user's two questions: "isn't the to hit modifier the general field, not melee-specific?" and "why
+is the block chance not shown if the to hit is not divisible by 10". In the DOS versions the unit
+type has one To hit for melee and ranged alike; F740 (`51bd9d0`) put its input on the "To hit,
+melee" row. The layout the main agent proposed: "To hit" with Base "30% + [input]" and no
+Modified value; "To hit, melee" and "To hit, ranged" with a read-only Base chance and the
+Modified chance with its hover chain; "To block" likewise. The field (`toHitMod`,
+`Calculator/fields.js`, min −20, max 70) accepts any whole number, while the engine stores To hit
+in 10% steps, so a value like 15 makes the whole click unsupported and every Modified value,
+To block's included, disappears. The field offers only multiples of 10; a saved state holding
+another value then halts on restore and is discarded (CLAUDE.md), which the main agent accepted
+because such states already produced no result.
 
 ## MoM 1.31 matrix performance sequence
 

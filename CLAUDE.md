@@ -181,6 +181,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   other kind (MoM 1.31 `Battle_Unit_Attack`, `0x9AE5C`..`0x9AEE1`: a ranged click it resolves as
   melee, or a melee click it resolves as a ranged attack), the click is refused: both sides deal
   zero damage, and the reason names the engine test that would have changed the attack.
+- A melee click is made by an attacker with no shots left. When the Ranged attack control is
+  unticked, the attacker's ammunition is stated as 0 and, for a unit with the Caster flag, its
+  mana as 0, so the engine's own choice of exchange makes the melee attack the control states. A
+  ranged click keeps the ammunition and mana the rulings above state.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher. Damaged city walls are walls whose every segment is damaged.
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
