@@ -269,8 +269,8 @@ function runResolutionStepChecks(ctx) {
   'MoM 1.31: a melee click at adjacency is the melee exchange Battle_Unit_Attack chooses');
   const strongShooter = portClick131(ctx, { atk: 2, hp: 4, rtbType: 'missile', rtb: 6 },
     { hp: 4 });
-  // A melee click is made with the attacker's shots spent (CLAUDE.md, *Rulings*), so a shooter
-  // that would shoot with shots left melees.
+  // A melee click the engine would make a ranged attack is made with the attacker's shots spent
+  // (CLAUDE.md, *Rulings*), so a shooter that would shoot with shots left melees.
   assert(!strongShooter.result.refusal && !strongShooter.result.exchange.ranged
     && nativeClick131(ctx, strongShooter).a.calls.melee
     && strongShooter.result.exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',

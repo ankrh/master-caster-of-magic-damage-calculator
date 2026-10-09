@@ -94,12 +94,7 @@ int32_t native_input_battle(int32_t first,uint32_t count){
 }
 
 // The battle of card A's prepared unit `a` and card B's `b`, units of the input region, under
-// `ctx`. On a melee click (the Ranged attack control unticked) by an attacker whose ranged attack
-// is one the game spends (Battle_Unit_Has_Ranged_Attack: a missile, boulder or magic type), the
-// click is made by a copy of `a` with its shots spent, as the last-shot stores leave the record
-// (no ranged type, 131:0x9B38C, 0x9B3EC; ranged strength 0, 0x9B39E, 0x9B3FE), with no ammunition
-// or mana (CLAUDE.md, *Rulings*: a melee click is made by an attacker whose shots are spent). The
-// prepared unit, which the card shows, keeps its shots (CLAUDE.md, *Deliberate deviations*).
+// `ctx`.
 static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUnit *a,
                          const NativeUnit *b){
   bt->ctx=ctx;
@@ -118,9 +113,15 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
       HALT("click_battle: the two preparations store different combat enchantments in one slot.");
     if(!CE[i])CE[i]=CE_b[i];
   }
-  if(ctx->ranged_check||!Battle_Unit_Has_Ranged_Attack(a->battle.ranged_type))return;
+}
+// Makes the battle's attacker a copy of the prepared attacker with its shots spent, as the
+// last-shot stores leave the record (no ranged type, 131:0x9B38C, 0x9B3EC; ranged strength 0,
+// 0x9B39E, 0x9B3FE), with no ammunition or mana (CLAUDE.md, *Rulings*: a melee click is made by an
+// attacker whose shots are spent where the engine would otherwise shoot). The prepared unit, which
+// the card shows, keeps its shots (CLAUDE.md, *Deliberate deviations*).
+static void spend_shots(ClickBattle *bt){
   NativeUnit *spent=&bt->spent_attacker;
-  *spent=*a;
+  *spent=*bt->unit[CELL_ATTACKER];
   #define SPENT_SHOTS "ruling:a melee click is made by an attacker whose shots are spent"
   PUT_STATED(&spent->battle,ranged_type,RAT_NONE,CAUSE_RULING,SPENT_SHOTS);
   PUT_STATED(&spent->battle,ranged,0,CAUSE_RULING,SPENT_SHOTS);
@@ -213,7 +214,7 @@ static void click_stopped(CombatClick *click,int site){
 static void Battle_Unit_Attack(const ClickBattle *bt,const NativeUnit *attacker,
                                const NativeUnit *defender,Square to,CombatClick *click){
   // A wall-cell byte sends the click to the wall arm (combat.c, section F549), which makes no
-  // BU_AttackTarget call; match_prepared_units seeks a pair whose click is a unit attack.
+  // BU_AttackTarget call; match_squares seeks a pair whose click is a unit attack.
   // PROVENANCE[runWallCellArm]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
   // ENGINE-CLAIM[runWallCellArm]
   if(click->clicked_cell==CMB_GRID_WALL_CELL){                               // 131:0x9AD2C
@@ -370,7 +371,7 @@ static int admission_refused(ClickAdmission *admission,int status,int site){
 // else on the first pair. A city is on the combat square where the battle is a city combat
 // (g_9284 1, CLAUDE.md, *Rulings*). Returns -1 past the square-pair capacity, else 0 with the
 // admission stated.
-static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission){
+static int match_squares(const ClickBattle *bt,ClickAdmission *admission){
   *admission=(ClickAdmission){0};
   const NativeContext *ctx=bt->ctx;
   const NativeUnit *a=bt->unit[CELL_ATTACKER],*b=bt->unit[CELL_DEFENDER];
@@ -441,4 +442,17 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
   admission->click=first;
   admission->square[0]=pairs[0].a;admission->square[1]=pairs[0].b;
   return 0;
+}
+// The matchup in the battle `bt` (match_squares). Where the Ranged attack control states a melee
+// click, the attacker's ranged attack is one the game spends (Battle_Unit_Has_Ranged_Attack), and
+// Battle_Unit_Attack, run on the attacker as prepared, makes the click a ranged attack on every
+// pair that reaches it (CLICK_CONVERTED), the click is made with the attacker's shots spent
+// (spend_shots; CLAUDE.md, *Rulings*), and the matchup is matched again; otherwise the click is
+// made with the attacker as prepared.
+static int match_prepared_units(ClickBattle *bt,ClickAdmission *admission){
+  int status=match_squares(bt,admission);
+  if(status||bt->ctx->ranged_check||admission->click.status!=CLICK_CONVERTED
+     ||!Battle_Unit_Has_Ranged_Attack(bt->unit[CELL_ATTACKER]->battle.ranged_type))return status;
+  spend_shots(bt);
+  return match_squares(bt,admission);
 }

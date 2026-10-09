@@ -354,7 +354,7 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'nodeAura', label: 'Node aura', kind: 'global',
     tooltip: "Units of the node’s realm: +2 melee, +2 positive shared\nranged/thrown/breath/gaze, +2 defense and +2 Resistance.\nFantastic status is not required." },
   { key: 'rangedCheck', label: 'Ranged attack', kind: 'global',
-    tooltip: "Ticked: a ranged attack at the stated distance.\nIf the game would make it a melee attack, as it can next to\nthe defender, the attack is refused with zero damage.\nUnticked: a melee attack on the adjacent unit, made with the\nattacker’s missile, boulder or magic shots spent.\nThe card still shows the ranged attack it has before then." },
+    tooltip: "Ticked: a ranged attack at the stated distance.\nIf the game would make it a melee attack, as it can next to\nthe defender, the attack is refused with zero damage.\nUnticked: a melee attack on the adjacent unit. Where the game\nwould make it a missile, boulder or magic ranged attack, it is\nmade with the attacker’s shots spent.\nThe card still shows the ranged attack it has before then." },
   { key: 'rangedDist', label: 'Ranged attack distance', kind: 'global',
     tooltip: "Distance between the units’ squares for a ranged attack.\nA melee attack is made from the adjacent square.\nMissile and boulder attacks lose 10% To Hit per full 3 tiles; magical ranged has no penalty.\nLong Range caps the penalty at 10%. Heroes still pay it.\nIf no valid pair of squares can realize the distance and\npositions, the click is refused with zero damage." },
   { key: 'cityWalls', label: 'City walls', kind: 'global',
