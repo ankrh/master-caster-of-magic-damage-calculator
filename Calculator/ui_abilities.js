@@ -231,13 +231,13 @@ const ABILITY_SUBGROUPS = Object.freeze([
   { key: 'other', heading: 'Other' },
 ]);
 const ABILITY_SUBGROUP_KEYS = Object.freeze({
-  attacks: ['stoningGaze', 'stoningTouch', 'deathGaze', 'deathTouch', 'doomGaze', 'createUndead',
+  attacks: ['stoningGaze', 'stoningTouch', 'deathGaze', 'deathTouch', 'doomGaze',
     'lifeSteal', 'poison', 'holyBonus', 'resistanceToAll', 'exorcise', 'destruction',
-    'armorPiercing', 'fear', 'longRange', 'dispelEvil', 'doom', 'firstStrike', 'illusion',
-    'immolation', 'amplifier', 'bloodSucker', 'rage'],
+    'dispelEvil', 'doom', 'amplifier', 'bloodSucker', 'rage'],
   immunities: ['coldImmunity', 'magicImmunity', 'deathImmunity', 'missileImmunity', 'fireImmunity',
     'poisonImmunity', 'stoningImmunity', 'illusionImmunity', 'weaponImmunity', 'lightningResist'],
-  other: ['largeShield', 'lucky', 'negateFirstStrike', 'invisibility', 'caster', 'charmed',
+  other: ['armorPiercing', 'fear', 'createUndead', 'firstStrike', 'illusion', 'immolation',
+    'longRange', 'largeShield', 'lucky', 'negateFirstStrike', 'invisibility', 'caster', 'charmed',
     'merging', 'nonCorporeal', 'flying', 'supernatural', 'teleporting', 'undead', 'mountaineer',
     'clergy', 'sailing', 'forester', 'sapiens', 'lordOfStorm', 'waterWalking', 'mechanical'],
 });
