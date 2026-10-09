@@ -499,7 +499,8 @@ function dosCopyPreparedValue(value) {
 // entries name it by (`battleKey`), its persistent record, its `unit_types` row, the requests, the
 // write log and its chains, and the NativeUnit the module fills for the click (`nativeUnit`). The
 // rest of the engine state, the private `unit_types` table among it, is left behind. A matrix
-// reuses a prepared unit across its opponents, so no reader writes to one.
+// reuses a prepared unit across its opponents, so no reader writes to one. A support gap the
+// module reaches (combatSupportGap) is the card's unsupported reason, after its side.
 function dosPrepareUnit(state, side, context, options = {}) {
   const traced = !!options.trace;
   try {
@@ -511,7 +512,8 @@ function dosPrepareUnit(state, side, context, options = {}) {
         unit, row, context.globals.version) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
-    return { supported: false, unsupported: [error.message] };
+    return { supported: false,
+      unsupported: [`${side === 'a' ? 'Attacker' : 'Defender'}: ${error.message}`] };
   }
 }
 

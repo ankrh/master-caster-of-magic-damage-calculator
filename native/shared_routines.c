@@ -216,7 +216,8 @@ static void record_routine_load(const Rec_BATTLE_UNIT *bu,int64_t *words){
   for(int i=0;i<REC_WORDS;i++)words[i]=record_word(bu,i);
 }
 // The routine left `words` on `bu` with `status`; a status other than OK halts, SOLVE_NATIVE_GAP
-// as the support gap `gap`.
+// as the support gap `gap`, the reason in plain words the page shows after the card's side
+// (dosPrepareUnit, Calculator/dos_prepare.js).
 static void record_routine_check(const Rec_BATTLE_UNIT *bu,const int64_t *words,
                                  SolveStatus status,const char *gap){
   if(status==SOLVE_NATIVE_GAP)SUPPORT_GAP(gap);
@@ -235,8 +236,9 @@ static void Battle_Unit_Heal_Record(EngineState *g,int64_t idx,int64_t healing,i
   int64_t words[REC_WORDS];
   record_routine_load(bu,words);
   RecordSink sink={.bu=bu,.cause=cause};
+  // The gap: the restore of a figure of no hits (131:0x7FE11).
   record_routine_check(bu,words,Battle_Unit_Heal(words,bu->Max_Figures,healing,(int)temp_hits,
-    &sink),"Battle_Unit_Heal (MoM 1.31 0x7FE11) restores a figure of no hits.");
+    &sink),"Healing a unit with 0 hit points per figure cannot be calculated");
 }
 
 // BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f], on BATTLE_UNIT[idx],
@@ -249,8 +251,9 @@ static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *dama
   int64_t words[REC_WORDS];
   record_routine_load(bu,words);
   RecordSink sink={.bu=bu,.cause=cause};
+  // The gap: the signed division by zero hits (131:0x8747E).
   record_routine_check(bu,words,BU_ApplyDamage(words,damage_types,bu->status==bus_Active,&sink),
-    "BU_ApplyDamage (MoM 1.31 0x8747E) reaches a signed division by zero hits.");
+    "Damage to a unit with 0 hit points per figure cannot be calculated");
   // A call that returned before its stores (131:0x873B7, 0x873CE) makes no figure test.
   if(!sink.stores||bu->Cur_Figures>0)return;                                   // 131:0x87518
   NOT_PORTED("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
