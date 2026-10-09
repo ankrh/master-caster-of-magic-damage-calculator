@@ -98,19 +98,21 @@ function dosNativeCellResultReader(wasm) {
 // The native plan leaves its admission (ClickAdmission) in the cell result, decoded by the
 // site table (DOS_CLICK_SITES, `dos_sites.js`): `refusal`, the code of the site whose refusal it
 // reports, or null for an attack that reaches BU_AttackTarget's calls; the units' squares where a
-// candidate pair exists; and the click on them. A site that reports another status than the
-// click's halts.
+// candidate pair exists; and the click on them. A converted click reports the exchange site that
+// converted it. A site that reports another status than the click's halts.
 function dosNativeAdmissionResult(admission) {
   const { click: { status, site: code, ranged, ranged_check: rangedCheck,
     clicked_cell: clickedCell, image_effect: imageEffects, distance, target,
     intact_wall: intactWall, query_flags: queryFlags }, square,
   candidate_count: candidateCount } = admission;
   const entry = DOS_CLICK_SITES[code];
-  if (!entry || entry.status === null || entry.status !== DOS_NATIVE_CLICK_STATUS[status]) {
+  const clickStatus = DOS_NATIVE_CLICK_STATUS[status];
+  if (!entry || entry.status === null
+    || entry.status !== (clickStatus === 'CONVERTED' ? 'ATTACK' : clickStatus)) {
     throw new Error(`Native admission: site code ${code} with click status ${status}.`);
   }
   const refusal = queryFlags & DOS_NATIVE_QUERY.RANGED_GATE ? DOS_CLICK_SITE.RANGED_GATE
-    : entry.status === 'ATTACK' ? null : code;
+    : clickStatus === 'ATTACK' ? null : code;
   return { refusal,
     squares: candidateCount ? { a: [square[0].cgx, square[0].cgy],
       b: [square[1].cgx, square[1].cgy] } : null,

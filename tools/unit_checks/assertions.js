@@ -133,8 +133,8 @@ function nativeClick131(ctx, card) {
 }
 
 // The resolved click of a `portClick131` card. A ranged click stands two squares off by default:
-// at adjacency the engine chooses the exchange (`Battle_Unit_Attack`), and 1.31's distance
-// penalty is nil below three squares.
+// at adjacency the engine chooses the exchange (`Battle_Unit_Attack`), and a click it makes the
+// other kind of attack is refused; 1.31's distance penalty is nil below three squares.
 function portResolve131(ctx, aFields, bFields, opts = {}) {
   const isRanged = !!opts.isRanged;
   return portClick131(ctx, aFields, bFields,

@@ -941,24 +941,25 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.652, sdDmgToB: 0.713 },
   },
   // MoM 1.31's click at distance 1: the engine, not the card, chooses the exchange
-  // (`Battle_Unit_Attack`, 131:0x9AE2B..0x9AEE1), and the click handler refuses a melee click on
-  // a flier it cannot reach (131:0x6D30F).
+  // (`Battle_Unit_Attack`, 131:0x9AE2B..0x9AEE1), and a click it makes the other kind of attack
+  // than the card states is refused (CLAUDE.md, *Rulings*); the click handler refuses a melee
+  // click on a flier it cannot reach (131:0x6D30F).
   adjacentShotChosenMoM131: {
-    summary: 'Next to the defender, a strong shooter fires its missiles instead of meleeing; no counterattack.',
-    desc: 'The card states a melee click, but at distance 1 Battle_Unit_Attack shoots: the attacker\'s ranged 6 exceeds half its melee 2, its missile attack is a ranged type (0 < 20 < 100), the defender has no Missiles Immunity and is visible (131:0x9AECF). The ranged exchange has no counterattack, so the attacker takes nothing',
+    summary: 'Next to the defender, a strong shooter would fire its missiles instead of meleeing, so the melee attack is refused.',
+    desc: 'The card states a melee click, but at distance 1 Battle_Unit_Attack shoots: the attacker\'s ranged 6 exceeds half its melee 2, its missile attack is a ranged type (0 < 20 < 100), the defender has no Missiles Immunity and is visible (131:0x9AECF). The game would make the melee click a ranged attack, so the click is refused and neither side takes damage (CLAUDE.md, *Rulings*)',
     version: V_MOM_131,
     a: { atk:2, rtbType:'missile', rtb:6, hp:10 },
     b: { atk:6, def:2, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.293, sdDmgToB: 1.146 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   adjacentMeleeChosenMoM131: {
-    summary: 'Next to the defender, a weak shooter attacks in melee instead, and the defender strikes back.',
-    desc: 'The card states a ranged click at distance 1, but Battle_Unit_Attack makes it a melee exchange: the attacker\'s ranged 2 does not exceed half its melee 6 (131:0x9AE55). The defender strikes back',
+    summary: 'Next to the defender, a weak shooter would attack in melee instead, so the ranged attack is refused.',
+    desc: 'The card states a ranged click at distance 1, but Battle_Unit_Attack makes it a melee exchange: the attacker\'s ranged 2 does not exceed half its melee 6 (131:0x9AE55). The game would make the ranged click a melee attack, so the click is refused and neither side takes damage (CLAUDE.md, *Rulings*)',
     version: V_MOM_131,
     a: { atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
     b: { atk:3, def:2, hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0.544, sdDmgToA: 0.731, dmgToB: 1.293, sdDmgToB: 1.146 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   adjacentMissileImmunityMeleeMoM131: {
     summary: 'Next to a Missile Immune defender, a shooter attacks in melee instead, and the defender strikes back.',

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.2 | **F742** | A click the engine would turn from ranged into melee, or from melee into ranged, is refused with the engine's reason. Category: decision. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -129,16 +128,6 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## F742 — refuse a converted attack
-
-Approved 2026-10-09 by the user in conversation: "If the game would convert a melee attack to a
-ranged or vice versa, I would like the calculator to reject the attack". The Rulings bullet on the
-Ranged attack control states the behaviour (approved 2026-10-09). Also check, on the
-way, the exchange note the user saw at Ranged attack distance 2 (Pegasai against Gnoll
-Swordsmen, ranged unticked): "…and the adjacent Defender is neither immune to it nor unseen",
-whose engine detail reads "at distance 1" (`Calculator/dos_sites.js`, site `9AECF`); whether the
-calculator's distance and the engine's adjacency agree is not verified.
 
 ## MoM 1.31 matrix performance sequence
 

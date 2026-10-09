@@ -1,8 +1,8 @@
 // --- The click's sites and their explanations ---
 //
 // The sites that decide a MoM 1.31 click's admission (native/click_admission.c), one table by site
-// code, and the formatters of the refusal and the exchange the card and the matrix explain the
-// click with (dosClickRefusal, dosClickExchange). tools/build_native.js declares the codes to C as
+// code, the formatter of the refusal the card and the matrix explain the click with
+// (dosClickRefusal), and the admitted click's exchange (dosClickExchange). tools/build_native.js declares the codes to C as
 // SITE_<name> in the table's order (DOS_NATIVE_SITES, `dos_abi.js`); dosNativeAdmissionResult
 // (`dos_card.js`) decodes the cell result's words by it.
 //
@@ -24,12 +24,12 @@ const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
 
 // One site: its code's name (SITE_<name>); the click status it reports (DOS_NATIVE_CLICK_STATUS),
 // null for one the admission does not report as its site; the engine site it names, or null for a
-// code a ruling or deviation names; and for a refusal the test the card names and its message and
-// detail, from the admission and the context the pair was prepared under, or for an exchange why
-// `Battle_Unit_Attack` chose it, in plain words (`exchange`) and the engine's (`exchangeDetail`).
+// code a ruling or deviation names; the test the card names; whether it decides the exchange
+// (`exchange`); and for a refusal its message and detail, from the admission and the context the
+// pair was prepared under.
 function dosClickSite(name, status, site, test, explanation = {}) {
-  return Object.freeze({ name, status, site, test, wall: false, refusal: null, detail: null,
-    exchange: null, exchangeDetail: null, ...explanation });
+  return Object.freeze({ name, status, site, test, wall: false, exchange: false, refusal: null,
+    detail: null, ...explanation });
 }
 
 // A test of the click handler `Combat_Click_Grid_Square` after which it makes no
@@ -44,10 +44,20 @@ function dosClickHandlerSite(address, plain, why) {
         + `${why}.` });
 }
 
-// A statement of `Battle_Unit_Attack` that decides which exchange it passes `BU_AttackTarget`.
+// A statement of `Battle_Unit_Attack` that decides which exchange it passes `BU_AttackTarget`,
+// and why, in plain words and in the engine's. A click it makes the other kind of attack than the
+// Ranged attack control states is converted, and refused (CLAUDE.md, *Rulings*).
+const dosAttackKind = ranged => (ranged ? 'ranged' : 'melee');
 function dosExchangeSite(address, plain, why) {
   return dosClickSite(address, 'ATTACK', `Battle_Unit_Attack@mom131:0x${address}`,
-    'Battle_Unit_Attack', { exchange: plain, exchangeDetail: why });
+    'Battle_Unit_Attack', { exchange: true,
+      refusal: ({ click }) => 'Attack refused: the game would make this '
+        + `${dosAttackKind(!click.ranged)} attack a ${dosAttackKind(click.ranged)} attack, `
+        + `because ${plain}.`,
+      detail: ({ click }) => `Battle_Unit_Attack (131:0x${address}) would make the click a `
+        + `${dosAttackKind(click.ranged)} exchange: ${why}. The Ranged attack control states a `
+        + `${dosAttackKind(!click.ranged)} attack, so the click is refused (CLAUDE.md, `
+        + '*Rulings*).' });
 }
 
 // A statement of `Battle_Unit_Attack`'s wall arm (combat.c, section F549), which makes no
@@ -235,16 +245,12 @@ function dosClickRefusal(admission, context, attacker = null) {
 }
 
 // The exchange the admitted click `admission` makes: whether `Battle_Unit_Attack` passes
-// `BU_AttackTarget` its ranged flag, the statement that decided it, and why, in plain words
-// (`message`) and the engine's (`detail`).
+// `BU_AttackTarget` its ranged flag, which is the kind of attack the Ranged attack control
+// states, and the statement that decided it.
 function dosClickExchange(admission) {
   const entry = DOS_CLICK_SITES[admission.click.code];
   if (!entry || !entry.exchange) {
     throw new Error(`dosClickExchange: site code ${admission.click.code} decides no exchange.`);
   }
-  const { ranged } = admission.click;
-  return { ranged, site: entry.site,
-    message: `The game makes this a ${ranged ? 'ranged' : 'melee'} attack, not the player, `
-      + `because ${entry.exchange}.`,
-    detail: `Battle_Unit_Attack (131:0x${entry.name}): ${entry.exchangeDetail}.` };
+  return { ranged: admission.click.ranged, site: entry.site };
 }

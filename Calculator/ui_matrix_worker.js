@@ -89,18 +89,17 @@ self.onmessage = function(e) {
       nativeTransport.contextPointer]);
     if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED)
       throw new Error('Native plan rejected valid prepared rows: status '+status);
-    const admission = status === PAIR.REFUSED || !!nativeCell.ranged() !== isRanged
-      ? nativeCell.admission() : null;
     if (status === PAIR.REFUSED) {
-      const refusal = dosClickRefusal(admission, matrixContext);
+      const refusal = dosClickRefusal(nativeCell.admission(), matrixContext);
       if (!refusal) throw new Error('Native refusal lacks an explanation');
       refused[index] = true;
       notes[index] = refusal.message;
       return isRanged ? 0 : 1;
     }
-    const ranged = !!nativeCell.ranged();
+    // An admitted click is the kind of attack the matrix states; the other kind is refused.
+    if (!!nativeCell.ranged() !== isRanged)
+      throw new Error('Native plan admitted a '+(isRanged ? 'melee' : 'ranged')+' click');
     const [aRemHP, bRemHP] = nativeCell.caps();
-    if (ranged !== isRanged) notes[index] = dosClickExchange(admission).message;
     const deadline = opts.exactTimeoutMs === undefined ? -1
       : performance.now() + opts.exactTimeoutMs;
     const solveStatus = dosNativeCall(matrixWasm, 'native_plan_solve', [deadline]);

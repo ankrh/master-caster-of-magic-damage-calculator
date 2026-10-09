@@ -152,7 +152,7 @@
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x09B17CE9u
+#define NATIVE_FINGERPRINT 0xF062ABA3u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -171,7 +171,7 @@ typedef enum { PAIR_INVALID_INPUT = -1, PAIR_ADMITTED = 0, PAIR_REFUSED = 1 } Pa
 typedef enum { SOLVE_OK = 0, SOLVE_CAPACITY = 1, SOLVE_NATIVE_GAP = 2, SOLVE_INVALID_OUTCOME = 3, SOLVE_INVALID_DESCRIPTOR = 4, SOLVE_DEADLINE = 5 } SolveStatus;
 
 // The click's status (DOS_NATIVE_CLICK_STATUS).
-enum { CLICK_ATTACK = 0, CLICK_STOPPED = 1, CLICK_WALL = 2, CLICK_REFUSED = 3, CLICK_POSITION = 4, CLICK_ENTRY = 5 };
+enum { CLICK_ATTACK = 0, CLICK_STOPPED = 1, CLICK_WALL = 2, CLICK_REFUSED = 3, CLICK_POSITION = 4, CLICK_ENTRY = 5, CLICK_CONVERTED = 6 };
 
 // The admission's site codes (DOS_NATIVE_SITES).
 enum {

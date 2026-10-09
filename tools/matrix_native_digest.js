@@ -131,13 +131,12 @@ async function main() {
       const [mode, settings] = workload.split(':');
       const run = await runMatrixWorkload(VERSION, mode, settings, { deadlineMs });
       const text = canonical(run.cells);
-      const counts = { cells: run.cells.length, unsupported: 0, refused: 0, exact: 0, sampled: 0, exchanged: 0 };
+      const counts = { cells: run.cells.length, unsupported: 0, refused: 0, exact: 0, sampled: 0 };
       for (const cell of run.cells) {
         if (cell.ratio === null) counts.unsupported++;
         else if (cell.refused) counts.refused++;
         else if (cell.sampled) counts.sampled++;
         else counts.exact++;
-        if (cell.native && cell.native.pair === 0 && !!cell.native.ranged !== (mode === 'ranged')) counts.exchanged++;
       }
       const entry = { workload, dimensions: run.dimensions, counts, elapsedMs: Math.round(run.elapsedMs),
         digest: crypto.createHash('sha256').update(text).digest('hex'), cells: JSON.parse(text) };

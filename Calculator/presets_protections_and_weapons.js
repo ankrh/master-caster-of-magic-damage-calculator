@@ -2486,10 +2486,10 @@ definePresets({
   },
   ccFireBreathRefusedOnMissileUnitMoM131: {
     summary: 'Chaos Channels can never give Fire Breath to a unit with a missile attack.',
-    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its melee 1. The attack instrument (tools/mom131_attack_compare.js), which casts it through WIZARDS.EXE\'s own overland screen and writer, agrees.',
+    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its missile attack. Its ranged 1 exceeds half its melee 1, so at distance 1 Battle_Unit_Attack would make the melee click a ranged attack (131:0x9AECF), and the click is refused with no damage to either side (CLAUDE.md, *Rulings*).',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { ccFireBreath: true } },
     b: { def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 });

@@ -348,9 +348,12 @@ static int admission_refused(ClickAdmission *admission,int status,int site){
   admission->click.status=status;admission->click.site=site;return 0;
 }
 // The matchup in the battle `bt` of card A's unit with card B's: its entry tests, then the click
-// on the first candidate pair where it reaches BU_AttackTarget, or on the first pair when none
-// does. A city is on the combat square where the battle is a city combat (g_9284 1, CLAUDE.md,
-// *Rulings*). Returns -1 past the square-pair capacity, else 0 with the admission stated.
+// on the first candidate pair where it reaches BU_AttackTarget as the kind of attack the Ranged
+// attack control states; else, converted (CLICK_CONVERTED), on the first pair where
+// Battle_Unit_Attack makes it the other kind, which the Ranged attack control ruling refuses;
+// else on the first pair. A city is on the combat square where the battle is a city combat
+// (g_9284 1, CLAUDE.md, *Rulings*). Returns -1 past the square-pair capacity, else 0 with the
+// admission stated.
 static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission){
   *admission=(ClickAdmission){0};
   const NativeContext *ctx=bt->ctx;
@@ -399,15 +402,25 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
   admission->candidate_count=count;
   if(!count)return admission_refused(admission,CLICK_POSITION,
     city?SITE_CITY_POSITIONS:SITE_GRID_DISTANCE);
-  CombatClick first={0};
+  CombatClick first={0},converted={0};
+  int converted_at=-1;
   for(int i=0;i<count;i++){
     CombatClick click=direct_click(bt,pairs[i].a,pairs[i].b);
     if(i==0)first=click;
-    if(click.status==CLICK_ATTACK){
-      admission->click=click;
-      admission->square[0]=pairs[i].a;admission->square[1]=pairs[i].b;
-      return 0;
+    if(click.status!=CLICK_ATTACK)continue;
+    if(click.ranged!=!!ctx->ranged_check){
+      if(converted_at<0){converted=click;converted_at=i;}
+      continue;
     }
+    admission->click=click;
+    admission->square[0]=pairs[i].a;admission->square[1]=pairs[i].b;
+    return 0;
+  }
+  if(converted_at>=0){
+    converted.status=CLICK_CONVERTED;
+    admission->click=converted;
+    admission->square[0]=pairs[converted_at].a;admission->square[1]=pairs[converted_at].b;
+    return 0;
   }
   admission->click=first;
   admission->square[0]=pairs[0].a;admission->square[1]=pairs[0].b;

@@ -249,13 +249,30 @@ function runResolutionStepChecks(ctx) {
   assert(damagedWall.card.supported && damagedWall.card.result.refusal
     && !damagedWall.card.result.refusal.wall,
   'MoM 1.31: damaged wall cannot substitute a wall target for the hidden unit');
-  // At adjacency the engine chooses the exchange, and the view names the statement that did.
-  const adjacent = portClick131(ctx, { atk: 6, hp: 4, rtbType: 'missile', rtb: 2 }, { hp: 4 },
+  // At adjacency the engine chooses the exchange. A click it makes the other kind of attack than
+  // the Ranged attack control states is refused, naming the statement that chose it (CLAUDE.md,
+  // *Rulings*); one it makes the stated kind is admitted, and the view names that statement.
+  const weakShooter = { atk: 6, hp: 4, rtbType: 'missile', rtb: 2 };
+  const adjacentRanged = portClick131(ctx, weakShooter, { hp: 4 },
     { rangedCheck: true, rangedDist: '1' });
-  const { exchange } = adjacent.result;
-  assert(!exchange.ranged && nativeClick131(ctx, adjacent).a.calls.melee
+  const converted = adjacentRanged.result.refusal;
+  assert(converted && !adjacentRanged.result.exchange
+    && converted.site === 'Battle_Unit_Attack@mom131:0x9AE55'
+    && /would make this ranged attack a melee attack/.test(converted.message)
+    && adjacentRanged.result.phases.length === 0,
+  'MoM 1.31: a ranged click Battle_Unit_Attack makes a melee exchange is refused');
+  const adjacentMelee = portClick131(ctx, weakShooter, { hp: 4 });
+  const { exchange } = adjacentMelee.result;
+  assert(!adjacentMelee.result.refusal && !exchange.ranged
+    && nativeClick131(ctx, adjacentMelee).a.calls.melee
     && exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',
-  'MoM 1.31: a ranged click at adjacency is the melee exchange Battle_Unit_Attack chooses');
+  'MoM 1.31: a melee click at adjacency is the melee exchange Battle_Unit_Attack chooses');
+  const strongShooter = portClick131(ctx, { atk: 2, hp: 4, rtbType: 'missile', rtb: 6 },
+    { hp: 4 });
+  assert(strongShooter.result.refusal
+    && strongShooter.result.refusal.site === 'Battle_Unit_Attack@mom131:0x9AECF'
+    && /would make this melee attack a ranged attack/.test(strongShooter.result.refusal.message),
+  'MoM 1.31: a melee click Battle_Unit_Attack makes a ranged exchange is refused');
 
   const navalState = ctx.presetToCardState('naval admission unit check', {
     version: 'mom_1.31', aUnitName: 'Galley', bUnitName: 'Trireme',

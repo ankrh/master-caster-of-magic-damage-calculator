@@ -385,8 +385,8 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
         annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(card.unsupported);
         continue;
       }
-      const { refusal, exchange, sides } = card.result;
-      const note = refusal ? refusal.message : exchange && exchange.ranged ? exchange.message : null;
+      const { refusal, sides } = card.result;
+      const note = refusal ? refusal.message : null;
       annotationsMatch &&= row.cells[index].note === note;
       const share = ({ damage, remainingHp }) =>
         remainingHp > 0 ? expectedDamage(damage) / remainingHp : 0;
