@@ -71,6 +71,10 @@ const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_co
 //   - the attack is the click: the game's own click handler decides whether it is made and which
 //     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
 //     attack deals no damage to either side;
+//   - a melee click (the Ranged attack control unticked) is the oracle's `spend_shots` click: where
+//     the attacker's ranged attack is one the game spends and the game's click would shoot, the
+//     click is made with the record the last-shot stores leave, as the calculator's click is
+//     (the project CLAUDE.md's melee-click Ruling); the fixture's line says "spent shots";
 //   - 1.31's Haste repeat gate reads battle unit 3's ranged type; the oracle states that slot
 //     not magic (its header, and the project CLAUDE.md's Ruling on that read);
 //   - where `specFor` states a city on the square (`cityOnSquare`, with its city enchantments),
@@ -117,6 +121,7 @@ function attackState(state, spec) {
     return `no native grid pair realizes distance ${dist}: a refused click`;
   }
   spec.attack = { attacker: 0, defender: 1, click: 1 };
+  if (!ranged) spec.attack.spend_shots = 1;
   if (candidates) spec.attack.cell_candidates = candidates;
   else spec.attack.cells = cells;
   return null;
@@ -364,11 +369,13 @@ function main() {
     // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
     const records = compareRecords(result, pmfs);
     const scope = (out.protocol || []).find(step => step.startsWith('wall-dispatch-only:')) || null;
-    report.push({ name, method, scope, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
+    const spent = (out.protocol || []).some(step => step.startsWith('spent shots:'));
+    report.push({ name, method, scope, spent, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
       agree: Object.values(sides).every(x => !x.fail),
       recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing });
     const last = report[report.length - 1];
-    progress(`${last.agree ? 'agree' : 'DISAGREE'}${last.recordsAgree ? '' : ', RECORDS DISAGREE'}`);
+    progress(`${last.agree ? 'agree' : 'DISAGREE'}${last.recordsAgree ? '' : ', RECORDS DISAGREE'}`
+      + (spent ? ', spent shots' : ''));
   }
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
   const count = (f) => report.filter(f).length;
@@ -387,6 +394,7 @@ function main() {
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
       + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${r.method}`
       + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`
+      + (r.spent ? ', spent shots' : '')
       + (r.cells.length ? `; squares a (${r.cells[0]}), b (${r.cells[1]})` : '; combat ended before click'));
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`

@@ -102,7 +102,12 @@ Spec: `mom131_oracle.py`'s, plus
 ("click": 1 runs the click handler and ignores "ranged"). With "click": 1, "cell_candidates"
 may replace "cells": a list of cell lists, each tried in turn, and the units stand on the first
 on which the click handler reaches a BU_AttackTarget call, or on the first when none does. The
-result's "cells" are the cells the attack ran on.
+result's "cells" are the cells the attack ran on. With "click": 1, "spend_shots": 1 states a
+melee click as the project CLAUDE.md's melee-click Ruling makes it: where the attacker's
+`ranged_type` is one Battle_Unit_Has_Ranged_Attack admits (131:0x9BB1E..0x9BB34) and the click
+handler, run on the attacker as prepared, passes ranged 1 to every BU_AttackTarget call it reaches
+over the candidates (and reaches one), the attacker's record is given SPENT_SHOTS before the
+candidates are tried again, and the protocol says so ("spent shots: ...").
 and, per unit, an optional "adjust": {"toblock": 7} added to one-byte battle-record fields
 (BU_FIELDS names) after the stat protocol: a stated modifier the engine has no input for.
 
@@ -170,6 +175,10 @@ BU_DAMAGE_CEILING = 200                                # combat.c BU_DAMAGE_CEIL
 BUS_ACTIVE = 0                                         # combat.c BUS_ACTIVE
 RANGED_ATTACK_REFUSED = -5                             # combat.c RANGED_ATTACK_REFUSED
 RAT_NONE = -1                                          # combat.c RAT_NONE
+RAT_RANGED_FLOOR, RAT_THROWN = 0, 100                  # combat.c; Battle_Unit_Has_Ranged_Attack's bounds
+# The record the last-shot stores leave (131:0x9B38C, 0x9B39E; 0x9B3EC, 0x9B3FE), with no
+# ammunition or mana: the attacker of a "spend_shots" click (the module docstring).
+SPENT_SHOTS = {'ranged_type': RAT_NONE, 'ranged': 0, 'ammo': 0, 'mana': 0}
 # Check_Wall_Of_Fire_Attack: the return from the call at 0x9EE6C that fills its damage array
 # [bp-6], which BU_ApplyDamage(attacker, &[bp-6]) (the call at 0x9EE79) then applies.
 WALL_OF_FIRE_APPLY = 0x9EE71
@@ -568,6 +577,24 @@ def setup(spec, exe):
         candidates = [a.get('cells', [])]
     elif 'cells' in a or not click or not candidates:
         raise SystemExit('attack: cell_candidates needs click 1, no cells, and a candidate')
+    spend = oracle.num(a.get('spend_shots', 0))
+    if spend and not click:
+        raise SystemExit('attack: spend_shots needs click 1')
+    if spend:
+        rt = struct.unpack('<b', bytes(m.mu.mem_read(
+            bu_att + oracle.BU_FIELDS['ranged_type'][0], 1)))[0]
+        if RAT_RANGED_FLOOR < rt < RAT_THROWN:                     # 131:0x9BB1E..0x9BB34
+            passed = []
+            for c in candidates:
+                place(c)
+                passed.append(m.click(att, dfn, bu_base, n_units))
+            if 1 in passed and 0 not in passed:
+                for name, value in SPENT_SHOTS.items():
+                    m.w8(bu_att + oracle.BU_FIELDS[name][0], value & 0xFF)
+                trace.append('spent shots: the click on the prepared attacker passes ranged 1 on '
+                             'every candidate that reaches BU_AttackTarget, so it is made with '
+                             'ranged_type RAT_NONE, ranged 0, ammo 0 and mana 0 (CLAUDE.md, '
+                             '*Rulings*, the melee-click bullet)')
     ranged = oracle.num(a.get('ranged', 0))
     cells = candidates[0]
     for c in candidates:
@@ -578,7 +605,7 @@ def setup(spec, exe):
         if ranged is not None:
             cells = c
             break
-    if cells is not c:
+    if cells is not c or spend:
         place(cells)
         ranged = m.click(att, dfn, bu_base, len(spec['units']))
     if getattr(m, 'wall_dispatch', False):

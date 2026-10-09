@@ -2486,7 +2486,7 @@ definePresets({
   },
   ccFireBreathRefusedOnMissileUnitMoM131: {
     summary: 'Chaos Channels can never give Fire Breath to a unit with a missile attack.',
-    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its missile attack. A melee click is made with that attack spent (CLAUDE.md, *Rulings*), so Battle_Unit_Attack makes the melee exchange (131:0x9AE55) and the attacker deals its melee 1. The number is the engine port\'s; the attack instrument does not state the spent shots, so it has not checked it.',
+    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its missile attack. A melee click is made with that attack spent (CLAUDE.md, *Rulings*), so Battle_Unit_Attack makes the melee exchange (131:0x9AE55) and the attacker deals its melee 1. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE, which states the spent shots as the click does.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { ccFireBreath: true } },
     b: { def:0, hp:20 },

@@ -947,7 +947,7 @@ definePresets({
   // the click handler refuses a melee click on a flier it cannot reach (131:0x6D30F).
   adjacentShotChosenMoM131: {
     summary: 'A strong shooter clicking in melee has spent its shots, so it melees and the defender strikes back.',
-    desc: 'The card states a melee click at distance 1 by a unit whose ranged 6 exceeds half its melee 2. With shots left Battle_Unit_Attack would shoot (131:0x9AECF), but a melee click is made with the attacker\'s shots spent, as the last-shot stores leave the record: no ranged type and ranged 0 (131:0x9B38C, 0x9B39E; CLAUDE.md, *Rulings*). So Battle_Unit_Attack makes the melee exchange (131:0x9AE55), and the defender strikes back. The numbers are the engine port\'s; the attack instrument does not state the spent shots, so it has not checked them',
+    desc: 'The card states a melee click at distance 1 by a unit whose ranged 6 exceeds half its melee 2. With shots left Battle_Unit_Attack would shoot (131:0x9AECF), but a melee click is made with the attacker\'s shots spent, as the last-shot stores leave the record: no ranged type and ranged 0 (131:0x9B38C, 0x9B39E; CLAUDE.md, *Rulings*). So Battle_Unit_Attack makes the melee exchange (131:0x9AE55), and the defender strikes back. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE, which states the spent shots as the click does',
     version: V_MOM_131,
     a: { atk:2, rtbType:'missile', rtb:6, hp:10 },
     b: { atk:6, def:2, hp:10 },
