@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F746** | Matrix: no exact-time-limit setting, refused cells shown as "-" and left out of the sorting means, a page that does not scroll (only the table does), and clearly visible table scroll bars. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -128,6 +129,18 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## F746 — matrix follow-ups
+
+Approved 2026-10-09 by the user in conversation:
+- The "Exact time limit per cell (ms)" setting: "this is no longer necessary".
+- "don't show refused attacks in the matrix as \"1.0\", show them as \"-\", and don't include those
+  results in the mean used for arranging the units." F742 (`ef0d01f`) drew refused cells in the
+  existing refused-cell style, ratio 1 in the melee matrix and 0 in the ranged one.
+- "currently we allow the matrix page to scroll slightly vertically to move the header out of the
+  view, but I would like to go back to having a non-scrolling matrix page (the matrix content
+  itself still has to scroll, of course). Also make sure the matrix scroll bars are clearly
+  visible".
 
 ## MoM 1.31 matrix performance sequence
 
