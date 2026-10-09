@@ -736,20 +736,6 @@ select:disabled[data-tooltip] {
   border-radius: 8px;
   box-shadow: 0 18px 48px var(--shadow-soft);
 }
-/* Vertical scroller that encompasses the header, so scrolling hides it and
-   the matrix gets the full modal height. Its scrollbar is hidden; the table
-   below keeps its own visible scrollbars. */
-.modal-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.modal-scroll::-webkit-scrollbar { display: none; }
 .modal-header {
   flex: 0 0 auto;
   display: flex;
@@ -817,6 +803,24 @@ select:disabled[data-tooltip] {
   margin: 0;
   white-space: nowrap;
 }
+/* A narrow window wraps the header's blocks onto their own lines, since the overlay does not scroll
+   to reach a clipped one. */
+@media (max-width: 700px) {
+  .modal-header {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 3.25rem 0.6rem 1rem;
+  }
+  .matrix-modal-action {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .matrix-modal-note { font-size: 0.8rem; }
+  .matrix-modal-options { margin-left: 0; }
+}
 .modal-close {
   position: absolute;
   top: 0.85rem;
@@ -837,26 +841,27 @@ select:disabled[data-tooltip] {
   border-color: var(--accent);
   color: var(--accent);
 }
+/* The overlay does not scroll: the header keeps its height and the body takes the rest, in which
+   only the table wrap scrolls. */
 .modal-body {
   display: flex;
-  flex: 1 0 auto;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   align-items: stretch;
   overflow: hidden;
   padding: 1rem;
 }
 .matrix-table-wrap::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 .matrix-table-wrap::-webkit-scrollbar-track {
   background: var(--scroll-track);
-  border-radius: 6px;
 }
 .matrix-table-wrap::-webkit-scrollbar-thumb {
   background: var(--muted);
-  border: 2px solid var(--bg);
-  border-radius: 6px;
+  border: 2px solid var(--panel);
+  border-radius: 7px;
 }
 .matrix-table-wrap::-webkit-scrollbar-thumb:hover {
   background: var(--text);
@@ -1175,8 +1180,9 @@ select:disabled[data-tooltip] {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  /* Full-width bars, unlike the page's thin ones, with the muted thumb on a visible track. */
   scrollbar-color: var(--muted) var(--scroll-track);
-  scrollbar-width: thin;
+  scrollbar-width: auto;
 }
 .matrix-table {
   width: max-content;
@@ -1193,9 +1199,6 @@ select:disabled[data-tooltip] {
   background: var(--bg);
   color: var(--text);
   font-weight: 600;
-  /* Touch drags on header cells are routed to the page scroller by
-     initMatrixHeaderScrollRouting; suppress native panning there. */
-  touch-action: none;
 }
 .matrix-table thead th {
   position: sticky;
@@ -1274,12 +1277,10 @@ select:disabled[data-tooltip] {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-.matrix-table td.matrix-cell-unsupported {
+.matrix-table td.matrix-cell-unsupported,
+.matrix-table td.matrix-cell-refused {
   color: var(--muted);
   font-weight: 400;
-}
-.matrix-table td.matrix-cell-refused {
-  box-shadow: inset 0 0 0 2px var(--border);
 }
 .life-steal-summary {
   text-align: center;

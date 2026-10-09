@@ -21,14 +21,10 @@ const MATRIX_GLOBAL_DEFS = GLOBAL_FIELDS.filter(field => field.matrix !== false)
   ...(field.matrix === 'city' ? { shownWhen: matrixStrategicDefenderShown } : {}),
 }));
 
-function matrixExactTimeout(matrix = pageState.matrix) {
-  const value = matrix.exactTimeoutMs === undefined ? MATRIX_EXACT_TIMEOUT_MS : matrix.exactTimeoutMs;
-  if (!Number.isFinite(value) || value < 0 || value > 60000) throw new Error('Matrix exact time limit must be between 0 and 60000 ms');
-  return value;
-}
 // The matrix rows of a saved page state (`restoredPageState`, `ui_state.js`), their only storage
-// home, under the restored `version`. A row whose key no def names is dropped, as a restore
-// ignores a key this build no longer has. Copy rows first so restoring never changes the supplied
+// home, under the restored `version`. A row whose key no def names is dropped, and so is any key
+// of the saved object other than the three lists, as a restore ignores a key this build no longer
+// has. Copy rows first so restoring never changes the supplied
 // payload.
 function restoreMatrixPropertyState(parsed, version) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -43,7 +39,6 @@ function restoreMatrixPropertyState(parsed, version) {
     }) : [];
   const known = box => row => !!matrixPropertyDef(box, row.key, version);
   const restored = {
-    exactTimeoutMs: matrixExactTimeout(parsed),
     a: copyRows('a').filter(known('a')),
     b: copyRows('b').filter(known('b')),
     global: copyRows('global').filter(known('global')),
@@ -55,7 +50,6 @@ function restoreMatrixPropertyState(parsed, version) {
 // The matrix rows as the page state saves them.
 function savedMatrixState(matrix) {
   return {
-    exactTimeoutMs: matrixExactTimeout(matrix),
     a: matrix.a.map(row => ({ ...row })),
     b: matrix.b.map(row => ({ ...row })),
     global: matrix.global.map(row => ({ ...row })),
@@ -525,7 +519,6 @@ function updateMatrixDrawerBadges() {
 }
 
 function renderAllMatrixPropLists() {
-  document.getElementById('matrixExactTimeout').value = matrixExactTimeout();
   renderMatrixPropList('a');
   renderMatrixPropList('b');
   renderMatrixPropList('global');

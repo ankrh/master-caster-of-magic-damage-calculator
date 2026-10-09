@@ -309,6 +309,9 @@ let matrixWorkerPool = [];
 let closeMatrixModal = null;
 let matrixActiveRun = null;
 const MATRIX_CELL_BATCH_SIZE = 16;
+// The deadline of a cell's exact calculation, in milliseconds, after which the cell is estimated
+// from samples (CLAUDE.md, *Architecture*).
+const MATRIX_EXACT_TIMEOUT_MS = 60;
 
 // The worker imports the core sources the page already loaded and then its handler
 // (`ui_matrix_worker.js`), read from index.html's data-scope tags — the same manifest
@@ -434,8 +437,8 @@ async function matrixPrepareRows(groups, context, workers, run, engine) {
   }
 }
 
-// A cell the port does not execute has no ratio; the sort keys and means read the numbered
-// cells only.
+// A cell the port does not execute, and a refused attack, has no ratio; the sort keys and means
+// read the numbered cells only.
 function numberedRatios(values) {
   return values.filter(value => value != null);
 }
@@ -446,8 +449,9 @@ function cappedLog10Ratio(value) {
   return clamp(Math.log10(value), -2, 2);
 }
 
+// A unit with no numbered cell has no sort key, and sorts after every unit that has one.
 function meleeMatrixSortKey(values) {
-  if (!values.length) return { wins: 0, meanLog: -1 };
+  if (!values.length) return null;
   const wins = values.filter(value => value > 1).length;
   const meanLog = values.reduce((sum, value) => sum + cappedLog10Ratio(value), 0) / values.length;
   return { wins, meanLog };
@@ -467,7 +471,7 @@ function meleeMatrixDefenderSortKey(rows, defenderIndex) {
 }
 
 function meanMatrixCellValue(values) {
-  if (!values.length) return 0;
+  if (!values.length) return null;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
@@ -505,7 +509,7 @@ function matrixCombatOptions(matrixMode) {
   return {
     isRanged: matrixMode === 'ranged',
     version: pageState.version,
-    exactTimeoutMs: matrixExactTimeout(),
+    exactTimeoutMs: MATRIX_EXACT_TIMEOUT_MS,
   };
 }
 
@@ -664,12 +668,16 @@ function escHtmlAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// An unsupported cell and a refused attack show a dash, with the reasons the port does not
+// execute it or the engine's refusal as the tooltip.
 function matrixCellPresentation(cell, mode) {
+  if (cell.refused) return { className: 'matrix-cell matrix-cell-refused',
+    text: '—', tooltip: cell.note, background: '', color: '' };
   if (cell.ratio === null) return { className: 'matrix-cell matrix-cell-unsupported',
     text: '—', tooltip: 'Not computed: ' + (cell.unsupported || []).join('; '),
     background: '', color: '' };
   const color = (mode === 'ranged' ? rangedMatrixCellColor : meleeMatrixCellColor)(cell.ratio);
-  return { className: 'matrix-cell' + (cell.refused ? ' matrix-cell-refused' : '')
+  return { className: 'matrix-cell'
       + (cell.sampled ? ' matrix-cell-sampled' : ' matrix-cell-exact'),
     text: (cell.sampled ? '≈' : '') + formatMatrixRatioValue(cell.ratio, mode),
     tooltip: cell.note || '', background: color.background, color: color.textColor };
@@ -770,8 +778,10 @@ function currentMatrixView() {
       ? rangedMatrixDefenderMeanDamage(matrixRows, defenderIndex)
       : meleeMatrixDefenderSortKey(matrixRows, defenderIndex),
   }));
+  // A unit without a sort key, every cell of whose line has no number, goes last.
+  const keyless = (a, b) => (a.sortKey === null) - (b.sortKey === null);
   if (sortAttackers) {
-    matrixRows.sort((a, b) => compareMeleeMatrixSortKeys(b.sortKey, a.sortKey)
+    matrixRows.sort((a, b) => keyless(a, b) || compareMeleeMatrixSortKeys(b.sortKey, a.sortKey)
       || (a.viewIndex - b.viewIndex));
   }
   if (sortDefenders) {
@@ -779,7 +789,7 @@ function currentMatrixView() {
       const sortResult = isRangedMatrix
         ? compareMeleeMatrixSortKeys(a.sortKey, b.sortKey)
         : compareMeleeMatrixSortKeys(b.sortKey, a.sortKey);
-      return sortResult || (a.viewIndex - b.viewIndex);
+      return keyless(a, b) || sortResult || (a.viewIndex - b.viewIndex);
     });
   }
 
@@ -796,6 +806,7 @@ function buildMatrixCsv() {
   for (const attackerRow of matrixRows) {
     const row = [csvEscape(attackerRow.info.label)];
     for (const defenderCol of matrixCols) {
+      // An unsupported cell and a refused attack, a dash on the page, are empty.
       const cell = attackerRow.cells[defenderCol.defenderIndex];
       row.push((cell.sampled ? '≈' : '') + numericMeleeMatrixCsvValue(cell.ratio));
     }
@@ -889,45 +900,6 @@ function initMatrixSidePanel() {
   toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open'), true));
 }
 
-// Scroll gestures that start on the matrix's sticky header cells (top row or
-// name column) move the modal's page scroller vertically instead of the table,
-// so the header/footer content stays reachable when the matrix fills the
-// screen. Horizontal deltas still pan the table. Listeners are delegated on
-// the wrap since the table is re-rendered on every snapshot.
-function initMatrixHeaderScrollRouting() {
-  const wrap = document.getElementById('matrixTableWrap');
-  const scroller = document.querySelector('#matrixModal .modal-scroll');
-  if (!wrap || !scroller) return;
-  const onHeader = target =>
-    target instanceof Element && !!target.closest('.matrix-table thead th, .matrix-table tbody th');
-
-  wrap.addEventListener('wheel', e => {
-    if (!onHeader(e.target)) return;
-    e.preventDefault();
-    scroller.scrollTop += e.deltaY;
-    wrap.scrollLeft += e.deltaX;
-  }, { passive: false });
-
-  // Touch drags: header cells have touch-action:none, so native panning never
-  // starts there and these handlers own the gesture.
-  let lastTouch = null;
-  wrap.addEventListener('touchstart', e => {
-    lastTouch = (e.touches.length === 1 && onHeader(e.target))
-      ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
-      : null;
-  }, { passive: true });
-  wrap.addEventListener('touchmove', e => {
-    if (!lastTouch || e.touches.length !== 1) return;
-    e.preventDefault();
-    const t = e.touches[0];
-    scroller.scrollTop += lastTouch.y - t.clientY;
-    wrap.scrollLeft += lastTouch.x - t.clientX;
-    lastTouch = { x: t.clientX, y: t.clientY };
-  }, { passive: false });
-  wrap.addEventListener('touchend', () => { lastTouch = null; });
-  wrap.addEventListener('touchcancel', () => { lastTouch = null; });
-}
-
 // The matrix's name filters, by the side whose roster they filter. Their values are the page
 // state's (`matrixNameFilters`, `page_state.js`), written by the renderer.
 const MATRIX_NAME_FILTER_IDS = { attacker: 'matrixAttackerNameFilter', defender: 'matrixDefenderNameFilter' };
@@ -978,15 +950,6 @@ function initMatrixModal() {
   const sortAttackers = document.getElementById('matrixSortAttackers');
   if (!openBtn || !modal || !closeBtn) return;
   resetMeleeMatrixControls();
-  const deadlineInput = document.getElementById('matrixExactTimeout');
-  deadlineInput.addEventListener('change', async () => {
-    if (!deadlineInput.checkValidity() || deadlineInput.value === '') return;
-    setPageMatrix({ ...pageState.matrix, exactTimeoutMs: Number(deadlineInput.value) });
-    deadlineInput.disabled = true;
-    try { await renderMatrixSnapshot(); }
-    catch (error) { if (!error.matrixCancelled) throw error; }
-    finally { deadlineInput.disabled = false; }
-  });
 
   let pendingFilterRender = 0;
   // A stale matrix is not re-rendered: the calculation in flight renders with the view as it
@@ -1064,7 +1027,6 @@ function initMatrixModal() {
     });
   }
   initMatrixSidePanel();
-  initMatrixHeaderScrollRouting();
   modal.addEventListener('click', e => {
     if (e.target === modal) close();
   });

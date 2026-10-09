@@ -12,7 +12,7 @@
 //   globals             the globals frame's fields (`GLOBAL_FIELDS`, `fields.js`), as the controls
 //                       hold them; the version and `perSide` are stated elsewhere
 //                       (`pageStateGlobals`);
-//   matrix              the matrix's property rows: `{ exactTimeoutMs, a, b, global }`;
+//   matrix              the matrix's property rows: `{ a, b, global }`;
 //   matrixNameFilters   the matrix's two name filters, `{ attacker, defender }`.
 //
 // Every transition ends with the gating pass (`pageStateGated`).
@@ -24,11 +24,8 @@ const DEFAULT_UNITS = Object.freeze({
   b: 'War Bears',
 });
 
-// The matrix's exact time limit per cell, in milliseconds, before it samples.
-const MATRIX_EXACT_TIMEOUT_MS = 60;
-
 function defaultMatrixState() {
-  return { exactTimeoutMs: MATRIX_EXACT_TIMEOUT_MS, a: [], b: [], global: [] };
+  return { a: [], b: [], global: [] };
 }
 
 // The globals object the engine port takes: the version, the globals frame's fields, and the

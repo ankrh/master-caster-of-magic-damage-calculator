@@ -133,8 +133,8 @@ async function main() {
       const text = canonical(run.cells);
       const counts = { cells: run.cells.length, unsupported: 0, refused: 0, exact: 0, sampled: 0 };
       for (const cell of run.cells) {
-        if (cell.ratio === null) counts.unsupported++;
-        else if (cell.refused) counts.refused++;
+        if (cell.refused) counts.refused++;
+        else if (cell.ratio === null) counts.unsupported++;
         else if (cell.sampled) counts.sampled++;
         else counts.exact++;
       }

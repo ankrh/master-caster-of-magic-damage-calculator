@@ -15,7 +15,8 @@ test('a calculating matrix greys the one shown under a progress bar and renders 
     predefinedMatrixUnitRows = (...args) => originalRows(...args)
       .slice(0, 16);
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
-    pageState.matrix.exactTimeoutMs = 0;
+    const options = matrixCombatOptions;
+    matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: 0 });
     const modal = document.getElementById('matrixModal');
     modal.classList.add('is-open');
     const frame = document.getElementById('matrixFrame');
@@ -102,33 +103,35 @@ test('a calculating matrix greys the one shown under a progress bar and renders 
   expectNoConsoleErrors(errors);
 });
 
-test('matrix deadline fallback is repeatable, marked, persisted and reusable', async ({ page }) => {
+// The deadline is the matrix's fixed constant; a saved state from a build that let the user set it
+// still restores, its retired key ignored.
+test('matrix deadline fallback is repeatable, marked and fixed', async ({ page }) => {
   test.setTimeout(90000);
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
     const originalRows = predefinedMatrixUnitRows;
     predefinedMatrixUnitRows = (...args) => originalRows(...args).filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));
     Object.defineProperty(navigator, 'hardwareConcurrency', {value:2});
-    pageState.matrix.exactTimeoutMs = 0;
-    setPageMatrix(pageState.matrix);
-    renderAllMatrixPropLists();
+    const options = matrixCombatOptions;
+    const fixedDeadline = options('melee').exactTimeoutMs;
+    matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: 0 });
     const first = await buildMatrixCache({}, {}, 'melee');
     const second = await buildMatrixCache({}, {}, 'melee');
     matrixCache = first;
     renderMatrixTable();
     const marks = document.querySelectorAll('.matrix-cell-sampled').length;
     const csv = buildMatrixCsv();
-    // The rows persist in the page state: wait for the debounced save the edit queued.
-    while (_saveTimer) await new Promise(resolve => setTimeout(resolve, 50));
-    const restored = restoreMatrixPropertyState(
-      JSON.parse(lzDecode(localStorage.getItem(PAGE_STATE_KEY))).matrix, pageState.version);
-    pageState.matrix.exactTimeoutMs = 60000;
+    matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: 60000 });
     const exact = await buildMatrixCache({}, {}, 'melee');
+    matrixCombatOptions = options;
+    const restored = restoreMatrixPropertyState(
+      { exactTimeoutMs: 5, a: [], b: [], global: [] }, pageState.version);
     return {first:first.rows.flatMap(r => r.cells.map(c => ({ratio:c.ratio,sampled:c.sampled,note:c.note}))),
       second:second.rows.flatMap(r => r.cells.map(c => ({ratio:c.ratio,sampled:c.sampled,note:c.note}))),
       exactSampled:exact.rows.flatMap(r => r.cells).filter(c => c.sampled).length,
-      restored:restored.exactTimeoutMs, input:document.getElementById('matrixExactTimeout').value,
-      marks, csv};
+      fixedDeadline, restoredKeys:Object.keys(restored).sort().join(','),
+      savedKeys:Object.keys(savedMatrixState(pageState.matrix)).sort().join(','),
+      control:!!document.getElementById('matrixExactTimeout'), marks, csv};
   });
   expect(report.first.length).toBeGreaterThan(1);
   expect(report.second).toEqual(report.first);
@@ -137,8 +140,10 @@ test('matrix deadline fallback is repeatable, marked, persisted and reusable', a
   expect(sampled.every(c => c.note.includes('100,000 samples'))).toBe(true);
   expect(report.marks).toBe(sampled.length);
   expect(report.csv).toContain('≈');
-  expect(report.restored).toBe(0);
-  expect(report.input).toBe('0');
+  expect(report.fixedDeadline).toBe(60);
+  expect(report.restoredKeys).toBe('a,b,global');
+  expect(report.savedKeys).toBe('a,b,global');
+  expect(report.control).toBe(false);
   expect(report.exactSampled).toBe(0);
   expectNoConsoleErrors(errors);
 });
@@ -150,7 +155,8 @@ test('a restarted matrix discards the cancelled worker result', async ({ page })
     predefinedMatrixUnitRows = (...args) => originalRows(...args)
       .filter(row => /High Men (Spearmen|Swordsmen)/.test(row.label));
     Object.defineProperty(navigator, 'hardwareConcurrency', {value:2});
-    pageState.matrix.exactTimeoutMs = 0;
+    const options = matrixCombatOptions;
+    matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: 0 });
     const oldCache = matrixCache;
     const cancelled = buildMatrixCache({}, {}, 'melee').then(() => false,
       error => !!error.matrixCancelled);
@@ -393,8 +399,10 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
         remainingHp > 0 ? expectedDamage(damage) / remainingHp : 0;
       const a = share(sides.a);
       const b = share(sides.b);
-      const ratio = a === 0 ? (b > 0 ? Infinity : 1) : b / a;
+      // A refused attack has no ratio.
+      const ratio = refusal ? null : a === 0 ? (b > 0 ? Infinity : 1) : b / a;
       const actual = row.cells[index].ratio;
+      annotationsMatch &&= row.cells[index].refused === !!refusal;
       if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
     }
     // The worker receives the packed input region and each row's support, not a prepared unit.
@@ -430,19 +438,29 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
       const cell = cache.rows[0].cells[0];
       const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
         cache.defenders[0].state, matrixGlobals(mode, version)));
+      // Either shows a dash with its reason, and leaves the unit without a sort key or mean.
+      const view = matrixCellPresentation(cell, mode);
+      const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
+        : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
       reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
-        expectedNote: card.supported ? card.result.refusal.message : null });
+        expectedNote: card.supported ? card.result.refusal.message : null,
+        text: view.text, tooltip: view.tooltip, sortKey });
     }
     return reports;
   });
-  for (const { kind, cell, expectedReasons, expectedNote } of annotations) {
+  for (const { kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey } of annotations) {
     expect(cell.unsupported).toEqual(expectedReasons);
     expect(cell.note).toEqual(expectedNote);
+    expect(text).toBe('—');
+    expect(tooltip).toBe(kind === 'unsupported' ? 'Not computed: ' + expectedReasons.join('; ')
+      : expectedNote);
+    expect(sortKey).toBeNull();
     if (kind === 'unsupported') {
       expect(cell.ratio).toBeNull();
       expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
     } else {
-      expect(cell.ratio).not.toBeNull();
+      expect(cell.ratio).toBeNull();
+      expect(cell.refused).toBe(true);
       expect(cell.note).toContain('Attack refused');
     }
   }
@@ -538,93 +556,60 @@ test('combined badge tracks both settings and filters', async ({ page }) => {
   expectNoConsoleErrors(errors);
 });
 
-test('scroll gestures on sticky header cells move the page, not the matrix', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await useSmallRoster(page);
-  await openMeleeMatrix(page);
+// The overlay does not scroll at any size: only the table does, both ways, under its sticky
+// header row and name column, with full-width scroll bars coloured apart from the page's thin ones.
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test(`only the matrix table scrolls at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const errors = await openCalculator(page);
+    await useSmallRoster(page);
+    await openMeleeMatrix(page);
+    const wrap = page.locator('#matrixTableWrap');
 
-  const wrapTop = () => page.locator('#matrixTableWrap').evaluate(el => el.scrollTop);
-  const pageTop = () => page.locator('.modal-scroll').evaluate(el => el.scrollTop);
-  const resetScrolls = () => page.evaluate(() => {
-    document.getElementById('matrixTableWrap').scrollTop = 0;
-    document.querySelector('#matrixModal .modal-scroll').scrollTop = 0;
+    await page.locator('#matrixTableWrap tbody td').first().hover();
+    await page.mouse.wheel(120, 200);
+    await expect.poll(() => wrap.evaluate(el => el.scrollTop), { message: 'the wheel scrolls the table' })
+      .toBeGreaterThan(0);
+    await page.evaluate(() => {
+      const el = document.getElementById('matrixTableWrap');
+      el.scrollTop = el.scrollHeight;
+      el.scrollLeft = el.scrollWidth;
+    });
+    const report = await page.evaluate(() => {
+      const el = document.getElementById('matrixTableWrap');
+      const box = el.getBoundingClientRect();
+      const corner = el.querySelector('thead th').getBoundingClientRect();
+      const header = document.querySelector('.modal-header').getBoundingClientRect();
+      const close = document.getElementById('matrixClose').getBoundingClientRect();
+      const scrollers = [document.getElementById('matrixModal'),
+        ...document.querySelectorAll('#matrixModal .modal-panel, #matrixModal .matrix-main, #matrixModal .modal-body')]
+        .filter(node => node.scrollTop > 0 || node.scrollLeft > 0
+          || (node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY !== 'hidden'
+            && getComputedStyle(node).overflowY !== 'visible'));
+      return { scrolledLeft: el.scrollLeft > 0, scrolledTop: el.scrollTop > 0,
+        cornerAtTopLeft: Math.abs(corner.top - box.top) < 1 && Math.abs(corner.left - box.left) < 1,
+        headerInView: header.top >= 0 && header.bottom <= box.top + 1,
+        wrapInView: box.bottom <= window.innerHeight && box.right <= window.innerWidth,
+        closeInView: close.top >= 0 && close.right <= window.innerWidth,
+        // Headless Chromium draws overlay scroll bars, so the style is read rather than measured.
+        bars: { width: getComputedStyle(el).scrollbarWidth, color: getComputedStyle(el).scrollbarColor,
+          page: getComputedStyle(document.body).scrollbarColor },
+        scrollers: scrollers.map(node => node.className || node.id) };
+    });
+    expect(report.scrolledLeft && report.scrolledTop).toBe(true);
+    expect(report.cornerAtTopLeft, 'the header row and name column stay in view').toBe(true);
+    expect(report.headerInView, 'the matrix header stays in view').toBe(true);
+    expect(report.wrapInView, 'the table area fits in the window').toBe(true);
+    expect(report.closeInView).toBe(true);
+    expect(report.scrollers, 'nothing outside the table scrolls').toEqual([]);
+    expect(report.bars.width, 'full-width table scroll bars').toBe('auto');
+    expect(report.bars.color).not.toBe(report.bars.page);
+
+    await page.locator('#matrixClose').click();
+    await expect(page.locator('#matrixModal')).not.toHaveClass(/is-open/);
+    expectNoConsoleErrors(errors);
   });
-
-  // Real mouse wheel over a data cell scrolls the table wrap. Wheel scrolling
-  // applies asynchronously, so poll rather than reading immediately.
-  await page.locator('#matrixTableWrap tbody td').first().hover();
-  await page.mouse.wheel(0, 200);
-  await expect.poll(wrapTop, { message: 'wheel on a data cell scrolls the matrix' }).toBeGreaterThan(0);
-  await resetScrolls();
-
-  // Wheel over a column header (top row) scrolls the modal page, not the table.
-  await page.locator('#matrixTableWrap thead th').nth(2).hover();
-  await page.mouse.wheel(0, 200);
-  await expect.poll(pageTop, { message: 'wheel on the header row scrolls the page' }).toBeGreaterThan(0);
-  expect(await wrapTop(), 'wheel on the header row does not scroll the matrix').toBe(0);
-  await resetScrolls();
-
-  // Same for a row header (first column).
-  await page.locator('#matrixTableWrap tbody th').first().hover();
-  await page.mouse.wheel(0, 200);
-  await expect.poll(pageTop, { message: 'wheel on the name column scrolls the page' }).toBeGreaterThan(0);
-  expect(await wrapTop(), 'wheel on the name column does not scroll the matrix').toBe(0);
-
-  // Touch drag starting on a header cell also moves the page scroller.
-  await page.locator('.modal-scroll').evaluate(el => { el.scrollTop = 0; });
-  const dragged = await page.evaluate(() => {
-    const wrap = document.getElementById('matrixTableWrap');
-    const th = wrap.querySelector('thead th:nth-child(3)');
-    const r = th.getBoundingClientRect();
-    const mkTouch = (x, y) => new Touch({ identifier: 1, target: th, clientX: x, clientY: y });
-    const fire = (type, x, y) => th.dispatchEvent(new TouchEvent(type, {
-      bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [mkTouch(x, y)],
-    }));
-    const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    fire('touchstart', x, y);
-    fire('touchmove', x, y - 120); // drag upward = scroll down
-    fire('touchend', x, y - 120);
-    return {
-      pageTop: document.querySelector('#matrixModal .modal-scroll').scrollTop,
-      wrapTop: wrap.scrollTop,
-    };
-  });
-  expect(dragged.pageTop, 'touch drag on a header cell scrolls the page').toBeGreaterThan(0);
-  expect(dragged.wrapTop, 'touch drag on a header cell does not scroll the matrix').toBe(0);
-
-  expectNoConsoleErrors(errors);
-});
-
-test('scrolling the modal hides the header while the close stays visible and clickable', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await useSmallRoster(page);
-  await openMeleeMatrix(page);
-
-  // Header visible before scroll.
-  const headerBefore = await page.locator('.modal-header').boundingBox();
-  expect(headerBefore.y + headerBefore.height).toBeGreaterThan(0);
-
-  await page.evaluate(() => {
-    const s = document.querySelector('.modal-scroll');
-    s.scrollTop = s.scrollHeight; // scroll past the header
-  });
-
-  // Header has scrolled out of the modal's scroll viewport: its bottom edge is
-  // at or above the top of the scroll container, so its visible intersection is 0.
-  const scrollTop = await page.locator('.modal-scroll').evaluate(el => el.getBoundingClientRect().top);
-  const headerAfter = await page.locator('.modal-header').boundingBox();
-  expect(headerAfter.y + headerAfter.height).toBeLessThanOrEqual(scrollTop + 1);
-
-  // Close control remains visible and actually closes the modal.
-  const close = page.locator('#matrixClose');
-  await expect(close).toBeVisible();
-  const box = await close.boundingBox();
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  await close.click();
-  await expect(page.locator('#matrixModal')).not.toHaveClass(/is-open/);
-
-  expectNoConsoleErrors(errors);
-});
+}
 
 // --- Spell Lock as a matrix defender property ---
 test('the matrix offers Spell Lock as a defender property in exactly the gated versions', async ({ page }) => {

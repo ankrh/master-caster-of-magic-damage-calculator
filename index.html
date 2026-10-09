@@ -86,10 +86,6 @@
         <div class="matrix-side-inner">
           <button id="matrixSwapSides" class="matrix-swap-btn" type="button">Swap attacker/defender</button>
           <section class="matrix-enchantment-box">
-            <label for="matrixExactTimeout">Exact time limit per cell (ms)</label>
-            <input id="matrixExactTimeout" type="number" min="0" max="60000" step="any" data-tooltip="Try an exact result for this long, then estimate from 100,000 samples. Lower limits can finish sooner but produce more estimates. Zero samples every supported cell. Approximate cells are marked ≈.">
-          </section>
-          <section class="matrix-enchantment-box">
             <h3>Attacker settings</h3>
             <div class="matrix-prop-combobox unit-combobox">
               <input type="text" id="matrixAPropSearch" class="unit-search" placeholder="Add property..." autocomplete="off" enterkeyhint="search" autocapitalize="off" autocorrect="off">
@@ -129,7 +125,6 @@
     </div>
 
     <div class="matrix-main">
-      <div class="modal-scroll">
       <div class="modal-header">
         <div class="modal-title-block">
           <h2 id="matrixTitle">Melee Matrix</h2>
@@ -159,7 +154,6 @@
           </div>
         </div>
       </div>
-      </div><!-- /modal-scroll -->
     </div><!-- /matrix-main -->
 
     <button id="matrixClose" class="modal-close" type="button" aria-label="Close matrix">&times;</button>

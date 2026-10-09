@@ -352,7 +352,6 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
     state.global.push({ key: 'rangedDist', enabled: true, value: RANGED_DISTANCE });
   }
   assertMatrixValuesOffered(state, `Matrix harness workload ${settings}`);
-  if (deadlineMs !== undefined && deadlineMs !== null) state.exactTimeoutMs = deadlineMs;
   setters.setPropertyState(state);
   for (const row of state.global) {
     const def = matrixPropertyDef('global', row.key);
@@ -361,10 +360,11 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
     }
   }
   const options = matrixCombatOptions;
-  if (deadlineMs === null) {
+  if (deadlineMs !== undefined) {
     globalThis.matrixCombatOptions = matrixMode => {
       const result = options(matrixMode);
-      delete result.exactTimeoutMs;
+      if (deadlineMs === null) delete result.exactTimeoutMs;
+      else result.exactTimeoutMs = deadlineMs;
       return result;
     };
   }

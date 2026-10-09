@@ -3,8 +3,8 @@
 // index.html is `data-scope="worker"` and does not execute on the page.
 //
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
-// as the calculator. Unsupported clicks have no number; refusals and exchange choices retain
-// their numbers and return the engine's explanation for the cell tooltip. A MoM 1.31 cell is
+// as the calculator. Unsupported and refused clicks have no number; a refusal returns the
+// engine's explanation for the cell tooltip. A MoM 1.31 cell is
 // computed by the native engine module, exactly or, where the exact solve stops, from samples of
 // the same plan. The worker adopts an instance of the module the page compiled (`engine` of
 // `prepare` and `initialize`, `dosEngineAdopt`), which its preparation calls too; a module that
@@ -94,7 +94,7 @@ self.onmessage = function(e) {
       if (!refusal) throw new Error('Native refusal lacks an explanation');
       refused[index] = true;
       notes[index] = refusal.message;
-      return isRanged ? 0 : 1;
+      return null;
     }
     // An admitted click is the kind of attack the matrix states; the other kind is refused.
     if (!!nativeCell.ranged() !== isRanged)
