@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F743** | A melee click's attacker has no ammunition or Caster mana left, so the engine melees instead of shooting. Needs the Rulings proposal in `PROPOSALS.md`. Category: decision. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -128,6 +129,15 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## F743 — a melee click has no shots left
+
+Approved 2026-10-09 by the user in conversation, after F742 (`ef0d01f`) refused 7,291 of the
+default melee matrix's 33,856 cells as converted attacks: "Let's make it so that if the attack
+specified is melee type, ammo in the unit struct will be set to zero". The main agent added the
+Caster unit's mana, which the engine uses instead of ammunition (CLAUDE.md, *Rulings*, the
+ammunition bullet); the user has not yet confirmed that part. Verify in the engine port that
+zero ammunition and mana make `Battle_Unit_Attack`'s exchange choice melee before relying on it.
 
 ## MoM 1.31 matrix performance sequence
 
