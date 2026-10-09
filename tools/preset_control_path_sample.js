@@ -29,7 +29,7 @@ const {
 const ROW_MAPS = new Set(['abilities', 'modernAttacks']);
 
 // Top-level field names carrying no control-path fact of their own.
-const IGNORED_TOP = new Set(['desc', 'expected', 'a', 'b']);
+const IGNORED_TOP = new Set(['desc', 'summary', 'expected', 'a', 'b']);
 
 // Load the fixture sources one at a time, so each preset key is attributed to the file that
 // defined it. `index.html`'s manifest is the single home for that list; this reads it in order

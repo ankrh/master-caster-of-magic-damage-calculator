@@ -2,6 +2,7 @@
 // Warp Reality), Bless and the elemental protections, and the prayers.
 definePresets({
   receivedHolyExternalMoM131: {
+    summary: 'Holy Bonus 3 received from a nearby unit raises the attacker\'s melee 1 to 4.',
     desc: 'Received Holy Bonus 3 seeds the original side maximum after each native clear, under CLAUDE.md Rulings. BU_Apply_Battlefield_Effects adds it to positive melee (131:0x900CE): melee 1 becomes 4, at 100% against no defense.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, hp: 20, abilities: { enchantment_holyBonus: 3 } },
@@ -9,6 +10,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
   },
   receivedResistancePrayermasterMoM131: {
+    summary: 'A Myrmidon Paladin\'s own Prayermaster beats a received Resistance to All 1 when resisting Poison Touch.',
     desc: 'Paladin at Myrmidon rank supplies native Prayermaster Level+1, which exceeds Received Resistance to All 1 (combat.c 131:0x9AB2E). The initialized rank and the stronger hero maximum set the four Poison saves; its ordinary defense and counterattack remain native.',
     version: V_MOM_131,
     a: { atk: 1, weapon: 'magic', hp: 99,
@@ -19,6 +21,7 @@ definePresets({
     vacuity: { 'b.ability.enchantment_resistanceToAll': 'Keep: external 1 is weaker than this hero rank’s Prayermaster maximum; receivedResistanceBeatsPrayermasterMoM131 states the stronger external contribution.' },
   },
   receivedResistanceBeatsPrayermasterMoM131: {
+    summary: 'A received Resistance to All 3 beats the Paladin\'s own Prayermaster (no stacking) against Poison Touch.',
     desc: 'Received Resistance to All 3 exceeds the Myrmidon Paladin native Prayermaster maximum Level+1 (combat.c 131:0x9AB2E). The external maximum replaces it without stacking; the extra resistance distinguishes the Poison saves from receivedResistancePrayermasterMoM131.',
     version: V_MOM_131,
     a: { atk: 1, weapon: 'magic', hp: 99,
@@ -28,6 +31,7 @@ definePresets({
     expected: { dmgToA: 3.885, sdDmgToA: 1.650, dmgToB: 0.047, sdDmgToB: 0.212 },
   },
   receivedHolyProviderDominatesMoM131: {
+    summary: 'The attacker\'s own Holy Bonus 5 beats a received Holy Bonus 3; they don\'t stack, so melee 1 becomes 6.',
     desc: 'The participating unit supplies Holy Bonus 5; Received Holy Bonus 3 is the weaker off-card contribution. Native provider maximum (combat.c 131:0x9AA1C) remains 5, giving melee 1+5=6 rather than stacking to 9.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, hp: 20, abilities: { enchantment_holyBonus: 3 },
@@ -37,6 +41,7 @@ definePresets({
     vacuity: { 'a.ability.enchantment_holyBonus': 'Keep: the weaker external contribution is deliberately inert; the native maximum must select the participating provider 5. receivedHolyExternalDominatesMoM131 reverses the ordering.' },
   },
   receivedHolyExternalDominatesMoM131: {
+    summary: 'A received Holy Bonus 8 beats the attacker\'s own Holy Bonus 5; they don\'t stack, so melee 1 becomes 9.',
     desc: 'Received Holy Bonus 8 exceeds the participating provider 5. Native maximum (combat.c 131:0x9AA1C) retains 8, giving melee 1+8=9 rather than stacking to 14.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, hp: 20, abilities: { enchantment_holyBonus: 8 },
@@ -46,6 +51,7 @@ definePresets({
     vacuity: { 'a.dosSpecial.holyBonus': 'Keep: the participating provider 5 is deliberately weaker than the external maximum 8; receivedHolyProviderDominatesMoM131 reverses the ordering.' },
   },
   receivedResistanceHolyFoldMoM131: {
+    summary: 'Received Resistance to All 3 plus Holy Bonus 2 gives resistance 5 against Poison Touch; Holy counts once.',
     desc: 'Received Resistance to All 3 is before Holy Bonus 2. Native final fold adds Holy once (combat.c 131:0x9ACDD), yielding Resistance 5 from base 0. Four Poison saves therefore fail on die faces 6..10. Invulnerability absorbs the magic conventional attack.',
     version: V_MOM_131,
     a: { atk: 1, weapon: 'magic', hp: 20,
@@ -54,6 +60,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.992, sdDmgToB: 1.000 },
   },
   receivedResistanceProviderDominatesMoM131: {
+    summary: 'The defender\'s own Resistance to All 5 beats a received 3, then Holy Bonus 2 adds: resistance 7 vs Poison.',
     desc: 'A participating Resistance to All provider 5 beats the stated off-card maximum 3; Holy Bonus 2 is added once afterwards, yielding Resistance 7. Four Poison saves fail on die faces 8..10 (combat.c 131:0x9AA70, 0x9ACDD). Invulnerability absorbs the magic conventional attack.',
     version: V_MOM_131,
     a: { atk: 1, weapon: 'magic', hp: 20,
@@ -64,6 +71,7 @@ definePresets({
     vacuity: { 'b.ability.enchantment_resistanceToAll': 'Keep: external Resistance to All 3 must not stack with the participating provider 5. receivedResistanceHolyFoldMoM131 is the case without that provider.' },
   },
   elementalPairDefenseMoM: {
+    summary: 'Elemental Armor and Resist Elements don\'t stack against Nature magical ranged; only Armor\'s +10 applies.',
     desc: 'Both protections: 20 Nature magical ranged hits; Armor supersedes Resist Elements, def 10 at 30% block → 20 − 3 = 17 (16.1 if they stacked to 13). Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
     version: 'mom_1.31',
     a: { toHitMod: 70, rtbType:'magic_n', rtb:20, hp:30 },
@@ -72,6 +80,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17.012, sdDmgToB: 1.448 },
   },
   elementalPairResistanceMoM: {
+    summary: 'Elemental Armor and Resist Elements don\'t stack on resistance against Stoning Gaze; only Armor\'s +10 applies.',
     desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP; the gaze\'s physical 1 at To hit −20 lands nothing → E[dmg] = 1.002 (WIZARDS.EXE, tools/mom131_attack_compare.js). Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
     version: 'mom_1.31',
     a: { toHitMod: -20, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -155,6 +164,7 @@ definePresets({
   // --- Predefined-unit Tests ---
   predefBarbSwordsVsSpears: {
     version: 'mom_1.31',
+    summary: 'Barbarian Swordsmen attack Barbarian Spearmen: a basic melee matchup between normal units.',
     desc: 'Barbarian Swordsmen vs Barbarian Spearmen: basic normal-vs-normal melee',
     aUnitName: 'Barbarian Swordsmen',
     bUnitName: 'Barbarian Spearmen',
@@ -166,6 +176,7 @@ definePresets({
   },
   predefLongbowmenVsOrcSpears: {
     version: 'mom_1.31',
+    summary: 'Longbowmen shoot Orc Spearmen from 2 squares: a basic missile ranged matchup.',
     desc: 'Longbowmen vs Orc Spearmen: ranged missile matchup at range 2',
     aUnitName: 'Longbowmen',
     bUnitName: 'Orc Spearmen',
@@ -179,6 +190,7 @@ definePresets({
   },
   predefWarBearsVsDwarvenHalberdiers: {
     version: 'mom_1.31',
+    summary: 'War Bears attack Dwarven Halberdiers: a Nature creature against tough normal infantry.',
     desc: 'War Bears vs Dwarven Halberdiers: Nature fantastic vs tough normal infantry',
     aUnitName: 'War Bears',
     bUnitName: 'Dwarven Halberdiers',
@@ -190,6 +202,7 @@ definePresets({
   },
   predefGreatDrakeVsHydra: {
     version: 'mom_1.31',
+    summary: 'Great Drake attacks a Hydra: creature against creature, with breath and the Hydra\'s many heads.',
     desc: 'Great Drake vs Hydra: fantastic vs fantastic, breath and multi-attack',
     aUnitName: 'Great Drake',
     bUnitName: 'Hydra',
@@ -201,6 +214,7 @@ definePresets({
   },
   predefDeathKnightsVsPaladins: {
     version: 'mom_1.31',
+    summary: 'Death Knights attack Ultra Elite Paladins (Elite plus Warlord, adamantium): Life Steal vs strong troops.',
     desc: 'Death Knights vs Ultra Elite Paladins (Elite experience and the owner\'s Warlord retort): Death fantastic (life steal) vs strong normal unit',
     aUnitName: 'Death Knights',
     bUnitName: 'Paladins',
@@ -237,6 +251,7 @@ definePresets({
   // category expectations also pin the defender's retaliation against the stated loadout.
   predefPhantomWarriorsVsPaladins: {
     version: 'mom_1.31',
+    summary: 'Phantom Warriors attack normal Paladins: Illusion ignores the Paladins\' defense.',
     desc: 'Phantom Warriors vs normal-rank, normal-weapon Paladins (MoM 1.31): roster Illusion zeroes defense; the game-weighted attack deals 5.379 mean damage.',
     aUnitName: 'Phantom Warriors',
     bUnitName: 'Paladins',
@@ -262,12 +277,14 @@ definePresets({
   // --- Immolation ---
   immolationMelee: {
     version: 'mom_1.31',
+    summary: 'Immolation adds a Strength 4 fire hit to the attacker\'s melee against a one-figure defender.',
     desc: 'Immolation melee: 1atk 100% hit + immolation(4) 30% hit vs 1fig 0def 10HP → 1 + 1.2 = 2.2',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { def:0, hp:10 },
     expected: { dmgToB: 2.195, sdDmgToB: 0.915 },
   },
   immolationMoMStrength: {
+    summary: 'Immolation strikes at Strength 4 alongside a melee 1 attack.',
     desc: 'Immolation Strength (MoM 1.31): strength 4 — 1atk 100% + imm(4)@30% vs 0def 20HP → 1 + 1.2 = 2.2',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
@@ -276,6 +293,7 @@ definePresets({
   },
   immolationAreaMultiFig: {
     version: 'mom_1.31',
+    summary: 'Immolation burns each of 4 one-HP figures; the game counts damage twice on figures melee also kills.',
     desc: 'Immolation area vs 4fig 1HP 0def: imm(4)@30% per fig capped at 1HP each + melee 1. The record takes the uncapped sum: an Immolation point on a figure the melee also kills is booked twice, so regular damage exceeds the 4 HP the unit had. The attack instrument agrees.',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { figs:4, def:0, hp:1 },
@@ -283,6 +301,7 @@ definePresets({
   },
   immolationNoOverflow: {
     version: 'mom_1.31',
+    summary: 'Immolation burns each of 2 two-HP figures, each burn capped at that figure\'s hit points.',
     desc: 'Immolation no overflow: vs 2fig 2HP 0def, imm(4)@30% per fig capped at 2HP + melee 1',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { figs:2, def:0, hp:2 },
@@ -290,6 +309,7 @@ definePresets({
   },
   immolationMagicImmunity: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity stops Immolation completely; only the melee hit lands.',
     desc: 'Immolation blocked by Magic Immunity: melee 1 only, immolation does 0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { def:0, hp:10, abilities: { magicImmunity: true } },
@@ -301,6 +321,7 @@ definePresets({
   },
   immolationRighteousness: {
     version: 'mom_1.31',
+    summary: 'Righteousness blocks all Immolation damage; only the melee hit lands.',
     desc: 'Immolation vs Righteousness: def→50, str 4 @30% all blocked → melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { def:0, hp:10, abilities: { righteousness: true } },
@@ -312,6 +333,7 @@ definePresets({
   },
   immolationFireImmunity: {
     version: 'mom_1.31',
+    summary: 'Fire Immunity blocks all Immolation damage; only the melee hit lands.',
     desc: 'Immolation vs Fire Immunity: def raised to 50, str 4 @ 30% all blocked → melee only',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { def:0, hp:10, abilities: { fireImmunity: true } },
@@ -323,6 +345,7 @@ definePresets({
   },
   immolationArmorPiercingIgnored: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing does not halve Large Shield\'s defense against Immolation.',
     desc: 'Armor Piercing does not halve Immolation defense (MoM 1.31): Large Shield supplies two defense dice against the spell, while melee meets Defense 0 for 1 certain damage. The total mean is 1.779 with or without AP; removing Large Shield gives 2.195. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true, armorPiercing: true } },
     b: { def:0, hp:20, abilities: { largeShield: true } },
@@ -334,6 +357,7 @@ definePresets({
   },
   immolationBothSides: {
     version: 'mom_1.31',
+    summary: 'Both units have Immolation: each side\'s attack and counterattack burn the other.',
     desc: 'Both have immolation: A(1fig 1atk) + imm@30% vs B(4fig 1atk 0def 2HP) + imm@30%',
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { immolation: true } },
     b: { figs:4, atk:1, toHitMod:70, def:0, hp:2, abilities: { immolation: true } },
@@ -355,6 +379,7 @@ definePresets({
     },
   },
   immolationRangedMoM: {
+    summary: 'Immolation also fires with a missile ranged attack.',
     desc: 'Immolation + Ranged (MoM 1.31): fires with ranged → missile 5@100% + imm(4)@30% vs 0def = 5 + 1.2 = 6.2',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { immolation: true } },
@@ -363,6 +388,7 @@ definePresets({
     expected: { dmgToB: 6.195, sdDmgToB: 0.915 },
   },
   immolationWithThrown: {
+    summary: 'Immolation fires with both the thrown attack and the melee attack.',
     desc: 'Immolation + Thrown (MoM 1.31): fires in thrown+melee → thrown 3@100% + imm@30% + melee 1@100% + imm@30% = 6.4',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { immolation: true } },
@@ -397,6 +423,7 @@ definePresets({
   },
   immolationAtkZeroNoFire: {
     version: 'mom_1.31',
+    summary: 'A unit with melee 0 deals no Immolation damage when it attacks.',
     desc: 'MoM 1.31: a melee call with attack 0 makes its Immolation call (131:0x99D6B) and then returns at its strength abort (0x99ED4), before the per-figure loop that adds `local_damage` to the damage of the call (0x9A544..0x9A566), so the Immolation lands nothing. The attack instrument agrees.',
     a: { atk:0, hp:10, abilities: { immolation: true } },
     b: { def:0, hp:10 },
@@ -427,6 +454,7 @@ definePresets({
   // --- Wall of Fire ---
   wallOfFireBasic: {
     version: 'mom_1.31',
+    summary: 'Attacking a city wall defender behind Wall of Fire burns the attacker with Strength 5 fire.',
     desc: 'Wall of Fire basic (MoM str 5): 1 atk 100% hit vs 0 def — melee 1, WoF 5@30% vs 0def → 1.5 dmg to A',
     a: { atk:1, toHitMod:70, def:0, hp:10 },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -435,6 +463,7 @@ definePresets({
   },
   wallOfFireMultiFig: {
     version: 'mom_1.31',
+    summary: 'Wall of Fire burns each of the attacker\'s 4 one-HP figures separately.',
     desc: 'Wall of Fire area: 4 figs 1hp — each fig binomial(5,0.3) capped at 1hp → 4×(1-0.7^5) = 3.3277',
     a: { figs:4, atk:1, toHitMod:70, def:0, hp:1 },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -443,6 +472,7 @@ definePresets({
   },
   wallOfFireMagicImmunity: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity protects the attacker from Wall of Fire.',
     desc: 'Wall of Fire blocked by Magic Immunity: melee 1 to B, WoF does 0 to A',
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { magicImmunity: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -455,6 +485,7 @@ definePresets({
   },
   wallOfFireRighteousness: {
     version: 'mom_1.31',
+    summary: 'Righteousness protects the attacker from Wall of Fire.',
     desc: 'Wall of Fire vs Righteousness: def→50, str 5 @30% all blocked → 0 to A, melee 1 to B',
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { righteousness: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -467,6 +498,7 @@ definePresets({
   },
   wallOfFireFireImmunity: {
     version: 'mom_1.31',
+    summary: 'Fire Immunity protects the attacker from Wall of Fire.',
     desc: 'Wall of Fire vs Fire Immunity: def raised to 50, str 5 @ 30% all blocked → 0 to A',
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { fireImmunity: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -479,6 +511,7 @@ definePresets({
   },
   wallOfFireNotRanged: {
     version: 'mom_1.31',
+    summary: 'A ranged attack does not cross Wall of Fire, so the attacker is not burned.',
     desc: 'Wall of Fire does NOT fire during ranged attack (attacker does not pass through)',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, def:0, hp:10 },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -621,6 +654,7 @@ definePresets({
   },
   // --- Magic Immunity vs Breath (version difference) ---
   magicImmunityFireBreathMoM: {
+    summary: 'Magic Immunity blocks Fire Breath completely; only the melee hit lands.',
     desc: 'Magic Immunity vs Fire Breath (MoM): MI sets def to 50 — fire breath 4 blocked; melee atk 1 vs def 0 = 1 dmg',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'fire', rtb:4, hp:10 },
@@ -643,6 +677,7 @@ definePresets({
 
   wallOfFireAfterThrown: {
     version: 'mom_1.31',
+    summary: 'The thrown attack uses all figures before Wall of Fire burns them; melee uses the survivors.',
     desc: 'WoF sequence: thrown fires at full A count (4×1=4), then WoF kills ~3.33 A figs, melee uses survivors (~0.67) → 4.672',
     a: { figs:4, atk:1, toHitMod:70, rtbType:'thrown', rtb:1, def:0, hp:1 },
     b: { cityPosition: 'wall', atk:0, def:0, hp:20 },
@@ -651,6 +686,7 @@ definePresets({
   },
   wallOfFireAfterGazeCounter: {
     version: 'mom_1.31',
+    summary: 'Wall of Fire burns both attacker figures though the defender\'s gaze already killed one; gaze damage is lost.',
     desc: 'WoF sequence: B gaze 3 overflow kills 1 of 2 A figs (2hp each) as pending damage; WoF reads the record, which still holds both figures, and burns both, so A dies on any wall point (P 0.972) → 3.972 to A, 0.028 to B. When the burn, applied at once, leaves the record with no figure, the pending gaze damage is never applied (131:0x873CE), so the regular damage of A is the burn alone. The attack instrument agrees.',
     a: { figs:2, atk:1, toHitMod:70, def:0, hp:2, abilities: { stoningImmunity: true } },
     b: { toHitMod: 70, cityPosition: 'wall', rtbType:'gaze_stoning', rtb:3, atk:0, def:0, hp:20, abilities: {  } },
@@ -659,6 +695,7 @@ definePresets({
   },
   wallOfFireAfterThrownAndGaze: {
     version: 'mom_1.31',
+    summary: 'Thrown attack, then the defender\'s gaze, then Wall of Fire burning a figure the gaze already killed.',
     desc: 'WoF sequence: thrown (2×1=2 to B), B gaze overflow (3 kills 1 A fig, pending), WoF burns both figures of the record, melee → 3.972 to A, 2.028 to B (wallOfFireAfterGazeCounter). The attack instrument agrees.',
     a: { figs:2, atk:1, toHitMod:70, rtbType:'thrown', rtb:1, def:0, hp:2, abilities: { stoningImmunity: true } },
     b: { toHitMod: 70, cityPosition: 'wall', rtbType:'gaze_stoning', rtb:3, atk:0, def:0, hp:20, abilities: {  } },
@@ -667,6 +704,7 @@ definePresets({
   },
   wallOfFireBilateralGaze: {
     version: 'mom_1.31',
+    summary: 'Both units gaze, then Wall of Fire burns the attacker before melee and counterattack.',
     desc: 'WoF with bilateral gaze: A gaze (2 to B) → B gaze (2 to A) → WoF (1.5 to A) → melee 1 + counter 1',
     a: { rtbType:'gaze_stoning', rtb:2, atk:1, toHitMod:70, def:0, hp:10, abilities: { stoningImmunity: true } },
     b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:2, atk:1, toHitMod:70, def:0, hp:10, abilities: { stoningImmunity: true } },
@@ -674,6 +712,7 @@ definePresets({
     expected: { dmgToA: 4.494, sdDmgToA: 1.024, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   wallOfFireLifeStealHealMoM131: {
+    summary: 'Life Steal from the attacker\'s melee can heal back the Wall of Fire burn taken just before.',
     desc: 'MoM 1.31: the Wall of Fire burn is applied to the attacker at once (131:0x9EE79), so the Life Steal heals of its melee right after can take the burn back off. The attack instrument agrees.',
     version: V_MOM_131,
     a: { figs: 2, atk: 1, toHitMod: 70, def: 0, hp: 3, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -683,6 +722,7 @@ definePresets({
       regDmgToA: 0.310, sdRegDmgToA: 1.058, healToA: 8.270, sdHealToA: 4.480, regDmgToB: 1.360, sdRegDmgToB: 0.532, undDmgToB: 8.818, sdUndDmgToB: 4.810 },
   },
   immolationEnchantmentCastMoM131: {
+    summary: 'Immolation cast as an enchantment on the attacker works like the Immolation ability.',
     desc: 'MoM 1.31 Immolation is an overland cast onto the permanent record (SPELLDAT eligibility 0), admitted by the overland target screen for a unit without the Immolation bit (131:0xB32A4), and BU_Apply_Specials sets it (131:0x8F66C): melee 1 at 100% + imm(4)@30% vs 0def 20HP → 2.2. The attack instrument agrees.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, hp: 10, abilities: { enchantment_immolation: true } },
@@ -690,6 +730,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.195, sdDmgToB: 0.915 },
   },
   doomBatVsBarbarianSpearmenMoM131: {
+    summary: 'Doom Bat attacks Barbarian Spearmen; its Immolation burns all eight figures, in melee and counterattack.',
     desc: 'MoM 1.31 Doom Bat (roster Immolation) attacks Barbarian Spearmen: its melee call and the counterattack each carry the Immolation call, which reads all eight Spearmen figures as the record holds them. The attack instrument agrees.',
     version: V_MOM_131,
     aUnitName: 'Doom Bat',
@@ -700,6 +741,7 @@ definePresets({
   // --- Warp Reality ---
   warpRealityBasic: {
     version: 'mom_1.31',
+    summary: 'Warp Reality cuts a non-Chaos attacker\'s to-hit from 30% to 10%.',
     desc: 'Warp Reality: non-chaos A gets -20% to hit (30%→10%), 1 atk vs 0 def → 0.1 dmg',
     a: { atk:1, hp:10 },
     b: { hp:10 },
@@ -708,6 +750,7 @@ definePresets({
   },
   warpRealityChaosExempt: {
     version: 'mom_1.31',
+    summary: 'Warp Reality does not lower a Chaos creature\'s to-hit.',
     desc: 'Warp Reality: Chaos Fantastic A is exempt (30% to hit unchanged), 1 atk vs 0 def → 0.3 dmg',
     a: { atk:1, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { hp:10 },
@@ -719,6 +762,7 @@ definePresets({
     },
   },
   warpRealityChaosRaceMoM131: {
+    summary: 'Warp Reality also spares a normal (non-creature) unit of the Chaos race.',
     desc: 'Warp Reality (MoM 1.31): scalar `bu->race != rt_Chaos` at 131:0x9077A exempts a non-Fantastic Chaos-race attacker; 1 atk at 30% vs 0 def → 0.300.',
     version: V_MOM_131,
     a: { atk:1, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' } },
@@ -744,6 +788,7 @@ definePresets({
   },
   warpRealityChaosChannelsExempt: {
     version: 'mom_1.31',
+    summary: 'A unit with Chaos Channels counts as Chaos and ignores Warp Reality\'s to-hit penalty.',
     desc: 'Warp Reality: Chaos Channels unit is exempt (counts as Chaos), 1 atk vs 0 def → 0.3 dmg',
     a: { atk:1, hp:10, abilities: { ccDefense: true } },
     b: { hp:10 },
@@ -770,6 +815,7 @@ definePresets({
   },
   warpRealityMagicImmunityNotExempt: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity does not protect against Warp Reality\'s to-hit penalty.',
     desc: 'Warp Reality bypasses Magic Immunity: non-chaos A with MagicImm still gets -20% to hit → 0.1 dmg',
     a: { atk:1, hp:10, abilities: { magicImmunity: true } },
     b: { hp:10 },
@@ -782,6 +828,7 @@ definePresets({
   },
   warpRealityBothSides: {
     version: 'mom_1.31',
+    summary: 'Warp Reality lowers to-hit for both the attack and the defender\'s counterattack.',
     desc: 'Warp Reality penalizes both sides: A 1 atk 10%, B 1 atk 10% → 0.1 dmg each',
     a: { atk:1, hp:10 },
     b: { atk:1, hp:10 },
@@ -790,6 +837,7 @@ definePresets({
   },
   warpRealityFloorAt10: {
     version: 'mom_1.31',
+    summary: 'Warp Reality cannot push to-hit below the 10% minimum.',
     desc: 'Warp Reality floors at 10%: A starts at 10% (toHitMod -20), WR -20% → still 10% → 0.1 dmg',
     a: { atk:1, toHitMod:-20, hp:10 },
     b: { hp:10 },
@@ -831,6 +879,7 @@ definePresets({
     },
   },
   warpRealityDoesNotReachImmolationMoM: {
+    summary: 'Warp Reality lowers melee to-hit but not the to-hit of the attacker\'s Immolation.',
     desc: 'The DOS engines separate the two halves of the same claim in one fixture. `BU_ProcessAttack` hands Immolation to `Apply_Battle_Unit_Damage_From_Spell` (far target 0388:0039 = 0x87036, combat.c:2596), whose roll is `CMB_AttackRoll(attack_strength, 0)` at 131:0x87239, identical in CP 1.60 and CoM 1: the to-hit argument is a literal zero, so `bu->tohit -= 2` (131:0x9079D) cannot reach it. So the melee half takes the −20% and the Immolation half does not — 1 atk at 30%→10% = 0.1, plus Immolation 4 at an unmoved 30% = 1.2, total 1.3. Charging the −20% to the Immolation half as well would give 0.1 + 0.4 = 0.5.',
     version: V_MOM_131,
     a: { atk:1, hp:10, abilities: { immolation: true } },
@@ -840,6 +889,7 @@ definePresets({
   },
   warpRealityRanged: {
     version: 'mom_1.31',
+    summary: 'Warp Reality\'s to-hit penalty also applies to missile ranged attacks.',
     desc: 'Warp Reality vs ranged: missile 1 atk, 30%→10% to hit vs 0 def → 0.1 dmg',
     a: { rtbType:'missile', rtb:1, hp:10 },
     b: { hp:10 },
@@ -974,6 +1024,7 @@ definePresets({
     },
   },
   ccDefenseOverridesBlackChannelsMoM: {
+    summary: 'Chaos Channels armor with Black Channels: the unit counts as Chaos, so Darkness adds no defense.',
     desc: 'Type precedence (MoM 1.31): BU_Apply_Specials writes Black Channels\' Death realm at 0x8F4A1 before demon-skin armor\'s Chaos realm at 0x8F6FE, so Chaos wins and Darkness gives nothing. Defense 2 + Black Channels 1 + armor 3 twice = 9; 12 certain melee hits against the base block chance deal mean 9.311, unchanged without Darkness. A Death realm would add one defense die and give 9.012. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     darkness: true,
@@ -1055,6 +1106,7 @@ definePresets({
 
   // --- Heroism ---
   heroismAttackerMoM131: {
+    summary: 'Heroism makes normal Barbarian Spearmen fight as Elite in melee and thrown.',
     desc: 'MoM 1.31 Heroism on a Normal (XP 0) Barbarian Spearmen: the overland writer stores Calc_Unit_Level\'s return in _UNITS.Level (131:0xB3738). The XP gives level 0, and the kept Heroism bit raises it to 3 (131:0x9779D), so the unit fights with the Elite level bonuses: its battle record carries melee 3, thrown 3 and tohit 1, as the game\'s does. The attack instrument agrees (enumerated).',
     version: V_MOM_131,
     aUnitName: 'Barbarian Spearmen',
@@ -1063,6 +1115,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 19.125, sdDmgToB: 3.392 },
   },
   heroismDefenderVeteranMoM131: {
+    summary: 'Heroism lifts Veteran High Men Spearmen to Elite, replacing the Veteran bonuses.',
     desc: 'MoM 1.31 Heroism on a Veteran (XP 60) High Men Spearmen defender: Calc_Unit_Level gives level 2 from the XP and raises it to 3 (131:0x9779D), so the Elite level bonuses and the +1 hit replace the Veteran ones (melee 2 to 3, resistance 6 to 7, hits 1 to 2). The attack instrument agrees (enumerated).',
     version: V_MOM_131,
     a: { figs: 4, atk: 4, toHitMod: 20, hp: 10 },
@@ -1071,6 +1124,7 @@ definePresets({
     expected: { dmgToA: 9.563, sdDmgToA: 2.398, dmgToB: 4.525, sdDmgToB: 1.882 },
   },
   heroismCustomAttackerMoM131: {
+    summary: 'Heroism makes a normal custom attacker fight as Elite, just as on a roster unit.',
     desc: 'MoM 1.31 Heroism on a Normal (XP 0) non-Fantastic custom card: its row is below Magic Spirit\'s (CLAUDE.md, *Rulings*), so Calc_Unit_Level recomputes the level from the XP (131:0x9764A) and the kept Heroism bit raises it to 3 (131:0x9779D), as on a roster unit: 6.375 against 2.391 without Heroism. The attack instrument agrees (enumerated).',
     version: V_MOM_131,
     a: { figs: 4, atk: 2, hp: 1, abilities: { heroism: true } },
@@ -1078,6 +1132,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.375, sdDmgToB: 1.958 },
   },
   heroismCustomDefenderVeteranMoM131: {
+    summary: 'Heroism lifts a Veteran custom High Men defender to Elite, replacing the Veteran bonuses.',
     desc: 'MoM 1.31 Heroism on a Veteran (XP 60) non-Fantastic custom defender: Calc_Unit_Level gives level 2 from the XP and raises it to 3 (131:0x9779D), so the Elite level bonuses replace the Veteran ones. The attack instrument agrees (enumerated).',
     version: V_MOM_131,
     a: { figs: 4, atk: 4, toHitMod: 20, hp: 10 },
@@ -1085,6 +1140,7 @@ definePresets({
     expected: { dmgToA: 4.781, sdDmgToA: 1.696, dmgToB: 4.501, sdDmgToB: 1.827, regDmgToB: 4.525, sdRegDmgToB: 1.882 },
   },
   heroismWarlordAttackerMoM131: {
+    summary: 'Heroism plus the Warlord retort makes a normal custom attacker fight as Ultra Elite.',
     desc: 'MoM 1.31 Heroism on a Normal (XP 0) custom attacker whose owning wizard has the Warlord retort: Calc_Unit_Level raises the XP level 0 to 3 for the kept Heroism bit (131:0x9779D) and adds 1 for the retort (131:0x977C1), so the unit fights Ultra Elite: melee 1 + 2 at To_Hit 30% + 20%: 1.494 with the game\'s dice, where 3 x 0.5 = 1.5.',
     version: V_MOM_131,
     a: { figs: 1, atk: 1, hp: 10, abilities: { heroism: true, warlordRetort: true } },
@@ -1092,6 +1148,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 0.866 },
   },
   heroismEliteCrusadeWarlordDefenderMoM131: {
+    summary: 'Elite defender with Heroism, Warlord and Crusade is Champion; game bug: Crusade counts twice for hit points.',
     desc: 'MoM 1.31 Heroism on an Elite (XP 120) custom defender whose owning wizard has the Warlord retort and Crusade: the XP level is already 3, so the writer\'s Calc_Unit_Level clears the bit it was just given (131:0x97775) and the retort and Crusade raise the stored level to 5, Champion. BU_Recompute_Hit_Points adds Crusade again (131:0x8E8FB), so the hit points count level 6: 1 + 3 = 4, where Champion alone gives 3. The attacker\'s 20 melee at To_Hit 100% overwhelms any block, so the defender takes its 4 hit points. Both wizards hold the retort and Crusade.',
     version: V_MOM_131,
     a: { figs: 1, atk: 20, toHitMod: 70, hp: 10, abilities: { warlordRetort: true, crusade: true } },
@@ -1101,6 +1158,7 @@ definePresets({
 
   // --- The owning wizard's Crusade and Warlord retort (MoM 1.31) ---
   crusadeAddsLevelAttackerMoM131: {
+    summary: 'Crusade raises a Veteran custom attacker to Elite.',
     desc: 'MoM 1.31 Crusade: Calc_Unit_Level adds 1 to the level of a unit below Magic Spirit\'s row that is not Undead (131:0x977DC..0x97809), so a Veteran (XP 60) custom attacker fights Elite: melee 1 + 2 at To_Hit 30% + 10%: 1.195 with the game\'s dice, where Veteran\'s 2 at 30% gives 0.598.',
     version: V_MOM_131,
     a: { figs: 1, atk: 1, hp: 10, level: 'veteran', abilities: { crusade: true } },
@@ -1108,6 +1166,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.195, sdDmgToB: 0.848 },
   },
   crusadeHitPointsCountLevelTwiceMoM131: {
+    summary: 'Game bug: Crusade counts twice for hit points, giving a Regular defender the Elite extra hit point.',
     desc: 'MoM 1.31 bug: a Regular (XP 20) custom defender whose owning wizard has Crusade is stored Veteran (Calc_Unit_Level, 131:0x97809), and BU_Recompute_Hit_Points adds Crusade to that stored level again (131:0x8E8C3..0x8E8FB), so its hit points count level 3 and gain the Elite hit (131:0x8EA3B): 1 + 1 = 2. Counted once, level 2 gives no hit and the defender would take 1. The attacker\'s 20 melee at To_Hit 100% overwhelms the Veteran defense 1.',
     version: V_MOM_131,
     a: { figs: 1, atk: 20, toHitMod: 70, hp: 10 },
@@ -1115,6 +1174,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 17.310, sdRegDmgToB: 1.209 },
   },
   crusadeUndeadHitPointsOnlyMoM131: {
+    summary: 'Crusade does not raise an Undead unit\'s level, but still adds to its hit points.',
     desc: 'MoM 1.31: Calc_Unit_Level skips Crusade for a unit whose mutations carry Undead (131:0x97802), and BU_Recompute_Hit_Points has no such test (131:0x8E8C3..0x8E8F9). An Elite (XP 120) Undead custom defender whose owning wizard has the Warlord retort and Crusade is stored Ultra Elite, 3 + 1, and its hit points count level 5: 1 + 2 = 3. Crusade in the stored level too would give 4; Crusade in neither, 2. The attacker\'s 20 melee at To_Hit 100% overwhelms any block.',
     version: V_MOM_131,
     a: { figs: 1, atk: 20, toHitMod: 70, hp: 10 },
@@ -1122,6 +1182,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 16.475, sdRegDmgToB: 1.343 },
   },
   warlordRetortAddsLevelMoM131: {
+    summary: 'The Warlord retort raises an Elite custom attacker to Ultra Elite.',
     desc: 'MoM 1.31 Warlord retort: Calc_Unit_Level adds 1 to the level when the owner\'s warlord byte is positive (131:0x977BA..0x977C1), so an Elite (XP 120) custom attacker fights Ultra Elite: melee 1 + 2 at To_Hit 30% + 20%: 1.494 with the game\'s dice, where Elite\'s 40% gives 1.195.',
     version: V_MOM_131,
     a: { figs: 1, atk: 1, hp: 10, level: 'elite', abilities: { warlordRetort: true } },
@@ -1132,6 +1193,7 @@ definePresets({
   // --- Bless ---
   blessMeleeFromDeath: {
     version: 'mom_1.31',
+    summary: 'Bless gives +3 defense against melee from a Death creature.',
     desc: 'Bless +3 def vs Death Fantastic melee: 5 atk 100% hit vs def 0+3=3 at 30% block → 5 − 0.9 = 4.1',
     a: { atk:5, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
     b: { atk:0, def:0, hp:10, abilities: { bless: true } },
@@ -1139,6 +1201,7 @@ definePresets({
   },
   blessMeleeFromChaos: {
     version: 'mom_1.31',
+    summary: 'Bless gives +3 defense against melee from a Chaos creature.',
     desc: 'Bless +3 def vs Chaos Fantastic melee: 5 atk 100% hit vs def 0+3=3 at 30% block → 5 − 0.9 = 4.1',
     a: { atk:5, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { atk:0, def:0, hp:10, abilities: { bless: true } },
@@ -1172,6 +1235,7 @@ definePresets({
   },
   blessMeleeFromNormal: {
     version: 'mom_1.31',
+    summary: 'Bless gives no defense against melee from a normal unit.',
     desc: 'Bless does NOT apply vs Normal unit melee: 5 atk 100% hit vs def 0 → 5 dmg',
     a: { atk:5, toHitMod:70, hp:10 },
     b: { atk:0, def:0, hp:10, abilities: { bless: true } },
@@ -1185,6 +1249,7 @@ definePresets({
   },
   blessFireBreathAlwaysChaos: {
     version: 'mom_1.31',
+    summary: 'Bless defends against Fire Breath even from a normal unit, as Fire Breath counts as Chaos.',
     desc: 'Bless +3 def vs Fire Breath (always Chaos) even from Normal unit: breath 5 vs def 3 at 30% block → 4.1, melee 1 vs def 0 (bless n/a) → 1; total 5.1',
     a: { atk:1, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { atk:0, def:0, hp:10, abilities: { bless: true } },
@@ -1192,6 +1257,7 @@ definePresets({
   },
   blessLightningBreathAlwaysChaos: {
     version: 'mom_1.31',
+    summary: 'Bless defends against Lightning Breath, but the breath\'s armor piercing halves the bonus.',
     desc: 'Bless +3 def vs Lightning Breath (always Chaos) — intrinsic AP halves bless: breath def floor((0+3)/2)=1 at 30% block → 4.7, melee 1 vs def 0 → 1; total 5.7',
     a: { atk:1, rtbType:'lightning', rtb:5, toHitMod:70, hp:10 },
     b: { atk:0, def:0, hp:10, abilities: { bless: true } },
@@ -1199,6 +1265,7 @@ definePresets({
   },
   blessMagicChaosRanged: {
     version: 'mom_1.31',
+    summary: 'Bless gives +3 defense against Chaos magical ranged attacks.',
     desc: 'Bless +3 def vs Chaos Magic ranged (always Chaos): 5 hits vs def 0+3=3 at 30% block → 4.1',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:5, hp:10 },
     b: { def:0, hp:10, abilities: { bless: true } },
@@ -1207,6 +1274,7 @@ definePresets({
   },
   blessMissileFromDeathNoBonus: {
     version: 'mom_1.31',
+    summary: 'Bless gives no defense against missiles, even when a Death creature fires them.',
     desc: 'Bless does NOT apply vs Missile from a Death Fantastic: a missile is realm-less (ranged_type 20−29), so it never inherits the attacker\'s Death realm. 5 hits vs def 0 → 5 dmg (would be 2 if the realm carried over)',
     a: { toHitMod:70, rtbType:'missile', rtb:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
     b: { def:0, hp:10, abilities: { bless: true } },
@@ -1221,6 +1289,7 @@ definePresets({
   },
   blessThrownFromChaosNoBonus: {
     version: 'mom_1.31',
+    summary: 'Bless gives no defense against a Chaos creature\'s thrown attack, but does against its melee.',
     desc: 'Bless does NOT apply vs plain Thrown from a Chaos Fantastic: Thrown is realm-less (ranged_type 100), unlike the attacker\'s melee. Thrown 5 vs def 0 = 5; melee 1 vs def 0+3=3 at 30% block → 0.343. Total 5.343 (4.443 if the realm carried over)',
     a: { atk:1, rtbType:'thrown', rtb:5, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { atk:0, def:0, hp:10, abilities: { bless: true } },
@@ -1228,6 +1297,7 @@ definePresets({
   },
   blessArmorPiercingHalves: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing halves defense after Bless\'s +3 is added.',
     desc: 'Bless + Armor Piercing: pre-AP def 3+3=6, AP halves to 3 at 30% block, 7 atk → 7 − 0.9 = 6.1 (without bless def 1: 6.7)',
     a: { atk:7, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { armorPiercing: true } },
     b: { atk:0, def:3, hp:10, abilities: { bless: true } },
@@ -1235,6 +1305,7 @@ definePresets({
   },
   blessCauseFear: {
     version: 'mom_1.31',
+    summary: 'Bless raises resistance against Cause Fear; game bug: the attacker can frighten itself.',
     desc: 'Bless +3 res vs Cause Fear (v1.31 self-fear bug fires even for immune A): B res 5+3=8, pFear=0.2; bug: E[A self-feared]=0.2 → E[A figs]=3.8 → dmgToB=11.4; E[B unfeared]=0.8 → dmgToA=2.4',
     a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true, deathImmunity: true } },
     b: { atk:3, toHitMod:70, hp:99, def:0, res:5, abilities: { bless: true } },
@@ -1242,6 +1313,7 @@ definePresets({
   },
   blessCauseFearImmune: {
     version: 'mom_1.31',
+    summary: 'Bless lifts resistance to 10, so Cause Fear never works and the defender counterattacks in full.',
     desc: 'Bless +3 res → effective res 10 immune to Fear (no self-fear bug: bPFear=0): B res 7+3=10, not feared, full counter 1×3=3',
     a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true, deathImmunity: true } },
     b: { atk:3, toHitMod:70, hp:99, def:0, res:7, abilities: { bless: true } },
@@ -1253,6 +1325,7 @@ definePresets({
   },
   blessLifeSteal: {
     version: 'mom_1.31',
+    summary: 'Bless\'s +3 resistance reduces Life Steal damage.',
     desc: 'Bless +3 res vs Life Steal −3: melee 1 (100% hit vs 0 def) + effRes=5+3−3=5, sum(1..5)/10=1.5 → 2.5',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:20, abilities: { bless: true } },
@@ -1260,12 +1333,14 @@ definePresets({
   },
   blessDeathGaze: {
     version: 'mom_1.31',
+    summary: 'Bless adds resistance against Death Gaze, and defense against the gaze itself, which counts as Death.',
     desc: 'Bless vs Death Gaze −3 (hidden ranged 1 so gaze fires in v1.31): +3 res → effRes=5+3−3=5, fail=0.5 → 5.0 death. Bless also grants +3 def against the gaze itself, since a Death Gaze is Death-realm regardless of the attacker\'s unit type, so the hidden 1 adds 0.5×0.3×0.7³=0.051',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:10, abilities: { bless: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.032, sdDmgToB: 4.953, regDmgToB: 5.083, sdRegDmgToB: 5.009 },
   },
   blessMagicRangedDefMoM: {
+    summary: 'Bless gives +3 defense against a Strength 7 Chaos magical ranged attack.',
     desc: 'MoM Bless +3 def vs Chaos magic ranged: 7 hits vs 3 dice at 30% block → 7 − 0.9 = 6.1',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'magic_c', rtb:7, hp:10 },
@@ -1302,6 +1377,7 @@ definePresets({
     },
   },
   blessResistBonusMoM: {
+    summary: 'Bless\'s resistance and defense bonuses both apply against a Death Gaze attack.',
     desc: 'MoM Bless vs Death Gaze −3: +3 res → effRes=5+3−3=5, pFail=0.5 → 5.0 death; +3 def vs the Death-realm gaze → physical 0.5×0.3×0.7³=0.051 = 5.051',
     version: V_MOM_131,
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1330,6 +1406,7 @@ definePresets({
     },
   },
   blessFireBreathDefMoM: {
+    summary: 'Bless defends against Strength 7 Fire Breath from a normal unit, but not against its melee.',
     desc: 'MoM Bless +3 def vs Fire Breath from a Normal unit: breath 7 vs 3 dice at 30% block → 6.1, melee 1 vs def 0 (bless n/a) → 1; total 7.1',
     version: V_MOM_131,
     a: { atk:1, rtbType:'fire', rtb:7, toHitMod:70, hp:10 },
@@ -1344,6 +1421,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blessImmolationDefMoM: {
+    summary: 'Bless adds +3 defense against Immolation, which counts as Chaos, but not against normal melee.',
     desc: 'Bless adds three defense dice against Immolation (MoM 1.31): the spell path uses ranged_type 38 and the Chaos realm, with no type gate on Bless. Immolation meets Defense 1 + 3 = 4; the 3-strength certain-hit melee still meets Defense 1. Total mean 3.195, versus 3.670 without Bless or 2.701 without Immolation. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10, abilities: { immolation: true } },
@@ -1372,6 +1450,7 @@ definePresets({
   // --- Elemental Armor / Resist Elements ---
   elemArmorMagicCRanged: {
     version: 'mom_1.31',
+    summary: 'Elemental Armor gives +10 defense against Chaos magical ranged attacks.',
     desc: 'Elemental Armor +10 def vs Chaos magic ranged: 10 hits vs def 0+10=10 at 30% block → 7.0',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:10, hp:10 },
     b: { def:0, hp:10, abilities: { elementalArmor: true } },
@@ -1380,6 +1459,7 @@ definePresets({
   },
   elemArmorMagicNRanged: {
     version: 'mom_1.31',
+    summary: 'Elemental Armor gives +10 defense against Nature magical ranged attacks.',
     desc: 'Elemental Armor +10 def vs Nature magic ranged: 10 hits vs def 0+10=10 at 30% block → 7.0',
     a: { toHitMod: 70, rtbType:'magic_n', rtb:10, hp:10 },
     b: { def:0, hp:10, abilities: { elementalArmor: true } },
@@ -1388,6 +1468,7 @@ definePresets({
   },
   elemArmorNotVsMagicS: {
     version: 'mom_1.31',
+    summary: 'Elemental Armor gives no defense against Sorcery magical ranged attacks.',
     desc: 'Elemental Armor does NOT apply to Sorcery ranged: 5 hits vs def 0, 0 blocks → 5 dmg',
     a: { toHitMod: 70, rtbType:'magic_s', rtb:5, hp:10 },
     b: { def:0, hp:10, abilities: { elementalArmor: true } },
@@ -1402,6 +1483,7 @@ definePresets({
   },
   elemArmorNotMelee: {
     version: 'mom_1.31',
+    summary: 'Elemental Armor gives no defense against ordinary melee.',
     desc: 'Elemental Armor does NOT apply to melee: 10 hits vs def 0, no bonus → 10 dmg',
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { elementalArmor: true } },
@@ -1415,6 +1497,7 @@ definePresets({
   },
   elemArmorFireBreath: {
     version: 'mom_1.31',
+    summary: 'Elemental Armor gives +10 defense against Fire Breath, but not against melee.',
     desc: 'Elemental Armor +10 def vs Fire Breath: 5 breath hits vs 10 dice at 30% block → 2.06; melee 1 hit vs 0 def = 1; total 3.06',
     a: { atk:1, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { elementalArmor: true } },
@@ -1422,6 +1505,7 @@ definePresets({
   },
   elemArmorLightningBreath: {
     version: 'mom_1.31',
+    summary: 'Elemental Armor against Lightning Breath: the breath\'s armor piercing halves the defense.',
     desc: 'Elemental Armor +10 def vs Lightning Breath (intrinsic AP halves): floor((0+10)/2)=5 def at 30% block, 10 hits − 1.5 = 8.5 breath; melee 1 → 9.5',
     a: { atk:1, rtbType:'lightning', rtb:10, toHitMod:70, hp:10 },
     b: { def:0, hp:20, abilities: { elementalArmor: true } },
@@ -1429,6 +1513,7 @@ definePresets({
   },
   resistElementsMagicC: {
     version: 'mom_1.31',
+    summary: 'Resist Elements gives +3 defense against Chaos magical ranged attacks.',
     desc: 'Resist Elements +3 def vs Chaos magic ranged: 5 hits vs def 0+3=3 at 30% block → 4.1',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:5, hp:10 },
     b: { def:0, hp:10, abilities: { resistElements: true } },
@@ -1437,6 +1522,7 @@ definePresets({
   },
   elemArmorNotCumulative: {
     version: 'mom_1.31',
+    summary: 'Elemental Armor and Resist Elements don\'t stack against Chaos magical ranged; only Armor\'s +10 applies.',
     desc: 'Elemental Armor supersedes Resist Elements: 15 hits vs def max(10,3)=10 at 30% block → 12.0 (11.1 if they stacked to 13)',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:15, hp:10 },
     b: { def:0, hp:20, abilities: { resistElements:true, elementalArmor:true } },
@@ -1445,6 +1531,7 @@ definePresets({
   },
   resistElementsNotVsMagicSMoM: {
     version: 'mom_1.31',
+    summary: 'Resist Elements gives no defense against Sorcery magical ranged attacks.',
     desc: 'MoM Resist Elements does NOT apply to Sorcery ranged: 5 hits vs def 0 → 5 dmg',
     a: { toHitMod: 70, rtbType:'magic_s', rtb:5, hp:10 },
     b: { def:0, hp:10, abilities: { resistElements: true } },
@@ -1459,6 +1546,7 @@ definePresets({
   },
   resistElementsFireBreathMoM: {
     version: 'mom_1.31',
+    summary: 'Resist Elements gives +3 defense against Fire Breath, but not against melee.',
     desc: 'MoM Resist Elements +3 def vs Fire Breath: 5 breath vs def 3 at 30% block → 4.1 + 1 melee = 5.1',
     a: { atk:1, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { resistElements: true } },
@@ -1489,6 +1577,7 @@ definePresets({
   },
   // --- Eldritch Weapon ---
   eldritchWeaponMelee: {
+    summary: 'Eldritch Weapon lowers the defender\'s to-block from 30% to 20% against melee.',
     desc: 'Eldritch Weapon melee: toBlock 30% → 20% (1 shield, 20% block) → E[dmg]=0.800',
     a: { atk:1, toHitMod:70, hp:10, abilities: { eldritchWeapon: true } },
     b: { def:1, hp:10 },
@@ -1496,6 +1585,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.801, sdDmgToB: 0.399 },
   },
   eldritchWeaponRangedMissile: {
+    summary: 'Eldritch Weapon also lowers the defender\'s to-block to 20% against missile fire.',
     desc: 'Eldritch Weapon missile ranged: toBlock 30% → 20% (1 shield, 20% block) → E[dmg]=0.800',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, abilities: { eldritchWeapon: true } },
     b: { def:1, hp:10 },
@@ -1504,6 +1594,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.801, sdDmgToB: 0.399 },
   },
   eldritchWeaponWeaponUpgrade: {
+    summary: 'Eldritch Weapon makes melee magical, bypassing Weapon Immunity, and lowers to-block.',
     desc: 'Eldritch Weapon upgrades normal→magic: bypasses WI (def stays 5 not 10) + toBlock 20% → E[dmg]=4.000',
     a: { atk:5, toHitMod:70, hp:10, abilities: { eldritchWeapon: true } },
     b: { def:5, hp:10, abilities: { weaponImmunity: true } },
@@ -1518,6 +1609,7 @@ definePresets({
     // 131:0x8F6BA) still applies: 5 hits vs 5 shields @20% block. Mean and spread from
     // tools/mom131_attack_compare.js (WIZARDS.EXE's BU_AttackTarget, Eldritch Weapon stated on
     // the permanent record).
+    summary: 'Eldritch Weapon missiles bypass Weapon Immunity and lower to-block.',
     desc: 'Eldritch Weapon missile bypasses Weapon Immunity (Weapon_Plus1 set, 131:0x8F6D1; missile WI mask only at Weapon_Plus1 0, 131:0x99249): def stays 5, toBlock 20% → E[dmg]=4.000',
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { eldritchWeapon: true } },
     b: { def:5, hp:10, abilities: { weaponImmunity: true } },
@@ -1528,6 +1620,7 @@ definePresets({
 
   // --- Giant Strength ---
   giantStrengthMelee: {
+    summary: 'Giant Strength adds +1 melee.',
     desc: 'Giant Strength +1 melee: base 1 atk + GS → 2 atk, 100% hit vs 0 def → E[dmg]=2.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { giantStrength: true } },
     b: { hp:10 },
@@ -1535,6 +1628,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   giantStrengthThrown: {
+    summary: 'Giant Strength adds +1 to both thrown and melee.',
     desc: 'Giant Strength +1 thrown: atk 1+1=2, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=4.0 (thrown+melee)',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { giantStrength: true } },
     b: { hp:10 },
@@ -1542,6 +1636,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   giantStrengthZeroMelee: {
+    summary: 'Giant Strength adds no melee to a unit with melee 0, but still adds +1 thrown.',
     desc: 'Giant Strength on a unit with no melee: the melee point is gated on `bu->melee > 0` (131:0x8F607) and is refused, while the thrown +1 carries no such gate. atk 0, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=2.0, the thrown channel alone. giantStrengthThrown is this card with base melee 1 and pins 4.000, so the pair separates the gated write from the ungated one.',
     a: { atk:0, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { giantStrength: true } },
     b: { hp:10 },
@@ -1549,6 +1644,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   giantStrengthNotMissile: {
+    summary: 'Giant Strength does not boost missile ranged attacks.',
     desc: 'Giant Strength does NOT boost missile ranged: base 1 + GS → still 1 rtb → E[dmg]=1.0',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, abilities: { giantStrength: true } },
     b: { hp:10 },
@@ -1566,6 +1662,7 @@ definePresets({
   // --- Prayer ---
   prayerToHit: {
     version: 'mom_1.31',
+    summary: 'Prayer adds +10% to-hit to melee.',
     desc: 'Prayer To Hit: 1 atk, base 30% + Prayer +10% = 40% hit vs 0 def → 0.4',
     a: { atk:1, hp:10, abilities: { prayer: true } },
     b: { hp:10 },
@@ -1573,6 +1670,7 @@ definePresets({
   },
   prayerToHitRanged: {
     version: 'mom_1.31',
+    summary: 'Prayer adds +10% to-hit to missile ranged attacks.',
     desc: 'Prayer To Hit Ranged: missile 1 atk, base 30% + Prayer +10% = 40% hit vs 0 def → 0.4',
     a: { rtbType:'missile', rtb:1, hp:10, abilities: { prayer: true } },
     b: { hp:10 },
@@ -1581,6 +1679,7 @@ definePresets({
   },
   prayerToBlock: {
     version: 'mom_1.31',
+    summary: 'Prayer gives the defender +10% to-block and lowers the attacker\'s melee to-hit.',
     desc: 'Prayer To Block: 1 atk 90% hit (v1.31 Prayer penalty) vs def 1, 40% block → 0.9×0.6 = 0.54',
     a: { atk:1, toHitMod:70, hp:10 },
     b: { def:1, hp:10, abilities: { prayer: true } },
@@ -1588,12 +1687,14 @@ definePresets({
   },
   prayerResistance: {
     version: 'mom_1.31',
+    summary: 'Prayer adds +1 resistance against Poison Touch and also lowers the attacker\'s melee to-hit.',
     desc: 'Prayer Resistance: Prayer\'s +1 To Block also comes off the attacker\'s melee To Hit (131:0x99C21..0x99C41), so melee 1 at 90% vs def 0 → 0.9; Poison 4 vs base res 5 + Prayer +1 = res 6, pFail 40% → 1.6; total 2.5',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { prayer: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.492, sdDmgToB: 1.025 },
   },
   prayerEnemyMeleePenalty131: {
+    summary: 'Game bug: the defender\'s Prayer lowers the attacker\'s melee to-hit from 30% to 20%.',
     desc: 'Prayer Enemy Melee Penalty (MoM 1.31): bug — B Prayer, A melee 30% → 20%. 1 atk vs 0 def → 0.2',
     version: V_MOM_131,
     a: { atk:1, hp:10 },
@@ -1601,6 +1702,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.199, sdDmgToB: 0.399 },
   },
   prayerStrategicDefenderA131: {
+    summary: 'The defender\'s Prayer still lowers melee to-hit when the attacker\'s side is the overland defender.',
     desc: 'Prayer cast by card B\'s wizard with card A\'s side the strategic defender (MoM 1.31): card B\'s player is _combat_attacker_player, so the store takes the even byte 0x0C (131:0x827D2), which the battlefield pass reads for the side _combat_attacker_player controls; A\'s melee 30% → 20%, 1 atk vs 0 def → 0.2, as prayerEnemyMeleePenalty131',
     version: V_MOM_131,
     strategicDefender: 'a',
@@ -1609,6 +1711,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.199, sdDmgToB: 0.399 },
   },
   prayerEnemyPenaltyNotRanged131: {
+    summary: 'The enemy\'s Prayer does not lower the attacker\'s missile to-hit.',
     desc: 'Prayer Enemy Ranged Penalty (MoM 1.31): enemy penalty does NOT apply to ranged. Missile 1 atk 30% → still 0.3',
     version: V_MOM_131,
     a: { rtbType:'missile', rtb:1, hp:10 },
@@ -1639,6 +1742,7 @@ definePresets({
   // --- High Prayer ---
   highPrayerMeleeAtk: {
     version: 'mom_1.31',
+    summary: 'High Prayer adds +2 melee.',
     desc: 'High Prayer Melee Atk: base 1 atk + HP +2 = 3 atk, 100% hit vs 0 def → 3 dmg',
     a: { atk:1, toHitMod:70, hp:10, abilities: { highPrayer: true } },
     b: { hp:10 },
@@ -1646,6 +1750,7 @@ definePresets({
   },
   highPrayerDefense: {
     version: 'mom_1.31',
+    summary: 'High Prayer adds +2 defense and raises to-block to 40% against missiles.',
     desc: 'High Prayer Defense: missile 4 100% hit vs base def 1 + HP +2 = 3 at High Prayer\'s 40% block → 4 − 1.2 = 2.8',
     a: { toHitMod: 70, rtbType:'missile', rtb:4, hp:10 },
     b: { def:1, hp:10, abilities: { highPrayer: true } },
@@ -1654,6 +1759,7 @@ definePresets({
   },
   highPrayerResistance: {
     version: 'mom_1.31',
+    summary: 'High Prayer adds +3 resistance against Poison Touch and lowers the attacker\'s melee to-hit.',
     desc: 'High Prayer Resistance: High Prayer\'s +1 To Block also comes off the attacker\'s melee To Hit (131:0x99C21..0x99C41), so melee 1 at 90% vs def 0+2 at 40% block → 0.324; Poison 4 vs base res 5 + HP +3 = res 8, pFail 20% → 0.8; total 1.124',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { highPrayer: true } },
@@ -1661,6 +1767,7 @@ definePresets({
   },
   highPrayerToHit: {
     version: 'mom_1.31',
+    summary: 'High Prayer adds +10% to-hit to a missile attack, without boosting its strength.',
     desc: 'High Prayer To Hit: missile 1, base 30% + HP +10% = 40% hit vs 0 def → 0.4 (ranged isolates from +2 melee)',
     a: { rtbType:'missile', rtb:1, hp:10, abilities: { highPrayer: true } },
     b: { hp:10 },
@@ -1669,6 +1776,7 @@ definePresets({
   },
   highPrayerToBlock: {
     version: 'mom_1.31',
+    summary: 'High Prayer raises the defender\'s to-block from 30% to 40%.',
     desc: 'High Prayer To Block: missile 10 100% hit vs def 8 + HP +2 = 10, 40% block → 10−4 = 6.0 (30% would give 7.0)',
     a: { toHitMod: 70, rtbType:'missile', rtb:10, hp:10 },
     b: { def:8, hp:20, abilities: { highPrayer: true } },
@@ -1677,6 +1785,7 @@ definePresets({
   },
   highPrayerMeleeNotRanged: {
     version: 'mom_1.31',
+    summary: 'High Prayer\'s +2 melee does not boost missile ranged attacks.',
     desc: 'High Prayer +2 melee does NOT boost ranged: missile 3, 100% hit, HP → still 3 (not 5)',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10, abilities: { highPrayer: true } },
     b: { hp:10 },
@@ -1691,6 +1800,7 @@ definePresets({
   },
   highPrayerCombined: {
     version: 'mom_1.31',
+    summary: 'High Prayer\'s +2 melee and +10% to-hit combine.',
     desc: 'High Prayer combined: atk 3+2=5 at 40% (30+10) vs 0 def → 5×0.4 = 2.0',
     a: { atk:3, hp:10, abilities: { highPrayer: true } },
     b: { hp:10 },
@@ -1766,12 +1876,14 @@ definePresets({
   // --- Black Prayer ---
   blackPrayerAtkPenalty: {
     version: 'mom_1.31',
+    summary: 'Black Prayer lowers the attacker\'s melee by 1.',
     desc: 'Black Prayer Atk: base 2 atk − 1 = 1, 100% hit vs 0 def → 1 dmg',
     a: { atk:2, toHitMod:70, hp:10, abilities: { blackPrayer: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   blackPrayerStrategicDefenderA131: {
+    summary: 'Black Prayer still lowers melee by 1 when the attacker\'s side is the overland defender.',
     desc: 'Black Prayer on card A, cast by card B\'s wizard, with card A\'s side the strategic defender (MoM 1.31): the caster\'s player is _combat_attacker_player, so the store takes the even byte 6 (131:0x827D2), which the battlefield pass reads against the other side; base 2 atk − 1 = 1, 100% hit vs 0 def → 1 dmg, as blackPrayerAtkPenalty',
     version: V_MOM_131,
     strategicDefender: 'a',
@@ -1781,6 +1893,7 @@ definePresets({
   },
   blackPrayerDefPenalty: {
     version: 'mom_1.31',
+    summary: 'Black Prayer lowers the defender\'s defense by 1.',
     desc: 'Black Prayer Def: 2 atk 100% hit vs base def 2 − 1 = 1 at 30% block → 1.7',
     a: { atk:2, toHitMod:70, hp:10 },
     b: { def:2, hp:10, abilities: { blackPrayer: true } },
@@ -1788,6 +1901,7 @@ definePresets({
   },
   blackPrayerResPenalty: {
     version: 'mom_1.31',
+    summary: 'Black Prayer lowers resistance by 2 against Poison Touch.',
     desc: 'Black Prayer Res: melee 1 (100% hit) vs def 0 − 1 → 1; Poison 4 vs res 5−2=3, pFail 70% → 2.8; total 3.8',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { blackPrayer: true } },
@@ -1795,6 +1909,7 @@ definePresets({
   },
   blackPrayerRangedAtk: {
     version: 'mom_1.31',
+    summary: 'Black Prayer lowers the attacker\'s missile ranged attack by 1.',
     desc: 'Black Prayer Ranged Atk: base 2 missile − 1 = 1, 100% hit vs 0 def → 1 dmg',
     a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10, abilities: { blackPrayer: true } },
     b: { hp:10 },
@@ -1803,6 +1918,7 @@ definePresets({
   },
   blackPrayerThrownAtk: {
     version: 'mom_1.31',
+    summary: 'Black Prayer lowers both thrown and melee by 1.',
     desc: 'Black Prayer Thrown Atk: base thrown 2 − 1 = 1, 100% hit vs 0 def → 1 thrown + base melee 2 − 1 = 1 at 100% hit → 2 total',
     a: { atk:2, rtbType:'thrown', rtb:2, toHitMod:70, hp:10, abilities: { blackPrayer: true } },
     b: { atk:0, hp:10 },

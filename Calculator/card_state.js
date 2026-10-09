@@ -1042,8 +1042,13 @@ function rosterRecordsForVersion(version) {
   return Object.values(data);
 }
 
-// Halts unless every fixture of `presets` states a game version `VERSION_DATA` has, every key of
-// the preset browser's tree `tree` (TEST_TREE) names a fixture, and every fixture is in the tree.
+// The versions whose fixtures each state a `summary`: the one line the preset browser shows a
+// fan, with `desc`, the engine rationale, in its hover.
+const PRESET_SUMMARY_VERSIONS = new Set(['mom_1.31']);
+
+// Halts unless every fixture of `presets` states a game version `VERSION_DATA` has, every fixture
+// of a `PRESET_SUMMARY_VERSIONS` version states a one-line summary, every key of the preset
+// browser's tree `tree` (TEST_TREE) names a fixture, and every fixture is in the tree.
 // The tree is page data, but the runners that walk the corpus check it as the drawer does, so the
 // rule is stated here.
 function assertPresetCorpus(presets, tree) {
@@ -1051,6 +1056,15 @@ function assertPresetCorpus(presets, tree) {
     if (typeof preset.version !== 'string' || !VERSION_DATA[preset.version]) {
       throw new Error(`Preset '${name}' states game version ${JSON.stringify(preset.version)}, `
         + `which names none of ${Object.keys(VERSION_DATA).join(', ')}.`);
+    }
+    const summary = preset.summary;
+    if (summary === undefined) {
+      if (PRESET_SUMMARY_VERSIONS.has(preset.version)) {
+        throw new Error(`Preset '${name}' (${preset.version}) states no summary.`);
+      }
+    } else if (typeof summary !== 'string' || !summary.trim() || /[\r\n]/.test(summary)) {
+      throw new Error(`Preset '${name}' states summary ${JSON.stringify(summary)}, which is not `
+        + 'one non-empty line.');
     }
   }
   const grouped = new Set();

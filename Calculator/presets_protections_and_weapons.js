@@ -21,6 +21,7 @@ definePresets({
 
   // Qualified elemental cast execution; authored means, generated spread snapshots.
   elementalCastmom131Resist: {
+    summary: 'Resist Elements adds 3 defense against a Strength 10 Nature magical ranged attack.',
     desc: 'F272.3 qualified elemental cast: Resist, 3 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(3,0.3),0)] = 2.161144. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_1.31',
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
@@ -29,6 +30,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.153, sdDmgToB: 1.542 },
   },
   elementalCastmom131Armor: {
+    summary: 'Elemental Armor adds 10 defense against a Strength 10 Nature magical ranged attack.',
     desc: 'F272.3 qualified elemental cast: Armor, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_1.31',
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
@@ -37,6 +39,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
   elementalCastmom131Both: {
+    summary: 'Resist Elements and Elemental Armor together give only Elemental Armor\'s +10 defense.',
     desc: 'F272.3 qualified elemental cast: Both, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_1.31',
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
@@ -505,6 +508,7 @@ definePresets({
   // --- Resistance to All ---
   resistanceToAllBasic: {
     version: 'mom_1.31',
+    summary: 'Resistance to All raises the defender\'s resistance by 2 against Poison Touch.',
     desc: 'Resistance to All: melee 1 (100% hit vs 0 def) + Poison 4 vs base res 5 + RTA 2 → effective res 7, pFail 30% → 1 + 1.2 = 2.2',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
@@ -512,6 +516,7 @@ definePresets({
   },
   resistanceToAllCap: {
     version: 'mom_1.31',
+    summary: 'Resistance to All lifts resistance to 10, so Poison Touch never lands; only melee hurts.',
     desc: 'Resistance to All caps immunity: melee 1 (100% hit vs 0 def) + Poison 4 vs res 8 + RTA 2 → effective res 10, pFail 0% → the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:8, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
@@ -519,6 +524,7 @@ definePresets({
   },
   holyBonusPlusResistanceToAll: {
     version: 'mom_1.31',
+    summary: 'Holy Bonus and Resistance to All stack: +1 defense, +2 resistance against Poison Touch.',
     desc: 'HB + RTA stacking: melee 1 (100% hit) vs def 0 + HB 1 at 30% block → 0.7; Poison 4 vs res 4 + HB 1 + RTA 1 → effective res 6, pFail 40% → 1.6; total 2.3',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:4, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: true } } },
@@ -528,6 +534,7 @@ definePresets({
   // --- Resist Magic ---
   resistMagicBlocks: {
     version: 'mom_1.31',
+    summary: 'Resist Magic\'s +5 resistance makes a Stoning Touch attack much less likely to petrify.',
     desc: 'Resist Magic +5 res vs stoning: melee 1 (100% hit vs 0 def) + stoningTouch -3 vs res 5+5=10 → effectiveRes 7, pFail 30% → 0.3 × 10 + 0.7 × 1 = 3.7. Without RM pFail=80% → 8.2.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { resistMagic: true } },
@@ -535,6 +542,7 @@ definePresets({
   },
   resistMagicNotPoison: {
     version: 'mom_1.31',
+    summary: 'Resist Magic does not help against Poison Touch.',
     desc: 'Resist Magic does not apply to poison: melee 1 (100% hit vs 0 def) + poison 4 vs res 5 → pFail 50% → 1 + 2.0 = 3.0 (1.0 if RM applied).',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { resistMagic: true } },
@@ -605,6 +613,7 @@ definePresets({
   // --- Stone Skin / Iron Skin ---
   stoneSkinDef: {
     version: 'mom_1.31',
+    summary: 'Stone Skin gives the defender +1 defense against melee.',
     desc: 'Stone Skin: +1 Def. 1 atk 100% hit vs def 0 + Stone Skin → def 1, 30% block → E[dmg]=0.7',
     a: { atk:1, toHitMod:70, hp:10 },
     b: { hp:10, abilities: { stoneSkin: true } },
@@ -612,6 +621,7 @@ definePresets({
   },
   ironSkinDef: {
     version: 'mom_1.31',
+    summary: 'Iron Skin gives the defender +5 defense against melee.',
     desc: 'Iron Skin: +5 Def. 5 atk 100% hit vs def 0 + Iron Skin → def 5, E[blocks]=1.5 → E[dmg]=3.5',
     a: { atk:5, toHitMod:70, hp:10 },
     b: { hp:10, abilities: { ironSkin: true } },
@@ -634,6 +644,7 @@ definePresets({
   },
   ironSkinStoneSkinNoStack: {
     version: 'mom_1.31',
+    summary: 'Iron Skin and Stone Skin do not stack: the defender gets +5 defense, not +6.',
     desc: 'Iron Skin + Stone Skin do not stack: only +5 Def applies (not +6). 5 atk 100% hit vs def 5 → E[blocks]=1.5 → E[dmg]=3.5',
     a: { atk:5, toHitMod:70, hp:10 },
     b: { hp:10, abilities: { ironSkin: true, stoneSkin: true } },
@@ -647,6 +658,7 @@ definePresets({
   // --- Invulnerability ---
   invulnerabilityMelee: {
     version: 'mom_1.31',
+    summary: 'Invulnerability cuts 2 damage from a magic-weapon melee attack of 5.',
     desc: 'Invulnerability: -2 damage per defense roll. 5 atk 100% hit vs def 0 + invuln → net 5-0-2=3 dmg (magic weapon bypasses granted WI)',
     a: { atk:5, toHitMod:70, hp:10, weapon:'magic' },
     b: { hp:10, abilities: { invulnerability: true } },
@@ -654,6 +666,7 @@ definePresets({
   },
   invulnerabilityFloorsAtZero: {
     version: 'mom_1.31',
+    summary: 'Invulnerability\'s 2-point reduction cannot go below zero: a 1-damage hit deals nothing.',
     desc: 'Invulnerability: reduction cannot go negative. 1 atk 100% hit vs def 0 + invuln → max(0, 1-2) = 0 dmg',
     a: { atk:1, toHitMod:70, hp:10, weapon:'magic' },
     b: { hp:10, abilities: { invulnerability: true } },
@@ -661,6 +674,7 @@ definePresets({
   },
   invulnerabilityGrantsWeaponImmunity: {
     version: 'mom_1.31',
+    summary: 'Invulnerability also grants Weapon Immunity, so normal weapons face 10 defense, then lose 2.',
     desc: 'Invulnerability grants Weapon Immunity (def→10 vs normal weapons): 10 atk 100% hit vs 10 dice at 30% block → 7, less Invulnerability\'s 2 → 5.0',
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { invulnerability: true } },
@@ -668,6 +682,7 @@ definePresets({
   },
   invulnerabilityRanged: {
     version: 'mom_1.31',
+    summary: 'Invulnerability cuts 2 damage from a magic-weapon missile attack of 5.',
     desc: 'Invulnerability vs ranged missile: 5 rtb 100% hit vs def 0, magic weapon bypasses WI → net 5-2=3',
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, weapon:'magic' },
     b: { hp:10, abilities: { invulnerability: true } },
@@ -675,6 +690,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   invulnerabilityImmolation: {
+    summary: 'Invulnerability also reduces Immolation damage by 2 against a single-figure defender.',
     desc: 'Invulnerability reduces immolation damage by 2 per defense roll',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, weapon:'magic', abilities: { immolation: true } },
@@ -683,6 +699,7 @@ definePresets({
   },
   invulnerabilityNotDoom: {
     version: 'mom_1.31',
+    summary: 'A strike on a defender in Black Sleep is automatic damage, which Invulnerability does not reduce.',
     desc: 'Invulnerability does not reduce automatic damage. Against a defender in Black Sleep 1.31 makes the strike automatic (131:0x99EBD..0x99ECB), so atk 6 lands in full against Invulnerability, an overland cast on the permanent record.',
     a: { atk:6, hp:10 },
     b: { hp:10, abilities: { invulnerability: true, blackSleep: true } },
@@ -694,6 +711,7 @@ definePresets({
   },
   invulnerabilityMultiFigOverflow: {
     version: 'mom_1.31',
+    summary: 'Invulnerability takes 2 off again for each figure the damage spills onto.',
     desc: 'Invulnerability -2 fires on each fresh defense roll during overflow. 5 atk 100% hit vs 3-fig hp=2: fig1 takes 2 (5-2=3, dies, excess 1), fig2 takes max(0,1-2)=0 → total 2 (vs 5 without invuln)',
     a: { atk:5, toHitMod:70, hp:10, weapon:'magic' },
     b: { figs:3, hp:2, abilities: { invulnerability: true } },
@@ -703,6 +721,7 @@ definePresets({
   // --- Holy Armor ---
   holyArmorDef: {
     version: 'mom_1.31',
+    summary: 'Holy Armor gives the defender +2 defense against melee.',
     desc: 'Holy Armor: +2 Def. 2 atk 100% hit vs def 0 + Holy Armor → def 2, 30% block → E[dmg]=1.4',
     a: { atk:2, toHitMod:70, hp:10 },
     b: { hp:10, abilities: { holyArmor: true } },
@@ -710,6 +729,7 @@ definePresets({
   },
   holyArmorVsRanged: {
     version: 'mom_1.31',
+    summary: 'Holy Armor\'s +2 defense also works against a missile attack.',
     desc: 'Holy Armor applies vs ranged too: 2 rtb 100% hit vs def 0 + Holy Armor → def 2 → E[dmg]=1.4',
     a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10 },
     b: { hp:10, abilities: { holyArmor: true } },
@@ -718,12 +738,14 @@ definePresets({
   },
   holyArmorStacksWithStoneSkin: {
     version: 'mom_1.31',
+    summary: 'Holy Armor (+2) and Stone Skin (+1) stack for +3 defense.',
     desc: 'Holy Armor (+2) stacks with Stone Skin (+1): 3 atk 100% hit vs def 0 → def 3, E[blocks]=0.9 → E[dmg]=2.1',
     a: { atk:3, toHitMod:70, hp:10 },
     b: { hp:10, abilities: { holyArmor: true, stoneSkin: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.104, sdDmgToB: 0.793 },
   },
   holyArmorHighDefMoM: {
+    summary: 'Holy Armor always gives +2 defense, even on a defender with defense 8.',
     desc: 'Holy Armor (MoM): always +2 def regardless of base def. 15 atk 100% hit vs def 8+2=10, 30% block → E[blocks]=3.0 → E[dmg]=12.0',
     version: V_MOM_131,
     a: { atk:15, toHitMod:70, hp:30 },
@@ -786,6 +808,7 @@ definePresets({
     },
   },
   holyWeaponPilotmom131Admitted: {
+    summary: 'Holy Weapon cast overland on a normal (non-Fantastic) unit raises melee to-hit by 10%.',
     desc: 'MoM 1.31 Holy Weapon is an overland cast onto the permanent record (SPELLDAT eligibility 0), admitted by the overland target screen: its class-15 test refuses only a Fantastic type or an Undead-mutated unit (helper 0x986BD, F404), and this card is neither, so the inline consumer (131:0x8F1C9) raises melee_tohit: melee 1 at 30% + 10% = 0.400. holyWeaponPilotmom131Refused is the same card on a Fantastic row.',
     version: 'mom_1.31',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'Nature', baseFantastic:false }, abilities: { holyWeapon:true } },
@@ -793,6 +816,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyWeaponPilotmom131Refused: {
+    summary: 'The game refuses Holy Weapon on a Fantastic unit, so its melee to-hit stays at 30%.',
     desc: 'MoM 1.31 Holy Weapon on a Fantastic row is refused by the overland target screen\'s class-15 test (helper 0x986BD, refusal 131:0xB323B; F404), so it writes nothing and melee 1 stays at 30%: 0.300. The attack instrument (tools/mom131_attack_compare.js), which casts it through WIZARDS.EXE\'s own overland screen, agrees.',
     version: 'mom_1.31',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
@@ -911,6 +935,7 @@ definePresets({
   // (131:0x8F1FF), and holyWeaponThrownMoM is the fixture that reads it.
   holyWeaponMelee: {
     version: 'mom_1.31',
+    summary: 'Holy Weapon raises the attacker\'s melee to-hit from 30% to 40%.',
     desc: 'Holy Weapon melee: atk 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
     // The group's mom_1.31; see the family note above.
     a: { atk:1, hp:10, abilities: { holyWeapon: true } },
@@ -970,6 +995,7 @@ definePresets({
   },
   holyWeaponNotFireBreath: {
     version: 'mom_1.31',
+    summary: 'Holy Weapon raises melee to-hit but not Fire Breath\'s to-hit.',
     desc: 'Holy Weapon does NOT boost fire breath: melee 1 @ 40% + fire rtb 1 @ 30% = 0.4+0.3=0.7',
     a: { atk:1, rtbType:'fire', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
@@ -985,6 +1011,7 @@ definePresets({
   // change the answer for Thrown, which is what the original "MoM 1.31 bug" claim denied and the
   // reconstruction does not support.
   holyWeaponThrownMoM: {
+    summary: 'Holy Weapon raises melee to-hit but not the Thrown attack\'s to-hit.',
     desc: 'Holy Weapon vs Thrown (MoM 1.31): 1.31\'s `== RAT_THROWN` arm (131:0x8F1FF) raises ranged_tohit, which a thrown attack does not read: `BU_ProcessAttack` adds ranged_tohit to a ranged attack and melee_tohit to melee only. Melee 1 @ 30% + 10% and thrown 1 @ 30% = 0.4 + 0.3 = 0.7; the attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:1, rtbType:'thrown', rtb:1, hp:10, abilities: { holyWeapon: true } },
@@ -1004,6 +1031,7 @@ definePresets({
   // sd = sqrt(0.4*0.6) = 0.490. Withholding the channel gives 0.300, which is what this row pins
   // against.
   holyWeaponThrownFlatPathMoM131: {
+    summary: 'Holy Weapon does not raise the to-hit of a Thrown attack alone (no melee strength).',
     desc: 'Holy Weapon vs Thrown on MoM 1.31, the thrown attack alone: 1.31\'s `== RAT_THROWN` arm (131:0x8F1FF) raises ranged_tohit, which a thrown attack does not read, so thrown 1 @ 30% = 0.3. holyWeaponThrownMoM is the same channel with a melee 1 beside it (0.7).',
     version: V_MOM_131,
     a: { rtbType:'thrown', rtb:1, hp:10,
@@ -1013,6 +1041,7 @@ definePresets({
   },
   holyWeaponBypassesWI: {
     version: 'mom_1.31',
+    summary: 'Holy Weapon makes normal weapons magical, so Weapon Immunity does not apply.',
     desc: 'Holy Weapon bypasses Weapon Immunity: 10 atk normal weapon + HW vs WI def 0 → weapon treated as magic, WI does not trigger, 40% hit = E[dmg]=4.0',
     // The group's mom_1.31; see the family note above holyWeaponMelee.
     a: { atk:10, hp:10, abilities: { holyWeapon: true } },
@@ -1197,12 +1226,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
   holyArmsEligibleMoM131: {
+    summary: 'Holy Arms gives a normal High Men unit Holy Weapon\'s +10% melee to-hit.',
     desc: 'MoM 1.31 Holy Arms grants Holy Weapon to a normal living unit in the constructor path. Attack 1 gains +10% To Hit, for mean 0.400.',
     version: V_MOM_131,
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:false }, abilities: { holyArms:true } }, b: { hp:99 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyArmsRefusedFantasticMoM131: {
+    summary: 'Holy Arms does not affect a Fantastic unit, so its melee to-hit stays at 30%.',
     desc: 'MoM 1.31 Holy Arms refuses a Fantastic unit. With no direct Holy Weapon cast, attack 2 remains at 30%, for mean 0.600.',
     version: V_MOM_131,
     a: { atk:2, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { holyArms:true } }, b: { hp:99 },
@@ -1271,6 +1302,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 44.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosThrownHasNoStrengthGateMoM: {
+    summary: 'Adamantium weapons add +2 to melee and to a Thrown attack, even a Thrown of strength 0.',
     desc: 'The DOS material body admits the shared slot by type alone — `RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE || RAT_CLASS_BOULDER || bu->ranged_type == RAT_THROWN` (`unitcalc.c`, 131:0x8F089/0x8F09C/0x8F0A4) — and the `bu->ranged += quality - 1` inside it (131:0x8F0BA) makes no strength test, so adamantium\'s +2 lands on a Thrown slot whose input strength is 0. One figure at 100%: the Thrown phase deals 0 + 2 and the melee 3 + 2, for 7.0. (Gating the write on the slot\'s input strength would leave the Thrown attack at 0 for 5.0; mithril is quality 2 and reaches 5.0; a magic weapon is quality 1 and adds nothing, 3.0; no material at all is 3.0.)',
     version: V_MOM_131,
     a: { figs:1, atk:3, def:0, hp:20, rtbType:'thrown', rtb:0, weapon:'adamantium',
@@ -1279,6 +1311,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosMissileHasNoStrengthGateMoM: {
+    summary: 'Adamantium weapons turn a missile attack of strength 0 into a real ranged attack of 2.',
     desc: 'The Missile half of the same type-only gate (`unitcalc.c`, 131:0x8F089): a Missile slot at input strength 0 takes adamantium\'s +2 and becomes a real ranged attack of 2, fired at range 2 with no counter-attack, for 2.0 (at range 1 the engine makes the melee exchange instead: melee 3 + 2 = 5.0). (With the fabricated input-strength gate the slot stays at 0 and the card offers no ranged attack at all.) Paired with weaponMaterialDosThrownHasNoStrengthGateMoM, the Thrown half of the same gate.',
     version: V_MOM_131,
     a: { figs:1, atk:3, def:0, hp:20, rtbType:'missile', rtb:0, weapon:'adamantium',
@@ -1327,6 +1360,7 @@ definePresets({
 
   // --- Wraith Form ---
   wraithFormGrantsWeaponImmunity: {
+    summary: 'Wraith Form gives the defender Weapon Immunity against normal weapons.',
     desc: 'Wraith Form grants Weapon Immunity: normal melee 10 (100% hit) vs WI def 10 at 30% block → 7.0',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
@@ -1334,6 +1368,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.012, sdDmgToB: 1.448 },
   },
   wraithFormBypassesWIMoM: {
+    summary: 'Wraith Form on the attacker does not get it past the defender\'s Weapon Immunity.',
     desc: 'Wraith Form offense in MoM: no WI bypass yet, so normal unit + WF still meets enemy WI def 10 at 30% block → 7.0',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10, abilities: { wraithForm: true } },
@@ -1373,6 +1408,7 @@ definePresets({
   // --- Metal Fires / Flame Blade / Fiery Blade ---
   metalFiresMelee: {
     version: 'mom_1.31',
+    summary: 'Metal Fires gives the attacker +1 melee.',
     desc: 'Metal Fires +1 melee: base 1 atk + MF → 2 atk, 100% hit vs 0 def → E[dmg]=2.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { metalFires: true } },
     b: { hp:10 },
@@ -1380,6 +1416,7 @@ definePresets({
   },
   metalFiresFantasticUnaffected: {
     version: 'mom_1.31',
+    summary: 'Metal Fires does not affect a Fantastic unit: its melee stays 1.',
     desc: 'Metal Fires is non-Fantastic-only: a Fantastic Chaos unit keeps melee 1 instead of receiving +1.',
     a: { atk:1, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { metalFires: true } },
     b: { hp:10 },
@@ -1391,6 +1428,7 @@ definePresets({
   },
   metalFiresFantasticMissileUnaffected: {
     version: 'mom_1.31',
+    summary: 'Metal Fires does not boost a Fantastic unit\'s missile attack.',
     desc: 'Metal Fires does not boost a Fantastic unit\'s missile attack: strength 1 stays 1.',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10,
       identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { metalFires: true } },
@@ -1404,6 +1442,7 @@ definePresets({
   },
   metalFiresFantasticThrownUnaffected: {
     version: 'mom_1.31',
+    summary: 'Metal Fires boosts neither melee nor Thrown on a Fantastic unit.',
     desc: 'Metal Fires does not boost a Fantastic unit\'s melee or Thrown attacks: strength 1 + 1 deals 2.',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10,
       identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { metalFires: true } },
@@ -1416,6 +1455,7 @@ definePresets({
   },
   metalFiresMissile: {
     version: 'mom_1.31',
+    summary: 'Metal Fires gives the attacker\'s missile attack +1.',
     desc: 'Metal Fires +1 missile: base 1 + MF → 2 rtb, 100% hit vs 0 def → E[dmg]=2.0',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { hp:10 },
@@ -1424,6 +1464,7 @@ definePresets({
   },
   metalFiresNotBoulder: {
     version: 'mom_1.31',
+    summary: 'Metal Fires does not boost a boulder attack.',
     desc: 'Metal Fires does NOT boost boulder: base 1 boulder + MF → still 1 rtb → E[dmg]=1.0',
     a: { toHitMod: 70, rtbType:'boulder', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { hp:10 },
@@ -1438,6 +1479,7 @@ definePresets({
   },
   metalFiresThrown: {
     version: 'mom_1.31',
+    summary: 'Metal Fires gives +1 to both the Thrown attack and melee.',
     desc: 'Metal Fires +1 thrown: atk 1+1=2, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=4.0 (thrown+melee)',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { hp:10 },
@@ -1445,6 +1487,7 @@ definePresets({
   },
   metalFiresWeaponUpgrade: {
     version: 'mom_1.31',
+    summary: 'Metal Fires makes normal weapons magical, so Weapon Immunity does not apply.',
     desc: 'Metal Fires upgrades weapon to magic, bypassing WI: 1+1=2 atk (100% hit) vs def 0, WI skipped → E[dmg]=2.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { metalFires: true } },
     b: { def:0, hp:10, abilities: { weaponImmunity: true } },
@@ -1452,6 +1495,7 @@ definePresets({
   },
   flameBladeMelee: {
     version: 'mom_1.31',
+    summary: 'Flame Blade gives the attacker +2 melee.',
     desc: 'Flame Blade +2 melee: base 1 atk + FB → 3 atk, 100% hit vs 0 def → E[dmg]=3.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { flameBlade: true } },
     b: { hp:10 },
@@ -1459,6 +1503,7 @@ definePresets({
   },
   flameBladeMissile: {
     version: 'mom_1.31',
+    summary: 'Flame Blade gives the attacker\'s missile attack +2.',
     desc: 'Flame Blade +2 missile: base 1 + FB → 3 rtb, 100% hit vs 0 def → E[dmg]=3.0',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, abilities: { flameBlade: true } },
     b: { hp:10 },
@@ -1467,6 +1512,7 @@ definePresets({
   },
   flameBladeThrown: {
     version: 'mom_1.31',
+    summary: 'Flame Blade gives +2 to both the Thrown attack and melee.',
     desc: 'Flame Blade +2 thrown: atk 1+2=3, thrown 1+2=3, 100% hit vs 0 def → E[dmg]=6.0 (thrown+melee)',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { flameBlade: true } },
     b: { hp:10 },
@@ -1491,6 +1537,7 @@ definePresets({
   },
   flameBladeMetalFiresNoStack: {
     version: 'mom_1.31',
+    summary: 'Flame Blade and Metal Fires do not stack: melee gets +2, not +3.',
     desc: 'Flame Blade + Metal Fires do not stack: only +2 melee applies (not +3). base 1 atk + FB → 3 atk, 100% hit vs 0 def → E[dmg]=3.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { flameBlade: true, metalFires: true } },
     b: { hp:10 },
@@ -1796,6 +1843,7 @@ definePresets({
 
   // --- Chaos Channels ---
   ccDefense131: {
+    summary: 'Game bug: Chaos Channels\' armor outcome gives +6 defense instead of the intended +3.',
     desc: 'Chaos Channels Defense (MoM 1.31): +6 def bug → 7 atk 100% hit vs def 0+6=6 at 30% block → 7 − 1.8 = 5.2 (6.1 at the intended +3)',
     version: V_MOM_131,
     a: { atk:7, toHitMod:70, hp:10 },
@@ -1814,6 +1862,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   ccFireBreathBasic: {
+    summary: 'Chaos Channels\' Fire Breath outcome gives the attacker Strength 2 Fire Breath before melee.',
     desc: 'Chaos Channels Fire Breath 2: atk 1 melee + breath 2 (forced), 100% hit → 3 dmg',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
@@ -1821,6 +1870,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   ccFireBreathAfterLevelMoM: {
+    summary: 'Chaos Channels\' Fire Breath stays 2 on an Elite unit; it gets no level bonus.',
     desc: 'Chaos Channels Fire Breath (MoM 1.31) is written inside BU_Apply_Specials at 0x8F720, after the level bonus, and it assigns the shared slot rather than adding to it — so an elite unit breathes 2, not 2 + the elite ranged bonus. Elite melee 1 + 2 = 3 plus breath 2 → 5 dmg (7 if the assignment ran before the level bonus; a normal-level unit deals 3).',
     version: V_MOM_131,
     a: { atk:1, level:'elite', toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
@@ -1835,6 +1885,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   ccFireBreathReplacesThrown: {
+    summary: 'Chaos Channels\' Fire Breath replaces the unit\'s Thrown 3 with Fire Breath 2.',
     desc: 'Chaos Channels Fire Breath (MoM 1.31): base Thrown 3 is admitted at the signed ceiling and replaced by Fire Breath 2, so melee 1 + breath 2 = 3 dmg',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { ccFireBreath: true } },
@@ -1850,6 +1901,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRepeatsAtRecompute131: {
+    summary: 'A Chaos node raises Chaos Channels\' melee by 2, but its Fire Breath is reset to 2.',
     desc: 'MoM 1.31 passes the mutations byte whole to the recompute\'s second BU_Apply_Specials call (131:0x90A1D), so the fire-breath block assigns the shared slot a second time, after the Chaos node aura has already raised it. Melee 1 + 2 (aura, on the Chaos identity Chaos Channels grants) = 3, plus breath 2 → 5 dmg; 7 if the second assignment is missing and the aura keeps its +2 on the slot, which is what CP 1.60 does once its zeroed mutations byte stops the repeat.',
     version: V_MOM_131,
     nodeAura: 'chaos',
@@ -1887,6 +1939,7 @@ definePresets({
   },
   ccFireBreathVsFireImmunity: {
     version: 'mom_1.31',
+    summary: 'Fire Immunity blocks Chaos Channels\' Fire Breath; only the melee hit lands.',
     desc: 'CC Fire Breath vs Fire Immunity: breath blocked (def 50) → melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { hp:10, abilities: { fireImmunity: true } },
@@ -1898,6 +1951,7 @@ definePresets({
   },
   ccBypassWeaponImmunity: {
     version: 'mom_1.31',
+    summary: 'Chaos Channels makes the unit a Chaos creature, so Weapon Immunity does not apply.',
     desc: 'CC unit attacks Weapon Immune: CC makes unit fantastic_chaos, so WI does not apply → 3 dmg',
     a: { atk:3, toHitMod:70, hp:10, abilities: { ccDefense: true } },
     b: { hp:10, abilities: { weaponImmunity: true } },
@@ -1909,6 +1963,7 @@ definePresets({
   },
   ccNodeAuraChaos: {
     version: 'mom_1.31',
+    summary: 'Chaos Channels makes the unit a Chaos creature, so a Chaos node gives it +2 melee.',
     desc: 'CC unit benefits from Chaos Node aura: +2 atk. 1 atk + CC (fantastic_chaos) + chaos node aura → 3 atk, 100% hit → 3 dmg',
     nodeAura: 'chaos',
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true } },
@@ -1990,6 +2045,7 @@ definePresets({
   // --- Lucky ---
   luckyToHit: {
     version: 'mom_1.31',
+    summary: 'Lucky raises the attacker\'s melee to-hit from 30% to 40%.',
     desc: 'Lucky To Hit: 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → E[dmg] = 0.4',
     a: { atk:1, hp:10, abilities: { lucky: true } },
     b: { hp:10 },
@@ -1997,6 +2053,7 @@ definePresets({
   },
   luckyToHitRanged: {
     version: 'mom_1.31',
+    summary: 'Lucky raises the attacker\'s missile to-hit from 30% to 40%.',
     desc: 'Lucky To Hit Ranged: missile 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → 0.4',
     a: { rtbType:'missile', rtb:1, hp:10, abilities: { lucky: true } },
     b: { hp:10 },
@@ -2005,6 +2062,7 @@ definePresets({
   },
   luckyToBlock: {
     version: 'mom_1.31',
+    summary: 'A Lucky defender blocks at 40%, and also cuts the attacker\'s melee to-hit by 10%.',
     desc: 'Lucky To Block: 1 atk 90% hit (v1.31 Lucky penalty) vs def 1, 40% block → 0.9×0.6 = 0.54',
     a: { atk:1, toHitMod:70, hp:10 },
     b: { def:1, hp:10, abilities: { lucky: true } },
@@ -2012,12 +2070,14 @@ definePresets({
   },
   luckyResistance: {
     version: 'mom_1.31',
+    summary: 'A Lucky defender gets +1 resistance against Poison Touch and lowers the melee to-hit.',
     desc: 'Lucky Resistance: Lucky\'s +1 To Block also comes off the attacker\'s melee To Hit (131:0x99C21..0x99C41), so melee 1 at 90% vs def 0 → 0.9; Poison 4 vs base res 5 + Lucky +1 = res 6, pFail 40% → 1.6; total 2.5',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { lucky: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.492, sdDmgToB: 1.025 },
   },
   luckyEnemyMeleePenalty131: {
+    summary: 'Game bug: a Lucky defender lowers the attacker\'s melee to-hit from 30% to 20%.',
     desc: 'Lucky Enemy Melee Penalty (MoM 1.31): bug — B Lucky, A melee 30% → 20%. 1 atk vs 0 def → E[dmg] = 0.2',
     version: V_MOM_131,
     a: { atk:1, hp:10 },
@@ -2025,6 +2085,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.199, sdDmgToB: 0.399 },
   },
   luckyEnemyPenaltyNotRanged131: {
+    summary: 'A Lucky defender\'s to-hit penalty does not apply to a missile attack.',
     desc: 'Lucky Enemy Ranged Penalty (MoM 1.31): enemy penalty does NOT apply to ranged. Missile 1 atk 30% → still 0.3',
     version: V_MOM_131,
     a: { rtbType:'missile', rtb:1, hp:10 },
@@ -2079,6 +2140,7 @@ definePresets({
   // --- Predefined unit matchups (MoM 1.31) ---
   // --- Large Shield ---
   largeShieldRangedMissile: {
+    summary: 'Large Shield gives the defender +2 defense against a missile attack.',
     desc: 'Large Shield Ranged (MoM 1.31): missile 4 (100% hit) vs def 1+2=3 at 30% block → 4 − 0.9 = 3.1',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:4, hp:10 },
@@ -2088,6 +2150,7 @@ definePresets({
   },
   largeShieldMeleeNoEffect: {
     version: 'mom_1.31',
+    summary: 'Large Shield gives no defense bonus against melee.',
     desc: 'Large Shield Melee: LS does NOT apply — atk 4 (100% hit) vs def 1 at 30% block → 3.7',
     a: { atk:4, toHitMod:70, hp:10 },
     b: { atk:0, def:1, hp:10, abilities: { largeShield: true } },
@@ -2101,6 +2164,7 @@ definePresets({
   },
   largeShieldThrown: {
     version: 'mom_1.31',
+    summary: 'Large Shield adds +2 defense against a Thrown attack but not against the melee after it.',
     desc: 'Large Shield Thrown: thrown 4 (100% hit) vs def 1+2=3 at 30% block → 3.1; melee 1 vs def 1 (no LS) → 0.7; total 3.8',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:4, hp:10 },
     b: { atk:0, def:1, hp:10, abilities: { largeShield: true } },
@@ -2108,6 +2172,7 @@ definePresets({
   },
   largeShieldArmorPiercing: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing halves the defense after Large Shield\'s +2 is added.',
     desc: 'Large Shield + AP Ranged: def 4+2=6 halved to 3 — missile 4 (100% hit) vs 3 dice at 30% block → 3.1',
     a: { toHitMod: 70, rtbType:'missile', rtb:4, hp:10, abilities: { armorPiercing: true } },
     b: { def:4, hp:10, abilities: { largeShield: true } },
@@ -2116,6 +2181,7 @@ definePresets({
   },
   largeShieldFireBreath: {
     version: 'mom_1.31',
+    summary: 'Large Shield adds +2 defense against Fire Breath but not against the melee after it.',
     desc: 'Large Shield Breath: fire breath 4 (100% hit) vs def 1+2=3 at 30% block → 3.1; melee 1 vs def 1 (no LS) → 0.7; total 3.8',
     a: { atk:1, toHitMod:70, rtbType:'fire', rtb:4, hp:10 },
     b: { atk:0, def:1, hp:10, abilities: { largeShield: true } },
@@ -2136,6 +2202,7 @@ definePresets({
   // blurBasicMoM131: 10 atk, 100% to hit, def 0, hp 99 (no overflow). Buggy v1.31: skip-on-success.
   // E[negated] per DP recurrence = 0.9174, E[surviving] = 9.083.
   blurBasicMoM131: {
+    summary: 'Game bug: Blur\'s flawed 10% roll stops a little under 10% of melee hits.',
     desc: 'Blur v1.31 (buggy, 10%): 10 atk 100% hit, B has blur — skip-on-success bug, E[dmg]≈9.083',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
@@ -2151,6 +2218,7 @@ definePresets({
   // the key a record carrier, or clearing the card mark the way an admitted cast's key is cleared,
   // would delete the Blur and leave all ten hits standing at 10.000.
   blurCastAdmittedMoM131: {
+    summary: 'Blur on a High Men defender against a High Men attacker: the same buggy ~10% melee protection.',
     desc: 'Blur on a MoM 1.31 card with an established race and a stated To Hit on both sides. 10 attack dice at the stated 100% To Hit against 0 defence dice; B\'s side carries Blur, so each landed hit is negated at 10% under 1.31\'s skip-on-success bug, E[negated] = 0.9174 by the DP recurrence and E[surviving] = 9.083. Deleting the mark — a carrier the key does not have, or a clear of the card mark — returns the row to 10.000.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10,
@@ -2181,6 +2249,7 @@ definePresets({
     expected: { dmgToA: 8.000, sdDmgToA: 1.265, dmgToB: 8.000, sdDmgToB: 1.265 },
   },
   blurIllImmBugV131: {
+    summary: 'Game bug: the defender\'s own Illusion Immunity switches off its Blur.',
     desc: 'Blur v1.31 bug: defender illusionImmunity disables their own blur — E[dmg]=10 (no protection)',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
@@ -2192,6 +2261,7 @@ definePresets({
     },
   },
   blurIllImmAtkBugV131: {
+    summary: 'Game bug: the attacker\'s Illusion Immunity does not get past the defender\'s Blur.',
     desc: 'Blur v1.31 bug: attacker illusionImmunity does NOT disable blur (checked on wrong unit) — E[dmg]≈9.083',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10, abilities: { illusionImmunity: true } },
@@ -2217,6 +2287,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
   },
   blurVsDoom: {
+    summary: 'A strike on a defender in Black Sleep is automatic damage, which Blur does not stop.',
     desc: 'Blur does not apply to automatic damage: against a defender in Black Sleep 1.31 makes the strike automatic (131:0x99EBD..0x99ECB), so atk 10 lands the full 10 although B has Blur.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
@@ -2272,6 +2343,7 @@ definePresets({
   },
   // Blur applies to missile, boulder, magic ranged, thrown, fire breath, gaze ranged (v1.31 buggy 10%)
   blurRangedMissile131: {
+    summary: 'Blur\'s buggy ~10% protection also works against a missile attack.',
     desc: 'Blur applies to ranged missile (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:10, hp:10 },
@@ -2280,6 +2352,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   blurBoulder131: {
+    summary: 'Blur\'s buggy ~10% protection also works against a boulder attack.',
     desc: 'Blur applies to boulder (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'boulder', rtb:10, hp:10 },
@@ -2288,6 +2361,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   blurMagicRanged131: {
+    summary: 'Blur\'s buggy ~10% protection also works against Chaos magical ranged.',
     desc: 'Blur applies to magic ranged (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'magic_c', rtb:10, hp:10 },
@@ -2297,6 +2371,7 @@ definePresets({
   },
   // Thrown/fire breath require atk>0 to trigger, so melee fires too: E = thrown blur (9.083) + melee blur (0.9) = 9.983
   blurThrown131: {
+    summary: 'Blur\'s buggy ~10% protection also works against a Thrown attack and the melee after it.',
     desc: 'Blur applies to thrown (v1.31 buggy 10%): rtb=10 + atk=1 both 100% hit → E[dmg]≈9.983',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
@@ -2304,6 +2379,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.986, sdDmgToB: 0.885 },
   },
   blurFireBreath131: {
+    summary: 'Blur\'s buggy ~10% protection also works against Fire Breath and the melee after it.',
     desc: 'Blur applies to fire breath (v1.31 buggy 10%): rtb=10 + atk=1 both 100% hit → E[dmg]≈9.983',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'fire', rtb:10, hp:10 },
@@ -2311,6 +2387,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.986, sdDmgToB: 0.885 },
   },
   blurGazeRanged131: {
+    summary: 'Blur also works against the ranged hit of a Stoning Gaze on a Stoning-immune defender.',
     desc: 'Blur applies to hidden gaze ranged component (v1.31 buggy 10%): shared gaze strength 10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:10, hp:10, abilities: {  } },
@@ -2359,6 +2436,7 @@ definePresets({
   // Each is an overland cast onto the permanent record, admitted by the overland target screen
   // (overland.c, section F404), stated through the enchantment control alone.
   resistMagicCastMoM131: {
+    summary: 'Resist Magic cast overland gives +5 resistance against Stoning Touch.',
     desc: 'Resist Magic cast overland on MoM 1.31 (SPELLDAT eligibility 2, F405.spell-eligibility.evidence.md) and admitted by the overland target screen (F404): the writer ORs 0x00040000 into the permanent record, and `Combat_Effective_Resistance` adds its +5 (131:0x9913B). Res 5 + 5 = 10, Stoning Touch -3 → 7, so the d10 fails on 8-10: melee 1 at 100% plus 30% × the remaining 9 hp = 3.7 (without the cast: res 2, 80%, 8.2). The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -2366,6 +2444,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.689, sdDmgToB: 4.120, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 2.988, sdIrrDmgToB: 4.577 },
   },
   invisibilityCastMeleeMoM131: {
+    summary: 'Invisibility cast on the defender takes 10% off the attacker\'s melee to-hit.',
     desc: 'Invisibility cast overland on MoM 1.31 through the enchantment control alone (the innate control off), onto the permanent record: `BU_ProcessAttack` reads the enchantment bit and takes 10% off the melee To Hit (131:0x99CC4), 60% → 50%: 10 × 0.5 = 5.0 (without the cast: 6.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:30, hp:10 },
@@ -2373,6 +2452,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.980, sdDmgToB: 1.581 },
   },
   magicImmunityCastMagicRangedMoM131: {
+    summary: 'Magic Immunity cast on the defender gives 50 defense against Chaos magical ranged.',
     desc: 'Magic Immunity cast overland on MoM 1.31 through the enchantment control alone: the writer ORs 0x00080000 into the permanent record, `BU_Apply_Specials` turns it into the battle record\'s Attribs_1 Magic Immunity (131:0x8F564), and the magic ranged attack of 6 meets defense 50: 6 hits against 50 dice at 30% block land 0.001. The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { rtbType:'magic_c', rtb:6, toHitMod:70, hp:10 },
@@ -2381,6 +2461,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.001, sdDmgToB: 0.039 },
   },
   cloakOfFearCastMoM131: {
+    summary: 'The attacker\'s Cloak of Fear frightens defender figures, weakening the counterattack.',
     desc: 'Cloak of Fear cast overland on MoM 1.31 through the enchantment control alone, on the attacker: `BU_CauseFear` reads the permanent record\'s bit (131:0x9BBCE), and each of the defender\'s four figures (res 2) is frightened on 8 of 10 faces, so the counterattack of 4 × 2 at 100% falls to 1.6. The attack instrument (tools/mom131_attack_compare.js) agrees on both sides.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:99, abilities: { enchantment_fear: true } },
@@ -2388,6 +2469,7 @@ definePresets({
     expected: { dmgToA: 1.625, sdDmgToA: 1.609, dmgToB: 0.002, sdDmgToB: 0.041 },
   },
   ccFlightCastMoM131: {
+    summary: 'Chaos Channels\' Wings make the defender fly, so a ground unit cannot attack it in melee.',
     desc: 'Chaos Channels\' Wings on MoM 1.31, stated as the drawn outcome (CLAUDE.md, *Rulings*): the cast writes `mutations` 0x08 on the permanent record (`Apply_Chaos_Channels`, 131:0xA4EBA), the defender flies, and the click handler\'s `BU_Can_Reach_Target` test (131:0x6D308) refuses the ground attacker\'s melee click, so nothing is dealt (without the cast: 3.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10 },
@@ -2395,6 +2477,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   ccSecondOutcomeRefusedMoM131: {
+    summary: 'A unit with Chaos Channels\' armor cannot get a second outcome, so Fire Breath is refused.',
     desc: 'Two Chaos Channels outcomes marked on one MoM 1.31 unit are two casts (CLAUDE.md, *Rulings*): Armor lands first in the request order, and the second cast\'s screen refuses a unit whose `mutations` carry any Chaos Channels outcome (131:0xA4F9A), so Fire Breath is not written and the attacker deals its melee 1 alone. The attack instrument (tools/mom131_attack_compare.js), which casts both through WIZARDS.EXE\'s own overland screen, agrees.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true, ccFireBreath: true } },
@@ -2402,6 +2485,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRefusedOnMissileUnitMoM131: {
+    summary: 'Chaos Channels can never give Fire Breath to a unit with a missile attack.',
     desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its melee 1. The attack instrument (tools/mom131_attack_compare.js), which casts it through WIZARDS.EXE\'s own overland screen and writer, agrees.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { ccFireBreath: true } },

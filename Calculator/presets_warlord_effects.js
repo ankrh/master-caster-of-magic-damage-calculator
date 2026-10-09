@@ -4,6 +4,7 @@ definePresets({
   // --- Berserk ---
   berserkDoublesMelee: {
     version: 'mom_1.31',
+    summary: 'Berserk doubles the attacker\'s melee strength, from 3 to 6.',
     desc: 'Berserk doubles melee attack: base 3 atk × 2 = 6, 100% hit vs 0 def → E[dmg]=6.0',
     a: { atk:3, toHitMod:70, hp:10, abilities: { berserk: true } },
     b: { hp:10 },
@@ -11,6 +12,7 @@ definePresets({
   },
   berserkDoublesAfterHighPrayer: {
     version: 'mom_1.31',
+    summary: 'Berserk doubles melee after High Prayer\'s +2 is added: (3 + 2) x 2 = 10.',
     desc: 'Berserk is a combat spell in 1.31 (SPELLDAT eligibility -2 keeps it out of the overland book, F405.spell-eligibility.evidence.md), so its cast stores the bit on the battle record alone (131:0x82673), and `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call doubles melee (131:0x90A1D) after High Prayer\'s +2 (131:0x902CF): (3 + 2) × 2 = 10 → E[dmg]=10.0 (without Berserk: 5.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
     a: { atk:3, toHitMod:70, hp:10, abilities: { berserk: true, highPrayer: true } },
     b: { hp:10 },
@@ -18,6 +20,7 @@ definePresets({
   },
   berserkSetsDefToZero: {
     version: 'mom_1.31',
+    summary: 'A Berserk defender with defense 5 blocks nothing: its defense drops to 0.',
     desc: 'Berserk drives own def to -20, which the end-of-recalculation clamp floors to 0: Berserked unit has def=5 but effective def=0 → all atk hits land, E[dmg]=4.0',
     a: { atk:4, toHitMod:70, hp:10 },
     b: { def:5, hp:10, abilities: { berserk: true } },
@@ -25,6 +28,7 @@ definePresets({
   },
   berserkNegativeDefenseAbsorbsHighPrayer: {
     version: 'mom_1.31',
+    summary: 'Berserk wipes out High Prayer\'s defense bonus; a missile shot meets no defense at all.',
     desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is the clamp at the end of the recalculation. Berserk is a combat cast in 1.31 (SPELLDAT eligibility -2), so its block runs in `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call (131:0x90A1D), after High Prayer\'s +2 (131:0x902CF), and overwrites it: missile 4 at 100% hit vs def 5 → +2 → -20 → 0, no defence dice → 4.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*.',
     a: { toHitMod: 70, rtbType:'missile', rtb:4, hp:10 },
     b: { def:5, hp:20, abilities: { berserk: true, highPrayer: true } },
@@ -37,6 +41,7 @@ definePresets({
   },
   berserkIronSkinOverridden: {
     version: 'mom_1.31',
+    summary: 'Berserk overrides Iron Skin\'s defense bonus, so every melee hit lands.',
     desc: 'Berserk overrides Iron Skin: Iron Skin would give +5 def, but Berserk forces def=0 → all hits land, E[dmg]=4.0',
     a: { atk:4, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { berserk: true, ironSkin: true } },
@@ -795,6 +800,7 @@ definePresets({
     },
   },
   destructionFiguresMoM131: {
+    summary: 'Each of two attacking figures rolls Destruction against a four-figure defender\'s resistance.',
     desc: 'Each attacking figure rolls Destruction once; two attacker figures add seven irreversible HP per failed Chaos save against four target figures.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:0} },
@@ -802,6 +808,7 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.172, sdDmgToB: 4.968, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 6.973, sdIrrDmgToB: 4.950 },
   },
   destructionModifierIgnored131: {
+    summary: 'A Destruction resistance modifier of 8 is ignored; the roll is the same as with none.',
     desc: 'MoM 1.31 uses modifier zero even when the Destruction control states 8.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:8} },
@@ -809,6 +816,7 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.172, sdDmgToB: 4.968, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 6.973, sdIrrDmgToB: 4.950 },
   },
   destructionResistElements131: {
+    summary: 'Resist Elements raises the defender\'s resistance against Destruction, cutting its damage.',
     desc: 'Resist Elements raises the defender’s Chaos resistance for Destruction.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:0} },
@@ -816,6 +824,7 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.988, sdDmgToB: 3.977, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 2.789, sdIrrDmgToB: 3.954 },
   },
   destructionElementalArmor131: {
+    summary: 'Elemental Armor makes the defender pass every Destruction roll; only the missile hurts.',
     desc: 'Elemental Armor leaves a reached Destruction roll with no failing die.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:0} },
@@ -824,6 +833,7 @@ definePresets({
     vacuity: { 'a.ability.destruction': 'Elemental Armor raises Chaos resistance above every failing die; Destruction remains reached with all its mass at zero. Removing that protection gives destructionFiguresMoM131; the protection is the live half.' },
   },
   destructionMagicImmunity131: {
+    summary: 'Magic Immunity blocks Destruction outright, but the plain missile still deals damage.',
     desc: 'Magic Immunity skips the Destruction rider while the ordinary missile can still deal damage.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:0} },
@@ -832,6 +842,7 @@ definePresets({
     vacuity: { 'a.ability.destruction': 'Magic Immunity excludes the Destruction rider before its resistance roll. Removing that protection gives destructionFiguresMoM131; the protection is the live half.' },
   },
   destructionBless131: {
+    summary: 'Bless adds its resistance bonus against Chaos to the defender\'s Destruction rolls.',
     desc: 'Bless adds its Chaos resistance bonus to the Destruction roll.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:0} },
@@ -839,6 +850,7 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.988, sdDmgToB: 3.977, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 2.789, sdIrrDmgToB: 3.954 },
   },
   destructionGaze131: {
+    summary: 'A gaze carries Destruction once per attacking figure, against a Death- and Stoning-immune defender.',
     desc: 'Doom Gaze carries Destruction once per attacking figure. Death and Stoning Immunity isolate that rider from the shared slot’s other gaze loops.',
     version: V_MOM_131,
     a: { figs:2, hp:10, rtbType:'gaze_multiple', rtb:1, abilities:{destruction:0} },
@@ -1615,6 +1627,7 @@ definePresets({
   // --- Black Channels ---
   blackChannelsMeleeBonus: {
     version: 'mom_1.31',
+    summary: 'Black Channels gives the attacker +2 melee, from 3 to 5.',
     desc: 'Black Channels +2 melee: base 3 atk + BC = 5, 100% hit vs 0 def → E[dmg]=5.0',
     a: { atk:3, toHitMod:70, hp:10, abilities: { blackChannels: true } },
     b: { hp:10 },
@@ -1622,6 +1635,7 @@ definePresets({
   },
   blackChannelsRangedBonus: {
     version: 'mom_1.31',
+    summary: 'Black Channels gives the attacker +1 missile ranged, from 2 to 3.',
     desc: 'Black Channels +1 ranged: base 2 rtb + BC = 3, 100% hit vs 0 def → E[dmg]=3.0',
     a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10, abilities: { blackChannels: true } },
     b: { hp:10 },
@@ -1630,6 +1644,7 @@ definePresets({
   },
   blackChannelsDefBonus: {
     version: 'mom_1.31',
+    summary: 'Black Channels gives the defender +1 defense, so some melee hits are blocked.',
     desc: 'Black Channels +1 def: 4 atk 100% hit vs def 0+1=1 (30% block) → E[dmg]=3.7',
     a: { atk:4, toHitMod:70, hp:10 },
     b: { hp:10, abilities: { blackChannels: true } },
@@ -1637,6 +1652,7 @@ definePresets({
   },
   blackChannelsResBonus: {
     version: 'mom_1.31',
+    summary: 'Black Channels gives the defender +1 resistance and +1 hit point against a Stoning Touch attack.',
     desc: 'Black Channels +1 res: melee 1 (100% hit) vs def 0+1 (30% block) + Stoning -1 vs res 5+1=6 (effective 5, pFail 0.5) on hp 10+1=11 → 0.5 × 11 + 0.5 × 0.7 = 5.85',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { blackChannels: true } },
@@ -1644,6 +1660,7 @@ definePresets({
   },
   blackChannelsHpBonus: {
     version: 'mom_1.31',
+    summary: 'Black Channels gives a 1 hit point defender +1 hit point; damage is capped at its 2 hit points.',
     desc: 'Black Channels +1 HP: 1-fig unit hp=1+1=2; 3 atk 100% hit 0 def → damage capped at remHP=2',
     a: { atk:3, toHitMod:70, hp:10 },
     b: { hp:1, abilities: { blackChannels: true } },
@@ -1651,6 +1668,7 @@ definePresets({
   },
   blackChannelsPoisonImmune: {
     version: 'mom_1.31',
+    summary: 'Black Channels makes the defender immune to Poison Touch; only the melee hit counts.',
     desc: 'Black Channels grants Poison Immunity: poison 4 does nothing; melee 1 (100% hit) vs def 0+1 at 30% block → 0.7',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { blackChannels: true } },
@@ -1662,6 +1680,7 @@ definePresets({
   },
   blackChannelsDeathImmune: {
     version: 'mom_1.31',
+    summary: 'Black Channels makes the defender immune to Death, so Cause Fear does not affect it.',
     desc: 'Black Channels grants Death Immunity: Cause Fear does not affect BC unit → 3 atk land (minus BC +1 def at 30% block → E[dmg]=2.7)',
     a: { atk:3, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { res:0, hp:10, abilities: { blackChannels: true } },
@@ -1669,6 +1688,7 @@ definePresets({
   },
   blackChannelsFantasticDeath: {
     version: 'mom_1.31',
+    summary: 'Black Channels makes the attacker a Death creature, so the defender\'s Bless adds +3 defense.',
     desc: 'Black Channels → fantastic_death: triggers opponent Bless (+3 def vs death) → melee 1+2 = 3 (100% hit) vs def 3 at 30% block → 2.1',
     a: { atk:1, toHitMod:70, hp:10, abilities: { blackChannels: true } },
     b: { def:0, hp:10, abilities: { bless: true } },
@@ -1676,6 +1696,7 @@ definePresets({
   },
   blackChannelsThrownBonus: {
     version: 'mom_1.31',
+    summary: 'Black Channels gives +1 thrown and +2 melee; both the thrown and melee attacks hit harder.',
     desc: 'Black Channels +1 thrown: atk 1+2=3, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=5.0 (thrown+melee)',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { blackChannels: true } },
     b: { hp:10 },
@@ -1683,6 +1704,7 @@ definePresets({
   },
   blackChannelsCastUndeadDispelEvilMoM131: {
     version: 'mom_1.31',
+    summary: 'Black Channels makes the defender undead, so Dispel Evil hits it at -9 resistance, not -4.',
     desc: 'The Black Channels cast writes UM_UNDEAD 0x20 into the permanent mutation byte (131:0xB374F..0xB3762), and MoM Dispel Evil reads that byte: -4 for a Chaos or Death target, a further -5 when the mutation is set (131:0x99FA4..0x99FCB), so this defender resists at -9 rather than -4. That is the number the row pins, and it is reachable only through the cast on side B, because the mutation byte is what the cast writes. Independent arithmetic: Black Channels gives res 10+1=11, def 0+1=1, hp 10+1=11 on one figure. Dispel Evil fail probability is (10 - (11 - 9))/10 = 0.8, against 0.3 at the unmutated -4. A kill takes the whole 11 hp, so the melee half only contributes in the 0.2 where the target survives: 1 die at the ordinary 30% To Hit past 1 defence die at the ordinary 30% To Block is 0.3*0.7 = 0.21. E = 0.8*11 + 0.2*0.21 = 8.842. E[X^2] = 0.8*121 + 0.2*0.21 = 96.842, so sd = sqrt(96.842 - 8.842^2) = 4.320. Without the mutation write the same card gives 0.3*11 + 0.7*0.21 = 3.447 at sd 4.956. Neither side carries a To Hit or To Block override. The two category rows are the uncapped per-category accumulators rather than a split of the 8.842: the kill books 0.8*11 = 8.800 irreversible at sd 11*sqrt(0.16) = 4.400, and the melee books its whole 0.21 regular at sd sqrt(0.21*0.79) = 0.407, because a rider histogram is not capped and the riders bound the phase total rather than summing to it.',
     a: { atk:1, hp:10, abilities: { dispelEvil: true } },
     b: { res:10, hp:10, identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },

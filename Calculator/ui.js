@@ -806,17 +806,29 @@ function buildPresetButtons() {
   const container = document.getElementById('presetButtons');
   const searchEl = document.getElementById('presetSearch');
 
+  // A fixture with a `summary` shows it, and its `desc`, the engine rationale, in the hover.
+  // A fixture without one shows its `desc`, split at the first colon into title and detail.
   function makeButton(name) {
     const preset = PRESETS[name];
-    const parts = preset.desc.split(/:\s*(.+)/);
-    const title = parts[0];
-    const sub = parts[1] || '';
     const exp = preset.expected;
     const expLine = exp ? `${exp.dmgToA != null ? `E[A]=${exp.dmgToA.toFixed(3)}` : ''}${exp.dmgToA != null && exp.dmgToB != null ? ' ' : ''}${exp.dmgToB != null ? `E[B]=${exp.dmgToB.toFixed(3)}` : ''}` : '';
     const btn = document.createElement('button');
     btn.onclick = () => { applyPreset(name); };
-    btn.innerHTML = `${title}<br><small>${sub}</small>` +
-      (expLine ? `<br><small class="preset-expected">${expLine}</small>` : '');
+    if (preset.summary) {
+      btn.append(preset.summary);
+      btn.dataset.tooltip = preset.desc;
+    } else {
+      const parts = preset.desc.split(/:\s*(.+)/);
+      const sub = document.createElement('small');
+      sub.textContent = parts[1] || '';
+      btn.append(parts[0], document.createElement('br'), sub);
+    }
+    if (expLine) {
+      const expected = document.createElement('small');
+      expected.className = 'preset-expected';
+      expected.textContent = expLine;
+      btn.append(document.createElement('br'), expected);
+    }
     return btn;
   }
 
@@ -876,6 +888,7 @@ function buildPresetButtons() {
         const btn = makeButton(key);
         const haystack = [
           key,
+          preset.summary || '',
           preset.desc || '',
           group.name,
           sub.name,

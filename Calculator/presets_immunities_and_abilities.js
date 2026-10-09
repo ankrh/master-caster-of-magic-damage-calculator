@@ -2,6 +2,7 @@
 // and the modern unit abilities from Doom Damage through Fortification.
 definePresets({
   heroFixedConstitution131: {
+    summary: 'A Dwarf hero at Hero rank, with its fixed Constitution and no items, takes heavy melee damage.',
     desc: 'Dwarf at Hero rank keeps native fixed Constitution and empty equipment. Incoming overkill exposes its initialized hero hit points; the regular-damage record remains uncapped.',
     version: V_MOM_131,
     a: { atk:30, toHitMod:70, hp:99 },
@@ -11,6 +12,7 @@ definePresets({
       regDmgToB: 26.416, sdRegDmgToB: 1.580 },
   },
   heroConstitutionDemigod131: {
+    summary: 'A Dwarf hero at Demi-God rank: its hit points grow with hero rank, not the normal unit ladder.',
     desc: 'Dwarf at Demi-God base experience uses the native hero XP and stat ladders, fixed Constitution and empty items. Incoming damage distinguishes its rank-scaled HP from both its base row and a normal unit ladder.',
     version: V_MOM_131,
     a: { atk:30, toHitMod:70, hp:99 },
@@ -20,6 +22,7 @@ definePresets({
       regDmgToB: 26.870, sdRegDmgToB: 0.780 },
   },
   heroRandomConstitution131: {
+    summary: 'A War Monk Captain with Super Agility and a random Constitution pick takes heavy melee damage.',
     desc: 'War Monk keeps fixed Super Agility and states Constitution as its one native random selection. Captain rank reaches the native hero ability and HP consumers with the complete generated record.',
     version: V_MOM_131,
     a: { atk:30, toHitMod:70, hp:99 },
@@ -29,6 +32,7 @@ definePresets({
       regDmgToB: 22.390, sdRegDmgToB: 1.316 },
   },
   heroRandomCaster131: {
+    summary: 'A Warlock hero with an extra Caster pick fires its magical ranged attack from its starting mana.',
     desc: 'Warlock states extra Caster as its one native random selection and makes a magic ranged click with the native initialized mana pool.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     aUnitName: 'Warlock',
@@ -37,6 +41,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.391, sdDmgToB: 1.295 },
   },
   heroismPredefinedHero131: {
+    summary: 'Heroism raises a Dwarf hero to Commander level before combat; its abilities and hit points follow.',
     desc: 'Heroism is admitted on the non-Fantastic, non-Undead Dwarf hero. The stored native level reaches Commander before combat entry, and the hero ability and HP consumers read that level.',
     version: V_MOM_131,
     aUnitName: 'Dwarf',
@@ -46,6 +51,7 @@ definePresets({
       regDmgToA: 26.414, sdRegDmgToA: 1.586 },
   },
   heroEmptyEquipmentMagicWeapon131: {
+    summary: 'An unequipped Dwarf hero still counts as having a magic weapon and gets past Weapon Immunity.',
     desc: 'The native constructor gives an unequipped Dwarf hero a magic weapon, bypassing the defender\'s Weapon Immunity without adding an attack-strength bonus.',
     version: V_MOM_131,
     aUnitName: 'Dwarf',
@@ -69,6 +75,7 @@ definePresets({
   },
   // --- Weapon Immunity (MoM 1.31) ---
   weaponImmunityMelee: {
+    summary: 'Weapon Immunity raises the defender\'s defense to 10 against an ordinary melee attack.',
     desc: 'Weapon Immunity Melee (MoM 1.31): normal melee vs WI (def 0→10), 10 hits vs 10 dice at 30% block → 7.0',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, hp:10 },
@@ -77,6 +84,7 @@ definePresets({
   },
   weaponImmunityMagicWeapon: {
     version: 'mom_1.31',
+    summary: 'A magic weapon gets past Weapon Immunity, so the melee meets the defender\'s defense of 0.',
     desc: 'Weapon Immunity bypassed by magic weapon: 10 hits vs 0 def → full damage',
     a: { atk:10, toHitMod:70, hp:10, weapon: 'magic' },
     b: { def:0, hp:10, abilities: { weaponImmunity: true } },
@@ -88,6 +96,7 @@ definePresets({
   },
   weaponImmunityFantastic: {
     version: 'mom_1.31',
+    summary: 'A fantastic Chaos creature\'s melee gets past Weapon Immunity.',
     desc: 'Weapon Immunity bypassed by fantastic unit: 10 hits vs 0 def → full damage',
     a: { atk:10, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { def:0, hp:10, abilities: { weaponImmunity: true } },
@@ -98,6 +107,7 @@ definePresets({
     },
   },
   weaponImmunityHero: {
+    summary: 'An unequipped Dwarf hero at Myrmidon rank gets past Weapon Immunity with its built-in magic weapon.',
     desc: 'The native unequipped Dwarf at Myrmidon rank bypasses Weapon Immunity through the constructor\'s hero magic weapon (unitcalc.c, 131:0x8EFC3..0x8EFD7). Its six melee dice meet zero defense, rather than the immunity floor of ten. Native expectations checked with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     aUnitName: 'Dwarf',
@@ -111,12 +121,14 @@ definePresets({
   },
   weaponImmunityCounter: {
     version: 'mom_1.31',
+    summary: 'The attacker\'s Weapon Immunity raises its defense to 10 against the defender\'s counterattack.',
     desc: 'Weapon Immunity on attacker: A has WI (def 0→10); A 1 atk hits B (def 0) for 1; B normal counter 10 atk vs def 10 at 30% block → 7.0',
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { weaponImmunity: true } },
     b: { atk:10, toHitMod:70, def:0, hp:10 },
     expected: { dmgToA: 7.012, sdDmgToA: 1.448, dmgToB: 1, sdDmgToB: 0.000 },
   },
   weaponImmunityThrown131: {
+    summary: 'Game bug: a thrown attack ignores Weapon Immunity; the melee that follows still meets defense 10.',
     desc: 'Weapon Immunity vs Thrown (MoM 1.31): bug — thrown ignores WI → def stays 0, all 10 thrown hits land; the melee 1 meets WI def 10 at 30% block and lands with 0.7^10 → 10.028',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
@@ -125,6 +137,7 @@ definePresets({
   },
   weaponImmunityRangedMissile: {
     version: 'mom_1.31',
+    summary: 'Weapon Immunity raises the defender\'s defense to 10 against a missile ranged attack.',
     desc: 'Weapon Immunity applies to ranged missile: def 0→10, 10 hits vs 10 dice at 30% block → 7.0',
     a: { toHitMod: 70, rtbType:'missile', rtb:10, hp:10 },
     b: { def:0, hp:10, abilities: { weaponImmunity: true } },
@@ -133,6 +146,7 @@ definePresets({
   },
   weaponImmunityRangedMagic: {
     version: 'mom_1.31',
+    summary: 'Weapon Immunity gives no protection against a Chaos magical ranged attack.',
     desc: 'Weapon Immunity does not apply to ranged magic: 10 hits vs 0 def → full damage',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:10, hp:10 },
     b: { def:0, hp:10, abilities: { weaponImmunity: true } },
@@ -176,6 +190,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 27.100, sdDmgToB: 4.419 },
   },
   weaponImmunityGeneric131: {
+    summary: 'A Trireme\'s attack gets past Weapon Immunity on a Non-Corporeal defender in a water battle.',
     desc: 'Weapon Immunity vs Generic unit (MoM 1.31): a NonCorporeal defender enters the water battle; the hull bypasses WI and leaves defense 0.',
     version: V_MOM_131,
     aUnitName: 'Trireme',
@@ -188,6 +203,7 @@ definePresets({
     },
   },
   waterWalkingRefused131: {
+    summary: 'A Trireme means a water battle; a walking defender that can\'t fly or swim can\'t take part.',
     desc: 'A Trireme states water combat. An unescorted walking defender has no transport, Flying or Swimming; the entry pass excludes it and combat ends before the click, with zero damage to both sides.',
     version: V_MOM_131,
     aUnitName: 'Trireme',
@@ -195,6 +211,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   navalCityRefused131: {
+    summary: 'Galley against Trireme with a city stated: the calculator deliberately refuses sailing units in city battles.',
     desc: 'Deliberate deviation: Sailing with a stated city refuses this Galley/Trireme matchup, retaining city preparation and dealing zero damage to both sides.',
     version: V_MOM_131,
     aUnitName: 'Galley', bUnitName: 'Trireme',
@@ -205,6 +222,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   cityPositionsAlone131: {
+    summary: 'City positions without walls or city spells state no city, so an ordinary open-field shot is made.',
     desc: 'City positions alone do not establish a city. Two Inner selections at distance 2 allow an ordinary open-field shot.',
     version: V_MOM_131,
     a: { atk: 0, hp: 10, rtb: 1, rtbType: 'magic_c', toHitMod: 70, cityPosition: 'inner' },
@@ -220,6 +238,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   weaponImmunityGenericCatapult131: {
+    summary: 'Game bug: a Catapult\'s boulder ignores Weapon Immunity, so the defender keeps defense 0.',
     desc: 'Weapon Immunity vs Generic Catapult boulder (MoM 1.31): bug — WI bypassed, def stays 0, 10 boulder 30% hit → 3.0 dmg',
     version: V_MOM_131,
     aUnitName: 'Catapult',
@@ -245,6 +264,7 @@ definePresets({
   // --- Missile Immunity ---
   missileImmunityMissile: {
     version: 'mom_1.31',
+    summary: 'Missile Immunity raises defense to 50, blocking a missile ranged attack almost completely.',
     desc: 'Missile Immunity vs Missile: def 2→50, 3 atk 100% hit vs 50 dice at 30% block → blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10 },
     b: { def:2, hp:10, abilities: { missileImmunity: true } },
@@ -253,6 +273,7 @@ definePresets({
   },
   missileImmunityBoulder: {
     version: 'mom_1.31',
+    summary: 'Missile Immunity does not protect against a boulder ranged attack.',
     desc: 'Missile Immunity does NOT apply to boulder: def stays 2 (30% block), 3 atk 100% hit → 3 − 0.6 = 2.4',
     a: { toHitMod: 70, rtbType:'boulder', rtb:3, hp:10 },
     b: { def:2, hp:10, abilities: { missileImmunity: true } },
@@ -267,6 +288,7 @@ definePresets({
   },
   missileImmunityMagic: {
     version: 'mom_1.31',
+    summary: 'Missile Immunity does not protect against a Chaos magical ranged attack.',
     desc: 'Missile Immunity does NOT apply to magic ranged: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:3, hp:10 },
     b: { def:0, hp:10, abilities: { missileImmunity: true } },
@@ -281,6 +303,7 @@ definePresets({
   },
   missileImmunityMelee: {
     version: 'mom_1.31',
+    summary: 'Missile Immunity does not protect against melee.',
     desc: 'Missile Immunity does NOT apply to melee: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { atk:3, toHitMod:70, hp:10, abilities: {} },
     b: { def:0, hp:10, abilities: { missileImmunity: true } },
@@ -294,6 +317,7 @@ definePresets({
   },
   missileImmunityArmorPiercing: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing halves defense first, then Missile Immunity sets it to 50: the missiles are still blocked.',
     desc: 'Missile Immunity after Armor Piercing: AP halves first, then MI raises to 50 → blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10, abilities: { armorPiercing: true } },
     b: { def:6, hp:10, abilities: { missileImmunity: true } },
@@ -302,6 +326,7 @@ definePresets({
   },
 
   missileImmunityWIOverwrite131: {
+    summary: 'Weapon Immunity overrides Missile Immunity, so missiles meet defense 10 instead of 50.',
     desc: 'WI+MI vs Missile (MoM 1.31): Weapon Immunity overwrites Missile Immunity, so defense is floored at 10 rather than made 50, and 15 missile hits deal 12.012, as with Weapon Immunity alone: the defense routine sets Missile Immunity\'s full defense at 131:0x9A66E and Weapon Immunity\'s floor over it at 131:0x9A68C (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
@@ -318,6 +343,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   missileImmunityWraithFormOverwrite131: {
+    summary: 'Wraith Form\'s Weapon Immunity overrides Missile Immunity: missiles meet defense 10, not 50.',
     desc: 'Wraith Form WI+MI vs Missile (MoM 1.31): Wraith Form\'s Weapon Immunity overwrites Missile Immunity, defense floored at 10, and 15 missile hits deal 12.012 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
@@ -326,6 +352,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.012, sdDmgToB: 1.448 },
   },
   missileImmunityInvulnerabilityOverwrite131: {
+    summary: 'Invulnerability\'s Weapon Immunity overrides Missile Immunity: missiles meet defense 10, minus Invulnerability\'s cut.',
     desc: 'Invulnerability WI+MI vs Missile (MoM 1.31): Invulnerability\'s Weapon Immunity overwrites Missile Immunity, defense floored at 10, and Invulnerability\'s reduction brings 15 missile hits to 10.012 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
@@ -334,6 +361,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.012, sdDmgToB: 1.448 },
   },
   missileImmunityGenericKeepsMI131: {
+    summary: 'A Galley\'s shot counts as a magic weapon, so Weapon Immunity can\'t replace Missile Immunity\'s defense 50.',
     desc: 'WI+MI vs Generic missile (MoM 1.31): a NonCorporeal defender enters the Galley\'s water battle. The generic hull has Weapon_Plus1=1 (BU_Construct, 131:0x8F270), so Weapon Immunity cannot overwrite Missile Immunity\'s defense 50. The shot\'s damage mean and spread round to zero; removing Missile Immunity gives 0.598 damage with spread 0.647 (WIZARDS.EXE, tools/mom131_attack_compare.js).',
     version: V_MOM_131,
     aUnitName: 'Galley',
@@ -344,6 +372,7 @@ definePresets({
   },
   missileImmunityWIMagicWeapon: {
     version: 'mom_1.31',
+    summary: 'A magic-weapon missile gets past Weapon Immunity, but Missile Immunity still sets defense 50.',
     desc: 'WI+MI vs magic weapon missile → WI bypassed, MI still applies, def=50: 15 hits vs 50 dice at 30% block → E[max(15 − Binomial(50,0.3), 0)] = 1.313 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10, weapon:'magic' },
     b: { def:0, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
@@ -354,6 +383,7 @@ definePresets({
   // --- Guardian Wind ---
   guardianWindBlocksMissile: {
     version: 'mom_1.31',
+    summary: 'Guardian Wind grants Missile Immunity, blocking a missile ranged attack almost completely.',
     desc: 'Guardian Wind grants Missile Immunity: missile 3 vs def 2 + Guardian Wind → def raised to 50, blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10 },
     b: { def:2, hp:10, abilities: { guardianWind: true } },
@@ -364,6 +394,7 @@ definePresets({
   // --- Fire Immunity ---
   fireImmunityFireBreath: {
     version: 'mom_1.31',
+    summary: 'Fire Immunity blocks Fire Breath, but the melee that follows hits normally.',
     desc: 'Fire Immunity vs Fire Breath: breath 5 at 100% vs FI def 50 → blocked; melee 5 at 100% vs def 2 at 30% block → 4.4',
     a: { atk:5, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { atk:0, def:2, hp:10, abilities: { fireImmunity: true } },
@@ -371,6 +402,7 @@ definePresets({
   },
   fireImmunityNotMelee: {
     version: 'mom_1.31',
+    summary: 'Fire Immunity does not protect against melee.',
     desc: 'Fire Immunity does NOT apply to melee: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { atk:3, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { fireImmunity: true } },
@@ -384,6 +416,7 @@ definePresets({
   },
   fireImmunityNotThrown: {
     version: 'mom_1.31',
+    summary: 'Fire Immunity does not protect against a thrown attack.',
     desc: 'Fire Immunity does NOT apply to thrown: def stays 0, 1+3 thrown+melee 100% hit → 4 dmg',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10 },
     b: { atk:0, def:0, hp:10, abilities: { fireImmunity: true } },
@@ -397,6 +430,7 @@ definePresets({
   },
   fireImmunityNotMissile: {
     version: 'mom_1.31',
+    summary: 'Fire Immunity does not protect against a missile ranged attack.',
     desc: 'Fire Immunity does NOT apply to missile ranged: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10 },
     b: { def:0, hp:10, abilities: { fireImmunity: true } },
@@ -411,6 +445,7 @@ definePresets({
   },
   fireImmunityAfterArmorPiercing: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing does not halve Fire Immunity\'s defense 50 against Fire Breath; the immunity applies after it.',
     desc: 'Fire Immunity after Armor Piercing (MoM 1.31): AP halves Defense 6 to 3, then the immunity overrides it with 50. A 50-strength certain-hit breath against the game\'s base block chance deals mean 35.059; removing AP leaves the same mean. Halving the immunity\'s 50 instead would give the plain-Defense-25 control\'s 42.529. The defender has 99 HP, so neither result is capped. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { toHitMod: 70, atk:0, rtbType:'fire', rtb:50, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:6, hp:99, abilities: { fireImmunity: true } },
@@ -422,6 +457,7 @@ definePresets({
   },
   fireImmunityIllusionOverrides: {
     version: 'mom_1.31',
+    summary: 'Illusion beats Fire Immunity: an illusionary Fire Breath meets defense 0.',
     desc: 'Illusion overrides Fire Immunity: Battle_Unit_Defense_Special returns a defense of 0 for the illusionary breath (131:0x9A62F) ahead of the immunity-mask test that would make it 50 → full breath damage',
     a: { atk:1, rtbType:'fire', rtb:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { atk:0, def:0, hp:10, abilities: { fireImmunity: true } },
@@ -434,6 +470,7 @@ definePresets({
 
   // --- Cause Fear (v1.31 buggy behavior) ---
   fearBasic: {
+    summary: 'Game bug: the attacker\'s Cause Fear frightens its own figures as well as the defender\'s.',
     desc: 'Cause Fear Attacker (MoM 1.31): bug — A fears B (50%) + self-fear bug. E[A unfeared]=3.5 → E[dmgB]=10.5, E[B unfeared]=0.5 → E[dmgA]=1.5',
     version: V_MOM_131,
     a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true } },
@@ -441,6 +478,7 @@ definePresets({
     expected: { dmgToA: 1.506, sdDmgToA: 1.500, dmgToB: 10.506, sdDmgToB: 1.500 },
   },
   fearCounterRollsRecordFigures: {
+    summary: 'Cause Fear rolls for all 4 defending figures, including 2 the thrown attack just killed, before the counterattack.',
     desc: 'Cause Fear on the counterattack rolls over the defender\'s record figures (MoM 1.31): the thrown 2 kills 2 of B\'s 4 one-HP figures, but that damage is still pending, so `BU_CauseFear` rolls all 4 at Resistance 5 and the failures come off the 2 living (131:0x997FB); with no figure left the counter is not made (131:0x99803). At an even fear chance the counter keeps 2 figures with P 1/16 and 1 with P 4/16, for 6/16; the game\'s dice give 0.379 (attack instrument, enumerated). Rolling over the 2 living instead gives 1.004.',
     version: V_MOM_131,
     a: { figs:1, atk:0, rtbType:'thrown', rtb:2, toHitMod:70, def:0, hp:10, abilities: { fear: true } },
@@ -448,6 +486,7 @@ definePresets({
     expected: { dmgToA: 0.379, sdDmgToA: 0.602, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   fearDefenderNoop: {
+    summary: 'Game bug: Cause Fear on the defender has no effect; both sides strike normally.',
     desc: 'Cause Fear Defender (MoM 1.31): bug — defending Fear has no effect. Both do 5 dmg normally',
     version: V_MOM_131,
     a: { atk:5, toHitMod:70, hp:10, res:5 },
@@ -462,6 +501,7 @@ definePresets({
   },
   fearDeathImmune: {
     version: 'mom_1.31',
+    summary: 'Death Immunity protects the defender from Cause Fear.',
     desc: 'Cause Fear vs Death Immunity: fear blocked, both do 5 dmg normally',
     a: { atk:5, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { atk:5, toHitMod:70, hp:10, def:0, abilities: { deathImmunity: true } },
@@ -473,6 +513,7 @@ definePresets({
   },
   fearMagicImmune: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity protects the defender from Cause Fear.',
     desc: 'Cause Fear vs Magic Immunity: fear blocked, both do 5 dmg normally',
     a: { atk:5, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { atk:5, toHitMod:70, hp:10, def:0, abilities: { magicImmunity: true } },
@@ -484,6 +525,7 @@ definePresets({
   },
   fearNotRanged: {
     version: 'mom_1.31',
+    summary: 'Cause Fear does not work with a ranged attack.',
     desc: 'Cause Fear does not apply to ranged attacks: 5 missile 100% hit → 5 dmg',
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { fear: true } },
     b: { def:0, hp:10 },
@@ -500,6 +542,7 @@ definePresets({
   // --- Illusion ---
   illusionMelee: {
     version: 'mom_1.31',
+    summary: 'An Illusion attacker\'s melee ignores the defender\'s defense entirely.',
     desc: 'Illusion Melee: 5 atk 30% hit vs def 6 → def becomes 0, E[dmg] = 5×0.3 = 1.5',
     a: { atk:5, hp:10, abilities: { illusion: true } },
     b: { def:6, hp:10 },
@@ -507,6 +550,7 @@ definePresets({
   },
   illusionRanged: {
     version: 'mom_1.31',
+    summary: 'An illusionary missile ranged attack ignores the defender\'s defense.',
     desc: 'Illusion Ranged: missile 5 atk 30% hit vs def 6 → def becomes 0, E[dmg] = 5×0.3 = 1.5',
     a: { rtbType:'missile', rtb:5, hp:10, abilities: { illusion: true } },
     b: { def:6, hp:10 },
@@ -515,6 +559,7 @@ definePresets({
   },
   illusionThrown: {
     version: 'mom_1.31',
+    summary: 'Illusion makes both the thrown attack and the melee ignore the defender\'s defense.',
     desc: 'Illusion Thrown: thrown 5 + melee 1, 30% hit vs def 6 → def becomes 0, E[dmg] = 6×0.3 = 1.8',
     a: { atk:1, rtbType:'thrown', rtb:5, hp:10, abilities: { illusion: true } },
     b: { atk:0, def:6, hp:10 },
@@ -522,6 +567,7 @@ definePresets({
   },
   illusionCounter: {
     version: 'mom_1.31',
+    summary: 'The defender\'s Illusion counterattack ignores the attacker\'s defense.',
     desc: 'Illusion on defender: B counter ignores A def 6. A 1 atk (100% hit vs B def 0) → 1; B 5 atk 30% hit → E[counter] = 1.5',
     a: { atk:1, toHitMod:70, def:6, hp:10 },
     b: { atk:5, def:0, hp:10, abilities: { illusion: true } },
@@ -529,6 +575,7 @@ definePresets({
   },
   illusionImmunityNegates: {
     version: 'mom_1.31',
+    summary: 'Illusion Immunity lets the defender keep its defense against an Illusion attacker.',
     desc: 'Illusion Immunity: 5 atk 30% hit vs def 6 + Illusion Immunity → def stays 6, normal damage',
     a: { atk:5, hp:10, abilities: { illusion: true } },
     b: { def:6, hp:10, abilities: { illusionImmunity: true } },
@@ -540,6 +587,7 @@ definePresets({
   },
   trueSightNegatesIllusion: {
     version: 'mom_1.31',
+    summary: 'True Sight grants Illusion Immunity, so the defender keeps its defense against Illusion.',
     desc: 'True Sight grants Illusion Immunity: 5 atk 100% hit vs def 6 + True Sight → def stays 6 at 30% block → 3.201 (would be 5 if True Sight didn\'t grant immunity)',
     a: { atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { def:6, hp:10, abilities: { trueSight: true } },
@@ -632,6 +680,7 @@ definePresets({
   },
   illusionCityWalls: {
     version: 'mom_1.31',
+    summary: 'Illusion ignores the defender\'s own defense, but the City Walls bonus still counts.',
     desc: 'Illusion + City Walls: def 3 base + 3 CW = 6, Illusion → only CW survives, def 3 at 30% block → 5 − 0.9 = 4.1',
     cityWalls: 'intact',
     a: { atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
@@ -639,6 +688,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.104, sdDmgToB: 0.793 },
   },
   hiddenWallCrusher131: {
+    summary: 'A Catapult clicking invisible Nightblades on an intact wall hits the wall instead; neither unit is hurt.',
     desc: 'A Catapult clicks invisible Nightblades on an intact wall two squares away. The redraw hides the unit, while Wall Crusher leaves wall target 99 on its square. Battle_Unit_Attack takes its wall arm, with no BU_AttackTarget call: neither unit takes damage. The native instrument verifies dispatch to that arm; it does not simulate wall destruction or rendering.',
     version: V_MOM_131,
     aUnitName: 'Catapult', bUnitName: 'Nightblades',
@@ -648,6 +698,7 @@ definePresets({
   },
   cityWallIntact131: {
     version: 'mom_1.31',
+    summary: 'Intact City Walls give a wall-square defender 3 extra defense against a missile shot from outside.',
     desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker shoots from outside, two squares off, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 missiles. A melee click from outside is made on the gate (cityWallGateMelee131)',
     cityWalls: 'intact',
     a: { rtbType:'missile', rtb:6, hp:10 },
@@ -657,6 +708,7 @@ definePresets({
   },
   cityWallGateMelee131: {
     version: 'mom_1.31',
+    summary: 'Melee from outside reaches a wall square only at the gate, where City Walls still add 3 defense.',
     desc: 'MoM 1.31 city walls: a melee unit outside intact walls attacks a defender on a wall square. BU_Can_Melee_Across_City_Wall (131:0x87D2D) refuses a melee from outside onto every wall square but the gate (8,12) (131:0x87DC5, 0x87DD9), so the two stand at the gate. Combat_Grid_Cell_Has_City_Wall counts the gate as a wall square, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 attacks. The attacker, outside, gets none against the counterattack',
     cityWalls: 'intact',
     a: { atk:6, hp:10 },
@@ -665,6 +717,7 @@ definePresets({
   },
   cityWallDamaged131: {
     version: 'mom_1.31',
+    summary: 'City Walls fully damaged by Wall Crusher give the wall-square defender 1 extra defense instead of 3.',
     desc: 'MoM 1.31 city walls: Wall Crusher damaged every segment (walls[] words 2), so Combat_Grid_Cell_Has_City_Wall answers 0 on the defender\'s wall square and BU_ProcessAttack adds 1 defence draw (131:0x99F4F)',
     cityWalls: 'damaged',
     a: { atk:6, hp:10 },
@@ -673,6 +726,7 @@ definePresets({
   },
   cityWallInnerSquareRanged131: {
     version: 'mom_1.31',
+    summary: 'A defender on an inner city square gets 1 extra defense, not 3, against a shot from outside.',
     desc: 'MoM 1.31 city walls: a defender on an inner square of intact walls, shot from outside at distance 2, gets 1 defence draw (131:0x99F4F), since the inner four carry no wall word',
     cityWalls: 'intact',
     a: { rtbType:'missile', rtb:6, hp:10 },
@@ -682,6 +736,7 @@ definePresets({
   },
   cityWallInnerSquareMeleeRefused131: {
     version: 'mom_1.31',
+    summary: 'Melee from outside the city cannot reach an inner city square, so no attack is made.',
     desc: 'MoM 1.31 city positions: no square outside the city is next to an inner square, so a melee attack from outside on one is a refused click and deals no damage to either side',
     cityWalls: 'intact',
     a: { atk:6, hp:10 },
@@ -690,6 +745,7 @@ definePresets({
   },
   cityWallBothInside131: {
     version: 'mom_1.31',
+    summary: 'Both units stand on wall squares inside the city, so neither gets the City Walls bonus.',
     desc: 'MoM 1.31 city walls: both units stand on wall squares, so the attacker is inside the 4x4 too and neither side gets the bonus (131:0x99F06)',
     cityWalls: 'intact',
     a: { atk:6, def:2, hp:10, cityPosition: 'wall' },
@@ -698,6 +754,7 @@ definePresets({
   },
   cityWallUnwalledCity131: {
     version: 'mom_1.31',
+    summary: 'Without City Walls, a defender on a wall position gets no defense bonus.',
     desc: 'MoM 1.31 city without walls: the defender stands inside, but the city record\'s walls byte is -1, so battlefield walled is 0 (0xD8FC8 case 2) and no bonus is added (131:0x99F14)',
     a: { atk:6, hp:10 },
     b: { def:2, hp:10, cityPosition: 'wall' },
@@ -705,6 +762,7 @@ definePresets({
   },
   cityWallCounterattack131: {
     version: 'mom_1.31',
+    summary: 'An attacker on a wall square strikes out; it gets 3 extra defense against the counterattack from outside.',
     desc: 'MoM 1.31 city walls: an attacker on a wall square strikes out at a defender outside, which gets no bonus; the counterattack finds its target inside and its source outside, so the attacker gets 3 defence draws',
     cityWalls: 'intact',
     a: { atk:6, def:2, hp:10, cityPosition: 'wall' },
@@ -713,6 +771,7 @@ definePresets({
   },
   cityWallStrategicDefenderA131: {
     version: 'mom_1.31',
+    summary: 'The attacker\'s side owns the walled city; its wall-square unit gets 3 extra defense on the counterattack.',
     desc: 'MoM 1.31 city walls with card A\'s side as the strategic defender, owning the city: card A inside on a wall square strikes out at card B outside, and card B\'s counterattack meets 3 wall draws. The strategic attacker is player 1, so the combat start is F399\'s one-pass case',
     cityWalls: 'intact',
     strategicDefender: 'a',
@@ -722,6 +781,7 @@ definePresets({
   },
   cityWallIllusion131: {
     version: 'mom_1.31',
+    summary: 'An illusionary missile volley ignores the defender\'s own defense, but City Walls\' 3 still count.',
     desc: 'MoM 1.31 city walls under Illusion: an illusionary missile volley from outside, two squares off, on a defender on a wall square. Battle_Unit_Defense_Special returns 0 for an illusionary attack (131:0x9A62F), and the 3 wall draws are added after it (131:0x99EEC, 0x99F49), so only they defend',
     cityWalls: 'intact',
     a: { rtbType:'missile', rtb:6, hp:10, abilities: { illusion: true } },
@@ -731,6 +791,7 @@ definePresets({
   },
   cityWallOfFireFlyingAttacker131: {
     version: 'mom_1.31',
+    summary: 'Wall of Fire does not burn flying Griffins attacking into the city.',
     desc: 'MoM 1.31 Wall of Fire: Check_Wall_Of_Fire_Attack returns for a flying attacker (131:0x9EDD0) before its Fireball call, so Griffins attacking a unit inside the city are not burned; the city has no walls, so no bonus either',
     wallOfFire: true,
     aUnitName: 'Griffins',
@@ -739,6 +800,7 @@ definePresets({
   },
   cityWallOfDarknessRanged131: {
     version: 'mom_1.31',
+    summary: 'Wall of Darkness stops a ranged attack from outside the city on a unit inside.',
     desc: 'MoM 1.31 Wall of Darkness: Check_Attack_Ranged refuses a ranged attack from outside the city on a unit inside it (131:0x877EA..0x87809), so the click deals no damage to either side',
     wallOfDarkness: true,
     a: { rtbType:'missile', rtb:6, hp:10 },
@@ -808,6 +870,7 @@ definePresets({
   },
   illusionOverridesWeaponImmunity: {
     version: 'mom_1.31',
+    summary: 'Illusion beats Weapon Immunity: the illusionary melee meets defense 0, not 10.',
     desc: 'Illusion overrides Weapon Immunity: Battle_Unit_Defense_Special returns a defense of 0 for the illusionary melee (131:0x9A62F) ahead of the Weapon Immunity test whose floor would make it 10 → full damage',
     a: { atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { def:0, hp:10, abilities: { weaponImmunity: true } },
@@ -819,6 +882,7 @@ definePresets({
   },
   illusionDoesNotOverrideImmolationDefense: {
     version: 'mom_1.31',
+    summary: 'Illusion ignores defense for the melee strike but not against Immolation\'s own damage.',
     desc: 'Illusion does not affect Immolation defense (MoM 1.31): Illusion makes the 1-strength melee ignore Defense 4, while Immolation still rolls its own four hits against four defense dice. Total mean 1.494; without Immolation it is 1.000, and without Illusion it is 0.735. Zeroing the spell defense as well would give 2.195. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, abilities: { illusion: true, immolation: true } },
     b: { def:4, hp:10 },
@@ -828,6 +892,7 @@ definePresets({
   // --- Invisibility ---
   invisibilityMelee: {
     version: 'mom_1.31',
+    summary: 'Attacking an invisible defender in melee costs 10% to-hit.',
     desc: 'Invisible defender melee: 5 atk 30% hit − 10% invis penalty = 20% hit vs def 0, E[dmg] = 5×0.2 = 1.0',
     a: { atk:5, hp:10 },
     b: { def:0, hp:10, abilities: { invisibility: true } },
@@ -835,6 +900,7 @@ definePresets({
   },
   invisibilityRangedBlocked: {
     version: 'mom_1.31',
+    summary: 'An invisible defender cannot be targeted by a ranged attack.',
     desc: 'Invisible defender cannot be targeted by ranged: 0 damage regardless of attacker stats',
     a: { rtbType:'missile', rtb:5, hp:10 },
     b: { def:0, hp:10, abilities: { invisibility: true } },
@@ -843,6 +909,7 @@ definePresets({
   },
   invisibilityRangedIllusionImmune: {
     version: 'mom_1.31',
+    summary: 'An attacker with Illusion Immunity can shoot an invisible defender with no to-hit penalty.',
     desc: 'Illusion Immune attacker can target invisible defender at range with no penalty: E[dmg] = 5×0.3 = 1.5',
     a: { rtbType:'missile', rtb:5, hp:10, abilities: { illusionImmunity: true } },
     b: { def:0, hp:10, abilities: { invisibility: true } },
@@ -856,6 +923,7 @@ definePresets({
   // MoM 1.31's ranged click on an invisible defender: the redraw hides it from the click's grid
   // (`FUN_7BE3B`, 131:0x7BF54; the fill 0x6D3EE, 131:0x6D61B).
   invisibleRangedRefusedMoM131: {
+    summary: 'Longbowmen cannot target invisible Nightblades two squares away, so no attack is made.',
     desc: 'Longbowmen click Nightblades two squares off. Nightblades carry innate Invisibility, the Longbowmen neither True Sight nor Illusion Immunity, and no unit of the Longbowmen\'s side stands within one square, so the redraw gives the Nightblades Image_Effect 5 (131:0x7BF54) and the grid fill writes no index on their square (131:0x6D61B): the click never targets them and never reaches Battle_Unit_Attack. The fill leaves the square 0xFE (131:0x6D56C; no city, and an occupied square is never a move target), so the click handler stops at 131:0x6D3C1. A refused click deals no damage to either side (CLAUDE.md, Rulings), so both sides take 0; the attack instrument, which runs the game\'s own redraw and click handler, agrees.',
     version: V_MOM_131,
     aUnitName: 'Longbowmen',
@@ -864,6 +932,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   invisibleRangedIllusionImmuneMoM131: {
+    summary: 'A missile unit with Illusion Immunity can see and shoot invisible Nightblades two squares away.',
     desc: 'The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so Battle_Unit_Attack calls BU_AttackTarget with the ranged flag and it makes the ranged call; the attack instrument (tools/mom131_attack_compare.js) gives 0.653 to the Nightblades. The immunity also reveals them to the click: the redraw gives them Image_Effect 4, not 5 (131:0x7BEF2, 0x7BF1A), so the grid fill writes their index on their square. Without it the click does not target them (invisibleRangedRefusedMoM131).',
     version: V_MOM_131,
     a: { rtbType: 'missile', rtb: 5, hp: 10, abilities: { illusionImmunity: true } },
@@ -875,6 +944,7 @@ definePresets({
   // (`Battle_Unit_Attack`, 131:0x9AE2B..0x9AEE1), and the click handler refuses a melee click on
   // a flier it cannot reach (131:0x6D30F).
   adjacentShotChosenMoM131: {
+    summary: 'Next to the defender, a strong shooter fires its missiles instead of meleeing; no counterattack.',
     desc: 'The card states a melee click, but at distance 1 Battle_Unit_Attack shoots: the attacker\'s ranged 6 exceeds half its melee 2, its missile attack is a ranged type (0 < 20 < 100), the defender has no Missiles Immunity and is visible (131:0x9AECF). The ranged exchange has no counterattack, so the attacker takes nothing',
     version: V_MOM_131,
     a: { atk:2, rtbType:'missile', rtb:6, hp:10 },
@@ -882,6 +952,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   adjacentMeleeChosenMoM131: {
+    summary: 'Next to the defender, a weak shooter attacks in melee instead, and the defender strikes back.',
     desc: 'The card states a ranged click at distance 1, but Battle_Unit_Attack makes it a melee exchange: the attacker\'s ranged 2 does not exceed half its melee 6 (131:0x9AE55). The defender strikes back',
     version: V_MOM_131,
     a: { atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
@@ -890,6 +961,7 @@ definePresets({
     expected: { dmgToA: 0.544, sdDmgToA: 0.731, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   adjacentMissileImmunityMeleeMoM131: {
+    summary: 'Next to a Missile Immune defender, a shooter attacks in melee instead, and the defender strikes back.',
     desc: 'adjacentShotChosenMoM131 against a defender with Missiles Immunity: at distance 1 Battle_Unit_Attack makes it a melee exchange instead (131:0x9AE8E), and the defender strikes back',
     version: V_MOM_131,
     a: { atk:2, rtbType:'missile', rtb:6, def:2, hp:10 },
@@ -897,6 +969,7 @@ definePresets({
     expected: { dmgToA: 1.293, sdDmgToA: 1.146, dmgToB: 0.331, sdDmgToB: 0.556 },
   },
   flierOutOfReachMoM131: {
+    summary: 'A non-flying melee unit cannot reach flying Griffins, so no attack is made.',
     desc: 'A melee unit that does not fly clicks Griffins. BU_Can_Reach_Target (131:0x7645F) finds the defender flying and the attacker neither flying nor with a ranged type above 0, so the click handler makes no attack (131:0x6D30F) and neither side takes damage',
     version: V_MOM_131,
     a: { atk:6, hp:10 },
@@ -904,6 +977,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   flierMeleeByShooterMoM131: {
+    summary: 'A weak shooter melees adjacent Griffins: its own strikes can\'t hit the flier, but their counterattack lands.',
     desc: 'A unit with a weak missile attack clicks Griffins next to it. Its ranged type lets BU_Can_Reach_Target pass (131:0x764A8), and Battle_Unit_Attack makes it a melee exchange (ranged 2 is not above half of melee 6, 131:0x9AE55). BU_ProcessAttack then returns without hits for the attacker\'s melee on a defender whose Move_Flags fly (131:0x99D2F), while the Griffins\' counterattack lands',
     version: V_MOM_131,
     a: { atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
@@ -985,6 +1059,7 @@ definePresets({
   },
   invisibilityCounter: {
     version: 'mom_1.31',
+    summary: 'An invisible attacker makes the defender\'s counterattack lose 10% to-hit.',
     desc: 'Invisible attacker: B counter gets −10% to hit penalty. A: 1×0.3=0.3; B counter: 5×0.2=1.0',
     a: { atk:1, def:0, hp:10, abilities: { invisibility: true } },
     b: { atk:5, def:0, hp:10 },
@@ -992,6 +1067,7 @@ definePresets({
   },
   invisibilityIllusionImmuneNoPenalty: {
     version: 'mom_1.31',
+    summary: 'An attacker with Illusion Immunity melees an invisible defender with no to-hit penalty.',
     desc: 'Illusion Immune attacker ignores invisibility: full 30% hit, E[dmg] = 5×0.3 = 1.5',
     a: { atk:5, hp:10, abilities: { illusionImmunity: true } },
     b: { def:0, hp:10, abilities: { invisibility: true } },
@@ -1003,6 +1079,7 @@ definePresets({
   },
   invisibilityDoomIgnores: {
     version: 'mom_1.31',
+    summary: 'Melee on a defender in Black Sleep is automatic damage, so Invisibility\'s to-hit penalty does nothing.',
     desc: 'Against a defender in Black Sleep, 1.31 makes the strike automatic damage (131:0x99EBD..0x99ECB sets ATT_DOOM_DAMAGE), which takes no To Hit roll, so Invisibility\'s penalty to the attacker\'s To Hit has nothing to act on: atk 5 lands 5 against def 5.',
     a: { atk:5, hp:10 },
     b: { def:5, hp:10, abilities: { invisibility: true, blackSleep: true } },
@@ -1018,6 +1095,7 @@ definePresets({
   // makes against a defender in Black Sleep (131:0x99EBD).
   doomDamageRanged: {
     version: 'mom_1.31',
+    summary: 'A missile shot at a defender in Black Sleep is automatic damage, even from 9 squares away.',
     desc: 'Automatic damage on a ranged attack: 1 fig missile 5 at distance 9 against a defender in Black Sleep (131:0x99EBD) lands 5 through def 5, with no To Hit roll for the distance penalty to reduce.',
     a: { rtbType:'missile', rtb:5, hp:10 },
     b: { def:5, hp:10, abilities: { blackSleep: true } },
@@ -1026,6 +1104,7 @@ definePresets({
   },
   doomDamageThrownAffected: {
     version: 'mom_1.31',
+    summary: 'Both the thrown attack and the melee on a defender in Black Sleep deal automatic damage.',
     desc: 'Automatic damage on the thrown and the melee strike: thrown 2 and melee 4 against a defender in Black Sleep (131:0x99EBD) with def 5 and 20 hp land 2 + 4 = 6.',
     a: { atk:4, rtbType:'thrown', rtb:2, hp:10 },
     b: { def:5, hp:20, abilities: { blackSleep: true } },
@@ -1042,6 +1121,7 @@ definePresets({
   // --- Holy Bonus ---
   holyBonusMeleeAtk: {
     version: 'mom_1.31',
+    summary: 'Holy Bonus 2 adds 2 to the attacker\'s melee strength.',
     desc: 'Holy Bonus Melee Atk: base 1 atk + HB 2 → effective 3 atk, 100% hit vs 0 def → 3 dmg',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     b: { hp:10 },
@@ -1049,6 +1129,7 @@ definePresets({
   },
   holyBonusDef: {
     version: 'mom_1.31',
+    summary: 'Holy Bonus 2 adds 2 to the defender\'s defense.',
     desc: 'Holy Bonus Defense: 2 atk 100% hit vs base def 1 + HB 2 → effective 3 def at 30% block → 2 − E[min(blocks, 2)] = 1.127',
     a: { atk:2, toHitMod:70, hp:10 },
     b: { def:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
@@ -1056,12 +1137,14 @@ definePresets({
   },
   holyBonusRes: {
     version: 'mom_1.31',
+    summary: 'Holy Bonus 2 raises the defender\'s defense and resistance against melee and Poison Touch.',
     desc: 'Holy Bonus Resistance: melee 1 (100% hit) vs def 0 + HB 2 at 30% block → 0.49; Poison 4 vs base res 5 + HB 2 → effective res 7, pFail 30% → 1.2; total 1.69',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.687, sdDmgToB: 1.043 },
   },
   holyBonusRangedMoM: {
+    summary: 'Holy Bonus does not raise the attacker\'s missile ranged strength.',
     desc: 'Holy Bonus Ranged (MoM 1.31): HB does NOT boost ranged atk. rtb 1 + HB 2 → still 1 hit',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
@@ -2202,6 +2285,7 @@ definePresets({
     },
   },
   createUndeadConventionalMoM131: {
+    summary: 'Create Undead turns the attacker\'s melee damage into undeath damage.',
     desc: 'Create Undead colours the conventional roll as undeath: melee 7 at 100% against no defense crosses two whole figures of 3 hits and damages the third for 1. The native partial, whole-figure and remainder sites test Abilities 0x80 and target Attribs_1 0x20 (combat.c 131:0x9A3DC..0x9A411, 0x9A44B..0x9A47D, 0x9A4FA..0x9A51D).',
     version: V_MOM_131,
     a: { atk: 7, toHitMod: 70, hp: 10, abilities: { createUndead: true } },
@@ -2210,6 +2294,7 @@ definePresets({
       regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 7.000, sdUndDmgToB: 0.000 },
   },
   createUndeadPoisonMoM131: {
+    summary: 'Create Undead also turns Poison Touch damage into undeath; Invulnerability absorbs the one melee hit.',
     desc: 'Create Undead also colours Poison: four Poison rolls against Resistance 0 all fail, giving four undeath damage. A magic weapon bypasses Weapon Immunity, but Invulnerability absorbs the one conventional die (combat.c 131:0x9A348..0x9A36A).',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, weapon: 'magic', hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -2218,6 +2303,7 @@ definePresets({
       regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 4.000, sdUndDmgToB: 0.000 },
   },
   createUndeadMagicImmunityMoM131: {
+    summary: 'Magic Immunity stops Create Undead, but Poison Touch still deals regular damage.',
     desc: 'Magic Immunity supplies the raw 0x20 bit which blocks Create Undead routing in 1.31. Conventional 2 and Poison 4 therefore remain regular damage: Poison checks no realm, so Magic Immunity does not stop its four failed saves at Resistance 0 (combat.c 131:0x9A348..0x9A36A, 0x9A4FA..0x9A528).',
     version: V_MOM_131,
     a: { atk: 2, toHitMod: 70, hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -2225,6 +2311,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
   },
   createUndeadDeathImmunityMoM131: {
+    summary: 'Death Immunity alone does not stop Create Undead: melee and Poison Touch both become undeath.',
     desc: 'Death Immunity alone is not the raw 0x20 Create Undead block in 1.31. Conventional 2 and Poison 4 both become undeath; Poison checks no realm, so the Death resistance bonus does not change its saves (combat.c 131:0x9A348..0x9A36A, 0x9A4FA..0x9A528).',
     version: V_MOM_131,
     a: { atk: 2, toHitMod: 70, hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -2233,6 +2320,7 @@ definePresets({
       regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 6.000, sdUndDmgToB: 0.000 },
   },
   createUndeadDeathGazeRegularMoM131: {
+    summary: 'Death Gaze kills stay regular damage under Create Undead; only the gaze\'s small direct hit becomes undeath.',
     desc: 'Create Undead does not recolour Death Gaze: its failed save writes local_damage[0] directly (combat.c 131:0x99EAE). One target figure of 10 hits at Resistance 0 takes 10 regular damage from the kill loop and 1 undeath damage from the gaze conventional die at 100% To Hit. Both category accumulators remain uncapped; the published total is capped at 10.',
     version: V_MOM_131,
     a: { atk: 0, toHitMod: 70, hp: 10, rtb: 1, rtbType: 'gaze_death', abilities: { createUndead: true } },
@@ -2241,6 +2329,7 @@ definePresets({
       undDmgToB: 1.000, sdUndDmgToB: 0.000 },
   },
   regenerationDamageAtClickMoM131: {
+    summary: 'Troll Spearmen with 13 damage: Regeneration heals nothing before the attack, so the damage stands.',
     desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
     version: V_MOM_131,
     a: { atk:5, toHitMod:70, hp:10 },
@@ -2249,6 +2338,7 @@ definePresets({
     expected: { dmgToA: 0.896, sdDmgToA: 0.793, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 17.152, sdRegDmgToB: 0.555 },
   },
   regenerationMaxHpMinusOneMoM131: {
+    summary: 'A Hydra with 89 damage, one figure at 1 hit point: Regeneration heals nothing before the attack.',
     desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10 },

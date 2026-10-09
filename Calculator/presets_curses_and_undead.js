@@ -5,6 +5,7 @@ definePresets({
   // --- Righteousness ---
   righteousnessMagicChaos: {
     version: 'mom_1.31',
+    summary: 'Righteousness raises defense to 50 against Chaos magical ranged, blocking the shot completely.',
     desc: 'Righteousness vs magic_c ranged: def→50, 3 rtb @100% hit all blocked',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:3, hp:10 },
     b: { def:2, hp:10, abilities: { righteousness: true } },
@@ -24,6 +25,7 @@ definePresets({
   // re-derives the flag from the carrier either way. No card distinguishes the two, so no fixture
   // claims to.
   righteousnessCastAdmittedMoM131: {
+    summary: 'Righteousness cast in combat: 50 defense blocks Chaos magical ranged almost, but not quite, always.',
     desc: 'Righteousness through the admitted cast handler\'s write, not a preloaded flag: vs magic_c ranged the full defense special writes defense 50 (131:0x9A728). The card carries no to-block modifier, so those 50 dice roll at the ordinary 30% and the block is very nearly rather than exactly total. Independent arithmetic E[max(Binomial(10,0.3) - Binomial(50,0.3), 0)] = 0.000115, sd = 0.013572, P(dmg>0) = 0.000088. The sd is what makes the row bite: a total block would give sd 0.000, so the 0.014 pins a finite 50-dice block rather than an absolute one.',
     version: 'mom_1.31',
     a: { rtbType: 'magic_c', rtb: 10, hp: 30 },
@@ -33,6 +35,7 @@ definePresets({
   },
   righteousnessMagicNatureNotBlocked: {
     version: 'mom_1.31',
+    summary: 'Righteousness does not stop Nature magical ranged; ordinary defense applies.',
     desc: 'Righteousness does NOT block magic_n ranged: 3 rtb @100% hit vs def 2 @30% block → 2.4',
     a: { toHitMod: 70, rtbType:'magic_n', rtb:3, hp:10 },
     b: { def:2, hp:10, abilities: { righteousness: true } },
@@ -47,6 +50,7 @@ definePresets({
   },
   righteousnessFireBreath: {
     version: 'mom_1.31',
+    summary: 'Righteousness blocks Fire Breath completely; the melee that follows still lands normally.',
     desc: 'Righteousness vs Fire Breath: def→50 blocks breath; melee 5 @100% vs def 2 @30% block → 4.4',
     a: { atk:5, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { atk:0, def:2, hp:10, abilities: { righteousness: true } },
@@ -54,6 +58,7 @@ definePresets({
   },
   righteousnessLightningBreath: {
     version: 'mom_1.31',
+    summary: 'Righteousness blocks Lightning Breath despite its armor piercing; melee still lands normally.',
     desc: 'Righteousness vs Lightning Breath: AP halves def then →50; melee 5 @100% vs def 2 @30% block → 4.4',
     a: { atk:5, rtbType:'lightning', rtb:5, toHitMod:70, hp:10 },
     b: { atk:0, def:2, hp:10, abilities: { righteousness: true } },
@@ -61,6 +66,7 @@ definePresets({
   },
   righteousnessPhysicalThrownNotBlocked: {
     version: 'mom_1.31',
+    summary: 'Righteousness does not block a physical thrown attack; thrown and melee both land.',
     desc: 'Righteousness does NOT block physical Thrown: 5 thrown @100% vs def 2 @30% block → 4.4, + melee 4.4 = 8.8',
     a: { atk:5, rtbType:'thrown', rtb:5, toHitMod:70, hp:10 },
     b: { atk:0, def:2, hp:10, abilities: { righteousness: true } },
@@ -74,6 +80,7 @@ definePresets({
   },
   righteousnessMissileNotBlocked: {
     version: 'mom_1.31',
+    summary: 'Righteousness does not block a missile ranged attack; ordinary defense applies.',
     desc: 'Righteousness does NOT block missile ranged: 3 rtb @100% hit vs def 2 @30% block → 2.4',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10 },
     b: { def:2, hp:10, abilities: { righteousness: true } },
@@ -88,6 +95,7 @@ definePresets({
   },
   righteousnessCauseFear: {
     version: 'mom_1.31',
+    summary: 'Righteousness protects the defender from Cause Fear; both sides strike normally.',
     desc: 'Righteousness vs Cause Fear: fear blocked, both do 5 dmg normally',
     a: { atk:5, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { atk:5, toHitMod:70, hp:10, def:0, abilities: { righteousness: true } },
@@ -99,6 +107,7 @@ definePresets({
   },
   righteousnessLifeSteal: {
     version: 'mom_1.31',
+    summary: 'Righteousness\' +30 resistance stops a Life Steal -3 drain; only the melee hit lands.',
     desc: 'Righteousness vs Life Steal −3: blocked (+30 Res); melee 1 @100% vs def 0 → 1',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:20, abilities: { righteousness: true } },
@@ -110,6 +119,7 @@ definePresets({
   },
   righteousnessLifeStealDrain: {
     version: 'mom_1.31',
+    summary: 'Against Life Steal -30, Righteousness\' +30 resistance shrinks the drain but does not stop it.',
     desc: 'Righteousness vs Life Steal −30: the +30 is inside the resistance the drain is a margin over, so Res 5 → 35 − 30 = 5 drains 1.500 beside the melee 1 (100% hit vs def 0), 2.500 in all; an unbonused −25 would drain 30.500',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:60, abilities: { righteousness: true } },
@@ -124,6 +134,7 @@ definePresets({
   },
   righteousnessDeathGaze: {
     version: 'mom_1.31',
+    summary: 'Righteousness stops both Death Gaze\'s kill roll and its physical gaze damage.',
     desc: 'Righteousness vs Death Gaze −3: kill roll blocked by +30 res, AND the hidden physical component blocked too — Righteousness sets defence 50 against a Chaos/Death-realm gaze in MoM. Total 0 (would be ~8 without it)',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10, abilities: { righteousness: true } },
@@ -135,6 +146,7 @@ definePresets({
   },
   righteousnessStoningGazeNotBlocked: {
     version: 'mom_1.31',
+    summary: 'Righteousness does not protect against Stoning Gaze, a Nature attack.',
     desc: 'Righteousness does NOT block Stoning Gaze (Nature realm): same behavior as baseline',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10, abilities: { righteousness: true } },
@@ -148,6 +160,7 @@ definePresets({
   // --- Black Sleep ---
   blackSleepIncomingMelee: {
     version: 'mom_1.31',
+    summary: 'A Black Sleep defender takes each figure\'s melee as exact damage with no to-hit or defense rolls.',
     desc: 'Black Sleep: 5 figs atk 2 vs sleeping 0 def — Doom: 5×2=10 exact dmg, no to-hit or def rolls',
     a: { figs:5, atk:2, hp:10 },
     b: { def:0, hp:10, abilities: { blackSleep: true } },
@@ -155,6 +168,7 @@ definePresets({
   },
   blackSleepIgnoresDef: {
     version: 'mom_1.31',
+    summary: 'Black Sleep: the sleeping defender\'s defense 5 is ignored and the melee lands in full.',
     desc: 'Black Sleep: 1 fig atk 5 vs sleeping def 5 — Doom ignores defense → exact 5 dmg',
     a: { atk:5, toHitMod:70, hp:10 },
     b: { def:5, hp:10, abilities: { blackSleep: true } },
@@ -162,6 +176,7 @@ definePresets({
   },
   blackSleepIncomingRanged: {
     version: 'mom_1.31',
+    summary: 'Black Sleep: a missile volley against the sleeper lands as exact damage with no to-hit roll.',
     desc: 'Black Sleep: 3 figs missile rtb 3 vs sleeping 0 def — Doom: 3×3=9 exact dmg, no to-hit roll',
     a: { toHitMod: 70, figs:3, rtbType:'missile', rtb:3, hp:10 },
     b: { def:0, hp:10, abilities: { blackSleep: true } },
@@ -170,6 +185,7 @@ definePresets({
   },
   blackSleepIncomingGazeRanged: {
     version: 'mom_1.31',
+    summary: 'Black Sleep: gaze damage against the sleeper is exact, so strength 1 always deals 1.',
     desc: 'Black Sleep: hidden gaze ranged uses doom-style exact damage against sleeping targets, so shared gaze strength 1 always deals 1',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: {  } },
     b: { def:9, hp:10, abilities: { stoningImmunity: true, blackSleep: true } },
@@ -177,6 +193,7 @@ definePresets({
   },
   blackSleepCannotAttack: {
     version: 'mom_1.31',
+    summary: 'A Black Sleep defender cannot counterattack; it takes the full melee and deals nothing.',
     desc: 'Black Sleep: sleeping unit cannot attack — A melee 5 hits B for 5 Doom, B counter 0 (sleeping)',
     a: { atk:5, toHitMod:70, hp:10 },
     b: { atk:5, def:0, hp:10, abilities: { blackSleep: true } },
@@ -184,6 +201,7 @@ definePresets({
   },
   blackSleepAttackerCannotInitiateMelee: {
     version: 'mom_1.31',
+    summary: 'An attacker under Black Sleep cannot start a melee attack; neither side takes damage.',
     desc: 'Black Sleep on attacker: melee combat never starts — both sides take 0 damage',
     a: { atk:5, toHitMod:70, hp:10, abilities: { blackSleep: true } },
     b: { atk:5, def:0, hp:10 },
@@ -191,6 +209,7 @@ definePresets({
   },
   blackSleepAttackerCannotInitiateRanged: {
     version: 'mom_1.31',
+    summary: 'An attacker under Black Sleep cannot fire its ranged attack; neither side takes damage.',
     desc: 'Black Sleep on the ranged attacker (MoM 1.31): the click is refused and both sides take zero damage. Without Black Sleep, three figures\' 3-strength missiles at distance 2 and 100% To Hit deal 9 against Defense 0. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { figs:3, rtbType:'missile', rtb:3, toHitMod:70, hp:10, abilities: { blackSleep: true } },
     b: { def:0, hp:10 },
@@ -199,6 +218,7 @@ definePresets({
   },
   blackSleepIgnoresMissileImmunity: {
     version: 'mom_1.31',
+    summary: 'Black Sleep\'s automatic damage ignores Missile Immunity on the sleeping defender.',
     desc: 'Black Sleep vs Missile Immunity (MoM 1.31): Black Sleep\'s automatic damage bypasses the sleeping target\'s Missile Immunity, so 4 figs missile rtb 2 deal 8 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     a: { toHitMod: 70, figs:4, rtbType:'missile', rtb:2, hp:10 },
     b: { def:0, hp:10, abilities: { blackSleep: true, missileImmunity: true } },
@@ -208,6 +228,7 @@ definePresets({
   // BU_AttackTarget runs a Black-Sleeping defender's whole counterattack block not at all
   // (131:0x9975E): no counterattack call, so none of its riders or its Immolation call.
   blackSleepSkipsCounterPoisonMoM131: {
+    summary: 'Barbarian Spearmen vs sleeping Giant Spiders: no counterattack, so their Poison never strikes back.',
     desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Giant Spiders. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Spiders\' Poison is never rolled and the attacker takes nothing; the Spearmen\'s melee is automatic Doom damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Barbarian Spearmen',
@@ -216,6 +237,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.000, sdDmgToB: 0.000 },
   },
   blackSleepSkipsCounterStoningTouchMoM131: {
+    summary: 'Barbarian Spearmen vs sleeping Cockatrices: no counterattack, so Stoning Touch never strikes back.',
     desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Cockatrices. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Cockatrices\' Stoning Touch is never rolled and the attacker takes nothing. The published total is capped at the four figures\' 12 HP; the record books the uncapped 16 as regular damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Barbarian Spearmen',
@@ -224,6 +246,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000, regDmgToB: 16.000, sdRegDmgToB: 0.000 },
   },
   blackSleepSkipsCounterImmolationMoM131: {
+    summary: 'Barbarian Spearmen vs a sleeping Doom Bat: no counterattack, so its Immolation never fires.',
     desc: 'MoM 1.31 Barbarian Spearmen attack a Black-Sleeping Doom Bat. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the counterattack\'s Immolation call is never made and the attacker takes nothing. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Barbarian Spearmen',
@@ -239,6 +262,7 @@ definePresets({
   // still takes the counterattack. Baseline scenarios: they configure no ability to ablate, and
   // the number under test is the counterattack that arrives at all.
   zeroMeleeAttackerStillCounteredMoM131: {
+    summary: 'An attacker with 0 melee still gets counterattacked, taking damage while dealing none.',
     desc: 'Zero-strength melee attacker (MoM 1.31): the exchange is still admitted, so the defender counterattacks for 3 (1 fig, 100% hit) vs def 0 → dmgToA 3.0, while the attacker deals 0 (a whole-exchange strength guard would make both 0.0)',
     version: V_MOM_131,
     a: { atk:0, hp:20 },
@@ -445,6 +469,7 @@ definePresets({
   // --- Warp Creature ---
   warpAttackMelee: {
     version: 'mom_1.31',
+    summary: 'Warp Creature (Attack) halves the attacker\'s melee, rounding down.',
     desc: 'Warp Attack melee: atk 6 → floor(6/2)=3, 100% hit vs 0 def → 3 dmg',
     a: { atk:6, toHitMod:70, hp:10, abilities: { warpAttack: true } },
     b: { hp:10 },
@@ -452,6 +477,7 @@ definePresets({
   },
   warpAttackNotRangedMoM: {
     version: 'mom_1.31',
+    summary: 'Warp Creature (Attack) does not halve a missile ranged attack.',
     desc: 'Warp Attack: missile rtb NOT halved in MoM — rtb 5 unchanged, 100% hit → 5 dmg',
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { warpAttack: true } },
     b: { hp:10 },
@@ -474,6 +500,7 @@ definePresets({
   },
   warpDefenseHalfMoM: {
     version: 'mom_1.31',
+    summary: 'Warp Creature (Defense) halves the defender\'s defense, rounding down.',
     desc: 'Warp Defense MoM: def 9 → floor(9/2)=4, atk 5 100% hit vs 4 dice at 30% block → 5 − 1.2 = 3.8',
     a: { atk:5, toHitMod:70, hp:10 },
     b: { def:9, hp:10, abilities: { warpDefense: true } },
@@ -488,6 +515,7 @@ definePresets({
   },
   warpResistSetsToZero: {
     version: 'mom_1.31',
+    summary: 'Warp Creature (Resistance) zeroes resistance, so Stoning Touch always kills the figure.',
     desc: 'Warp Resist zeroes Resistance 5 (MoM 1.31): modifier-0 Stoning Touch then always kills the 10-HP figure. One certain melee hit is booked as regular damage beside 10 irreversible damage, with the published total capped at 10. Without Warp Resist the game-weighted total mean is 5.482. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { warpResist: true } },
@@ -495,6 +523,7 @@ definePresets({
   },
   warpResistMagicSurvives: {
     version: 'mom_1.31',
+    summary: 'Warp Creature (Resistance) zeroes base resistance, but Resist Magic\'s +5 still counts against Stoning.',
     desc: 'Warp Resist with Resist Magic (MoM 1.31): the base Resistance 5 is zeroed, but Resist Magic\'s +5 survives. Modifier-0 Stoning Touch kills on 255 of the die\'s 512 weighted outcomes; otherwise the one certain melee hit lands. Published total mean 5.482, irreversible mean 4.980 and regular damage 1.000. Without Warp Resist the total is 1.000; without Resist Magic it is 10.000. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { warpResist: true, resistMagic: true } },
@@ -533,6 +562,7 @@ definePresets({
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block
   // override.
   shatterCastAdmittedMoM131: {
+    summary: 'Shatter cast on a High Men unit cuts its melee 5 down to 1.',
     desc: 'Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_SHATTER 0x0010 into BATTLE_UNIT.Combat_Effects, the store the class-13/16 resolver writes at 131:0x822E5, and the recompute block at 131:0x90AD1 caps melee 5 at 1 off that bit alone. High Men is a mundane race, byte 8, which is what the class-16 human target type 11 admits (combat.c:1753-1764; the compare is signed). One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500 at sd 1.025, which is the sibling row below.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -541,6 +571,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   shatterCastRefusedRealmRaceMoM131: {
+    summary: 'Shatter is refused on a Life-race unit, so its melee 5 stays unchanged.',
     desc: 'The same card with a realm race and the Fantastic flag still clear. The engine\'s class-16 target test is the race byte, not the Fantastic flag - `bu->race < RACE_FIRST_FANTASTIC` at 131:0x85F46..0x85F50 - and Life is byte 0x13, so the cast is refused and no BUE_SHATTER bit is written. Melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. A test of the Fantastic flag instead would admit this non-Fantastic realm race and cap the same card at 0.300.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10, identity: { baseRace: 'Life', baseFantastic: false },
@@ -552,6 +583,7 @@ definePresets({
   // `Combat_Effects` bits: every other DOS Warp card states a To Hit or To Block override and
   // carries no established race. None of these three states a threshold.
   warpAttackCastAdmittedMoM131: {
+    summary: 'Warp Creature (Attack) cast in combat halves a High Men unit\'s melee 6 to 3.',
     desc: 'Warp Attack through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_WARPED_ATTACK 0x0080 into BATTLE_UNIT.Combat_Effects, the word the writer at 0xAE020 ORs (F250.3.warp.evidence.md), and the recompute block at 131:0x90A26 halves melee off that bit alone - `bu->melee -= (bu->melee + 1) / 2`, so 6 becomes 3. Three attack dice at the ordinary 30% To Hit against a defender with 0 defence dice: E = 3*0.3 = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the bit returns the row to the unwarped 6 dice, E = 1.800 at sd 1.122.',
     version: V_MOM_131,
     a: { atk: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -560,6 +592,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.896, sdDmgToB: 0.793 },
   },
   warpResistCastAdmittedMoM131: {
+    summary: 'Warp Creature (Resistance) cast in combat zeroes resistance 6; Stoning Touch then always kills.',
     desc: 'The Resistance choice, on its own bit: the handler ORs BUE_WARPED_RESIST 0x0200 and the recompute block at 131:0x90AB0 zeroes `bu->resist` off it. The Resistance 6 becomes 0, so the attacking Stoning Touch at strength 0 faces a roll it cannot pass and the figure is stoned every time - 10 HP, irreversibly, E = 10.000 at sd 0. The melee die own 0.300 is inside that cap rather than added to it. A wrong or missing bit leaves Resistance at 6, and the same card falls to E = 4.180.',
     version: V_MOM_131,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -570,6 +603,7 @@ definePresets({
       regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   warpAttackAndDefenseCastOneRecordMoM131: {
+    summary: 'Two Warp Creature casts on one unit: halved melee and halved defense apply together.',
     desc: 'Two of the three choices on one record, which is what states that the stores are an OR of distinct bits rather than one carrier being assigned. The engine writer picks one mask per cast - 1.31 by a retrying 1/2/3 map - so two marks state two casts, and both bits must stand afterwards. B is warped in Attack and in Defense: BUE_WARPED_ATTACK takes its melee 6 to 3 (131:0x90A26) and BUE_WARPED_DEFENSE takes its defence 1 to 0 (131:0x90A69, `bu->defense -= (bu->defense + 1) / 2`). The attacker four dice then meet no defence die at all, E = 4*0.3 = 1.200 at sd = sqrt(4*0.3*0.7) = 0.917, and the counterattack is three dice against 0 defence, E = 0.900 at sd 0.794. The defender cannot die first, so the counterattack always happens. Keeping only the Attack bit gives 0.972 against 0.900; keeping only the Defense bit gives 1.200 against 1.800.',
     version: V_MOM_131,
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
@@ -578,6 +612,7 @@ definePresets({
     expected: { dmgToA: 0.896, sdDmgToA: 0.793, dmgToB: 1.195, sdDmgToB: 0.915 },
   },
   warpCastRefusedMagicImmunityMoM131: {
+    summary: 'Warp Creature is refused on a Magic Immune Sky Drake; its melee and breath stay full.',
     desc: 'The refusal arm, which no DOS card had. The witness is an innate Magic Immunity: the MoM 1.31 Sky Drake carries it on its roster template, and the request is refused. Melee 20 and the Lightning Breath rider 20 both survive unwarped, and both roll in the melee phase at 60% To Hit - the base 30% plus the template To Hit 30 - against 0 defence dice: 40 dice, E = 24.000, sd = sqrt(40*0.6*0.4) = 3.098. Admitting the request would halve the melee alone, MoM Warp Attack not reaching a ranged stat, leaving 10 + 20 = 30 dice and E = 18.000. **This number is not a single-mutation witness and is not claimed as one**, for the reason shatterCastRefusedMagicImmunityWarlord states.',
     version: V_MOM_131,
     aUnitName: 'Sky Drake',
@@ -586,6 +621,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 23.906, sdDmgToB: 3.101 },
   },
   warpDarknessOrderMoM: {
+    summary: 'Darkness\' +1 melee on a Death creature is added before Warp Creature halves it.',
     desc: 'MoM runs Warp Creature last in the recompute (0x90A63), so Darkness\'s +1 on a Death creature is already in the melee it halves: floor((4+1)/2)=2.',
     version: V_MOM_131,
     darkness: true,
@@ -606,6 +642,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   gazeLevelLadderMoM: {
+    summary: 'Champion level bonuses also raise a Stoning Gaze\'s strength.',
     desc: 'MoM\'s level routine has no ranged_type gate, so a Champion gaze takes the full ranged ladder: 5+3=8. On 1.31 Champion is Elite experience with the owner\'s Warlord retort and Crusade.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
@@ -620,6 +657,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
   },
   doomGazeLevelLadderMoM: {
+    summary: 'Champion level bonuses also raise a Doom Gaze\'s strength.',
     desc: 'Doom Gaze strength is the same .ranged slot, so MoM\'s Champion ladder reaches it too: 4+3=7. On 1.31 Champion is Elite experience with the owner\'s Warlord retort and Crusade.',
     version: V_MOM_131,
     a: { rtbType:'gaze_multiple', rtb:4, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
@@ -644,6 +682,7 @@ definePresets({
   // --- Weakness ---
   weaknessMeleePenalty: {
     version: 'mom_1.31',
+    summary: 'Weakness lowers the attacker\'s melee by 2.',
     desc: 'Weakness melee: 5 atk − 2 = 3, 100% hit vs 0 def → 3 dmg',
     a: { atk:5, toHitMod:70, hp:10, abilities: { weakness: true } },
     b: { hp:10 },
@@ -651,6 +690,7 @@ definePresets({
   },
   weaknessMissileRangedPenalty: {
     version: 'mom_1.31',
+    summary: 'Weakness lowers a missile ranged attack by 2.',
     desc: 'Weakness missile ranged: 5 rtb − 2 = 3, 100% hit vs 0 def → 3 dmg',
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { weakness: true } },
     b: { hp:10 },
@@ -659,6 +699,7 @@ definePresets({
   },
   weaknessThrownNotAffected131: {
     version: 'mom_1.31',
+    summary: 'Game bug: Weakness lowers melee by 2 but leaves the thrown attack untouched.',
     desc: 'Weakness thrown (MoM 1.31 bug): thrown 5 NOT reduced, melee 5 − 2 = 3 → total 8 dmg',
     a: { atk:5, rtbType:'thrown', rtb:5, toHitMod:70, hp:10, abilities: { weakness: true } },
     b: { atk:0, hp:10 },
@@ -672,6 +713,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   weaknessMeleePenaltyMoM: {
+    summary: 'Weakness lowers melee by 2 (version comparison case).',
     desc: 'Weakness melee MoM: 5 atk − 2 = 3, 100% hit vs 0 def → 3 dmg',
     version: V_MOM_131,
     a: { atk:5, toHitMod:70, hp:10, abilities: { weakness: true } },
@@ -687,6 +729,7 @@ definePresets({
   },
   weaknessBoulderNotAffected: {
     version: 'mom_1.31',
+    summary: 'Weakness does not reduce a boulder ranged attack; only missiles are affected.',
     desc: 'Weakness boulder: boulder rtb NOT reduced (only missile affected) — 5 rtb 100% vs 0 def → 5 dmg',
     a: { toHitMod: 70, rtbType:'boulder', rtb:5, hp:10, abilities: { weakness: true } },
     b: { hp:10 },
@@ -694,6 +737,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   weaknessBoulderNotAffectedMoM: {
+    summary: 'Weakness leaves a boulder ranged attack unchanged (version comparison case).',
     desc: 'Weakness boulder MoM: only missile is affected — 5 rtb 100% vs 0 def → 5 dmg',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'boulder', rtb:5, hp:10, abilities: { weakness: true } },
@@ -716,6 +760,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   weaknessMagicRangedNotAffectedMoM: {
+    summary: 'Weakness does not reduce a Chaos magical ranged attack.',
     desc: 'Weakness magic ranged MoM: only missile is affected — 5 rtb 100% vs 0 def → 5 dmg',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'magic_c', rtb:5, hp:10, abilities: { weakness: true } },
@@ -754,6 +799,7 @@ definePresets({
 
   // --- Mind Storm ---
   mindStormCastMeleeMoM131: {
+    summary: 'Mind Storm cast in combat takes 5 from the attacker\'s melee 8.',
     desc: 'Class-14 Mind Storm ORs 0x0008 into DOS Combat_Effects; 8 melee dice lose 5 and hit at 100%, dealing 3 damage.',
     version: V_MOM_131,
     a: { atk: 8, toHitMod: 70, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -778,6 +824,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   mindStormCastResolverRefusedMagicImmunityMoM131: {
+    summary: 'Mind Storm passes targeting on a Magic Immune Sky Drake but then fails; its stats stay full.',
     desc: 'F331. The target screen admits Mind Storm against an innately Magic-Immune Sky Drake, then the resolver-local Magic Immunity guard refuses it before 0x0008 is written; melee and breath strengths remain unchanged.',
     version: V_MOM_131,
     aUnitName: 'Sky Drake',
@@ -786,6 +833,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 23.906, sdDmgToB: 3.101 },
   },
   mindStormTargetScreenRefusedIllusionImmunityMoM131: {
+    summary: 'Mind Storm cannot target an Illusion Immune unit, so its full counterattack lands.',
     desc: 'The player target screen refuses Mind Storm (Sorcery) on an Illusion-Immune target before the resolver runs (combat.c 131:0x86295), so B keeps its melee 6 and its counter deals 6 at 100% against no defence; A deals 1. With the curse stored, B would strike for 1. The attack instrument (tools/mom131_attack_compare.js), which casts the curse through WIZARDS.EXE\'s own target screen and resolver, agrees.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, def: 0, hp: 20 },
@@ -795,6 +843,7 @@ definePresets({
   },
   mindStormMeleePenaltyMoM: {
     version: 'mom_1.31',
+    summary: 'Mind Storm lowers the attacker\'s melee by 5.',
     desc: 'Mind Storm MoM: 8 atk − 5 = 3, 100% hit vs 0 def → 3 dmg',
     a: { atk:8, toHitMod:70, hp:10, abilities: { mindStorm: true } },
     b: { hp:10 },
@@ -802,6 +851,7 @@ definePresets({
   },
   mindStormRangedPenaltyMoM: {
     version: 'mom_1.31',
+    summary: 'Mind Storm lowers a missile ranged attack by 5.',
     desc: 'Mind Storm MoM ranged: 8 rtb − 5 = 3, 100% hit vs 0 def → 3 dmg',
     a: { toHitMod: 70, rtbType:'missile', rtb:8, hp:10, abilities: { mindStorm: true } },
     b: { hp:10 },
@@ -810,6 +860,7 @@ definePresets({
   },
   mindStormDefPenaltyMoM: {
     version: 'mom_1.31',
+    summary: 'Mind Storm lowers the defender\'s defense by 5, from 6 to 1.',
     desc: 'Mind Storm MoM: -5 def. Defender 6 def reduced to 1, so 1 guaranteed hit vs 1 die at 30% block → 0.7',
     a: { atk:1, toHitMod:70, hp:10 },
     b: { def:6, hp:10, abilities: { mindStorm: true } },
@@ -825,6 +876,7 @@ definePresets({
 
   // --- Web (Webbed: the web destroyed, its remnants left) ---
   webbedFlyingDefenderMoM131: {
+    summary: 'A web broken free still grounds a Chaos Channels flyer, so a ground unit can melee it.',
     desc: 'Webbed on a MoM 1.31 defender that flies by Chaos Channels\' Wings: card a\'s wizard casts Web through the target screen and the class-14 store (`Combat_Effects` |= BUE_WEB, 131:0x82520), and the destroyed web leaves `Web_HP` 0 with BUE_WEB still set. `Battle_Unit_Is_Flying` then answers false (131:0x76434), so the ground attacker\'s melee click is admitted and deals 3 at 100% against no defence (without Webbed: 0, `ccFlightCastMoM131`).',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10 },
@@ -832,6 +884,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   webbedFlyingAttackerMoM131: {
+    summary: 'A web broken free grounds a Chaos Channels flying attacker, so it cannot reach a flyer.',
     desc: 'Webbed on a MoM 1.31 attacker that flies by Chaos Channels\' Wings, against a flying defender: card b\'s wizard casts Web on card a\'s unit, which the screen read with the caster\'s side as its player admits (CLAUDE.md, *Rulings*). The remnant leaves the attacker grounded (131:0x76434), so `BU_Can_Reach_Target` refuses a melee click on a flyer by a unit with no ranged attack (131:0x6D30F) and nothing is dealt (without Webbed: 3.0).',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10, abilities: { ccFlight: true, webbed: true } },
@@ -839,6 +892,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   webbedAttackerHasMovementMoM131: {
+    summary: 'An attacker that has broken free of Web can still move and melee a ground unit.',
     desc: 'Webbed on a MoM 1.31 attacker, against a ground defender. Web\'s store and its cast\'s `Battle_Unit_Moves2` leave no movement while `Web_HP` is positive (131:0x8255B, 0x9F145), which the click handler refuses (131:0x6D299); the destroyed web states what a later round\'s preparation pass leaves, `Web_HP` 0 and the ordinary movement store (131:0x6C6C7), so the click is made and deals 3 at 100% against no defence.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10, abilities: { ccFlight: true, webbed: true } },
@@ -846,6 +900,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   webbedNonCorporealRefusedMoM131: {
+    summary: 'Web cannot be cast on a Non-Corporeal flyer, so a ground unit still cannot melee it.',
     desc: 'Webbed on a Non-Corporeal MoM 1.31 defender that flies by Chaos Channels\' Wings: the target screen\'s Web body refuses a target with `Abilities` & 0x0800 (131:0x860AF), so no Web state is written, the defender still flies, and the ground attacker\'s melee click is refused: nothing is dealt (without Non-Corporeal: 3.0, `webbedFlyingDefenderMoM131`).',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10 },
@@ -855,6 +910,7 @@ definePresets({
 
   // --- Vertigo ---
   vertigoCastDefenseMoM131: {
+    summary: 'Vertigo cast in combat removes the defender\'s only defense point.',
     desc: 'The admitted DOS cast writes BUE_VERTIGO 0x0001 into Combat_Effects. MoM recalculation removes the defender\'s sole defense die, leaving one attack die at 30% for 0.300 damage.',
     version: V_MOM_131,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
@@ -863,6 +919,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   vertigoLandsAfterBlackPrayerMoM131: {
+    summary: 'Black Prayer\'s -2 resistance lets Vertigo land on a resistance 10 unit, cutting its to-hit.',
     desc: 'The request order casts the resistance reducers before the curses that roll against resistance (user condition, 2026-09-29). B has Resistance 10, and Vertigo\'s modifier is 0 (Spell_Resistance_Modifier, 131:0x84E78), so alone no d10 face exceeds it and the curse is refused, as the no-roll-can-land Ruling says. Black Prayer is cast first: its all-unit rebuild takes 2 from B\'s resistance (131:0x90800), 8 leaves the top face landing, and Vertigo stores BUE_VERTIGO. B\'s melee 4 loses 1 to Black Prayer (131:0x907E2), and its To Hit +7 loses 2 to Vertigo (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400. A\'s one 100% die meets no defence either way. With Vertigo refused the counter would be 3.000. The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
@@ -872,6 +929,7 @@ definePresets({
     expected: { dmgToA: 2.391, sdDmgToA: 0.697, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   vertigoLandsAfterDarknessMoM131: {
+    summary: 'Darkness\' -1 resistance on a Life creature lets Vertigo land, cutting its to-hit.',
     desc: 'The globals-frame Darkness is a combat enchantment player 0 casts, before every debuff in the request order. B is a Life creature with Resistance 10, so Vertigo alone (modifier 0, 131:0x84E78) has no d10 face that lands and is refused. The all-unit rebuild after the Darkness store takes 1 from a Life unit resistance (131:0x904AB), and 9 lets Vertigo store BUE_VERTIGO. Darkness also takes 1 from the melee 4 of B (131:0x9046D), and Vertigo 2 from its To Hit +7 (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400; with Vertigo refused it would be 3.000. The one 100% die of A meets no defence either way. The attack instrument (tools/mom131_attack_compare.js) agrees, with the cast made by either player.',
     version: V_MOM_131,
     darkness: true,
@@ -897,6 +955,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.210, sdDmgToB: 0.407 },
   },
   vertigoCastResistedMagicImmunityMoM131: {
+    summary: 'Vertigo fails on a Magic Immune Sky Drake; its melee and breath keep full to-hit.',
     desc: 'F330. The target screen admits Vertigo against an innately Magic-Immune Sky Drake, then Magic Immunity guarantees failure at the later resistance stage before Combat_Effects 0x0001 is written. Its 20 melee and 20 breath dice keep their roster 60% To Hit, dealing 24.000 damage on average; a successful Vertigo would lower them to 40% and 16.000.',
     version: V_MOM_131,
     aUnitName: 'Sky Drake',
@@ -905,6 +964,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 23.906, sdDmgToB: 3.101 },
   },
   vertigoMeleeHitMoM: {
+    summary: 'Vertigo lowers the attacker\'s melee to-hit by 20%.',
     desc: 'MoM Vertigo: -20% to hit on melee. Base 50% hit becomes 30%, so 1 atk vs 0 def → 0.3 dmg',
     version: V_MOM_131,
     a: { atk:1, toHitMod:20, hp:10, abilities: { vertigo: true } },
@@ -926,6 +986,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.400 },
   },
   vertigoRangedHitMoM: {
+    summary: 'Vertigo lowers a missile ranged attack\'s to-hit by 20%.',
     desc: 'MoM 1.31 Vertigo: BUE_VERTIGO lowers tohit by 2 (131:0x908A6), which a ranged attack reads with ranged_tohit (combat.c:4705-4775). To_Hit 2 (50%) - 20 = 30%, so missile 1 vs 0 def → 0.3 dmg. The attack instrument (WIZARDS.EXE, Vertigo stated as a landed Combat_Effects bit) agrees. Probability is the subject here, so the +70% determinism convention deliberately does not apply.',
     version: V_MOM_131,
     a: { rtbType:'missile', rtb:1, toHitMod:20, hp:10, abilities: { vertigo: true } },
@@ -950,6 +1011,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.500, sdDmgToB: 0.500 },
   },
   vertigoDefenseMoM: {
+    summary: 'Vertigo lowers the defender\'s defense by 1, removing its only defense point.',
     desc: 'MoM Vertigo: -1 defense. Defender 1 def loses the die entirely, so 1 guaranteed hit deals 1 dmg',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10 },
@@ -971,6 +1033,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
   },
   vertigoImmolationDefenseMoM: {
+    summary: 'Vertigo\'s lower defense also counts against Immolation damage.',
     desc: 'MoM Vertigo directly reduces defense against Immolation: melee 1 + Immolation 4 at 30% To Hit vs 0 defense = 2.2 dmg',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
@@ -978,6 +1041,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.195, sdDmgToB: 0.915 },
   },
   vertigoWallOfFireDefenseMoM: {
+    summary: 'Vertigo\'s lower defense makes Wall of Fire hurt the attacker more as it crosses the wall.',
     desc: 'Vertigo reduces defense against Wall of Fire (MoM 1.31): the outside attacker\'s Defense 1 becomes 0, so crossing onto the defender\'s wall square takes mean 1.494 from the five-strength fire attack. Both units have zero melee strength. Without Vertigo the remaining defense die reduces the fire mean to 1.246. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:0, def:1, hp:20, abilities: { vertigo: true } },
@@ -1026,6 +1090,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
   },
   undeadDeathImmunity131: {
+    summary: 'Undead grants Death Immunity: Death Gaze\'s kill roll fails and only the physical gaze lands.',
     desc: 'Undead grants Death Immunity (v1.31): Death Gaze blocked, only physical gaze hits (0.3)',
     version: V_MOM_131,
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1055,6 +1120,7 @@ definePresets({
     },
   },
   undeadPoisonNotImmune131: {
+    summary: 'Game bug: Undead does not grant Poison Immunity, so Poison still damages it.',
     desc: 'Undead v1.31 bug: no Poison Immunity — poison 3 vs res 5, 1 atk → 1+1.5=2.5 dmg',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -1066,6 +1132,7 @@ definePresets({
     },
   },
   undeadIllusionNotImmune131: {
+    summary: 'Game bug: Undead does not grant Illusion Immunity, so Illusion ignores its defense.',
     desc: 'Undead v1.31 bug: no Illusion Immunity — illusion sets def to 0, 5 atk 100% → 5 dmg',
     version: V_MOM_131,
     a: { atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
@@ -1222,6 +1289,7 @@ definePresets({
   // --- Lionheart ---
   lionheartMeleeAtk: {
     version: 'mom_1.31',
+    summary: 'Lionheart adds +3 to melee.',
     desc: 'Lionheart +3 melee: atk 5+3=8, 100% hit, def 0 → 8.0',
     a: { atk:5, toHitMod:70, hp:10, abilities: { lionheart: true } },
     b: { def:0, hp:99 },
@@ -1229,12 +1297,14 @@ definePresets({
   },
   lionheartRes: {
     version: 'mom_1.31',
+    summary: 'Lionheart\'s +3 resistance makes the defender safe from a Stoning Touch.',
     desc: 'Lionheart +3 res: res 7+3=10 vs stoningTouch 0 → immune (pFail 0) → 1.0 (physical only)',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:2, def:0, res:7, hp:5, abilities: { lionheart: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   lionheartHpMoM: {
+    summary: 'Lionheart\'s +3 hit points per figure raise how much a Stoning Touch kill removes.',
     desc: 'Lionheart +3 HP in MoM: stoningTouch -7 overcomes res, hp 2+3=5 → kill=5hp → 1+5=6.0',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 7, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1257,6 +1327,7 @@ definePresets({
   },
   charmOfLifeHpLow: {
     version: 'mom_1.31',
+    summary: 'Charm of Life adds +1 hit point per figure to a unit with 7 or fewer hit points.',
     desc: 'Charm of Life +1 HP (base ≤ 7): hp 4→5 per figure; 6 hits (100%) vs def 1 at 30% block across the 2 figures → E[dmg] = 5.49 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { atk:6, toHitMod:70, hp:10 },
     b: { figs:2, def:1, hp:4, abilities: { charmOfLife: true } },
@@ -1264,6 +1335,7 @@ definePresets({
   },
   charmOfLifeHpHigh: {
     version: 'mom_1.31',
+    summary: 'Charm of Life adds +25% hit points per figure to a unit with 8 or more hit points.',
     desc: 'Charm of Life +25% HP (base ≥ 8): hp 8+floor(8×0.25)=10 per figure; 12 hits (100%) vs def 2 at 30% block across the 2 figures → E[dmg] = 10.892 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { atk:12, toHitMod:70, hp:10 },
     b: { figs:2, def:2, hp:8, abilities: { charmOfLife: true } },
@@ -1278,6 +1350,7 @@ definePresets({
   },
   lionheartMissileBonus: {
     version: 'mom_1.31',
+    summary: 'Lionheart adds +3 to a missile ranged attack.',
     desc: 'Lionheart +3 missile rtb: rtb 3+3=6, 100% hit → 6.0',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { def:0, hp:99 },
@@ -1286,6 +1359,7 @@ definePresets({
   },
   lionheartBoulderBonus: {
     version: 'mom_1.31',
+    summary: 'Lionheart adds +3 to a boulder ranged attack.',
     desc: 'Lionheart +3 boulder rtb: rtb 3+3=6, 100% hit → 6.0',
     a: { toHitMod: 70, rtbType:'boulder', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { def:0, hp:99 },
@@ -1294,6 +1368,7 @@ definePresets({
   },
   lionheartNoMagicRangedBonus: {
     version: 'mom_1.31',
+    summary: 'Lionheart does not raise a Chaos magical ranged attack.',
     desc: 'Lionheart does not boost magic ranged: magic_c rtb 3 stays 3 → 3.0',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { def:0, hp:99 },
@@ -1308,12 +1383,14 @@ definePresets({
   },
   lionheartThrownBonus: {
     version: 'mom_1.31',
+    summary: 'Lionheart adds +3 to both the thrown attack and melee.',
     desc: 'Lionheart +3 thrown and +3 melee: thrown 3+3=6 + melee 1+3=4 → 10.0',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { def:0, hp:99 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   lionheartThrownMoM: {
+    summary: 'Lionheart adds +3 to both thrown and melee (version comparison case).',
     desc: 'Lionheart boosts thrown in MoM: thrown 3+3=6 + melee 1+3=4 → 10.0',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { lionheart: true } },
@@ -1331,6 +1408,7 @@ definePresets({
   // --- Dispel Evil ---
   dispelEvilBasicDC: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil against a Death creature: each failed resistance roll destroys a figure.',
     desc: 'Dispel Evil vs fantastic_death res:5 — pFail=0.9, 1 roll → E[dispel]=9, E[phys]=1 → 10.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1338,6 +1416,7 @@ definePresets({
   },
   dispelEvilUndead: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil against an Undead unit: the larger penalty makes the resistance roll always fail.',
     desc: 'Dispel Evil vs undead res:7 — -9 penalty, pFail=1.0 → E[dispel]=10, E[phys]=1 → 11.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true } },
@@ -1345,6 +1424,7 @@ definePresets({
   },
   dispelEvilNormalImmune: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil has no effect on an ordinary unit that is neither Chaos nor Death.',
     desc: 'Dispel Evil vs normal unit — no valid target type, dispel has no effect → 1.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10 },
@@ -1358,6 +1438,7 @@ definePresets({
   },
   dispelEvilMagicImmune: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity protects a Death creature from Dispel Evil.',
     desc: 'Dispel Evil vs magic immune fantastic_death — Magic Immunity blocks dispel → 1.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' }, abilities: { magicImmunity: true } },
@@ -1369,6 +1450,7 @@ definePresets({
   },
   dispelEvilHighRes: {
     version: 'mom_1.31',
+    summary: 'A Death creature with resistance 14 always resists Dispel Evil.',
     desc: 'Dispel Evil vs fantastic_death res:14 — effectiveRes=10, immune → 1.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:14, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1382,6 +1464,7 @@ definePresets({
   },
   dispelEvilChaosChanneled: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil works on an ordinary unit that has Chaos Channels\' Fire Breath.',
     desc: 'Dispel Evil vs Chaos Channeled (fire breath) normal res:5 — pFail=0.9 → 10.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, abilities: { ccFireBreath: true } },
@@ -1389,6 +1472,7 @@ definePresets({
   },
   dispelEvilChaos: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil works on a Chaos creature as well as on Death creatures.',
     desc: 'Dispel Evil vs fantastic_chaos res:5 — pFail=0.9 → 10.0',
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
@@ -1396,6 +1480,7 @@ definePresets({
   },
   dispelEvilMultiFig: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil with two attacking figures against four Death figures: one roll per attacking figure.',
     desc: 'Dispel Evil 2-fig attacker vs 4-fig fantastic_death res:5 — 2 rolls pFail=0.9 → E[dispel]=18, E[phys]=2 → 20.0',
     a: { figs:2, atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:4, def:0, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1403,6 +1488,7 @@ definePresets({
   },
   dispelEvilThrown: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil also rides on a thrown attack, giving a second roll beside the melee.',
     desc: 'Dispel Evil on thrown vs 2-fig fantastic_death res:5: thrown 1 and melee 1 (100% hit vs def 0) and a dispel roll on each, pFail 0.9 → E[dmg] = 9.38',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:5, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1410,6 +1496,7 @@ definePresets({
   },
   dispelEvilRanged: {
     version: 'mom_1.31',
+    summary: 'Dispel Evil also rides on a missile ranged attack against a Death creature.',
     desc: 'Dispel Evil on ranged missile vs fantastic_death res:5 — missile 1 (100% hit vs def 0) plus the dispel roll, pFail 0.9 → 0.9 × 10 + 0.1 × 1 = 9.1',
     a: { toHitMod: 70, atk:0, rtbType:'missile', rtb:1, hp:10, abilities: { dispelEvil: true } },
     b: { def:0, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1963,6 +2050,7 @@ definePresets({
   // 2; CoM 1 subtracts 3. The immunity pair pins the source's deliberate version split: record
   // 162 takes the Death-Immunity refusal in 1.31/1.60 and bypasses it in CoM 1.
   weaknessCastAdmittedMoM131: {
+    summary: 'Weakness cast in combat takes 2 from the attacker\'s melee 5.',
     desc: 'MoM 1.31 Weakness through cast execution: SPELLDAT record 162 writes BUE_WEAKNESS 0x0020 into BATTLE_UNIT.Combat_Effects, and unitcalc.c:3777-3806 subtracts 2 from melee 5. Three dice at 30% against no defence: mean 0.900, sd sqrt(3*0.3*0.7)=0.794.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10, abilities: { weakness: true } },
@@ -1984,6 +2072,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
   weaknessDeathImmunityRefusedMoM131: {
+    summary: 'Weakness is refused on a Death Immune unit, so its melee 5 stays unchanged.',
     desc: 'MoM 1.31 record 162 takes its Death-realm immunity refusal before the Combat_Effects write. Innate Death Immunity leaves melee 5 untouched: five dice at 30%, mean 1.500, sd 1.025.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10,
@@ -2016,6 +2105,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepDosSpellDamageDoomMoM131: {
+    summary: 'Black Sleep turns both melee and Immolation into exact damage, ignoring defense 50.',
     desc: 'DOS spell damage reads BUE_BLACK_SLEEP directly: melee strength 1 and Immolation strength 4 both become exact Doom damage through Defense 50, for deterministic total 5.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, hp: 10, abilities: { immolation: true } },
@@ -2185,6 +2275,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.600, sdDmgToB: 2.298 },
   },
   totalCapAfterCounterHealMoM131: {
+    summary: 'The defender\'s Life Steal heals it, but total damage shown stays capped at its starting 5 HP.',
     desc: 'The counter\'s Life Steal adds Extra Hits to B before A\'s melee. B starts the click with 5 HP; A\'s 20 certain hits are booked uncapped as regular damage, while the published cumulative total stays at 5 (CLAUDE.md, Architecture). Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     a: { atk:20, toHitMod:70, hp:20, res:10 },
@@ -2193,6 +2284,7 @@ definePresets({
     expected: { dmgToA: 6.484, sdDmgToA: 2.878, dmgToB: 5.000, sdDmgToB: 0.000, regDmgToA: 1.000, sdRegDmgToA: 0.000, undDmgToA: 5.484, sdUndDmgToA: 2.878, regDmgToB: 20.000, sdRegDmgToB: 0.000, healToB: 5.484, sdHealToB: 2.878 },
   },
   totalCapFirstStrikeHasteHealMoM131: {
+    summary: 'With First Strike, Haste and Cause Fear, damage shown stays capped at the defender\'s 5 HP.',
     desc: 'When A\'s Cause Fear leaves its figure attacking, First Strike and Haste book 8 uncapped regular damage to B. B\'s counter heals itself before the repeat, but published cumulative damage is capped at its initial 5 HP (CLAUDE.md, Architecture). The feared count is reused across both strikes. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     a: { atk:4, toHitMod:70, hp:20, res:10,
@@ -2202,6 +2294,7 @@ definePresets({
     expected: { dmgToA: 5.838, sdDmgToA: 3.351, dmgToB: 4.502, sdDmgToB: 1.497, regDmgToA: 0.900, sdRegDmgToA: 0.299, undDmgToA: 4.938, sdUndDmgToA: 3.187, regDmgToB: 7.203, sdRegDmgToB: 2.396, healToB: 4.938, sdHealToB: 3.187 },
   },
   lifeStealFirstStrikeHasteGazeFiguresMoM131: {
+    summary: 'Haste\'s repeat strikes with the figures left after Doom Gaze, even though Life Steal healed.',
     desc: 'Doom Gaze leaves 4 damage pending on three 4-hit attacker figures. First Strike subtracts one figure from that damage before its melee (combat.c 131:0x996D2..0x9972A). Life Steal heals the record, but Haste reads Cur_Figures minus the same Feared_Figures local (131:0x99991..0x9999D), so two figures strike again. B receives 4 regular damage and 11.156 expected Undeath damage. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, def:10, res:10, hp:4,
@@ -2212,6 +2305,7 @@ definePresets({
   },
 
   lifeStealIntegerHitsMoM131: {
+    summary: 'Calculator choice: a large Life Steal heal is kept in full instead of overflowing as in the game.',
     desc: 'Integer HP deviation: a 99-hit figure retains each Life Steal drain of 51..60 as Extra Hits, gaining 55.484 HP on average instead of wrapping. The native d10 residue weights and attack damage remain unchanged.',
     version: V_MOM_131,
     a: { atk:3, hp:99,
@@ -2222,6 +2316,7 @@ definePresets({
       undDmgToB: 55.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerFrontDamageMoM131: {
+    summary: 'Calculator choice: a very large Life Steal heal on the front figure does not overflow into damage.',
     desc: 'Integer HP deviation: front-figure healing subtraction retains drains of 128..137 instead of wrapping into damage. The first two d10 faces have weight 52/512 and the other eight 51/512, giving mean healing 132.484375.',
     version: V_MOM_131,
     a: { atk:3, hp:99,
@@ -2232,6 +2327,7 @@ definePresets({
       undDmgToB: 132.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerHitsHasteMoM131: {
+    summary: 'Calculator choice: Haste gives two Life Steal heals, both kept in full without overflow.',
     desc: 'Integer HP deviation: Haste draws Life Steal twice, retaining both independent 51..60 drains through recalculation. Mean healing is 2 * 55.484375 = 110.96875.',
     version: V_MOM_131,
     a: { atk:3, hp:99, abilities:{ haste:true },
@@ -2242,6 +2338,7 @@ definePresets({
       undDmgToB: 110.969, sdUndDmgToB: 4.070 },
   },
   lifeStealIntegerHitsCounterMoM131: {
+    summary: 'Calculator choice: First Strike Life Steal heals past the game\'s overflow, then the counter lands.',
     desc: 'Integer HP deviation: First Strike heals A above 127 HP, then all nine counterattacking figures deal their one certain regular hit. The later attack reads the retained integer HP.',
     version: V_MOM_131,
     a: { atk:3, hp:99, abilities:{ firstStrike:true },
@@ -2252,6 +2349,7 @@ definePresets({
       regDmgToB: 0.896, sdRegDmgToB: 0.793, undDmgToB: 55.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerHitsDeathTouchMoM131: {
+    summary: 'Calculator choice: Life Steal heals past overflow, then nine Death Touch counter figures strike.',
     desc: 'Integer HP deviation: each counterattacking figure has a certain Death Touch save failure and charges the healed target HP. The published total caps at the initial 99 HP and the regular damage record saturates at its native 200 ceiling.',
     version: V_MOM_131,
     a: { atk:3, hp:99, abilities:{ firstStrike:true },
@@ -2263,6 +2361,7 @@ definePresets({
       regDmgToB: 0.896, sdRegDmgToB: 0.793, undDmgToB: 55.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerHitsFreshTouchMoM131: {
+    summary: 'Calculator choice: Life Steal heals past overflow, then two Death Touch figures roll once each.',
     desc: 'Integer HP deviation: two counterattacking figures make independent Death Touch rolls. With p=51/512 per failure and q=461/512, total mean is 99*(1-q^2)+2*q^2. Regular damage mean is 2*q^2+2*p*q*156.484375+200*p^2, retaining the native damage ceiling.',
     version: V_MOM_131,
     a: { atk:3, hp:99, res:10, abilities:{ firstStrike:true },
@@ -2274,6 +2373,7 @@ definePresets({
       regDmgToB: 0.896, sdRegDmgToB: 0.793, undDmgToB: 55.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerHitsFreshTouchHasteMoM131: {
+    summary: 'Calculator choice: Life Steal heals past overflow; a Hasted pair of Death Touch figures rolls twice.',
     desc: 'Integer HP deviation: Haste repeats the two-figure counter with fresh Death Touch rolls. With p=51/512 and q=461/512, total mean is 99*(1-q^4)+4*q^4; regular damage mean is 4*q^4+4*p*q^3*158.484375+200*(1-q^4-4*p*q^3).',
     version: V_MOM_131,
     a: { atk:3, hp:99, res:10, abilities:{ firstStrike:true },
@@ -2285,6 +2385,7 @@ definePresets({
       regDmgToB: 0.896, sdRegDmgToB: 0.793, undDmgToB: 55.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerHitsGazeMoM131: {
+    summary: 'Calculator choice: Life Steal on a Stoning Gaze heals past overflow before Death Gaze hits back.',
     desc: 'Integer HP deviation: Stoning Gaze carries Life Steal while Stoning Immunity prevents the kill loop. The healed source retains positive HP for the opposing Death Gaze, which deals one certain regular damage.',
     version: V_MOM_131,
     a: { atk:0, hp:99, res:10, toHitMod:70, rtb:1, rtbType:'gaze_stoning',
@@ -2296,6 +2397,7 @@ definePresets({
       undDmgToB: 55.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerHitsGazeImmolationMoM131: {
+    summary: 'Calculator choice: Life Steal gaze heals past overflow, then Death Gaze plus Immolation hit back.',
     desc: 'Integer HP deviation: gaze-carried Immolation attacks the healed source with positive HP. Four Fireball dice with hit probability 153/512 add 1.1953125 damage beside the one certain conventional gaze hit.',
     version: V_MOM_131,
     a: { atk:0, hp:99, res:10, toHitMod:70, rtb:1, rtbType:'gaze_stoning',
@@ -2307,6 +2409,7 @@ definePresets({
       undDmgToB: 55.484, sdUndDmgToB: 2.878 },
   },
   lifeStealIntegerExtraHitsHasteThrownMoM131: {
+    summary: 'Calculator choice: Haste repeats thrown and melee; all four Life Steal heals are kept without overflow.',
     desc: 'Integer HP deviation: Haste repeats Thrown and melee, giving four independent drains of 100..109. All four heals survive recalculation: 4 * 104.484375 = 417.9375 HP gained, with four certain regular hits. The accumulated Undeath damage still saturates at the native 200 ceiling.',
     version: V_MOM_131,
     a: { atk:1, hp:99, toHitMod:70, rtb:1, rtbType:'thrown',

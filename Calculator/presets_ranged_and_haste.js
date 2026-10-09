@@ -2,6 +2,7 @@
 // experience bonuses, the Warlord source-record placement for Stoning and Death Touch, and Haste.
 definePresets({
   mom131Distance20Missile: {
+    summary: 'A missile shot from 20 squares loses to-hit to six steps of distance penalty.',
     desc: 'MoM 1.31 missile at distance 20: a valid horizontal pair, six distance-penalty steps. Native expectations checked with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'missile', rtb: 1, hp: 10 },
@@ -10,6 +11,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   mom131Distance21Missile: {
+    summary: 'A missile shot from 21 squares loses to-hit to seven steps of distance penalty.',
     desc: 'MoM 1.31 missile at distance 21: a valid vertical pair, seven distance-penalty steps. Native expectations checked with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'missile', rtb: 1, hp: 10 },
@@ -18,6 +20,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   mom131Distance21Magic: {
+    summary: 'A magical ranged attack from 21 squares pays no distance penalty.',
     desc: 'MoM 1.31 magic at distance 21: the vertical pair admits the shot and magic pays no distance penalty. Native expectations checked with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'magic_c', rtb: 1, hp: 10 },
@@ -26,6 +29,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   mom131Distance22Refused: {
+    summary: 'No two battlefield squares are 22 apart, so the ranged attack cannot be made.',
     desc: 'MoM 1.31 distance 22 has no pair on the 21-column, 22-row grid: refuse the click before any damage. Range_To_Battle_Unit uses the greater coordinate difference (combat.c, 131:0x9B53F..0x9B585); grid bounds are 0..20 by 0..21 (F426, 131:0xDB876..0xDB890).',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'magic_c', rtb: 1, hp: 10 },
@@ -34,6 +38,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   mom131Distance99Refused: {
+    summary: 'No two battlefield squares are 99 apart, so the ranged attack cannot be made.',
     desc: 'MoM 1.31 offered distance 99 remains stated and returns a zero-damage geometry refusal: no native grid pair realizes it (combat.c, Range_To_Battle_Unit 131:0x9B53F..0x9B585; F426 grid bounds 131:0xDB876..0xDB890).',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'magic_c', rtb: 1, hp: 10 },
@@ -43,6 +48,7 @@ definePresets({
   },
   rangedMissileBasic: {
     version: 'mom_1.31',
+    summary: 'A missile shot from 9 squares loses 30% to-hit to the distance penalty.',
     desc: 'Ranged Missile: 100% base to hit, range 9 → 70% effective (−30% penalty)',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10 },
     b: { hp:10 },
@@ -55,6 +61,7 @@ definePresets({
   },
   rangedBoulderBasic: {
     version: 'mom_1.31',
+    summary: 'A boulder shot from 9 squares loses 30% to-hit to the distance penalty.',
     desc: 'Ranged Boulder: 100% base to hit, range 9 → 70% effective (−30% penalty)',
     a: { toHitMod: 70, rtbType:'boulder', rtb:1, hp:10 },
     b: { hp:10 },
@@ -67,6 +74,7 @@ definePresets({
   },
   rangedMagicBasic: {
     version: 'mom_1.31',
+    summary: 'A magical ranged attack from 9 squares keeps its full to-hit: no distance penalty.',
     desc: 'Ranged Magic: 100% base to hit, range 9 → 100% effective (no distance penalty)',
     a: { toHitMod: 70, rtbType:'magic_c', rtb:1, hp:10 },
     b: { hp:10 },
@@ -79,6 +87,7 @@ definePresets({
   },
   magicImmunityMagicRanged: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity raises defense to 50 and almost always blocks a Sorcery magical ranged attack.',
     desc: 'Magic Immunity vs sorcery magic ranged: def raised to 50 → rtb 3 blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, rtbType:'magic_s', rtb:3, hp:10 },
     b: { def:0, hp:10, abilities: { magicImmunity: true } },
@@ -87,6 +96,7 @@ definePresets({
   },
   longRangeMissile: {
     version: 'mom_1.31',
+    summary: 'Long Range caps a missile\'s distance penalty at 10% from 9 squares.',
     desc: 'Long Range Missile: 100% base to hit, range 9 → penalty capped at −10% → 90% effective',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, abilities: { longRange: true } },
     b: { hp:10 },
@@ -95,6 +105,7 @@ definePresets({
   },
   longRangeBoulder: {
     version: 'mom_1.31',
+    summary: 'Long Range caps a boulder\'s distance penalty at 10% from 6 squares.',
     desc: 'Long Range Boulder: 100% base to hit, range 6 → penalty capped at −10% → 90% effective',
     a: { toHitMod: 70, rtbType:'boulder', rtb:1, hp:10, abilities: { longRange: true } },
     b: { hp:10 },
@@ -103,6 +114,7 @@ definePresets({
   },
   longRangeClose: {
     version: 'mom_1.31',
+    summary: 'Long Range changes nothing at 2 squares, where there is no distance penalty anyway.',
     desc: 'Long Range at range 2: no penalty anyway, Long Range has no effect',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, abilities: { longRange: true } },
     b: { hp:10 },
@@ -259,6 +271,7 @@ definePresets({
 
   thrownBasic: {
     version: 'mom_1.31',
+    summary: 'A thrown attack kills the 1 hit point defender before it can counterattack.',
     desc: 'Thrown: 100% to hit thrown, B dies before its counter; the melee call still books 1 on its record',
     a: { toHitMod: 70, atk:1, rtbType:'thrown', rtb:1, def:0, hp:1 },
     b: { atk:1, toHitMod:70, def:0, hp:1 },
@@ -270,6 +283,7 @@ definePresets({
   },
   fireBreathBasic: {
     version: 'mom_1.31',
+    summary: 'Fire Breath kills the 1 hit point defender before it can counterattack.',
     desc: 'Fire Breath: 100% to hit breath, B dies before its counter; the melee call still books 1 on its record',
     a: { toHitMod: 70, atk:1, rtbType:'fire', rtb:1, def:0, hp:1 },
     b: { atk:1, toHitMod:70, def:0, hp:1 },
@@ -281,6 +295,7 @@ definePresets({
   },
   lightningBreathBasic: {
     version: 'mom_1.31',
+    summary: 'Lightning Breath is armor piercing and kills a 1 hit point defender despite its defense.',
     desc: 'Lightning Breath: 100% to hit breath, B dies despite 1 defense (lightning is AP); the melee call still books its damage on the record',
     a: { toHitMod: 70, atk:1, rtbType:'lightning', rtb:1, def:0, hp:1 },
     b: { atk:1, toHitMod:70, def:1, hp:1 },
@@ -358,6 +373,7 @@ definePresets({
   },
   levelWeaponBonus: {
     version: 'mom_1.31',
+    summary: 'Champion with Warlord, Crusade and Adamantium; Crusade\'s level counts twice in hit points.',
     desc: 'Level+Weapon Bonus: Champion+Adamantium (base 1atk/2def/1hp) matches defender with equivalent effective stats. On 1.31 Champion is Elite experience with the owner\'s Warlord retort and Crusade, and the hit points count Crusade\'s level a second time (BU_Recompute_Hit_Points, 131:0x8E8FB): 1 + 3 = 4 hp, where Champion alone gives 1 + 2.',
     a: { figs:8, atk:1, def:2, res:5, hp:1, level:'elite', weapon:'adamantium', abilities: { warlordRetort: true, crusade: true } },
     b: { figs:8, atk:6, toHitMod:40, def:6, res:10, hp:4 },
@@ -590,6 +606,7 @@ definePresets({
   },
   poisonTouchBasic: {
     version: 'mom_1.31',
+    summary: 'Poison Touch 4 against resistance 5 adds poison damage on top of the melee hit.',
     desc: 'Poison Touch: 1 atk (100% hit vs 0 def) + Poison 4 vs Res 5 — 1 + 4 rolls × 50% fail = 3.0',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10 },
@@ -597,6 +614,7 @@ definePresets({
   },
   poisonPlusMelee: {
     version: 'mom_1.31',
+    summary: 'Poison Touch 2 against resistance 5 adds poison damage on top of the melee hit.',
     desc: 'Poison + Melee: 1 atk 100% hit + Poison 2, vs 0 def Res 5 — 1.0 melee + 1.0 poison',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10 },
@@ -604,6 +622,7 @@ definePresets({
   },
   poisonImmunity: {
     version: 'mom_1.31',
+    summary: 'Poison Immunity stops Poison Touch: only the melee hit gets through.',
     desc: 'Poison Immunity: 1 atk (100% hit vs 0 def) + Poison 4 vs Poison Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { poisonImmunity: true } },
@@ -615,6 +634,7 @@ definePresets({
   },
   magicImmunityPoisonTouch: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity does not block Poison Touch: poison still adds damage to the melee hit.',
     desc: 'Magic Immunity does NOT block poison (poison is not a magical effect): melee 1 (100% hit vs 0 def) + 4 rolls × Res 5 (50% fail) = 1 + 2.0',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
@@ -626,6 +646,7 @@ definePresets({
   },
   poisonHighRes: {
     version: 'mom_1.31',
+    summary: 'Resistance 10 shrugs off Poison Touch: only the melee hit gets through.',
     desc: 'Poison vs High Res: 1 atk (100% hit vs 0 def) + Poison 4 vs Res 10 — immune, the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:10, hp:10 },
@@ -649,6 +670,7 @@ definePresets({
     },
   },
   charmedPoisonMoM: {
+    summary: 'A Charmed Orc Warrior hero\'s resistance bonus stops poison from a weak missile shot.',
     desc: 'Orc Warrior states Charmed as its one extra talent. Its native +30 roll Resistance prevents Poison; the weak missile still has its ordinary minimum hit chance.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { rtbType:'missile', rtb:1, toHitMod:-20, hp:10,
@@ -662,6 +684,7 @@ definePresets({
     },
   },
   heroPoisonWithoutCharmed131: {
+    summary: 'The same Orc Warrior hero with Noble instead of Charmed: poison now rolls against resistance.',
     desc: 'The same Orc Warrior states Noble instead of Charmed as its one extra talent. Poison now reaches the ordinary native Resistance roll.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { rtbType:'missile', rtb:1, toHitMod:-20, hp:10,
@@ -672,6 +695,7 @@ definePresets({
   },
   poisonRanged: {
     version: 'mom_1.31',
+    summary: 'Poison on a missile attack adds poison damage on top of the ranged hit.',
     desc: 'Poison + Ranged: 1 missile 100% hit + Poison 2 vs 0 def Res 5 — 1.0 ranged + 1.0 poison',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10 },
@@ -680,12 +704,14 @@ definePresets({
   },
   poisonThrown: {
     version: 'mom_1.31',
+    summary: 'Poison rides both the thrown attack and the melee, adding damage in each.',
     desc: 'Poison + Thrown + Melee: 1 thrown + 1 melee (100% hit, 0 def) + Poison 2 × 2 phases vs Res 5 — 2 + 2 poison',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.992, sdDmgToB: 1.000 },
   },
   chaosSpawnPoisonGazeMom: {
+    summary: 'Chaos Spawn under Weakness vs gaze-immune defense 50: only Doom Gaze and its poison land.',
     desc: 'DOS roster Chaos Spawn keeps Poison 4 in the common attack flags, so its Multiple Gaze carries four realm-less saves. Weakness suppresses its 1.31 melee call; gaze immunities and Defense 50 leave the unavoidable Doom Gaze 4 plus 2.0 poison EV.',
     version: V_MOM_131,
     aUnitName: 'Chaos Spawn',
@@ -700,6 +726,7 @@ definePresets({
   },
   stoningTouchBasic: {
     version: 'mom_1.31',
+    summary: 'Stoning Touch against resistance 5 usually petrifies the single 10 hit point figure.',
     desc: 'Stoning Touch: 1 atk (100% hit vs 0 def) + Stoning -3 vs Res 5 — pFail 80% stones the 10 HP figure, otherwise the melee 1 → 0.8 × 10 + 0.2 × 1 = 8.2',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10 },
@@ -707,6 +734,7 @@ definePresets({
   },
   stoningImmunity: {
     version: 'mom_1.31',
+    summary: 'Stoning Immunity stops Stoning Touch: only the melee hit gets through.',
     desc: 'Stoning Immunity: 1 atk (100% hit vs 0 def) + Stoning -3 vs Stoning Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { stoningImmunity: true } },
@@ -714,6 +742,7 @@ definePresets({
   },
   stoningMagicImmunity: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity stops Stoning Touch: only the melee hit gets through.',
     desc: 'Magic Immunity blocks Stoning: 1 atk (100% hit vs 0 def) + Stoning -3 vs Magic Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
@@ -721,6 +750,7 @@ definePresets({
   },
   stoningHighRes: {
     version: 'mom_1.31',
+    summary: 'Resistance 13 shrugs off Stoning Touch -3: only the melee hit gets through.',
     desc: 'Stoning vs High Res: 1 atk (100% hit vs 0 def) + Stoning -3 vs Res 13 (effective 10) — immune, the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:13, hp:10 },
@@ -734,6 +764,7 @@ definePresets({
   },
   stoningMultiFig: {
     version: 'mom_1.31',
+    summary: 'Four attacking figures with Stoning Touch against four defending figures.',
     desc: 'Stoning Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Stoning -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, def:0, res:5, hp:5 },
@@ -744,6 +775,7 @@ definePresets({
     },
   },
   stoningTouchNegativeResistMoM131: {
+    summary: 'Darkness drops a Life defender\'s resistance below 0, so every Stoning Touch roll fails.',
     desc: 'A resistance below 0 (MoM 1.31): Darkness takes the Life defender\'s resistance 0 to -1, which the resistance check reads signed (131:0x9903C) and which fails every d10 roll (131:0x98FFB), so each Stoning -4 roll kills at probability 1, not the 1.5 the unbounded formula gives',
     version: V_MOM_131,
     a: { atk:2, toHitMod:30, hp:5, dosSpecial: { magnitude: 4, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -752,6 +784,7 @@ definePresets({
     expected: { dmgToA: 0.598, sdDmgToA: 0.647, dmgToB: 3.945, sdDmgToB: 0.744, regDmgToB: 0.945, sdRegDmgToB: 0.744, irrDmgToB: 3.000, sdIrrDmgToB: 0.000 },
   },
   stoningTouchMeleeAtkZeroMoM: {
+    summary: 'Stoning Touch on a unit with melee strength 0 never gets to roll.',
     desc: 'Touch riders at melee strength 0 (MoM 1.31): BU_ProcessAttack aborts the call before its '
         + 'rider dispatcher, so Stoning -7 vs Res 0 never rolls. The exclusion is the rule under test.',
     version: V_MOM_131,
@@ -782,6 +815,7 @@ definePresets({
   },
   stoningGazeBasic: {
     version: 'mom_1.31',
+    summary: 'A Stoning Gaze against one figure: petrification plus the gaze\'s small physical attack.',
     desc: 'Stoning Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — stoning 0.8×10 = 8.0 plus the physical 1 at 30% = 0.3, clipped at the 10 HP pool, = 8.06',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10 },
@@ -789,6 +823,7 @@ definePresets({
   },
   stoningGazeMultiFig: {
     version: 'mom_1.31',
+    summary: 'A Stoning Gaze against four figures: each figure rolls against petrification.',
     desc: 'Stoning Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — stoning 4×0.6×5 = 12.0 plus the physical 0.3, clipped at the 20 HP pool, = 12.261',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, res:5, hp:5 },
@@ -796,6 +831,7 @@ definePresets({
   },
   stoningGazeStrengthZeroNoKill: {
     version: 'mom_1.31',
+    summary: 'A Stoning Gaze with ranged strength 0 kills nothing.',
     desc: 'MoM 1.31: a gaze call with ranged strength 0 runs its stoning kill loop (131:0x99D97..0x99E0F) into `local_damage` and then returns at its strength abort (0x99ED4), before the per-figure loop that adds `local_damage` to the damage of the call (0x9A544..0x9A566), so the gaze kills nothing. The attack instrument agrees.',
     a: { rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:2, atk:0, def:0, res:0, hp:10 },
@@ -803,6 +839,7 @@ definePresets({
   },
   stoningGazeBilateral: {
     version: 'mom_1.31',
+    summary: 'Both units have Stoning Gaze; the defender\'s gaze fires only if it survives the attacker\'s.',
     desc: 'Bilateral Gaze: both -3 + 1 ranged, Res 5 — A gaze 8.06; B gaze fires on B\'s 20% survival for 0.2×8.06 = 1.612',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, res:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { rtbType:'gaze_stoning', rtb:1, hp:10, res:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -810,6 +847,7 @@ definePresets({
   },
   stoningGazeImmunity: {
     version: 'mom_1.31',
+    summary: 'Stoning Immunity stops the petrification, but the gaze\'s physical attack still hits.',
     desc: 'Stoning Gaze vs Stoning Immunity — stoning blocked, but physical 1 ranged still hits (0.3)',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10, abilities: { stoningImmunity: true } },
@@ -821,6 +859,7 @@ definePresets({
   },
   stoningGazeMagicImmunity: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity stops both the stoning roll and the gaze\'s physical attack.',
     desc: 'Magic Immunity vs stoning gaze: MI blocks physical gaze (def 50) AND skips the stoning roll → 0 dmg',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10, abilities: { magicImmunity: true } },
@@ -832,6 +871,7 @@ definePresets({
   },
   deathGazeBasic: {
     version: 'mom_1.31',
+    summary: 'A Death Gaze against one figure: instant death plus the gaze\'s small physical attack.',
     desc: 'Death Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — death 8.0 + physical 0.06 = 8.06',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10 },
@@ -839,6 +879,7 @@ definePresets({
   },
   deathGazeMultiFig: {
     version: 'mom_1.31',
+    summary: 'A Death Gaze against four figures: each figure rolls against death.',
     desc: 'Death Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — death 12.0 + physical ~0.26',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, res:5, hp:5 },
@@ -846,6 +887,7 @@ definePresets({
   },
   deathGazeDeathImmunity: {
     version: 'mom_1.31',
+    summary: 'Death Immunity stops the death rolls, but the gaze\'s physical attack still hits.',
     desc: 'Death Gaze vs Death Immunity — death blocked, but physical 1 ranged still hits (0.3)',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10, abilities: { deathImmunity: true } },
@@ -857,6 +899,7 @@ definePresets({
   },
   deathGazeMagicImmunity: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity stops both the Death Gaze kill and the gaze\'s physical attack.',
     desc: 'Magic Immunity blocks Death Gaze kill AND physical gaze ranged (def set to 50) — 0 dmg',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10, abilities: { magicImmunity: true } },
@@ -868,6 +911,7 @@ definePresets({
   },
   deathGazeStoningImmunityNotBlocked: {
     version: 'mom_1.31',
+    summary: 'Stoning Immunity does not block Death Gaze: it has full effect.',
     desc: 'Stoning Immunity does NOT block Death Gaze — full effect (8.0 + 0.06)',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10, abilities: { stoningImmunity: true } },
@@ -879,6 +923,7 @@ definePresets({
   },
   deathGazeHighRes: {
     version: 'mom_1.31',
+    summary: 'Resistance 13 stops Death Gaze\'s kill; only the physical gaze attack lands.',
     desc: 'Death Gaze vs High Res: Death Gaze -3 vs Res 13 (effective 10) — kill blocked, physical 0.3 (unreduced)',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:13, hp:10 },
@@ -892,6 +937,7 @@ definePresets({
   },
   combinedStoningDeathGaze: {
     version: 'mom_1.31',
+    summary: 'Chaos Spawn-style combined stoning and death gaze against one 10 hit point figure.',
     desc: 'Chaos-Spawn-style combined gaze: type 104, strength 1, special value 3 vs Res 5, 10 hp — effective Res 2, so each kill roll fails 80% of the time. The two loops are independent and both charge the figure\'s full 10 hp, into different buckets, so the phase-internal total is 1 + 10·S + 10·D with S,D ~ Bernoulli(0.8): 1 at p=0.04, 11 at p=0.32, 21 at p=0.64, expectation 1 + 8 + 8 = 17, split irreversible 8 / regular 9. Published clipped at the 10 HP pool: 0.04×1 + 0.96×10 = 9.640. NOT a guard on the double charge — the clip absorbs it, and a one-charge-per-figure model publishes the same 9.640. combinedStoningDeathGazeUnclipped below is the fixture that pins it.',
     a: { rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10 },
@@ -899,6 +945,7 @@ definePresets({
   },
   combinedStoningDeathGazeUnclipped: {
     version: 'mom_1.31',
+    summary: 'Game bug: a figure failing both the stoning and death gaze rolls has its hit points counted twice.',
     desc: 'The guard on the double charge: the same combined type-104 gaze as combinedStoningDeathGaze, moved to a pool the clip cannot hide it in. Special value 3 vs Res 12 leaves effective Res 9, so each loop fails 10% per defending figure, and 8 figures × 10 hp is an 80 HP pool. Both loops run 0..Cur_Figures−1 over the same unreduced 8, so S,D ~ Binomial(8, 0.1) independently: the stoning loop charges 10·S into irreversible (mean 8) and the death loop 10·D into regular, alongside the doom 1 (mean 9). Total 1 + 10·(S+D) with S+D ~ Binomial(16, 0.1) = 1 + 16 = 17.000; only 6.1e-5 of the mass reaches the 80 pool, costing 0.000125. One charge per figure — 1−0.9² = 0.19 per figure, 8 × 0.19 × 10 + 1 — would publish 16.20.',
     a: { rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:8, res:12, hp:10 },
@@ -906,6 +953,7 @@ definePresets({
   },
   hiddenGazePerAttackerFigure: {
     version: 'mom_1.31',
+    summary: 'A gaze\'s physical attack is rolled once per attacking figure.',
     desc: 'The hidden gaze component is rolled once per ATTACKING figure (it sits inside BU_ProcessAttack\'s per-figure loop): 4 figs × 3 str × 100% hit vs Defense 0 = 12. Would be 3 if it fired only once.',
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:3, figs:4, atk:0, hp:10, abilities: {  } },
     b: { atk:0, def:0, hp:20, abilities: { stoningImmunity: true } },
@@ -917,6 +965,7 @@ definePresets({
   },
   hiddenGazeStoningKillsPerDefenderFigure: {
     version: 'mom_1.31',
+    summary: 'Gaze kill rolls are made once per defending figure, however many figures attack.',
     desc: 'The kill rolls, by contrast, are once per DEFENDING figure and resolve once per attack regardless of attacker figures. 2 attacker figs vs 4 defender figs × 5 hp; Stoning −5 vs Res 5 → effRes 0, every figure dies = 20, and the physical 2 rides on top inside the phase; the published total clips at the 20 HP pool = 20. Scaling kills by the attacker instead would kill only 2 figures → 12.',
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:1, figs:2, atk:0, hp:10, dosSpecial: { magnitude: 5, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, atk:0, def:0, res:5, hp:5 },
@@ -928,6 +977,7 @@ definePresets({
   },
   hiddenGazeIgnoresWeaponImmunity: {
     version: 'mom_1.31',
+    summary: 'Weapon Immunity never protects against a gaze\'s physical attack.',
     desc: 'Weapon Immunity can never apply to a gaze — the immunity-mask builder admits bit 0x100 only for ranged_type/10 < 3, and gaze is 103-105. Normal-unit attacker with a normal weapon vs Weapon Immunity: still the full 5, not the Defense-10 floor.',
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, abilities: {  } },
     b: { atk:0, def:0, hp:20, abilities: { stoningImmunity: true, weaponImmunity: true } },
@@ -944,6 +994,7 @@ definePresets({
   // (`attack_strength = bu->ranged`, 131:0x99B0B). The pair below raises it two different ways.
   hiddenGazeLevelLadderNeedsStrength: {
     version: 'mom_1.31',
+    summary: 'Level bonuses do not raise a gaze of strength 0, so the gaze does nothing.',
     desc: 'Exclusion the engine makes: every ranged step of MoM\'s level ladder is `if (bu->ranged > 0) bu->ranged++` — 131:0x8FA8E, 0x8FAD4, 0x8FB21 on the six-step normal ladder and 0x8F8FB, 0x8F935, 0x8F961, 0x8F994, 0x8F9C7 on the nine-step hero one — so Champion\'s +3 never reaches a gaze template that ships strength 0, and 1.31\'s effective-strength gaze test then suppresses the gaze outright: 0. `doomGazeLevelLadderMoM` is the positive twin, where the same ladder does reach a gaze whose byte carries strength. Applying the ladder ungated would give 3.',
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, res:50, hp:10 },
@@ -963,6 +1014,7 @@ definePresets({
   // and each is red against a static `baseGazeRanged > 0` gate on the gaze arm.
   hiddenGazeTakesBlackChannelsTypeGate: {
     version: 'mom_1.31',
+    summary: 'Black Channels raises a strength 0 Stoning Gaze to 1, so its physical attack hits.',
     desc: 'Black Channels writes the shared byte under `if (bu->ranged_type != RAT_NONE) bu->ranged += 1` (131:0x8F437) — the -1 sentinel, not a strength test — so a stoning-gaze template shipping strength 0 reaches 1 and the terminal floor keeps it: 1 hidden damage at 100% To Hit vs Defense 0. Res 50 puts the petrify roll out of reach; melee stays 0 because the card carries no melee attack. Asking the byte\'s strength instead of its type gives 0.',
     a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, abilities: { blackChannels: true } },
     b: { atk:0, def:0, res:50, hp:10 },
@@ -1014,6 +1066,7 @@ definePresets({
   // the paired test of the kill rolls themselves.
   doomGazeBasic: {
     version: 'mom_1.31',
+    summary: 'Doom Gaze 4 deals exactly 4 damage: no to-hit or defense rolls.',
     desc: 'Doom Gaze 4 vs 10 hp — exact 4 damage, no rolls, no defense. Res 10 suppresses 104\'s kill rolls so only the doom damage lands.',
     a: { rtbType:'gaze_multiple', rtb:4, hp:10 },
     b: { def:10, res:10, hp:10 },
@@ -1025,6 +1078,7 @@ definePresets({
   },
   doomGazeMagicImmunity: {
     version: 'mom_1.31',
+    summary: 'Doom Gaze ignores Magic Immunity and still deals exactly 4 damage.',
     desc: 'Doom Gaze 4 vs Magic Immune 10 hp — doom gaze ignores Magic Immunity, exact 4 damage.',
     a: { rtbType:'gaze_multiple', rtb:4, hp:10 },
     b: { def:10, res:10, hp:10, abilities: { magicImmunity: true } },
@@ -1038,6 +1092,7 @@ definePresets({
   },
   doomGazeKill: {
     version: 'mom_1.31',
+    summary: 'Doom Gaze 12 overkills a 10 hit point defender.',
     desc: 'Doom Gaze 12 vs 10 hp — exact 12 damage inside the phase, which kills the unit; the published total clips at the 10 HP pool.',
     a: { rtbType:'gaze_multiple', rtb:12, hp:10 },
     b: { def:10, res:10, hp:10 },
@@ -1049,6 +1104,7 @@ definePresets({
   },
   doomGazeChaosSpawn: {
     version: 'mom_1.31',
+    summary: 'Chaos Spawn\'s gaze: Doom Gaze plus stoning and death rolls; a figure can be counted twice.',
     desc: 'Chaos Spawn gaze suite: type 104 with strength 4 and special value 4 — doom exact 4; effective Res 8, so stoning and death each fail 20% per defending figure. The two loops are sequential and mutually blind, both bounded by the same unreduced 4 figures, so a figure failing both is charged twice: S,D ~ Binomial(4, 0.2) independently, 5·S into irreversible (mean 4) and 4 + 5·D into regular (mean 8). Total 4 + 5·N with N = S + D ~ Binomial(8, 0.2): 4 at 0.16777, 9 at 0.33554, 14 at 0.29360, 19 at 0.14680, and 0.05628 of the mass at 24 or more, published clipped at the 20 HP pool. E = 11.716.',
     a: { rtbType:'gaze_multiple', rtb:4, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, res:12, hp:5 },
@@ -1060,6 +1116,7 @@ definePresets({
   // literal 1 for Doom Gaze alone. Res 10 suppresses 104's kill rolls and the 50 hp defender
   // keeps the cap out of the measurement, so the number is the doom total and nothing else.
   doomGazePerAttackerFigureMoM: {
+    summary: 'Doom Gaze is delivered once per attacking figure: three figures triple it.',
     desc: 'Doom Gaze is delivered once per ATTACKING figure in MoM 1.31: 3 figs x strength 4 = 12. One figure would be 4, which is what the same fixture reports on CoM2.',
     version: V_MOM_131,
     a: { rtbType:'gaze_multiple', rtb:4, figs:3, hp:10 },
@@ -1090,12 +1147,14 @@ definePresets({
   },
   lifeStealBasic: {
     version: 'mom_1.31',
+    summary: 'Life Steal -3 against resistance 5 drains extra damage on top of the melee hit.',
     desc: 'Life Steal: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Res 5 — effective res 2, 1 + sum(1..8)/10 = 1 + 3.6 = 4.6',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.586, sdDmgToB: 2.732, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
   },
   lifeStealRangedMoM131: {
+    summary: 'Life Steal on a missile attack drains extra damage against resistance 5.',
     desc: 'MoM 1.31 ranged missile Life Steal -3 against Resistance 5. WIZARDS.EXE enumeration checked with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     a: { atk:0, rtbType:'missile', rtb:1, toHitMod:70,
@@ -1107,6 +1166,7 @@ definePresets({
   },
   lifeStealDeathImmune: {
     version: 'mom_1.31',
+    summary: 'Death Immunity stops Life Steal: only the melee hit gets through.',
     desc: 'Life Steal vs Death Immunity: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Death Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { deathImmunity: true } },
@@ -1118,6 +1178,7 @@ definePresets({
   },
   lifeStealMagicImmune: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity stops Life Steal: only the melee hit gets through.',
     desc: 'Life Steal vs Magic Immunity: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Magic Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
@@ -1129,6 +1190,7 @@ definePresets({
   },
   lifeStealHighRes: {
     version: 'mom_1.31',
+    summary: 'Resistance 13 shrugs off Life Steal -3: only the melee hit gets through.',
     desc: 'Life Steal vs High Res: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Res 13 (effective 10) — immune, the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:13, hp:10 },
@@ -1142,6 +1204,7 @@ definePresets({
   },
   lifeStealNoMod: {
     version: 'mom_1.31',
+    summary: 'Life Steal with no resistance modifier against resistance 5, healing the undamaged attacker.',
     desc: 'Life Steal at modifier 0 against Resistance 5 (MoM 1.31): the game-weighted drain mean is 1.494, plus 1 certain melee damage against Defense 0 gives 2.494. The drain is undeath damage and heals the undamaged attacker into Extra Hits; without Life Steal the total is 1.000. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:20 },
@@ -1149,12 +1212,14 @@ definePresets({
   },
   lifeStealNegativeRes: {
     version: 'mom_1.31',
+    summary: 'Life Steal -3 against resistance 0: every roll drains.',
     desc: 'Life Steal -3 vs Res 0: 1 atk (100% hit vs 0 def) + effective res -3, so every roll drains 4..13 equally; E[dmg] = 1 + 8.5 = 9.5',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.484, sdDmgToB: 2.878, healToA: 8.484, sdHealToA: 2.878, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 8.484, sdUndDmgToB: 2.878 },
   },
   lifeStealFirstStrikeExtraHitsMoM131: {
+    summary: 'First Strike Life Steal heals the attacker past full, so the Death Touch counter kills more.',
     desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, it would be 0.927. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:2, atk:1, hp:5, res:0, abilities: { firstStrike: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1162,6 +1227,7 @@ definePresets({
     expected: { dmgToA: 1.489, sdDmgToA: 3.226, dmgToB: 9.552, sdDmgToB: 1.131, healToA: 11.969, sdHealToA: 4.008, regDmgToB: 0.598, sdRegDmgToB: 0.647, undDmgToB: 12.969, sdUndDmgToB: 4.070 },
   },
   lifeStealCounterExtraHitsMoM131: {
+    summary: 'The defender\'s Life Steal counter heals it past full before the attacker\'s Death Touch melee.',
     desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, it would be 5.3. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { atk:1, res:5, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1169,6 +1235,7 @@ definePresets({
     expected: { dmgToA: 8.786, sdDmgToA: 2.145, dmgToB: 7.988, sdDmgToB: 1.510, regDmgToA: 0.896, sdRegDmgToA: 0.793, undDmgToA: 10.758, sdUndDmgToA: 4.731, healToB: 8.068, sdHealToB: 4.318 },
   },
   lifeStealRestoresFigureMoM131: {
+    summary: 'First Strike Life Steal brings a dead figure back before the Death Touch counterattack.',
     desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, A would take 3.599. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, hp:4, res:2, dmg:5, abilities: { firstStrike: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1176,6 +1243,7 @@ definePresets({
     expected: { dmgToA: 3.785, sdDmgToA: 1.747, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 5.495, sdRegDmgToA: 2.772, healToA: 4.215, sdHealToA: 2.747, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
   },
   lifeStealHasteRestoresFigureMoM131: {
+    summary: 'Haste\'s second melee strike uses the figure that Life Steal brought back.',
     desc: 'The Haste repeat strikes with the figures the first strike’s heals left. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. B has no attack, so its counter deals nothing. A’s melee (`BU_AttackTarget`, combat.c 131:0x99939) hits once per figure and drains 1..7 per roll (B’s Resistance 5 at −2), and each `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again, so it strikes and drains with three figures where a heal restored one: B’s regular damage is 4 plus the chance of that, 0.848. Struck again with the two figures the first strike had, B would take 15.156. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1183,6 +1251,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.370, sdDmgToB: 6.141, regDmgToA: 0.174, sdRegDmgToA: 0.740, healToA: 11.377, sdHealToA: 5.008, regDmgToB: 4.848, sdRegDmgToB: 0.359, undDmgToB: 13.521, sdUndDmgToB: 5.940 },
   },
   lifeStealHasteGazeCounterFiguresMoM131: {
+    summary: 'Haste\'s second strike still loses the figure counted dead from the Doom Gaze counter.',
     desc: 'The attacker’s Haste repeat takes off the figures its first strike counted. A holds Damage Taken 1 at the click: three 4-hit figures standing, the front one down 1. B’s Doom Gaze 3 counter (`BU_AttackTarget`, combat.c 131:0x99635) leaves 3 damage pending on A (A’s Resistance 10 passes the kill rolls), so A’s melee counts `Feared_Figures` as (3 + 1) / 4 = 1 (131:0x998F3) and strikes with two figures. Each drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) clears the front figure’s damage without restoring a figure. The Haste repeat (131:0x9999D) reads `Cur_Figures` again, 3, less the same `Feared_Figures`: two figures again, so B’s regular damage is 4. Counted from the healed record with the pending damage, three figures, B would take 18.598. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, def:10, res:10, hp:4, dmg:1, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1190,6 +1259,7 @@ definePresets({
     expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 15.156, sdDmgToB: 4.966, regDmgToA: 3.008, sdRegDmgToA: 0.091, healToA: 8.509, sdHealToA: 4.608, regDmgToB: 4.000, sdRegDmgToB: 0.000, undDmgToB: 11.156, sdUndDmgToB: 4.966 },
   },
   lifeStealFirstStrikeHasteFearFiguresMoM131: {
+    summary: 'First Strike, Haste and Cause Fear: Haste\'s second strike adds a figure Life Steal restored.',
     desc: 'The attacker’s Haste repeat after a First Strike adds the figures the First Strike’s heals restored. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. A’s Cause Fear also fears A’s own figures in 1.31 (`BU_CauseFear(attacker, defender)`, combat.c 131:0x996CA), and the First Strike block counts the feared figures and the pending damage’s into `Feared_Figures` before its melee (131:0x9972A). Each striking figure drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again less the same `Feared_Figures`, so it strikes with one more figure where a heal restored one. Struck again with the First Strike’s figures, B would take 11.382. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true, firstStrike: true, fear: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1197,6 +1267,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 14.123, sdDmgToB: 7.118, regDmgToA: 0.595, sdRegDmgToA: 1.385, healToA: 8.938, sdHealToA: 5.174, regDmgToB: 3.727, sdRegDmgToB: 1.204, undDmgToB: 10.396, sdUndDmgToB: 6.270 },
   },
   lifeStealCounterHealsHasteRepeatTargetMoM131: {
+    summary: 'The defender\'s Life Steal counter heals it past full before the attacker\'s Haste repeat.',
     desc: 'The defender’s heal reaches the attacker’s Haste repeat after a First Strike. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) is made with its one figure unless its own Cause Fear fears it (1.31’s `BU_CauseFear(attacker, defender)`, 131:0x996CA), and kills a B figure with Death Touch (B’s Resistance 9 at −1). B’s counter (131:0x99823) then drains 1..8 per figure (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/4 per heal rounded down. A’s Haste repeat (131:0x9999D) strikes B as the counter left it, so its Death Touch kill is worth B’s hits plus those Extra Hits: 11..19. Struck as the First Strike left B, B would take 3.933. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { figs:1, atk:1, toHitMod:70, res:5, hp:10, abilities: { haste: true, firstStrike: true, fear: true }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1204,6 +1275,7 @@ definePresets({
     expected: { dmgToA: 9.036, sdDmgToA: 2.029, dmgToB: 4.199, sdDmgToB: 5.902, regDmgToA: 1.037, sdRegDmgToA: 0.877, undDmgToA: 12.446, sdUndDmgToA: 5.654, healToB: 8.297, sdHealToB: 5.207 },
   },
   lifeStealCounterHasteFiguresMoM131: {
+    summary: 'A hasted counterattacker\'s second strike uses the first strike\'s figure count despite healing.',
     desc: 'The counterattacker’s Haste repeat strikes with the figures its first strike had. B holds Damage Taken 1 at the click: three 4-hit figures standing, the front one down 1. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) leaves 3 damage pending on B, which with the front figure’s 1 kills a figure, so B counters with `Figs` = 3 − (3 + 1) / 4 = 2 (131:0x9979C). Each drains 1..8 (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) clears the front figure’s damage, after which the pending damage no longer kills a figure. The Haste repeat (131:0x99876) passes the same `Figs`, 2, so A’s regular damage is 4. Counted from the healed record with the pending damage, three figures, A would take 22.738. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, def:0, res:5, hp:40, abilities: { firstStrike: true } },
@@ -1212,6 +1284,7 @@ definePresets({
   },
   deathTouchBasic: {
     version: 'mom_1.31',
+    summary: 'Death Touch -3 against resistance 5 usually kills the single 10 hit point figure.',
     desc: 'Death Touch: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Res 5 — pFail 80% kills the 10 HP figure, otherwise the melee 1 → 0.8 × 10 + 0.2 × 1 = 8.2',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10 },
@@ -1219,6 +1292,7 @@ definePresets({
   },
   deathTouchDeathImmune: {
     version: 'mom_1.31',
+    summary: 'Death Immunity stops Death Touch: only the melee hit gets through.',
     desc: 'Death Touch vs Death Immunity: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Death Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { deathImmunity: true } },
@@ -1230,6 +1304,7 @@ definePresets({
   },
   deathTouchMagicImmune: {
     version: 'mom_1.31',
+    summary: 'Magic Immunity stops Death Touch: only the melee hit gets through.',
     desc: 'Death Touch vs Magic Immunity: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Magic Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
@@ -1241,6 +1316,7 @@ definePresets({
   },
   deathTouchHighRes: {
     version: 'mom_1.31',
+    summary: 'Resistance 13 shrugs off Death Touch -3: only the melee hit gets through.',
     desc: 'Death Touch vs High Res: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Res 13 (effective 10) — immune, the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:13, hp:10 },
@@ -1254,6 +1330,7 @@ definePresets({
   },
   deathTouchStoningImmunityNotBlocked: {
     version: 'mom_1.31',
+    summary: 'Stoning Immunity does not block Death Touch: it has full effect.',
     desc: 'Stoning Immunity does NOT block Death Touch — full effect: 0.8 × 10 + 0.2 × the melee 1 = 8.2',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { stoningImmunity: true } },
@@ -1265,6 +1342,7 @@ definePresets({
   },
   deathTouchMultiFig: {
     version: 'mom_1.31',
+    summary: 'Four attacking figures with Death Touch against four defending figures.',
     desc: 'Death Touch Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Death Touch -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, def:0, res:5, hp:5 },
@@ -1272,6 +1350,7 @@ definePresets({
   },
   deathTouchRighteousness: {
     version: 'mom_1.31',
+    summary: 'Righteousness gives +30 resistance, so Death Touch fails: only the melee hit gets through.',
     desc: 'Death Touch vs Righteousness (+30 res): Death Touch -3 vs Res 5 → effective 32 — immune, the melee 1 (100% hit vs 0 def) only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { righteousness: true } },
@@ -1283,12 +1362,14 @@ definePresets({
   },
   firstStrikeKillsBeforeCounter: {
     version: 'mom_1.31',
+    summary: 'First Strike kills the defender before it can counterattack.',
     desc: 'First Strike: 1-fig A (atk 10, 100% hit) kills 1-fig B (10hp) before B can counter — dmgToA=0',
     a: { atk:10, toHitMod:70, hp:10, abilities: { firstStrike: true } },
     b: { atk:5, toHitMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
   },
   firstStrikeCountIgnoresFrontFigureMoM131: {
+    summary: 'First Strike\'s figure count ignores damage on the front figure, so all four figures strike.',
     desc: 'MoM 1.31 First Strike strikes with Cur_Figures less, per damage kind, the pending damage over hits (131:0x996D2..0x996FF), without the front figure. A: 4 figures of 3 HP, Damage Taken 2 on the front figure; B\'s Chaos Spawn gaze deals its 1 doom damage first. 1/3 truncates to 0, so all 4 figures strike 1 at 100% against Defense 0 → 4 to B. Counting from the record with the pending 1 applied (2 + 1 = 3) would strike with 3 → 3.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, figs:4, hp:3, dmg:2, res:10, abilities: { firstStrike: true } },
@@ -1297,6 +1378,7 @@ definePresets({
   },
   negateFirstStrike: {
     version: 'mom_1.31',
+    summary: 'Negate First Strike cancels First Strike: both units strike at the same time.',
     desc: 'Negate First Strike cancels First Strike — simultaneous exchange: A takes 5, B takes 10',
     a: { atk:10, toHitMod:70, hp:10, abilities: { firstStrike: true } },
     b: { atk:5, toHitMod:70, hp:10, abilities: { negateFirstStrike: true } },
@@ -1308,6 +1390,7 @@ definePresets({
   },
   firstStrikeMultiFig: {
     version: 'mom_1.31',
+    summary: 'First Strike kills a defending figure, so only one figure counterattacks.',
     desc: 'First Strike Multi-fig: A (4 figs × 1 atk, 100% hit) kills 1 B fig, B (2→1 figs × 2 atk) counters for 2',
     a: { figs:4, atk:1, toHitMod:70, hp:4, abilities: { firstStrike: true } },
     b: { figs:2, atk:2, toHitMod:70, hp:4 },
@@ -1315,6 +1398,7 @@ definePresets({
   },
   firstStrikeNoKillUnchanged: {
     version: 'mom_1.31',
+    summary: 'First Strike that kills no figures deals the same damage as a simultaneous exchange.',
     desc: 'First Strike but no figures killed: damage matches simultaneous (A 1 atk, B 10hp, B 2 atk)',
     a: { atk:1, toHitMod:70, hp:10, abilities: { firstStrike: true } },
     b: { atk:2, toHitMod:70, hp:10 },
@@ -1328,6 +1412,7 @@ definePresets({
   },
   firstStrikeIgnoredOnRanged: {
     version: 'mom_1.31',
+    summary: 'First Strike has no effect on a ranged attack.',
     desc: 'First Strike has no effect on ranged attacks (no counter exists anyway)',
     a: { toHitMod: 70, rtbType:'missile', rtb:3, hp:10, abilities: { firstStrike: true } },
     b: { hp:10 },
@@ -1384,6 +1469,7 @@ definePresets({
   // --- Haste ---
   hasteMeleeDoubles: {
     version: 'mom_1.31',
+    summary: 'Haste doubles the attacker\'s melee strikes.',
     desc: 'Haste doubles melee: 1 atk 100% hit, no def — single strike 1 → hasted 2',
     a: { atk:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
     b: { atk:0, def:0, hp:20 },
@@ -1402,6 +1488,7 @@ definePresets({
   // unreachable arm is stated in the handler's comment rather than pinned by a fixture that would
   // have to lie about how it got there.
   hasteCastAdmittedMoM131: {
+    summary: 'A Haste cast makes four melee dice at the ordinary 30% to-hit strike twice.',
     desc: 'Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
     version: V_MOM_131,
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
@@ -1458,6 +1545,7 @@ definePresets({
   },
   hasteRangedDoubles: {
     version: 'mom_1.31',
+    summary: 'Haste doubles a missile volley; the unit has ammunition to spare.',
     desc: 'Haste doubles missile ranged: 1 rtb 100% hit → 2.0 damage. MoM 1.31 repeats the volley on the ammunition branch, ammo 4 > 1 (131:0x993F3); the custom row carries 4 ammunition by the Ruling, and with none the volley would not repeat.',
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10, abilities: { haste: true } },
     b: { hp:10 },
@@ -1466,6 +1554,7 @@ definePresets({
   },
   hasteMagicRangedDoublesNoCaster: {
     version: 'mom_1.31',
+    summary: 'Haste doubles a magical ranged volley from a unit without the Caster ability.',
     desc: 'Haste doubles magic ranged when attacker is not Caster → 2.0 damage. MoM 1.31 takes the ammunition branch (131:0x993F3), slot 3 read as not magic by the Ruling, and the custom row carries 4 ammunition.',
     a: { toHitMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true } },
     b: { hp:10 },
@@ -1473,6 +1562,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedDoublesForCaster: {
+    summary: 'Haste doubles a magical ranged volley from a Caster unit with enough mana.',
     desc: 'MoM: Haste doubles magical ranged for Caster units when mana is available → 2.0 damage. The Caster bit takes the 1.31 mana branch, mana 20 > 6 (131:0x993AB).',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true, caster: true } },
@@ -1481,6 +1571,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   casterCustomMagicRangedMoM131: {
+    summary: 'A custom Caster unit fires its magical ranged attack.',
     desc: 'MoM 1.31: a custom Caster unit\'s magical ranged attack, its row carrying USA_CASTER_20 by the translation convention → 2.0 damage',
     version: V_MOM_131,
     a: { toHitMod:20, rtbType:'magic_c', rtb:4, hp:10, abilities: { caster: true } },
@@ -1489,6 +1580,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.992, sdDmgToB: 1.000 },
   },
   hasteMagicRangedHeroNoRepeatMoM131: {
+    summary: 'A Sage hero under Haste fires only one magical volley: its hero mana does not count.',
     desc: 'MoM 1.31: the native Sage at Hero rank, with its fixed talents and no random selections, fires one magical volley under Haste. Its initialized hero mana does not set the Caster 20/40 unit flags, so the repeat gate takes the empty-ammunition branch (combat.c, 131:0x99389..0x9941A). Native expectations checked with tools/mom131_attack_compare.js.',
     version: V_MOM_131,
     aUnitName: 'Sage',
@@ -1515,6 +1607,7 @@ definePresets({
   },
   hasteThrownDoubles: {
     version: 'mom_1.31',
+    summary: 'Haste doubles both the thrown attack and the melee.',
     desc: 'Haste doubles thrown (+ hasted melee): thrown 2 + melee 2 → 4.0 total damage',
     a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
     b: { atk:0, def:0, hp:20 },
@@ -1522,6 +1615,7 @@ definePresets({
   },
   hasteGazeNotDoubled: {
     version: 'mom_1.31',
+    summary: 'Haste does not double a Stoning Gaze.',
     desc: 'Haste does NOT double gaze: expected damage matches stoningGazeBasic (8.06)',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { haste: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { res:5, hp:10 },
@@ -1532,6 +1626,7 @@ definePresets({
     },
   },
   hasteCounterDoublesMoM: {
+    summary: 'A hasted defender counterattacks twice.',
     desc: 'MoM: Hasted defender doubles counter-attack → 2.0 damage to A',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, def:0, hp:20 },
@@ -1553,6 +1648,7 @@ definePresets({
   },
   hasteFirstStrikeSecondConcurrent: {
     version: 'mom_1.31',
+    summary: 'First Strike with Haste: the second strike and the counterattack land together.',
     desc: 'FS+Haste: 1st strike deals 1 to B (survives) → 2nd strike + counter simultaneous → A=1, B=2',
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { firstStrike: true, haste: true } },
     b: { atk:1, toHitMod:70, def:0, hp:10 },
@@ -1570,6 +1666,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   hasteComplexThrownDefenderGaze: {
+    summary: 'Haste, First Strike, thrown vs a hasted gaze, with Wall of Fire, Immolation, Cause Fear, Poison.',
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
     a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -1586,6 +1683,7 @@ definePresets({
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 8.100, sdDmgToB: 3.250 },
   },
   hasteComplexBilateralGaze: {
+    summary: 'Haste, First Strike, gaze vs a hasted gaze, with Wall of Fire, Immolation, Cause Fear, Poison.',
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
     a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -1603,6 +1701,7 @@ definePresets({
   },
   nodeAuraChaos: {
     version: 'mom_1.31',
+    summary: 'A Chaos node gives a Chaos creature +2 melee and +2 defense.',
     desc: 'Node Aura: Chaos Fantastic 4atk/2def in Chaos Node → effective 6atk/4def (+2 each)',
     a: { figs:1, atk:4, def:2, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { figs:1, def:0, res:0, hp:10 },
@@ -1611,6 +1710,7 @@ definePresets({
   },
   nodeAuraNonFantastic: {
     version: 'mom_1.31',
+    summary: 'A Chaos node also boosts a non-Fantastic unit of the Chaos race.',
     desc: 'Node Aura reaches a non-Fantastic unit of the node realm: the block gates on race alone. MoM 1.31 unitcalc.c:3336-3344 tests bu->race == rt_Chaos with no Fantastic term (131:0x8FF42), and CoM2 Units.RecalculateUnits.pas $005A25F0 dispatches on race 16/17 and IsChaosUnit alike. Chaos-race non-Fantastic 4atk/2def in a Chaos node -> 6 atk, 30% hit -> 1.800',
     a: { figs:1, atk:4, def:2, res:5, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' } },
     b: { figs:1, def:0, res:0, hp:10 },
@@ -1627,6 +1727,7 @@ definePresets({
   },
   nodeAuraNoMatch: {
     version: 'mom_1.31',
+    summary: 'A Nature node gives a Chaos creature no bonus.',
     desc: 'Node Aura Mismatch: same Chaos Fantastic in Nature Node → no bonus, effective 4atk/2def',
     a: { figs:1, atk:4, def:2, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { figs:1, def:0, res:0, hp:10 },
@@ -1695,6 +1796,7 @@ definePresets({
     },
   },
   chaosSurgeMeleeMoM: {
+    summary: 'Chaos Surge gives a Chaos creature +2 melee.',
     desc: 'Chaos Surge (MoM 1.31, player 0 holds it): Chaos creature gains +2 melee. atk 1 -> 3',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1703,6 +1805,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   chaosSurgeRangedMoM: {
+    summary: 'Chaos Surge gives a Chaos creature +2 to its missile attack.',
     desc: 'Chaos Surge (MoM 1.31, player 0 holds it): Chaos creature gains +2 ranged. missile 1 -> 3',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1712,6 +1815,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   chaosSurgeThrownMoM: {
+    summary: 'Chaos Surge gives a Chaos creature +2 thrown and +2 melee.',
     desc: 'Chaos Surge (MoM 1.31, player 0 holds it): Chaos creature gains +2 thrown and +2 melee. thrown 1 + melee 1 -> 6 total',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1720,6 +1824,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   chaosSurgeDoomGazeMoM: {
+    summary: 'Chaos Surge gives a Chaos creature\'s Doom Gaze +2.',
     desc: 'Chaos Surge (MoM 1.31, player 0 holds it): Chaos Spawn-style Doom Gaze gains +2. doom gaze 4 -> 6. Res 10 suppresses 104\'s kill rolls.',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1728,6 +1833,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   chaosSurgeNoResistanceMoM: {
+    summary: 'Chaos Surge gives no resistance bonus: Poison Touch on a Chaos creature works as usual.',
     desc: 'Chaos Surge (MoM 1.31, player 0 holds it): no resistance bonus. Melee 1 (100% hit vs 0 def) + Poison 4 vs res 5 = 1 + 2.0',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1740,6 +1846,7 @@ definePresets({
     },
   },
   chaosSurgeStackingMoM: {
+    summary: 'Game bug: the attacker\'s Chaos Surge also boosts the defender\'s Chaos creature counterattack.',
     desc: 'Chaos Surge (MoM 1.31): the surge test reads player 0\'s flag at an address with no player index, once per player (131:0x8F11C), so it counts no holders and reaches a Chaos unit of either side. Player 0 (card A\'s side) holds it; card B\'s Chaos unit counterattacks with melee 1 + 2 = 3 (1 without it). WIZARDS.EXE\'s own attack (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1748,6 +1855,7 @@ definePresets({
     expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   chaosSurgeChaosChannelsBreathMoM: {
+    summary: 'Chaos Surge boosts a unit that Chaos Channels gave Fire Breath.',
     desc: 'Chaos Surge (MoM 1.31, player 0 holds it) on a Chaos-Channelled unit: the surge\'s +2 lands, 5 in all (3 without Chaos Surge; WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees). The earlier reading — the realm test at 131:0x8F138 running before every realm write inside the BU_Apply_Specials call at 131:0x8F2A2, so that the unit collects nothing — is contradicted by the executable.',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1764,6 +1872,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   chaosSurgeChaosChannelsArmorMoM: {
+    summary: 'Chaos Surge boosts a unit that Chaos Channels\' demon skin made a Chaos unit.',
     desc: 'Chaos Surge (MoM 1.31, player 0 holds it) on a unit Chaos Channels\' demon-skin armor made Chaos: melee 5 + 2 = 7 (WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees), as a base-Chaos unit takes it (chaosSurgeMeleeMoM). The earlier reading — the realm test at 131:0x8F138 running before the armor\'s realm write at 131:0x8F6FE, so 5 — is contradicted by the executable.',
     version: V_MOM_131,
     chaosSurgeHeld: true,
@@ -1831,6 +1940,7 @@ definePresets({
   },
   darknessDeathVsLife: {
     version: 'mom_1.31',
+    summary: 'Darkness raises a Death creature\'s melee and defense and lowers a Life creature\'s.',
     desc: 'Darkness: Death 4atk/3def→5/4, Life 4atk/3def→3/2, mirror match',
     a: { figs:1, atk:4, def:3, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
     b: { figs:1, atk:4, def:3, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Life' } },
@@ -1863,6 +1973,7 @@ definePresets({
   },
   trueLightDeathVsLife: {
     version: 'mom_1.31',
+    summary: 'True Light raises a Life creature\'s melee and defense and lowers a Death creature\'s.',
     desc: 'True Light: Death 4atk/3def→3/2, Life 4atk/3def→5/4, mirror match',
     a: { figs:1, atk:4, def:3, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
     b: { figs:1, atk:4, def:3, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Life' } },
@@ -1918,6 +2029,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   darknessZeroMeleeMoM131: {
+    summary: 'Darkness gives no melee bonus to a Death creature with melee 0.',
     desc: 'Darkness (MoM 1.31): the Death unit\'s Darkness melee bonus is gated on melee > 0 (BU_Apply_Battlefield_Effects, 131:0x90511), so a 0-melee Death attacker stays at 0 and deals nothing',
     version: V_MOM_131,
     a: { atk:0, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1926,6 +2038,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   darknessZeroThrownMoM131: {
+    summary: 'Darkness gives no bonus to Thrown 0, but raises the Death creature\'s melee 2 to 3.',
     desc: 'Darkness (MoM 1.31): the Death unit\'s Darkness ranged bonus is gated on ranged > 0 (131:0x90538), so a Thrown 0 stays 0 and throws nothing; melee 2 -> 3',
     version: V_MOM_131,
     a: { atk:2, rtb:0, rtbType:'thrown', toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1934,6 +2047,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   cloudOfShadowDarknessMoM131: {
+    summary: 'Cloud of Shadow brings Darkness, raising a Death creature\'s melee.',
     desc: "Cloud of Shadow (MoM 1.31): the city's byte 0x06 makes the battlefield's Darkness (Calc_Battlefield_Bonuses, 131:0x9A8B3), so a Death unit's melee 1 -> 2",
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
@@ -1942,6 +2056,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   heavenlyLightTrueLightMoM131: {
+    summary: 'Heavenly Light brings True Light, raising a Life creature\'s melee.',
     desc: "Heavenly Light (MoM 1.31): the city's byte 0x15 makes the battlefield's True Light (Calc_Battlefield_Bonuses, 131:0x9A8C8), so a Life unit's melee 1 -> 2",
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Life' } },
@@ -2125,6 +2240,7 @@ definePresets({
   },
   armorPiercingMelee: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing halves the defender\'s defense against melee.',
     desc: 'Armor Piercing Melee: 2 atk 100% hit vs def 3 — AP halves and rounds down def to 1, one die at 30% block → 2 − 0.3 = 1.7',
     a: { atk:2, toHitMod:70, hp:10, abilities: { armorPiercing: true } },
     b: { def:3, hp:10 },
@@ -2132,6 +2248,7 @@ definePresets({
   },
   armorPiercingRanged: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing halves the defender\'s defense against a missile attack.',
     desc: 'Armor Piercing Ranged: missile rtb 2 100% hit vs def 3 — AP halves and rounds down def to 1, one die at 30% block → 1.7',
     a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10, abilities: { armorPiercing: true } },
     b: { def:3, hp:10 },
@@ -2140,6 +2257,7 @@ definePresets({
   },
   armorPiercingThrown: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing halves defense against both the thrown attack and the melee.',
     desc: 'Armor Piercing Thrown: thrown 2 + melee 1 (100% hit) vs def 2 — AP halves to 1 (30% block): thrown 2 − 0.3 + melee 1 − 0.3 = 2.4',
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:2, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:2, hp:10 },
@@ -2147,6 +2265,7 @@ definePresets({
   },
   armorPiercingLightningNoDoubleHalve: {
     version: 'mom_1.31',
+    summary: 'Armor Piercing with Lightning Breath halves defense only once, not twice.',
     desc: 'AP + Lightning Breath: def 2 halved once (not twice) to 1 at 30% block. Breath 2 − 0.3 + melee 1 − 0.3 = 2.4 (3.0 if halved twice)',
     a: { atk:1, toHitMod:70, rtbType:'lightning', rtb:2, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:2, hp:10 },
@@ -2160,6 +2279,7 @@ definePresets({
   },
   armorPiercingDefenderCounter: {
     version: 'mom_1.31',
+    summary: 'A defender with Armor Piercing halves the attacker\'s defense on its counterattack.',
     desc: 'Defender Armor Piercing: A 1 atk vs B def 1 at 30% block → 0.7; B 2 atk counter halves A def 2→1 → 2 − 0.3 = 1.7',
     a: { atk:1, toHitMod:70, def:2, hp:10 },
     b: { atk:2, toHitMod:70, def:1, hp:10, abilities: { armorPiercing: true } },
