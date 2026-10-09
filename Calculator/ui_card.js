@@ -161,9 +161,8 @@ function cardPanelHtml(p) {
   stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one incoming hit.', 'DefMod')}${
   stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}${
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
-  row('dos-chance', label('toHitMod', 'To hit bonus', 'The unit&#39;s To hit: the bonus, in steps of 10%, its unit type adds to the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value for&#10;every attack; the three rows below each start from the game&#39;s fixed 30%.')
-    + `<span class="prefix" id="${p}ToHitBonusSign">+</span>`,
-  `<span class="cell-base bonus-cell">${control('toHitMod')}<span class="bonus-unit">%</span></span>`)}${
+  row('dos-chance', label('toHitMod', 'To hit bonus %', 'The unit&#39;s To hit: the bonus, in steps of 10%, its unit type adds to the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value for&#10;every attack; the three rows below each start from the game&#39;s fixed 30%.'),
+  control('toHitMod'))}${
   row('dos-chance', '<label data-tooltip="The chance per die to score a hit before any per-attack bonus.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s To hit in combat.&#10;MoM 1.31: thrown, breath and gaze attacks use this chance.&#10;MoM 1.60 and CoM 1 add the ranged To hit to them; see To hit, ranged.&#10;Each attack&#39;s own modifiers are the attack&#39;s and are not included: the&#10;ranged distance, the defender&#39;s To Block in MoM 1.31 melee, and the&#10;defender&#39;s invisibility in MoM 1.31 &amp; 1.60.">To hit, generic</label>',
   baseVal(p + 'ToHitGenBase'), p + 'ToHitGenDisp')}${
   row('dos-chance', '<label data-tooltip="The melee chance per die to score a hit.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s melee To hit in combat. MoM 1.31 subtracts the defender&#39;s&#10;To Block in the attack; it is not included.">To hit, melee</label>',
@@ -198,16 +197,6 @@ function cardPanelHtml(p) {
 
 function buildCardPanel(prefix) {
   document.getElementById('panel' + prefix.toUpperCase()).innerHTML = cardPanelHtml(prefix);
-  const toHit = document.getElementById(prefix + cardField('toHitMod').control);
-  toHit.addEventListener('input', () => showToHitBonusSign(prefix));
-}
-
-// The DOS To hit bonus reads as a signed bonus, "+30%": its "+" shows unless the control's own
-// text carries a minus sign.
-function showToHitBonusSign(prefix) {
-  const toHit = document.getElementById(prefix + cardField('toHitMod').control);
-  const sign = document.getElementById(prefix + 'ToHitBonusSign');
-  if (toHit && sign) sign.textContent = toHit.value.trim().startsWith('-') ? '' : '+';
 }
 
 // --- The card's DOM read ---
@@ -730,23 +719,15 @@ function modifiedValueDirection(trace) {
 // the chain both come from the engine port's write log; the UI only formats them. A click the
 // port does not execute has no chains, and shows no value. Loading alone does not
 // mark a stat, except one from a fixed base: the chain records whether it is modified.
-// The chances per die show their value whenever the click publishes their chain, and their
-// changes by cause only where it is modified.
+// Every stat, a chance per die included, shows its value only where its chain is modified; a DOS
+// chance's base, the fixed 30%, shows whenever the click publishes its chain.
 function updateModifiedDisplay(prefix, stats) {
   const traces = (stats && stats.modifierTraces) || {};
-  showToHitBonusSign(prefix);
 
-  function showTrace(id, trace, always = false) {
+  function showTrace(id, trace) {
     const el = document.getElementById(id);
     if (!el) return;
-    if (trace && always && !trace.modified) {
-      el.textContent = formatTraceValue(trace.result, trace);
-      delete el.dataset.tooltip;
-      delete el.dataset.tooltipLog;
-      delete el.dataset.direction;
-      el.classList.add('visible');
-      el.removeAttribute('tabindex');
-    } else if (trace && trace.modified) {
+    if (trace && trace.modified) {
       el.textContent = formatTraceValue(trace.result, trace);
       const direction = modifiedValueDirection(trace);
       if (direction) el.dataset.direction = direction;
@@ -785,18 +766,18 @@ function updateModifiedDisplay(prefix, stats) {
   // The DOS rows project the generic, the melee and the ranged chance, all from the one To hit; the
   // modern rows project the record's five To-Hit fields, each channel row resolving the common
   // value plus its own modifier.
-  showTrace(prefix + 'ToHitGenDisp', traces.toHitGeneric, true);
+  showTrace(prefix + 'ToHitGenDisp', traces.toHitGeneric);
   showBase(prefix + 'ToHitGenBase', traces.toHitGeneric);
-  showTrace(prefix + 'ToHitMeleeMod', traces.toHitMelee, true);
+  showTrace(prefix + 'ToHitMeleeMod', traces.toHitMelee);
   showBase(prefix + 'ToHitMeleeBase', traces.toHitMelee);
-  showTrace(prefix + 'ToHitRtbDisp', traces.toHitShared, true);
+  showTrace(prefix + 'ToHitRtbDisp', traces.toHitShared);
   showBase(prefix + 'ToHitRtbBase', traces.toHitShared);
   showTrace(prefix + 'HitChanceDisp', traces.toHitCommon);
   showTrace(prefix + 'HitMeleeDisp', traces.toHitMelee);
   showTrace(prefix + 'HitRangedDisp', traces.toHitRanged);
   showTrace(prefix + 'HitThrownDisp', traces.toHitThrown);
   showTrace(prefix + 'HitBreathDisp', traces.toHitBreath);
-  showTrace(prefix + 'ToBlkModDisp', traces.toBlock, true);
+  showTrace(prefix + 'ToBlkModDisp', traces.toBlock);
   showBase(prefix + 'ToBlkBase', traces.toBlock);
 
   const modernTraces = traces.modernAttacks || {};

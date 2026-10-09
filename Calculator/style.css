@@ -444,27 +444,12 @@ h1 {
 .loadout-header {
   margin-top: 0.85rem;
 }
-/* "30% +" at the end of a to-hit row's name, before its input; the DOS To hit bonus's sign. */
+/* "30% +" at the end of a to-hit row's name, before its input. */
 .prefix {
   flex: none;
   margin-left: auto;
   color: var(--muted);
   white-space: nowrap;
-}
-/* The DOS To hit bonus's input with its "%" after it, in the base column. */
-.bonus-cell {
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
-}
-.bonus-cell > input {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-}
-.bonus-unit {
-  flex: none;
-  color: var(--muted);
 }
 /* A read-only base, in its row's second column: a DOS chance's fixed 30% (`showBase`, ui_card.js). */
 .base-val {
