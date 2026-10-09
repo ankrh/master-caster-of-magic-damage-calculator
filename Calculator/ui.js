@@ -921,9 +921,9 @@ function initTooltip() {
   tip.setAttribute('role', 'tooltip');
   let activeTooltip = null;
 
-  // Propagate data-tooltip from each label of a card row or cell to the inputs and selects that
+  // Propagate data-tooltip from each label of a card row to the inputs and selects that
   // follow it there, until the next label resets the current tooltip.
-  document.querySelectorAll('.panel-fields .card-row, .panel-fields .card-cell').forEach(row => {
+  document.querySelectorAll('.panel-fields .card-row').forEach(row => {
     let cur = null;
     for (const child of row.querySelectorAll('label, input, select')) {
       if (child.tagName === 'LABEL') {

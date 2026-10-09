@@ -80,116 +80,98 @@ function buildGlobalsFrame() {
 
 const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 
-// One side's card panel: the unit selector, the stat grid a roster selection locks
-// (`refreshUnitLockDom`), the "Training and condition" cells no roster selection locks, and the
-// ability panels' section (`buildAbilitiesUI`). Its controls' ids are the side prefix and the
-// field's control (`CARD_FIELDS`); the identity controls' options are the version's (`populateBaseRaceOptions`, `populateSpecialUnitOptions`, `ui_units.js`), as are
-// the Level's (`populateLevelOptions`) and the hero rank's (`buildHeroControls`). A row's
-// description is its label's `data-tooltip`; Base race / realm, City position, Level, Hero rank,
-// Weapon Type and Damage Taken take theirs from the condition descriptions
-// (`refreshControlTooltips`, `ui_abilities.js`).
-// Each `.card-row` is one label with its controls and calculated value. The stat rows sit in
-// `.stat-grid`, which the card's own width lays out in one or two columns (`style.css`, *Unit
-// cards*); a `.card-row-wide` row spans it.
+// One side's card panel: the unit selector, then one table of rows. Every row has the same
+// columns (`--row-columns`, `style.css`, *Unit cards*): the name, the editable base, the calculated
+// value and a slot for a "not applied" mark. The stat rows a roster selection locks
+// (`refreshUnitLockDom`) come first, under their column headings; then the "Training and
+// condition" rows no roster selection locks; then the ability and enchantment groups
+// (`buildAbilitiesUI`). Its controls' ids are the side prefix and the field's control
+// (`CARD_FIELDS`); the identity controls' options are the version's (`populateBaseRaceOptions`,
+// `populateSpecialUnitOptions`, `ui_units.js`), as are the Level's (`populateLevelOptions`) and
+// the hero rank's (`buildHeroControls`). A row's description is its label's `data-tooltip`; Base
+// race / realm, City position, Level, Hero rank, Weapon Type and Damage Taken take theirs from the
+// condition descriptions (`refreshControlTooltips`, `ui_abilities.js`).
+const CARD_BASE_HEADING_TOOLTIP = 'The unit type’s own value, before any modifier.\n'
+  + 'Editable on a custom card; a roster unit shows its record’s.';
+const CARD_MODIFIED_HEADING_TOOLTIP = 'The value after enchantments, levels and battlefield effects.\n'
+  + 'Hover a value for the changes that produced it.\n'
+  + 'Attack-specific modifiers, such as Armor Piercing or Large Shield,\n'
+  + 'appear in each attack’s histogram tooltip instead.';
 function cardPanelHtml(p) {
   const id = key => p + cardField(key).control;
   const control = (key, attrs) => fieldControlHtml(cardField(key), id(key), attrs);
-  const row = (cls, inner) => `
-      <div class="card-row${cls ? ' ' + cls : ''}">${inner}
+  // `name` fills the first column, and the base column too where `wide`; `base` is the editable
+  // base's control; `result` the id of the calculated value.
+  const row = (cls, name, base = '', result = null, wide = false) => `
+      <div class="card-row${cls ? ' ' + cls : ''}">
+        <span class="row-name${wide ? ' row-name-wide' : ''}">${name}</span>${base}${
+  result === null ? '' : `<span class="mod-val" id="${result}"></span>`}
       </div>`;
-  const cell = inner => `
-      <div class="card-cell">${inner}
-      </div>`;
-  const stat = (key, label, tooltip, mod) => row('', `
-        <label for="${id(key)}" data-tooltip="${tooltip}">${label}</label>
-        ${control(key)}
-        <span class="mod-val" id="${p}${mod}"></span>`);
-  const modernStrength = (key, label, tooltip) => row('modern-attack version-hidden', `
-        <label class="modern-attack version-hidden" for="${id(key)}" data-tooltip="${tooltip}">${label}</label>
-        ${control(key, 'class="modern-attack version-hidden"')}
-        <span class="mod-val modern-attack version-hidden" id="${id(key)}Mod"></span>`);
-  const modernChance = (key, label, tooltip) => row('modern-chance version-hidden', `
-        <label class="modern-chance version-hidden" for="${id(key)}" data-tooltip="${tooltip}">${label}</label>
-        ${control(key, 'class="modern-chance version-hidden"')}
-        <span class="mod-val modern-chance version-hidden" id="${id(key)}Disp"></span>`);
+  const label = (key, text, tooltip) =>
+    `<label for="${id(key)}"${tooltip ? ` data-tooltip="${tooltip}"` : ''}>${text}</label>`;
+  const stat = (key, text, tooltip, mod) => row('', label(key, text, tooltip), control(key), p + mod);
+  const modernStrength = (key, text, tooltip) => row('modern-attack version-hidden',
+    label(key, text, tooltip), control(key), id(key) + 'Mod');
+  const modernChance = (key, text, tooltip) => row('modern-chance version-hidden',
+    label(key, text, tooltip), control(key), id(key) + 'Disp');
+  const select = (key, text, tooltip) => row('', label(key, text, tooltip) + control(key), '', null, true);
+  const prefix = cls => `<span class="prefix${cls ? ' ' + cls : ''}">30% +</span>`;
   return `
     <div class="panel-header">
       <h2>${CARD_PANEL_HEADINGS[p]}</h2>
       <div class="unit-combobox"><input type="text" id="${p}UnitSearch" class="unit-search" placeholder="Custom" autocomplete="off" enterkeyhint="search" autocapitalize="off" autocorrect="off"><div class="unit-dropdown-list" id="${p}UnitList"></div><input type="hidden" id="${p}Unit" value="custom"></div>
     </div>
     <div class="panel-section-header">Unit type and base stats</div>
-    <div class="panel-fields">${row('identity-flags', `
-        <label for="${p}BaseHero" data-tooltip="States that the base unit is a hero.&#10;Hero, Fantastic, and race/realm are tested separately.">Hero</label>
-        <input class="identity-checkbox" type="checkbox" id="${p}BaseHero">
-        <label for="${p}BaseFantastic" data-tooltip="States that the base unit is Fantastic.&#10;Hero, Fantastic, and race/realm are tested separately.">Fantastic</label>
-        <input class="identity-checkbox" type="checkbox" id="${p}BaseFantastic">
-        <span class="mod-val" id="${p}FantasticMod"></span>`)}${row('', `
-        <label for="${p}BaseRace">Base race / realm</label>
-        <select id="${p}BaseRace" class="identity-control calculated-base-select"></select>
-        <span class="mod-val" id="${p}RaceMod"></span>`)}${row('', `
-        <label for="${p}SpecialUnit" data-tooltip="Selects a named unit whose special rules apply to this custom card.">Special unit</label>
-        <select id="${p}SpecialUnit" class="identity-control">
-          <option value="none">Other / no exception</option>
-        </select>`)}
-      <div class="stat-grid">${
+    <div class="panel-fields roster-locked">
+      <div class="card-row card-col-heads">
+        <span class="col-head col-head-base" data-tooltip="${CARD_BASE_HEADING_TOOLTIP}">Base</span>
+        <span class="col-head col-head-result" data-tooltip="${CARD_MODIFIED_HEADING_TOOLTIP}">Modified</span>
+      </div>${
+  row('', `<label for="${p}BaseHero" data-tooltip="States that the base unit is a hero.&#10;Hero, Fantastic, and race/realm are tested separately.">Hero</label>`,
+    `<input class="identity-checkbox" type="checkbox" id="${p}BaseHero">`)}${
+  row('', `<label for="${p}BaseFantastic" data-tooltip="States that the base unit is Fantastic.&#10;Hero, Fantastic, and race/realm are tested separately.">Fantastic</label>`,
+    `<input class="identity-checkbox" type="checkbox" id="${p}BaseFantastic">`, p + 'FantasticMod')}${
+  row('', `<label for="${p}BaseRace">Base race / realm</label>`
+    + `<select id="${p}BaseRace" class="identity-control calculated-base-select"></select>`,
+  '', p + 'RaceMod', true)}${
+  row('', `<label for="${p}SpecialUnit" data-tooltip="Selects a named unit whose special rules apply to this custom card.">Special unit</label>`
+    + `<select id="${p}SpecialUnit" class="identity-control"><option value="none">Other / no exception</option></select>`,
+  '', null, true)}${
   stat('figs', 'Figures', 'Number of figures in the unit. Each living figure contributes attacks.', 'FigsMod')}${
   stat('atk', 'Melee', 'Melee attack strength — number of dice rolled per figure.', 'AtkMod')}${
-  row('card-row-wide dos-special-attack', `
-        <label class="dos-special-attack" for="${id('rtbType')}" data-tooltip="The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;MoM 1.31 &amp; 1.60 and CoM 1 store one attack strength for all of them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.">Ranged/special</label>
-        ${control('rtbType', 'class="mid dos-special-attack"')}
-        ${control('rtb', 'class="dos-special-attack"')}
-        <span class="mod-val dos-special-attack" id="${id('rtb')}Mod"></span>`)}${
-  row('card-row-wide modern-attack version-hidden', `
-        <label class="modern-attack version-hidden" for="${id('rangedType')}" data-tooltip="CoM2 &amp; Warlord: independent conventional ranged channel.&#10;Choose its projectile type and enter strength (dice per figure).&#10;It can coexist with Thrown and both Breath channels.&#10;Only this channel can initiate ranged combat.">Ranged</label>
-        ${control('rangedType', 'class="mid modern-attack version-hidden"')}
-        ${control('ranged', 'class="modern-attack version-hidden"')}
-        <span class="mod-val modern-attack version-hidden" id="${id('ranged')}Mod"></span>`)}${
+  row('dos-special-attack', label('rtbType', 'Ranged/special', 'The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;MoM 1.31 &amp; 1.60 and CoM 1 store one attack strength for all of them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.')
+    + control('rtbType', 'class="row-select"'), control('rtb'), id('rtb') + 'Mod')}${
+  row('modern-attack version-hidden', label('rangedType', 'Ranged', 'CoM2 &amp; Warlord: independent conventional ranged channel.&#10;Choose its projectile type and enter strength (dice per figure).&#10;It can coexist with Thrown and both Breath channels.&#10;Only this channel can initiate ranged combat.')
+    + control('rangedType', 'class="row-select"'), control('ranged'), id('ranged') + 'Mod')}${
   modernStrength('thrown', 'Thrown', 'CoM2 &amp; Warlord: independent Thrown channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement before melee attacks.&#10;Can coexist with Ranged and both Breath channels.')}${
   modernStrength('fireBreath', 'Fire Breath', 'CoM2 &amp; Warlord: independent Fire Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Fire attack.&#10;Can coexist with Ranged, Thrown, and Lightning Breath.')}${
   modernStrength('lightningBreath', 'Lightning Breath', 'CoM2 &amp; Warlord: independent Lightning Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Lightning attack.&#10;Can coexist with Ranged, Thrown, and Fire Breath.')}${
   stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one incoming hit.', 'DefMod')}${
   stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}${
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
-  row('dos-chance', `
-        <label class="dos-chance" for="${id('toHitMod')}" data-tooltip="The unit's To hit: base 30% + this value is the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value&#10;for melee and for the ranged, thrown, breath or gaze attack alike;&#10;the chances per die below show each chance with every modifier applied.">To hit</label>
-        <span class="prefix dos-chance">30% +</span>
-        ${control('toHitMod', 'class="dos-chance"')}
-        <span class="mod-val"></span>`)}${
-  row('modern-chance version-hidden', `
-        <label class="modern-chance version-hidden" for="${id('hitChance')}" data-tooltip="CoM2 &amp; Warlord: the unit's one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.">To hit</label>
-        <span class="prefix modern-chance version-hidden">30% +</span>
-        ${control('hitChance', 'class="modern-chance version-hidden"')}
-        <span class="mod-val modern-chance version-hidden" id="${id('hitChance')}Disp"></span>`)}${
+  row('dos-chance', label('toHitMod', 'To hit, melee', 'The unit&#39;s To hit: base 30% + this value is the chance per die to score&#10;a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value for melee and for the&#10;ranged, thrown, breath or gaze attack alike.&#10;Modified: the melee chance per die, with every modifier the game&#10;applies to the unit&#39;s melee To hit in combat.') + prefix(),
+  control('toHitMod'), p + 'ToHitMeleeMod')}${
+  row('dos-chance', '<label data-tooltip="The ranged, thrown, breath and gaze chance per die to score a hit:&#10;the To hit above plus every modifier the game applies to the unit&#39;s&#10;ranged To hit in combat. The ranged distance penalty is the attack&#39;s&#10;and is not included.">To hit, ranged</label>',
+  '', p + 'ToHitRtbDisp')}${
+  row('modern-chance version-hidden', label('hitChance', 'To hit', 'CoM2 &amp; Warlord: the unit&#39;s one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.') + prefix(),
+  control('hitChance'), id('hitChance') + 'Disp')}${
   modernChance('hitMelee', 'To hit melee', 'CoM2 &amp; Warlord: melee to-hit modifier.&#10;Added to the common chance for melee attacks only.')}${
   modernChance('hitRanged', 'To hit ranged', 'CoM2 &amp; Warlord: ranged to-hit modifier.&#10;Added to the common chance for the conventional Ranged channel only.&#10;The range distance penalty applies on top of the total.')}${
   modernChance('hitThrown', 'To hit thrown', 'CoM2 &amp; Warlord: thrown to-hit modifier.&#10;Added to the common chance for the Thrown channel only.')}${
   modernChance('hitBreath', 'To hit breath', 'CoM2 &amp; Warlord: breath to-hit modifier.&#10;One value serves Fire Breath and Lightning Breath alike.&#10;Added to the common chance for both breath channels.')}${
-  row('card-row-wide chance-line', `
-        <span class="chance-line-label">Chance per die</span>
-        <span class="chance-item dos-chance"><label class="dos-chance" data-tooltip="The melee chance per die to score a hit: the To hit above plus every&#10;modifier the game applies to the unit's melee To hit in combat.">Melee hit</label>
-          <span class="mod-val dos-chance" id="${p}ToHitMeleeMod"></span></span>
-        <span class="chance-item dos-chance"><label class="dos-chance" data-tooltip="The ranged, thrown, breath and gaze chance per die to score a hit: the To&#10;hit above plus every modifier the game applies to the unit's ranged&#10;To hit in combat. The ranged distance penalty is the attack's and is not included.">Ranged hit</label>
-          <span class="mod-val dos-chance" id="${p}ToHitRtbDisp"></span></span>
-        <span class="chance-item"><label for="${id('toBlkMod')}" data-tooltip="Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the unit's To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no base To block; every unit starts at&#10;30%, and the value shown is the chance with every modifier applied.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.">Block</label>
-          <span class="prefix modern-chance version-hidden">30% +</span>
-          ${control('toBlkMod', 'class="modern-chance version-hidden"')}
-          <span class="mod-val" id="${id('toBlkMod')}Disp"></span></span>`)}
-      </div>
+  row('', label('toBlkMod', 'To block', 'Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the unit&#39;s To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no base To block; every unit starts at&#10;30%, and the value shown is the chance with every modifier applied.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.')
+    + prefix('modern-chance version-hidden'),
+  control('toBlkMod', 'class="modern-chance version-hidden"'), id('toBlkMod') + 'Disp')}
     </div>
     <div class="panel-section-header loadout-header">Training and condition</div>
-    <div class="panel-fields loadout-fields">${cell(`
-        <label for="${id('level')}">Level</label>
-        <select id="${id('level')}"></select>`)}${cell(`
-        <label for="${p}HeroRank" class="version-hidden">Hero rank</label>
-        <select id="${p}HeroRank" class="version-hidden" disabled></select>`)}${cell(`
-        <label for="${id('weapon')}">Weapon</label>
-        ${control('weapon')}`)}${cell(`
-        <label for="${id('armor')}" data-tooltip="Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.">Armor</label>
-        ${control('armor')}`)}${cell(`
-        <label for="${id('dmg')}">Damage</label>
-        ${control('dmg')}`)}${cell(`
-        <label for="${id('cityPosition')}">Position</label>
-        ${control('cityPosition')}`)}
+    <div class="panel-fields loadout-fields">${
+  row('', `<label for="${id('level')}">Level</label><select id="${id('level')}"></select>`, '', null, true)}${
+  row('', `<label for="${p}HeroRank" class="version-hidden">Hero rank</label>`
+    + `<select id="${p}HeroRank" class="version-hidden" disabled></select>`, '', null, true)}${
+  select('weapon', 'Weapon')}${
+  select('armor', 'Armor', 'Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.')}${
+  row('', label('dmg', 'Damage'), control('dmg'))}${
+  select('cityPosition', 'Position')}
     </div>
     <div class="abilities-section hide-inactive-abilities hide-inactive-enchantments">
       <div class="abilities-content" id="${p}Abilities"></div>
@@ -407,9 +389,9 @@ function syncModernSpecialAbility(prefix, key) {
   if (cardChk && abilChk) abilChk.checked = cardChk.checked;
 }
 
-// In CoM2 & Warlord these nine values get their own two-column block on the stat card, so the
-// ability-section rows would be a second control for the same number: hide them there. The
-// ability controls stay in the DOM and keep holding the state — the card mirrors them.
+// In CoM2 & Warlord these nine values get their own rows at the top of the card's Touch and special
+// attacks group, so the ability rows would be a second control for the same number: hide them
+// there. The ability controls stay in the DOM and keep holding the state; the rows mirror them.
 // `abil-duplicate` is deliberately not `abil-hidden`, which updateAbilityVisibility owns.
 function updateModernSpecialDuplicates(modern) {
   const keys = new Set(MODERN_SPECIAL_FIELDS.map(([key]) => key));
@@ -418,38 +400,64 @@ function updateModernSpecialDuplicates(modern) {
   });
 }
 
+// The unit type's special values sit at the top of the abilities' Touch and special attacks group
+// (`buildAbilitiesUI`, `ui_abilities.js`), each family's in a block of table rows a roster
+// selection locks (`refreshUnitLockDom`, `ui_units.js`): the DOS block first, then the modern one.
+// The rows are always shown in their version; the show-all toggle does not hide them.
+function specialValuesBlock(prefix, className, first) {
+  const block = document.createElement('div');
+  block.className = 'special-block roster-locked ' + className;
+  const slot = document.getElementById(prefix + 'SpecialValues');
+  if (!slot) throw new Error(`The card for side '${prefix}' has no special-values slot.`);
+  if (first) slot.prepend(block);
+  else slot.append(block);
+  return block;
+}
+
+// One special-value table row: `name` in the first column, `input` in the base column, or with
+// `strength` in the third, as a numeric ability's strength is.
+function specialRow(name, input = null, strength = false) {
+  const row = document.createElement('div');
+  row.className = 'special-row';
+  const cell = document.createElement('span');
+  cell.className = 'row-name' + (input ? (strength ? ' row-name-wide' : '') : ' row-name-full');
+  cell.append(...name);
+  row.append(cell);
+  if (input) {
+    input.classList.add(strength ? 'cell-strength' : 'cell-base');
+    row.append(input);
+  }
+  return row;
+}
+
 function buildModernSpecialCard(prefix) {
-  const fields = document.querySelector('#panel' + (prefix === 'a' ? 'A' : 'B') + ' .panel-fields');
-  // Two label+input pairs per row (four grid columns) — nine gaze/touch/special values would
-  // otherwise cost nine full-width rows in the stat grid.
-  const grid = document.createElement('div');
-  grid.className = 'modern-special-grid modern-special version-hidden';
-  fields.append(grid);
+  const version = document.getElementById('gameVersion').value;
+  const block = specialValuesBlock(prefix, 'modern-special version-hidden', false);
   for (const [key, label] of MODERN_SPECIAL_FIELDS) {
     const id = prefix + 'Modern_' + key;
     const def = abilityDefByKey(key);
-    // Column 1 of each pair: the on/off checkbox (numcheck entries only) beside the label,
-    // matching the ability row this replaces.
-    const cell = document.createElement('span');
-    cell.className = 'modern-special-label';
-    if (def && def.tooltip) cell.dataset.tooltip = controlTooltip(def, document.getElementById('gameVersion').value);
-    cell.dataset.tooltipAbilityKey = key;
+    // The on/off checkbox (numcheck entries only) beside the label, matching the ability row this
+    // replaces; the value in the strength column.
+    const name = [];
     if (def && def.type === 'numcheck') {
       const chk = document.createElement('input');
       chk.type = 'checkbox';
       chk.id = id + '_on';
-      cell.appendChild(chk);
+      name.push(chk);
     }
     const lbl = document.createElement('label');
     lbl.htmlFor = id;
     lbl.textContent = label;
-    cell.appendChild(lbl);
+    name.push(lbl);
     const input = document.createElement('input');
     input.id = id;
     input.type = 'number'; input.min = '-50'; input.max = '50'; input.value = '0';
-    if (def && def.tooltip) input.dataset.tooltip = controlTooltip(def, document.getElementById('gameVersion').value);
+    if (def && def.tooltip) input.dataset.tooltip = controlTooltip(def, version);
     input.dataset.tooltipAbilityKey = key;
-    grid.append(cell, input);
+    const row = specialRow(name, input, true);
+    if (def && def.tooltip) row.dataset.tooltip = controlTooltip(def, version);
+    row.dataset.tooltipAbilityKey = key;
+    block.append(row);
   }
 }
 // --- DOS shared special-value block ---
@@ -468,49 +476,42 @@ function dosSpecialControlTooltip(version) {
     + 'Dispel Evil and Destruction use fixed modifiers instead.';
 }
 
+// The shared value's row, then its consumer flags as checkbox rows, which flow into two table
+// columns where the card is wide enough (`.special-checks`, `style.css`).
 function buildDosSpecialCard(prefix) {
-  const grid = document.createElement('div');
-  grid.className = 'dos-special-grid dos-special-attack';
-  // Directly under the shared strength/type row, because the magnitude is that attack's
-  // parameter as much as the touch riders' — placing it at the end of the card would hide
-  // the connection the record makes.
-  document.getElementById(prefix + 'RtbMod').closest('.card-row').after(grid);
-
+  const block = specialValuesBlock(prefix, 'dos-special-attack', true);
   const magTip = dosSpecialControlTooltip(document.getElementById('gameVersion').value);
-  const magLabelCell = document.createElement('span');
-  magLabelCell.className = 'dos-special-label dos-special-magnitude';
-  magLabelCell.dataset.tooltip = magTip;
   const magLabel = document.createElement('label');
   magLabel.htmlFor = prefix + 'DosSpecial';
   magLabel.textContent = 'Special value';
-  magLabelCell.appendChild(magLabel);
   const magInput = document.createElement('input');
   magInput.id = prefix + 'DosSpecial';
   magInput.type = 'number'; magInput.min = '0'; magInput.max = '255'; magInput.value = '0';
   magInput.className = 'dos-special-magnitude';
   magInput.dataset.tooltip = magTip;
-  grid.append(magLabelCell, magInput);
-
-  for (const key of DOS_SPECIAL_CONSUMERS) grid.append(buildDosFlagCell(prefix, key));
-
+  const magRow = specialRow([magLabel], magInput);
+  magRow.classList.add('dos-special-magnitude');
+  magRow.dataset.tooltip = magTip;
+  const flags = document.createElement('div');
+  flags.className = 'special-checks';
+  for (const key of DOS_SPECIAL_CONSUMERS) flags.append(buildDosFlagCell(prefix, key));
+  block.append(magRow, flags);
 }
 
 // A flag's label is the selected version's, rewritten on a version switch (`refreshControlLabels`,
 // `ui_abilities.js`).
 function buildDosFlagCell(prefix, key) {
   const version = document.getElementById('gameVersion').value;
-  const cell = document.createElement('span');
-  cell.className = 'dos-special-label';
-  cell.dataset.tooltip = dosSpecialFlagTooltip(key, version);
-  cell.dataset.tooltipDosFlag = key;
   const chk = document.createElement('input');
   chk.type = 'checkbox';
   chk.id = prefix + 'DosFlag_' + key;
   const lbl = document.createElement('label');
   lbl.htmlFor = chk.id;
   lbl.textContent = dosSpecialFlagLabel(key, version);
-  cell.append(chk, lbl);
-  return cell;
+  const row = specialRow([chk, lbl]);
+  row.dataset.tooltip = dosSpecialFlagTooltip(key, version);
+  row.dataset.tooltipDosFlag = key;
+  return row;
 }
 
 // --- Modified Display ---

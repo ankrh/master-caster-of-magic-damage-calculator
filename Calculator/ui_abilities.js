@@ -9,31 +9,20 @@ function abilityControlId(prefix, abil) {
   return prefix + 'Abil_' + (abil.uiKey || abil.key);
 }
 
-// A control's label markup: the version's label (`controlLabel`, `ability_gating.js`), its spell
-// part coloured by the def's realm. For a dual-name ability/spell label, only the part after '/'
-// is the spell's.
-function abilityLabelHtml(abil, version) {
-  const label = controlLabel(abil, version);
-  if (!abil.realm || !label) return label;
-  const realmCls = 'realm-' + abil.realm;
-  const slashIdx = label.indexOf('/');
-  if (slashIdx < 0) return `<span class="${realmCls}">${label}</span>`;
-  return label.slice(0, slashIdx + 1) + `<span class="${realmCls}">${label.slice(slashIdx + 1)}</span>`;
-}
-
-// Writes the version's label into the control's item. A checkbox's label text follows its box
-// inside the one `<label>`; the other controls have a `<label for>` of their own. A control the
-// version does not offer is hidden (`abilityVersionGated`) and shows no label.
+// Writes the version's label (`controlLabel`, `ability_gating.js`) into the control's item, in the
+// normal text colour: the card's realm headings carry the realm. A checkbox's label text follows
+// its box inside the item's name cell; the other controls have a `<label for>` of their own. A
+// control the version does not offer is hidden (`abilityVersionGated`) and shows no label.
 function writeAbilityLabel(control, abil, version) {
-  const html = abilityLabelHtml(abil, version);
+  const text = controlLabel(abil, version);
   if (abil.type === 'bool') {
     while (control.nextSibling) control.nextSibling.remove();
-    control.insertAdjacentHTML('afterend', ' ' + html);
+    control.after(' ' + text);
     return;
   }
   const label = document.querySelector(`label[for="${control.id}"]`);
   if (!label) throw new Error(`writeAbilityLabel: #${control.id} has no label.`);
-  label.innerHTML = html;
+  label.textContent = text;
 }
 
 // Stable control vocabulary; per-hero choices come from the native initializer's profile.
@@ -210,16 +199,78 @@ function refreshHeroControls(prefix, hero, identity) {
   }
 }
 
-// Card sections are titled by what the engine lets you change, not by def group. The
-// `group` string stays the internal key (dataset.abilGroup drives version gating and
-// group hiding); only the visible heading differs. "Enchantments" also heads the level,
-// weapon and armor selects, which is why its heading names conditions too.
+// The card's two show-all groups are the defs' `group`s. The `group` string stays the internal key
+// (dataset.abilGroup drives version gating and group hiding); only the visible heading differs.
+// "Enchantments" also heads the owning wizard's and the off-card allies' rows, which is why its
+// heading names conditions too.
 const ABIL_GROUP_HEADINGS = {
   Enchantments: 'Enchantments and conditions',
 };
 
 // The def groups that get their own show-all toggle.
 const ABIL_TOGGLE_GROUPS = ['Abilities', 'Enchantments'];
+
+// Under its group's heading, each def sits in one subgroup, in this order. Abilities are grouped
+// by meaning; the Touch and special attacks subgroup also holds the unit type's special values
+// (`buildDosSpecialCard`, `buildModernSpecialCard`, `ui_card.js`). Every ability def is named in
+// exactly one list.
+const ABILITY_SUBGROUPS = Object.freeze([
+  { key: 'attacks', heading: 'Touch and special attacks', special: true },
+  { key: 'immunities', heading: 'Immunities' },
+  { key: 'defensive', heading: 'Defensive' },
+  { key: 'other', heading: 'Movement and other' },
+]);
+const ABILITY_SUBGROUP_KEYS = Object.freeze({
+  attacks: ['stoningGaze', 'stoningTouch', 'deathGaze', 'deathTouch', 'doomGaze', 'createUndead',
+    'lifeSteal', 'poison', 'holyBonus', 'resistanceToAll', 'exorcise', 'destruction',
+    'armorPiercing', 'fear', 'longRange', 'dispelEvil', 'doom', 'firstStrike', 'illusion',
+    'immolation', 'amplifier', 'bloodSucker', 'rage'],
+  immunities: ['coldImmunity', 'magicImmunity', 'deathImmunity', 'missileImmunity', 'fireImmunity',
+    'poisonImmunity', 'stoningImmunity', 'illusionImmunity', 'weaponImmunity', 'lightningResist'],
+  defensive: ['largeShield', 'lucky', 'negateFirstStrike', 'invisibility'],
+  other: ['caster', 'charmed', 'merging', 'nonCorporeal', 'flying', 'supernatural', 'teleporting',
+    'undead', 'mountaineer', 'clergy', 'sailing', 'forester', 'sapiens', 'lordOfStorm',
+    'waterWalking', 'mechanical'],
+});
+
+// Enchantments sit under their realm's heading, except the owning wizard's (Crusade, Holy Arms, the
+// Warlord retort) and the strongest contributions of allies off the card. An enchantment of no
+// realm otherwise is another condition.
+const ENCHANTMENT_SUBGROUPS = Object.freeze([
+  { key: 'life', heading: 'Life', realm: 'life' },
+  { key: 'death', heading: 'Death', realm: 'death' },
+  { key: 'chaos', heading: 'Chaos', realm: 'chaos' },
+  { key: 'nature', heading: 'Nature', realm: 'nature' },
+  { key: 'sorcery', heading: 'Sorcery', realm: 'sorcery' },
+  { key: 'arcane', heading: 'Arcane', realm: 'arcane' },
+  { key: 'wizard', heading: 'Owning wizard' },
+  { key: 'allies', heading: 'Allies off the card', single: true },
+  { key: 'other', heading: 'Other conditions' },
+]);
+const ENCHANTMENT_WIZARD_KEYS = new Set(['crusade', 'holyArms', 'warlordRetort']);
+const ENCHANTMENT_ALLY_KEYS = new Set(['enchantment_resistanceToAll', 'enchantment_holyBonus']);
+
+// The subgroup key of an `abilityUiDefs` entry. Halts on a def no subgroup takes.
+function abilitySubgroupKey(abil) {
+  if (abil.group === 'Abilities') {
+    const keys = Object.keys(ABILITY_SUBGROUP_KEYS)
+      .filter(key => ABILITY_SUBGROUP_KEYS[key].includes(abil.uiKey));
+    if (keys.length !== 1) {
+      throw new Error(`Ability '${abil.uiKey}' is in ${keys.length} card subgroups, not one.`);
+    }
+    return keys[0];
+  }
+  if (abil.group === 'Enchantments') {
+    if (ENCHANTMENT_WIZARD_KEYS.has(abil.uiKey)) return 'wizard';
+    if (ENCHANTMENT_ALLY_KEYS.has(abil.uiKey)) return 'allies';
+    const key = abil.realm || 'other';
+    if (!ENCHANTMENT_SUBGROUPS.some(sub => sub.key === key)) {
+      throw new Error(`Enchantment '${abil.uiKey}' names realm '${abil.realm}', which has no heading.`);
+    }
+    return key;
+  }
+  throw new Error(`Control def '${abil.uiKey}' is in group '${abil.group}', which the card has not.`);
+}
 
 // Each group hides its inactive items independently, tracked by a class on the section so
 // both panels stay in step. Version-gated items are never revealed by either toggle.
@@ -231,151 +282,104 @@ function isGroupHiding(section, group) {
   return section.classList.contains(groupHidingClass(group));
 }
 
-function buildAbilitiesUI(prefix) {
-  const container = document.getElementById(prefix + 'Abilities');
-  let gridDiv = null;
-  // Enchantments render in two stacked blocks: a single-column block for selects/number
-  // inputs, then a two-column block for the bool checkboxes (realm-ordered).
-  let enchSelectRowDiv = null;
-  let enchControlsDiv = null;
-  let enchBoolsDiv = null;
-  let currentGroup = '';
-  let currentGroupClass = '';
-  const version = document.getElementById('gameVersion').value;
-  for (const abil of abilityUiDefs()) {
-    if (abil.group && abil.group !== currentGroup) {
-      currentGroup = abil.group;
-      currentGroupClass = 'group-' + currentGroup.toLowerCase().replace(/[^a-z]+/g, '-');
-      gridDiv = null;
-      enchSelectRowDiv = null;
-      enchControlsDiv = null;
-      enchBoolsDiv = null;
-      const header = document.createElement('div');
-      header.className = 'abil-group-header';
-      header.dataset.abilGroup = currentGroup;
-      // The heading carries the group's own show-all toggle, so it must render even when the
-      // group has nothing visible — otherwise a roster unit with no abilities would offer no
-      // way to reveal its greyed-out remainder.
-      const title = document.createElement('span');
-      title.textContent = ABIL_GROUP_HEADINGS[currentGroup] || currentGroup;
-      const toggle = document.createElement('button');
-      toggle.type = 'button';
-      toggle.className = 'toggle-abil-btn';
-      toggle.dataset.abilGroup = currentGroup;
-      toggle.title = 'Show/hide inactive ' + (ABIL_GROUP_HEADINGS[currentGroup] || currentGroup).toLowerCase();
-      header.append(title, toggle);
-      container.appendChild(header);
-      if (currentGroup === 'Enchantments') {
-        // Checkbox block first (two columns), then the controls below it: a three-column row for
-        // the Elements/Discipline/Breakthrough dropdowns, then the remaining controls.
-        enchBoolsDiv = document.createElement('div');
-        enchBoolsDiv.className = 'abil-grid ' + currentGroupClass + ' ench-bools';
-        enchBoolsDiv.dataset.abilGroup = currentGroup;
-        container.appendChild(enchBoolsDiv);
-        enchSelectRowDiv = document.createElement('div');
-        enchSelectRowDiv.className = 'abil-grid ' + currentGroupClass + ' ench-select-row';
-        enchSelectRowDiv.dataset.abilGroup = currentGroup;
-        container.appendChild(enchSelectRowDiv);
-        enchControlsDiv = document.createElement('div');
-        enchControlsDiv.className = 'abil-grid ' + currentGroupClass + ' ench-controls';
-        enchControlsDiv.dataset.abilGroup = currentGroup;
-        container.appendChild(enchControlsDiv);
-      }
-    }
-    // The Abilities group is one two-column grid in def order; a control the version does not
-    // offer is hidden and takes no cell.
-    if (!gridDiv && currentGroup !== 'Enchantments') {
-      gridDiv = document.createElement('div');
-      gridDiv.className = 'abil-grid ' + currentGroupClass;
-      gridDiv.dataset.abilGroup = currentGroup;
-      container.appendChild(gridDiv);
-    }
-    // Most selects/number inputs live in the single-column controls block, but a few simple
-    // numeric enchantments read better inline with the checkbox grid (they get realm-sorted
-    // alongside it like any other entry).
-    const inGridNumKeys = new Set(['resistanceToAll', 'holyBonus', 'pillarOfFaithRes']);
-    const selectRowKeys = new Set(['discipline', 'disciplineWarlord', 'breakthrough']);
-    const inBoolGrid = abil.type === 'bool' || inGridNumKeys.has(abil.key);
-    let itemParent;
-    if (currentGroup === 'Enchantments') {
-      itemParent = selectRowKeys.has(abil.key) ? enchSelectRowDiv
-        : inBoolGrid ? enchBoolsDiv
-        : enchControlsDiv;
-    } else {
-      itemParent = gridDiv;
-    }
-    const id = abilityControlId(prefix, abil);
-    const labelHtml = abilityLabelHtml(abil, version);
-    if (abil.type === 'bool') {
-      const lbl = document.createElement('label');
-      lbl.className = 'abil-check abil-item';
-      lbl.dataset.abilKey = abil.uiKey || abil.key;
-      lbl.dataset.calcKey = abil.calcKey || abil.key;
-      lbl.dataset.abilSource = abil.source || '';
-      lbl.dataset.abilGroup = currentGroup;
-      if (abil.alwaysVisible) lbl.dataset.alwaysVisible = 'true';
-      if (abil.realm) lbl.dataset.realm = abil.realm;
-      lbl.dataset.tooltip = controlTooltip(abil, version);
-      lbl.innerHTML = `<input type="checkbox" id="${id}"> ${labelHtml}`;
-      itemParent.appendChild(lbl);
-    } else if (abil.type === 'select') {
-      const row = document.createElement('div');
-      row.className = 'abil-num-row abil-item';
-      row.dataset.abilKey = abil.uiKey || abil.key;
-      row.dataset.calcKey = abil.calcKey || abil.key;
-      row.dataset.abilSource = abil.source || '';
-      row.dataset.abilGroup = currentGroup;
-      if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
-      row.dataset.abilDefault = abil.options[0][0];
-      row.dataset.tooltip = controlTooltip(abil, version);
-      const opts = abil.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-      row.innerHTML = `<label for="${id}">${labelHtml}</label><select id="${id}">${opts}</select>`;
-      itemParent.appendChild(row);
-    } else if (abil.type === 'numcheck') {
-      const row = document.createElement('div');
-      row.className = 'abil-num-row abil-item';
-      row.dataset.abilKey = abil.uiKey || abil.key;
-      row.dataset.calcKey = abil.calcKey || abil.key;
-      row.dataset.abilSource = abil.source || '';
-      row.dataset.abilGroup = currentGroup;
-      if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
-      row.dataset.tooltip = controlTooltip(abil, version);
-      const { min, max } = abilityNumberRange(abil);
-      row.innerHTML = `<input type="checkbox" id="${id}_on"><label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
-      itemParent.appendChild(row);
-    } else {
-      const row = document.createElement('div');
-      row.className = 'abil-num-row abil-item';
-      row.dataset.abilKey = abil.uiKey || abil.key;
-      row.dataset.calcKey = abil.calcKey || abil.key;
-      row.dataset.abilSource = abil.source || '';
-      row.dataset.abilGroup = currentGroup;
-      if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
-      if (abil.realm) row.dataset.realm = abil.realm;
-      row.dataset.tooltip = controlTooltip(abil, version);
-      const { min, max } = abilityNumberRange(abil);
-      row.innerHTML = `<label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
-      itemParent.appendChild(row);
-    }
-  }
-
-  if (enchBoolsDiv) sortEnchantmentGrid(enchBoolsDiv);
+// A group's heading, which carries the group's own show-all toggle, so it renders even when the
+// group has nothing visible: otherwise a roster unit with no abilities would offer no way to reveal
+// its greyed-out remainder.
+function abilityGroupHeader(group) {
+  const header = document.createElement('div');
+  header.className = 'abil-group-header';
+  header.dataset.abilGroup = group;
+  const title = document.createElement('span');
+  title.textContent = ABIL_GROUP_HEADINGS[group] || group;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'toggle-abil-btn';
+  toggle.dataset.abilGroup = group;
+  toggle.title = 'Show/hide inactive ' + (ABIL_GROUP_HEADINGS[group] || group).toLowerCase();
+  header.append(title, toggle);
+  return header;
 }
 
-// The enchantment checkbox grid reads primarily by realm (non-realm → arcane → life → death → chaos
-// → nature → sorcery) and alphabetically by the version's label within each realm.
-function sortEnchantmentGrid(grid) {
-  const REALM_RANK = { '': 0, arcane: 1, life: 2, death: 3, chaos: 4, nature: 5, sorcery: 6 };
-  // Within the non-realm group, keep the "Received" number controls above the retort
-  // checkboxes (num rows sort before checkboxes); other realms keep plain alpha order.
-  [...grid.children]
-    .map(el => {
-      const rank = REALM_RANK[el.dataset.realm || ''] ?? 0;
-      const subRank = rank === 0 && !el.classList.contains('abil-num-row') ? 1 : 0;
-      return [el, rank, subRank, el.textContent.trim().toLowerCase()];
-    })
-    .sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3].localeCompare(b[3]))
-    .forEach(([el]) => grid.appendChild(el));
+// One def's item: a table row of the card (`--row-columns`, `style.css`). A checkbox and its name
+// fill the first column; a numeric def's strength stands in the third, a select spans the base
+// and calculated columns; the last column is the "not applied" mark's (`renderRequestMarks`,
+// `ui.js`).
+function abilityItemElement(prefix, abil, version) {
+  const id = abilityControlId(prefix, abil);
+  const text = escHtmlAttr(controlLabel(abil, version));
+  const item = document.createElement(abil.type === 'bool' ? 'label' : 'div');
+  item.className = 'abil-item ' + (abil.type === 'bool' ? 'abil-check' : 'abil-num-row');
+  item.dataset.abilKey = abil.uiKey;
+  item.dataset.calcKey = abil.calcKey;
+  item.dataset.abilSource = abil.source;
+  item.dataset.abilGroup = abil.group;
+  if (abil.alwaysVisible) item.dataset.alwaysVisible = 'true';
+  if (abil.realm) item.dataset.realm = abil.realm;
+  item.dataset.tooltip = controlTooltip(abil, version);
+  if (abil.type === 'bool') {
+    item.innerHTML = `<span class="row-name row-name-full"><input type="checkbox" id="${id}"> ${text}</span>`;
+  } else if (abil.type === 'select') {
+    item.dataset.abilDefault = abil.options[0][0];
+    const opts = abil.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    item.innerHTML = `<span class="row-name"><label for="${id}">${text}</label></span>`
+      + `<select id="${id}" class="cell-select">${opts}</select>`;
+  } else {
+    const { min, max } = abilityNumberRange(abil);
+    const chk = abil.type === 'numcheck' ? `<input type="checkbox" id="${id}_on">` : '';
+    item.innerHTML = `<span class="row-name row-name-wide">${chk}<label for="${id}">${text}</label></span>`
+      + `<input type="number" id="${id}" class="cell-strength" value="0" min="${min}" max="${max}" step="1">`;
+  }
+  return item;
+}
+
+// Both groups' headings and subgroups, in order, then each def's item in its subgroup's table.
+// A subgroup of checkboxes flows into two table columns where the card is wide enough
+// (`.abil-checks`, `style.css`); the off-card allies' numbers stay in one.
+function buildAbilitiesUI(prefix) {
+  const container = document.getElementById(prefix + 'Abilities');
+  const version = document.getElementById('gameVersion').value;
+  const grids = new Map();
+  for (const [group, subgroups] of [['Abilities', ABILITY_SUBGROUPS],
+    ['Enchantments', ENCHANTMENT_SUBGROUPS]]) {
+    container.appendChild(abilityGroupHeader(group));
+    for (const sub of subgroups) {
+      const section = document.createElement('div');
+      section.className = 'abil-subgroup';
+      section.dataset.abilGroup = group;
+      if (sub.realm) section.dataset.realm = sub.realm;
+      const heading = document.createElement('div');
+      heading.className = 'abil-subgroup-header';
+      heading.textContent = sub.heading;
+      section.append(heading);
+      if (sub.special) {
+        const slot = document.createElement('div');
+        slot.id = prefix + 'SpecialValues';
+        section.append(slot);
+      }
+      const grid = document.createElement('div');
+      grid.className = `abil-grid group-${group.toLowerCase()}${sub.single ? '' : ' abil-checks'}`;
+      grid.dataset.abilGroup = group;
+      section.append(grid);
+      container.append(section);
+      grids.set(group + '|' + sub.key, grid);
+    }
+  }
+  for (const abil of abilityUiDefs()) {
+    grids.get(abil.group + '|' + abilitySubgroupKey(abil))
+      .appendChild(abilityItemElement(prefix, abil, version));
+  }
+  sortAbilityGrids(prefix, version);
+}
+
+// Each subgroup's items read alphabetically by `version`'s labels.
+function sortAbilityGrids(prefix, version) {
+  const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
+  for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
+    [...grid.children]
+      .map(el => [el, controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .forEach(([el]) => grid.appendChild(el));
+  }
 }
 
 // One ability's control projection, for the card writer (`cardStateControlValues`, `ui_card.js`).
@@ -435,8 +439,7 @@ function updateArmorVisibility(prefix, state) {
 function updateTypeVisibility(state) {
   for (const prefix of ['a', 'b']) {
     const sel = document.getElementById(prefix + 'RtbType');
-    const input = sel.nextElementSibling;
-    if (input) input.classList.toggle('disabled-field', sel.value === 'none');
+    document.getElementById(prefix + 'Rtb').classList.toggle('disabled-field', sel.value === 'none');
   }
 
   const version = state.version;
@@ -494,8 +497,7 @@ function refreshControlLabels(version) {
       const label = document.querySelector(`label[for="${prefix}DosFlag_${key}"]`);
       if (label) label.textContent = dosSpecialFlagLabel(key, version);
     }
-    const grid = document.querySelector(`#${prefix}Abilities .ench-bools`);
-    if (grid) sortEnchantmentGrid(grid);
+    sortAbilityGrids(prefix, version);
   }
 }
 
@@ -605,7 +607,7 @@ function isAbilityActive(item) {
 }
 
 // Update which abilities are shown based on active state.
-// Hides inactive items, group headers, and empty grid containers when in hide-inactive mode.
+// Hides inactive items, and the grids and subgroups left with nothing shown, in hide-inactive mode.
 // An item is on screen only if neither hiding rule applies: abil-hidden (inactive/disabled,
 // owned by updateAbilityVisibility) or abil-duplicate (shown on the stat card instead).
 function isAbilityItemVisible(item) {
@@ -638,14 +640,16 @@ function updateAbilityVisibility() {
       if (btn) btn.textContent = isGroupHiding(section, header.dataset.abilGroup) ? 'Show all' : 'Hide inactive';
     });
 
-    // Hide empty grid containers
+    // Hide empty grid containers, and a subgroup with neither a shown item nor a shown block of
+    // special values (whose version visibility `updateTypeVisibility` has already set).
     section.querySelectorAll('.abil-grid').forEach(grid => {
-      const items = grid.querySelectorAll('.abil-item');
-      let anyVisible = false;
-      items.forEach(item => {
-        if (isAbilityItemVisible(item)) anyVisible = true;
-      });
+      const anyVisible = [...grid.querySelectorAll('.abil-item')].some(isAbilityItemVisible);
       grid.classList.toggle('abil-hidden', !anyVisible);
+    });
+    section.querySelectorAll('.abil-subgroup').forEach(sub => {
+      const shown = [...sub.querySelectorAll('.abil-item')].some(isAbilityItemVisible)
+        || [...sub.querySelectorAll('.special-block')].some(block => !block.classList.contains('version-hidden'));
+      sub.classList.toggle('abil-hidden', !shown);
     });
 
   }

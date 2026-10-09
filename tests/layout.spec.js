@@ -7,34 +7,34 @@ const {
 
 // --- Layout invariants ---
 const VERSIONS = gameVersions();
-const REALM_RANK = { '': 0, arcane: 1, life: 2, death: 3, chaos: 4, nature: 5, sorcery: 6 };
-
+// Every shown enchantment of a realm sits under its realm's heading, and the card's enchantment
+// subgroups stand in the order `ENCHANTMENT_SUBGROUPS` states.
 for (const version of VERSIONS) {
-  test(`ench-bools is realm-ordered (${version})`, async ({ page }) => {
+  test(`enchantments sit under their realm headings (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
 
-    // Show all so version-hidden items are the only ones excluded, then read
-    // the realm rank of each visible checkbox item in DOM order.
-    const ranks = await page.evaluate((rank) => {
+    // Show all so version-hidden items are the only ones excluded.
+    const read = await page.evaluate(() => {
       document.querySelectorAll('#aAbilities .toggle-abil-btn').forEach(btn => {
         if (btn.textContent === 'Show all') btn.click();
       });
-      const block = document.querySelector('#aAbilities .ench-bools');
-      if (!block) return null;
-      return [...block.querySelectorAll('.abil-item')]
-        .filter(el => !el.classList.contains('abil-hidden'))
-        .map(el => ({ realm: el.dataset.realm || '', rank: rank[el.dataset.realm || ''] ?? 0 }));
-    }, REALM_RANK);
+      const subgroups = [...document.querySelectorAll('#aAbilities .abil-subgroup[data-abil-group="Enchantments"]')];
+      return {
+        order: subgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
+        expected: ENCHANTMENT_SUBGROUPS.map(sub => sub.heading),
+        misplaced: subgroups.filter(sub => sub.dataset.realm).flatMap(sub =>
+          [...sub.querySelectorAll('.abil-item')]
+            .filter(el => !el.classList.contains('abil-hidden') && el.dataset.realm !== sub.dataset.realm)
+            .map(el => el.dataset.abilKey)),
+        realmItems: subgroups.filter(sub => sub.dataset.realm).reduce((n, sub) =>
+          n + [...sub.querySelectorAll('.abil-item')].filter(el => !el.classList.contains('abil-hidden')).length, 0),
+      };
+    });
 
-    expect(ranks, '.ench-bools block exists').not.toBeNull();
-    expect(ranks.length, 'block has visible checkbox items').toBeGreaterThan(1);
-
-    // Non-decreasing realm rank down the block.
-    for (let i = 1; i < ranks.length; i++) {
-      expect(ranks[i].rank, `item ${i} (realm ${ranks[i].realm}) not before item ${i - 1} (realm ${ranks[i - 1].realm})`)
-        .toBeGreaterThanOrEqual(ranks[i - 1].rank);
-    }
+    expect(read.order).toEqual(read.expected);
+    expect(read.realmItems, 'realm headings hold visible items').toBeGreaterThan(1);
+    expect(read.misplaced, 'every shown item under its own realm').toEqual([]);
     expectNoConsoleErrors(errors);
   });
 }
