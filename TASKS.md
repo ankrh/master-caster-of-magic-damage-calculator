@@ -16,6 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F741** | Card follow-ups: no "Owning wizard:" prefix inside its group, Ranged/special type and strength on two rows, abilities in three groups, and no heroes in the roster unit dropdown. Category: other. |
+| 11.2 | **F742** | A click the engine would turn from ranged into melee, or from melee into ranged, is refused with the engine's reason. Needs the Rulings proposal in `PROPOSALS.md`. Category: decision. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -128,6 +130,25 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## F741 — card follow-ups
+
+Approved 2026-10-09 by the user in conversation, on the F740 card (`51bd9d0`):
+- Drop the "Owning wizard:" prefix from the items under the "Owning wizard" heading ("agree").
+- "I think we should split the type and value over two separate rows" (Ranged/special's type
+  select and its strength).
+- "change the abilities grouping to special attack/value related, immunities and other".
+- "also hide the heroes from the roster unit selection dropdown".
+
+## F742 — refuse a converted attack
+
+Approved 2026-10-09 by the user in conversation: "If the game would convert a melee attack to a
+ranged or vice versa, I would like the calculator to reject the attack". The behaviour needs the
+Rulings bullet proposed in `PROPOSALS.md` (2026-10-09); the row waits for it. Also check, on the
+way, the exchange note the user saw at Ranged attack distance 2 (Pegasai against Gnoll
+Swordsmen, ranged unticked): "…and the adjacent Defender is neither immune to it nor unseen",
+whose engine detail reads "at distance 1" (`Calculator/dos_sites.js`, site `9AECF`); whether the
+calculator's distance and the engine's adjacency agree is not verified.
 
 ## MoM 1.31 matrix performance sequence
 
