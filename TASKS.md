@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11.1 | **F745** | The MoM 1.31 attack instrument states a melee click's spent shots as the calculator does, so it can check melee fixtures whose attacker is a shooter. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -128,6 +129,16 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
+
+## F745 — the attack instrument and spent shots
+
+Approved 2026-10-09 by the user in conversation ("file the instrument row"), from F743
+(`d4f74f5`). `tools/mom131_attack_compare.js` and its oracle run the game's own click, in which a
+shooter making a melee click still has its shots; the calculator states the spent-shots record
+(CLAUDE.md, *Rulings*, the melee-click bullet). Until the instrument states the same record, it
+disagrees on every melee fixture whose attacker the ruling spends, and cannot give game evidence
+for `adjacentShotChosenMoM131` and `ccFireBreathRefusedOnMissileUnitMoM131`, whose current
+numbers come from the engine port only.
 
 ## MoM 1.31 matrix performance sequence
 
