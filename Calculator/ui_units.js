@@ -307,6 +307,8 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
     select.appendChild(option);
   }
   select.value = specialUnitAllowed(version, current, `#${prefix}SpecialUnit`) ? current : 'none';
+  // A version that offers no special unit leaves only 'none', so the row is hidden there.
+  select.closest('.card-row').classList.toggle('version-hidden', select.options.length === 1);
 }
 
 // The Level select's options under the version (`cardLevelOptions`, `card_state.js`), holding
