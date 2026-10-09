@@ -104,10 +104,9 @@ may replace "cells": a list of cell lists, each tried in turn, and the units sta
 on which the click handler reaches a BU_AttackTarget call, or on the first when none does. The
 result's "cells" are the cells the attack ran on. With "click": 1, "spend_shots": 1 states a
 melee click as the project CLAUDE.md's melee-click Ruling makes it: where the attacker's
-`ranged_type` is one Battle_Unit_Has_Ranged_Attack admits (131:0x9BB1E..0x9BB34) and the click
-handler, run on the attacker as prepared, passes ranged 1 to every BU_AttackTarget call it reaches
-over the candidates (and reaches one), the attacker's record is given SPENT_SHOTS before the
-candidates are tried again, and the protocol says so ("spent shots: ...").
+`ranged_type` is one Battle_Unit_Has_Ranged_Attack admits (131:0x9BB1E..0x9BB34), the attacker's
+record is given SPENT_SHOTS before the candidates are tried, and the protocol says so ("spent
+shots: ...").
 and, per unit, an optional "adjust": {"toblock": 7} added to one-byte battle-record fields
 (BU_FIELDS names) after the stat protocol: a stated modifier the engine has no input for.
 
@@ -584,17 +583,11 @@ def setup(spec, exe):
         rt = struct.unpack('<b', bytes(m.mu.mem_read(
             bu_att + oracle.BU_FIELDS['ranged_type'][0], 1)))[0]
         if RAT_RANGED_FLOOR < rt < RAT_THROWN:                     # 131:0x9BB1E..0x9BB34
-            passed = []
-            for c in candidates:
-                place(c)
-                passed.append(m.click(att, dfn, bu_base, n_units))
-            if 1 in passed and 0 not in passed:
-                for name, value in SPENT_SHOTS.items():
-                    m.w8(bu_att + oracle.BU_FIELDS[name][0], value & 0xFF)
-                trace.append('spent shots: the click on the prepared attacker passes ranged 1 on '
-                             'every candidate that reaches BU_AttackTarget, so it is made with '
-                             'ranged_type RAT_NONE, ranged 0, ammo 0 and mana 0 (CLAUDE.md, '
-                             '*Rulings*, the melee-click bullet)')
+            for name, value in SPENT_SHOTS.items():
+                m.w8(bu_att + oracle.BU_FIELDS[name][0], value & 0xFF)
+            trace.append("spent shots: the attacker's ranged type is one the game spends, so the "
+                         'melee click is made with ranged_type RAT_NONE, ranged 0, ammo 0 and '
+                         'mana 0 (CLAUDE.md, *Rulings*, the melee-click bullet)')
     ranged = oracle.num(a.get('ranged', 0))
     cells = candidates[0]
     for c in candidates:
@@ -605,7 +598,7 @@ def setup(spec, exe):
         if ranged is not None:
             cells = c
             break
-    if cells is not c or spend:
+    if cells is not c:
         place(cells)
         ranged = m.click(att, dfn, bu_base, len(spec['units']))
     if getattr(m, 'wall_dispatch', False):

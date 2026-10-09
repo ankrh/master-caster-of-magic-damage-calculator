@@ -72,8 +72,8 @@ const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_co
 //     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
 //     attack deals no damage to either side;
 //   - a melee click (the Ranged attack control unticked) is the oracle's `spend_shots` click: where
-//     the attacker's ranged attack is one the game spends and the game's click would shoot, the
-//     click is made with the record the last-shot stores leave, as the calculator's click is
+//     the attacker's ranged attack is one the game spends, the click is made with the record the
+//     last-shot stores leave, as the calculator's click is
 //     (the project CLAUDE.md's melee-click Ruling); the fixture's line says "spent shots";
 //   - 1.31's Haste repeat gate reads battle unit 3's ranged type; the oracle states that slot
 //     not magic (its header, and the project CLAUDE.md's Ruling on that read);
