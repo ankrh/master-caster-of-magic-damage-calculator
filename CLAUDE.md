@@ -176,6 +176,11 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A click the game would not let the player make is still modelled: the engine's own targeting
   tests decide whether the attack can be made, and a refused attack deals no damage to either
   side and names the test that refused it.
+- The Ranged attack control states which kind of attack the player means to make: ranged when
+  ticked, melee when not. Where the engine's own choice of exchange would make the click the
+  other kind (MoM 1.31 `Battle_Unit_Attack`, `0x9AE5C`..`0x9AEE1`: a ranged click it resolves as
+  melee, or a melee click it resolves as a ranged attack), the click is refused: both sides deal
+  zero damage, and the reason names the engine test that would have changed the attack.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher. Damaged city walls are walls whose every segment is damaged.
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
