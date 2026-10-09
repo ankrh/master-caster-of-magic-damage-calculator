@@ -16,7 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F747** | The card's three chance rows start from the engine's fixed 30%, with the unit's own To hit as the first step of their chains; and what the "To hit, ranged" row covers is settled. Needs the hover-chain proposal in `PROPOSALS.md`. Category: other. |
+| 11.1 | **F747** | The card's three chance rows start from the engine's fixed 30%, with the unit's own To hit as the first step of their chains; and what the "To hit, ranged" row covers is settled. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |

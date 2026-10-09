@@ -362,7 +362,8 @@ the side's owning wizard supplies, such as retorts.
 The calculator shows the probability mass functions for each of the damage and fear phases in the
 combat sequence (e.g. thrown, breath, gaze, melee, counterattack, wall of fire).
 
-Hovering a final modified value shows how it was produced: the editable base, then each change
+Hovering a final modified value shows how it was produced: the base (the editable value, or the
+engine's fixed starting value where the editable value enters as a change), then each change
 named by its cause (the spell, ability, level, battlefield effect or rule the engine applied) with
 the running value after it; the last running value is the displayed result, and is not repeated
 on a line of its own. A routine that resets a value and rebuilds it to the same result is not a
