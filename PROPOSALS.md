@@ -27,8 +27,17 @@ Change: addition
 Text:
 - A melee click is made by an attacker whose shots are spent. When the Ranged attack control is
   unticked and the attacker's ranged attack is one the game spends (MoM 1.31
-  `Battle_Unit_Has_Ranged_Attack`: a missile, boulder or magic ranged type), the attacker carries
-  the record the game's last-shot stores leave (MoM 1.31 `0x9B38C`/`0x9B3EC`): no ranged type,
-  ranged strength 0, and no ammunition or mana. The engine's own choice of exchange then makes
-  the melee attack the control states. Thrown, breath and gaze attacks are unaffected. A ranged
-  click keeps the ammunition and mana the rulings above state.
+  `Battle_Unit_Has_Ranged_Attack`: a missile, boulder or magic ranged type), the click is made
+  with the record the game's last-shot stores leave (MoM 1.31 `0x9B38C`/`0x9B3EC`): no ranged
+  type, ranged strength 0, and no ammunition or mana. The engine's own choice of exchange then
+  makes the melee attack the control states. Thrown, breath and gaze attacks are unaffected. A
+  ranged click keeps the ammunition and mana the rulings above state.
+
+Document: CLAUDE.md
+Section: Deliberate deviations, new bullet at the end
+Change: addition
+Text:
+- **A melee click's spent shots are not shown on the card.** The card shows the attacker as
+  preparation leaves it, with the ranged attack it has while it still has shots. The spent-shots
+  record a melee click is made with (*Rulings*) is stated for the click only, so the card shows a
+  ranged strength the click does not use.
