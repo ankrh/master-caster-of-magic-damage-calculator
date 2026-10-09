@@ -21,8 +21,10 @@ function loadUnitDatabase(version) {
 const unitComboboxData = {};
 
 // The roster picker's list under `version`: the records of `units` in category order, then by sort
-// order or cost, as `{ id, name, cat }`. Outpost settlers, the Floating Island and, outside MoM
-// 1.31, the heroes are not offered.
+// order or cost, as `{ id, name, cat, hero }`. Outpost settlers, the Floating Island and, outside
+// MoM 1.31, the heroes are not offered. The list is what a restore accepts (`ui_state.js`) and the
+// matrix's roster rows (`predefinedMatrixUnitRows`, `ui_matrix.js`); the search dropdown shows it
+// without its heroes (`initUnitCombobox`).
 function rosterPickerList(units, version) {
   const CAT_NORMALIZE = {
     'General': 'Generic', 'Dwarf': 'Dwarven',
@@ -77,7 +79,7 @@ function rosterPickerList(units, version) {
       const k = a.sort_order !== undefined ? 'sort_order' : 'cost';
       return (a[k] || 0) - (b[k] || 0);
     })) {
-      flatList.push({ id: String(u.id), name: u.name, cat });
+      flatList.push({ id: String(u.id), name: u.name, cat, hero: !!u.isHero });
     }
   }
   return flatList;
@@ -113,7 +115,9 @@ function initUnitCombobox(prefix) {
   let activeIndex = -1;
 
   function renderDropdown(query) {
-    const allUnits = unitComboboxData[prefix] || [];
+    // A hero is not offered for selection; one a restore or a fixture selects still shows its name
+    // (`syncUnitDisplay`).
+    const allUnits = (unitComboboxData[prefix] || []).filter(u => !u.hero);
     const q = query.trim().toLowerCase();
     const showCustom = q === '' || 'custom'.includes(q);
     const matches = q === '' ? allUnits : allUnits.filter(u => u.name.toLowerCase().includes(q) || u.cat.toLowerCase().includes(q));

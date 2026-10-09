@@ -125,8 +125,8 @@ function abilityNumberRange(abil) {
   return { min: abil.min != null ? abil.min : -50, max: abil.max != null ? abil.max : 50 };
 }
 
-// The nine CoM2/Warlord special values that get their own rows in the card's Touch and special
-// attacks group. The ability control stays the stored state; the rows mirror it.
+// The nine CoM2/Warlord special values that get their own rows in the card's special attacks and
+// values group. The ability control stays the stored state; the rows mirror it.
 const MODERN_SPECIAL_FIELDS = [
   ['stoningGaze', 'Stoning Gaze'], ['deathGaze', 'Death Gaze'], ['doomGaze', 'Doom Gaze'],
   ['stoningTouch', 'Stoning Touch'], ['deathTouch', 'Death Touch'], ['lifeSteal', 'Life Steal'],

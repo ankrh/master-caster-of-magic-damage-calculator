@@ -9,12 +9,23 @@ function abilityControlId(prefix, abil) {
   return prefix + 'Abil_' + (abil.uiKey || abil.key);
 }
 
-// Writes the version's label (`controlLabel`, `ability_gating.js`) into the control's item, in the
-// normal text colour: the card's realm headings carry the realm. A checkbox's label text follows
-// its box inside the item's name cell; the other controls have a `<label for>` of their own. A
-// control the version does not offer is hidden (`abilityVersionGated`) and shows no label.
-function writeAbilityLabel(control, abil, version) {
+// A def's label on the card: the version's (`controlLabel`, `ability_gating.js`), less the
+// "Owning wizard: " its control table writes for the matrix and the reasons, where the card's
+// "Owning wizard" heading already says it.
+const OWNING_WIZARD_LABEL_PREFIX = 'Owning wizard: ';
+function cardAbilityLabel(abil, version) {
   const text = controlLabel(abil, version);
+  return abil.group === 'Enchantments' && ENCHANTMENT_WIZARD_KEYS.has(abil.uiKey)
+    && text.startsWith(OWNING_WIZARD_LABEL_PREFIX)
+    ? text.slice(OWNING_WIZARD_LABEL_PREFIX.length) : text;
+}
+
+// Writes the card's label (`cardAbilityLabel`) into the control's item, in the normal text colour:
+// the card's realm headings carry the realm. A checkbox's label text follows its box inside the
+// item's name cell; the other controls have a `<label for>` of their own. A control the version
+// does not offer is hidden (`abilityVersionGated`) and shows no label.
+function writeAbilityLabel(control, abil, version) {
+  const text = cardAbilityLabel(abil, version);
   if (abil.type === 'bool') {
     while (control.nextSibling) control.nextSibling.remove();
     control.after(' ' + text);
@@ -211,14 +222,13 @@ const ABIL_GROUP_HEADINGS = {
 const ABIL_TOGGLE_GROUPS = ['Abilities', 'Enchantments'];
 
 // Under its group's heading, each def sits in one subgroup, in this order. Abilities are grouped
-// by meaning; the Touch and special attacks subgroup also holds the unit type's special values
+// by meaning; the special attacks and values subgroup also holds the unit type's special values
 // (`buildDosSpecialCard`, `buildModernSpecialCard`, `ui_card.js`). Every ability def is named in
 // exactly one list.
 const ABILITY_SUBGROUPS = Object.freeze([
-  { key: 'attacks', heading: 'Touch and special attacks', special: true },
+  { key: 'attacks', heading: 'Special attacks and values', special: true },
   { key: 'immunities', heading: 'Immunities' },
-  { key: 'defensive', heading: 'Defensive' },
-  { key: 'other', heading: 'Movement and other' },
+  { key: 'other', heading: 'Other' },
 ]);
 const ABILITY_SUBGROUP_KEYS = Object.freeze({
   attacks: ['stoningGaze', 'stoningTouch', 'deathGaze', 'deathTouch', 'doomGaze', 'createUndead',
@@ -227,10 +237,9 @@ const ABILITY_SUBGROUP_KEYS = Object.freeze({
     'immolation', 'amplifier', 'bloodSucker', 'rage'],
   immunities: ['coldImmunity', 'magicImmunity', 'deathImmunity', 'missileImmunity', 'fireImmunity',
     'poisonImmunity', 'stoningImmunity', 'illusionImmunity', 'weaponImmunity', 'lightningResist'],
-  defensive: ['largeShield', 'lucky', 'negateFirstStrike', 'invisibility'],
-  other: ['caster', 'charmed', 'merging', 'nonCorporeal', 'flying', 'supernatural', 'teleporting',
-    'undead', 'mountaineer', 'clergy', 'sailing', 'forester', 'sapiens', 'lordOfStorm',
-    'waterWalking', 'mechanical'],
+  other: ['largeShield', 'lucky', 'negateFirstStrike', 'invisibility', 'caster', 'charmed',
+    'merging', 'nonCorporeal', 'flying', 'supernatural', 'teleporting', 'undead', 'mountaineer',
+    'clergy', 'sailing', 'forester', 'sapiens', 'lordOfStorm', 'waterWalking', 'mechanical'],
 });
 
 // Enchantments sit under their realm's heading, except the owning wizard's (Crusade, Holy Arms, the
@@ -306,7 +315,7 @@ function abilityGroupHeader(group) {
 // `ui.js`).
 function abilityItemElement(prefix, abil, version) {
   const id = abilityControlId(prefix, abil);
-  const text = escHtmlAttr(controlLabel(abil, version));
+  const text = escHtmlAttr(cardAbilityLabel(abil, version));
   const item = document.createElement(abil.type === 'bool' ? 'label' : 'div');
   item.className = 'abil-item ' + (abil.type === 'bool' ? 'abil-check' : 'abil-num-row');
   item.dataset.abilKey = abil.uiKey;
@@ -376,7 +385,7 @@ function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
   for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
     [...grid.children]
-      .map(el => [el, controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
+      .map(el => [el, cardAbilityLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
       .sort((a, b) => a[1].localeCompare(b[1]))
       .forEach(([el]) => grid.appendChild(el));
   }

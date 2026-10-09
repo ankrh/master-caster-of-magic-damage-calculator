@@ -139,6 +139,30 @@ for (const version of VERSIONS) {
       expect(s.resOk, `${s.name}: resist matches roster`).toBe(true);
     }
 
+    // The search dropdown offers no hero; a hero the page selects still shows its name.
+    const dropdown = await page.evaluate(() => {
+      const list = unitComboboxData.a;
+      const heroes = list.filter(u => u.hero);
+      const search = document.getElementById('aUnitSearch');
+      search.value = '';
+      search.dispatchEvent(new Event('focus'));
+      const offered = [...document.querySelectorAll('#aUnitList .unit-dropdown-item')]
+        .map(item => item.dataset.id);
+      search.dispatchEvent(new Event('blur'));
+      const hidden = document.getElementById('aUnit');
+      let heroName = null;
+      if (heroes.length) {
+        hidden.value = heroes[0].id;
+        hidden.dispatchEvent(new Event('change'));
+        heroName = [heroes[0].name, search.value];
+      }
+      return { offered: offered.length, offeredHeroes: offered.filter(id => heroes.some(u => u.id === id)),
+        nonHeroes: list.length - heroes.length, heroName };
+    });
+    expect(dropdown.offeredHeroes, 'the dropdown offers no hero').toEqual([]);
+    expect(dropdown.offered, 'the dropdown offers Custom and every other unit').toBe(dropdown.nonHeroes + 1);
+    if (dropdown.heroName) expect(dropdown.heroName[1], 'a selected hero shows its name').toBe(dropdown.heroName[0]);
+
     expectNoConsoleErrors(errors);
   });
 }

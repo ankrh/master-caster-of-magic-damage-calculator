@@ -399,9 +399,6 @@ h1 {
 .row-name-wide > label {
   flex: none;
 }
-.row-name > select.row-select {
-  flex: 0 1 6rem;
-}
 .card-row > input, .cell-base {
   grid-column: 2;
   width: 100%;

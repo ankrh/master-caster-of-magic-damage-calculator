@@ -97,6 +97,8 @@ const CARD_MODIFIED_HEADING_TOOLTIP = 'The value after enchantments, levels and 
   + 'Hover a value for the changes that produced it.\n'
   + 'Attack-specific modifiers, such as Armor Piercing or Large Shield,\n'
   + 'appear in each attack’s histogram tooltip instead.';
+const RTB_TOOLTIP = 'The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;MoM 1.31 &amp; 1.60 and CoM 1 store one attack strength for all of them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.';
+const MODERN_RANGED_TOOLTIP = 'CoM2 &amp; Warlord: independent conventional ranged channel.&#10;Choose its projectile type and enter strength (dice per figure).&#10;It can coexist with Thrown and both Breath channels.&#10;Only this channel can initiate ranged combat.';
 function cardPanelHtml(p) {
   const id = key => p + cardField(key).control;
   const control = (key, attrs) => fieldControlHtml(cardField(key), id(key), attrs);
@@ -109,7 +111,10 @@ function cardPanelHtml(p) {
       </div>`;
   const label = (key, text, tooltip) =>
     `<label for="${id(key)}"${tooltip ? ` data-tooltip="${tooltip}"` : ''}>${text}</label>`;
-  const stat = (key, text, tooltip, mod) => row('', label(key, text, tooltip), control(key), p + mod);
+  const stat = (key, text, tooltip, mod, cls = '') => row(cls, label(key, text, tooltip), control(key), p + mod);
+  // An attack's type: its select spans the base and calculated columns, as an ability's does.
+  const typeRow = (cls, key, text, tooltip) => row(cls, label(key, text, tooltip),
+    control(key, 'class="cell-select"'));
   const modernStrength = (key, text, tooltip) => row('modern-attack version-hidden',
     label(key, text, tooltip), control(key), id(key) + 'Mod');
   const modernChance = (key, text, tooltip) => row('modern-chance version-hidden',
@@ -139,10 +144,10 @@ function cardPanelHtml(p) {
   '', null, true)}${
   stat('figs', 'Figures', 'Number of figures in the unit. Each living figure contributes attacks.', 'FigsMod')}${
   stat('atk', 'Melee', 'Melee attack strength — number of dice rolled per figure.', 'AtkMod')}${
-  row('dos-special-attack', label('rtbType', 'Ranged/special', 'The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;MoM 1.31 &amp; 1.60 and CoM 1 store one attack strength for all of them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.')
-    + control('rtbType', 'class="row-select"'), control('rtb'), id('rtb') + 'Mod')}${
-  row('modern-attack version-hidden', label('rangedType', 'Ranged', 'CoM2 &amp; Warlord: independent conventional ranged channel.&#10;Choose its projectile type and enter strength (dice per figure).&#10;It can coexist with Thrown and both Breath channels.&#10;Only this channel can initiate ranged combat.')
-    + control('rangedType', 'class="row-select"'), control('ranged'), id('ranged') + 'Mod')}${
+  typeRow('dos-special-attack', 'rtbType', 'Ranged/special type', RTB_TOOLTIP)}${
+  stat('rtb', 'Ranged/special strength', RTB_TOOLTIP, 'RtbMod', 'dos-special-attack')}${
+  typeRow('modern-attack version-hidden', 'rangedType', 'Ranged type', MODERN_RANGED_TOOLTIP)}${
+  modernStrength('ranged', 'Ranged strength', MODERN_RANGED_TOOLTIP)}${
   modernStrength('thrown', 'Thrown', 'CoM2 &amp; Warlord: independent Thrown channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement before melee attacks.&#10;Can coexist with Ranged and both Breath channels.')}${
   modernStrength('fireBreath', 'Fire Breath', 'CoM2 &amp; Warlord: independent Fire Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Fire attack.&#10;Can coexist with Ranged, Thrown, and Lightning Breath.')}${
   modernStrength('lightningBreath', 'Lightning Breath', 'CoM2 &amp; Warlord: independent Lightning Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Lightning attack.&#10;Can coexist with Ranged, Thrown, and Fire Breath.')}${
@@ -389,8 +394,8 @@ function syncModernSpecialAbility(prefix, key) {
   if (cardChk && abilChk) abilChk.checked = cardChk.checked;
 }
 
-// In CoM2 & Warlord these nine values get their own rows at the top of the card's Touch and special
-// attacks group, so the ability rows would be a second control for the same number: hide them
+// In CoM2 & Warlord these nine values get their own rows at the top of the card's special attacks
+// and values group, so the ability rows would be a second control for the same number: hide them
 // there. The ability controls stay in the DOM and keep holding the state; the rows mirror them.
 // `abil-duplicate` is deliberately not `abil-hidden`, which updateAbilityVisibility owns.
 function updateModernSpecialDuplicates(modern) {
@@ -400,7 +405,7 @@ function updateModernSpecialDuplicates(modern) {
   });
 }
 
-// The unit type's special values sit at the top of the abilities' Touch and special attacks group
+// The unit type's special values sit at the top of the abilities' special attacks and values group
 // (`buildAbilitiesUI`, `ui_abilities.js`), each family's in a block of table rows a roster
 // selection locks (`refreshUnitLockDom`, `ui_units.js`): the DOS block first, then the modern one.
 // The rows are always shown in their version; the show-all toggle does not hide them.

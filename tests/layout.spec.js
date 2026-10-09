@@ -7,8 +7,9 @@ const {
 
 // --- Layout invariants ---
 const VERSIONS = gameVersions();
-// Every shown enchantment of a realm sits under its realm's heading, and the card's enchantment
-// subgroups stand in the order `ENCHANTMENT_SUBGROUPS` states.
+// Every shown enchantment of a realm sits under its realm's heading, the card's ability and
+// enchantment subgroups stand in the order `ABILITY_SUBGROUPS` and `ENCHANTMENT_SUBGROUPS` state,
+// and no item under the Owning wizard heading repeats it.
 for (const version of VERSIONS) {
   test(`enchantments sit under their realm headings (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
@@ -20,7 +21,13 @@ for (const version of VERSIONS) {
         if (btn.textContent === 'Show all') btn.click();
       });
       const subgroups = [...document.querySelectorAll('#aAbilities .abil-subgroup[data-abil-group="Enchantments"]')];
+      const abilitySubgroups = [...document.querySelectorAll('#aAbilities .abil-subgroup[data-abil-group="Abilities"]')];
       return {
+        abilityOrder: abilitySubgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
+        abilityExpected: ABILITY_SUBGROUPS.map(sub => sub.heading),
+        wizardLabels: subgroups.filter(sub => sub.querySelector('.abil-subgroup-header').textContent === 'Owning wizard')
+          .flatMap(sub => [...sub.querySelectorAll('.abil-item')].map(el => el.textContent.trim()))
+          .filter(text => text.startsWith('Owning wizard')),
         order: subgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
         expected: ENCHANTMENT_SUBGROUPS.map(sub => sub.heading),
         misplaced: subgroups.filter(sub => sub.dataset.realm).flatMap(sub =>
@@ -32,6 +39,8 @@ for (const version of VERSIONS) {
       };
     });
 
+    expect(read.abilityOrder).toEqual(read.abilityExpected);
+    expect(read.wizardLabels, 'no Owning wizard prefix under its heading').toEqual([]);
     expect(read.order).toEqual(read.expected);
     expect(read.realmItems, 'realm headings hold visible items').toBeGreaterThan(1);
     expect(read.misplaced, 'every shown item under its own realm').toEqual([]);
