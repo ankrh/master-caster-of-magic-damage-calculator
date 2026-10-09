@@ -131,7 +131,7 @@ function cardPanelHtml(p) {
   return `
     <div class="panel-header">
       <h2>${CARD_PANEL_HEADINGS[p]}</h2>
-      <div class="unit-combobox"><input type="text" id="${p}UnitSearch" class="unit-search" placeholder="Custom" autocomplete="off" enterkeyhint="search" autocapitalize="off" autocorrect="off"><div class="unit-dropdown-list" id="${p}UnitList"></div><input type="hidden" id="${p}Unit" value="custom"></div>
+      <div class="unit-combobox"><input type="text" id="${p}UnitSearch" class="unit-search" placeholder="Custom" autocomplete="off" enterkeyhint="search" autocapitalize="off" autocorrect="off"><button type="button" class="unit-clear" id="${p}UnitClear" aria-label="Clear the roster unit (custom unit)" data-tooltip="Clear the roster unit (custom unit)" hidden>&times;</button><div class="unit-dropdown-list" id="${p}UnitList"></div><input type="hidden" id="${p}Unit" value="custom"></div>
     </div>
     <div class="panel-section-header">Unit type and base stats</div>
     <div class="panel-fields roster-locked">

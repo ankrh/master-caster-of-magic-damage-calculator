@@ -275,6 +275,38 @@ h1 {
   width: 100%;
   text-align: left;
 }
+/* A roster selection's clear button (`syncUnitDisplay`) sits inside the field's right end; the
+   field's text stops short of it. */
+.unit-search.unit-search-clearable {
+  padding-right: 1.6rem;
+}
+.unit-clear {
+  position: absolute;
+  top: 50%;
+  right: 0.2rem;
+  transform: translateY(-50%);
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.unit-clear[hidden] {
+  display: none;
+}
+.unit-clear:hover,
+.unit-clear:focus-visible {
+  color: var(--text);
+  background: var(--border);
+}
+.unit-clear:focus-visible {
+  outline: 1px solid var(--accent);
+}
 .unit-search:focus {
   outline: none;
   border-color: var(--accent);

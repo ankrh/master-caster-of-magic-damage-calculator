@@ -100,6 +100,12 @@ function syncUnitDisplay(prefix) {
   const hiddenEl = document.getElementById(prefix + 'Unit');
   const searchEl = document.getElementById(prefix + 'UnitSearch');
   if (!searchEl) return;
+  // The clear button stands only while a roster unit is selected (`initUnitCombobox`).
+  const clearEl = document.getElementById(prefix + 'UnitClear');
+  if (clearEl) {
+    clearEl.hidden = hiddenEl.value === 'custom';
+    searchEl.classList.toggle('unit-search-clearable', !clearEl.hidden);
+  }
   if (hiddenEl.value === 'custom') {
     searchEl.value = '';
   } else {
@@ -172,6 +178,11 @@ function initUnitCombobox(prefix) {
   function selectSearchText() {
     if (searchEl.value) searchEl.select();
   }
+
+  // The clear button selects Custom as the dropdown's Custom item does.
+  document.getElementById(prefix + 'UnitClear').addEventListener('click', () => {
+    commitUnit('custom');
+  });
 
   searchEl.addEventListener('focus', () => {
     renderDropdown(searchEl.value);

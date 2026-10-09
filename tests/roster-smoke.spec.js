@@ -163,6 +163,38 @@ for (const version of VERSIONS) {
     expect(dropdown.offered, 'the dropdown offers Custom and every other unit').toBe(dropdown.nonHeroes + 1);
     if (dropdown.heroName) expect(dropdown.heroName[1], 'a selected hero shows its name').toBe(dropdown.heroName[0]);
 
+    // The clear button stands only while a roster unit is selected, and clearing makes the card
+    // what choosing Custom from the dropdown makes it.
+    const unitId = await page.evaluate(() => {
+      const unit = unitComboboxData.a.find(u => !u.hero);
+      const hidden = document.getElementById('aUnit');
+      hidden.value = unit.id;
+      hidden.dispatchEvent(new Event('change'));
+      return unit.id;
+    });
+    const clear = page.locator('#aUnitClear');
+    await expect(clear).toBeVisible();
+    await expect(clear).toHaveAccessibleName(/clear the roster unit/i);
+    await clear.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#aUnit')).toHaveValue('custom');
+    await expect(clear).toBeHidden();
+    await expect(page.locator('#aUnitSearch')).toHaveValue('');
+    const cleared = await page.evaluate(() => JSON.stringify(pageState));
+    const viaDropdown = await page.evaluate(id => {
+      const hidden = document.getElementById('aUnit');
+      hidden.value = id;
+      hidden.dispatchEvent(new Event('change'));
+      const search = document.getElementById('aUnitSearch');
+      search.value = '';
+      search.dispatchEvent(new Event('focus'));
+      document.querySelector('#aUnitList .unit-dropdown-item[data-id="custom"]')
+        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      search.dispatchEvent(new Event('blur'));
+      return JSON.stringify(pageState);
+    }, unitId);
+    expect(cleared, 'clearing equals choosing Custom').toBe(viaDropdown);
+
     expectNoConsoleErrors(errors);
   });
 }
