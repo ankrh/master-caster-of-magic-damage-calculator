@@ -269,10 +269,12 @@ function runResolutionStepChecks(ctx) {
   'MoM 1.31: a melee click at adjacency is the melee exchange Battle_Unit_Attack chooses');
   const strongShooter = portClick131(ctx, { atk: 2, hp: 4, rtbType: 'missile', rtb: 6 },
     { hp: 4 });
-  assert(strongShooter.result.refusal
-    && strongShooter.result.refusal.site === 'Battle_Unit_Attack@mom131:0x9AECF'
-    && /would make this melee attack a ranged attack/.test(strongShooter.result.refusal.message),
-  'MoM 1.31: a melee click Battle_Unit_Attack makes a ranged exchange is refused');
+  // A melee click is made with the attacker's shots spent (CLAUDE.md, *Rulings*), so a shooter
+  // that would shoot with shots left melees.
+  assert(!strongShooter.result.refusal && !strongShooter.result.exchange.ranged
+    && nativeClick131(ctx, strongShooter).a.calls.melee
+    && strongShooter.result.exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',
+  'MoM 1.31: a melee click by a shooter is made with its shots spent, so it melees');
 
   const navalState = ctx.presetToCardState('naval admission unit check', {
     version: 'mom_1.31', aUnitName: 'Galley', bUnitName: 'Trireme',

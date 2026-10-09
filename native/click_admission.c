@@ -56,6 +56,7 @@ typedef struct {
   Rec_DGROUP DGROUP;
   Rec_combat_enchantments combat_enchantments;
   int special_type_word;
+  NativeUnit spent_attacker;
 } ClickBattle;
 
 // Whether the `bytes` bytes at `p` and `q`, 4-aligned, are the same.
@@ -93,7 +94,12 @@ int32_t native_input_battle(int32_t first,uint32_t count){
 }
 
 // The battle of card A's prepared unit `a` and card B's `b`, units of the input region, under
-// `ctx`.
+// `ctx`. On a melee click (the Ranged attack control unticked) by an attacker whose ranged attack
+// is one the game spends (Battle_Unit_Has_Ranged_Attack: a missile, boulder or magic type), the
+// click is made by a copy of `a` with its shots spent, as the last-shot stores leave the record
+// (no ranged type, 131:0x9B38C, 0x9B3EC; ranged strength 0, 0x9B39E, 0x9B3FE), with no ammunition
+// or mana (CLAUDE.md, *Rulings*: a melee click is made by an attacker whose shots are spent). The
+// prepared unit, which the card shows, keeps its shots (CLAUDE.md, *Deliberate deviations*).
 static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUnit *a,
                          const NativeUnit *b){
   bt->ctx=ctx;
@@ -112,6 +118,16 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
       HALT("click_battle: the two preparations store different combat enchantments in one slot.");
     if(!CE[i])CE[i]=CE_b[i];
   }
+  if(ctx->ranged_check||!Battle_Unit_Has_Ranged_Attack(a->battle.ranged_type))return;
+  NativeUnit *spent=&bt->spent_attacker;
+  *spent=*a;
+  #define SPENT_SHOTS "ruling:a melee click is made by an attacker whose shots are spent"
+  PUT_STATED(&spent->battle,ranged_type,RAT_NONE,CAUSE_RULING,SPENT_SHOTS);
+  PUT_STATED(&spent->battle,ranged,0,CAUSE_RULING,SPENT_SHOTS);
+  PUT_STATED(&spent->battle,ammo,0,CAUSE_RULING,SPENT_SHOTS);
+  PUT_STATED(&spent->battle,mana,0,CAUSE_RULING,SPENT_SHOTS);
+  #undef SPENT_SHOTS
+  bt->unit[CELL_ATTACKER]=spent;
 }
 
 // The merged enchantment set the engine's routines test (record_merged_enchantments) of `u`.

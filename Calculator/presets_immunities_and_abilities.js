@@ -942,15 +942,16 @@ definePresets({
   },
   // MoM 1.31's click at distance 1: the engine, not the card, chooses the exchange
   // (`Battle_Unit_Attack`, 131:0x9AE2B..0x9AEE1), and a click it makes the other kind of attack
-  // than the card states is refused (CLAUDE.md, *Rulings*); the click handler refuses a melee
-  // click on a flier it cannot reach (131:0x6D30F).
+  // than the card states is refused (CLAUDE.md, *Rulings*); a melee click is made with the
+  // attacker's shots spent (CLAUDE.md, *Rulings*); the click handler refuses a melee click on a
+  // flier it cannot reach (131:0x6D30F).
   adjacentShotChosenMoM131: {
-    summary: 'Next to the defender, a strong shooter would fire its missiles instead of meleeing, so the melee attack is refused.',
-    desc: 'The card states a melee click, but at distance 1 Battle_Unit_Attack shoots: the attacker\'s ranged 6 exceeds half its melee 2, its missile attack is a ranged type (0 < 20 < 100), the defender has no Missiles Immunity and is visible (131:0x9AECF). The game would make the melee click a ranged attack, so the click is refused and neither side takes damage (CLAUDE.md, *Rulings*)',
+    summary: 'A strong shooter clicking in melee has spent its shots, so it melees and the defender strikes back.',
+    desc: 'The card states a melee click at distance 1 by a unit whose ranged 6 exceeds half its melee 2. With shots left Battle_Unit_Attack would shoot (131:0x9AECF), but a melee click is made with the attacker\'s shots spent, as the last-shot stores leave the record: no ranged type and ranged 0 (131:0x9B38C, 0x9B39E; CLAUDE.md, *Rulings*). So Battle_Unit_Attack makes the melee exchange (131:0x9AE55), and the defender strikes back. The numbers are the engine port\'s; the attack instrument does not state the spent shots, so it has not checked them',
     version: V_MOM_131,
     a: { atk:2, rtbType:'missile', rtb:6, hp:10 },
     b: { atk:6, def:2, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 0.331, sdDmgToB: 0.556 },
   },
   adjacentMeleeChosenMoM131: {
     summary: 'Next to the defender, a weak shooter would attack in melee instead, so the ranged attack is refused.',
@@ -963,7 +964,7 @@ definePresets({
   },
   adjacentMissileImmunityMeleeMoM131: {
     summary: 'Next to a Missile Immune defender, a shooter attacks in melee instead, and the defender strikes back.',
-    desc: 'adjacentShotChosenMoM131 against a defender with Missiles Immunity: at distance 1 Battle_Unit_Attack makes it a melee exchange instead (131:0x9AE8E), and the defender strikes back',
+    desc: 'adjacentShotChosenMoM131 against a defender with Missiles Immunity: the melee click is made with the attacker\'s shots spent (CLAUDE.md, *Rulings*), so Battle_Unit_Attack makes the melee exchange (131:0x9AE55) before any immunity test, and the defender strikes back',
     version: V_MOM_131,
     a: { atk:2, rtbType:'missile', rtb:6, def:2, hp:10 },
     b: { atk:6, def:2, hp:10, abilities: { missileImmunity: true } },
@@ -978,12 +979,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   flierMeleeByShooterMoM131: {
-    summary: 'A weak shooter melees adjacent Griffins: its own strikes can\'t hit the flier, but their counterattack lands.',
-    desc: 'A unit with a weak missile attack clicks Griffins next to it. Its ranged type lets BU_Can_Reach_Target pass (131:0x764A8), and Battle_Unit_Attack makes it a melee exchange (ranged 2 is not above half of melee 6, 131:0x9AE55). BU_ProcessAttack then returns without hits for the attacker\'s melee on a defender whose Move_Flags fly (131:0x99D2F), while the Griffins\' counterattack lands',
+    summary: 'A shooter clicking adjacent Griffins in melee has spent its shots, so it cannot reach the flier and no attack is made.',
+    desc: 'A unit with a missile attack makes a melee click on Griffins next to it. A melee click is made with the attacker\'s shots spent: no ranged type (131:0x9B38C; CLAUDE.md, *Rulings*). BU_Can_Reach_Target then finds the defender flying and the attacker neither flying nor with a ranged type above 0 (131:0x764A8), so the click handler makes no attack (131:0x6D30F) and neither side takes damage, as for a unit with no ranged attack (flierOutOfReachMoM131)',
     version: V_MOM_131,
     a: { atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
     bUnitName: 'Griffins',
-    expected: { dmgToA: 4.801, sdDmgToA: 1.999, dmgToB: 0, sdDmgToB: 0.000, regDmgToA: 4.806, sdRegDmgToA: 2.012 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   // The modern cast half of `enchantment:invisibility`, stated through the enchantment
   // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the

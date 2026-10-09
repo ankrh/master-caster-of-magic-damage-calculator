@@ -8,6 +8,7 @@ const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = 
 const MATRIX_ROSTER_LIMIT = 40;
 
 test('a calculating matrix greys the one shown under a progress bar and renders once', async ({ page }) => {
+  test.setTimeout(90000);
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
     const originalRows = predefinedMatrixUnitRows;

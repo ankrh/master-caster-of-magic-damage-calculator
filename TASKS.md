@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F743** | A melee click is made with the attacker's shots spent, for the click only, so the engine melees; the card still shows the unspent ranged attack. Category: decision. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -129,14 +128,6 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## F743 — a melee click has spent shots
-
-Approved 2026-10-09 by the user in conversation, after F742 (`ef0d01f`) refused 7,291 of the
-default melee matrix's 33,856 cells as converted attacks. A first attempt found that the engine's
-exchange choice reads no ammunition or mana (only ranged type and strength), so zeroing them
-changes nothing; the user then approved the restated Rulings bullet on a melee click and the
-deliberate deviation "A melee click's spent shots are not shown on the card" (CLAUDE.md).
 
 ## MoM 1.31 matrix performance sequence
 
