@@ -128,7 +128,7 @@ function assertCalculatorStateWritable(state, version, source) {
     if (el.type === 'number') {
       const range = cardNumberRange(el);
       if (numberControlEntry(range, value) === null) {
-        offenders.push(`#${id}=${describeStatedValue(value)} (offered: integers ${range.min} to ${range.max})`);
+        offenders.push(`#${id}=${describeStatedValue(value)} (offered: ${numberRangeText(range)})`);
       }
       return;
     }

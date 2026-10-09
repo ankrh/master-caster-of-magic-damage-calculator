@@ -773,7 +773,7 @@ function onCalculatorControl(event) {
         renderControls(pageState);
         // An unticked numcheck's field holds no state value to show (`writeCardStateToControls`).
         if (numberControlEntry(range, el.value) === null) el.value = el.defaultValue;
-        el.setCustomValidity(`Enter a whole number from ${range.min} to ${range.max}.`);
+        el.setCustomValidity(numberEntryPrompt(range));
         el.reportValidity();
       } else {
         el.setCustomValidity('');

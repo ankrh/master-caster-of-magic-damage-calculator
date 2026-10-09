@@ -4,11 +4,14 @@
 // writes the derived stats onto the card. Turning a card state into engine state is
 // `dosNativePreparation` (`dos_prepare.js`), which touches no DOM.
 
+// A number control's range as its attributes state it: a `step` other than 1 is the registry's
+// (`numberControlEntry`, `fields.js`).
 function cardNumberRange(el) {
   if (el.min === '' || el.max === '') {
     throw new Error(`Number control #${el.id} states no min and max.`);
   }
-  return { min: Number(el.min), max: Number(el.max) };
+  const step = el.step === '' ? 1 : Number(el.step);
+  return { min: Number(el.min), max: Number(el.max), ...(step === 1 ? {} : { step }) };
 }
 
 // --- The card panels and the globals frame ---
@@ -25,7 +28,8 @@ function fieldControlHtml(field, id, attrs = '') {
   const off = fieldOffValue(field);
   if (field.type === 'bool') return `<input type="checkbox" id="${id}"${at}>`;
   if (field.type === 'num') {
-    return `<input type="number" id="${id}"${at} min="${field.min}" max="${field.max}" value="${off}">`;
+    const step = field.step === undefined ? '' : ` step="${field.step}"`;
+    return `<input type="number" id="${id}"${at} min="${field.min}" max="${field.max}"${step} value="${off}">`;
   }
   const hidden = new Set(field.hidden || []);
   const options = field.options.map(([value, label]) => `<option value="${escHtmlAttr(value)}"`
@@ -121,6 +125,8 @@ function cardPanelHtml(p) {
     label(key, text, tooltip), control(key), id(key) + 'Disp');
   const select = (key, text, tooltip) => row('', label(key, text, tooltip) + control(key), '', null, true);
   const prefix = cls => `<span class="prefix${cls ? ' ' + cls : ''}">30% +</span>`;
+  // A read-only base: the chance the chain starts from (`updateModifiedDisplay`).
+  const baseVal = (valId, cls) => `<span class="base-val${cls ? ' ' + cls : ''}" id="${valId}"></span>`;
   return `
     <div class="panel-header">
       <h2>${CARD_PANEL_HEADINGS[p]}</h2>
@@ -154,19 +160,22 @@ function cardPanelHtml(p) {
   stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one incoming hit.', 'DefMod')}${
   stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}${
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
-  row('dos-chance', label('toHitMod', 'To hit, melee', 'The unit&#39;s To hit: base 30% + this value is the chance per die to score&#10;a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value for melee and for the&#10;ranged, thrown, breath or gaze attack alike.&#10;Modified: the melee chance per die, with every modifier the game&#10;applies to the unit&#39;s melee To hit in combat.') + prefix(),
-  control('toHitMod'), p + 'ToHitMeleeMod')}${
-  row('dos-chance', '<label data-tooltip="The ranged, thrown, breath and gaze chance per die to score a hit:&#10;the To hit above plus every modifier the game applies to the unit&#39;s&#10;ranged To hit in combat. The ranged distance penalty is the attack&#39;s&#10;and is not included.">To hit, ranged</label>',
-  '', p + 'ToHitRtbDisp')}${
+  row('dos-chance', label('toHitMod', 'To hit', 'The unit&#39;s To hit: base 30% + this value is the chance per die to score&#10;a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value, in steps of 10%, for&#10;melee and for the ranged, thrown, breath or gaze attack alike.') + prefix(),
+  control('toHitMod'))}${
+  row('dos-chance', '<label data-tooltip="The melee chance per die to score a hit.&#10;Base: 30% + the To hit above.&#10;Modified: with every modifier the game applies to the unit&#39;s melee&#10;To hit in combat.">To hit, melee</label>',
+  baseVal(p + 'ToHitMeleeBase'), p + 'ToHitMeleeMod')}${
+  row('dos-chance', '<label data-tooltip="The ranged, thrown, breath and gaze chance per die to score a hit.&#10;Base: 30% + the To hit above.&#10;Modified: with every modifier the game applies to the unit&#39;s ranged&#10;To hit in combat. The ranged distance penalty is the attack&#39;s and is&#10;not included.">To hit, ranged</label>',
+  baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
   row('modern-chance version-hidden', label('hitChance', 'To hit', 'CoM2 &amp; Warlord: the unit&#39;s one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.') + prefix(),
   control('hitChance'), id('hitChance') + 'Disp')}${
   modernChance('hitMelee', 'To hit melee', 'CoM2 &amp; Warlord: melee to-hit modifier.&#10;Added to the common chance for melee attacks only.')}${
   modernChance('hitRanged', 'To hit ranged', 'CoM2 &amp; Warlord: ranged to-hit modifier.&#10;Added to the common chance for the conventional Ranged channel only.&#10;The range distance penalty applies on top of the total.')}${
   modernChance('hitThrown', 'To hit thrown', 'CoM2 &amp; Warlord: thrown to-hit modifier.&#10;Added to the common chance for the Thrown channel only.')}${
   modernChance('hitBreath', 'To hit breath', 'CoM2 &amp; Warlord: breath to-hit modifier.&#10;One value serves Fire Breath and Lightning Breath alike.&#10;Added to the common chance for both breath channels.')}${
-  row('', label('toBlkMod', 'To block', 'Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the unit&#39;s To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no base To block; every unit starts at&#10;30%, and the value shown is the chance with every modifier applied.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.')
+  row('', label('toBlkMod', 'To block', 'Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the unit&#39;s To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no To block of its own; the base is&#10;30%, and Modified is the chance with every modifier applied.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.')
     + prefix('modern-chance version-hidden'),
-  control('toBlkMod', 'class="modern-chance version-hidden"'), id('toBlkMod') + 'Disp')}
+  baseVal(p + 'ToBlkBase', 'dos-chance')
+    + control('toBlkMod', 'class="modern-chance version-hidden"'), id('toBlkMod') + 'Disp')}
     </div>
     <div class="panel-section-header loadout-header">Training and condition</div>
     <div class="panel-fields loadout-fields">${
@@ -738,6 +747,13 @@ function updateModifiedDisplay(prefix, stats) {
     refreshVisibleTooltipForElement(el);
   }
 
+  // A DOS chance's read-only base: the chain's base, shown whenever the click publishes the chain.
+  function showBase(id, trace) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = trace ? formatTraceValue(trace.base, trace) : '';
+  }
+
   showTrace(prefix + 'FantasticMod', traces.fantastic);
   showTrace(prefix + 'RaceMod', traces.race);
   showTrace(prefix + 'FigsMod', traces.figures);
@@ -751,13 +767,16 @@ function updateModifiedDisplay(prefix, stats) {
   // modern rows project the record's five To-Hit fields, each channel row resolving the common
   // value plus its own modifier.
   showTrace(prefix + 'ToHitMeleeMod', traces.toHitMelee, true);
+  showBase(prefix + 'ToHitMeleeBase', traces.toHitMelee);
   showTrace(prefix + 'ToHitRtbDisp', traces.toHitShared, true);
+  showBase(prefix + 'ToHitRtbBase', traces.toHitShared);
   showTrace(prefix + 'HitChanceDisp', traces.toHitCommon);
   showTrace(prefix + 'HitMeleeDisp', traces.toHitMelee);
   showTrace(prefix + 'HitRangedDisp', traces.toHitRanged);
   showTrace(prefix + 'HitThrownDisp', traces.toHitThrown);
   showTrace(prefix + 'HitBreathDisp', traces.toHitBreath);
   showTrace(prefix + 'ToBlkModDisp', traces.toBlock, true);
+  showBase(prefix + 'ToBlkBase', traces.toBlock);
 
   const modernTraces = traces.modernAttacks || {};
   const modernOutputs = {

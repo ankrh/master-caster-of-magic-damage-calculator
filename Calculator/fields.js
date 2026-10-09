@@ -36,22 +36,38 @@
 //           mode states it).
 // Card row fields:
 //   control       the card control's id after the side prefix;
+//   step          where present, the number field offers only the multiples of it in its range;
 //   record        the card-state record holding the field, where it is not a top-level field;
 //   hidden        option values the control offers without showing them;
 //   levelOptions  the version's options, where they depend on the version;
 //   matrix        `{ key, label, offered }`: the matrix property row stating the field for every
 //                 unit of a side, its key and label there, and the versions it is offered in.
 
-// Card and matrix number controls offer the same integer-range rule. Empty text, fractions
-// and values outside the stated range are refused, never rounded or clamped.
+// Card and matrix number controls offer the same integer-range rule: the integers from `min` to
+// `max`, or, where the range states a `step`, the multiples of it there. Empty text, fractions,
+// values outside the stated range and values off the step are refused, never rounded or clamped.
 function numberControlEntry(range, text) {
   if (!Number.isInteger(range.min) || !Number.isInteger(range.max)) {
     throw new Error('Number control states no integer min and max.');
   }
+  if (range.step !== undefined && !(Number.isInteger(range.step) && range.step > 0)) {
+    throw new Error(`Number control states step ${JSON.stringify(range.step)}.`);
+  }
   if (typeof text !== 'string' && typeof text !== 'number') return null;
   const trimmed = String(text).trim();
   const value = trimmed === '' ? NaN : Number(trimmed);
-  return Number.isInteger(value) && value >= range.min && value <= range.max ? value : null;
+  return Number.isInteger(value) && value >= range.min && value <= range.max
+    && (range.step === undefined || value % range.step === 0) ? value : null;
+}
+
+// The values a number range offers, as a restore's offence and an entry's refusal name them.
+function numberRangeText(range) {
+  return range.step === undefined ? `integers ${range.min} to ${range.max}`
+    : `multiples of ${range.step} from ${range.min} to ${range.max}`;
+}
+function numberEntryPrompt(range) {
+  return range.step === undefined ? `Enter a whole number from ${range.min} to ${range.max}.`
+    : `Enter a multiple of ${range.step} from ${range.min} to ${range.max}.`;
 }
 
 const WARD_REALM_OPTIONS = Object.freeze([['none', 'None'], ['nature', 'Nature'],
@@ -100,6 +116,10 @@ function fieldRow(row) {
   } else if (row.type === 'num') {
     if (!Number.isInteger(row.min) || !Number.isInteger(row.max) || row.min > row.max) {
       throw new Error(`${where} states no integer range.`);
+    }
+    if (row.step !== undefined && !(Number.isInteger(row.step) && row.step > 0
+      && row.min % row.step === 0 && row.max % row.step === 0)) {
+      throw new Error(`${where} states a step its range does not end on.`);
     }
   } else if (row.type !== 'bool') {
     throw new Error(`${where} has control type ${JSON.stringify(row.type)}.`);
@@ -172,8 +192,9 @@ const CARD_FIELDS = Object.freeze([
     min: 0, max: 50 },
   { key: 'lightningBreath', record: 'modernAttacks', control: 'ModernLightningBreath',
     type: 'num', min: 0, max: 50 },
-  // The DOS unit type's one To hit (its To_Hit byte, UC:2308), which serves every attack.
-  { key: 'toHitMod', control: 'ToHitMod', type: 'num', min: -20, max: 70 },
+  // The DOS unit type's one To hit (its To_Hit byte, UC:2308), which serves every attack. The
+  // byte counts 10% steps (`CMB_AttackRoll`, combat.c 131:0x98F84).
+  { key: 'toHitMod', control: 'ToHitMod', type: 'num', min: -20, max: 70, step: 10 },
   // The modern record's common To hit and its four channel modifiers.
   { key: 'hitChance', control: 'HitChance', type: 'num', min: -20, max: 70 },
   { key: 'hitMelee', control: 'HitMelee', type: 'num', min: -70, max: 70 },
@@ -219,7 +240,7 @@ function fieldControlValue(field, value) {
 }
 
 // Why `value` is not one the field's control offers, or null where it is: a boolean for a tick,
-// one of a select's values, an integer in a number field's range (`numberControlEntry`). A level
+// one of a select's values, a value a number field's range offers (`numberControlEntry`). A level
 // is checked against `version`'s options where one is given. The offence names the field as `name`.
 function fieldValueOffence(field, value, version, name = field.key) {
   if (field.type === 'bool') {
@@ -232,7 +253,7 @@ function fieldValueOffence(field, value, version, name = field.key) {
       : `${name}=${describeStatedValue(value)} (offered: ${offered.join(', ')})`;
   }
   return numberControlEntry(field, value) !== null ? null
-    : `${name}=${describeStatedValue(value)} (offered: integers ${field.min} to ${field.max})`;
+    : `${name}=${describeStatedValue(value)} (offered: ${numberRangeText(field)})`;
 }
 
 // The offences of a globals object's fields, one per field whose value its control does not offer,

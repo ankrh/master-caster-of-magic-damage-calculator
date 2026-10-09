@@ -339,6 +339,8 @@ for (const [label, version, edits, path, value, reported] of [
     ['#cityWalls', 'crumbled']],
   ['roster selection', 'mom_1.31', {}, ['selections', 'b'], '99999', ['#bUnit', '99999']],
   ['card number', 'mom_1.31', { aUnit: 'custom' }, ['a', 'atk'], '7.5', ['#aAtk', '7.5']],
+  ['card To hit off its step', 'mom_1.31', { aUnit: 'custom' }, ['a', 'toHitMod'], '15',
+    ['#aToHitMod="15"', 'multiples of 10']],
   ['checkbox value', 'mom_1.31', {}, ['a', 'abilities', 'firstStrike'], 'yes',
     ['abilities.firstStrike', 'yes']],
   ['matrix row value', 'mom_1.31', {}, ['matrix', 'global'],

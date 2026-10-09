@@ -15,7 +15,8 @@ const MATRIX_GLOBAL_DEFS = GLOBAL_FIELDS.filter(field => field.matrix !== false)
   key: field.key,
   type: field.type,
   ...(field.type === 'select' ? { options: field.options } : {}),
-  ...(field.type === 'num' ? { min: field.min, max: field.max } : {}),
+  ...(field.type === 'num' ? { min: field.min, max: field.max,
+    ...(field.step !== undefined ? { step: field.step } : {}) } : {}),
   ...(field.matrix === 'ranged' ? { rangedOnly: true, requiredInRanged: true } : {}),
   ...(field.matrix === 'city' ? { shownWhen: matrixStrategicDefenderShown } : {}),
 }));
@@ -114,14 +115,14 @@ function matrixCardFieldDef(field, version) {
     label: field.matrix.label,
     type: field.type,
     ...(field.type === 'select' ? { options: field.levelOptions ? field.levelOptions(version)
-      : field.options } : { min: field.min, max: field.max }),
+      : field.options } : { min: field.min, max: field.max,
+      ...(field.step !== undefined ? { step: field.step } : {}) }),
     field,
   };
 }
 
 // Whether a row's control offers `value`: a boolean for a bool row (the checkbox's two states),
-// one of a select's options, and an integer from `min` to
-// `max` for a number field. Numeric restore, save and entry share `numberControlEntry` with
+// one of a select's options, and a value its range offers for a number field. Numeric restore, save and entry share `numberControlEntry` with
 // the card, so a value one of them refuses cannot reach the state through another.
 function matrixValueOffered(def, value) {
   if (def.type === 'bool') return typeof value === 'boolean';
@@ -135,11 +136,11 @@ function matrixValueOffered(def, value) {
 function matrixOfferedValuesText(def) {
   if (def.type === 'bool') return 'true, false';
   if (def.type === 'select') return (def.options || []).map(([option]) => option).join(', ');
-  return `integers ${def.min} to ${def.max}`;
+  return numberRangeText(def);
 }
 
 // The value a number field's entry states, or null where the entry is not one the field offers
-// (empty, not an integer, or outside its range). Nothing is rounded or clamped into the range.
+// (empty, not an integer, outside its range or off its step). Nothing is rounded or clamped into the range.
 function matrixNumberEntry(def, text) {
   return numberControlEntry(def, text);
 }
@@ -463,13 +464,13 @@ function renderMatrixPropList(box) {
       num.value = row.value;
       num.min = def.min;
       num.max = def.max;
-      num.step = 1;
+      num.step = def.step === undefined ? 1 : def.step;
       // An entry the field does not offer is refused: the stored value stands and is shown again.
       const commit = () => {
         const entered = matrixNumberEntry(def, num.value);
         if (entered === null) {
           num.value = row.value;
-          num.setCustomValidity(`Enter a whole number from ${def.min} to ${def.max}.`);
+          num.setCustomValidity(numberEntryPrompt(def));
           num.reportValidity();
           return;
         }

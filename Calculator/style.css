@@ -451,6 +451,13 @@ h1 {
   color: var(--muted);
   white-space: nowrap;
 }
+/* A read-only base, in its row's second column: a DOS chance's 30% + To hit (`showBase`, ui_card.js). */
+.base-val {
+  grid-column: 2;
+  color: var(--text);
+  white-space: nowrap;
+  text-align: center;
+}
 /* A calculated value, in its row's third column. A race or realm wraps there. */
 .mod-val {
   grid-column: 3;

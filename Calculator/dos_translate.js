@@ -446,9 +446,12 @@ function dosTranslateCard(state, table, version, side) {
     throw new Error(`Preparation: side ${side} states To block ${state.toBlkMod}, which no `
       + 'DOS card offers.');
   }
-  // The card's one To hit is the unit type's To_Hit, which serves every attack (UC:2308).
+  // The card's one To hit is the unit type's To_Hit, which serves every attack (UC:2308) and
+  // counts 10% steps; its control offers only multiples of 10 (`CARD_FIELDS`, `fields.js`).
   const toHit = dosInteger(state.toHitMod, `side ${side} To hit`);
-  if (toHit % 10 !== 0) unsupported(`To hit ${toHit}% is not a multiple of 10%`);
+  if (toHit % 10 !== 0) {
+    throw new Error(`Preparation: side ${side} states To hit ${toHit}, which no DOS card offers.`);
+  }
   const damage = dosInteger(state.dmg, `side ${side} Damage Taken`);
   if (damage < 0) {
     throw new Error(`Preparation: side ${side} states Damage Taken ${damage}.`);
