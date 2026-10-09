@@ -286,6 +286,46 @@ test('every calculated stat on both cards shows its changes by cause and its wri
   expectNoConsoleErrors(errors);
 });
 
+test('the chances per die start from the fixed 30%, with the unit\'s own To hit as a change', async ({ page }) => {
+  const errors = await openCalculator(page);
+  // To hit 20 and Mithril on one side, which adds its melee To hit to a unit with positive
+  // melee; a plain unit on the other.
+  await applySyntheticPreset(page, 'modifierTracesChances', {
+    desc: 'modifier-traces: the chances per die from the fixed 30%.',
+    version: 'mom_1.31',
+    a: { figs: 2, atk: 3, def: 2, res: 5, hp: 4, toHitMod: 20, weapon: 'mithril',
+      dosSpecial: NO_SPECIAL },
+    b: { figs: 3, atk: 4, def: 3, res: 6, hp: 5, dosSpecial: NO_SPECIAL },
+    expected: { dmgToA: 0, dmgToB: 0 },
+  });
+  const cells = await page.evaluate(() => Object.fromEntries(['a', 'b'].flatMap(side =>
+    ['ToHitMeleeBase', 'ToHitMeleeMod', 'ToHitRtbBase', 'ToHitRtbDisp', 'ToBlkBase',
+      'ToBlkModDisp'].map(id => {
+      const el = document.getElementById(side + id);
+      const collapse = text => text && text.split('\n').map(line => line.replace(/ +/g, ' '));
+      return [side + id, { text: el.textContent, tooltip: collapse(el.dataset.tooltip),
+        log: collapse(el.dataset.tooltipLog) }];
+    }))));
+  for (const side of ['a', 'b']) {
+    for (const id of ['ToHitMeleeBase', 'ToHitRtbBase', 'ToBlkBase']) {
+      expect(cells[side + id].text, side + id).toBe('30%');
+    }
+  }
+  // The unit's To hit enters at the constructor as a change from the base, named for a fan.
+  expect(cells.aToHitMeleeMod.text).toBe('60%');
+  expect(cells.aToHitMeleeMod.tooltip).toEqual([
+    'Base 30%', "+20% Unit's To hit → 50%", '+10% Weapon material → 60%']);
+  expect(cells.aToHitMeleeMod.log[0]).toBe('Base: 30%');
+  expect(cells.aToHitMeleeMod.log).toContain(" 0x8EE1F Unit's To hit: 30% → 50%");
+  expect(cells.aToHitRtbDisp.text).toBe('50%');
+  expect(cells.aToHitRtbDisp.tooltip).toEqual(['Base 30%', "+20% Unit's To hit → 50%"]);
+  // A unit with To hit 0 has no such line: nothing moved its chances from the base.
+  for (const id of ['aToBlkModDisp', 'bToHitMeleeMod', 'bToHitRtbDisp', 'bToBlkModDisp']) {
+    expect(cells[id], id).toEqual({ text: '30%', tooltip: undefined, log: undefined });
+  }
+  expectNoConsoleErrors(errors);
+});
+
 test('a click the port does not execute shows no chain, and a visible chain follows the click', async ({ page }) => {
   const errors = await openCalculator(page);
   await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);

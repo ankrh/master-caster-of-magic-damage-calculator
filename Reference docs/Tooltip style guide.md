@@ -62,6 +62,11 @@ here. The card shows a result only when the displayed stat changes after its com
 unit-loading call, including that call's nested constructor. Later changes that cancel still
 show the result; initialization alone does not.
 
+The chances per die (To hit, melee; To hit, ranged; To block) start from the engine's fixed 30%,
+which their Base cell shows for every unit, on a `Base` line. The unit's own To hit enters as the
+first change, `+20% Unit's To hit → 50%`, and is absent at To hit 0. A chance shows its value
+always, and its chain wherever loading or a later change moved it from 30%.
+
 A card stat's tooltip opens on its changes by cause:
 
 ```
@@ -75,9 +80,9 @@ Editable base               1
 
 - Each line is one cause, named by the write site that made the write (`DOS_WRITE_CAUSES`):
   a control's label, or the cause's own name. Consecutive writes of one cause are one line.
-- A numeric change states its amount and the value after it. A reset, a recomputed total, a
-  value the translation states (`Card`, `Ruling`) and a bound (`Floor at zero`) state the value
-  only.
+- A numeric change, and the unit's To hit entering a chance, state the amount and the value
+  after it. A reset, a recomputed total, a value the translation states (`Card`, `Ruling`) and a
+  bound (`Floor at zero`) state the value only.
 - A total the engine computes without storing its parts (Hit Points) is shown by the terms the
   computing routine names with their causes, in place of its store: the unit-type value, then
   each addition, such as `+3 Lionheart`, `+1 Elite level`, `+1 Charm of Life`.
@@ -91,7 +96,7 @@ Editable base               1
 
 A button in the tooltip (`Show write log`), a click on the output, or Enter or Space while it has
 focus switches to the write log; the tooltip reopens on its changes by cause. The write log opens
-on an `Editable base:` line and, like the changes by cause, ends on the result. Its writes stand under a heading
+on an `Editable base:` line (`Base:` for a chance) and, like the changes by cause, ends on the result. Its writes stand under a heading
 naming the routines that made them, from the outermost call the chain's writes do not all share,
 as `Routine › Routine:`; a routine the chain calls more than once carries `(call N)`. Each write
 is one indented line, `  <address> <cause>: from → to`, the address being the reconstruction's

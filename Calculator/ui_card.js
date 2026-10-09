@@ -96,7 +96,8 @@ const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 // race / realm, City position, Level, Hero rank, Weapon Type and Damage Taken take theirs from the
 // condition descriptions (`refreshControlTooltips`, `ui_abilities.js`).
 const CARD_BASE_HEADING_TOOLTIP = 'The unit type’s own value, before any modifier.\n'
-  + 'Editable on a custom card; a roster unit shows its record’s.';
+  + 'Editable on a custom card; a roster unit shows its record’s.\n'
+  + 'A chance per die starts from the game’s fixed 30%.';
 const CARD_MODIFIED_HEADING_TOOLTIP = 'The value after enchantments, levels and battlefield effects.\n'
   + 'Hover a value for the changes that produced it.\n'
   + 'Attack-specific modifiers, such as Armor Piercing or Large Shield,\n'
@@ -162,9 +163,9 @@ function cardPanelHtml(p) {
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
   row('dos-chance', label('toHitMod', 'To hit', 'The unit&#39;s To hit: base 30% + this value is the chance per die to score&#10;a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value, in steps of 10%, for&#10;melee and for the ranged, thrown, breath or gaze attack alike.') + prefix(),
   control('toHitMod'))}${
-  row('dos-chance', '<label data-tooltip="The melee chance per die to score a hit.&#10;Base: 30% + the To hit above.&#10;Modified: with every modifier the game applies to the unit&#39;s melee&#10;To hit in combat.">To hit, melee</label>',
+  row('dos-chance', '<label data-tooltip="The melee chance per die to score a hit.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit above and every modifier the game applies to&#10;the unit&#39;s melee To hit in combat.">To hit, melee</label>',
   baseVal(p + 'ToHitMeleeBase'), p + 'ToHitMeleeMod')}${
-  row('dos-chance', '<label data-tooltip="The ranged, thrown, breath and gaze chance per die to score a hit.&#10;Base: 30% + the To hit above.&#10;Modified: with every modifier the game applies to the unit&#39;s ranged&#10;To hit in combat. The ranged distance penalty is the attack&#39;s and is&#10;not included.">To hit, ranged</label>',
+  row('dos-chance', '<label data-tooltip="The ranged attack&#39;s chance per die to score a hit.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit above and every modifier the game applies to&#10;the unit&#39;s ranged To hit in combat. The ranged distance penalty is the&#10;attack&#39;s and is not included.&#10;MoM 1.31: thrown, breath and gaze attacks get neither the ranged nor the&#10;melee To hit bonuses, only the To hit above and its modifiers.">To hit, ranged</label>',
   baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
   row('modern-chance version-hidden', label('hitChance', 'To hit', 'CoM2 &amp; Warlord: the unit&#39;s one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.') + prefix(),
   control('hitChance'), id('hitChance') + 'Disp')}${
@@ -564,11 +565,13 @@ function chainLevelName(level) {
 }
 
 // What a chain entry names as its cause, in the chain's version: the cause's display name
-// (dosWriteCauseLabel), or in the write log (`log`) its write-log name. A level-bonus write names
-// the level it was made at instead, and, where the log's last write to that level is a change, the
-// cause of that write.
+// (dosWriteCauseLabel), or in the write log (`log`) its write-log name. A write where the unit's
+// own value enters a fixed-base chain names that value (`entering`, DOS_STAT_CHAINS). A level-bonus
+// write names the level it was made at instead, and, where the log's last write to that level is a
+// change, the cause of that write.
 function chainCauseLabel(entry, chain, log = false) {
   if (!chain.version) throw new Error(`chainCauseLabel: the chain of ${entry.site} names no version.`);
+  if (entry.entering) return entry.entering;
   if (entry.cause === 'levelBonus' && entry.level) {
     const by = entry.level.causeKind === 'change'
       ? ` (${dosWriteCauseLabel(entry.level.cause, chain.version, { log })})` : '';
@@ -619,11 +622,12 @@ function checkChainEndsOnResult(shown, chain, view) {
   }
 }
 
-// One chain's changes by cause: the editable base, or a rider chain's own `baseLabel`, then each
-// change named by its cause with the value after it, consecutive steps of one cause merged into
-// one line. The last value is the displayed result (checkChainEndsOnResult).
-// A numeric change states its amount; a reset, a recomputed total, a stated value and a bound
-// state the value only. No line names an engine routine or address; those are the write log's.
+// One chain's changes by cause: the editable base, or the chain's own `baseLabel` (a rider chain's
+// stored value, a chance's fixed base), then each change named by its cause with the value after
+// it, consecutive steps of one cause merged into one line. The last value is the displayed result
+// (checkChainEndsOnResult).
+// A numeric change, and the unit's own value entering a fixed base, state their amount; a reset, a
+// recomputed total, a stated value and a bound state the value only. No line names an engine routine or address; those are the write log's.
 function formatChainByCause(chain) {
   const rows = [[chain.baseLabel || 'Editable base', '', formatTraceValue(chain.base, chain)]];
   const steps = chainStepsByCause(chain);
@@ -635,7 +639,8 @@ function formatChainByCause(chain) {
     const after = steps[end].entry.to;
     const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(entry.cause) - 1];
     let amount = '';
-    if (entry.causeKind === 'change' && !cause.bound && typeof before === 'number'
+    if ((entry.causeKind === 'change' || entry.entering) && !cause.bound
+        && typeof before === 'number'
         && typeof after === 'number') {
       const delta = after - before;
       amount = (delta < 0 ? String(delta) : '+' + delta)
@@ -655,7 +660,7 @@ function formatChainByCause(chain) {
 // the calls every write of the chain shares, each routine numbered where the chain holds more than
 // one of its calls. Each write is the reconstruction address its site names, its cause where the
 // entry carries one (chainCauseLabel), and the value before and after it. A stat chain starts from
-// the editable base, a rider chain from its own `baseLabel`; the last value is the result
+// the editable base, or from its own `baseLabel` as a rider chain does; the last value is the result
 // (checkChainEndsOnResult).
 function formatWriteChainTooltip(chain) {
   const lines = [(chain.baseLabel || 'Editable base') + ': ' + formatTraceValue(chain.base, chain)];
@@ -711,7 +716,7 @@ function modifiedValueDirection(trace) {
 // Show one final calculated value next to each editable base stat, with its chain. The value and
 // the chain both come from the engine port's write log; the UI only formats them. A click the
 // port does not execute has no chains, and shows no value. Loading alone does not
-// mark a stat: the chain records whether its displayed value changed after loading.
+// mark a stat, except one from a fixed base: the chain records whether it is modified.
 // The chances per die show their value whenever the click publishes their chain, and their
 // changes by cause only where it is modified.
 function updateModifiedDisplay(prefix, stats) {
@@ -763,7 +768,7 @@ function updateModifiedDisplay(prefix, stats) {
   showTrace(prefix + 'ResMod', traces.resistance);
   showTrace(prefix + 'HPMod', traces.hits);
 
-  // The DOS rows project the melee and the shared secondary chance, both from the one To hit; the
+  // The DOS rows project the melee and the ranged chance, both from the one To hit; the
   // modern rows project the record's five To-Hit fields, each channel row resolving the common
   // value plus its own modifier.
   showTrace(prefix + 'ToHitMeleeMod', traces.toHitMelee, true);

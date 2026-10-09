@@ -217,7 +217,10 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // --- The hover chains: the write log, read back per displayed stat ---
 //
 // Each chain is one displayed stat of one side's battle record: the fields it is read from, how it
-// is read, and the `unit_types` value the card states for it (the editable base). The chain is
+// is read, and its base: the `unit_types` value the card states for it (the editable base), or for
+// a chance per die the engine's fixed 30% (`fixedBase`). A fixed-base chain names the base `Base`;
+// the writes of its `entering` cause to its `entering` field are where the unit's own value enters
+// it, and carry that entry's label as a change. The chain is
 // every logged write to those fields of that record, in execution order, each with the value the
 // stat held before and after it and the write's cause (DOS_WRITE_CAUSES); a write that leaves the
 // stat where it was is not a transform and is left out. It ends on the value the record holds at
@@ -247,12 +250,18 @@ const DOS_STAT_CHAINS = Object.freeze({
 // PROVENANCE[runRecordChances]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:340f6a1d0b01887de1987e3a | Reference docs/DOS reconstructed/combat.c@span:22:f1bd863bb2e19d690ca89983
 // The chances as the view publishes them before an attack: 30% plus 10% per stored step
   // (`CMB_AttackRoll`, `combat.c` 131:0x98F84; `CMB_DefenseRoll`, 131:0x98FB5..0x98FBA). The
-  // ranged distance penalty is the attack's, not the record's, and is not in the chain.
+  // ranged distance penalty is the attack's, not the record's, and is not in the chain. The
+  // unit's To hit enters `tohit` from its `unit_types` row (`BU_Construct`, 131:0x8EE1F). In
+  // 1.31 only the ranged call (attack mode 2) adds `ranged_tohit` (131:0x99B64..0x99B87); the
+  // thrown, breath and gaze calls are mode 1 (131:0x994CA, 0x99540, 0x99635).
   toHitMelee: { fields: ['tohit', 'melee_tohit'], unit: 'percent',
-    read: r => 30 + 10 * (r.tohit + r.melee_tohit), base: row => 30 + 10 * row.To_Hit },
+    read: r => 30 + 10 * (r.tohit + r.melee_tohit), base: () => 30, fixedBase: true,
+    entering: { cause: 'unitType', field: 'tohit', label: "Unit's To hit" } },
   toHitShared: { fields: ['tohit', 'ranged_tohit'], unit: 'percent',
-    read: r => 30 + 10 * (r.tohit + r.ranged_tohit), base: row => 30 + 10 * row.To_Hit },
-  toBlock: { fields: ['toblock'], unit: 'percent', read: r => 30 + 10 * r.toblock, base: () => 30 },
+    read: r => 30 + 10 * (r.tohit + r.ranged_tohit), base: () => 30, fixedBase: true,
+    entering: { cause: 'unitType', field: 'tohit', label: "Unit's To hit" } },
+  toBlock: { fields: ['toblock'], unit: 'percent', read: r => 30 + 10 * r.toblock, base: () => 30,
+    fixedBase: true },
   race: { fields: ['race'], read: r => DOS_RACE_NAMES[r.race], base: row => DOS_RACE_NAMES[row.race] },
   fantastic: { fields: ['Abilities'], read: r => !!(r.Abilities & UA_FANTASTIC),
     base: row => !!(row.Abilities & UA_FANTASTIC) },
@@ -281,6 +290,8 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
     held[field] = first === undefined ? bu[field] : log[first].before;
   }
   let running = spec.read(held);
+  // The value the record's loading call leaves.
+  let loaded = running;
   const entries = [];
   let modified = false;
   for (const position of writes) {
@@ -293,6 +304,7 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
       const value = spec.read(held);
       if (value === running) continue;
       if (position > loadEnd) modified = true;
+      else loaded = value;
       entries.push({ site: term.site, stack: term.stack, calls: term.calls, term: true,
         cause: term.cause, causeKind: term.causeKind, ...(level ? { level } : {}),
         from: running, to: value });
@@ -302,8 +314,12 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
     const value = spec.read(held);
     if (value === running) continue;
     if (position > loadEnd) modified = true;
+    else loaded = value;
+    const entering = spec.entering && entry.cause === spec.entering.cause
+      && entry.field === spec.entering.field;
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls,
       cause: entry.cause, causeKind: entry.causeKind,
+      ...(entering ? { entering: spec.entering.label } : {}),
       ...(levels.has(position) ? { level: levels.get(position) } : {}), from: running, to: value });
     running = value;
   }
@@ -313,8 +329,12 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
       + `${running}, and the record holds ${result}: a write reached the record outside the `
       + 'recorder.');
   }
+  // From a fixed base, the loading call's own changes, the unit's value entering among them, are
+  // changes from the base too.
+  const base = spec.base(row);
+  if (spec.fixedBase && loaded !== base) modified = true;
   return { version, fields: spec.fields, ...(spec.unit ? { unit: spec.unit } : {}),
-    base: spec.base(row), entries, result, modified };
+    ...(spec.fixedBase ? { baseLabel: 'Base' } : {}), base, entries, result, modified };
 }
 
 // Every displayed stat's chain in `version` for the battle record `bu`, whose log entries name it
@@ -329,8 +349,9 @@ function dosStatChains(run, key, bu, unit, row, version) {
   if (!run.traced) return {};
   // The first complete loader call establishes the baseline, including its nested
   // constructor. Preserve those writes in each chain, but only later changes to the
-  // displayed value make the result a modified stat. A later reset/reapply counts even
-  // when the final value equals the loaded value.
+  // displayed value make the result a modified stat, except in a fixed-base chain
+  // (dosStatChain). A later reset/reapply counts even when the final value equals the loaded
+  // value.
   const shown = Object.entries(DOS_STAT_CHAINS).filter(([, spec]) => !spec.shown || spec.shown(bu));
   const writes = Object.fromEntries(shown.map(([key]) => [key, []]));
   const log = run.log;

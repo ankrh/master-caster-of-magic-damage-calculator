@@ -224,6 +224,7 @@ function runWriteLogChecks(ctx) {
     .map(entry => `${entry.cause}:${entry.causeKind}`)[0], 'levelBonus:change',
   'the chain names the level step\'s cause and its kind');
   assertIs(chains.toHit.unit, 'percent', 'the To-Hit chain is in percent');
+  assertIs(chains.toHit.base, 30, 'the To-Hit chain starts from the engine\'s fixed 30%');
   assertIs(chains.toHit.result, chains.toHitMelee,
     'the melee To-Hit chain ends on the chance the record states');
   assertEqual(chains.keys.join(), ['defense', 'fantastic', 'figures', 'hits', 'melee', 'race',
@@ -248,8 +249,12 @@ function runWriteLogChecks(ctx) {
   })()`);
   assertIs(visibility.plain.melee.modified, false, 'loading a plain melee 4 does not mark it');
   assertIs(visibility.plain.melee.entries.length, 1, 'the plain loading write remains in the chain');
-  assertIs(visibility.plain.toHitMelee.modified, false,
-    'innate To Hit initialized by the nested loading constructor is baseline');
+  assertIs(visibility.plain.toHitMelee.modified, true,
+    'innate To Hit entering at the nested loading constructor is a change from the fixed 30%');
+  assertEqual(visibility.plain.toHitMelee.entries.filter(entry => entry.entering)
+    .map(entry => entry.site).join(),
+  'Load_Battle_Unit@mom131:0x8EAEA,BU_Construct@mom131:0x8EE1F',
+  'the chain marks the writes where the unit\'s To hit enters it');
   assertIs(visibility.elite.hits.modified, true,
     'the Elite HP recomputation, rebuilt from its traced terms after loading, marks the result');
   assert(visibility.elite.hits.entries.some(entry => entry.term && entry.cause === 'levelBonus'

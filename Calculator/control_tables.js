@@ -206,7 +206,7 @@ const MOM131_CONTROLS = Object.freeze([
     request: { spell: SPELL_IMMOLATION, beneficial: true }, grants: 'immolation' },
   { key: 'holyWeapon', label: 'Holy Weapon', kind: 'request', group: 'buffs',
     request: { spell: SPELL_HOLY_WEAPON, beneficial: true },
-    tooltip: "+10% melee To Hit, even when melee strength is zero.\n+10% To Hit on missile, boulder and thrown attacks.\nUpgrades normal weapons to magic, bypassing Weapon Immunity.\nNo To Hit bonus for magical ranged, breath or gaze." },
+    tooltip: "+10% melee To Hit, even when melee strength is zero.\n+10% To Hit on missile and boulder ranged attacks.\nUpgrades normal weapons to magic, bypassing Weapon Immunity.\nNo To Hit bonus for magical ranged, thrown, breath or gaze." },
   { key: 'trueSight', label: 'True Sight', kind: 'request', group: 'buffs',
     request: { spell: SPELL_TRUE_SIGHT, beneficial: true },
     tooltip: "Grants Illusion Immunity and sees through Wall of Darkness.\nInvisible units can be targeted with ranged attacks; their\nTo Hit penalty and Illusion attacks are ignored." },
@@ -335,7 +335,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Units with Magic Immunity are unaffected.\nSubtracts trunc((defense + 1) / 2) from defense,\nafter battlefield bonuses. Positive defense rounds down\nto half. Negative final defense is displayed as zero." },
   { key: 'warpReality', label: 'Warp Reality', kind: 'globalRequest', group: 'debuffs',
     request: { spell: SPELL_WARP_REALITY, caster: 0 },
-    tooltip: "Non-Chaos units: −20% common To Hit, affecting melee and the\nshared ranged/thrown/breath/gaze attack. Chaos units are exempt." },
+    tooltip: "Non-Chaos units: −20% common To Hit, affecting melee, ranged,\nthrown, breath and gaze attacks. Chaos units are exempt." },
 
   // The globals frame's other controls: battlefield settings the translation reads by their field
   // (`dosCreatePreparationContext`, `dos_translate.js`).
