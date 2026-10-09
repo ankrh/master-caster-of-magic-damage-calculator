@@ -161,11 +161,14 @@ function cardPanelHtml(p) {
   stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one incoming hit.', 'DefMod')}${
   stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}${
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
-  row('dos-chance', label('toHitMod', 'To hit', 'The unit&#39;s To hit: base 30% + this value is the chance per die to score&#10;a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value, in steps of 10%, for&#10;melee and for the ranged, thrown, breath or gaze attack alike.') + prefix(),
-  control('toHitMod'))}${
-  row('dos-chance', '<label data-tooltip="The melee chance per die to score a hit.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit above and every modifier the game applies to&#10;the unit&#39;s melee To hit in combat.">To hit, melee</label>',
+  row('dos-chance', label('toHitMod', 'To hit bonus', 'The unit&#39;s To hit: the bonus, in steps of 10%, its unit type adds to the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value for&#10;every attack; the three rows below each start from the game&#39;s fixed 30%.')
+    + `<span class="prefix" id="${p}ToHitBonusSign">+</span>`,
+  `<span class="cell-base bonus-cell">${control('toHitMod')}<span class="bonus-unit">%</span></span>`)}${
+  row('dos-chance', '<label data-tooltip="The chance per die to score a hit before any per-attack bonus.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s To hit in combat.&#10;MoM 1.31: thrown, breath and gaze attacks use this chance.&#10;MoM 1.60 and CoM 1 add the ranged To hit to them; see To hit, ranged.&#10;Each attack&#39;s own modifiers are the attack&#39;s and are not included: the&#10;ranged distance, the defender&#39;s To Block in MoM 1.31 melee, and the&#10;defender&#39;s invisibility in MoM 1.31 &amp; 1.60.">To hit, generic</label>',
+  baseVal(p + 'ToHitGenBase'), p + 'ToHitGenDisp')}${
+  row('dos-chance', '<label data-tooltip="The melee chance per die to score a hit.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s melee To hit in combat. MoM 1.31 subtracts the defender&#39;s&#10;To Block in the attack; it is not included.">To hit, melee</label>',
   baseVal(p + 'ToHitMeleeBase'), p + 'ToHitMeleeMod')}${
-  row('dos-chance', '<label data-tooltip="The ranged attack&#39;s chance per die to score a hit.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit above and every modifier the game applies to&#10;the unit&#39;s ranged To hit in combat. The ranged distance penalty is the&#10;attack&#39;s and is not included.&#10;MoM 1.31: thrown, breath and gaze attacks get neither the ranged nor the&#10;melee To hit bonuses, only the To hit above and its modifiers.">To hit, ranged</label>',
+  row('dos-chance', '<label data-tooltip="The conventional ranged attack&#39;s chance per die to score a hit:&#10;missile, boulder and magic ranged attacks.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s ranged To hit in combat. The ranged distance penalty is the&#10;attack&#39;s and is not included.&#10;MoM 1.31: thrown, breath and gaze attacks use To hit, generic.&#10;MoM 1.60 and CoM 1: thrown, breath and gaze attacks use this chance too.">To hit, ranged</label>',
   baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
   row('modern-chance version-hidden', label('hitChance', 'To hit', 'CoM2 &amp; Warlord: the unit&#39;s one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.') + prefix(),
   control('hitChance'), id('hitChance') + 'Disp')}${
@@ -195,6 +198,16 @@ function cardPanelHtml(p) {
 
 function buildCardPanel(prefix) {
   document.getElementById('panel' + prefix.toUpperCase()).innerHTML = cardPanelHtml(prefix);
+  const toHit = document.getElementById(prefix + cardField('toHitMod').control);
+  toHit.addEventListener('input', () => showToHitBonusSign(prefix));
+}
+
+// The DOS To hit bonus reads as a signed bonus, "+30%": its "+" shows unless the control's own
+// text carries a minus sign.
+function showToHitBonusSign(prefix) {
+  const toHit = document.getElementById(prefix + cardField('toHitMod').control);
+  const sign = document.getElementById(prefix + 'ToHitBonusSign');
+  if (toHit && sign) sign.textContent = toHit.value.trim().startsWith('-') ? '' : '+';
 }
 
 // --- The card's DOM read ---
@@ -721,6 +734,7 @@ function modifiedValueDirection(trace) {
 // changes by cause only where it is modified.
 function updateModifiedDisplay(prefix, stats) {
   const traces = (stats && stats.modifierTraces) || {};
+  showToHitBonusSign(prefix);
 
   function showTrace(id, trace, always = false) {
     const el = document.getElementById(id);
@@ -768,9 +782,11 @@ function updateModifiedDisplay(prefix, stats) {
   showTrace(prefix + 'ResMod', traces.resistance);
   showTrace(prefix + 'HPMod', traces.hits);
 
-  // The DOS rows project the melee and the ranged chance, both from the one To hit; the
+  // The DOS rows project the generic, the melee and the ranged chance, all from the one To hit; the
   // modern rows project the record's five To-Hit fields, each channel row resolving the common
   // value plus its own modifier.
+  showTrace(prefix + 'ToHitGenDisp', traces.toHitGeneric, true);
+  showBase(prefix + 'ToHitGenBase', traces.toHitGeneric);
   showTrace(prefix + 'ToHitMeleeMod', traces.toHitMelee, true);
   showBase(prefix + 'ToHitMeleeBase', traces.toHitMelee);
   showTrace(prefix + 'ToHitRtbDisp', traces.toHitShared, true);

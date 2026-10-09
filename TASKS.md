@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11.1 | **F748** | The card has a To hit bonus input row, then "To hit, generic", "To hit, melee" and "To hit, ranged" rows, each with its Base and Modified chance and chain. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -129,17 +128,6 @@ functioning 1.31 calculator.
 | 122 | **Q12** | Deferred versions: attack-class terminology; MoM 1.31 is settled in the binary-analysis findings. Category: other. |
 | 123 | **F229** | Deferred versions: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete. Category: faithfulness. |
 | 124 | **F226.2** | Deferred versions: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete. Category: faithfulness. |
-
-## F748 — To hit rows
-
-Approved 2026-10-10 by the user in conversation: "I'd like a row that inputs only the bonus to
-hit, and then under that row, three rows with \"to hit, generic\", \"to hit, melee\", \"to hit,
-ranged\"". Context verified by F747 (`259db78`) against MoM 1.31 `WIZARDS.EXE`: thrown, breath and
-gaze attacks run in attack mode 1 and use only the generic `tohit` (the `ranged_tohit` add is
-gated on mode 2 at `0x99B64`; CP 1.60 moves it ahead of the test); melee adds `melee_tohit` and
-subtracts the defender's To Block (`0x99C21..0x99C41`); ranged adds `ranged_tohit` and the
-distance penalty. This row also answers F747's suggested filing that a thrown, breath or gaze
-unit's "To hit, ranged" showed a value no attack uses.
 
 ## MoM 1.31 matrix performance sequence
 

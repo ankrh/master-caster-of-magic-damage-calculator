@@ -62,7 +62,7 @@ here. The card shows a result only when the displayed stat changes after its com
 unit-loading call, including that call's nested constructor. Later changes that cancel still
 show the result; initialization alone does not.
 
-The chances per die (To hit, melee; To hit, ranged; To block) start from the engine's fixed 30%,
+The chances per die (To hit, generic; To hit, melee; To hit, ranged; To block) start from the engine's fixed 30%,
 which their Base cell shows for every unit, on a `Base` line. The unit's own To hit enters as the
 first change, `+20% Unit's To hit → 50%`, and is absent at To hit 0. A chance shows its value
 always, and its chain wherever loading or a later change moved it from 30%.

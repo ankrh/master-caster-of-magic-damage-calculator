@@ -35,12 +35,13 @@ const LEVELLED_CARDS = {
 const STAT_OUTPUTS = {
   figures: ['FigsMod', 'Figs'], melee: ['AtkMod', 'Atk'], sharedAttack: ['RtbMod', 'Rtb'],
   defense: ['DefMod', 'Def'], resistance: ['ResMod', 'Res'], hits: ['HPMod', 'HP'],
-  toHitMelee: ['ToHitMeleeMod', null], toHitShared: ['ToHitRtbDisp', null],
+  toHitGeneric: ['ToHitGenDisp', null], toHitMelee: ['ToHitMeleeMod', null],
+  toHitShared: ['ToHitRtbDisp', null],
   toBlock: ['ToBlkModDisp', null], race: ['RaceMod', null], fantastic: ['FantasticMod', null],
 };
 
 // The chances per die, which show their value whenever the click publishes their chain.
-const ALWAYS_SHOWN = new Set(['toHitMelee', 'toHitShared', 'toBlock']);
+const ALWAYS_SHOWN = new Set(['toHitGeneric', 'toHitMelee', 'toHitShared', 'toBlock']);
 
 // The open tooltip of a calculated output: its view's text, then the button that switches view.
 const TO_LOG = '\nShow write log';
@@ -299,15 +300,15 @@ test('the chances per die start from the fixed 30%, with the unit\'s own To hit 
     expected: { dmgToA: 0, dmgToB: 0 },
   });
   const cells = await page.evaluate(() => Object.fromEntries(['a', 'b'].flatMap(side =>
-    ['ToHitMeleeBase', 'ToHitMeleeMod', 'ToHitRtbBase', 'ToHitRtbDisp', 'ToBlkBase',
-      'ToBlkModDisp'].map(id => {
+    ['ToHitGenBase', 'ToHitGenDisp', 'ToHitMeleeBase', 'ToHitMeleeMod', 'ToHitRtbBase',
+      'ToHitRtbDisp', 'ToBlkBase', 'ToBlkModDisp'].map(id => {
       const el = document.getElementById(side + id);
       const collapse = text => text && text.split('\n').map(line => line.replace(/ +/g, ' '));
       return [side + id, { text: el.textContent, tooltip: collapse(el.dataset.tooltip),
         log: collapse(el.dataset.tooltipLog) }];
     }))));
   for (const side of ['a', 'b']) {
-    for (const id of ['ToHitMeleeBase', 'ToHitRtbBase', 'ToBlkBase']) {
+    for (const id of ['ToHitGenBase', 'ToHitMeleeBase', 'ToHitRtbBase', 'ToBlkBase']) {
       expect(cells[side + id].text, side + id).toBe('30%');
     }
   }
@@ -317,10 +318,16 @@ test('the chances per die start from the fixed 30%, with the unit\'s own To hit 
     'Base 30%', "+20% Unit's To hit → 50%", '+10% Weapon material → 60%']);
   expect(cells.aToHitMeleeMod.log[0]).toBe('Base: 30%');
   expect(cells.aToHitMeleeMod.log).toContain(" 0x8EE1F Unit's To hit: 30% → 50%");
+  // The generic chance is the To hit alone: Mithril's melee To hit is not in it.
+  expect(cells.aToHitGenDisp.text).toBe('50%');
+  expect(cells.aToHitGenDisp.tooltip).toEqual(['Base 30%', "+20% Unit's To hit → 50%"]);
+  expect(cells.aToHitGenDisp.log[0]).toBe('Base: 30%');
+  expect(cells.aToHitGenDisp.log).toContain(" 0x8EE1F Unit's To hit: 30% → 50%");
   expect(cells.aToHitRtbDisp.text).toBe('50%');
   expect(cells.aToHitRtbDisp.tooltip).toEqual(['Base 30%', "+20% Unit's To hit → 50%"]);
   // A unit with To hit 0 has no such line: nothing moved its chances from the base.
-  for (const id of ['aToBlkModDisp', 'bToHitMeleeMod', 'bToHitRtbDisp', 'bToBlkModDisp']) {
+  for (const id of ['aToBlkModDisp', 'bToHitGenDisp', 'bToHitMeleeMod', 'bToHitRtbDisp',
+    'bToBlkModDisp']) {
     expect(cells[id], id).toEqual({ text: '30%', tooltip: undefined, log: undefined });
   }
   expectNoConsoleErrors(errors);

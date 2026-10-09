@@ -253,7 +253,12 @@ const DOS_STAT_CHAINS = Object.freeze({
   // ranged distance penalty is the attack's, not the record's, and is not in the chain. The
   // unit's To hit enters `tohit` from its `unit_types` row (`BU_Construct`, 131:0x8EE1F). In
   // 1.31 only the ranged call (attack mode 2) adds `ranged_tohit` (131:0x99B64..0x99B87); the
-  // thrown, breath and gaze calls are mode 1 (131:0x994CA, 0x99540, 0x99635).
+  // thrown, breath and gaze calls are mode 1 (131:0x994CA, 0x99540, 0x99635). CP 1.60 and CoM 1
+  // add it ahead of the mode test (160:0x99B71, com1:0x99B49). The generic chance is `tohit`
+  // alone, the value those 1.31 mode-1 calls start from.
+  toHitGeneric: { fields: ['tohit'], unit: 'percent',
+    read: r => 30 + 10 * r.tohit, base: () => 30, fixedBase: true,
+    entering: { cause: 'unitType', field: 'tohit', label: "Unit's To hit" } },
   toHitMelee: { fields: ['tohit', 'melee_tohit'], unit: 'percent',
     read: r => 30 + 10 * (r.tohit + r.melee_tohit), base: () => 30, fixedBase: true,
     entering: { cause: 'unitType', field: 'tohit', label: "Unit's To hit" } },
