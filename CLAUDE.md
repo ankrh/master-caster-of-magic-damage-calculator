@@ -181,9 +181,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   other kind (MoM 1.31 `Battle_Unit_Attack`, `0x9AE5C`..`0x9AEE1`: a ranged click it resolves as
   melee, or a melee click it resolves as a ranged attack), the click is refused: both sides deal
   zero damage, and the reason names the engine test that would have changed the attack.
-- A melee click is made by an attacker with no shots left. When the Ranged attack control is
-  unticked, the attacker's ammunition is stated as 0 and, for a unit with the Caster flag, its
-  mana as 0, so the engine's own choice of exchange makes the melee attack the control states. A
+- A melee click is made by an attacker whose shots are spent. When the Ranged attack control is
+  unticked and the attacker's ranged attack is one the game spends (MoM 1.31
+  `Battle_Unit_Has_Ranged_Attack`: a missile, boulder or magic ranged type), the click is made
+  with the record the game's last-shot stores leave (MoM 1.31 `0x9B38C`/`0x9B3EC`): no ranged
+  type, ranged strength 0, and no ammunition or mana. The engine's own choice of exchange then
+  makes the melee attack the control states. Thrown, breath and gaze attacks are unaffected. A
   ranged click keeps the ammunition and mana the rulings above state.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher. Damaged city walls are walls whose every segment is damaged.
@@ -239,6 +242,10 @@ named as one when it is proposed, and listed here.
   prepare an alternative stat state for that cell. With no stated city, the version's native
   water-participation tests decide admission. Unsupported inputs remain unsupported, with
   no calculated result; this deviation cannot turn them into supported zero results.
+- **A melee click's spent shots are not shown on the card.** The card shows the attacker as
+  preparation leaves it, with the ranged attack it has while it still has shots. The spent-shots
+  record a melee click is made with (*Rulings*) is stated for the click only, so the card shows a
+  ranged strength the click does not use.
 
 ## Architecture
 

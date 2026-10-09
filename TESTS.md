@@ -80,7 +80,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `card_state_projection` | the translation of card state into engine state, and the support table, in the headless core context |
 | `engine_records` | record field widths and wrap, and the write log the hover chain reads back |
 | `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the card computes |
-| `matrix_readers` | the card states and globals the matrix's own sources (`ui_matrix_properties.js`, `ui_matrix.js`) read from its property rows under a stub DOM, held to the card's (`applyRosterUnit`, `presetToCardState`) |
+| `matrix_readers` | the card states and globals the matrix's own sources (`ui_matrix_properties.js`, `ui_matrix.js`) read from its property rows under a stub DOM, held to the card's (`applyRosterUnit`, `presetToCardState`); and the roster rows the matrix offers, the picker list without heroes |
 | `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
 | `preset_applier` | `presetToCardState`'s rules on synthetic fixtures (the DOS special block, side tokens, roster overlays, identity, a roster side's stated loadout, a stated Ranged attack tick, and gating) and its halts, control-free |
 | `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, and the native plan's deadline and sampling |
