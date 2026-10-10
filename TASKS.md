@@ -17,6 +17,8 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 11 | **F753** | A fixture ability key that names both an innate control and a request control on its version halts; the 1.31 fixtures that use one restate which they mean. Category: other. |
+| 10.1 | **F754** | The "not applied" mark explains itself: its own tooltip names why the engine refused the request, from one site table (plain message and engine detail), and the control's tooltip stops carrying the line. Category: other. |
+| 10.2 | **F755** | Every request outcome that is not applied carries its site, including the resolver's not-stored paths (`Spell_Resolve`, `native/combat_casts.c`); F754's table covers them and has no generic fallback. Needs F754. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -152,6 +154,14 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 ## F753 — ambiguous fixture ability keys
 
 Approved 2026-10-10 by the user in conversation, from F751's closing block. Category: **other**. `presetAbilityStatedValue` (`Calculator/card_state.js`) gives an enchantment control whose `uiKey` differs from its `key` the fixture's plain `key` when the `uiKey` is not stated, so on 1.31 a fixture stating `fear`, `immolation`, `invisibility`, `magicImmunity` or `flying` marks both the innate control and the request (Cloak of Fear, Immolation, Invisibility, Magic Immunity, Flight). Make such a key halt on a version offering both controls, and restate each affected fixture with the control it means.
+
+## F754 — the "not applied" mark explains itself
+
+Approved 2026-10-10 by the user in conversation (option B). Category: **other**. A refused request's outcome already carries the refusing site (`refused: '131:0x…'`, `dosNativeOutcomes`, `Calculator/dos_prepare.js`), but `renderRequestMarks` (`Calculator/ui.js`) shows one generic line for every unapplied request, appended to the control's own tooltip (`tooltipTextOf`). The user's direction: the explanation goes only on the pill, not on the control's tooltip. Explain every refusal site the port can report with one table, as `Calculator/dos_sites.js` explains the click's; an unexplained site halts.
+
+## F755 — not-stored outcomes carry a site
+
+Approved 2026-10-10 by the user in conversation (option B). Category: **other**. A request the screen admits and the resolver does not store reports `stored: false` with no site. Establish which of `Spell_Resolve`'s not-stored paths are reachable under the Rulings, record each one's site in the native outcome, explain it in F754's table, and remove any generic fallback F754 kept for them.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
