@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 10 | **F758** | The MoM 1.31 Undead mutation control is editable on a roster card: it states the unit's `_UNITS[].mutations`, not its `unit_types` row, so the roster lock stops forcing it off. Category: faithfulness. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -147,6 +148,10 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+
+## F758 — Undead is unit state on a 1.31 roster card
+
+Approved 2026-10-10 by the user in conversation. Category: **faithfulness**. The 1.31 `undead` row is `kind: 'mutation'` (`UM_UNDEAD`, `Calculator/control_tables.js`), a bit of the unit's own record, which no `unit_types` row carries. The roster lock (`rosterRecordStatesAbility`, `mom131RosterRowStatement`, `Calculator/card_state.js`) treats every `abilities.js` def as row-stated and so states it cleared on every roster card. In the game any normal unit can carry the mutation (raised by Create Undead, Black Channels' writer at 131:0xB3762). Make it editable on roster cards, like level and damage; the modern versions' undead keep their own handling until their ports.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
