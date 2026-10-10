@@ -10,7 +10,8 @@
    - total, part: the total and the breakdown histogram bars; up and fear: Life Steal's healing
      bars and Cause Fear's bars; bar-alpha: their opacity under the chance text.
    - up, down: the direction marks of a modified value; down also marks a request not applied.
-   - realm-*: realm colours (globals-frame labels, the card's realm stripes, matrix unit labels).
+   - realm-*: realm colours (the stripes and tints of the card's realm subgroups and the globals
+     frame's realm spells, and matrix unit labels and stripes), which `--realm` selects.
    - shadow: drop shadows. */
 :root[data-scheme="stone"] {
   color-scheme: dark;
@@ -41,8 +42,8 @@
   --accent: #8c2f1c; --on-accent: #fffaf0;
   --total: #b0365e; --part: #9a6b00; --fear: #6b3fa0; --bar-alpha: 0.65;
   --up: #22702a; --down: #b3261e;
-  --realm-life: #4f5b66; --realm-death: #7a2d8c; --realm-chaos: #a8340c;
-  --realm-nature: #2f6b1f; --realm-sorcery: #1f4fa8; --realm-arcane: #7a5c00;
+  --realm-life: #5b7387; --realm-death: #8b2fc9; --realm-chaos: #d4380d;
+  --realm-nature: #2e8b1e; --realm-sorcery: #1a5fd6; --realm-arcane: #9a7400;
   --shadow: #5a4a2a;
 }
 :root[data-scheme="slate"] {
@@ -67,6 +68,13 @@
   --realm-nature: #5cc85c; --realm-sorcery: #66b2ff; --realm-arcane: #e6c020;
   --shadow: #000000;
 }
+/* An element's realm colour, by its `data-realm`. */
+[data-realm="life"] { --realm: var(--realm-life); }
+[data-realm="death"] { --realm: var(--realm-death); }
+[data-realm="chaos"] { --realm: var(--realm-chaos); }
+[data-realm="nature"] { --realm: var(--realm-nature); }
+[data-realm="sorcery"] { --realm: var(--realm-sorcery); }
+[data-realm="arcane"] { --realm: var(--realm-arcane); }
 /* Tokens derived from a scheme's own. */
 :root {
   --rule: color-mix(in srgb, var(--border) 45%, transparent);
@@ -713,17 +721,14 @@ h1 {
   align-items: center;
   gap: 0.75rem 1.5rem;
 }
-/* A realm spell's control carries its realm's stripe (`globalControlHtml`, `ui_card.js`). */
+/* A realm spell's control carries its realm's stripe and tint (`globalControlHtml`, `ui_card.js`),
+   as the card's realm subgroups do. */
 .globals-row-controls > [data-realm] {
-  border-left: 3px solid var(--rule);
-  padding-left: 0.4rem;
+  border-left: 4px solid var(--realm);
+  background: color-mix(in srgb, var(--realm) 14%, transparent);
+  border-radius: 0 4px 4px 0;
+  padding: 0.15rem 0.45rem;
 }
-.globals-row-controls > [data-realm="life"] { border-left-color: var(--realm-life); }
-.globals-row-controls > [data-realm="death"] { border-left-color: var(--realm-death); }
-.globals-row-controls > [data-realm="chaos"] { border-left-color: var(--realm-chaos); }
-.globals-row-controls > [data-realm="nature"] { border-left-color: var(--realm-nature); }
-.globals-row-controls > [data-realm="sorcery"] { border-left-color: var(--realm-sorcery); }
-.globals-row-controls > [data-realm="arcane"] { border-left-color: var(--realm-arcane); }
 .enchant-row select, .enchant-row-select, .enchant-row input[type="number"] {
   padding: 0.35rem 0.5rem;
   border: 1px solid var(--control-border);
@@ -1633,7 +1638,8 @@ select:disabled[data-tooltip] {
 .abil-group-header:first-child {
   margin-top: 0;
 }
-/* A subgroup's heading; a realm's carries the realm's stripe. */
+/* A subgroup and its heading. A realm's subgroup carries the realm's stripe down its whole
+   length, and its heading the realm's tint. */
 .abil-subgroup {
   margin-bottom: 0.35rem;
 }
@@ -1645,12 +1651,17 @@ select:disabled[data-tooltip] {
   padding-left: 0.4rem;
   border-left: 3px solid var(--rule);
 }
-.abil-subgroup[data-realm="life"] > .abil-subgroup-header { border-left-color: var(--realm-life); }
-.abil-subgroup[data-realm="death"] > .abil-subgroup-header { border-left-color: var(--realm-death); }
-.abil-subgroup[data-realm="chaos"] > .abil-subgroup-header { border-left-color: var(--realm-chaos); }
-.abil-subgroup[data-realm="nature"] > .abil-subgroup-header { border-left-color: var(--realm-nature); }
-.abil-subgroup[data-realm="sorcery"] > .abil-subgroup-header { border-left-color: var(--realm-sorcery); }
-.abil-subgroup[data-realm="arcane"] > .abil-subgroup-header { border-left-color: var(--realm-arcane); }
+.abil-subgroup[data-realm] {
+  border-left: 4px solid var(--realm);
+  padding-left: 0.4rem;
+}
+.abil-subgroup[data-realm] > .abil-subgroup-header {
+  border-left: none;
+  margin-left: -0.4rem;
+  padding: 0.1rem 0.4rem;
+  color: var(--text);
+  background: color-mix(in srgb, var(--realm) 14%, transparent);
+}
 /* Padding rather than margin, so the rows of a two-column subgroup start level at its top. */
 .special-row, .abil-item {
   padding: 0.1rem 0;
