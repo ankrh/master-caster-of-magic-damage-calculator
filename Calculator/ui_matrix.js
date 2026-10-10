@@ -463,8 +463,8 @@ async function matrixPrepareRows(groups, context, workers, run, engine) {
   }
 }
 
-// A cell the port does not execute, and a refused attack, has no ratio; the sort keys and means
-// read the numbered cells only.
+// A cell the port does not execute, and a refused attack, has no ratio; the ranged means read the
+// numbered cells only, and the melee sort keys a refused attack too (`meleeMatrixSortRatio`).
 function numberedRatios(values) {
   return values.filter(value => value != null);
 }
@@ -475,25 +475,30 @@ function cappedLog10Ratio(value) {
   return clamp(Math.log10(value), -2, 2);
 }
 
-// A unit's melee sort key over its numbered cells: the share it wins, then its mean capped log
-// ratio. Both are shares of the numbered cells, so a unit with refused cells is ranked on the
-// matchups it has. A unit with no numbered cell has no sort key, and sorts after every unit that
-// has one.
+// A melee cell's ratio for the sort keys: a refused attack is a win for the defender, as if the
+// attacker dealt no damage; a cell the port does not execute has none.
+function meleeMatrixSortRatio(cell) {
+  return cell.refused ? 0 : cell.ratio;
+}
+
+// A unit's melee sort key over its cells with a sort ratio: the number of matchups it wins, then
+// its mean capped log ratio. A unit with no such cell has no sort key, and sorts after every unit
+// that has one.
 function meleeMatrixSortKey(values) {
   if (!values.length) return null;
-  const winShare = values.filter(value => value > 1).length / values.length;
+  const wins = values.filter(value => value > 1).length;
   const meanLog = values.reduce((sum, value) => sum + cappedLog10Ratio(value), 0) / values.length;
-  return { winShare, meanLog };
+  return { wins, meanLog };
 }
 
 function meleeMatrixAttackerSortKey(cells, defenderIndexes) {
   return meleeMatrixSortKey(numberedRatios(
-    defenderIndexes.map(defenderIndex => cells[defenderIndex].ratio)));
+    defenderIndexes.map(defenderIndex => meleeMatrixSortRatio(cells[defenderIndex]))));
 }
 
 function meleeMatrixDefenderSortKey(rows, defenderIndex) {
   return meleeMatrixSortKey(numberedRatios(rows.map(row => {
-    const attackerRatio = row.cells[defenderIndex].ratio;
+    const attackerRatio = meleeMatrixSortRatio(row.cells[defenderIndex]);
     if (attackerRatio == null) return null;
     return attackerRatio > 0 ? 1 / attackerRatio : Infinity;
   })));
@@ -515,7 +520,7 @@ function rangedMatrixDefenderMeanDamage(rows, defenderIndex) {
 
 function compareMeleeMatrixSortKeys(a, b) {
   if (a && b && typeof a === 'object' && typeof b === 'object') {
-    if (a.winShare !== b.winShare) return a.winShare < b.winShare ? -1 : 1;
+    if (a.wins !== b.wins) return a.wins < b.wins ? -1 : 1;
     if (a.meanLog !== b.meanLog) return a.meanLog < b.meanLog ? -1 : 1;
     return 0;
   }

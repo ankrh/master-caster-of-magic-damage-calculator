@@ -321,23 +321,34 @@ test('each roster row is prepared once, and the name filters can exclude every r
       const cell = cache.rows[0].cells[0];
       const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
         cache.defenders[0].state, matrixGlobals(mode, version)));
-      // Either shows a dash with its reason, and leaves the unit without a sort key or mean.
+      // Either shows a dash with its reason. It leaves the unit without a ranged mean; in melee an
+      // unsupported cell leaves it without a sort key, and a refused attack counts as a loss for
+      // the attacker and a win for the defender.
       const view = matrixCellPresentation(cell, mode);
       const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
         : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
+      const defenderSortKey = mode === 'ranged' ? null
+        : meleeMatrixDefenderSortKey(cache.rows, 0);
       reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
         expectedNote: card.supported ? card.result.refusal.message : null,
-        text: view.text, tooltip: view.tooltip, sortKey });
+        text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey });
     }
     return reports;
   });
-  for (const { kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey } of annotations) {
+  for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey,
+    defenderSortKey } of annotations) {
     expect(cell.unsupported).toEqual(expectedReasons);
     expect(cell.note).toEqual(expectedNote);
     expect(text).toBe('—');
     expect(tooltip).toBe(kind === 'unsupported' ? 'Not computed: ' + expectedReasons.join('; ')
       : expectedNote);
-    expect(sortKey).toBeNull();
+    if (mode === 'melee' && kind === 'refusal') {
+      expect(sortKey).toEqual({ wins: 0, meanLog: -2 });
+      expect(defenderSortKey).toEqual({ wins: 1, meanLog: 2 });
+    } else {
+      expect(sortKey).toBeNull();
+      expect(defenderSortKey).toBeNull();
+    }
     if (kind === 'unsupported') {
       expect(cell.ratio).toBeNull();
       expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
