@@ -42,15 +42,11 @@ function runPresetApplierChecks() {
     const block = { magnitude: 7, flags };
     const custom = __apply('dos-block', { version,
       a: { dosSpecial: block } });
-    const roster = __apply('dos-roster-block', { version, aUnitName: 'Hell Hounds',
-      a: { dosSpecial: block } });
     const unstated = __apply('dos-unstated', { version, a: {} });
     return {
       customMagnitude: custom.a.dosSpecial.magnitude,
       customDeathFlag: custom.a.dosSpecial.flags.deathTouch,
       customPoisonFlag: custom.a.dosSpecial.flags.poison,
-      rosterMagnitude: roster.a.dosSpecial.magnitude,
-      rosterDeathFlag: roster.a.dosSpecial.flags.deathTouch,
       unstatedMagnitude: unstated.a.dosSpecial.magnitude,
       unstatedPoisonFlag: unstated.a.dosSpecial.flags.poison,
     };
@@ -58,8 +54,6 @@ function runPresetApplierChecks() {
   assertEqual(dosBlock.customMagnitude, 7, 'A custom preset keeps its stated DOS byte');
   assertEqual(dosBlock.customDeathFlag, true, 'A custom preset keeps its stated DOS flag');
   assertEqual(dosBlock.customPoisonFlag, false, 'A stated DOS flag overrides the ability row');
-  assertEqual(dosBlock.rosterMagnitude, 7, 'A roster preset may override the roster byte');
-  assertEqual(dosBlock.rosterDeathFlag, true, 'A roster preset keeps its stated DOS flag');
   assertEqual(dosBlock.unstatedMagnitude, 0, 'An unstated custom DOS byte is zero');
   assertEqual(dosBlock.unstatedPoisonFlag, false, 'An unstated custom DOS flag is off');
   for (const key of ['stoningTouch', 'deathTouch', 'lifeSteal', 'poison', 'holyBonus',
@@ -144,27 +138,53 @@ function runPresetApplierChecks() {
       `and the globals record carries it on side ${owner}`);
   }
 
-  // The roster path's overlay is narrow on purpose: only `source === 'enchantment'` defs, because
-  // a roster selection has just restated every innate ability row from the record and those stay
-  // roster-owned. No shipped fixture names an innate key beside a roster unit, so the corpus
-  // cannot speak for the narrowing — a fixture that could edit the record it named would ship
-  // silently. Both directions are asserted: the innate row keeps the record's value, the
-  // enchantment row takes the fixture's.
-  //
-  // A **shared** key is used for it — one of `SHARED_ABILITY_KEYS`, where an ability and an
-  // enchantment carry the same `key` and the enchantment's control is `enchantment_<key>`. Where
-  // the version offers both controls, the fixture states the enchantment under its own `uiKey`
-  // beside the key (the key alone halts, (2)). Where it offers only the enchantment, the fixture's
-  // `key` alone reaches the enchantment control through the def; written the other way round the
-  // overlay finds nothing and the enchantment stays off, which neither suite could tell apart if
-  // a non-shared key were used here.
+  // A fixture naming a roster unit states none of the parts its record states
+  // (`ROSTER_RECORD_PARTS`), even at the record's own value. No shipped fixture states one, so the
+  // corpus cannot speak for the halt. Every part other than the ability rows is stated as a
+  // top-level key, and so is each identity spelling, on a DOS and a modern version.
+  const lockedParts = evalInContext(context, `(() => {
+    const keys = [...ROSTER_RECORD_PARTS.filter(part => part !== 'abilities' && part !== 'identity'),
+      ...PRESET_IDENTITY_KEYS];
+    const results = [];
+    for (const version of ['mom_1.31', 'com2_1.05.11']) {
+      const unit = Object.values(VERSION_DATA[version])[0];
+      const statement = rosterRecordStatement(unit, version);
+      for (const key of keys) {
+        const value = statement[key] === undefined ? 'x' : statement[key];
+        let message = null;
+        try {
+          __apply('probe', { version, aUnitName: unit.name, a: { [key]: value } });
+        } catch (err) {
+          message = String(err.message || err);
+        }
+        results.push({ version, key, message });
+      }
+    }
+    return results;
+  })()`);
+  assert(lockedParts.length > 0, 'The roster lock is tried on at least one record part');
+  for (const { version, key, message } of lockedParts) {
+    assert(message !== null && message.includes(`whose record states ${key};`),
+      `A ${version} fixture stating ${key} beside a roster unit halts naming it `
+      + `(got ${JSON.stringify(message)})`);
+  }
+
+  // The ability rows are the record's innate ones (`rosterRecordStatesAbility`), resolved per def:
+  // a key a request control the version offers reads is the overlay's, and any other key naming
+  // an innate row halts. A **shared** key is used for the overlay — one of `SHARED_ABILITY_KEYS`,
+  // where an ability and an enchantment carry the same `key` and the enchantment's control is
+  // `enchantment_<key>`. Where the version offers both controls, the request is stated under its
+  // own `uiKey`, and the key beside it names the innate row (the key alone halts, (2)). Where it
+  // offers only the enchantment, the key alone reaches the enchantment control through the def.
+  // Where it offers only the innate control, the key names the innate row.
   const overlay = evalInContext(context, `(() => {
     const version = 'mom_1.31';
     const unit = Object.values(VERSION_DATA[version]).find(u => u.name === 'Hell Hounds');
     const stated = rosterRecordStatement(unit, version).abilities;
     const shared = [...SHARED_ABILITY_KEYS];
-    const offered = (source, key) => abilityUiDefs().find(def => def.source === source
-      && def.key === key && !abilityVersionGated(def, version));
+    const offeredIn = (source, key, v) => abilityUiDefs().find(def => def.source === source
+      && def.key === key && !abilityVersionGated(def, v));
+    const offered = (source, key) => offeredIn(source, key, version);
     const pick = innateOffered => shared.find(key => {
       const ench = offered('enchantment', key);
       return ench && controlType(ench, version) === 'bool' && !stated[key]
@@ -176,29 +196,63 @@ function runPresetApplierChecks() {
       throw new Error('preset_applier: no shared key with both controls (' + both
         + ') or with the enchantment control alone (' + only + ') to test the overlay with');
     }
+    const innateOnly = Object.keys(VERSION_DATA).flatMap(v => shared
+      .filter(key => offeredIn('ability', key, v) && !offeredIn('enchantment', key, v))
+      .map(key => ({ version: v, key })))[0];
+    const plain = abilityUiDefs().find(def => rosterRecordStatesAbility(def)
+      && !abilityVersionGated(def, version) && !shared.includes(def.key)
+      && !DOS_SPECIAL_ABILITY_KEYS.includes(def.key));
+    if (!innateOnly || !plain) {
+      throw new Error('preset_applier: no shared key whose innate control alone a version offers ('
+        + JSON.stringify(innateOnly) + ') or no unshared innate control (' + plain + ')');
+    }
+    const halt = (v, name, abilities) => {
+      try {
+        __apply('probe', { version: v, aUnitName: name, a: { abilities } });
+        return null;
+      } catch (err) {
+        return String(err.message || err);
+      }
+    };
     const ench = key => offered('enchantment', key);
-    const pair = __apply('probe', { version, aUnitName: unit.name,
-      a: { abilities: { [both]: true, [ench(both).uiKey]: true } } });
+    const innateUiKey = cardStateAbilityUiKey(offered('ability', both));
+    const requestOnly = __apply('probe', { version, aUnitName: unit.name,
+      a: { abilities: { [ench(both).uiKey]: true } } });
     const alone = __apply('probe', { version, aUnitName: unit.name,
       a: { abilities: { [only]: true } } });
+    const otherUnit = Object.values(VERSION_DATA[innateOnly.version])[0];
     return {
       both, bothUiKey: ench(both).uiKey, only, onlyUiKey: ench(only).uiKey,
-      innateHeld: pair.a.abilities[offered('ability', both).uiKey],
-      enchHeld: pair.a.abilities[ench(both).uiKey],
+      plain: plain.key, innateOnly,
+      innateHeld: requestOnly.a.abilities[innateUiKey],
+      recordInnate: stated[innateUiKey],
+      enchHeld: requestOnly.a.abilities[ench(both).uiKey],
       aloneHeld: alone.a.abilities[ench(only).uiKey],
+      pairHalt: halt(version, unit.name, { [both]: true, [ench(both).uiKey]: true }),
+      plainHalt: halt(version, unit.name, { [plain.key]: stated[cardStateAbilityUiKey(plain)] }),
+      innateOnlyHalt: halt(innateOnly.version, otherUnit.name, { [innateOnly.key]: true }),
     };
   })()`);
   assert(overlay.bothUiKey !== overlay.both && overlay.onlyUiKey !== overlay.only,
     `The overlay is tested on shared keys, whose enchantment controls are separate ones `
     + `(got '${overlay.bothUiKey}' for '${overlay.both}', '${overlay.onlyUiKey}' for `
     + `'${overlay.only}')`);
-  assertEqual(overlay.innateHeld, false,
-    `A roster fixture naming '${overlay.both}' does not overwrite the record's innate ability`);
   assertEqual(overlay.enchHeld, true,
-    `but does land the enchantment control '${overlay.bothUiKey}' it states`);
+    `A roster fixture stating '${overlay.bothUiKey}' lands that enchantment control`);
+  assertEqual(overlay.innateHeld, overlay.recordInnate,
+    `and leaves the innate '${overlay.both}' as the record states it`);
   assertEqual(overlay.aloneHeld, true,
     `A roster fixture naming '${overlay.only}' alone lands the enchantment control `
     + `'${overlay.onlyUiKey}', the one control the version offers under it`);
+  for (const [what, message, key] of [
+    [`'${overlay.both}' beside '${overlay.bothUiKey}'`, overlay.pairHalt, overlay.both],
+    [`the innate '${overlay.plain}' at the record's own value`, overlay.plainHalt, overlay.plain],
+    [`'${overlay.innateOnly.key}' on ${overlay.innateOnly.version}, which offers only its innate `
+      + 'control', overlay.innateOnlyHalt, overlay.innateOnly.key],
+  ]) {
+    assert(message !== null && message.includes(`whose record states abilities.${key};`),
+      `A roster fixture stating ${what} halts naming the innate row (got ${JSON.stringify(message)})`);
+  }
 
   // Golem identity is separate from the card's requested enchantments.
   const golem = evalInContext(context,

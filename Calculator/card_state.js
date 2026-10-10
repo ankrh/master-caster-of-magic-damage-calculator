@@ -241,6 +241,13 @@ function customCardIdentity(values, version, source) {
   };
 }
 
+// The flat identity spellings a fixture may not use.
+const PRESET_IDENTITY_FLAT_FIELDS = Object.freeze(['unitType', 'race', 'specialUnit']);
+
+// The fixture keys that state a side's identity: the block, the display name beside it, and the
+// flat spellings `presetIdentity` refuses.
+const PRESET_IDENTITY_KEYS = Object.freeze(['identity', 'name', ...PRESET_IDENTITY_FLAT_FIELDS]);
+
 // A preset fixture's identity: its `identity` block, resolved by `customCardIdentity` exactly as
 // the controls resolve it, so a fixture applied without controls has the identity the control path
 // gives it. A side with no block states the default custom identity. A flat `unitType`, `race` or
@@ -251,7 +258,7 @@ function customCardIdentity(values, version, source) {
 // `setIdentityControls` and `populateSpecialUnitOptions` read no `name`.
 function presetIdentity(fixture, version, source) {
   const stated = fixture || {};
-  const flat = ['unitType', 'race', 'specialUnit']
+  const flat = PRESET_IDENTITY_FLAT_FIELDS
     .filter(field => Object.prototype.hasOwnProperty.call(stated, field));
   if (flat.length) {
     throw new Error(`${source} states ${flat.join(', ')} beside its identity; a fixture states `
@@ -559,8 +566,9 @@ function rosterDosSpecialBlock(abilities, byte, version, source) {
   return block;
 }
 
-// A preset may state the DOS card's byte and every consumer flag directly. An absent block keeps
-// the custom card's empty block or the roster's own byte; it never reads ability-key magnitudes.
+// A custom preset side may state the DOS card's byte and every consumer flag directly. An absent
+// block keeps the custom card's empty block; it never reads ability-key magnitudes. A roster
+// side's block is its record's (`assertPresetRosterSideStatesNoRecordPart`).
 function presetDosSpecialBlock(block, fallback, version, source) {
   if (block === undefined) return fallback;
   if (!isDOSVersion(version)) {
@@ -936,11 +944,15 @@ function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
 // innate ability. This keeps DOS holyBonus in the marked half without restating the retired
 // innate ability key. The key spelling reaches the enchantment only where it is unambiguous:
 // `assertPresetAbilityKeysUnambiguous` halts on it where the version offers both controls.
-function presetAbilityStatedValue(abil, stated) {
+function presetAbilityStatedKey(abil, stated) {
   const uiKey = cardStateAbilityUiKey(abil);
   return abil.source === 'enchantment' && uiKey !== abil.key
     && Object.prototype.hasOwnProperty.call(stated, uiKey)
-    ? stated[uiKey] : stated[abil.key];
+    ? uiKey : abil.key;
+}
+
+function presetAbilityStatedValue(abil, stated) {
+  return stated[presetAbilityStatedKey(abil, stated)];
 }
 
 // A fixture key that names both an innate control and a request control the version offers (on
@@ -974,20 +986,47 @@ function presetAbilityValues(abilities, values, version, source) {
   return next;
 }
 
-// The roster side's overlay, and the one place the narrowing matters: only `source === 'enchantment'`
-// defs, and only the keys the fixture actually names. A roster selection has just restated every
-// innate ability row from the record, and those stay roster-owned — the panel locks them — so an
-// overlay wide enough to reach them would let a fixture edit the record it named. `hasOwnProperty`
-// rather than a truthiness test, because an enchantment a fixture explicitly states as off is a
+// A fixture naming a roster unit states none of the parts its record states
+// (`ROSTER_RECORD_PARTS`): a card stating its own would differ from the record it names, and a
+// save and restore would replace it with the record's. A top-level key names a part, or the
+// identity through one of its fixture spellings (`PRESET_IDENTITY_KEYS`). An ability key names
+// each def that reads it (`presetAbilityStatedKey`); it states an innate row the record states
+// (`rosterRecordStatesAbility`) unless a request control the version offers reads it, which is
+// the overlay's. Where the version offers both under one key and the key alone is stated,
+// `assertPresetAbilityKeysUnambiguous` has halted first.
+function assertPresetRosterSideStatesNoRecordPart(fixture, unitName, version, source) {
+  const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+  const topLevel = [
+    ...ROSTER_RECORD_PARTS.filter(part => part !== 'abilities' && part !== 'identity'),
+    ...PRESET_IDENTITY_KEYS,
+  ].filter(key => has(fixture, key));
+  const stated = fixture.abilities || {};
+  const requested = new Set(abilityUiDefs()
+    .filter(abil => !rosterRecordStatesAbility(abil) && !abilityVersionGated(abil, version))
+    .map(abil => presetAbilityStatedKey(abil, stated)));
+  const rows = [...new Set(abilityUiDefs().filter(rosterRecordStatesAbility)
+    .map(abil => presetAbilityStatedKey(abil, stated))
+    .filter(key => has(stated, key) && !requested.has(key)))];
+  if (!topLevel.length && !rows.length) return;
+  throw new Error(`${source} names roster unit '${unitName}', whose record states `
+    + [...topLevel, ...rows.map(key => `abilities.${key}`)].join(', ')
+    + '; a fixture beside a roster unit states only what the record does not.');
+}
+
+// The roster side's overlay: the request controls only, and only the keys the fixture actually
+// names. A roster selection has just restated every innate ability row from the record, and
+// those stay roster-owned (`assertPresetRosterSideStatesNoRecordPart`). `hasOwnProperty` rather
+// than a truthiness test, because an enchantment a fixture explicitly states as off is a
 // statement too.
 function applyPresetEnchantmentOverlay(abilities, values, version, source) {
   const stated = values || {};
   if (!values) return { ...abilities };
   const next = { ...abilities };
   for (const abil of abilityUiDefs()) {
-    if (abil.source !== 'enchantment'
-        || (!Object.prototype.hasOwnProperty.call(stated, abil.key)
-          && !Object.prototype.hasOwnProperty.call(stated, cardStateAbilityUiKey(abil)))) continue;
+    if (rosterRecordStatesAbility(abil)
+        || !Object.prototype.hasOwnProperty.call(stated, presetAbilityStatedKey(abil, stated))) {
+      continue;
+    }
     next[cardStateAbilityUiKey(abil)] = abilityControlValueRoundTrip(abil,
       presetAbilityStatedValue(abil, stated), version, source);
   }
@@ -1235,12 +1274,13 @@ function presetToCardState(name, preset, options = {}) {
 
   // Each side's unit, roster or custom. A fixture naming a roster unit is
   // asserting a number about *that record*, so a name the version's roster does not carry halts
-  // rather than falling back to the fixture's stat block.
+  // rather than falling back to the fixture's stat block, and so does a part of the record the
+  // fixture states itself.
   for (const prefix of ['a', 'b']) {
     const fixture = preset[prefix] || {};
-    assertPresetDosSpecialSpelling(fixture.abilities, version, `Preset '${name}' side ${prefix}`);
-    assertPresetAbilityKeysUnambiguous(fixture.abilities, version,
-      `Preset '${name}' side ${prefix}`);
+    const source = `Preset '${name}' side ${prefix}`;
+    assertPresetDosSpecialSpelling(fixture.abilities, version, source);
+    assertPresetAbilityKeysUnambiguous(fixture.abilities, version, source);
     const unitName = preset[prefix + 'UnitName'];
     if (unitName) {
       const match = rosterRecordsForVersion(version).find(u => u.name === unitName);
@@ -1248,12 +1288,13 @@ function presetToCardState(name, preset, options = {}) {
         throw new Error(
           `Preset '${name}': roster unit '${unitName}' is not in the ${version} roster.`);
       }
+      assertPresetRosterSideStatesNoRecordPart(fixture, unitName, version, source);
       states[prefix] = applyRosterUnit(states[prefix], match, version);
     } else {
       states[prefix] = presetCustomCardState(states[prefix], name, prefix, fixture, version);
+      states[prefix].dosSpecial = presetDosSpecialBlock(fixture.dosSpecial,
+        states[prefix].dosSpecial, version, source);
     }
-    states[prefix].dosSpecial = presetDosSpecialBlock(fixture.dosSpecial,
-      states[prefix].dosSpecial, version, `Preset '${name}' side ${prefix}`);
   }
 
   // The roster side's enchantment overlay, after both sides are stated.

@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 10.2 | **F755** | Every request outcome that is not applied carries its site, including the resolver's not-stored paths (`Spell_Resolve`, `native/combat_casts.c`); `DOS_REQUEST_REFUSALS` (`Calculator/dos_sites.js`) explains them and the interim `DOS_REQUEST_NOT_STORED` goes. Category: other. |
-| 10.4 | **F757** | `presetToCardState` halts on a fixture that states a locked field, such as `dosSpecial`, beside a roster unit. Low priority. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -153,10 +152,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 ## F755 — not-stored outcomes carry a site
 
 Approved 2026-10-10 by the user in conversation (option B). Category: **other**. A request the screen admits and the resolver does not store reports `stored: false` with no site. Establish which of `Spell_Resolve`'s not-stored paths are reachable under the Rulings, record each one's site in the native outcome, explain it in `DOS_REQUEST_REFUSALS` (`Calculator/dos_sites.js`), and remove the interim `DOS_REQUEST_NOT_STORED` and `dosRequestExplanation`'s not-stored branch.
-
-## F757 — fixtures cannot state a roster card's locked fields
-
-Approved 2026-10-10 by the user in conversation, from F752's closing block. Category: **other**. `presetToCardState` still accepts a fixture's own `dosSpecial` beside a roster unit; no fixture does so today. Such a card would show a locked special block that differs from the row, and a save/restore would replace it with the row's. Halt instead, for every field the roster statement locks.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

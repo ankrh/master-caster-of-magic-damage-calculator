@@ -143,23 +143,6 @@ function versionDifferenceGroups(presets, tree) {
   return findings;
 }
 
-// A roster-selected side takes its abilities from the roster; applyPreset reapplies only the
-// enchantment-source entries (`applyPresetEnchantmentOverlay`, `card_state.js`). Any other
-// ability the preset lists for that side is written and then overwritten, so it never reaches
-// the calculation at all.
-function rosterShadowedAbilities(presets, enchantmentKeys) {
-  const findings = [];
-  for (const [key, preset] of Object.entries(presets)) {
-    for (const side of ['a', 'b']) {
-      if (!preset[`${side}UnitName`]) continue;
-      const abilities = (preset[side] && preset[side].abilities) || {};
-      const shadowed = Object.keys(abilities).filter(name => !enchantmentKeys.has(name));
-      if (shadowed.length) findings.push({ key, side, unit: preset[`${side}UnitName`], shadowed });
-    }
-  }
-  return findings;
-}
-
 // Mode 2's structural symptom: an expectation that has reached the defender's whole hit-point
 // pool cannot distinguish the true total from any larger one. This is a filter for reading, not a
 // verdict — the cap-lift pass below measures sensitivity to a larger HP pool.
@@ -212,16 +195,11 @@ function installSweep() {
 
   const uiDefs = abilityUiDefs();
   const abilityLabels = {};
-  const enchantmentKeys = new Set();
   for (const def of uiDefs) {
     // A control's label in the first version that offers it (`controlLabel`, `ability_gating.js`).
     const label = ENGINE_VERSIONS.map(version => controlLabel(def, version)).find(Boolean) || '';
     if (!abilityLabels[def.key]) abilityLabels[def.key] = label;
     if (def.uiKey) abilityLabels[def.uiKey] = label;
-    if (def.source === 'enchantment') {
-      enchantmentKeys.add(def.key);
-      enchantmentKeys.add(cardStateAbilityUiKey(def));
-    }
   }
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -289,9 +267,6 @@ function installSweep() {
         list.push({
           id: `${side}.ability.${name}`, kind: 'ability', side, name,
           terms: [name, abilityLabels[name] || ''].filter(Boolean),
-          // A roster side reapplies only enchantment-source entries, so anything else is inert
-          // before a single number is computed.
-          rosterShadowed: roster && !enchantmentKeys.has(name),
         });
       }
       for (const [name, enabled] of Object.entries(unit.dosSpecial?.flags || {})) {
@@ -299,7 +274,6 @@ function installSweep() {
         list.push({
           id: `${side}.dosSpecial.${name}`, kind: 'dosSpecialFlag', side, name,
           terms: [name, abilityLabels[name] || ''].filter(Boolean),
-          rosterShadowed: false,
         });
       }
       const gazeTerms = {
@@ -316,7 +290,6 @@ function installSweep() {
         list.push({
           id: `${side}.dosSpecial.magnitude`, kind: 'dosSpecialMagnitude', side,
           terms: specialTerms,
-          rosterShadowed: false,
         });
       }
       for (const field of Object.keys(UNIT_FIELD_DEFAULTS)) {
@@ -578,8 +551,7 @@ function classify(key, preset, sweep, version) {
   if (named.length === 0 && sweep.candidates.length) buckets.push('name-binds-nothing');
 
   for (const candidate of namedInert) {
-    if (candidate.rosterShadowed) buckets.push(`roster-shadowed:${candidate.id}`);
-    else if (freed.has(candidate.id)) buckets.push(`hp-cap-hides:${candidate.id}`);
+    if (freed.has(candidate.id)) buckets.push(`hp-cap-hides:${candidate.id}`);
     else buckets.push(`named-feature-inert:${candidate.id}`);
   }
 
@@ -656,13 +628,10 @@ async function main() {
   const context = loadCalculatorContext({ fixtures: true });
   const presets = evalInContext(context, 'PRESETS');
   const tree = evalInContext(context, 'TEST_TREE');
-  const enchantmentDefs = evalInContext(context, 'ENCHANTMENT_DEFS');
-  const enchantmentKeys = new Set(enchantmentDefs.flatMap(def => [def.key, def.uiKey || def.key]));
   const presetDefaults = evalInContext(context, 'UNIT_DEFAULTS');
 
   const structural = {
     versionDifferenceGroupsWithOneExpectation: versionDifferenceGroups(presets, tree),
-    rosterShadowedAbilities: rosterShadowedAbilities(presets, enchantmentKeys),
     expectationsAtHpCap: expectationsAtHpCap(presets, presetDefaults),
   };
 
@@ -670,10 +639,6 @@ async function main() {
   console.log(`version-difference subgroups whose members share one expectation: ${structural.versionDifferenceGroupsWithOneExpectation.length}`);
   for (const finding of structural.versionDifferenceGroupsWithOneExpectation) {
     console.log(`  ${finding.group} / ${finding.sub}: ${finding.expectation} for ${finding.keys.join(', ')}`);
-  }
-  console.log(`roster-selected sides carrying non-enchantment abilities: ${structural.rosterShadowedAbilities.length}`);
-  for (const finding of structural.rosterShadowedAbilities) {
-    console.log(`  ${finding.key} [${finding.side}=${finding.unit}]: ${finding.shadowed.join(', ')}`);
   }
   console.log(`expectations at or above the target's hit-point pool: ${structural.expectationsAtHpCap.length}`);
 

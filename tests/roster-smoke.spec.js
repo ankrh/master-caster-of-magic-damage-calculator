@@ -198,30 +198,3 @@ for (const version of VERSIONS) {
     expectNoConsoleErrors(errors);
   });
 }
-
-test('a predefined preset cannot replace roster-owned identity with synthetic fields', async ({ page }) => {
-  const errors = await openCalculator(page);
-  const report = await page.evaluate(() => {
-    const version = document.getElementById('gameVersion').value;
-    const roster = (unitDatabases[version] || []).find(unit => unit.category !== 'Heroes');
-    const presetName = '__r81_roster_identity_guard__';
-    PRESETS[presetName] = {
-      version,
-      aUnitName: roster.name,
-      a: { identity: { baseRace: 'Synthetic Race', name: 'Synthetic Name' } },
-    };
-    try {
-      applyPreset(presetName);
-      return {
-        source: createRosterUnitIdentity(version, roster),
-        actual: { ...pageState.a.identity },
-      };
-    } finally {
-      delete PRESETS[presetName];
-    }
-  });
-
-  expect(report.actual).toMatchObject(report.source);
-  expect(report.actual.name).not.toBe('Synthetic Name');
-  expectNoConsoleErrors(errors);
-});
