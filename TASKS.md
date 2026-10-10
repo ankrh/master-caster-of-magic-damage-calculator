@@ -16,6 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 11 | **F751** | MoM 1.31 innate Flying control: the `unit_types` `Move_Flags` flying bit as a card ability, locked to the row on a roster card and stated on a custom card's row. Category: faithfulness. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -147,6 +148,10 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+
+## F751 — MoM 1.31 innate Flying control
+
+Approved 2026-10-10 by the user in conversation. Category: **faithfulness**. The 1.31 card has no control for a unit type's flying bit, so a roster unit that flies by its row (Chaos Spawn: `Move_Flags` `0x08`, `Calculator/unit_types_mom131.js:162`) shows nothing explaining why, for example, Wall of Fire skips it (`native/attack_calls.c:384`), and a custom card cannot fly except by a spell. Add an `innate` row for the bit, as the other innate abilities state theirs.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
