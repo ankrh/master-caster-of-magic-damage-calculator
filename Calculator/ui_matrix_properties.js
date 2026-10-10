@@ -73,8 +73,9 @@ function editMatrixRow(box, key, patch) {
 }
 
 // Returns the descriptor for a property key in a given box under `version`.
-// Box-side descriptors: 'level', 'weapon', 'armor' (synthetic) or any
-// enchantment whose uiKey matches.
+// Box-side descriptors: 'level', 'weapon', 'armor' (synthetic) or any ability control whose uiKey
+// matches and which a roster record of `version` does not state (`rosterRecordStatesAbility`,
+// `card_state.js`): the enchantments and the rows stating the unit's own record.
 function matrixPropertyDef(box, key, version = pageState.version) {
   if (box === 'global') {
     const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
@@ -88,7 +89,7 @@ function matrixPropertyDef(box, key, version = pageState.version) {
     options: heroExtra.options.map(([value, label]) => [String(value), label]) };
   const field = CARD_FIELDS.find(row => row.matrix && row.matrix.key === key);
   if (field) return matrixCardFieldDef(field, version);
-  const abil = abilityUiDefs().find(a => a.source === 'enchantment' && a.uiKey === key);
+  const abil = abilityUiDefs().find(a => a.uiKey === key && !rosterRecordStatesAbility(a, version));
   if (!abil) return null;
   const type = controlType(abil, version);
   const numeric = type === 'num' || type === 'numcheck';
@@ -188,7 +189,7 @@ function matrixPropertyCandidates(box) {
     }
   }
   for (const abil of abilityUiDefs()) {
-    if (abil.source !== 'enchantment') continue;
+    if (rosterRecordStatesAbility(abil, version)) continue;
     // `abilityVersionGated` (`ability_gating.js`) is the gating test, the card's and the
     // matrix's. All three matrix sites call it, so a def the card hides cannot be
     // offered, read or rendered here.
@@ -338,8 +339,9 @@ function matrixEnchantmentValue(prefix, abil, version) {
   return controlType(abil, version) === 'bool' ? true : row.value;
 }
 
-// The matrix's enchantment rows in the shape a **card state's ability map** takes: one entry per
-// control, keyed by `uiKey`, holding what the control would hold. Each row overlays this onto
+// The matrix's ability rows — the controls a roster record does not state
+// (`rosterRecordStatesAbility`, `card_state.js`) — in the shape a **card state's ability map**
+// takes: one entry per control, keyed by `uiKey`, holding what the control would hold. Each row overlays this onto
 // its source-preserving card state. It is deliberately not folded
 // onto `calcKey`: a map keyed by `calcKey` cannot hold both the record's own value and the marked one for a key two controls name.
 // Whether a row is active and what it holds is `matrixEnchantmentValue`'s.
@@ -347,7 +349,7 @@ function matrixEnchantmentRows(prefix) {
   const rows = {};
   const version = pageState.version;
   for (const abil of abilityUiDefs()) {
-    if (abil.source !== 'enchantment') continue;
+    if (rosterRecordStatesAbility(abil, version)) continue;
     const value = matrixEnchantmentValue(prefix, abil, version);
     if (value === undefined) continue;
     rows[abil.uiKey || abil.key] = value;

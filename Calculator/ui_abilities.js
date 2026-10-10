@@ -498,7 +498,7 @@ function updateTypeVisibility(state) {
       // toggle is on): both merely set the control's disabled attribute.
       const gatedItem = el.closest('.abil-item');
       if (gatedItem) gatedItem.classList.toggle('abil-version-gated', versionGated);
-      el.disabled = versionGated || (rosterRecordStatesAbility(abil) && panelLocked);
+      el.disabled = versionGated || (rosterRecordStatesAbility(abil, version) && panelLocked);
       // Keep a numcheck's on/off checkbox in lockstep with its number input.
       const onChk = document.getElementById(abilityControlId(prefix, abil) + '_on');
       if (onChk) onChk.disabled = el.disabled;

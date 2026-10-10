@@ -199,7 +199,7 @@ function runPresetApplierChecks() {
     const innateOnly = Object.keys(VERSION_DATA).flatMap(v => shared
       .filter(key => offeredIn('ability', key, v) && !offeredIn('enchantment', key, v))
       .map(key => ({ version: v, key })))[0];
-    const plain = abilityUiDefs().find(def => rosterRecordStatesAbility(def)
+    const plain = abilityUiDefs().find(def => rosterRecordStatesAbility(def, version)
       && !abilityVersionGated(def, version) && !shared.includes(def.key)
       && !DOS_SPECIAL_ABILITY_KEYS.includes(def.key));
     if (!innateOnly || !plain) {

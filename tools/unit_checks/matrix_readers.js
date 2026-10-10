@@ -240,6 +240,54 @@ function runMatrixRosterParityChecks() {
     + `(${overlaid} records)`);
   evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
+  // A row stating the unit's own record (`UNIT_RECORD_KINDS`, `control_tables.js`) is the card's,
+  // not the record's, so the matrix offers it beside the enchantments and overlays it on a roster
+  // row as a fixture's abilities do; in a version whose roster record states it, it is neither.
+  const unitRecordRows = read(`(function () {
+    const rows = [];
+    for (const version of ENGINE_VERSIONS) {
+      pageState.version = version;
+      for (const def of abilityUiDefs()) {
+        if (def.source !== 'ability' || abilityVersionGated(def, version)) continue;
+        const row = controlTable(version).panel.get(def.uiKey);
+        const cardOwned = UNIT_RECORD_KINDS.includes(row.kind);
+        if (rosterRecordStatesAbility(def, version) === cardOwned) {
+          throw new Error(version + ' ' + def.uiKey + ': the roster lock and the row kind disagree');
+        }
+        const offered = matrixPropertyCandidates('a').some(c => c.key === def.uiKey);
+        pageState.matrix = { a: [{ key: def.uiKey, enabled: true, value: true }], b: [], global: [] };
+        const applied = Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('a'), def.uiKey);
+        rows.push({ version, key: def.uiKey, cardOwned, offered, applied });
+      }
+    }
+    pageState.matrix = { a: [], b: [], global: [] };
+    return rows;
+  })()`);
+  for (const { version, key, cardOwned, offered, applied } of unitRecordRows) {
+    assertEqual(JSON.stringify({ offered, applied }), JSON.stringify({ offered: cardOwned, applied: cardOwned }),
+      `${version} '${key}': the matrix offers and applies an innate row exactly where the card owns it`);
+  }
+  const owned = unitRecordRows.filter(row => row.cardOwned);
+  assert(owned.some(row => row.version === 'mom_1.31' && row.key === 'undead'),
+    'MoM 1.31 Undead states the unit\'s own record');
+  state.version = 'mom_1.31';
+  for (const { key } of owned.filter(row => row.version === 'mom_1.31')) {
+    evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
+      a: [{ key, enabled: true, value: true }], b: [], global: [] }) + ';');
+    for (const unit of Object.values(versionData['mom_1.31']).filter((_, index) => index % 25 === 0)) {
+      const fromMatrix = matrixInput('a', unit, 'mom_1.31');
+      const fromCard = cardInputWithEnchantments(unit.name, 'mom_1.31', { [key]: true });
+      assertEqual(fromMatrix.abilities[key], true,
+        `mom_1.31 '${unit.name}': the matrix's '${key}' row lands on the roster card`);
+      if (JSON.stringify(fromMatrix) !== JSON.stringify(fromCard)) {
+        throw new Error(`mom_1.31 roster record '${unit.name}' under the matrix's '${key}' row: `
+          + 'the matrix states a different unit than the card — '
+          + firstDifferingFields(fromMatrix, fromCard).join('; '));
+      }
+    }
+  }
+  evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
+
   // The named witnesses, through the matrix's own row statement.
   for (const [version, name, field, expected] of F269_2_WITNESS_RECORDS) {
     state.version = version;

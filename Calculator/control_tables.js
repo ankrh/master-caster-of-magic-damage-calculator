@@ -127,7 +127,8 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'caster', label: 'Caster', kind: 'caster',
     bits: USA_CASTER_20 | USA_CASTER_40, custom: USA_CASTER_20,
     tooltip: "Uses mana for magical ranged attacks.\nThe click’s mana test and Haste repeat test still run.\nNot modeled: spellcasting, mana spent across clicks." },
-  // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763).
+  // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763),
+  // which a roster card states as well as a custom one (`UNIT_RECORD_KINDS`).
   { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD,
     tooltip: "The unit becomes a Fantastic Death creature.\nGrants Death Immunity. Dispel Evil’s modifier becomes −9.\nMoM 1.31 bug: no Cold, Poison or Illusion Immunity is granted.\nNot modeled: natural healing and regeneration prevention." },
 
@@ -683,6 +684,11 @@ const CONTROL_KIND_PLACES = Object.freeze({
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',
   global: 'globals', globalRequest: 'globals', unportedGlobal: 'globals',
 });
+
+// The panel kinds whose control states the unit's own record (`_UNITS[]`) rather than its unit
+// type, so that a roster card states it as it states its level and Damage Taken
+// (`rosterRecordStatesAbility`, `card_state.js`).
+const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 
 // The control type of each ported panel kind: a marked bit or cast is a checkbox, and a received
 // side maximum is the number it joins. `unportedPanel` is absent: a paused version's row takes its

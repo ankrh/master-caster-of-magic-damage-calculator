@@ -677,7 +677,7 @@ function mom131RosterRowStatement(unit, version) {
   const abilities = {};
   const dosSpecial = emptyDosSpecialBlock();
   for (const def of abilityUiDefs()) {
-    if (!rosterRecordStatesAbility(def)) continue;
+    if (!rosterRecordStatesAbility(def, version)) continue;
     const uiKey = cardStateAbilityUiKey(def);
     const bit = table.innate[uiKey];
     const marked = bit ? !!(row[bit[0]] & bit[1])
@@ -720,7 +720,7 @@ function rosterTextStatement(unit, version) {
   const parsed = parseAbilitiesFromUnit(unit, version);
   const abilities = {};
   for (const abil of abilityUiDefs()) {
-    if (!rosterRecordStatesAbility(abil)) continue;
+    if (!rosterRecordStatesAbility(abil, version)) continue;
     abilities[cardStateAbilityUiKey(abil)] =
       abilityControlValueRoundTrip(abil, parsed[abil.key], version, source);
   }
@@ -749,20 +749,24 @@ function rosterTextStatement(unit, version) {
 // ability rows `rosterRecordStatesAbility` names, by `uiKey`; the DOS special block; the identity;
 // and the card fields (`CARD_FIELDS`, `fields.js`) each other part names, a record's part naming
 // every field of the record (`rosterRecordCardFields`). Every other part of the card — the
-// enchantment rows, the loadout, Damage Taken and the hero's rank and additions — is the card's
-// own. A statement states exactly these (`rosterRecordStatement`), and the page's roster lock
-// disables exactly their controls (`refreshUnitLockDom`, `ui_units.js`; `updateTypeVisibility`,
-// `ui_abilities.js`).
+// enchantment rows, the rows stating the unit's own record, the loadout, Damage Taken and the
+// hero's rank and additions — is the card's own. A statement states exactly these
+// (`rosterRecordStatement`), and the page's roster lock disables exactly their controls
+// (`refreshUnitLockDom`, `ui_units.js`; `updateTypeVisibility`, `ui_abilities.js`).
 const ROSTER_RECORD_PARTS = Object.freeze([
   'abilities', 'dosSpecial', 'identity', 'atk', 'def', 'res', 'hp', 'figs', 'rtb', 'rtbType',
   'modernAttacks', 'toHitMod', 'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath',
   'toBlkMod',
 ]);
 
-// Whether a roster record states ability row `def`: an innate ability's row, never an
-// enchantment's.
-function rosterRecordStatesAbility(def) {
-  return def.source === 'ability';
+// Whether a roster record of `version` states ability row `def`: an innate ability's row, never an
+// enchantment's, and not one the version's control table offers under a kind that states the
+// unit's own record (`UNIT_RECORD_KINDS`, `control_tables.js`), which the card states as it does
+// its level. An innate row the version does not offer is the record's, at its cleared value.
+function rosterRecordStatesAbility(def, version) {
+  if (def.source !== 'ability') return false;
+  const row = controlTable(version).panel.get(cardStateAbilityUiKey(def));
+  return !row || !UNIT_RECORD_KINDS.includes(row.kind);
 }
 
 // The card fields a roster record states, in `CARD_FIELDS` order.
@@ -771,16 +775,17 @@ function rosterRecordCardFields() {
   return CARD_FIELDS.filter(field => parts.has(field.record || field.key));
 }
 
-// `values` as a record statement, its parts in `ROSTER_RECORD_PARTS` order. Halts unless `values`
-// states every part and nothing else, each card field of the parts and every ability row
-// `rosterRecordStatesAbility` names and no other.
-function rosterRecordStatementOf(values, source) {
+// `values` as a record statement of `version`, its parts in `ROSTER_RECORD_PARTS` order. Halts
+// unless `values` states every part and nothing else, each card field of the parts and every
+// ability row `rosterRecordStatesAbility` names and no other.
+function rosterRecordStatementOf(values, version, source) {
   const parts = new Set(ROSTER_RECORD_PARTS);
   const missing = ROSTER_RECORD_PARTS.filter(part => values[part] === undefined);
   const extra = Object.keys(values).filter(part => !parts.has(part));
   const fields = rosterRecordCardFields().filter(field => cardFieldValue(values, field) === undefined)
     .map(field => field.record ? `${field.record}.${field.key}` : field.key);
-  const stated = new Set(abilityUiDefs().filter(rosterRecordStatesAbility).map(cardStateAbilityUiKey));
+  const stated = new Set(abilityUiDefs().filter(def => rosterRecordStatesAbility(def, version))
+    .map(cardStateAbilityUiKey));
   const abilities = values.abilities || {};
   const rows = [...stated].filter(key => abilities[key] === undefined)
     .concat(Object.keys(abilities).filter(key => !stated.has(key)));
@@ -819,7 +824,7 @@ function rosterRecordStatement(unit, version) {
     hitThrown: '0',
     hitBreath: '0',
     toBlkMod: record.toBlkMod,
-  }, rosterRecordLabel(unit));
+  }, version, rosterRecordLabel(unit));
 }
 
 // `card` with `unit`'s record statement over it (`rosterRecordStatement`): each field the record
@@ -849,8 +854,8 @@ function applyRosterUnit(state, unit, version) {
   }
   const source = rosterRecordLabel(unit);
 
-  // Enchantment controls are not part of a roster statement and carry through untouched
-  // (`rosterRecordStatesAbility`).
+  // Enchantment controls and the rows stating the unit's own record are not part of a roster
+  // statement and carry through untouched (`rosterRecordStatesAbility`).
   const stated = withRosterRecordStatement(state, unit, version);
   const { identity } = stated;
   const hero = state.hero === undefined ? defaultCardHeroState()
@@ -991,9 +996,9 @@ function presetAbilityValues(abilities, values, version, source) {
 // save and restore would replace it with the record's. A top-level key names a part, or the
 // identity through one of its fixture spellings (`PRESET_IDENTITY_KEYS`). An ability key names
 // each def that reads it (`presetAbilityStatedKey`); it states an innate row the record states
-// (`rosterRecordStatesAbility`) unless a request control the version offers reads it, which is
-// the overlay's. Where the version offers both under one key and the key alone is stated,
-// `assertPresetAbilityKeysUnambiguous` has halted first.
+// (`rosterRecordStatesAbility`) unless a control the version offers and the record does not state
+// reads it, which is the overlay's. Where the version offers both under one key and the key alone
+// is stated, `assertPresetAbilityKeysUnambiguous` has halted first.
 function assertPresetRosterSideStatesNoRecordPart(fixture, unitName, version, source) {
   const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
   const topLevel = [
@@ -1001,29 +1006,29 @@ function assertPresetRosterSideStatesNoRecordPart(fixture, unitName, version, so
     ...PRESET_IDENTITY_KEYS,
   ].filter(key => has(fixture, key));
   const stated = fixture.abilities || {};
-  const requested = new Set(abilityUiDefs()
-    .filter(abil => !rosterRecordStatesAbility(abil) && !abilityVersionGated(abil, version))
+  const cardOwned = new Set(abilityUiDefs()
+    .filter(abil => !rosterRecordStatesAbility(abil, version) && !abilityVersionGated(abil, version))
     .map(abil => presetAbilityStatedKey(abil, stated)));
-  const rows = [...new Set(abilityUiDefs().filter(rosterRecordStatesAbility)
+  const rows = [...new Set(abilityUiDefs().filter(abil => rosterRecordStatesAbility(abil, version))
     .map(abil => presetAbilityStatedKey(abil, stated))
-    .filter(key => has(stated, key) && !requested.has(key)))];
+    .filter(key => has(stated, key) && !cardOwned.has(key)))];
   if (!topLevel.length && !rows.length) return;
   throw new Error(`${source} names roster unit '${unitName}', whose record states `
     + [...topLevel, ...rows.map(key => `abilities.${key}`)].join(', ')
     + '; a fixture beside a roster unit states only what the record does not.');
 }
 
-// The roster side's overlay: the request controls only, and only the keys the fixture actually
-// names. A roster selection has just restated every innate ability row from the record, and
-// those stay roster-owned (`assertPresetRosterSideStatesNoRecordPart`). `hasOwnProperty` rather
-// than a truthiness test, because an enchantment a fixture explicitly states as off is a
-// statement too.
-function applyPresetEnchantmentOverlay(abilities, values, version, source) {
+// The roster side's overlay: the ability controls the record does not state — the request
+// controls and the rows stating the unit's own record — and only the keys the fixture actually
+// names. A roster selection has just restated every ability row the record states, and those
+// stay roster-owned (`assertPresetRosterSideStatesNoRecordPart`). `hasOwnProperty` rather than a
+// truthiness test, because a control a fixture explicitly states as off is a statement too.
+function applyPresetRosterSideOverlay(abilities, values, version, source) {
   const stated = values || {};
   if (!values) return { ...abilities };
   const next = { ...abilities };
   for (const abil of abilityUiDefs()) {
-    if (rosterRecordStatesAbility(abil)
+    if (rosterRecordStatesAbility(abil, version)
         || !Object.prototype.hasOwnProperty.call(stated, presetAbilityStatedKey(abil, stated))) {
       continue;
     }
@@ -1259,8 +1264,8 @@ function presetToCardState(name, preset, options = {}) {
   }
 
   // Every ability row of both sides cleared, before either side is stated. It is what makes the
-  // roster path's narrow overlay meaningful: the enchantment rows are empty when
-  // `applyRosterUnit` restates the innate ones, so only the fixture's own enchantments survive.
+  // roster path's narrow overlay meaningful: the rows the record does not state are empty when
+  // `applyRosterUnit` restates the ones it does, so only the fixture's own survive.
   const states = {};
   for (const prefix of ['a', 'b']) {
     const start = (base && base[prefix]) || presetDefaultCardState(prefix, version);
@@ -1297,10 +1302,10 @@ function presetToCardState(name, preset, options = {}) {
     }
   }
 
-  // The roster side's enchantment overlay, after both sides are stated.
+  // The roster side's overlay, after both sides are stated.
   for (const prefix of ['a', 'b']) {
     if (!preset[prefix + 'UnitName']) continue;
-    states[prefix].abilities = applyPresetEnchantmentOverlay(states[prefix].abilities,
+    states[prefix].abilities = applyPresetRosterSideOverlay(states[prefix].abilities,
       preset[prefix] && preset[prefix].abilities, version, `Preset '${name}' side ${prefix}`);
   }
 

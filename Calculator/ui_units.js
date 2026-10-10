@@ -354,13 +354,14 @@ function cardIdentity(prefix) {
 }
 
 // The controls of side `prefix` that hold roster record part `part` (`ROSTER_RECORD_PARTS`,
-// `card_state.js`), less the ability grid's rows, which `updateTypeVisibility` locks
-// (`ui_abilities.js`): an ability part's are the modern special block's rows mirroring the ability
-// controls (`buildModernSpecialCard`, `ui_card.js`). Only controls the card has are named.
-function rosterPartControls(prefix, part) {
+// `card_state.js`) under `version`, less the ability grid's rows, which `updateTypeVisibility`
+// locks (`ui_abilities.js`): an ability part's are the modern special block's rows mirroring the
+// ability controls (`buildModernSpecialCard`, `ui_card.js`). Only controls the card has are named.
+function rosterPartControls(prefix, part, version) {
   let ids;
   if (part === 'abilities') {
-    ids = MODERN_SPECIAL_FIELDS.filter(([key]) => rosterRecordStatesAbility(abilityDefByKey(key)))
+    ids = MODERN_SPECIAL_FIELDS
+      .filter(([key]) => rosterRecordStatesAbility(abilityDefByKey(key), version))
       .flatMap(([key]) => [prefix + 'Modern_' + key, prefix + 'Modern_' + key + '_on']);
   } else if (part === 'dosSpecial') {
     ids = [prefix + 'DosSpecial', ...DOS_SPECIAL_CONSUMERS.map(key => prefix + 'DosFlag_' + key)];
@@ -383,7 +384,8 @@ function rosterPartControls(prefix, part) {
 function refreshUnitLockDom(prefix, state) {
   const isCustom = state.selections[prefix] === 'custom';
   const panel = document.getElementById(prefix + 'Unit').closest('.panel');
-  const locked = new Set(ROSTER_RECORD_PARTS.flatMap(part => rosterPartControls(prefix, part)));
+  const locked = new Set(ROSTER_RECORD_PARTS
+    .flatMap(part => rosterPartControls(prefix, part, state.version)));
   const presented = new Set(panel.querySelectorAll('.roster-locked input, .roster-locked select'));
   const unpresented = [...locked].filter(control => !presented.has(control));
   const unstated = [...presented].filter(control => !locked.has(control));

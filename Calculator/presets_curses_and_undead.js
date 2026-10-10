@@ -1430,6 +1430,15 @@ definePresets({
     b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
+  dispelEvilUndeadRosterSwordsmen: {
+    version: 'mom_1.31',
+    summary: 'Dispel Evil against raised Dwarven Swordsmen: the Undead mutation on a roster card makes them a valid target at −9.',
+    desc: 'Dispel Evil vs roster Dwarven Swordsmen (res 8) with the Undead mutation: a Death target, res 8 − 9 always fails, so one 3 HP figure is dispelled',
+    a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
+    bUnitName: 'Dwarven Swordsmen',
+    b: { abilities: { undead: true } },
+    expected: { dmgToA: 5.371, sdDmgToA: 1.921, dmgToB: 3.492, sdDmgToB: 0.500, regDmgToA: 5.379, sdRegDmgToA: 1.942, regDmgToB: 0.492, sdRegDmgToB: 0.500, irrDmgToB: 3.000, sdIrrDmgToB: 0.000 },
+  },
   dispelEvilNormalImmune: {
     version: 'mom_1.31',
     summary: 'Dispel Evil has no effect on an ordinary unit that is neither Chaos nor Death.',
