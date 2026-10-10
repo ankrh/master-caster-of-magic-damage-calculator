@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10 | **F752** | Restoring a saved state or share link re-derives a roster card's locked controls from its row, so a state saved before a new innate control existed still computes. Category: other. |
 | 11 | **F753** | A fixture ability key that names both an innate control and a request control on its version halts; the 1.31 fixtures that use one restate which they mean. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -149,10 +148,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F752 — restored roster cards take their locked controls from the row
-
-Approved 2026-10-10 by the user in conversation, from F751's closing block. Category: **other**. After F751 added the 1.31 innate Flying row, a state saved before it restores a roster flier (Chaos Spawn) with Flying unticked, and the card shows "Not computed yet … the card's Move_Flags 0x0 differs from the Chaos Spawn row's in 0x8" until the unit is reselected or Reset. Any future innate row does the same. Re-derive a roster card's locked controls from its row on restore (saved state and share link), rather than migrating one value.
 
 ## F753 — ambiguous fixture ability keys
 

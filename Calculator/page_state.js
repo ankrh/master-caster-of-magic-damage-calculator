@@ -272,25 +272,48 @@ function migratedMatrixLevel(matrix, version) {
 
 // --- The saved form ---
 //
-// A saved card state is the card without its side, which the key states, and without the ability
-// rows at their off value under `version` (`versionGatedClearedValue`, `card_state.js`), which
-// restore as off.
-function savedCardState(card, version) {
+// A saved card state is the card of roster selection `selection` without its side, which the key
+// states, without the ability rows at their off value under `version` (`versionGatedClearedValue`,
+// `card_state.js`), which restore as off, and, on a roster card, without every field its record
+// states (`rosterRecordStatement`, `card_state.js`), which a restore takes from the record
+// (`savedCardWithRosterStatement`).
+function savedCardState(card, version, selection) {
   const { prefix: _side, ...state } = card;
+  const stated = selection === 'custom' ? null
+    : rosterRecordStatement(pageStateRosterRecord(selection, version), version);
   const abilities = {};
   for (const abil of abilityUiDefs()) {
     const key = cardStateAbilityUiKey(abil);
+    if (stated && key in stated.abilities) continue;
     if (key in state.abilities && state.abilities[key] !== versionGatedClearedValue(abil, version)) {
       abilities[key] = state.abilities[key];
     }
   }
+  if (stated) {
+    for (const key of Object.keys(stated)) delete state[key];
+  }
   return { ...state, abilities };
+}
+
+// The card a saved card state of selection `selection` is restored from. A roster card takes
+// every field its record states from the record (`withRosterRecordStatement`, `card_state.js`),
+// whatever the saved state carries for it, so a state saved by a build whose record statement
+// differed restores as the record states the card now. Where the selection names no record of
+// the version, or the card or its ability rows are not objects, the saved card is returned as it
+// is, for the restore's checks to report (`assertCalculatorStateWritable`, `ui_state.js`).
+function savedCardWithRosterStatement(card, selection, version) {
+  if (typeof selection !== 'string' || selection === 'custom') return card;
+  const unit = rosterRecordsForVersion(version).find(record => String(record.id) === selection);
+  if (!unit || Object.prototype.toString.call(card) !== '[object Object]'
+      || Object.prototype.toString.call(card.abilities) !== '[object Object]') return card;
+  return withRosterRecordStatement(card, unit, version);
 }
 
 // The card a saved card state restores as, on side `prefix` under `version`: every ability row
 // as its control holds it (`abilityControlValueRoundTrip`, an absent row at its off value), the
 // special block's magnitude and each of its flags, each card field as its control's text, the
-// hero's rank and nonzero additions, and the identity (`restoredCardIdentity`). The values are
+// hero's rank and nonzero additions, and the identity (`restoredCardIdentity`). A roster card
+// arrives with its record's statement over it (`savedCardWithRosterStatement`). The values are
 // checked against their controls before this runs (`assertCalculatorStateWritable`,
 // `ui_state.js`); a Level the version does not offer halts here.
 function restoredCardState(card, prefix, version, source) {

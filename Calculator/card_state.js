@@ -737,11 +737,47 @@ function rosterTextStatement(unit, version) {
   };
 }
 
-// The card fields a roster record states: its ability rows (`source === 'ability'`, by `uiKey`),
-// its DOS special block, its numbers, shared-slot type and To hit and To block.
+// The card fields a roster record states, which are the ones its selection locks: its ability rows
+// (`source === 'ability'`, by `uiKey`), its DOS special block, its identity, its numbers,
+// shared-slot type, the modern channels, To hit and To block. Every other field of the card —
+// the enchantment rows, the loadout, Damage Taken and the hero's rank and additions — is the
+// card's own.
 function rosterRecordStatement(unit, version) {
-  return isMoM131Version(version) ? mom131RosterRowStatement(unit, version)
+  const record = isMoM131Version(version) ? mom131RosterRowStatement(unit, version)
     : rosterTextStatement(unit, version);
+  return {
+    abilities: record.abilities,
+    dosSpecial: record.dosSpecial,
+    identity: rosterCardIdentity(unit, version),
+    atk: record.atk,
+    def: record.def,
+    res: record.res,
+    hp: record.hp,
+    figs: record.figs,
+    rtb: record.rtb,
+    rtbType: record.rtbType,
+    // No roster record states the modern channels: the modern versions are not ported.
+    modernAttacks: {
+      ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
+    },
+    // The four modern channel modifiers have no roster source and are 0.
+    toHitMod: record.toHitMod,
+    hitChance: record.toHitMod,
+    hitMelee: '0',
+    hitRanged: '0',
+    hitThrown: '0',
+    hitBreath: '0',
+    toBlkMod: record.toBlkMod,
+  };
+}
+
+// `card` with `unit`'s record statement over it (`rosterRecordStatement`): each field the record
+// states is the record's, whatever `card` held, and every other field is `card`'s. A selection
+// makes its card through this (`applyRosterUnit`), and so does a restore of a saved roster card,
+// which carries none of the record's fields (`savedCardState`, `restoredPageState`).
+function withRosterRecordStatement(card, unit, version) {
+  const statement = rosterRecordStatement(unit, version);
+  return { ...card, ...statement, abilities: { ...card.abilities, ...statement.abilities } };
 }
 
 // The whole roster statement: one card state in, the state a selection of `unit` produces out.
@@ -764,41 +800,19 @@ function applyRosterUnit(state, unit, version) {
 
   // Enchantment controls are not part of a roster statement and carry through untouched, which is
   // the `source === 'ability'` filter the page's apply/clear pair narrows by.
-  const statement = rosterRecordStatement(unit, version);
-  const identity = rosterCardIdentity(unit, version);
+  const stated = withRosterRecordStatement(state, unit, version);
+  const { identity } = stated;
   const hero = state.hero === undefined ? defaultCardHeroState()
     : copyCardHeroState(state.hero, source);
 
   return {
-    ...state,
-    abilities: { ...state.abilities, ...statement.abilities },
-    dosSpecial: statement.dosSpecial,
-    identity,
+    ...stated,
     hero: {
       rank: hero.rank,
       extraTalents: identity.isHero && state.identity && state.identity.isHero
         && identity.heroTypeId === state.identity.heroTypeId
         ? { ...hero.extraTalents } : {},
     },
-    atk: statement.atk,
-    def: statement.def,
-    res: statement.res,
-    hp: statement.hp,
-    figs: statement.figs,
-    rtb: statement.rtb,
-    rtbType: statement.rtbType,
-    // No roster record states the modern channels: the modern versions are not ported.
-    modernAttacks: {
-      ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
-    },
-    // The four modern channel modifiers have no roster source and reset to 0.
-    toHitMod: statement.toHitMod,
-    hitChance: statement.toHitMod,
-    hitMelee: '0',
-    hitRanged: '0',
-    hitThrown: '0',
-    hitBreath: '0',
-    toBlkMod: statement.toBlkMod,
     dmg: '0',
   };
 }

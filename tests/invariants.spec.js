@@ -207,8 +207,10 @@ test('page state survives a reload via localStorage', async ({ browser }) => {
   const page = await context.newPage();
   const errors = await openPersistent(page);
 
-  // A spread of control kinds distinct from defaults.
+  // A spread of control kinds distinct from defaults, on custom cards, whose stat and innate
+  // controls are their own.
   await setValue(page, 'gameVersion', 'mom_1.31');
+  await selectCustom(page);
   await setValue(page, 'aAtk', '11');
   await setValue(page, 'bDef', '6');
   await setValue(page, 'aAbil_firstStrike', true);
@@ -276,6 +278,7 @@ test('Reset returns state to a truly-fresh-page blob', async ({ browser, context
   await page.selectOption('#colourScheme', otherScheme);
 
   await setValue(page, 'gameVersion', 'mom_1.31');
+  await selectCustom(page);
   await setValue(page, 'aAtk', '13');
   await setValue(page, 'bRes', '9');
   await setValue(page, 'aAbil_firstStrike', true);
@@ -331,9 +334,10 @@ async function reloadWithSavedBlob(page, version, edits, mutation) {
 // on the DOS shared-slot select and `magic_c` on the modern ranged select are real selections an
 // earlier build retired; the others are values no build offered.
 for (const [label, version, edits, path, value, reported] of [
-  ['modern ranged projectile', 'com2_1.05.11', { aModernRangedType: 'missile', aModernRanged: '5' },
+  ['modern ranged projectile', 'com2_1.05.11',
+    { aUnit: 'custom', aModernRangedType: 'missile', aModernRanged: '5' },
     ['a', 'modernAttacks', 'rangedType'], 'magic_c', ['aModernRangedType', 'magic_c']],
-  ['DOS shared-slot type', 'mom_1.31', { aRtbType: 'missile', aRtb: '5' },
+  ['DOS shared-slot type', 'mom_1.31', { aUnit: 'custom', aRtbType: 'missile', aRtb: '5' },
     ['a', 'rtbType'], 'beam', ['side a', 'beam']],
   ['global select value', 'mom_1.31', {}, ['globals', 'cityWalls'], 'crumbled',
     ['#cityWalls', 'crumbled']],
@@ -341,7 +345,7 @@ for (const [label, version, edits, path, value, reported] of [
   ['card number', 'mom_1.31', { aUnit: 'custom' }, ['a', 'atk'], '7.5', ['#aAtk', '7.5']],
   ['card To hit off its step', 'mom_1.31', { aUnit: 'custom' }, ['a', 'toHitMod'], '15',
     ['#aToHitMod="15"', 'multiples of 10']],
-  ['checkbox value', 'mom_1.31', {}, ['a', 'abilities', 'firstStrike'], 'yes',
+  ['checkbox value', 'mom_1.31', { aUnit: 'custom' }, ['a', 'abilities', 'firstStrike'], 'yes',
     ['abilities.firstStrike', 'yes']],
   ['matrix row value', 'mom_1.31', {}, ['matrix', 'global'],
     [{ key: 'nodeAura', enabled: true, value: 'life' }], ['global nodeAura="life"']],
@@ -395,6 +399,69 @@ test('a saved state ignores keys this build does not have', async ({ browser }) 
   await expect(page.locator('#aAbil_firstStrike')).not.toBeChecked();
   await expect(page.locator('#matrixDefenderNameFilter')).toHaveValue('Bears');
   expectNoConsoleErrors(errors);
+  await context.close();
+});
+
+// A roster card's locked fields are its record's on restore, whatever the saved state carries
+// for them: a state saved before an innate control existed (MoM 1.31 Flying), or holding a
+// stale value, restores as a selection of the unit states the card now, through localStorage
+// and through a share link, and its click computes. The saved form carries none of them.
+test('a restored roster card takes its locked fields from its record', async ({ browser }) => {
+  test.skip(!versionEnabled('mom_1.31'), 'MoM 1.31 coverage is not selected');
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = await openPersistent(page);
+  await setValue(page, 'gameVersion', 'mom_1.31');
+  const ids = await page.evaluate(() => Object.fromEntries(['Chaos Spawn', 'Gorgons'].map(name =>
+    [name, String(loadUnitDatabase('mom_1.31').find(unit => unit.name === name).id)])));
+  await setValue(page, 'aUnit', ids['Chaos Spawn']);
+  await setValue(page, 'bUnit', ids.Gorgons);
+  await setValue(page, 'aDmg', '3');
+  await setValue(page, 'wallOfFire', true);
+  const expected = await page.evaluate(() => ({ a: pageState.a, b: pageState.b,
+    saved: collectState() }));
+  expect(expected.a.abilities.flying, 'the Chaos Spawn row states Flying').toBe(true);
+  expect(Object.keys(expected.saved.a).sort()).toEqual(
+    ['abilities', 'armor', 'cityPosition', 'dmg', 'hero', 'level', 'weapon']);
+
+  // An earlier build's saved form: each card carrying its locked fields, card a's without the
+  // Flying row and with a Melee its row does not state.
+  const older = await page.evaluate(() => {
+    const blob = collectState();
+    for (const side of ['a', 'b']) {
+      const { prefix: _side, ...card } = pageState[side];
+      blob[side] = { ...card, abilities: { ...card.abilities } };
+    }
+    delete blob.a.abilities.flying;
+    blob.a.atk = String(Number(blob.a.atk) + 1);
+    return blob;
+  });
+  const encoded = await page.evaluate((blob) => lzEncode(JSON.stringify(blob)), older);
+
+  const check = async (target, label) => {
+    const restored = await target.evaluate(() => ({ a: pageState.a, b: pageState.b,
+      saved: collectState() }));
+    expect(restored, label).toEqual(expected);
+    await expect(target.locator('#aAbil_flying')).toBeChecked();
+    await expect(target.locator('#aAtk')).toHaveValue(expected.a.atk);
+    await expectClickExecuted(target, label);
+  };
+
+  await page.addInitScript((value) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('pageState_v2', value);
+  }, encoded);
+  await page.reload();
+  await page.waitForFunction(() => window.calculatorReady === true);
+  await check(page, 'restored from localStorage');
+
+  const page2 = await context.newPage();
+  const errors2 = await openPersistent(page2, '/#s=' + encoded);
+  await check(page2, 'restored from a share link');
+
+  expectNoConsoleErrors(errors);
+  expectNoConsoleErrors(errors2);
   await context.close();
 });
 
@@ -550,8 +617,10 @@ test('share link restores the full calculator state', async ({ page, context }) 
   const errors = await openCalculator(page);
 
   // Build a state that differs from the defaults across several control
-  // kinds: version select, stat inputs, ability checkbox, a global toggle.
+  // kinds: version select, stat inputs, ability checkbox, a global toggle. The cards are custom,
+  // so their stat and innate controls are their own.
   await setValue(page, 'gameVersion', 'mom_1.31');
+  await selectCustom(page);
   await setValue(page, 'aAtk', '9');
   await setValue(page, 'bDef', '7');
   await setValue(page, 'aAbil_firstStrike', true);

@@ -78,7 +78,10 @@ function applyPreset(name) {
 //
 // The saved state is the page state (`page_state.js`) without its derived parts: the version,
 // each card's roster selection and saved card state (`savedCardState`), the globals frame's
-// fields, the matrix property rows and the matrix's non-empty name filters.
+// fields, the matrix property rows and the matrix's non-empty name filters. A roster card's saved
+// state carries none of the fields its record states, the ones its selection locks: a restore
+// takes them from the record (`savedCardWithRosterStatement`), and ignores any a saved state
+// carries.
 //
 // A key this build does not have is ignored: a field of the payload, of a card state or of the
 // globals, and an ability key no def names. An ability key a saved card state lacks restores as
@@ -101,8 +104,8 @@ function collectState() {
     v: PAGE_STATE_VERSION,
     version: state.version,
     selections: { ...state.selections },
-    a: savedCardState(state.a, state.version),
-    b: savedCardState(state.b, state.version),
+    a: savedCardState(state.a, state.version, state.selections.a),
+    b: savedCardState(state.b, state.version, state.selections.b),
     globals: { ...state.globals },
     matrix: savedMatrixState(state.matrix),
     ...(Object.keys(matrixNameFilters).length ? { matrixNameFilters } : {}),
@@ -163,9 +166,8 @@ function assertCalculatorStateWritable(state, version, source) {
     const typeOffenders = cardStateTypeOffenders(prefix, card, version);
     offenders.push(...typeOffenders);
     if (typeOffenders.length || !selectionOffered) continue;
-    const unit = selection === 'custom' ? null
-      : loadUnitDatabase(version).find(record => String(record.id) === selection);
-    const identityOffence = cardIdentityOffence(prefix, card.identity, unit, version);
+    const identityOffence = selection === 'custom' ? customCardIdentityOffence(prefix, card.identity)
+      : null;
     if (identityOffence) offenders.push(identityOffence);
     const ids = cardStateControlValues(prefix, card, version, `${source}, side ${prefix}`);
     for (const [id, value] of Object.entries(ids)) {
@@ -236,23 +238,19 @@ function cardStateTypeOffenders(prefix, card, version) {
   return offenders;
 }
 
-// A roster card's identity is its record's (`rosterCardIdentity`, `card_state.js`); a custom
-// card's names no template or hero type. Returns the offence, or null.
-function cardIdentityOffence(prefix, identity, unit, version) {
-  const fields = ['templateId', 'heroTypeId', 'isHero', 'baseFantastic', 'baseRace', 'specialUnit', 'name'];
-  if (unit) {
-    const expected = rosterCardIdentity(unit, version);
-    const differing = fields.filter(field => identity[field] !== expected[field]);
-    return differing.length ? `card ${prefix} identity ${describeStatedValue(identity)} is not `
-      + `${rosterRecordLabel(unit)}'s (differs in ${differing.join(', ')})` : null;
-  }
+// A custom card's identity names no template or hero type; a roster card's is its record's,
+// which the restore states (`savedCardWithRosterStatement`, `page_state.js`). Returns the
+// offence, or null.
+function customCardIdentityOffence(prefix, identity) {
   return identity.templateId == null && identity.heroTypeId == null ? null
     : `card ${prefix} identity ${describeStatedValue(identity)} names a roster template on a custom card`;
 }
 
-// The page state a saved state restores as. Its format, version and values are checked before
-// the state is made (`assertCalculatorStateWritable`), and the matrix rows are restored through
-// the matrix's own reader (`restoreMatrixPropertyState`) under the restored version.
+// The page state a saved state restores as. Each roster card first takes the fields its record
+// states from the record (`savedCardWithRosterStatement`, `page_state.js`); its format, version
+// and values are then checked before the state is made (`assertCalculatorStateWritable`), and the
+// matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) under
+// the restored version.
 function restoredPageState(blob) {
   const source = 'Saved page state';
   if (!isPlainStateObject(blob) || blob.v !== PAGE_STATE_VERSION) {
@@ -269,13 +267,18 @@ function restoredPageState(blob) {
       + `build does not offer (${offeredVersions.join(', ')}).`);
   }
   const version = blob.version;
-  assertCalculatorStateWritable(blob, version, source);
+  const selections = isPlainStateObject(blob.selections) ? blob.selections : {};
+  const cards = {
+    a: savedCardWithRosterStatement(blob.a, selections.a, version),
+    b: savedCardWithRosterStatement(blob.b, selections.b, version),
+  };
+  assertCalculatorStateWritable({ ...blob, ...cards }, version, source);
   const filters = blob.matrixNameFilters || {};
   return pageStateGated({
     version,
     selections: { a: blob.selections.a, b: blob.selections.b },
-    a: restoredCardState(blob.a, 'a', version, `${source}, side a`),
-    b: restoredCardState(blob.b, 'b', version, `${source}, side b`),
+    a: restoredCardState(cards.a, 'a', version, `${source}, side a`),
+    b: restoredCardState(cards.b, 'b', version, `${source}, side b`),
     globals: globalsFrameFields(blob.globals),
     matrix: restoreMatrixPropertyState(blob.matrix, version),
     matrixNameFilters: { attacker: filters.attacker || '', defender: filters.defender || '' },
