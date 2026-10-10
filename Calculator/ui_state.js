@@ -45,14 +45,15 @@ function readCardClick() {
   return pageCard;
 }
 
+// Each panel's groups showing all their items, as a fresh page's do.
 function resetAbilityPanelVisibility() {
   document.querySelectorAll('.abilities-section').forEach(section => {
-    ABIL_TOGGLE_GROUPS.forEach(group => section.classList.add(groupHidingClass(group)));
+    ABIL_TOGGLE_GROUPS.forEach(group => section.classList.remove(groupHidingClass(group)));
   });
 }
 
-// The fresh page's state (`defaultPageState`) under `version`, with each panel's inactive
-// abilities hidden again.
+// The fresh page's state (`defaultPageState`) under `version`, with each panel's groups showing
+// all their items again.
 function resetCalculatorState(version) {
   resetAbilityPanelVisibility();
   commitPageState(defaultPageState(version || DEFAULT_GAME_VERSION));

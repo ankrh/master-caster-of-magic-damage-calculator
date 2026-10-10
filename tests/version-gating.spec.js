@@ -31,7 +31,7 @@ for (const version of VERSIONS) {
     await selectCustom(page);
 
     // Show all inactive items in every group so visibility is driven only by version
-    // gating, not by each group's hide-inactive default.
+    // gating, not by a group's hide-inactive toggle.
     await page.evaluate(() => {
       document.querySelectorAll('#aAbilities .toggle-abil-btn').forEach(btn => {
         if (btn.textContent === 'Show all') btn.click();

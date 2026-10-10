@@ -192,7 +192,7 @@ function cardPanelHtml(p) {
   row('', label('dmg', 'Damage'), control('dmg'))}${
   select('cityPosition', 'Position')}
     </div>
-    <div class="abilities-section hide-inactive-abilities hide-inactive-enchantments">
+    <div class="abilities-section">
       <div class="abilities-content" id="${p}Abilities"></div>
     </div>`;
 }
