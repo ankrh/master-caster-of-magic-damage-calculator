@@ -581,6 +581,7 @@ const SPELL_ELEMENTAL_ARMOR = 0x15;
 const SPELL_IRON_SKIN = 0x18;
 const SPELL_RESIST_MAGIC = 0x29;
 const SPELL_GUARDIAN_WIND = 0x2C;
+const SPELL_FLIGHT = 0x38;
 const SPELL_INVISIBILITY = 0x3E;
 const SPELL_MAGIC_IMMUNITY = 0x45;
 const SPELL_ELDRITCH_WEAPON = 0x56;
@@ -656,6 +657,8 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0004 }),
   [SPELL_GUARDIAN_WIND]: Object.freeze({ name: 'Guardian Wind', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0002, effect_hi: 0x0000 }),
+  [SPELL_FLIGHT]: Object.freeze({ name: 'Flight', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0002 }),
   [SPELL_INVISIBILITY]: Object.freeze({ name: 'Invisiblity', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Sorcery, eligibility: 0, effect_lo: 0x8000, effect_hi: 0x0000 }),
   [SPELL_MAGIC_IMMUNITY]: Object.freeze({ name: 'Magic Immunity', type: SPELL_CLASS_UNIT_ENCHANTMENT,

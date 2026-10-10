@@ -161,7 +161,7 @@ const SPELLS = {
   fear: ['Cloak of Fear', OWN], blackChannels: ['Black Channels', OWN],
   wraithForm: ['Wraith Form', OWN], resistElements: ['Resist Elements', OWN],
   elementalArmor: ['Elemental Armor', OWN], stoneSkin: ['Stone Skin', OWN],
-  ironSkin: ['Iron Skin', OWN], invisibility: ['Invisiblity', OWN],
+  ironSkin: ['Iron Skin', OWN], invisibility: ['Invisiblity', OWN], flying: ['Flight', OWN],
   resistMagic: ['Resist Magic', OWN], magicImmunity: ['Magic Immunity', OWN],
   flameBlade: ['Flame Blade', OWN], eldritchWeapon: ['Eldritch Weapon', OWN],
   trueSight: ['True Sight', OWN], holyWeapon: ['Holy Weapon', OWN], bless: ['Bless', OWN],

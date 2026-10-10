@@ -899,6 +899,14 @@ definePresets({
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
+  webbedFlightDefenderMoM131: {
+    summary: 'A web broken free grounds a unit flying by the Flight spell, so a ground unit can melee it.',
+    desc: 'Webbed on a MoM 1.31 defender that flies by the Flight spell, cast overland: the destroyed web leaves BUE_WEB set, so `Battle_Unit_Is_Flying` answers false although the enchantment stays (131:0x76434), and `BU_Apply_Battlefield_Effects` clears the battle record\'s flying flag `BU_Apply_Specials` set (131:0x90B53). The ground attacker\'s melee click is admitted and deals 3 at 100% against no defence (without Webbed: 0, flightCastDefenderMoM131).',
+    version: V_MOM_131,
+    a: { atk:3, toHitMod:70, hp:10 },
+    b: { def:0, hp:10, abilities: { enchantment_flying: true, webbed: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
   webbedNonCorporealRefusedMoM131: {
     summary: 'Web cannot be cast on a Non-Corporeal flyer, so a ground unit still cannot melee it.',
     desc: 'Webbed on a Non-Corporeal MoM 1.31 defender that flies by Chaos Channels\' Wings: the target screen\'s Web body refuses a target with `Abilities` & 0x0800 (131:0x860AF), so no Web state is written, the defender still flies, and the ground attacker\'s melee click is refused: nothing is dealt (without Non-Corporeal: 3.0, `webbedFlyingDefenderMoM131`).',

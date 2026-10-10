@@ -42,6 +42,7 @@ const ENCHANTMENT_DEFS = [
   { key: 'invisibility', type: 'bool', match: 'Invisibility', group: 'Enchantments', realm: 'sorcery' },
   { key: 'magicImmunity', type: 'bool', match: 'MagicImmunity', group: 'Enchantments', realm: 'sorcery' },
   { key: 'guardianWind', type: 'bool', match: 'MissileImmunity', group: 'Enchantments', realm: 'sorcery' },
+  { key: 'flying', type: 'bool', group: 'Enchantments', realm: 'sorcery' },
   { key: 'blur', type: 'bool', match: 'Blur', group: 'Enchantments', realm: 'sorcery' },
   { key: 'resistMagic', type: 'bool', match: 'ResistMagic', group: 'Enchantments', realm: 'sorcery' },
   { key: 'haste', type: 'bool', match: 'Haste', group: 'Enchantments', realm: 'sorcery' },

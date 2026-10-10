@@ -72,7 +72,6 @@ const DOS_WRITE_CAUSES = (() => {
     named('heroSuperConstitution', 'change', 'Hero ability: Super Constitution'),
     named('famous', 'change', 'Famous retort'),
     named('waterWalking', 'change', 'Water Walking'),
-    named('flight', 'change', 'Flight'),
     named('deathRace', 'change', 'Death creature'),
     named('massInvisibility', 'change', 'Mass Invisibility'),
     named('eternalNight', 'change', 'Eternal Night'),
@@ -112,12 +111,13 @@ const DOS_WRITE_CAUSES = (() => {
       'enchantment_magicImmunity', 'guardianWind', 'flameBlade', 'eldritchWeapon',
       'enchantment_immolation', 'holyWeapon', 'trueSight', 'resistMagic', 'resistElements',
       'elementalArmor', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
-      'heroism', 'enchantment_invisibility', 'wraithForm', 'enchantment_fear', 'stoneSkin',
-      'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight', 'blackChannels',
-      'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight', 'darkness', 'webbed',
-      'blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep', 'shatter', 'vertigo',
-      'warpAttack', 'warpDefense', 'warpReality', 'charmOfLife', 'crusade', 'largeShield',
-      'armorPiercing', 'magicImmunity', 'dispelEvil'].map(control),
+      'heroism', 'enchantment_invisibility', 'enchantment_flying', 'wraithForm',
+      'enchantment_fear', 'stoneSkin', 'giantStrength', 'righteousness', 'ccDefense',
+      'ccFireBreath', 'ccFlight', 'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires',
+      'blur', 'trueLight', 'darkness', 'webbed', 'blackPrayer', 'mindStorm', 'warpResist',
+      'weakness', 'blackSleep', 'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpReality',
+      'charmOfLife', 'crusade', 'largeShield', 'armorPiercing', 'magicImmunity',
+      'dispelEvil'].map(control),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated', 'inactive'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));
