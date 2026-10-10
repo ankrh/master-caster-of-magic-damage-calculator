@@ -16,6 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 10 | **F752** | Restoring a saved state or share link re-derives a roster card's locked controls from its row, so a state saved before a new innate control existed still computes. Category: other. |
+| 11 | **F753** | A fixture ability key that names both an innate control and a request control on its version halts; the 1.31 fixtures that use one restate which they mean. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -147,6 +149,14 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
+
+## F752 — restored roster cards take their locked controls from the row
+
+Approved 2026-10-10 by the user in conversation, from F751's closing block. Category: **other**. After F751 added the 1.31 innate Flying row, a state saved before it restores a roster flier (Chaos Spawn) with Flying unticked, and the card shows "Not computed yet … the card's Move_Flags 0x0 differs from the Chaos Spawn row's in 0x8" until the unit is reselected or Reset. Any future innate row does the same. Re-derive a roster card's locked controls from its row on restore (saved state and share link), rather than migrating one value.
+
+## F753 — ambiguous fixture ability keys
+
+Approved 2026-10-10 by the user in conversation, from F751's closing block. Category: **other**. `presetAbilityStatedValue` (`Calculator/card_state.js`) gives an enchantment control whose `uiKey` differs from its `key` the fixture's plain `key` when the `uiKey` is not stated, so on 1.31 a fixture stating `fear`, `immolation`, `invisibility`, `magicImmunity` or `flying` marks both the innate control and the request (Cloak of Fear, Immolation, Invisibility, Magic Immunity, Flight). Make such a key halt on a version offering both controls, and restate each affected fixture with the control it means.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
