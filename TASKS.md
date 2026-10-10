@@ -16,7 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.2 | **F755** | Every request outcome that is not applied carries its site, including the resolver's not-stored paths (`Spell_Resolve`, `native/combat_casts.c`); F754's table covers them and has no generic fallback. Needs F754. Category: other. |
+| 10.2 | **F755** | Every request outcome that is not applied carries its site, including the resolver's not-stored paths (`Spell_Resolve`, `native/combat_casts.c`); `DOS_REQUEST_REFUSALS` (`Calculator/dos_sites.js`) explains them and the interim `DOS_REQUEST_NOT_STORED` goes. Category: other. |
 | 10.3 | **F756** | The page's roster lock reads the set of locked fields from `rosterRecordStatement` (`Calculator/card_state.js`) instead of stating it again in `Calculator/ui_card.js` and `Calculator/ui_abilities.js`. Category: other. |
 | 10.4 | **F757** | `presetToCardState` halts on a fixture that states a locked field, such as `dosSpecial`, beside a roster unit. Low priority. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -153,7 +153,7 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 
 ## F755 — not-stored outcomes carry a site
 
-Approved 2026-10-10 by the user in conversation (option B). Category: **other**. A request the screen admits and the resolver does not store reports `stored: false` with no site. Establish which of `Spell_Resolve`'s not-stored paths are reachable under the Rulings, record each one's site in the native outcome, explain it in F754's table, and remove any generic fallback F754 kept for them.
+Approved 2026-10-10 by the user in conversation (option B). Category: **other**. A request the screen admits and the resolver does not store reports `stored: false` with no site. Establish which of `Spell_Resolve`'s not-stored paths are reachable under the Rulings, record each one's site in the native outcome, explain it in `DOS_REQUEST_REFUSALS` (`Calculator/dos_sites.js`), and remove the interim `DOS_REQUEST_NOT_STORED` and `dosRequestExplanation`'s not-stored branch.
 
 ## F756 — one statement of the roster lock
 
