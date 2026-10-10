@@ -230,15 +230,15 @@ function pageStateApplyPreset(state, name, preset) {
   });
 }
 
-// A matrix cell opened on the card: each side takes its row's card state, the one the matrix
-// computed the cell from, and a roster row's selection; the custom row keeps the side's selection.
-// The globals are the matrix's (`matrixGlobals`, `ui_matrix.js`).
+// A matrix cell opened on the card: each side takes its roster row's card state, the one the
+// matrix computed the cell from, and its selection. The globals are the matrix's (`matrixGlobals`,
+// `ui_matrix.js`).
 function pageStateApplyMatrixCell(state, rows, globals) {
   const next = { ...state, selections: { ...state.selections },
     globals: globalsFrameFields(globals) };
   for (const side of ['a', 'b']) {
     const row = rows[side];
-    if (row.unitId != null) next.selections[side] = row.unitId;
+    next.selections[side] = row.unitId;
     next[side] = { ...row.state, prefix: side };
   }
   return pageStateGated(next);

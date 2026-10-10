@@ -108,13 +108,6 @@ function updateMatrixProgress(completed, total, message) {
   }
 }
 
-function selectedUnitLabel(prefix) {
-  const searchEl = document.getElementById(prefix + 'UnitSearch');
-  const name = searchEl ? searchEl.value.trim() : '';
-  const role = prefix === 'a' ? 'Custom attacker' : 'Custom defender';
-  return name ? `${role}: ${name}` : role;
-}
-
 function formatMatrixRatioValue(value, matrixMode) {
   if (matrixMode === 'ranged') {
     const percent = value * 100;
@@ -170,8 +163,8 @@ function rangedMatrixCellColor(value) {
   };
 }
 
-// Which side the ranged matrix shoots with. Only side A attacks in ranged mode, so the roster
-// row and the custom row must agree on the test; it is written once here.
+// Which side the ranged matrix shoots with. Only side A attacks in ranged mode; the test is
+// written once here.
 function isRangedMatrixAttacker(matrixMode, prefix) {
   return matrixMode === 'ranged' && prefix === 'a';
 }
@@ -229,51 +222,12 @@ function matrixRosterCardState(prefix, unit, enchantmentRows, version) {
   }, version);
 }
 
-// The card state of the user-customized row: innate abilities and base numeric stats come from
-// the page's card; level, weapon, armor, enchantments and global options come from matrix state.
-function readMatrixCustomCardState(prefix) {
-  const version = pageState.version;
-  const state = pageState[prefix];
-  const abilities = { ...state.abilities };
-  // The card supplies innate controls and special-value blocks; only the matrix supplies
-  // enchantments. Reset every enchantment control before overlaying the matrix's uiKey rows.
-  for (const def of abilityUiDefs()) {
-    if (def.source === 'enchantment') {
-      abilities[cardStateAbilityUiKey(def)] = versionGatedClearedValue(def, version);
-    }
-  }
-  Object.assign(abilities, matrixEnchantmentRows(prefix));
-  return applyVersionGating({
-    ...state,
-    abilities,
-    level: matrixSideSetting(prefix, 'level'),
-    hero: matrixHeroState(prefix, state.hero),
-    weapon: matrixSideSetting(prefix, 'weapon'),
-    armor: matrixSideSetting(prefix, 'armor'),
-    cityPosition: String(matrixSideSetting(prefix, 'cityPosition')),
-    dmg: String(matrixSideSetting(prefix, 'damageTaken')),
-  }, version);
-}
-
 // A row's display facts, off the identity its card states.
 function matrixIdentityTags(state) {
   const { isHero, baseFantastic, baseRace } = state.identity;
   const classTag = isHero ? 'Hero' : baseFantastic ? 'Fantastic' : 'Normal';
   const realm = unitRealmColour(baseFantastic, baseRace);
   return { classTag, realmClass: realm ? `realm-${realm}` : '' };
-}
-
-function selectedMatrixUnitRow(prefix) {
-  const state = readMatrixCustomCardState(prefix);
-  const label = selectedUnitLabel(prefix);
-  const { classTag, realmClass } = matrixIdentityTags(state);
-  return {
-    label,
-    matchText: [label, classTag].filter(Boolean).join(' '),
-    realmClass,
-    unitId: null,
-    state,
-  };
 }
 
 // Whether the matrix offers the roster picker's `entry` as a roster row. A hero is not offered
@@ -609,12 +563,12 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     for (const request of [...this.pending]) request.drop();
   } };
   matrixActiveRun = run;
-  const allDefenders = predefinedMatrixUnitRows('b', defenderEnchantments);
-  const selectedAttacker = selectedMatrixUnitRow('a');
-  const selectedDefender = selectedMatrixUnitRow('b');
-  const defenders = [...allDefenders, selectedDefender];
-  const context = dosCreatePreparationContext(selectedAttacker.state, selectedDefender.state, globals);
-  const candidateAttackers = [...predefinedMatrixUnitRows('a', attackerEnchantments), selectedAttacker];
+  const defenders = predefinedMatrixUnitRows('b', defenderEnchantments);
+  const candidateAttackers = predefinedMatrixUnitRows('a', attackerEnchantments);
+  // Of a side's card, the context reads its City position alone (`dosCreatePreparationContext`),
+  // which every row of the side takes from the matrix (`matrixRosterCardState`).
+  const position = prefix => ({ cityPosition: String(matrixSideSetting(prefix, 'cityPosition')) });
+  const context = dosCreatePreparationContext(position('a'), position('b'), globals);
   const workers = matrixWorkers(matrixWorkerCount(candidateAttackers.length * defenders.length));
   // The engine module the page compiled at startup (dosEngineModule), which each worker
   // instantiates for its preparation and its cells.
@@ -623,9 +577,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   try {
     engine = await dosEngineModule();
     await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run, engine);
-    // The ranged roster filter reads the prepared unit's own ranged attack. The selected
-    // card remains visible, with any refusal or unsupported reason on its cells.
-    attackers = candidateAttackers.filter(row => row === selectedAttacker || !isRangedMatrix
+    // The ranged roster filter reads the prepared unit's own ranged attack.
+    attackers = candidateAttackers.filter(row => !isRangedMatrix
       || !row.preparation.supported
       || (dosConventionalRangedType(dosNativeUnitValue(row.preparation.unit, 'battle.ranged_type'))
         && dosNativeUnitValue(row.preparation.unit, 'battle.ranged') > 0));
@@ -687,6 +640,11 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       if (error) reject(error);
       else resolve();
     }
+    // A matrix with no attacker or no defender has no cell to wait for.
+    if (!totalCells) {
+      settle();
+      return;
+    }
     async function work(worker) {
       await matrixWorkerRequest(worker, { type: 'initialize', engine, ...initialization,
         opts:{...opts,totalDefenders:defenders.length,defenderOffset:0} }, run);
@@ -733,7 +691,6 @@ function matrixNameFilterTerms(side) {
 function filterMeleeMatrixIndexes(indexes, infos, terms) {
   if (!terms.length) return indexes;
   return indexes.filter(index => {
-    if (infos[index]?.unitId === null) return true;
     const matchText = String(infos[index]?.matchText || infos[index]?.label || '').toLowerCase();
     return terms.some(term => matchText.includes(term));
   });

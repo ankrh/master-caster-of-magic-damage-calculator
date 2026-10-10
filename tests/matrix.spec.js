@@ -78,8 +78,8 @@ test('a calculating matrix greys the one shown under a progress bar and renders 
     return { first, second, cancel, failure, recovered, timing: matrixDisplayTiming };
   });
   const partial = runReport => runReport.observations.find(o => {
-    const completed = Number(o.label.match(/^(\d+) \/ 289 cells$/)?.[1]);
-    return o.calculating && completed > 0 && completed < 289;
+    const completed = Number(o.label.match(/^(\d+) \/ 256 cells$/)?.[1]);
+    return o.calculating && completed > 0 && completed < 256;
   });
   // The first calculation has no matrix to grey: the progress bar is over an empty frame.
   expect(report.first.during.calculating).toBe(true);
@@ -176,118 +176,6 @@ test('a restarted matrix discards the cancelled worker result', async ({ page })
   expectNoConsoleErrors(errors);
 });
 
-// The custom row's card state is what the matrix hands the engine port (`buildMatrixCache`,
-// `ui_matrix.js`), so it is read here directly: the card supplies the innate controls and the
-// special-value blocks, the matrix supplies the enchantments, the level, weapon, armor, position
-// and damage, and the click's globals come from the matrix's global box.
-test('custom matrix card state keeps provided and received sources independently', async ({ page }) => {
-  const errors = await openCalculator(page);
-  const reports = await page.evaluate((versions) => {
-    const reports = [];
-    const select = document.getElementById('gameVersion');
-    for (const version of versions) {
-      select.value = version;
-      select.dispatchEvent(new Event('change'));
-      const key = name => cardStateAbilityUiKey(abilityUiDefs().find(
-        def => def.source === 'enchantment' && def.key === name));
-      for (const prefix of ['a', 'b']) for (const mode of ['melee', 'ranged']) {
-        for (const [provided, received] of [[5, 3], [2, 4]]) {
-          const state = presetDefaultCardState(prefix, version);
-          state.atk = '5';
-          state.dmg = '0';
-          state.abilities[key('holyBonus')] = 9;
-          state.abilities[key('holyWeapon')] = true;
-          state.abilities.holyBonus = provided;
-          state.dosSpecial.magnitude = provided;
-          state.dosSpecial.flags.holyBonus = true;
-          pageState = { ...pageState, [prefix]: state, matrix: { a: [], b: [], global: [
-            { key: 'rangedDist', enabled: true, value: 7 },
-          ] } };
-          const before = JSON.stringify(pageState[prefix]);
-          pageState.matrix[prefix] = [
-            { key: key('holyBonus'), enabled: true, value: received },
-            { key: key('holyWeapon'), enabled: false, value: true },
-            { key: 'damageTaken', enabled: true, value: 2 },
-          ];
-          const read = () => {
-            const row = readMatrixCustomCardState(prefix);
-            // The globals `buildMatrixCache` hands every cell of this mode.
-            const globals = matrixGlobals(mode, version);
-            return { innate: row.abilities.holyBonus,
-              dosSpecial: { magnitude: row.dosSpecial.magnitude,
-                holyBonus: row.dosSpecial.flags.holyBonus },
-              marked: row.abilities[key('holyBonus')],
-              weapon: !!row.abilities[key('holyWeapon')],
-              damage: row.dmg, ranged: globals.rangedCheck, distance: globals.rangedDist };
-          };
-          const active = read();
-          pageState.matrix[prefix][0].enabled = false;
-          const inactive = read();
-          reports.push({ version, prefix, mode, provided, received, active, inactive,
-            unchanged: before === JSON.stringify(pageState[prefix]),
-            // A version that offers no Holy Bonus ability row carries the provided value in the
-            // special block alone, and the row reads cleared.
-            innateOffered: !abilityVersionGated(abilityDefByKey('holyBonus'), version) });
-        }
-      }
-    }
-    return reports;
-  }, gameVersions());
-  expect(reports).toHaveLength(gameVersions().length * 8);
-  for (const row of reports) {
-    const label = `${row.version}/${row.prefix}/${row.mode}/${row.provided}/${row.received}`;
-    const common = { innate: row.innateOffered ? row.provided : 0,
-      dosSpecial: { magnitude: row.provided, holyBonus: true },
-      weapon: false, damage: '2', ranged: row.mode === 'ranged',
-      distance: row.mode === 'ranged' ? '7' : '2' };
-    expect(row.active, label).toEqual({ ...common, marked: row.received });
-    expect(row.inactive, label).toEqual({ ...common, marked: 0 });
-    expect(row.unchanged, label).toBe(true);
-  }
-  expectNoConsoleErrors(errors);
-});
-
-test('custom matrix card state keeps flags, attack records, aliases and matrix settings', async ({ page }) => {
-  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Warlord coverage remains paused');
-  const errors = await openCalculator(page);
-  const rows = await page.evaluate(() => {
-    const select = document.getElementById('gameVersion');
-    select.value = 'com2_warlord_1.5.12.9';
-    select.dispatchEvent(new Event('change'));
-    const key = name => cardStateAbilityUiKey(abilityUiDefs().find(
-      def => def.source === 'enchantment' && def.key === name));
-    return [true, false].map(innate => {
-      const state = presetDefaultCardState('b', select.value);
-      state.abilities.magicImmunity = innate;
-      state.abilities[key('magicImmunity')] = true;
-      state.identity.specialUnit = 'golem';
-      state.modernAttacks = { ranged: '6', rangedType: 'magic', thrown: '3',
-        fireBreath: '4', lightningBreath: '2' };
-      pageState = { ...pageState, b: state, matrix: { a: [], b: [
-        { key: key('magicImmunity'), enabled: !innate, value: true },
-        { key: key('liability'), enabled: true, value: true },
-        { key: key('elementalArmor'), enabled: true, value: true },
-        ...Object.entries({ level: 'veteran', weapon: 'mithril', armor: 'orihalcon',
-          cityPosition: 'wall', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
-      ], global: [{ key: 'wallOfFire', enabled: true, value: true }] } };
-      const row = readMatrixCustomCardState('b');
-      const globals = matrixGlobals('ranged', select.value);
-      return { innate: row.abilities.magicImmunity,
-        marked: !!row.abilities[key('magicImmunity')], alias: row.abilities[key('liability')],
-        elements: row.abilities[key('elementalArmor')],
-        channels: row.modernAttacks, level: row.level,
-        weapon: row.weapon, armor: row.armor, position: row.cityPosition, damage: row.dmg,
-        wallOfFire: globals.wallOfFire };
-    });
-  });
-  for (const [index, row] of rows.entries()) expect(row).toEqual({
-    innate: index === 0, marked: index !== 0, alias: true, elements: true,
-    channels: { ranged: '6', rangedType: 'magic', thrown: '3', fireBreath: '4', lightningBreath: '2' },
-    level: 'veteran', weapon: 'mithril', armor: 'orihalcon', position: 'wall', damage: '4', wallOfFire: true,
-  });
-  expectNoConsoleErrors(errors);
-});
-
 async function useSmallRoster(page) {
   await page.evaluate((limit) => {
     const version = document.getElementById('gameVersion').value;
@@ -312,7 +200,7 @@ async function openMeleeMatrix(page) {
   expect(overflows, 'trimmed matrix must still overflow for the scroll assertions to mean anything').toBe(true);
 }
 
-test('custom cards remain in both matrices and CSV when roster filters exclude everything', async ({ page }) => {
+test('each roster row is prepared once, and the name filters can exclude every row', async ({ page }) => {
   const errors = await openCalculator(page);
   await useSmallRoster(page);
   await page.evaluate(() => {
@@ -329,7 +217,6 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
       window.Worker = NativeWorker;
     };
   });
-  // The default attacker has no conventional ranged attack. It must still have a custom row.
   for (const mode of ['melee', 'ranged']) {
     await page.evaluate(() => { window.preparationCalls.length = 0; });
     await page.click(`#${mode}MatrixBtn`);
@@ -342,19 +229,16 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
         distinct: new Set(items.map(item => item.side + ':' + JSON.stringify(item.state))).size };
     });
     expect(counts.contexts).toBe(1);
-    expect(counts.calls).toBe(2 * (MATRIX_ROSTER_LIMIT + 1));
+    expect(counts.calls).toBe(2 * MATRIX_ROSTER_LIMIT);
     expect(counts.distinct).toBe(counts.calls);
     await page.fill('#matrixAttackerNameFilter', 'no roster name matches this');
     await page.fill('#matrixDefenderNameFilter', 'no roster name matches this');
-    await expect(page.locator('#matrixTableWrap tbody tr')).toHaveCount(1);
-    await expect(page.locator('#matrixTableWrap tbody td')).toHaveCount(1);
-    await expect(page.locator('#matrixTableWrap tbody th')).toHaveText('Custom attacker');
-    await expect(page.locator('#matrixTableWrap thead th').last()).toHaveText('Custom defender');
+    await expect(page.locator('#matrixTableWrap tbody tr')).toHaveCount(0);
+    await expect(page.locator('#matrixTableWrap thead th')).toHaveCount(1);
     const csv = await page.evaluate(() => buildMatrixCsv());
-    const lines = csv.split('\r\n');
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain('Custom defender');
-    expect(lines[1]).toContain('Custom attacker');
+    expect(csv.split('\r\n')).toEqual(['Attacker / Defender']);
+    await page.fill('#matrixAttackerNameFilter', '');
+    await page.fill('#matrixDefenderNameFilter', '');
     await page.click('#matrixClose');
   }
   await page.evaluate(() => {
@@ -365,13 +249,10 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
   const healingTransport = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
     const version = document.getElementById('gameVersion').value;
-    unitDatabases[version] = unitDatabases[version].filter(u => !['Galley', 'Trireme', 'Warship'].includes(u.name)).slice(0, 2);
+    // Wraiths carry Life Steal, whose healing the cells transport.
+    unitDatabases[version] = rosterRecordsForVersion(version)
+      .filter(u => ['Wraiths', 'High Men Spearmen'].includes(u.name));
     for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
-    const card = presetDefaultCardState('b', version);
-    card.hp = '3'; card.atk = '1'; card.def = '0';
-    card.dosSpecial.magnitude = 1;
-    card.dosSpecial.flags.lifeSteal = true;
-    pageState = { ...pageState, b: card };
     const NativeWorker = Worker;
     const initializations = [];
     const dispatchKeys = [];
@@ -427,13 +308,13 @@ test('custom cards remain in both matrices and CSV when roster filters exclude e
   expect(healingTransport.maxDifference).toBeLessThan(1e-9);
   const annotations = await page.evaluate(async () => {
     const version = document.getElementById('gameVersion').value;
-    unitDatabases[version] = [];
-    for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', []);
+    // One unit with a missile attack, so the ranged matrix has an attacker too.
+    unitDatabases[version] = rosterRecordsForVersion(version)
+      .filter(u => u.name === 'High Men Bowmen');
+    for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
     const reports = [];
     for (const mode of ['melee', 'ranged']) for (const kind of ['unsupported', 'refusal']) {
-      const a = presetDefaultCardState('a', version);
-      const b = presetDefaultCardState('b', version);
-      pageState = { ...pageState, a, b, matrix: { a: kind === 'unsupported'
+      pageState = { ...pageState, matrix: { a: kind === 'unsupported'
         ? [{ key: 'damageTaken', enabled: true, value: 100 }]
         : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] } };
       const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);

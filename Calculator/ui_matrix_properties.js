@@ -265,9 +265,9 @@ function matrixSideSetting(prefix, key) {
   return row.value ?? defaultValue;
 }
 
-// The custom axis keeps its card's native additions unless a matrix row overrides them.
-// Roster axes start from the same empty additions as a fresh roster card. Mixed axes use
-// universal increment choices; native legality belongs to dosHeroResolve for each hero.
+// A row keeps its card's additions, which for a roster row are a fresh roster card's, unless a
+// matrix row overrides them. Mixed axes use universal increment choices; native legality belongs
+// to dosHeroResolve for each hero.
 function matrixHeroState(prefix, base) {
   const hero = base || defaultCardHeroState();
   const extraTalents = { ...hero.extraTalents };
@@ -339,8 +339,8 @@ function matrixEnchantmentValue(prefix, abil, version) {
 }
 
 // The matrix's enchantment rows in the shape a **card state's ability map** takes: one entry per
-// control, keyed by `uiKey`, holding what the control would hold. Both roster and custom rows
-// overlay this onto their source-preserving card state. It is deliberately not folded
+// control, keyed by `uiKey`, holding what the control would hold. Each row overlays this onto
+// its source-preserving card state. It is deliberately not folded
 // onto `calcKey`: a map keyed by `calcKey` cannot hold both the record's own value and the marked one for a key two controls name.
 // Whether a row is active and what it holds is `matrixEnchantmentValue`'s.
 function matrixEnchantmentRows(prefix) {

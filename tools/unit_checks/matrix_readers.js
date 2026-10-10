@@ -105,24 +105,17 @@ function runMatrixRosterParityChecks() {
   })`);
   const versionData = read('VERSION_DATA');
 
-  // The custom axis keeps card-owned innate fields, while the matrix supplies a complete
-  // enchantment statement even with no property rows. Active card enchantments do not leak in.
+  // A roster row's received bonuses are the matrix's alone: with no property row they are
+  // cleared, and each side's rows reach that side.
   state.version = 'mom_1.31';
+  const rosterUnit = Object.values(versionData['mom_1.31']).find(u => u.name === 'Hell Hounds');
+  const rowInput = prefix => matrixInput(prefix, rosterUnit, 'mom_1.31');
   for (const prefix of ['a', 'b']) {
-    state[prefix] = read(`presetToCardState('matrix custom projection', {
-      version: 'mom_1.31', ${prefix}: { abilities: { createUndead: true,
-        enchantment_holyBonus: 11, enchantment_resistanceToAll: 12 } }
-    }, {}).${prefix}`);
-  }
-  const customInput = read('readMatrixCustomCardState');
-  for (const prefix of ['a', 'b']) {
-    const empty = customInput(prefix);
+    const empty = rowInput(prefix);
     assertEqual(empty.abilities.enchantment_holyBonus, 0,
-      `custom matrix ${prefix} explicitly clears received Holy Bonus with no row`);
+      `matrix row ${prefix} clears received Holy Bonus with no property row`);
     assertEqual(empty.abilities.enchantment_resistanceToAll, 0,
-      `custom matrix ${prefix} explicitly clears received Resistance to All with no row`);
-    assertEqual(empty.abilities.createUndead, true,
-      `custom matrix ${prefix} retains its card-owned innate ability`);
+      `matrix row ${prefix} clears received Resistance to All with no property row`);
   }
   evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
     a: [{ key: 'enchantment_holyBonus', enabled: true, value: '7' },
@@ -131,26 +124,26 @@ function runMatrixRosterParityChecks() {
       { key: 'enchantment_resistanceToAll', enabled: true, value: '3' }],
     global: [],
   }) + ';');
-  const customContext = read('dosCreatePreparationContext')(customInput('a'), customInput('b'),
+  const rowContext = read('dosCreatePreparationContext')(rowInput('a'), rowInput('b'),
     handBuiltGlobals('mom_1.31'));
   const receivedFields = read('DOS_NATIVE_RECEIVED_FIELDS');
-  const customTranslated = Object.fromEntries(['a', 'b'].map(side =>
-    [side, nativeTranslation(context, customInput(side), side, customContext)]));
-  assert(customTranslated.a.supported && customTranslated.b.supported,
-    'configured custom matrix received bonuses translate');
+  const rowTranslated = Object.fromEntries(['a', 'b'].map(side =>
+    [side, nativeTranslation(context, rowInput(side), side, rowContext)]));
+  assert(rowTranslated.a.supported && rowTranslated.b.supported,
+    'configured matrix received bonuses translate');
   assertEqual(JSON.stringify(['a', 'b'].map(side => {
-    const { received_count, received_owner, received } = customTranslated[side].g;
+    const { received_count, received_owner, received } = rowTranslated[side].g;
     return { count: received_count, owner: received_owner, values: Object.fromEntries(
       receivedFields.map((field, r) => [field, received[r]])) };
   })), JSON.stringify([
     { count: 1, owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
     { count: 1, owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
-  ]), 'custom matrix received values retain each card original side');
+  ]), 'matrix received values retain each card original side');
   evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
   // Matrix rank/addition settings cannot enter through a fixture: they are a second author of
-  // card state. Ordinary and hero ranks have separate namespaces, and the selected custom
-  // axis retains card-owned additions that no matrix row overrides.
+  // card state. Ordinary and hero ranks have separate namespaces, and a row retains its card's
+  // additions that no matrix row overrides.
   state.version = 'mom_1.31';
   evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
     a: [{ key: 'level', enabled: true, value: 'veteran' },
@@ -164,7 +157,7 @@ function runMatrixRosterParityChecks() {
     'a mixed matrix hero rank does not replace its ordinary rank');
   assertEqual(JSON.stringify(projectedHero),
     JSON.stringify({ rank: 'commander', extraTalents: { casting: 1, might: 2 } }),
-    'matrix settings override hero rank/additions while preserving custom card additions');
+    'matrix settings override hero rank/additions while preserving the card additions');
   assertEqual(JSON.stringify(cardHero), JSON.stringify({ rank: 'captain', extraTalents: { casting: 1 } }),
     'matrix projection does not mutate the card-owned additions');
   state.version = 'mom_cp_1.60.00';
