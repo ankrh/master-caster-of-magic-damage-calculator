@@ -15,8 +15,9 @@
 //   - the rows' order is the request order (`DOS_REQUEST_ORDER`, `dos_translate.js`);
 //   - the support table's control sections are views of the rows (`dosControlSections`,
 //     `dos_translate.js`).
-// A control's control type is its def's (`abilities.js`, `enchantments.js`) or the globals
-// frame's.
+//   - a panel row's control type is its kind's (`CONTROL_KIND_TYPES`), which is what the
+//     translation reads of the control; a paused version's row takes its def's (`abilities.js`,
+//     `enchantments.js`). The globals frame's controls take their field's type.
 //
 // Row kinds and their fields:
 //   innate         `bit`: the `unit_types` row field and bit the control states;
@@ -667,6 +668,14 @@ const CONTROL_KIND_PLACES = Object.freeze({
   global: 'globals', globalRequest: 'globals', unportedGlobal: 'globals',
 });
 
+// The control type of each ported panel kind: a marked bit or cast is a checkbox, and a received
+// side maximum is the number it joins. `unportedPanel` is absent: a paused version's row takes its
+// def's type.
+const CONTROL_KIND_TYPES = Object.freeze({
+  innate: 'bool', caster: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
+  request: 'bool', receivedBonus: 'num',
+});
+
 // The DOS special block's flags, by key: each DOS version's special-flag rows, in its table's
 // order. The card state carries one flag per key in every DOS version (`emptyDosSpecialBlock`,
 // `card_state.js`), so every DOS table states the same keys in the same order, and no other table
@@ -718,9 +727,10 @@ function controlRequestRows(version) {
   return requests;
 }
 
-// The version's table by place, each a map from key to row with its tooltip resolved. Built once
-// per version, on first use; it halts on a version with no table, and on a row whose kind or key
-// is not one its place has, or that lacks its label or description.
+// The version's table by place, each a map from key to row with its tooltip resolved, and each
+// panel row with its control type. Built once per version, on first use; it halts on a version
+// with no table, and on a row whose kind or key is not one its place has, or that lacks its label
+// or description.
 const controlTableMemo = new Map();
 function controlTable(version) {
   if (!Object.hasOwn(CONTROL_TABLES, version)) {
@@ -729,8 +739,9 @@ function controlTable(version) {
   if (controlTableMemo.has(version)) return controlTableMemo.get(version);
   controlRequestRows(version);
   const places = { panel: new Map(), specialFlags: new Map(), globals: new Map() };
+  const panelDefs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
   const keys = {
-    panel: new Set(abilityUiDefs().map(def => def.uiKey)),
+    panel: new Set(panelDefs.keys()),
     specialFlags: new Set(DOS_SPECIAL_CONSUMERS),
     globals: new Set(REQUIRED_GLOBAL_FIELDS.filter(field => field !== 'version')),
   };
@@ -751,7 +762,9 @@ function controlTable(version) {
       tooltip = 'Grants ' + granted.label + '.\n' + granted.tooltip;
     }
     if (typeof tooltip !== 'string' || !tooltip) throw new Error(`${where} has no tooltip.`);
-    places[place].set(row.key, Object.freeze({ ...row, tooltip }));
+    const type = place !== 'panel' ? {}
+      : { type: CONTROL_KIND_TYPES[row.kind] || panelDefs.get(row.key).type };
+    places[place].set(row.key, Object.freeze({ ...row, tooltip, ...type }));
   }
   const table = Object.freeze(places);
   controlTableMemo.set(version, table);

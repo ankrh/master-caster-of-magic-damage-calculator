@@ -276,30 +276,58 @@ function presetIdentity(fixture, version, source) {
 // The gating test is `abilityVersionGated` (`ability_gating.js`), and there is no parameter to
 // choose another, so the card, the preset path and the matrix reader all ask the one question.
 
-// The value the clearing writes. Every control type has an off value here.
+// The value the clearing writes: the control's off value at its type in `version`
+// (`controlType`, `ability_gating.js`). Every control type has an off value here.
 //
 // **The numeric pair is cleared too.** Clearing it is what INV-2 says — a control hidden for the
 // active version cannot move a number, and a value left in the state is a number waiting to move.
 // An unticked numcheck is `null` and an empty num is `0` (`presetAbilityValues` below, and
 // `abilityControlValues` in `ui_abilities.js`).
-function versionGatedClearedValue(abil) {
-  if (abil.type === 'bool') return false;
-  if (abil.type === 'select') {
+function versionGatedClearedValue(abil, version) {
+  return controlOffValue(abil, controlType(abil, version));
+}
+
+function controlOffValue(abil, type) {
+  if (type === 'bool') return false;
+  if (type === 'select') {
     const options = abil.options || [];
     if (!options.length || !options[0].length) {
-      throw new Error(`versionGatedClearedValue: the select def '${abil.key}' states no options, `
+      throw new Error(`controlOffValue: the select def '${abil.key}' states no options, `
         + 'so there is no first option to clear it to.');
     }
     return options[0][0];
   }
-  if (abil.type === 'numcheck') return null;
-  if (abil.type === 'num') return 0;
-  throw new Error(`versionGatedClearedValue: the def '${abil.key}' has control type `
-    + `${JSON.stringify(abil.type)}, which is not one of bool/select/numcheck/num.`);
+  if (type === 'numcheck') return null;
+  if (type === 'num') return 0;
+  throw new Error(`controlOffValue: the def '${abil.key}' has control type `
+    + `${JSON.stringify(type)}, which is not one of bool/select/numcheck/num.`);
 }
 
-// Clear the controls the given version cannot have, on a copy, and the Armor of a version
-// without armor quality.
+// The value a control at `type` holds when it is marked without a number: a `bool` ticked, a
+// `numcheck` present at modifier 0, a `num` at 1.
+function controlMarkedValue(abil, type) {
+  if (type === 'bool') return true;
+  if (type === 'numcheck') return 0;
+  if (type === 'num') return 1;
+  throw new Error(`controlMarkedValue: the def '${abil.key}' has control type `
+    + `${JSON.stringify(type)}, which states no marked value.`);
+}
+
+// A control whose type differs between versions (`controlType`) keeps across a version switch
+// whether it is marked (`controlValueIsActive`), at the new type's marked or off value. A type a
+// version's row fixes is a checkbox or a number (`CONTROL_KIND_TYPES`, `control_tables.js`), so a
+// boolean is held at `bool` and any other value at the def's own type; a value already of the
+// version's type is kept as it is.
+function abilityValueInVersion(abil, value, version) {
+  const type = controlType(abil, version);
+  const held = typeof value === 'boolean' ? 'bool' : abil.type;
+  if (held === type) return value;
+  return controlValueIsActive(abil, held, value) ? controlMarkedValue(abil, type)
+    : controlOffValue(abil, type);
+}
+
+// Clear the controls the given version cannot have, and state the others at their type in that
+// version (`abilityValueInVersion`), on a copy, and the Armor of a version without armor quality.
 function applyVersionGating(state, version) {
   if (!state || typeof state !== 'object' || !state.abilities) {
     throw new Error('applyVersionGating: expected a card state carrying `abilities`, got '
@@ -313,8 +341,8 @@ function applyVersionGating(state, version) {
   for (const abil of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(abil);
     if (!(uiKey in abilities)) continue;
-    if (!abilityVersionGated(abil, version)) continue;
-    abilities[uiKey] = versionGatedClearedValue(abil);
+    abilities[uiKey] = abilityVersionGated(abil, version) ? versionGatedClearedValue(abil, version)
+      : abilityValueInVersion(abil, abilities[uiKey], version);
   }
   const gated = { ...state, abilities };
   if (!versionHasArmorQuality(version)) gated.armor = 'normal';
@@ -400,16 +428,19 @@ function predefinedUnitRtbType(unit) {
   return normalized;
 }
 
-function parseAbilitiesFromUnit(unit) {
+// The ability tokens of a roster text record, each at its control's type in `version`.
+function parseAbilitiesFromUnit(unit, version) {
   const result = {};
   const abilities = unit.abilities || [];
   // Normalize: strip spaces from ability strings for matching against camelCase match keys
   const normalized = abilities.map(a => a.replace(/ /g, ''));
-  for (const abil of ABILITY_DEFS) {
-    if (abil.type === 'bool') {
+  for (const abil of abilityUiDefs()) {
+    if (abil.source !== 'ability') continue;
+    const type = controlType(abil, version);
+    if (type === 'bool') {
       result[abil.key] = normalized.some(a => a === abil.match || a.startsWith(abil.match + '='))
         || (abil.rosterTokens || []).some(token => abilities.includes(token));
-    } else if (abil.type === 'numcheck') {
+    } else if (type === 'numcheck') {
       const found = normalized.find(a => a.startsWith(abil.match + '='));
       if (found) {
         result[abil.key] = parseInt(found.split('=')[1]) || 0;
@@ -457,14 +488,24 @@ function sharedSlotTypeForToken(token, source) {
     + `(${SHARED_SLOT_ATTACK_TYPES.join(', ')}).`);
 }
 
-// What a control holds after a value is written to it and read back. The card state is what the
-// controls hold, so the pure twin has to state what the DOM round trip states — a `numcheck`
-// distinguishes absent (`null`) from present-and-zero, a `bool` holds a boolean, and the number
-// inputs hold what `parseInt` recovers. Anything else would make the pure path compute a
-// different unit from the page's.
-function abilityControlValueRoundTrip(abil, value, source) {
-  if (abil.type === 'bool') return !!value;
-  if (abil.type === 'select') {
+// What a control holds after a value is written to it and read back, at its type in `version`
+// (`controlType`, `ability_gating.js`). The card state is what the controls hold, so the pure twin
+// has to state what the DOM round trip states — a `numcheck` distinguishes absent (`null`) from
+// present-and-zero, a `bool` holds a boolean, and the number inputs hold what `parseInt` recovers.
+// Anything else would make the pure path compute a different unit from the page's. A checkbox
+// stated with anything but a boolean, or nothing, halts: a number there is a value of another
+// control type, whose zero may mean marked.
+function abilityControlValueRoundTrip(abil, value, version, source) {
+  const type = controlType(abil, version);
+  if (type === 'bool') {
+    if (value === undefined) return false;
+    if (typeof value !== 'boolean') {
+      throw new Error(`${source}: '${abil.uiKey}' is a checkbox in ${version}, stated `
+        + `${JSON.stringify(value)}; it takes true or false.`);
+    }
+    return value;
+  }
+  if (type === 'select') {
     const options = (abil.options || []).map(option => option[0]);
     if (!options.length) {
       throw new Error(`${source}: the select def '${abil.key}' states no options.`);
@@ -476,14 +517,14 @@ function abilityControlValueRoundTrip(abil, value, source) {
     }
     return value;
   }
-  if (abil.type === 'numcheck') {
+  if (type === 'numcheck') {
     return value == null ? null : (parseInt(value, 10) || 0);
   }
-  if (abil.type === 'num') {
+  if (type === 'num') {
     return parseInt(value === true ? 1 : (value || 0), 10) || 0;
   }
   throw new Error(`${source}: the def '${abil.key}' has control type `
-    + `${JSON.stringify(abil.type)}, which is not one of bool/select/numcheck/num.`);
+    + `${JSON.stringify(type)}, which is not one of bool/select/numcheck/num.`);
 }
 
 function emptyDosSpecialBlock() {
@@ -495,7 +536,7 @@ function emptyDosSpecialBlock() {
 
 // A roster's byte and flags have different record sources. An omitted byte is zero only where
 // the roster states no special-value reader; the corpus census confirms that for every DOS unit.
-function rosterDosSpecialBlock(abilities, byte, source) {
+function rosterDosSpecialBlock(abilities, byte, version, source) {
   const block = emptyDosSpecialBlock();
   if (byte != null && (!Number.isInteger(byte) || byte < 0 || byte > 255)) {
     throw new Error(`${source} states spec_att_attrib ${JSON.stringify(byte)}; `
@@ -506,12 +547,12 @@ function rosterDosSpecialBlock(abilities, byte, source) {
     const def = abilityDefByKey(key);
     if (!def) continue;
     const val = abilities[cardStateAbilityUiKey(def)];
-    block.flags[key] = abilityValueIsActive(def, val);
+    block.flags[key] = abilityValueIsActive(def, val, version);
   }
   if (byte == null && (Object.values(block.flags).some(Boolean)
       || DOS_GAZE_KEYS.some(key => {
         const def = abilityDefByKey(key);
-        return def && abilityValueIsActive(def, abilities[cardStateAbilityUiKey(def)]);
+        return def && abilityValueIsActive(def, abilities[cardStateAbilityUiKey(def)], version);
       }))) {
     throw new Error(`${source} omits spec_att_attrib but states a reader of that byte.`);
   }
@@ -606,17 +647,6 @@ function rosterCardNumber(unit, field, value) {
   return String(value);
 }
 
-// The value an ability control holds when a record marks the ability without a number: a `bool`
-// ticked, a `numcheck` present at modifier 0, a `num` at 1. On a DOS card the special block, not
-// the control, carries the shared byte.
-function rosterMarkedAbilityValue(def) {
-  if (def.type === 'bool') return true;
-  if (def.type === 'numcheck') return 0;
-  if (def.type === 'num') return 1;
-  throw new Error(`rosterMarkedAbilityValue: the def '${def.key}' has control type `
-    + `${JSON.stringify(def.type)}, which states no marked value.`);
-}
-
 // A MoM 1.31 roster card is its binary `unit_types` row, the one the translation loads for the
 // card's template (`dosTranslateCard`, `dos_translate.js`): the numbers, the shared slot's type,
 // and the innate controls, Caster and DOS special block the version's support table maps, each
@@ -644,7 +674,9 @@ function mom131RosterRowStatement(unit, version) {
     const bit = table.innate[uiKey];
     const marked = bit ? !!(row[bit[0]] & bit[1])
       : uiKey === 'caster' && !!(row.Attribs_1 & table.caster.bits);
-    abilities[uiKey] = marked ? rosterMarkedAbilityValue(def) : versionGatedClearedValue(def);
+    // On a DOS card the special block, not the control, carries the shared byte.
+    abilities[uiKey] = marked ? controlMarkedValue(def, controlType(def, version))
+      : versionGatedClearedValue(def, version);
   }
   for (const [key, [field, bit]] of Object.entries(table.specialFlags)) {
     dosSpecial.flags[key] = !!(row[field] & bit);
@@ -677,18 +709,18 @@ function mom131RosterRowStatement(unit, version) {
 // (`parseAbilitiesFromUnit`) and the record's stat fields.
 function rosterTextStatement(unit, version) {
   const source = rosterRecordLabel(unit);
-  const parsed = parseAbilitiesFromUnit(unit);
+  const parsed = parseAbilitiesFromUnit(unit, version);
   const abilities = {};
   for (const abil of abilityUiDefs()) {
     if (abil.source !== 'ability') continue;
     abilities[cardStateAbilityUiKey(abil)] =
-      abilityControlValueRoundTrip(abil, parsed[abil.key], source);
+      abilityControlValueRoundTrip(abil, parsed[abil.key], version, source);
   }
   return {
     abilities,
     dosSpecial: isDOSVersion(version)
       ? rosterDosSpecialBlock(abilities,
-        rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null), source)
+        rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null), version, source)
       : emptyDosSpecialBlock(),
     atk: rosterCardNumber(unit, 'melee', unit.melee),
     def: rosterCardNumber(unit, 'defense', unit.defense),
@@ -853,12 +885,12 @@ function presetAbilityStatedValue(abil, stated) {
     ? stated[uiKey] : stated[abil.key];
 }
 
-function presetAbilityValues(abilities, values, source) {
+function presetAbilityValues(abilities, values, version, source) {
   const stated = values || {};
   const next = { ...abilities };
   for (const abil of abilityUiDefs()) {
     next[cardStateAbilityUiKey(abil)] =
-      abilityControlValueRoundTrip(abil, presetAbilityStatedValue(abil, stated), source);
+      abilityControlValueRoundTrip(abil, presetAbilityStatedValue(abil, stated), version, source);
   }
   return next;
 }
@@ -869,7 +901,7 @@ function presetAbilityValues(abilities, values, source) {
 // overlay wide enough to reach them would let a fixture edit the record it named. `hasOwnProperty`
 // rather than a truthiness test, because an enchantment a fixture explicitly states as off is a
 // statement too.
-function applyPresetEnchantmentOverlay(abilities, values, source) {
+function applyPresetEnchantmentOverlay(abilities, values, version, source) {
   const stated = values || {};
   if (!values) return { ...abilities };
   const next = { ...abilities };
@@ -878,7 +910,7 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
         || (!Object.prototype.hasOwnProperty.call(stated, abil.key)
           && !Object.prototype.hasOwnProperty.call(stated, cardStateAbilityUiKey(abil)))) continue;
     next[cardStateAbilityUiKey(abil)] = abilityControlValueRoundTrip(abil,
-      presetAbilityStatedValue(abil, stated), source);
+      presetAbilityStatedValue(abil, stated), version, source);
   }
   return next;
 }
@@ -932,7 +964,7 @@ function presetDefaultCardState(prefix, version) {
   const source = `Default card state for side ${prefix}`;
   return {
     prefix,
-    abilities: presetAbilityValues({}, {}, source),
+    abilities: presetAbilityValues({}, {}, version, source),
     dosSpecial: emptyDosSpecialBlock(),
     ...cardFieldsState(field => fieldControlValue(field, fieldOffValue(field))),
     hero: defaultCardHeroState(),
@@ -975,7 +1007,7 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
     fireBreath: strength('fireBreath'),
     lightningBreath: strength('lightningBreath'),
   } : { ...state.modernAttacks };
-  const abilities = presetAbilityValues(state.abilities, s.abilities, source);
+  const abilities = presetAbilityValues(state.abilities, s.abilities, version, source);
   const scalars = Object.fromEntries(CARD_FIELDS.filter(field => !field.record)
     .map(field => [field.key, presetFieldValue(field, s[field.key], source, { anyInteger: true })]));
   return {
@@ -1117,7 +1149,8 @@ function presetToCardState(name, preset, options = {}) {
     states[prefix] = {
       ...start,
       prefix,
-      abilities: presetAbilityValues(start.abilities, {}, `Preset '${name}' side ${prefix}`),
+      abilities: presetAbilityValues(start.abilities, {}, version,
+        `Preset '${name}' side ${prefix}`),
     };
   }
 
@@ -1146,7 +1179,7 @@ function presetToCardState(name, preset, options = {}) {
   for (const prefix of ['a', 'b']) {
     if (!preset[prefix + 'UnitName']) continue;
     states[prefix].abilities = applyPresetEnchantmentOverlay(states[prefix].abilities,
-      preset[prefix] && preset[prefix].abilities, `Preset '${name}' side ${prefix}`);
+      preset[prefix] && preset[prefix].abilities, version, `Preset '${name}' side ${prefix}`);
   }
 
   // The identity block. A custom side already carries `presetIdentity`'s answer — the whole one,

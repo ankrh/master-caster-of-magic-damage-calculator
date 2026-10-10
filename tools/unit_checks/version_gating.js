@@ -105,6 +105,7 @@ function runVersionGateDivergenceChecks(ctx) {
   const versions = read('ENGINE_VERSIONS');
   const abilityUiDefs = read('abilityUiDefs');
   const abilityVersionGated = read('abilityVersionGated');
+  const controlType = read('controlType');
   const globalEnchantmentAllowedForVersion = read('globalEnchantmentAllowedForVersion');
   const versionHasArmorQuality = read('versionHasArmorQuality');
   const isDOSVersion = read('isDOSVersion');
@@ -174,8 +175,17 @@ function runVersionGateDivergenceChecks(ctx) {
       const uiKey = uiKeyOf(def);
       const value = gated.abilities[uiKey];
       if (!abilityVersionGated(def, version)) {
-        assertEqual(value, state.abilities[uiKey],
-          `an ungated control keeps its value (${version}|${uiKey})`);
+        const type = controlType(def, version);
+        if (type === def.type) {
+          assertEqual(value, state.abilities[uiKey],
+            `an ungated control keeps its value (${version}|${uiKey})`);
+        } else {
+          // The state holds every control at an active value of its def's type.
+          assertEqual(type, 'bool', `a control's version type differs from its def's only as a `
+            + `checkbox (${version}|${uiKey})`);
+          assertEqual(value, true, `an active control whose version type is a checkbox is ticked `
+            + `(${version}|${uiKey})`);
+        }
         continue;
       }
       if (def.type === 'bool') {

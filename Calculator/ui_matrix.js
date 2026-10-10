@@ -239,7 +239,7 @@ function readMatrixCustomCardState(prefix) {
   // enchantments. Reset every enchantment control before overlaying the matrix's uiKey rows.
   for (const def of abilityUiDefs()) {
     if (def.source === 'enchantment') {
-      abilities[cardStateAbilityUiKey(def)] = versionGatedClearedValue(def);
+      abilities[cardStateAbilityUiKey(def)] = versionGatedClearedValue(def, version);
     }
   }
   Object.assign(abilities, matrixEnchantmentRows(prefix));

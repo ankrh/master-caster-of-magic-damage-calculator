@@ -160,7 +160,8 @@ function runPresetApplierChecks() {
     const unit = Object.values(VERSION_DATA[version]).find(u => u.name === 'Hell Hounds');
     const stated = rosterRecordStatement(unit, version).abilities;
     const shared = [...SHARED_ABILITY_KEYS];
-    const pick = source => abilityUiDefs().find(def => def.source === source && def.type === 'bool'
+    const pick = source => abilityUiDefs().find(def => def.source === source
+      && controlType(def, version) === 'bool'
       && shared.includes(def.key)
       && !abilityVersionGated(def, version) && !stated[def.key]);
     const innate = pick('ability');

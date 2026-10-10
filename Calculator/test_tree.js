@@ -463,7 +463,6 @@ const TEST_TREE = [
           'destructionBlessWarlord',
           'destructionDeathImmunityNoProtectionCoM2',
           'destructionFiguresMoM131',
-          'destructionModifierIgnored131',
           'destructionResistElements131',
           'destructionElementalArmor131',
           'destructionMagicImmunity131',

@@ -90,6 +90,14 @@ function abilityVersionGated(abil, version) {
   return !controlTable(version).panel.has(controlDefUiKey(abil));
 }
 
+// The single home for "what control type does this def have in this version": its panel row's
+// (`controlTable`, `control_tables.js`). A version without the control stores it at its def's
+// type, cleared (`versionGatedClearedValue`, `card_state.js`).
+function controlType(abil, version) {
+  const row = controlTable(version).panel.get(controlDefUiKey(abil));
+  return row ? row.type : abil.type;
+}
+
 // The globals-frame controls are built from the field registry (`GLOBAL_FIELDS`, `fields.js`). A
 // version withholds the ones its control table has no row for, and a withheld one is cleared to
 // its off value so a hidden global can't silently keep affecting the calculation
@@ -107,13 +115,18 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
 // Is this control's value a statement, or the absence of one? A `numcheck` distinguishes
 // absent (`null`) from present-and-zero because the engine tests `!= null`, which is why this
 // is not `!!val`. The roster's DOS flag reader in `card_state.js` asks the same question.
-function abilityValueIsActive(abil, val) {
-  if (abil.type === 'bool') return !!val;
-  if (abil.type === 'select') {
+function abilityValueIsActive(abil, val, version) {
+  return controlValueIsActive(abil, controlType(abil, version), val);
+}
+
+// The same question of a value held at control type `type`.
+function controlValueIsActive(abil, type, val) {
+  if (type === 'bool') return !!val;
+  if (type === 'select') {
     const defaultValue = abil.options && abil.options[0] ? abil.options[0][0] : 'none';
     return val !== defaultValue;
   }
-  if (abil.type === 'numcheck') return val != null;
+  if (type === 'numcheck') return val != null;
   return (val || 0) !== 0;
 }
 

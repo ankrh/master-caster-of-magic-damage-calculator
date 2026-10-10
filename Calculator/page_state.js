@@ -273,13 +273,14 @@ function migratedMatrixLevel(matrix, version) {
 // --- The saved form ---
 //
 // A saved card state is the card without its side, which the key states, and without the ability
-// rows at their off value (`versionGatedClearedValue`, `card_state.js`), which restore as off.
-function savedCardState(card) {
+// rows at their off value under `version` (`versionGatedClearedValue`, `card_state.js`), which
+// restore as off.
+function savedCardState(card, version) {
   const { prefix: _side, ...state } = card;
   const abilities = {};
   for (const abil of abilityUiDefs()) {
     const key = cardStateAbilityUiKey(abil);
-    if (key in state.abilities && state.abilities[key] !== versionGatedClearedValue(abil)) {
+    if (key in state.abilities && state.abilities[key] !== versionGatedClearedValue(abil, version)) {
       abilities[key] = state.abilities[key];
     }
   }
@@ -296,7 +297,7 @@ function restoredCardState(card, prefix, version, source) {
   const abilities = {};
   for (const abil of abilityUiDefs()) {
     const key = cardStateAbilityUiKey(abil);
-    abilities[key] = abilityControlValueRoundTrip(abil, card.abilities[key], source);
+    abilities[key] = abilityControlValueRoundTrip(abil, card.abilities[key], version, source);
   }
   const fields = cardFieldsState(field => String(cardFieldValue(card, field)));
   const offeredLevels = fieldValues(cardField('level'), version);

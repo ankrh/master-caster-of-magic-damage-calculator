@@ -26,7 +26,7 @@ function cardAbilityLabel(abil, version) {
 // does not offer is hidden (`abilityVersionGated`) and shows no label.
 function writeAbilityLabel(control, abil, version) {
   const text = cardAbilityLabel(abil, version);
-  if (abil.type === 'bool') {
+  if (controlType(abil, version) === 'bool') {
     while (control.nextSibling) control.nextSibling.remove();
     control.after(' ' + text);
     return;
@@ -309,15 +309,18 @@ function abilityGroupHeader(group) {
   return header;
 }
 
-// One def's item: a table row of the card (`--row-columns`, `style.css`). A checkbox and its name
-// fill the first column; a numeric def's strength stands in the third, a select spans the base
-// and calculated columns; the last column is the "not applied" mark's (`renderRequestMarks`,
+// One def's item, at its control type in `version` (`controlType`, `ability_gating.js`), which
+// the item records: a table row of the card (`--row-columns`, `style.css`). A checkbox and its
+// name fill the first column; a numeric def's strength stands in the third, a select spans the
+// base and calculated columns; the last column is the "not applied" mark's (`renderRequestMarks`,
 // `ui.js`).
 function abilityItemElement(prefix, abil, version) {
   const id = abilityControlId(prefix, abil);
   const text = escHtmlAttr(cardAbilityLabel(abil, version));
-  const item = document.createElement(abil.type === 'bool' ? 'label' : 'div');
-  item.className = 'abil-item ' + (abil.type === 'bool' ? 'abil-check' : 'abil-num-row');
+  const type = controlType(abil, version);
+  const item = document.createElement(type === 'bool' ? 'label' : 'div');
+  item.className = 'abil-item ' + (type === 'bool' ? 'abil-check' : 'abil-num-row');
+  item.dataset.controlType = type;
   item.dataset.abilKey = abil.uiKey;
   item.dataset.calcKey = abil.calcKey;
   item.dataset.abilSource = abil.source;
@@ -325,16 +328,16 @@ function abilityItemElement(prefix, abil, version) {
   if (abil.alwaysVisible) item.dataset.alwaysVisible = 'true';
   if (abil.realm) item.dataset.realm = abil.realm;
   item.dataset.tooltip = controlTooltip(abil, version);
-  if (abil.type === 'bool') {
+  if (type === 'bool') {
     item.innerHTML = `<span class="row-name row-name-full"><input type="checkbox" id="${id}"> ${text}</span>`;
-  } else if (abil.type === 'select') {
+  } else if (type === 'select') {
     item.dataset.abilDefault = abil.options[0][0];
     const opts = abil.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
     item.innerHTML = `<span class="row-name"><label for="${id}">${text}</label></span>`
       + `<select id="${id}" class="cell-select">${opts}</select>`;
   } else {
     const { min, max } = abilityNumberRange(abil);
-    const chk = abil.type === 'numcheck' ? `<input type="checkbox" id="${id}_on">` : '';
+    const chk = type === 'numcheck' ? `<input type="checkbox" id="${id}_on">` : '';
     item.innerHTML = `<span class="row-name row-name-wide">${chk}<label for="${id}">${text}</label></span>`
       + `<input type="number" id="${id}" class="cell-strength" value="0" min="${min}" max="${max}" step="1">`;
   }
@@ -380,6 +383,20 @@ function buildAbilitiesUI(prefix) {
   sortAbilityGrids(prefix, version);
 }
 
+// Each item whose control type differs in `version` (`controlType`) rebuilt in its place at that
+// type. The panels' controls are listened to at the document (`onCalculatorControl`, `ui.js`), so
+// a rebuilt item needs no wiring; its value, visibility and marks are written after.
+function rebuildAbilityItemsForVersion(version) {
+  for (const prefix of ['a', 'b']) {
+    for (const abil of abilityUiDefs()) {
+      const item = document.querySelector(`#${prefix}Abilities .abil-item[data-abil-key="${abil.uiKey}"]`);
+      if (!item) throw new Error(`rebuildAbilityItemsForVersion: side ${prefix} has no item for '${abil.uiKey}'.`);
+      if (item.dataset.controlType === controlType(abil, version)) continue;
+      item.replaceWith(abilityItemElement(prefix, abil, version));
+    }
+  }
+}
+
 // Each subgroup's items read alphabetically by `version`'s labels.
 function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
@@ -391,24 +408,28 @@ function sortAbilityGrids(prefix, version) {
   }
 }
 
-// One ability's control projection, for the card writer (`cardStateControlValues`, `ui_card.js`).
-// Presence is independent of magnitude: an enabled numcheck with value zero stays enabled.
-function abilityControlValues(prefix, abil, val, source) {
+// One ability's control projection under `version`, for the card writer (`cardStateControlValues`,
+// `ui_card.js`). Presence is independent of magnitude: an enabled numcheck with value zero stays
+// enabled.
+function abilityControlValues(prefix, abil, val, version, source) {
   const id = abilityControlId(prefix, abil);
-  const value = abilityControlValueRoundTrip(abil, val, source);
-  if (abil.type === 'bool') return { [id]: value };
+  const value = abilityControlValueRoundTrip(abil, val, version, source);
+  const type = controlType(abil, version);
+  if (type === 'bool') return { [id]: value };
   return {
     [id]: String(value == null ? 0 : value),
-    ...(abil.type === 'numcheck' ? { [id + '_on']: value != null } : {}),
+    ...(type === 'numcheck' ? { [id + '_on']: value != null } : {}),
   };
 }
 
+// What an ability control holds, read at the type its item was built for (`abilityItemElement`).
 function getAbilityControlValue(prefix, abil) {
   const el = document.getElementById(abilityControlId(prefix, abil));
   if (!el) return undefined;
-  if (abil.type === 'bool') return el.checked;
-  if (abil.type === 'select') return el.value;
-  if (abil.type === 'numcheck') {
+  const type = el.closest('.abil-item').dataset.controlType;
+  if (type === 'bool') return el.checked;
+  if (type === 'select') return el.value;
+  if (type === 'numcheck') {
     const chk = document.getElementById(abilityControlId(prefix, abil) + '_on');
     return chk && chk.checked ? (parseInt(el.value) || 0) : null;
   }

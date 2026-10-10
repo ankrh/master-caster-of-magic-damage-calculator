@@ -1,6 +1,7 @@
 // --- Ability Definitions ---
 // Each ability: { key, type: 'bool'|'num'|'numcheck', match, group }. A version's label for it is
-// its control table's (`control_tables.js`).
+// its control table's (`control_tables.js`), and so is its control type there (`controlType`,
+// `ability_gating.js`); `type` is the type where the table's row does not fix one.
 
 const ABILITY_DEFS = [
   // Abilities — gaze (left col) | touch (right col); the Exorcise/Destruction touch pair is last.

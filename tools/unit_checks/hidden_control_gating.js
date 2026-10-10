@@ -80,7 +80,7 @@ function runHiddenControlGatingChecks(ctx) {
 
     for (const [uiKey, defs] of defsByUiKey) {
       if (!defs.every(def => abilityVersionGated(def, version))) continue;
-      const cleared = versionGatedClearedValue(defs[0]);
+      const cleared = versionGatedClearedValue(defs[0], version);
       for (const def of defs) {
         for (const value of valuesFor(def)) {
           for (const side of ['a', 'b']) {

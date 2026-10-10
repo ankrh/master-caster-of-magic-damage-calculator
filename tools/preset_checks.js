@@ -113,7 +113,7 @@ function tracedRunFailures(realm, run, preset, resolved, sites) {
     for (const abil of run.abilityDefs) {
       if (!run.abilityVersionGated(abil, state.version)) continue;
       const held = state[side].abilities[abil.uiKey || abil.key];
-      if (held !== run.versionGatedClearedValue(abil)) {
+      if (held !== run.versionGatedClearedValue(abil, state.version)) {
         failures.push(`side ${side}: gated ${abil.key} holds ${JSON.stringify(held)}`);
       }
     }

@@ -1,7 +1,8 @@
 // --- Enchantment Definitions ---
 // Realm-sorted controls; ui_abilities.js builds the numeric and boolean blocks. They render in a
 // CSS multi-column layout that flows top to bottom, so they are listed in realm order. A version's
-// label for each is its control table's (`control_tables.js`).
+// label for each is its control table's (`control_tables.js`), and so is its control type there,
+// as for an ability (`abilities.js`).
 
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.

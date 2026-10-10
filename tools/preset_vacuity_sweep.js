@@ -284,8 +284,8 @@ function installSweep() {
       for (const name of Object.keys(unit.abilities || {})) {
         const defs = uiDefs.filter(def => def.key === name || cardStateAbilityUiKey(def) === name);
         if (!roster && defs.length && defs.every(def =>
-          abilityControlValueRoundTrip(def, unit.abilities[name], 'vacuity sweep')
-          === abilityControlValueRoundTrip(def, undefined, 'vacuity sweep'))) continue;
+          abilityControlValueRoundTrip(def, unit.abilities[name], preset.version, 'vacuity sweep')
+          === abilityControlValueRoundTrip(def, undefined, preset.version, 'vacuity sweep'))) continue;
         list.push({
           id: `${side}.ability.${name}`, kind: 'ability', side, name,
           terms: [name, abilityLabels[name] || ''].filter(Boolean),

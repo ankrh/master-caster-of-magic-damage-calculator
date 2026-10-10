@@ -90,11 +90,12 @@ function matrixPropertyDef(box, key, version = pageState.version) {
   if (field) return matrixCardFieldDef(field, version);
   const abil = abilityUiDefs().find(a => a.source === 'enchantment' && a.uiKey === key);
   if (!abil) return null;
-  const numeric = abil.type === 'num' || abil.type === 'numcheck';
+  const type = controlType(abil, version);
+  const numeric = type === 'num' || type === 'numcheck';
   return {
     key: abil.uiKey,
     label: controlLabel(abil, version),
-    type: abil.type,
+    type,
     options: abil.options,
     ...(numeric ? abilityNumberRange(abil) : {}),
     abil,
@@ -333,8 +334,8 @@ function matrixEnchantmentValue(prefix, abil, version) {
   if (abilityVersionGated(abil, version)) return undefined;
   const row = matrixPropertyRow(prefix, abil.uiKey);
   if (!row || !row.enabled) return undefined;
-  if (!abilityValueIsActive(abil, row.value)) return undefined;
-  return abil.type === 'bool' ? true : row.value;
+  if (!abilityValueIsActive(abil, row.value, version)) return undefined;
+  return controlType(abil, version) === 'bool' ? true : row.value;
 }
 
 // The matrix's enchantment rows in the shape a **card state's ability map** takes: one entry per

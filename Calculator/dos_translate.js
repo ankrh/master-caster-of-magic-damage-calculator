@@ -283,13 +283,13 @@ function dosFitsField(layout, name, value) {
   return field.sign === 's' ? value >= -span / 2 && value < span / 2 : value >= 0 && value < span;
 }
 
-// The card's ability controls that are not at their off value, as `{uiKey, key}`.
-function dosMarkedControls(state) {
+// The card's ability controls that are not at their off value under `version`, as `{uiKey, key}`.
+function dosMarkedControls(state, version) {
   const marked = [];
   for (const def of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(def);
     if (!(uiKey in state.abilities)) continue;
-    if (state.abilities[uiKey] === versionGatedClearedValue(def)) continue;
+    if (state.abilities[uiKey] === versionGatedClearedValue(def, version)) continue;
     marked.push({ uiKey, key: def.calcKey || def.key });
   }
   return marked;
@@ -423,7 +423,7 @@ function dosTranslateCard(state, table, version, side) {
     }
     receivedBonuses[field] = value;
   }
-  for (const control of dosMarkedControls(state)) {
+  for (const control of dosMarkedControls(state, version)) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
     else if (control.uiKey in table.receivedBonuses) continue;
     else if (control.uiKey in table.requests) requests.push(control);

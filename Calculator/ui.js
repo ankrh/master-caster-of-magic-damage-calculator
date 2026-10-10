@@ -662,6 +662,7 @@ function renderControls(state) {
     const units = loadUnitDatabase(state.version);
     populateUnitDropdown('aUnit', units);
     populateUnitDropdown('bUnit', units);
+    rebuildAbilityItemsForVersion(state.version);
   }
   writeGlobalsToControls(state.globals);
   writeMatrixNameFilters(state.matrixNameFilters);

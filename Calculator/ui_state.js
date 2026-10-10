@@ -100,8 +100,8 @@ function collectState() {
     v: PAGE_STATE_VERSION,
     version: state.version,
     selections: { ...state.selections },
-    a: savedCardState(state.a),
-    b: savedCardState(state.b),
+    a: savedCardState(state.a, state.version),
+    b: savedCardState(state.b, state.version),
     globals: { ...state.globals },
     matrix: savedMatrixState(state.matrix),
     ...(Object.keys(matrixNameFilters).length ? { matrixNameFilters } : {}),
@@ -159,7 +159,7 @@ function assertCalculatorStateWritable(state, version, source) {
       offenders.push(`card ${prefix} (not a card state object)`);
       continue;
     }
-    const typeOffenders = cardStateTypeOffenders(prefix, card);
+    const typeOffenders = cardStateTypeOffenders(prefix, card, version);
     offenders.push(...typeOffenders);
     if (typeOffenders.length || !selectionOffered) continue;
     const unit = selection === 'custom' ? null
@@ -170,6 +170,9 @@ function assertCalculatorStateWritable(state, version, source) {
     for (const [id, value] of Object.entries(ids)) {
       const suffix = id.slice(1);
       if (CARD_IDS_CHECKED_BY_THEIR_WRITERS.includes(suffix) || suffix.startsWith('HeroExtra_')) continue;
+      // An ability control's shape is its version's, which the panels may not be built for yet;
+      // its values are checked against the version above (`cardStateTypeOffenders`).
+      if (suffix.startsWith('Abil_')) continue;
       // The projection writes checkboxes as booleans; their stated types are checked above.
       const el = document.getElementById(id);
       if (el && el.type === 'checkbox') continue;
@@ -182,10 +185,12 @@ function assertCalculatorStateWritable(state, version, source) {
   }
 }
 
-// The stated types of a card state's fields: string scalars, a boolean for each checkbox, an
-// integer or null for a ticked-or-unticked number, an integer for a number. A field of the wrong
-// type would otherwise be coerced on its way into a control.
-function cardStateTypeOffenders(prefix, card) {
+// The stated types of a card state's fields under `version`: string scalars, a boolean for each
+// checkbox, an integer or null for a ticked-or-unticked number, an integer for a number, each
+// ability at its control's type there (`controlType`, `ability_gating.js`) and a number in its
+// range (`abilityNumberRange`). A field of the wrong type would otherwise be coerced on its way
+// into a control.
+function cardStateTypeOffenders(prefix, card, version) {
   const offenders = [];
   const where = field => `card ${prefix} ${field}`;
   const string = (value, field) => {
@@ -205,11 +210,13 @@ function cardStateTypeOffenders(prefix, card) {
       const key = cardStateAbilityUiKey(abil);
       if (!Object.prototype.hasOwnProperty.call(card.abilities, key)) continue;
       const value = card.abilities[key];
-      const ok = abil.type === 'bool' ? typeof value === 'boolean'
-        : abil.type === 'select' ? typeof value === 'string'
-          : abil.type === 'numcheck' ? value === null || Number.isInteger(value)
-            : Number.isInteger(value);
-      if (!ok) offenders.push(`${where('abilities.' + key)}=${describeStatedValue(value)} (a ${abil.type} value)`);
+      const type = controlType(abil, version);
+      const inRange = () => numberControlEntry(abilityNumberRange(abil), value) !== null;
+      const ok = type === 'bool' ? typeof value === 'boolean'
+        : type === 'select' ? typeof value === 'string'
+          : type === 'numcheck' ? value === null || inRange()
+            : inRange();
+      if (!ok) offenders.push(`${where('abilities.' + key)}=${describeStatedValue(value)} (a ${type} value)`);
     }
   }
   const special = card.dosSpecial;

@@ -78,8 +78,9 @@ const flattenFields = new Function(`${FIELD_WALK_SOURCE}; return flattenFields;`
 // the census reports is a hole, not an exemption.
 const UNSTATEABLE_FIELDS = {};
 
-// The value a saturating fixture states for one ability def. Driven off the def's own `type` and
-// `options`, so a def added to `abilities.js`/`enchantments.js` is covered without a line here.
+// The value a saturating fixture states for one ability def. Driven off the def's control type in
+// the fixture's version (`controlType`) and its `options`, so a def added to
+// `abilities.js`/`enchantments.js` is covered without a line here.
 // `phase` is the def's own index plus which fixture and which side is being built, so two defs
 // never take the same value in the same case and never the same sequence across cases. Giving
 // every boolean `true` at once is not enough: a writer sending one ability row's value to
@@ -89,7 +90,7 @@ const UNSTATEABLE_FIELDS = {};
 // two fields carry the same vector of values.
 const SYNTHETIC_VARIANTS = 9;
 
-const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, variant) {
+const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, version, index, side, variant) {
   // Each (def, side) pair gets its own binary code, one bit per variant fixture, so that no two
   // ability rows and no two sides ever carry the same **vector of values** across the cases the
   // gate applies. Varying each field is not enough on its own: a writer sending one row's value
@@ -103,13 +104,14 @@ const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, v
   // both everywhere they differ. \${SYNTHETIC_VARIANTS} variants is what makes 422 codes fit.
   const code = 2 * index + side + 1;
   const bit = (code >>> variant) & 1;
-  if (def.type === 'bool') return bit === 1;
+  const type = controlType(def, version);
+  if (type === 'bool') return bit === 1;
   // Two distinct values is all the vector needs, and the smallest pair is much the cheapest: these
   // fixtures state every rider at once and the page resolves the whole combat for each of them,
   // where a strength of 5 on every numeric ability costs minutes rather than milliseconds.
-  if (def.type === 'num') return bit === 1 ? 2 : 1;
-  if (def.type === 'numcheck') return bit === 1 ? 1 : null;
-  if (def.type === 'select') {
+  if (type === 'num') return bit === 1 ? 2 : 1;
+  if (type === 'numcheck') return bit === 1 ? 1 : null;
+  if (type === 'select') {
     const options = (def.options || []).map(option => option[0]);
     if (!options.length) {
       throw new Error('syntheticAbilityValue: select def ' + def.key + ' states no options.');
@@ -117,7 +119,7 @@ const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, index, side, v
     return options[(bit === 1 ? 1 : 0) % options.length];
   }
   throw new Error('syntheticAbilityValue: def ' + def.key + ' has control type '
-    + JSON.stringify(def.type) + ', which this generator has no value for. A new control type '
+    + JSON.stringify(type) + ', which this generator has no value for. A new control type '
     + 'needs a non-default value here, or the gate silently stops varying it.');
 }`;
 
@@ -156,7 +158,7 @@ function syntheticFixtures(context, selectedVersions = null) {
           const values = {};
           abilityUiDefs().forEach((def, index) => {
             if (!modern && def.source !== 'enchantment' && DOS_SPECIAL_ABILITY_KEYS.includes(def.key)) return;
-            values[cardStateAbilityUiKey(def)] = syntheticAbilityValue(def, index, side, variant);
+            values[cardStateAbilityUiKey(def)] = syntheticAbilityValue(def, version, index, side, variant);
           });
           return values;
         };

@@ -200,8 +200,9 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
       const version = document.getElementById('gameVersion').value;
       const defs = abilityUiDefs().filter(def => def.source === 'enchantment');
       const activeValue = def => {
-        if (def.type === 'bool') return true;
-        if (def.type === 'select') {
+        const type = controlType(def, version);
+        if (type === 'bool') return true;
+        if (type === 'select') {
           const options = def.options || [];
           return options.length > 1 ? options[1][0] : options[0][0];
         }

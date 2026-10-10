@@ -222,7 +222,7 @@ function markedKeys(card, source) {
     if (def.source !== source) continue;
     const uiKey = realmRef.cardStateAbilityUiKey(def);
     const value = card.abilities[uiKey];
-    if (value === undefined || value === realmRef.versionGatedClearedValue(def)) continue;
+    if (value === undefined || value === realmRef.versionGatedClearedValue(def, VERSION)) continue;
     out.push(def.calcKey || def.key);
   }
   return out;

@@ -302,10 +302,13 @@ function cardStateControlValues(prefix, state, version, source) {
     ? (identity.specialUnit || 'none') : 'none');
   for (const abil of abilityUiDefs()) {
     Object.assign(ids, abilityControlValues(prefix, abil,
-      state.abilities[cardStateAbilityUiKey(abil)], source));
+      state.abilities[cardStateAbilityUiKey(abil)], version, source));
   }
-  // The modern nine-value block mirrors its ability controls (`syncModernSpecialAbility` below).
+  // The modern nine-value block mirrors its ability controls (`syncModernSpecialAbility` below)
+  // where they have its rows' type: in the modern versions (`buildModernSpecialCard`).
   for (const [key] of MODERN_SPECIAL_FIELDS) {
+    const def = abilityDefByKey(key);
+    if (controlType(def, version) !== def.type) continue;
     const id = prefix + 'Abil_' + key;
     if (id in ids) ids[prefix + 'Modern_' + key] = ids[id];
     if (id + '_on' in ids) ids[prefix + 'Modern_' + key + '_on'] = ids[id + '_on'];
@@ -448,12 +451,19 @@ function specialRow(name, input = null, strength = false) {
   return row;
 }
 
+// Each row has its def's type, which is the ability control's in every modern version, the only
+// versions showing the block; halts otherwise.
 function buildModernSpecialCard(prefix) {
   const version = document.getElementById('gameVersion').value;
   const block = specialValuesBlock(prefix, 'modern-special version-hidden', false);
   for (const [key, label] of MODERN_SPECIAL_FIELDS) {
     const id = prefix + 'Modern_' + key;
     const def = abilityDefByKey(key);
+    const differing = ENGINE_VERSIONS.filter(v => isModernVersion(v) && controlType(def, v) !== def.type);
+    if (differing.length) {
+      throw new Error(`buildModernSpecialCard: '${key}' is not a ${def.type} control in `
+        + `${differing.join(', ')}.`);
+    }
     // The on/off checkbox (numcheck entries only) beside the label, matching the ability row this
     // replaces; the value in the strength column.
     const name = [];
