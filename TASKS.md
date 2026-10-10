@@ -19,6 +19,8 @@ functioning 1.31 calculator.
 | 11 | **F753** | A fixture ability key that names both an innate control and a request control on its version halts; the 1.31 fixtures that use one restate which they mean. Category: other. |
 | 10.1 | **F754** | The "not applied" mark explains itself: its own tooltip names why the engine refused the request, from one site table (plain message and engine detail), and the control's tooltip stops carrying the line. Category: other. |
 | 10.2 | **F755** | Every request outcome that is not applied carries its site, including the resolver's not-stored paths (`Spell_Resolve`, `native/combat_casts.c`); F754's table covers them and has no generic fallback. Needs F754. Category: other. |
+| 10.3 | **F756** | The page's roster lock reads the set of locked fields from `rosterRecordStatement` (`Calculator/card_state.js`) instead of stating it again in `Calculator/ui_card.js` and `Calculator/ui_abilities.js`. Category: other. |
+| 10.4 | **F757** | `presetToCardState` halts on a fixture that states a locked field, such as `dosSpecial`, beside a roster unit. Low priority. Category: other. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -162,6 +164,14 @@ Approved 2026-10-10 by the user in conversation (option B). Category: **other**.
 ## F755 — not-stored outcomes carry a site
 
 Approved 2026-10-10 by the user in conversation (option B). Category: **other**. A request the screen admits and the resolver does not store reports `stored: false` with no site. Establish which of `Spell_Resolve`'s not-stored paths are reachable under the Rulings, record each one's site in the native outcome, explain it in F754's table, and remove any generic fallback F754 kept for them.
+
+## F756 — one statement of the roster lock
+
+Approved 2026-10-10 by the user in conversation, from F752's closing block. Category: **other**. F752 (`9d0a4c6`) made `rosterRecordStatement` the set of fields a roster selection locks for saved state and restore. The page's DOM lock states the same set separately: the `.roster-locked` rows in `ui_card.js` and the `source === 'ability'` test in `ui_abilities.js`. Drive the DOM lock from the statement's keys.
+
+## F757 — fixtures cannot state a roster card's locked fields
+
+Approved 2026-10-10 by the user in conversation, from F752's closing block. Category: **other**. `presetToCardState` still accepts a fixture's own `dosSpecial` beside a roster unit; no fixture does so today. Such a card would show a locked special block that differs from the row, and a save/restore would replace it with the row's. Halt instead, for every field the roster statement locks.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
