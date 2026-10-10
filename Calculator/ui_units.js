@@ -353,17 +353,46 @@ function cardIdentity(prefix) {
   return { templateId: null, heroTypeId: null, ...readIdentityControls(prefix), ...named };
 }
 
-// The roster lock of side `prefix` under the page state `state`: a roster selection disables every
-// control of the card's stat rows and of its special-value blocks (`.roster-locked`, `ui_card.js`);
-// the "Training and condition" rows are never locked. Its innate ability rows are disabled by
-// `updateTypeVisibility` (`ui_abilities.js`). The Armor row's version visibility is
+// The controls of side `prefix` that hold roster record part `part` (`ROSTER_RECORD_PARTS`,
+// `card_state.js`), less the ability grid's rows, which `updateTypeVisibility` locks
+// (`ui_abilities.js`): an ability part's are the modern special block's rows mirroring the ability
+// controls (`buildModernSpecialCard`, `ui_card.js`). Only controls the card has are named.
+function rosterPartControls(prefix, part) {
+  let ids;
+  if (part === 'abilities') {
+    ids = MODERN_SPECIAL_FIELDS.filter(([key]) => rosterRecordStatesAbility(abilityDefByKey(key)))
+      .flatMap(([key]) => [prefix + 'Modern_' + key, prefix + 'Modern_' + key + '_on']);
+  } else if (part === 'dosSpecial') {
+    ids = [prefix + 'DosSpecial', ...DOS_SPECIAL_CONSUMERS.map(key => prefix + 'DosFlag_' + key)];
+  } else if (part === 'identity') {
+    ids = ['BaseHero', 'BaseFantastic', 'BaseRace', 'SpecialUnit'].map(name => prefix + name);
+  } else {
+    const fields = rosterRecordCardFields().filter(field => (field.record || field.key) === part);
+    if (!fields.length) throw new Error(`rosterPartControls: '${part}' names no card control.`);
+    ids = fields.map(field => prefix + field.control);
+  }
+  return ids.map(id => document.getElementById(id)).filter(Boolean);
+}
+
+// The roster lock of side `prefix` under the page state `state`: a roster selection disables the
+// controls of every part its record states (`ROSTER_RECORD_PARTS`, `card_state.js`). Those outside
+// the ability grid are exactly the controls of the card's stat rows and special-value blocks,
+// which `.roster-locked` presents as fixed facts (`ui_card.js`, `style.css`); the
+// "Training and condition" rows are never locked. The Armor row's version visibility is
 // `updateArmorVisibility`'s.
 function refreshUnitLockDom(prefix, state) {
   const isCustom = state.selections[prefix] === 'custom';
   const panel = document.getElementById(prefix + 'Unit').closest('.panel');
-  for (const control of panel.querySelectorAll('.roster-locked input, .roster-locked select')) {
-    control.disabled = !isCustom;
+  const locked = new Set(ROSTER_RECORD_PARTS.flatMap(part => rosterPartControls(prefix, part)));
+  const presented = new Set(panel.querySelectorAll('.roster-locked input, .roster-locked select'));
+  const unpresented = [...locked].filter(control => !presented.has(control));
+  const unstated = [...presented].filter(control => !locked.has(control));
+  if (unpresented.length || unstated.length) {
+    throw new Error(`refreshUnitLockDom: the roster lock of side '${prefix}' differs from its `
+      + `.roster-locked rows (locked outside them: ${unpresented.map(c => c.id).join(', ') || 'none'}; `
+      + `in them, unlocked: ${unstated.map(c => c.id || c.outerHTML).join(', ') || 'none'}).`);
   }
+  for (const control of locked) control.disabled = !isCustom;
   document.getElementById(prefix + 'Abilities').classList.toggle('locked', !isCustom);
   updateArmorVisibility(prefix, state);
 }

@@ -669,7 +669,7 @@ function mom131RosterRowStatement(unit, version) {
   const abilities = {};
   const dosSpecial = emptyDosSpecialBlock();
   for (const def of abilityUiDefs()) {
-    if (def.source !== 'ability') continue;
+    if (!rosterRecordStatesAbility(def)) continue;
     const uiKey = cardStateAbilityUiKey(def);
     const bit = table.innate[uiKey];
     const marked = bit ? !!(row[bit[0]] & bit[1])
@@ -712,7 +712,7 @@ function rosterTextStatement(unit, version) {
   const parsed = parseAbilitiesFromUnit(unit, version);
   const abilities = {};
   for (const abil of abilityUiDefs()) {
-    if (abil.source !== 'ability') continue;
+    if (!rosterRecordStatesAbility(abil)) continue;
     abilities[cardStateAbilityUiKey(abil)] =
       abilityControlValueRoundTrip(abil, parsed[abil.key], version, source);
   }
@@ -737,15 +737,58 @@ function rosterTextStatement(unit, version) {
   };
 }
 
-// The card fields a roster record states, which are the ones its selection locks: its ability rows
-// (`source === 'ability'`, by `uiKey`), its DOS special block, its identity, its numbers,
-// shared-slot type, the modern channels, To hit and To block. Every other field of the card —
-// the enchantment rows, the loadout, Damage Taken and the hero's rank and additions — is the
-// card's own.
+// The parts of a card state a roster record states, which are the ones its selection locks: the
+// ability rows `rosterRecordStatesAbility` names, by `uiKey`; the DOS special block; the identity;
+// and the card fields (`CARD_FIELDS`, `fields.js`) each other part names, a record's part naming
+// every field of the record (`rosterRecordCardFields`). Every other part of the card — the
+// enchantment rows, the loadout, Damage Taken and the hero's rank and additions — is the card's
+// own. A statement states exactly these (`rosterRecordStatement`), and the page's roster lock
+// disables exactly their controls (`refreshUnitLockDom`, `ui_units.js`; `updateTypeVisibility`,
+// `ui_abilities.js`).
+const ROSTER_RECORD_PARTS = Object.freeze([
+  'abilities', 'dosSpecial', 'identity', 'atk', 'def', 'res', 'hp', 'figs', 'rtb', 'rtbType',
+  'modernAttacks', 'toHitMod', 'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath',
+  'toBlkMod',
+]);
+
+// Whether a roster record states ability row `def`: an innate ability's row, never an
+// enchantment's.
+function rosterRecordStatesAbility(def) {
+  return def.source === 'ability';
+}
+
+// The card fields a roster record states, in `CARD_FIELDS` order.
+function rosterRecordCardFields() {
+  const parts = new Set(ROSTER_RECORD_PARTS);
+  return CARD_FIELDS.filter(field => parts.has(field.record || field.key));
+}
+
+// `values` as a record statement, its parts in `ROSTER_RECORD_PARTS` order. Halts unless `values`
+// states every part and nothing else, each card field of the parts and every ability row
+// `rosterRecordStatesAbility` names and no other.
+function rosterRecordStatementOf(values, source) {
+  const parts = new Set(ROSTER_RECORD_PARTS);
+  const missing = ROSTER_RECORD_PARTS.filter(part => values[part] === undefined);
+  const extra = Object.keys(values).filter(part => !parts.has(part));
+  const fields = rosterRecordCardFields().filter(field => cardFieldValue(values, field) === undefined)
+    .map(field => field.record ? `${field.record}.${field.key}` : field.key);
+  const stated = new Set(abilityUiDefs().filter(rosterRecordStatesAbility).map(cardStateAbilityUiKey));
+  const abilities = values.abilities || {};
+  const rows = [...stated].filter(key => abilities[key] === undefined)
+    .concat(Object.keys(abilities).filter(key => !stated.has(key)));
+  if (missing.length || extra.length || fields.length || rows.length) {
+    throw new Error(`${source}: a record statement states exactly the parts `
+      + `${ROSTER_RECORD_PARTS.join(', ')} (missing: ${[...missing, ...fields].join(', ') || 'none'}; `
+      + `not a part: ${extra.join(', ') || 'none'}; ability rows wrong: ${rows.join(', ') || 'none'}).`);
+  }
+  return Object.fromEntries(ROSTER_RECORD_PARTS.map(part => [part, values[part]]));
+}
+
+// The card a roster record states (`ROSTER_RECORD_PARTS`).
 function rosterRecordStatement(unit, version) {
   const record = isMoM131Version(version) ? mom131RosterRowStatement(unit, version)
     : rosterTextStatement(unit, version);
-  return {
+  return rosterRecordStatementOf({
     abilities: record.abilities,
     dosSpecial: record.dosSpecial,
     identity: rosterCardIdentity(unit, version),
@@ -768,7 +811,7 @@ function rosterRecordStatement(unit, version) {
     hitThrown: '0',
     hitBreath: '0',
     toBlkMod: record.toBlkMod,
-  };
+  }, rosterRecordLabel(unit));
 }
 
 // `card` with `unit`'s record statement over it (`rosterRecordStatement`): each field the record
@@ -798,8 +841,8 @@ function applyRosterUnit(state, unit, version) {
   }
   const source = rosterRecordLabel(unit);
 
-  // Enchantment controls are not part of a roster statement and carry through untouched, which is
-  // the `source === 'ability'` filter the page's apply/clear pair narrows by.
+  // Enchantment controls are not part of a roster statement and carry through untouched
+  // (`rosterRecordStatesAbility`).
   const stated = withRosterRecordStatement(state, unit, version);
   const { identity } = stated;
   const hero = state.hero === undefined ? defaultCardHeroState()

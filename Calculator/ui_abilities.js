@@ -485,8 +485,9 @@ function updateTypeVisibility(state) {
   updateModernSpecialDuplicates(modern);
 
   for (const prefix of ['a', 'b']) {
-    // A roster (non-custom) unit locks its panel: its innate ability controls are disabled, with
-    // the same native styling as the version-gated ones, and keep the record's values.
+    // A roster (non-custom) unit locks the ability rows its record states
+    // (`rosterRecordStatesAbility`, `card_state.js`): they are disabled, with the same native
+    // styling as the version-gated ones, and keep the record's values.
     const panelLocked = state.selections[prefix] !== 'custom';
     for (const abil of abilityUiDefs()) {
       const el = document.getElementById(abilityControlId(prefix, abil));
@@ -497,8 +498,7 @@ function updateTypeVisibility(state) {
       // toggle is on): both merely set the control's disabled attribute.
       const gatedItem = el.closest('.abil-item');
       if (gatedItem) gatedItem.classList.toggle('abil-version-gated', versionGated);
-      // Enchantments stay editable on roster units, so only innate abilities lock.
-      el.disabled = versionGated || (abil.source === 'ability' && panelLocked);
+      el.disabled = versionGated || (rosterRecordStatesAbility(abil) && panelLocked);
       // Keep a numcheck's on/off checkbox in lockstep with its number input.
       const onChk = document.getElementById(abilityControlId(prefix, abil) + '_on');
       if (onChk) onChk.disabled = el.disabled;
