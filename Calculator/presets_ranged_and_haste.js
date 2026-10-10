@@ -90,7 +90,7 @@ definePresets({
     summary: 'Magic Immunity raises defense to 50 and almost always blocks a Sorcery magical ranged attack.',
     desc: 'Magic Immunity vs sorcery magic ranged: def raised to 50 → rtb 3 blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, rtbType:'magic_s', rtb:3, hp:10 },
-    b: { def:0, hp:10, abilities: { magicImmunity: true } },
+    b: { def:0, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.002 },
   },
@@ -637,7 +637,7 @@ definePresets({
     summary: 'Magic Immunity does not block Poison Touch: poison still adds damage to the melee hit.',
     desc: 'Magic Immunity does NOT block poison (poison is not a magical effect): melee 1 (100% hit vs 0 def) + 4 rolls × Res 5 (50% fail) = 1 + 2.0',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
+    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.992, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.magicImmunity':
@@ -745,7 +745,7 @@ definePresets({
     summary: 'Magic Immunity stops Stoning Touch: only the melee hit gets through.',
     desc: 'Magic Immunity blocks Stoning: 1 atk (100% hit vs 0 def) + Stoning -3 vs Magic Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
+    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   stoningHighRes: {
@@ -862,7 +862,7 @@ definePresets({
     summary: 'Magic Immunity stops both the stoning roll and the gaze\'s physical attack.',
     desc: 'Magic Immunity vs stoning gaze: MI blocks physical gaze (def 50) AND skips the stoning roll → 0 dmg',
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { res:5, hp:10, abilities: { magicImmunity: true } },
+    b: { res:5, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.dosSpecial.magnitude':
@@ -902,7 +902,7 @@ definePresets({
     summary: 'Magic Immunity stops both the Death Gaze kill and the gaze\'s physical attack.',
     desc: 'Magic Immunity blocks Death Gaze kill AND physical gaze ranged (def set to 50) — 0 dmg',
     a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { res:5, hp:10, abilities: { magicImmunity: true } },
+    b: { res:5, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.dosSpecial.magnitude':
@@ -1081,7 +1081,7 @@ definePresets({
     summary: 'Doom Gaze ignores Magic Immunity and still deals exactly 4 damage.',
     desc: 'Doom Gaze 4 vs Magic Immune 10 hp — doom gaze ignores Magic Immunity, exact 4 damage.',
     a: { rtbType:'gaze_multiple', rtb:4, hp:10 },
-    b: { def:10, res:10, hp:10, abilities: { magicImmunity: true } },
+    b: { def:10, res:10, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1181,7 +1181,7 @@ definePresets({
     summary: 'Magic Immunity stops Life Steal: only the melee hit gets through.',
     desc: 'Life Steal vs Magic Immunity: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Magic Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
+    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.dosSpecial.lifeSteal':
@@ -1262,7 +1262,7 @@ definePresets({
     summary: 'First Strike, Haste and Cause Fear: Haste\'s second strike adds a figure Life Steal restored.',
     desc: 'The attacker’s Haste repeat after a First Strike adds the figures the First Strike’s heals restored. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. A’s Cause Fear also fears A’s own figures in 1.31 (`BU_CauseFear(attacker, defender)`, combat.c 131:0x996CA), and the First Strike block counts the feared figures and the pending damage’s into `Feared_Figures` before its melee (131:0x9972A). Each striking figure drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again less the same `Feared_Figures`, so it strikes with one more figure where a heal restored one. Struck again with the First Strike’s figures, B would take 11.382. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
-    a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true, firstStrike: true, fear: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true, firstStrike: true, fear: true, enchantment_fear: false }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:40 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 14.123, sdDmgToB: 7.118, regDmgToA: 0.595, sdRegDmgToA: 1.385, healToA: 8.938, sdHealToA: 5.174, regDmgToB: 3.727, sdRegDmgToB: 1.204, undDmgToB: 10.396, sdUndDmgToB: 6.270 },
   },
@@ -1270,7 +1270,7 @@ definePresets({
     summary: 'The defender\'s Life Steal counter heals it past full before the attacker\'s Haste repeat.',
     desc: 'The defender’s heal reaches the attacker’s Haste repeat after a First Strike. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) is made with its one figure unless its own Cause Fear fears it (1.31’s `BU_CauseFear(attacker, defender)`, 131:0x996CA), and kills a B figure with Death Touch (B’s Resistance 9 at −1). B’s counter (131:0x99823) then drains 1..8 per figure (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/4 per heal rounded down. A’s Haste repeat (131:0x9999D) strikes B as the counter left it, so its Death Touch kill is worth B’s hits plus those Extra Hits: 11..19. Struck as the First Strike left B, B would take 3.933. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
-    a: { figs:1, atk:1, toHitMod:70, res:5, hp:10, abilities: { haste: true, firstStrike: true, fear: true }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    a: { figs:1, atk:1, toHitMod:70, res:5, hp:10, abilities: { haste: true, firstStrike: true, fear: true, enchantment_fear: false }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, atk:1, def:0, res:9, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     expected: { dmgToA: 9.036, sdDmgToA: 2.029, dmgToB: 4.199, sdDmgToB: 5.902, regDmgToA: 1.037, sdRegDmgToA: 0.877, undDmgToA: 12.446, sdUndDmgToA: 5.654, healToB: 8.297, sdHealToB: 5.207 },
   },
@@ -1307,7 +1307,7 @@ definePresets({
     summary: 'Magic Immunity stops Death Touch: only the melee hit gets through.',
     desc: 'Death Touch vs Magic Immunity: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Magic Immune — the melee 1 only',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true } },
+    b: { def:0, res:5, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.dosSpecial.deathTouch':
@@ -1662,23 +1662,23 @@ definePresets({
     desc: 'Haste + defender Cause Fear on a two-figure attacker (CoM 2): res 8 - 3 = effective 5, so each figure is feared at (10-5)/10 = 0.5. Each of the two Hasted melee ApplyAttack calls draws its own Cause Fear sample, so the unfeared figures are Binomial(2, 1/2) twice and the 1-damage strikes total Binomial(4, 1/2) -> 2.000 with sd 1.000. A single shared sample would give 2 x Binomial(2, 1/2): the same mean 2.000 but sd 1.414.',
     version: V_COM2,
     a: { figs:2, atk:1, hitChance:70, res:8, hp:10, abilities: { haste: true } },
-    b: { figs:1, def:0, res:8, hp:10, abilities: { fear: true } },
+    b: { figs:1, def:0, res:8, hp:10, abilities: { fear: true, enchantment_fear: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   hasteComplexThrownDefenderGaze: {
     summary: 'Haste, First Strike, thrown vs a hasted gaze, with Wall of Fire, Immolation, Cause Fear, Poison.',
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
-    a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: false, fear:true, enchantment_fear: false}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, enchantment_immolation: false, fear:true, enchantment_fear: false}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.891, sdDmgToA: 3.238, dmgToB: 8.091, sdDmgToB: 3.244 },
   },
   hasteComplexThrownDefenderGaze160: {
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
     version: V_MOM_CP,
-    a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 8.100, sdDmgToB: 3.250 },
   },
@@ -1686,16 +1686,16 @@ definePresets({
     summary: 'Haste, First Strike, gaze vs a hasted gaze, with Wall of Fire, Immolation, Cause Fear, Poison.',
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
-    a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: false, fear:true, enchantment_fear: false}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, enchantment_immolation: false, fear:true, enchantment_fear: false}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.891, sdDmgToA: 3.238, dmgToB: 5.397, sdDmgToB: 3.072 },
   },
   hasteComplexBilateralGaze160: {
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
     version: V_MOM_CP,
-    a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 5.400, sdDmgToB: 3.077 },
   },

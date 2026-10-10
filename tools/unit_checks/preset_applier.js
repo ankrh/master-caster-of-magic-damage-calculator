@@ -118,6 +118,9 @@ function runPresetApplierChecks() {
     ['states a special unit this build does not define',
       `__apply('probe', { version: 'mom_1.31', a: { identity: { specialUnit: 'chimera' } } })`,
       'chimera'],
+    ['states a key naming both an innate and a request control without the request\'s own key',
+      `__apply('probe', { version: 'mom_1.31', a: { abilities: { fear: true } } })`,
+      'offers both an innate control and a request control under fear'],
   ];
   for (const [what, expression, fragment] of reachable) {
     const message = halts(context, expression);
@@ -149,43 +152,53 @@ function runPresetApplierChecks() {
   // enchantment row takes the fixture's.
   //
   // A **shared** key is used for it — one of `SHARED_ABILITY_KEYS`, where an ability and an
-  // enchantment carry the same `key` and the enchantment's control is `enchantment_<key>`. That is
-  // the case the fixture's addressing decides: the fixture names `key`, so the overlay must reach
-  // the enchantment control through the def rather than by looking the fixture up under the
-  // control's own `uiKey`. Written the other way round the overlay finds nothing and the
-  // enchantment stays off, which neither suite could tell apart if a non-shared
-  // key were used here.
+  // enchantment carry the same `key` and the enchantment's control is `enchantment_<key>`. Where
+  // the version offers both controls, the fixture states the enchantment under its own `uiKey`
+  // beside the key (the key alone halts, (2)). Where it offers only the enchantment, the fixture's
+  // `key` alone reaches the enchantment control through the def; written the other way round the
+  // overlay finds nothing and the enchantment stays off, which neither suite could tell apart if
+  // a non-shared key were used here.
   const overlay = evalInContext(context, `(() => {
     const version = 'mom_1.31';
     const unit = Object.values(VERSION_DATA[version]).find(u => u.name === 'Hell Hounds');
     const stated = rosterRecordStatement(unit, version).abilities;
     const shared = [...SHARED_ABILITY_KEYS];
-    const pick = source => abilityUiDefs().find(def => def.source === source
-      && controlType(def, version) === 'bool'
-      && shared.includes(def.key)
-      && !abilityVersionGated(def, version) && !stated[def.key]);
-    const innate = pick('ability');
-    const ench = pick('enchantment');
-    if (!innate || !ench || innate.key !== ench.key) {
-      throw new Error('preset_applier: no shared ability/enchantment key pair to test the '
-        + 'overlay with (ability ' + (innate && innate.key) + ', enchantment '
-        + (ench && ench.key) + ')');
+    const offered = (source, key) => abilityUiDefs().find(def => def.source === source
+      && def.key === key && !abilityVersionGated(def, version));
+    const pick = innateOffered => shared.find(key => {
+      const ench = offered('enchantment', key);
+      return ench && controlType(ench, version) === 'bool' && !stated[key]
+        && !!offered('ability', key) === innateOffered;
+    });
+    const both = pick(true);
+    const only = pick(false);
+    if (!both || !only) {
+      throw new Error('preset_applier: no shared key with both controls (' + both
+        + ') or with the enchantment control alone (' + only + ') to test the overlay with');
     }
-    const state = __apply('probe', { version, aUnitName: unit.name,
-      a: { abilities: { [ench.key]: true } } });
+    const ench = key => offered('enchantment', key);
+    const pair = __apply('probe', { version, aUnitName: unit.name,
+      a: { abilities: { [both]: true, [ench(both).uiKey]: true } } });
+    const alone = __apply('probe', { version, aUnitName: unit.name,
+      a: { abilities: { [only]: true } } });
     return {
-      key: ench.key, enchUiKey: ench.uiKey || ench.key,
-      innateHeld: state.a.abilities[innate.uiKey || innate.key],
-      enchHeld: state.a.abilities[ench.uiKey || ench.key],
+      both, bothUiKey: ench(both).uiKey, only, onlyUiKey: ench(only).uiKey,
+      innateHeld: pair.a.abilities[offered('ability', both).uiKey],
+      enchHeld: pair.a.abilities[ench(both).uiKey],
+      aloneHeld: alone.a.abilities[ench(only).uiKey],
     };
   })()`);
-  assert(overlay.enchUiKey !== overlay.key,
-    `The overlay is tested on a shared key, whose enchantment control is a separate one `
-    + `(got '${overlay.enchUiKey}' for key '${overlay.key}')`);
+  assert(overlay.bothUiKey !== overlay.both && overlay.onlyUiKey !== overlay.only,
+    `The overlay is tested on shared keys, whose enchantment controls are separate ones `
+    + `(got '${overlay.bothUiKey}' for '${overlay.both}', '${overlay.onlyUiKey}' for `
+    + `'${overlay.only}')`);
   assertEqual(overlay.innateHeld, false,
-    `A roster fixture naming '${overlay.key}' does not overwrite the record's innate ability`);
+    `A roster fixture naming '${overlay.both}' does not overwrite the record's innate ability`);
   assertEqual(overlay.enchHeld, true,
-    `but does land the enchantment control '${overlay.enchUiKey}' the same key names`);
+    `but does land the enchantment control '${overlay.bothUiKey}' it states`);
+  assertEqual(overlay.aloneHeld, true,
+    `A roster fixture naming '${overlay.only}' alone lands the enchantment control `
+    + `'${overlay.onlyUiKey}', the one control the version offers under it`);
 
   // Golem identity is separate from the card's requested enchantments.
   const golem = evalInContext(context,

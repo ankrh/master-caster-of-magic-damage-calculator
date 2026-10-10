@@ -62,14 +62,14 @@ definePresets({
   dualSourceFearCoM2: {
     desc: 'Modern innate plus Cloak of Fear triggers one -3 save: Resistance 5 leaves 20% active, 1 die at 30% gives defender mean 0.06.',
     version: 'com2_1.05.11',
-    a: { atk:1, hp:20, def:0, abilities: { fear:true } },
+    a: { atk:1, hp:20, def:0, abilities: { fear:true, enchantment_fear: true } },
     b: { atk:1, hp:20, def:0, res:5 },
     expected: { dmgToA: 0.060, sdDmgToA: 0.237, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   dualSourceFearWarlord: {
     desc: 'Warlord innate plus Cloak of Fear triggers one -3 save: Resistance 5 leaves 20% active, 1 die at 30% gives defender mean 0.06.',
     version: 'com2_warlord_1.5.12.9',
-    a: { atk:1, hp:20, def:0, abilities: { fear:true } },
+    a: { atk:1, hp:20, def:0, abilities: { fear:true, enchantment_fear: true } },
     b: { atk:1, hp:20, def:0, res:5 },
     expected: { dmgToA: 0.060, sdDmgToA: 0.237, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
@@ -489,7 +489,7 @@ definePresets({
     summary: 'Game bug: the attacker\'s Cause Fear frightens its own figures as well as the defender\'s.',
     desc: 'Cause Fear Attacker (MoM 1.31): bug — A fears B (50%) + self-fear bug. E[A unfeared]=3.5 → E[dmgB]=10.5, E[B unfeared]=0.5 → E[dmgA]=1.5',
     version: V_MOM_131,
-    a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true } },
+    a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true, enchantment_fear: false } },
     b: { atk:3, toHitMod:70, hp:20, def:0, res:5 },
     expected: { dmgToA: 1.506, sdDmgToA: 1.500, dmgToB: 10.506, sdDmgToB: 1.500 },
   },
@@ -497,7 +497,7 @@ definePresets({
     summary: 'Cause Fear rolls for all 4 defending figures, including 2 the thrown attack just killed, before the counterattack.',
     desc: 'Cause Fear on the counterattack rolls over the defender\'s record figures (MoM 1.31): the thrown 2 kills 2 of B\'s 4 one-HP figures, but that damage is still pending, so `BU_CauseFear` rolls all 4 at Resistance 5 and the failures come off the 2 living (131:0x997FB); with no figure left the counter is not made (131:0x99803). At an even fear chance the counter keeps 2 figures with P 1/16 and 1 with P 4/16, for 6/16; the game\'s dice give 0.379 (attack instrument, enumerated). Rolling over the 2 living instead gives 1.004.',
     version: V_MOM_131,
-    a: { figs:1, atk:0, rtbType:'thrown', rtb:2, toHitMod:70, def:0, hp:10, abilities: { fear: true } },
+    a: { figs:1, atk:0, rtbType:'thrown', rtb:2, toHitMod:70, def:0, hp:10, abilities: { fear: true, enchantment_fear: false } },
     b: { figs:4, atk:1, toHitMod:70, def:0, hp:1, res:5 },
     expected: { dmgToA: 0.379, sdDmgToA: 0.602, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
@@ -506,7 +506,7 @@ definePresets({
     desc: 'Cause Fear Defender (MoM 1.31): bug — defending Fear has no effect. Both do 5 dmg normally',
     version: V_MOM_131,
     a: { atk:5, toHitMod:70, hp:10, res:5 },
-    b: { atk:5, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true } },
+    b: { atk:5, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true, enchantment_fear: false } },
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -519,7 +519,7 @@ definePresets({
     version: 'mom_1.31',
     summary: 'Death Immunity protects the defender from Cause Fear.',
     desc: 'Cause Fear vs Death Immunity: fear blocked, both do 5 dmg normally',
-    a: { atk:5, toHitMod:70, hp:10, abilities: { fear: true } },
+    a: { atk:5, toHitMod:70, hp:10, abilities: { fear: true, enchantment_fear: false } },
     b: { atk:5, toHitMod:70, hp:10, def:0, abilities: { deathImmunity: true } },
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -531,8 +531,8 @@ definePresets({
     version: 'mom_1.31',
     summary: 'Magic Immunity protects the defender from Cause Fear.',
     desc: 'Cause Fear vs Magic Immunity: fear blocked, both do 5 dmg normally',
-    a: { atk:5, toHitMod:70, hp:10, abilities: { fear: true } },
-    b: { atk:5, toHitMod:70, hp:10, def:0, abilities: { magicImmunity: true } },
+    a: { atk:5, toHitMod:70, hp:10, abilities: { fear: true, enchantment_fear: false } },
+    b: { atk:5, toHitMod:70, hp:10, def:0, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.fear':
@@ -543,7 +543,7 @@ definePresets({
     version: 'mom_1.31',
     summary: 'Cause Fear does not work with a ranged attack.',
     desc: 'Cause Fear does not apply to ranged attacks: 5 missile 100% hit → 5 dmg',
-    a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { fear: true } },
+    a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { fear: true, enchantment_fear: false } },
     b: { def:0, hp:10 },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -900,7 +900,7 @@ definePresets({
     version: 'mom_1.31',
     summary: 'Illusion ignores defense for the melee strike but not against Immolation\'s own damage.',
     desc: 'Illusion does not affect Immolation defense (MoM 1.31): Illusion makes the 1-strength melee ignore Defense 4, while Immolation still rolls its own four hits against four defense dice. Total mean 1.494; without Immolation it is 1.000, and without Illusion it is 0.735. Zeroing the spell defense as well would give 2.195. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { illusion: true, immolation: true } },
+    a: { atk:1, toHitMod:70, hp:10, abilities: { illusion: true, immolation: true, enchantment_immolation: false } },
     b: { def:4, hp:10 },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 0.771 },
   },
@@ -911,7 +911,7 @@ definePresets({
     summary: 'Attacking an invisible defender in melee costs 10% to-hit.',
     desc: 'Invisible defender melee: 5 atk 30% hit − 10% invis penalty = 20% hit vs def 0, E[dmg] = 5×0.2 = 1.0',
     a: { atk:5, hp:10 },
-    b: { def:0, hp:10, abilities: { invisibility: true } },
+    b: { def:0, hp:10, abilities: { invisibility: true, enchantment_invisibility: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.996, sdDmgToB: 0.893 },
   },
   invisibilityRangedBlocked: {
@@ -919,7 +919,7 @@ definePresets({
     summary: 'An invisible defender cannot be targeted by a ranged attack.',
     desc: 'Invisible defender cannot be targeted by ranged: 0 damage regardless of attacker stats',
     a: { rtbType:'missile', rtb:5, hp:10 },
-    b: { def:0, hp:10, abilities: { invisibility: true } },
+    b: { def:0, hp:10, abilities: { invisibility: true, enchantment_invisibility: false } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
@@ -928,7 +928,7 @@ definePresets({
     summary: 'An attacker with Illusion Immunity can shoot an invisible defender with no to-hit penalty.',
     desc: 'Illusion Immune attacker can target invisible defender at range with no penalty: E[dmg] = 5×0.3 = 1.5',
     a: { rtbType:'missile', rtb:5, hp:10, abilities: { illusionImmunity: true } },
-    b: { def:0, hp:10, abilities: { invisibility: true } },
+    b: { def:0, hp:10, abilities: { invisibility: true, enchantment_invisibility: false } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
@@ -1079,7 +1079,7 @@ definePresets({
     version: 'mom_1.31',
     summary: 'An invisible attacker makes the defender\'s counterattack lose 10% to-hit.',
     desc: 'Invisible attacker: B counter gets −10% to hit penalty. A: 1×0.3=0.3; B counter: 5×0.2=1.0',
-    a: { atk:1, def:0, hp:10, abilities: { invisibility: true } },
+    a: { atk:1, def:0, hp:10, abilities: { invisibility: true, enchantment_invisibility: false } },
     b: { atk:5, def:0, hp:10 },
     expected: { dmgToA: 0.996, sdDmgToA: 0.893, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
@@ -1088,7 +1088,7 @@ definePresets({
     summary: 'An attacker with Illusion Immunity melees an invisible defender with no to-hit penalty.',
     desc: 'Illusion Immune attacker ignores invisibility: full 30% hit, E[dmg] = 5×0.3 = 1.5',
     a: { atk:5, hp:10, abilities: { illusionImmunity: true } },
-    b: { def:0, hp:10, abilities: { invisibility: true } },
+    b: { def:0, hp:10, abilities: { invisibility: true, enchantment_invisibility: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
       'b.ability.invisibility':
@@ -1100,7 +1100,7 @@ definePresets({
     summary: 'Melee on a defender in Black Sleep is automatic damage, so Invisibility\'s to-hit penalty does nothing.',
     desc: 'Against a defender in Black Sleep, 1.31 makes the strike automatic damage (131:0x99EBD..0x99ECB sets ATT_DOOM_DAMAGE), which takes no To Hit roll, so Invisibility\'s penalty to the attacker\'s To Hit has nothing to act on: atk 5 lands 5 against def 5.',
     a: { atk:5, hp:10 },
-    b: { def:5, hp:10, abilities: { invisibility: true, blackSleep: true } },
+    b: { def:5, hp:10, abilities: { invisibility: true, enchantment_invisibility: false, blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.invisibility':
@@ -1179,7 +1179,7 @@ definePresets({
   holyBonusRangedCoM2: {
     desc: 'Holy Bonus Ranged (CoM2): HB boosts ranged atk. rtb 1 + HB 2 → 3 hits, 100% hit vs 0 def → 3 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { holyBonus: 2 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { holyBonus: 2, enchantment_holyBonus: 2 } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -2325,7 +2325,7 @@ definePresets({
     desc: 'Magic Immunity supplies the raw 0x20 bit which blocks Create Undead routing in 1.31. Conventional 2 and Poison 4 therefore remain regular damage: Poison checks no realm, so Magic Immunity does not stop its four failed saves at Resistance 0 (combat.c 131:0x9A348..0x9A36A, 0x9A4FA..0x9A528).',
     version: V_MOM_131,
     a: { atk: 2, toHitMod: 70, hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { atk: 0, hp: 10, res: 0, abilities: { magicImmunity: true } },
+    b: { atk: 0, hp: 10, res: 0, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
   },
   createUndeadDeathImmunityMoM131: {

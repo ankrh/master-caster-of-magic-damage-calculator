@@ -1278,7 +1278,7 @@ definePresets({
   luckyStarCreatedMeleeSkipsCompiledAuraWarlord: {
     desc: 'Melee a script write created does not open the compiled blocks, because their gate reads the permanent record and the script wrote the calculated one. Holy Bonus 3 is `if B.attack > 0` (Units.RecalculateUnits.pas:2530) and `B.attack` is still 0, so it adds nothing to melee — 1 atk at 30% → 0.300. Implementing the ungated script write by widening the melee predicate instead would open every compiled block in the same run and give 1+3 = 4 atk → 1.200. Holy Bonus still reaches Resistance (5+1+3 = 9) and Defense (0+1+3 = 4), which carry no such gate.',
     version: V_WARLORD,
-    a: { atk:0, hp:10, abilities: { luckyStar: true, holyBonus: 3 } },
+    a: { atk:0, hp:10, abilities: { luckyStar: true, holyBonus: 3, enchantment_holyBonus: 3 } },
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
@@ -1385,7 +1385,7 @@ definePresets({
   rebuildBaseDeathImmunitySkipsCauseFearWarlord: {
     desc: 'A non-hero\'s Rebuild writes Death Immunity to the permanent record — `SETSTAT(TU,ADeathImmunity,1,1)`, selector 1, at OLSpell.CAS!NOTMARKOFCONQUEROR!+13 "SETSTAT(TU,ADeathImmunity,1,1);" — and Cause Fear\'s immunity test reads that record (`BaseUnits + 0xC7` at 0x5B1D1C, `CoM2 binary - combat flow.md`). So the Rebuilt defender is never feared and keeps its counterattack: its permanent melee 0 + 2 at 30% → 0.6. A\'s melee 3 at 100% vs Defense 0 + 2 at 30% → 2.4. Treating the grant as recalculation-only let Cause Fear roll at res 0 − 3, removing the counter for 0.',
     version: V_WARLORD,
-    a: { atk:3, hitChance:70, hp:10, abilities: { fear: true } },
+    a: { atk:3, hitChance:70, hp:10, abilities: { fear: true, enchantment_fear: true } },
     b: { res:0, hp:10, abilities: { rebuild: true } },
     expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 2.400, sdDmgToB: 0.648 },
   },

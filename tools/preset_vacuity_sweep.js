@@ -351,7 +351,17 @@ function installSweep() {
   function ablate(preset, candidate) {
     const fixture = clone(preset);
     if (candidate.kind === 'ability') {
-      delete fixture[candidate.side].abilities[candidate.name];
+      // A request control whose key also names an innate control is stated off rather than
+      // deleted while that key is stated: the key alone halts (`assertPresetAbilityKeysUnambiguous`).
+      const abilities = fixture[candidate.side].abilities;
+      const request = uiDefs.find(def => def.source === 'enchantment'
+        && cardStateAbilityUiKey(def) === candidate.name && def.key !== candidate.name);
+      if (request && Object.prototype.hasOwnProperty.call(abilities, request.key)) {
+        abilities[candidate.name] = abilityControlValueRoundTrip(request, undefined,
+          preset.version, 'vacuity sweep');
+      } else {
+        delete abilities[candidate.name];
+      }
     } else if (candidate.kind === 'dosSpecialFlag') {
       fixture[candidate.side].dosSpecial.flags[candidate.name] = false;
     } else if (candidate.kind === 'dosSpecialMagnitude') {

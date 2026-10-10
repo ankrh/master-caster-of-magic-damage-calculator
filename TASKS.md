@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **F753** | A fixture ability key that names both an innate control and a request control on its version halts; the 1.31 fixtures that use one restate which they mean. Category: other. |
 | 10.1 | **F754** | The "not applied" mark explains itself: its own tooltip names why the engine refused the request, from one site table (plain message and engine detail), and the control's tooltip stops carrying the line. Category: other. |
 | 10.2 | **F755** | Every request outcome that is not applied carries its site, including the resolver's not-stored paths (`Spell_Resolve`, `native/combat_casts.c`); F754's table covers them and has no generic fallback. Needs F754. Category: other. |
 | 10.3 | **F756** | The page's roster lock reads the set of locked fields from `rosterRecordStatement` (`Calculator/card_state.js`) instead of stating it again in `Calculator/ui_card.js` and `Calculator/ui_abilities.js`. Category: other. |
@@ -152,10 +151,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F753 — ambiguous fixture ability keys
-
-Approved 2026-10-10 by the user in conversation, from F751's closing block. Category: **other**. `presetAbilityStatedValue` (`Calculator/card_state.js`) gives an enchantment control whose `uiKey` differs from its `key` the fixture's plain `key` when the `uiKey` is not stated, so on 1.31 a fixture stating `fear`, `immolation`, `invisibility`, `magicImmunity` or `flying` marks both the innate control and the request (Cloak of Fear, Immolation, Invisibility, Magic Immunity, Flight). Make such a key halt on a version offering both controls, and restate each affected fixture with the control it means.
 
 ## F754 — the "not applied" mark explains itself
 

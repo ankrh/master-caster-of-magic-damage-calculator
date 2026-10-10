@@ -174,7 +174,7 @@ definePresets({
   magicImmunityGatesWeakness: {
     desc: 'Magic Immunity blocks Weakness: melee stays 10 (ungated −3 → 7). 100% hit vs def 0 → 10',
     version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, weakness: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, weakness: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -186,7 +186,7 @@ definePresets({
     desc: 'Magic Immunity blocks Black Sleep: defender rolls normally (ungated = max damage). atk 10 @ 30% hit vs def 0 → 3.0 (ungated 10)',
     version: V_COM2,
     a: { atk:10, hp:10 },
-    b: { def:0, hp:20, abilities: { magicImmunity: true, blackSleep: true } },
+    b: { def:0, hp:20, abilities: { magicImmunity: true, enchantment_magicImmunity: true, blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
     vacuity: {
       'b.ability.blackSleep':
@@ -196,7 +196,7 @@ definePresets({
   magicImmunityGatesShatter: {
     desc: 'Magic Immunity blocks Shatter: melee stays 10 (ungated → 1). 100% hit vs def 0 → 10',
     version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, shatter: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, shatter: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -207,7 +207,7 @@ definePresets({
   magicImmunityGatesVertigo: {
     desc: 'Magic Immunity blocks Vertigo: To Hit stays 100% (ungated −25% → 75%). atk 10 vs def 0 → 10 (ungated 7.5)',
     version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, vertigo: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, vertigo: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -218,7 +218,7 @@ definePresets({
   magicImmunityGatesWarpAttack: {
     desc: 'Magic Immunity blocks Warp Creature (attack): melee stays 10 (ungated halved → 5). 100% hit vs def 0 → 10',
     version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, warpAttack: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, warpAttack: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -229,7 +229,7 @@ definePresets({
   magicImmunityGatesMindStorm: {
     desc: 'Magic Immunity blocks Mind Storm: melee stays 10 (ungated −3 → 7). 100% hit vs def 0 → 10',
     version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, mindStorm: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, mindStorm: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -262,7 +262,7 @@ definePresets({
   magicImmunityGatesNausea: {
     desc: 'Magic Immunity blocks Nausea: To Hit stays 100% (ungated −10% → 90%). atk 10 vs def 0 → 10 (ungated 9)',
     version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, nausea: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, nausea: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -273,7 +273,7 @@ definePresets({
   temporalTwistBypassesMagicImmunity: {
     desc: 'Temporal Twist bypasses Magic Immunity: the Warlord block gates on the side-wide CGTemporalTwist combat global and carries no per-unit flag and no immunity term, so there is no roll for the immunity to refuse. A loses First Strike and B retaliates (dmgToA=5)',
     version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, firstStrike: true, temporalTwist: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, firstStrike: true, temporalTwist: true } },
     b: { atk:5, hitChance:70, hp:10 },
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -306,7 +306,7 @@ definePresets({
   blackPrayerBypassesMagicImmunity: {
     desc: 'Black Prayer is NOT gated by Magic Immunity (on the MoM bypass list): melee 10 still −1 → 9 vs def 0 at 100% hit',
     version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, blackPrayer: true } },
+    a: { atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, blackPrayer: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -738,7 +738,7 @@ definePresets({
     desc: 'Magic Immunity blocks Destruction: same setup as destructionWholeUnitCoM2 but the defender has Magic Immunity → 0 (would be 20.0 without it).',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, abilities: { destruction: 0 } },
-    b: { figs:4, def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
+    b: { figs:4, def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.destruction':
@@ -829,7 +829,7 @@ definePresets({
     desc: 'Magic Immunity skips the Destruction rider while the ordinary missile can still deal damage.',
     version: V_MOM_131, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:true} },
-    b: { figs:4, hp:7, res:5, abilities:{magicImmunity:true} },
+    b: { figs:4, hp:7, res:5, abilities:{magicImmunity:true, enchantment_magicImmunity: false} },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.199, sdDmgToB: 0.424 },
     vacuity: { 'a.ability.destruction': 'Magic Immunity excludes the Destruction rider before its resistance roll. Removing that protection gives destructionFiguresMoM131; the protection is the live half.' },
   },
@@ -1214,7 +1214,7 @@ definePresets({
     desc: 'Holy Bonus reads the permanent record (`if B.attack > 0`, Units.RecalculateUnits.pas:2530), which Coal has raised: the counterattack is 0 + 1 (Coal) + 2 (Holy Bonus) = 3 (1 fig, 100% hit) vs def 0 → dmgToA 3.0 (without Coal the permanent record stays 0 and the aura skips melee → 0.0). Holy Bonus also gives the defender +2 armor, blocking 2 of the incoming 5 at 100% To Block → dmgToB 3.0',
     version: V_WARLORD,
     a: { figs:1, atk:5, hitChance:70, hp:30 },
-    b: { figs:1, atk:0, def:0, toBlkMod:70, hitChance:70, hp:20, abilities: { coal: true, holyBonus: 2 } },
+    b: { figs:1, atk:0, def:0, toBlkMod:70, hitChance:70, hp:20, abilities: { coal: true, holyBonus: 2, enchantment_holyBonus: 2 } },
     expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   naturalSelectionCoalOpensNodeAuraWarlord: {
@@ -1367,7 +1367,7 @@ definePresets({
     desc: 'Hierophany (Warlord) strips Magic Immunity: sorcery magic ranged is no longer blocked. rtb 3 (100% hit/block) vs def 0 → 3.0 (with Magic Immunity intact, def is raised to 100 → 0.0)',
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { magicImmunity: true, hierophany: true } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true, hierophany: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1674,7 +1674,7 @@ definePresets({
     version: 'mom_1.31',
     summary: 'Black Channels makes the defender immune to Death, so Cause Fear does not affect it.',
     desc: 'Black Channels grants Death Immunity: Cause Fear does not affect BC unit → 3 atk land (minus BC +1 def at 30% block → E[dmg]=2.7)',
-    a: { atk:3, toHitMod:70, hp:10, abilities: { fear: true } },
+    a: { atk:3, toHitMod:70, hp:10, abilities: { fear: true, enchantment_fear: false } },
     b: { res:0, hp:10, abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.701, sdDmgToB: 0.458 },
   },

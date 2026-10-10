@@ -891,12 +891,34 @@ function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
 //
 // A fixture can address an enchantment through its distinct uiKey when its key also names an
 // innate ability. This keeps DOS holyBonus in the marked half without restating the retired
-// innate ability key. The key spelling remains supported where it is unambiguous or modern.
+// innate ability key. The key spelling reaches the enchantment only where it is unambiguous:
+// `assertPresetAbilityKeysUnambiguous` halts on it where the version offers both controls.
 function presetAbilityStatedValue(abil, stated) {
   const uiKey = cardStateAbilityUiKey(abil);
   return abil.source === 'enchantment' && uiKey !== abil.key
     && Object.prototype.hasOwnProperty.call(stated, uiKey)
     ? stated[uiKey] : stated[abil.key];
+}
+
+// A fixture key that names both an innate control and a request control the version offers (on
+// MoM 1.31, `fear` names Cause Fear and Cloak of Fear) says nothing about which one it means, so
+// a fixture stating it without the request control's own key halts.
+function assertPresetAbilityKeysUnambiguous(abilities, version, source) {
+  const stated = abilities || {};
+  const ambiguous = abilityUiDefs().filter(abil => {
+    const uiKey = cardStateAbilityUiKey(abil);
+    return abil.source === 'enchantment' && uiKey !== abil.key
+      && Object.prototype.hasOwnProperty.call(stated, abil.key)
+      && !Object.prototype.hasOwnProperty.call(stated, uiKey)
+      && !abilityVersionGated(abil, version)
+      && abilityUiDefs().some(innate => innate.source === 'ability'
+        && cardStateAbilityUiKey(innate) === abil.key && !abilityVersionGated(innate, version));
+  });
+  if (ambiguous.length) {
+    throw new Error(`${source}: ${version} offers both an innate control and a request control `
+      + `under ${ambiguous.map(abil => abil.key).join(', ')}. State the request control as `
+      + `${ambiguous.map(abil => cardStateAbilityUiKey(abil)).join(', ')} beside it.`);
+  }
 }
 
 function presetAbilityValues(abilities, values, version, source) {
@@ -1174,6 +1196,8 @@ function presetToCardState(name, preset, options = {}) {
   for (const prefix of ['a', 'b']) {
     const fixture = preset[prefix] || {};
     assertPresetDosSpecialSpelling(fixture.abilities, version, `Preset '${name}' side ${prefix}`);
+    assertPresetAbilityKeysUnambiguous(fixture.abilities, version,
+      `Preset '${name}' side ${prefix}`);
     const unitName = preset[prefix + 'UnitName'];
     if (unitName) {
       const match = rosterRecordsForVersion(version).find(u => u.name === unitName);
