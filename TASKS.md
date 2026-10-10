@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10.1 | **F754** | The "not applied" mark explains itself: its own tooltip names why the engine refused the request, from one site table (plain message and engine detail), and the control's tooltip stops carrying the line. Category: other. |
 | 10.2 | **F755** | Every request outcome that is not applied carries its site, including the resolver's not-stored paths (`Spell_Resolve`, `native/combat_casts.c`); F754's table covers them and has no generic fallback. Needs F754. Category: other. |
 | 10.3 | **F756** | The page's roster lock reads the set of locked fields from `rosterRecordStatement` (`Calculator/card_state.js`) instead of stating it again in `Calculator/ui_card.js` and `Calculator/ui_abilities.js`. Category: other. |
 | 10.4 | **F757** | `presetToCardState` halts on a fixture that states a locked field, such as `dosSpecial`, beside a roster unit. Low priority. Category: other. |
@@ -151,10 +150,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F754 — the "not applied" mark explains itself
-
-Approved 2026-10-10 by the user in conversation (option B). Category: **other**. A refused request's outcome already carries the refusing site (`refused: '131:0x…'`, `dosNativeOutcomes`, `Calculator/dos_prepare.js`), but `renderRequestMarks` (`Calculator/ui.js`) shows one generic line for every unapplied request, appended to the control's own tooltip (`tooltipTextOf`). The user's direction: the explanation goes only on the pill, not on the control's tooltip. Explain every refusal site the port can report with one table, as `Calculator/dos_sites.js` explains the click's; an unexplained site halts.
 
 ## F755 — not-stored outcomes carry a site
 

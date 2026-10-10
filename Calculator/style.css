@@ -1701,6 +1701,7 @@ select:disabled[data-tooltip] {
   border-radius: 0.6em;
   color: var(--down);
   white-space: nowrap;
+  cursor: help;
 }
 .abil-check:has(input:disabled),
 .abil-num-row:has(select:disabled),

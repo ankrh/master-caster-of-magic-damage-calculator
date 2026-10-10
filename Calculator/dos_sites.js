@@ -1,5 +1,7 @@
 // --- The click's sites and their explanations ---
 //
+// The requests' refusal sites and theirs follow the click's (DOS_REQUEST_REFUSALS).
+//
 // The sites that decide a MoM 1.31 click's admission (native/click_admission.c), one table by site
 // code, the formatter of the refusal the card and the matrix explain the click with
 // (dosClickRefusal), and the admitted click's exchange (dosClickExchange). tools/build_native.js declares the codes to C as
@@ -259,3 +261,145 @@ function dosClickExchange(admission) {
   }
   return { ranged: admission.click.ranged, site: entry.site };
 }
+
+// --- The requests' refusal sites and their explanations ---
+//
+// Every site at which a MoM 1.31 request's preparation can be refused (`refused`,
+// `131:0x<ADDRESS>`, dosNativeOutcomes, `dos_prepare.js`): the combat target screen's
+// (`Combat_Spell_Target_Screen`, native/combat_casts.c) and the overland cast's
+// (`OverlandCast_B29D4`, its picker `Overland_Target_Picker` and `ChaosChannels_A4EEE`,
+// native/overland.c, and `Apply_Chaos_Channels`, native/unitcalc.c). Each has a `message` in plain
+// words and a `detail` naming the engine routine and address; the "not applied" mark shows both on
+// hover (`renderRequestMarks`, `ui.js`). The game's own refusal messages are those of
+// F404.target-screen.evidence.md, *Tests per record*. `tools/unit_checks/resolution_steps.js`
+// holds the table to the sites the native code can refuse at.
+
+// One refusal site, as the table's entry: its key, `131:0x<address>`; the routine the detail names;
+// the reason in plain words, a string or a function of the outcome; and the engine's account of
+// the test.
+function dosRequestSite(address, routine, plain, why) {
+  return [`131:0x${address}`, Object.freeze({
+    message: outcome => `Not applied: ${typeof plain === 'function' ? plain(outcome) : plain}.`,
+    detail: `Refused by ${routine} (131:0x${address}): ${why}${why.endsWith('."') ? '' : '.'}` })];
+}
+const DOS_COMBAT_SCREEN = 'the combat target screen Combat_Spell_Target_Screen';
+const DOS_OVERLAND_SCREEN = 'the overland cast\'s target screen OverlandCast_B29D4';
+const DOS_CHAOS_CHANNELS_SCREEN = 'the Chaos Channels screen ChaosChannels_A4EEE';
+// An overland screen test of the unit type's ability word: the ability in plain words, and the
+// word and bit the test reads.
+const dosTypeAbilitySite = (address, ability, bit) => dosRequestSite(address, DOS_OVERLAND_SCREEN,
+  `the unit's type already has ${ability}`,
+  `the unit type's ${bit} is set; the game shows "That unit already has that special ability."`);
+// Apply_Chaos_Channels' reroll rejects the stated outcome for the unit's type, so no draw can
+// store it, and the outcome is refused (CLAUDE.md, *Rulings*: a spell with random outcomes).
+const dosChaosRerollSite = (address, plain, why) => dosRequestSite(address,
+  'Apply_Chaos_Channels', plain, `${why}, so the reroll never keeps it; the stated outcome is `
+    + 'refused (CLAUDE.md, *Rulings*: random outcomes)');
+
+const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
+  // The screen's validity stays clear when no target-type test admits the unit. Of the classes
+  // the port casts through the screen, only class 16's type (TARGET_TYPE_ENEMY_NORMAL) can fail
+  // on the enemy unit a curse targets; any other class here halts.
+  dosRequestSite('8692E', DOS_COMBAT_SCREEN, outcome => {
+    const spell = DOS_SPELL_DATA_131[outcome.spell];
+    if (!spell || spell.type !== SPELL_CLASS_MUNDANE_CURSE) {
+      throw new Error('dosRequestExplanation: the target screen\'s type tests refused spell '
+        + `${outcome.spell}, which is not a class-16 curse.`);
+    }
+    return `${spell.name} targets only units whose race is not a magical realm race, and this `
+      + 'unit\'s race is one';
+  }, 'no target-type test admits the unit (131:0x85F0F..0x8635A); a class-16 curse admits an '
+    + 'enemy unit only when its race is below the first magical realm race (0x0F)'),
+  dosRequestSite('860AF', DOS_COMBAT_SCREEN, 'Web cannot target a Non-Corporeal unit',
+    'Web\'s body finds the unit Non-Corporeal'),
+  dosRequestSite('86181', DOS_COMBAT_SCREEN, 'the unit is already held by a web',
+    'Web\'s body finds the unit\'s Web_HP positive'),
+  dosRequestSite('8620E', DOS_COMBAT_SCREEN, 'the unit already has this curse',
+    'the unit\'s Combat_Effects already carry the spell\'s effect bits'),
+  dosRequestSite('86295', DOS_COMBAT_SCREEN, 'the unit has Illusion Immunity, which refuses '
+    + 'every Sorcery curse', 'the curse is a Sorcery spell and the unit has Illusions Immunity'),
+  dosRequestSite('862EA', DOS_COMBAT_SCREEN, 'the unit has Death Immunity, which refuses every '
+    + 'Death curse', 'the curse is a Death spell and the unit has Death Immunity'),
+  dosRequestSite('8640B', DOS_COMBAT_SCREEN, 'the unit is already hasted',
+    'the unit\'s Combat_Effects already carry Haste'),
+  dosRequestSite('86487', DOS_COMBAT_SCREEN, 'the unit already has this enchantment',
+    'the unit\'s persistent, item or battle enchantments already carry the spell\'s effect bits'),
+  dosRequestSite('50419', 'the overland target picker Overland_Target_Picker', 'an overland '
+    + 'spell can target only its caster\'s own units', 'the picked unit\'s owner is not the '
+    + 'caster\'s player'),
+  dosRequestSite('B30B5', DOS_OVERLAND_SCREEN, 'the unit already has this enchantment',
+    'the unit\'s enchantments already carry the spell\'s effect bits; the game shows "That unit '
+      + 'already has <name> cast on it"'),
+  dosRequestSite('B311D', DOS_OVERLAND_SCREEN, 'Stone Skin cannot be cast on a unit that has '
+    + 'Iron Skin', 'the unit\'s enchantments carry Iron Skin; the game shows "Stone Skin is not '
+    + 'cumulative with Iron Skin"'),
+  dosRequestSite('B317A', DOS_OVERLAND_SCREEN, 'Resist Elements cannot be cast on a unit that '
+    + 'has Elemental Armor', 'the unit\'s enchantments carry Elemental Armor; the game shows '
+    + '"Resist Elements is not cumulative with Elemental Armor"'),
+  // A game bug, reproduced: the test reads Wraith Form's bit, and its message names Magic
+  // Immunity.
+  dosRequestSite('B31D7', DOS_OVERLAND_SCREEN, 'Resist Magic cannot be cast on a unit that has '
+    + 'Wraith Form. The game\'s message names Magic Immunity, but its test reads Wraith Form (a '
+    + 'game bug, reproduced)', 'the unit\'s enchantments carry Wraith Form (0x20); the game shows '
+    + '"Resist Magic is not cumulative with Magic Immunity"'),
+  dosRequestSite('B323B', DOS_OVERLAND_SCREEN, 'only normal units may have this spell cast on '
+    + 'them, and this unit is Fantastic or Undead', 'the helper 131:0x986BD finds the unit type '
+    + 'Fantastic or the unit Undead; the game shows "Only normal units may have <name> cast on '
+    + 'them"'),
+  dosTypeAbilitySite('B32A4', 'Immolation', 'Attribs_2 Immolation bit'),
+  dosTypeAbilitySite('B3303', 'Cause Fear', 'Attribs_2 Cause Fear bit'),
+  dosTypeAbilitySite('B3362', 'Illusion Immunity', 'Attribs_1 Illusions Immunity bit'),
+  dosTypeAbilitySite('B33C1', 'Magic Immunity', 'Attribs_1 Magic Immunity bit'),
+  dosTypeAbilitySite('B3421', 'Plane Shift', 'Abilities Plane Shift bit'),
+  dosTypeAbilitySite('B3480', 'Invisibility', 'Abilities Invisibility bit'),
+  dosTypeAbilitySite('B34E0', 'Non-Corporeal', 'Abilities Non Corporeal bit'),
+  dosTypeAbilitySite('B353F', 'Wind Walking', 'Abilities Wind Walking bit'),
+  dosTypeAbilitySite('B359E', 'Regeneration', 'Abilities Regeneration bit'),
+  dosRequestSite('B35FE', DOS_OVERLAND_SCREEN, 'only normal units and created undead may have '
+    + 'Black Channels cast on them, and this unit is Fantastic', 'the helper 131:0x986BD finds '
+    + 'the unit type Fantastic and the unit is not Undead; the game shows "Only normal units and '
+    + 'created undead may have <name> cast on them"'),
+  dosRequestSite('A4F82', DOS_CHAOS_CHANNELS_SCREEN, 'only normal units may be Chaos Channeled, '
+    + 'and this unit is Fantastic', 'the unit type is Fantastic; the game shows "Only normal '
+    + 'units may be Chaos Channeled."'),
+  dosRequestSite('A4F9A', DOS_CHAOS_CHANNELS_SCREEN, 'the unit is Undead or already has a Chaos '
+    + 'Channels outcome (each marked outcome is a cast of its own)', 'the unit\'s mutations carry '
+    + 'a Chaos Channels outcome or Undead; the game shows "Only normal units may be Chaos '
+    + 'Channeled."'),
+  dosChaosRerollSite('A4E25', 'Chaos Channels never gives wings to a unit that already flies',
+    'the Wings outcome is rejected for a flying unit type'),
+  dosChaosRerollSite('A4E36', 'Chaos Channels never gives wings to a unit with Sailing',
+    'the Wings outcome is rejected for a sailing unit type'),
+  dosChaosRerollSite('A4E5E', 'Chaos Channels never gives Fire Breath to a unit whose ranged '
+    + 'strength is above 3', 'the Fire Breath outcome is rejected for a unit type whose ranged '
+    + 'strength exceeds 3'),
+  dosChaosRerollSite('A4E71', 'Chaos Channels never gives Fire Breath to a unit with a ranged '
+    + 'attack other than a thrown one', 'the Fire Breath outcome is rejected for a unit type '
+    + 'whose ranged type is neither none nor thrown'),
+]));
+
+// The explanation, `{ message, detail }`, of the request outcome `outcome` (dosNativeOutcomes)
+// that was not applied: a refused one by its site, where a site with no entry halts; a combat
+// request the resolver did not store by DOS_REQUEST_NOT_STORED.
+function dosRequestExplanation(outcome) {
+  if (outcome.refused) {
+    const entry = DOS_REQUEST_REFUSALS[outcome.refused];
+    if (!entry) {
+      throw new Error(`dosRequestExplanation: request '${outcome.key}' was refused at `
+        + `${outcome.refused}, which the refusal table does not explain.`);
+    }
+    return { message: entry.message(outcome), detail: entry.detail };
+  }
+  if (outcome.stored !== false || outcome.overland) {
+    throw new Error(`dosRequestExplanation: request '${outcome.key}' is neither refused nor a `
+      + 'combat request its resolver did not store.');
+  }
+  return DOS_REQUEST_NOT_STORED;
+}
+
+// Interim, until a not-stored outcome names its site (TASKS.md, F755): the one explanation every
+// combat request the screen admitted and `Spell_Resolve` did not store shares.
+const DOS_REQUEST_NOT_STORED = Object.freeze({
+  message: 'Not applied: the game\'s spell resolver stored nothing for this cast.',
+  detail: 'Spell_Resolve (131:0x81DBE) returned without storing the effect; the calculator does '
+    + 'not yet name the test that stopped it.' });

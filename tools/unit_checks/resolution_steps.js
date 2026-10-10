@@ -4,6 +4,8 @@
 
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { assert, assertEqual, nativeClick131, portClick131, portCard131, portGlobals131,
 } = require('./assertions');
 const { evalInContext } = require('../calculator_sources');
@@ -331,4 +333,104 @@ function runResolutionStepChecks(ctx) {
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
 }
 
-module.exports = { run: runResolutionStepChecks };
+// --- The requests' refusal sites (DOS_REQUEST_REFUSALS, Calculator/dos_sites.js) ---
+//
+// A static enumeration of every address the native preparation can store as a request's refusing
+// site. `run_request` and `run_overland_request` (native/prepare.c) store only the target screen's
+// and the overland cast's `refused`; the scan follows each value a `refused` takes in
+// native/combat_casts.c's `Combat_Spell_Target_Screen` and in native/overland.c, through the
+// `CLEAR` and `FAIL` macros, the overland screen's test tables and `Apply_Chaos_Channels`' returns
+// (native/unitcalc.c). A value it cannot follow halts, so a new kind of refusal cannot pass unseen.
+const NATIVE_DIR = path.join(__dirname, '..', '..', 'native');
+const nativeText = file => fs.readFileSync(path.join(NATIVE_DIR, file), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+// The body of the C function `name` in `text`, braces included.
+function cFunctionBody(text, name) {
+  const head = new RegExp(`\\bstatic[^;{}]*\\b${name}\\s*\\([^)]*\\)\\s*\\{`).exec(text);
+  assert(head, `the native function ${name} is found`);
+  const start = head.index + head[0].length - 1;
+  for (let i = start, depth = 0; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(start, i + 1);
+  }
+  throw new Error(`resolution_steps: ${name}'s body does not close.`);
+}
+// The address literal `literal` as the outcome names it (dosNativeOutcomes, dos_prepare.js).
+const siteOf = literal => `131:0x${parseInt(literal, 16).toString(16).toUpperCase()}`;
+// The last address of each entry of the C table initializer `name` in `text`.
+function cTableSites(text, name) {
+  const table = new RegExp(`\\b${name}\\[\\]\\s*=\\s*\\{([\\s\\S]*?)\\};`).exec(text);
+  assert(table, `the native table ${name} is found`);
+  return [...table[1].matchAll(/\{[^{}]*?(0x[0-9A-Fa-f]+)\s*\}/g)].map(m => siteOf(m[1]));
+}
+// The values `refused` is assigned in `text`, each as the sites it can carry; `follow` maps an
+// assigned expression that is not an address literal to its sites, or [] for no site.
+function refusedAssignments(text, follow, where) {
+  const sites = [];
+  for (const [, value] of text.matchAll(/\brefused\s*=(?!=)\s*([A-Za-z_]\w*\s*\(|[^;,}]+)/g)) {
+    const expression = value.replace(/\s+/g, '');
+    if (/^0x[0-9A-Fa-f]+$/.test(expression)) sites.push(siteOf(expression));
+    else if (expression in follow) sites.push(...follow[expression]);
+    else throw new Error(`resolution_steps: ${where} assigns refused=${expression}, which the `
+      + 'refusal-site scan cannot follow.');
+  }
+  return sites;
+}
+// The arguments of each use of the macro `name` in `text`, its `#define` excepted.
+const macroArguments = (text, name) => [...text.replace(/^\s*#define.*$/gm, '')
+  .matchAll(new RegExp(`\\b${name}\\(([^)]*)\\)`, 'g'))].map(m => m[1].trim());
+function nativeRequestRefusalSites() {
+  const prepare = nativeText('prepare.c');
+  const stores = [...prepare.matchAll(/outcome_refused\[[^\]]*\]\s*=([^;]*);/g)]
+    .map(m => m[1].replace(/\s+/g, ''));
+  assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
+    '(uint32_t)screen.refused']), 'a request\'s refusing site is the screen\'s or the overland cast\'s');
+  assert(/screen=[^;]*Combat_Spell_Target_Screen\(/.test(prepare.replace(/\s+/g, ''))
+    && /cast=OverlandCast_B29D4\(/.test(prepare.replace(/\s+/g, '')),
+  'the screen and the cast are Combat_Spell_Target_Screen\'s and OverlandCast_B29D4\'s');
+
+  const screen = cFunctionBody(nativeText('combat_casts.c'), 'Combat_Spell_Target_Screen');
+  const clears = macroArguments(screen, 'CLEAR');
+  assert(clears.every(arg => /^0x[0-9A-Fa-f]+$/.test(arg)), 'every CLEAR names an address');
+  const screenSites = refusedAssignments(screen,
+    { '(site)': clears.map(siteOf), refused: [], 0: [] }, 'Combat_Spell_Target_Screen');
+
+  const overland = nativeText('overland.c');
+  const fails = macroArguments(overland, 'FAIL');
+  const tables = { 'F404_SCREEN_TESTS[i].site': cTableSites(overland, 'F404_SCREEN_TESTS'),
+    'F404_SCREEN_TYPE_TESTS[i].site': cTableSites(overland, 'F404_SCREEN_TYPE_TESTS') };
+  const failSites = fails.flatMap(arg => {
+    if (/^0x[0-9A-Fa-f]+$/.test(arg)) return [siteOf(arg)];
+    if (arg in tables) return tables[arg];
+    throw new Error(`resolution_steps: FAIL(${arg}) names no address the scan can follow.`);
+  });
+  const chaos = cFunctionBody(nativeText('unitcalc.c'), 'Apply_Chaos_Channels');
+  const chaosSites = [...chaos.matchAll(/\breturn\s+([^;]+);/g)].map(m => m[1].trim())
+    .filter(value => value !== '0').map(value => {
+      if (!/^0x[0-9A-Fa-f]+$/.test(value)) {
+        throw new Error(`resolution_steps: Apply_Chaos_Channels returns ${value}.`);
+      }
+      return siteOf(value);
+    });
+  const overlandSites = refusedAssignments(overland, { failed: failSites, 'pick.refused': [],
+    'cast.refused': [], refused: [], 0: [], 'Apply_Chaos_Channels(': chaosSites }, 'overland.c');
+  return new Set([...screenSites, ...overlandSites]);
+}
+
+function runRequestRefusalSiteChecks(ctx) {
+  const native = [...nativeRequestRefusalSites()].sort();
+  const table = Object.keys(evalInContext(ctx, 'DOS_REQUEST_REFUSALS')).sort();
+  assertEqual(JSON.stringify(table), JSON.stringify(native),
+    'the request refusal table explains exactly the sites the native preparation can refuse at');
+  // A refused probe's outcome names its site as the table keys it.
+  const fixed = state => ctx.dosCreatePreparationContext(state, portCard131(ctx, 'b'),
+    portGlobals131());
+  const card = portCard131(ctx, 'a', { abilities: { ironSkin: true, stoneSkin: true } });
+  const prepared = ctx.dosPrepareUnit(card, 'a', fixed(card));
+  const refused = prepared.requests.filter(outcome => outcome.refused);
+  assert(refused.length === 1 && refused[0].key === 'stoneSkin'
+    && evalInContext(ctx, 'dosRequestExplanation')(refused[0]).detail.includes('0xB311D'),
+  'MoM 1.31: Stone Skin beside Iron Skin is refused at the explained site 0xB311D');
+}
+
+module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestRefusalSiteChecks(ctx); } };

@@ -709,15 +709,13 @@ let renderedMatrixVersion = null;
 
 // The ticked requests the engine did not apply, among the request outcomes `outcomes`
 // (`dosPreparedRequestOutcomes`, `dos_prepare.js`): each refused or not stored. Its control's item
-// carries a "not applied" mark and `data-not-applied`, the line its description adds
-// (`initTooltip`); the control stays enabled. A card the port does not prepare publishes no
+// carries a "not applied" mark, focusable, whose tooltip is the reason in plain words and the
+// engine's account of it (dosRequestExplanation, `dos_sites.js`); the control stays enabled and
+// its own tooltip describes only the effect. A card the port does not prepare publishes no
 // outcomes, so it shows no mark.
 function renderRequestMarks(version, outcomes) {
-  const touched = [...document.querySelectorAll('[data-not-applied]')];
-  for (const item of touched) {
-    delete item.dataset.notApplied;
-    for (const mark of item.querySelectorAll('.not-applied-mark')) mark.remove();
-  }
+  const removed = [...document.querySelectorAll('.not-applied-mark')];
+  for (const mark of removed) mark.remove();
   const unapplied = outcomes.filter(outcome => !outcome.stored);
   const uiKeys = unapplied.length ? new Map(controlRequestRows(version)
     .filter(row => row.kind === 'request')
@@ -730,17 +728,14 @@ function renderRequestMarks(version, outcomes) {
       throw new Error(`renderRequestMarks: request '${outcome.key}' on side `
         + `${outcome.side} has no control.`);
     }
-    item.dataset.notApplied = outcome.side === null
-      ? 'Not applied: the game would not apply this effect here.'
-      : 'Not applied: the game would not apply this effect to this unit.';
-    item.insertAdjacentHTML('beforeend', '<span class="not-applied-mark">not applied</span>');
-    touched.push(item);
+    const { message, detail } = dosRequestExplanation(outcome);
+    item.insertAdjacentHTML('beforeend', '<span class="not-applied-mark" tabindex="0" '
+      + `data-tooltip="${escHtmlAttr(`${message}\n\n${detail}`)}">not applied</span>`);
+    // A click on the mark reads it; it does not toggle the checkbox its item labels.
+    item.lastElementChild.addEventListener('click', e => e.preventDefault());
   }
-  for (const item of touched) {
-    for (const el of [item, ...item.querySelectorAll('[data-tooltip]')]) {
-      refreshVisibleTooltipForElement(el);
-    }
-  }
+  // A removed mark's open tooltip closes.
+  for (const mark of removed) refreshVisibleTooltipForElement(mark);
 }
 
 // The whole page for the page state `state`, its card `card` and its preparation's request
@@ -947,17 +942,12 @@ function initTooltip() {
   // the render path ask the first; the tooltip hit test and the combobox suppression ask the
   // second over different rects. One reader each, so a candidate one path accepts cannot be a
   // candidate the other silently drops.
-  // A control whose request the engine did not apply adds that line (`renderRequestMarks`).
   // A calculated output that also carries its write log (`data-tooltip-log`, `updateModifiedDisplay`)
   // shows the log while its view is switched to it (toggleTooltipView).
   function tooltipTextOf(el) {
-    const text = el && el.dataset
+    return el && el.dataset
       && (el.dataset.tooltipView === 'log' && el.dataset.tooltipLog
         ? el.dataset.tooltipLog : el.dataset.tooltip);
-    const marked = text && el.closest('[data-not-applied]');
-    return marked ? `${text}
-
-${marked.dataset.notApplied}` : text;
   }
 
   function tooltipElementFrom(el) {

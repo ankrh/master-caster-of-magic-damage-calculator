@@ -211,9 +211,10 @@ test('the results strip stands in for the results while they are out of view', a
   expectNoConsoleErrors(errors);
 });
 
-// A ticked request the engine did not apply carries a "not applied" mark and a line in its
-// description, read from the preparation's published outcome; the control stays enabled and
-// undimmed. A card the port does not prepare shows no mark.
+// A ticked request the engine did not apply carries a "not applied" mark, read from the
+// preparation's published outcome, whose own tooltip, by pointer or keyboard, names the reason and
+// the refusing site; the control's tooltip does not, and the control stays enabled and undimmed.
+// A card the port does not prepare shows no mark.
 test('a ticked request the engine did not apply is marked and stays enabled', async ({ page }) => {
   const errors = await openCalculator(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -233,10 +234,21 @@ test('a ticked request the engine did not apply is marked and stays enabled', as
   await expect(page.locator('#bAbil_vertigo')).toBeEnabled();
   expect(await item('bAbil_vertigo').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
 
-  await item('bAbil_vertigo').scrollIntoViewIfNeeded();
+  const tip = page.locator('#tt');
+  await item('aAbil_holyWeapon').scrollIntoViewIfNeeded();
   await page.waitForTimeout(900);
-  await item('bAbil_vertigo').hover();
-  await expect(page.locator('#tt')).toContainText('Not applied: the game would not apply');
+  await item('aAbil_holyWeapon').locator('.row-name').hover();
+  await expect(tip).toBeVisible();
+  await expect(tip).not.toContainText('Not applied');
+  await mark('aAbil_holyWeapon').hover();
+  await expect(tip).toContainText('Not applied: only normal units may have this spell cast on '
+    + 'them, and this unit is Fantastic or Undead.');
+  await expect(tip).toContainText('OverlandCast_B29D4 (131:0xB323B)');
+  // A click on the mark leaves its checkbox ticked.
+  await mark('aAbil_holyWeapon').click();
+  await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
+  await mark('bAbil_vertigo').focus();
+  await expect(tip).toContainText('Not applied: the game\'s spell resolver stored nothing');
 
   await setValue(page, 'bAbil_resistMagic', false);
   await expect(mark('bAbil_vertigo')).toHaveCount(0);
