@@ -101,6 +101,11 @@ static void F471_screen_class_bodies(EngineState *g,int64_t spell_idx){
 // left its validity clear (JavaScript's `131:<address>`), 0 where it returns the target.
 typedef struct{int64_t target;int64_t refused;}TargetScreen;
 
+// What the resolver and its islands return: whether the effect was stored, and where it was not,
+// the address of the test that left it unstored (JavaScript's `131:<address>`), 0 where it was.
+typedef struct{int stored;int64_t site;}Resolution;
+#define RESOLUTION_STORED ((Resolution){.stored=1,.site=0})
+
 // Combat_Spell_Target_Screen(spell_idx, selected, screen_player) -- the player's target screen from
 // its class dispatch to its return, `combat.c` sections F250.4, P1.3 and F313.D
 // (`F250_4_supplied_player_target_slices`, `F313_player_selector_fragments`), for the classes
@@ -253,15 +258,18 @@ static void Spell_Resolve_Prefix(EngineState *g,int64_t spell_idx){
 // record's slot, the odd byte when the caster's player is not `_combat_attacker_player`, and
 // the rebuild of every status-0 battle unit of both sides with its movement points kept.
 // `caster_player` is the resolver's (131:0x81DCC..0x81DED), and `cause` the cast's (Spell_Resolve).
-// Returns whether the effect was stored.
-static int F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
-                                           int64_t caster_player,int32_t cause){
+// The five records the case sends to the resolver's exit unstored (131:0x82793..0x827BB) are the
+// five the prefix's tail sends to 0xAA6DD, which is not ported (F402_Prefix_Tail), so the port
+// halts before it reaches the exit's test. Returns the stored resolution.
+static Resolution F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
+                                                  int64_t caster_player,int32_t cause){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x8277B..0x82790
   if(spell_idx==0x6D||spell_idx==0x96||spell_idx==0xC2||spell_idx==0x73
       ||spell_idx==0x95){                                                      // 131:0x82793..0x827BB
-    return 0;
+    HALT("F402_Resolve_Combat_Enchantment: a record the prefix's tail halts for reached the "
+      "case's exit test.");
   }
   int64_t slot=spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);                   // 131:0x827BE..0x827CF
   if(caster_player!=D->_combat_attacker_player)slot+=1;                        // 131:0x827D2..0x827DB
@@ -287,7 +295,7 @@ static int F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
       PUT(bu,movement_points,saved_moves,CAUSE_MOVEMENT,0x828CD);
     }
   }
-  return 1;                                                                    // 131:0x828E0 -> 0x82F61
+  return RESOLUTION_STORED;                                                    // 131:0x828E0 -> 0x82F61
 }
 
 // --- F250_MT_fragment_notation: the class-14 island -- combat.c, section F250.3 ---
@@ -296,30 +304,29 @@ static int F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
 // reconstruction's wrapper around this island and the class-1/15 one; the port enters it only at
 // the class-14 entry, since the island's store and tail sites are annotated there. Web's stores
 // are `Web_HP` DOS_WEB_HP (`F250_MT_UNKNOWN_33_VALUE`) and `action` DOS_WEB_ACTION
-// (`F250_MT_UNKNOWN_54_VALUE`). `cause` is the cast's (Spell_Resolve). Returns whether the effect
-// was stored.
-static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t target_idx,
-                                     int32_t cause){
+// (`F250_MT_UNKNOWN_54_VALUE`). `cause` is the cast's (Spell_Resolve). Returns the resolution: a
+// Magic Immune target of any spell but Web is rejected at 131:0x8246B. The Sorcery test's
+// rejection (131:0x824D2) is not reached: the target screen refuses a Sorcery curse on an
+// Illusions Immune unit (131:0x86295) for every class-14 record but Web, which skips that test
+// and is not Sorcery, so the port halts there.
+static Resolution F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t target_idx,
+                                            int32_t cause){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
-  int accepted=1;
   if((bu->Attribs_1&USA_IMMUNITY_MAGIC)&&spell_idx!=SPELL_WEB){                // 131:0x8245E..0x82469
-    accepted=0;                                                                // 131:0x8246B
-  }else{
-    int64_t realm=spell_field(spell_idx,SPELL_FIELD_MAGIC_REALM);
-    if(realm==sbr_Chaos||realm==sbr_Death){                                    // 131:0x8247B..0x82494
-      // 131:0x82496..0x824A6 reads the resolver's merged word [bp-0xC], which 1.31 builds over
-      // the battle record indexed by [bp-4] before [bp-4] is written (F313.D, *Additional
-      // findings*).
-      NOT_PORTED("the class-14 Chaos/Death guard (131:0x82496..0x824A6)");
-    }
-    if(realm==sbr_Sorcery&&(bu->Attribs_1&USA_IMMUNITY_ILLUSION)){             // 0x824B6..0x824D0
-      accepted=0;                                                              // 131:0x824D2
-    }
+    // 131:0x8246B -> 0x8261B..0x82625: 00E0:001A, 0318:0020, 0008:0503, opaque calls.
+    return (Resolution){.stored=0,.site=0x8246B};                              // 131:0x8262A -> 0x82F61
   }
-  if(!accepted){
-    // 131:0x8261B..0x82625: 00E0:001A, 0318:0020, 0008:0503, opaque calls.
-    return 0;                                                                  // 131:0x8262A -> 0x82F61
+  int64_t realm=spell_field(spell_idx,SPELL_FIELD_MAGIC_REALM);
+  if(realm==sbr_Chaos||realm==sbr_Death){                                      // 131:0x8247B..0x82494
+    // 131:0x82496..0x824A6 reads the resolver's merged word [bp-0xC], which 1.31 builds over
+    // the battle record indexed by [bp-4] before [bp-4] is written (F313.D, *Additional
+    // findings*).
+    NOT_PORTED("the class-14 Chaos/Death guard (131:0x82496..0x824A6)");
+  }
+  if(realm==sbr_Sorcery&&(bu->Attribs_1&USA_IMMUNITY_ILLUSION)){               // 0x824B6..0x824D0
+    HALT("F250_MT_fragment_notation: a Sorcery curse on an Illusions Immune unit passed the "
+      "target screen's test (131:0x86295) and reached the island's (131:0x824D2).");
   }
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x824D5..0x824EA
   PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects
@@ -345,7 +352,7 @@ static int F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t ta
   }else{
     PUT(bu,movement_points,local_16,CAUSE_MOVEMENT,0x82615);
   }
-  return 1;                                                                    // 131:0x82619 -> 0x8262A
+  return RESOLUTION_STORED;                                                    // 131:0x82619 -> 0x8262A
 }
 
 // --- The Webbed control's destroyed web ---
@@ -382,9 +389,10 @@ static int64_t Spell_Resistance_Modifier(EngineState *g,int64_t spell_idx){
 // The resolver's shared island for classes 13 and 16 (both table words 0x1F26 -> 131:0x82256;
 // F322, *Resolver join*). `A32_apply_class_16_effect` is its prefix, resistance check and store;
 // on a failed check it runs the three calls at 131:0x8243F..0x82449 and exits (0x822AF), storing
-// nothing. `cause` is the cast's (Spell_Resolve). Returns whether the effect was stored.
-static int A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int64_t target_idx,
-                                     int64_t resistance_modifier,int32_t cause){
+// nothing. `cause` is the cast's (Spell_Resolve). Returns the resolution, unstored at the check's
+// test (131:0x822AD) where no face of the curse Ruling's die passes it (curse_roll).
+static Resolution A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int64_t target_idx,
+                                            int64_t resistance_modifier,int32_t cause){
   ROUTINE();
   Rec_BATTLE_UNIT *target=engine_battle_unit(g,target_idx);
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x82256..0x8226E
@@ -393,11 +401,11 @@ static int A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int64_t ta
     curse_roll);                                                               // 131:0x82280..0x822A6
   if(!(margin>0)){                                                             // 131:0x822A9..0x822AD
     // 131:0x8243F..0x82449: 00E0:001A, 0318:0020, 0008:0503, opaque calls.
-    return 0;
+    return (Resolution){.stored=0,.site=0x822AD};
   }
   PUT(target,Combat_Effects,(int64_t)target->Combat_Effects
     |spell_field(spell_idx,SPELL_FIELD_EFFECT_LO),cause,0x822E5);                    // 131:0x822B2..0x822E5
-  return 1;
+  return RESOLUTION_STORED;
 }
 
 // The common tail after a class-13/16 store (131:0x82384..0x8244E): the three calls, then the
@@ -433,10 +441,12 @@ static void F323_after_successful_black_sleep_store(EngineState *g,int64_t targe
 // The Warp writer 0428:002A (131:0xAE020). 1.31 draws `Random(3)` (00B0:00D8 at 131:0xAE032)
 // until it draws an outcome whose bit the unit does not carry, and stores that bit. The draw is
 // the random-outcome Ruling's (CLAUDE.md, *Rulings*): `draw` is the outcome the request's control
-// states, 1 Warped Attack, 2 Warped Defense, 3 Warped Resistance, assumed drawn. An outcome whose
-// bit the unit already carries is one the loop can never store; the engine's own reroll refuses
-// it, and so does the port, storing nothing. Returns whether the writer stored.
-static int Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw){
+// states, 1 Warped Attack, 2 Warped Defense, 3 Warped Resistance, assumed drawn. The loop's reroll
+// of an outcome whose bit the unit carries (131:0xAE066, 0xAE0AA, 0xAE0ED) is not reached: each
+// outcome has a control of its own, so a preparation requests it once; Load_Battle_Unit clears
+// Combat_Effects (131:0x8EAF5); and no other store the port makes sets a warped bit. The port
+// halts there.
+static void Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   int64_t bit;
@@ -447,23 +457,26 @@ static int Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw){
     default:halt_value(HALT_ERROR,
       "Warp_Creature_Writer: the stated draw %d is not a face of Random(3).",draw);
   }
-  if(bu->Combat_Effects&bit)return 0;                                          // 131:0xAE066, 0xAE0AA, 0xAE0ED
+  if(bu->Combat_Effects&bit){                                                  // 131:0xAE066, 0xAE0AA, 0xAE0ED
+    halt_value(HALT_ERROR,"Warp_Creature_Writer: the unit already carries the bit of the stated "
+      "draw %d.",draw);
+  }
   int64_t effects=(int64_t)bu->Combat_Effects|bit;
   switch(draw){
     case 1:PUT(bu,Combat_Effects,effects,CAUSE_WARP_ATTACK,0xAE08E);break;
     case 2:PUT(bu,Combat_Effects,effects,CAUSE_WARP_DEFENSE,0xAE0D2);break;
     default:PUT(bu,Combat_Effects,effects,CAUSE_WARP_RESIST,0xAE115);break;
   }
-  return 1;                                                                    // 131:0xAE11B..0xAE125
-}
+}                                                                              // 131:0xAE11B..0xAE125
 
 // --- F471_Resolve_Class5 -- combat.c, section F471 (the Warp Creature arm: F250.3 warp) ---
 // `F471_Resolve_Class5` is the resolver's class-5 case (131:0x82B84) as far as record 89 runs it:
 // the prefix, the resistance check, the writer when the check's margin is above 0, and the
 // rebuild with byte +0x07 kept around it, which runs either way (F471, *The resolver's class-5
-// case*). `draw` is the writer's die (Warp_Creature_Writer). Returns whether the writer stored.
-static int F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_idx,
-                               int64_t resistance_modifier,int64_t draw){
+// case*). `draw` is the writer's die (Warp_Creature_Writer). Returns the resolution, unstored at
+// the check's test (131:0x82DA0) where no face of the curse Ruling's die passes it (curse_roll).
+static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_idx,
+                                      int64_t resistance_modifier,int64_t draw){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   if(spell_idx==0x03||spell_idx==0x89||spell_idx==0xC3){                       // 131:0x82B84..0x82B8F
@@ -477,9 +490,10 @@ static int F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_i
   int64_t realm=spell_field(spell_idx,SPELL_FIELD_MAGIC_REALM);                // 131:0x82D61..0x82D72
   int64_t margin=Combat_Resistance_Check(g,bu,resistance_modifier,realm,
     curse_roll);                                                               // 131:0x82D73..0x82D99
-  int stored=0;
+  Resolution resolved={.stored=0,.site=0x82DA0};
   if(margin>0){                                                                // 131:0x82D9C..0x82DA0
-    stored=Warp_Creature_Writer(g,target_idx,draw);                            // 131:0x82DA2..0x82DA8
+    Warp_Creature_Writer(g,target_idx,draw);                                   // 131:0x82DA2..0x82DA8
+    resolved=RESOLUTION_STORED;
   }
   int64_t moves=Battle_Unit_Moves2(g,target_idx);                              // 131:0x82DA9..0x82DB0
   int64_t full=0;                                                              // 131:0x82DB3
@@ -497,7 +511,7 @@ static int F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_i
   }
   // Records 205, 47, 105, 1, 11, 82, 137 and 195 fail their tests (131:0x82E53..0x82EEA), and
   // the case ends at the resolver's exit (131:0x82EFD).
-  return stored;
+  return resolved;
 }
 
 // --- Spell_Resolve(spell_idx, target_idx, arg_0A, ...) -- combat.c, section F313.D ---
@@ -510,9 +524,12 @@ static int F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_i
 // writer's die, which the random-outcome Ruling states (Warp_Creature_Writer). The target is read
 // only by the islands that read it: a class-0x0A/0x15 cast's is DOS_NO_TARGET. `cause` is the
 // cast's, its request's control (NativeRequest), which the stores of the spell's own effect state.
-// Returns whether the effect was stored.
-static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int64_t arg_0A,
-                         int64_t draw,int32_t cause){
+// Returns the resolution: an island's, where the effect was not stored the test that left it
+// unstored. The dispatch's exit for a class past the table (131:0x81F65) is not reached: no
+// SPELLDAT record the port states (DOS_SPELL_DATA_131, Calculator/dos_records.js) has one, and the
+// port halts there.
+static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int64_t arg_0A,
+                                int64_t draw,int32_t cause){
   ROUTINE();
   if(arg_0A<DOS_CASTER_WIZARD_BASE){                                           // 131:0x81DCC..0x81DD0
     NOT_PORTED("a battle unit's cast (131:0x81DDA)");
@@ -526,9 +543,10 @@ static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int
   // 131:0x81E57..0x81E5B: a wizard's cast (arg_0A >= 0x13) skips the hero-item spell-save loop
   // (131:0x81E7C..0x81F2B), the one site that lowers [bp-0xA] before the dispatch (0x81F1F).
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);                        // 131:0x81F4C..0x81F5D
-  int stored=0;
+  Resolution resolved;
   if(type>0x17){                                                               // 131:0x81F60..0x81F63
-    // 131:0x81F65: the class is past the table, and the resolver goes to its exit.
+    halt_value(HALT_ERROR,"Spell_Resolve: the stated record's class %d is past the class table "
+      "(131:0x81F65).",type);
   }else if(type==SPELL_CLASS_UNIT_ENCHANTMENT){                                // table word 0x82F73 -> 0x8262D
     Spell_Resolve_Prefix(g,spell_idx);                                         // 131:0x8262D..0x82642
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
@@ -555,13 +573,13 @@ static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int
     // (131:0x82748) never runs and the saved byte is written back: a game bug, kept.
     local_18=ST_FALSE;
     if(local_18!=ST_TRUE)PUT(bu,movement_points,local_16,CAUSE_MOVEMENT,0x82764);
-    stored=1;
+    resolved=RESOLUTION_STORED;
   }else if(type==SPELL_CLASS_MENTAL_CURSE){                                    // table slot 14 -> 0x82451
-    stored=F250_MT_fragment_notation(g,spell_idx,target_idx,cause);
+    resolved=F250_MT_fragment_notation(g,spell_idx,target_idx,cause);
   }else if(type==SPELL_CLASS_SPECIAL_CURSE
       ||type==SPELL_CLASS_MUNDANE_CURSE){                                      // table slots 13, 16 -> 0x82256
-    stored=A32_apply_class_16_effect(g,spell_idx,target_idx,local_0A,cause);
-    if(stored){
+    resolved=A32_apply_class_16_effect(g,spell_idx,target_idx,local_0A,cause);
+    if(resolved.stored){
       if(spell_idx==0xAC||spell_idx==0x49){                                    // 131:0x822E9..0x822F2
         NOT_PORTED("the class-13/16 controller block (131:0x822F4..0x82353)");
       }
@@ -572,13 +590,13 @@ static int Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int
       }
     }
   }else if(type==SPELL_CLASS_UNKNOWN_05){                                      // table slot 5 -> 0x82B84
-    stored=F471_Resolve_Class5(g,spell_idx,target_idx,local_0A,draw);
+    resolved=F471_Resolve_Class5(g,spell_idx,target_idx,local_0A,draw);
   }else if(type==SPELL_CLASS_UNKNOWN_0A
       ||type==SPELL_CLASS_UNKNOWN_15){                                         // table slots 10, 21 -> 0x8277B
-    stored=F402_Resolve_Combat_Enchantment(g,spell_idx,arg_0A-DOS_CASTER_WIZARD_BASE,cause);
+    resolved=F402_Resolve_Combat_Enchantment(g,spell_idx,arg_0A-DOS_CASTER_WIZARD_BASE,cause);
   }else{
     NOT_PORTED_VALUE("the resolver's class %d island (131:0x81F6A)",type);
   }
   // 131:0x82F61, 0x82F66: 0318:0020, 0008:0503, opaque calls.
-  return stored;
+  return resolved;
 }

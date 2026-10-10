@@ -53,8 +53,8 @@ const DOS_NATIVE_FLAGS = Object.freeze({
 });
 // What the module reports for each request (EngineState's `outcome`,
 // DOS_NATIVE_PREPARATION_STRUCTS), REQUEST_OUTCOME_<name>: a request it did not run, one whose
-// resolver or writer stored its effect, one whose resolver stored nothing, and one a target screen
-// refused.
+// resolver or writer stored its effect, one whose combat resolver stored nothing, and one a target
+// screen refused.
 const DOS_NATIVE_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'NOT_STORED', 'REFUSED']);
 const DOS_NATIVE_VALUES = Object.freeze({
   RACE_FIRST_FANTASTIC, rt_Chaos, rt_Death, RAT_RANGED_FLOOR, RAT_CLASS_DIVISOR, RAT_CLASS_BOULDER,
@@ -750,7 +750,7 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 // the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported; and by
 // request index, each request's outcome (DOS_NATIVE_REQUEST_OUTCOMES), the caster player of one the
 // module ran, whether it ran as an overland cast, and the address of the site that refused one
-// a target screen refused. The
+// a target screen refused or of the test that left unstored one the resolver did not store. The
 // builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record
 // (dos_translate.js, conventions), and have no member.
 const DOS_NATIVE_UNSUPPORTED_BYTES = 64;
@@ -818,8 +818,8 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
       count: DOS_NATIVE_PREPARATION_REQUESTS }),
     dosNativeField('outcome_overland', 'uint8', { about: 'whether each run request is overland',
       encode: 'flag', count: DOS_NATIVE_PREPARATION_REQUESTS }),
-    dosNativeField('outcome_refused', 'uint32', {
-      about: "each refused request's refusing site's address",
+    dosNativeField('outcome_site', 'uint32', {
+      about: "the address of the site that refused or left unstored each request not applied",
       count: DOS_NATIVE_PREPARATION_REQUESTS }),
   ] });
   // A supported unit's records as its preparation leaves them (native_unit_fill,

@@ -153,7 +153,7 @@
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x37FA7056u
+#define NATIVE_FINGERPRINT 0x8BDA7D3Au
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1829,7 +1829,7 @@ typedef struct {
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
   int32_t entry_stated;                  // whether g.preparationEntry is stated
-  uint32_t outcome_refused[47];          // each refused request's refusing site's address
+  uint32_t outcome_site[47];             // the address of the site that refused or left unstored each request not applied
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // the preparation's unsupported reason
@@ -1867,7 +1867,7 @@ _Static_assert(__builtin_offsetof(EngineState,received)==7824,"EngineState.recei
 _Static_assert(__builtin_offsetof(EngineState,entry_battle)==7832,"EngineState.entry_battle");
 _Static_assert(__builtin_offsetof(EngineState,entry_unit)==7952,"EngineState.entry_unit");
 _Static_assert(__builtin_offsetof(EngineState,entry_stated)==7988,"EngineState.entry_stated");
-_Static_assert(__builtin_offsetof(EngineState,outcome_refused)==7992,"EngineState.outcome_refused");
+_Static_assert(__builtin_offsetof(EngineState,outcome_site)==7992,"EngineState.outcome_site");
 _Static_assert(__builtin_offsetof(EngineState,special_type_word)==8180,"EngineState.special_type_word");
 _Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8182,"EngineState.unit_types_bytes");
 _Static_assert(__builtin_offsetof(EngineState,unsupported)==15346,"EngineState.unsupported");

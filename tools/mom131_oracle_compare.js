@@ -423,8 +423,9 @@ function compareSide(port, engine) {
 
 // Each request's admission, the port's (`run_request`, `run_overland_request`, native/prepare.c)
 // beside the engine's: whether a screen, picker or overland test refused it. A combat writer's
-// reroll is not an admission refusal: the port reports it as a cast that stored nothing, as it does
-// a failed resistance roll, and the records show which.
+// reroll is not an admission refusal, and the port never reaches one (Warp_Creature_Writer,
+// native/combat_casts.c); a failed resistance roll is a cast that stored nothing, at the test the
+// port names.
 function compareCasts(portRequests, requests, casts) {
   return requests.map((request, k) => {
     const port = portRequests.find(r => r.key === request.key && r.side === request.side);
@@ -435,7 +436,7 @@ function compareCasts(portRequests, requests, casts) {
       engine: cast ? 'reached' : 'not reached', ok: !port && !cast };
     }
     const portText = port.refused ? `refused at ${port.refused}`
-      : (port.stored === false ? 'stored nothing' : 'stored');
+      : (port.stored === false ? `stored nothing at ${port.unstored}` : 'stored');
     const engineRefused = !!cast.refused && (cast.overland || cast.refused !== 'reroll');
     return { what: request.side === null ? `${request.key} (global)`
       : `${request.key} on ${request.side}`, port: portText,

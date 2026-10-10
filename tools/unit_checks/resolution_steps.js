@@ -333,14 +333,16 @@ function runResolutionStepChecks(ctx) {
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
 }
 
-// --- The requests' refusal sites (DOS_REQUEST_REFUSALS, Calculator/dos_sites.js) ---
+// --- The sites at which a request is not applied (DOS_REQUEST_REFUSALS, Calculator/dos_sites.js) ---
 //
-// A static enumeration of every address the native preparation can store as a request's refusing
-// site. `run_request` and `run_overland_request` (native/prepare.c) store only the target screen's
-// and the overland cast's `refused`; the scan follows each value a `refused` takes in
-// native/combat_casts.c's `Combat_Spell_Target_Screen` and in native/overland.c, through the
-// `CLEAR` and `FAIL` macros, the overland screen's test tables and `Apply_Chaos_Channels`' returns
-// (native/unitcalc.c). A value it cannot follow halts, so a new kind of refusal cannot pass unseen.
+// A static enumeration of every address the native preparation can store as the site of a request
+// it did not apply. `run_request` and `run_overland_request` (native/prepare.c) store only the
+// target screen's and the overland cast's `refused` and the combat resolver's `site`. The scan
+// follows each value a `refused` takes in native/combat_casts.c's `Combat_Spell_Target_Screen`
+// and in native/overland.c, through the `CLEAR` and `FAIL` macros, the overland screen's test
+// tables and `Apply_Chaos_Channels`' returns (native/unitcalc.c); and each `Resolution` that
+// native/combat_casts.c builds, whose initializer states its site. A value it cannot follow halts,
+// so a new kind of refusal or unstored cast cannot pass unseen.
 const NATIVE_DIR = path.join(__dirname, '..', '..', 'native');
 const nativeText = file => fs.readFileSync(path.join(NATIVE_DIR, file), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -379,17 +381,43 @@ function refusedAssignments(text, follow, where) {
 // The arguments of each use of the macro `name` in `text`, its `#define` excepted.
 const macroArguments = (text, name) => [...text.replace(/^\s*#define.*$/gm, '')
   .matchAll(new RegExp(`\\b${name}\\(([^)]*)\\)`, 'g'))].map(m => m[1].trim());
-function nativeRequestRefusalSites() {
+// The site of each `Resolution` native/combat_casts.c builds that is not stored. Every one is a
+// designated initializer, `{.stored=1,.site=0}` or `{.stored=0,.site=<address>}`, and no member
+// is assigned elsewhere.
+function nativeUnstoredSites(casts) {
+  const initializer = /(?:\(Resolution\)|\bResolution\s+\w+\s*=)\s*\{([^}]*)\}/g;
+  const sites = [];
+  const inits = [...casts.matchAll(initializer)].map(m => m[1].replace(/\s+/g, ''));
+  assert(inits.length > 0, 'native/combat_casts.c builds a Resolution');
+  for (const init of inits) {
+    const stored = /^\.stored=1,\.site=0$/.test(init);
+    const unstored = /^\.stored=0,\.site=(0x[0-9A-Fa-f]+)$/.exec(init);
+    if (!stored && !unstored) {
+      throw new Error(`resolution_steps: a Resolution is built as {${init}}, which the site scan `
+        + 'cannot follow.');
+    }
+    if (unstored) sites.push(siteOf(unstored[1]));
+  }
+  assert(!/\.(?:stored|site)\s*=(?!=)/.test(casts.replace(initializer, '')),
+    'no Resolution member is assigned outside an initializer');
+  return sites;
+}
+
+function nativeRequestSites() {
   const prepare = nativeText('prepare.c');
-  const stores = [...prepare.matchAll(/outcome_refused\[[^\]]*\]\s*=([^;]*);/g)]
+  const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
   assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
-    '(uint32_t)screen.refused']), 'a request\'s refusing site is the screen\'s or the overland cast\'s');
+    '(uint32_t)resolved.site', '(uint32_t)screen.refused']),
+  'a request\'s site is the screen\'s, the overland cast\'s or the resolver\'s');
   assert(/screen=[^;]*Combat_Spell_Target_Screen\(/.test(prepare.replace(/\s+/g, ''))
-    && /cast=OverlandCast_B29D4\(/.test(prepare.replace(/\s+/g, '')),
-  'the screen and the cast are Combat_Spell_Target_Screen\'s and OverlandCast_B29D4\'s');
+    && /cast=OverlandCast_B29D4\(/.test(prepare.replace(/\s+/g, ''))
+    && /Resolutionresolved=Spell_Resolve\(/.test(prepare.replace(/\s+/g, '')),
+  'the screen, the cast and the resolution are Combat_Spell_Target_Screen\'s, '
+    + 'OverlandCast_B29D4\'s and Spell_Resolve\'s');
 
-  const screen = cFunctionBody(nativeText('combat_casts.c'), 'Combat_Spell_Target_Screen');
+  const casts = nativeText('combat_casts.c');
+  const screen = cFunctionBody(casts, 'Combat_Spell_Target_Screen');
   const clears = macroArguments(screen, 'CLEAR');
   assert(clears.every(arg => /^0x[0-9A-Fa-f]+$/.test(arg)), 'every CLEAR names an address');
   const screenSites = refusedAssignments(screen,
@@ -414,23 +442,42 @@ function nativeRequestRefusalSites() {
     });
   const overlandSites = refusedAssignments(overland, { failed: failSites, 'pick.refused': [],
     'cast.refused': [], refused: [], 0: [], 'Apply_Chaos_Channels(': chaosSites }, 'overland.c');
-  return new Set([...screenSites, ...overlandSites]);
+  return new Set([...screenSites, ...overlandSites, ...nativeUnstoredSites(casts)]);
 }
 
-function runRequestRefusalSiteChecks(ctx) {
-  const native = [...nativeRequestRefusalSites()].sort();
+function runRequestSiteChecks(ctx) {
+  const native = [...nativeRequestSites()].sort();
   const table = Object.keys(evalInContext(ctx, 'DOS_REQUEST_REFUSALS')).sort();
   assertEqual(JSON.stringify(table), JSON.stringify(native),
-    'the request refusal table explains exactly the sites the native preparation can refuse at');
-  // A refused probe's outcome names its site as the table keys it.
-  const fixed = state => ctx.dosCreatePreparationContext(state, portCard131(ctx, 'b'),
-    portGlobals131());
-  const card = portCard131(ctx, 'a', { abilities: { ironSkin: true, stoneSkin: true } });
-  const prepared = ctx.dosPrepareUnit(card, 'a', fixed(card));
-  const refused = prepared.requests.filter(outcome => outcome.refused);
-  assert(refused.length === 1 && refused[0].key === 'stoneSkin'
-    && evalInContext(ctx, 'dosRequestExplanation')(refused[0]).detail.includes('0xB311D'),
-  'MoM 1.31: Stone Skin beside Iron Skin is refused at the explained site 0xB311D');
+    'the request site table explains exactly the sites the native preparation can name');
+  // A probe's outcome that was not applied names its site as the table keys it: card b's unit,
+  // with the fields `fields`, prepared beside a default card a.
+  const explain = evalInContext(ctx, 'dosRequestExplanation');
+  const unapplied = fields => {
+    const card = portCard131(ctx, 'b', fields);
+    const fixed = ctx.dosCreatePreparationContext(portCard131(ctx, 'a'), card, portGlobals131());
+    return ctx.dosPrepareUnit(card, 'b', fixed).requests.filter(outcome => !outcome.stored);
+  };
+  const named = (fields, key, kind, site) => {
+    const outcomes = unapplied(fields);
+    return outcomes.length === 1 && outcomes[0].key === key && outcomes[0][kind] === site
+      && explain(outcomes[0]).detail.includes(`(${site})`);
+  };
+  assert(named({ abilities: { ironSkin: true, stoneSkin: true } }, 'stoneSkin', 'refused',
+    '131:0xB311D'), 'MoM 1.31: Stone Skin beside Iron Skin is refused at the explained site 0xB311D');
+  // The curse Ruling's die passes a resistance of 9 and no higher (curse_roll); Warp Creature's
+  // modifier is -1 (DOS_SPELL_ADJUSTMENTS_131).
+  assert(named({ res: 10, abilities: { vertigo: true } }, 'vertigo', 'unstored', '131:0x822AD')
+    && unapplied({ res: 9, abilities: { vertigo: true } }).length === 0,
+  'MoM 1.31: Vertigo on resistance 10 is left unstored at the explained site 0x822AD, and lands '
+    + 'on 9');
+  assert(named({ res: 11, abilities: { warpAttack: true } }, 'warpAttack', 'unstored',
+    '131:0x82DA0') && unapplied({ res: 10, abilities: { warpAttack: true } }).length === 0,
+  'MoM 1.31: Warp Creature on resistance 11 is left unstored at the explained site 0x82DA0, and '
+    + 'lands on 10');
+  assert(named({ abilities: { enchantment_magicImmunity: true, mindStorm: true } }, 'mindStorm',
+    'unstored', '131:0x8246B'),
+  'MoM 1.31: Mind Storm beside Magic Immunity is left unstored at the explained site 0x8246B');
 }
 
-module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestRefusalSiteChecks(ctx); } };
+module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx); } };

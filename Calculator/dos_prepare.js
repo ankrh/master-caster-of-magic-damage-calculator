@@ -124,7 +124,8 @@ function dosNativeEngineState(wasm, parts = null) {
 // engine state `engine` (dosNativeEngineState): the overland casts' in their order
 // (run_overland_requests, native/prepare.c), then the combat requests' in theirs (run_requests).
 // Each is the request with its caster, `overland: true` for
-// an overland cast, and whether its resolver or writer stored, or the site that refused it,
+// an overland cast, and either `stored: true`, or `refused`, the site that refused it, or
+// `stored: false` with `unstored`, the test that left its combat cast unstored, each
 // `131:0x<ADDRESS>`.
 function dosNativeOutcomes(requests, engine) {
   const OUTCOME = Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) => [name, code]));
@@ -136,12 +137,12 @@ function dosNativeOutcomes(requests, engine) {
     if (code === OUTCOME.NOT_RUN) return;
     const head = engine.outcome_overland[i] ? { ...request, caster, overland: true }
       : { ...request, caster };
+    const site = `131:0x${engine.outcome_site[i].toString(16).toUpperCase()}`;
     let outcome;
-    if (code === OUTCOME.REFUSED) {
-      outcome = { ...head, refused: `131:0x${engine.outcome_refused[i].toString(16).toUpperCase()}` };
-    } else if (code === OUTCOME.STORED || code === OUTCOME.NOT_STORED) {
-      outcome = { ...head, stored: code === OUTCOME.STORED };
-    } else throw new Error(`Native preparation: request ${i}'s outcome ${code} is not declared.`);
+    if (code === OUTCOME.REFUSED) outcome = { ...head, refused: site };
+    else if (code === OUTCOME.NOT_STORED) outcome = { ...head, stored: false, unstored: site };
+    else if (code === OUTCOME.STORED) outcome = { ...head, stored: true };
+    else throw new Error(`Native preparation: request ${i}'s outcome ${code} is not declared.`);
     (engine.outcome_overland[i] ? overland : combat).push(outcome);
   });
   for (let i = requests.length; i < engine.outcome.length; i++) {
@@ -173,7 +174,7 @@ function dosNativePreparedRecords(engine, rowBytes) {
 // The engine-state members a prepared unit is read from (dosNativeOutcomes,
 // dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first.
 const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNIT', 1],
-  ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_refused']
+  ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_site']
     .map(name => [name, true])]));
 
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`

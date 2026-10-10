@@ -99,8 +99,9 @@ static int request_is_overland(int64_t spell){
 // unit stands in battle unit CARD_BATTLE_UNIT, and a request on the other card's side has no
 // target: no other unit is present during preparation. A request the screen
 // refuses writes nothing, and its outcome names the site that left the screen's validity clear;
-// one the resolver refuses stores nothing. A stored request marked `destroyed_web` (the Webbed
-// control) is then given its destroyed web (state_destroyed_web). The outcome is stated at `r`.
+// one the resolver does not store names the test that left it unstored (Resolution). A stored
+// request marked `destroyed_web` (the Webbed control) is then given its destroyed web
+// (state_destroyed_web). The outcome is stated at `r`.
 static void run_request(EngineState *g,const NativePreparation *in,int r,
                         const NativeRequest *request){
   if(r<0||r>=PREPARATION_REQUESTS)HALT("A request's index is past the outcomes.");
@@ -120,13 +121,19 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
   g->outcome_caster[r]=(int8_t)caster;
   if(screen.refused){
     g->outcome[r]=REQUEST_OUTCOME_REFUSED;
-    g->outcome_refused[r]=(uint32_t)screen.refused;
+    g->outcome_site[r]=(uint32_t)screen.refused;
     return;
   }
-  int stored=Spell_Resolve(g,request->spell,screen.target,DOS_CASTER_WIZARD_BASE+caster,
-    request->draw,request->cause);
-  if(stored&&request->destroyed_web)state_destroyed_web(g,screen.target);
-  g->outcome[r]=stored?REQUEST_OUTCOME_STORED:REQUEST_OUTCOME_NOT_STORED;
+  Resolution resolved=Spell_Resolve(g,request->spell,screen.target,
+    DOS_CASTER_WIZARD_BASE+caster,request->draw,request->cause);
+  if(resolved.stored){
+    if(request->destroyed_web)state_destroyed_web(g,screen.target);
+    g->outcome[r]=REQUEST_OUTCOME_STORED;
+    return;
+  }
+  if(!resolved.site)HALT("run_request: the resolver stored nothing and named no site.");
+  g->outcome[r]=REQUEST_OUTCOME_NOT_STORED;
+  g->outcome_site[r]=(uint32_t)resolved.site;
 }
 
 // The input's combat requests, in the request list's order: those that are not overland casts.
@@ -145,7 +152,8 @@ static void run_requests(EngineState *g,const NativePreparation *in){
 // request on no card, or on the other card, names none and halts. The caster is the target's own
 // side for a beneficial spell and the other side for a curse, and the screen's player is the
 // caster's (OverlandCast_B29D4, native/overland.c). A refused request writes nothing, and its
-// outcome names the refusing site. The outcome is stated at `r`.
+// outcome names the refusing site; the cast stores every request it does not refuse. The outcome
+// is stated at `r`.
 static void run_overland_request(EngineState *g,const NativePreparation *in,int r,
                                  const NativeRequest *request){
   if(r<0||r>=PREPARATION_REQUESTS)HALT("A request's index is past the outcomes.");
@@ -160,10 +168,11 @@ static void run_overland_request(EngineState *g,const NativePreparation *in,int 
   g->outcome_overland[r]=1;
   if(cast.refused){
     g->outcome[r]=REQUEST_OUTCOME_REFUSED;
-    g->outcome_refused[r]=(uint32_t)cast.refused;
+    g->outcome_site[r]=(uint32_t)cast.refused;
     return;
   }
-  g->outcome[r]=cast.stored?REQUEST_OUTCOME_STORED:REQUEST_OUTCOME_NOT_STORED;
+  if(!cast.stored)HALT("run_overland_request: the overland cast neither stored nor refused.");
+  g->outcome[r]=REQUEST_OUTCOME_STORED;
 }
 
 // The input's overland requests, in the request list's order.

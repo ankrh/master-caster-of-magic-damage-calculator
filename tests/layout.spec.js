@@ -213,7 +213,7 @@ test('the results strip stands in for the results while they are out of view', a
 
 // A ticked request the engine did not apply carries a "not applied" mark, read from the
 // preparation's published outcome, whose own tooltip, by pointer or keyboard, names the reason and
-// the refusing site; the control's tooltip does not, and the control stays enabled and undimmed.
+// the site that refused it or left it unstored; the control's tooltip does not, and the control stays enabled and undimmed.
 // A card the port does not prepare shows no mark.
 test('a ticked request the engine did not apply is marked and stays enabled', async ({ page }) => {
   const errors = await openCalculator(page);
@@ -248,7 +248,8 @@ test('a ticked request the engine did not apply is marked and stays enabled', as
   await mark('aAbil_holyWeapon').click();
   await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
   await mark('bAbil_vertigo').focus();
-  await expect(tip).toContainText('Not applied: the game\'s spell resolver stored nothing');
+  await expect(tip).toContainText('Not applied: no roll of the die can let this curse land');
+  await expect(tip).toContainText('A32_apply_class_16_effect (131:0x822AD)');
 
   await setValue(page, 'bAbil_resistMagic', false);
   await expect(mark('bAbil_vertigo')).toHaveCount(0);

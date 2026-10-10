@@ -1,6 +1,7 @@
 // --- The click's sites and their explanations ---
 //
-// The requests' refusal sites and theirs follow the click's (DOS_REQUEST_REFUSALS).
+// The sites at which a request is not applied and their explanations follow the click's
+// (DOS_REQUEST_REFUSALS).
 //
 // The sites that decide a MoM 1.31 click's admission (native/click_admission.c), one table by site
 // code, the formatter of the refusal the card and the matrix explain the click with
@@ -262,26 +263,40 @@ function dosClickExchange(admission) {
   return { ranged: admission.click.ranged, site: entry.site };
 }
 
-// --- The requests' refusal sites and their explanations ---
+// --- The sites at which a request is not applied, and their explanations ---
 //
-// Every site at which a MoM 1.31 request's preparation can be refused (`refused`,
-// `131:0x<ADDRESS>`, dosNativeOutcomes, `dos_prepare.js`): the combat target screen's
-// (`Combat_Spell_Target_Screen`, native/combat_casts.c) and the overland cast's
+// Every site at which a MoM 1.31 request's preparation can be refused or left unstored
+// (`refused` or `unstored`, `131:0x<ADDRESS>`, dosNativeOutcomes, `dos_prepare.js`): the combat
+// target screen's (`Combat_Spell_Target_Screen`, native/combat_casts.c), the combat resolver's
+// (`Spell_Resolve` and its islands, native/combat_casts.c) and the overland cast's
 // (`OverlandCast_B29D4`, its picker `Overland_Target_Picker` and `ChaosChannels_A4EEE`,
 // native/overland.c, and `Apply_Chaos_Channels`, native/unitcalc.c). Each has a `message` in plain
 // words and a `detail` naming the engine routine and address; the "not applied" mark shows both on
 // hover (`renderRequestMarks`, `ui.js`). The game's own refusal messages are those of
 // F404.target-screen.evidence.md, *Tests per record*. `tools/unit_checks/resolution_steps.js`
-// holds the table to the sites the native code can refuse at.
+// holds the table to the sites the native code can name.
 
-// One refusal site, as the table's entry: its key, `131:0x<address>`; the routine the detail names;
-// the reason in plain words, a string or a function of the outcome; and the engine's account of
-// the test.
-function dosRequestSite(address, routine, plain, why) {
+// One site, as the table's entry: its key, `131:0x<address>`; how the detail opens (`verb`); the
+// routine the detail names; the reason in plain words, a string or a function of the outcome; and
+// the engine's account of the test.
+function dosOutcomeSite(verb, address, routine, plain, why) {
   return [`131:0x${address}`, Object.freeze({
     message: outcome => `Not applied: ${typeof plain === 'function' ? plain(outcome) : plain}.`,
-    detail: `Refused by ${routine} (131:0x${address}): ${why}${why.endsWith('."') ? '' : '.'}` })];
+    detail: `${verb} ${routine} (131:0x${address}): ${why}${why.endsWith('."') ? '' : '.'}` })];
 }
+// A site that refused the request.
+const dosRequestSite = (...site) => dosOutcomeSite('Refused by', ...site);
+// A site at which the combat resolver stored nothing for a request the screen admitted.
+const dosUnstoredSite = (...site) => dosOutcomeSite('Nothing stored by', ...site);
+// The resolver's resistance check against a curse: no face of the curse Ruling's d10 exceeds the
+// unit's resistance plus the spell's modifier, so the check returns no margin and the island
+// stores nothing (curse_roll, native/combat_casts.c).
+const dosCurseRollSite = (address, routine) => dosUnstoredSite(address, routine,
+  'no roll of the die can let this curse land: the unit\'s resistance to it, with the spell\'s '
+    + 'modifier, is 10 or more',
+  'Combat_Resistance_Check (131:0x98FCB) returned no margin, since no face of its d10 exceeds '
+    + 'the unit\'s effective resistance plus the spell\'s modifier; a curse no roll can pass '
+    + 'fails (CLAUDE.md, *Rulings*)');
 const DOS_COMBAT_SCREEN = 'the combat target screen Combat_Spell_Target_Screen';
 const DOS_OVERLAND_SCREEN = 'the overland cast\'s target screen OverlandCast_B29D4';
 const DOS_CHAOS_CHANNELS_SCREEN = 'the Chaos Channels screen ChaosChannels_A4EEE';
@@ -376,30 +391,36 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   dosChaosRerollSite('A4E71', 'Chaos Channels never gives Fire Breath to a unit with a ranged '
     + 'attack other than a thrown one', 'the Fire Breath outcome is rejected for a unit type '
     + 'whose ranged type is neither none nor thrown'),
+  // The class-14 island rejects every spell but Web on a Magic Immune unit; of the class-14
+  // records the port casts, that is Mind Storm, and any other halts.
+  dosUnstoredSite('8246B', 'Spell_Resolve\'s class-14 island F250_MT_fragment_notation',
+    outcome => {
+      const spell = DOS_SPELL_DATA_131[outcome.spell];
+      if (!spell || spell.name !== 'Mind Storm') {
+        throw new Error('dosRequestExplanation: the class-14 island rejected spell '
+          + `${outcome.spell}, which is not Mind Storm.`);
+      }
+      return 'Mind Storm fails against a unit with Magic Immunity';
+    }, 'the unit has Magic Immunity and the spell is not Web; a unit with Magic Immunity and Mind '
+      + 'Storm both marked had Magic Immunity when Mind Storm was attempted (CLAUDE.md, '
+      + '*Rulings*)'),
+  dosCurseRollSite('822AD', 'Spell_Resolve\'s class-13/16 island A32_apply_class_16_effect'),
+  dosCurseRollSite('82DA0', 'Spell_Resolve\'s class-5 case F471_Resolve_Class5'),
 ]));
 
 // The explanation, `{ message, detail }`, of the request outcome `outcome` (dosNativeOutcomes)
-// that was not applied: a refused one by its site, where a site with no entry halts; a combat
-// request the resolver did not store by DOS_REQUEST_NOT_STORED.
+// that was not applied, by the site that refused it or left it unstored. An outcome naming no
+// site, or a site with no entry, halts.
 function dosRequestExplanation(outcome) {
-  if (outcome.refused) {
-    const entry = DOS_REQUEST_REFUSALS[outcome.refused];
-    if (!entry) {
-      throw new Error(`dosRequestExplanation: request '${outcome.key}' was refused at `
-        + `${outcome.refused}, which the refusal table does not explain.`);
-    }
-    return { message: entry.message(outcome), detail: entry.detail };
+  const site = outcome.refused || outcome.unstored;
+  if (!site) {
+    throw new Error(`dosRequestExplanation: request '${outcome.key}' names no site at which it `
+      + 'was not applied.');
   }
-  if (outcome.stored !== false || outcome.overland) {
-    throw new Error(`dosRequestExplanation: request '${outcome.key}' is neither refused nor a `
-      + 'combat request its resolver did not store.');
+  const entry = DOS_REQUEST_REFUSALS[site];
+  if (!entry) {
+    throw new Error(`dosRequestExplanation: request '${outcome.key}' was not applied at ${site}, `
+      + 'which the table does not explain.');
   }
-  return DOS_REQUEST_NOT_STORED;
+  return { message: entry.message(outcome), detail: entry.detail };
 }
-
-// Interim, until a not-stored outcome names its site (TASKS.md, F755): the one explanation every
-// combat request the screen admitted and `Spell_Resolve` did not store shares.
-const DOS_REQUEST_NOT_STORED = Object.freeze({
-  message: 'Not applied: the game\'s spell resolver stored nothing for this cast.',
-  detail: 'Spell_Resolve (131:0x81DBE) returned without storing the effect; the calculator does '
-    + 'not yet name the test that stopped it.' });
