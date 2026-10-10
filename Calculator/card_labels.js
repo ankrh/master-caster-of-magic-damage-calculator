@@ -40,15 +40,14 @@ function counterAttackName(hasted) {
   return hasted ? 'Hasted Counter-attack' : 'Counter-attack';
 }
 
-// The name of a gaze attack given which gaze types are active. The gaze row's title prefixes it
-// with the side; a rider panel sits in a column that already states its side.
-function gazeLabel(stoning, death, doom) {
-  const count = (stoning ? 1 : 0) + (death ? 1 : 0) + (doom ? 1 : 0);
-  if (count > 1) return 'Gaze Attack';
-  if (stoning) return 'Stoning Gaze';
-  if (death) return 'Death Gaze';
-  if (doom) return 'Doom Gaze';
-  return 'Gaze';
+// The name of a gaze row's base roll, by the gaze's ranged type `rangedType`: Multiple Gaze's
+// automatic Doom damage, or the attack a Stoning or Death Gaze makes from its strength after its
+// kills. The kills are riders of their own. The gaze row's title prefixes it with the side; a
+// rider panel sits in a column that already states its side.
+function gazeBaseLabel(rangedType) {
+  if (rangedType === RAT_MULTIPLE_GAZE) return 'Doom Gaze';
+  if (rangedType === RAT_STONING_GAZE || rangedType === RAT_DEATH_GAZE) return 'Hidden Gaze Attack';
+  throw new Error(`gazeBaseLabel: ranged type ${rangedType} is no gaze.`);
 }
 
 // A phase row's title: the attack `attack` names, each rider of `riders` (entries of

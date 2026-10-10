@@ -129,13 +129,13 @@ static ResistanceRoll resistance_roll(const NativeUnit *target,int modifier,int 
 }
 
 // The riders whose histograms each resistance roll's outcome is booked in (CARD_RIDER_* bits), by
-// roll (ATTACK_ROLL_*): Death Gaze's kills in the base roll's, and Life Steal's drain in its own
-// with the healing it gives its source (card_rider_heal, native/card_sink.c). The roll's trace tag
-// (attack_roll), the call's riders (plan_phase, native/plan.c), the strike builds' captures
-// (native/frontier_steps.c) and the card's tallies (native/card_sink.c) read it.
+// roll (ATTACK_ROLL_*): each in its own, Life Steal's drain with the healing it gives its source
+// (card_rider_heal, native/card_sink.c). The roll's trace tag (attack_roll), the call's riders
+// (plan_phase, native/plan.c), the strike builds' captures (native/frontier_steps.c) and the
+// card's tallies (native/card_sink.c) read it.
 static const uint32_t ATTACK_ROLL_RIDERS[ATTACK_ROLL_COUNT]={
   [ATTACK_ROLL_STONING_GAZE]=1u<<CARD_RIDER_STONING_GAZE,
-  [ATTACK_ROLL_DEATH_GAZE]=1u<<CARD_RIDER_MELEE,
+  [ATTACK_ROLL_DEATH_GAZE]=1u<<CARD_RIDER_DEATH_GAZE,
   [ATTACK_ROLL_DISPEL_EVIL]=1u<<CARD_RIDER_DISPEL_EVIL,
   [ATTACK_ROLL_STONING_TOUCH]=1u<<CARD_RIDER_STONING_TOUCH,
   [ATTACK_ROLL_DEATH_TOUCH]=1u<<CARD_RIDER_DEATH_TOUCH,

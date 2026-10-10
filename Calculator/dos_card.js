@@ -187,23 +187,24 @@ function dosNativeCardRecordRiders(card, j) {
 // (dosNativeCardFlags) and the riders its record places (dosNativeCardRecordRiders), by the card's
 // label builders (Calculator/card_labels.js). The attack labels name the attack each side takes,
 // by that side. The title names each placed rider, so it names every rider panel beneath it; a
-// Stoning gaze kill outside a gaze whose attack name covers it halts.
+// gaze kill outside a gaze that makes it halts.
 function dosNativeCardRowLabels(kind, { click, slots }, riders) {
-  const gazeKinds = slot => ({
-    stoning: slot.type === RAT_STONING_GAZE || slot.type === RAT_MULTIPLE_GAZE,
-    death: slot.type === RAT_MULTIPLE_GAZE || slot.type === RAT_DEATH_GAZE,
-    doom: slot.type === RAT_MULTIPLE_GAZE && slot.strength });
-  const stoningGaze = riders.some(({ key }) => key === 'stoningGaze');
-  const gazeName = slot => {
-    const g = gazeKinds(slot);
-    if (stoningGaze && !g.stoning) {
-      throw new Error(`Native card: a ${kind} row places Stoning Gaze from a gaze of ranged type `
-        + `${slot.type}.`);
-    }
-    return gazeLabel(g.stoning, g.death, g.doom);
+  const kills = {
+    stoningGaze: [RAT_STONING_GAZE, RAT_MULTIPLE_GAZE],
+    deathGaze: [RAT_MULTIPLE_GAZE, RAT_DEATH_GAZE],
   };
-  if (stoningGaze && kind !== 'gaze_a' && kind !== 'gaze_b') {
-    throw new Error(`Native card: a ${kind} row places Stoning Gaze.`);
+  const placedKills = riders.filter(({ key }) => key in kills);
+  const gazeName = slot => {
+    for (const { key, panel } of placedKills) {
+      if (!kills[key].includes(slot.type)) {
+        throw new Error(`Native card: a ${kind} row places ${panel} from a gaze of ranged type `
+          + `${slot.type}.`);
+      }
+    }
+    return gazeBaseLabel(slot.type);
+  };
+  if (placedKills.length && kind !== 'gaze_a' && kind !== 'gaze_b') {
+    throw new Error(`Native card: a ${kind} row places ${placedKills[0].panel}.`);
   }
   const counterHasted = click.haste_b && click.counterattacks;
   const { aShared, bShared } = slots;

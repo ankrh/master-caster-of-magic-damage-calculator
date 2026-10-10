@@ -152,7 +152,7 @@
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xF062ABA3u
+#define NATIVE_FINGERPRINT 0x3CAFA444u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -427,7 +427,7 @@ _Static_assert(__builtin_offsetof(NativeCellResult,sample_seed)==92,"NativeCellR
 // and riders (DOS_NATIVE_CARD_RIDERS).
 enum { CARD_METRIC_DAMAGE = 0, CARD_METRIC_REGULAR = 1, CARD_METRIC_UNDEAD = 2, CARD_METRIC_IRREVERSIBLE = 3, CARD_METRIC_EXTRA_HITS = 4, CARD_METRIC_RAW_DRAIN = 5, CARD_METRIC_HEALED = 6, CARD_METRIC_COUNT = 7 };
 enum { CARD_PHASE_RANGED = 0, CARD_PHASE_THROWN = 1, CARD_PHASE_GAZE_A = 2, CARD_PHASE_GAZE_B = 3, CARD_PHASE_WALL_OF_FIRE = 4, CARD_PHASE_FEAR_FIRST_STRIKE = 5, CARD_PHASE_FIRST_STRIKE = 6, CARD_PHASE_FEAR_EXCHANGE = 7, CARD_PHASE_EXCHANGE = 8 };
-enum { CARD_RIDER_IMMOLATION = 0, CARD_RIDER_STONING_GAZE = 1, CARD_RIDER_DISPEL_EVIL = 2, CARD_RIDER_STONING_TOUCH = 3, CARD_RIDER_DEATH_TOUCH = 4, CARD_RIDER_LIFE_STEAL = 5, CARD_RIDER_DESTRUCTION = 6, CARD_RIDER_POISON = 7, CARD_RIDER_MELEE = 8, CARD_RIDER_LIFE_STEAL_HEAL = 9, CARD_RIDER_COUNT = 10 };
+enum { CARD_RIDER_IMMOLATION = 0, CARD_RIDER_STONING_GAZE = 1, CARD_RIDER_DEATH_GAZE = 2, CARD_RIDER_DISPEL_EVIL = 3, CARD_RIDER_STONING_TOUCH = 4, CARD_RIDER_DEATH_TOUCH = 5, CARD_RIDER_LIFE_STEAL = 6, CARD_RIDER_DESTRUCTION = 7, CARD_RIDER_POISON = 8, CARD_RIDER_MELEE = 9, CARD_RIDER_LIFE_STEAL_HEAL = 10, CARD_RIDER_COUNT = 11 };
 // The card result's slot and click flag bits (DOS_NATIVE_CARD_SLOT_FLAGS, DOS_NATIVE_CARD_CLICK_FLAGS).
 enum { CARD_SLOT_STRENGTH = 1u << 0 };
 enum { CARD_CLICK_FIRST_STRIKE = 1u << 0, CARD_CLICK_HASTE_A = 1u << 1, CARD_CLICK_HASTE_B = 1u << 2, CARD_CLICK_COUNTERATTACKS = 1u << 3, CARD_CLICK_HASTE_RANGED_REPEAT = 1u << 4 };
@@ -435,10 +435,10 @@ enum { CARD_CLICK_FIRST_STRIKE = 1u << 0, CARD_CLICK_HASTE_A = 1u << 1, CARD_CLI
 #define CARD_PHASE_CAP 9
 #define CARD_DIST_PHASE 14
 #define CARD_DIST_RIDER 32
-#define CARD_DIST_COUNT 212
+#define CARD_DIST_COUNT 230
 #define CARD_DESTROYED_PHASE 2
 #define CARD_DESTROYED_COUNT 20
-#define CARD_RIDER_TARGETS 9
+#define CARD_RIDER_TARGETS 10
 
 typedef struct {
   double destroyed[20];                  // the destroyed probabilities
@@ -451,11 +451,11 @@ typedef struct {
   int32_t click_flags;                   // the click's CARD_CLICK_* bits
   int32_t slot_flags[5];                 // each attack slot's CARD_SLOT_* bits
   int32_t rider_present[18];             // each record's placed riders per striking side
-  int32_t dist_low[212];                 // each distribution's lowest value
-  int32_t dist_count[212];               // each distribution's bins
-  int32_t dist_bins[212];                // each distribution's bins' address
+  int32_t dist_low[230];                 // each distribution's lowest value
+  int32_t dist_count[230];               // each distribution's bins
+  int32_t dist_bins[230];                // each distribution's bins' address
 } NativeCardResult;
-_Static_assert(sizeof(NativeCardResult)==2872,"NativeCardResult size");
+_Static_assert(sizeof(NativeCardResult)==3088,"NativeCardResult size");
 _Static_assert(__builtin_offsetof(NativeCardResult,destroyed)==0,"NativeCardResult.destroyed");
 _Static_assert(__builtin_offsetof(NativeCardResult,status)==160,"NativeCardResult.status");
 _Static_assert(__builtin_offsetof(NativeCardResult,phase_count)==164,"NativeCardResult.phase_count");
@@ -467,8 +467,8 @@ _Static_assert(__builtin_offsetof(NativeCardResult,click_flags)==228,"NativeCard
 _Static_assert(__builtin_offsetof(NativeCardResult,slot_flags)==232,"NativeCardResult.slot_flags");
 _Static_assert(__builtin_offsetof(NativeCardResult,rider_present)==252,"NativeCardResult.rider_present");
 _Static_assert(__builtin_offsetof(NativeCardResult,dist_low)==324,"NativeCardResult.dist_low");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1172,"NativeCardResult.dist_count");
-_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2020,"NativeCardResult.dist_bins");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_count)==1244,"NativeCardResult.dist_count");
+_Static_assert(__builtin_offsetof(NativeCardResult,dist_bins)==2164,"NativeCardResult.dist_bins");
 
 // The record families, from 1 (DOS_NATIVE_RECORD_FAMILIES), and the field stores
 // (DOS_NATIVE_FIELD_STORES).

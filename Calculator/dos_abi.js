@@ -355,15 +355,14 @@ const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 // - DOS_NATIVE_CARD_RIDERS: the riders of a phase's strikes, the card's one rider vocabulary, in
 //   the page's display order, which is also the order a phase row's title names them in. Each
 //   record has a distribution per rider for each striking side: its strikes' uncapped damage
-//   booked by that rider (`melee` the base roll, with a gaze's Death kills and Doom; `lifeSteal`
-//   the raw drain), or `lifeStealHeal`, the HP its heals restored to the striking side, each heal
+//   booked by that rider (`melee` the base roll, with Multiple Gaze's Doom; `lifeSteal` the raw
+//   drain), or `lifeStealHeal`, the HP its heals restored to the striking side, each heal
 //   measured with that side's pending damage applied. A row that does not make the strike folds
 //   in at 0. `rider_present` marks, per record j and striking side s at 2 * j + s, the riders its
 //   strikes place (bit CARD_RIDER_<name>). Each rider's `panel` is its histogram's name, and
 //   `title` the name a phase row's title gives it. `melee` has neither: the row's own attack
-//   names it. The title leaves a rider another of its names covers: `stoningGaze`, which the
-//   gaze's attack name covers (gazeLabel, Calculator/card_labels.js), and `lifeStealHeal`, which
-//   `lifeSteal`'s covers.
+//   names it (gazeBaseLabel, Calculator/card_labels.js, on a gaze row). The title leaves a rider
+//   another of its names covers: `lifeStealHeal`, which `lifeSteal`'s covers.
 // - DOS_NATIVE_CARD_SLOT_FLAGS: per attack slot (DOS_NATIVE_ATTACK_SLOTS), bit i of `slot_flags`
 //   is flag i: the call's strength is positive.
 // - DOS_NATIVE_CARD_CLICK_FLAGS: bit i of `click_flags` is flag i, BU_AttackTarget's tests on the
@@ -382,7 +381,8 @@ const DOS_NATIVE_CARD_PHASES = Object.freeze(['ranged', 'thrown', 'gaze_a', 'gaz
   'wall_of_fire', 'fear_first_strike', 'first_strike', 'fear_exchange', 'exchange']);
 const DOS_NATIVE_CARD_RIDERS = Object.freeze([
   ['immolation', 'Immolation', 'Immolation'],
-  ['stoningGaze', 'Stoning Gaze', null],
+  ['stoningGaze', 'Stoning Gaze', 'Stoning Gaze'],
+  ['deathGaze', 'Death Gaze', 'Death Gaze'],
   ['dispelEvil', 'Dispel Evil', 'Dispel Evil'],
   ['stoningTouch', 'Stoning Touch', 'Stoning Touch'],
   ['deathTouch', 'Death Touch', 'Death Touch'],

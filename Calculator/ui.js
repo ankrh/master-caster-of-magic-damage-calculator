@@ -277,7 +277,8 @@ function renderRiderPanels(container, row, riders, sides) {
         + `${JSON.stringify(rider.side)}; expected a or b.`);
     }
     sideColumns[rider.side].appendChild(panel);
-    const title = `<span class="rider-name">${name}</span> <span class="rider-target">&rarr; ${target}</span>`;
+    // The panel's column states the side it is about, so the title names the rider alone.
+    const title = `<span class="rider-name">${name}</span>`;
     // Hung on the name span rather than the panel so the hover target is the rider's own label
     // and not the whole histogram, which already scrolls and takes focus.
     // The chain's subject is the unit the rolls were made against, which is not the panel's

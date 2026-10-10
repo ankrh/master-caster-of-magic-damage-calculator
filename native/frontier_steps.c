@@ -783,8 +783,8 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   // ENGINE-CLAIM[stateTargetRecordFigures]
   int target_figures=(int)before->side[target][REC_CUR_FIGURES];
   // Kill loops read record figures; the call itself stops at exhausted HP. On the card the
-  // gaze's riders are tallied where it strikes: the touch riders and Immolation, Stoning's kills,
-  // and the base roll with Death's kills and Doom.
+  // gaze's riders are tallied where it strikes: the touch riders and Immolation, Stoning's and
+  // Death's kills, and the base roll with Multiple Gaze's Doom.
   uint32_t present=frontier.card&&source_figures>0&&target_cap>0
     ?card_present(p,before->side[target]):0;
   if(source_figures<=0||target_cap<=0)source_figures=target_figures=0;
@@ -806,10 +806,12 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
   if((status=heal_paths(&p->heal,before->side[source],source_figures,&heals)))return status;
   if(present){
     int64_t hits=before->side[target][REC_HITS];
+    static const double doom_point[1]={1};
     if((status=capture_set(attack_roll_rider(ATTACK_ROLL_STONING_GAZE),stoning,
         target_figures+1,hits))||
-      (status=capture_convolve(attack_roll_rider(ATTACK_ROLL_DEATH_GAZE),death,
-        target_figures+1,hits,
+      (status=capture_set(attack_roll_rider(ATTACK_ROLL_DEATH_GAZE),death,
+        target_figures+1,hits))||
+      (status=capture_convolve(CARD_RIDER_MELEE,doom_point,1,0,
         (int64_t)source_figures*p->kill.doom_strength))||
       (status=card_riders(source,present,card.row_mass)))return status;
     for(int h=0;h<heals;h++){

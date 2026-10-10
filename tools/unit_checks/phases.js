@@ -359,7 +359,8 @@ function runRiderHistogramChecks(ctx) {
   // Every base-roll slot has a name for the side it rolled on.
   //
   // `melee` is the base-roll slot in every phase, so a gaze row's slot holds the gaze's own
-  // damage and a Thrown row's holds the Thrown roll. The UI labels the slot from the row's
+  // damage (a Stoning or Death Gaze's hidden attack, Multiple Gaze's Doom) and a Thrown row's holds
+  // the Thrown roll. The UI labels the slot from the row's
   // `attackLabels[side]` and halts when there is none, which would be a page crash. A row can
   // carry two `melee` entries — one per direction of a simultaneous exchange — so the name is
   // per side, and a name stated for the wrong side is as bad as a missing one.
@@ -367,10 +368,12 @@ function runRiderHistogramChecks(ctx) {
     ['Thrown', /^Thrown/, { b: 'Thrown' }, { atk: 4, hp: 10, rtbType: 'thrown', rtb: 3 }, {}],
     ['Fire Breath', /^Fire Breath/, { b: 'Fire Breath' },
       { atk: 4, hp: 10, rtbType: 'fire', rtb: 3 }, {}],
-    ['attacker gaze', /Gaze/, { b: 'Stoning Gaze' }, { atk: 4, hp: 10, rtbType: 'gaze_stoning',
-      rtb: 1, dosSpecial: { magnitude: 3 } }, {}],
-    ['defender gaze', /Gaze/, { a: 'Stoning Gaze' }, { atk: 4, hp: 10 },
+    ['attacker gaze', /Gaze/, { b: 'Hidden Gaze Attack' }, { atk: 4, hp: 10,
+      rtbType: 'gaze_stoning', rtb: 1, dosSpecial: { magnitude: 3 } }, {}],
+    ['defender gaze', /Gaze/, { a: 'Hidden Gaze Attack' }, { atk: 4, hp: 10 },
       { rtbType: 'gaze_stoning', rtb: 1, dosSpecial: { magnitude: 3 } }],
+    ['multiple gaze', /Gaze/, { b: 'Doom Gaze' }, { atk: 4, hp: 10, rtbType: 'gaze_multiple',
+      rtb: 1, dosSpecial: { magnitude: 3 } }, {}],
     ['First Strike', /^First Strike/, { b: 'First Strike' },
       { atk: 4, hp: 10, abilities: { firstStrike: true } }, {}],
   ];
@@ -392,6 +395,20 @@ function runRiderHistogramChecks(ctx) {
           `mom_1.31 ${phase.label} names its ${rider.side}-side base-roll slot`);
       }
     }
+  }
+  // A Multiple Gaze's kill loops are riders of their own beside its Doom base roll.
+  {
+    const result = portResolve131(ctx, { figs: 2, def: 1, res: 1, atk: 4, hp: 10,
+      rtbType: 'gaze_multiple', rtb: 1, dosSpecial: { magnitude: 3 } },
+    { figs: 2, res: 5, hp: 6, atk: 3 });
+    const row = result.phases.find(phase => /Gaze/.test(phase.label));
+    const keys = row.riders.filter(rider => rider.side === 'b' && rider.quantity === 'targetHp')
+      .map(rider => rider.key);
+    for (const key of ['melee', 'stoningGaze', 'deathGaze']) {
+      assert(keys.includes(key), `mom_1.31 a Multiple Gaze row places its ${key} rider`);
+    }
+    assertEqual(row.label, 'Attacker Doom Gaze + Stoning Gaze + Death Gaze',
+      'mom_1.31 a Multiple Gaze row names its base roll and both kill riders');
   }
   {
     const volley = portResolve131(ctx,
@@ -417,12 +434,11 @@ function runRiderChainChecks(ctx) {
     rider => ({ phase: phase.label, rider })));
 
   // The realm each rider's roll names. `melee` is the base-roll slot and is not on this list:
-  // what it carries is the phase's own effective defense, plus — on a gaze row — the kill
-  // rolls, which are the gaze call's own rather than riders on it. The stoning gaze is the
-  // exception: its loop writes a bucket of its own, so it draws its own row and its
-  // Nature roll heads that row instead of the base-roll slot.
+  // what it carries is the phase's own effective defense. A gaze's kill loops are riders of
+  // their own, each headed by its roll's realm.
   const RIDER_REALMS = {
     stoningGaze: 'nature',
+    deathGaze: 'death',
     dispelEvil: 'life',
     stoningTouch: 'nature',
     deathTouch: 'death',
@@ -503,10 +519,10 @@ function runRiderChainChecks(ctx) {
     assertEqual(chain.chain.result, 35, 'mom_1.31 and ends on 5 + 30');
   }
 
-  // A DOS combined gaze splits its stoning kill into a rider of its own, so the roll
-  // that produced it heads that rider rather than the row's base-roll slot — which keeps the
-  // death roll, whose `hits` are still part of the base distribution. Both halves are asserted,
-  // because moving the record to the wrong slot passes either one alone.
+  // A DOS combined gaze splits each kill loop into a rider of its own, so the roll that produced
+  // it heads that rider rather than the row's base-roll slot, which then carries no resistance
+  // roll. Both halves are asserted, because moving a record to the wrong slot passes either one
+  // alone.
   const portCombinedGazer = { atk: 1, def: 1, hp: 10, figs: 1, rtbType: 'gaze_multiple', rtb: 1,
     dosSpecial: { magnitude: 3 } };
   const portGazed = { figs: 4, atk: 1, res: 5, hp: 10 };
@@ -514,19 +530,20 @@ function runRiderChainChecks(ctx) {
     const portGaze = portResolve131(ctx, portCombinedGazer, portGazed);
     const row = portGaze.phases.find(phase => /Gaze/.test(phase.label));
     assert(!!row, 'mom_1.31 deals a DOS combined gaze row');
-    const stoningRow = (row.riders || []).find(rider => rider.key === 'stoningGaze');
-    assert(!!stoningRow, 'mom_1.31 the DOS stoning kill draws its own histogram');
-    assertEqual((stoningRow.chains || []).length, 1,
-      'mom_1.31 that histogram carries one chain');
-    assertEqual(stoningRow.chains[0].quantity, 'resistance',
-      'mom_1.31 and it is the resistance the kill roll had to beat');
-    assertEqual(stoningRow.chains[0].realm, 'nature',
-      'mom_1.31 headed by the Nature realm the stoning loop rolls in');
+    for (const [key, realm] of [['stoningGaze', 'nature'], ['deathGaze', 'death']]) {
+      const killRow = (row.riders || []).find(rider => rider.key === key);
+      assert(!!killRow, `mom_1.31 the DOS ${key} kill draws its own histogram`);
+      assertEqual((killRow.chains || []).length, 1,
+        `mom_1.31 the ${key} histogram carries one chain`);
+      assertEqual(killRow.chains[0].quantity, 'resistance',
+        `mom_1.31 and it is the resistance the ${key} roll had to beat`);
+      assertEqual(killRow.chains[0].realm, realm,
+        `mom_1.31 headed by the ${realm} realm the ${key} loop rolls in`);
+    }
     const baseRow = (row.riders || []).find(rider => rider.key === 'melee');
-    const baseRealms = (baseRow.chains || [])
-      .filter(record => record.quantity === 'resistance').map(record => record.realm);
-    assertSameKeyList(baseRealms, ['death'],
-      'mom_1.31 the base-roll slot keeps the death roll and only the death roll');
+    assertSameKeyList((baseRow.chains || [])
+      .filter(record => record.quantity === 'resistance').map(record => record.realm), [],
+    'mom_1.31 the base-roll slot carries no kill roll');
     // And the placement gate: an immunity that skips the loop outright emits no key at all,
     // rather than a row of zeroes claiming a roll the engine never made (0x99D8F).
     const immune = portResolve131(ctx, portCombinedGazer,
