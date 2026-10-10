@@ -39,6 +39,7 @@ const ENCHANTMENT_DEFS = [
   { key: 'warpDefense', type: 'bool', match: 'WarpDefense', group: 'Enchantments', realm: 'chaos' },
   { key: 'warpResist', type: 'bool', match: 'WarpResist', group: 'Enchantments', realm: 'chaos' },
   { key: 'ironSkin', type: 'bool', match: 'IronSkin', group: 'Enchantments', realm: 'nature' },
+  { key: 'waterWalking', type: 'bool', group: 'Enchantments', realm: 'nature' },
   { key: 'invisibility', type: 'bool', match: 'Invisibility', group: 'Enchantments', realm: 'sorcery' },
   { key: 'magicImmunity', type: 'bool', match: 'MagicImmunity', group: 'Enchantments', realm: 'sorcery' },
   { key: 'guardianWind', type: 'bool', match: 'MissileImmunity', group: 'Enchantments', realm: 'sorcery' },

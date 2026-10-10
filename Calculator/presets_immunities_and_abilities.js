@@ -210,6 +210,22 @@ definePresets({
     b: { atk:10, def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
+  waterWalkingCastDefenderMoM131: {
+    summary: 'Water Walking cast on a walking defender lets it take part in a Trireme\'s water battle.',
+    desc: 'Water Walking cast overland on MoM 1.31 (SPELLDAT record 0x08, eligibility 1, F405.spell-eligibility.evidence.md), admitted by the overland target screen (F404): the writer ORs 0x00000100 into the permanent record, and `BU_Apply_Specials` sets the loaded battle record\'s swimming flag (131:0x8F32F), so the water participation test admits the defender (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the Trireme\'s click is made: it deals 1.793 and takes 1.904 from the defender\'s counterattack. Without the cast neither side takes damage (waterWalkingRefused131). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    aUnitName: 'Trireme',
+    b: { atk:10, def:0, hp:10, abilities: { enchantment_waterWalking: true } },
+    expected: { dmgToA: 1.904, sdDmgToA: 1.534, dmgToB: 1.793, sdDmgToB: 1.121 },
+  },
+  waterWalkingCastAttackerMoM131: {
+    summary: 'Water Walking cast on a walking unit lets it attack a ship in a water battle.',
+    desc: 'A Trireme states water combat. Water Walking cast overland on the MoM 1.31 attacker sets its loaded battle record\'s swimming flag (131:0x8F32F), so the water participation test admits it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the click is made: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793 (as against a flier, flightCastWaterCombatMoM131). Without the cast the attacker is excluded and neither side takes damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    a: { atk:2, toHitMod:70, def:0, hp:10, abilities: { enchantment_waterWalking: true } },
+    bUnitName: 'Trireme',
+    expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 0.895, sdDmgToB: 0.760 },
+  },
   navalCityRefused131: {
     summary: 'Galley against Trireme with a city stated: the calculator deliberately refuses sailing units in city battles.',
     desc: 'Deliberate deviation: Sailing with a stated city refuses this Galley/Trireme matchup, retaining city preparation and dealing zero damage to both sides.',

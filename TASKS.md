@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **F750** | MoM 1.31 Water Walking (SPELLDAT `0x08`) as an overland request on the unit card. Other builds' halves resolve within F454, F457, F464 and F466; Warlord's control is F365. Category: faithfulness. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -148,10 +147,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F750 — MoM 1.31 Water Walking
-
-Approved 2026-10-10 by the user in conversation. Category: **faithfulness**. As F749 did for Flight (its commit names it), for Water Walking: `BU_Apply_Specials` sets `MV_SWIMMING` from `UE_WATER_WALKING` (`native/unitcalc.c`, 131:0x8F32F). SPELLDAT.LBX record `0x08` reads class 1, realm 0, `+0x18` 1, `+0x20` `0x0100`, `+0x22` `0x0000`; F404 lists it with the own-mask test only.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

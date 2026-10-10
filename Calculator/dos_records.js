@@ -577,6 +577,7 @@ const SPELL_WARP_REALITY = 0x6C;
 const SPELL_RESIST_ELEMENTS = 0x02;
 const SPELL_GIANT_STRENGTH = 0x04;
 const SPELL_STONE_SKIN = 0x07;
+const SPELL_WATER_WALKING = 0x08;
 const SPELL_ELEMENTAL_ARMOR = 0x15;
 const SPELL_IRON_SKIN = 0x18;
 const SPELL_RESIST_MAGIC = 0x29;
@@ -649,6 +650,8 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Nature, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0800 }),
   [SPELL_STONE_SKIN]: Object.freeze({ name: 'Stone Skin', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Nature, eligibility: 0, effect_lo: 0x0800, effect_hi: 0x0000 }),
+  [SPELL_WATER_WALKING]: Object.freeze({ name: 'Water Walking', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Nature, eligibility: 1, effect_lo: 0x0100, effect_hi: 0x0000 }),
   [SPELL_ELEMENTAL_ARMOR]: Object.freeze({ name: 'Elemental Armor', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Nature, eligibility: 2, effect_lo: 0x0400, effect_hi: 0x0000 }),
   [SPELL_IRON_SKIN]: Object.freeze({ name: 'Iron Skin', type: SPELL_CLASS_UNIT_ENCHANTMENT,

@@ -94,6 +94,7 @@ const TEST_TREE = [
       { name: 'Undead', keys: ['undeadDeathImmunity131', 'undeadBypassesWeaponImmunity', 'undeadTriggersBless'] },
       { name: 'Vertigo', keys: ['vertigoMeleeHitMoM', 'vertigoRangedHitMoM', 'vertigoDefenseMoM', 'vertigoImmolationDefenseMoM', 'vertigoWallOfFireDefenseMoM'] },
       { name: 'Wall of Fire', keys: ['wallOfFireBasic', 'wallOfFireMultiFig', 'wallOfFireMagicImmunity', 'wallOfFireRighteousness', 'wallOfFireFireImmunity', 'wallOfFireNotRanged', 'wallOfFireAfterThrown', 'wallOfFireAfterGazeCounter', 'wallOfFireAfterThrownAndGaze', 'wallOfFireBilateralGaze', 'wallOfFireLifeStealHealMoM131'] },
+      { name: 'Water Walking', keys: ['waterWalkingCastDefenderMoM131', 'waterWalkingCastAttackerMoM131'] },
       { name: 'Warp Creature', keys: ['warpAttackMelee', 'warpAttackNotRangedMoM', 'warpDefenseHalfMoM', 'warpResistSetsToZero', 'warpResistMagicSurvives'] },
       { name: 'Warp Reality', keys: ['warpRealityBasic', 'warpRealityChaosExempt', 'warpRealityChaosRaceMoM131', 'warpRealityChaosRaceCP160', 'warpRealityChaosRaceCoM1', 'warpRealityChaosChannelsExempt', 'warpRealityChaosChannelsUndeadExemptCoM2', 'warpRealityChaosExemptAtBlockWarlord', 'warpRealityDoesNotReachImmolationWarlord', 'warpRealityDoesNotReachImmolationMoM', 'warpRealityMagicImmunityNotExempt', 'warpRealityBothSides', 'warpRealityFloorAt10', 'warpRealityRanged'] },
       { name: 'Weakness', keys: ['weaknessMeleePenalty', 'weaknessMissileRangedPenalty', 'weaknessThrownNotAffected131', 'weaknessBoulderNotAffected'] },

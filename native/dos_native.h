@@ -152,7 +152,7 @@
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x2A0CD8B8u
+#define NATIVE_FINGERPRINT 0x5D59B469u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1282,68 +1282,68 @@ enum {
   CAUSE_HERO_CONSTITUTION = 32,
   CAUSE_HERO_SUPER_CONSTITUTION = 33,
   CAUSE_FAMOUS = 34,
-  CAUSE_WATER_WALKING = 35,
-  CAUSE_DEATH_RACE = 36,
-  CAUSE_MASS_INVISIBILITY = 37,
-  CAUSE_ETERNAL_NIGHT = 38,
-  CAUSE_LEADERSHIP_SIDE = 39,
-  CAUSE_HOLY_BONUS_SIDE = 40,
-  CAUSE_RESISTANCE_TO_ALL_SIDE = 41,
-  CAUSE_CITY_STRUCTURE = 42,
-  CAUSE_CITY_ENCHANTMENTS = 43,
-  CAUSE_TARGET_SCREEN = 44,
-  CAUSE_REGENERATION = 45,
-  CAUSE_DAMAGE_TAKEN = 46,
-  CAUSE_EXTRA_HITS = 47,
-  CAUSE_FLOOR_AT_ZERO = 48,
-  CAUSE_ILLUSION_DEFENSE = 49,
-  CAUSE_MISSILE_IMMUNITY_DEFENSE = 50,
-  CAUSE_FIRE_IMMUNITY_DEFENSE = 51,
-  CAUSE_MAGIC_IMMUNITY_DEFENSE = 52,
-  CAUSE_RIGHTEOUSNESS_DEFENSE = 53,
-  CAUSE_WEAPON_IMMUNITY_FLOOR = 54,
-  CAUSE_CITY_WALLS_NO_INTACT_SEGMENT = 55,
-  CAUSE_HERO_CHARMED = 56,
-  CAUSE_SPECIAL_VALUE = 57,
-  CAUSE_ITEM_POWER_STONING = 58,
-  CAUSE_ITEM_POWER_DEATH = 59,
-  CAUSE_COMBAT_EFFECT0400 = 60,
-  CAUSE_LUCKY = 61,
-  CAUSE_CASTER = 62,
-  CAUSE_UNDEAD = 63,
-  CAUSE_NON_CORPOREAL = 64,
-  CAUSE_POISON = 65,
-  CAUSE_HOLY_BONUS = 66,
-  CAUSE_RESISTANCE_TO_ALL = 67,
-  CAUSE_HOLY_ARMS = 68,
-  CAUSE_CHAOS_SURGE_HELD = 69,
-  CAUSE_NODE_AURA = 70,
-  CAUSE_CITY_WALLS = 71,
-  CAUSE_WALL_OF_FIRE = 72,
-  CAUSE_WALL_OF_DARKNESS = 73,
-  CAUSE_HEAVENLY_LIGHT = 74,
-  CAUSE_CLOUD_OF_SHADOW = 75,
-  CAUSE_ENCHANTMENT_HOLY_BONUS = 76,
-  CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL = 77,
-  CAUSE_ENCHANTMENT_MAGIC_IMMUNITY = 78,
-  CAUSE_GUARDIAN_WIND = 79,
-  CAUSE_FLAME_BLADE = 80,
-  CAUSE_ELDRITCH_WEAPON = 81,
-  CAUSE_ENCHANTMENT_IMMOLATION = 82,
-  CAUSE_HOLY_WEAPON = 83,
-  CAUSE_TRUE_SIGHT = 84,
-  CAUSE_RESIST_MAGIC = 85,
-  CAUSE_RESIST_ELEMENTS = 86,
-  CAUSE_ELEMENTAL_ARMOR = 87,
-  CAUSE_HASTE = 88,
-  CAUSE_BLESS = 89,
-  CAUSE_HOLY_ARMOR = 90,
-  CAUSE_INVULNERABILITY = 91,
-  CAUSE_IRON_SKIN = 92,
-  CAUSE_LIONHEART = 93,
-  CAUSE_HEROISM = 94,
-  CAUSE_ENCHANTMENT_INVISIBILITY = 95,
-  CAUSE_ENCHANTMENT_FLYING = 96,
+  CAUSE_DEATH_RACE = 35,
+  CAUSE_MASS_INVISIBILITY = 36,
+  CAUSE_ETERNAL_NIGHT = 37,
+  CAUSE_LEADERSHIP_SIDE = 38,
+  CAUSE_HOLY_BONUS_SIDE = 39,
+  CAUSE_RESISTANCE_TO_ALL_SIDE = 40,
+  CAUSE_CITY_STRUCTURE = 41,
+  CAUSE_CITY_ENCHANTMENTS = 42,
+  CAUSE_TARGET_SCREEN = 43,
+  CAUSE_REGENERATION = 44,
+  CAUSE_DAMAGE_TAKEN = 45,
+  CAUSE_EXTRA_HITS = 46,
+  CAUSE_FLOOR_AT_ZERO = 47,
+  CAUSE_ILLUSION_DEFENSE = 48,
+  CAUSE_MISSILE_IMMUNITY_DEFENSE = 49,
+  CAUSE_FIRE_IMMUNITY_DEFENSE = 50,
+  CAUSE_MAGIC_IMMUNITY_DEFENSE = 51,
+  CAUSE_RIGHTEOUSNESS_DEFENSE = 52,
+  CAUSE_WEAPON_IMMUNITY_FLOOR = 53,
+  CAUSE_CITY_WALLS_NO_INTACT_SEGMENT = 54,
+  CAUSE_HERO_CHARMED = 55,
+  CAUSE_SPECIAL_VALUE = 56,
+  CAUSE_ITEM_POWER_STONING = 57,
+  CAUSE_ITEM_POWER_DEATH = 58,
+  CAUSE_COMBAT_EFFECT0400 = 59,
+  CAUSE_LUCKY = 60,
+  CAUSE_CASTER = 61,
+  CAUSE_UNDEAD = 62,
+  CAUSE_NON_CORPOREAL = 63,
+  CAUSE_POISON = 64,
+  CAUSE_HOLY_BONUS = 65,
+  CAUSE_RESISTANCE_TO_ALL = 66,
+  CAUSE_HOLY_ARMS = 67,
+  CAUSE_CHAOS_SURGE_HELD = 68,
+  CAUSE_NODE_AURA = 69,
+  CAUSE_CITY_WALLS = 70,
+  CAUSE_WALL_OF_FIRE = 71,
+  CAUSE_WALL_OF_DARKNESS = 72,
+  CAUSE_HEAVENLY_LIGHT = 73,
+  CAUSE_CLOUD_OF_SHADOW = 74,
+  CAUSE_ENCHANTMENT_HOLY_BONUS = 75,
+  CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL = 76,
+  CAUSE_ENCHANTMENT_MAGIC_IMMUNITY = 77,
+  CAUSE_GUARDIAN_WIND = 78,
+  CAUSE_FLAME_BLADE = 79,
+  CAUSE_ELDRITCH_WEAPON = 80,
+  CAUSE_ENCHANTMENT_IMMOLATION = 81,
+  CAUSE_HOLY_WEAPON = 82,
+  CAUSE_TRUE_SIGHT = 83,
+  CAUSE_RESIST_MAGIC = 84,
+  CAUSE_RESIST_ELEMENTS = 85,
+  CAUSE_ELEMENTAL_ARMOR = 86,
+  CAUSE_HASTE = 87,
+  CAUSE_BLESS = 88,
+  CAUSE_HOLY_ARMOR = 89,
+  CAUSE_INVULNERABILITY = 90,
+  CAUSE_IRON_SKIN = 91,
+  CAUSE_LIONHEART = 92,
+  CAUSE_HEROISM = 93,
+  CAUSE_ENCHANTMENT_INVISIBILITY = 94,
+  CAUSE_ENCHANTMENT_FLYING = 95,
+  CAUSE_ENCHANTMENT_WATER_WALKING = 96,
   CAUSE_WRAITH_FORM = 97,
   CAUSE_ENCHANTMENT_FEAR = 98,
   CAUSE_STONE_SKIN = 99,
@@ -1666,6 +1666,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [4] = {.name = "Giant Strength", .value = {1, 0, 0, 0, 2048, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Giant Strength's strength is not stated: no ported read of that record needed it.", "spell_field: Giant Strength's immunities is not stated: no ported read of that record needed it.", "spell_field: Giant Strength's attributes is not stated: no ported read of that record needed it."}},
   [5] = {.name = "Web", .value = {14, 0, -2, 4096, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Web's strength is not stated: no ported read of that record needed it.", "spell_field: Web's immunities is not stated: no ported read of that record needed it.", "spell_field: Web's attributes is not stated: no ported read of that record needed it."}},
   [7] = {.name = "Stone Skin", .value = {1, 0, 0, 2048, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Stone Skin's strength is not stated: no ported read of that record needed it.", "spell_field: Stone Skin's immunities is not stated: no ported read of that record needed it.", "spell_field: Stone Skin's attributes is not stated: no ported read of that record needed it."}},
+  [8] = {.name = "Water Walking", .value = {1, 0, 1, 256, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Water Walking's strength is not stated: no ported read of that record needed it.", "spell_field: Water Walking's immunities is not stated: no ported read of that record needed it.", "spell_field: Water Walking's attributes is not stated: no ported read of that record needed it."}},
   [21] = {.name = "Elemental Armor", .value = {1, 0, 2, 1024, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Elemental Armor's strength is not stated: no ported read of that record needed it.", "spell_field: Elemental Armor's immunities is not stated: no ported read of that record needed it.", "spell_field: Elemental Armor's attributes is not stated: no ported read of that record needed it."}},
   [24] = {.name = "Iron Skin", .value = {1, 0, 0, 4096, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Iron Skin's strength is not stated: no ported read of that record needed it.", "spell_field: Iron Skin's immunities is not stated: no ported read of that record needed it.", "spell_field: Iron Skin's attributes is not stated: no ported read of that record needed it."}},
   [41] = {.name = "Resist Magic", .value = {1, 1, 2, 0, 4, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Resist Magic's strength is not stated: no ported read of that record needed it.", "spell_field: Resist Magic's immunities is not stated: no ported read of that record needed it.", "spell_field: Resist Magic's attributes is not stated: no ported read of that record needed it."}},
@@ -1712,7 +1713,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
 enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_COUNT = 2 };
 // The request, the preparation input, the engine state and the prepared unit
 // (DOS_NATIVE_PREPARATION_STRUCTS).
-#define PREPARATION_REQUESTS 46
+#define PREPARATION_REQUESTS 47
 
 typedef struct {
   uint8_t spell;                         // spell
@@ -1763,9 +1764,9 @@ typedef struct {
   uint8_t walls_word;                    // walls_word
   int8_t node_type;                      // node_type
   uint8_t request_count;                 // request_count
-  NativeRequest requests[46];            // requests
+  NativeRequest requests[47];            // requests
 } NativePreparation;
-_Static_assert(sizeof(NativePreparation)==404,"NativePreparation size");
+_Static_assert(sizeof(NativePreparation)==412,"NativePreparation size");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record)==0,"NativePreparation.hero_record");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.abilities)==0,"NativePreparation.hero_record.abilities");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.CastingSkill)==4,"NativePreparation.hero_record.CastingSkill");
@@ -1827,15 +1828,15 @@ typedef struct {
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
   int32_t entry_stated;                  // whether g.preparationEntry is stated
-  uint32_t outcome_refused[46];          // each refused request's refusing site's address
+  uint32_t outcome_refused[47];          // each refused request's refusing site's address
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // the preparation's unsupported reason
-  uint8_t outcome[46];                   // each request's outcome, REQUEST_OUTCOME_*
-  int8_t outcome_caster[46];             // each run request's caster player
-  uint8_t outcome_overland[46];          // whether each run request is overland
+  uint8_t outcome[47];                   // each request's outcome, REQUEST_OUTCOME_*
+  int8_t outcome_caster[47];             // each run request's caster player
+  uint8_t outcome_overland[47];          // whether each run request is overland
 } EngineState;
-_Static_assert(sizeof(EngineState)==15544,"EngineState size");
+_Static_assert(sizeof(EngineState)==15552,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==72,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==144,"EngineState.BATTLE_UNIT");
@@ -1866,12 +1867,12 @@ _Static_assert(__builtin_offsetof(EngineState,entry_battle)==7832,"EngineState.e
 _Static_assert(__builtin_offsetof(EngineState,entry_unit)==7952,"EngineState.entry_unit");
 _Static_assert(__builtin_offsetof(EngineState,entry_stated)==7988,"EngineState.entry_stated");
 _Static_assert(__builtin_offsetof(EngineState,outcome_refused)==7992,"EngineState.outcome_refused");
-_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8176,"EngineState.special_type_word");
-_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8178,"EngineState.unit_types_bytes");
-_Static_assert(__builtin_offsetof(EngineState,unsupported)==15342,"EngineState.unsupported");
-_Static_assert(__builtin_offsetof(EngineState,outcome)==15406,"EngineState.outcome");
-_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15452,"EngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15498,"EngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8180,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8182,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,unsupported)==15346,"EngineState.unsupported");
+_Static_assert(__builtin_offsetof(EngineState,outcome)==15410,"EngineState.outcome");
+_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15457,"EngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15504,"EngineState.outcome_overland");
 
 typedef struct {
   Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]
