@@ -521,12 +521,15 @@ function cappedLog10Ratio(value) {
   return clamp(Math.log10(value), -2, 2);
 }
 
-// A unit with no numbered cell has no sort key, and sorts after every unit that has one.
+// A unit's melee sort key over its numbered cells: the share it wins, then its mean capped log
+// ratio. Both are shares of the numbered cells, so a unit with refused cells is ranked on the
+// matchups it has. A unit with no numbered cell has no sort key, and sorts after every unit that
+// has one.
 function meleeMatrixSortKey(values) {
   if (!values.length) return null;
-  const wins = values.filter(value => value > 1).length;
+  const winShare = values.filter(value => value > 1).length / values.length;
   const meanLog = values.reduce((sum, value) => sum + cappedLog10Ratio(value), 0) / values.length;
-  return { wins, meanLog };
+  return { winShare, meanLog };
 }
 
 function meleeMatrixAttackerSortKey(cells, defenderIndexes) {
@@ -558,7 +561,7 @@ function rangedMatrixDefenderMeanDamage(rows, defenderIndex) {
 
 function compareMeleeMatrixSortKeys(a, b) {
   if (a && b && typeof a === 'object' && typeof b === 'object') {
-    if (a.wins !== b.wins) return a.wins < b.wins ? -1 : 1;
+    if (a.winShare !== b.winShare) return a.winShare < b.winShare ? -1 : 1;
     if (a.meanLog !== b.meanLog) return a.meanLog < b.meanLog ? -1 : 1;
     return 0;
   }

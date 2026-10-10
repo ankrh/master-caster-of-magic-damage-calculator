@@ -586,8 +586,7 @@ function renderResultsStrip(outcome) {
       + `<span>to attacker <strong>${mean('distA')}</strong></span>`
       + `<span>to defender <strong>${mean('distB')}</strong></span>`;
   }
-  strip.innerHTML = `${summary}<span class="results-strip-jump">&#8595;`
-    + '<span class="results-strip-jump-label"> Results</span></span>';
+  strip.innerHTML = `${summary}<span class="results-strip-jump">Results</span>`;
   strip.dataset.outcome = outcome;
 }
 

@@ -1809,10 +1809,10 @@ select:disabled[data-tooltip] {
     font-size: 16px !important;
   }
 
-  /* The results strip keeps to one line: the numbers and the arrow. */
+  /* The results strip keeps to one line: the numbers. */
   .results-strip { gap: 0.75rem; padding: 0.5rem 0.75rem; }
   .results-strip-lead,
-  .results-strip-jump-label { display: none; }
+  .results-strip-jump { display: none; }
 }
 
 /* Touch devices: tooltips are shown via long-press (see initTooltip), so
