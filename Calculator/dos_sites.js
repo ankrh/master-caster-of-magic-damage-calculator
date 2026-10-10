@@ -122,8 +122,13 @@ const DOS_CLICK_SITES = Object.freeze([
     + 'has no missile, boulder or magical ranged attack',
   'the clicked wall square is not adjacent, and the attacker has no '
     + 'boulder, missile or magic ranged attack'),
-  dosClickHandlerSite('6D30F', 'the Defender is flying, and the Attacker neither flies nor has '
-    + 'a ranged, thrown, breath or gaze attack',
+  // A melee click is made with a missile, boulder or magic attacker's shots spent (CLAUDE.md,
+  // *Rulings*), so its ranged attack cannot reach the flier.
+  dosClickHandlerSite('6D30F', (admission, context) => (context.globals.rangedCheck
+    ? 'the Defender is flying, and the Attacker neither flies nor has a ranged, thrown, breath or '
+      + 'gaze attack'
+    : 'the Defender is flying, and in melee only an Attacker that flies or has a thrown, breath '
+      + 'or gaze attack can reach it'),
   'BU_Can_Reach_Target (131:0x7645F) finds the defender flying, and '
     + 'the attacker neither flying nor with any ranged, thrown, breath or gaze attack'),
   dosClickHandlerSite('6D36A', 'the Defender stands on an intact city wall the Attacker cannot '
