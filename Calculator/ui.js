@@ -92,11 +92,18 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
 
   html += '</tbody></table></div>';
   container.innerHTML = html;
+  const scrollEl = container.querySelector('.dist-scroll');
+  if (scrollEl) scrollEl.dataset.meanRow = String(Math.round(expected) - offset);
+  settleDistScroll(container);
+}
 
-  // Scroll so the mean damage row is vertically centred in the visible scroll area.
+// A panel's scroll window, laid out: scrolled so the mean damage row is vertically centred, and a
+// tab stop where it overflows. A panel rendered inside a collapsed rider band has no layout, so
+// the band settles its panels again when it opens (`renderRiderPanels`).
+function settleDistScroll(container) {
   const scrollEl = container.querySelector('.dist-scroll');
   const rows = scrollEl ? scrollEl.querySelectorAll('tbody tr') : [];
-  const meanRow = rows[Math.round(expected) - offset];
+  const meanRow = scrollEl ? rows[Number(scrollEl.dataset.meanRow)] : null;
   if (scrollEl && meanRow) {
     const scrollRect = scrollEl.getBoundingClientRect();
     const rowRect = meanRow.getBoundingClientRect();
@@ -112,8 +119,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
     if (overflows) {
       scrollEl.tabIndex = 0;
       const heading = container.querySelector('.dist-header');
-      scrollEl.setAttribute('aria-label',
-        (heading ? heading.textContent : title).replace(/\s+/g, ' ').trim());
+      scrollEl.setAttribute('aria-label', heading.textContent.replace(/\s+/g, ' ').trim());
     } else {
       scrollEl.removeAttribute('tabindex');
       scrollEl.removeAttribute('aria-label');
@@ -236,14 +242,25 @@ function leadFigureRemainingHp(remHP, perFig, figs) {
 // already that unit (the phase's target for damage, its source for a healing rider), so the
 // band is two columns rather than one wrapping run, and a side with no riders still holds its
 // column so the other stays under its own unit. `sides` is the result's (`result.sides`).
+// The band opens and closes under its caption, closed until the reader opens it; it stays open
+// for its phase kind (`openRiderBands`) across the renders that follow.
 function renderRiderPanels(container, row, riders, sides) {
   if (!riders || !riders.length) return;
 
-  const band = document.createElement('div');
+  const band = document.createElement('details');
   band.className = 'breakdown-rider-band';
+  band.open = openRiderBands.has(row.kind);
   container.appendChild(band);
+  band.addEventListener('toggle', () => {
+    if (band.open) {
+      openRiderBands.add(row.kind);
+      for (const panel of band.querySelectorAll('.rider-panel')) settleDistScroll(panel);
+    } else {
+      openRiderBands.delete(row.kind);
+    }
+  });
 
-  const caption = document.createElement('div');
+  const caption = document.createElement('summary');
   caption.className = 'breakdown-rider-caption';
   caption.textContent = `Riders (${riders.length})`;
   band.appendChild(caption);
@@ -322,7 +339,12 @@ function renderRiderPanels(container, row, riders, sides) {
   }
 }
 
-// The phase rows of the card result `result` (`dosNativeCardResult`, `dos_card.js`).
+// The phase kinds whose rider band the reader has opened (`renderRiderPanels`). View state, not
+// calculator state: it is not saved.
+const openRiderBands = new Set();
+
+// The phase rows of the card result `result` (`dosNativeCardResult`, `dos_card.js`), each label
+// numbered by its place in the click.
 function renderBreakdownGrid(result) {
   const { phases, sides } = result;
   const grid = document.getElementById('breakdownGrid');
@@ -355,7 +377,7 @@ function renderBreakdownGrid(result) {
 
     const label = document.createElement('div');
     label.className = 'breakdown-phase-label';
-    label.textContent = phase.label;
+    label.textContent = `Phase ${i + 1}: ${phase.label}`;
     row.appendChild(label);
 
     const panels = document.createElement('div');

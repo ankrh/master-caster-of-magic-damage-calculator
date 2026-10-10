@@ -34,11 +34,20 @@ async function preset(page, key) {
   await expectClickExecuted(page, `fixture '${key}'`);
 }
 
-// Read every rider panel the breakdown grid drew, per phase row.
+// Opens every rider band the breakdown grid drew, as a click on each caption does.
+async function openRiderBands(page) {
+  for (const caption of await page.locator('#breakdownGrid .breakdown-rider-caption').all()) {
+    await caption.click();
+  }
+}
+
+// Read every rider panel the breakdown grid drew, per phase row, with the row's title less its
+// phase number.
 async function riderRows(page) {
   return page.evaluate(() => [...document.querySelectorAll('#breakdownGrid .breakdown-phase-row')]
     .map(row => ({
-      label: (row.querySelector('.breakdown-phase-label') || {}).textContent || '',
+      label: ((row.querySelector('.breakdown-phase-label') || {}).textContent || '')
+        .replace(/^Phase \d+: /, ''),
       hasBand: !!row.querySelector('.breakdown-rider-band'),
       riders: [...row.querySelectorAll('.rider-panel')].map(panel => ({
         key: panel.dataset.riderKey,
@@ -60,6 +69,7 @@ async function riderRows(page) {
 test('a rider is drawn in the column of the unit whose HP it is', async ({ page }) => {
   const errors = await openCalculator(page);
   await preset(page, 'poisonTouchBasic');
+  await openRiderBands(page);
   const placement = await page.evaluate(() => {
     const row = [...document.querySelectorAll('#breakdownGrid .breakdown-phase-row')]
       .find(candidate => candidate.querySelector('.rider-panel'));
@@ -90,6 +100,25 @@ test('a rider is drawn in the column of the unit whose HP it is', async ({ page 
       .toBe(expected);
     expect(rider.under, `and lands under the ${rider.side} phase panel`).toBe(expected);
   }
+  expectNoConsoleErrors(errors);
+});
+
+// The rider band is closed until its caption is clicked; it then shows its panels, centred on
+// their means, and stays open across the renders that follow; each phase row is numbered.
+test('a rider band opens from its caption and stays open', async ({ page }) => {
+  const errors = await openCalculator(page);
+  await preset(page, 'poisonTouchBasic');
+  const band = page.locator('#breakdownGrid .breakdown-rider-band').first();
+  const panel = band.locator('.rider-panel').first();
+  await expect(band).not.toHaveAttribute('open', '');
+  await expect(panel).toBeHidden();
+  expect(await page.locator('#breakdownGrid .breakdown-phase-label').allTextContents())
+    .toEqual(expect.arrayContaining([expect.stringMatching(/^Phase 1: /)]));
+  await band.locator('.breakdown-rider-caption').click();
+  await expect(panel).toBeVisible();
+  await setValue(page, 'aDmg', '1');
+  await expect(page.locator('#breakdownGrid .breakdown-rider-band').first().locator('.rider-panel')
+    .first()).toBeVisible();
   expectNoConsoleErrors(errors);
 });
 
@@ -243,6 +272,7 @@ test('the rider band stacks rather than overflowing at phone width', async ({ pa
   const errors = await openCalculator(page);
   await page.setViewportSize({ width: 375, height: 900 });
   await preset(page, 'lifeStealBasic');
+  await openRiderBands(page);
   const report = await page.evaluate(() => {
     const doc = document.documentElement;
     const band = document.querySelector('.breakdown-rider-columns');

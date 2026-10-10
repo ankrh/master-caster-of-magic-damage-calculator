@@ -361,6 +361,9 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   // A fixture the engine port does not execute draws no rider panel to touch.
   await expectClickExecuted(page, "fixture 'stoningTouchBasic'");
   const target = '#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .rider-name';
+  await page.locator('#breakdownGrid .breakdown-rider-band',
+    { has: page.locator('.rider-panel[data-rider-key="stoningTouch"]') })
+    .locator('.breakdown-rider-caption').click();
   await page.locator(target).scrollIntoViewIfNeeded();
   const expected = await page.locator(target).getAttribute('data-tooltip');
   expect(expected).toContain('Effective Resistance (defender) vs Nature');

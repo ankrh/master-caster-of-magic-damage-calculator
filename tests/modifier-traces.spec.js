@@ -439,6 +439,9 @@ test('each rider histogram carries its chain, headed by the realm its roll named
   // And the chain the reader sees on hover is the one the attribute carries, which switches to
   // its write log.
   const name = page.locator('#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .rider-name');
+  await page.locator('#breakdownGrid .breakdown-rider-band',
+    { has: page.locator('.rider-panel[data-rider-key="stoningTouch"]') })
+    .locator('.breakdown-rider-caption').click();
   await name.scrollIntoViewIfNeeded();
   await name.hover();
   const tip = page.locator('#tt');
