@@ -365,15 +365,31 @@ h1 {
    (.row-name-wide), and every column but the mark's in a checkbox row (.row-name-full). Long names
    wrap within their cell. The checkbox groups flow into two table columns where the card's content
    box is at least 372px wide. */
-/* Controls a roster selection disables (refreshUnitLockDom) grey out uniformly; a special-value
-   row dims as a whole, as the ability rows beside it do. */
+/* A disabled card control greys out. A roster selection's locked controls (refreshUnitLockDom)
+   instead read as fixed values: the record's value in full-strength text, with no field surface
+   and a dashed outline where an editable field has a solid one. A special-value flag or an
+   ability the record does not state recedes (`.abil-active`, `updateAbilityVisibility`). */
 .panel-fields input:disabled,
 .panel-fields select:disabled {
   opacity: 0.5;
   pointer-events: none;
 }
+.roster-locked input:disabled,
+.roster-locked select:disabled {
+  opacity: 1;
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--border);
+  pointer-events: none;
+}
+.roster-locked select:disabled { appearance: none; }
+.roster-locked input[type="checkbox"]:disabled { opacity: 1; }
 .special-block input:disabled { pointer-events: none; }
 .special-row:has(input:disabled) { opacity: 0.35; }
+.roster-locked .special-row:has(input:disabled) { opacity: 1; }
+.roster-locked .special-row:has(input[type="checkbox"]:disabled:not(:checked)) { opacity: 0.5; }
 /* Controls that don't exist in the selected game version (e.g. armor in MoM). */
 .panel-fields .version-hidden,
 .loadout-fields .card-row:has(select.version-hidden),
@@ -1593,12 +1609,6 @@ select:disabled[data-tooltip] {
   border-color: var(--accent);
   color: var(--text);
 }
-/* Dim the whole item (label + checkbox square together) so locked rows fade
-   exactly like version-disabled rows. Opacity on the container avoids the
-   double-opacity that a separate label + input dim would produce. */
-.abilities-content.locked .group-abilities .abil-item {
-  opacity: 0.35;
-}
 .hero-talents[hidden] { display: none; }
 .hero-fixed {
   display: flex;
@@ -1696,6 +1706,12 @@ select:disabled[data-tooltip] {
 .abil-num-row:has(select:disabled),
 .abil-num-row:has(input:disabled) {
   opacity: 0.35;
+}
+/* A roster unit's locked ability rows: the abilities its record states at full strength, the
+   rest receding. Opacity on the item dims its label and checkbox together. */
+.abilities-content.locked .group-abilities .abil-item:has(:disabled) { opacity: 1; }
+.abilities-content.locked .group-abilities .abil-item:not(.abil-active):has(:disabled) {
+  opacity: 0.5;
 }
 .abil-num-row select,
 .abil-num-row input[type="number"] {

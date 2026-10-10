@@ -660,6 +660,8 @@ function updateAbilityVisibility() {
       const gated = item.classList.contains('abil-version-gated');
       const hiding = isGroupHiding(section, item.dataset.abilGroup || '');
       item.classList.toggle('abil-hidden', gated || (hiding && !active && !focused && !alwaysVisible));
+      // A roster unit's locked rows show what the record states at full strength (`style.css`).
+      item.classList.toggle('abil-active', active);
     });
 
     // Group headers always render: each carries its group's toggle, and its label text is
