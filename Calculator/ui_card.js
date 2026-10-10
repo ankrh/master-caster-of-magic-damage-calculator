@@ -48,15 +48,16 @@ const GLOBALS_FRAME_ROWS = Object.freeze([
 
 // One global's control and its label, in a wrapper `#<key>Field` the visibility pass hides
 // (`updateGlobalEnchantmentVisibility`). The label's text is the version's
-// (`data-global-label`, `refreshControlLabels`).
+// (`data-global-label`, `refreshControlLabels`), in the normal text colour; a realm spell's
+// wrapper carries its realm's stripe, as the card's realm subgroups do.
 function globalControlHtml(field) {
-  const realm = field.realm ? ` class="realm-${field.realm}"` : '';
-  const label = `<span${realm} data-global-label="${field.key}"></span>`;
+  const realm = field.realm ? ` data-realm="${field.realm}"` : '';
+  const label = `<span data-global-label="${field.key}"></span>`;
   if (field.type === 'bool') {
-    return `<label class="check-label" id="${field.key}Field">`
+    return `<label class="check-label" id="${field.key}Field"${realm}>`
       + `${fieldControlHtml(field, field.key)} ${label}</label>`;
   }
-  return `<span class="field-group" id="${field.key}Field"><label for="${field.key}">${label}:</label>`
+  return `<span class="field-group" id="${field.key}Field"${realm}><label for="${field.key}">${label}:</label>`
     + fieldControlHtml(field, field.key, field.type === 'select' ? 'class="enchant-row-select"' : '')
     + '</span>';
 }
