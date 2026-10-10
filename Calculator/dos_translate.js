@@ -325,7 +325,7 @@ const DOS_GAZE_KEYS = ['stoningGaze', 'deathGaze', 'doomGaze'];
 // The row fields a card's innate controls and DOS special block state: `{ field: bits }` over
 // the fields the support table maps, and the special byte.
 function dosStatedRowBits(state, table, innateKeys) {
-  const bits = { Attribs_1: 0, Attribs_2: 0, Abilities: 0, attack_attributes: 0 };
+  const bits = { Attribs_1: 0, Attribs_2: 0, Abilities: 0, attack_attributes: 0, Move_Flags: 0 };
   for (const key of innateKeys) {
     const [field, bit] = table.innate[key];
     bits[field] |= bit;
@@ -352,7 +352,7 @@ function dosStatedRowBits(state, table, innateKeys) {
 
 // The fields and bits the translation states, for comparing a roster row with its card.
 function dosMappedRowMask(table) {
-  const mask = { Attribs_1: 0, Attribs_2: 0, Abilities: 0, attack_attributes: 0 };
+  const mask = { Attribs_1: 0, Attribs_2: 0, Abilities: 0, attack_attributes: 0, Move_Flags: 0 };
   for (const [field, bit] of [...Object.values(table.innate), ...Object.values(table.specialFlags)]) {
     mask[field] |= bit;
   }
@@ -542,7 +542,7 @@ function dosTranslateCard(state, table, version, side) {
       Abilities: (identity.baseFantastic ? UA_FANTASTIC : 0) | stated.bits.Abilities,
       Attribs_1: stated.bits.Attribs_1 | (caster ? table.caster.custom : 0),
       Attribs_2: stated.bits.Attribs_2,
-      attack_attributes: stated.bits.attack_attributes,
+      attack_attributes: stated.bits.attack_attributes, Move_Flags: stated.bits.Move_Flags,
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };
     // The row's movement is some movement left (conventions above), as `Battle_Unit_Moves2`'s

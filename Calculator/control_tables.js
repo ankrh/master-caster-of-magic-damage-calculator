@@ -43,10 +43,18 @@
 // `native/combat_casts.c`). X is the shared Special value, after the native Poison load-time copy and
 // clear.
 
+// Flying's effects, from the readers of the battle record's flying bit and
+// `Battle_Unit_Is_Flying` (`native/click_admission.c`, `native/attack_calls.c`): the innate
+// row's description, and the end of Chaos Channels' Wings outcome's.
+const MOM131_FLYING_TOOLTIP = "Opponents that neither fly nor have a thrown, breath or gaze attack\n"
+  + "cannot attack it in melee; such a click is refused. Ground units\nstill counterattack it.\n"
+  + "Can melee flying units, take part in water combat and melee across\nan intact city wall. "
+  + "Avoids Wall of Fire.\nNot modeled: movement.";
+
 const MOM131_CONTROLS = Object.freeze([
   // Innate abilities: each the `unit_types` row bit it states (`unitcalc.c`:68-94,
-  // `combat.c`:93-133). A custom card's row carries the marked ones; a roster card's controls must
-  // agree with its row.
+  // `combat.c`:93-133, 164). A custom card's row carries the marked ones; a roster card's controls
+  // must agree with its row.
   { key: 'fireImmunity', label: 'Fire Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_FIRE],
     tooltip: "Sets effective defense to 50 against Fire Breath, Immolation\nand Wall of Fire. Defense dice still roll, so damage can survive.\nAn unopposed Illusion attack bypasses this defense." },
@@ -92,6 +100,8 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'nonCorporeal', label: 'Non-Corporeal', kind: 'innate',
     bit: ['Abilities', UA_NONCORPOREAL],
     tooltip: "Allows water combat and melee across an intact city wall.\nThe city-wall defense bonus remains.\nNot modeled: movement, post-combat undead conversion." },
+  { key: 'flying', label: 'Flying', kind: 'innate', bit: ['Move_Flags', MV_FLYING],
+    tooltip: MOM131_FLYING_TOOLTIP },
   { key: 'negateFirstStrike', label: 'Negate First Strike', kind: 'innate',
     bit: ['Abilities', UA_NEGATE_FIRST_STRIKE],
     tooltip: "Prevents the opposing attacker’s First Strike." },
@@ -244,8 +254,7 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'enchantment_invisibility', label: 'Invisibility', kind: 'request', group: 'buffs',
     request: { spell: SPELL_INVISIBILITY, beneficial: true }, grants: 'invisibility' },
   { key: 'enchantment_flying', label: 'Flight', kind: 'request', group: 'buffs',
-    request: { spell: SPELL_FLIGHT, beneficial: true },
-    tooltip: "The unit flies.\nOpponents that neither fly nor have a thrown, breath or gaze attack\ncannot attack it in melee; such a click is refused. Ground units\nstill counterattack it.\nCan melee flying units, take part in water combat and melee across\nan intact city wall. Avoids Wall of Fire.\nNot modeled: movement." },
+    request: { spell: SPELL_FLIGHT, beneficial: true }, grants: 'flying' },
   { key: 'enchantment_waterWalking', label: 'Water Walking', kind: 'request', group: 'buffs',
     request: { spell: SPELL_WATER_WALKING, beneficial: true },
     tooltip: "Can take part in water combat.\nNot modeled: movement." },
@@ -272,7 +281,8 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA base None/Thrown slot at most 3 becomes Fire Breath 2.\nThe unit becomes a Fantastic Chaos creature.\nMoM 1.31 bug: the slot is assigned again late in combat,\ndiscarding node, Black Prayer and Mind Storm changes to it." },
   { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request', group: 'buffs',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 },
-    tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA unit whose base type flies cannot draw this outcome.\nThe unit becomes a Fantastic Chaos creature and gains Flying.\nFlying allows water combat and crossing city walls, avoids\nWall of Fire, and changes melee targeting.\nNot modeled: movement." },
+    tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA unit with innate Flying cannot draw this outcome.\nThe unit becomes a Fantastic Chaos creature and gains Flying.\n"
+      + MOM131_FLYING_TOOLTIP },
   { key: 'blackChannels', label: 'Black Channels', kind: 'request', group: 'buffs',
     request: { spell: SPELL_BLACK_CHANNELS, beneficial: true },
     tooltip: "+2 to positive melee, +1 shared ranged/thrown/breath/gaze,\n+1 defense, +1 Resistance and +1 HP per figure.\nThe unit becomes a Fantastic Death creature.\nGrants Cold, Illusion, Poison and Death Immunity.\nMarks Undead; Dispel Evil’s modifier becomes −9." },

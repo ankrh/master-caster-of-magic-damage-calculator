@@ -400,6 +400,8 @@ const UA_NEGATE_FIRST_STRIKE = 0x8000;
 // `Move_Flags` bit 0x02: the rows carrying it are the ships (Trireme, Galley, Warship, Floating
 // Island), and the loader's city rule tests it (`combat.c` 131:0x761FE).
 const MV_SAILING = 0x0002;
+// `Move_Flags` bit 0x08, flying (`combat.c`:164).
+const MV_FLYING = 0x0008;
 
 const BUE_VERTIGO = 0x0001;
 const BUE_SHATTER = 0x0010;

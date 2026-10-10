@@ -136,6 +136,7 @@ const INNATE = {
   armorPiercing: ['attack_attributes', 0x0001], firstStrike: ['attack_attributes', 0x0002],
   destruction: ['attack_attributes', 0x0020],
   illusion: ['attack_attributes', 0x0040], dispelEvil: ['attack_attributes', 0x0800],
+  flying: ['Move_Flags', 0x0008],          // combat.c MV_FLYING
 };
 const DOS_SPECIAL = {
   poison: ['attack_attributes', 0x0004], lifeSteal: ['attack_attributes', 0x0008],

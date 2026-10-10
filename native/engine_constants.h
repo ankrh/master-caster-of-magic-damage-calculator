@@ -48,7 +48,6 @@
 #define UA_WALL_CRUSHER                  0x0008u
 
 #define MV_SWIMMING                      0x0004u
-#define MV_FLYING                        0x0008u
 #define MV_TELEPORT                      0x0010u
 #define MV_MERGING                       0x0080u
 
