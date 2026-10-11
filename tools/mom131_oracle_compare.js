@@ -125,7 +125,7 @@ const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 const INNATE = {
   fireImmunity: ['Attribs_1', 0x0001], stoningImmunity: ['Attribs_1', 0x0002],
   missileImmunity: ['Attribs_1', 0x0004], illusionImmunity: ['Attribs_1', 0x0008],
-  coldImmunity: ['Attribs_1', 0x0010], magicImmunity: ['Attribs_1', 0x0020],
+  magicImmunity: ['Attribs_1', 0x0020],
   deathImmunity: ['Attribs_1', 0x0040], poisonImmunity: ['Attribs_1', 0x0080],
   weaponImmunity: ['Attribs_1', 0x0100], lucky: ['Attribs_1', 0x0400],
   caster: ['Attribs_1', 0x2000],

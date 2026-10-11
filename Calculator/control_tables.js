@@ -33,7 +33,7 @@
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
 //                  a paused version's control, by place (`unportedControls`).
 // A request row may state `grants` instead of `tooltip`: it then describes itself as granting
-// that ability, by the ability's own row.
+// that ability, by the ability's label, and refers to the ability's own tooltip.
 //
 // The MoM 1.31 descriptions follow the ported routines: `Combat_Effective_Resistance`,
 // `Battle_Unit_Defense_Special` and `BU_ProcessAttack` (`native/shared_routines.c`,
@@ -54,34 +54,32 @@ const MOM131_FLYING_TOOLTIP = "Opponents that neither fly nor have a thrown, bre
 const MOM131_CONTROLS = Object.freeze([
   // Innate abilities: each the `unit_types` row bit it states (`unitcalc.c`:68-94,
   // `combat.c`:93-133, 164). A custom card's row carries the marked ones; a roster card's controls
-  // must agree with its row.
+  // must agree with its row. Cold Immunity (`USA_IMMUNITY_COLD`) has no row: no ported routine
+  // reads it, so a roster row keeps its bit and a custom card's row states it 0.
   { key: 'fireImmunity', label: 'Fire Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_FIRE],
-    tooltip: "Sets effective defense to 50 against Fire Breath, Immolation\nand Wall of Fire. Defense dice still roll, so damage can survive.\nAn unopposed Illusion attack bypasses this defense." },
+    tooltip: "50 defense against Fire Breath, Immolation and Wall of Fire." },
   { key: 'stoningImmunity', label: 'Stoning Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_STONING],
-    tooltip: "Blocks Stoning Gaze and Stoning Touch figure kills." },
+    tooltip: "Blocks Stoning Gaze and Stoning Touch." },
   { key: 'missileImmunity', label: 'Missile Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_MISSILES],
-    tooltip: "Sets effective defense to 50 against missile ranged attacks.\nDefense dice still roll, so damage can survive. Boulders are\nunchanged; unopposed Illusion bypasses this defense.\nMoM 1.31 bug: against nonmagical missiles, Weapon Immunity\nreplaces this with its minimum-defense-10 rule." },
+    tooltip: "50 defense against missile attacks.\nMoM 1.31 bug: against normal weapons, Weapon Immunity replaces it." },
   { key: 'illusionImmunity', label: 'Illusion Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_ILLUSION],
-    tooltip: "Sees invisible units and ignores their To Hit penalty.\nNegates the opposing unit’s Illusion attack.\nRefuses Sorcery curses including Vertigo and Mind Storm.\nMoM 1.31 bug: the defender’s own immunity disables its Blur;\nthe attacker’s immunity does not.\nWall of Darkness still requires True Sight." },
-  { key: 'coldImmunity', label: 'Cold Immunity', kind: 'innate',
-    bit: ['Attribs_1', USA_IMMUNITY_COLD],
-    tooltip: "Grants Cold Immunity.\nNot modeled: cold spell attacks, freezing prevention." },
+    tooltip: "Blocks Illusion and Invisibility.\nBlocks Vertigo and Mind Storm.\nMoM 1.31 bug: Wall of Darkness still blocks ranged attacks." },
   { key: 'magicImmunity', label: 'Magic Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_MAGIC],
-    tooltip: "Sets effective defense to 50 against non-melee attacks with\na magic realm, including magical ranged, breath and gaze.\nDefense dice still roll; unopposed Illusion bypasses this defense.\nBlocks Immolation and Wall of Fire before their damage rolls.\nBlocks Stoning/Death gaze kills, Stoning/Death Touch, Life Steal,\nDispel Evil and Destruction.\nAdds +30 Resistance to magic-realm rolls; Cause Fear still rolls.\nRefuses unit curses including Weakness, Black Sleep, Shatter,\nVertigo, Warp Creature and Mind Storm.\nPoison Touch uses realm-less resistance and can still damage it." },
+    tooltip: "50 defense against magical ranged, breath and gaze attacks.\nBlocks Stoning Gaze, Death Gaze, Stoning Touch, Death Touch, Life Steal,\nDispel Evil, Destruction, Create Undead, Immolation and Wall of Fire.\nBlocks Weakness, Black Sleep, Shatter, Warp Creature, Vertigo,\nMind Storm and Cause Fear." },
   { key: 'deathImmunity', label: 'Death Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_DEATH],
-    tooltip: "Blocks Death Gaze and Death Touch kills and Life Steal.\nSkips Cause Fear rolls.\nDeath-realm curses cannot target this unit." },
+    tooltip: "Blocks Death Gaze, Death Touch, Life Steal and Cause Fear.\nBlocks Weakness and Black Sleep.\nMoM 1.31 bug: does not block Create Undead." },
   { key: 'poisonImmunity', label: 'Poison Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_POISON],
-    tooltip: "Blocks Poison Touch damage." },
+    tooltip: "Blocks Poison Touch." },
   { key: 'weaponImmunity', label: 'Weapon Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_WEAPON],
-    tooltip: "Against nonmagical weapons, raises effective defense to at\nleast 10 after Armor Piercing. City-wall defense is added later.\nMoM 1.31 bug: Thrown bypasses it. Generic units and Fantastic\ncreatures carry magical weapons and also bypass it." },
+    tooltip: "At least 10 defense against melee, missile and boulder attacks\nfrom units without magical weapons.\nFantastic and Generic units (Trireme, Galley, Warship and Catapult)\nand heroes have magical weapons.\nMoM 1.31 bug: thrown attacks bypass it." },
   { key: 'lucky', label: 'Lucky', kind: 'innate', bit: ['Attribs_1', USA_LUCKY],
     tooltip: "+10% To Hit, +10% To Block, +1 Resistance.\nThe increased To Block also reduces the opponent’s melee\nTo Hit by 10%, including counterattacks." },
   { key: 'fear', label: 'Cause Fear', kind: 'innate', bit: ['Attribs_2', USA2_CAUSE_FEAR],
@@ -781,7 +779,7 @@ function controlTable(version) {
         throw new Error(`${where} grants '${row.grants}', which needs no tooltip of its own and `
           + 'an earlier panel row.');
       }
-      tooltip = 'Grants ' + granted.label + '.\n' + granted.tooltip;
+      tooltip = 'Grants ' + granted.label + ' (see ability tooltip).';
     }
     if (typeof tooltip !== 'string' || !tooltip) throw new Error(`${where} has no tooltip.`);
     const type = place !== 'panel' ? {}

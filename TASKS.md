@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F760** | MoM 1.31 tooltip rewrite, batch 1 of 7: the innate immunities (`fireImmunity`, `stoningImmunity`, `missileImmunity`, `illusionImmunity`, `coldImmunity`, `magicImmunity`, `deathImmunity`, `poisonImmunity`, `weaponImmunity`) and the immunity requests (`enchantment_magicImmunity`, `guardianWind`). Drafts go to the user for review before implementation. Category: documentation. |
 | 3 | **F761** | MoM 1.31 tooltip rewrite, batch 2 of 7: the other innate abilities (`lucky`, `fear`, `immolation`, `largeShield`, `invisibility`, `createUndead`, `longRange`, `nonCorporeal`, `flying`, `negateFirstStrike`, `armorPiercing`, `firstStrike`, `illusion`, `dispelEvil`, `destruction`), `caster` and `undead`. Drafts go to the user for review before implementation. Category: documentation. |
 | 4 | **F762** | MoM 1.31 tooltip rewrite, batch 3 of 7: the special block's flags (`stoningTouch`, `deathTouch`, `lifeSteal`, `poison`, `holyBonus`, `resistanceToAll`), the owning wizard's controls (`holyArms`, `charmOfLife`, `crusade`, `warlordRetort`) and the received bonuses. Drafts go to the user for review before implementation. Category: documentation. |
 | 5 | **F763** | MoM 1.31 tooltip rewrite, batch 4 of 7: the first half of the buff requests: `flameBlade`, `eldritchWeapon`, `enchantment_immolation`, `holyWeapon`, `trueSight`, `resistMagic`, `resistElements`, `elementalArmor`, `haste`, `bless`, `holyArmor`, `invulnerability`, `ironSkin`, `lionheart`, `heroism`, `enchantment_invisibility`. Drafts go to the user for review before implementation. Category: documentation. |
@@ -156,7 +155,7 @@ picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
 
-## F760–F766 — MoM 1.31 tooltip rewrite
+## F761–F766 — MoM 1.31 tooltip rewrite
 
 Approved 2026-10-11 by the user in conversation. Category: **documentation**. Rewrite every MoM 1.31 control tooltip (`MOM131_CONTROLS` and its shared constants, `Calculator/control_tables.js`) to the rewritten `TOOLTIPS.md`, one batch per row, in row order. Each batch has two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction, and the draft goes to the user, who reviews it before any code changes; the approved text is then implemented. A claim the draft cannot verify is named in the draft, not guessed. Immolation's "figures killed earlier in the same attack call" bug line is dropped only once the draft confirms it concerns ordering within one attack phase.
 
