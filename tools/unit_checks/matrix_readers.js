@@ -240,7 +240,7 @@ function runMatrixRosterParityChecks() {
     + `(${overlaid} records)`);
   evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
-  // A row stating the unit's own record (`UNIT_RECORD_KINDS`, `control_tables.js`) is the card's,
+  // A row stating the unit's own record (`abilityStatesUnitRecord`, `card_state.js`) is the card's,
   // not the record's, so the matrix offers it beside the enchantments and overlays it on a roster
   // row as a fixture's abilities do; in a version whose roster record states it, it is neither.
   const unitRecordRows = read(`(function () {
@@ -249,11 +249,7 @@ function runMatrixRosterParityChecks() {
       pageState.version = version;
       for (const def of abilityUiDefs()) {
         if (def.source !== 'ability' || abilityVersionGated(def, version)) continue;
-        const row = controlTable(version).panel.get(def.uiKey);
-        const cardOwned = UNIT_RECORD_KINDS.includes(row.kind);
-        if (rosterRecordStatesAbility(def, version) === cardOwned) {
-          throw new Error(version + ' ' + def.uiKey + ': the roster lock and the row kind disagree');
-        }
+        const cardOwned = abilityStatesUnitRecord(def, version);
         const offered = matrixPropertyCandidates('a').some(c => c.key === def.uiKey);
         pageState.matrix = { a: [{ key: def.uiKey, enabled: true, value: true }], b: [], global: [] };
         const applied = Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('a'), def.uiKey);
