@@ -657,7 +657,7 @@ function rosterCardNumber(unit, field, value) {
 
 // A MoM 1.31 roster card is its binary `unit_types` row, the one the translation loads for the
 // card's template (`dosTranslateCard`, `dos_translate.js`): the numbers, the shared slot's type,
-// and the innate controls, Caster and DOS special block the version's support table maps, each
+// and the innate controls and DOS special block the version's support table maps, each
 // read off the row. An ability control the table does not map holds its off value.
 //
 // The row's special byte is signed; the card's magnitude states its absolute value. Every reader
@@ -680,8 +680,7 @@ function mom131RosterRowStatement(unit, version) {
     if (!rosterRecordStatesAbility(def, version)) continue;
     const uiKey = cardStateAbilityUiKey(def);
     const bit = table.innate[uiKey];
-    const marked = bit ? !!(row[bit[0]] & bit[1])
-      : uiKey === 'caster' && !!(row.Attribs_1 & table.caster.bits);
+    const marked = !!bit && !!(row[bit[0]] & bit[1]);
     // On a DOS card the special block, not the control, carries the shared byte.
     abilities[uiKey] = marked ? controlMarkedValue(def, controlType(def, version))
       : versionGatedClearedValue(def, version);

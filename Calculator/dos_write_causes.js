@@ -103,8 +103,11 @@ const DOS_WRITE_CAUSES = (() => {
     inactive('combatEffect0400', 'the cause is inactive: Combat_Effects bit 0x0400 is set, and '
       + 'nothing examined in MoM 1.31 sets it (F736, Reference docs/DOS reconstructed/'
       + 'F736.mind-twist.evidence.md)'),
-    // Page controls.
-    ...['lucky', 'caster', 'undead', 'nonCorporeal', 'poison', 'holyBonus', 'resistanceToAll',
+    // Page controls, and between them a roster row's Caster bit, which no MoM 1.31 control states
+    // (`MOM131_CONTROLS`); it keeps its place, which numbers the causes after it.
+    control('lucky'),
+    named('caster', 'change', 'Caster'),
+    ...['undead', 'nonCorporeal', 'poison', 'holyBonus', 'resistanceToAll',
       'holyArms', 'chaosSurgeHeld', 'nodeAura', 'cityWalls', 'wallOfFire', 'wallOfDarkness',
       'heavenlyLight', 'cloudOfShadow', 'enchantment_holyBonus', 'enchantment_resistanceToAll',
       'enchantment_magicImmunity', 'guardianWind', 'flameBlade', 'eldritchWeapon',

@@ -128,7 +128,6 @@ const INNATE = {
   magicImmunity: ['Attribs_1', 0x0020],
   deathImmunity: ['Attribs_1', 0x0040], poisonImmunity: ['Attribs_1', 0x0080],
   weaponImmunity: ['Attribs_1', 0x0100], lucky: ['Attribs_1', 0x0400],
-  caster: ['Attribs_1', 0x2000],
   immolation: ['Attribs_2', 0x08], fear: ['Attribs_2', 0x20],
   invisibility: ['Abilities', 0x0040], nonCorporeal: ['Abilities', 0x0800],
   createUndead: ['Abilities', 0x0080], largeShield: ['Abilities', 0x0002],
@@ -145,7 +144,6 @@ const DOS_SPECIAL = {
 };
 const POSITIVE_ONLY = new Set(['poison', 'holyBonus', 'resistanceToAll']);
 const RAT_THROWN = 100;                    // combat.c RAT_THROWN
-const USA_CASTER_MASK = 0x2000 | 0x4000;  // combat.c USA_CASTER_20 | USA_CASTER_40
 const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
 const CUSTOM_MOVE_HALVES = 1;             // project CLAUDE.md, *Rulings*
 // The battlefield's city_enchantments[] bytes the globals' city enchantments state (see the header).
@@ -340,7 +338,8 @@ function specFor(state) {
         row[field] |= bit;
       }
       const ranged = row.ranged_type > 0 && row.ranged_type < RAT_THROWN;
-      row.ammo = ranged && !(row.Attribs_1 & USA_CASTER_MASK) ? CUSTOM_AMMO : 0;
+      // A custom row carries no Caster bit: the card has no Caster control.
+      row.ammo = ranged ? CUSTOM_AMMO : 0;
       unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
       unit.row = row;
     }

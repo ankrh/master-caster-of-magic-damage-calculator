@@ -21,7 +21,6 @@
 //
 // Row kinds and their fields:
 //   innate         `bit`: the `unit_types` row field and bit the control states;
-//   caster         `bits`, `custom`: the row's Caster bits;
 //   mutation       `bits`: the `_UNITS[].mutations` bits;
 //   specialFlag    `bit`, `positiveOnly`: a DOS special block flag;
 //   wizardGlobal   `index`: the owning wizard's `Globals[]` entry;
@@ -45,17 +44,21 @@
 
 // Flying's effects, from the readers of the battle record's flying bit and
 // `Battle_Unit_Is_Flying` (`native/click_admission.c`, `native/attack_calls.c`): the innate
-// row's description, and the end of Chaos Channels' Wings outcome's.
+// row's description.
 const MOM131_FLYING_TOOLTIP = "Opponents that neither fly nor have a thrown, breath or gaze attack\n"
-  + "cannot attack it in melee; such a click is refused. Ground units\nstill counterattack it.\n"
-  + "Can melee flying units, take part in water combat and melee across\nan intact city wall. "
-  + "Avoids Wall of Fire.\nNot modeled: movement.";
+  + "cannot melee the unit.\nCan melee flying units and take part in water combat.\n"
+  + "Blocks Wall of Fire.";
 
 const MOM131_CONTROLS = Object.freeze([
   // Innate abilities: each the `unit_types` row bit it states (`unitcalc.c`:68-94,
   // `combat.c`:93-133, 164). A custom card's row carries the marked ones; a roster card's controls
   // must agree with its row. Cold Immunity (`USA_IMMUNITY_COLD`) has no row: no ported routine
-  // reads it, so a roster row keeps its bit and a custom card's row states it 0.
+  // reads it, so a roster row keeps its bit and a custom card's row states it 0. Caster
+  // (`USA_CASTER_20` / `USA_CASTER_40`) has none either: a roster row keeps its bits, which set
+  // its `mana_max` (`unitcalc.c`, UC:2387-2392), and a custom card's row states them 0 and
+  // carries ammunition instead (`dosTranslateCard`). Their one ported reader, the Haste ranged
+  // repeat (`haste_ranged_repeat`, native/attack_calls.c), would pass a custom row at either
+  // branch: at mana 20 for `USA_CASTER_20`, and at the 4 ammunition a row without it carries.
   { key: 'fireImmunity', label: 'Fire Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_FIRE],
     tooltip: "50 defense against Fire Breath, Immolation and Wall of Fire." },
@@ -81,54 +84,48 @@ const MOM131_CONTROLS = Object.freeze([
     bit: ['Attribs_1', USA_IMMUNITY_WEAPON],
     tooltip: "At least 10 defense against melee, missile and boulder attacks\nfrom units without magical weapons.\nFantastic and Generic units (Trireme, Galley, Warship and Catapult)\nand heroes have magical weapons.\nMoM 1.31 bug: thrown attacks bypass Weapon Immunity." },
   { key: 'lucky', label: 'Lucky', kind: 'innate', bit: ['Attribs_1', USA_LUCKY],
-    tooltip: "+10% To Hit, +10% To Block, +1 Resistance.\nThe increased To Block also reduces the opponent’s melee\nTo Hit by 10%, including counterattacks." },
+    tooltip: "+10% To hit, +10% To block and +1 resistance.\nMoM 1.31 bug: opponents' melee attacks on the unit also get −10% To hit." },
   { key: 'fear', label: 'Cause Fear', kind: 'innate', bit: ['Attribs_2', USA2_CAUSE_FEAR],
-    tooltip: "Opponents with Death Immunity are unaffected.\nEach opposing figure resists with no save modifier or is\nremoved from the melee exchange. Uses Death-realm resistance.\nMagic Immunity and Righteousness each add +30 Resistance.\nMoM 1.31 bug: only the attacker’s Cause Fear fires.\nEvery failed defender roll also fears one attacker figure,\nbypassing the attacker’s immunity." },
+    tooltip: "When the unit attacks in melee, each defending figure makes a resistance\ncheck vs Death; each failure keeps a figure out of the counterattack.\nMoM 1.31 bug: the defenders check again, and each failure also keeps\none of the attacker's figures out of the melee attack.\nMoM 1.31 bug: figures killed earlier in the click also make the checks.\nMoM 1.31 bug: Cause Fear has no effect when the unit defends." },
   { key: 'immolation', label: 'Immolation', kind: 'innate', bit: ['Attribs_2', USA2_IMMOLATION],
-    tooltip: "Opponents with Magic Immunity or Righteousness are unaffected.\nFire Immunity sets effective defense to 50; dice still roll.\nStrength-4 fire area attack against all opposing figures.\nMoM 1.31 bug: runs alongside ranged attacks too, and includes\nfigures killed earlier in the same attack call.\nA call with zero attack strength discards its damage.\nNot modeled: web burning, freeze prevention." },
+    tooltip: "Each of the unit's melee attacks also makes a strength-4 attack at 30%\nTo hit on every opposing figure; no figure takes more than its HP.\nMoM 1.31 bug: Immolation also triggers on ranged, thrown, breath and\ngaze attacks.\nMoM 1.31 bug: Immolation also strikes figures killed earlier in the click." },
   { key: 'largeShield', label: 'Large Shield', kind: 'innate', bit: ['Abilities', UA_LARGE_SHIELD],
-    tooltip: "+2 effective defense against non-melee attacks, including\nranged, thrown, breath, rolled gaze, Immolation and Wall of Fire.\nDoes not modify figure-killing resistance rolls." },
+    tooltip: "+2 defense, except against melee." },
   { key: 'invisibility', label: 'Invisibility', kind: 'innate', bit: ['Abilities', UA_INVISIBILITY],
-    tooltip: "Opponents with Illusion Immunity or True Sight are unaffected.\nThey can target this unit with ranged attacks. Other ranged\nattackers are refused and suffer −10% To Hit on all attacks." },
+    tooltip: "Opponents cannot target the unit with ranged attacks.\nOpponents' other attacks on the unit have −10% To hit." },
   { key: 'createUndead', label: 'Create Undead', kind: 'innate',
     bit: ['Abilities', UA_CREATE_UNDEAD],
-    tooltip: "Opponents with Magic Immunity are unaffected.\nConventional attack and Poison damage become Undeath damage.\nStoning, Death Touch, Life Steal and spell damage keep their kind.\nNot modeled: post-combat raising." },
+    tooltip: "Damage from the unit's hits and Poison Touch is Undeath damage." },
   { key: 'longRange', label: 'Long Range', kind: 'innate', bit: ['Abilities', UA_LONG_RANGE],
-    tooltip: "Caps missile and boulder distance penalties at −10% To Hit." },
+    tooltip: "The unit's missile and boulder attacks lose at most 10% To hit to distance." },
   { key: 'nonCorporeal', label: 'Non-Corporeal', kind: 'innate',
     bit: ['Abilities', UA_NONCORPOREAL],
-    tooltip: "Allows water combat and melee across an intact city wall.\nThe city-wall defense bonus remains.\nNot modeled: movement, post-combat undead conversion." },
+    tooltip: "Can take part in water combat." },
   { key: 'flying', label: 'Flying', kind: 'innate', bit: ['Move_Flags', MV_FLYING],
     tooltip: MOM131_FLYING_TOOLTIP },
   { key: 'negateFirstStrike', label: 'Negate First Strike', kind: 'innate',
     bit: ['Abilities', UA_NEGATE_FIRST_STRIKE],
-    tooltip: "Prevents the opposing attacker’s First Strike." },
+    tooltip: "Blocks First Strike." },
   { key: 'armorPiercing', label: 'Armor Piercing', kind: 'innate',
     bit: ['attack_attributes', ATT_ARMOR_PIERCING],
-    tooltip: "Halves effective defense, truncating toward zero.\nWeapon Immunity then raises defense to at least 10.\nThe city-wall defense bonus is added afterward." },
+    tooltip: "The unit's attacks halve the target's defense, rounded down." },
   { key: 'firstStrike', label: 'First Strike', kind: 'innate',
     bit: ['attack_attributes', ATT_FIRST_STRIKE],
-    tooltip: "Opponents with Negate First Strike are unaffected.\nThe attacking unit makes its melee and touch attack before\nthe defender retaliates. Does not apply when counterattacking." },
+    tooltip: "When the unit attacks in melee, it strikes before the counterattack,\nand figures it kills do not counterattack." },
   { key: 'illusion', label: 'Illusion', kind: 'innate', bit: ['attack_attributes', ATT_ILLUSIONARY],
-    tooltip: "Opponents with Illusion Immunity or True Sight are unaffected.\nEffective defense becomes 0 before other defense bonuses.\nThe city-wall bonus remains. Invulnerability still reduces damage." },
+    tooltip: "The target has defense 0 against the unit's attacks." },
   { key: 'dispelEvil', label: 'Dispel Evil', kind: 'innate',
     bit: ['attack_attributes', ATT_DISPEL_EVIL],
-    tooltip: "Chaos and Death targets only.\nOpponents with Magic Immunity are unaffected.\nEach attacking figure rolls against the target’s resistance −4;\nfailure deals one figure’s full HP as Irrecoverable damage.\nUndead mutation adds another −5, making the modifier −9.\nUses Life-realm resistance.\nFires on each positive-strength attack call, including gaze." },
+    tooltip: "Against Chaos and Death units, each attacking figure forces a\nresistance check vs Life at −4; each failure deals a figure's full HP.\nThe check is at −9 against undead units." },
   // Destruction uses a literal zero modifier, independent of the shared value.
   { key: 'destruction', label: 'Destruction', kind: 'innate',
     bit: ['attack_attributes', ATT_DESTRUCTION],
-    tooltip: "Opponents with Magic Immunity are unaffected.\nEach attacking figure makes a Chaos-realm resistance roll\nwith modifier 0; failure deals one figure’s full HP\nas Irrecoverable damage. The Special value is unused.\nFires on each positive-strength attack call, including gaze." },
+    tooltip: "Each attacking figure forces a resistance check vs Chaos;\neach failure deals a figure's full HP." },
 
-  // The Caster control: a roster card marking it names a row carrying either bit
-  // (`unitcalc.c`, `USA_CASTER_20` / `USA_CASTER_40`), and a custom card's row carries `custom`
-  // (`dos_translate.js`, translation conventions).
-  { key: 'caster', label: 'Caster', kind: 'caster',
-    bits: USA_CASTER_20 | USA_CASTER_40, custom: USA_CASTER_20,
-    tooltip: "Uses mana for magical ranged attacks.\nThe click’s mana test and Haste repeat test still run.\nNot modeled: spellcasting, mana spent across clicks." },
   // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763),
   // which a roster card states as well as a custom one (`UNIT_RECORD_KINDS`).
   { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD,
-    tooltip: "The unit becomes a Fantastic Death creature.\nGrants Death Immunity. Dispel Evil’s modifier becomes −9.\nMoM 1.31 bug: no Cold, Poison or Illusion Immunity is granted.\nNot modeled: natural healing and regeneration prevention." },
+    tooltip: "Makes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
 
   // The DOS special block's flags: each consumer's bit beside the shared `Spec_Att_Attrib` byte
   // the block's magnitude states (`combat.c`, `BU_ProcessAttack` and `Calc_Battlefield_Bonuses`;
@@ -280,8 +277,8 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA base None/Thrown slot at most 3 becomes Fire Breath 2.\nThe unit becomes a Fantastic Chaos creature.\nMoM 1.31 bug: the slot is assigned again late in combat,\ndiscarding node, Black Prayer and Mind Storm changes to it." },
   { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request', group: 'buffs',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 },
-    tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA unit with innate Flying cannot draw this outcome.\nThe unit becomes a Fantastic Chaos creature and gains Flying.\n"
-      + MOM131_FLYING_TOOLTIP },
+    tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA unit with innate Flying cannot draw this outcome.\nThe unit becomes a Fantastic Chaos creature.\n"
+      + "Grants Flying (see ability tooltip)." },
   { key: 'blackChannels', label: 'Black Channels', kind: 'request', group: 'buffs',
     request: { spell: SPELL_BLACK_CHANNELS, beneficial: true },
     tooltip: "+2 to positive melee, +1 shared ranged/thrown/breath/gaze,\n+1 defense, +1 Resistance and +1 HP per figure.\nThe unit becomes a Fantastic Death creature.\nGrants Cold, Illusion, Poison and Death Immunity.\nMarks Undead; Dispel Evil’s modifier becomes −9." },
@@ -677,7 +674,7 @@ const CONTROL_TABLES = Object.freeze({
 // Where each kind's controls are: the card's ability panels, the DOS special block, the globals
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
-  innate: 'panel', caster: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
+  innate: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
   receivedBonus: 'panel', request: 'panel', unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',
   global: 'globals', globalRequest: 'globals', unportedGlobal: 'globals',
@@ -692,7 +689,7 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 // side maximum is the number it joins. `unportedPanel` is absent: a paused version's row takes its
 // def's type.
 const CONTROL_KIND_TYPES = Object.freeze({
-  innate: 'bool', caster: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
+  innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
   request: 'bool', receivedBonus: 'num',
 });
 

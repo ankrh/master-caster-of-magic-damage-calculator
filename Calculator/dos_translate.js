@@ -55,12 +55,8 @@
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
 //     reader (F505, answer 5);
-//   - a custom card's Caster control is the row bit `USA_CASTER_20` (UC:78), the bit two of the
-//     1.31 roster's three Caster rows carry (Efreet and Djinn; Arch Angel carries `USA_CASTER_40`).
-//     The card has one control where the engine has two bits. Which bit a unit carries moves only
-//     its `mana_max` (UC:2387-2392) and the `mana` copied from it, which the one ported read,
-//     the Haste ranged repeat's `mana > 6` (`haste_ranged_repeat`, native/attack_calls.c),
-//     passes at either;
+//   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79): the card has no
+//     Caster control (`MOM131_CONTROLS`, `control_tables.js`);
 //   - fixed city settings determine the preparation city's records (CLAUDE.md, *Rulings*).
 //     Preparation uses grid word 1, selecting none of the terrain tests. Matchup admission
 //     reads either roster's Sailing bit separately; its water grid word is 0, labelled Ocean
@@ -134,24 +130,19 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 
 // The support table's control sections, each a view of the version's control table by control
 // key: the innate row bits, the DOS special block's flags and those stated only for a positive
-// byte, the mutation bits, the Caster bits, the owning wizard's globals and retorts, the received
+// byte, the mutation bits, the owning wizard's globals and retorts, the received
 // bonuses, and the requests and global requests the port executes.
 function dosControlSections(version) {
   const rows = CONTROL_TABLES[version];
   const of = kind => rows.filter(row => row.kind === kind);
   const byKey = (kind, value) =>
     Object.freeze(Object.fromEntries(of(kind).map(row => [row.key, value(row)])));
-  const casters = of('caster');
-  if (casters.length !== 1) {
-    throw new Error(`dosControlSections: ${version} states ${casters.length} Caster rows.`);
-  }
   return {
     innate: byKey('innate', row => Object.freeze([...row.bit])),
     specialFlags: byKey('specialFlag', row => Object.freeze([...row.bit])),
     specialFlagsPositiveOnly: Object.freeze(of('specialFlag').filter(row => row.positiveOnly)
       .map(row => row.key)),
     mutations: byKey('mutation', row => row.bits),
-    caster: Object.freeze({ bits: casters[0].bits, custom: casters[0].custom }),
     wizardGlobals: byKey('wizardGlobal', row => row.index),
     wizardRetorts: byKey('retort', row => row.byte),
     receivedBonuses: byKey('receivedBonus', row => row.field),
@@ -406,7 +397,6 @@ function dosTranslateCard(state, table, version, side) {
 
   // The marked controls, by what the engine state makes of each.
   const innateKeys = [];
-  let caster = false;
   let mutations = 0;
   const wizardGlobals = [];
   // Each retort row names the NativePreparation flag its byte is packed as.
@@ -427,7 +417,6 @@ function dosTranslateCard(state, table, version, side) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
     else if (control.uiKey in table.receivedBonuses) continue;
     else if (control.uiKey in table.requests) requests.push(control);
-    else if (control.uiKey === 'caster') caster = true;
     else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.wizardRetorts) retorts[table.wizardRetorts[control.uiKey]] = true;
@@ -499,14 +488,6 @@ function dosTranslateCard(state, table, version, side) {
           + `${shipped.name} row's in 0x${differs.toString(16).toUpperCase()}`);
       }
     }
-    // The Caster control against the row, both ways: the roster statement marks it for a row
-    // carrying either bit (`mom131RosterRowStatement`).
-    if (caster && !(decoded.Attribs_1 & table.caster.bits)) {
-      unsupported(`Caster is marked and the ${shipped.name} row carries neither Caster bit`);
-    }
-    if (!caster && (decoded.Attribs_1 & table.caster.bits)) {
-      unsupported(`Caster is not marked and the ${shipped.name} row carries a Caster bit`);
-    }
     // ENGINE-CLAIM[translateSpecialModifierReaders]
 // PROVENANCE[translateSpecialModifierReaders]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14 | Reference docs/DOS reconstructed/combat.c@span:23:2234f29ab73155b20f6f9dcf | Reference docs/DOS reconstructed/combat.c@span:21:a0b0d5d9a84bb893b2200abf | Reference docs/DOS reconstructed/combat.c@span:21:aefb67ee23d3dff6389ef494 | Reference docs/DOS reconstructed/combat.c@span:26:472a7ca2a700a9e31375faed | Reference docs/DOS reconstructed/combat.c@span:21:62d478bd475eb442f9dbc7b2 | Reference docs/DOS reconstructed/unitcalc.c@span:11:a5f993085ab58a75681a528b
 // The special byte, as its readers read it. The touch riders and the gazes read
@@ -540,7 +521,7 @@ function dosTranslateCard(state, table, version, side) {
       Resist: dosInteger(state.res, 'Resistance'), race: DOS_RACE_BYTES[identity.baseRace],
       Hits: dosInteger(state.hp, 'Hit Points'), Figures: dosInteger(state.figs, 'Figures'),
       Abilities: (identity.baseFantastic ? UA_FANTASTIC : 0) | stated.bits.Abilities,
-      Attribs_1: stated.bits.Attribs_1 | (caster ? table.caster.custom : 0),
+      Attribs_1: stated.bits.Attribs_1,
       Attribs_2: stated.bits.Attribs_2,
       attack_attributes: stated.bits.attack_attributes, Move_Flags: stated.bits.Move_Flags,
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
@@ -548,10 +529,11 @@ function dosTranslateCard(state, table, version, side) {
     // The row's movement is some movement left (conventions above), as `Battle_Unit_Moves2`'s
     // movement computation is taken to return (`DOS_MOVEMENT_LEFT`, `dos_records.js`).
     values.Move_Halves = DOS_MOVEMENT_LEFT;
-    // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); without a
-    // Caster bit the row carries 4 ammunition (CLAUDE.md, *Rulings*), and otherwise none.
+    // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); the row,
+    // which carries no Caster bit (conventions above), carries 4 ammunition for it (CLAUDE.md,
+    // *Rulings*).
     values.ammo = values.ranged_type > RAT_RANGED_FLOOR && values.ranged_type < RAT_THROWN
-      && !(values.Attribs_1 & USA_CASTER_MASK) ? DOS_CUSTOM_AMMO : 0;
+      ? DOS_CUSTOM_AMMO : 0;
     row = new Uint8Array(layout.stride);
     for (const [name, value] of Object.entries(values)) {
       // A ranged type the table does not execute is already named unsupported above.

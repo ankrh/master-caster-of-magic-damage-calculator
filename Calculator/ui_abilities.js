@@ -572,13 +572,11 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'Attack bonuses require positive melee or shared attack strength.',
   HeroRank: 'The hero’s base experience rank. Heroism, Crusade and the\n'
     + 'owning wizard’s Warlord retort affect the resulting level.',
-  Weapon: 'Base normal units can receive weapon material bonuses.\n'
-    + 'Magic: +10% To Hit. Mithril also adds +1 attack and defense;\n'
-    + 'Adamantium adds +2 attack and defense instead.\n'
-    + 'Attack bonuses apply to positive melee and to missile,\n'
-    + 'boulder and thrown; defense always receives the material bonus.\n'
-    + 'All three materials bypass Weapon Immunity.\n'
-    + 'Hero equipment is not modeled.',
+  Weapon: 'Magic, Mithril, Adamantium: magical weapons and +10% To hit for melee,\n'
+    + 'thrown, missile and boulder attacks.\n'
+    + 'Mithril: +1 to those attacks and +1 defense.\n'
+    + 'Adamantium: +2 to those attacks and +2 defense.\n'
+    + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.',
   CityPosition: 'Where the unit stands: outside the city, on a wall square,\n'
     + 'or on one of the four inner squares. Wall defense applies\n'
     + 'only against an attacker outside. Ignored in water combat.\n'
@@ -586,14 +584,8 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'at the stated distance. If none exists, the click is refused.',
   Dmg: 'Regular damage already taken when the click is made.\n'
     + 'Healing before the click does not reduce this stated damage.',
-  BaseRace: 'The unit’s race or magical realm before enchantments.\n'
-    + 'Some effects change it; eligibility follows the race or realm\n'
-    + 'present when that effect is attempted.\n'
-    + 'Fantastic, no realm: the Fantastic race of no realm. The unit’s\n'
-    + 'attacks bypass Weapon Immunity, Leadership does not raise them, and\n'
-    + 'spells that target only normal units refuse it. No effect for the\n'
-    + 'units of a realm applies to it. No MoM 1.31 spell gives a unit this\n'
-    + 'race; the Undead ability makes the unit Death instead.',
+  BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"
+    + 'Death units have Death Immunity.',
 };
 function conditionControlTooltip(key, version) {
   if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
