@@ -759,14 +759,21 @@ const ROSTER_RECORD_PARTS = Object.freeze([
   'toBlkMod',
 ]);
 
-// Whether a roster record of `version` states ability row `def`: an innate ability's row, never an
-// enchantment's, and not one the version's control table offers under a kind that states the
-// unit's own record (`UNIT_RECORD_KINDS`, `control_tables.js`), which the card states as it does
-// its level. An innate row the version does not offer is the record's, at its cleared value.
-function rosterRecordStatesAbility(def, version) {
+// Whether ability row `def` states the unit's own record in `version`: an innate ability's row
+// the version's control table offers under such a kind (`UNIT_RECORD_KINDS`, `control_tables.js`).
+// The card states it as it does its level, and shows it beside the level (`placeAbilityItems`,
+// `ui_abilities.js`).
+function abilityStatesUnitRecord(def, version) {
   if (def.source !== 'ability') return false;
   const row = controlTable(version).panel.get(cardStateAbilityUiKey(def));
-  return !row || !UNIT_RECORD_KINDS.includes(row.kind);
+  return !!row && UNIT_RECORD_KINDS.includes(row.kind);
+}
+
+// Whether a roster record of `version` states ability row `def`: an innate ability's row, never an
+// enchantment's, and not one stating the unit's own record (`abilityStatesUnitRecord`). An innate
+// row the version does not offer is the record's, at its cleared value.
+function rosterRecordStatesAbility(def, version) {
+  return def.source === 'ability' && !abilityStatesUnitRecord(def, version);
 }
 
 // The card fields a roster record states, in `CARD_FIELDS` order.

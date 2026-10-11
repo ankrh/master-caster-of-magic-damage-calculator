@@ -224,7 +224,8 @@ const ABIL_TOGGLE_GROUPS = ['Abilities', 'Enchantments'];
 // Under its group's heading, each def sits in one subgroup, in this order. Abilities are grouped
 // by meaning; the special attacks and values subgroup also holds the unit type's special values
 // (`buildDosSpecialCard`, `buildModernSpecialCard`, `ui_card.js`). Every ability def is named in
-// exactly one list.
+// exactly one list. A def stating the unit's own record in the selected version sits beside the
+// level instead (`placeAbilityItems`).
 const ABILITY_SUBGROUPS = Object.freeze([
   { key: 'attacks', heading: 'Special attacks and values', special: true },
   { key: 'immunities', heading: 'Immunities' },
@@ -371,6 +372,7 @@ function buildAbilitiesUI(prefix) {
       const grid = document.createElement('div');
       grid.className = `abil-grid group-${group.toLowerCase()}${sub.single ? '' : ' abil-checks'}`;
       grid.dataset.abilGroup = group;
+      grid.dataset.subgroup = sub.key;
       section.append(grid);
       container.append(section);
       grids.set(group + '|' + sub.key, grid);
@@ -380,27 +382,55 @@ function buildAbilitiesUI(prefix) {
     grids.get(abil.group + '|' + abilitySubgroupKey(abil))
       .appendChild(abilityItemElement(prefix, abil, version));
   }
+  placeAbilityItems(prefix, version);
+}
+
+// Side `prefix`'s item for `abil`, wherever it is placed. Halts where the card has none.
+function abilityItem(prefix, abil) {
+  const item = document.getElementById(abilityControlId(prefix, abil))?.closest('.abil-item');
+  if (!item) throw new Error(`Side ${prefix} has no item for '${abil.uiKey}'.`);
+  return item;
+}
+
+// Each item of side `prefix` in its place under `version`: a def stating the unit's own record
+// (`abilityStatesUnitRecord`, `card_state.js`) among the training and condition rows, beside
+// Level, Weapon and Damage, which no roster selection locks either (`cardPanelHtml`,
+// `ui_card.js`); every other def in its subgroup's grid. There the show-all toggles hide no row,
+// as they hide none of the level's. Each place's items read alphabetically.
+function placeAbilityItems(prefix, version) {
+  const unitRecordRows = document.getElementById(prefix + 'UnitRecordRows');
+  for (const abil of abilityUiDefs()) {
+    const item = abilityItem(prefix, abil);
+    const place = abilityStatesUnitRecord(abil, version) ? unitRecordRows
+      : document.querySelector(`#${prefix}Abilities .abil-grid[data-abil-group="${abil.group}"]`
+        + `[data-subgroup="${abilitySubgroupKey(abil)}"]`);
+    if (item.parentElement === place) continue;
+    item.classList.remove('abil-hidden');
+    place.appendChild(item);
+  }
   sortAbilityGrids(prefix, version);
 }
 
 // Each item whose control type differs in `version` (`controlType`) rebuilt in its place at that
-// type. The panels' controls are listened to at the document (`onCalculatorControl`, `ui.js`), so
-// a rebuilt item needs no wiring; its value, visibility and marks are written after.
+// type, then each item placed for `version` (`placeAbilityItems`). The panels' controls are
+// listened to at the document (`onCalculatorControl`, `ui.js`), so a rebuilt item needs no wiring;
+// its value, visibility and marks are written after.
 function rebuildAbilityItemsForVersion(version) {
   for (const prefix of ['a', 'b']) {
     for (const abil of abilityUiDefs()) {
-      const item = document.querySelector(`#${prefix}Abilities .abil-item[data-abil-key="${abil.uiKey}"]`);
-      if (!item) throw new Error(`rebuildAbilityItemsForVersion: side ${prefix} has no item for '${abil.uiKey}'.`);
+      const item = abilityItem(prefix, abil);
       if (item.dataset.controlType === controlType(abil, version)) continue;
       item.replaceWith(abilityItemElement(prefix, abil, version));
     }
+    placeAbilityItems(prefix, version);
   }
 }
 
-// Each subgroup's items read alphabetically by `version`'s labels.
+// Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels.
 function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
-  for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
+  for (const grid of [...document.querySelectorAll(`#${prefix}Abilities .abil-grid`),
+    document.getElementById(prefix + 'UnitRecordRows')]) {
     [...grid.children]
       .map(el => [el, cardAbilityLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
       .sort((a, b) => a[1].localeCompare(b[1]))

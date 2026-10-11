@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F759** | The MoM 1.31 Undead control moves from the card's Abilities › Other to the unit-state fields beside Level, Weapon and Damage. Category: other. |
 | 2 | **F760** | MoM 1.31 tooltip rewrite, batch 1 of 7: the innate immunities (`fireImmunity`, `stoningImmunity`, `missileImmunity`, `illusionImmunity`, `coldImmunity`, `magicImmunity`, `deathImmunity`, `poisonImmunity`, `weaponImmunity`) and the immunity requests (`enchantment_magicImmunity`, `guardianWind`). Drafts go to the user for review before implementation. Category: documentation. |
 | 3 | **F761** | MoM 1.31 tooltip rewrite, batch 2 of 7: the other innate abilities (`lucky`, `fear`, `immolation`, `largeShield`, `invisibility`, `createUndead`, `longRange`, `nonCorporeal`, `flying`, `negateFirstStrike`, `armorPiercing`, `firstStrike`, `illusion`, `dispelEvil`, `destruction`), `caster` and `undead`. Drafts go to the user for review before implementation. Category: documentation. |
 | 4 | **F762** | MoM 1.31 tooltip rewrite, batch 3 of 7: the special block's flags (`stoningTouch`, `deathTouch`, `lifeSteal`, `poison`, `holyBonus`, `resistanceToAll`), the owning wizard's controls (`holyArms`, `charmOfLife`, `crusade`, `warlordRetort`) and the received bonuses. Drafts go to the user for review before implementation. Category: documentation. |
@@ -155,10 +154,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F759 — Undead beside the unit-state fields
-
-Approved 2026-10-11 by the user in conversation. Category: **other**. Since F758 the 1.31 Undead control states the unit's own record, not its type, and is editable on roster cards, yet it still sits under Abilities › Other (`ABILITY_SUBGROUP_KEYS`, `Calculator/ui_abilities.js`), among controls a roster card locks. The user chose to place it beside Level, Weapon and Damage (`Calculator/fields.js`).
 
 ## F760–F766 — MoM 1.31 tooltip rewrite
 

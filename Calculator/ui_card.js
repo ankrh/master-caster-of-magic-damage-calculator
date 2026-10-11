@@ -89,8 +89,9 @@ const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 // columns (`--row-columns`, `style.css`, *Unit cards*): the name, the editable base, the calculated
 // value and a slot for a "not applied" mark. The stat rows a roster selection locks
 // (`refreshUnitLockDom`) come first, under their column headings; then the "Training and
-// condition" rows no roster selection locks; then the ability and enchantment groups
-// (`buildAbilitiesUI`). Its controls' ids are the side prefix and the field's control
+// condition" rows no roster selection locks, among them a slot for the ability rows stating the
+// unit's own record (`placeAbilityItems`, `ui_abilities.js`); then the ability and enchantment
+// groups (`buildAbilitiesUI`). Its controls' ids are the side prefix and the field's control
 // (`CARD_FIELDS`); the identity controls' options are the version's (`populateBaseRaceOptions`,
 // `populateSpecialUnitOptions`, `ui_units.js`), as are the Level's (`populateLevelOptions`) and
 // the hero rank's (`buildHeroControls`). A row's description is its label's `data-tooltip`; Base
@@ -189,7 +190,8 @@ function cardPanelHtml(p) {
     + `<select id="${p}HeroRank" class="version-hidden" disabled></select>`, '', null, true)}${
   select('weapon', 'Weapon')}${
   select('armor', 'Armor', 'Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.')}${
-  row('', label('dmg', 'Damage'), control('dmg'))}${
+  row('', label('dmg', 'Damage'), control('dmg'))}
+      <div class="unit-record-rows" id="${p}UnitRecordRows"></div>${
   select('cityPosition', 'Position')}
     </div>
     <div class="abilities-section">
