@@ -162,7 +162,7 @@ Approved 2026-10-11 by the user in conversation. Category: **other**. Since F758
 
 ## F760–F766 — MoM 1.31 tooltip rewrite
 
-Approved 2026-10-11 by the user in conversation. Category: **documentation**. Rewrite every MoM 1.31 control tooltip (`MOM131_CONTROLS` and its shared constants, `Calculator/control_tables.js`) to the rewritten `Reference docs/Tooltip style guide.md`, one batch per row, in row order. Each batch has two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction, and the draft goes to the user, who reviews it before any code changes; the approved text is then implemented. A claim the draft cannot verify is named in the draft, not guessed. Immolation's "figures killed earlier in the same attack call" bug line is dropped only once the draft confirms it concerns ordering within one attack phase.
+Approved 2026-10-11 by the user in conversation. Category: **documentation**. Rewrite every MoM 1.31 control tooltip (`MOM131_CONTROLS` and its shared constants, `Calculator/control_tables.js`) to the rewritten `TOOLTIPS.md`, one batch per row, in row order. Each batch has two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction, and the draft goes to the user, who reviews it before any code changes; the approved text is then implemented. A claim the draft cannot verify is named in the draft, not guessed. Immolation's "figures killed earlier in the same attack call" bug line is dropped only once the draft confirms it concerns ordering within one attack phase.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
@@ -890,7 +890,7 @@ that source before replacing the unsupported description with a precise mechanic
 Keep calculated-output and rider
 chains sourced from the port's write logs through `formatChainByCause` and
 `formatWriteChainTooltip` (`Calculator/ui_card.js`).
-Use `Reference docs/Tooltip style guide.md` as the wording reference, re-checking claims
+Use `TOOLTIPS.md` as the wording reference, re-checking claims
 against the current execution path and its sources.
 
 Do not recreate per-control wording snapshots. UI presentation validation follows `TESTS.md`.

@@ -1,3 +1,5 @@
+<!-- Tier: CONTRACT. Changed as the global contract says. -->
+
 # Tooltip style guide
 
 A control tooltip states what the control does to the calculated numbers in the selected
@@ -114,9 +116,8 @@ Grants Flying (see ability tooltip).
 
 ## Calculated-value hover chains
 
-A different kind of tooltip, and not an authored string: the chain a calculated output shows on
-hover is built from the ordered transform path that computed it, and only its wording is decided
-here. The card shows a result only when the displayed stat changes after its complete initial
+A different kind of tooltip, and not an authored string: what the chain shows and where it comes
+from are CLAUDE.md's (*Input/output contract*); only its wording is decided here. The card shows a result only when the displayed stat changes after its complete initial
 unit-loading call, including that call's nested constructor. Later changes that cancel still
 show the result; initialization alone does not.
 
@@ -133,19 +134,17 @@ Editable base               1
 +1 Giant Strength         → 4
 ```
 
-- No line repeats the result: the last value shown, or the base where nothing changed it, is the
-  displayed result.
-
-- Each line is one cause, named by the write site that made the write (`DOS_WRITE_CAUSES`):
-  a control's label, or the cause's own name. Consecutive writes of one cause are one line.
+- Where nothing changed the value, the base is the displayed result.
+- A cause is named by a control's label or by its own name (`DOS_WRITE_CAUSES`). Consecutive
+  writes of one cause are one line.
 - A numeric change, and the unit's To hit entering a chance, state the amount and the value
   after it. A reset, a recomputed total, a value the translation states (`Card`, `Ruling`) and a
   bound (`Floor at zero`) state the value only.
 - A total the engine computes without storing its parts (Hit Points) is shown by the terms the
   computing routine names with their causes, in place of its store: the unit-type value, then
   each addition, such as `+3 Lionheart`, `+1 Elite level`, `+1 Charm of Life`.
-- A routine that resets the value and rebuilds it to the same result adds no line. A step the
-  rebuild does not repeat is gone; a reset to a value the chain never held is its own line.
+- After a reset and rebuild, a step the rebuild does not repeat is gone, and a reset to a value
+  the chain never held is its own line.
 - A level-bonus line names the level the log holds at the write, on the hero or normal ladder,
   and, when the level's last write is a change, that write's cause in parentheses. A Hit Points
   level term names the level the routine computes it at, with the cause that raised it there

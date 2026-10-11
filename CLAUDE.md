@@ -11,7 +11,7 @@ agents, including Method B.
 
 | Document | Tier | Write authority |
 |---|---|---|
-| `CLAUDE.md`, `AGENTS.md`, `AGENT_WORKFLOW.md`, `TESTS.md` | CONTRACT | Changed as the global contract says. `TESTS.md` is the list of permanent suites; the rules for it are in the global contract. |
+| `CLAUDE.md`, `AGENTS.md`, `AGENT_WORKFLOW.md`, `TESTS.md`, `TOOLTIPS.md` | CONTRACT | Changed as the global contract says. `TESTS.md` is the list of permanent suites; the rules for it are in the global contract. `TOOLTIPS.md` is the tooltip style guide. |
 | `TASKS.md` | TASKS | The global rule, plus the source-task exception under *Working on tasks*. |
 | `PROPOSALS.md` | channel | Agents append entries. Only the user merges, edits or deletes them. |
 | `Reference docs/**` | reference | Written freely: evidence, source transcriptions, designs and style guides. Not binding: a claim here is re-verified against the binaries or scripts before it is relied on. |
@@ -70,7 +70,7 @@ repository. It never outranks the executable.
 | Manuals and helptext | the version-matched files under `Reference docs/` |
 | Unresolved evidence | `Reference docs/Engine verification evidence.md` |
 | Script-versus-prose conflicts | `Reference docs/Source discrepancies.md` |
-| Tooltip wording | `Reference docs/Tooltip style guide.md` |
+| Tooltip wording | `TOOLTIPS.md` |
 | Citing a CAS location | `Reference docs/CAS citation grammar.md` |
 
 ## Rulings
