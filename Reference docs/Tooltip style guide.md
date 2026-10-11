@@ -1,58 +1,116 @@
 # Tooltip style guide
 
-Control tooltips describe the selected version's modeled behavior. A version's ability,
-enchantment, DOS special-flag and globals-frame descriptions are its control table's
-(`Calculator/control_tables.js`), where a spell granting an ability shares that ability's
-wording. Card-condition descriptions are shared with matrix rows in `ui_abilities.js`.
-Do not select sentences by filtering version names from prose.
+A control tooltip states what the control does to the calculated numbers in the selected
+version. A version's ability, enchantment, DOS special-flag and globals-frame descriptions are its
+control table's (`Calculator/control_tables.js`). Card-condition descriptions are shared with
+matrix rows in `ui_abilities.js`. Do not select sentences by filtering version names from prose.
 
 MoM 1.31 has authored descriptions. Other versions show that combat calculation is not yet
 implemented. The older all-version strings in `Calculator/abilities.js` and
 `Calculator/enchantments.js` remain source material for their future ports and F270's
 verification; they are not a second active presentation catalog.
 
-Tooltips render `\n` as line breaks. Keep each line at most 75 characters. Include only relevant
-lines, in this order:
-
-1. Bearer eligibility and conditions: “Does not affect …”, “Fantastic targets only”, or
-   “Applies only to …”.
-2. Enemy-held blockers: “Opponents with … are unaffected.” Distinguish an immunity that skips
-   the effect from one that supplies defense dice or resistance and can still take damage.
-3. The selected version's mechanics, including granted abilities. Share identical wording;
-   explicitly supply differing version content. Put a reproduced bug beside its effect.
-4. “Not modeled:” followed by excluded kinds of effects. State a deliberate deviation where it
-   changes the described mechanic.
-
 A version switch refreshes control, label and matrix tooltips, including a tooltip already open.
 Never overwrite calculated-output hover chains with authored control text.
 
-### Attack categories
+## Control tooltips
 
-The engine's attack phases form this hierarchy:
+### Layout
+
+Tooltips render `\n` as line breaks. Each line is at most 75 characters. There is no line limit:
+a tooltip has as many lines as it needs to state the control's effects on the calculated numbers,
+and no more. Lines come in this order:
+
+1. `Valid targets: …`, only for a spell with a target restriction, and only the spell's own
+   restriction. For a curse it includes the resistance at which the curse is refused because no
+   roll can land it, as `resistance < N`. The landing roll itself is never described.
+2. The main effect, as a fragment with numbers: `−2 melee and −2 missile strength.`
+3. Each further effect on the numbers.
+4. Bugs, each line starting `MoM 1.31 bug:`, with as many lines as the bugs need.
+
+A spell that grants an ability says `Grants Flying (see ability tooltip).`, and the ability's
+tooltip carries the description.
+
+### Content
+
+State only what changes the calculated numbers. Leave out:
+
+- in-game limits the calculator never applies: movement, ammunition or mana spent across clicks;
+- mechanics that change no number under the CLAUDE.md Rulings, such as a flier crossing city
+  walls;
+- facts players know, such as ground units counterattacking fliers;
+- detail that adds nothing to a stated number, such as "dice still roll" beside "Defense 50";
+- the order in which effects apply, which the hover chain shows;
+- bugs that no roster unit can trigger, and quirks of ordering within one attack phase;
+- deliberate deviations, unless they change numbers in realistic cases;
+- background, lore and design history;
+- hedges such as "informational only".
+
+Defaults the text does not restate:
+
+- A bonus to an attack applies only to an attack the unit already has; write no "positive" or
+  "(if above 0)". An effect that gives a unit an attack it lacks says so.
+- HP is per figure.
+- City effects do not apply in water combat.
+
+`Not modeled:` appears only for an effect on the click's damage that the calculator leaves out,
+never for something outside the calculator's scope.
+
+### Interactions
+
+Each interaction is stated once, on the side that blocks or cancels it. An immunity lists what it
+blocks (`Blocks Weakness and Black Sleep.`); the attack or spell does not repeat it, and its
+`Valid targets` line does not name the immunity. A bug is the exception: it is explained on the
+control that misbehaves.
+
+### Vocabulary
+
+- Units are named with the game's terms, even where the engine's test differs slightly: normal,
+  normal non-hero, hero, Fantastic, undead, and the realm units (Life, Death, Chaos, Nature and
+  Sorcery units, and non-Chaos units). The units with magical weapons are "Fantastic and Generic
+  units (Trireme, Galley, Warship and Catapult)".
+- "Blocks X" means the whole effect; its rolls are not mentioned.
+- A capability reads `Can …` (`Can melee flying units.`), not a bare verb.
+- A resistance check is the defender's, and is phrased from its side: `Each attacking figure
+  forces X resistance checks; each failure deals 1 damage.`
+- Attack categories follow the engine's phases:
+
+  ```
+  melee
+  thrown
+  breath          (fire / lightning)
+  ranged          — the whole ranged phase, which splits into:
+    ├─ physical ranged   (missile, boulder)
+    └─ magical ranged    (magic_c / magic_n / magic_s)
+  gaze
+  ```
+
+  `ranged` already includes magical ranged: write `ranged attacks`, never `ranged or magical
+  ranged`. Split into `physical ranged`, `missile`, `boulder` and `magical ranged` only where the
+  behaviour differs. The spelling is `magical ranged`, not `magic ranged`.
+
+### Verification
+
+Wording is not carried over from an existing tooltip unless the engine code or the authoritative
+reference docs back it. Verify a claim before reusing a phrase, and ask the user when a term's
+accuracy is unclear.
+
+### Examples
 
 ```
-melee
-thrown
-breath          (fire / lightning)
-ranged          — the whole ranged phase, which splits into:
-  ├─ physical ranged   (missile, boulder)
-  └─ magical ranged    (magic_c / magic_n / magic_s)
-gaze
+Valid targets: resistance < 12
+−2 melee and −2 missile strength.
+MoM 1.31 bug: thrown strength is unaffected.
 ```
 
-- **`ranged`** already subsumes magical ranged. When a mechanic affects the
-  whole ranged phase, write `ranged attacks` — never `ranged or magical ranged`
-  or `ranged, magical ranged, …` (magical ranged is a subset, not a sibling).
-- Split into `physical ranged` / `missile` / `boulder` vs `magical ranged` only
-  when the behavior actually differs between them.
-- Canonical spelling is **`magical ranged`** — not `magic ranged`.
+```
+Blocks Death Gaze, Death Touch, Life Steal and Cause Fear.
+Blocks Weakness and Black Sleep.
+```
 
-## Don'ts
-
-- No hedges ("informational only", "no effect in this calculator"). State an unimplemented version explicitly; do not imply its calculations run.
-- Do not carry over wording from an existing tooltip unless it's backed by the actual implementation (engine code) or the authoritative reference docs. Current tooltips may contain unverified or imprecise claims; verify against the source before reusing a phrase, and ask the user when a term's accuracy is unclear.
-- No background/flavor information (lore, design history, "successor to X", what a mechanic is "based on"). Tooltips state mechanics only. Add such context only if the user approves it.
-- For enchantments: No resistance-roll modifiers that relate to the probability of landing the effect. The calculator models the *outcome* of a successfully landed effect, not the roll to resist it. Attack components that may or may not land in each individual attack should have their roll mechanics explained.
+```
+Grants Flying (see ability tooltip).
+```
 
 ## Calculated-value hover chains
 
