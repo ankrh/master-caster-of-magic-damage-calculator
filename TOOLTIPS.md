@@ -73,6 +73,9 @@ control that misbehaves.
   units (Trireme, Galley, Warship and Catapult)".
 - "Blocks X" means the whole effect; its rolls are not mentioned.
 - A capability reads `Can …` (`Can melee flying units.`), not a bare verb.
+- "It" is used only where its referent is unmistakable. The first reference to the unit is
+  "the unit", and a spell, ability or enchantment is called by its name (`Cause Fear has no
+  effect when the unit defends.`), never "it".
 - A resistance check is the defender's, and is phrased from its side: `Each attacking figure
   forces X resistance checks; each failure deals 1 damage.`
 - Attack categories follow the engine's phases:
