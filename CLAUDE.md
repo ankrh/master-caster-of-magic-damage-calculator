@@ -275,8 +275,10 @@ at the sites where the builds' code differs. CoM2 and Warlord share the routines
 `Caster.exe`, and each has its own script functions and INI data.
 
 Detailed card results are exact distributions computed in closed form. The state carried through an attack is a
-joint distribution over (damage to attacker, damage to defender), with living figure counts
-recomputed per cell before each phase. Phases are not independent and must not be computed
+joint distribution over both sides' engine records, each with the damage the click holds pending
+against it by category. Each read of a side's figures is the engine's own: the record's
+`Cur_Figures`, which the click's pending damage has not reduced, or the figures with that pending
+damage applied. Phases are not independent and must not be computed
 separately and summed.
 
 For matrix means, the solver may compute the required expectations directly from the same
