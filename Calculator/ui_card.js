@@ -96,7 +96,8 @@ const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 // `populateSpecialUnitOptions`, `ui_units.js`), as are the Level's (`populateLevelOptions`) and
 // the hero rank's (`buildHeroControls`). A row's description is its label's `data-tooltip`; Base
 // race / realm, City position, Level, Hero rank, Weapon Type and Damage Taken take theirs from the
-// condition descriptions (`refreshControlTooltips`, `ui_abilities.js`).
+// condition descriptions, and the Ranged/special type and strength theirs from
+// `rangedSpecialTooltip` (`refreshControlTooltips`, `ui_abilities.js`).
 const CARD_BASE_HEADING_TOOLTIP = 'The unit type’s own value, before any modifier.\n'
   + 'Editable on a custom card; a roster unit shows its record’s.\n'
   + 'A chance per die starts from the game’s fixed 30%.';
@@ -104,7 +105,6 @@ const CARD_MODIFIED_HEADING_TOOLTIP = 'The value after enchantments, levels and 
   + 'Hover a value for the changes that produced it.\n'
   + 'Attack-specific modifiers, such as Armor Piercing or Large Shield,\n'
   + 'appear in each attack’s histogram tooltip instead.';
-const RTB_TOOLTIP = 'The unit&#39;s ranged, thrown, breath or gaze attack: its type and strength.&#10;MoM 1.31 &amp; 1.60 and CoM 1 store one attack strength for all of them.&#10;MoM 1.31: Gaze also deals attack damage from this strength after&#10;its resistance-based kills; Multiple Gaze deals it automatically.&#10;The separate Special value sets the gazes&#39; save modifier.';
 const MODERN_RANGED_TOOLTIP = 'CoM2 &amp; Warlord: independent conventional ranged channel.&#10;Choose its projectile type and enter strength (dice per figure).&#10;It can coexist with Thrown and both Breath channels.&#10;Only this channel can initiate ranged combat.';
 function cardPanelHtml(p) {
   const id = key => p + cardField(key).control;
@@ -154,8 +154,8 @@ function cardPanelHtml(p) {
   '', null, true)}${
   stat('figs', 'Figures', 'Number of figures in the unit. Each living figure contributes attacks.', 'FigsMod')}${
   stat('atk', 'Melee', 'Melee attack strength — number of dice rolled per figure.', 'AtkMod')}${
-  typeRow('dos-special-attack', 'rtbType', 'Ranged/special type', RTB_TOOLTIP)}${
-  stat('rtb', 'Ranged/special strength', RTB_TOOLTIP, 'RtbMod', 'dos-special-attack')}${
+  typeRow('dos-special-attack', 'rtbType', 'Ranged/special type')}${
+  stat('rtb', 'Ranged/special strength', '', 'RtbMod', 'dos-special-attack')}${
   typeRow('modern-attack version-hidden', 'rangedType', 'Ranged type', MODERN_RANGED_TOOLTIP)}${
   modernStrength('ranged', 'Ranged strength', MODERN_RANGED_TOOLTIP)}${
   modernStrength('thrown', 'Thrown', 'CoM2 &amp; Warlord: independent Thrown channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement before melee attacks.&#10;Can coexist with Ranged and both Breath channels.')}${
@@ -499,12 +499,7 @@ function buildModernSpecialCard(prefix) {
 
 function dosSpecialControlTooltip(version) {
   if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
-  const common = 'The unit type’s shared special-value byte.\n'
-    + 'Touch riders and gazes use its negative magnitude as a save modifier;\n'
-    + 'Holy Bonus and Resistance to all use it as their bonus.\n';
-  return common + 'Poison copies it to its repeat count at combat load,\n'
-    + 'then clears the value other effects read, except on Multiple Gaze.\n'
-    + 'Dispel Evil and Destruction use fixed modifiers instead.';
+  return 'X in the tooltips of the abilities below and of the gazes.';
 }
 
 // The shared value's row, then its consumer flags as checkbox rows, which flow into two table

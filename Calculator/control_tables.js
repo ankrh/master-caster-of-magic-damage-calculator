@@ -88,7 +88,7 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'fear', label: 'Cause Fear', kind: 'innate', bit: ['Attribs_2', USA2_CAUSE_FEAR],
     tooltip: "When the unit attacks in melee, each defending figure makes a resistance\ncheck vs Death; each failure keeps a figure out of the counterattack.\nMoM 1.31 bug: the defenders check again, and each failure also keeps\none of the attacker's figures out of the melee attack.\nMoM 1.31 bug: figures killed earlier in the click also make the checks.\nMoM 1.31 bug: Cause Fear has no effect when the unit defends." },
   { key: 'immolation', label: 'Immolation', kind: 'innate', bit: ['Attribs_2', USA2_IMMOLATION],
-    tooltip: "Each of the unit's melee attacks also makes a strength-4 attack at 30%\nTo hit on every opposing figure; no figure takes more than its HP.\nMoM 1.31 bug: Immolation also triggers on ranged, thrown, breath and\ngaze attacks.\nMoM 1.31 bug: Immolation also strikes figures killed earlier in the click." },
+    tooltip: "Each of the unit's melee attacks also makes a strength-4 attack at 30%\nTo hit on every opposing figure; no figure takes more than its HP.\nMoM 1.31 bug: Immolation also triggers on ranged, thrown, breath and\ngaze attacks.\nMoM 1.31 bug: Immolation also strikes figures killed earlier in the click.\nMoM 1.31 bug: Immolation does nothing on an attack lowered to\nstrength 0." },
   { key: 'largeShield', label: 'Large Shield', kind: 'innate', bit: ['Abilities', UA_LARGE_SHIELD],
     tooltip: "+2 defense, except against melee." },
   { key: 'invisibility', label: 'Invisibility', kind: 'innate', bit: ['Abilities', UA_INVISIBILITY],
@@ -116,11 +116,11 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "The target has defense 0 against the unit's attacks." },
   { key: 'dispelEvil', label: 'Dispel Evil', kind: 'innate',
     bit: ['attack_attributes', ATT_DISPEL_EVIL],
-    tooltip: "Against Chaos and Death units, each attacking figure forces a\nresistance check vs Life at −4; each failure deals a figure's full HP.\nThe check is at −9 against undead units." },
+    tooltip: "Against Chaos and Death units, each attacking figure forces a\nresistance check vs Life at −4; each failure destroys one figure\n(irreversible damage). The check is at −9 against undead units.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Dispel Evil does nothing on an attack lowered to\nstrength 0." },
   // Destruction uses a literal zero modifier, independent of the shared value.
   { key: 'destruction', label: 'Destruction', kind: 'innate',
     bit: ['attack_attributes', ATT_DESTRUCTION],
-    tooltip: "Each attacking figure forces a resistance check vs Chaos;\neach failure deals a figure's full HP." },
+    tooltip: "Each attacking figure forces a resistance check vs Chaos;\neach failure destroys one figure (irreversible damage).\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Destruction does nothing on an attack lowered to\nstrength 0." },
 
   // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763),
   // which a roster card states as well as a custom one (`UNIT_RECORD_KINDS`).
@@ -140,22 +140,22 @@ const MOM131_CONTROLS = Object.freeze([
   // whatever it is (CB:4958-4984), and the Necromancer row carries Life Steal at 0.
   { key: 'stoningTouch', label: 'Stoning Touch', kind: 'specialFlag',
     bit: ['attack_attributes', ATT_STONING_TOUCH],
-    tooltip: "Opponents with Stoning Immunity or Magic Immunity are unaffected.\nEach attacking figure rolls against the target’s resistance −X;\nfailure deals one target figure’s full HP.\nUses Nature-realm resistance.\nFires on each attack call, including ranged and gaze,\nwhen that call has positive attack strength." },
+    tooltip: "Each attacking figure forces a resistance check vs Nature at −X;\neach failure destroys one figure (irreversible damage).\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Stoning Touch does nothing on an attack lowered to\nstrength 0." },
   { key: 'deathTouch', label: 'Death Touch', kind: 'specialFlag',
     bit: ['attack_attributes', ATT_DEATH_TOUCH],
-    tooltip: "Opponents with Death Immunity or Magic Immunity are unaffected.\nEach attacking figure rolls against the target’s resistance −X;\nfailure deals one target figure’s full HP.\nUses Death-realm resistance; Righteousness adds +30.\nFires on each attack call, including ranged and gaze,\nwhen that call has positive attack strength." },
+    tooltip: "Each attacking figure forces a resistance check vs Death at −X;\neach failure destroys one figure (regular damage).\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Death Touch does nothing on an attack lowered to\nstrength 0." },
   { key: 'lifeSteal', label: 'Life Steal', kind: 'specialFlag',
     bit: ['attack_attributes', ATT_LIFE_STEAL],
-    tooltip: "Opponents with Death Immunity or Magic Immunity are unaffected.\nEach attacking figure rolls d10 against Death resistance −X.\nA positive margin deals Undeath damage and heals the source\nbefore later attack calls. Righteousness adds +30 Resistance.\nFires on each positive-strength attack call, including gaze.\nHealing restores Regular damage, then Undeath damage;\nIrrecoverable damage remains. Figures may return and excess\nhealing may become Extra Hits. Calculated HP and Extra Hits\nretain integer values without byte wrapping (deliberate deviation)." },
+    tooltip: "Each attacking figure forces a resistance check vs Death at −X;\neach failure deals 1 undeath damage per point the check fails by.\nThe unit heals as much damage as Life Steal deals.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Life Steal does nothing on an attack lowered to\nstrength 0." },
   { key: 'poison', label: 'Poison Touch', kind: 'specialFlag',
     bit: ['attack_attributes', ATT_POISON], positiveOnly: true,
-    tooltip: "Opponents with Poison Immunity are unaffected.\nX rolls per attacking figure: resist or take 1 damage.\nUses realm-less resistance with no save modifier.\nFires on each positive-strength attack call, including gaze.\nMoM 1.31 bug: combat loading copies Special value into Poison,\nthen clears Special value unless the attack is Multiple Gaze.\nOther special-value abilities read that cleared value." },
+    tooltip: "Each attacking figure forces X resistance checks;\neach failure deals 1 damage.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Poison Touch does nothing on an attack lowered to\nstrength 0." },
   { key: 'holyBonus', label: 'Holy bonus', kind: 'specialFlag',
     bit: ['Attribs_2', BU_ATTRIBS2_HOLY_BONUS], positiveOnly: true,
-    tooltip: "Supplies X to this side’s strongest Holy Bonus.\nAdds the side maximum to positive melee, defense and resistance.\nDoes not raise ranged, thrown, breath or gaze strength.\nPoison can clear its shared Special value when combat loads." },
+    tooltip: "+X melee, +X defense and +X resistance.\nOnly the army's highest value is applied (see Received holy bonus)." },
   { key: 'resistanceToAll', label: 'Resistance to all', kind: 'specialFlag',
     bit: ['Attribs_2', BU_ATTRIBS2_RESIST_ALL], positiveOnly: true,
-    tooltip: "Supplies X to this side’s strongest resistance contribution.\nTakes the maximum with Prayermaster; Holy Bonus is added once.\nPoison can clear its shared Special value when combat loads." },
+    tooltip: "+X resistance.\nOnly the army's highest value is applied (see Received resistance to all)." },
 
   // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
   // Holy Arms (UC:2607), Charm of Life (UC:1622), Crusade (`Calc_Unit_Level`, 131:0x977DC;
@@ -163,23 +163,23 @@ const MOM131_CONTROLS = Object.freeze([
   // slots (CB:3692-3712, 131:0x9A8E1), is not offered: the Darkness global states that end state
   // however it was reached, so `Globals[OE_ETERNAL_NIGHT]` is stated 0.
   { key: 'holyArms', label: 'Owning wizard: Holy Arms', kind: 'wizardGlobal', index: OE_HOLY_ARMS,
-    tooltip: "The owning wizard has Holy Arms.\nFantastic and Undead units are excluded from this grant.\nEligible units receive Holy Weapon; its direct cast is separate." },
+    tooltip: "Grants Holy Weapon (see Holy Weapon tooltip) to normal units." },
   { key: 'charmOfLife', label: 'Charm of Life', kind: 'wizardGlobal', index: OE_CHARM_OF_LIFE,
-    tooltip: "The owning wizard has Charm of Life.\nAdds one quarter of HP per figure, rounded down, with a minimum\nbonus of 1 HP per figure." },
+    tooltip: "+25% HP, rounded down; at least +1 HP." },
   { key: 'crusade', label: 'Owning wizard: Crusade', kind: 'wizardGlobal', index: OE_CRUSADE,
-    tooltip: "The owning wizard has Crusade.\nFantastic units are excluded.\n+1 level above experience, except on an Undead unit.\nMoM 1.31 bug: HP counts Crusade a second time, giving HP\nof one level higher; Undead units also receive that HP effect." },
+    tooltip: "+1 level for normal units.\nMoM 1.31 bug: Crusade's bonus to the unit's HP is doubled.\nMoM 1.31 bug: undead units get the HP of the next level, although they\nshould not benefit from Crusade at all." },
   // The owning wizard's retort, the `players[owner]` byte it states (`dos_translate.js`,
   // translation conventions).
   { key: 'warlordRetort', label: 'Owning wizard: Warlord retort', kind: 'retort', byte: 'warlord',
-    tooltip: "The owning wizard has the Warlord retort.\nFantastic units are excluded.\n+1 level above the unit’s experience." },
+    tooltip: "+1 level for normal and undead units." },
   // The strongest off-card contributions of the card's original side (CLAUDE.md, *Rulings*), each
   // the side maximum it joins (`apply_received_battlefield_bonuses`, `native/combat_start.c`).
   { key: 'enchantment_holyBonus', label: 'Received holy bonus', kind: 'receivedBonus',
     field: 'holy_bonus',
-    tooltip: "States the strongest off-card Holy Bonus for the original side.\nTakes the maximum with participating units’ Holy Bonus.\nAdds that maximum to positive melee, defense and resistance.\nThe unit receives its current controller’s side bonus." },
+    tooltip: "The strongest Holy Bonus among the units of this army (see Holy Bonus)." },
   { key: 'enchantment_resistanceToAll', label: 'Received resistance to all', kind: 'receivedBonus',
     field: 'resistance_to_all',
-    tooltip: "States the strongest off-card resistance contribution for\nthis unit’s original side, before Holy Bonus.\nTakes the maximum with participating Resistance to All and\nPrayermaster; Holy Bonus is added once.\nThe unit receives its current controller’s side bonus." },
+    tooltip: "The strongest Resistance to All or Prayermaster among the units of\nthis army (see Resistance to All)." },
 
   // The request list: the marked effects a click attempts, in the groups and the order it attempts
   // them — immunities, then buffs, then debuffs. The calculator has no cast history, so the order

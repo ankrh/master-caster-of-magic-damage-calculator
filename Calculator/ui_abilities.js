@@ -568,10 +568,8 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'Regular: +1 attack and Resistance.\n'
     + 'Veteran: also +1 defense and another +1 Resistance.\n'
     + 'Elite: also +1 attack, Resistance and HP, and +10% To Hit.\n'
-    + 'Crusade and Warlord can raise the effective level further.\n'
     + 'Attack bonuses require positive melee or shared attack strength.',
-  HeroRank: 'The hero’s base experience rank. Heroism, Crusade and the\n'
-    + 'owning wizard’s Warlord retort affect the resulting level.',
+  HeroRank: 'The hero’s base experience rank. Heroism affects the resulting level.',
   Weapon: 'Magic, Mithril, Adamantium: magical weapons and +10% To hit for melee,\n'
     + 'thrown, missile and boulder attacks.\n'
     + 'Mithril: +1 to those attacks and +1 defense.\n'
@@ -590,6 +588,28 @@ const MOM131_CONDITION_TOOLTIPS = {
 function conditionControlTooltip(key, version) {
   if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
   return MOM131_CONDITION_TOOLTIPS[key] || '';
+}
+
+// The Ranged/special type and strength rows share one description: MoM 1.31's own, and one
+// shared by the other versions.
+const MOM131_RANGED_SPECIAL_TOOLTIP =
+  'Gaze strength is the Ranged/special strength; X is the Special value.\n'
+  + 'Stoning Gaze: each opposing figure makes a resistance check vs Nature\n'
+  + 'at −X; each failure destroys one figure (irreversible damage).\n'
+  + 'Death Gaze: each opposing figure makes a resistance check vs Death\n'
+  + 'at −X; each failure destroys one figure (regular damage).\n'
+  + 'Stoning and Death Gaze also make an ordinary attack at the gaze strength.\n'
+  + 'Multiple Gaze: Stoning, Death and Doom gaze. Doom gaze deals\n'
+  + 'the gaze strength in damage, with no To hit or defense rolls.\n'
+  + 'MoM 1.31 bug: gazes are not performed if the gaze strength has been\n'
+  + 'lowered to 0.\n'
+  + "The unit's ranged, thrown, breath or gaze attack: its type and strength.\n"
+  + 'MoM 1.31 & 1.60 and CoM 1 store one attack strength for all of them.';
+const RANGED_SPECIAL_TOOLTIP = "The unit's ranged, thrown, breath or gaze attack: its type and strength.\n"
+  + 'MoM 1.31 & 1.60 and CoM 1 store one attack strength for all of them.\n'
+  + "The separate Special value sets the gazes' save modifier.";
+function rangedSpecialTooltip(version) {
+  return isMoM131Version(version) ? MOM131_RANGED_SPECIAL_TOOLTIP : RANGED_SPECIAL_TOOLTIP;
 }
 
 // Each control's description is `version`'s.
@@ -633,6 +653,12 @@ function refreshControlTooltips(version) {
     for (const prefix of ['a', 'b']) {
       write(document.getElementById(prefix + key), text);
       write(document.querySelector(`label[for="${prefix + key}"]`), text);
+    }
+  }
+  for (const control of ['RtbType', 'Rtb']) {
+    for (const prefix of ['a', 'b']) {
+      write(document.getElementById(prefix + control), rangedSpecialTooltip(version));
+      write(document.querySelector(`label[for="${prefix + control}"]`), rangedSpecialTooltip(version));
     }
   }
 }
