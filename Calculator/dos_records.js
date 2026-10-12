@@ -402,6 +402,9 @@ const UA_NEGATE_FIRST_STRIKE = 0x8000;
 const MV_SAILING = 0x0002;
 // `Move_Flags` bit 0x08, flying (`combat.c`:164).
 const MV_FLYING = 0x0008;
+// `Move_Flags` bits 0x10, teleporting, and 0x80, merging (`combat.c`:165-166).
+const MV_TELEPORT = 0x0010;
+const MV_MERGING = 0x0080;
 
 const BUE_VERTIGO = 0x0001;
 const BUE_SHATTER = 0x0010;

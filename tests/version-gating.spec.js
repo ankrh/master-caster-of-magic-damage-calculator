@@ -75,7 +75,7 @@ async function configureMatchup(page) {
 
 const meanB = page => page.locator('#distB .dist-header .avg').innerText();
 
-// A carried Merging mark must be cleared when MoM 1.31 gating runs. Seed the
+// A carried Supernatural mark must be cleared when MoM 1.31 gating runs. Seed the
 // control directly so this destination-version test never executes the paused source version.
 test('a hidden ability does not leak into the result', async ({ page }) => {
   const errors = await openCalculator(page);
@@ -87,21 +87,21 @@ test('a hidden ability does not leak into the result', async ({ page }) => {
   // leave it, without executing a paused version.
   await page.evaluate(() => {
     pageState = { ...pageState,
-      a: { ...pageState.a, abilities: { ...pageState.a.abilities, merging: true } } };
+      a: { ...pageState.a, abilities: { ...pageState.a.abilities, supernatural: true } } };
     renderControls(pageState);
   });
-  await expect(page.locator('#aAbil_merging')).toBeChecked();
+  await expect(page.locator('#aAbil_supernatural')).toBeChecked();
 
   await setValue(page, 'gameVersion', 'mom_1.31');
   await configureMatchup(page);
-  expect(await page.locator('#aAbil_merging').isChecked()).toBe(false);
-  expect(await page.evaluate(() => collectCardState('a').abilities.merging)).toBe(false);
+  expect(await page.locator('#aAbil_supernatural').isChecked()).toBe(false);
+  expect(await page.evaluate(() => collectCardState('a').abilities.supernatural)).toBe(false);
   expect(await meanB(page)).toEqual(off);
 
   // Mutation sanity: the value the switch cleared would have moved the click, had it survived.
   const leaked = await page.evaluate(() => {
     const state = collectCardState('a');
-    state.abilities.merging = true;
+    state.abilities.supernatural = true;
     const clean = readCardClick();
     try {
       const click = dosNativeCard(portPrepareCards(state, collectCardState('b'), collectGlobals()));

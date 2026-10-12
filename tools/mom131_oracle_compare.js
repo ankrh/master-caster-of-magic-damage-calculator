@@ -136,6 +136,8 @@ const INNATE = {
   destruction: ['attack_attributes', 0x0020],
   illusion: ['attack_attributes', 0x0040], dispelEvil: ['attack_attributes', 0x0800],
   flying: ['Move_Flags', 0x0008],          // combat.c MV_FLYING
+  teleporting: ['Move_Flags', 0x0010],     // combat.c MV_TELEPORT
+  merging: ['Move_Flags', 0x0080],         // combat.c MV_MERGING
 };
 const DOS_SPECIAL = {
   poison: ['attack_attributes', 0x0004], lifeSteal: ['attack_attributes', 0x0008],

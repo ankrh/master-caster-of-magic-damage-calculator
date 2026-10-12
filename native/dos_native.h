@@ -29,6 +29,8 @@
 #define UA_FANTASTIC 0x0001u
 #define MV_SAILING 0x0002u
 #define MV_FLYING 0x0008u
+#define MV_TELEPORT 0x0010u
+#define MV_MERGING 0x0080u
 #define BUE_BLACK_SLEEP 0x0040u
 #define BUE_WARPED_ATTACK 0x0080u
 #define BUE_WARPED_DEFENSE 0x0100u
@@ -153,7 +155,7 @@
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x8BDA7D3Au
+#define NATIVE_FINGERPRINT 0xB8931B9Au
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist

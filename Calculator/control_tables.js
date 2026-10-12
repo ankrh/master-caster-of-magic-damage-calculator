@@ -54,9 +54,9 @@ const MOM131_FLYING_TOOLTIP = "Opponents that neither fly nor have a thrown, bre
 
 const MOM131_CONTROLS = Object.freeze([
   // Innate abilities: each the `unit_types` row bit it states (`unitcalc.c`:68-94,
-  // `combat.c`:93-133, 164). A custom card's row carries the marked ones; a roster card's controls
-  // must agree with its row. Cold Immunity (`USA_IMMUNITY_COLD`) has no row: no ported routine
-  // reads it, so a roster row keeps its bit and a custom card's row states it 0. Caster
+  // `combat.c`:93-133, 164-166). A custom card's row carries the marked ones; a roster card's
+  // controls must agree with its row. Cold Immunity (`USA_IMMUNITY_COLD`) has no row: no ported
+  // routine reads it, so a roster row keeps its bit and a custom card's row states it 0. Caster
   // (`USA_CASTER_20` / `USA_CASTER_40`) has none either: a roster row keeps its bits, which set
   // its `mana_max` (`unitcalc.c`, UC:2387-2392), and a custom card's row states them 0 and
   // carries ammunition instead (`dosTranslateCard`). Their one ported reader, the Haste ranged
@@ -106,6 +106,14 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Can take part in water combat." },
   { key: 'flying', label: 'Flying', kind: 'innate', bit: ['Move_Flags', MV_FLYING],
     tooltip: MOM131_FLYING_TOOLTIP },
+  // Teleporting's and Merging's one reader that changes a number is `Check_Wall_Of_Fire_Attack`
+  // (`native/attack_calls.c`, 131:0x9EDDA..0x9EE03); `BU_Can_Melee_Across_City_Wall`'s reads
+  // change none under the City positions Ruling, and the others are movement and the computer's
+  // target choice.
+  { key: 'teleporting', label: 'Teleporting', kind: 'innate', bit: ['Move_Flags', MV_TELEPORT],
+    tooltip: "Blocks Wall of Fire." },
+  { key: 'merging', label: 'Merging', kind: 'innate', bit: ['Move_Flags', MV_MERGING],
+    tooltip: "Blocks Wall of Fire." },
   { key: 'negateFirstStrike', label: 'Negate First Strike', kind: 'innate',
     bit: ['Abilities', UA_NEGATE_FIRST_STRIKE],
     tooltip: "Blocks First Strike." },

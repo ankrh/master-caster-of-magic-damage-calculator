@@ -48,8 +48,6 @@
 #define UA_WALL_CRUSHER                  0x0008u
 
 #define MV_SWIMMING                      0x0004u
-#define MV_TELEPORT                      0x0010u
-#define MV_MERGING                       0x0080u
 
 #define BUE_MIND_STORM                   0x0008u
 // The Combat_Effects bit BU_Apply_Battlefield_Effects tests at 131:0x90860; nothing examined in
