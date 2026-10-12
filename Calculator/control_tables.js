@@ -36,6 +36,10 @@
 // referring to that row's tooltip, between the row's optional `tooltipBefore` and `tooltipAfter`
 // lines. A granted request row is a spell, whose tooltip the line refers to by the spell's label;
 // any other granted row is an ability, and the line refers to the ability tooltips.
+// A global row may state `applies`, the key of the globals-frame spell (a `globalRequest` row) whose
+// effect it supplies, instead of `tooltip`: its description is then two lines generated from that
+// spell's label, an Applies line referring to the spell's tooltip and a line saying that the two
+// do not stack.
 //
 // The MoM 1.31 descriptions follow the ported routines: `Combat_Effective_Resistance`,
 // `Battle_Unit_Defense_Special` and `BU_ProcessAttack` (`native/shared_routines.c`,
@@ -412,25 +416,35 @@ const MOM131_CONTROLS = Object.freeze([
   // The globals frame's other controls: battlefield settings the translation reads by their field
   // (`dosCreatePreparationContext`, `dos_translate.js`).
   { key: 'wallOfFire', label: 'Wall of Fire', kind: 'global',
-    tooltip: "The city has Wall of Fire; ignored in water combat.\nA ground attacker crossing the fire line receives a strength-5\nfire area attack at 30% To Hit before melee. Flying, Teleporting\nand Merging units avoid it. Magic Immunity and Righteousness\nprevent its damage; Fire Immunity supplies 50 defense dice." },
+    tooltip: 'When a unit outside the city makes a melee attack on a unit inside, each\n'
+      + 'of its figures takes a strength-5 attack at 30% To hit; no figure takes\n'
+      + 'more damage than its HP.' },
   { key: 'wallOfDarkness', label: 'Wall of Darkness', kind: 'global',
-    tooltip: "The city has Wall of Darkness; ignored in water combat.\nRanged attacks from outside against units inside are refused,\nunless the attacker has True Sight. Illusion Immunity alone\ndoes not see through it." },
-  { key: 'heavenlyLight', label: 'Heavenly Light', kind: 'global',
-    tooltip: "The city has Heavenly Light; ignored in water combat.\nProvides True Light for the whole battle. Stops Eternal Night\nfrom supplying Darkness; the Darkness control states whether\nDarkness holds anyway." },
-  { key: 'cloudOfShadow', label: 'Cloud of Shadow', kind: 'global',
-    tooltip: "The city has Cloud of Shadow; ignored in water combat.\nProvides Darkness for the whole battle." },
+    tooltip: 'Units outside the city cannot make ranged attacks on units inside.' },
+  { key: 'heavenlyLight', label: 'Heavenly Light', kind: 'global', applies: 'trueLight' },
+  { key: 'cloudOfShadow', label: 'Cloud of Shadow', kind: 'global', applies: 'darkness' },
   // MoM 1.31 reads player 0's Chaos Surge alone (131:0x8F11C), so the control states whether
   // player 0 holds it.
   { key: 'chaosSurgeHeld', label: 'Chaos Surge', kind: 'global',
-    tooltip: "The human player has Chaos Surge.\nMoM 1.31 bug: the game reads only the human player’s Chaos Surge,\nand applies it to Chaos units on both sides.\n+2 positive melee and shared ranged/thrown/breath/gaze strength.\nNo Resistance bonus. Chaos Channels assigns Fire Breath 2\nafterward, replacing that slot’s bonus." },
+    tooltip: 'Chaos units: +2 melee, ranged, thrown, breath and gaze strength.\n'
+      + "MoM 1.31 bug: only the human player's Chaos Surge has an effect." },
   { key: 'nodeAura', label: 'Node aura', kind: 'global',
-    tooltip: "Units of the node’s realm: +2 melee, +2 positive shared\nranged/thrown/breath/gaze, +2 defense and +2 Resistance.\nFantastic status is not required." },
+    tooltip: "Units of the node's realm: +2 melee, ranged, thrown, breath and gaze\n"
+      + 'strength, +2 defense and +2 resistance.' },
   { key: 'rangedCheck', label: 'Ranged attack', kind: 'global',
-    tooltip: "Ticked: a ranged attack at the stated distance.\nIf the game would make it a melee attack, as it can next to\nthe defender, the attack is refused with zero damage.\nUnticked: a melee attack on the adjacent unit, made with the\nattacker’s missile, boulder or magic shots spent.\nThe card still shows the ranged attack it has before then." },
+    tooltip: 'At distance 1, the game refuses the ranged attack unless ranged strength\n'
+      + 'is more than half the melee strength, and the target lacks Missile\n'
+      + 'Immunity against a missile attack and Magic Immunity against a magical\n'
+      + 'ranged attack.' },
   { key: 'rangedDist', label: 'Ranged attack distance', kind: 'global',
-    tooltip: "Distance between the units’ squares for a ranged attack.\nA melee attack is made from the adjacent square.\nMissile and boulder attacks lose 10% To Hit per full 3 tiles; magical ranged has no penalty.\nLong Range caps the penalty at 10%. Heroes still pay it.\nIf no valid pair of squares can realize the distance and\npositions, the click is refused with zero damage." },
+    tooltip: "The ranged attack's distance in squares; adjacent units are 1 apart.\n"
+      + 'Missile and boulder attacks: −10% To hit per full 3 squares of distance.' },
   { key: 'cityWalls', label: 'City walls', kind: 'global',
-    tooltip: "The city’s walls; ignored in water combat.\nA unit inside gets extra defense against an attacker outside:\n+3 on an intact wall square; +1 on a damaged wall or inner square.\nDamaged means every segment was damaged by Wall Crusher.\nMoM 1.31: when a Wall Crusher clicks an invisible unit hidden on an intact wall, the click can target the wall instead; neither unit takes damage." },
+    tooltip: 'Units inside the city get +3 defense against attacks from outside it,\n'
+      + 'or +1 behind damaged walls.\n'
+      + 'Illusion and Armor Piercing do not reduce this bonus.\n'
+      + 'Does not apply to Immolation.\n'
+      + 'MoM 1.31 bug: units on inner squares get only +1.' },
   // No Overland defender row: card B's side is the strategic defender (CLAUDE.md, *Rulings*;
   // `dosCreatePreparationContext`, `dos_translate.js`).
 ].map(row => Object.freeze(row)));
@@ -841,6 +855,20 @@ function grantsTooltip(row, panel, where) {
   return [row.tooltipBefore, grants, row.tooltipAfter].filter(part => part !== undefined).join('\n');
 }
 
+// An applying global row's description, from the label of the globals-frame spell it applies
+// (`rows`, the table's rows by key).
+function appliesTooltip(row, rows, where) {
+  if (row.tooltip !== undefined) throw new Error(`${where} applies a spell and states a tooltip.`);
+  if (row.kind !== 'global') throw new Error(`${where} applies a spell but is no global row.`);
+  const applied = rows.get(row.applies);
+  if (!applied || applied.kind !== 'globalRequest') {
+    throw new Error(`${where} applies ${JSON.stringify(row.applies)}, which is no globals-frame `
+      + 'spell row.');
+  }
+  return `Applies ${applied.label} (see ${applied.label} tooltip).\n`
+    + `Does not stack with ${applied.label}.`;
+}
+
 // The version's table by place, each a map from key to row with its tooltip resolved, and each
 // panel row with its control type. Built once per version, on first use; it halts on a version
 // with no table, and on a row whose kind or key is not one its place has, or that lacks its label
@@ -863,6 +891,9 @@ function controlTable(version) {
   // halts below.
   const panelRows = new Map(CONTROL_TABLES[version]
     .filter(row => CONTROL_KIND_PLACES[row.kind] === 'panel').map(row => [row.key, row]));
+  // The globals-frame rows an applying row can name, likewise.
+  const globalRows = new Map(CONTROL_TABLES[version]
+    .filter(row => CONTROL_KIND_PLACES[row.kind] === 'globals').map(row => [row.key, row]));
   for (const row of CONTROL_TABLES[version]) {
     const place = CONTROL_KIND_PLACES[row.kind];
     const where = `controlTable: ${version} row '${row.key}'`;
@@ -871,6 +902,10 @@ function controlTable(version) {
     if (places[place].has(row.key)) throw new Error(`${where} is stated twice.`);
     if (typeof row.label !== 'string' || !row.label) throw new Error(`${where} has no label.`);
     let tooltip = row.tooltip;
+    if (row.grants !== undefined && row.applies !== undefined) {
+      throw new Error(`${where} both grants and applies.`);
+    }
+    if (row.applies !== undefined) tooltip = appliesTooltip(row, globalRows, where);
     if (row.grants !== undefined) tooltip = grantsTooltip(row, panelRows, where);
     else if (row.tooltipBefore !== undefined || row.tooltipAfter !== undefined) {
       throw new Error(`${where} states lines around a Grants line but grants nothing.`);

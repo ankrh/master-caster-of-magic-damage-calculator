@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8 | **F766** | MoM 1.31 tooltip rewrite, batch 7 of 7: the globals frame's settings (`wallOfFire`, `wallOfDarkness`, `heavenlyLight`, `cloudOfShadow`, `chaosSurgeHeld`, `nodeAura`, `rangedCheck`, `rangedDist`, `cityWalls`). Drafts go to the user for review before implementation. Category: documentation. |
 | 8.1 | **F768** | MoM 1.31 tooltip rewrite, batch 8: the card conditions no batch covers — the Ranged/special type's ranged, thrown and breath lines (its gaze lines are written), Level, Hero rank, City position and Damage. Drafts go to the user for review before implementation. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -149,10 +148,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F766 — MoM 1.31 tooltip rewrite
-
-Approved 2026-10-11 by the user in conversation. Category: **documentation**. Rewrite every MoM 1.31 control tooltip (`MOM131_CONTROLS` and its shared constants, `Calculator/control_tables.js`) to the rewritten `TOOLTIPS.md`, one batch per row, in row order. Each batch has two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction, and the draft goes to the user, who reviews it before any code changes; the approved text is then implemented. A claim the draft cannot verify is named in the draft, not guessed.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
