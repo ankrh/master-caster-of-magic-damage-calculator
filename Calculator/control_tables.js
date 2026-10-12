@@ -31,10 +31,11 @@
 //   global         a globals-frame setting the translation reads by its field;
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
 //                  a paused version's control, by place (`unportedControls`).
-// A request row may state `grants`, the keys of the abilities it grants, instead of `tooltip`: its
-// description is then one generated Grants line, naming each ability by its own row's label and
+// A panel row may state `grants`, the keys of the panel rows it grants, instead of `tooltip`: its
+// description is then one generated Grants line, naming each granted row by its own label and
 // referring to that row's tooltip, between the row's optional `tooltipBefore` and `tooltipAfter`
-// lines.
+// lines. A granted request row is a spell, whose tooltip the line refers to by the spell's label;
+// any other granted row is an ability, and the line refers to the ability tooltips.
 //
 // The MoM 1.31 descriptions follow the ported routines: `Combat_Effective_Resistance`,
 // `Battle_Unit_Defense_Special` and `BU_ProcessAttack` (`native/shared_routines.c`,
@@ -165,7 +166,7 @@ const MOM131_CONTROLS = Object.freeze([
   // slots (CB:3692-3712, 131:0x9A8E1), is not offered: the Darkness global states that end state
   // however it was reached, so `Globals[OE_ETERNAL_NIGHT]` is stated 0.
   { key: 'holyArms', label: 'Owning wizard: Holy Arms', kind: 'wizardGlobal', index: OE_HOLY_ARMS,
-    tooltip: "Grants Holy Weapon (see Holy Weapon tooltip) to normal units." },
+    tooltipBefore: 'Valid targets: normal units.', grants: ['holyWeapon'] },
   { key: 'charmOfLife', label: 'Charm of Life', kind: 'wizardGlobal', index: OE_CHARM_OF_LIFE,
     tooltip: "+25% HP, rounded down; at least +1 HP." },
   { key: 'crusade', label: 'Owning wizard: Crusade', kind: 'wizardGlobal', index: OE_CRUSADE,
@@ -273,7 +274,8 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'righteousness', label: 'Righteousness', kind: 'request', group: 'buffs',
     request: { spell: SPELL_RIGHTEOUSNESS, beneficial: true },
     tooltip: '50 defense vs Chaos and Death, except melee.\n'
-      + '+30 resistance vs Chaos and Death.\nBlocks Immolation and Wall of Fire.' },
+      + '+30 resistance vs Chaos and Death.\nBlocks Immolation and Wall of Fire.\n'
+      + 'Blocks Weakness, Black Sleep, Shatter and Warp Creature.' },
   // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor (UC:133-136).
   { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request', group: 'buffs',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 },
@@ -330,10 +332,16 @@ const MOM131_CONTROLS = Object.freeze([
       + "attacker's Illusion Immunity does not." },
   { key: 'trueLight', label: 'True Light', kind: 'globalRequest', group: 'buffs',
     request: { spell: SPELL_TRUE_LIGHT, caster: 0 },
-    tooltip: "Life units: +1 positive melee and shared ranged/thrown/breath/gaze,\n+1 defense and +1 Resistance. Death units lose 1 from those stats.\nStates True Light for the whole battle, from any source.\nTrue Light and Darkness may both hold." },
+    tooltip: 'Life units: +1 melee, ranged, thrown, breath and gaze strength,\n'
+      + '+1 defense and +1 resistance.\n'
+      + 'Death units: −1 melee, ranged, thrown, breath and gaze strength,\n'
+      + '−1 defense and −1 resistance.' },
   { key: 'darkness', label: 'Darkness', kind: 'globalRequest', group: 'buffs',
     request: { spell: SPELL_DARKNESS, caster: 0 },
-    tooltip: "Death units: +1 positive melee and shared ranged/thrown/breath/gaze,\n+1 defense and +1 Resistance. Life units lose 1 from those stats.\nStates Darkness for the whole battle, from any source.\nTrue Light and Darkness may both hold." },
+    tooltip: 'Death units: +1 melee, ranged, thrown, breath and gaze strength,\n'
+      + '+1 defense and +1 resistance.\n'
+      + 'Life units: −1 melee, ranged, thrown, breath and gaze strength,\n'
+      + '−1 defense and −1 resistance.' },
   // The user's condition on the no-roll-can-land curse Ruling (2026-09-29): "approve B, but we
   // need to make sure that all resistance-reducing curses land first". The debuffs that lower a
   // unit's resistance come first: Black Prayer (-2, 131:0x90800) and Mind Storm (-5, 0x9096E), which
@@ -347,37 +355,51 @@ const MOM131_CONTROLS = Object.freeze([
   // `native/combat_casts.c`).
   { key: 'webbed', label: 'Webbed', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_WEB, beneficial: false, destroyedWeb: true },
-    tooltip: "The enemy wizard’s Web landed, and its web has since been\ndestroyed, so only the remnants remain.\nNon-Corporeal units are unaffected; Magic Immunity does not protect.\nThe unit cannot fly for the rest of the battle: it attacks and is\nattacked as a ground unit, including across city walls." },
+    tooltip: 'Valid targets: units without Non-Corporeal.\n'
+      + 'The unit cannot fly, but can still take part in water combat.' },
   { key: 'blackPrayer', label: 'Black Prayer', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_BLACK_PRAYER, beneficial: false },
-    tooltip: "The opposing wizard’s Black Prayer affects this side.\n−1 melee and shared ranged/thrown/breath/gaze strength,\n−1 defense and −2 Resistance." },
+    tooltip: '−1 melee, ranged, thrown, breath and gaze strength.\n'
+      + '−1 defense and −2 resistance.' },
   { key: 'mindStorm', label: 'Mind Storm', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_MIND_STORM, beneficial: false },
-    tooltip: "Units with Illusion or Magic Immunity are unaffected.\n−5 melee and shared ranged/thrown/breath/gaze strength,\ndefense and Resistance." },
+    tooltip: '−5 melee, ranged, thrown, breath and gaze strength.\n'
+      + '−5 defense and −5 resistance.' },
   { key: 'warpResist', label: 'Warp Creature: Resistance', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 },
-    tooltip: "Units with Magic Immunity are unaffected.\nSets displayed Resistance to 0 after battlefield bonuses.\nConditional roll bonuses, including Resist Magic, still apply." },
+    tooltip: 'Valid targets: resistance < 11.\n'
+      + 'Sets resistance to 0.' },
   { key: 'weakness', label: 'Weakness', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_WEAKNESS, beneficial: false },
-    tooltip: "Units with Magic Immunity or Death Immunity are unaffected.\n−2 melee and −2 missile strength.\nMoM 1.31 bug: Thrown is unaffected.\nBoulder, magical ranged, breath and gaze are unchanged." },
+    tooltip: 'Valid targets: resistance < 12.\n'
+      + '−2 melee and −2 missile strength.\n'
+      + 'MoM 1.31 bug: thrown strength is unaffected.' },
   { key: 'blackSleep', label: 'Black Sleep', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_BLACK_SLEEP, beneficial: false },
-    tooltip: "Units with Magic Immunity or Death Immunity are unaffected.\nThe sleeping unit cannot attack or counterattack.\nIncoming conventional attacks deal full strength automatically,\nskipping hit and defense rolls. Riders still use their own rules.\nA state leaving a side without an active participant is refused." },
+    tooltip: 'Valid targets: resistance < 12.\n'
+      + 'Cannot attack or counterattack, gaze attacks included.\n'
+      + 'Attacks on the unit hit automatically: no To hit or defense rolls.\n'
+      + 'Blur and Invulnerability do not reduce that damage.\n'
+      + 'Resistance checks against the unit are made as usual.' },
   { key: 'shatter', label: 'Shatter', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_SHATTER, beneficial: false },
-    tooltip: "Units with Magic Immunity are unaffected.\nTargets whose current race is not a magical realm race.\nReduces melee and shared ranged/thrown/breath/gaze strengths\nabove 1 to 1. Creates no attack." },
+    tooltip: 'Valid targets: normal units with resistance < 10.\n'
+      + 'Melee, ranged, thrown, breath and gaze strength above 1 becomes 1.' },
   { key: 'vertigo', label: 'Vertigo', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_VERTIGO, beneficial: false },
-    tooltip: "Units with Illusion or Magic Immunity are unaffected.\n−20% common To Hit, affecting melee and the shared ranged slot.\n−1 defense." },
+    tooltip: 'Valid targets: resistance < 10.\n'
+      + '−20% To hit and −1 defense.' },
   { key: 'warpAttack', label: 'Warp Creature: Attack', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 },
-    tooltip: "Units with Magic Immunity are unaffected.\nSubtracts trunc((melee + 1) / 2) from melee strength,\nafter battlefield bonuses. Positive strengths round down\nto half. Other attack strengths are unchanged." },
+    tooltip: 'Valid targets: resistance < 11.\n'
+      + 'Halves melee strength, rounding down.' },
   { key: 'warpDefense', label: 'Warp Creature: Defense', kind: 'request', group: 'debuffs',
     request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 },
-    tooltip: "Units with Magic Immunity are unaffected.\nSubtracts trunc((defense + 1) / 2) from defense,\nafter battlefield bonuses. Positive defense rounds down\nto half. Negative final defense is displayed as zero." },
+    tooltip: 'Valid targets: resistance < 11.\n'
+      + 'Halves defense, rounding down.' },
   { key: 'warpReality', label: 'Warp Reality', kind: 'globalRequest', group: 'debuffs',
     request: { spell: SPELL_WARP_REALITY, caster: 0 },
-    tooltip: "Non-Chaos units: −20% common To Hit, affecting melee, ranged,\nthrown, breath and gaze attacks. Chaos units are exempt." },
+    tooltip: 'Non-Chaos units: −20% To hit.' },
 
   // The globals frame's other controls: battlefield settings the translation reads by their field
   // (`dosCreatePreparationContext`, `dos_translate.js`).
@@ -774,21 +796,35 @@ function controlRequestRows(version) {
 }
 
 // A granting row's description: its `tooltipBefore` lines, the Grants line naming each granted
-// ability by the label of its earlier panel row, and its `tooltipAfter` lines.
+// panel row (`panel`, the table's panel rows by key) by its label, and its `tooltipAfter` lines.
+// The Grants line refers to the abilities' tooltips, or to the one granted spell's by its label; a
+// row granting a spell grants nothing else.
 function grantsTooltip(row, panel, where) {
-  if (row.tooltip !== undefined) throw new Error(`${where} grants abilities and states a tooltip.`);
+  if (row.tooltip !== undefined) throw new Error(`${where} grants and states a tooltip.`);
   if (!Array.isArray(row.grants) || row.grants.length === 0) {
-    throw new Error(`${where} grants ${JSON.stringify(row.grants)}, not a list of abilities.`);
+    throw new Error(`${where} grants ${JSON.stringify(row.grants)}, not a list of panel rows.`);
   }
-  const labels = row.grants.map(key => {
-    const granted = panel.get(key);
-    if (!granted) throw new Error(`${where} grants '${key}', which is no earlier panel row.`);
-    return granted.label;
+  const granted = row.grants.map(key => {
+    const grantedRow = panel.get(key);
+    if (!grantedRow || key === row.key) {
+      throw new Error(`${where} grants '${key}', which is no other panel row.`);
+    }
+    return grantedRow;
   });
+  const labels = granted.map(grantedRow => grantedRow.label);
   const names = labels.length === 1 ? labels[0]
     : labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1];
-  const grants = 'Grants ' + names
-    + (labels.length === 1 ? ' (see ability tooltip).' : ' (see ability tooltips).');
+  let see;
+  if (granted.some(grantedRow => grantedRow.kind === 'request')) {
+    if (granted.length !== 1) {
+      throw new Error(`${where} grants a spell beside other rows; its Grants line can refer to `
+        + 'one spell tooltip only.');
+    }
+    see = ` (see ${labels[0]} tooltip).`;
+  } else {
+    see = labels.length === 1 ? ' (see ability tooltip).' : ' (see ability tooltips).';
+  }
+  const grants = 'Grants ' + names + see;
   for (const part of [row.tooltipBefore, row.tooltipAfter]) {
     if (part !== undefined && (typeof part !== 'string' || !part)) {
       throw new Error(`${where} states a line around its Grants line that is not text.`);
@@ -815,6 +851,10 @@ function controlTable(version) {
     specialFlags: new Set(DOS_SPECIAL_CONSUMERS),
     globals: new Set(REQUIRED_GLOBAL_FIELDS.filter(field => field !== 'version')),
   };
+  // The panel rows a Grants line can name, earlier or later in the table; a key stated twice
+  // halts below.
+  const panelRows = new Map(CONTROL_TABLES[version]
+    .filter(row => CONTROL_KIND_PLACES[row.kind] === 'panel').map(row => [row.key, row]));
   for (const row of CONTROL_TABLES[version]) {
     const place = CONTROL_KIND_PLACES[row.kind];
     const where = `controlTable: ${version} row '${row.key}'`;
@@ -823,7 +863,7 @@ function controlTable(version) {
     if (places[place].has(row.key)) throw new Error(`${where} is stated twice.`);
     if (typeof row.label !== 'string' || !row.label) throw new Error(`${where} has no label.`);
     let tooltip = row.tooltip;
-    if (row.grants !== undefined) tooltip = grantsTooltip(row, places.panel, where);
+    if (row.grants !== undefined) tooltip = grantsTooltip(row, panelRows, where);
     else if (row.tooltipBefore !== undefined || row.tooltipAfter !== undefined) {
       throw new Error(`${where} states lines around a Grants line but grants nothing.`);
     }

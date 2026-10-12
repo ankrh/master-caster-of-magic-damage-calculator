@@ -915,6 +915,30 @@ definePresets({
     b: { def:0, hp:10, abilities: { nonCorporeal: true, ccFlight: true, webbed: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
+  webbedFlightAttackerWaterCombatMoM131: {
+    summary: 'A unit flying by the Flight spell still attacks a ship in a water battle after a web grounds it.',
+    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 attacker\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), with the flying flag the overland Flight cast set (131:0x8F391), before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the attacker, and the click is made as without the web (flightCastWaterCombatMoM131): melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    a: { atk:2, toHitMod:70, def:0, hp:10, abilities: { enchantment_flying: true, webbed: true } },
+    bUnitName: 'Trireme',
+    expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 0.895, sdDmgToB: 0.760 },
+  },
+  webbedFlightDefenderWaterCombatMoM131: {
+    summary: 'A unit flying by the Flight spell stays in a water battle after a web grounds it, so a ship can melee it.',
+    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 defender\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), with the flying flag the overland Flight cast set (131:0x8F391), before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the defender, and the grounded defender is in the Trireme\'s reach: its click deals 1.793 and takes 1.904 from the defender\'s counterattack. Without the web the defender still flies and `BU_Can_Reach_Target` refuses the Trireme\'s melee click (131:0x6D30F): nothing is dealt. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    aUnitName: 'Trireme',
+    b: { atk:10, def:0, hp:10, abilities: { enchantment_flying: true, webbed: true } },
+    expected: { dmgToA: 1.904, sdDmgToA: 1.534, dmgToB: 1.793, sdDmgToB: 1.121 },
+  },
+  webbedCcFlightAttackerWaterCombatMoM131: {
+    summary: 'A unit flying by Chaos Channels still attacks a ship in a water battle after a web grounds it.',
+    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 attacker\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), flying by Chaos Channels\' Wings, before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the attacker, and the click is made as without the web, for the same numbers: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    version: V_MOM_131,
+    a: { atk:2, toHitMod:70, def:0, hp:10, abilities: { ccFlight: true, webbed: true } },
+    bUnitName: 'Trireme',
+    expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 0.895, sdDmgToB: 0.760 },
+  },
 
   // --- Vertigo ---
   vertigoCastDefenseMoM131: {
