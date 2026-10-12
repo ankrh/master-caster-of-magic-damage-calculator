@@ -33,7 +33,8 @@ and no more. Lines come in this order:
    `MoM 1.31 bug, not modeled: …`.
 
 A spell that grants an ability says `Grants Flying (see ability tooltip).`, and the ability's
-tooltip carries the description.
+tooltip carries the description. A spell that grants several abilities names them in one line:
+`Grants Non-Corporeal and Weapon Immunity (see ability tooltips).`
 
 ### Content
 
