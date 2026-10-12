@@ -590,26 +590,33 @@ function conditionControlTooltip(key, version) {
   return MOM131_CONDITION_TOOLTIPS[key] || '';
 }
 
-// The Ranged/special type and strength rows share one description: MoM 1.31's own, and one
-// shared by the other versions.
-const MOM131_RANGED_SPECIAL_TOOLTIP =
-  'Gaze strength is the Ranged/special strength; X is the Special value.\n'
-  + 'Stoning Gaze: each opposing figure makes a resistance check vs Nature\n'
-  + 'at −X; each failure destroys one figure (irreversible damage).\n'
-  + 'Death Gaze: each opposing figure makes a resistance check vs Death\n'
-  + 'at −X; each failure destroys one figure (regular damage).\n'
-  + 'Stoning and Death Gaze also make an ordinary attack at the gaze strength.\n'
-  + 'Multiple Gaze: Stoning, Death and Doom gaze. Doom gaze deals\n'
-  + 'the gaze strength in damage, with no To hit or defense rolls.\n'
-  + 'MoM 1.31 bug: gazes are not performed if the gaze strength has been\n'
-  + 'lowered to 0.\n'
-  + "The unit's ranged, thrown, breath or gaze attack: its type and strength.\n"
-  + 'MoM 1.31 & 1.60 and CoM 1 store one attack strength for all of them.';
+// The Ranged/special type and strength rows' descriptions: MoM 1.31 gives each row its own, and
+// the other versions share one.
+const MOM131_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
+  RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
+    + 'X is the Special value in the Abilities section.\n'
+    + 'Stoning Gaze: each opposing figure makes a resistance check vs Nature\n'
+    + 'at −X; each failure destroys one figure (irreversible damage).\n'
+    + 'Death Gaze: each opposing figure makes a resistance check vs Death\n'
+    + 'at −X; each failure destroys one figure (regular damage).\n'
+    + 'Stoning and Death Gaze also make a hidden attack at the gaze strength.\n'
+    + 'Multiple Gaze: Stoning, Death and Doom gaze. Doom gaze deals\n'
+    + 'the gaze strength in damage, with no To hit or defense rolls.\n'
+    + 'MoM 1.31 bug: gazes are not performed if the gaze strength has been\n'
+    + 'lowered to 0.',
+  Rtb: 'Ranged, thrown, breath or gaze attack strength. For Stoning or Death\n'
+    + "Gaze, this is the gaze's hidden attack strength. For Multiple Gaze,\n"
+    + 'this is the Doom gaze strength.',
+});
 const RANGED_SPECIAL_TOOLTIP = "The unit's ranged, thrown, breath or gaze attack: its type and strength.\n"
   + 'MoM 1.31 & 1.60 and CoM 1 store one attack strength for all of them.\n'
   + "The separate Special value sets the gazes' save modifier.";
-function rangedSpecialTooltip(version) {
-  return isMoM131Version(version) ? MOM131_RANGED_SPECIAL_TOOLTIP : RANGED_SPECIAL_TOOLTIP;
+// `control` is the row's control id without its side prefix: 'RtbType' or 'Rtb'.
+function rangedSpecialTooltip(control, version) {
+  if (!Object.hasOwn(MOM131_RANGED_SPECIAL_TOOLTIPS, control)) {
+    throw new Error(`rangedSpecialTooltip: ${JSON.stringify(control)} is not a Ranged/special row.`);
+  }
+  return isMoM131Version(version) ? MOM131_RANGED_SPECIAL_TOOLTIPS[control] : RANGED_SPECIAL_TOOLTIP;
 }
 
 // Each control's description is `version`'s.
@@ -655,10 +662,11 @@ function refreshControlTooltips(version) {
       write(document.querySelector(`label[for="${prefix + key}"]`), text);
     }
   }
-  for (const control of ['RtbType', 'Rtb']) {
+  for (const control of Object.keys(MOM131_RANGED_SPECIAL_TOOLTIPS)) {
+    const text = rangedSpecialTooltip(control, version);
     for (const prefix of ['a', 'b']) {
-      write(document.getElementById(prefix + control), rangedSpecialTooltip(version));
-      write(document.querySelector(`label[for="${prefix + control}"]`), rangedSpecialTooltip(version));
+      write(document.getElementById(prefix + control), text);
+      write(document.querySelector(`label[for="${prefix + control}"]`), text);
     }
   }
 }
