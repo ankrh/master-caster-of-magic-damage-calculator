@@ -378,8 +378,9 @@ There is also a melee and a ranged matrix view, where the user specifies filters
 consider as attackers and defenders, and which enchantments and conditions are attempted applied to
 the attacker, defender, and globally. The matrices then show how each matchup would fare.
 
-Every enchantment and condition the selected version has is specifiable on every unit, whether or
-not that unit could have received it. Eligibility is gated internally: the effect is marked, and its request writes engine state only
+Every enchantment and condition control the selected version offers can be attempted on every
+unit, whether or not that unit could have received it. A version offers controls only for what
+changes its calculated numbers. Eligibility is gated internally: the effect is marked, and its request writes engine state only
 where the engine's own admission, read against the records as earlier requests left them, would
 have admitted it. The matrix view is why the rule is this way round
 rather than the other: one enchantment is attempted across a whole filter, and it must land on the
