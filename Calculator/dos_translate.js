@@ -24,9 +24,10 @@
 //     branches for a player other than the human, so the translation (`native/translate.c`)
 //     halts rather than state such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
 //     *Rulings*). Card a's unit makes the click, as the tactical attacker.
-//     The strategic sides are the globals' Strategic defender: `_combat_attacker_player` and
-//     `_combat_defender_player` are the players of its other side and of it. The combat
-//     routine's list is the strategic attacker's unit, and the loader finds the strategic
+//     Card b's side is the strategic defender, and card a's the strategic attacker (CLAUDE.md,
+//     *Rulings*; MoM 1.31 offers no Overland defender control): the combat routine's arguments
+//     make `_combat_attacker_player` player 0 and `_combat_defender_player` player 1. The
+//     combat routine's list is the strategic attacker's unit, and the loader finds the strategic
 //     defender's on the square (F399, terms L and S), so the battle units are in that order;
 //   - a custom card is a shipped `unit_types` row replaced by the card's row
 //     (`DOS_CUSTOM_UNIT_TYPES`), so the engine's tests of the type byte read a real row index.
@@ -183,11 +184,10 @@ const DOS_SUPPORT_TABLES = Object.freeze({
 // at the click, 1 intact or 2 damaged by Wall Crusher (conventions above;
 // `Reference docs/DOS reconstructed/F413.city-wall-tests.evidence.md`). A card's
     // City position: outside the city's 4x4, one of its twelve outer squares, one of its inner
-    // four. The Strategic defender: the card whose side it is.
+    // four.
     cityWalls: Object.freeze({ none: null, damaged: WALLS_CELL_DAMAGED,
       intact: WALLS_CELL_UNKNOWN_1 }),
     cityPosition: Object.freeze(fieldValues(cardField('cityPosition'))),
-    strategicDefender: Object.freeze(fieldValues(globalField('strategicDefender'))),
     armor: Object.freeze(['normal']),
     // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
     nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
@@ -204,7 +204,7 @@ function assertSupportTableVocabulary(version, table) {
   const fields = { level: cardField('level'), weapon: cardField('weapon'),
     armor: cardField('armor'), rtbType: cardField('rtbType'),
     cityPosition: cardField('cityPosition'), cityWalls: globalField('cityWalls'),
-    strategicDefender: globalField('strategicDefender'), nodeAura: globalField('nodeAura') };
+    nodeAura: globalField('nodeAura') };
   for (const [name, field] of Object.entries(fields)) {
     const offered = fieldValues(field, version);
     const named = Array.isArray(table[name]) ? table[name] : Object.keys(table[name]);
@@ -668,10 +668,6 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
         + `${dosOfferedControlLabel('panel', def.uiKey)} is not available in this version`);
     }
   }
-  if (!table.strategicDefender.includes(globals.strategicDefender)) {
-    throw new Error(`Preparation: strategic defender ${JSON.stringify(globals.strategicDefender)} `
-      + `is none of ${table.strategicDefender.join(', ')}.`);
-  }
   if (typeof globals.chaosSurgeHeld !== 'boolean') {
     throw new Error(`Preparation: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
       + 'which is not a boolean.');
@@ -682,7 +678,8 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
     sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } },
     globalsUnsupported: reasons, globalKeys,
     preparation: {
-      strategic_defender: DOS_CARD_UNIT[globals.strategicDefender],
+      // Card b's side is the strategic defender (conventions above).
+      strategic_defender: DOS_CARD_UNIT.b,
       // The city, inferred from the controls that state one (conventions above).
       city: globalsStateCity(globals),
       walls_word: wallsWord ?? 0,

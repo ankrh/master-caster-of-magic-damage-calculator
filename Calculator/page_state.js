@@ -179,15 +179,18 @@ function pageStateEditGlobals(state, globals) {
 }
 
 // Each card's state and roster selection move to the other side. The Strategic defender names a
-// card, so the side it names follows its unit; the city globals stay as they are.
+// card, so where the version offers it the side it names follows its unit; a version without it
+// keeps card B's side the strategic defender (CLAUDE.md, *Rulings*). The city globals stay as
+// they are.
 function pageStateSwap(state) {
+  const followed = globalEnchantmentAllowedForVersion('strategicDefender', state.version);
   return pageStateGated({
     ...state,
     selections: { a: state.selections.b, b: state.selections.a },
     a: { ...state.b, prefix: 'a' },
     b: { ...state.a, prefix: 'b' },
-    globals: { ...state.globals,
-      strategicDefender: state.globals.strategicDefender === 'a' ? 'b' : 'a' },
+    globals: { ...state.globals, ...(followed ? {
+      strategicDefender: state.globals.strategicDefender === 'a' ? 'b' : 'a' } : {}) },
   });
 }
 

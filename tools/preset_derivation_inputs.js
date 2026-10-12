@@ -329,6 +329,10 @@ function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
 // Every card-state and globals field that holds a single value across everything the gate applies.
 // A field in this list is one the comparison cannot speak for: both paths would agree on it while
 // one of them never wrote it at all.
+// The fields that are *meant* to be constant: `prefix` names the side, and the version is the
+// scope's.
+const MEANT_CONSTANT_FIELDS = Object.freeze(['a.prefix', 'b.prefix', 'globals.version']);
+
 function censusUnvariedFields(cases) {
   const seen = new Map();
   for (const name of Object.keys(cases)) {
@@ -345,8 +349,7 @@ function censusUnvariedFields(cases) {
   }
   const unvaried = [];
   for (const [field, values] of seen) {
-    // `prefix` names the side, which is the one field that is *meant* to be constant per side.
-    if (field === 'a.prefix' || field === 'b.prefix' || field === 'globals.version') continue;
+    if (MEANT_CONSTANT_FIELDS.includes(field)) continue;
     if (values.size < 2) unvaried.push({ field, value: [...values][0] });
   }
   return unvaried.sort((x, y) => (x.field < y.field ? -1 : 1));
@@ -407,7 +410,9 @@ function fieldControlIdentity(field) {
 
 // `null` when the group is explained, otherwise the reason it is not.
 function explainVectorGroup(fields, explainedConstants) {
-  if (fields.every(field => explainedConstants[field])) return null;
+  if (fields.every(field => explainedConstants[field] || MEANT_CONSTANT_FIELDS.includes(field))) {
+    return null;
+  }
   const identities = new Set(fields.map(fieldControlIdentity));
   if (identities.size === 1 && !identities.has(null)) return null;
   return 'these fields hold the same value in every case the gate applies, and they are not '

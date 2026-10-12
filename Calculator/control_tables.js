@@ -431,8 +431,8 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Distance between the units’ squares for a ranged attack.\nA melee attack is made from the adjacent square.\nMissile and boulder attacks lose 10% To Hit per full 3 tiles; magical ranged has no penalty.\nLong Range caps the penalty at 10%. Heroes still pay it.\nIf no valid pair of squares can realize the distance and\npositions, the click is refused with zero damage." },
   { key: 'cityWalls', label: 'City walls', kind: 'global',
     tooltip: "The city’s walls; ignored in water combat.\nA unit inside gets extra defense against an attacker outside:\n+3 on an intact wall square; +1 on a damaged wall or inner square.\nDamaged means every segment was damaged by Wall Crusher.\nMoM 1.31: when a Wall Crusher clicks an invisible unit hidden on an intact wall, the click can target the wall instead; neither unit takes damage." },
-  { key: 'strategicDefender', label: 'Overland defender', kind: 'global',
-    tooltip: "The side whose army was attacked on the overland map.\nIt owns the city, if the battle is in one.\nThe other side moved in and started the battle.\nThe Attacker always makes the attack being calculated." },
+  // No Overland defender row: card B's side is the strategic defender (CLAUDE.md, *Rulings*;
+  // `dosCreatePreparationContext`, `dos_translate.js`).
 ].map(row => Object.freeze(row)));
 
 // The paused versions' tables: the controls each offers, by place, with its labels. Their port has

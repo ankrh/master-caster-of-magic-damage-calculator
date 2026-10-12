@@ -81,12 +81,14 @@ test('swap button is involutive and exchanges the two sides', async ({ page }) =
   const before = await page.evaluate(() => collectState());
   const aAtk0 = await page.locator('#aAtk').inputValue();
   const bDef0 = await page.locator('#bDef').inputValue();
+  // MoM 1.31 offers no Overland defender control: card B's side is the strategic defender.
+  await expect(page.locator('#strategicDefenderField')).toBeHidden();
   await expect(page.locator('#strategicDefender')).toHaveValue('b');
 
   await page.click('#swapBtn');
 
-  // One swap actually exchanges sides: firstStrike moved to defender, stats swapped, and the
-  // strategic defender is still the side card B's unit was on.
+  // One swap actually exchanges sides: firstStrike moved to defender, stats swapped, and card
+  // B's side is still the strategic defender.
   await expect(page.locator('#bAbil_firstStrike')).toBeChecked();
   await expect(page.locator('#aAbil_firstStrike')).not.toBeChecked();
   expect(await page.locator('#bAtk').inputValue()).toBe(aAtk0);
@@ -96,7 +98,7 @@ test('swap button is involutive and exchanges the two sides', async ({ page }) =
   await expect(page.locator('#bDosSpecial')).toHaveValue('3');
   await expect(page.locator('#bDosFlag_poison')).toBeChecked();
   await expect(page.locator('#aDosFlag_poison')).not.toBeChecked();
-  await expect(page.locator('#strategicDefender')).toHaveValue('a');
+  await expect(page.locator('#strategicDefender')).toHaveValue('b');
 
   const once = await page.evaluate(() => collectState());
   expect(once, 'a single swap changes state').not.toEqual(before);

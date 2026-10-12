@@ -315,6 +315,9 @@ function runVersionGateDivergenceChecks(ctx) {
       assertEqual(gated[ward], globalEnchantmentAllowedForVersion(ward, version) ? 'chaos' : 'none',
         `a city ward survives exactly where the version has it (${version}|${ward})`);
     }
+    assertEqual(gated.strategicDefender,
+      globalEnchantmentAllowedForVersion('strategicDefender', version) ? 'a' : 'b',
+      `the Strategic defender survives exactly where the version has it (${version})`);
     assertEqual(gated.wallOfFire, true,
       `an all-version global enchantment is untouched (${version})`);
     assertEqual(gated.nodeAura, 'none',

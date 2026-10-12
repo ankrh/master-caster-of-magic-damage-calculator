@@ -93,7 +93,7 @@ function runPreparedMatrixChecks(ctx) {
       return state;
     });
   }`);
-  for (const changes of [{}, { strategicDefender: 'a' }, { heavenlyLight: true },
+  for (const changes of [{}, { heavenlyLight: true },
     { cityWalls: 'damaged', wallOfFire: true, rangedCheck: true, rangedDist: '3' }]) {
     const globals = { ...handBuiltGlobals('mom_1.31'), ...changes };
     const attackers = makeStates('a'), defenders = makeStates('b');
@@ -148,8 +148,8 @@ function runStandalonePreparationChecks(ctx) {
   const make = read(`(name, side) => applyVersionGating(applyRosterUnit(
     presetDefaultCardState(side, 'mom_1.31'),
     rosterRecordsForVersion('mom_1.31').find(r => r.name === name), 'mom_1.31'), 'mom_1.31')`);
-  for (const strategicDefender of ['a', 'b']) {
-    const globals = { ...handBuiltGlobals('mom_1.31'), strategicDefender };
+  {
+    const globals = handBuiltGlobals('mom_1.31');
     const a = make('War Bears', 'a');
     a.dmg = 1;
     a.abilities.bless = true;
@@ -164,6 +164,10 @@ function runStandalonePreparationChecks(ctx) {
       assert(prepared.supported, 'a standalone native preparation is supported');
       assertEqual(engine.DGROUP._combat_total_unit_count, 1,
         'standalone preparation constructs exactly one actual battle unit');
+      // Card b's side is the strategic defender (CLAUDE.md, *Rulings*).
+      const D = engine.DGROUP;
+      assertEqual(`${D._combat_attacker_player}/${D._combat_defender_player}`, '0/1',
+        "card a's player is the strategic attacker and card b's the strategic defender");
       const kept = JSON.stringify(prepared);
       read('dosPreparedStatView')(prepared);
       assertEqual(JSON.stringify(prepared), kept, 'reading a prepared unit leaves it unchanged');
@@ -328,16 +332,16 @@ function runCardStateProjectionChecks(ctx) {
     /Hero: only the game's own heroes can be calculated/, 'a custom hero without a native template');
   refused({}, { hurricane: true }, /^Hurricane is not available in this version$/,
     'a global the port does not execute');
+  refused({}, { strategicDefender: 'a' }, /^Strategic defender is not available in this version$/,
+    "card a's side as the strategic defender, which MoM 1.31 does not offer");
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
-  // *Rulings*): the store takes the odd byte when that player is not the attacker (131:0x827DB).
-  for (const [defender, slots] of [['b', '1/0'], ['a', '0/1']]) {
-    const lit = read('dosCreatePreparationContext')(cardState('a'), cardState('b'),
-      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender });
-    for (const side of ['a', 'b']) {
-      const CE = nativeTranslation(ctx, cardState(side), side, lit).g.combat_enchantments.CE;
-      assertEqual(`${CE[0]}/${CE[1]}`, slots, `True Light with card ${defender} the strategic `
-        + `defender fills player 0's byte in card ${side}'s preparation`);
-    }
+  // *Rulings*), the strategic attacker: the store takes the even byte (131:0x827D2..0x827DB).
+  const lit = read('dosCreatePreparationContext')(cardState('a'), cardState('b'),
+    { ...handBuiltGlobals('mom_1.31'), trueLight: true });
+  for (const side of ['a', 'b']) {
+    const CE = nativeTranslation(ctx, cardState(side), side, lit).g.combat_enchantments.CE;
+    assertEqual(`${CE[0]}/${CE[1]}`, '1/0',
+      `True Light fills player 0's byte in card ${side}'s preparation`);
   }
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
   // Damage Taken is the damage at the click (CLAUDE.md, *Rulings*): the unit loads undamaged, the

@@ -845,16 +845,6 @@ definePresets({
     b: { atk:6, def:2, hp:10 },
     expected: { dmgToA: 0.747, sdDmgToA: 1.006, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
-  cityWallStrategicDefenderA131: {
-    version: 'mom_1.31',
-    summary: 'The attacker\'s side owns the walled city; its wall-square unit gets 3 extra defense on the counterattack.',
-    desc: 'MoM 1.31 city walls with card A\'s side as the strategic defender, owning the city: card A inside on a wall square strikes out at card B outside, and card B\'s counterattack meets 3 wall draws. The strategic attacker is player 1, so the combat start is F399\'s one-pass case',
-    cityWalls: 'intact',
-    strategicDefender: 'a',
-    a: { atk:6, def:2, hp:10, cityPosition: 'wall' },
-    b: { atk:6, def:2, hp:10 },
-    expected: { dmgToA: 0.747, sdDmgToA: 1.006, dmgToB: 1.293, sdDmgToB: 1.146 },
-  },
   cityWallIllusion131: {
     version: 'mom_1.31',
     summary: 'An illusionary missile volley ignores the defender\'s own defense, but City Walls\' 3 still count.',
