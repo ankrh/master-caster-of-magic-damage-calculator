@@ -28,7 +28,9 @@ and no more. Lines come in this order:
    roll can land it, as `resistance < N`. The landing roll itself is never described.
 2. The main effect, as a fragment with numbers: `−2 melee and −2 missile strength.`
 3. Each further effect on the numbers.
-4. Bugs, each line starting `MoM 1.31 bug:`, with as many lines as the bugs need.
+4. Bugs, each line starting `MoM 1.31 bug:`, with as many lines as the bugs need. A bug the
+   calculator does not reproduce, because a Ruling decides the value instead, reads
+   `MoM 1.31 bug, not modeled: …`.
 
 A spell that grants an ability says `Grants Flying (see ability tooltip).`, and the ability's
 tooltip carries the description.
