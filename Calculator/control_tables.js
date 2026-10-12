@@ -31,8 +31,10 @@
 //   global         a globals-frame setting the translation reads by its field;
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
 //                  a paused version's control, by place (`unportedControls`).
-// A request row may state `grants` instead of `tooltip`: it then describes itself as granting
-// that ability, by the ability's label, and refers to the ability's own tooltip.
+// A request row may state `grants`, the keys of the abilities it grants, instead of `tooltip`: its
+// description is then one generated Grants line, naming each ability by its own row's label and
+// referring to that row's tooltip, between the row's optional `tooltipBefore` and `tooltipAfter`
+// lines.
 //
 // The MoM 1.31 descriptions follow the ported routines: `Combat_Effective_Resistance`,
 // `Battle_Unit_Defense_Special` and `BU_ProcessAttack` (`native/shared_routines.c`,
@@ -196,12 +198,11 @@ const MOM131_CONTROLS = Object.freeze([
   // is drawn at random; `Warp_Creature_Writer`, `Apply_Chaos_Channels`). A global request is a
   // combat enchantment the globals frame states for the whole battlefield, cast by player 0, the
   // wizard of card a's side (CLAUDE.md, *Rulings*), through the store
-  // (`F402_Resolve_Combat_Enchantment`). A row granting an ability describes itself by that
-  // ability's description.
+  // (`F402_Resolve_Combat_Enchantment`). A row granting abilities refers to their descriptions.
   { key: 'enchantment_magicImmunity', label: 'Magic Immunity', kind: 'request', group: 'immunities',
-    request: { spell: SPELL_MAGIC_IMMUNITY, beneficial: true }, grants: 'magicImmunity' },
+    request: { spell: SPELL_MAGIC_IMMUNITY, beneficial: true }, grants: ['magicImmunity'] },
   { key: 'guardianWind', label: 'Guardian Wind', kind: 'request', group: 'immunities',
-    request: { spell: SPELL_GUARDIAN_WIND, beneficial: true }, grants: 'missileImmunity' },
+    request: { spell: SPELL_GUARDIAN_WIND, beneficial: true }, grants: ['missileImmunity'] },
   // Unit enchantments, each on its caster's own unit.
   { key: 'flameBlade', label: 'Flame Blade', kind: 'request', group: 'buffs',
     request: { spell: SPELL_FLAME_BLADE, beneficial: true },
@@ -210,13 +211,14 @@ const MOM131_CONTROLS = Object.freeze([
     request: { spell: SPELL_ELDRITCH_WEAPON, beneficial: true },
     tooltip: "Valid targets: normal units.\nThe unit's melee, thrown and missile attacks give the target −10% To block.\nGives magical weapons." },
   { key: 'enchantment_immolation', label: 'Immolation', kind: 'request', group: 'buffs',
-    request: { spell: SPELL_IMMOLATION, beneficial: true }, grants: 'immolation' },
+    request: { spell: SPELL_IMMOLATION, beneficial: true }, grants: ['immolation'] },
   { key: 'holyWeapon', label: 'Holy Weapon', kind: 'request', group: 'buffs',
     request: { spell: SPELL_HOLY_WEAPON, beneficial: true },
     tooltip: "Valid targets: normal units.\n+10% To hit for melee, missile and boulder attacks.\nGives magical weapons.\nMoM 1.31 bug: thrown attacks do not get the +10% To hit." },
   { key: 'trueSight', label: 'True Sight', kind: 'request', group: 'buffs',
     request: { spell: SPELL_TRUE_SIGHT, beneficial: true },
-    tooltip: "Valid targets: units without Illusion Immunity.\nGrants Illusion Immunity (see ability tooltip).\nCan make ranged attacks through Wall of Darkness." },
+    tooltipBefore: 'Valid targets: units without Illusion Immunity.', grants: ['illusionImmunity'],
+    tooltipAfter: 'Can make ranged attacks through Wall of Darkness.' },
   { key: 'resistMagic', label: 'Resist Magic', kind: 'request', group: 'buffs',
     request: { spell: SPELL_RESIST_MAGIC, beneficial: true },
     tooltip: "+5 resistance, except against Poison Touch." },
@@ -237,7 +239,9 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Valid targets: normal units.\n+2 defense." },
   { key: 'invulnerability', label: 'Invulnerability', kind: 'request', group: 'buffs',
     request: { spell: SPELL_INVULNERABILITY, beneficial: true },
-    tooltip: "Grants Weapon Immunity (see ability tooltip).\nDamage from each attacking figure is reduced by 2 after defense,\nand by 2 again for each further figure the damage carries into." },
+    grants: ['weaponImmunity'],
+    tooltipAfter: 'Damage from each attacking figure is reduced by 2 after defense,\n'
+      + 'and by 2 again for each further figure the damage carries into.' },
   { key: 'ironSkin', label: 'Iron Skin', kind: 'request', group: 'buffs',
     request: { spell: SPELL_IRON_SKIN, beneficial: true },
     tooltip: "+5 defense.\nSupersedes Stone Skin." },
@@ -248,57 +252,82 @@ const MOM131_CONTROLS = Object.freeze([
     request: { spell: SPELL_HEROISM, beneficial: true },
     tooltip: "Valid targets: normal units.\nExperience level of at least Elite (Commander for a hero)." },
   { key: 'enchantment_invisibility', label: 'Invisibility', kind: 'request', group: 'buffs',
-    request: { spell: SPELL_INVISIBILITY, beneficial: true }, grants: 'invisibility' },
+    request: { spell: SPELL_INVISIBILITY, beneficial: true }, grants: ['invisibility'] },
   { key: 'enchantment_flying', label: 'Flight', kind: 'request', group: 'buffs',
-    request: { spell: SPELL_FLIGHT, beneficial: true }, grants: 'flying' },
+    request: { spell: SPELL_FLIGHT, beneficial: true }, grants: ['flying'] },
   { key: 'enchantment_waterWalking', label: 'Water Walking', kind: 'request', group: 'buffs',
     request: { spell: SPELL_WATER_WALKING, beneficial: true },
-    tooltip: "Can take part in water combat.\nNot modeled: movement." },
+    tooltip: 'Can take part in water combat.' },
   { key: 'wraithForm', label: 'Wraith Form', kind: 'request', group: 'buffs',
     request: { spell: SPELL_WRAITH_FORM, beneficial: true },
-    tooltip: "Grants Weapon Immunity and Non-Corporeal.\nAllows water combat and melee across an intact city wall.\nDoes not remove the city-wall defense bonus." },
+    tooltipBefore: 'Valid targets: units without Non-Corporeal.',
+    grants: ['nonCorporeal', 'weaponImmunity'] },
   { key: 'enchantment_fear', label: 'Cloak of Fear', kind: 'request', group: 'buffs',
-    request: { spell: SPELL_CLOAK_OF_FEAR, beneficial: true }, grants: 'fear' },
+    request: { spell: SPELL_CLOAK_OF_FEAR, beneficial: true }, grants: ['fear'] },
   { key: 'stoneSkin', label: 'Stone Skin', kind: 'request', group: 'buffs',
     request: { spell: SPELL_STONE_SKIN, beneficial: true },
-    tooltip: "+1 defense. Iron Skin supersedes it." },
+    tooltip: '+1 defense.' },
   { key: 'giantStrength', label: 'Giant Strength', kind: 'request', group: 'buffs',
     request: { spell: SPELL_GIANT_STRENGTH, beneficial: true },
-    tooltip: "+1 positive melee and +1 thrown strength." },
+    tooltip: '+1 melee and +1 thrown strength.' },
   { key: 'righteousness', label: 'Righteousness', kind: 'request', group: 'buffs',
     request: { spell: SPELL_RIGHTEOUSNESS, beneficial: true },
-    tooltip: "Sets effective defense to 50 against Chaos/Death non-melee\nattacks, including Chaos magical ranged, breath and Death gaze.\nDefense dice still roll; unopposed Illusion bypasses this defense.\nBlocks Immolation and Wall of Fire before their damage rolls.\n+30 resistance on Chaos/Death rolls, including Cause Fear,\nLife Steal, Death Gaze, Death Touch and Destruction.\nThe rolls still run; sufficiently strong save penalties can win." },
+    tooltip: '50 defense vs Chaos and Death, except melee.\n'
+      + '+30 resistance vs Chaos and Death.\nBlocks Immolation and Wall of Fire.' },
   // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor (UC:133-136).
   { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request', group: 'buffs',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 },
-    tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nThe unit becomes a Fantastic Chaos creature and gains +3 defense.\nMoM 1.31 bug: defense is applied twice in combat, for +6." },
+    tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n+3 defense.\n'
+      + 'The unit becomes a Fantastic Chaos creature.\n'
+      + 'MoM 1.31 bug: the +3 defense is applied twice, for +6.' },
   { key: 'ccFireBreath', label: 'Chaos Channels: +Fire Breath', kind: 'request', group: 'buffs',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 2 },
-    tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA base None/Thrown slot at most 3 becomes Fire Breath 2.\nThe unit becomes a Fantastic Chaos creature.\nMoM 1.31 bug: the slot is assigned again late in combat,\ndiscarding node, Black Prayer and Mind Storm changes to it." },
+    tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
+      + 'with no ranged attack or a thrown attack of strength 3 or less.\n'
+      + 'Gives a strength-2 Fire Breath attack, replacing any thrown attack.\n'
+      + 'The unit becomes a Fantastic Chaos creature.\n'
+      + 'The breath stays at 2: bonuses that would raise its strength, such as\n'
+      + 'level, do not apply.\n'
+      + 'MoM 1.31 bug: a node aura, Black Prayer and Mind Storm do not change\n'
+      + 'the breath strength either.' },
   { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request', group: 'buffs',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 },
-    tooltip: "Fantastic, Undead and already-mutated units cannot receive it.\nA unit with innate Flying cannot draw this outcome.\nThe unit becomes a Fantastic Chaos creature.\n"
-      + "Grants Flying (see ability tooltip)." },
+    tooltipBefore: 'Valid targets: normal units without innate Flying or Sailing, and\n'
+      + 'without a Chaos Channels outcome.\nThe unit becomes a Fantastic Chaos creature.',
+    grants: ['flying'] },
   { key: 'blackChannels', label: 'Black Channels', kind: 'request', group: 'buffs',
     request: { spell: SPELL_BLACK_CHANNELS, beneficial: true },
-    tooltip: "+2 to positive melee, +1 shared ranged/thrown/breath/gaze,\n+1 defense, +1 Resistance and +1 HP per figure.\nThe unit becomes a Fantastic Death creature.\nGrants Cold, Illusion, Poison and Death Immunity.\nMarks Undead; Dispel Evil’s modifier becomes −9." },
+    tooltipBefore: 'Valid targets: normal and undead units.\n'
+      + '+2 melee and +1 ranged, thrown, breath and gaze strength.\n'
+      + '+1 defense, +1 resistance and +1 HP.\n'
+      + 'The unit becomes undead: a Fantastic Death unit with Death Immunity.',
+    grants: ['illusionImmunity', 'poisonImmunity'] },
   { key: 'berserk', label: 'Berserk', kind: 'request', group: 'buffs',
     request: { spell: SPELL_BERSERK, beneficial: true },
-    tooltip: "Doubles positive melee after unit enchantments but before\nbattlefield bonuses. Sets defense to −20 before battlefield\nbonuses and curses; negative final defense is displayed as zero." },
+    tooltip: 'Doubles melee strength.\nSets defense to 0.' },
   // Combat enchantments: a side spell on the card is its side's (the descriptions of Prayer, High
   // Prayer, Metal Fires and Blur), and Black Prayer's penalty is the enemy's cast.
   { key: 'prayer', label: 'Prayer', kind: 'request', group: 'buffs',
     request: { spell: SPELL_PRAYER, beneficial: true },
-    tooltip: "+10% To Hit, +10% To Block, +1 Resistance.\nThe extra To Block also reduces enemy melee To Hit by 10%.\nHigh Prayer supersedes it." },
+    tooltip: '+10% To hit, +10% To block and +1 resistance.\n'
+      + "MoM 1.31 bug: opponents' melee attacks on the unit also get −10% To hit." },
   { key: 'highPrayer', label: 'High Prayer', kind: 'request', group: 'buffs',
     request: { spell: SPELL_HIGH_PRAYER, beneficial: true },
-    tooltip: "+2 to positive melee, +2 defense, +3 Resistance,\n+10% To Hit and +10% To Block. Supersedes Prayer.\nThe extra To Block also reduces enemy melee To Hit by 10%." },
+    tooltip: '+2 melee, +2 defense, +3 resistance, +10% To hit and +10% To block.\n'
+      + 'Supersedes Prayer.\n'
+      + "MoM 1.31 bug: opponents' melee attacks on the unit also get −10% To hit." },
   { key: 'metalFires', label: 'Metal Fires', kind: 'request', group: 'buffs',
     request: { spell: SPELL_METAL_FIRES, beneficial: true },
-    tooltip: "Non-Fantastic units only.\n+1 positive melee, +1 missile and thrown strength.\nUpgrades normal weapons to magic, bypassing Weapon Immunity.\nDoes not stack with Flame Blade." },
+    tooltip: 'Valid targets: normal units.\n+1 melee, +1 missile and +1 thrown strength.\n'
+      + 'Gives magical weapons.' },
   { key: 'blur', label: 'Blur', kind: 'request', group: 'buffs',
     request: { spell: SPELL_BLUR, beneficial: true },
-    tooltip: "States Blur for the side this unit fights on.\nEach conventional hit has a 10% chance to be negated\nbefore defense rolls. Automatic and spell damage bypass it.\nMoM 1.31 bug: a negation skips the next roll, so at most\nceil(hits / 2) hits are negated.\nMoM 1.31 bug: this unit’s own Illusion Immunity disables Blur;\nthe opponent’s Illusion Immunity is ignored." },
+    tooltip: 'Each hit scored on the unit has a 10% chance to be negated.\n'
+      + 'Does not apply to Immolation or Wall of Fire.\n'
+      + 'MoM 1.31 bug: each negated hit also cancels the roll for another hit,\n'
+      + 'so at most half the hits, rounded up, are negated.\n'
+      + "MoM 1.31 bug: the unit's own Illusion Immunity disables Blur, and the\n"
+      + "attacker's Illusion Immunity does not." },
   { key: 'trueLight', label: 'True Light', kind: 'globalRequest', group: 'buffs',
     request: { spell: SPELL_TRUE_LIGHT, caster: 0 },
     tooltip: "Life units: +1 positive melee and shared ranged/thrown/breath/gaze,\n+1 defense and +1 Resistance. Death units lose 1 from those stats.\nStates True Light for the whole battle, from any source.\nTrue Light and Darkness may both hold." },
@@ -744,6 +773,30 @@ function controlRequestRows(version) {
   return requests;
 }
 
+// A granting row's description: its `tooltipBefore` lines, the Grants line naming each granted
+// ability by the label of its earlier panel row, and its `tooltipAfter` lines.
+function grantsTooltip(row, panel, where) {
+  if (row.tooltip !== undefined) throw new Error(`${where} grants abilities and states a tooltip.`);
+  if (!Array.isArray(row.grants) || row.grants.length === 0) {
+    throw new Error(`${where} grants ${JSON.stringify(row.grants)}, not a list of abilities.`);
+  }
+  const labels = row.grants.map(key => {
+    const granted = panel.get(key);
+    if (!granted) throw new Error(`${where} grants '${key}', which is no earlier panel row.`);
+    return granted.label;
+  });
+  const names = labels.length === 1 ? labels[0]
+    : labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1];
+  const grants = 'Grants ' + names
+    + (labels.length === 1 ? ' (see ability tooltip).' : ' (see ability tooltips).');
+  for (const part of [row.tooltipBefore, row.tooltipAfter]) {
+    if (part !== undefined && (typeof part !== 'string' || !part)) {
+      throw new Error(`${where} states a line around its Grants line that is not text.`);
+    }
+  }
+  return [row.tooltipBefore, grants, row.tooltipAfter].filter(part => part !== undefined).join('\n');
+}
+
 // The version's table by place, each a map from key to row with its tooltip resolved, and each
 // panel row with its control type. Built once per version, on first use; it halts on a version
 // with no table, and on a row whose kind or key is not one its place has, or that lacks its label
@@ -770,13 +823,9 @@ function controlTable(version) {
     if (places[place].has(row.key)) throw new Error(`${where} is stated twice.`);
     if (typeof row.label !== 'string' || !row.label) throw new Error(`${where} has no label.`);
     let tooltip = row.tooltip;
-    if (row.grants !== undefined) {
-      const granted = places.panel.get(row.grants);
-      if (tooltip !== undefined || !granted) {
-        throw new Error(`${where} grants '${row.grants}', which needs no tooltip of its own and `
-          + 'an earlier panel row.');
-      }
-      tooltip = 'Grants ' + granted.label + ' (see ability tooltip).';
+    if (row.grants !== undefined) tooltip = grantsTooltip(row, places.panel, where);
+    else if (row.tooltipBefore !== undefined || row.tooltipAfter !== undefined) {
+      throw new Error(`${where} states lines around a Grants line but grants nothing.`);
     }
     if (typeof tooltip !== 'string' || !tooltip) throw new Error(`${where} has no tooltip.`);
     const type = place !== 'panel' ? {}

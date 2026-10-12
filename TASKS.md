@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **F764** | MoM 1.31 tooltip rewrite, batch 5 of 7: the second half of the buff requests: `enchantment_flying`, `enchantment_waterWalking`, `wraithForm`, `enchantment_fear`, `stoneSkin`, `giantStrength`, `righteousness`, `ccDefense`, `ccFireBreath`, `ccFlight`, `blackChannels`, `berserk`, `prayer`, `highPrayer`, `metalFires`, `blur`. Drafts go to the user for review before implementation. Category: documentation. |
 | 7 | **F765** | MoM 1.31 tooltip rewrite, batch 6 of 7: the debuff requests (`webbed`, `blackPrayer`, `mindStorm`, `warpResist`, `weakness`, `blackSleep`, `shatter`, `vertigo`, `warpAttack`, `warpDefense`) and the global requests (`trueLight`, `darkness`, `warpReality`). Drafts go to the user for review before implementation. Category: documentation. |
 | 8 | **F766** | MoM 1.31 tooltip rewrite, batch 7 of 7: the globals frame's settings (`wallOfFire`, `wallOfDarkness`, `heavenlyLight`, `cloudOfShadow`, `chaosSurgeHeld`, `nodeAura`, `rangedCheck`, `rangedDist`, `cityWalls`, `strategicDefender`). Drafts go to the user for review before implementation. Category: documentation. |
 | 8.1 | **F768** | MoM 1.31 tooltip rewrite, batch 8: the card conditions no batch covers — the Ranged/special type's ranged, thrown and breath lines (its gaze lines are written), Level, Hero rank, City position and Damage. Drafts go to the user for review before implementation. Category: documentation. |
@@ -152,7 +151,7 @@ picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
 
-## F764–F766 — MoM 1.31 tooltip rewrite
+## F765–F766 — MoM 1.31 tooltip rewrite
 
 Approved 2026-10-11 by the user in conversation. Category: **documentation**. Rewrite every MoM 1.31 control tooltip (`MOM131_CONTROLS` and its shared constants, `Calculator/control_tables.js`) to the rewritten `TOOLTIPS.md`, one batch per row, in row order. Each batch has two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction, and the draft goes to the user, who reviews it before any code changes; the approved text is then implemented. A claim the draft cannot verify is named in the draft, not guessed.
 
