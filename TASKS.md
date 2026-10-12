@@ -19,7 +19,6 @@ functioning 1.31 calculator.
 | 6 | **F764** | MoM 1.31 tooltip rewrite, batch 5 of 7: the second half of the buff requests: `enchantment_flying`, `enchantment_waterWalking`, `wraithForm`, `enchantment_fear`, `stoneSkin`, `giantStrength`, `righteousness`, `ccDefense`, `ccFireBreath`, `ccFlight`, `blackChannels`, `berserk`, `prayer`, `highPrayer`, `metalFires`, `blur`. Drafts go to the user for review before implementation. Category: documentation. |
 | 7 | **F765** | MoM 1.31 tooltip rewrite, batch 6 of 7: the debuff requests (`webbed`, `blackPrayer`, `mindStorm`, `warpResist`, `weakness`, `blackSleep`, `shatter`, `vertigo`, `warpAttack`, `warpDefense`) and the global requests (`trueLight`, `darkness`, `warpReality`). Drafts go to the user for review before implementation. Category: documentation. |
 | 8 | **F766** | MoM 1.31 tooltip rewrite, batch 7 of 7: the globals frame's settings (`wallOfFire`, `wallOfDarkness`, `heavenlyLight`, `cloudOfShadow`, `chaosSurgeHeld`, `nodeAura`, `rangedCheck`, `rangedDist`, `cityWalls`, `strategicDefender`). Drafts go to the user for review before implementation. Category: documentation. |
-| 9 | **F767** | Establish whether a 1.31 unit made Fantastic by Undead, Black Channels or Chaos Channels has magical weapons at the click. Category: faithfulness. |
 | 8.1 | **F768** | MoM 1.31 tooltip rewrite, batch 8: the card conditions no batch covers — the Ranged/special type's ranged, thrown and breath lines (its gaze lines are written), Level, Hero rank, City position and Damage. Drafts go to the user for review before implementation. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -156,10 +155,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 ## F764–F766 — MoM 1.31 tooltip rewrite
 
 Approved 2026-10-11 by the user in conversation. Category: **documentation**. Rewrite every MoM 1.31 control tooltip (`MOM131_CONTROLS` and its shared constants, `Calculator/control_tables.js`) to the rewritten `TOOLTIPS.md`, one batch per row, in row order. Each batch has two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction, and the draft goes to the user, who reviews it before any code changes; the approved text is then implemented. A claim the draft cannot verify is named in the draft, not guessed.
-
-## F767 — magical weapons on a unit made Fantastic
-
-Approved 2026-10-11 by the user in conversation, from F760's draft. Category: **faithfulness**. `BU_Construct` gives magical weapons (`Weapon_Plus1`) to a Fantastic unit or one of race >= Generic before it calls `BU_Apply_Specials` (`native/unitcalc.c`, 131:0x8F251..0x8F270, then 0x8F2A2), whose Undead, Black Channels and Chaos Channels stores make the unit Fantastic. Whether the unit has magical weapons at the click therefore depends on the rebuilds that run after those stores; the user expects a rebuild between the cast and the click. Trace it and, if the port differs from the engine, correct it with a fixture.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

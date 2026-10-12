@@ -106,6 +106,66 @@ definePresets({
         'Keep, and the absence is the rule under test: the marker is offered only against a Normal-type attacker - `BU_Construct` (native/unitcalc.c) raises a fantastic unit\'s `Weapon_Plus1` to 1, so `Battle_Unit_Attack_Immunities` never sets the Weapon Immunity bit - and the floor of 10 in `Battle_Unit_Defense_Special` (both native/attack_calls.c) never runs. The unit type is the live half - ablating it restores exactly weaponImmunityMelee\'s card, which pins 0 against this 10.',
     },
   },
+  weaponImmunityUndead131: {
+    version: V_MOM_131,
+    summary: 'An Undead normal unit has magical weapons at the click, so its melee gets past Weapon Immunity.',
+    desc: 'Undead makes the unit Death-race and Fantastic in `BU_Apply_Specials` (131:0x8F3E4, 0x8F3F0), after `BU_Construct`\'s magical-weapon test (131:0x8F251..0x8F270). The loader\'s `BU_Construct` therefore leaves `Weapon_Plus1` 0, and the combat-start pass that always follows (`0x6C5C7` at 131:0x6B389, its `BU_Construct` at 0x6C6A7) sets it to 1. 10 hits at 100% vs defense 0 → 10.',
+    a: { atk:10, toHitMod:70, hp:10, abilities: { undead: true } },
+    b: { def:0, hp:20, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+    vacuity: {
+      'b.ability.weaponImmunity':
+        'Keep, and the absence is the rule under test: the attacker has magical weapons at the click, so the floor of 10 never runs. Undead is the live half.',
+    },
+  },
+  weaponImmunityBlackChannels131: {
+    version: V_MOM_131,
+    summary: 'A normal unit under Black Channels has magical weapons at the click, so its melee gets past Weapon Immunity.',
+    desc: 'Black Channels makes the unit Death-race and Fantastic in `BU_Apply_Specials` (131:0x8F4A1, 0x8F4AD), after `BU_Construct`\'s magical-weapon test (131:0x8F251..0x8F270); the combat-start pass\'s `BU_Construct` (131:0x6B389, 0x6C6A7) sets `Weapon_Plus1` to 1. Melee 10 +2 = 12 hits at 100% vs defense 0 → 12.',
+    a: { atk:10, toHitMod:70, hp:10, abilities: { blackChannels: true } },
+    b: { def:0, hp:20, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12, sdDmgToB: 0.000 },
+    vacuity: {
+      'b.ability.weaponImmunity':
+        'Keep, and the absence is the rule under test: the attacker has magical weapons at the click, so the floor of 10 never runs. Black Channels is the live half.',
+    },
+  },
+  weaponImmunityCcDefense131: {
+    version: V_MOM_131,
+    summary: 'Chaos Channels\' Defense outcome makes a normal unit Chaos-race, which gives it magical weapons at the click.',
+    desc: 'Chaos Channels\' Defense outcome makes the unit Chaos-race in `BU_Apply_Specials` (131:0x8F6FE) without the Fantastic bit; a race above Troll\'s passes `BU_Construct`\'s magical-weapon test (131:0x8F25C), which the combat-start pass\'s `BU_Construct` (131:0x6B389, 0x6C6A7) runs after the loader\'s. 10 hits at 100% vs defense 0 → 10.',
+    a: { atk:10, toHitMod:70, hp:10, abilities: { ccDefense: true } },
+    b: { def:0, hp:20, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+    vacuity: {
+      'b.ability.weaponImmunity':
+        'Keep, and the absence is the rule under test: the attacker has magical weapons at the click, so the floor of 10 never runs. Chaos Channels is the live half.',
+    },
+  },
+  weaponImmunityCcFlight131: {
+    version: V_MOM_131,
+    summary: 'Chaos Channels\' Flight outcome makes a normal unit Chaos-race, which gives it magical weapons at the click.',
+    desc: 'As weaponImmunityCcDefense131 for the Flight outcome, whose race store is 131:0x8F71B. 10 hits at 100% vs defense 0 → 10.',
+    a: { atk:10, toHitMod:70, hp:10, abilities: { ccFlight: true } },
+    b: { def:0, hp:20, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+    vacuity: {
+      'b.ability.weaponImmunity':
+        'Keep, and the absence is the rule under test: the attacker has magical weapons at the click, so the floor of 10 never runs. Chaos Channels is the live half.',
+    },
+  },
+  weaponImmunityCcFireBreath131: {
+    version: V_MOM_131,
+    summary: 'Chaos Channels\' Fire Breath outcome makes a normal unit Chaos-race, which gives it magical weapons at the click.',
+    desc: 'As weaponImmunityCcDefense131 for the Fire Breath outcome, whose race store is 131:0x8F738. Fire Breath 2 then melee 10, all at 100% vs defense 0 → 12.',
+    a: { atk:10, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
+    b: { def:0, hp:20, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12, sdDmgToB: 0.000 },
+    vacuity: {
+      'b.ability.weaponImmunity':
+        'Keep, and the absence is the rule under test: the attacker has magical weapons at the click, so the floor of 10 never runs on the melee. Chaos Channels is the live half.',
+    },
+  },
   weaponImmunityHero: {
     summary: 'An unequipped Dwarf hero at Myrmidon rank gets past Weapon Immunity with its built-in magic weapon.',
     desc: 'The native unequipped Dwarf at Myrmidon rank bypasses Weapon Immunity through the constructor\'s hero magic weapon (unitcalc.c, 131:0x8EFC3..0x8EFD7). Its six melee dice meet zero defense, rather than the immunity floor of ten. Native expectations checked with tools/mom131_attack_compare.js.',
