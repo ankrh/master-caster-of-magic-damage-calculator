@@ -149,6 +149,10 @@ picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
 
+## F768 — MoM 1.31 tooltip rewrite, batch 8
+
+Approved 2026-10-12 by the user in conversation. Category: **documentation**. The last batch of the rewrite to `TOOLTIPS.md` that F760–F766 carried out (`git log --oneline --grep 'tooltip rewrite'`). Two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction and naming any claim it cannot verify; the draft goes to the user, who reviews it before any code changes; the approved text is then implemented.
+
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 
 Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **binary reconstruction**. Optional, low priority. From F516: the CoM 1 order of the two `_SPELL_DATA` writers and its header skip, and CP 1.60's `jmp 0xD58DA` over writer A at `0xD58C2`; `F470.spell-adjustment.evidence.md` still lists the CoM 1 half open.
