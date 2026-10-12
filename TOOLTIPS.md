@@ -106,7 +106,7 @@ accuracy is unclear.
 ### Examples
 
 ```
-Valid targets: resistance < 12
+Valid targets: resistance < 12.
 −2 melee and −2 missile strength.
 MoM 1.31 bug: thrown strength is unaffected.
 ```
