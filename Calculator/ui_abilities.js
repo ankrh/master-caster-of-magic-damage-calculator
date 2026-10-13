@@ -574,7 +574,7 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'Champion: +1 melee, ranged, thrown, breath and gaze strength,\n'
     + '+1 resistance, +1 HP and +10% To hit.\n'
     + 'Has no effect on Fantastic units, which the game creates at level 0.\n'
-    + 'Chaos-Channelled and undead units keep their level.',
+    + 'Units made Fantastic by Chaos Channels, Black Channels or Undead keep their level.',
   HeroRank: 'Each rank above Hero: +1 melee, ranged, thrown, breath and gaze strength,\n'
     + '+1 resistance and +1 HP.\n'
     + 'Myrmidon, Commander, Lord and Super Hero: also +1 defense.\n'

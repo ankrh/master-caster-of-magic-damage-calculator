@@ -167,6 +167,9 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A unit's stored level at the click is `Calc_Unit_Level` of the card's stated base experience,
   Heroism, Crusade and the owner's Warlord retort (MoM 1.31: the game recomputes it every turn
   and when Crusade or Heroism is cast), not a level left stale by an earlier state.
+- A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon
+  quality (MoM 1.31 `Create_Unit`, 131:0x97C9A, 0x97CFC); a unit that Chaos Channels, Black
+  Channels or Undead makes Fantastic keeps its level and weapons.
 - The grid the click reads (MoM 1.31 `0x6D3EE`'s) is filled from the records at the click, and
   the `Image_Effect` it reads for each unit is the one the redraw pass (MoM 1.31 `0x774FB`)
   computes from those records, the units' squares included. The game's fill reads whichever
