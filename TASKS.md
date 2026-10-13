@@ -17,6 +17,7 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 8.6 | **F779** | Port the MoM 1.31 record-level admission tests of Zombie Mastery and Lycanthropy, and hold back a request that would make an implicit conversion's own admission fail to the retry pass after it. Category: faithfulness. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -152,6 +153,10 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 ## F771 — the hidden hero talents
 
 Approved 2026-10-13 by the user in conversation. Category: **documentation**. F768 hid the 1.31 hero talent fields ("leave them disabled for now, we will revisit them later"). A draft agent wrote verified 1.31 talent formulas in terms of R, the hero's level + 1, which the user has not yet reviewed.
+
+## F779 — the conversions' own admission
+
+Approved 2026-10-13 by the user in conversation, with the CLAUDE.md sentence "A request whose admission before such an implicit conversion would make the conversion's own admission fail is taken as cast after it." Category: **faithfulness**. F778 (`3e4bb3c`) ported the conversions' stores but not their admission tests. Port the tests on the unit's own record (`Reference docs/DOS reconstructed/F778.in-place-conversions.evidence.md`: Lycanthropy's type >= 0x23, Abilities bit 0x0001 clear, mutations & 0x3C clear; Zombie Mastery's battle race < 0x0F and `Hero_Slot == 0xFF`); the tests on the earlier combat's state (status 4, `Globals[2]`, the cap of 9) stay stated by the Ruling. Then the rule: in the stage before an implicit conversion, a request whose admission would make the conversion's tests fail is held back to the retry pass. In 1.31 no request can (the tests read only state conversions change), so no number moves; CP 1.60's Zombie Mastery immunity test (160:0x9C3C9) is the case it prepares for.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

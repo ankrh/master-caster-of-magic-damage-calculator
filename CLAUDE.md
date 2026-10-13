@@ -105,7 +105,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   marked Undead gets its Undead marker as a conversion after its first stage. A roster unit the
   game also makes by converting a unit in place (MoM 1.31: Zombies by Zombie Mastery, Werewolves
   by Lycanthropy) was converted from a High Men Spearmen unit, which every such conversion admits
-  and whose type no target-screen test refuses; the conversion's own stores then apply.
+  and whose type no target-screen test refuses; the conversion's own stores then apply. A request
+  whose admission before such an implicit conversion would make the conversion's own admission
+  fail is taken as cast after it.
 - The card's Undead marker is admitted if either: the unit type isn't Fantastic; or the unit isn't
   a hero, isn't Death-race, and isn't one of the six combat-summon types. Death-race is the battle
   race at the marker's stage.
