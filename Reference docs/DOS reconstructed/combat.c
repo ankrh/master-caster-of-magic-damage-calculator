@@ -16,7 +16,8 @@
  * class-5 case, F402's resolver class-0x0A/0x15 case (the combat-enchantment store) and
  * its prefix tail, F468's MoM 1.31 Raise Dead, Animate Dead and their arrival animation, and
  * F423's first subunit of MoM 1.31 0x831CB, the first call of a non-input side turn, and
- * F662's MoM 1.31 target-screen bodies for Web (spell index 5).
+ * F662's MoM 1.31 target-screen bodies for Web (spell index 5), and F778's MoM 1.31
+ * Zombie Mastery branch of the post-combat routine 0x9BCE0.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
@@ -28,7 +29,8 @@
  * F549.wall-arm.evidence.md, F572.wall-exit.evidence.md,
  * F470.spell-adjustment.evidence.md, F471.warp-target-type.evidence.md,
  * F402.combat-enchantment-store.evidence.md, F468.raise-animate-dead.evidence.md,
- * F423.first-action.evidence.md, and F662.web.evidence.md. Overlay operands
+ * F423.first-action.evidence.md, F662.web.evidence.md, and
+ * F778.in-place-conversions.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -15823,3 +15825,81 @@ unsigned FUN_07E1C(unsigned blk, unsigned n)
     FUN_07A7D(header, F559_CURSOR_OFF, F559_CHILD_INITIAL_CURSOR); /* 131:0x07ED9 160:— com1:— */
     return (uint16_t)(header + 1); /* 131:0x07EE1, 131:0x07EE4 160:— com1:— */
 }
+
+/* ===========================================================================
+ * F778 -- MoM 1.31 post-combat routine 0x9BCE0 (far 03D8:0020, overlay 123 slot 0), the
+ * Zombie Mastery branch [0x9C3A2,0x9C55D) of its second battle-unit loop.
+ * Method B merge: body adopted from the revised Claude derivation and checked against the
+ * revised GPT derivation, which agree on every test and store; ledgers, provenance and
+ * conditions: F778.in-place-conversions.evidence.md. The branch is inline code in the
+ * binary (no call or return in [0x9C1F3,0x9C567)); the function boundary is a
+ * reconstruction device. Its parameters are 0x9BCE0's live state: player_idx = [bp+6],
+ * bu_idx = SI, *player_units = [bp-8], *converted_enemy_xp = [bp-0xA],
+ * *zombies_raised = [bp-0xC]. Every 'return' is the 'jmp 0x9C55D' to the loop increment.
+ * The CoM 1 routine is section D37 above (End_Of_Combat), a separate body.
+ * ======================================================================== */
+#if (BUILD == MOM131)
+#define F778_PLAYER_GLOBAL_ZOMBIE_MASTERY  2     /* _players[].Globals index: SPELLDAT[188 'Zombie Mastery'].+0x20;
+                                                    class-9 writer 131:0xB3ECD stores caster+1;
+                                                    disp -0x5CB2 = 0x9ECA + 0x482 + 2 = 0xA34E */
+#define F778_BU_STATUS_UNKNOWN_0           0x00  /* BATTLE_UNIT.status counted in [bp-8] (0x9C1CB); stored by both conversions */
+#define F778_BU_STATUS_UNKNOWN_4           0x04  /* BATTLE_UNIT.status the branch converts from (0x9C3B9) */
+#define F778_BU_RACE_UNKNOWN_0F            0x0F  /* BATTLE_UNIT.race bound, signed byte (0x9C3D0) */
+#define F778_UNITS_HERO_SLOT_UNKNOWN_FF    (-1)  /* _UNITS.Hero_Slot, raw byte 0xFF (0x9C3F5) */
+#define F778_PLAYER_STATUS0_UNIT_CAP       9     /* bound on [bp-8], signed word (0x9C3FF; also 0x9C260) */
+#define F778_UT_ZOMBIES                    0xAE  /* immediate at 0x9C441; unit_types row DS:0x1A14, name DS:0x257A 'Zombies' */
+#define F778_CONVERTED_ENEMY_XP            2     /* increment of [bp-0xA], later added to _UNITS.XP (0x9D3EB) */
+
+extern struct s_PLAYER    _players[];            /* DS:0x9ECA, stride 0x4C8; Globals[] at +0x482 are int8_t */
+extern struct s_UNIT_TYPE unit_types[];          /* DS:0x019C, stride 0x24 */
+/* g_C47C, g_C47E, g_C480 (DS:0xC47C/0xC47E/0xC480; declared in section F423 above) are read here as bytes;
+   what they hold at this point is unresolved. */
+#define F778_DS_BYTE(w)                    (*(int8_t *)&(w))
+
+static void Post_Combat_Zombie_Mastery_Branch(int16_t player_idx, int16_t bu_idx,
+                                              int16_t *player_units,
+                                              int16_t *converted_enemy_xp,
+                                              int16_t *zombies_raised)
+{
+    /* head 0x9C398 (context): bx = player_idx * 0x4C8; player_idx == -1 reads DS:0x9E86 */
+    if (!((int8_t)_players[player_idx].Globals[F778_PLAYER_GLOBAL_ZOMBIE_MASTERY] > 0)) /* 131:0x9C3A2 signed byte, jg */
+        return;
+    if (_battle_units[bu_idx].status != F778_BU_STATUS_UNKNOWN_4)                 /* 131:0x9C3B9 */
+        return;
+    if (!((int8_t)_battle_units[bu_idx].race < F778_BU_RACE_UNKNOWN_0F))          /* 131:0x9C3D0 signed byte, jl */
+        return;
+    if ((int8_t)_UNITS[_battle_units[bu_idx].unit_idx].Hero_Slot
+            != F778_UNITS_HERO_SLOT_UNKNOWN_FF)                                    /* 131:0x9C3F5 raw 0xFF */
+        return;
+    if (!(*player_units < F778_PLAYER_STATUS0_UNIT_CAP))                           /* 131:0x9C3FF signed word, jl */
+        return;
+
+    if ((int16_t)(int8_t)_battle_units[bu_idx].controller_idx != player_idx)      /* 131:0x9C415 131:0x9C41A cbw */
+    {
+        *converted_enemy_xp += F778_CONVERTED_ENEMY_XP;                            /* 131:0x9C41F */
+    }
+    *zombies_raised += 1;                                                          /* 131:0x9C423 */
+    _UNITS[_battle_units[bu_idx].unit_idx].type      = F778_UT_ZOMBIES;            /* 131:0x9C441 */
+    _UNITS[_battle_units[bu_idx].unit_idx].owner_idx = (int8_t)player_idx;         /* 131:0x9C461 131:0x9C464 low byte */
+    _UNITS[_battle_units[bu_idx].unit_idx].XP        = 0;                          /* 131:0x9C483 */
+    _UNITS[_battle_units[bu_idx].unit_idx].Level     = 0;                          /* 131:0x9C4A4 */
+    _UNITS[_battle_units[bu_idx].unit_idx].wx        = F778_DS_BYTE(g_C480);                   /* 131:0x9C4C4 131:0x9C4C7 */
+    _UNITS[_battle_units[bu_idx].unit_idx].wy        = F778_DS_BYTE(g_C47E);                   /* 131:0x9C4E5 131:0x9C4E8 */
+    _UNITS[_battle_units[bu_idx].unit_idx].wp        = F778_DS_BYTE(g_C47C);                   /* 131:0x9C507 131:0x9C50A */
+    _battle_units[bu_idx].Cur_Figures = unit_types[F778_UT_ZOMBIES].Figures;      /* 131:0x9C51B 131:0x9C51E DS:0x1A29 */
+    _battle_units[bu_idx].Max_Figures = unit_types[F778_UT_ZOMBIES].Figures;      /* 131:0x9C52F 131:0x9C532 DS:0x1A29 */
+    _battle_units[bu_idx].front_figure_damage = 0;                                 /* 131:0x9C543 */
+    _battle_units[bu_idx].status = F778_BU_STATUS_UNKNOWN_0;                       /* 131:0x9C555 */
+    *player_units += 1;                                                            /* 131:0x9C55A */
+    /* not written here: _UNITS.mutations, .enchantments, .Hero_Slot, .Damage;
+       BATTLE_UNIT.controller_idx, .race, stats */
+}
+
+/* context only (0x9BCE0's second loop, not derived): where the branch sits.
+   for (bu_idx = 0; bu_idx < _combat_total_unit_count; bu_idx++)     -- 0x9C1EE, 0x9C55D, 0x9C55E (jge, signed)
+   {
+       ... status-5 branch [0x9C1F3,0x9C398) ...
+       Post_Combat_Zombie_Mastery_Branch(player_idx, bu_idx,
+           &player_units, &converted_enemy_xp, &zombies_raised);     -- inline at 0x9C398..0x9C55D
+   }                                                                                   */
+#endif

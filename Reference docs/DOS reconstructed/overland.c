@@ -5,6 +5,8 @@
  * and the F404b section after it the picker that screen calls (F404b.target-picker.evidence.md).
  * The F405 section after those holds the MoM 1.31 spellbook lists the overland and combat casts
  * are chosen from (F405.spell-eligibility.evidence.md).
+ * The F778 section at the end holds the MoM 1.31 Lycanthropy routine 0xAD83C
+ * (F778.in-place-conversions.evidence.md).
  * Only requested entry DI=131 is bound here; admission/loading remain outside this splice.
  * Existing unitcalc.c joins DS:9EC2 to _UNITS, stride0x20, enchantments+0x18,
  * type+0x05, Status+0x0B, mutations+0x17. Raw state is retained rather than
@@ -3303,3 +3305,124 @@ initial_done:
 
 continuation_62E70:
     /* Transfer beyond the supplied fragment; no return is inferred. */
+
+/* ===========================================================================
+ * F778 -- MoM 1.31 Lycanthropy routine [0xAD83C,0xADA97) (far 0420:006B, overlay 132 slot 15),
+ * called from case DI == 0xAD of the overland cast routine 0xB29D4 (131:0xB4107..0xB4116).
+ * Method B merge: body adopted from the revised Claude derivation and checked against the
+ * revised GPT derivation, which agree on every test, call path and store; ledgers, provenance
+ * and conditions: F778.in-place-conversions.evidence.md. Opaque far calls are written
+ * FUN_<resolved target>(operands in PUSH ORDER): the first operand listed is pushed first,
+ * the reverse of cdecl parameter order. SI and DI surviving the callees is a condition on the
+ * trace (evidence file, *Conditions*).
+ * ======================================================================== */
+#if (BUILD == MOM131)
+#define F778_SPELL_LYCANTHROPY        0xAD   /* SPELLDAT record 173 'Lycanthropy'; 0xE1330 table entry 31 */
+#define F778_PLAYER_IDX_PICKER_PATH   0      /* player index that calls the picker 0x50200 (0xAD856) */
+#define F778_UNITS_TYPE_UNKNOWN_23    0x23   /* unsigned bound on _UNITS.type (0xAD8A2) */
+#define F778_UA_UNKNOWN_0001          0x0001 /* unit_types.Abilities bit (0xAD8F4, also 0xA4F82); set in rows 0xA8, 0xAE */
+#define F778_UM_UNKNOWN_04            0x04   /* _UNITS.mutations; set by outcome DI==2 at 0xA4EE4 */
+#define F778_UM_UNKNOWN_08            0x08   /* _UNITS.mutations; set by outcome DI==0 at 0xA4EAC */
+#define F778_UM_UNKNOWN_10            0x10   /* _UNITS.mutations; set by outcome DI==1 at 0xA4ED0 */
+#define F778_UM_UNKNOWN_20            0x20   /* _UNITS.mutations; set at 0x735A3, 0x7366F, 0x9C341, 0xAB75F, 0xB374F */
+#define F778_PICK_RESULT_ADMIT        1      /* SI value that continues to the tests and stores; 0xE1708
+                                                returns it only after *[bp+0xC] = index (0xE1ADE) */
+#define F778_PICKER_ARG_UNKNOWN_0     0      /* last-pushed operand of 0x50200 */
+#define F778_E1330_ARG_DISPATCH       0      /* last-pushed operand: 0 = table dispatch (gate 0xE133E) */
+#define F778_DS_STR_LYCANTHROPY       0x68D2 /* "Lycanthropy" */
+#define F778_DS_STR_MESSAGE           0x68A0 /* "message" */
+#define F778_DS_BUF_C7FC              0xC7FC
+#define F778_MSG_ARG_UNKNOWN_0        0
+#define F778_MSG_ARG_UNKNOWN_1        1
+#define F778_MSG_ARG_UNKNOWN_96       0x96
+#define F778_MSG_REFUSE_UNKNOWN_3E    0x3E   /* type < F778_UNITS_TYPE_UNKNOWN_23 */
+#define F778_MSG_REFUSE_UNKNOWN_3F    0x3F   /* Abilities & F778_UA_UNKNOWN_0001 */
+#define F778_MSG_REFUSE_UNKNOWN_40    0x40   /* mutations & 0x3C */
+
+/* g_998E: DS:0x998E, declared above. */
+
+int16_t Cast_Lycanthropy(int16_t player_idx /* [bp+6] -> DI */)
+{
+    int16_t unit_idx;                         /* [bp-2] */
+    int16_t pick_4, pick_6, pick_8, pick_A;   /* [bp-4]..[bp-0xA], passed to 0x50200, unread here */
+    int16_t accepted;                         /* [bp-0xC] */
+    int16_t result;                           /* SI */
+
+    FUN_4A5D0();                                                          /* 131:0xAD847 0200:0020 */
+    FUN_07CC2(g_998E);                                                    /* 131:0xAD850 0040:0222 */
+
+    if (player_idx == F778_PLAYER_IDX_PICKER_PATH)                        /* 131:0xAD856 */
+    {
+        result   = F778_PICK_RESULT_ADMIT;                                /* 131:0xAD85D */
+        accepted = 0;                                                     /* 131:0xAD860 */
+        while (result == F778_PICK_RESULT_ADMIT && accepted == 0)         /* 131:0xAD975 131:0xAD97A */
+        {
+            result = FUN_50200((char *)F778_DS_STR_LYCANTHROPY, &pick_A, &pick_8, &pick_6,
+                               &pick_4, &unit_idx, F778_PICKER_ARG_UNKNOWN_0); /* 131:0xAD883 0230:0020, push order */
+            if (result != F778_PICK_RESULT_ADMIT)                         /* 131:0xAD88D */
+            {
+                continue;
+            }
+            if (_UNITS[unit_idx].type < F778_UNITS_TYPE_UNKNOWN_23)       /* 131:0xAD8A2 unsigned, jae */
+            {
+                FUN_B16B3();                                              /* 131:0xAD8A9 0430:0039 */
+                FUN_08C3F(F778_MSG_ARG_UNKNOWN_96, F778_MSG_ARG_UNKNOWN_1, F778_MSG_REFUSE_UNKNOWN_3E,
+                          (char *)F778_DS_BUF_C7FC, F778_MSG_ARG_UNKNOWN_0,
+                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD8C5 0050:09FF, push order */
+                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD8D1 04A8:002F */
+                continue;                                                 /* 131:0xAD8D7 */
+            }
+            if (unit_types[(uint8_t)_UNITS[unit_idx].type].Abilities
+                & F778_UA_UNKNOWN_0001)                                   /* 131:0xAD8F4 */
+            {
+                FUN_B16B3();                                              /* 131:0xAD8FC 0430:0039 */
+                FUN_08C3F(F778_MSG_ARG_UNKNOWN_96, F778_MSG_ARG_UNKNOWN_1, F778_MSG_REFUSE_UNKNOWN_3F,
+                          (char *)F778_DS_BUF_C7FC, F778_MSG_ARG_UNKNOWN_0,
+                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD918 0050:09FF, push order */
+                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD924 04A8:002F */
+                continue;                                                 /* 131:0xAD92A */
+            }
+            if (_UNITS[unit_idx].mutations
+                & (F778_UM_UNKNOWN_04 | F778_UM_UNKNOWN_08
+                   | F778_UM_UNKNOWN_10 | F778_UM_UNKNOWN_20))            /* 131:0xAD939 raw 0x3C */
+            {
+                FUN_B16B3();                                              /* 131:0xAD940 0430:0039 */
+                FUN_08C3F(F778_MSG_ARG_UNKNOWN_96, F778_MSG_ARG_UNKNOWN_1, F778_MSG_REFUSE_UNKNOWN_40,
+                          (char *)F778_DS_BUF_C7FC, F778_MSG_ARG_UNKNOWN_0,
+                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD95C 0050:09FF, push order */
+                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD968 04A8:002F */
+                continue;                                                 /* 131:0xAD96E */
+            }
+            accepted = 1;                                                 /* 131:0xAD970 */
+        }
+    }
+    else
+    {
+        /* table entry 31 -> 0xE15EC -> 0xE1708, push order (0,0,1,0,1,&unit_idx,0,0,player) */
+        result = FUN_E1330(player_idx, F778_SPELL_LYCANTHROPY, &unit_idx,
+                           F778_E1330_ARG_DISPATCH);                      /* 131:0xAD991 04E0:00ED, push order */
+    }
+
+    if (result == F778_PICK_RESULT_ADMIT)                                 /* 131:0xAD99B */
+    {
+        if (player_idx == F778_PLAYER_IDX_PICKER_PATH                     /* 131:0xAD9A3 */
+         || FUN_6D9A2((int16_t)(int8_t)_UNITS[unit_idx].wp,
+                      (int16_t)(int8_t)_UNITS[unit_idx].wy,
+                      (int16_t)(int8_t)_UNITS[unit_idx].wx) != 0)         /* 131:0xAD9DF 02E0:0025, push order; 131:0xAD9E7 */
+        {
+            FUN_B1D29(F778_SPELL_LYCANTHROPY);                            /* 131:0xAD9EF 0430:0052 */
+            FUN_B1A03(F778_SPELL_LYCANTHROPY);                            /* 131:0xAD9F9 0430:004D */
+            FUN_B1D9F((int16_t)(int8_t)_UNITS[unit_idx].wp,
+                      (int16_t)(int8_t)_UNITS[unit_idx].wy,
+                      (int16_t)(int8_t)_UNITS[unit_idx].wx);              /* 131:0xADA37 0430:0057, push order */
+            FUN_B16B3();                                                  /* 131:0xADA3F 0430:0039 */
+        }
+        _UNITS[unit_idx].type =
+            (uint8_t)_SPELL_DATA[F778_SPELL_LYCANTHROPY].field_20;        /* 131:0xADA48 131:0xADA5A (0xA8 shipped) */
+        _UNITS[unit_idx].XP    = 0;                                       /* 131:0xADA6B */
+        _UNITS[unit_idx].Level = 0;                                       /* 131:0xADA7E */
+    }
+    FUN_07CF0(g_998E);                                                    /* 131:0xADA87 0040:0250 */
+    return result;                                                        /* 131:0xADA8D */
+}
+#endif
