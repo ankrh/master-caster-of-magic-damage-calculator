@@ -25,9 +25,6 @@ for (const version of VERSIONS) {
       return {
         abilityOrder: abilitySubgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
         abilityExpected: ABILITY_SUBGROUPS.map(sub => sub.heading),
-        wizardLabels: subgroups.filter(sub => sub.querySelector('.abil-subgroup-header').textContent === 'Owning wizard')
-          .flatMap(sub => [...sub.querySelectorAll('.abil-item')].map(el => el.textContent.trim()))
-          .filter(text => text.startsWith('Owning wizard')),
         order: subgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
         expected: ENCHANTMENT_SUBGROUPS.map(sub => sub.heading),
         misplaced: subgroups.filter(sub => sub.dataset.realm).flatMap(sub =>
@@ -40,7 +37,6 @@ for (const version of VERSIONS) {
     });
 
     expect(read.abilityOrder).toEqual(read.abilityExpected);
-    expect(read.wizardLabels, 'no Owning wizard prefix under its heading').toEqual([]);
     expect(read.order).toEqual(read.expected);
     expect(read.realmItems, 'realm headings hold visible items').toBeGreaterThan(1);
     expect(read.misplaced, 'every shown item under its own realm').toEqual([]);

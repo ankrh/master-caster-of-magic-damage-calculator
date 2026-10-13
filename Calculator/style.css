@@ -5,7 +5,8 @@
    `ui_matrix.js` and is the same in every scheme.
    - bg, panel, field: page background, card and frame surfaces, input and tooltip surfaces.
    - border: frame outlines and dividers; control-border: input, select and button outlines.
-   - text, muted: body and secondary text.
+   - text, muted: body and secondary text; muted also stripes and tints the card subgroups that
+     belong to no realm.
    - accent: interactive controls only (buttons, focus outlines, links); on-accent is text on it.
    - total, part: the total and the breakdown histogram bars; up and fear: Life Steal's healing
      bars and Cause Fear's bars; bar-alpha: their opacity under the chance text.
@@ -1653,29 +1654,24 @@ select:disabled[data-tooltip] {
 .abil-group-header:first-child {
   margin-top: 0;
 }
-/* A subgroup and its heading. A realm's subgroup carries the realm's stripe down its whole
-   length, and its heading the realm's tint. */
+/* A subgroup and its heading. Every subgroup carries a stripe down its whole length and tints its
+   heading: a realm's subgroup in the realm's colour, every other subgroup in the muted colour. */
 .abil-subgroup {
+  --group: var(--muted);
   margin-bottom: 0.35rem;
+  border-left: 4px solid var(--group);
+  padding-left: 0.4rem;
+}
+.abil-subgroup[data-realm] {
+  --group: var(--realm);
 }
 .abil-subgroup-header {
   font-size: var(--card-body);
   font-weight: 600;
-  color: var(--muted);
-  margin: 0.35rem 0 0.15rem;
-  padding-left: 0.4rem;
-  border-left: 3px solid var(--rule);
-}
-.abil-subgroup[data-realm] {
-  border-left: 4px solid var(--realm);
-  padding-left: 0.4rem;
-}
-.abil-subgroup[data-realm] > .abil-subgroup-header {
-  border-left: none;
-  margin-left: -0.4rem;
-  padding: 0.1rem 0.4rem;
   color: var(--text);
-  background: color-mix(in srgb, var(--realm) 14%, transparent);
+  margin: 0.35rem 0 0.15rem -0.4rem;
+  padding: 0.1rem 0.4rem;
+  background: color-mix(in srgb, var(--group) 14%, transparent);
 }
 /* Padding rather than margin, so the rows of a two-column subgroup start level at its top. */
 .special-row, .abil-item {
