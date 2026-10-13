@@ -36,6 +36,8 @@ A spell that grants an ability says `Grants Flying (see ability tooltip).`, and 
 tooltip carries the description. A spell that grants several abilities names them in one line:
 `Grants Non-Corporeal and Weapon Immunity (see ability tooltips).` A control that grants a
 spell refers to the spell's tooltip by its name: `Grants Holy Weapon (see Holy Weapon tooltip).`
+A globals-frame setting that applies a combat spell refers to the spell's tooltip and says the two
+do not stack: `Applies True Light (see True Light tooltip).` and `Does not stack with True Light.`
 
 ### Content
 
