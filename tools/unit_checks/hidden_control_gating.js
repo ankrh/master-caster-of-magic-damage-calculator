@@ -117,6 +117,28 @@ function runHiddenControlGatingChecks(ctx) {
       }
     }
 
+    // Extra hero talent picks where the version offers no controls for them
+    // (`heroTalentControlsOffered`, `ability_gating.js`): each pick on a roster Chaos Warrior,
+    // whose card computes without one, leaves the card that hero computes without picks.
+    const chaosWarrior = read(`rosterRecordsForVersion(${JSON.stringify(version)})`)
+      .find(unit => unit.name === 'Chaos Warrior');
+    if (chaosWarrior && !read(`heroTalentControlsOffered(${JSON.stringify(version)})`)) {
+      const heroCard = read(`applyRosterUnit(presetDefaultCardState('b', ${JSON.stringify(version)}), `
+        + `rosterRecordsForVersion(${JSON.stringify(version)}).find(unit => unit.name === `
+        + `'Chaos Warrior'), ${JSON.stringify(version)})`);
+      const heroDigest = cardDigest(resolve(states.a, heroCard, globals));
+      for (const id of [...read('DOS_HERO_TALENTS').map(talent => talent.id), 'casting']) {
+        const set = { ...heroCard, hero: { ...heroCard.hero, extraTalents: { [id]: 1 } } };
+        if (Object.keys(applyVersionGating(set, version).hero.extraTalents).length) {
+          uncleared.push(`${version}|b|heroExtra_${id}`);
+        }
+        probes += 1;
+        const click = resolve(states.a, set, globals);
+        if (click.supported) supportedProbes += 1;
+        if (cardDigest(click) !== heroDigest) leaks.push(`${version}|b|heroExtra_${id}=1`);
+      }
+    }
+
     if (version === 'mom_1.31') {
       assertEqual(baseline.supported, true,
         'The unset MoM 1.31 default click is one the card computes, so the sweep compares '
@@ -127,8 +149,8 @@ function runHiddenControlGatingChecks(ctx) {
   assert(probes > 0, 'The hidden-control sweep found hidden controls to probe');
   assert(supportedProbes > 0, 'Some hidden-control probe reached a supported click');
   assertSameKeyList(uncleared.sort(), [],
-    'The version-gating pass clears every hidden ability control, disallowed global and MoM armor '
-    + 'to its off value');
+    'The version-gating pass clears every hidden ability control, disallowed global, MoM armor and '
+    + 'extra hero talent pick to its off value');
   assertSameKeyList(leaks.sort(), [],
     'A control hidden for a version does not move what the card computes (INV-2)');
 }

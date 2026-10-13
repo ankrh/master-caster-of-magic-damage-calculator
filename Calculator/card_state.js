@@ -334,7 +334,9 @@ function abilityValueInVersion(abil, value, version) {
 }
 
 // Clear the controls the given version cannot have, and state the others at their type in that
-// version (`abilityValueInVersion`), on a copy, and the Armor of a version without armor quality.
+// version (`abilityValueInVersion`), on a copy, the Armor of a version without armor quality, and
+// the extra hero talent picks of a version without their controls (`heroTalentControlsOffered`,
+// `ability_gating.js`).
 function applyVersionGating(state, version) {
   if (!state || typeof state !== 'object' || !state.abilities) {
     throw new Error('applyVersionGating: expected a card state carrying `abilities`, got '
@@ -353,6 +355,9 @@ function applyVersionGating(state, version) {
   }
   const gated = { ...state, abilities };
   if (!versionHasArmorQuality(version)) gated.armor = 'normal';
+  if (state.hero !== undefined && !heroTalentControlsOffered(version)) {
+    gated.hero = { ...state.hero, extraTalents: {} };
+  }
   // A DOS unit type has no To block (UC:2015, UC:2316 zero the record's `toblock`), so the
   // modern record's control is hidden there and states 0.
   if (isDOSVersion(version) && 'toBlkMod' in state) gated.toBlkMod = '0';

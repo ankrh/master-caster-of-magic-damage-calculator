@@ -143,8 +143,11 @@ function runMatrixRosterParityChecks() {
 
   // Matrix rank/addition settings cannot enter through a fixture: they are a second author of
   // card state. Ordinary and hero ranks have separate namespaces, and a row retains its card's
-  // additions that no matrix row overrides.
+  // additions that no matrix row overrides. The addition rows are read only where the version
+  // offers them (`heroTalentControlsOffered`, `ability_gating.js`), and offered and drawn exactly
+  // there.
   state.version = 'mom_1.31';
+  const extrasOffered = read("heroTalentControlsOffered('mom_1.31')");
   evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
     a: [{ key: 'level', enabled: true, value: 'veteran' },
       { key: 'heroRank', enabled: true, value: 'commander' },
@@ -156,8 +159,13 @@ function runMatrixRosterParityChecks() {
   assertEqual(read("matrixSideSetting('a', 'level')"), 'veteran',
     'a mixed matrix hero rank does not replace its ordinary rank');
   assertEqual(JSON.stringify(projectedHero),
-    JSON.stringify({ rank: 'commander', extraTalents: { casting: 1, might: 2 } }),
-    'matrix settings override hero rank/additions while preserving the card additions');
+    JSON.stringify({ rank: 'commander',
+      extraTalents: extrasOffered ? { casting: 1, might: 2 } : { casting: 1 } }),
+    'matrix settings override hero rank, and additions where offered, while preserving the card additions');
+  assertEqual(read("matrixPropertyCandidates('a')").some(row => row.key.startsWith('heroExtra_')),
+    extrasOffered, 'the matrix offers the extra talent rows exactly where the version offers them');
+  assertEqual(read("matrixPropertyRowShown('a', {key:'heroExtra_might'}, 'mom_1.31')"),
+    extrasOffered, 'a stored extra talent row is drawn exactly where the version offers it');
   assertEqual(JSON.stringify(cardHero), JSON.stringify({ rank: 'captain', extraTalents: { casting: 1 } }),
     'matrix projection does not mutate the card-owned additions');
   state.version = 'mom_cp_1.60.00';

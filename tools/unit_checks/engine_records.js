@@ -273,13 +273,18 @@ function runWriteLogChecks(ctx) {
 }
 
 // The hero records and their readers on fixture cards, prepared as the page prepares them, in a
-// context that loads the fixtures.
+// context that loads the fixtures. Card b's extra talent picks are stated again after the
+// applier, whose version gating clears them while MoM 1.31 does not offer their controls
+// (`heroTalentControlsOffered`, `ability_gating.js`): these checks are of the port's hero records,
+// which the picks reach once offered.
 function runHeroRecordChecks() {
   const ctx = loadCalculatorContext({ fixtures: true });
   const run = expression => evalInContext(ctx, expression);
   const prepared = name => run(`(() => {
-    const state = presetToCardState(${JSON.stringify(name)}, PRESETS[${JSON.stringify(name)}],
-      { version: 'mom_1.31' });
+    const preset = PRESETS[${JSON.stringify(name)}];
+    const gated = presetToCardState(${JSON.stringify(name)}, preset, { version: 'mom_1.31' });
+    const state = { ...gated, b: { ...gated.b, hero: { ...gated.b.hero,
+      extraTalents: { ...preset.b.hero.extraTalents } } } };
     const pair = portPrepareCards(state.a, state.b, state.globals, { trace: true });
     const engine = dosNativePreparation(state.b, 'b',
       dosCreatePreparationContext(state.a, state.b, state.globals), { engineState: true }).state;

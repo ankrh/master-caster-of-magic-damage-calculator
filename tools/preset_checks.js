@@ -87,12 +87,13 @@ function judge(name, preset, evaluated, error, runFailures, readExpectation) {
 // The bindings the traced-run claims read, beside the evaluation's own (`REALM_BINDINGS`).
 const RUN_BINDINGS = [
   'globalEnchantmentAllowedForVersion', 'globalField', 'fieldOffValue', 'fieldControlValue',
-  'abilityUiDefs', 'abilityVersionGated', 'versionGatedClearedValue',
+  'abilityUiDefs', 'abilityVersionGated', 'versionGatedClearedValue', 'heroTalentControlsOffered',
 ];
 
 // What a fixture's resolution leaves that no published number shows:
 //   - both of `presetToCardState`'s gating passes ran: no global the version disallows and no
-//     version-gated ability on either side holds anything but its off value;
+//     version-gated ability on either side holds anything but its off value, and neither side
+//     keeps an extra hero talent pick its version does not offer;
 //   - on a computed fixture, ranged mode stands exactly where the fixture ticks it;
 //   - on a computed fixture, every site its preparations' write logs and its click trace name
 //     (`dosNativeTrace`, read before the engine module's next call) is one `port_site_audit.js`
@@ -116,6 +117,10 @@ function tracedRunFailures(realm, run, preset, resolved, sites) {
       if (held !== run.versionGatedClearedValue(abil, state.version)) {
         failures.push(`side ${side}: gated ${abil.key} holds ${JSON.stringify(held)}`);
       }
+    }
+    const extras = state[side].hero && state[side].hero.extraTalents;
+    if (extras && Object.keys(extras).length && !run.heroTalentControlsOffered(state.version)) {
+      failures.push(`side ${side}: extra hero talents ${JSON.stringify(extras)} survived the gating pass`);
     }
   }
   if (resolved.pending) return failures;

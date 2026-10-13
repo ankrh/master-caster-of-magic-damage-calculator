@@ -134,14 +134,11 @@ function buildHeroControls(prefix) {
   refreshHeroControls(prefix, defaultCardHeroState(), { isHero: false });
 }
 
-// The hero talents section (the fixed talents and the Extra talent selects) is not shown on any
-// version (user, 2026-10-13). Its selects still hold the card's stated extra talents, and a roster
-// hero's fixed talents still apply (`dosHeroResolve`, `dos_heroes.js`).
-const HERO_TALENT_CONTROLS_SHOWN = false;
-
 // Side `prefix`'s hero controls holding `hero`, for a card of identity `identity` under the
 // selected version: the rank shown for a MoM 1.31 hero, and the talents section filled with that
-// hero type's fixed talents and the additions it offers.
+// hero type's fixed talents and the additions it offers, shown where the version offers it
+// (`heroTalentControlsOffered`, `ability_gating.js`). A roster hero's fixed talents apply whether
+// or not the section is shown (`dosHeroResolve`, `dos_heroes.js`).
 function refreshHeroControls(prefix, hero, identity) {
   const version = document.getElementById('gameVersion').value;
   const visible = isMoM131Version(version) && identity.isHero;
@@ -161,7 +158,7 @@ function refreshHeroControls(prefix, hero, identity) {
     document.querySelector(`label[for="${prefix}${suffix}"]`).classList.toggle('version-hidden', visible);
   }
   const section = document.getElementById(prefix + 'HeroTalents');
-  section.hidden = !known || !HERO_TALENT_CONTROLS_SHOWN;
+  section.hidden = !known || !heroTalentControlsOffered(version);
   const fixed = document.getElementById(prefix + 'HeroFixed');
   fixed.textContent = '';
   if (profile) {

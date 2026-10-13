@@ -431,6 +431,8 @@ function scopedConstants() {
           out[side + '.modernAttacks.' + field] = 'modern-only channel';
       }
       if (scopeVersions.every(v => !versionHasArmorQuality(v))) out[side + '.armor'] = 'armor unavailable';
+      if (scopeVersions.every(v => !heroTalentControlsOffered(v)))
+        out[side + '.hero.extraTalents'] = 'version-hidden hero talent controls';
       if (scopeVersions.every(v => !SPECIAL_UNIT_DEFS.some(def => def.key !== 'none'
           && specialUnitAllowed(v, def.key, 'scope census')))) out[side + '.identity.specialUnit'] = 'no special templates';
       for (const key of ['eternalNight', 'eyeOfHeaven']) {

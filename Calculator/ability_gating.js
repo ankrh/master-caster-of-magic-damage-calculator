@@ -90,6 +90,17 @@ function abilityVersionGated(abil, version) {
   return !controlTable(version).panel.has(controlDefUiKey(abil));
 }
 
+// The one switch for MoM 1.31's hero talent controls: the card's Hero talents section (the fixed
+// talents and the Extra talent selects, `refreshHeroControls`, `ui_abilities.js`) and the
+// matrix's Extra hero rows (`ui_matrix_properties.js`). They are not offered yet (user,
+// 2026-10-13). A version that does not offer them has no extra talent picks as inputs: the card's
+// are cleared (`applyVersionGating`, `card_state.js`) and the matrix's rows are neither offered
+// nor read.
+const HERO_TALENT_CONTROLS_OFFERED = false;
+function heroTalentControlsOffered(version) {
+  return HERO_TALENT_CONTROLS_OFFERED && isMoM131Version(version);
+}
+
 // The single home for "what control type does this def have in this version": its panel row's
 // (`controlTable`, `control_tables.js`). A version without the control stores it at its def's
 // type, cleared (`versionGatedClearedValue`, `card_state.js`).

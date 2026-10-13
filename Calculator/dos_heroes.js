@@ -219,7 +219,11 @@ function dosHeroResolve(type, state) {
   }
   const CastingSkill = p.casting + (extras.casting || 0);
   const legal = dosHeroOutcomes(type).some(n => n.bits === abilities && n.skill === CastingSkill);
+  // Without the extra talent controls (`heroTalentControlsOffered`, `ability_gating.js`) no pick
+  // is stated, so the reason names the hero's random picks rather than a combination.
   if (!legal) return { supported: false,
-    reason: `Hero talents: the game's ${p.count === 1 ? 'random talent pick' : `${p.count} random talent picks`} for this hero cannot produce this combination` };
+    reason: heroTalentControlsOffered('mom_1.31')
+      ? `Hero talents: the game's ${p.count === 1 ? 'random talent pick' : `${p.count} random talent picks`} for this hero cannot produce this combination`
+      : "Hero talents: this hero's random talent picks are not supported yet" };
   return { supported: true, rank, abilities, CastingSkill };
 }
