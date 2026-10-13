@@ -105,6 +105,16 @@
 // The unit type the Zombie Mastery branch of the post-combat routine stores, its immediate
 // (`combat.c`, section F778, 131:0x9C441).
 #define UT_ZOMBIES                       0xAE
+// The record tests of the two conversions that make a unit in place (`combat.c` and `overland.c`,
+// sections F778), under the reconstructions' names: Zombie Mastery's bound on the battle record's
+// signed race (131:0x9C3D0) and the raw `Hero_Slot` byte 0xFF it admits (0x9C3F5); Lycanthropy's
+// unsigned bound on the unit's type (0xAD8A2), the `unit_types.Abilities` bit that refuses
+// (0xAD8F4), and the `mutations` bits that refuse, raw 0x3C (0xAD939).
+#define F778_BU_RACE_UNKNOWN_0F          0x0F
+#define F778_UNITS_HERO_SLOT_UNKNOWN_FF  (-1)
+#define F778_UNITS_TYPE_UNKNOWN_23       0x23
+#define F778_UA_UNKNOWN_0001             0x0001u
+#define F778_LYCANTHROPY_REFUSED_MUTATIONS 0x3Cu
 #define bus_Active                       0
 #define BU_TARGET_NONE                   (-1)
 #define BU_PICTURE_UNASSIGNED            (-1)

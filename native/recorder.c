@@ -78,6 +78,15 @@ static void trace_end(void){
   tracing=0;
 }
 
+// The trace's length, and its return to an earlier length `mark`: what a run lists between the
+// two is dropped, for a trial the caller undoes (the hold-back before an implicit conversion,
+// native/prepare.c). A mark past the trace's length halts.
+static int32_t trace_mark(void){return run_area.trace.count;}
+static void trace_rewind(int32_t mark){
+  if(mark<0||mark>run_area.trace.count)HALT("A trace rewind names no earlier length of the trace.");
+  run_area.trace.count=mark;
+}
+
 static TraceEntry *trace_next(void){
   if(run_area.trace.count>=TRACE_CAP)HALT("The trace outgrew TRACE_CAP entries.");
   return &run_area.trace.entry[run_area.trace.count++];

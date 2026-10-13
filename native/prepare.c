@@ -196,72 +196,79 @@ static int run_overland_request(EngineState *g,const NativePreparation *in,int r
   return 1;
 }
 
-// One stage's overland requests, in the request list's order: those that are no conversion.
-static void run_overland_stage(EngineState *g,const NativePreparation *in,int stage){
-  for(int r=0;r<in->request_count;r++){
-    const NativeRequest *request=&in->requests[r];
-    if(request->conversion||!request_is_overland(request->spell))continue;
-    run_overland_request(g,in,r,request,stage);
-  }
-}
-
 // --- The conversions ---
 //
 // The conversion a roster card of an in-place row was made by (CLAUDE.md, *Rulings*: a card that
 // states an already-converted unit): the translation states its unit as High Men Spearmen
 // (Calculator/dos_translate.js, conventions), which every such conversion admits, and the
-// conversion's own stores of the `_UNITS` record then apply: Zombie Mastery's branch of the
-// post-combat routine or the Lycanthropy routine (native/overland.c, the conversions), whose
-// admission the Ruling states and which store the row over the unit's type, XP 0 and Level 0.
-// Neither writes `mutations` or `enchantments`, so the unit keeps its weapon quality and the
+// conversion's routine then runs on its records: Zombie Mastery's branch of the post-combat
+// routine, or the Lycanthropy routine cast by the unit's owner, whose picker admits only the
+// caster's own unit (native/overland.c, the conversions). Each runs its tests of the unit's
+// records and stores the row over the unit's type, XP 0 and Level 0. Returns the address of the
+// test that refused the unit, 0 where the routine stored.
+static int64_t in_place_conversion_routine(EngineState *g,const NativePreparation *in){
+  switch(in->in_place){
+    case 0:return Post_Combat_Zombie_Mastery_Branch(g,in->card,CAUSE_ZOMBIE_MASTERY);
+    case 1:return Cast_Lycanthropy(g,engine_unit(g,in->card)->owner_idx,in->card,
+      CAUSE_LYCANTHROPY);
+  }
+  HALT("in_place_conversion: the input names no in-place conversion.");
+}
+
+// The card's in-place conversion, after the first stage. Its tests admit the unit: the Ruling
+// states that the conversion admitted the stated original, and a request that would have made it
+// refuse is held back to the stage after it (run_overland_stage); a refusal halts. Neither
+// routine writes `mutations` or `enchantments`, so the unit keeps its weapon quality and the
 // enchantments the first stage stored (`Reference docs/DOS reconstructed/
 // F778.in-place-conversions.evidence.md`). The row the conversion stores is the card's row
 // (UT_IN_PLACE_FANTASTIC_ROWS), or the translation and the routine disagree, which halts.
 static void in_place_conversion(EngineState *g,const NativePreparation *in){
-  switch(in->in_place){
-    case 0:Post_Combat_Zombie_Mastery_Branch(g,in->card,CAUSE_ZOMBIE_MASTERY);break;
-    case 1:Cast_Lycanthropy(g,in->card,CAUSE_LYCANTHROPY);break;
-    default:HALT("in_place_conversion: the input names no in-place conversion.");
-  }
+  if(in_place_conversion_routine(g,in))
+    HALT("in_place_conversion: the conversion refused the unit, which the Ruling states it "
+      "admitted.");
   if(engine_unit(g,in->card)->type!=UT_IN_PLACE_FANTASTIC_ROWS[in->in_place])
     HALT("in_place_conversion: the conversion stores another row than the card's.");
 }
 
-// The Undead marker (the card's Undead control; CLAUDE.md, *Rulings*: a card that states an
-// already-converted unit), a conversion after the first stage. It is admitted if either the unit
-// type isn't Fantastic, or the unit isn't a hero, isn't Death-race and isn't one of the six
+// The Undead marker's refusal of the card's unit as its records stand: a RULING_REFUSAL_*, 0
+// where the marker admits it (undead_marker). The marker is admitted if either the unit type
+// isn't Fantastic, or the unit isn't a hero, isn't Death-race and isn't one of the six
 // combat-summon types (UT_COMBAT_SUMMON_ROWS): the rule the user approved, from the paths that
 // give a unit the Undead marker (`Reference docs/DOS reconstructed/F777.undead-paths.evidence.md`:
 // Black Channels admits a non-Fantastic type, Animate Dead and the post-combat raising a non-hero
-// whose battle race is not Death). The race is the battle race at this stage: the type's, or Chaos
-// where a Chaos Channels outcome makes it Chaos (BU_Apply_Specials, 131:0x8F6FE, 0x8F71B,
-// 0x8F738). Undead and Black Channels, whose Death race (0x8F3E4, 0x8F4A1) would decide it, follow
-// the marker in the conversions' order (CONTROL_CONVERSIONS, Calculator/control_tables.js), and
-// halt here. An admitted marker stores the Undead bit in `mutations` with its control's cause; a
+// whose battle race is not Death). The race is the battle race at this stage (loaded_battle_race,
+// native/overland.c): the type's, or Chaos where a Chaos Channels outcome makes it Chaos
+// (BU_Apply_Specials, 131:0x8F6FE, 0x8F71B, 0x8F738). Undead and Black Channels, whose Death race
+// (0x8F3E4, 0x8F4A1) would decide it, follow the marker in the conversions' order
+// (CONTROL_CONVERSIONS, Calculator/control_tables.js), and halt here.
+static int64_t undead_marker_refusal(EngineState *g,const NativePreparation *in){
+  const Rec__UNITS *unit=engine_unit(g,in->card);
+  if((unit->mutations&UM_UNDEAD)||(unit->enchantments&UE_BLACK_CHANNELS))
+    HALT("undead_marker: the unit is already Undead or has Black Channels, which follow the "
+      "marker.");
+  Rec_unit_types row;
+  engine_unit_type(g,unit->type,&row);
+  if(!(row.Abilities&UA_FANTASTIC))return 0;
+  int64_t race=loaded_battle_race(g,unit);
+  int summon=0;
+  for(int k=0;k<(int)(sizeof UT_COMBAT_SUMMON_ROWS/sizeof UT_COMBAT_SUMMON_ROWS[0]);k++)
+    if(unit->type==UT_COMBAT_SUMMON_ROWS[k])summon=1;
+  if(unit->Hero_Slot>HERO_SLOT_NONE)return RULING_REFUSAL_UNDEAD_HERO;
+  if(race==rt_Death)return RULING_REFUSAL_UNDEAD_DEATH_RACE;
+  if(summon)return RULING_REFUSAL_UNDEAD_COMBAT_SUMMON;
+  return 0;
+}
+
+// The Undead marker (the card's Undead control; CLAUDE.md, *Rulings*: a card that states an
+// already-converted unit), a conversion after the first stage, admitted as undead_marker_refusal
+// decides. An admitted marker stores the Undead bit in `mutations` with its control's cause; a
 // refused one writes nothing, and its outcome names the Ruling's refusal (RULING_REFUSAL_*). The
 // outcome is stated at `r`, from the stage `stage`. Returns whether the marker stored.
 static int undead_marker(EngineState *g,const NativePreparation *in,int r,
                          const NativeRequest *request,int stage){
   if(r<0||r>=PREPARATION_REQUESTS)HALT("A request's index is past the outcomes.");
   if(request->side!=in->card)HALT("undead_marker: the marker names no unit of the translation.");
-  Rec__UNITS *unit=engine_unit(g,in->card);
-  if((unit->mutations&UM_UNDEAD)||(unit->enchantments&UE_BLACK_CHANNELS))
-    HALT("undead_marker: the unit is already Undead or has Black Channels, which follow the "
-      "marker.");
-  Rec_unit_types row;
-  engine_unit_type(g,unit->type,&row);
-  int64_t refusal=0;
-  if(row.Abilities&UA_FANTASTIC){
-    int64_t race=row.race;
-    if(unit->mutations&(UM_CHAOS_CHANNELS_ARMOR|UM_CHAOS_CHANNELS_WINGS|UM_CHAOS_CHANNELS_BREATH))
-      race=rt_Chaos;
-    int summon=0;
-    for(int k=0;k<(int)(sizeof UT_COMBAT_SUMMON_ROWS/sizeof UT_COMBAT_SUMMON_ROWS[0]);k++)
-      if(unit->type==UT_COMBAT_SUMMON_ROWS[k])summon=1;
-    if(unit->Hero_Slot>HERO_SLOT_NONE)refusal=RULING_REFUSAL_UNDEAD_HERO;
-    else if(race==rt_Death)refusal=RULING_REFUSAL_UNDEAD_DEATH_RACE;
-    else if(summon)refusal=RULING_REFUSAL_UNDEAD_COMBAT_SUMMON;
-  }
+  int64_t refusal=undead_marker_refusal(g,in);
   g->outcome_caster[r]=-1;
   g->outcome_overland[r]=1;
   g->outcome_stage[r]=(uint8_t)stage;
@@ -270,10 +277,82 @@ static int undead_marker(EngineState *g,const NativePreparation *in,int r,
     g->outcome_site[r]=(uint32_t)refusal;
     return 0;
   }
+  Rec__UNITS *unit=engine_unit(g,in->card);
   PUT_STATED(unit,mutations,unit->mutations|UM_UNDEAD,request->cause,
     "ruling:the Undead marker is a conversion after the first stage");
   g->outcome[r]=REQUEST_OUTCOME_STORED;
   return 1;
+}
+
+// --- The hold-back before an implicit conversion ---
+//
+// The implicit conversions: those a card that states an already-converted unit had run as a
+// stage (CLAUDE.md, *Rulings*), each with its admission, a predicate on the records as they
+// stand. A marked conversion (a Chaos Channels outcome, Black Channels) is explicit and has
+// none. A conversion opts in with an index here, its case in implicit_conversion_refuses, and
+// its bit in the pending set run_overland_stages keeps from the start until the conversion runs.
+enum{IMPLICIT_IN_PLACE,IMPLICIT_UNDEAD_MARKER,IMPLICIT_CONVERSION_COUNT};
+
+// The engine state a trial starts from (implicit_conversion_refuses, run_overland_stage).
+static EngineState trial_conversion,trial_request;
+
+// Whether the implicit conversion `c` would refuse the card's unit as its records stand, which it
+// leaves as they are, its trace included: the in-place conversion's routine runs on them and its
+// stores and trace are then undone; the Undead marker's admission stores nothing.
+static int implicit_conversion_refuses(EngineState *g,const NativePreparation *in,int c){
+  switch(c){
+    case IMPLICIT_IN_PLACE:{
+      trial_conversion=*g;
+      int32_t mark=trace_mark();
+      int64_t refused=in_place_conversion_routine(g,in);
+      *g=trial_conversion;
+      trace_rewind(mark);
+      return refused!=0;
+    }
+    case IMPLICIT_UNDEAD_MARKER:return undead_marker_refusal(g,in)!=0;
+  }
+  HALT("implicit_conversion_refuses: no implicit conversion has that index.");
+}
+
+// The implicit conversions of the bit set `pending` that would refuse the card's unit as its
+// records stand, as a bit set.
+static uint32_t implicit_refusals(EngineState *g,const NativePreparation *in,uint32_t pending){
+  uint32_t refusing=0;
+  for(int c=0;c<IMPLICIT_CONVERSION_COUNT;c++)
+    if((pending&(1u<<c))&&implicit_conversion_refuses(g,in,c))refusing|=1u<<c;
+  return refusing;
+}
+
+// One stage's overland requests, in the request list's order: those that are no conversion. A
+// request whose admission before an implicit conversion would make that conversion's own
+// admission fail is taken as cast after it (CLAUDE.md, *Rulings*: a card that states an
+// already-converted unit): while the bit set `pending` names implicit conversions still to run,
+// each request the stage stores is followed by their admissions on the records it leaves, and
+// where one that admitted the unit before the request now refuses it, the request's stores, its
+// outcome and what it listed in the trace are undone, so that a later stage is its next attempt.
+// Returns the bit set of the conversions a request was held back for.
+static uint32_t run_overland_stage(EngineState *g,const NativePreparation *in,int stage,
+                                   uint32_t pending){
+  uint32_t held=0;
+  for(int r=0;r<in->request_count;r++){
+    const NativeRequest *request=&in->requests[r];
+    if(request->conversion||!request_is_overland(request->spell))continue;
+    if(!pending){
+      run_overland_request(g,in,r,request,stage);
+      continue;
+    }
+    uint32_t refusing=implicit_refusals(g,in,pending);
+    trial_request=*g;
+    int32_t mark=trace_mark();
+    if(!run_overland_request(g,in,r,request,stage))continue;
+    uint32_t made=implicit_refusals(g,in,pending)&~refusing;
+    if(made){
+      *g=trial_request;
+      trace_rewind(mark);
+      held|=made;
+    }
+  }
+  return held;
 }
 
 // The overland stages (CLAUDE.md, *Rulings*: marked effects are admitted in stages): the overland
@@ -281,24 +360,39 @@ static int undead_marker(EngineState *g,const NativePreparation *in,int r,
 // and each marked conversion in the request list's order, which is the declared conversion order
 // (DOS_REQUEST_ORDER, Calculator/dos_translate.js), each followed, where admitted, by every
 // overland request once more. A marked conversion runs once, in the stage after the conversions
-// admitted before it. Returns the number of conversions admitted.
+// admitted before it. Where a request was held back for an implicit conversion that is then
+// refused, the overland requests still run once more after it, in the same stage, since no
+// conversion was admitted. Returns the number of conversions admitted.
 static int run_overland_stages(EngineState *g,const NativePreparation *in){
+  uint32_t pending=0;
+  if(in->in_place>=0)pending|=1u<<IMPLICIT_IN_PLACE;
+  for(int r=0;r<in->request_count;r++)
+    if(in->requests[r].undead_marker)pending|=1u<<IMPLICIT_UNDEAD_MARKER;
   int stage=0;
-  run_overland_stage(g,in,stage);
+  uint32_t held=run_overland_stage(g,in,stage,pending);
   if(in->in_place>=0){
     in_place_conversion(g,in);
-    run_overland_stage(g,in,++stage);
+    pending&=~(1u<<IMPLICIT_IN_PLACE);
+    held&=~(1u<<IMPLICIT_IN_PLACE);
+    held|=run_overland_stage(g,in,++stage,pending);
   }
   for(int r=0;r<in->request_count;r++){
     const NativeRequest *request=&in->requests[r];
     if(!request->conversion)continue;
     int admitted;
-    if(request->undead_marker)admitted=undead_marker(g,in,r,request,stage);
-    else if(request_is_overland(request->spell))
+    uint32_t ran=0;
+    if(request->undead_marker){
+      admitted=undead_marker(g,in,r,request,stage);
+      ran=1u<<IMPLICIT_UNDEAD_MARKER;
+    }else if(request_is_overland(request->spell))
       admitted=run_overland_request(g,in,r,request,stage);
     else HALT("run_overland_stages: a conversion is a combat request.");
-    if(admitted)run_overland_stage(g,in,++stage);
+    pending&=~ran;
+    int retry=admitted||(held&ran);
+    held&=~ran;
+    if(retry)held|=run_overland_stage(g,in,admitted?++stage:stage,pending);
   }
+  if(held)HALT("run_overland_stages: a request is held back for a conversion that never ran.");
   return stage;
 }
 

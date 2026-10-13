@@ -2,8 +2,9 @@
 // the routines of `Reference docs/DOS reconstructed/overland.c`: the F404 section (the class-1/15
 // case of the overland cast routine 0xB29D4, the helper 0x986BD and the Chaos Channels routine
 // 0xA4EEE), the F404b section (the picker 0x50200) and the F250.3 writer splice (0xB36D9..0xB3766);
-// and the stores of the two conversions that make a unit in place, from the F778 sections of
-// `combat.c` (the post-combat routine's Zombie Mastery branch) and `overland.c` (Lycanthropy).
+// and the record tests and stores of the two conversions that make a unit in place, from the F778
+// sections of `combat.c` (the post-combat routine's Zombie Mastery branch) and `overland.c`
+// (Lycanthropy).
 // Conventions are native/unitcalc.c's: each function is the routine of its name, with its
 // arguments, control flow, call order and the reconstruction's address for each store, made through
 // the recorder.
@@ -249,40 +250,86 @@ static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit
 //
 // A roster card of a row the game also makes from a normal unit in place states that unit as
 // converted from High Men Spearmen (CLAUDE.md, *Rulings*; `in_place_conversion`,
-// native/prepare.c). Each routine below ports the stores of its conversion that the persistent
-// unit keeps. Not ported, and why nothing modelled depends on it:
-//   - the admission tests (Zombie Mastery 131:0x9C3A2..0x9C3FF; Lycanthropy's player-0 tests
-//     0xAD8A2, 0xAD8F4, 0xAD939 and the computer's target filter 0xE1708): the Ruling states that
-//     the conversion admitted the unit;
-//   - Lycanthropy's picker, message and display calls (0xAD847, 0xAD850, 0xAD883, 0xAD8A9..0xAD968,
-//     0xAD991, 0xAD9DF..0xADA3F, 0xADA87), whose effects are not reconstructed and which no ported
+// native/prepare.c). Each routine below ports its conversion's tests of the unit's own records,
+// in the routine's order, and the stores the persistent unit keeps. Not ported, and why nothing
+// modelled depends on it:
+//   - Lycanthropy's message and display calls (0xAD847, 0xAD850, 0xAD8A9..0xAD968,
+//     0xAD9DF..0xADA3F, 0xADA87), whose effects are not reconstructed and which no ported
 //     routine reads back;
-//   - Zombie Mastery's stores of the earlier combat's state: `owner_idx` (0x9C464) and
+//   - Zombie Mastery's tests and stores of the earlier combat's state: the tests are taken as
+//     passed (Post_Combat_Zombie_Mastery_Branch); its stores of `owner_idx` (0x9C464) and
 //     `wx`/`wy`/`wp` (0x9C4C7..0x9C50A), which the translation states as the card's side and the
 //     combat square, the battle record's `Cur_Figures`, `Max_Figures`, `front_figure_damage` and
 //     `status` (0x9C51E..0x9C555), a record of that combat which the combat that loads the unit
 //     replaces, and the routine's own counters (0x9C41F, 0x9C423, 0x9C55A).
 
+// The race a combat that loads the unit `unit` gives its battle record: Load_Battle_Unit copies
+// its type row's (131:0x8EAEA), and BU_Apply_Specials overwrites it with Death for the Undead
+// mutation (0x8F3E4) and for Black Channels (0x8F4A1), then with Chaos for a Chaos Channels
+// outcome (0x8F6FE, 0x8F71B, 0x8F738), in that order (native/unitcalc.c). No other ported routine
+// stores it. A hero's item enchantments, which BU_Construct adds to the enchantments it passes
+// (0x8F005), carry no Black Channels bit the port states.
+static int64_t loaded_battle_race(EngineState *g,const Rec__UNITS *unit){
+  Rec_unit_types row;
+  engine_unit_type(g,unit->type,&row);
+  int64_t race=row.race;
+  if(unit->mutations&UM_UNDEAD)race=rt_Death;
+  if(unit->enchantments&UE_BLACK_CHANNELS)race=rt_Death;
+  if(unit->mutations&(UM_CHAOS_CHANNELS_ARMOR|UM_CHAOS_CHANNELS_WINGS|UM_CHAOS_CHANNELS_BREATH))
+    race=rt_Chaos;
+  return race;
+}
+
 // --- Post_Combat_Zombie_Mastery_Branch -- combat.c, section F778 ---
-// The branch of the post-combat routine 0x9BCE0 that makes a dead unit Zombies: the row over the
-// unit's type, XP 0 and Level 0, with the conversion's `cause`.
-static void Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx,int32_t cause){
+// The branch of the post-combat routine 0x9BCE0 that makes a dead unit Zombies, on the unit
+// `unit_idx`, with the conversion's `cause`. Its tests, in order: the winning player's
+// `Globals[2]`, Zombie Mastery, positive (131:0x9C3A2); the battle record's status 4 (0x9C3B9); its
+// signed race below 0x0F (0x9C3D0); the unit's `Hero_Slot` 0xFF (0x9C3F5); and the winner's count
+// of units below 9 (0x9C3FF). The first, second and last read the state of the combat the unit
+// died in, which the calculator does not hold, and are taken as passed: the Ruling states that
+// the conversion admitted the unit (CLAUDE.md, *Rulings*: a card that states an already-converted
+// unit). The race is the one that combat's battle record held, loaded from the unit's records
+// (loaded_battle_race). A failing test writes nothing and returns its address; an admitted unit
+// gets the row over its type, XP 0 and Level 0, and the branch returns 0.
+static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx,int32_t cause){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);
+  if(!((int8_t)loaded_battle_race(g,unit)<F778_BU_RACE_UNKNOWN_0F))return 0x9C3D0; // 131:0x9C3D0
+  if(unit->Hero_Slot!=F778_UNITS_HERO_SLOT_UNKNOWN_FF)return 0x9C3F5;          // 131:0x9C3F5
   PUT(unit,type,UT_ZOMBIES,cause,0x9C441);
   PUT(unit,XP,0,cause,0x9C483);
   PUT(unit,Level,0,cause,0x9C4A4);
+  return 0;
 }
 
 // --- Cast_Lycanthropy -- overland.c, section F778 ---
-// The Lycanthropy routine 0xAD83C's stores on its target: the low byte of SPELLDAT record 173's
-// word +0x20 over the unit's type (read at 131:0xADA48), XP 0 and Level 0, with the conversion's
-// `cause`.
-static void Cast_Lycanthropy(EngineState *g,int64_t unit_idx,int32_t cause){
+// The Lycanthropy routine 0xAD83C cast by the player `player_idx` on the unit `selected`, with the
+// conversion's `cause`. Its test of whether the player is the human (131:0xAD856) takes the human
+// branch, as the overland cast's tests do (OverlandCast_B29D4; CLAUDE.md, *Rulings*: the target
+// screen). The computer's branch (0xAD991) and its target filter (0xE1708) restrict only the
+// computer's choice of target and are not applied (CLAUDE.md, *Rulings*: the rounds before the
+// click). On the human branch the picker (0xAD883) returns the clicked unit when the player owns
+// it, and three tests then refuse it: an unsigned type below 0x23 (0xAD8A2), a type row with
+// `Abilities` bit 0x0001 (0xAD8F4), and `mutations` carrying any of 0x3C (0xAD939). A refusal
+// re-picks (0xAD8D7, 0xAD92A, 0xAD96E): the player picks the same unit again or cancels, so a
+// refused cast writes nothing and returns the refusing site's address. An admitted pick
+// (0xAD970) gets the low byte of SPELLDAT record 173's word +0x20 over its type (read at
+// 0xADA48), XP 0 and Level 0, and the routine returns 0.
+static int64_t Cast_Lycanthropy(EngineState *g,int64_t player_idx,int64_t selected,
+                                int32_t cause){
   ROUTINE();
-  Rec__UNITS *unit=engine_unit(g,unit_idx);
+  OverlandPick pick=Overland_Target_Picker(g,DOS_PICK_OWN_UNIT_STACK,selected,
+    player_idx);                                                               // 131:0xAD883
+  if(pick.status!=F404_STATUS_CHOSEN)return pick.refused;                      // 131:0xAD88D
+  Rec__UNITS *unit=engine_unit(g,pick.unit);
+  if(unit->type<F778_UNITS_TYPE_UNKNOWN_23)return 0xAD8A2;                     // 131:0xAD8A2
+  Rec_unit_types row;
+  engine_unit_type(g,unit->type,&row);
+  if(row.Abilities&F778_UA_UNKNOWN_0001)return 0xAD8F4;                        // 131:0xAD8F4
+  if(unit->mutations&F778_LYCANTHROPY_REFUSED_MUTATIONS)return 0xAD939;        // 131:0xAD939
   uint8_t type=(uint8_t)spell_field(SPELL_LYCANTHROPY,SPELL_FIELD_EFFECT_LO);
   PUT(unit,type,type,cause,0xADA5A);
   PUT(unit,XP,0,cause,0xADA6B);
   PUT(unit,Level,0,cause,0xADA7E);
+  return 0;
 }

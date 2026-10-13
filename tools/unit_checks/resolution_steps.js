@@ -412,15 +412,20 @@ function nativeRequestSites() {
     '(uint32_t)refusal', '(uint32_t)resolved.site', '(uint32_t)screen.refused', '0']),
   'a request\'s site is the screen\'s, the overland cast\'s, the resolver\'s or the Undead '
     + 'marker\'s refusal, and a stored overland request\'s none');
-  // The Undead marker's refusals: each RULING_REFUSAL_<name> its `refusal` takes, as
-  // dosNativeOutcomes names it, `ruling:<name>`.
+  // The Undead marker's refusals: each RULING_REFUSAL_<name> its admission returns, which
+  // `undead_marker` stores as its `refusal` and dosNativeOutcomes names `ruling:<name>`.
   const marker = cFunctionBody(prepare, 'undead_marker');
-  const rulingSites = [...marker.matchAll(/\brefusal\s*=(?!=)\s*([^;]+);/g)].flatMap(m => {
+  const assigned = [...marker.matchAll(/\brefusal\s*=(?!=)\s*([^;]+);/g)]
+    .map(m => m[1].replace(/\s+/g, ''));
+  assertEqual(JSON.stringify(assigned), JSON.stringify(['undead_marker_refusal(g,in)']),
+    'the Undead marker\'s refusal is its admission\'s');
+  const admission = cFunctionBody(prepare, 'undead_marker_refusal');
+  const rulingSites = [...admission.matchAll(/\breturn\s+([^;]+);/g)].flatMap(m => {
     const value = m[1].trim();
     if (value === '0') return [];
     const ruling = /^RULING_REFUSAL_([A-Z_]+)$/.exec(value);
     if (!ruling) {
-      throw new Error(`resolution_steps: undead_marker assigns refusal=${value}, which the `
+      throw new Error(`resolution_steps: undead_marker_refusal returns ${value}, which the `
         + 'refusal-site scan cannot follow.');
     }
     return [`ruling:${ruling[1]}`];
@@ -503,4 +508,58 @@ function runRequestSiteChecks(ctx) {
   'MoM 1.31: the Undead marker on a Fantastic Death unit is refused by its Ruling, explained');
 }
 
-module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx); } };
+// --- The hold-back before an implicit conversion (run_overland_stage, native/prepare.c) ---
+//
+// No MoM 1.31 request can make an implicit conversion's admission fail: the in-place
+// conversions' tests read only what the conversions themselves write. The mechanism is checked
+// on a probe input: a Chaos Channels outcome packed as an ordinary first-stage request, whose
+// mutation makes Lycanthropy's test (131:0xAD939) and Zombie Mastery's race test (0x9C3D0)
+// refuse. Traced, on the roster card `name` of side a: the request's outcome, the unit and the
+// trace's routine entries.
+function holdBackProbe(ctx, name) {
+  const run = evalInContext(ctx, `name => {
+    const state = applyVersionGating(applyRosterUnit(presetDefaultCardState('a', 'mom_1.31'),
+      rosterRecordsForVersion('mom_1.31').find(r => r.name === name), 'mom_1.31'), 'mom_1.31');
+    state.abilities = { ...state.abilities, ccDefense: true };
+    const context = dosCreatePreparationContext(state, presetDefaultCardState('b', 'mom_1.31'),
+      ${JSON.stringify(portGlobals131())});
+    const input = dosPreparationInput(state, 'a', context);
+    const i = input.requests.findIndex(request => request.key === 'ccDefense');
+    input.requests[i] = { ...input.requests[i], conversion: false };
+    input.source.requests[i] = { ...input.source.requests[i], conversion: false };
+    const wasm = dosEngineRoutines();
+    const bytes = dosNativePreparationBytes(input.source);
+    new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
+    dosNativeCall(wasm, 'native_prepare_unit', [1]);
+    const engine = dosNativeEngineState(wasm, DOS_NATIVE_PREPARED_PARTS);
+    return { outcome: DOS_NATIVE_REQUEST_OUTCOMES[engine.outcome[i]],
+      site: engine.outcome_site[i], stage: engine.outcome_stage[i],
+      unit: engine._UNITS[engine.BATTLE_UNIT[0].unit_idx],
+      entered: dosNativeTrace(wasm).filter(e => e.kind === 'ENTER').map(e => e.routine) };
+  }`);
+  return run(name);
+}
+
+function runConversionHoldBackChecks(ctx) {
+  const count = (list, routine) => list.filter(name => name === routine).length;
+  const plain = holdBackProbe(ctx, 'High Men Spearmen');
+  assert(plain.outcome === 'STORED' && plain.stage === 0 && (plain.unit.mutations & 0x04),
+    'MoM 1.31 probe: on High Men Spearmen, with no implicit conversion, the outcome is stored in '
+      + 'the first stage');
+  for (const [name, routine, row] of [['Werewolves', 'Cast_Lycanthropy', 0xA8],
+    ['Zombies', 'Post_Combat_Zombie_Mastery_Branch', 0xAE]]) {
+    const held = holdBackProbe(ctx, name);
+    assert(held.outcome === 'REFUSED' && held.site === 0xA4F82 && held.stage === 1,
+      `MoM 1.31 probe: on ${name}, the outcome is held back past the in-place conversion and `
+        + 'refused after it, the unit now Fantastic (131:0xA4F82)');
+    assert(held.unit.type === row && !(held.unit.mutations & 0x3C),
+      `MoM 1.31 probe: ${name}' conversion runs on the unit the held-back request left unchanged`);
+    assertEqual(count(held.entered, routine), 1,
+      `MoM 1.31 probe: the trials of ${routine} leave no trace; only the conversion is listed`);
+    assertEqual(count(held.entered, 'Apply_Chaos_Channels'), 0,
+      `MoM 1.31 probe: the held-back request's first-stage stores leave no trace on ${name}`);
+  }
+}
+
+module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx);
+  runConversionHoldBackChecks(ctx); } };
