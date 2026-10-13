@@ -18,7 +18,7 @@ functioning 1.31 calculator.
 |---|---|---|
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 8.4 | **F776** | Magic Spirit's row (0x9A), the MoM 1.31 bound between normal and Fantastic type rows, is read from the one place the engine reads it, SPELLDAT record 201's word +0x20 (`DOS_SPELL_DATA_131`, `Calculator/dos_records.js`; `Calc_Unit_Level`, `native/unitcalc.c`, 131:0x9764A), by every other user; today `UT_MAGIC_SPIRIT` (`native/engine_constants.h`) and `MAGIC_SPIRIT_ROW` (the oracle compare tool) each state it. Category: other. |
-| 8.26 | **F775** | Decide and write the request-admission Ruling for effects that change which requests a unit admits: stages at conversions, curses last, the implicit conversion of roster conversion-products. Category: decision. |
+| 8.26 | **F777** | MoM 1.31 staged request admission, as the CLAUDE.md Rulings now state ("Marked effects are admitted in stages…", "A card that states an already-converted unit…"): stages at conversions, a full re-run of the overland requests after each, curses last; the Undead marker and the Zombies/Werewolves conversions as implicit stages, with High Men Spearmen as the original unit. Category: faithfulness. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -155,16 +155,9 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 
 Approved 2026-10-13 by the user in conversation. Category: **documentation**. F768 hid the 1.31 hero talent fields ("leave them disabled for now, we will revisit them later"). A draft agent wrote verified 1.31 talent formulas in terms of R, the hero's level + 1, which the user has not yet reviewed.
 
-## F775 — staged request admission
+## F777 — staged request admission on 1.31
 
-Approved 2026-10-13 by the user in conversation. Category: **decision**. Draft, for the user's exact-text approval, the CLAUDE.md Ruling replacing the single assumed cast order (*Architecture*: "Requests run in three groups: immunities, then buffs, then debuffs") with the flow the user agreed in conversation:
-- anything that can change whether another request is admitted is a conversion (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie Mastery), and each conversion is a stage;
-- overland requests get one pass on the unit as the card states it, the version's game target check deciding each; then each conversion in the version's declared order, each followed by one retry pass of the overland requests not yet landed;
-- the combat loads, combat buffs run, and curses run last, after every conversion (in 1.31 every curse is combat-only and every conversion precedes the battle);
-- a request's result is the one from the first stage that admits it (Heroism's level store, which Zombie Mastery's Level 0 then resets);
-- a roster unit that the game also makes by an in-place conversion (MoM 1.31 Zombies and Werewolves, `UT_IN_PLACE_FANTASTIC_ROWS`) runs that conversion implicitly; its first pass is checked against an assumed original unit, the most permissive one the conversion's own admission accepts. The user chose to keep these as roster units, so they stay matrix rows and columns;
-- the hover trace names the stage a request landed in, and the "not applied" pill its last refusal.
-Ground it in the 1.31, CP 1.60 and CoM 1 evidence (`Reference docs/DOS reconstructed/F774.in-place-conversions.evidence.md`: both MoM builds keep weapon quality and enchantments through both conversions; CoM 1 Lycanthropy strips five enchantments and weapon quality) and anticipate the modern versions. The 1.31 implementation, starting with the five enchantments (Flame Blade, Eldritch Weapon, Holy Weapon, Holy Armor, Heroism) a Zombies or Werewolves card can carry, follows as its own task once the Ruling is approved.
+Approved 2026-10-13 by the user in conversation, with the Ruling. Category: **faithfulness**. Evidence: `Reference docs/DOS reconstructed/F774.in-place-conversions.evidence.md` (both conversions keep enchantments and weapon quality in 1.31 and CP 1.60; Flame Blade, Eldritch Weapon, Holy Weapon, Holy Armor and Heroism take effect on the converted unit). Today a Zombies or Werewolves card refuses those five at the class-15 test (131:0xB323B), and an Undead card refuses them from its first pass. The re-run relies on each overland screen refusing a spell already on the unit (1.31: the own-mask test, 131:0xB30B5); a refusal of a request already in effect is not reported as not applied.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

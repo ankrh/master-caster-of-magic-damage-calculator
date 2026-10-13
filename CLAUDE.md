@@ -94,6 +94,18 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A spell that can be cast in combat but not overland is modelled as a combat cast.
 - A spell that can also be cast overland is modelled as an overland cast, stored on the
   persistent unit record before the combat loads.
+- Marked effects are admitted in stages. A conversion is an effect that can change whether
+  another request is admitted (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie
+  Mastery and the game's other undead conversions); each version declares its conversions and
+  their order. The overland requests run once on the unit before any conversion, and after each
+  conversion they all run once more. The combat then loads and its requests run, curses last,
+  after every conversion. A request's effect is the one its last admitting stage left; a request
+  not in effect after the last stage is refused, with its last refusal.
+- A card that states an already-converted unit had that conversion run as such a stage. A unit
+  marked Undead gets its Undead marker as a conversion after its first stage. A roster unit the
+  game also makes by converting a unit in place (MoM 1.31: Zombies by Zombie Mastery, Werewolves
+  by Lycanthropy) was converted from a High Men Spearmen unit, which every such conversion admits
+  and whose type no target-screen test refuses; the conversion's own stores then apply.
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
@@ -349,10 +361,9 @@ that build, or the script label and line. A value the translation states on a re
 with the card control or convention it comes from.
 
 A write's provenance is the stack of routines that made it, not a phase label. Requests run in
-three groups: immunities, then buffs, then debuffs. That way a marked immunity or an
-identity-changing buff is in place when a debuff's own admission runs. The calculator has no
-cast history, so the order within each group is an assumed cast order. It is declared once in
-the request list and treated as a ruling rather than a derivation.
+the stages the Rulings state. The calculator has no cast history, so the order of the requests
+within a stage is an assumed cast order. It is declared once in the request list and treated as
+a ruling rather than a derivation.
 
 Prepare each unit from its own card and the fixed settings independently of its opponent.
 Preparation retains its native request order and modifier traces even when the eventual
