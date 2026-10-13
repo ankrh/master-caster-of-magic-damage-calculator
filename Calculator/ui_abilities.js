@@ -583,8 +583,7 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'thrown, missile and boulder attacks.\n'
     + 'Mithril: +1 to those attacks and +1 defense.\n'
     + 'Adamantium: +2 to those attacks and +2 defense.\n'
-    + 'Has no effect on Fantastic units, which the game creates with normal\n'
-    + 'weapons.\n'
+    + 'Has no effect on Fantastic units except Zombies and Werewolves.\n'
     + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.',
   CityPosition: 'Where the unit stands in a city combat: outside the city, on one of the\n'
     + "twelve wall squares along the city's edge, or on one of the four inner\n"

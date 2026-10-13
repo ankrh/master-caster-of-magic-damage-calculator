@@ -164,8 +164,12 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     }
     // A unit of a type at or above Magic Spirit's row is stated as the game creates every unit of
     // such a type, whatever the card's Level and Weapon state (Calculator/dos_translate.js,
-    // conventions): level 0, XP 0 and no weapon quality.
+    // conventions): level 0, XP 0 and no weapon quality, save that a row the game also makes from
+    // a normal unit in place (UT_IN_PLACE_FANTASTIC_ROWS) keeps the card's weapon quality.
     int fantastic_row=!in->hero&&in->unit.type>=UT_MAGIC_SPIRIT;
+    int weapon_kept=!fantastic_row;
+    for(int k=0;k<(int)(sizeof UT_IN_PLACE_FANTASTIC_ROWS/sizeof UT_IN_PLACE_FANTASTIC_ROWS[0]);k++)
+      if(fantastic_row&&in->unit.type==UT_IN_PLACE_FANTASTIC_ROWS[k])weapon_kept=1;
     if(fantastic_row){
       PUT_STATED(unit,Level,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
       PUT_STATED(unit,XP,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
@@ -177,7 +181,7 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     }
     PUT_STATED(&g->players[i],warlord,in->warlord?1:0,CAUSE_CARD,
       CARD_SOURCE(i,"owning wizard's Warlord retort"));
-    if(fantastic_row)
+    if(!weapon_kept)
       PUT_STATED(unit,mutations,in->unit.mutations&~UM_WEAPON_QUALITY_MASK,CAUSE_CARD,
         CARD_SOURCE(i,"undead; convention:a Fantastic-type unit has no weapon quality"));
     else

@@ -481,6 +481,13 @@ const HA_AGILITY = 0x80000000;
 // experience thresholds at DS 0x1D74 (`TBL_Experience`, the file image's words; no instruction
 // writes them).
 const TBL_EXPERIENCE = Object.freeze([0, 20, 60, 120, 200, 300, 450, 600, 1000]);
+// The Fantastic unit-type rows the game also makes from a normal unit in place: it stores the row
+// over the unit's `_UNITS[].type` and writes XP 0 and Level 0, but not `mutations`, so the unit
+// keeps its weapon quality. Zombies, 0xAE: Zombie Mastery (131:0x9C441; XP 0x9C483, Level
+// 0x9C4A4). Werewolves, 0xA8, SPELLDAT record 173's word +0x20: Lycanthropy (131:0xADA5A; XP
+// 0xADA6B, Level 0xADA7E). The binary's other byte stores of `_UNITS[].type` are `Create_Unit`'s
+// (131:0x97BEA) and 131:0x5F2FF, which restores the type read at 131:0x5F2C1.
+const UT_IN_PLACE_FANTASTIC_ROWS = Object.freeze([0xAE, 0xA8]);
 
 const CMB_NODE_SORCERY = 0;
 const CMB_NODE_NATURE = 1;

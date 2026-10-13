@@ -168,8 +168,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   Heroism, Crusade and the owner's Warlord retort (MoM 1.31: the game recomputes it every turn
   and when Crusade or Heroism is cast), not a level left stale by an earlier state.
 - A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon
-  quality (MoM 1.31 `Create_Unit`, 131:0x97C9A, 0x97CFC); a unit that Chaos Channels, Black
-  Channels or Undead makes Fantastic keeps its level and weapons.
+  quality (MoM 1.31 `Create_Unit`, 131:0x97C9A, 0x97CFC), except that Zombies and Werewolves keep
+  the card's weapon quality, since the game also makes them from a normal unit in place (Zombie
+  Mastery, 131:0x9C441; Lycanthropy, 131:0xADA5A). A unit that Chaos Channels, Black Channels or
+  Undead makes Fantastic keeps its level and weapons.
 - The grid the click reads (MoM 1.31 `0x6D3EE`'s) is filled from the records at the click, and
   the `Image_Effect` it reads for each unit is the one the redraw pass (MoM 1.31 `0x774FB`)
   computes from those records, the units' squares included. The game's fill reads whichever

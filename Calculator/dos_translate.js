@@ -63,9 +63,11 @@
 //     Fantastic one (131:0xC186B). Weapon quality and Alchemy's magic weapons are written only on
 //     `Create_Unit`'s city path (131:0x97DEA, 0x97F77), which only city production takes
 //     (131:0xBC908); a city's unit list admits only rows of the city's race or Generic
-//     (131:0x422BD, 0x423FA..0x42412), never a Fantastic row's realm race. A unit that Chaos
-//     Channels, Black Channels or Undead makes Fantastic keeps its type row, so this does not
-//     apply to it;
+//     (131:0x422BD, 0x423FA..0x42412), never a Fantastic row's realm race. A row the game also
+//     makes from a normal unit in place, without clearing its weapon quality
+//     (`UT_IN_PLACE_FANTASTIC_ROWS`, `dos_records.js`: Zombies and Werewolves), keeps the card's
+//     weapon quality, at level 0 and XP 0. A unit that Chaos Channels, Black Channels or Undead
+//     makes Fantastic keeps its type row, so this does not apply to it;
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
 //     reader (F505, answer 5);

@@ -17,7 +17,6 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 8.25 | **F773** | MoM 1.31 Zombies and Werewolves cards keep the card's weapon quality (Zombie Mastery and Lycanthropy convert a normal unit in place without clearing it); their Level stays 0. Category: faithfulness. |
 | 8.27 | **F774** | Establish whether a MoM 1.31 unit's enchantments survive Zombie Mastery and Lycanthropy, which change its type in place. No calculator change; what the calculator should do follows as a decision. Category: binary reconstruction. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -154,10 +153,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 ## F771 — the hidden hero talents
 
 Approved 2026-10-13 by the user in conversation. Category: **documentation**. F768 hid the 1.31 hero talent fields ("leave them disabled for now, we will revisit them later"). A draft agent wrote verified 1.31 talent formulas in terms of R, the hero's level + 1, which the user has not yet reviewed.
-
-## F773 — weapons on 1.31 Zombies and Werewolves
-
-Approved 2026-10-13 by the user in conversation. Category: **faithfulness**. A read-only investigation found two MoM 1.31 writers that change an existing `_UNITS` record's type to a Fantastic row in place: Zombie Mastery (type 0xAE, 131:0x9C441; writes XP 0 at 0x9C483 and Level 0 at 0x9C4A4) and Lycanthropy (type 0xA8, 131:0xADA5A; XP 0 at 0xADA6B, Level 0 at 0xADA7E); neither writes `mutations`, so weapon quality survives, and `BU_Construct` applies it with no type gate. Since `dd9d9d7` the translation forces weapon quality 0 for every row >= 0x9A. The user approved replacing the CLAUDE.md Ruling that begins "A unit of a Fantastic type row is stated as the game creates it" with exactly: "A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon quality (MoM 1.31 `Create_Unit`, 131:0x97C9A, 0x97CFC), except that Zombies and Werewolves keep the card's weapon quality, since the game also makes them from a normal unit in place (Zombie Mastery, 131:0x9C441; Lycanthropy, 131:0xADA5A). A unit that Chaos Channels, Black Channels or Undead makes Fantastic keeps its level and weapons." and the Weapon tooltip's Fantastic line becoming exactly "Has no effect on Fantastic units except Zombies and Werewolves." Apply both in the change that implements this.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

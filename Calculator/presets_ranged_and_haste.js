@@ -418,7 +418,7 @@ definePresets({
   },
   weaponIgnoredFantasticRosterMoM131: {
     version: V_MOM_131,
-    summary: 'A Fantastic roster unit has no weapon quality whatever its Weapon control states.',
+    summary: 'A Fantastic roster unit other than Zombies and Werewolves has no weapon quality whatever its Weapon control states.',
     desc: 'As weaponIgnoredFantasticCustomMoM131 for War Bears: the Adamantium card fights as War Bears with normal weapons do.',
     aUnitName: 'War Bears',
     a: { weapon: 'adamantium' },
@@ -428,6 +428,24 @@ definePresets({
       'a.weapon=adamantium':
         'Keep, and the absence is the rule under test: a Fantastic-type unit has no weapon quality whatever the card states.',
     },
+  },
+  weaponKeptZombiesMoM131: {
+    version: V_MOM_131,
+    summary: 'Zombies keep the card\'s weapon quality, since Zombie Mastery makes them from a normal unit in place.',
+    desc: 'Zombie Mastery stores the Zombies row over a dead normal unit’s type (131:0x9C441) and writes XP 0 and Level 0 (0x9C483, 0x9C4A4) but not its mutations, so the unit keeps its weapon quality, which BU_Construct applies with no type test (131:0x8F02A..0x8F10F). The Mithril Zombies take 0.886 and deal 11.554, where normal-weapon Zombies take 1.065 and deal 6.632.',
+    aUnitName: 'Zombies',
+    a: { weapon: 'mithril' },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 0.886, sdDmgToA: 1.022, dmgToB: 11.554, sdDmgToB: 3.004 },
+  },
+  weaponKeptWerewolvesMoM131: {
+    version: V_MOM_131,
+    summary: 'Werewolves keep the card\'s weapon quality, since Lycanthropy makes them from a normal unit in place.',
+    desc: 'As weaponKeptZombiesMoM131 for Lycanthropy, which stores the Werewolves row, SPELLDAT record 173’s word +0x20, over a normal unit’s type (131:0xADA5A) and writes XP 0 and Level 0 (0xADA6B, 0xADA7E) but not its mutations. The Mithril Werewolves deal 14.452, where normal-weapon Werewolves deal 8.789; the counterattack’s 0.266 is unchanged.',
+    aUnitName: 'Werewolves',
+    a: { weapon: 'mithril' },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 0.266, sdDmgToA: 0.653, dmgToB: 14.452, sdDmgToB: 3.297 },
   },
 
   // --- Warlord experience bonuses (Ultra Elite / Champion differ from CoM2) ---

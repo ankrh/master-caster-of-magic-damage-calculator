@@ -153,9 +153,10 @@
 
 // The engine constant tables (DOS_NATIVE_ARRAYS).
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
+static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xB8931B9Au
+#define NATIVE_FINGERPRINT 0xD34DFFB0u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist

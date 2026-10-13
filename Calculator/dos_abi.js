@@ -79,7 +79,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
 // The engine's constant tables both the JavaScript and the module's C read, each from its home
 // (dos_records.js); tools/build_native.js declares each to C as a static const int32_t array of
 // the same name.
-const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE });
+const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE, UT_IN_PLACE_FANTASTIC_ROWS });
 
 // --- The admission's codes ---
 //

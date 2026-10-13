@@ -67,7 +67,9 @@
 //     Level 0 and XP 0 with weapon 0, whatever the card's Level and Weapon: what the game's
 //     `Create_Unit` gives every unit of such a type (`Reference docs/DOS reconstructed/unitcalc.c`,
 //     131:0x97C9A, 0x97CAC, 0x97CFC; weapon quality only on its city path, 0x97DEA), the
-//     calculator's translation convention (`Calculator/dos_translate.js`);
+//     calculator's translation convention (`Calculator/dos_translate.js`); a row the game also
+//     makes from a normal unit in place (`UT_IN_PLACE_FANTASTIC_ROWS`, the realm's binding of
+//     `Calculator/dos_records.js`'s list) keeps the card's weapon;
 //   - the oracle's overland and combat casts restate the target's owner or controller byte for
 //     the whole call, 0 when it is the caster's side and 1 otherwise (tools/mom131_oracle.py,
 //     `Casts.stated_side`), so during a cast by player 1 the byte names the other player, and
@@ -222,7 +224,7 @@ let realmRef = null;
 function useRealm({ realm, context }) {
   realmRef = { ...realm, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
     'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'dosUnitTypeTable', 'MV_SAILING',
-    'dosPreparedRequestOutcomes']) };
+    'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS']) };
 }
 
 // The card's ability controls that are on, by source, as calc keys.
@@ -356,7 +358,7 @@ function specFor(state) {
     if (unit.type >= MAGIC_SPIRIT_ROW) {
       unit.level = 0;
       unit.xp = 0;
-      unit.weapon = 0;
+      if (!realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type)) unit.weapon = 0;
     }
     for (const k of marked) {
       if (k in SPELLS) marks[side].push(k);
