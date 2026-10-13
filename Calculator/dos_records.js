@@ -482,13 +482,15 @@ const HA_AGILITY = 0x80000000;
 // writes them).
 const TBL_EXPERIENCE = Object.freeze([0, 20, 60, 120, 200, 300, 450, 600, 1000]);
 // The Fantastic unit-type rows the game also makes from a normal unit in place, in the order of
-// the conversions that make them (`in_place_conversion`, `native/prepare.c`): it stores the row
-// over the unit's `_UNITS[].type` and writes XP 0 and Level 0, but not `mutations` or
-// `enchantments`, so the unit keeps its weapon quality and its enchantments. Zombies, 0xAE: Zombie
-// Mastery (131:0x9C441; XP 0x9C483, Level 0x9C4A4). Werewolves, 0xA8, SPELLDAT record 173's word
-// +0x20: Lycanthropy (131:0xADA5A; XP 0xADA6B, Level 0xADA7E). The binary's other byte stores of
-// `_UNITS[].type` are `Create_Unit`'s (131:0x97BEA) and 131:0x5F2FF, which restores the type read
-// at 131:0x5F2C1 (`Reference docs/DOS reconstructed/F774.in-place-conversions.evidence.md`).
+// the conversions that make them (`in_place_conversion`, `native/prepare.c`): each conversion
+// stores the row over the unit's `_UNITS[].type` and writes XP 0 and Level 0, but not `mutations`
+// or `enchantments`, so the unit keeps its weapon quality and its enchantments. Zombies, 0xAE:
+// the post-combat routine's Zombie Mastery branch (`Post_Combat_Zombie_Mastery_Branch`,
+// 131:0x9C441). Werewolves, 0xA8, SPELLDAT record 173's word +0x20: Lycanthropy
+// (`Cast_Lycanthropy`, 131:0xADA5A) (`Reference docs/DOS reconstructed/
+// F778.in-place-conversions.evidence.md`). The binary's other byte stores of `_UNITS[].type` are
+// `Create_Unit`'s (131:0x97BEA) and 131:0x5F2FF, which restores the type read at 131:0x5F2C1
+// (`Reference docs/DOS reconstructed/F774.in-place-conversions.evidence.md`).
 const UT_IN_PLACE_FANTASTIC_ROWS = Object.freeze([0xAE, 0xA8]);
 // The write cause of each row's conversion (DOS_WRITE_CAUSES, `dos_write_causes.js`).
 const UT_IN_PLACE_CONVERSION_CAUSES = Object.freeze(['zombieMastery', 'lycanthropy']);
@@ -579,6 +581,8 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //   - 130, Heroism, and 201, Magic Spirit: F486.calc-unit-level.evidence.md, *Data*. The level
 //     routine reads only Magic Spirit's word +0x20 (`effect_lo` here), as the bound its unit-type
 //     test compares below (131:0x97654).
+//   - 173, Lycanthropy: F778.in-place-conversions.evidence.md, *Lycanthropy*. The routine reads
+//     only the low byte of its word +0x20 (`effect_lo` here), the unit type it stores (131:0xADA48).
 // `eligibility` is the byte the spellbook builder tests (F405.spell-eligibility.evidence.md, *The
 // spellbook builder*): a record is in the overland book when it is 0..4 and not 5, and in the
 // combat book when it is not 1 or 5.
@@ -621,6 +625,7 @@ const SPELL_HOLY_ARMOR = 0x7E;
 const SPELL_HEROISM = 0x82;
 const SPELL_TRUE_SIGHT = 0x83;
 const SPELL_MAGIC_SPIRIT = 0xC9;
+const SPELL_LYCANTHROPY = 0xAD;
 const SPELL_LIONHEART = 0x8D;
 const SPELL_INVULNERABILITY = 0x8F;
 const SPELL_RIGHTEOUSNESS = 0x90;
@@ -711,6 +716,8 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0100 }),
   [SPELL_MAGIC_SPIRIT]: Object.freeze({ name: 'Magic Spirit', type: null,
     magic_realm: null, eligibility: null, effect_lo: 0x009A, effect_hi: null }),
+  [SPELL_LYCANTHROPY]: Object.freeze({ name: 'Lycanthropy', type: null,
+    magic_realm: null, eligibility: null, effect_lo: 0x00A8, effect_hi: null }),
   [SPELL_TRUE_SIGHT]: Object.freeze({ name: 'True Sight', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Life, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0040 }),
   [SPELL_LIONHEART]: Object.freeze({ name: 'Lionheart', type: SPELL_CLASS_UNIT_ENCHANTMENT,

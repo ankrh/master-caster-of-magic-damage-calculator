@@ -210,35 +210,21 @@ static void run_overland_stage(EngineState *g,const NativePreparation *in,int st
 // The conversion a roster card of an in-place row was made by (CLAUDE.md, *Rulings*: a card that
 // states an already-converted unit): the translation states its unit as High Men Spearmen
 // (Calculator/dos_translate.js, conventions), which every such conversion admits, and the
-// conversion's own stores of the `_UNITS` record then apply: the row `in_place` names in
-// UT_IN_PLACE_FANTASTIC_ROWS over its type, XP 0 and Level 0. Neither conversion writes
-// `mutations` or `enchantments`, so the unit keeps its weapon quality and the enchantments the
-// first stage stored (`Reference docs/DOS reconstructed/F774.in-place-conversions.evidence.md`).
-// The 1.31 routines that make them, the post-combat routine 0x9BCE0 and the Lycanthropy routine
-// 0xAD83C, are not reconstructed, so each store is stated by the Ruling with the address the
-// evidence gives it. Zombie Mastery's stores of the unit's owner and position (131:0x9C464,
-// 0x9C4C7..0x9C50A) are not applied: the owner is the card's side, and the unit stands on the
-// combat square.
+// conversion's own stores of the `_UNITS` record then apply: Zombie Mastery's branch of the
+// post-combat routine or the Lycanthropy routine (native/overland.c, the conversions), whose
+// admission the Ruling states and which store the row over the unit's type, XP 0 and Level 0.
+// Neither writes `mutations` or `enchantments`, so the unit keeps its weapon quality and the
+// enchantments the first stage stored (`Reference docs/DOS reconstructed/
+// F778.in-place-conversions.evidence.md`). The row the conversion stores is the card's row
+// (UT_IN_PLACE_FANTASTIC_ROWS), or the translation and the routine disagree, which halts.
 static void in_place_conversion(EngineState *g,const NativePreparation *in){
-  Rec__UNITS *unit=engine_unit(g,in->card);
   switch(in->in_place){
-    case 0:
-      if(UT_IN_PLACE_FANTASTIC_ROWS[0]!=0xAE)HALT("in_place_conversion: row 0 is not Zombies.");
-      PUT_STATED(unit,type,UT_IN_PLACE_FANTASTIC_ROWS[0],CAUSE_ZOMBIE_MASTERY,
-        "ruling:Zombie Mastery stores the Zombies row (131:0x9C441)");
-      PUT_STATED(unit,XP,0,CAUSE_ZOMBIE_MASTERY,"ruling:Zombie Mastery stores XP 0 (131:0x9C483)");
-      PUT_STATED(unit,Level,0,CAUSE_ZOMBIE_MASTERY,
-        "ruling:Zombie Mastery stores Level 0 (131:0x9C4A4)");
-      return;
-    case 1:
-      if(UT_IN_PLACE_FANTASTIC_ROWS[1]!=0xA8)HALT("in_place_conversion: row 1 is not Werewolves.");
-      PUT_STATED(unit,type,UT_IN_PLACE_FANTASTIC_ROWS[1],CAUSE_LYCANTHROPY,
-        "ruling:Lycanthropy stores the Werewolves row (131:0xADA5A)");
-      PUT_STATED(unit,XP,0,CAUSE_LYCANTHROPY,"ruling:Lycanthropy stores XP 0 (131:0xADA6B)");
-      PUT_STATED(unit,Level,0,CAUSE_LYCANTHROPY,"ruling:Lycanthropy stores Level 0 (131:0xADA7E)");
-      return;
+    case 0:Post_Combat_Zombie_Mastery_Branch(g,in->card,CAUSE_ZOMBIE_MASTERY);break;
+    case 1:Cast_Lycanthropy(g,in->card,CAUSE_LYCANTHROPY);break;
+    default:HALT("in_place_conversion: the input names no in-place conversion.");
   }
-  HALT("in_place_conversion: the input names no in-place conversion.");
+  if(engine_unit(g,in->card)->type!=UT_IN_PLACE_FANTASTIC_ROWS[in->in_place])
+    HALT("in_place_conversion: the conversion stores another row than the card's.");
 }
 
 // The Undead marker (the card's Undead control; CLAUDE.md, *Rulings*: a card that states an

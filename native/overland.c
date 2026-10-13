@@ -1,7 +1,9 @@
 // Overland casts: the overland unit-enchantment cast's target screen, picker and writer (MoM 1.31),
 // the routines of `Reference docs/DOS reconstructed/overland.c`: the F404 section (the class-1/15
 // case of the overland cast routine 0xB29D4, the helper 0x986BD and the Chaos Channels routine
-// 0xA4EEE), the F404b section (the picker 0x50200) and the F250.3 writer splice (0xB36D9..0xB3766).
+// 0xA4EEE), the F404b section (the picker 0x50200) and the F250.3 writer splice (0xB36D9..0xB3766);
+// and the stores of the two conversions that make a unit in place, from the F778 sections of
+// `combat.c` (the post-combat routine's Zombie Mastery branch) and `overland.c` (Lycanthropy).
 // Conventions are native/unitcalc.c's: each function is the routine of its name, with its
 // arguments, control flow, call order and the reconstruction's address for each store, made through
 // the recorder.
@@ -240,4 +242,47 @@ static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit
   if(spell_idx==SPELL_BLACK_CHANNELS){                                         // 131:0xB373C
     PUT(unit,mutations,unit->mutations|UM_UNDEAD,CAUSE_BLACK_CHANNELS,0xB3762);
   }
+}
+
+// --- The conversions that make a unit in place (`Reference docs/DOS reconstructed/
+// F778.in-place-conversions.evidence.md`) ---
+//
+// A roster card of a row the game also makes from a normal unit in place states that unit as
+// converted from High Men Spearmen (CLAUDE.md, *Rulings*; `in_place_conversion`,
+// native/prepare.c). Each routine below ports the stores of its conversion that the persistent
+// unit keeps. Not ported, and why nothing modelled depends on it:
+//   - the admission tests (Zombie Mastery 131:0x9C3A2..0x9C3FF; Lycanthropy's player-0 tests
+//     0xAD8A2, 0xAD8F4, 0xAD939 and the computer's target filter 0xE1708): the Ruling states that
+//     the conversion admitted the unit;
+//   - Lycanthropy's picker, message and display calls (0xAD847, 0xAD850, 0xAD883, 0xAD8A9..0xAD968,
+//     0xAD991, 0xAD9DF..0xADA3F, 0xADA87), whose effects are not reconstructed and which no ported
+//     routine reads back;
+//   - Zombie Mastery's stores of the earlier combat's state: `owner_idx` (0x9C464) and
+//     `wx`/`wy`/`wp` (0x9C4C7..0x9C50A), which the translation states as the card's side and the
+//     combat square, the battle record's `Cur_Figures`, `Max_Figures`, `front_figure_damage` and
+//     `status` (0x9C51E..0x9C555), a record of that combat which the combat that loads the unit
+//     replaces, and the routine's own counters (0x9C41F, 0x9C423, 0x9C55A).
+
+// --- Post_Combat_Zombie_Mastery_Branch -- combat.c, section F778 ---
+// The branch of the post-combat routine 0x9BCE0 that makes a dead unit Zombies: the row over the
+// unit's type, XP 0 and Level 0, with the conversion's `cause`.
+static void Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx,int32_t cause){
+  ROUTINE();
+  Rec__UNITS *unit=engine_unit(g,unit_idx);
+  PUT(unit,type,UT_ZOMBIES,cause,0x9C441);
+  PUT(unit,XP,0,cause,0x9C483);
+  PUT(unit,Level,0,cause,0x9C4A4);
+}
+
+// --- Cast_Lycanthropy -- overland.c, section F778 ---
+// The Lycanthropy routine 0xAD83C's stores on its target: the low byte of SPELLDAT record 173's
+// word +0x20 over the unit's type (read at 131:0xADA48), XP 0 and Level 0, with the conversion's
+// `cause`.
+static void Cast_Lycanthropy(EngineState *g,int64_t unit_idx,int32_t cause){
+  ROUTINE();
+  Rec__UNITS *unit=engine_unit(g,unit_idx);
+  uint8_t type=(uint8_t)spell_field(SPELL_LYCANTHROPY,SPELL_FIELD_EFFECT_LO);
+  PUT(unit,type,type,cause,0xADA5A);
+  PUT(unit,XP,0,cause,0xADA6B);
+  PUT(unit,Level,0,cause,0xADA7E);
 }

@@ -102,6 +102,9 @@
 #define UNIT_LEVEL_HEROISM               3
 #define UNIT_LEVEL_MAX                   8
 #define UT_MAGIC_SPIRIT                  0x9A
+// The unit type the Zombie Mastery branch of the post-combat routine stores, its immediate
+// (`combat.c`, section F778, 131:0x9C441).
+#define UT_ZOMBIES                       0xAE
 #define bus_Active                       0
 #define BU_TARGET_NONE                   (-1)
 #define BU_PICTURE_UNASSIGNED            (-1)

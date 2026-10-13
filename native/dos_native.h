@@ -115,6 +115,7 @@
 #define OE_HOLY_ARMS 19
 #define OE_CHARM_OF_LIFE 21
 #define SPELL_MAGIC_SPIRIT 201
+#define SPELL_LYCANTHROPY 173
 #define CMB_NODE_SORCERY 0
 #define CMB_NODE_NATURE 1
 #define CMB_NODE_CHAOS 2
@@ -161,7 +162,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x587B56FCu
+#define NATIVE_FINGERPRINT 0x886342A4u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1713,6 +1714,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [164] = {.name = "Cloak of Fear", .value = {1, 4, 0, 8, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Cloak of Fear's strength is not stated: no ported read of that record needed it.", "spell_field: Cloak of Fear's immunities is not stated: no ported read of that record needed it.", "spell_field: Cloak of Fear's attributes is not stated: no ported read of that record needed it."}},
   [165] = {.name = "Black Sleep", .value = {13, 4, -1, 64, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Black Sleep's strength is not stated: no ported read of that record needed it.", "spell_field: Black Sleep's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Sleep's attributes is not stated: no ported read of that record needed it."}},
   [169] = {.name = "Darkness", .value = {10, 0, -1, 2, 0, 0, 0, 0}, .unstated = {0, "spell_field: Darkness's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Darkness's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Darkness's strength is not stated: no ported read of that record needed it.", "spell_field: Darkness's immunities is not stated: no ported read of that record needed it.", "spell_field: Darkness's attributes is not stated: no ported read of that record needed it."}},
+  [173] = {.name = "Lycanthropy", .value = {0, 0, 0, 168, 0, 0, 0, 0}, .unstated = {"spell_field: Lycanthropy's type is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's magic_realm is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's eligibility is not stated: no ported read of that record needed it.", 0, "spell_field: Lycanthropy's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's strength is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's immunities is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's attributes is not stated: no ported read of that record needed it."}},
   [174] = {.name = "Black Prayer", .value = {10, 0, -1, 6, 0, 0, 0, 0}, .unstated = {0, "spell_field: Black Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Black Prayer's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's strength is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's attributes is not stated: no ported read of that record needed it."}},
   [175] = {.name = "Black Channels", .value = {1, 4, 1, 16, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Black Channels's strength is not stated: no ported read of that record needed it.", "spell_field: Black Channels's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Channels's attributes is not stated: no ported read of that record needed it."}},
   [179] = {.name = "Berserk", .value = {1, 4, -2, 4, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Berserk's strength is not stated: no ported read of that record needed it.", "spell_field: Berserk's immunities is not stated: no ported read of that record needed it.", "spell_field: Berserk's attributes is not stated: no ported read of that record needed it."}},
