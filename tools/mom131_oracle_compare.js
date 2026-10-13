@@ -69,7 +69,22 @@
 //     131:0x97C9A, 0x97CAC, 0x97CFC; weapon quality only on its city path, 0x97DEA), the
 //     calculator's translation convention (`Calculator/dos_translate.js`); a row the game also
 //     makes from a normal unit in place (`UT_IN_PLACE_FANTASTIC_ROWS`, the realm's binding of
-//     `Calculator/dos_records.js`'s list) keeps the card's weapon;
+//     `Calculator/dos_records.js`'s list) keeps the card's weapon, as the conversion leaves it;
+//   - staged admission (the project CLAUDE.md's Rulings: marked effects are admitted in stages; a
+//     card that states an already-converted unit). A roster card of an in-place row was converted
+//     from High Men Spearmen (`SPEARMEN_ROW`) at the card's Level and Weapon, and a card marked
+//     Undead gets its Undead marker after the first stage where the Ruling's rule admits it (this
+//     mapping's own reading: a type row that is not Fantastic, or a unit that is no hero, whose
+//     row's race is not Death and whose type is none of `COMBAT_SUMMON_ROWS`). For such a card
+//     the mapping states the record the Ruling describes rather than the game's history: its first
+//     stage is an oracle run of its overland requests that are no conversion (by SPELLDAT's
+//     eligibility, as the oracle tells overland from combat) on the unit as it was before the
+//     conversion, and each cast that run admits is then stated on the converted record as the
+//     overland writer stores it, its record's mask words +0x20 | +0x22 << 16 ORed into
+//     `enchantments` (F250.3, 131:0xB36FE..0xB3718), and not cast again; the casts it refused are
+//     cast on the converted record, as the stage after the conversion. Heroism's level store
+//     (0xB3738) is not stated: the oracle recomputes the level of the record it is given. A staged
+//     card with a Chaos Channels outcome, a conversion this mapping does not stage, is skipped;
 //   - the oracle's overland and combat casts restate the target's owner or controller byte for
 //     the whole call, 0 when it is the caster's side and 1 otherwise (tools/mom131_oracle.py,
 //     `Casts.stated_side`), so during a cast by player 1 the byte names the other player, and
@@ -113,6 +128,13 @@ const CUSTOM_ROWS = { a: { normal: 44, fantastic: 165 }, b: { normal: 87, fantas
 // Magic Spirit's unit-type row, SPELLDAT's bound word that `Calc_Unit_Level` compares the type
 // with (131:0x9764A; F505, answer 3).
 const MAGIC_SPIRIT_ROW = 0x9A;
+// High Men Spearmen's row, the unit an in-place row's card was converted from (see the header).
+const SPEARMEN_ROW = 0x68;
+// The types `Battle_Unit_Is_Summoned_Creature` names (131:0x9F0B2..0x9F122): SPELLDAT's unit-type
+// words of Fire Elemental, Earth Elemental, Phantom Beast, Phantom Warriors and Air Elemental, and
+// Demon (`Reference docs/DOS reconstructed/F777.undead-paths.evidence.md`).
+const COMBAT_SUMMON_ROWS = [0x9E, 0xBB, 0xBF, 0xC0, 0xC2, 0xA9];
+const RACE_DEATH = 20;
 const OWNER = { a: 0, b: 1 };
 const UNIT = { a: 0, b: 1 };   // each card's index in the spec's units
 
@@ -192,6 +214,9 @@ const SPELLS = {
 };
 // The requests whose web was destroyed in an earlier round (the oracle's "destroyed_web").
 const DESTROYED_WEB = new Set(['webbed']);
+// The marked conversions (see the header): Chaos Channels' outcomes and Black Channels.
+const CHAOS_CHANNELS = new Set(['ccFlight', 'ccFireBreath', 'ccDefense']);
+const CONVERSIONS = new Set([...CHAOS_CHANNELS, 'blackChannels']);
 // The globals cast as combat enchantments, by player 0.
 const GLOBAL_SPELLS = { trueLight: 'True Light', darkness: 'Darkness', warpReality: 'Warp Reality' };
 const GLOBAL_CASTER = 0;
@@ -285,6 +310,7 @@ function specFor(state) {
   if (int(g.blazingEyes || 0, 'blazingEyes')) return skip('global blazingEyes');
 
   const marks = { a: [], b: [] };
+  const staged = {};
   for (const side of ['a', 'b']) {
     const c = state[side];
     const id = c.identity;
@@ -310,8 +336,9 @@ function specFor(state) {
       resistance_to_all: int(c.abilities.enchantment_resistanceToAll, `${side}:Received res. to all`) });
     const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k)
       && k !== 'holyBonus' && k !== 'resistanceToAll');
-    // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one.
-    for (const k of innate) if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
+    // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one,
+    // which the marker's stage states (see the header).
+    staged[side] = { undead: innate.some(k => k in MUTATIONS), hero: !!id.isHero };
     if (id.templateId !== null && id.templateId !== undefined) {
       unit.type = int(id.templateId, 'templateId');
     } else {
@@ -354,11 +381,15 @@ function specFor(state) {
       unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
       unit.row = row;
     }
-    // A Fantastic-type unit as `Create_Unit` makes it (see the header).
+    // A Fantastic-type unit as `Create_Unit` makes it, or as its in-place conversion leaves it
+    // (see the header).
+    if (realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type) && !unit.row) {
+      staged[side].original = { type: SPEARMEN_ROW, level: unit.level, xp: unit.xp };
+    }
     if (unit.type >= MAGIC_SPIRIT_ROW) {
       unit.level = 0;
       unit.xp = 0;
-      if (!realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type)) unit.weapon = 0;
+      if (!staged[side].original) unit.weapon = 0;
     }
     for (const k of marked) {
       if (k in SPELLS) marks[side].push(k);
@@ -381,7 +412,7 @@ function specFor(state) {
   // Each marked spell is a cast the oracle runs through the game's own admission and store, in
   // the request order (see the header).
   const order = realmRef.DOS_REQUEST_ORDER[VERSION];
-  const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
+  const listed = order.keys;
   for (const side of ['a', 'b']) {
     const unplaced = marks[side].filter(k => !listed.includes(k));
     if (unplaced.length) return skip(`${side}: request ${unplaced[0]} has no place in the order`);
@@ -401,6 +432,10 @@ function specFor(state) {
       requests.push(request);
     }
   }
+  for (const [k, side] of ['a', 'b'].entries()) {
+    const why = stageSide(spec, k, side, staged[side], marks[side], requests);
+    if (why) return skip(why);
+  }
   if (requests.length) spec.requests = requests;
   // The instrument temporarily restates owner/controller for the whole player-1 cast. A hero
   // helper within it would then read another wizard's generated bank, which this card does not
@@ -416,6 +451,60 @@ function specFor(state) {
     return skip('a cast by player 1 while the players\' Warlord or Crusade differ');
   }
   return { spec };
+}
+
+// SPELLDAT.LBX's records, read by the oracle's own reader (tools/mom131_oracle.py, `spelldat`),
+// by name: whether each is an overland cast (its eligibility byte +0x18 `e` has `e > -1 && e !=
+// 5`, the oracle's test) and the overland writer's mask (words +0x20 | +0x22 << 16). Read once.
+let spellRecordsMemo = null;
+function spellRecords() {
+  if (spellRecordsMemo) return spellRecordsMemo;
+  const script = [
+    'import json, struct, mom131_oracle as o',
+    'r = o.spelldat()',
+    'out = {}',
+    'for s in range(o.SPELLDAT_COUNT):',
+    '    rec = r[s * o.SPELLDAT_STRIDE:(s + 1) * o.SPELLDAT_STRIDE]',
+    "    name = rec[:o.SPELL_NAME_LEN].split(b'\\0')[0].decode('latin-1')",
+    "    e = struct.unpack_from('<b', rec, o.SPELL_ELIGIBILITY)[0]",
+    "    lo, hi = struct.unpack_from('<HH', rec, 0x20)",
+    "    out[name] = {'overland': e > -1 and e != o.ELIGIBILITY_NO_BOOK, 'mask': lo | hi << 16}",
+    'print(json.dumps(out))'].join('\n');
+  spellRecordsMemo = JSON.parse(execFileSync('python', ['-c', script], { cwd: __dirname })
+    .toString());
+  return spellRecordsMemo;
+}
+
+// The staged statement of the unit `k` of `spec`, card `side` (see the header): its stage
+// `stage` (`original`, the unit it was converted from; `undead`, whether it is marked Undead;
+// `hero`), its marked spells `marked`, and the spec's `requests`, which a cast its first stage
+// admitted leaves. Returns a skip reason, or null.
+function stageSide(spec, k, side, stage, marked, requests) {
+  const unit = spec.units[k];
+  const row = unit.row || realmRef.dosUnitTypeTable(VERSION).rows[unit.type];
+  const undead = stage.undead && (!(row.Abilities & 0x0001)
+    || (!stage.hero && row.race !== RACE_DEATH && !COMBAT_SUMMON_ROWS.includes(unit.type)));
+  if (!stage.original && !undead) return null;
+  if (marked.some(key => CHAOS_CHANNELS.has(key))) {
+    return `${side}: a staged card with a Chaos Channels outcome`;
+  }
+  const records = spellRecords();
+  const own = requests.filter(request => request.side === side && !CONVERSIONS.has(request.key)
+    && records[request.spell].overland);
+  if (own.length) {
+    const first = JSON.parse(JSON.stringify({ ...spec, requests: own }));
+    if (stage.original) Object.assign(first.units[k], stage.original);
+    const res = JSON.parse(execFileSync('python', [path.join(__dirname, 'mom131_oracle.py'), '-'],
+      { input: JSON.stringify(first), maxBuffer: 1 << 26 }).toString());
+    if (res.error) throw new Error(`stageSide: the first stage's oracle run: ${res.error}`);
+    own.forEach((request, i) => {
+      if (res.casts[i].refused !== null) return;
+      unit.enchantments = (unit.enchantments | records[request.spell].mask) >>> 0;
+      requests.splice(requests.indexOf(request), 1);
+    });
+  }
+  if (undead) unit.mutations |= MUTATIONS.undead;
+  return null;
 }
 
 // The port's prepared battle record for side `side`, as the oracle names its fields.

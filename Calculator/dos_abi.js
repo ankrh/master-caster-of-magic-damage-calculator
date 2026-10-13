@@ -54,9 +54,17 @@ const DOS_NATIVE_FLAGS = Object.freeze({
 });
 // What the module reports for each request (EngineState's `outcome`,
 // DOS_NATIVE_PREPARATION_STRUCTS), REQUEST_OUTCOME_<name>: a request it did not run, one whose
-// resolver or writer stored its effect, one whose combat resolver stored nothing, and one a target
-// screen refused.
-const DOS_NATIVE_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'NOT_STORED', 'REFUSED']);
+// resolver or writer stored its effect, one whose combat resolver stored nothing, one a target
+// screen refused, and one a Ruling refused, whose site is its RULING_REFUSAL_<name> code.
+const DOS_NATIVE_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'NOT_STORED', 'REFUSED',
+  'RULED_OUT']);
+// The refusals a Ruling makes of a request (REQUEST_OUTCOME_RULED_OUT), RULING_REFUSAL_<name>,
+// numbered from 1: the Undead marker's, of a Fantastic unit that is a hero, is Death-race, or is
+// of a combat-summon type (CLAUDE.md, *Rulings*: a card that states an already-converted unit;
+// `undead_marker`, native/prepare.c). The outcome's site names it as `ruling:<name>`
+// (dosNativeOutcomes, `dos_prepare.js`).
+const DOS_NATIVE_RULING_REFUSALS = Object.freeze(['UNDEAD_HERO', 'UNDEAD_DEATH_RACE',
+  'UNDEAD_COMBAT_SUMMON']);
 const DOS_NATIVE_VALUES = Object.freeze({
   RACE_FIRST_FANTASTIC, rt_Chaos, rt_Death, RAT_RANGED_FLOOR, RAT_CLASS_DIVISOR, RAT_CLASS_BOULDER,
   RAT_CLASS_MISSILE, RAT_CLASS_MAGIC, RAT_ROCK, RAT_BOW, RAT_FIREBALL, RAT_SORCERY, RAT_SPRITE,
@@ -75,11 +83,14 @@ const DOS_NATIVE_VALUES = Object.freeze({
   SPELL_FIREBALL,
   ...Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) =>
     [`REQUEST_OUTCOME_${name}`, code])),
+  ...Object.fromEntries(DOS_NATIVE_RULING_REFUSALS.map((name, code) =>
+    [`RULING_REFUSAL_${name}`, code + 1])),
 });
 // The engine's constant tables both the JavaScript and the module's C read, each from its home
 // (dos_records.js); tools/build_native.js declares each to C as a static const int32_t array of
 // the same name.
-const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE, UT_IN_PLACE_FANTASTIC_ROWS });
+const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE, UT_IN_PLACE_FANTASTIC_ROWS,
+  UT_COMBAT_SUMMON_ROWS });
 
 // --- The admission's codes ---
 //
@@ -683,9 +694,10 @@ const DOS_NATIVE_WRITE_CAUSES = Object.freeze(DOS_WRITE_CAUSES.map(cause => Obje
 //   RECEIVED_<field>, by which a preparation input's and the engine state's `received` hold their
 //   values.
 // - DOS_NATIVE_PREPARATION_STRUCTS: NativeRequest (one request as dosOrderedRequests lists it: its
-//   spell; the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global;
-//   whether it is beneficial; a global's caster player, or -1; the stated draw, or -1; whether a
-//   stored web is destroyed; the cause its control is, CAUSE_*, which its cast's writes state);
+//   spell, 0 for the Undead marker; the side it targets, 0 for card a's and 1 for card b's, or -1
+//   for a marked global; whether it is beneficial; a global's caster player, or -1; the stated
+//   draw, or -1; whether a stored web is destroyed; the cause its control is, CAUSE_*, which its
+//   cast's writes state; whether it is a conversion, and whether it is the Undead marker);
 //   NativePreparation (one card's preparation input, below); EngineState
 //   (the engine state the translation states and preparation leaves, native/translate.c, below);
 //   NativeUnit (the prepared unit the click reads, below).
@@ -723,7 +735,8 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 //   (DOS_CARD_UNIT).
 // - custom: whether the card's row replaces the shipped row of its type (DOS_CUSTOM_UNIT_TYPES);
 //   row: that row's bytes, zero for a roster card.
-// - unit: the `_UNITS` fields the card states (its type, level, XP and mutations); hero: whether
+// - unit: the `_UNITS` fields the card states (its type, level, XP and, in `mutations`, its weapon
+//   quality); hero: whether
 //   the card is a hero, and hero_record its `_HEROES2` record's fields, zero for another card.
 // - damage: the card's Damage Taken, applied at the click (`clickDamage`); warlord: the owning
 //   wizard's Warlord retort (the support table's retort row names this member); wizard_globals: the owner's `Globals[]` indices the card marks, in
@@ -735,6 +748,9 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 //   `walls[]` square at the click (the support table's `cityWalls`), 0 for None; chaos_surge:
 //   whether player 0 holds Chaos Surge; node and node_type: whether the globals state a node
 //   aura, and its `node_type`.
+// - in_place: for a roster card of a row the game makes from a normal unit in place, the index of
+//   that row in UT_IN_PLACE_FANTASTIC_ROWS, whose conversion the card's unit, stated as High Men
+//   Spearmen, undergoes in preparation; -1 for any other card.
 // - requests: the card's requests and the marked globals' (dosOrderedRequests), request_count of
 //   them, in the request list's order, the rest zero requests; a request's key stays in JavaScript, which
 //   names an outcome by its request's index.
@@ -750,13 +766,16 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 // `entry_unit` as copies, each keeping its own instance, where `entry_stated` is 1; the reason
 // the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported; and by
 // request index, each request's outcome (DOS_NATIVE_REQUEST_OUTCOMES), the caster player of one the
-// module ran, whether it ran as an overland cast, and the address of the site that refused one
-// a target screen refused or of the test that left unstored one the resolver did not store. The
+// module ran, whether it ran as an overland cast, the address of the site that refused one
+// a target screen refused or of the test that left unstored one the resolver did not store, or
+// the RULING_REFUSAL_<name> of one a Ruling refused, and the stage its outcome is from: the
+// number of conversions admitted before that stage, the card's in-place conversion among them. The
 // builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record
 // (dos_translate.js, conventions), and have no member.
 const DOS_NATIVE_UNSUPPORTED_BYTES = 64;
 const DOS_NATIVE_PREPARATION_REQUESTS = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].requests).length
-  + Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].globalRequests).length;
+  + Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].globalRequests).length
+  + Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].mutations).length;
 const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => dosNativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });
@@ -764,6 +783,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     at('spell', 'uint8'), at('side', 'int8', { min: -1, max: 1 }), flag('beneficial'),
     at('caster', 'int8', { min: -1, max: DOS_PLAYERS - 1 }), at('draw', 'int8', { min: -1 }),
     flag('destroyed_web'), at('cause', 'uint8', { min: 1, max: DOS_NATIVE_WRITE_CAUSES.length }),
+    flag('conversion'), flag('undead_marker'),
   ] });
   const wizardGlobals = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].wizardGlobals).length;
   const input = dosNativeLayout({ name: 'NativePreparation', members: [
@@ -781,6 +801,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
       'chaos_surge', 'node'].map(flag),
     at('walls_word', 'uint8', { max: WALLS_CELL_DAMAGED }),
     at('node_type', 'int8'),
+    at('in_place', 'int8', { min: -1, max: UT_IN_PLACE_FANTASTIC_ROWS.length - 1 }),
     at('request_count', 'uint8', { max: DOS_NATIVE_PREPARATION_REQUESTS }),
     dosNativeStructMember('requests', request, 'requests', DOS_NATIVE_PREPARATION_REQUESTS),
   ] });
@@ -821,6 +842,9 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
       encode: 'flag', count: DOS_NATIVE_PREPARATION_REQUESTS }),
     dosNativeField('outcome_site', 'uint32', {
       about: "the address of the site that refused or left unstored each request not applied",
+      count: DOS_NATIVE_PREPARATION_REQUESTS }),
+    dosNativeField('outcome_stage', 'uint8', {
+      about: "the number of conversions admitted before each run request's outcome stage",
       count: DOS_NATIVE_PREPARATION_REQUESTS }),
   ] });
   // A supported unit's records as its preparation leaves them (native_unit_fill,

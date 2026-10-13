@@ -18,7 +18,6 @@ functioning 1.31 calculator.
 |---|---|---|
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 8.4 | **F776** | Magic Spirit's row (0x9A), the MoM 1.31 bound between normal and Fantastic type rows, is read from the one place the engine reads it, SPELLDAT record 201's word +0x20 (`DOS_SPELL_DATA_131`, `Calculator/dos_records.js`; `Calc_Unit_Level`, `native/unitcalc.c`, 131:0x9764A), by every other user; today `UT_MAGIC_SPIRIT` (`native/engine_constants.h`) and `MAGIC_SPIRIT_ROW` (the oracle compare tool) each state it. Category: other. |
-| 8.26 | **F777** | MoM 1.31 staged request admission, as the CLAUDE.md Rulings now state ("Marked effects are admitted in stages…", "A card that states an already-converted unit…"): stages at conversions, a full re-run of the overland requests after each, curses last; the Undead marker and the Zombies/Werewolves conversions as implicit stages, with High Men Spearmen as the original unit. Category: faithfulness. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |
@@ -154,12 +153,6 @@ Do not meet the target by silently reducing the sample budget or fidelity.
 ## F771 — the hidden hero talents
 
 Approved 2026-10-13 by the user in conversation. Category: **documentation**. F768 hid the 1.31 hero talent fields ("leave them disabled for now, we will revisit them later"). A draft agent wrote verified 1.31 talent formulas in terms of R, the hero's level + 1, which the user has not yet reviewed.
-
-## F777 — staged request admission on 1.31
-
-Approved 2026-10-13 by the user in conversation, with the Ruling. Category: **faithfulness**. Evidence: `Reference docs/DOS reconstructed/F774.in-place-conversions.evidence.md` (both conversions keep enchantments and weapon quality in 1.31 and CP 1.60; Flame Blade, Eldritch Weapon, Holy Weapon, Holy Armor and Heroism take effect on the converted unit). Today a Zombies or Werewolves card refuses those five at the class-15 test (131:0xB323B), and an Undead card refuses them from its first pass. The re-run relies on each overland screen refusing a spell already on the unit (1.31: the own-mask test, 131:0xB30B5); a refusal of a request already in effect is not reported as not applied.
-
-First step, read-only, before any implementation (user, 2026-10-13): establish the admission of every MoM 1.31 path that gives a unit the Undead marker — Black Channels (131:0xB35FE), the post-combat raising from Create Undead / Life Steal damage (131:0x9C364 in the post-combat routine 0x9BCE0), Animate Dead and any other — for the units a card can state, so that the Undead marker's implicit conversion admits a unit only where some path would (e.g. whether undead Phantom Warriors can exist). Within it, find every piece of hardcoded combat-summon logic in the binary: the unit types treated as combat summons when killed, and the plane-9 identification of combat summons (`_UNITS[].wp == 9`; Word of Recall moving units to the summoning circle), with every reader of either, and whether any of them reaches the click. Source of the question: a fan comment by Seravy (CoM's author) quoted by the user in conversation.
 
 ## F560 — CoM 1 and CP 1.60 spell-data writers
 

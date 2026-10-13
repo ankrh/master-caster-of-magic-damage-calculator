@@ -12,7 +12,8 @@
 //     value (`dosCreatePreparationContext`, `dos_translate.js`);
 //   - a row's label is the control's label in that version, which the page renders on a version
 //     switch (`refreshControlLabels`, `ui_abilities.js`);
-//   - the rows' order is the request order (`DOS_REQUEST_ORDER`, `dos_translate.js`);
+//   - the rows' order is the request order within a stage, and `CONTROL_CONVERSIONS` the order of
+//     the conversions (`DOS_REQUEST_ORDER`, `dos_translate.js`);
 //   - the support table's control sections are views of the rows (`dosControlSections`,
 //     `dos_translate.js`).
 //   - a panel row's control type is its kind's (`CONTROL_KIND_TYPES`), which is what the
@@ -21,13 +22,14 @@
 //
 // Row kinds and their fields:
 //   innate         `bit`: the `unit_types` row field and bit the control states;
-//   mutation       `bits`: the `_UNITS[].mutations` bits;
+//   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`);
 //   specialFlag    `bit`, `positiveOnly`: a DOS special block flag;
 //   wizardGlobal   `index`: the owning wizard's `Globals[]` entry;
 //   retort         `byte`: the owning wizard's `players[]` byte;
 //   receivedBonus  `field`: the side maximum the value joins;
-//   request        `group`, `request`: a marked spell's cast, and its place in the request list;
-//   globalRequest  `group`, `request`: the same for a globals-frame combat enchantment;
+//   request        `request`, `curse`: a marked spell's cast, and whether it is a curse, cast by
+//                  the enemy and run last;
+//   globalRequest  `request`: the cast of a globals-frame combat enchantment;
 //   global         a globals-frame setting the translation reads by its field;
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
 //                  a paused version's control, by place (`unportedControls`).
@@ -137,10 +139,12 @@ const MOM131_CONTROLS = Object.freeze([
     bit: ['attack_attributes', ATT_DESTRUCTION],
     tooltip: "Each attacking figure forces a resistance check vs Chaos;\neach failure destroys one figure (irreversible damage).\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Destruction does nothing on an attack lowered to\nstrength 0." },
 
-  // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763),
-  // which a roster card states as well as a custom one (`UNIT_RECORD_KINDS`).
+  // A persistent mutation on `_UNITS[].mutations` (UC:126, read in Specials at UC:763), which a
+  // roster card states as well as a custom one (`UNIT_RECORD_KINDS`). The Undead marker is a
+  // conversion after the first stage, admitted by its Ruling (CLAUDE.md, *Rulings*: a card that
+  // states an already-converted unit; `undead_marker`, `native/prepare.c`).
   { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD,
-    tooltip: "Makes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
+    tooltip: "Valid targets: normal units, and Fantastic units other than Death units,\nElementals, Phantom Beasts and Phantom Warriors.\nMakes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
 
   // The DOS special block's flags: each consumer's bit beside the shared `Spec_Att_Attrib` byte
   // the block's magnitude states (`combat.c`, `BU_ProcessAttack` and `Calc_Battlefield_Bonuses`;
@@ -196,13 +200,16 @@ const MOM131_CONTROLS = Object.freeze([
     field: 'resistance_to_all',
     tooltip: "The strongest Resistance to All or Prayermaster among the units of\nthis army (see Resistance to All)." },
 
-  // The request list: the marked effects a click attempts, in the groups and the order it attempts
-  // them — immunities, then buffs, then debuffs. The calculator has no cast history, so the order
-  // within each group is an assumed cast order, declared here once and treated as a ruling rather
-  // than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the combat
-  // loads and the combat requests after it, each in this order. A unit's preparation runs its own
-  // card's requests and the marked globals'; where both cards mark one effect, the published
-  // outcomes list card a's first (`dosPreparedRequestOutcomes`).
+  // The request list: the marked spells a click attempts, in the order it attempts them within a
+  // stage (CLAUDE.md, *Rulings*: marked effects are admitted in stages). The calculator has no cast
+  // history, so that order is an assumed cast order, declared here once and treated as a ruling
+  // rather than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the
+  // combat loads, once before any conversion and once more after each admitted conversion; the
+  // conversions among these rows run in their own declared order (`CONTROL_CONVERSIONS`, below).
+  // The combat requests run after the combat loads, and the curses (`curse`), whose rows come
+  // last, run last. A unit's preparation runs its own card's requests and the marked globals';
+  // where both cards mark one effect, the published outcomes list card a's first
+  // (`dosPreparedRequestOutcomes`).
   // A request states the SPELLDAT record cast (dos_records.js) and whether the spell addresses its
   // caster's own side (a beneficial spell) or the enemy's (a curse; CLAUDE.md, *Rulings*: the target
   // screen). Whether a request is an overland or a combat cast is its record's
@@ -212,89 +219,89 @@ const MOM131_CONTROLS = Object.freeze([
   // combat enchantment the globals frame states for the whole battlefield, cast by player 0, the
   // wizard of card a's side (CLAUDE.md, *Rulings*), through the store
   // (`F402_Resolve_Combat_Enchantment`). A row granting abilities refers to their descriptions.
-  { key: 'enchantment_magicImmunity', label: 'Magic Immunity', kind: 'request', group: 'immunities',
+  { key: 'enchantment_magicImmunity', label: 'Magic Immunity', kind: 'request',
     request: { spell: SPELL_MAGIC_IMMUNITY, beneficial: true }, grants: ['magicImmunity'] },
-  { key: 'guardianWind', label: 'Guardian Wind', kind: 'request', group: 'immunities',
+  { key: 'guardianWind', label: 'Guardian Wind', kind: 'request',
     request: { spell: SPELL_GUARDIAN_WIND, beneficial: true }, grants: ['missileImmunity'] },
   // Unit enchantments, each on its caster's own unit.
-  { key: 'flameBlade', label: 'Flame Blade', kind: 'request', group: 'buffs',
+  { key: 'flameBlade', label: 'Flame Blade', kind: 'request',
     request: { spell: SPELL_FLAME_BLADE, beneficial: true },
     tooltip: "Valid targets: normal units.\n+2 melee, thrown and missile strength.\nGives magical weapons.\nSupersedes Metal Fires." },
-  { key: 'eldritchWeapon', label: 'Eldritch Weapon', kind: 'request', group: 'buffs',
+  { key: 'eldritchWeapon', label: 'Eldritch Weapon', kind: 'request',
     request: { spell: SPELL_ELDRITCH_WEAPON, beneficial: true },
     tooltip: "Valid targets: normal units.\nThe unit's melee, thrown and missile attacks give the target −10% To block.\nGives magical weapons." },
-  { key: 'enchantment_immolation', label: 'Immolation', kind: 'request', group: 'buffs',
+  { key: 'enchantment_immolation', label: 'Immolation', kind: 'request',
     request: { spell: SPELL_IMMOLATION, beneficial: true }, grants: ['immolation'] },
-  { key: 'holyWeapon', label: 'Holy Weapon', kind: 'request', group: 'buffs',
+  { key: 'holyWeapon', label: 'Holy Weapon', kind: 'request',
     request: { spell: SPELL_HOLY_WEAPON, beneficial: true },
     tooltip: "Valid targets: normal units.\n+10% To hit for melee, missile and boulder attacks.\nGives magical weapons.\nMoM 1.31 bug: thrown attacks do not get the +10% To hit." },
-  { key: 'trueSight', label: 'True Sight', kind: 'request', group: 'buffs',
+  { key: 'trueSight', label: 'True Sight', kind: 'request',
     request: { spell: SPELL_TRUE_SIGHT, beneficial: true },
     tooltipBefore: 'Valid targets: units without Illusion Immunity.', grants: ['illusionImmunity'],
     tooltipAfter: 'Can make ranged attacks through Wall of Darkness.' },
-  { key: 'resistMagic', label: 'Resist Magic', kind: 'request', group: 'buffs',
+  { key: 'resistMagic', label: 'Resist Magic', kind: 'request',
     request: { spell: SPELL_RESIST_MAGIC, beneficial: true },
     tooltip: "+5 resistance, except against Poison Touch." },
-  { key: 'resistElements', label: 'Resist Elements', kind: 'request', group: 'buffs',
+  { key: 'resistElements', label: 'Resist Elements', kind: 'request',
     request: { spell: SPELL_RESIST_ELEMENTS, beneficial: true },
     tooltip: "+3 defense vs Chaos and Nature, except against melee.\n+3 resistance vs Chaos and Nature." },
-  { key: 'elementalArmor', label: 'Elemental Armor', kind: 'request', group: 'buffs',
+  { key: 'elementalArmor', label: 'Elemental Armor', kind: 'request',
     request: { spell: SPELL_ELEMENTAL_ARMOR, beneficial: true },
     tooltip: "+10 defense vs Chaos and Nature, except against melee.\n+10 resistance vs Chaos and Nature.\nSupersedes Resist Elements." },
-  { key: 'haste', label: 'Haste', kind: 'request', group: 'buffs',
+  { key: 'haste', label: 'Haste', kind: 'request',
     request: { spell: SPELL_HASTE_131, beneficial: true },
     tooltip: "Repeats the unit's ranged, thrown, breath and melee attacks and its\ncounterattack.\nMoM 1.31 bug: a hero's magical ranged attack is not repeated.\nMoM 1.31 bug, not modeled: the ranged repeat reads another unit's\nattack type to pick mana or ammunition; this calculator assumes that\nunit's ranged type is not magical." },
-  { key: 'bless', label: 'Bless', kind: 'request', group: 'buffs',
+  { key: 'bless', label: 'Bless', kind: 'request',
     request: { spell: SPELL_BLESS, beneficial: true },
     tooltip: "+3 defense and +3 resistance vs Chaos and Death, including melee." },
-  { key: 'holyArmor', label: 'Holy Armor', kind: 'request', group: 'buffs',
+  { key: 'holyArmor', label: 'Holy Armor', kind: 'request',
     request: { spell: SPELL_HOLY_ARMOR, beneficial: true },
     tooltip: "Valid targets: normal units.\n+2 defense." },
-  { key: 'invulnerability', label: 'Invulnerability', kind: 'request', group: 'buffs',
+  { key: 'invulnerability', label: 'Invulnerability', kind: 'request',
     request: { spell: SPELL_INVULNERABILITY, beneficial: true },
     grants: ['weaponImmunity'],
     tooltipAfter: 'Damage from each attacking figure is reduced by 2 after defense,\n'
       + 'and by 2 again for each further figure the damage carries into.' },
-  { key: 'ironSkin', label: 'Iron Skin', kind: 'request', group: 'buffs',
+  { key: 'ironSkin', label: 'Iron Skin', kind: 'request',
     request: { spell: SPELL_IRON_SKIN, beneficial: true },
     tooltip: "+5 defense.\nSupersedes Stone Skin." },
-  { key: 'lionheart', label: 'Lionheart', kind: 'request', group: 'buffs',
+  { key: 'lionheart', label: 'Lionheart', kind: 'request',
     request: { spell: SPELL_LIONHEART, beneficial: true },
     tooltip: "+3 melee, thrown, missile and boulder strength.\n+3 resistance and +3 HP." },
-  { key: 'heroism', label: 'Heroism', kind: 'request', group: 'buffs',
+  { key: 'heroism', label: 'Heroism', kind: 'request',
     request: { spell: SPELL_HEROISM, beneficial: true },
     tooltip: "Valid targets: normal units.\nExperience level of at least Elite (Commander for a hero)." },
-  { key: 'enchantment_invisibility', label: 'Invisibility', kind: 'request', group: 'buffs',
+  { key: 'enchantment_invisibility', label: 'Invisibility', kind: 'request',
     request: { spell: SPELL_INVISIBILITY, beneficial: true }, grants: ['invisibility'] },
-  { key: 'enchantment_flying', label: 'Flight', kind: 'request', group: 'buffs',
+  { key: 'enchantment_flying', label: 'Flight', kind: 'request',
     request: { spell: SPELL_FLIGHT, beneficial: true }, grants: ['flying'] },
-  { key: 'enchantment_waterWalking', label: 'Water Walking', kind: 'request', group: 'buffs',
+  { key: 'enchantment_waterWalking', label: 'Water Walking', kind: 'request',
     request: { spell: SPELL_WATER_WALKING, beneficial: true },
     tooltip: 'Can take part in water combat.' },
-  { key: 'wraithForm', label: 'Wraith Form', kind: 'request', group: 'buffs',
+  { key: 'wraithForm', label: 'Wraith Form', kind: 'request',
     request: { spell: SPELL_WRAITH_FORM, beneficial: true },
     tooltipBefore: 'Valid targets: units without Non-Corporeal.',
     grants: ['nonCorporeal', 'weaponImmunity'] },
-  { key: 'enchantment_fear', label: 'Cloak of Fear', kind: 'request', group: 'buffs',
+  { key: 'enchantment_fear', label: 'Cloak of Fear', kind: 'request',
     request: { spell: SPELL_CLOAK_OF_FEAR, beneficial: true }, grants: ['fear'] },
-  { key: 'stoneSkin', label: 'Stone Skin', kind: 'request', group: 'buffs',
+  { key: 'stoneSkin', label: 'Stone Skin', kind: 'request',
     request: { spell: SPELL_STONE_SKIN, beneficial: true },
     tooltip: '+1 defense.' },
-  { key: 'giantStrength', label: 'Giant Strength', kind: 'request', group: 'buffs',
+  { key: 'giantStrength', label: 'Giant Strength', kind: 'request',
     request: { spell: SPELL_GIANT_STRENGTH, beneficial: true },
     tooltip: '+1 melee and +1 thrown strength.' },
-  { key: 'righteousness', label: 'Righteousness', kind: 'request', group: 'buffs',
+  { key: 'righteousness', label: 'Righteousness', kind: 'request',
     request: { spell: SPELL_RIGHTEOUSNESS, beneficial: true },
     tooltip: '50 defense vs Chaos and Death, except melee.\n'
       + '+30 resistance vs Chaos and Death.\nBlocks Immolation and Wall of Fire.\n'
       + 'Blocks Weakness, Black Sleep, Shatter and Warp Creature.' },
   // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor (UC:133-136).
-  { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request', group: 'buffs',
+  { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 },
     tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n+3 defense.\n'
       + 'The unit becomes a Fantastic Chaos creature.\n'
       + 'MoM 1.31 bug: the +3 defense is applied twice, for +6.' },
-  { key: 'ccFireBreath', label: 'Chaos Channels: +Fire Breath', kind: 'request', group: 'buffs',
+  { key: 'ccFireBreath', label: 'Chaos Channels: +Fire Breath', kind: 'request',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 2 },
     tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
       + 'with no ranged attack or a thrown attack of strength 3 or less.\n'
@@ -304,37 +311,37 @@ const MOM131_CONTROLS = Object.freeze([
       + 'level, do not apply.\n'
       + 'MoM 1.31 bug: a node aura, Black Prayer and Mind Storm do not change\n'
       + 'the breath strength either.' },
-  { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request', group: 'buffs',
+  { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 },
     tooltipBefore: 'Valid targets: normal units without innate Flying or Sailing, and\n'
       + 'without a Chaos Channels outcome.\nThe unit becomes a Fantastic Chaos creature.',
     grants: ['flying'] },
-  { key: 'blackChannels', label: 'Black Channels', kind: 'request', group: 'buffs',
+  { key: 'blackChannels', label: 'Black Channels', kind: 'request',
     request: { spell: SPELL_BLACK_CHANNELS, beneficial: true },
     tooltipBefore: 'Valid targets: normal and undead units.\n'
       + '+2 melee and +1 ranged, thrown, breath and gaze strength.\n'
       + '+1 defense, +1 resistance and +1 HP.\n'
       + 'The unit becomes undead: a Fantastic Death unit with Death Immunity.',
     grants: ['illusionImmunity', 'poisonImmunity'] },
-  { key: 'berserk', label: 'Berserk', kind: 'request', group: 'buffs',
+  { key: 'berserk', label: 'Berserk', kind: 'request',
     request: { spell: SPELL_BERSERK, beneficial: true },
     tooltip: 'Doubles melee strength.\nSets defense to 0.' },
   // Combat enchantments: a side spell on the card is its side's (the descriptions of Prayer, High
   // Prayer, Metal Fires and Blur), and Black Prayer's penalty is the enemy's cast.
-  { key: 'prayer', label: 'Prayer', kind: 'request', group: 'buffs',
+  { key: 'prayer', label: 'Prayer', kind: 'request',
     request: { spell: SPELL_PRAYER, beneficial: true },
     tooltip: '+10% To hit, +10% To block and +1 resistance.\n'
       + "MoM 1.31 bug: opponents' melee attacks on the unit also get −10% To hit." },
-  { key: 'highPrayer', label: 'High Prayer', kind: 'request', group: 'buffs',
+  { key: 'highPrayer', label: 'High Prayer', kind: 'request',
     request: { spell: SPELL_HIGH_PRAYER, beneficial: true },
     tooltip: '+2 melee, +2 defense, +3 resistance, +10% To hit and +10% To block.\n'
       + 'Supersedes Prayer.\n'
       + "MoM 1.31 bug: opponents' melee attacks on the unit also get −10% To hit." },
-  { key: 'metalFires', label: 'Metal Fires', kind: 'request', group: 'buffs',
+  { key: 'metalFires', label: 'Metal Fires', kind: 'request',
     request: { spell: SPELL_METAL_FIRES, beneficial: true },
     tooltip: 'Valid targets: normal units.\n+1 melee, +1 missile and +1 thrown strength.\n'
       + 'Gives magical weapons.' },
-  { key: 'blur', label: 'Blur', kind: 'request', group: 'buffs',
+  { key: 'blur', label: 'Blur', kind: 'request',
     request: { spell: SPELL_BLUR, beneficial: true },
     tooltip: 'Each hit scored on the unit has a 10% chance to be negated.\n'
       + 'Does not apply to Immolation or Wall of Fire.\n'
@@ -342,76 +349,76 @@ const MOM131_CONTROLS = Object.freeze([
       + 'so at most half the hits, rounded up, are negated.\n'
       + "MoM 1.31 bug: the unit's own Illusion Immunity disables Blur, and the\n"
       + "attacker's Illusion Immunity does not." },
-  { key: 'trueLight', label: 'True Light', kind: 'globalRequest', group: 'buffs',
+  { key: 'trueLight', label: 'True Light', kind: 'globalRequest',
     request: { spell: SPELL_TRUE_LIGHT, caster: 0 },
     tooltip: 'Life units: +1 melee, ranged, thrown, breath and gaze strength,\n'
       + '+1 defense and +1 resistance.\n'
       + 'Death units: −1 melee, ranged, thrown, breath and gaze strength,\n'
       + '−1 defense and −1 resistance.' },
-  { key: 'darkness', label: 'Darkness', kind: 'globalRequest', group: 'buffs',
+  { key: 'darkness', label: 'Darkness', kind: 'globalRequest',
     request: { spell: SPELL_DARKNESS, caster: 0 },
     tooltip: 'Death units: +1 melee, ranged, thrown, breath and gaze strength,\n'
       + '+1 defense and +1 resistance.\n'
       + 'Life units: −1 melee, ranged, thrown, breath and gaze strength,\n'
       + '−1 defense and −1 resistance.' },
+  { key: 'warpReality', label: 'Warp Reality', kind: 'globalRequest',
+    request: { spell: SPELL_WARP_REALITY, caster: 0 },
+    tooltip: 'Non-Chaos units: −20% To hit.' },
   // The user's condition on the no-roll-can-land curse Ruling (2026-09-29): "approve B, but we
-  // need to make sure that all resistance-reducing curses land first". The debuffs that lower a
+  // need to make sure that all resistance-reducing curses land first". The curses that lower a
   // unit's resistance come first: Black Prayer (-2, 131:0x90800) and Mind Storm (-5, 0x9096E), which
   // roll no resistance check, then Warp Creature's Resistance outcome (0, 0x90AC9), which rolls one;
   // then the curses whose admission rolls against resistance. True Light and Darkness, which lower a
-  // Death or a Life unit's resistance (0x905F5, 0x904AB), are buffs and come before every debuff.
-  // Webbed, which rolls no resistance check, comes first: the other debuffs are taken to be cast
-  // after its web was destroyed, so their stores, such as Black Sleep's movement (131:0x8237F),
-  // follow its stated state.
+  // Death or a Life unit's resistance (0x905F5, 0x904AB), and Warp Reality are no curses and come
+  // before every curse. Webbed, which rolls no resistance check, comes first: the other curses are
+  // taken to be cast after its web was destroyed, so their stores, such as Black Sleep's movement
+  // (131:0x8237F), follow its stated state.
   // Webbed states Web cast and its web destroyed since (`state_destroyed_web`,
   // `native/combat_casts.c`).
-  { key: 'webbed', label: 'Webbed', kind: 'request', group: 'debuffs',
+  { key: 'webbed', label: 'Webbed', kind: 'request', curse: true,
     request: { spell: SPELL_WEB, beneficial: false, destroyedWeb: true },
     tooltip: 'Valid targets: units without Non-Corporeal.\n'
       + 'The unit cannot fly, but can still take part in water combat.' },
-  { key: 'blackPrayer', label: 'Black Prayer', kind: 'request', group: 'debuffs',
+  { key: 'blackPrayer', label: 'Black Prayer', kind: 'request', curse: true,
     request: { spell: SPELL_BLACK_PRAYER, beneficial: false },
     tooltip: '−1 melee, ranged, thrown, breath and gaze strength.\n'
       + '−1 defense and −2 resistance.' },
-  { key: 'mindStorm', label: 'Mind Storm', kind: 'request', group: 'debuffs',
+  { key: 'mindStorm', label: 'Mind Storm', kind: 'request', curse: true,
     request: { spell: SPELL_MIND_STORM, beneficial: false },
     tooltip: '−5 melee, ranged, thrown, breath and gaze strength.\n'
       + '−5 defense and −5 resistance.' },
-  { key: 'warpResist', label: 'Warp Creature: Resistance', kind: 'request', group: 'debuffs',
+  { key: 'warpResist', label: 'Warp Creature: Resistance', kind: 'request', curse: true,
     request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 },
     tooltip: 'Valid targets: resistance < 11.\n'
       + 'Sets resistance to 0.' },
-  { key: 'weakness', label: 'Weakness', kind: 'request', group: 'debuffs',
+  { key: 'weakness', label: 'Weakness', kind: 'request', curse: true,
     request: { spell: SPELL_WEAKNESS, beneficial: false },
     tooltip: 'Valid targets: resistance < 12.\n'
       + '−2 melee and −2 missile strength.\n'
       + 'MoM 1.31 bug: thrown strength is unaffected.' },
-  { key: 'blackSleep', label: 'Black Sleep', kind: 'request', group: 'debuffs',
+  { key: 'blackSleep', label: 'Black Sleep', kind: 'request', curse: true,
     request: { spell: SPELL_BLACK_SLEEP, beneficial: false },
     tooltip: 'Valid targets: resistance < 12.\n'
       + 'Cannot attack or counterattack, gaze attacks included.\n'
       + 'Attacks on the unit hit automatically: no To hit or defense rolls.\n'
       + 'Blur and Invulnerability do not reduce that damage.\n'
       + 'Resistance checks against the unit are made as usual.' },
-  { key: 'shatter', label: 'Shatter', kind: 'request', group: 'debuffs',
+  { key: 'shatter', label: 'Shatter', kind: 'request', curse: true,
     request: { spell: SPELL_SHATTER, beneficial: false },
     tooltip: 'Valid targets: normal units with resistance < 10.\n'
       + 'Melee, ranged, thrown, breath and gaze strength above 1 becomes 1.' },
-  { key: 'vertigo', label: 'Vertigo', kind: 'request', group: 'debuffs',
+  { key: 'vertigo', label: 'Vertigo', kind: 'request', curse: true,
     request: { spell: SPELL_VERTIGO, beneficial: false },
     tooltip: 'Valid targets: resistance < 10.\n'
       + '−20% To hit and −1 defense.' },
-  { key: 'warpAttack', label: 'Warp Creature: Attack', kind: 'request', group: 'debuffs',
+  { key: 'warpAttack', label: 'Warp Creature: Attack', kind: 'request', curse: true,
     request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 },
     tooltip: 'Valid targets: resistance < 11.\n'
       + 'Halves melee strength, rounding down.' },
-  { key: 'warpDefense', label: 'Warp Creature: Defense', kind: 'request', group: 'debuffs',
+  { key: 'warpDefense', label: 'Warp Creature: Defense', kind: 'request', curse: true,
     request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 },
     tooltip: 'Valid targets: resistance < 11.\n'
       + 'Halves defense, rounding down.' },
-  { key: 'warpReality', label: 'Warp Reality', kind: 'globalRequest', group: 'debuffs',
-    request: { spell: SPELL_WARP_REALITY, caster: 0 },
-    tooltip: 'Non-Chaos units: −20% To hit.' },
 
   // The globals frame's other controls: battlefield settings the translation reads by their field
   // (`dosCreatePreparationContext`, `dos_translate.js`).
@@ -744,6 +751,21 @@ const CONTROL_TABLES = Object.freeze({
   [V_WARLORD]: WARLORD_CONTROLS,
 });
 
+// Each version's conversions (CLAUDE.md, *Rulings*: marked effects are admitted in stages), by
+// control key, in the order they are admitted; a paused version declares none. MoM 1.31's follow
+// the conversion of a roster Zombies or Werewolves card, which the card's own unit undergoes
+// before every marked one (`in_place_conversion`, `native/prepare.c`). The order is the one that
+// lets a card marking several of them have each that some order of the game's own casts admits:
+//   - the Chaos Channels outcomes first, in their rows' order: Chaos Channels refuses a unit with
+//     a Chaos Channels outcome or Undead (131:0xA4F9A), and Black Channels (131:0xB35DE..0xB35FE)
+//     and the Undead paths, whose race tests read Death (131:0x9C231, 0xAB4DF;
+//     `F777.undead-paths.evidence.md`), admit a unit Chaos Channels made Chaos (131:0x8F6FE);
+//   - the Undead marker before Black Channels, which admits an undead unit (131:0xB35FE) and
+//     makes a unit Death (131:0x8F4A1), which the marker's paths refuse.
+const CONTROL_CONVERSIONS = Object.freeze({
+  [V_MOM_131]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'blackChannels']),
+});
+
 // Where each kind's controls are: the card's ability panels, the DOS special block, the globals
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
@@ -797,24 +819,42 @@ const DOS_SPECIAL_CONSUMERS = (() => {
   return Object.freeze(keys);
 })();
 
-const REQUEST_GROUPS = Object.freeze(['immunities', 'buffs', 'debuffs']);
-
-// The version's request rows, in the request list's order. Halts on a group out of that order. It
-// reads the rows alone, so the translation can derive its request order when it loads.
+// The version's request rows, in the request list's order. Halts on a row that is not a curse
+// after a curse, and on a curse that is not a request cast by the enemy. It reads the rows alone,
+// so the translation can derive its request order when it loads.
 function controlRequestRows(version) {
   const rows = CONTROL_TABLES[version];
   if (!rows) throw new Error(`controlRequestRows: ${version} has no control table.`);
-  let group = 0;
   const requests = rows.filter(row => row.kind === 'request' || row.kind === 'globalRequest');
+  let cursed = false;
   for (const row of requests) {
-    const index = REQUEST_GROUPS.indexOf(row.group);
-    if (index < group) {
-      throw new Error(`controlRequestRows: ${version} row '${row.key}' states group `
-        + `${JSON.stringify(row.group)}, out of the order ${REQUEST_GROUPS.join(', ')}.`);
+    if (row.curse !== undefined
+        && (row.curse !== true || row.kind !== 'request' || row.request.beneficial !== false)) {
+      throw new Error(`controlRequestRows: ${version} row '${row.key}' states curse `
+        + `${JSON.stringify(row.curse)}; a curse is a request row cast by the enemy.`);
     }
-    group = index;
+    if (cursed && !row.curse) {
+      throw new Error(`controlRequestRows: ${version} row '${row.key}' is no curse and follows `
+        + 'a curse; the curses run last.');
+    }
+    cursed = !!row.curse;
   }
   return requests;
+}
+
+// The version's conversion rows, in `CONTROL_CONVERSIONS`' order: each a request or a mutation
+// row of its table. Halts on a key naming no such row.
+function controlConversionRows(version) {
+  const rows = CONTROL_TABLES[version];
+  if (!rows) throw new Error(`controlConversionRows: ${version} has no control table.`);
+  return (CONTROL_CONVERSIONS[version] || []).map(key => {
+    const row = rows.find(entry => entry.key === key);
+    if (!row || (row.kind !== 'request' && row.kind !== 'mutation')) {
+      throw new Error(`controlConversionRows: ${version} conversion '${key}' names no request or `
+        + 'mutation row.');
+    }
+    return row;
+  });
 }
 
 // A granting row's description: its `tooltipBefore` lines, the Grants line naming each granted
@@ -880,6 +920,7 @@ function controlTable(version) {
   }
   if (controlTableMemo.has(version)) return controlTableMemo.get(version);
   controlRequestRows(version);
+  controlConversionRows(version);
   const places = { panel: new Map(), specialFlags: new Map(), globals: new Map() };
   const panelDefs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
   const keys = {

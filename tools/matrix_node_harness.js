@@ -237,7 +237,7 @@ function sweepValues(def, constants) {
 
 // The sweep: one workload per value of every control the version's matrix offers, derived from the
 // page's own property lists (`matrixPropertyCandidates`, `MATRIX_GLOBAL_DEFS`).
-// - A unit control is marked on both cards, except a debuff (`DOS_REQUEST_ORDER`), which the
+// - A unit control is marked on both cards, except a curse (`DOS_REQUEST_ORDER`), which the
 //   enemy casts: it is marked on card A alone and, separately, on card B alone, so neither side's
 //   curse hides the other's (an attacker in Black Sleep makes no attack, so a Black Sleep on both
 //   cards would never reach the defender's).
@@ -270,7 +270,7 @@ function matrixSweepWorkloads(version) {
   for (const key of sideKeys) {
     if (key === 'cityPosition') continue;
     const def = matrixPropertyDef('a', key);
-    const debuff = !!def.abil && order.debuffs.includes(def.abil.calcKey);
+    const debuff = !!def.abil && order.curses.includes(def.abil.calcKey);
     for (const value of sweepValues(def, constants)) {
       if (debuff) {
         add(`a.${label(key, value)}`, { a: [mark(key, value)] });

@@ -63,11 +63,15 @@
 //     Fantastic one (131:0xC186B). Weapon quality and Alchemy's magic weapons are written only on
 //     `Create_Unit`'s city path (131:0x97DEA, 0x97F77), which only city production takes
 //     (131:0xBC908); a city's unit list admits only rows of the city's race or Generic
-//     (131:0x422BD, 0x423FA..0x42412), never a Fantastic row's realm race. A row the game also
-//     makes from a normal unit in place, without clearing its weapon quality
-//     (`UT_IN_PLACE_FANTASTIC_ROWS`, `dos_records.js`: Zombies and Werewolves), keeps the card's
-//     weapon quality, at level 0 and XP 0. A unit that Chaos Channels, Black Channels or Undead
-//     makes Fantastic keeps its type row, so this does not apply to it;
+//     (131:0x422BD, 0x423FA..0x42412), never a Fantastic row's realm race. A unit that Chaos
+//     Channels, Black Channels or Undead makes Fantastic keeps its type row, so this does not
+//     apply to it;
+//   - a roster card of a row the game also makes from a normal unit in place
+//     (`UT_IN_PLACE_FANTASTIC_ROWS`, `dos_records.js`: Zombies and Werewolves) is stated as a High
+//     Men Spearmen unit (`UT_HIGH_MEN_SPEARMEN`) at the card's Level and Weapon, which the row's
+//     conversion then makes the card's unit (CLAUDE.md, *Rulings*: a card that states an
+//     already-converted unit; `in_place_conversion`, `native/prepare.c`): its stores leave the
+//     card's weapon quality at level 0 and XP 0;
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
 //     reader (F505, answer 5);
@@ -167,17 +171,30 @@ function dosControlSections(version) {
   };
 }
 
-// `DOS_REQUEST_ORDER`'s entry for a version, below.
+// `DOS_REQUEST_ORDER`'s entry for a version, below: `keys`, the request rows that are no
+// conversion in the table's order and then the conversions in theirs (`controlRequestRows`,
+// `controlConversionRows`, `control_tables.js`); `conversions` and `curses`, the keys of each. A
+// card control is named by its calc key, a global by its field. Every mutation row is a
+// conversion, and halts otherwise.
 function dosRequestOrder(version) {
   const calcKeys = new Map(abilityUiDefs().map(def => [def.uiKey, def.calcKey]));
-  const order = Object.fromEntries(REQUEST_GROUPS.map(group => [group, []]));
-  for (const row of controlRequestRows(version)) {
-    const key = row.kind === 'request' ? calcKeys.get(row.key) : row.key;
+  const keyOf = row => {
+    const key = row.kind === 'globalRequest' ? row.key : calcKeys.get(row.key);
     if (!key) throw new Error(`dosRequestOrder: ${version} request '${row.key}' names no control.`);
-    order[row.group].push(key);
+    return key;
+  };
+  const conversionRows = controlConversionRows(version);
+  const unordered = CONTROL_TABLES[version]
+    .filter(row => row.kind === 'mutation' && !conversionRows.includes(row));
+  if (unordered.length) {
+    throw new Error(`dosRequestOrder: ${version} mutation '${unordered[0].key}' is no conversion.`);
   }
-  return Object.freeze(Object.fromEntries(Object.entries(order)
-    .map(([group, keys]) => [group, Object.freeze(keys)])));
+  const requestRows = controlRequestRows(version);
+  const conversions = conversionRows.map(keyOf);
+  const keys = [...requestRows.filter(row => !conversionRows.includes(row)).map(keyOf),
+    ...conversions];
+  return Object.freeze({ keys: Object.freeze(keys), conversions: Object.freeze(conversions),
+    curses: Object.freeze(requestRows.filter(row => row.curse).map(keyOf)) });
 }
 
 const DOS_SUPPORT_TABLES = Object.freeze({
@@ -234,9 +251,8 @@ for (const [version, table] of Object.entries(DOS_SUPPORT_TABLES)) {
   assertSupportTableVocabulary(version, table);
 }
 
-// The request list by group, each the version's request rows in the control table's order
-// (`controlRequestRows`, `control_tables.js`): a card control by its calc key, a global by its
-// field. The list, its groups and why it is in that order are the control table's.
+// The request list (dosRequestOrder). The list, its conversions and why it is in that order are
+// the control table's.
 const DOS_REQUEST_ORDER = Object.freeze({ 'mom_1.31': dosRequestOrder('mom_1.31') });
 
 // The card's shared-slot token for a `ranged_type`: for a conventional attack its class, and for
@@ -412,7 +428,6 @@ function dosTranslateCard(state, table, version, side) {
 
   // The marked controls, by what the engine state makes of each.
   const innateKeys = [];
-  let mutations = 0;
   const wizardGlobals = [];
   // Each retort row names the NativePreparation flag its byte is packed as.
   const retorts = Object.fromEntries(Object.values(table.wizardRetorts).map(member =>
@@ -431,8 +446,9 @@ function dosTranslateCard(state, table, version, side) {
   for (const control of dosMarkedControls(state, version)) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
     else if (control.uiKey in table.receivedBonuses) continue;
-    else if (control.uiKey in table.requests) requests.push(control);
-    else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
+    else if (control.uiKey in table.requests || control.uiKey in table.mutations) {
+      requests.push(control);
+    }
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.wizardRetorts) retorts[table.wizardRetorts[control.uiKey]] = true;
     else {
@@ -465,13 +481,17 @@ function dosTranslateCard(state, table, version, side) {
   const templateId = identity.templateId;
   let row = null;
   let type;
+  // A roster row the game also makes from a normal unit in place is stated as that unit, High
+  // Men Spearmen, which the row's conversion makes the card's unit (conventions above).
+  let inPlace = -1;
   if (roster) {
     const shipped = dosShippedUnitTypeRows(version).find(r => r.type === templateId);
     if (!shipped) {
       throw new Error(`Preparation: side ${side} names roster template ${templateId}, which `
         + `the ${version} unit_types table does not have.`);
     }
-    type = templateId;
+    inPlace = UT_IN_PLACE_FANTASTIC_ROWS.indexOf(templateId);
+    type = inPlace < 0 ? templateId : UT_HIGH_MEN_SPEARMEN;
     row = Uint8Array.from(shipped.bytes);
     const decoded = dosDecodeUnitTypeRow(row);
     // A roster card states its row; a card differing from it would be a different unit. A
@@ -581,7 +601,8 @@ function dosTranslateCard(state, table, version, side) {
       card: DOS_CARD_UNIT[side],
       custom: !roster,
       row: roster ? new Array(DOS_LAYOUTS.unit_types.stride).fill(0) : Array.from(row),
-      unit: { type, Level: level, XP: xp, mutations: table.weapon[state.weapon] | mutations },
+      unit: { type, Level: level, XP: xp, mutations: table.weapon[state.weapon] },
+      in_place: inPlace,
       hero: !!hero,
       hero_record: hero && hero.supported
         ? { abilities: hero.abilities, CastingSkill: hero.CastingSkill }
@@ -596,13 +617,16 @@ function dosTranslateCard(state, table, version, side) {
   };
 }
 
-// One unit's requests, in the request list's order: its card's `{ key, control, side, spell,
-// beneficial }` from the request controls `controls` it marks (dosTranslateCard), with `draw` for
-// a Warp Creature outcome, and a marked global's `{ key, control, side: null, spell, caster }`;
-// `control` is the request's row key in the version's control table.
+// One unit's requests, in the request list's order (DOS_REQUEST_ORDER): its card's `{ key,
+// control, side, conversion, spell, beneficial }` from the request controls `controls` it marks
+// (dosTranslateCard), with `draw` for a Warp Creature or Chaos Channels outcome; its card's
+// Undead marker, `{ key, control, side, conversion: true, undeadMarker: true }`, from its
+// mutation control, which states no other bits; and a marked global's `{ key, control, side:
+// null, conversion, spell, caster }`. `control` is the request's row key in the version's control
+// table, and `conversion` whether the request is one of its conversions.
 function dosOrderedRequests(version, table, controls, side, globalKeys) {
   const order = DOS_REQUEST_ORDER[version];
-  const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
+  const listed = order.keys;
   const requests = [];
   const marked = [...globalKeys, ...controls.map(control => control.key)];
   for (const key of marked) {
@@ -611,12 +635,21 @@ function dosOrderedRequests(version, table, controls, side, globalKeys) {
     }
   }
   for (const key of listed) {
+    const conversion = order.conversions.includes(key);
     if (globalKeys.includes(key)) {
-      requests.push({ key, control: key, side: null, ...table.globalRequests[key] });
+      requests.push({ key, control: key, side: null, conversion, ...table.globalRequests[key] });
     }
     const control = controls.find(marked => marked.key === key);
-    if (control) {
-      requests.push({ key, control: control.uiKey, side, ...table.requests[control.uiKey] });
+    if (!control) continue;
+    if (control.uiKey in table.mutations) {
+      if (table.mutations[control.uiKey] !== UM_UNDEAD) {
+        throw new Error(`Preparation: the ${version} mutation '${control.uiKey}' states bits `
+          + 'other than the Undead marker bit.');
+      }
+      requests.push({ key, control: control.uiKey, side, conversion, undeadMarker: true });
+    } else {
+      requests.push({ key, control: control.uiKey, side, conversion,
+        ...table.requests[control.uiKey] });
     }
   }
   return requests;
@@ -741,15 +774,18 @@ function dosPreparationInput(state, side, context) {
   return { supported: true, side, requests, source: { ...card.source, ...context.preparation,
     request_count: requests.length,
     requests: dosPadded(requests.map(request => ({
-      spell: request.spell,
+      spell: request.spell ?? 0,
       side: request.side === null ? -1 : DOS_CARD_UNIT[request.side],
       beneficial: request.beneficial ?? false,
       caster: request.caster ?? -1,
       draw: request.draw ?? -1,
       destroyed_web: request.destroyedWeb ?? false,
       cause: dosWriteCauseCode(request.control),
+      conversion: request.conversion,
+      undead_marker: request.undeadMarker ?? false,
     })), DOS_NATIVE_PREPARATION_REQUESTS, { spell: 0, side: 0, beneficial: false, caster: 0,
-      draw: 0, destroyed_web: false, cause: 1 }, 'requests') } };
+      draw: 0, destroyed_web: false, cause: 1, conversion: false, undead_marker: false },
+    'requests') } };
 }
 
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:

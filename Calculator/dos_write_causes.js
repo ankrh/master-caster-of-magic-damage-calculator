@@ -82,6 +82,10 @@ const DOS_WRITE_CAUSES = (() => {
     named('targetScreen', 'change', 'Spell target screen'),
     named('regeneration', 'change', 'Regeneration'),
     named('damageTaken', 'change', 'Damage Taken'),
+    // The conversions that make a roster Zombies or Werewolves card's unit from High Men Spearmen
+    // (CLAUDE.md, *Rulings*; `in_place_conversion`, native/prepare.c).
+    named('zombieMastery', 'change', 'Zombie Mastery'),
+    named('lycanthropy', 'change', 'Lycanthropy'),
     named('extraHits', 'change', 'Extra hits'),
     named('floorAtZero', 'change', 'Floor at zero', { bound: true }),
     // The terms of a rider's effective defense and resistance (Battle_Unit_Defense_Special,

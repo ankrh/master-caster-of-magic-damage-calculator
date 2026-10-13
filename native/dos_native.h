@@ -150,13 +150,18 @@
 #define REQUEST_OUTCOME_STORED 1
 #define REQUEST_OUTCOME_NOT_STORED 2
 #define REQUEST_OUTCOME_REFUSED 3
+#define REQUEST_OUTCOME_RULED_OUT 4
+#define RULING_REFUSAL_UNDEAD_HERO 1
+#define RULING_REFUSAL_UNDEAD_DEATH_RACE 2
+#define RULING_REFUSAL_UNDEAD_COMBAT_SUMMON 3
 
 // The engine constant tables (DOS_NATIVE_ARRAYS).
 static const int32_t TBL_EXPERIENCE[9] = {0, 20, 60, 120, 200, 300, 450, 600, 1000};
 static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
+static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xD34DFFB0u
+#define NATIVE_FINGERPRINT 0x587B56FCu
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1297,91 +1302,93 @@ enum {
   CAUSE_TARGET_SCREEN = 43,
   CAUSE_REGENERATION = 44,
   CAUSE_DAMAGE_TAKEN = 45,
-  CAUSE_EXTRA_HITS = 46,
-  CAUSE_FLOOR_AT_ZERO = 47,
-  CAUSE_ILLUSION_DEFENSE = 48,
-  CAUSE_MISSILE_IMMUNITY_DEFENSE = 49,
-  CAUSE_FIRE_IMMUNITY_DEFENSE = 50,
-  CAUSE_MAGIC_IMMUNITY_DEFENSE = 51,
-  CAUSE_RIGHTEOUSNESS_DEFENSE = 52,
-  CAUSE_WEAPON_IMMUNITY_FLOOR = 53,
-  CAUSE_CITY_WALLS_NO_INTACT_SEGMENT = 54,
-  CAUSE_HERO_CHARMED = 55,
-  CAUSE_SPECIAL_VALUE = 56,
-  CAUSE_ITEM_POWER_STONING = 57,
-  CAUSE_ITEM_POWER_DEATH = 58,
-  CAUSE_COMBAT_EFFECT0400 = 59,
-  CAUSE_LUCKY = 60,
-  CAUSE_CASTER = 61,
-  CAUSE_UNDEAD = 62,
-  CAUSE_NON_CORPOREAL = 63,
-  CAUSE_POISON = 64,
-  CAUSE_HOLY_BONUS = 65,
-  CAUSE_RESISTANCE_TO_ALL = 66,
-  CAUSE_HOLY_ARMS = 67,
-  CAUSE_CHAOS_SURGE_HELD = 68,
-  CAUSE_NODE_AURA = 69,
-  CAUSE_CITY_WALLS = 70,
-  CAUSE_WALL_OF_FIRE = 71,
-  CAUSE_WALL_OF_DARKNESS = 72,
-  CAUSE_HEAVENLY_LIGHT = 73,
-  CAUSE_CLOUD_OF_SHADOW = 74,
-  CAUSE_ENCHANTMENT_HOLY_BONUS = 75,
-  CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL = 76,
-  CAUSE_ENCHANTMENT_MAGIC_IMMUNITY = 77,
-  CAUSE_GUARDIAN_WIND = 78,
-  CAUSE_FLAME_BLADE = 79,
-  CAUSE_ELDRITCH_WEAPON = 80,
-  CAUSE_ENCHANTMENT_IMMOLATION = 81,
-  CAUSE_HOLY_WEAPON = 82,
-  CAUSE_TRUE_SIGHT = 83,
-  CAUSE_RESIST_MAGIC = 84,
-  CAUSE_RESIST_ELEMENTS = 85,
-  CAUSE_ELEMENTAL_ARMOR = 86,
-  CAUSE_HASTE = 87,
-  CAUSE_BLESS = 88,
-  CAUSE_HOLY_ARMOR = 89,
-  CAUSE_INVULNERABILITY = 90,
-  CAUSE_IRON_SKIN = 91,
-  CAUSE_LIONHEART = 92,
-  CAUSE_HEROISM = 93,
-  CAUSE_ENCHANTMENT_INVISIBILITY = 94,
-  CAUSE_ENCHANTMENT_FLYING = 95,
-  CAUSE_ENCHANTMENT_WATER_WALKING = 96,
-  CAUSE_WRAITH_FORM = 97,
-  CAUSE_ENCHANTMENT_FEAR = 98,
-  CAUSE_STONE_SKIN = 99,
-  CAUSE_GIANT_STRENGTH = 100,
-  CAUSE_RIGHTEOUSNESS = 101,
-  CAUSE_CC_DEFENSE = 102,
-  CAUSE_CC_FIRE_BREATH = 103,
-  CAUSE_CC_FLIGHT = 104,
-  CAUSE_BLACK_CHANNELS = 105,
-  CAUSE_BERSERK = 106,
-  CAUSE_PRAYER = 107,
-  CAUSE_HIGH_PRAYER = 108,
-  CAUSE_METAL_FIRES = 109,
-  CAUSE_BLUR = 110,
-  CAUSE_TRUE_LIGHT = 111,
-  CAUSE_DARKNESS = 112,
-  CAUSE_WEBBED = 113,
-  CAUSE_BLACK_PRAYER = 114,
-  CAUSE_MIND_STORM = 115,
-  CAUSE_WARP_RESIST = 116,
-  CAUSE_WEAKNESS = 117,
-  CAUSE_BLACK_SLEEP = 118,
-  CAUSE_SHATTER = 119,
-  CAUSE_VERTIGO = 120,
-  CAUSE_WARP_ATTACK = 121,
-  CAUSE_WARP_DEFENSE = 122,
-  CAUSE_WARP_REALITY = 123,
-  CAUSE_CHARM_OF_LIFE = 124,
-  CAUSE_CRUSADE = 125,
-  CAUSE_LARGE_SHIELD = 126,
-  CAUSE_ARMOR_PIERCING = 127,
-  CAUSE_MAGIC_IMMUNITY = 128,
-  CAUSE_DISPEL_EVIL = 129,
-  WRITE_CAUSE_END = 130
+  CAUSE_ZOMBIE_MASTERY = 46,
+  CAUSE_LYCANTHROPY = 47,
+  CAUSE_EXTRA_HITS = 48,
+  CAUSE_FLOOR_AT_ZERO = 49,
+  CAUSE_ILLUSION_DEFENSE = 50,
+  CAUSE_MISSILE_IMMUNITY_DEFENSE = 51,
+  CAUSE_FIRE_IMMUNITY_DEFENSE = 52,
+  CAUSE_MAGIC_IMMUNITY_DEFENSE = 53,
+  CAUSE_RIGHTEOUSNESS_DEFENSE = 54,
+  CAUSE_WEAPON_IMMUNITY_FLOOR = 55,
+  CAUSE_CITY_WALLS_NO_INTACT_SEGMENT = 56,
+  CAUSE_HERO_CHARMED = 57,
+  CAUSE_SPECIAL_VALUE = 58,
+  CAUSE_ITEM_POWER_STONING = 59,
+  CAUSE_ITEM_POWER_DEATH = 60,
+  CAUSE_COMBAT_EFFECT0400 = 61,
+  CAUSE_LUCKY = 62,
+  CAUSE_CASTER = 63,
+  CAUSE_UNDEAD = 64,
+  CAUSE_NON_CORPOREAL = 65,
+  CAUSE_POISON = 66,
+  CAUSE_HOLY_BONUS = 67,
+  CAUSE_RESISTANCE_TO_ALL = 68,
+  CAUSE_HOLY_ARMS = 69,
+  CAUSE_CHAOS_SURGE_HELD = 70,
+  CAUSE_NODE_AURA = 71,
+  CAUSE_CITY_WALLS = 72,
+  CAUSE_WALL_OF_FIRE = 73,
+  CAUSE_WALL_OF_DARKNESS = 74,
+  CAUSE_HEAVENLY_LIGHT = 75,
+  CAUSE_CLOUD_OF_SHADOW = 76,
+  CAUSE_ENCHANTMENT_HOLY_BONUS = 77,
+  CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL = 78,
+  CAUSE_ENCHANTMENT_MAGIC_IMMUNITY = 79,
+  CAUSE_GUARDIAN_WIND = 80,
+  CAUSE_FLAME_BLADE = 81,
+  CAUSE_ELDRITCH_WEAPON = 82,
+  CAUSE_ENCHANTMENT_IMMOLATION = 83,
+  CAUSE_HOLY_WEAPON = 84,
+  CAUSE_TRUE_SIGHT = 85,
+  CAUSE_RESIST_MAGIC = 86,
+  CAUSE_RESIST_ELEMENTS = 87,
+  CAUSE_ELEMENTAL_ARMOR = 88,
+  CAUSE_HASTE = 89,
+  CAUSE_BLESS = 90,
+  CAUSE_HOLY_ARMOR = 91,
+  CAUSE_INVULNERABILITY = 92,
+  CAUSE_IRON_SKIN = 93,
+  CAUSE_LIONHEART = 94,
+  CAUSE_HEROISM = 95,
+  CAUSE_ENCHANTMENT_INVISIBILITY = 96,
+  CAUSE_ENCHANTMENT_FLYING = 97,
+  CAUSE_ENCHANTMENT_WATER_WALKING = 98,
+  CAUSE_WRAITH_FORM = 99,
+  CAUSE_ENCHANTMENT_FEAR = 100,
+  CAUSE_STONE_SKIN = 101,
+  CAUSE_GIANT_STRENGTH = 102,
+  CAUSE_RIGHTEOUSNESS = 103,
+  CAUSE_CC_DEFENSE = 104,
+  CAUSE_CC_FIRE_BREATH = 105,
+  CAUSE_CC_FLIGHT = 106,
+  CAUSE_BLACK_CHANNELS = 107,
+  CAUSE_BERSERK = 108,
+  CAUSE_PRAYER = 109,
+  CAUSE_HIGH_PRAYER = 110,
+  CAUSE_METAL_FIRES = 111,
+  CAUSE_BLUR = 112,
+  CAUSE_TRUE_LIGHT = 113,
+  CAUSE_DARKNESS = 114,
+  CAUSE_WEBBED = 115,
+  CAUSE_BLACK_PRAYER = 116,
+  CAUSE_MIND_STORM = 117,
+  CAUSE_WARP_RESIST = 118,
+  CAUSE_WEAKNESS = 119,
+  CAUSE_BLACK_SLEEP = 120,
+  CAUSE_SHATTER = 121,
+  CAUSE_VERTIGO = 122,
+  CAUSE_WARP_ATTACK = 123,
+  CAUSE_WARP_DEFENSE = 124,
+  CAUSE_WARP_REALITY = 125,
+  CAUSE_CHARM_OF_LIFE = 126,
+  CAUSE_CRUSADE = 127,
+  CAUSE_LARGE_SHIELD = 128,
+  CAUSE_ARMOR_PIERCING = 129,
+  CAUSE_MAGIC_IMMUNITY = 130,
+  CAUSE_DISPEL_EVIL = 131,
+  WRITE_CAUSE_END = 132
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).
@@ -1717,7 +1724,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
 enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_COUNT = 2 };
 // The request, the preparation input, the engine state and the prepared unit
 // (DOS_NATIVE_PREPARATION_STRUCTS).
-#define PREPARATION_REQUESTS 47
+#define PREPARATION_REQUESTS 48
 
 typedef struct {
   uint8_t spell;                         // spell
@@ -1727,8 +1734,10 @@ typedef struct {
   int8_t draw;                           // draw
   uint8_t destroyed_web;                 // destroyed_web
   uint8_t cause;                         // cause
+  uint8_t conversion;                    // conversion
+  uint8_t undead_marker;                 // undead_marker
 } NativeRequest;
-_Static_assert(sizeof(NativeRequest)==7,"NativeRequest size");
+_Static_assert(sizeof(NativeRequest)==9,"NativeRequest size");
 _Static_assert(__builtin_offsetof(NativeRequest,spell)==0,"NativeRequest.spell");
 _Static_assert(__builtin_offsetof(NativeRequest,side)==1,"NativeRequest.side");
 _Static_assert(__builtin_offsetof(NativeRequest,beneficial)==2,"NativeRequest.beneficial");
@@ -1736,6 +1745,8 @@ _Static_assert(__builtin_offsetof(NativeRequest,caster)==3,"NativeRequest.caster
 _Static_assert(__builtin_offsetof(NativeRequest,draw)==4,"NativeRequest.draw");
 _Static_assert(__builtin_offsetof(NativeRequest,destroyed_web)==5,"NativeRequest.destroyed_web");
 _Static_assert(__builtin_offsetof(NativeRequest,cause)==6,"NativeRequest.cause");
+_Static_assert(__builtin_offsetof(NativeRequest,conversion)==7,"NativeRequest.conversion");
+_Static_assert(__builtin_offsetof(NativeRequest,undead_marker)==8,"NativeRequest.undead_marker");
 
 typedef struct {
   struct {
@@ -1767,10 +1778,11 @@ typedef struct {
   uint8_t node;                          // node
   uint8_t walls_word;                    // walls_word
   int8_t node_type;                      // node_type
+  int8_t in_place;                       // in_place
   uint8_t request_count;                 // request_count
-  NativeRequest requests[47];            // requests
+  NativeRequest requests[48];            // requests
 } NativePreparation;
-_Static_assert(sizeof(NativePreparation)==412,"NativePreparation size");
+_Static_assert(sizeof(NativePreparation)==516,"NativePreparation size");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record)==0,"NativePreparation.hero_record");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.abilities)==0,"NativePreparation.hero_record.abilities");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.CastingSkill)==4,"NativePreparation.hero_record.CastingSkill");
@@ -1798,8 +1810,9 @@ _Static_assert(__builtin_offsetof(NativePreparation,chaos_surge)==76,"NativePrep
 _Static_assert(__builtin_offsetof(NativePreparation,node)==77,"NativePreparation.node");
 _Static_assert(__builtin_offsetof(NativePreparation,walls_word)==78,"NativePreparation.walls_word");
 _Static_assert(__builtin_offsetof(NativePreparation,node_type)==79,"NativePreparation.node_type");
-_Static_assert(__builtin_offsetof(NativePreparation,request_count)==80,"NativePreparation.request_count");
-_Static_assert(__builtin_offsetof(NativePreparation,requests)==81,"NativePreparation.requests");
+_Static_assert(__builtin_offsetof(NativePreparation,in_place)==80,"NativePreparation.in_place");
+_Static_assert(__builtin_offsetof(NativePreparation,request_count)==81,"NativePreparation.request_count");
+_Static_assert(__builtin_offsetof(NativePreparation,requests)==82,"NativePreparation.requests");
 
 typedef struct {
   Rec_DGROUP DGROUP;                     // g.DGROUP
@@ -1832,15 +1845,16 @@ typedef struct {
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
   int32_t entry_stated;                  // whether g.preparationEntry is stated
-  uint32_t outcome_site[47];             // the address of the site that refused or left unstored each request not applied
+  uint32_t outcome_site[48];             // the address of the site that refused or left unstored each request not applied
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // the preparation's unsupported reason
-  uint8_t outcome[47];                   // each request's outcome, REQUEST_OUTCOME_*
-  int8_t outcome_caster[47];             // each run request's caster player
-  uint8_t outcome_overland[47];          // whether each run request is overland
+  uint8_t outcome[48];                   // each request's outcome, REQUEST_OUTCOME_*
+  int8_t outcome_caster[48];             // each run request's caster player
+  uint8_t outcome_overland[48];          // whether each run request is overland
+  uint8_t outcome_stage[48];             // the number of conversions admitted before each run request's outcome stage
 } EngineState;
-_Static_assert(sizeof(EngineState)==15552,"EngineState size");
+_Static_assert(sizeof(EngineState)==15608,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==72,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==144,"EngineState.BATTLE_UNIT");
@@ -1871,12 +1885,13 @@ _Static_assert(__builtin_offsetof(EngineState,entry_battle)==7832,"EngineState.e
 _Static_assert(__builtin_offsetof(EngineState,entry_unit)==7952,"EngineState.entry_unit");
 _Static_assert(__builtin_offsetof(EngineState,entry_stated)==7988,"EngineState.entry_stated");
 _Static_assert(__builtin_offsetof(EngineState,outcome_site)==7992,"EngineState.outcome_site");
-_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8180,"EngineState.special_type_word");
-_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8182,"EngineState.unit_types_bytes");
-_Static_assert(__builtin_offsetof(EngineState,unsupported)==15346,"EngineState.unsupported");
-_Static_assert(__builtin_offsetof(EngineState,outcome)==15410,"EngineState.outcome");
-_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15457,"EngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15504,"EngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8184,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8186,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,unsupported)==15350,"EngineState.unsupported");
+_Static_assert(__builtin_offsetof(EngineState,outcome)==15414,"EngineState.outcome");
+_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15462,"EngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15510,"EngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15558,"EngineState.outcome_stage");
 
 typedef struct {
   Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]

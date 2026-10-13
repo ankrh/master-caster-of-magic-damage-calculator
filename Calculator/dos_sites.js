@@ -270,9 +270,11 @@ function dosClickExchange(admission) {
 // target screen's (`Combat_Spell_Target_Screen`, native/combat_casts.c), the combat resolver's
 // (`Spell_Resolve` and its islands, native/combat_casts.c) and the overland cast's
 // (`OverlandCast_B29D4`, its picker `Overland_Target_Picker` and `ChaosChannels_A4EEE`,
-// native/overland.c, and `Apply_Chaos_Channels`, native/unitcalc.c). Each has a `message` in plain
-// words and a `detail` naming the engine routine and address; the "not applied" mark shows both on
-// hover (`renderRequestMarks`, `ui.js`). The game's own refusal messages are those of
+// native/overland.c, and `Apply_Chaos_Channels`, native/unitcalc.c); and the Undead marker's
+// Ruling's refusals (`ruling:<name>`, DOS_NATIVE_RULING_REFUSALS; `undead_marker`,
+// native/prepare.c). Each has a `message` in plain words and a `detail` naming the engine routine
+// and address, or the Ruling; the "not applied" mark shows both on hover (`renderRequestMarks`,
+// `ui.js`). The game's own refusal messages are those of
 // F404.target-screen.evidence.md, *Tests per record*. `tools/unit_checks/resolution_steps.js`
 // holds the table to the sites the native code can name.
 
@@ -406,11 +408,23 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
       + '*Rulings*)'),
   dosCurseRollSite('822AD', 'Spell_Resolve\'s class-13/16 island A32_apply_class_16_effect'),
   dosCurseRollSite('82DA0', 'Spell_Resolve\'s class-5 case F471_Resolve_Class5'),
+  // The Undead marker's refusals (DOS_NATIVE_RULING_REFUSALS; `undead_marker`, native/prepare.c).
+  ...[['UNDEAD_HERO', 'the unit is a Fantastic hero', 'a hero'],
+    ['UNDEAD_DEATH_RACE', 'the unit is a Fantastic Death unit', 'Death-race'],
+    ['UNDEAD_COMBAT_SUMMON', 'the unit is a Fantastic unit of a combat-summoned type (an '
+      + 'Elemental, Phantom Beast, Phantom Warriors or Demon)', 'of a combat-summon type '
+      + '(Battle_Unit_Is_Summoned_Creature, 131:0x9F0B2)'],
+  ].map(([name, plain, why]) => [`ruling:${name}`, Object.freeze({
+    message: () => `Not applied: no game path makes this unit undead: ${plain}.`,
+    detail: `Refused by the Undead marker's Ruling (CLAUDE.md, *Rulings*: a card that states an `
+      + 'already-converted unit): the unit type is Fantastic and the unit is ' + why + '. No '
+      + 'path that gives a unit the Undead marker admits it (F777.undead-paths.evidence.md).' })]),
 ]));
 
 // The explanation, `{ message, detail }`, of the request outcome `outcome` (dosNativeOutcomes)
-// that was not applied, by the site that refused it or left it unstored. An outcome naming no
-// site, or a site with no entry, halts.
+// that was not applied, by the site that refused it or left it unstored, and the stage of its
+// last attempt where conversions were admitted. An outcome naming no site, or a site with no
+// entry, halts.
 function dosRequestExplanation(outcome) {
   const site = outcome.refused || outcome.unstored;
   if (!site) {
@@ -422,5 +436,6 @@ function dosRequestExplanation(outcome) {
     throw new Error(`dosRequestExplanation: request '${outcome.key}' was not applied at ${site}, `
       + 'which the table does not explain.');
   }
-  return { message: entry.message(outcome), detail: entry.detail };
+  return { message: entry.message(outcome),
+    detail: outcome.stage ? `${entry.detail} Last attempted ${outcome.stage}.` : entry.detail };
 }

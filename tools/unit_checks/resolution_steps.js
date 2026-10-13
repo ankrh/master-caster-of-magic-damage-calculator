@@ -337,7 +337,8 @@ function runResolutionStepChecks(ctx) {
 //
 // A static enumeration of every address the native preparation can store as the site of a request
 // it did not apply. `run_request` and `run_overland_request` (native/prepare.c) store only the
-// target screen's and the overland cast's `refused` and the combat resolver's `site`. The scan
+// target screen's and the overland cast's `refused` and the combat resolver's `site`, and
+// `undead_marker` its Ruling's `refusal`, a RULING_REFUSAL_<name> named `ruling:<name>`. The scan
 // follows each value a `refused` takes in native/combat_casts.c's `Combat_Spell_Target_Screen`
 // and in native/overland.c, through the `CLEAR` and `FAIL` macros, the overland screen's test
 // tables and `Apply_Chaos_Channels`' returns (native/unitcalc.c); and each `Resolution` that
@@ -408,8 +409,22 @@ function nativeRequestSites() {
   const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
   assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
-    '(uint32_t)resolved.site', '(uint32_t)screen.refused']),
-  'a request\'s site is the screen\'s, the overland cast\'s or the resolver\'s');
+    '(uint32_t)refusal', '(uint32_t)resolved.site', '(uint32_t)screen.refused', '0']),
+  'a request\'s site is the screen\'s, the overland cast\'s, the resolver\'s or the Undead '
+    + 'marker\'s refusal, and a stored overland request\'s none');
+  // The Undead marker's refusals: each RULING_REFUSAL_<name> its `refusal` takes, as
+  // dosNativeOutcomes names it, `ruling:<name>`.
+  const marker = cFunctionBody(prepare, 'undead_marker');
+  const rulingSites = [...marker.matchAll(/\brefusal\s*=(?!=)\s*([^;]+);/g)].flatMap(m => {
+    const value = m[1].trim();
+    if (value === '0') return [];
+    const ruling = /^RULING_REFUSAL_([A-Z_]+)$/.exec(value);
+    if (!ruling) {
+      throw new Error(`resolution_steps: undead_marker assigns refusal=${value}, which the `
+        + 'refusal-site scan cannot follow.');
+    }
+    return [`ruling:${ruling[1]}`];
+  });
   assert(/screen=[^;]*Combat_Spell_Target_Screen\(/.test(prepare.replace(/\s+/g, ''))
     && /cast=OverlandCast_B29D4\(/.test(prepare.replace(/\s+/g, ''))
     && /Resolutionresolved=Spell_Resolve\(/.test(prepare.replace(/\s+/g, '')),
@@ -442,7 +457,8 @@ function nativeRequestSites() {
     });
   const overlandSites = refusedAssignments(overland, { failed: failSites, 'pick.refused': [],
     'cast.refused': [], refused: [], 0: [], 'Apply_Chaos_Channels(': chaosSites }, 'overland.c');
-  return new Set([...screenSites, ...overlandSites, ...nativeUnstoredSites(casts)]);
+  return new Set([...screenSites, ...overlandSites, ...nativeUnstoredSites(casts),
+    ...rulingSites]);
 }
 
 function runRequestSiteChecks(ctx) {
@@ -478,6 +494,13 @@ function runRequestSiteChecks(ctx) {
   assert(named({ abilities: { enchantment_magicImmunity: true, mindStorm: true } }, 'mindStorm',
     'unstored', '131:0x8246B'),
   'MoM 1.31: Mind Storm beside Magic Immunity is left unstored at the explained site 0x8246B');
+  // A Ruling's refusal is named `ruling:<name>`, and its detail names the Ruling.
+  const deathMarked = unapplied({ identity: { baseFantastic: true, baseRace: 'Death' },
+    abilities: { undead: true } });
+  assert(deathMarked.length === 1 && deathMarked[0].key === 'undead'
+    && deathMarked[0].refused === 'ruling:UNDEAD_DEATH_RACE'
+    && /Undead marker's Ruling/.test(explain(deathMarked[0]).detail),
+  'MoM 1.31: the Undead marker on a Fantastic Death unit is refused by its Ruling, explained');
 }
 
 module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx); } };

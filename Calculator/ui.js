@@ -717,8 +717,8 @@ function renderRequestMarks(version, outcomes) {
   const removed = [...document.querySelectorAll('.not-applied-mark')];
   for (const mark of removed) mark.remove();
   const unapplied = outcomes.filter(outcome => !outcome.stored);
-  const uiKeys = unapplied.length ? new Map(controlRequestRows(version)
-    .filter(row => row.kind === 'request')
+  const uiKeys = unapplied.length ? new Map([...controlRequestRows(version),
+    ...controlConversionRows(version)].filter(row => row.kind !== 'globalRequest')
     .map(row => [abilityUiDefs().find(def => def.uiKey === row.key).calcKey, row.key])) : null;
   for (const outcome of unapplied) {
     const item = outcome.side === null ? document.getElementById(outcome.key + 'Field')

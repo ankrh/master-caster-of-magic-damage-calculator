@@ -110,6 +110,7 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   __builtin_memset(g->outcome_caster,0,sizeof g->outcome_caster);
   __builtin_memset(g->outcome_overland,0,sizeof g->outcome_overland);
   __builtin_memset(g->outcome_site,0,sizeof g->outcome_site);
+  __builtin_memset(g->outcome_stage,0,sizeof g->outcome_stage);
   PUT_STATED(&g->DGROUP,num_players,2,CAUSE_CONVENTION,"convention:two players");
   PUT_STATED(&g->DGROUP,g_BD92,2,CAUSE_CONVENTION,"convention:two units");
   PUT_STATED(&g->DGROUP,g_709C,0,CAUSE_CONVENTION,"convention:g_709C holds its file-image 0");
@@ -145,7 +146,12 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     g->received_count=1;
     g->received_owner=i;
     for(int r=0;r<RECEIVED_COUNT;r++)g->received[r]=in->received[r];
-    PUT_STATED(unit,type,in->unit.type,CAUSE_CARD,CARD_SOURCE(i,"unit"));
+    // A roster card of an in-place row states the High Men Spearmen unit its conversion makes it
+    // from (Calculator/dos_translate.js, conventions; in_place_conversion, native/prepare.c).
+    if(in->in_place>=0)
+      PUT_STATED(unit,type,in->unit.type,CAUSE_RULING,
+        "ruling:the unit was converted from High Men Spearmen");
+    else PUT_STATED(unit,type,in->unit.type,CAUSE_CARD,CARD_SOURCE(i,"unit"));
     // ENGINE-CLAIM[heroStartingRecords]
     // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:63eb8b20ff754ea52b5d541b
     PUT_STATED(unit,Hero_Slot,in->hero?0:HERO_SLOT_NONE,CAUSE_CARD,CARD_SOURCE(i,"hero identity"));
@@ -164,12 +170,8 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     }
     // A unit of a type at or above Magic Spirit's row is stated as the game creates every unit of
     // such a type, whatever the card's Level and Weapon state (Calculator/dos_translate.js,
-    // conventions): level 0, XP 0 and no weapon quality, save that a row the game also makes from
-    // a normal unit in place (UT_IN_PLACE_FANTASTIC_ROWS) keeps the card's weapon quality.
+    // conventions): level 0, XP 0 and no weapon quality.
     int fantastic_row=!in->hero&&in->unit.type>=UT_MAGIC_SPIRIT;
-    int weapon_kept=!fantastic_row;
-    for(int k=0;k<(int)(sizeof UT_IN_PLACE_FANTASTIC_ROWS/sizeof UT_IN_PLACE_FANTASTIC_ROWS[0]);k++)
-      if(fantastic_row&&in->unit.type==UT_IN_PLACE_FANTASTIC_ROWS[k])weapon_kept=1;
     if(fantastic_row){
       PUT_STATED(unit,Level,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
       PUT_STATED(unit,XP,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
@@ -181,11 +183,12 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     }
     PUT_STATED(&g->players[i],warlord,in->warlord?1:0,CAUSE_CARD,
       CARD_SOURCE(i,"owning wizard's Warlord retort"));
-    if(!weapon_kept)
-      PUT_STATED(unit,mutations,in->unit.mutations&~UM_WEAPON_QUALITY_MASK,CAUSE_CARD,
-        CARD_SOURCE(i,"undead; convention:a Fantastic-type unit has no weapon quality"));
-    else
-      PUT_STATED(unit,mutations,in->unit.mutations,CAUSE_CARD,CARD_SOURCE(i,"weapon and undead"));
+    if(in->unit.mutations&~UM_WEAPON_QUALITY_MASK)
+      HALT("Translation: the card states mutations other than its weapon quality.");
+    if(fantastic_row)
+      PUT_STATED(unit,mutations,0,CAUSE_CONVENTION,
+        "convention:a Fantastic-type unit has no weapon quality");
+    else PUT_STATED(unit,mutations,in->unit.mutations,CAUSE_CARD,CARD_SOURCE(i,"weapon"));
     PUT_STATED(unit,Damage,0,CAUSE_RULING,"ruling:the unit enters the combat undamaged");
     // The side's wizard is the unit's owner, player `i`.
     for(int k=0;k<in->wizard_global_count;k++)

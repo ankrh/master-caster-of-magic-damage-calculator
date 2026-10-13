@@ -481,13 +481,25 @@ const HA_AGILITY = 0x80000000;
 // experience thresholds at DS 0x1D74 (`TBL_Experience`, the file image's words; no instruction
 // writes them).
 const TBL_EXPERIENCE = Object.freeze([0, 20, 60, 120, 200, 300, 450, 600, 1000]);
-// The Fantastic unit-type rows the game also makes from a normal unit in place: it stores the row
-// over the unit's `_UNITS[].type` and writes XP 0 and Level 0, but not `mutations`, so the unit
-// keeps its weapon quality. Zombies, 0xAE: Zombie Mastery (131:0x9C441; XP 0x9C483, Level
-// 0x9C4A4). Werewolves, 0xA8, SPELLDAT record 173's word +0x20: Lycanthropy (131:0xADA5A; XP
-// 0xADA6B, Level 0xADA7E). The binary's other byte stores of `_UNITS[].type` are `Create_Unit`'s
-// (131:0x97BEA) and 131:0x5F2FF, which restores the type read at 131:0x5F2C1.
+// The Fantastic unit-type rows the game also makes from a normal unit in place, in the order of
+// the conversions that make them (`in_place_conversion`, `native/prepare.c`): it stores the row
+// over the unit's `_UNITS[].type` and writes XP 0 and Level 0, but not `mutations` or
+// `enchantments`, so the unit keeps its weapon quality and its enchantments. Zombies, 0xAE: Zombie
+// Mastery (131:0x9C441; XP 0x9C483, Level 0x9C4A4). Werewolves, 0xA8, SPELLDAT record 173's word
+// +0x20: Lycanthropy (131:0xADA5A; XP 0xADA6B, Level 0xADA7E). The binary's other byte stores of
+// `_UNITS[].type` are `Create_Unit`'s (131:0x97BEA) and 131:0x5F2FF, which restores the type read
+// at 131:0x5F2C1 (`Reference docs/DOS reconstructed/F774.in-place-conversions.evidence.md`).
 const UT_IN_PLACE_FANTASTIC_ROWS = Object.freeze([0xAE, 0xA8]);
+// The write cause of each row's conversion (DOS_WRITE_CAUSES, `dos_write_causes.js`).
+const UT_IN_PLACE_CONVERSION_CAUSES = Object.freeze(['zombieMastery', 'lycanthropy']);
+// High Men Spearmen's row, the unit a roster card of an in-place row was converted from (CLAUDE.md,
+// *Rulings*: a card that states an already-converted unit).
+const UT_HIGH_MEN_SPEARMEN = 0x68;
+// The unit types `Battle_Unit_Is_Summoned_Creature` names (131:0x9F0B2; `combat.c`): SPELLDAT
+// records 90, 30, 60, 45 and 66's word +0x20, Fire Elemental, Earth Elemental, Phantom Beast,
+// Phantom Warriors and Air Elemental, and the literal Demon 0xA9 (131:0x9F11E). The Undead marker
+// refuses a Fantastic unit of one (CLAUDE.md, *Rulings*; `F777.undead-paths.evidence.md`).
+const UT_COMBAT_SUMMON_ROWS = Object.freeze([0x9E, 0xBB, 0xBF, 0xC0, 0xC2, 0xA9]);
 
 const CMB_NODE_SORCERY = 0;
 const CMB_NODE_NATURE = 1;

@@ -120,14 +120,40 @@ function dosNativeEngineState(wasm, parts = null) {
   return state;
 }
 
+// The conversions a preparation admitted, in their order (run_overland_stages,
+// native/prepare.c), each by its display name: the card's in-place conversion `inPlace` (the index
+// of its row in UT_IN_PLACE_FANTASTIC_ROWS, or -1), then each conversion request of `requests`
+// (dosPreparationInput) whose outcome in the engine state `engine` is stored.
+function dosAdmittedConversions(inPlace, requests, engine, version) {
+  const stored = DOS_NATIVE_REQUEST_OUTCOMES.indexOf('STORED');
+  return [
+    ...(inPlace < 0 ? [] : [dosWriteCauseLabel(UT_IN_PLACE_CONVERSION_CAUSES[inPlace], version)]),
+    ...requests.filter((request, i) => request.conversion && engine.outcome[i] === stored)
+      .map(request => dosWriteCauseLabel(request.control, version)),
+  ];
+}
+
+// Where in the stages an overland request's outcome is from, named by the conversions `admitted`
+// (dosAdmittedConversions) around its stage `stage`: `before <conversion>` or `after
+// <conversion>`; null where no conversion was admitted.
+function dosStageName(stage, admitted) {
+  if (!admitted.length) return null;
+  if (!Number.isInteger(stage) || stage < 0 || stage > admitted.length) {
+    throw new Error(`Native preparation: stage ${stage} of ${admitted.length} admitted conversions.`);
+  }
+  return stage < admitted.length ? `before ${admitted[stage]}` : `after ${admitted[stage - 1]}`;
+}
+
 // The outcomes of the requests `requests` (dosPreparationInput) the module ran, from the
-// engine state `engine` (dosNativeEngineState): the overland casts' in their order
-// (run_overland_requests, native/prepare.c), then the combat requests' in theirs (run_requests).
-// Each is the request with its caster, `overland: true` for
-// an overland cast, and either `stored: true`, or `refused`, the site that refused it, or
-// `stored: false` with `unstored`, the test that left its combat cast unstored, each
-// `131:0x<ADDRESS>`.
-function dosNativeOutcomes(requests, engine) {
+// engine state `engine` (dosNativeEngineState): the overland stages' in their order
+// (run_overland_stages, native/prepare.c), then the combat requests' in theirs (run_requests).
+// Each is the request with its caster, `overland: true` for an overland cast or conversion with
+// `stage`, where conversions were admitted, the stage its outcome is from (dosStageName), and
+// either `stored: true`, or `refused`, the site that refused it (`131:0x<ADDRESS>`, or
+// `ruling:<name>` for a Ruling's refusal, DOS_NATIVE_RULING_REFUSALS), or `stored: false` with
+// `unstored`, the test that left its combat cast unstored (`131:0x<ADDRESS>`). `admitted` are the
+// admitted conversions (dosAdmittedConversions).
+function dosNativeOutcomes(requests, engine, admitted) {
   const OUTCOME = Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) => [name, code]));
   const overland = [];
   const combat = [];
@@ -135,12 +161,24 @@ function dosNativeOutcomes(requests, engine) {
     const code = engine.outcome[i];
     const caster = engine.outcome_caster[i];
     if (code === OUTCOME.NOT_RUN) return;
-    const head = engine.outcome_overland[i] ? { ...request, caster, overland: true }
-      : { ...request, caster };
+    // A conversion's stage is named by the conversion admitted before it, where one was.
+    const stage = !engine.outcome_overland[i] ? null
+      : !request.conversion ? dosStageName(engine.outcome_stage[i], admitted)
+        : engine.outcome_stage[i] > 0 ? dosStageName(engine.outcome_stage[i], admitted
+          .slice(0, engine.outcome_stage[i])) : null;
+    const head = engine.outcome_overland[i]
+      ? { ...request, caster, overland: true, ...(stage ? { stage } : {}) } : { ...request, caster };
     const site = `131:0x${engine.outcome_site[i].toString(16).toUpperCase()}`;
     let outcome;
     if (code === OUTCOME.REFUSED) outcome = { ...head, refused: site };
-    else if (code === OUTCOME.NOT_STORED) outcome = { ...head, stored: false, unstored: site };
+    else if (code === OUTCOME.RULED_OUT) {
+      const ruling = DOS_NATIVE_RULING_REFUSALS[engine.outcome_site[i] - 1];
+      if (!ruling) {
+        throw new Error(`Native preparation: request ${i}'s Ruling refusal `
+          + `${engine.outcome_site[i]} is not declared.`);
+      }
+      outcome = { ...head, refused: `ruling:${ruling}` };
+    } else if (code === OUTCOME.NOT_STORED) outcome = { ...head, stored: false, unstored: site };
     else if (code === OUTCOME.STORED) outcome = { ...head, stored: true };
     else throw new Error(`Native preparation: request ${i}'s outcome ${code} is not declared.`);
     (engine.outcome_overland[i] ? overland : combat).push(outcome);
@@ -174,7 +212,8 @@ function dosNativePreparedRecords(engine, rowBytes) {
 // The engine-state members a prepared unit is read from (dosNativeOutcomes,
 // dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first.
 const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNIT', 1],
-  ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_site']
+  ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_site',
+    'outcome_stage']
     .map(name => [name, true])]));
 
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`
@@ -194,8 +233,10 @@ function dosNativePreparation(state, side, context, { trace = false, engineState
   const engine = dosNativeEngineState(wasm, engineState ? null : DOS_NATIVE_PREPARED_PARTS);
   const unsupported = engine.unsupported ? [engine.unsupported] : [];
   const { log, terms } = trace ? dosNativeLog(wasm) : { log: [], terms: [] };
+  const admitted = dosAdmittedConversions(input.source.in_place, input.requests, engine,
+    context.globals.version);
   const prepared = { supported: !unsupported.length, side, context, unsupported,
-    requests: dosNativeOutcomes(input.requests, engine), log, terms,
+    requests: dosNativeOutcomes(input.requests, engine, admitted), log, terms,
     traced: trace, ...(engineState ? { state: engine } : {}) };
   if (unsupported.length) return prepared;
   const stride = DOS_LAYOUTS.unit_types.stride;
@@ -228,7 +269,9 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // the click, which is the displayed result. A write of the experience level bonus also carries the
 // persistent record's `Level` as the log has it when the write is made, which `BU_Apply_Level_Bonus`
 // reads (`unitcalc.c` 131:0x8F889), with the cause of the last logged write to it, and whether the
-// unit is a hero (`Hero_Slot`), whose ladder that level names a rank of.
+// unit is a hero (`Hero_Slot`), whose ladder that level names a rank of. A write, term or level
+// whose cause is an overland request admitted where conversions were also admitted carries the
+// stage it was admitted in (`stage`, dosRequestStages).
 // A stat whose routine stores a total it computes without storing the parts (`terms`: its local
 // `quantity`, stored with the cause `store`) has, in place of each such store, the terms the call
 // that computed it traced with their causes (TRACE_TERM, native/recorder.c), the first of them
@@ -287,7 +330,8 @@ const DOS_STAT_CHAIN_READERS = (() => {
 // loading call; `levels` holds the level of each level-bonus write's position, and `expansions`
 // the terms (each `{ term, level }`) that stand in place of each store of a computed total, by
 // its position (dosStatChains).
-function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, version) {
+function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, version, stages) {
+  const staged = cause => (stages.has(cause) ? { stage: stages.get(cause) } : {});
   // The fields as they stood before the first logged write to each, which is where the stat's
   // running value starts.
   const held = {};
@@ -312,7 +356,7 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
       if (position > loadEnd) modified = true;
       else loaded = value;
       entries.push({ site: term.site, stack: term.stack, calls: term.calls, term: true,
-        cause: term.cause, causeKind: term.causeKind, ...(level ? { level } : {}),
+        cause: term.cause, causeKind: term.causeKind, ...staged(term.cause), ...(level ? { level } : {}),
         from: running, to: value });
       running = value;
     }
@@ -324,7 +368,7 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
     const entering = spec.entering && entry.cause === spec.entering.cause
       && entry.field === spec.entering.field;
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls,
-      cause: entry.cause, causeKind: entry.causeKind,
+      cause: entry.cause, causeKind: entry.causeKind, ...staged(entry.cause),
       ...(entering ? { entering: spec.entering.label } : {}),
       ...(levels.has(position) ? { level: levels.get(position) } : {}), from: running, to: value });
     running = value;
@@ -351,8 +395,9 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
 // call made from the store's own routine call that no earlier store took, whose last term of the
 // total is the stored value. A store with no such call, and a call whose total no store takes,
 // halt.
-function dosStatChains(run, key, bu, unit, row, version) {
+function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
   if (!run.traced) return {};
+  const staged = cause => (stages.has(cause) ? { stage: stages.get(cause) } : {});
   // The first complete loader call establishes the baseline, including its nested
   // constructor. Preserve those writes in each chain, but only later changes to the
   // displayed value make the result a modified stat, except in a fixed-base chain
@@ -406,7 +451,7 @@ function dosStatChains(run, key, bu, unit, row, version) {
               throw new Error(`dosStatChains: ${term.site} traces a term of ${term.quantity}.`);
             }
             local = { value: term.value, hero, local: true, cause: term.cause,
-              causeKind: term.causeKind };
+              causeKind: term.causeKind, ...staged(term.cause) };
             return [];
           }
           if (term.cause !== 'levelBonus') return [{ term }];
@@ -419,7 +464,8 @@ function dosStatChains(run, key, bu, unit, row, version) {
       }
     }
     if (entry.record === unitKey && entry.field === 'Level') {
-      level = { value: entry.after, hero, cause: entry.cause, causeKind: entry.causeKind };
+      level = { value: entry.after, hero, cause: entry.cause, causeKind: entry.causeKind,
+        ...staged(entry.cause) };
     }
     if (entry.record !== key) continue;
     if (entry.cause === 'levelBonus') {
@@ -445,7 +491,7 @@ function dosStatChains(run, key, bu, unit, row, version) {
   const chains = {};
   for (const [key, spec] of shown) {
     chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd, levels, expansions,
-      version);
+      version, stages);
   }
   return chains;
 }
@@ -518,6 +564,15 @@ function dosCopyPreparedValue(value) {
   return copy;
 }
 
+// The stage each stored overland request of the outcomes `requests` (dosNativeOutcomes) was
+// admitted in, by its control, the cause its writes state: `admitted before <conversion>` or
+// `admitted after <conversion>`, where conversions were admitted. A chain names it beside the
+// request's cause (`stage`, dosStatChain; chainCauseLabel, `ui_card.js`).
+function dosRequestStages(requests) {
+  return new Map(requests.filter(outcome => outcome.stored && outcome.stage)
+    .map(outcome => [outcome.control, `admitted ${outcome.stage}`]));
+}
+
 // One card's unit, prepared in the native module (dosNativePreparation) from its
 // own card and `context`: no opponent record is constructed, and participation and targeting are
 // deferred under the preparation/refusal contract.
@@ -536,7 +591,7 @@ function dosPrepareUnit(state, side, context, options = {}) {
     const { battle, battleKey, unit, row, requests, log, terms, nativeUnit } = native;
     return { supported: true, side, context, battle, battleKey, unit, row, requests, log, terms,
       traced, nativeUnit, modifierTraces: dosStatChains({ log, terms, traced }, battleKey, battle,
-        unit, row, context.globals.version) };
+        unit, row, context.globals.version, dosRequestStages(requests)) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false,
@@ -550,8 +605,7 @@ function dosPrepareUnit(state, side, context, options = {}) {
 function dosPreparedRequestOutcomes(a, b) {
   const first = [a, b].find(prepared => prepared.supported);
   if (!first) return [];
-  const order = DOS_REQUEST_ORDER[first.context.globals.version];
-  const keys = [...order.immunities, ...order.buffs, ...order.debuffs];
+  const keys = DOS_REQUEST_ORDER[first.context.globals.version].keys;
   const outcomes = [...(a.supported ? a.requests.filter(r => r.side !== 'b') : []),
     ...(b.supported ? b.requests.filter(r => r.side === 'b' || (r.side === null && !a.supported))
       : [])];
