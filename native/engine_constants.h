@@ -93,7 +93,10 @@
 #define ITEM_SLOT_EMPTY                  (-1)
 // `unitcalc.c`, section F486 (`Calc_Unit_Level`, F486.calc-unit-level.evidence.md): the end of a
 // normal unit's and of a hero's threshold loop over `TBL_Experience`, the level Heroism raises a
-// unit to, the level cap, and the unit type the Crusade test compares below.
+// unit to, the level cap, and the unit type the Crusade test compares below: the routine's own
+// immediate in an unsigned byte compare (131:0x977EF), not the SPELLDAT word its type gate
+// reads (`spell_field(SPELL_MAGIC_SPIRIT,SPELL_FIELD_EFFECT_LO)`, 131:0x97654). Only the Crusade
+// test reads it.
 #define UNIT_LEVEL_NORMAL_XP_END         4
 #define UNIT_LEVEL_HERO_XP_END           9
 #define UNIT_LEVEL_HEROISM               3

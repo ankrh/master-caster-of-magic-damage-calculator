@@ -40,9 +40,10 @@
 //     combat, which the Sailing deviation refuses; `Unit_Moves2`, `Battle_Unit_Moves2`) and the
 //     upkeep byte +0x0C, into a battle-record field the click does not read (131:0x96264).
 //     The engine's tests of a type range answer from the card's Fantastic control (CLAUDE.md,
-//     *Rulings*): a non-Fantastic card's row is below Magic Spirit's, 0x9A, and a Fantastic
-//     card's at or above it, which is what `Calc_Unit_Level`'s two tests read (131:0x9764A,
-//     0x977EF). No candidate row is the one a ported equality test names: Floating Island's, the
+//     *Rulings*): a non-Fantastic card's row is below Magic Spirit's, and a Fantastic card's at
+//     or above it, which is what `Calc_Unit_Level`'s two tests read (131:0x9764A, 0x977EF): the
+//     first reads the bound from SPELLDAT record 201's word +0x20 (`DOS_SPELL_DATA_131`), the
+//     second compares with its own immediate. No candidate row is the one a ported equality test names: Floating Island's, the
 //     loader's and the per-side status pass's, which the matchup's admission tests
 //     (`special_type_word`, below). No candidate is a hero's or a ship's row. Each side keeps a fixed candidate in its private unit-type table;
 //     matchup readers resolve that row per unit, even when native type ids coincide.
@@ -53,7 +54,7 @@
 //     `_UNITS[].Level` is stated as the same level; preparation (`prepare_unit`,
 //     `native/prepare.c`) stores `Calc_Unit_Level`'s return, the stored level at the click
 //     (CLAUDE.md, *Rulings*);
-//   - a unit of a type at or above Magic Spirit's row, 0x9A (a roster unit's own row, or a
+//   - a unit of a type at or above Magic Spirit's row (a roster unit's own row, or a
 //     Fantastic custom card's), is stated as the game creates every unit of such a type, whatever
 //     the card's Level and Weapon state (`native/translate.c`): `_UNITS[].Level` 0, XP 0 and
 //     weapon quality 0. `Create_Unit` stores Level 0, XP 0 and mutations 0 (`unitcalc.c`,

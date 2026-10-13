@@ -932,8 +932,9 @@ static int32_t Apply_Chaos_Channels(EngineState *g,int64_t unit_idx,int64_t draw
 // Calc_Unit_Level(unit_idx) -- unitcalc.c, section F486.
 // Overlay 120 entry 22 (far 03C0:008E, 131:0x9761F). Returns the unit's level from its XP, and
 // clamps the XP and clears Heroism on the persistent record. The caller stores the return in
-// `_UNITS[].Level`. A unit type at or above Magic Spirit's word +0x20 (0x9A) keeps its stored
-// level (131:0x9765B).
+// `_UNITS[].Level`. A unit type at or above Magic Spirit's SPELLDAT word +0x20 keeps its stored
+// level (131:0x9765B). The Crusade test compares the type with the routine's own immediate,
+// `UT_MAGIC_SPIRIT` (131:0x977EF), not with that word.
 static int64_t Calc_Unit_Level(EngineState *g,int64_t unit_idx){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);

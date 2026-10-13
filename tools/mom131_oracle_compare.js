@@ -14,8 +14,9 @@
 // so a disagreement can come from the port, from the fixture, or from this mapping. Read each one
 // before believing it. Besides the raw roster table, the binding it takes from the calculator is the request order
 // (`DOS_REQUEST_ORDER`, `Calculator/dos_translate.js`), an assumed cast order the project
-// CLAUDE.md makes a ruling, whose single home that is. A card using anything the mapping does not
-// state is skipped, and the skip reason is printed. A fixture the port does not prepare (its
+// CLAUDE.md makes a ruling, whose single home that is; it also takes Magic Spirit's SPELLDAT word
+// (`DOS_SPELL_DATA_131`, `Calculator/dos_records.js`) as the Fantastic-row bound. A card using
+// anything the mapping does not state is skipped, and the skip reason is printed. A fixture the port does not prepare (its
 // translation is unsupported) is listed as pending with the port's reasons; `--oracle-only`
 // still runs the oracle over the fixtures this mapping covers.
 //
@@ -34,7 +35,7 @@
 //     control) replaced by the card's numbers; `toHitMod` is the row's To_Hit. The row
 //     answers the engine's tests of the type byte as a unit of that kind does (the project
 //     CLAUDE.md's Ruling on a custom card's unit-type row): a non-Fantastic card sits below Magic
-//     Spirit's row (0x9A), which `Calc_Unit_Level` compares it with (131:0x97654, 0x977EF), and
+//     Spirit's row, which `Calc_Unit_Level` compares it with (131:0x97654, 0x977EF), and
 //     a Fantastic one at or above it. No row is Floating Island's (190, the loader's and the
 //     per-side status pass's test, 131:0x75DF8, 0x75FB4, 0x9E9FA), one of
 //     `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122), a ship or a hero. The
@@ -63,7 +64,7 @@
 //     `TBL_Experience[level]` (F486, *Data*), and the oracle stores `Calc_Unit_Level`'s return in
 //     `Level` (the project CLAUDE.md's Ruling on the stored level). The owning wizard's Crusade
 //     and Warlord retort marks are the owner's `Globals[0x11]` and `warlord` byte;
-//   - a unit whose type is at or above Magic Spirit's row (`MAGIC_SPIRIT_ROW`) starts at
+//   - a unit whose type is at or above Magic Spirit's row (`magicSpiritRow`) starts at
 //     Level 0 and XP 0 with weapon 0, whatever the card's Level and Weapon: what the game's
 //     `Create_Unit` gives every unit of such a type (`Reference docs/DOS reconstructed/unitcalc.c`,
 //     131:0x97C9A, 0x97CAC, 0x97CFC; weapon quality only on its city path, 0x97DEA), the
@@ -125,9 +126,6 @@ const VERSION = 'mom_1.31';
 // The custom rows (see the header): Barbarian Settlers and Gnoll Settlers, below Magic Spirit's
 // row; Skeletons and Ghouls, at or above it.
 const CUSTOM_ROWS = { a: { normal: 44, fantastic: 165 }, b: { normal: 87, fantastic: 166 } };
-// Magic Spirit's unit-type row, SPELLDAT's bound word that `Calc_Unit_Level` compares the type
-// with (131:0x9764A; F505, answer 3).
-const MAGIC_SPIRIT_ROW = 0x9A;
 // High Men Spearmen's row, the unit an in-place row's card was converted from (see the header).
 const SPEARMEN_ROW = 0x68;
 // The types `Battle_Unit_Is_Summoned_Creature` names (131:0x9F0B2..0x9F122): SPELLDAT's unit-type
@@ -249,7 +247,15 @@ let realmRef = null;
 function useRealm({ realm, context }) {
   realmRef = { ...realm, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
     'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'dosUnitTypeTable', 'MV_SAILING',
-    'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS']) };
+    'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'DOS_SPELL_DATA_131',
+    'SPELL_MAGIC_SPIRIT']) };
+}
+
+// Magic Spirit's unit-type row: SPELLDAT record 201's word +0x20, the bound `Calc_Unit_Level`'s
+// type gate reads (131:0x97654; F505, answer 3), as the calculator states the record.
+function magicSpiritRow() {
+  return int(realmRef.DOS_SPELL_DATA_131[realmRef.SPELL_MAGIC_SPIRIT].effect_lo,
+    "Magic Spirit's SPELLDAT word +0x20");
 }
 
 // The card's ability controls that are on, by source, as calc keys.
@@ -386,7 +392,7 @@ function specFor(state) {
     if (realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type) && !unit.row) {
       staged[side].original = { type: SPEARMEN_ROW, level: unit.level, xp: unit.xp };
     }
-    if (unit.type >= MAGIC_SPIRIT_ROW) {
+    if (unit.type >= magicSpiritRow()) {
       unit.level = 0;
       unit.xp = 0;
       if (!staged[side].original) unit.weapon = 0;

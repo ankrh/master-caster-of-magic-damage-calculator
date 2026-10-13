@@ -170,8 +170,10 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     }
     // A unit of a type at or above Magic Spirit's row is stated as the game creates every unit of
     // such a type, whatever the card's Level and Weapon state (Calculator/dos_translate.js,
-    // conventions): level 0, XP 0 and no weapon quality.
-    int fantastic_row=!in->hero&&in->unit.type>=UT_MAGIC_SPIRIT;
+    // conventions): level 0, XP 0 and no weapon quality. The bound is the SPELLDAT word
+    // `Calc_Unit_Level`'s type gate reads (131:0x97654), which keeps such a type's stored level.
+    int fantastic_row=!in->hero
+      &&in->unit.type>=spell_field(SPELL_MAGIC_SPIRIT,SPELL_FIELD_EFFECT_LO);
     if(fantastic_row){
       PUT_STATED(unit,Level,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
       PUT_STATED(unit,XP,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
