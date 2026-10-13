@@ -1453,9 +1453,12 @@ select:disabled[data-tooltip] {
 .dist-table .peak .chance-text {
   font-weight: bold;
 }
+/* The right padding keeps the bars and their percentages clear of an overlay scrollbar (Firefox
+   and macOS draw it over the content, taking no width of its own). */
 .dist-scroll {
   max-height: 460px;
   overflow-y: auto;
+  padding-right: 10px;
 }
 /* Only a scroll container that actually overflows is made focusable (ui.js), and a keyboard
    user has to be able to see where the focus went. */
