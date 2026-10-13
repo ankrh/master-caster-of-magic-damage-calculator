@@ -413,11 +413,15 @@ function rebuildAbilityItemsForVersion(version) {
 // Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels.
 function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
+  // The owning wizard's controls (its globals and its retort) lead their subgroup.
+  const panel = controlTable(version).panel;
+  const wizardFirst = key => (['wizardGlobal', 'retort'].includes(panel.get(key)?.kind) ? 0 : 1);
   for (const grid of [...document.querySelectorAll(`#${prefix}Abilities .abil-grid`),
     document.getElementById(prefix + 'UnitRecordRows')]) {
     [...grid.children]
-      .map(el => [el, controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
-      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(el => [el, wizardFirst(el.dataset.abilKey),
+        controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
+      .sort((a, b) => a[1] - b[1] || a[2].localeCompare(b[2]))
       .forEach(([el]) => grid.appendChild(el));
   }
 }
