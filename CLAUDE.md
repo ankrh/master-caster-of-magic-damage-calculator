@@ -106,6 +106,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   game also makes by converting a unit in place (MoM 1.31: Zombies by Zombie Mastery, Werewolves
   by Lycanthropy) was converted from a High Men Spearmen unit, which every such conversion admits
   and whose type no target-screen test refuses; the conversion's own stores then apply.
+- The card's Undead marker is admitted if either: the unit type isn't Fantastic; or the unit isn't
+  a hero, isn't Death-race, and isn't one of the six combat-summon types. Death-race is the battle
+  race at the marker's stage.
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
