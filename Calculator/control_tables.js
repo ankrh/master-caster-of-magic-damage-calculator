@@ -22,7 +22,8 @@
 //
 // Row kinds and their fields:
 //   innate         `bit`: the `unit_types` row field and bit the control states;
-//   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`);
+//   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`),
+//                  and `realm`: the enchantment subgroup the card shows it under (`placeAbilityItems`);
 //   specialFlag    `bit`, `positiveOnly`: a DOS special block flag;
 //   wizardGlobal   `index`: the owning wizard's `Globals[]` entry;
 //   retort         `byte`: the owning wizard's `players[]` byte;
@@ -143,7 +144,7 @@ const MOM131_CONTROLS = Object.freeze([
   // roster card states as well as a custom one (`UNIT_RECORD_KINDS`). The Undead marker is a
   // conversion after the first stage, admitted by its Ruling (CLAUDE.md, *Rulings*: a card that
   // states an already-converted unit; `undead_marker`, `native/prepare.c`).
-  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD,
+  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD, realm: 'death',
     tooltip: "Valid targets: normal units, and Fantastic units other than Death units,\nElementals, Phantom Beasts and Phantom Warriors.\nMakes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
 
   // The DOS special block's flags: each consumer's bit beside the shared `Spec_Att_Attrib` byte

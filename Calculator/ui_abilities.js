@@ -377,17 +377,23 @@ function abilityItem(prefix, abil) {
 }
 
 // Each item of side `prefix` in its place under `version`: a def stating the unit's own record
-// (`abilityStatesUnitRecord`, `card_state.js`) among the training and condition rows, beside
-// Level, Weapon and Damage, which no roster selection locks either (`cardPanelHtml`,
-// `ui_card.js`); every other def in its subgroup's grid. There the show-all toggles hide no row,
-// as they hide none of the level's. Each place's items read alphabetically.
+// (`abilityStatesUnitRecord`, `card_state.js`) under the enchantment subgroup its control row
+// names (`realm`, `control_tables.js`), as an enchantment of that group, whose toggle hides it when
+// inactive; every other def in its own subgroup's grid. Each grid's items read alphabetically.
 function placeAbilityItems(prefix, version) {
-  const unitRecordRows = document.getElementById(prefix + 'UnitRecordRows');
   for (const abil of abilityUiDefs()) {
     const item = abilityItem(prefix, abil);
-    const place = abilityStatesUnitRecord(abil, version) ? unitRecordRows
-      : document.querySelector(`#${prefix}Abilities .abil-grid[data-abil-group="${abil.group}"]`
-        + `[data-subgroup="${abilitySubgroupKey(abil)}"]`);
+    const unitRecord = abilityStatesUnitRecord(abil, version);
+    const group = unitRecord ? 'Enchantments' : abil.group;
+    const subgroup = unitRecord ? (controlTable(version).panel.get(abil.uiKey).realm || 'other')
+      : abilitySubgroupKey(abil);
+    const realm = unitRecord ? controlTable(version).panel.get(abil.uiKey).realm : abil.realm;
+    item.dataset.abilGroup = group;
+    if (realm) item.dataset.realm = realm;
+    else delete item.dataset.realm;
+    const place = document.querySelector(`#${prefix}Abilities .abil-grid[data-abil-group="${group}"]`
+      + `[data-subgroup="${subgroup}"]`);
+    if (!place) throw new Error(`Side ${prefix} has no ${group} subgroup '${subgroup}' for '${abil.uiKey}'.`);
     if (item.parentElement === place) continue;
     item.classList.remove('abil-hidden');
     place.appendChild(item);
@@ -413,8 +419,7 @@ function rebuildAbilityItemsForVersion(version) {
 // Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels.
 function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
-  for (const grid of [...document.querySelectorAll(`#${prefix}Abilities .abil-grid`),
-    document.getElementById(prefix + 'UnitRecordRows')]) {
+  for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
     [...grid.children]
       .map(el => [el, controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
       .sort((a, b) => a[1].localeCompare(b[1]))

@@ -502,11 +502,6 @@ h1 {
 .loadout-header {
   margin-top: 0.85rem;
 }
-/* The slot for the ability rows stating the unit's own record (`placeAbilityItems`): its rows are
-   the training and condition rows' own. */
-.unit-record-rows {
-  display: contents;
-}
 /* "30% +" at the end of a to-hit row's name, before its input. */
 .prefix {
   flex: none;

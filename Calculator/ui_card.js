@@ -194,8 +194,7 @@ function cardPanelHtml(p) {
     + `<select id="${p}HeroRank" class="version-hidden" disabled></select>`, '', null, true)}${
   select('weapon', 'Weapon')}${
   select('armor', 'Armor', 'Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.')}${
-  row('', label('dmg', 'Damage'), control('dmg'))}
-      <div class="unit-record-rows" id="${p}UnitRecordRows"></div>${
+  row('', label('dmg', 'Damage'), control('dmg'))}${
   select('cityPosition', 'Position')}
     </div>
     <div class="abilities-section">
