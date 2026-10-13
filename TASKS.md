@@ -16,7 +16,7 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8.1 | **F768** | MoM 1.31 tooltip rewrite, batch 8: the card conditions no batch covers — the Ranged/special type's ranged, thrown and breath lines (its gaze lines are written), Level, Hero rank, City position and Damage. Drafts go to the user for review before implementation. Category: documentation. |
+| 8.1 | **F768** | MoM 1.31 tooltip rewrite, batch 8: only the Level tooltip remains. Its draft goes to the user for review before implementation. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
 | 14 | **F450** | `unit_types` build products for CP 1.60 and CoM 1 from their own `WIZARDS.EXE`. Needs F448. Category: other. |

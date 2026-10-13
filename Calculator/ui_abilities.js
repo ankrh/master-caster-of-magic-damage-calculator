@@ -134,9 +134,14 @@ function buildHeroControls(prefix) {
   refreshHeroControls(prefix, defaultCardHeroState(), { isHero: false });
 }
 
+// The hero talents section (the fixed talents and the Extra talent selects) is not shown on any
+// version (user, 2026-10-13). Its selects still hold the card's stated extra talents, and a roster
+// hero's fixed talents still apply (`dosHeroResolve`, `dos_heroes.js`).
+const HERO_TALENT_CONTROLS_SHOWN = false;
+
 // Side `prefix`'s hero controls holding `hero`, for a card of identity `identity` under the
-// selected version: shown for a MoM 1.31 hero, with that hero type's fixed talents and the
-// additions it offers.
+// selected version: the rank shown for a MoM 1.31 hero, and the talents section filled with that
+// hero type's fixed talents and the additions it offers.
 function refreshHeroControls(prefix, hero, identity) {
   const version = document.getElementById('gameVersion').value;
   const visible = isMoM131Version(version) && identity.isHero;
@@ -156,7 +161,7 @@ function refreshHeroControls(prefix, hero, identity) {
     document.querySelector(`label[for="${prefix}${suffix}"]`).classList.toggle('version-hidden', visible);
   }
   const section = document.getElementById(prefix + 'HeroTalents');
-  section.hidden = !known;
+  section.hidden = !known || !HERO_TALENT_CONTROLS_SHOWN;
   const fixed = document.getElementById(prefix + 'HeroFixed');
   fixed.textContent = '';
   if (profile) {
@@ -569,19 +574,21 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'Veteran: also +1 defense and another +1 Resistance.\n'
     + 'Elite: also +1 attack, Resistance and HP, and +10% To Hit.\n'
     + 'Attack bonuses require positive melee or shared attack strength.',
-  HeroRank: 'The hero’s base experience rank. Heroism affects the resulting level.',
+  HeroRank: 'Each rank above Hero: +1 melee, ranged, thrown, breath and gaze strength,\n'
+    + '+1 resistance and +1 HP.\n'
+    + 'Myrmidon, Commander, Lord and Super Hero: also +1 defense.\n'
+    + 'Captain, Lord and Demi-God: also +10% To hit.',
   Weapon: 'Magic, Mithril, Adamantium: magical weapons and +10% To hit for melee,\n'
     + 'thrown, missile and boulder attacks.\n'
     + 'Mithril: +1 to those attacks and +1 defense.\n'
     + 'Adamantium: +2 to those attacks and +2 defense.\n'
     + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.',
-  CityPosition: 'Where the unit stands: outside the city, on a wall square,\n'
-    + 'or on one of the four inner squares. Wall defense applies\n'
-    + 'only against an attacker outside. Ignored in water combat.\n'
-    + 'The calculator chooses a legal pair of squares of these kinds\n'
-    + 'at the stated distance. If none exists, the click is refused.',
-  Dmg: 'Regular damage already taken when the click is made.\n'
-    + 'Healing before the click does not reduce this stated damage.',
+  CityPosition: 'Where the unit stands in a city combat: outside the city, on one of the\n'
+    + "twelve wall squares along the city's edge, or on one of the four inner\n"
+    + 'squares.\n'
+    + 'Has no effect unless City walls or a city enchantment is set.',
+  Dmg: 'Regular damage the unit has taken before the click, in total over all its\n'
+    + 'figures.',
   BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"
     + 'Death units have Death Immunity.',
 };
@@ -594,16 +601,14 @@ function conditionControlTooltip(key, version) {
 // the other versions share one.
 const MOM131_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
   RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
-    + 'X is the Special value in the Abilities section.\n'
-    + 'Stoning Gaze: each opposing figure makes a resistance check vs Nature\n'
-    + 'at −X; each failure destroys one figure (irreversible damage).\n'
-    + 'Death Gaze: each opposing figure makes a resistance check vs Death\n'
-    + 'at −X; each failure destroys one figure (regular damage).\n'
-    + 'Stoning and Death Gaze also make a hidden attack at the gaze strength.\n'
-    + 'Multiple Gaze: Stoning, Death and Doom gaze. Doom gaze deals\n'
-    + 'the gaze strength in damage, with no To hit or defense rolls.\n'
-    + 'MoM 1.31 bug: gazes are not performed if the gaze strength has been\n'
-    + 'lowered to 0.',
+    + 'Thrown and breath attacks are made only when the unit attacks in melee.\n'
+    + 'Lightning breath has Armor Piercing.\n'
+    + 'Stoning or Death Gaze: each opposing figure makes a resistance check\n'
+    + 'vs Nature or Death at −X (the Special value); each failure destroys one\n'
+    + 'figure. The gaze also makes a hidden attack at the gaze strength.\n'
+    + 'Multiple Gaze: Stoning, Death and Doom gaze. Doom gaze deals the gaze\n'
+    + 'strength in damage, with no To hit or defense rolls.\n'
+    + 'MoM 1.31 bug: a gaze lowered to strength 0 is not performed.',
   Rtb: 'Ranged, thrown, breath or gaze attack strength. For Stoning or Death\n'
     + "Gaze, this is the gaze's hidden attack strength. For Multiple Gaze,\n"
     + 'this is the Doom gaze strength.',
@@ -617,6 +622,59 @@ function rangedSpecialTooltip(control, version) {
     throw new Error(`rangedSpecialTooltip: ${JSON.stringify(control)} is not a Ranged/special row.`);
   }
   return isMoM131Version(version) ? MOM131_RANGED_SPECIAL_TOOLTIPS[control] : RANGED_SPECIAL_TOOLTIP;
+}
+
+// The identity and chance rows' descriptions, keyed by the `data-card-row-tooltip` of the row's
+// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, and the one the other versions share.
+const CARD_ROW_TOOLTIPS = Object.freeze({
+  BaseHero: { mom131: 'The unit is a hero.',
+    other: 'States that the base unit is a hero.\n'
+      + 'Hero, Fantastic, and race/realm are tested separately.' },
+  BaseFantastic: { mom131: 'The unit is a Fantastic creature.',
+    other: 'States that the base unit is Fantastic.\n'
+      + 'Hero, Fantastic, and race/realm are tested separately.' },
+  ToHitMod: { mom131: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
+      + 'with every attack.',
+    other: "The unit's To hit: the bonus, in steps of 10%, its unit type adds to the\n"
+      + 'chance per die to score a hit. MoM 1.31 & 1.60 and CoM 1 keep one value for\n'
+      + "every attack; the three rows below each start from the game's fixed 30%." },
+  ToHitGen: { mom131: 'The chance per die to score a hit with thrown, breath and gaze attacks.',
+    other: 'The chance per die to score a hit before any per-attack bonus.\n'
+      + "Base: the game's fixed 30%.\n"
+      + 'Modified: with the To hit bonus above and every modifier the game applies\n'
+      + "to the unit's To hit in combat.\n"
+      + 'MoM 1.31: thrown, breath and gaze attacks use this chance.\n'
+      + 'MoM 1.60 and CoM 1 add the ranged To hit to them; see To hit, ranged.\n'
+      + "Each attack's own modifiers are the attack's and are not included: the\n"
+      + "ranged distance, the defender's To Block in MoM 1.31 melee, and the\n"
+      + "defender's invisibility in MoM 1.31 & 1.60." },
+  ToHitMelee: { mom131: 'The chance per die to score a hit with melee attacks.',
+    other: 'The melee chance per die to score a hit.\n'
+      + "Base: the game's fixed 30%.\n"
+      + 'Modified: with the To hit bonus above and every modifier the game applies\n'
+      + "to the unit's melee To hit in combat. MoM 1.31 subtracts the defender's\n"
+      + 'To Block in the attack; it is not included.' },
+  ToHitRtb: { mom131: 'The chance per die to score a hit with ranged attacks.',
+    other: "The conventional ranged attack's chance per die to score a hit:\n"
+      + 'missile, boulder and magic ranged attacks.\n'
+      + "Base: the game's fixed 30%.\n"
+      + 'Modified: with the To hit bonus above and every modifier the game applies\n'
+      + "to the unit's ranged To hit in combat. The ranged distance penalty is the\n"
+      + "attack's and is not included.\n"
+      + 'MoM 1.31: thrown, breath and gaze attacks use To hit, generic.\n'
+      + 'MoM 1.60 and CoM 1: thrown, breath and gaze attacks use this chance too.' },
+  ToBlkMod: { mom131: 'The chance per defense die to block a hit.',
+    other: 'Base 30% + modifier = chance per defense die to perform a block.\n'
+      + "CoM 2 & Warlord: the unit's To Block, editable.\n"
+      + 'MoM 1.31 & 1.60 and CoM 1: a unit has no To block of its own; the base is\n'
+      + '30%, and Modified is the chance with every modifier applied.\n'
+      + 'MoM 1.31: Lucky, Prayer and High Prayer raise it.' },
+});
+function cardRowTooltip(key, version) {
+  if (!Object.hasOwn(CARD_ROW_TOOLTIPS, key)) {
+    throw new Error(`cardRowTooltip: ${JSON.stringify(key)} is not a described card row.`);
+  }
+  return CARD_ROW_TOOLTIPS[key][isMoM131Version(version) ? 'mom131' : 'other'];
 }
 
 // Each control's description is `version`'s.
@@ -668,6 +726,11 @@ function refreshControlTooltips(version) {
       write(document.getElementById(prefix + control), text);
       write(document.querySelector(`label[for="${prefix + control}"]`), text);
     }
+  }
+  for (const label of document.querySelectorAll('[data-card-row-tooltip]')) {
+    const text = cardRowTooltip(label.dataset.cardRowTooltip, version);
+    write(label, text);
+    if (label.htmlFor) write(document.getElementById(label.htmlFor), text);
   }
 }
 

@@ -96,8 +96,9 @@ const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 // `populateSpecialUnitOptions`, `ui_units.js`), as are the Level's (`populateLevelOptions`) and
 // the hero rank's (`buildHeroControls`). A row's description is its label's `data-tooltip`; Base
 // race / realm, City position, Level, Hero rank, Weapon Type and Damage Taken take theirs from the
-// condition descriptions, and the Ranged/special type and strength theirs from
-// `rangedSpecialTooltip` (`refreshControlTooltips`, `ui_abilities.js`).
+// condition descriptions, the Ranged/special type and strength theirs from
+// `rangedSpecialTooltip`, and Hero, Fantastic and the chance rows theirs from `cardRowTooltip`
+// (`refreshControlTooltips`, `ui_abilities.js`).
 const CARD_BASE_HEADING_TOOLTIP = 'The unit type’s own value, before any modifier.\n'
   + 'Editable on a custom card; a roster unit shows its record’s.\n'
   + 'A chance per die starts from the game’s fixed 30%.';
@@ -118,6 +119,9 @@ function cardPanelHtml(p) {
       </div>`;
   const label = (key, text, tooltip) =>
     `<label for="${id(key)}"${tooltip ? ` data-tooltip="${tooltip}"` : ''}>${text}</label>`;
+  // A label whose description is the version's (`cardRowTooltip`, `ui_abilities.js`).
+  const rowLabel = (key, text, tooltipKey) =>
+    `<label for="${id(key)}" data-card-row-tooltip="${tooltipKey}">${text}</label>`;
   const stat = (key, text, tooltip, mod, cls = '') => row(cls, label(key, text, tooltip), control(key), p + mod);
   // An attack's type: its select sits beside its name and ends at the base column, as the other
   // selects of the card do.
@@ -142,9 +146,9 @@ function cardPanelHtml(p) {
         <span class="col-head col-head-base" data-tooltip="${CARD_BASE_HEADING_TOOLTIP}">Base</span>
         <span class="col-head col-head-result" data-tooltip="${CARD_MODIFIED_HEADING_TOOLTIP}">Modified</span>
       </div>${
-  row('', `<label for="${p}BaseHero" data-tooltip="States that the base unit is a hero.&#10;Hero, Fantastic, and race/realm are tested separately.">Hero</label>`,
+  row('', `<label for="${p}BaseHero" data-card-row-tooltip="BaseHero">Hero</label>`,
     `<input class="identity-checkbox" type="checkbox" id="${p}BaseHero">`)}${
-  row('', `<label for="${p}BaseFantastic" data-tooltip="States that the base unit is Fantastic.&#10;Hero, Fantastic, and race/realm are tested separately.">Fantastic</label>`,
+  row('', `<label for="${p}BaseFantastic" data-card-row-tooltip="BaseFantastic">Fantastic</label>`,
     `<input class="identity-checkbox" type="checkbox" id="${p}BaseFantastic">`, p + 'FantasticMod')}${
   row('', `<label for="${p}BaseRace">Base race / realm</label>`
     + `<select id="${p}BaseRace" class="identity-control calculated-base-select"></select>`,
@@ -164,13 +168,13 @@ function cardPanelHtml(p) {
   stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one incoming hit.', 'DefMod')}${
   stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}${
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
-  row('dos-chance', label('toHitMod', 'To hit bonus %', 'The unit&#39;s To hit: the bonus, in steps of 10%, its unit type adds to the&#10;chance per die to score a hit. MoM 1.31 &amp; 1.60 and CoM 1 keep one value for&#10;every attack; the three rows below each start from the game&#39;s fixed 30%.'),
+  row('dos-chance', rowLabel('toHitMod', 'To hit bonus %', 'ToHitMod'),
   control('toHitMod'))}${
-  row('dos-chance', '<label data-tooltip="The chance per die to score a hit before any per-attack bonus.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s To hit in combat.&#10;MoM 1.31: thrown, breath and gaze attacks use this chance.&#10;MoM 1.60 and CoM 1 add the ranged To hit to them; see To hit, ranged.&#10;Each attack&#39;s own modifiers are the attack&#39;s and are not included: the&#10;ranged distance, the defender&#39;s To Block in MoM 1.31 melee, and the&#10;defender&#39;s invisibility in MoM 1.31 &amp; 1.60.">To hit, generic</label>',
+  row('dos-chance', '<label data-card-row-tooltip="ToHitGen">To hit, generic</label>',
   baseVal(p + 'ToHitGenBase'), p + 'ToHitGenDisp')}${
-  row('dos-chance', '<label data-tooltip="The melee chance per die to score a hit.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s melee To hit in combat. MoM 1.31 subtracts the defender&#39;s&#10;To Block in the attack; it is not included.">To hit, melee</label>',
+  row('dos-chance', '<label data-card-row-tooltip="ToHitMelee">To hit, melee</label>',
   baseVal(p + 'ToHitMeleeBase'), p + 'ToHitMeleeMod')}${
-  row('dos-chance', '<label data-tooltip="The conventional ranged attack&#39;s chance per die to score a hit:&#10;missile, boulder and magic ranged attacks.&#10;Base: the game&#39;s fixed 30%.&#10;Modified: with the To hit bonus above and every modifier the game applies&#10;to the unit&#39;s ranged To hit in combat. The ranged distance penalty is the&#10;attack&#39;s and is not included.&#10;MoM 1.31: thrown, breath and gaze attacks use To hit, generic.&#10;MoM 1.60 and CoM 1: thrown, breath and gaze attacks use this chance too.">To hit, ranged</label>',
+  row('dos-chance', '<label data-card-row-tooltip="ToHitRtb">To hit, ranged</label>',
   baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
   row('modern-chance version-hidden', label('hitChance', 'To hit', 'CoM2 &amp; Warlord: the unit&#39;s one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.') + prefix(),
   control('hitChance'), id('hitChance') + 'Disp')}${
@@ -178,7 +182,7 @@ function cardPanelHtml(p) {
   modernChance('hitRanged', 'To hit ranged', 'CoM2 &amp; Warlord: ranged to-hit modifier.&#10;Added to the common chance for the conventional Ranged channel only.&#10;The range distance penalty applies on top of the total.')}${
   modernChance('hitThrown', 'To hit thrown', 'CoM2 &amp; Warlord: thrown to-hit modifier.&#10;Added to the common chance for the Thrown channel only.')}${
   modernChance('hitBreath', 'To hit breath', 'CoM2 &amp; Warlord: breath to-hit modifier.&#10;One value serves Fire Breath and Lightning Breath alike.&#10;Added to the common chance for both breath channels.')}${
-  row('', label('toBlkMod', 'To block', 'Base 30% + modifier = chance per defense die to perform a block.&#10;CoM 2 &amp; Warlord: the unit&#39;s To Block, editable.&#10;MoM 1.31 &amp; 1.60 and CoM 1: a unit has no To block of its own; the base is&#10;30%, and Modified is the chance with every modifier applied.&#10;MoM 1.31: Lucky, Prayer and High Prayer raise it.')
+  row('', rowLabel('toBlkMod', 'To block', 'ToBlkMod')
     + prefix('modern-chance version-hidden'),
   baseVal(p + 'ToBlkBase', 'dos-chance')
     + control('toBlkMod', 'class="modern-chance version-hidden"'), id('toBlkMod') + 'Disp')}
