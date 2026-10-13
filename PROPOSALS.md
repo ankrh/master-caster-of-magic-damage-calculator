@@ -8,10 +8,9 @@ Text:
   another request is admitted (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie
   Mastery and the game's other undead conversions); each version declares its conversions and
   their order. The overland requests run once on the unit before any conversion, and after each
-  conversion the ones not in effect, never admitted or cleared by the conversion, run once more.
-  The combat then loads and its requests run, curses last, after every conversion. A request's
-  effect is the one its last admitting stage left; a request not in effect after the last stage
-  is refused, with its last refusal.
+  conversion they all run once more. The combat then loads and its requests run, curses last,
+  after every conversion. A request's effect is the one its last admitting stage left; a request
+  not in effect after the last stage is refused, with its last refusal.
 - A card that states an already-converted unit had that conversion run as such a stage. A unit
   marked Undead gets its Undead marker as a conversion after its first stage. A roster unit the
   game also makes by converting a unit in place (MoM 1.31: Zombies by Zombie Mastery, Werewolves
