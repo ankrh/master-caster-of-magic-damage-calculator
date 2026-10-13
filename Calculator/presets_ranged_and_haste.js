@@ -379,6 +379,56 @@ definePresets({
     b: { figs:8, atk:6, toHitMod:40, def:6, res:10, hp:4 },
     expected: { dmgToA: 18.875, sdDmgToA: 3.828, dmgToB: 18.875, sdDmgToB: 3.828 },
   },
+  levelIgnoredFantasticCustomMoM131: {
+    version: V_MOM_131,
+    summary: 'A Fantastic custom card fights at level 0 whatever its Level control states.',
+    desc: 'MoM 1.31 creates every unit of a type at or above Magic Spirit\'s row at Level 0 (Create_Unit, 131:0x97C9A), and Calc_Unit_Level returns the stored level for such a type (131:0x9765B), so the Elite card fights as Normal: 1.793 and 1.558, where a non-Fantastic Elite card takes 1.530 and deals 3.676.',
+    a: { identity: { baseFantastic: true, baseRace: 'Nature' }, figs: 2, atk: 4, def: 0, res: 5, hp: 10, level: 'elite' },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 1.558, sdDmgToB: 1.252 },
+    vacuity: {
+      'a.level=elite':
+        'Keep, and the absence is the rule under test: a Fantastic-type unit is at level 0 whatever the card states. The Fantastic identity is the live half: without it the Elite card takes 1.530 and deals 3.676.',
+    },
+  },
+  levelIgnoredFantasticRosterMoM131: {
+    version: V_MOM_131,
+    summary: 'A Fantastic roster unit fights at level 0 whatever its Level control states.',
+    desc: 'As levelIgnoredFantasticCustomMoM131 for War Bears, whose own row is at or above Magic Spirit\'s: the Elite card fights as Normal War Bears do.',
+    aUnitName: 'War Bears',
+    a: { level: 'elite' },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 1.085, sdDmgToA: 1.115, dmgToB: 3.132, sdDmgToB: 1.777 },
+    vacuity: {
+      'a.level=elite':
+        'Keep, and the absence is the rule under test: a Fantastic-type unit is at level 0 whatever the card states.',
+    },
+  },
+  weaponIgnoredFantasticCustomMoM131: {
+    version: V_MOM_131,
+    summary: 'A Fantastic custom card has no weapon quality whatever its Weapon control states.',
+    desc: 'MoM 1.31 writes weapon quality only on Create_Unit\'s city path (131:0x97DEA), which only city production takes (131:0xBC908), and a city builds no Fantastic type; every unit of such a type has quality 0 (131:0x97CFC). The Adamantium card fights as a normal-weapon one: 1.793 and 1.558, where a non-Fantastic Adamantium card takes 1.293 and deals 3.676.',
+    a: { identity: { baseFantastic: true, baseRace: 'Nature' }, figs: 2, atk: 4, def: 0, res: 5, hp: 10, weapon: 'adamantium' },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 1.558, sdDmgToB: 1.252 },
+    vacuity: {
+      'a.weapon=adamantium':
+        'Keep, and the absence is the rule under test: a Fantastic-type unit has no weapon quality whatever the card states. The Fantastic identity is the live half: without it the Adamantium card takes 1.293 and deals 3.676.',
+    },
+  },
+  weaponIgnoredFantasticRosterMoM131: {
+    version: V_MOM_131,
+    summary: 'A Fantastic roster unit has no weapon quality whatever its Weapon control states.',
+    desc: 'As weaponIgnoredFantasticCustomMoM131 for War Bears: the Adamantium card fights as War Bears with normal weapons do.',
+    aUnitName: 'War Bears',
+    a: { weapon: 'adamantium' },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 1.085, sdDmgToA: 1.115, dmgToB: 3.132, sdDmgToB: 1.777 },
+    vacuity: {
+      'a.weapon=adamantium':
+        'Keep, and the absence is the rule under test: a Fantastic-type unit has no weapon quality whatever the card states.',
+    },
+  },
 
   // --- Warlord experience bonuses (Ultra Elite / Champion differ from CoM2) ---
   // Each Warlord case is paired with the identical CoM2 scenario so only the version differs.

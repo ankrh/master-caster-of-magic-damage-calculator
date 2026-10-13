@@ -565,12 +565,16 @@ function refreshControlLabels(version) {
 
 // Card conditions have one description for both cards and matrix rows.
 const MOM131_CONDITION_TOOLTIPS = {
-  Level: 'The unit’s experience before Heroism, Crusade and Warlord.\n'
-    + 'Fantastic units do not receive ordinary level bonuses.\n'
-    + 'Regular: +1 attack and Resistance.\n'
-    + 'Veteran: also +1 defense and another +1 Resistance.\n'
-    + 'Elite: also +1 attack, Resistance and HP, and +10% To Hit.\n'
-    + 'Attack bonuses require positive melee or shared attack strength.',
+  Level: 'Each level also has the bonuses of the levels below it.\n'
+    + 'Regular: +1 melee, ranged, thrown, breath and gaze strength, +1 resistance.\n'
+    + 'Veteran: +1 defense and +1 resistance.\n'
+    + 'Elite: +1 melee, ranged, thrown, breath and gaze strength, +1 resistance,\n'
+    + '+1 HP and +10% To hit.\n'
+    + 'Ultra Elite: +1 defense, +1 resistance and +10% To hit.\n'
+    + 'Champion: +1 melee, ranged, thrown, breath and gaze strength,\n'
+    + '+1 resistance, +1 HP and +10% To hit.\n'
+    + 'Has no effect on Fantastic units, which the game creates at level 0.\n'
+    + 'Chaos-Channelled and undead units keep their level.',
   HeroRank: 'Each rank above Hero: +1 melee, ranged, thrown, breath and gaze strength,\n'
     + '+1 resistance and +1 HP.\n'
     + 'Myrmidon, Commander, Lord and Super Hero: also +1 defense.\n'
@@ -579,6 +583,8 @@ const MOM131_CONDITION_TOOLTIPS = {
     + 'thrown, missile and boulder attacks.\n'
     + 'Mithril: +1 to those attacks and +1 defense.\n'
     + 'Adamantium: +2 to those attacks and +2 defense.\n'
+    + 'Has no effect on Fantastic units, which the game creates with normal\n'
+    + 'weapons.\n'
     + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.',
   CityPosition: 'Where the unit stands in a city combat: outside the city, on one of the\n'
     + "twelve wall squares along the city's edge, or on one of the four inner\n"

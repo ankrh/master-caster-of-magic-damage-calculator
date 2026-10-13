@@ -219,7 +219,8 @@ static void native_unit_fill(EngineState *g,NativeUnit *out){
 // zero NativeUnit for one whose Damage Taken is unsupported.
 static void prepare_unit(EngineState *g,const NativePreparation *in){
   // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
-  // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*). A Heroism
+  // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*); for a
+  // Fantastic-type unit, the level 0 the translation states (native/translate.c). A Heroism
   // request's writer recomputes it with Heroism (overland_writer_splice, native/overland.c).
   int64_t level=Calc_Unit_Level(g,in->card);
   PUT_STATED(&g->_UNITS[in->card],Level,level,CAUSE_RULING,

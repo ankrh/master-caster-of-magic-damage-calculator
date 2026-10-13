@@ -50,9 +50,22 @@
 //     to Elite: the least XP of that level, the value `Create_Unit` gives a unit built at it
 //     (`unitcalc.c`, 131:0x97D6D..0x97DD1). `Calc_Unit_Level` is the one ported reader of XP and
 //     reads only which threshold band the XP is in, so every XP of the band gives its result.
-//     `_UNITS[].Level` is stated as the same level, which `Calc_Unit_Level` returns unchanged
-//     for a type at or above Magic Spirit's row; preparation (`prepare_unit`, `native/prepare.c`)
-//     stores its return, the stored level at the click (CLAUDE.md, *Rulings*);
+//     `_UNITS[].Level` is stated as the same level; preparation (`prepare_unit`,
+//     `native/prepare.c`) stores `Calc_Unit_Level`'s return, the stored level at the click
+//     (CLAUDE.md, *Rulings*);
+//   - a unit of a type at or above Magic Spirit's row, 0x9A (a roster unit's own row, or a
+//     Fantastic custom card's), is stated as the game creates every unit of such a type, whatever
+//     the card's Level and Weapon state (`native/translate.c`): `_UNITS[].Level` 0, XP 0 and
+//     weapon quality 0. `Create_Unit` stores Level 0, XP 0 and mutations 0 (`unitcalc.c`,
+//     131:0x97C9A, 0x97CAC, 0x97CFC). `Calc_Unit_Level` returns the stored level for such a type
+//     (131:0x9765B), and every other writer of the stored level stores 0, keeps it for such a
+//     type, or writes a hero's or a mercenary's (F505, answer 4), whose type draw rejects a
+//     Fantastic one (131:0xC186B). Weapon quality and Alchemy's magic weapons are written only on
+//     `Create_Unit`'s city path (131:0x97DEA, 0x97F77), which only city production takes
+//     (131:0xBC908); a city's unit list admits only rows of the city's race or Generic
+//     (131:0x422BD, 0x423FA..0x42412), never a Fantastic row's realm race. A unit that Chaos
+//     Channels, Black Channels or Undead makes Fantastic keeps its type row, so this does not
+//     apply to it;
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
 //     reader (F505, answer 5);
@@ -169,7 +182,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
     build: 'mom131',
 // `_UNITS[].Level` and weapon quality `_UNITS[].mutations & 3` (`unitcalc.c`,
-// `Calc_Unit_Level` and `BU_Construct`).
+// `Calc_Unit_Level` and `BU_Construct`), save for a Fantastic-type unit (conventions above).
     // The card's Level control on 1.31 states the base experience (`cardLevelOptions`).
     level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
     weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),

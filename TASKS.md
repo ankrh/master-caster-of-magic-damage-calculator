@@ -16,8 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8.1 | **F768** | MoM 1.31 tooltip rewrite, batch 8: only the Level tooltip remains. Its draft goes to the user for review before implementation. Category: documentation. |
-| 8.2 | **F772** | MoM 1.31 Fantastic-type cards: the stored level and weapon quality are what the game gives them (Level 0, no weapon quality, per `Create_Unit`), so the Level and Weapon controls stay editable but change nothing for them, and their tooltips say so. Category: faithfulness. |
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_SHOWN`): their tooltips and when to show them again. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -150,14 +148,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F768 — MoM 1.31 tooltip rewrite, batch 8
-
-Approved 2026-10-12 by the user in conversation. Category: **documentation**. The last batch of the rewrite to `TOOLTIPS.md` that F760–F766 carried out (`git log --oneline --grep 'tooltip rewrite'`). Two stages: the agent drafts the batch's tooltips, re-verifying every claim against the native port and the reconstruction and naming any claim it cannot verify; the draft goes to the user, who reviews it before any code changes; the approved text is then implemented.
-
-## F772 — Level and Weapon on a 1.31 Fantastic card
-
-Approved 2026-10-13 by the user in conversation (option a: editable but ignored, with a tooltip line; "it should be the same as the weapon control"). Category: **faithfulness**. A read-only investigation found that in MoM 1.31 every unit of a Fantastic type row (Magic Spirit's row 0x9A and above) is created at stored Level 0 (`Create_Unit`, 131:0x97C9A) and no writer raises it (`Calc_Unit_Level` returns the stored level for those rows, 131:0x9765B), while the translation states the card's level for every row (`Calculator/dos_translate.js`). A normal unit made Fantastic by Chaos Channels, Black Channels or Undead keeps its type row and its level. The user also asked why the Weapon control changes a Fantastic creature's stats; establish whether the game can give a Fantastic-type unit weapon quality, and treat Weapon as Level if not.
 
 ## F771 — the hidden hero talents
 

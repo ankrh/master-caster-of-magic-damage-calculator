@@ -63,6 +63,11 @@
 //     `TBL_Experience[level]` (F486, *Data*), and the oracle stores `Calc_Unit_Level`'s return in
 //     `Level` (the project CLAUDE.md's Ruling on the stored level). The owning wizard's Crusade
 //     and Warlord retort marks are the owner's `Globals[0x11]` and `warlord` byte;
+//   - a unit whose type is at or above Magic Spirit's row (`MAGIC_SPIRIT_ROW`) starts at
+//     Level 0 and XP 0 with weapon 0, whatever the card's Level and Weapon: what the game's
+//     `Create_Unit` gives every unit of such a type (`Reference docs/DOS reconstructed/unitcalc.c`,
+//     131:0x97C9A, 0x97CAC, 0x97CFC; weapon quality only on its city path, 0x97DEA), the
+//     calculator's translation convention (`Calculator/dos_translate.js`);
 //   - the oracle's overland and combat casts restate the target's owner or controller byte for
 //     the whole call, 0 when it is the caster's side and 1 otherwise (tools/mom131_oracle.py,
 //     `Casts.stated_side`), so during a cast by player 1 the byte names the other player, and
@@ -103,6 +108,9 @@ const VERSION = 'mom_1.31';
 // The custom rows (see the header): Barbarian Settlers and Gnoll Settlers, below Magic Spirit's
 // row; Skeletons and Ghouls, at or above it.
 const CUSTOM_ROWS = { a: { normal: 44, fantastic: 165 }, b: { normal: 87, fantastic: 166 } };
+// Magic Spirit's unit-type row, SPELLDAT's bound word that `Calc_Unit_Level` compares the type
+// with (131:0x9764A; F505, answer 3).
+const MAGIC_SPIRIT_ROW = 0x9A;
 const OWNER = { a: 0, b: 1 };
 const UNIT = { a: 0, b: 1 };   // each card's index in the spec's units
 
@@ -343,6 +351,12 @@ function specFor(state) {
       row.ammo = ranged ? CUSTOM_AMMO : 0;
       unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
       unit.row = row;
+    }
+    // A Fantastic-type unit as `Create_Unit` makes it (see the header).
+    if (unit.type >= MAGIC_SPIRIT_ROW) {
+      unit.level = 0;
+      unit.xp = 0;
+      unit.weapon = 0;
     }
     for (const k of marked) {
       if (k in SPELLS) marks[side].push(k);

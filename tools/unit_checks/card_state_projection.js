@@ -308,9 +308,18 @@ function runCardStateProjectionChecks(ctx) {
     ['Abilities', 0x0001]]) {
     assertEqual(row[field], expected, `the stated card's unit_types.${field}`);
   }
-  assertEqual(unit.Level, 2, 'Veteran states _UNITS.Level 2');
-  assertEqual(unit.XP, 60, "Veteran states _UNITS.XP 60, its band's least (TBL_Experience[2])");
-  assertEqual(unit.mutations, 2, 'Mithril states weapon quality 2 in _UNITS.mutations');
+  // A Fantastic-type unit is stated as the game creates it, whatever the card's Level and Weapon
+  // (`Calculator/dos_translate.js`, conventions).
+  assertEqual(unit.Level, 0, "a Fantastic-type card's Veteran states _UNITS.Level 0");
+  assertEqual(unit.XP, 0, "a Fantastic-type card's Veteran states _UNITS.XP 0");
+  assertEqual(unit.mutations, 0, "a Fantastic-type card's Mithril states no weapon quality");
+  const normal = translate(cardState('a', {
+    level: 'veteran', weapon: 'mithril',
+    identity: { ...stated.identity, baseRace: 'High Men', baseFantastic: false },
+  }), 'a', handBuiltGlobals('mom_1.31')).g._UNITS[0];
+  assertEqual(normal.Level, 2, 'Veteran states _UNITS.Level 2');
+  assertEqual(normal.XP, 60, "Veteran states _UNITS.XP 60, its band's least (TBL_Experience[2])");
+  assertEqual(normal.mutations, 2, 'Mithril states weapon quality 2 in _UNITS.mutations');
   assertEqual(unit.Damage, 0, 'the unit enters the combat undamaged');
   assertEqual(translation.damage, 3, 'Damage Taken is the damage at the click');
   assertEqual(unit.owner_idx, 0, "card a is player 0's unit");

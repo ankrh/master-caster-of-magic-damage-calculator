@@ -162,13 +162,26 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
           "convention:hero equipment is empty");
       g->hero_slot_player=i;
     }
-    PUT_STATED(unit,Level,in->unit.Level,CAUSE_CARD,
-      in->hero?CARD_SOURCE(i,"hero rank"):CARD_SOURCE(i,"level"));
-    PUT_STATED(unit,XP,in->unit.XP,
-      CAUSE_CARD,in->hero?CARD_SOURCE(i,"hero rank"):CARD_SOURCE(i,"level"));
+    // A unit of a type at or above Magic Spirit's row is stated as the game creates every unit of
+    // such a type, whatever the card's Level and Weapon state (Calculator/dos_translate.js,
+    // conventions): level 0, XP 0 and no weapon quality.
+    int fantastic_row=!in->hero&&in->unit.type>=UT_MAGIC_SPIRIT;
+    if(fantastic_row){
+      PUT_STATED(unit,Level,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
+      PUT_STATED(unit,XP,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
+    }else{
+      PUT_STATED(unit,Level,in->unit.Level,CAUSE_CARD,
+        in->hero?CARD_SOURCE(i,"hero rank"):CARD_SOURCE(i,"level"));
+      PUT_STATED(unit,XP,in->unit.XP,
+        CAUSE_CARD,in->hero?CARD_SOURCE(i,"hero rank"):CARD_SOURCE(i,"level"));
+    }
     PUT_STATED(&g->players[i],warlord,in->warlord?1:0,CAUSE_CARD,
       CARD_SOURCE(i,"owning wizard's Warlord retort"));
-    PUT_STATED(unit,mutations,in->unit.mutations,CAUSE_CARD,CARD_SOURCE(i,"weapon and undead"));
+    if(fantastic_row)
+      PUT_STATED(unit,mutations,in->unit.mutations&~UM_WEAPON_QUALITY_MASK,CAUSE_CARD,
+        CARD_SOURCE(i,"undead; convention:a Fantastic-type unit has no weapon quality"));
+    else
+      PUT_STATED(unit,mutations,in->unit.mutations,CAUSE_CARD,CARD_SOURCE(i,"weapon and undead"));
     PUT_STATED(unit,Damage,0,CAUSE_RULING,"ruling:the unit enters the combat undamaged");
     // The side's wizard is the unit's owner, player `i`.
     for(int k=0;k<in->wizard_global_count;k++)
