@@ -1589,6 +1589,7 @@ select:disabled[data-tooltip] {
   display: none;
 }
 .abil-item.abil-hidden,
+.special-row.abil-hidden,
 .abil-group-header.abil-hidden,
 .abil-grid.abil-hidden,
 .abil-subgroup.abil-hidden {

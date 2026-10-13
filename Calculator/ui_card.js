@@ -431,7 +431,8 @@ function updateModernSpecialDuplicates(modern) {
 // The unit type's special values sit at the top of the abilities' special attacks and values group
 // (`buildAbilitiesUI`, `ui_abilities.js`), each family's in a block of table rows a roster
 // selection locks (`refreshUnitLockDom`, `ui_units.js`): the DOS block first, then the modern one.
-// The rows are always shown in their version; the show-all toggle does not hide them.
+// The Abilities group's hide-inactive toggle hides their inactive rows as it hides inactive items
+// (`updateAbilityVisibility`, `ui_abilities.js`).
 function specialValuesBlock(prefix, className, first) {
   const block = document.createElement('div');
   block.className = 'special-block roster-locked ' + className;

@@ -775,15 +775,36 @@ function updateAbilityVisibility() {
       if (btn) btn.textContent = isGroupHiding(section, header.dataset.abilGroup) ? 'Show all' : 'Hide inactive';
     });
 
-    // Hide empty grid containers, and a subgroup with neither a shown item nor a shown block of
-    // special values (whose version visibility `updateTypeVisibility` has already set).
+    // The special values' rows follow the Abilities group's toggle: a row is active when its
+    // checkbox is ticked or, without one, when its number is not 0; a block's number row without a
+    // checkbox (the DOS Special value) also stays while any of the block's checkboxes is ticked.
+    const hidingAbilities = isGroupHiding(section, 'Abilities');
+    section.querySelectorAll('.special-block').forEach(block => {
+      const rows = [...block.querySelectorAll('.special-row')];
+      const ticked = row => {
+        const chk = row.querySelector('input[type="checkbox"]');
+        return !!chk && chk.checked;
+      };
+      const anyTicked = rows.some(ticked);
+      rows.forEach(row => {
+        const chk = row.querySelector('input[type="checkbox"]');
+        const num = row.querySelector('input[type="number"]');
+        const active = chk ? chk.checked : (!!num && (parseInt(num.value) !== 0 || anyTicked));
+        const focused = row.contains(document.activeElement);
+        row.classList.toggle('abil-hidden', hidingAbilities && !active && !focused);
+      });
+    });
+
+    // Hide empty grid containers, and a subgroup with neither a shown item nor a shown special
+    // value row (whose block's version visibility `updateTypeVisibility` has already set).
     section.querySelectorAll('.abil-grid').forEach(grid => {
       const anyVisible = [...grid.querySelectorAll('.abil-item')].some(isAbilityItemVisible);
       grid.classList.toggle('abil-hidden', !anyVisible);
     });
     section.querySelectorAll('.abil-subgroup').forEach(sub => {
       const shown = [...sub.querySelectorAll('.abil-item')].some(isAbilityItemVisible)
-        || [...sub.querySelectorAll('.special-block')].some(block => !block.classList.contains('version-hidden'));
+        || [...sub.querySelectorAll('.special-block')].some(block => !block.classList.contains('version-hidden')
+          && [...block.querySelectorAll('.special-row')].some(row => !row.classList.contains('abil-hidden')));
       sub.classList.toggle('abil-hidden', !shown);
     });
 
