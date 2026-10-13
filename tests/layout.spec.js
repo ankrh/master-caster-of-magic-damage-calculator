@@ -8,8 +8,7 @@ const {
 // --- Layout invariants ---
 const VERSIONS = gameVersions();
 // Every shown enchantment of a realm sits under its realm's heading, the card's ability and
-// enchantment subgroups stand in the order `ABILITY_SUBGROUPS` and `ENCHANTMENT_SUBGROUPS` state,
-// and no item under the Owning wizard heading repeats it.
+// enchantment subgroups stand in the order `ABILITY_SUBGROUPS` and `ENCHANTMENT_SUBGROUPS` state.
 for (const version of VERSIONS) {
   test(`enchantments sit under their realm headings (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);

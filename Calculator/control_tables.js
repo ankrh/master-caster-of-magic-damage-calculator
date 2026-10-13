@@ -181,15 +181,15 @@ const MOM131_CONTROLS = Object.freeze([
   // `BU_Recompute_Hit_Points`, 131:0x8E8C3). Eternal Night, whose one stat read sets the Darkness
   // slots (CB:3692-3712, 131:0x9A8E1), is not offered: the Darkness global states that end state
   // however it was reached, so `Globals[OE_ETERNAL_NIGHT]` is stated 0.
-  { key: 'holyArms', label: 'Owning wizard: Holy Arms', kind: 'wizardGlobal', index: OE_HOLY_ARMS,
+  { key: 'holyArms', label: 'Holy Arms', kind: 'wizardGlobal', index: OE_HOLY_ARMS,
     tooltipBefore: 'Valid targets: normal units.', grants: ['holyWeapon'] },
   { key: 'charmOfLife', label: 'Charm of Life', kind: 'wizardGlobal', index: OE_CHARM_OF_LIFE,
     tooltip: "+25% HP, rounded down; at least +1 HP." },
-  { key: 'crusade', label: 'Owning wizard: Crusade', kind: 'wizardGlobal', index: OE_CRUSADE,
+  { key: 'crusade', label: 'Crusade', kind: 'wizardGlobal', index: OE_CRUSADE,
     tooltip: "+1 level for normal units.\nMoM 1.31 bug: Crusade's bonus to the unit's HP is doubled.\nMoM 1.31 bug: undead units get the HP of the next level, although they\nshould not benefit from Crusade at all." },
   // The owning wizard's retort, the `players[owner]` byte it states (`dos_translate.js`,
   // translation conventions).
-  { key: 'warlordRetort', label: 'Owning wizard: Warlord retort', kind: 'retort', byte: 'warlord',
+  { key: 'warlordRetort', label: 'Warlord retort', kind: 'retort', byte: 'warlord',
     tooltip: "+1 level for normal and undead units." },
   // The strongest off-card contributions of the card's original side (CLAUDE.md, *Rulings*), each
   // the side maximum it joins (`apply_received_battlefield_bonuses`, `native/combat_start.c`).
@@ -484,7 +484,7 @@ const MOM_CP_CONTROLS = unportedControls({
     ['illusionImmunity', 'Illusion Immunity'], ['immolation', 'Immolation'], ['undead', 'Undead'],
     ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
     ['combatSummoned', 'Combat Summoned'], ['enchantment_resistanceToAll', 'Received res. to all'],
-    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Owning wizard: Holy Arms'],
+    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
     ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
     ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
     ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
@@ -532,7 +532,7 @@ const COM1_CONTROLS = unportedControls({
     ['illusionImmunity', 'Illusion Immunity'], ['immolation', 'Immolation'], ['undead', 'Undead'],
     ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
     ['combatSummoned', 'Combat Summoned'], ['enchantment_resistanceToAll', 'Received res. to all'],
-    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Owning wizard: Holy Arms'],
+    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
     ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
     ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
     ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
@@ -589,7 +589,7 @@ const COM2_CONTROLS = unportedControls({
     ['teleporting', 'Teleporting'], ['immolation', 'Immolation'], ['undead', 'Undead'],
     ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
     ['combatSummoned', 'Combat Summoned'], ['enchantment_resistanceToAll', 'Received res. to all'],
-    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Owning wizard: Holy Arms'],
+    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
     ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
     ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
     ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
@@ -652,7 +652,7 @@ const WARLORD_CONTROLS = unportedControls({
     ['sapiens', 'Sapiens'], ['lordOfStorm', 'Lord of Storm'], ['waterWalking', 'Water Walking'],
     ['mechanical', 'Mechanical'], ['combatSummoned', 'Combat Summoned'],
     ['enchantment_resistanceToAll', 'Received res. to all'],
-    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Owning wizard: Holy Arms'],
+    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
     ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
     ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
     ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
