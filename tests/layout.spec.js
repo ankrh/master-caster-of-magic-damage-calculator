@@ -208,9 +208,9 @@ test('the results strip stands in for the results while they are out of view', a
 
 // A marked control with no effect carries a "no effect" mark whose own tooltip, by pointer or
 // keyboard, gives the reason: for a refused or unstored request, the site that refused it or left
-// it unstored; for one that changes nothing the click reads, its own writes. The control's tooltip
-// does not, and the control stays enabled and undimmed. A card the port does not prepare shows no
-// mark.
+// it unstored; for one that changes nothing the click reads, its own writes; for one this attack
+// shows the same results without, that comparison. The control's tooltip does not, and the
+// control stays enabled and undimmed. A card the port does not prepare shows no mark.
 test('a ticked control with no effect is marked and stays enabled', async ({ page }) => {
   const errors = await openCalculator(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -263,6 +263,22 @@ test('a ticked control with no effect is marked and stays enabled', async ({ pag
   await expect(tip).toContainText('F402_Resolve_Combat_Enchantment 0x827F9');
   await setValue(page, 'trueLight', false);
   await expect(globalMark).toHaveCount(0);
+
+  // Marks of this attack, judged after the page renders: Guardian Wind on the defender of a unit
+  // with no missile attack, and city walls no square of the click crosses.
+  await setValue(page, 'bAbil_guardianWind', true);
+  await mark('bAbil_guardianWind').focus();
+  await expect(tip).toContainText('No effect on this attack: its results are the same without '
+    + 'Guardian Wind.');
+  await setValue(page, 'cityWalls', 'intact');
+  const wallMark = page.locator('#cityWallsField .no-effect-mark');
+  await wallMark.focus();
+  await expect(tip).toContainText('its results are the same with City walls at None.');
+  await expect(tip).toContainText('Against another unit or with other settings, City walls may '
+    + 'have an effect.');
+  await setValue(page, 'cityWalls', 'none');
+  await expect(wallMark).toHaveCount(0);
+  await expect(mark('bAbil_guardianWind')).toBeVisible();
 
   // Card b unprepared (its stated damage is unsupported): its marks go, card a's stay.
   await setValue(page, 'bDmg', '100');

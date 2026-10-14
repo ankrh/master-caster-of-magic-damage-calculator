@@ -477,3 +477,14 @@ function dosNoEffectExplanation(units, control) {
   return { message: 'No effect: what it stores changes nothing the attack reads.',
     detail: `${same} Its writes:\n${writes.join('\n')}` };
 }
+
+// The explanation, `{ message, detail }`, of a marked control the card, computed again
+// `condition` (`without <label>`, or `with <label> at <off value>`), shows the same attack for
+// (dosMatchupNoEffectJudgements, `dos_card.js`). The control `label` may change another attack.
+function dosMatchupNoEffectExplanation(condition, label) {
+  return { message: `No effect on this attack: its results are the same ${condition}.`,
+    detail: `Calculated again ${condition}, this attack shows the same results:\n`
+      + 'both totals, every phase and rider histogram, each hover chain,\n'
+      + 'and any refusal, to the last digit.\n'
+      + `Against another unit or with other settings, ${label} may have an effect.` };
+}

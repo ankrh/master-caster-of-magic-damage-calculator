@@ -601,5 +601,75 @@ function runNoEffectMarkChecks(ctx) {
     { trueLight: true }).keys, '', 'MoM 1.31: True Light on a Life unit has an effect');
 }
 
+// --- The no-effect marks of this attack (dosMatchupNoEffectJudgements, Calculator/dos_card.js) ---
+//
+// The judgements and marks of two cards, each a roster unit's where it names `roster`, with the
+// fields `aFields` and `bFields` under the globals `globals`, the Ranged attack distance at its off
+// value unless stated, computed as the page computes them, each `side:control`, and the marks.
+function matchupMarks(ctx, aFields, bFields, globals = {}) {
+  const side = (prefix, { roster, ...fields }) => {
+    if (!roster) return portCard131(ctx, prefix, { hp: 10, atk: 5, def: 3, ...fields });
+    const state = evalInContext(ctx, `(name, side) => applyVersionGating(applyRosterUnit(
+      presetDefaultCardState(side, 'mom_1.31'), rosterRecordsForVersion('mom_1.31')
+        .find(r => r.name === name), 'mom_1.31'), 'mom_1.31')`)(roster, prefix);
+    return { ...state, abilities: { ...state.abilities, ...(fields.abilities || {}) } };
+  };
+  const a = side('a', aFields);
+  const b = side('b', bFields);
+  const fixed = portGlobals131({ rangedDist: '2', cloudOfShadow: false, ...globals });
+  const prepared = ctx.portPrepareCards(a, b, fixed, { trace: true });
+  const card = ctx.dosNativeCard(prepared);
+  const prepMarks = ctx.dosNoEffectMarks(a, b, fixed, prepared);
+  const judgements = ctx.dosMatchupNoEffectJudgements(a, b, fixed, card, prepMarks);
+  const marks = judgements.map(({ judge }) => judge()).filter(mark => mark !== null);
+  const keys = list => list.map(mark => `${mark.side}:${mark.control}`).sort().join(' ');
+  return { judged: keys(judgements), keys: keys(marks), marks };
+}
+
+function runMatchupNoEffectMarkChecks(ctx) {
+  const ranged = { rtbType: 'missile', rtb: 4 };
+  // The click's own settings: walls, Wall of Fire and Wall of Darkness that no square of the
+  // click crosses, and the distance of a melee click. The Ranged attack control is not judged.
+  const walls = matchupMarks(ctx, {}, {}, { cityWalls: 'intact', wallOfFire: true,
+    wallOfDarkness: true, rangedDist: '5' });
+  assertEqual(walls.keys, 'null:cityWalls null:rangedDist null:wallOfDarkness null:wallOfFire',
+    'MoM 1.31: walls, Wall of Fire and Wall of Darkness outside the city, and the distance of a '
+      + 'melee click, have no effect on it');
+  const wallMark = walls.marks.find(mark => mark.control === 'cityWalls');
+  assert(wallMark.message === 'No effect on this attack: its results are the same with City '
+    + 'walls at None.' && /another unit or with other settings, City walls may/.test(wallMark.detail),
+  'MoM 1.31: a select global is judged at its off value, and the mark says so');
+  assertEqual(matchupMarks(ctx, {}, { cityPosition: 'wall' }, { cityWalls: 'intact' }).keys, '',
+    'MoM 1.31: city walls under the defender have an effect');
+  const shot = matchupMarks(ctx, { ...ranged, abilities: { longRange: true } }, {},
+    { rangedCheck: true, rangedDist: '6' });
+  assertEqual(shot.judged, 'a:longRange null:rangedDist', 'MoM 1.31: the Ranged attack control '
+    + 'is not judged');
+  assertEqual(shot.keys, '', 'MoM 1.31: distance and Long Range have an effect on a long shot');
+  assertEqual(matchupMarks(ctx, { abilities: { longRange: true } }, {}).keys, 'a:longRange',
+    'MoM 1.31: Long Range has no effect on a melee click');
+  // An ability against an opponent that never tests it; a redundant pair is marked both ways.
+  assertEqual(matchupMarks(ctx, {}, { abilities: { largeShield: true, fireImmunity: true } }).keys,
+    'b:fireImmunity b:largeShield', 'MoM 1.31: Large Shield and Fire Immunity have no effect '
+      + 'against a melee-only attacker');
+  assertEqual(matchupMarks(ctx, { ...ranged, rtbType: 'fire' },
+    { abilities: { largeShield: true, fireImmunity: true } }).keys, '',
+  'MoM 1.31: Large Shield and Fire Immunity have an effect against Fire Breath');
+  assertEqual(matchupMarks(ctx, ranged, { abilities: { largeShield: true } },
+    { rangedCheck: true }).keys, '', 'MoM 1.31: Large Shield has an effect against a missile');
+  assertEqual(matchupMarks(ctx, { abilities: { flying: true, enchantment_flying: true } }, {}).keys,
+    'a:enchantment_flying a:flying', 'MoM 1.31: Flight on a flier and Flying beside Flight are '
+      + 'each marked');
+  // A control a mark of preparation's already carries is not judged; nor, on a roster card, are
+  // the rows its record states.
+  assertEqual(matchupMarks(ctx, { identity: { baseFantastic: true, baseRace: 'Chaos' },
+    abilities: { holyArms: true } }, {}).judged, '', 'MoM 1.31: Holy Arms on a Fantastic unit, '
+      + 'marked by preparation, is not judged again');
+  assertEqual(matchupMarks(ctx, { roster: 'High Men Swordsmen' },
+    { roster: 'High Men Swordsmen', abilities: { haste: true } }).judged, 'b:haste',
+  'MoM 1.31: the Large Shield row of a roster card\'s record is not judged');
+}
+
 module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx);
-  runConversionHoldBackChecks(ctx); runNoEffectMarkChecks(ctx); } };
+  runConversionHoldBackChecks(ctx); runNoEffectMarkChecks(ctx);
+  runMatchupNoEffectMarkChecks(ctx); } };

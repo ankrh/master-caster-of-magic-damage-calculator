@@ -71,6 +71,13 @@ function pageStateNoEffectMarks(state, prepared) {
   return dosNoEffectMarks(state.a, state.b, pageStateGlobals(state), prepared);
 }
 
+// The judgements of the state's controls whose effect on its attack the page decides by computing
+// its card again without them (`dosMatchupNoEffectJudgements`, `dos_card.js`), given its card
+// `card` (`dosNativeCard`) and its no-effect marks `marks` (`pageStateNoEffectMarks`).
+function pageStateMatchupNoEffectJudgements(state, card, marks) {
+  return dosMatchupNoEffectJudgements(state.a, state.b, pageStateGlobals(state), card, marks);
+}
+
 // The fresh page's state: each side the version's `DEFAULT_UNITS` record over the custom default
 // card (`presetDefaultCardState`), version gating applied, the globals at their off values, and no
 // matrix row or name filter.

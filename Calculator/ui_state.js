@@ -12,13 +12,39 @@ let pageCard = null;
 // chains; its matrix rows normalised for the open matrix mode (`normalMatrixState`,
 // `ui_matrix_properties.js`); the card computed from that preparation (`dosNativeCard`,
 // `dos_card.js`); then rendered, with its no-effect marks (`pageStateNoEffectMarks`,
-// `page_state.js`), and saved.
+// `page_state.js`), and saved; then its controls with no effect on this attack judged after it
+// (`judgeMatchupNoEffect`).
 function commitPageState(next) {
   const prepared = pageStatePrepare(next, { trace: true });
   pageState = { ...next, matrix: normalMatrixState(next.matrix, next.version, activeMatrixMode) };
   pageCard = dosNativeCard(prepared);
-  renderPage(pageState, pageCard, pageStateNoEffectMarks(next, prepared));
+  const marks = pageStateNoEffectMarks(next, prepared);
+  renderPage(pageState, pageCard, marks);
   scheduleSaveState();
+  judgeMatchupNoEffect(pageStateMatchupNoEffectJudgements(next, pageCard, marks), marks);
+}
+
+// The run of judgements the last commit started (`judgeMatchupNoEffect`).
+let matchupNoEffectRun = 0;
+
+// Judges `judgements` (`pageStateMatchupNoEffectJudgements`, `page_state.js`) one per task, after
+// the page is rendered: each computes the card once more, which for an expensive attack takes as
+// long as the page's own card, so the result shows while they run. Each mark found is rendered
+// beside the marks `marks` and those found before it (`renderNoEffectMarks`, `ui.js`). A later
+// commit stops the run.
+function judgeMatchupNoEffect(judgements, marks) {
+  const run = ++matchupNoEffectRun;
+  const found = [...marks];
+  const judge = k => {
+    if (run !== matchupNoEffectRun || k === judgements.length) return;
+    const mark = judgements[k].judge();
+    if (mark) {
+      found.push(mark);
+      renderNoEffectMarks(found);
+    }
+    setTimeout(() => judge(k + 1), 0);
+  };
+  setTimeout(() => judge(0), 0);
 }
 
 // A change of the matrix's own state (`matrix`, `matrixNameFilters`), which the card does not

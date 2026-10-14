@@ -707,10 +707,11 @@ function renderControls(state) {
 let renderedMatrix = null;
 let renderedMatrixVersion = null;
 
-// The no-effect marks `marks` (dosNoEffectMarks, `dos_prepare.js`): each control's item, a card's
-// ability item or a global's wrapper, carries a "no effect" mark, focusable, whose tooltip is the
-// reason in plain words and the engine's account of it; the control stays enabled and its own
-// tooltip describes only the effect. A card the port does not prepare publishes no mark.
+// The no-effect marks `marks` (dosNoEffectMarks, `dos_prepare.js`; dosMatchupNoEffectJudgements,
+// `dos_card.js`): each control's item, a card's ability item or a global's wrapper, carries a
+// "no effect" mark, focusable, whose tooltip is the reason in plain words and its account; the
+// control stays enabled and its own tooltip describes only the effect. A card the port does not
+// prepare publishes no mark.
 function renderNoEffectMarks(marks) {
   const removed = [...document.querySelectorAll('.no-effect-mark')];
   for (const mark of removed) mark.remove();

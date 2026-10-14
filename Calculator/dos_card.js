@@ -638,6 +638,80 @@ function dosNativeCard(prepared) {
   return { supported: true, prepared, a: stats.a, b: stats.b, result };
 }
 
+// --- The controls with no effect on this attack ---
+
+// The attack the page shows for the card `card` (dosNativeCard), as text, or null where it shows
+// none: the card result's refusal, its sides and its phase rows with their riders and hover
+// chains (renderResults, renderBreakdownGrid, `ui.js`), and each side's hits per figure and
+// damage, which place the totals' figure-kill marks. The exchange is not shown. A distribution's
+// offset, which JSON drops from an array, is kept beside its bins; a number is written in the
+// shortest form that reads back as the same double, so two texts are equal exactly where every
+// shown value is.
+function dosShownAttack(card) {
+  if (!card.supported) return null;
+  const { refusal, sides, phases } = card.result;
+  return JSON.stringify({ refusal, sides, phases,
+    totals: { a: [card.a.hp, card.a.dmg], b: [card.b.hp, card.b.dmg] } },
+  (key, value) => Array.isArray(value) && value.offset !== undefined
+    ? { offset: value.offset, bins: [...value] } : value);
+}
+
+// The judgements of the controls the cards `stateA` and `stateB` and the globals `globals` mark
+// that the page decides by computing the card again without them, given the card `card` they
+// compute (dosNativeCard) and their no-effect marks `marks` (dosNoEffectMarks), each
+// `{ side, control, judge }` by its side ('a', 'b', or null for a global) and its control's key.
+// `judge()` returns the control's mark, `{ side, control, message, detail }`
+// (dosMatchupNoEffectExplanation), where both cards prepared again without it compute a card
+// that shows the same attack (dosShownAttack), and null otherwise. The judged controls are those
+// not marked already:
+// - each marked ability or enchantment control of a card (dosMarkedControls), save on a roster
+//   card the rows its record states (rosterRecordStatesAbility), which preparation does not let
+//   differ from its row (dosTranslateCard);
+// - each global not at its off value, which it is judged at, save the Ranged attack control,
+//   which states the kind of click (CLAUDE.md, *Rulings*), not an effect.
+// A card not computed has no judgements. Each judgement prepares both cards and resolves the
+// click once more.
+function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
+  if (!card.supported) return [];
+  const shown = dosShownAttack(card);
+  const version = globals.version;
+  const marked = new Set(marks.map(mark => `${mark.side}:${mark.control}`));
+  const judgement = (side, control, condition, label, cards) => ({ side, control, judge: () => {
+    const [a, b, fixed] = cards();
+    if (dosShownAttack(dosNativeCard(portPrepareCards(a, b, fixed))) !== shown) return null;
+    return { side, control, ...dosMatchupNoEffectExplanation(condition, label) };
+  } });
+  const judgements = [];
+  const states = { a: stateA, b: stateB };
+  for (const side of ['a', 'b']) {
+    const state = states[side];
+    const roster = Number.isInteger(state.identity.templateId);
+    for (const { uiKey } of dosMarkedControls(state, version)) {
+      if (marked.has(`${side}:${uiKey}`)) continue;
+      const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === uiKey);
+      if (roster && rosterRecordStatesAbility(def, version)) continue;
+      const without = { ...state, abilities: { ...state.abilities,
+        [uiKey]: versionGatedClearedValue(def, version) } };
+      const label = controlLabel(def, version);
+      judgements.push(judgement(side, uiKey, `without ${label}`, label,
+        () => side === 'a' ? [without, stateB, globals] : [stateA, without, globals]));
+    }
+  }
+  for (const key of controlTable(version).globals.keys()) {
+    if (key === 'rangedCheck' || marked.has(`null:${key}`)) continue;
+    const field = globalField(key);
+    const off = fieldOffValue(field);
+    if ((field.type === 'num' ? dosInteger(globals[key], key) : globals[key]) === off) continue;
+    const label = globalControlLabel(key, version);
+    const condition = field.type === 'bool' ? `without ${label}`
+      : `with ${label} at ${field.type === 'select'
+        ? field.options.find(([value]) => value === off)[1] : off}`;
+    judgements.push(judgement(null, key, condition, label,
+      () => [stateA, stateB, { ...globals, [key]: fieldControlValue(field, off) }]));
+  }
+  return judgements;
+}
+
 // --- The click's value chains ---
 
 // A chain of one returned figure in `version`, read back from the values the routine that
