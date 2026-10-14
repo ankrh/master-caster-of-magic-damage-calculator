@@ -638,7 +638,7 @@ h1 {
   padding: 0 0 3.5rem;
   overflow-x: auto;
 }
-/* --- Results strip: pinned while the results area is out of view (`initResultsStrip`) --- */
+/* --- Results strip: always pinned (`initResultsStrip`) --- */
 .results-strip {
   position: fixed;
   left: 50%;
@@ -662,7 +662,6 @@ h1 {
   font-size: 0.9rem;
   cursor: pointer;
 }
-.results-strip[hidden] { display: none; }
 .results-strip:hover { box-shadow: 0 0 0 2px var(--accent-glow); }
 .results-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .results-strip strong { font-variant-numeric: tabular-nums; }

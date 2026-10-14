@@ -613,8 +613,7 @@ function renderResultsStrip(outcome) {
   strip.dataset.outcome = outcome;
 }
 
-// The results strip is shown exactly while the results area is outside the viewport, and a click
-// on it scrolls the results into view.
+// The results strip is always shown, and a click on it scrolls the results into view.
 function initResultsStrip() {
   const strip = document.getElementById('resultsStrip');
   const results = document.querySelector('.results-area');
@@ -624,11 +623,6 @@ function initResultsStrip() {
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     results.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
   });
-  if (typeof IntersectionObserver !== 'function') return;
-  new IntersectionObserver(entries => {
-    const entry = entries[entries.length - 1];
-    strip.hidden = entry.isIntersecting;
-  }).observe(results);
 }
 
 // The results of the card `card` the page state `state` computes: each side's modified stats and

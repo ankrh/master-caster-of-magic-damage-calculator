@@ -170,10 +170,10 @@ test('the page columns follow the cards\' minimum width, and every card fits its
   expectNoConsoleErrors(errors);
 });
 
-// The results strip is shown exactly while the results area is out of view, states the totals
-// panels' published means or that no numbers are computed, and a click on it brings the results
-// into view. At 1100px the results stand below the two cards.
-test('the results strip stands in for the results while they are out of view', async ({ page }) => {
+// The results strip is always shown, states the totals panels' published means or that no numbers
+// are computed, and a click on it brings the results into view. At 1100px the results stand below
+// the two cards.
+test('the results strip states the means and brings the results into view', async ({ page }) => {
   const errors = await openCalculator(page);
   await page.setViewportSize({ width: 1100, height: 800 });
   const strip = page.locator('#resultsStrip');
@@ -191,7 +191,7 @@ test('the results strip stands in for the results while they are out of view', a
 
   await strip.click();
   await expect.poll(resultsInView).toBe(true);
-  await expect(strip).toBeHidden();
+  await expect(strip).toBeVisible();
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(strip).toBeVisible();
