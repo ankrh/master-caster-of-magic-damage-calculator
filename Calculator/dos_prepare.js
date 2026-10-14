@@ -277,8 +277,8 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // that computed it traced with their causes (TRACE_TERM, native/recorder.c), the first of them
 // the `unit_types` value. A level-bonus term carries the level the routine's local holds at it:
 // the call's last `level` term before it, or else the persistent `Level` as for a write.
-// The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is unresolved
-// (`Reference docs/DOS reconstructed/F398.records.evidence.md`).
+// The `Gold_*`/`Grey_*` accumulators are read by no chain: the game's one reader is the unit view,
+// `unitview.c` (`Reference docs/DOS reconstructed/F782.gold-grey-signedness.evidence.md`).
 const DOS_STAT_CHAINS = Object.freeze({
   figures: { fields: ['Max_Figures'], read: r => r.Max_Figures, base: row => row.Figures },
   melee: { fields: ['melee'], read: r => r.melee, base: row => row.Melee },
