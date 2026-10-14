@@ -203,6 +203,16 @@ answers to different questions, so a chain without its realm is unreadable. The 
 for the same reason: Life Steal's healing histogram is plotted on the attacker while the roll
 behind it was made against the defender.
 
+## No-effect marks
+
+A "no effect" mark's tooltip is one plain sentence, from one of two templates:
+
+- A spell the game refuses or that cannot take hold: `No effect: <reason>.` The reason says why.
+- Any other marked control: `No effect on this attack: its results are the same without
+  <control>.` (`with <control> at <off value>` for a control that is not a checkbox).
+
+It names no engine routine, address or record field.
+
 ## Special cases
 
 - Some tooltips such as the base unit stats or unit level tooltips may deviate from the above template - ask the user.
