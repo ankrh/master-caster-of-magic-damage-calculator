@@ -2,9 +2,10 @@
 //
 // The engine's own records under the reconstructions' field names, and the per-build constants
 // the ported routines test that JavaScript also reads. The MoM 1.31 layouts are the F398 collation
-// (`Reference docs/DOS reconstructed/F398.records.evidence.md`); a field that collation marks
-// unresolved is absent here, so a store to it does not compile in the native module's recorder
-// (`native/recorder.c`). This file is the
+// (`Reference docs/DOS reconstructed/F398.records.evidence.md`), with the signedness of
+// `BATTLE_UNIT` `+0x64..+0x6C` from F782 (`F782.gold-grey-signedness.evidence.md`); bytes no
+// census access reaches are absent here, so a store to one does not compile in the native
+// module's recorder (`native/recorder.c`). This file is the
 // single code home for those layouts: `tools/mom131_oracle.py` and `tools/scan_mom_binary.py` read
 // the block between the two `DOS-RECORD-LAYOUTS` markers below as JSON, so it stays JSON.
 //
@@ -99,15 +100,15 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "Melee_Anim", "offset": "0x5E", "width": 2, "sign": null},
       {"name": "Image_Effect", "offset": "0x60", "width": 2, "sign": null},
       {"name": "Move_Bob", "offset": "0x62", "width": 2, "sign": null},
-      {"name": "Gold_Melee", "offset": "0x64", "width": 1, "sign": null},
-      {"name": "Gold_Ranged", "offset": "0x65", "width": 1, "sign": null},
-      {"name": "Gold_Defense", "offset": "0x66", "width": 1, "sign": null},
-      {"name": "Gold_Resist", "offset": "0x67", "width": 1, "sign": null},
-      {"name": "Gold_Hits", "offset": "0x68", "width": 1, "sign": null},
-      {"name": "Grey_Melee", "offset": "0x69", "width": 1, "sign": null},
-      {"name": "Grey_Ranged", "offset": "0x6A", "width": 1, "sign": null},
-      {"name": "Grey_Defense", "offset": "0x6B", "width": 1, "sign": null},
-      {"name": "Grey_Resist", "offset": "0x6C", "width": 1, "sign": null},
+      {"name": "Gold_Melee", "offset": "0x64", "width": 1, "sign": "s"},
+      {"name": "Gold_Ranged", "offset": "0x65", "width": 1, "sign": "s"},
+      {"name": "Gold_Defense", "offset": "0x66", "width": 1, "sign": "s"},
+      {"name": "Gold_Resist", "offset": "0x67", "width": 1, "sign": "s"},
+      {"name": "Gold_Hits", "offset": "0x68", "width": 1, "sign": "s"},
+      {"name": "Grey_Melee", "offset": "0x69", "width": 1, "sign": "s"},
+      {"name": "Grey_Ranged", "offset": "0x6A", "width": 1, "sign": "s"},
+      {"name": "Grey_Defense", "offset": "0x6B", "width": 1, "sign": "s"},
+      {"name": "Grey_Resist", "offset": "0x6C", "width": 1, "sign": "s"},
       {"name": "Grey_Hits", "offset": "0x6D", "width": 1, "sign": null}
     ]
   },

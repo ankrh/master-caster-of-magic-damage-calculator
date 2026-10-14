@@ -52,6 +52,15 @@ definePresets({
     },
   },
 
+  berserkAfterMindStormStoresNegativeGreyDefense: {
+    version: 'mom_1.31',
+    summary: 'A Berserk defender under Mind Storm stores its negative defense in Grey_Defense, and every hit lands.',
+    desc: 'Mind Storm takes 5 from defense 0, so Berserk\'s block in the second `BU_Apply_Specials` call (131:0x90A1D) stores -5 in Grey_Defense (131:0x8F872), a signed byte (F782), before writing defense -20 (131:0x8F879), which the end-of-recalculation clamp floors to 0: melee 4 at 100% hit meets no defense dice → 4.0. The attack instrument (tools/mom131_attack_compare.js) agrees, enumerated.',
+    a: { atk:4, toHitMod:70, hp:10 },
+    b: { def:0, hp:10, abilities: { berserk: true, mindStorm: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+
   // --- Warlord Berserk: +15% To Hit, -1 armor, no atk doubling, no def-zero ---
   // --- Transmute Equipment (Warlord) ---
   // The cast is `spells.ini` [264], `EnchantmentID=69`, and its block is two arms: the permanent

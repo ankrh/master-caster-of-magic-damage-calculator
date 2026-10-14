@@ -7,7 +7,7 @@ const TEST_TREE = [
     name: 'Artificial MoM 1.31 tests',
     subs: [
       { name: 'Armor Piercing', keys: ['armorPiercingMelee', 'armorPiercingRanged', 'armorPiercingThrown', 'armorPiercingLightningNoDoubleHalve', 'armorPiercingDefenderCounter'] },
-      { name: 'Berserk', keys: ['berserkDoublesMelee', 'berserkDoublesAfterHighPrayer', 'berserkSetsDefToZero', 'berserkNegativeDefenseAbsorbsHighPrayer', 'berserkIronSkinOverridden'] },
+      { name: 'Berserk', keys: ['berserkDoublesMelee', 'berserkDoublesAfterHighPrayer', 'berserkSetsDefToZero', 'berserkNegativeDefenseAbsorbsHighPrayer', 'berserkIronSkinOverridden', 'berserkAfterMindStormStoresNegativeGreyDefense'] },
       { name: 'Black Channels', keys: ['blackChannelsMeleeBonus', 'blackChannelsRangedBonus', 'blackChannelsThrownBonus', 'blackChannelsDefBonus', 'blackChannelsResBonus', 'blackChannelsHpBonus', 'blackChannelsPoisonImmune', 'blackChannelsDeathImmune', 'blackChannelsFantasticDeath', 'blackChannelsCastUndeadDispelEvilMoM131'] },
       { name: 'Black Prayer', keys: ['blackPrayerAtkPenalty', 'blackPrayerDefPenalty', 'blackPrayerResPenalty', 'blackPrayerRangedAtk', 'blackPrayerThrownAtk'] },
       { name: 'Black Sleep', keys: ['blackSleepIncomingMelee', 'blackSleepIgnoresDef', 'blackSleepIncomingRanged', 'blackSleepIncomingGazeRanged', 'blackSleepCannotAttack', 'blackSleepAttackerCannotInitiateMelee', 'blackSleepAttackerCannotInitiateRanged', 'blackSleepIgnoresMissileImmunity', 'blackSleepSkipsCounterPoisonMoM131', 'blackSleepSkipsCounterStoningTouchMoM131', 'blackSleepSkipsCounterImmolationMoM131'] },

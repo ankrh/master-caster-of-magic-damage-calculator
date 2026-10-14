@@ -164,7 +164,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x6167AE04u
+#define NATIVE_FINGERPRINT 0xBA03C78Fu
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1103,15 +1103,15 @@ static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
   {.family = RECORD_BATTLE_UNIT, .offset = 70, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 94}, // 111: BATTLE_UNIT.Melee_Anim
   {.family = RECORD_BATTLE_UNIT, .offset = 72, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 96}, // 112: BATTLE_UNIT.Image_Effect
   {.family = RECORD_BATTLE_UNIT, .offset = 74, .width = 2, .bytes = 2, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 98}, // 113: BATTLE_UNIT.Move_Bob
-  {.family = RECORD_BATTLE_UNIT, .offset = 110, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 100}, // 114: BATTLE_UNIT.Gold_Melee
-  {.family = RECORD_BATTLE_UNIT, .offset = 111, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 101}, // 115: BATTLE_UNIT.Gold_Ranged
-  {.family = RECORD_BATTLE_UNIT, .offset = 112, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 102}, // 116: BATTLE_UNIT.Gold_Defense
-  {.family = RECORD_BATTLE_UNIT, .offset = 113, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 103}, // 117: BATTLE_UNIT.Gold_Resist
-  {.family = RECORD_BATTLE_UNIT, .offset = 114, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 104}, // 118: BATTLE_UNIT.Gold_Hits
-  {.family = RECORD_BATTLE_UNIT, .offset = 115, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 105}, // 119: BATTLE_UNIT.Grey_Melee
-  {.family = RECORD_BATTLE_UNIT, .offset = 116, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 106}, // 120: BATTLE_UNIT.Grey_Ranged
-  {.family = RECORD_BATTLE_UNIT, .offset = 117, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 107}, // 121: BATTLE_UNIT.Grey_Defense
-  {.family = RECORD_BATTLE_UNIT, .offset = 118, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 108}, // 122: BATTLE_UNIT.Grey_Resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 110, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 100}, // 114: BATTLE_UNIT.Gold_Melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 111, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 101}, // 115: BATTLE_UNIT.Gold_Ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 112, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 102}, // 116: BATTLE_UNIT.Gold_Defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 113, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 103}, // 117: BATTLE_UNIT.Gold_Resist
+  {.family = RECORD_BATTLE_UNIT, .offset = 114, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 104}, // 118: BATTLE_UNIT.Gold_Hits
+  {.family = RECORD_BATTLE_UNIT, .offset = 115, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 105}, // 119: BATTLE_UNIT.Grey_Melee
+  {.family = RECORD_BATTLE_UNIT, .offset = 116, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 106}, // 120: BATTLE_UNIT.Grey_Ranged
+  {.family = RECORD_BATTLE_UNIT, .offset = 117, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 107}, // 121: BATTLE_UNIT.Grey_Defense
+  {.family = RECORD_BATTLE_UNIT, .offset = 118, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 108}, // 122: BATTLE_UNIT.Grey_Resist
   {.family = RECORD_BATTLE_UNIT, .offset = 119, .width = 1, .bytes = 1, .store = FIELD_STORE_UNRESOLVED, .count = 0, .layout_offset = 109}, // 123: BATTLE_UNIT.Grey_Hits
   {.family = RECORD_players, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 101}, // 124: players.warlord
   {.family = RECORD_players, .offset = 9, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 113}, // 125: players.famous

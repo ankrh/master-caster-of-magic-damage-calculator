@@ -85,6 +85,8 @@ function runRecorderChecks(ctx) {
   assertIs(store('BATTLE_UNIT', 'front_figure_damage', -300, { mode: 1 }), -300,
     'front-figure surplus healing retains its integer value');
   assertIs(store('BATTLE_UNIT', 'melee', 130), -126, 'a signed byte store of 130 holds -126');
+  assertIs(store('BATTLE_UNIT', 'Grey_Defense', -5), -5,
+    'Grey_Defense is a signed byte (F782), so Berserk\'s store of a negative defense holds it');
   assertIs(store('BATTLE_UNIT', 'damage', -1, { index: 2 }), 255,
     'an unsigned byte store of -1 holds 255');
   assertIs(store('BATTLE_UNIT', 'enchantments', -1), 0xFFFFFFFF,
@@ -104,8 +106,8 @@ function runRecorderChecks(ctx) {
       `${label}: the halt ${unestablished ? 'is' : 'is not'} an unestablished source`);
   };
   halts('a field whose signedness F398 leaves unresolved refuses a negative value',
-    'BATTLE_UNIT', 'Gold_Melee', -1, {}, /signedness is unresolved/, true);
-  halts('and a value above the half range', 'BATTLE_UNIT', 'Gold_Melee', 128, {},
+    'BATTLE_UNIT', 'Grey_Hits', -1, {}, /signedness is unresolved/, true);
+  halts('and a value above the half range', 'BATTLE_UNIT', 'Grey_Hits', 128, {},
     /signedness is unresolved/, true);
   halts('the integer-HP deviation\'s field refuses a value outside its int32', 'BATTLE_UNIT',
     'hits', 2 ** 31, {}, /holds an int32/);
