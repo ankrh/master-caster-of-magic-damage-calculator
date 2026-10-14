@@ -31,7 +31,8 @@ The engine state is crafted, so a result is only as good as the state stated:
 * A unit stating "xp" has that XP, and its stored `Level` is then the return of
   the game's `Calc_Unit_Level` (0x9761F) over the stated records, stored as the
   game's recompute stores it (the low byte, 131:0xBF318): the project CLAUDE.md's
-  Ruling on the stored level. "level" is the Level the call starts from, which it
+  Ruling on the stored level; it is stored again after the overland requests where their
+  stores change the return. "level" is the Level the call starts from, which it
   returns unchanged for a type at or above Magic Spirit's row.
 * Predefined heroes state native template talents plus extra talent steps. Equipment is empty.
 * With "requests", SPELLDAT.LBX's records are the spell table (*Cast requests*).
@@ -392,6 +393,19 @@ class Machine:
 #     nothing and its caller rebuilds the target from the state the last rebuild left.
 # Any other Random call during a cast halts: no request the port makes draws one.
 #
+# A request may instead be a stated conversion, run in the overland pass at its place in the
+# spec's order: a conversion the card states its unit already had, which no cast here makes
+# (project CLAUDE.md, *Rulings*: a card that states an already-converted unit):
+#   - {"stated": "in_place", "target", "type"}: the stores Zombie Mastery's post-combat branch
+#     (131:0x9C441, 0x9C483, 0x9C4A4) and Lycanthropy (0xADA5A, 0xADA6B, 0xADA7E) make when they
+#     admit the unit: the row over its type, XP 0 and Level 0. Their tests are not run: the Ruling
+#     states that the conversion admitted the unit;
+#   - {"stated": "undead_marker", "target"}: the Undead marker, admitted where the Ruling's rule
+#     admits it on the record as it stands: the type row isn't Fantastic, or the unit isn't a hero,
+#     its battle race isn't Death and its type is none of COMBAT_SUMMON_ROWS. The battle race is
+#     the row's, or Chaos where a Chaos Channels mutation makes it Chaos (BU_Apply_Specials,
+#     131:0x8F6FE, 0x8F71B, 0x8F738). An admitted marker ORs UM_UNDEAD into `mutations`.
+#
 # A "destroyed_web" request states, after a combat cast that set BUE_WEB, what the preparation
 # pass of a round after the web broke leaves (the calculator's convention for its Webbed control,
 # `state_destroyed_web`, native/combat_casts.c): Web_HP 0 (the pass's floor, 131:0x6C97B), action 0 (0x6C6EE), and
@@ -480,6 +494,17 @@ STUBS = {
     0x50AB2: '0x50AB2 fields', 0x50B84: '0x50B84', 0x50CC9: '0x50CC9', 0x50CFA: '0x50CFA',
     0x50F0A: '0x50F0A',
 }
+# The stated Undead marker's rule (see *Cast requests*). The types `Battle_Unit_Is_Summoned_Creature`
+# names (131:0x9F0B2..0x9F122): SPELLDAT's unit-type words of Fire Elemental, Earth Elemental,
+# Phantom Beast, Phantom Warriors and Air Elemental, and Demon
+# (`Reference docs/DOS reconstructed/F777.undead-paths.evidence.md`).
+COMBAT_SUMMON_ROWS = (0x9E, 0xBB, 0xBF, 0xC0, 0xC2, 0xA9)
+UA_FANTASTIC = 0x0001             # unit_types Abilities
+UM_CHAOS_CHANNELS = 0x04 | 0x08 | 0x10   # mutations: Armor, Wings, Breath
+UM_UNDEAD = 0x20
+UE_BLACK_CHANNELS = 0x0010        # enchantments
+RT_CHAOS, RT_DEATH = 18, 20
+HERO_SLOT_NONE = 0xFF
 NULL_PAGE = 0x10000               # linear 0..0xFFFF: below the load module
 PICKER_COLUMNS = 12               # the cell table's row: 12 words (F404b, 10x12)
 
@@ -520,6 +545,15 @@ class Casts:
         records = load_spell_table(m)
         self.requests = []
         for k, r in enumerate(requests):
+            if 'stated' in r:
+                if r['stated'] not in ('in_place', 'undead_marker'):
+                    raise SystemExit(f'request {k}: no stated conversion {r["stated"]!r}')
+                if not 0 <= num(r['target']) < n_units:
+                    raise SystemExit(f'request {k}: target {r["target"]} is not a unit')
+                self.requests.append({'stated': r['stated'], 'name': f'stated {r["stated"]}',
+                                      'target': num(r['target']), 'type': r.get('type'),
+                                      'overland': True})
+                continue
             s = spell_index(records, r['spell'])
             rec = records[s * SPELLDAT_STRIDE:(s + 1) * SPELLDAT_STRIDE]
             eligibility = struct.unpack_from('<b', rec, SPELL_ELIGIBILITY)[0]
@@ -624,6 +658,12 @@ class Casts:
             for k, r in enumerate(self.requests):
                 if r['overland'] != overland:
                     continue
+                if 'stated' in r:
+                    refused = self.stated(r)
+                    self.outcomes[k] = {'stated': r['stated'], 'name': r['name'], 'overland': True,
+                                        'target': r['target'], 'refused': refused}
+                    trace.append(f"{r['name']}: " + (f'refused ({refused})' if refused else 'stored'))
+                    continue
                 self.cast = dict(r, events=0, randoms=[], calls=[], drawn=False, reroll=False)
                 snap = self.snapshot()
                 refused = (self.overland if overland else self.combat)()
@@ -703,6 +743,36 @@ class Casts:
                 m.w16(bu + BU_FIELDS['action'][0], 0)
                 moves = self.call(BATTLE_UNIT_MOVES2, cast['target'])
                 m.w8(bu + BU_FIELDS['movement_points'][0], moves & 0xFF)
+        return None
+
+    def stated(self, r):
+        """A stated conversion (see *Cast requests*); returns the rule that refused it, or None."""
+        m = self.m
+        rec = self.unit_base + UNIT_STRIDE * r['target']
+        field = lambda name: rec + UNIT_FIELD[name][0]  # noqa: E731
+        if r['stated'] == 'in_place':
+            m.w8(field('type'), num(r['type']))
+            m.w16(field('XP'), 0)
+            m.w8(field('Level'), 0)
+            return None
+        unit_type = m.mu.mem_read(field('type'), 1)[0]
+        mutations = m.mu.mem_read(field('mutations'), 1)[0]
+        enchantments = struct.unpack('<I', m.mu.mem_read(field('enchantments'), 4))[0]
+        if mutations & UM_UNDEAD or enchantments & UE_BLACK_CHANNELS:
+            raise SystemExit('stated undead_marker: the unit is already Undead or has Black '
+                             'Channels, which follow the marker in the conversions\' order')
+        row = m.ds(DS_UNIT_TYPES + unit_type * UNIT_TYPE_STRIDE)
+        if m.mu.mem_read(row + ROW_FIELDS['Abilities'][0], 1)[0] & UA_FANTASTIC:
+            race = m.mu.mem_read(row + ROW_FIELDS['race'][0], 1)[0]
+            if mutations & UM_CHAOS_CHANNELS:
+                race = RT_CHAOS
+            if m.mu.mem_read(field('Hero_Slot'), 1)[0] != HERO_SLOT_NONE:
+                return 'hero'
+            if race == RT_DEATH:
+                return 'Death race'
+            if unit_type in COMBAT_SUMMON_ROWS:
+                return 'combat summon'
+        m.w8(field('mutations'), mutations | UM_UNDEAD)
         return None
 
 
@@ -866,6 +936,17 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
     if spec.get('requests'):
         casts = Casts(m, spec['requests'], unit_base, bu_base, len(units))
         trace.extend(casts.run(overland=True))
+        # The stored level at the click (the module docstring): a conversion that changes
+        # Calc_Unit_Level's return, such as the Undead marker, which takes Crusade out of it
+        # (131:0x97802), leaves no stale level.
+        for i, u in enumerate(units):
+            if 'xp' not in u:
+                continue
+            level_at = unit_base + UNIT_STRIDE * i + UNIT_FIELD['Level'][0]
+            level = m.call(CALC_UNIT_LEVEL, i) & 0xFF
+            if level != m.mu.mem_read(level_at, 1)[0]:
+                m.w8(level_at, level)
+                trace.append('Calc_Unit_Level(%d) stored in Level after the overland casts' % i)
     for i in range(len(units)):
         m.call(LOAD_BATTLE_UNIT, i, *far(bu_base + BU_STRIDE * i))
     trace.append('Load_Battle_Unit x%d' % len(units))
