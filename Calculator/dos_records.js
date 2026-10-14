@@ -370,6 +370,10 @@ function dosDecodeUnitTypeRow(bytes) {
 const UE_BLACK_CHANNELS = 0x00000010;
 const UE_IRON_SKIN = 0x00001000;
 
+// The combat-enchantment slots of Blur, the attacker's and the defender's (`combat.c`:290-291).
+const BLUR_ATTKR = 0x1C;
+const BLUR_DFNDR = 0x1D;
+
 const USA_IMMUNITY_FIRE = 0x0001;
 const USA_IMMUNITY_STONING = 0x0002;
 const USA_IMMUNITY_MISSILES = 0x0004;

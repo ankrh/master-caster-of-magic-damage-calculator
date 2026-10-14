@@ -147,6 +147,8 @@
 #define SPELL_BLACK_CHANNELS 175
 #define SPELL_HEROISM 130
 #define SPELL_FIREBALL 96
+#define BLUR_ATTKR 28
+#define BLUR_DFNDR 29
 #define REQUEST_OUTCOME_NOT_RUN 0
 #define REQUEST_OUTCOME_STORED 1
 #define REQUEST_OUTCOME_NOT_STORED 2
@@ -162,7 +164,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x886342A4u
+#define NATIVE_FINGERPRINT 0x6167AE04u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1847,7 +1849,7 @@ typedef struct {
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
   int32_t entry_stated;                  // whether g.preparationEntry is stated
-  uint32_t outcome_site[48];             // the address of the site that refused or left unstored each request not applied
+  uint32_t outcome_site[48];             // the address of the site that refused each request or left it unstored
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // the preparation's unsupported reason

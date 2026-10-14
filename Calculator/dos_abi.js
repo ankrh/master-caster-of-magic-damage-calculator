@@ -80,7 +80,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   SPELL_CLASS_MENTAL_CURSE, SPELL_CLASS_MUNDANE_CURSE, SPELL_STONE_SKIN, SPELL_RESIST_ELEMENTS,
   SPELL_RESIST_MAGIC, SPELL_IMMOLATION, SPELL_CLOAK_OF_FEAR, SPELL_TRUE_SIGHT, SPELL_MAGIC_IMMUNITY,
   SPELL_INVISIBILITY, SPELL_WRAITH_FORM, SPELL_CHAOS_CHANNELS, SPELL_BLACK_CHANNELS, SPELL_HEROISM,
-  SPELL_FIREBALL,
+  SPELL_FIREBALL, BLUR_ATTKR, BLUR_DFNDR,
   ...Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) =>
     [`REQUEST_OUTCOME_${name}`, code])),
   ...Object.fromEntries(DOS_NATIVE_RULING_REFUSALS.map((name, code) =>
@@ -841,7 +841,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     dosNativeField('outcome_overland', 'uint8', { about: 'whether each run request is overland',
       encode: 'flag', count: DOS_NATIVE_PREPARATION_REQUESTS }),
     dosNativeField('outcome_site', 'uint32', {
-      about: "the address of the site that refused or left unstored each request not applied",
+      about: "the address of the site that refused each request or left it unstored",
       count: DOS_NATIVE_PREPARATION_REQUESTS }),
     dosNativeField('outcome_stage', 'uint8', {
       about: "the number of conversions admitted before each run request's outcome stage",

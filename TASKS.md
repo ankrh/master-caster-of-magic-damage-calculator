@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8.1 | **F780** | MoM 1.31 "no effect" pill. Rename the "not applied" mark and its messages to "no effect". A request that landed but leaves the prepared unit as the click reads it unchanged also gets the mark: prepare the card again without that control and compare the battle record, merged enchantments, `Combat_Effects`, combat-enchantment slots and side-bonus words (bookkeeping fields excluded); the explanation comes from the control's own write-log entries, or "changes nothing". Category: other. |
 | 8.2 | **F781** | MoM 1.31 "no effect in this matchup": mark the controls the click itself leaves unused (City walls, Wall of Fire, Wall of Darkness, ranged distance, Long Range, attack-time superseded pairs, card B's non-gaze ranged attack, card A's spent ranged attack on a melee click), read from what the click already computes. Needs F780. Category: other. |
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |

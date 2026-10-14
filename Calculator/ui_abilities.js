@@ -297,7 +297,7 @@ function abilityGroupHeader(group) {
 // One def's item, at its control type in `version` (`controlType`, `ability_gating.js`), which
 // the item records: a table row of the card (`--row-columns`, `style.css`). A checkbox and its
 // name fill the first column; a numeric def's strength stands in the third, a select spans the
-// base and calculated columns; the last column is the "not applied" mark's (`renderRequestMarks`,
+// base and calculated columns; the last column is the "no effect" mark's (`renderNoEffectMarks`,
 // `ui.js`).
 function abilityItemElement(prefix, abil, version) {
   const id = abilityControlId(prefix, abil);

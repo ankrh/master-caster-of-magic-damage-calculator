@@ -353,8 +353,8 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   // test reads the defender's controller_idx (131:0x9A223, es:[bx+0x35]).
   int controller=defender->battle.controller_idx;
   const int8_t *CE=bt->combat_enchantments.CE;
-  int blur=(controller==bt->DGROUP._combat_attacker_player&&CE[0x1C]>0)
-    ||(controller==bt->DGROUP._combat_defender_player&&CE[0x1D]>0);
+  int blur=(controller==bt->DGROUP._combat_attacker_player&&CE[BLUR_ATTKR]>0)
+    ||(controller==bt->DGROUP._combat_defender_player&&CE[BLUR_DFNDR]>0);
   call.blur=blur&&!(da&USA_IMMUNITY_ILLUSION);
   if((attacker->battle.attack_attributes&ATT_POISON)&&!(da&USA_IMMUNITY_POISON)){ // 131:0x9A2D8..0x9A303
     call.poison=attack_roll(defender,0,sbr_NONE,call.conventional_kind,ATTACK_ROLL_POISON);

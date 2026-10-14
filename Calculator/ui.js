@@ -707,30 +707,21 @@ function renderControls(state) {
 let renderedMatrix = null;
 let renderedMatrixVersion = null;
 
-// The ticked requests the engine did not apply, among the request outcomes `outcomes`
-// (`dosPreparedRequestOutcomes`, `dos_prepare.js`): each refused or not stored. Its control's item
-// carries a "not applied" mark, focusable, whose tooltip is the reason in plain words and the
-// engine's account of it (dosRequestExplanation, `dos_sites.js`); the control stays enabled and
-// its own tooltip describes only the effect. A card the port does not prepare publishes no
-// outcomes, so it shows no mark.
-function renderRequestMarks(version, outcomes) {
-  const removed = [...document.querySelectorAll('.not-applied-mark')];
+// The no-effect marks `marks` (dosNoEffectMarks, `dos_prepare.js`): each control's item, a card's
+// ability item or a global's wrapper, carries a "no effect" mark, focusable, whose tooltip is the
+// reason in plain words and the engine's account of it; the control stays enabled and its own
+// tooltip describes only the effect. A card the port does not prepare publishes no mark.
+function renderNoEffectMarks(marks) {
+  const removed = [...document.querySelectorAll('.no-effect-mark')];
   for (const mark of removed) mark.remove();
-  const unapplied = outcomes.filter(outcome => !outcome.stored);
-  const uiKeys = unapplied.length ? new Map([...controlRequestRows(version),
-    ...controlConversionRows(version)].filter(row => row.kind !== 'globalRequest')
-    .map(row => [abilityUiDefs().find(def => def.uiKey === row.key).calcKey, row.key])) : null;
-  for (const outcome of unapplied) {
-    const item = outcome.side === null ? document.getElementById(outcome.key + 'Field')
-      : document.getElementById(abilityControlId(outcome.side,
-        { uiKey: uiKeys.get(outcome.key) }))?.closest('.abil-item');
+  for (const { side, control, message, detail } of marks) {
+    const item = side === null ? document.getElementById(control + 'Field')
+      : document.getElementById(abilityControlId(side, { uiKey: control }))?.closest('.abil-item');
     if (!item) {
-      throw new Error(`renderRequestMarks: request '${outcome.key}' on side `
-        + `${outcome.side} has no control.`);
+      throw new Error(`renderNoEffectMarks: control '${control}' on side ${side} has no item.`);
     }
-    const { message, detail } = dosRequestExplanation(outcome);
-    item.insertAdjacentHTML('beforeend', '<span class="not-applied-mark" tabindex="0" '
-      + `data-tooltip="${escHtmlAttr(`${message}\n\n${detail}`)}">not applied</span>`);
+    item.insertAdjacentHTML('beforeend', '<span class="no-effect-mark" tabindex="0" '
+      + `data-tooltip="${escHtmlAttr(`${message}\n\n${detail}`)}">no effect</span>`);
     // A click on the mark reads it; it does not toggle the checkbox its item labels.
     item.lastElementChild.addEventListener('click', e => e.preventDefault());
   }
@@ -738,11 +729,10 @@ function renderRequestMarks(version, outcomes) {
   for (const mark of removed) refreshVisibleTooltipForElement(mark);
 }
 
-// The whole page for the page state `state`, its card `card` and its preparation's request
-// outcomes `outcomes`.
-function renderPage(state, card, outcomes) {
+// The whole page for the page state `state`, its card `card` and its no-effect marks `marks`.
+function renderPage(state, card, marks) {
   renderControls(state);
-  renderRequestMarks(state.version, outcomes);
+  renderNoEffectMarks(marks);
   if (state.matrix !== renderedMatrix || state.version !== renderedMatrixVersion) {
     renderAllMatrixPropLists();
     renderedMatrix = state.matrix;

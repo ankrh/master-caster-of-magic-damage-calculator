@@ -614,6 +614,132 @@ function dosPreparedRequestOutcomes(a, b) {
     || [null, 'a', 'b'].indexOf(x.side) - [null, 'a', 'b'].indexOf(y.side));
 }
 
+// --- The controls that have no effect ---
+
+// What the click reads of the supported prepared unit `prepared` (dosPrepareUnit), from its
+// NativeUnit: everything the attack against any opponent can depend on, and nothing else.
+// - The battle record, read throughout the click, save its `Gold_*` and `Grey_*` accumulators,
+//   which no click routine reads, and its enchantment words, which are read only as below.
+// - The battle and persistent enchantments, which the click reads only together: OR-ed
+//   (click_image_effect, native/click_admission.c; Battle_Unit_Defense_Special's Righteousness
+//   test, native/attack_calls.c) or merged with the item enchantments the battle record keeps
+//   (record_merged_enchantments, native/shared_routines.c); and of them only the bits it tests
+//   (CLICK_ENCHANTMENTS, native/click_admission.c).
+// - Of the persistent record, its type and mutations (match_prepared_units,
+//   native/click_admission.c; BU_ProcessAttack's Undead save, native/attack_calls.c) and its hero
+//   slot, and of the hero record its Charmed bit (record_hero_charmed, native/shared_routines.c).
+// - Of the `unit_types` row, its movement flags (Battle_Unit_Is_Flying, match_prepared_units).
+// - Of the loader's snapshot, what FUN_9E979's water participation test reads
+//   (match_prepared_units): the battle record's Abilities, UNKNOWN_12 and Move_Flags, and the
+//   persistent record's type and its enchantment bits the click tests, Wind Walking among them.
+// - Of the battlefield, its walls and wall flags; of DGROUP, the words match_prepared_units,
+//   click_image_effect and the city-wall tests read; of the combat enchantments, Blur's two
+//   slots (BU_ProcessAttack); and the special type word. The click zeroes the two DGROUP words
+//   each preparation leaves for its own load (click_battle), and reads no other.
+// The side-bonus words are the engine state's, not the NativeUnit's: their effect reaches the click
+// only through the battle record they are folded into (Calc_Battlefield_Bonuses).
+function dosClickReadUnit(prepared) {
+  const bytes = dosNativeUnitBytes(prepared);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  const read = path => {
+    const { offset, member } = dosNativeMemberAt(DOS_NATIVE_UNIT, path);
+    return dosNativeReadMember(view, offset, member);
+  };
+  const tested = dosEngineRoutines().native_click_enchantments();
+  const { head, enchantments, ...battle } = read('battle');
+  for (const field of Object.keys(battle)) {
+    if (/^(Gold|Grey)_/.test(field)) delete battle[field];
+  }
+  const unit = read('unit');
+  const entryBattle = read('entry_battle');
+  const CE = read('combat_enchantments.CE');
+  return {
+    battle,
+    enchantments: ((unit.enchantments | enchantments) & tested) >>> 0,
+    unit: { type: unit.type, mutations: unit.mutations, Hero_Slot: unit.Hero_Slot },
+    charmed: (read('hero.abilities') & HA_CHARMED) !== 0,
+    rowMoveFlags: read('row.Move_Flags'),
+    entry: { Abilities: entryBattle.Abilities, UNKNOWN_12: entryBattle.UNKNOWN_12,
+      Move_Flags: entryBattle.Move_Flags, type: read('entry_unit.type'),
+      enchantments: (read('entry_unit.enchantments') & tested) >>> 0 },
+    battlefield: Object.fromEntries(['walled', 'walls', 'wall_of_fire', 'wall_of_darkness']
+      .map(field => [field, read(`battlefield.${field}`)])),
+    DGROUP: Object.fromEntries(['g_9284', 'g_C436', 'g_C51C', '_combat_attacker_player',
+      '_combat_defender_player'].map(word => [word, read(`DGROUP.${word}`)])),
+    blur: [CE[BLUR_ATTKR], CE[BLUR_DFNDR]],
+    special_type_word: read('special_type_word'),
+  };
+}
+
+// The click's reading of each prepared unit (dosClickReadUnit), as text, kept per prepared unit:
+// no reader writes to one (dosPrepareUnit).
+const DOS_CLICK_READS = new WeakMap();
+function dosClickReadText(prepared) {
+  if (!DOS_CLICK_READS.has(prepared)) {
+    DOS_CLICK_READS.set(prepared, JSON.stringify(dosClickReadUnit(prepared)));
+  }
+  return DOS_CLICK_READS.get(prepared);
+}
+
+// Whether each of the prepared units `again` (dosPrepareUnit), side by side with `prepared`, is
+// supported and the same as the click reads it (dosClickReadUnit).
+function dosSameClickRead(prepared, again) {
+  return prepared.every((unit, k) => again[k].supported
+    && dosClickReadText(unit) === JSON.stringify(dosClickReadUnit(again[k])));
+}
+
+// The page's marks of the controls the cards `stateA` and `stateB` and the globals `globals` mark
+// that have no effect, given their traced preparation `prepared` (portPrepareCards), each
+// `{ side, control, message, detail }`, by its side ('a', 'b', or null for a globals-frame
+// control) and its control's key:
+// - each request refused or left unstored (dosPreparedRequestOutcomes), explained by its site
+//   (dosRequestExplanation);
+// - each other marked control decided by preparation whose card, prepared again without it, the
+//   click reads the same (dosSameClickRead), explained by its own writes
+//   (dosNoEffectExplanation). A card's controls are those it attempts, not those that state the
+//   unit's own record (rosterRecordStatesAbility), and are judged on its own card, which alone
+//   reads them, where that card is prepared. A global is judged on both cards, where both are
+//   prepared; a global the preparation input does not read (dosPreparationInput) is the click's
+//   own setting, and none of preparation's.
+// Each judgement prepares one card, or both, once more.
+function dosNoEffectMarks(stateA, stateB, globals, prepared) {
+  const marks = dosPreparedRequestOutcomes(prepared.a, prepared.b)
+    .filter(outcome => !outcome.stored)
+    .map(outcome => ({ side: outcome.side, control: outcome.control,
+      ...dosRequestExplanation(outcome) }));
+  const marked = new Set(marks.map(mark => `${mark.side}:${mark.control}`));
+  const version = globals.version;
+  const states = { a: stateA, b: stateB };
+  for (const side of ['a', 'b']) {
+    const unit = prepared[side];
+    if (!unit.supported) continue;
+    for (const { uiKey } of dosMarkedControls(states[side], version)) {
+      const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === uiKey);
+      if (rosterRecordStatesAbility(def, version) || marked.has(`${side}:${uiKey}`)) continue;
+      const without = { ...states[side], abilities: { ...states[side].abilities,
+        [uiKey]: versionGatedClearedValue(def, version) } };
+      if (!dosSameClickRead([unit], [dosPrepareUnit(without, side, unit.context)])) continue;
+      marks.push({ side, control: uiKey, ...dosNoEffectExplanation([unit], uiKey) });
+    }
+  }
+  if (!prepared.a.supported || !prepared.b.supported) return marks;
+  const input = (state, side, context) => JSON.stringify(dosPreparationInput(state, side, context));
+  for (const key of controlTable(version).globals.keys()) {
+    const field = globalField(key);
+    const off = fieldOffValue(field);
+    if ((field.type === 'num' ? dosInteger(globals[key], key) : globals[key]) === off
+        || marked.has(`null:${key}`)) continue;
+    const context = dosCreatePreparationContext(stateA, stateB, { ...globals, [key]: off });
+    if (['a', 'b'].every(side => input(states[side], side, context)
+      === input(states[side], side, prepared[side].context))) continue;
+    const again = ['a', 'b'].map(side => dosPrepareUnit(states[side], side, context));
+    if (!dosSameClickRead([prepared.a, prepared.b], again)) continue;
+    marks.push({ side: null, control: key,
+      ...dosNoEffectExplanation([prepared.a, prepared.b], key) });
+  }
+  return marks;
+}
+
 function dosConventionalRangedType(type) {
   const cls = RAT_CLASS(type);
   return type !== RAT_NONE && cls >= RAT_CLASS_BOULDER && cls <= RAT_CLASS_MAGIC;

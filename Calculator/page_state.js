@@ -65,6 +65,12 @@ function pageStatePrepare(state, { trace = false } = {}) {
   return portPrepareCards(state.a, state.b, pageStateGlobals(state), { trace });
 }
 
+// The no-effect marks (`dosNoEffectMarks`, `dos_prepare.js`) of the state's controls, given its
+// traced preparation `prepared` (`pageStatePrepare`).
+function pageStateNoEffectMarks(state, prepared) {
+  return dosNoEffectMarks(state.a, state.b, pageStateGlobals(state), prepared);
+}
+
 // The fresh page's state: each side the version's `DEFAULT_UNITS` record over the custom default
 // card (`presetDefaultCardState`), version gating applied, the globals at their off values, and no
 // matrix row or name filter.

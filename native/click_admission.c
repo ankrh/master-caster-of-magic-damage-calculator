@@ -138,6 +138,16 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
 static uint32_t merged_enchantments(const NativeUnit *u){
   return record_merged_enchantments(&u->unit,&u->battle);
 }
+// The persistent and battle enchantment bits the click's routines test: Battle_Unit_Is_Flying's,
+// Check_Attack_Ranged's, click_image_effect's and match_prepared_units' (this file),
+// Battle_Unit_Defense_Special's, BU_ProcessAttack's and BU_CauseFear's (native/attack_calls.c), and
+// Combat_Effective_Resistance's (native/shared_routines.c). Two preparations whose enchantments
+// differ only in other bits are the same to the click (dosClickReadUnit, Calculator/dos_prepare.js).
+#define CLICK_ENCHANTMENTS (UE_FLIGHT|UE_WIND_WALKING|UE_TRUE_SIGHT|UE_INVISIBILITY|UE_BLESS\
+  |UE_CLOAK_OF_FEAR|UE_ELEMENTAL_ARMOR|UE_RESIST_ELEMENTS|UE_INVULNERABILITY|UE_RIGHTEOUSNESS\
+  |UE_RESIST_MAGIC)
+__attribute__((export_name("native_click_enchantments")))
+uint32_t native_click_enchantments(void){return CLICK_ENCHANTMENTS;}
 // Battle_Unit_Is_Flying (combat.c, section F442; 131:0x7635B..0x76455).
 static int Battle_Unit_Is_Flying(const NativeUnit *unit){
   int flying=(merged_enchantments(unit)&(UE_WIND_WALKING|UE_FLIGHT))

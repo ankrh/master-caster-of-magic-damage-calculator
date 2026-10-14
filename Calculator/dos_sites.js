@@ -1,7 +1,7 @@
 // --- The click's sites and their explanations ---
 //
-// The sites at which a request is not applied and their explanations follow the click's
-// (DOS_REQUEST_REFUSALS).
+// The sites at which a request is refused or left unstored and their explanations follow the
+// click's (DOS_REQUEST_REFUSALS).
 //
 // The sites that decide a MoM 1.31 click's admission (native/click_admission.c), one table by site
 // code, the formatter of the refusal the card and the matrix explain the click with
@@ -263,7 +263,7 @@ function dosClickExchange(admission) {
   return { ranged: admission.click.ranged, site: entry.site };
 }
 
-// --- The sites at which a request is not applied, and their explanations ---
+// --- The sites at which a request is refused or left unstored, and their explanations ---
 //
 // Every site at which a MoM 1.31 request's preparation can be refused or left unstored
 // (`refused` or `unstored`, `131:0x<ADDRESS>`, dosNativeOutcomes, `dos_prepare.js`): the combat
@@ -273,8 +273,8 @@ function dosClickExchange(admission) {
 // native/overland.c, and `Apply_Chaos_Channels`, native/unitcalc.c); and the Undead marker's
 // Ruling's refusals (`ruling:<name>`, DOS_NATIVE_RULING_REFUSALS; `undead_marker`,
 // native/prepare.c). Each has a `message` in plain words and a `detail` naming the engine routine
-// and address, or the Ruling; the "not applied" mark shows both on hover (`renderRequestMarks`,
-// `ui.js`). The game's own refusal messages are those of
+// and address, or the Ruling; the no-effect mark shows both on hover (dosNoEffectMarks,
+// `dos_prepare.js`; `renderNoEffectMarks`, `ui.js`). The game's own refusal messages are those of
 // F404.target-screen.evidence.md, *Tests per record*. `tools/unit_checks/resolution_steps.js`
 // holds the table to the sites the native code can name.
 
@@ -283,7 +283,7 @@ function dosClickExchange(admission) {
 // the engine's account of the test.
 function dosOutcomeSite(verb, address, routine, plain, why) {
   return [`131:0x${address}`, Object.freeze({
-    message: outcome => `Not applied: ${typeof plain === 'function' ? plain(outcome) : plain}.`,
+    message: outcome => `No effect: ${typeof plain === 'function' ? plain(outcome) : plain}.`,
     detail: `${verb} ${routine} (131:0x${address}): ${why}${why.endsWith('."') ? '' : '.'}` })];
 }
 // A site that refused the request.
@@ -415,27 +415,65 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
       + 'Elemental, Phantom Beast, Phantom Warriors or Demon)', 'of a combat-summon type '
       + '(Battle_Unit_Is_Summoned_Creature, 131:0x9F0B2)'],
   ].map(([name, plain, why]) => [`ruling:${name}`, Object.freeze({
-    message: () => `Not applied: no game path makes this unit undead: ${plain}.`,
+    message: () => `No effect: no game path makes this unit undead: ${plain}.`,
     detail: `Refused by the Undead marker's Ruling (CLAUDE.md, *Rulings*: a card that states an `
       + 'already-converted unit): the unit type is Fantastic and the unit is ' + why + '. No '
       + 'path that gives a unit the Undead marker admits it (F777.undead-paths.evidence.md).' })]),
 ]));
 
 // The explanation, `{ message, detail }`, of the request outcome `outcome` (dosNativeOutcomes)
-// that was not applied, by the site that refused it or left it unstored, and the stage of its
+// that was refused or left unstored, by the site that did so, and the stage of its
 // last attempt where conversions were admitted. An outcome naming no site, or a site with no
 // entry, halts.
 function dosRequestExplanation(outcome) {
   const site = outcome.refused || outcome.unstored;
   if (!site) {
-    throw new Error(`dosRequestExplanation: request '${outcome.key}' names no site at which it `
-      + 'was not applied.');
+    throw new Error(`dosRequestExplanation: request '${outcome.key}' names no site that refused `
+      + 'it or left it unstored.');
   }
   const entry = DOS_REQUEST_REFUSALS[site];
   if (!entry) {
-    throw new Error(`dosRequestExplanation: request '${outcome.key}' was not applied at ${site}, `
-      + 'which the table does not explain.');
+    throw new Error(`dosRequestExplanation: request '${outcome.key}' was refused or left `
+      + `unstored at ${site}, which the table does not explain.`);
   }
   return { message: entry.message(outcome),
     detail: outcome.stage ? `${entry.detail} Last attempted ${outcome.stage}.` : entry.detail };
+}
+
+// The explanation, `{ message, detail }`, of the control `control` that the traced prepared units
+// `units` (dosPrepareUnit; one card's, or both cards' for a global) read the same without
+// (dosNoEffectMarks, `dos_prepare.js`): the writes its own cause states in their write logs that
+// change a value, each once, as `<routine> <address> <record>.<field>: before → after`, or that it
+// changes nothing where it states none.
+function dosNoEffectExplanation(units, control) {
+  const sides = units.map(unit => {
+    if (!unit.traced) {
+      throw new Error(`dosNoEffectExplanation: card ${unit.side}'s preparation is not traced, `
+        + `so its writes for '${control}' are not logged.`);
+    }
+    const lines = unit.log.filter(entry => entry.cause === control && entry.before !== entry.after)
+      .map(entry => {
+        const field = `${entry.record}.${entry.field}`
+          + (entry.index === undefined ? '' : `[${entry.index}]`);
+        const change = `${entry.before} → ${entry.after}`;
+        if (entry.site.startsWith('stated:')) {
+          return `Stated by ${entry.site.slice('stated:'.length)}: ${field}: ${change}`;
+        }
+        return `${entry.site.slice(0, entry.site.indexOf('@'))} `
+          + `${entry.site.slice(entry.site.indexOf(':') + 1)} ${field}: ${change}`;
+      });
+    return { side: unit.side, lines: [...new Set(lines)] };
+  });
+  const prepared = units.length > 1 ? 'Each card, prepared again without it, is'
+    : 'The card, prepared again without it, is';
+  const same = `${prepared} the same in everything the attack reads.`;
+  if (sides.every(({ lines }) => !lines.length)) {
+    return { message: 'No effect: changes nothing.',
+      detail: `${same} It writes nothing of its own.` };
+  }
+  const writes = sides.filter(({ lines }) => lines.length).map(({ side, lines }) =>
+    (units.length > 1 ? `${side === 'a' ? 'Attacker' : 'Defender'}:\n` : '')
+      + lines.map(line => `  ${line}`).join('\n'));
+  return { message: 'No effect: what it stores changes nothing the attack reads.',
+    detail: `${same} Its writes:\n${writes.join('\n')}` };
 }

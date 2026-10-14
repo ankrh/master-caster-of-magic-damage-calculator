@@ -206,15 +206,16 @@ test('the results strip stands in for the results while they are out of view', a
   expectNoConsoleErrors(errors);
 });
 
-// A ticked request the engine did not apply carries a "not applied" mark, read from the
-// preparation's published outcome, whose own tooltip, by pointer or keyboard, names the reason and
-// the site that refused it or left it unstored; the control's tooltip does not, and the control stays enabled and undimmed.
-// A card the port does not prepare shows no mark.
-test('a ticked request the engine did not apply is marked and stays enabled', async ({ page }) => {
+// A marked control with no effect carries a "no effect" mark whose own tooltip, by pointer or
+// keyboard, gives the reason: for a refused or unstored request, the site that refused it or left
+// it unstored; for one that changes nothing the click reads, its own writes. The control's tooltip
+// does not, and the control stays enabled and undimmed. A card the port does not prepare shows no
+// mark.
+test('a ticked control with no effect is marked and stays enabled', async ({ page }) => {
   const errors = await openCalculator(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   const item = id => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "abil-item")][1]');
-  const mark = id => item(id).locator('.not-applied-mark');
+  const mark = id => item(id).locator('.no-effect-mark');
 
   // Holy Weapon on Hell Hounds: the target screen refuses it.
   await setValue(page, 'aUnit', '142');
@@ -234,16 +235,16 @@ test('a ticked request the engine did not apply is marked and stays enabled', as
   await page.waitForTimeout(900);
   await item('aAbil_holyWeapon').locator('.row-name').hover();
   await expect(tip).toBeVisible();
-  await expect(tip).not.toContainText('Not applied');
+  await expect(tip).not.toContainText('No effect');
   await mark('aAbil_holyWeapon').hover();
-  await expect(tip).toContainText('Not applied: only normal units may have this spell cast on '
+  await expect(tip).toContainText('No effect: only normal units may have this spell cast on '
     + 'them, and this unit is Fantastic or Undead.');
   await expect(tip).toContainText('OverlandCast_B29D4 (131:0xB323B)');
   // A click on the mark leaves its checkbox ticked.
   await mark('aAbil_holyWeapon').click();
   await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
   await mark('bAbil_vertigo').focus();
-  await expect(tip).toContainText('Not applied: no roll of the die can let this curse land');
+  await expect(tip).toContainText('No effect: no roll of the die can let this curse land');
   await expect(tip).toContainText('A32_apply_class_16_effect (131:0x822AD)');
 
   await setValue(page, 'bAbil_resistMagic', false);
@@ -251,9 +252,21 @@ test('a ticked request the engine did not apply is marked and stays enabled', as
   await setValue(page, 'bAbil_resistMagic', true);
   await expect(mark('bAbil_vertigo')).toBeVisible();
 
+  // Holy Arms on Hell Hounds is admitted and changes nothing; True Light changes neither card.
+  await setValue(page, 'aAbil_holyArms', true);
+  await mark('aAbil_holyArms').focus();
+  await expect(tip).toContainText('No effect: changes nothing.');
+  await setValue(page, 'trueLight', true);
+  const globalMark = page.locator('#trueLightField .no-effect-mark');
+  await globalMark.focus();
+  await expect(tip).toContainText('No effect: what it stores changes nothing the attack reads.');
+  await expect(tip).toContainText('F402_Resolve_Combat_Enchantment 0x827F9');
+  await setValue(page, 'trueLight', false);
+  await expect(globalMark).toHaveCount(0);
+
   // Card b unprepared (its stated damage is unsupported): its marks go, card a's stay.
   await setValue(page, 'bDmg', '100');
-  await expect(page.locator('#panelB .not-applied-mark')).toHaveCount(0);
+  await expect(page.locator('#panelB .no-effect-mark')).toHaveCount(0);
   await expect(mark('aAbil_holyWeapon')).toBeVisible();
   expectNoConsoleErrors(errors);
 });

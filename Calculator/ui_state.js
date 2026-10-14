@@ -11,13 +11,13 @@ let pageCard = null;
 // Makes `next` the page's state: its cards prepared once (`pageStatePrepare`), traced for the stat
 // chains; its matrix rows normalised for the open matrix mode (`normalMatrixState`,
 // `ui_matrix_properties.js`); the card computed from that preparation (`dosNativeCard`,
-// `dos_card.js`); then rendered, with the preparation's request outcomes
-// (`dosPreparedRequestOutcomes`, `dos_prepare.js`), and saved.
+// `dos_card.js`); then rendered, with its no-effect marks (`pageStateNoEffectMarks`,
+// `page_state.js`), and saved.
 function commitPageState(next) {
   const prepared = pageStatePrepare(next, { trace: true });
   pageState = { ...next, matrix: normalMatrixState(next.matrix, next.version, activeMatrixMode) };
   pageCard = dosNativeCard(prepared);
-  renderPage(pageState, pageCard, dosPreparedRequestOutcomes(prepared.a, prepared.b));
+  renderPage(pageState, pageCard, pageStateNoEffectMarks(next, prepared));
   scheduleSaveState();
 }
 

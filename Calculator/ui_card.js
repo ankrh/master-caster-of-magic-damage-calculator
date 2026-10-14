@@ -87,7 +87,7 @@ const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 
 // One side's card panel: the unit selector, then one table of rows. Every row has the same
 // columns (`--row-columns`, `style.css`, *Unit cards*): the name, the editable base, the calculated
-// value and a slot for a "not applied" mark. The stat rows a roster selection locks
+// value and a slot for a "no effect" mark. The stat rows a roster selection locks
 // (`refreshUnitLockDom`) come first, under their column headings; then the "Training and
 // condition" rows no roster selection locks, among them a slot for the ability rows stating the
 // unit's own record (`placeAbilityItems`, `ui_abilities.js`); then the ability and enchantment

@@ -10,7 +10,7 @@
    - accent: interactive controls only (buttons, focus outlines, links); on-accent is text on it.
    - total, part: the total and the breakdown histogram bars; up and fear: Life Steal's healing
      bars and Cause Fear's bars; bar-alpha: their opacity under the chance text.
-   - up, down: the direction marks of a modified value; down also marks a request not applied.
+   - up, down: the direction marks of a modified value; down also marks a control with no effect.
    - realm-*: realm colours (the stripes and tints of the card's realm subgroups and the globals
      frame's realm spells, and matrix unit labels and stripes), which `--realm` selects.
    - shadow: drop shadows. */
@@ -99,7 +99,7 @@
   --card-body: 0.8125rem;
   --card-small: 0.6875rem;
   /* The card's table columns (*Unit cards*): the name, the editable base, the calculated value,
-     and the slot of a "not applied" mark. */
+     and the slot of a "no effect" mark. */
   --base-width: 3.75rem;
   --mod-width: 3rem;
   --row-columns: minmax(0, 1fr) var(--base-width) var(--mod-width) auto;
@@ -361,7 +361,7 @@ h1 {
 }
 /* --- Unit cards ---
    A card is one table. Every row (`.card-row`, `.special-row`, `.abil-item`) is a grid of
-   --row-columns, so names, editable bases, calculated values and "not applied" marks line up
+   --row-columns, so names, editable bases, calculated values and "no effect" marks line up
    down the whole card. A name cell also takes the base column where its row has no base control
    (.row-name-wide), and every column but the mark's in a checkbox row (.row-name-full). Long names
    wrap within their cell. The checkbox groups flow into two table columns where the card's content
@@ -477,7 +477,7 @@ h1 {
   grid-column: 2 / 4;
   min-width: 0;
 }
-.abil-item > .not-applied-mark {
+.abil-item > .no-effect-mark {
   grid-column: 4;
   justify-self: end;
 }
@@ -1692,8 +1692,8 @@ select:disabled[data-tooltip] {
     column-gap: 1rem;
   }
 }
-/* A ticked request the engine did not apply (`renderRequestMarks`); the control is not dimmed. */
-.not-applied-mark {
+/* A marked control with no effect (`renderNoEffectMarks`); the control is not dimmed. */
+.no-effect-mark {
   font-size: var(--card-small);
   line-height: 1.2;
   padding: 0 0.3em;

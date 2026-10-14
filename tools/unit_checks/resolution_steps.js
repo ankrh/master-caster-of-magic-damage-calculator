@@ -333,7 +333,8 @@ function runResolutionStepChecks(ctx) {
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
 }
 
-// --- The sites at which a request is not applied (DOS_REQUEST_REFUSALS, Calculator/dos_sites.js) ---
+// --- The sites at which a request is refused or left unstored (DOS_REQUEST_REFUSALS,
+// Calculator/dos_sites.js) ---
 //
 // A static enumeration of every address the native preparation can store as the site of a request
 // it did not apply. `run_request` and `run_overland_request` (native/prepare.c) store only the
@@ -471,8 +472,8 @@ function runRequestSiteChecks(ctx) {
   const table = Object.keys(evalInContext(ctx, 'DOS_REQUEST_REFUSALS')).sort();
   assertEqual(JSON.stringify(table), JSON.stringify(native),
     'the request site table explains exactly the sites the native preparation can name');
-  // A probe's outcome that was not applied names its site as the table keys it: card b's unit,
-  // with the fields `fields`, prepared beside a default card a.
+  // A probe's outcome that was refused or left unstored names its site as the table keys it:
+  // card b's unit, with the fields `fields`, prepared beside a default card a.
   const explain = evalInContext(ctx, 'dosRequestExplanation');
   const unapplied = fields => {
     const card = portCard131(ctx, 'b', fields);
@@ -561,5 +562,44 @@ function runConversionHoldBackChecks(ctx) {
   }
 }
 
+// --- The no-effect marks (dosNoEffectMarks, Calculator/dos_prepare.js) ---
+//
+// The marks of two cards with the fields `aFields` and `bFields` under the globals `globals`,
+// prepared traced as the page prepares them, each `side:control`, and the marks themselves.
+function noEffectMarks(ctx, aFields, bFields, globals = {}) {
+  const a = portCard131(ctx, 'a', { hp: 10, ...aFields });
+  const b = portCard131(ctx, 'b', { hp: 10, ...bFields });
+  const fixed = portGlobals131(globals);
+  const prepared = ctx.portPrepareCards(a, b, fixed, { trace: true });
+  const marks = ctx.dosNoEffectMarks(a, b, fixed, prepared);
+  return { keys: marks.map(mark => `${mark.side}:${mark.control}`).sort().join(' '), marks };
+}
+
+function runNoEffectMarkChecks(ctx) {
+  const fantastic = { identity: { baseFantastic: true, baseRace: 'Chaos' } };
+  // A refused request keeps its site's explanation; an admitted one that changes nothing the
+  // click reads is explained by its own writes, or as changing nothing where it writes nothing.
+  const refused = noEffectMarks(ctx, { abilities: { ironSkin: true, stoneSkin: true } }, {});
+  assert(refused.keys === 'a:stoneSkin' && /\(131:0xB311D\)/.test(refused.marks[0].detail),
+    'MoM 1.31: Stone Skin beside Iron Skin is marked once, with the site that refused it');
+  const guarded = noEffectMarks(ctx, { abilities: { missileImmunity: true, guardianWind: true } },
+    {});
+  assert(guarded.keys === 'a:guardianWind' && /what it stores/.test(guarded.marks[0].message)
+    && /0xB3718 _UNITS\[0\]\.enchantments/.test(guarded.marks[0].detail),
+  'MoM 1.31: Guardian Wind on a Missile Immune unit has no effect, explained by its own store');
+  const arms = noEffectMarks(ctx, { ...fantastic, abilities: { holyArms: true } }, {});
+  assert(arms.keys === 'a:holyArms' && arms.marks[0].message === 'No effect: changes nothing.',
+    'MoM 1.31: Holy Arms on a Fantastic unit changes nothing');
+  assertEqual(noEffectMarks(ctx, { abilities: { holyArms: true, lionheart: true } },
+    { abilities: { crusade: true } }).keys, '',
+  'MoM 1.31: Holy Arms and Lionheart on a normal unit and Crusade on another have an effect');
+  // A global is judged on both cards; one the preparation does not read is the click's own.
+  assertEqual(noEffectMarks(ctx, {}, {}, { trueLight: true, rangedCheck: true }).keys,
+    'null:trueLight', 'MoM 1.31: True Light on two normal units has no effect; the Ranged '
+      + 'attack control is not one preparation reads');
+  assertEqual(noEffectMarks(ctx, {}, { identity: { baseFantastic: true, baseRace: 'Life' } },
+    { trueLight: true }).keys, '', 'MoM 1.31: True Light on a Life unit has an effect');
+}
+
 module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx);
-  runConversionHoldBackChecks(ctx); } };
+  runConversionHoldBackChecks(ctx); runNoEffectMarkChecks(ctx); } };
