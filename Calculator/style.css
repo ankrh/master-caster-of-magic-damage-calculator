@@ -80,6 +80,28 @@
   --realm-nature: #276b19; --realm-sorcery: #1a5acb; --realm-arcane: #745900;
   --shadow: #3a4044;
 }
+:root[data-scheme="sage"] {
+  color-scheme: light;
+  --bg: #dce3d4; --panel: #f2f5ed; --field: #fbfcf8; --border: #a4b098; --control-border: #687560;
+  --text: #1e251b; --muted: #4c5845;
+  --accent: #7a3b69; --on-accent: #ffffff;
+  --total: #b0365e; --part: #8a6a00; --fear: #6b3fa0; --bar-alpha: 0.6;
+  --up: #1f6b27; --down: #b3261e;
+  --realm-life: #4a5f71; --realm-death: #8b2fc9; --realm-chaos: #ad300a;
+  --realm-nature: #276b19; --realm-sorcery: #1955c0; --realm-arcane: #745900;
+  --shadow: #3a4434;
+}
+:root[data-scheme="dawn"] {
+  color-scheme: light;
+  --bg: #efe0da; --panel: #fbf3f0; --field: #fffaf8; --border: #c4a79c; --control-border: #86685e;
+  --text: #2a1d1a; --muted: #614e48;
+  --accent: #2d5f73; --on-accent: #ffffff;
+  --total: #a8325a; --part: #8a6a00; --fear: #6b3fa0; --bar-alpha: 0.6;
+  --up: #1f6b27; --down: #b3261e;
+  --realm-life: #4a5f71; --realm-death: #8b2fc9; --realm-chaos: #ad300a;
+  --realm-nature: #276b19; --realm-sorcery: #1955c0; --realm-arcane: #745900;
+  --shadow: #5a4038;
+}
 :root[data-scheme="twilight"] {
   color-scheme: dark;
   --bg: #17142a; --panel: #241f3d; --field: #1a1630; --border: #403866; --control-border: #7468a8;

@@ -8,6 +8,8 @@
 const COLOUR_SCHEMES = Object.freeze([
   { id: 'parchment', label: 'Parchment' },
   { id: 'vellum', label: 'Vellum' },
+  { id: 'sage', label: 'Sage' },
+  { id: 'dawn', label: 'Dawn' },
   { id: 'stone', label: 'Stone and bronze' },
   { id: 'spellbook', label: 'Spellbook' },
   { id: 'slate', label: 'Slate' },
