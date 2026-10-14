@@ -1,0 +1,397 @@
+// INSTRUMENT: MoM 1.31 combination sweep, seeded cases that mark many effects at once, each compared with WIZARDS.EXE by both 1.31 instruments. Read by whoever runs F784 and diagnoses its disagreements.
+'use strict';
+
+// Each case is a fixture-shaped object (the preset applier's input, `presetToCardState`) added
+// to the realm's in-memory corpus under a generated name, never to the corpus files. It is then
+// compared as a fixture is: its records and admissions by tools/mom131_oracle_compare.js
+// (`compareFixtures`), and its attack distributions by tools/mom131_attack_compare.js
+// (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled).
+//
+// The marks are the MoM 1.31 control table's rows (`CONTROL_TABLES`): on each side its requests,
+// curses included, its mutation, wizard globals, retort and received bonuses, and on a custom side
+// its innate abilities and DOS special flags; in the globals, the global requests and settings,
+// each select setting by value, and each side's City position by value. A side is a non-hero
+// roster unit or a custom unit with random numbers, Level, Weapon and Damage Taken.
+//
+// Two kinds of case, in this order:
+//   - covering: each is the best of CANDIDATES random cases by how many pairs of marks it adds
+//     that no earlier case marked together (the AETG greedy construction), so a long enough run
+//     marks every pair of marks together in some case. The summary reports the share covered;
+//   - heavy: random cases with HEAVY_MARKS marks.
+// A mark the case's other marks make meaningless (a City position with no city, a curse the
+// engine refuses) is still marked: the comparison covers the refusal too.
+//
+// A case the applier refuses is reported as invalid, with its reason. The run stops starting new
+// cases once --hours has passed; a case in flight finishes. Cases, results and the summary are
+// written to --out (default ~/.cache/mom131-combination-sweep/seed-<seed>); the attack oracle's
+// cache (mom131_attack_compare.js) makes a rerun of the same seed resume.
+//
+// Usage: node tools/mom131_combination_sweep.js [--seed N] [--cases N] [--heavy N] [--hours H]
+//          [--seconds S] [--out DIR] [--cache DIR | --no-cache]
+// Requires python with unicorn on PATH (see tools/mom131_oracle.py).
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { prepareRealm } = require('./preset_evaluation');
+const { bindings } = require('./calculator_sources');
+const { VERSION, useRealm, compareFixtures } = require('./mom131_oracle_compare');
+const { compareFixture } = require('./mom131_attack_compare');
+
+const CANDIDATES = 30;            // covering: random candidates per case
+const COVER_MARKS = [3, 6];       // covering: marks per side, inclusive range
+const COVER_GLOBALS = [0, 3];     // covering: global marks
+const HEAVY_MARKS = [8, 15];      // heavy: marks in all
+const RECEIVED_BONUSES = [1, 2, 3, 5, 10];
+const CUSTOM_RANGES = { figs: [1, 8], atk: [0, 10], def: [0, 8], res: [0, 10], hp: [1, 12],
+  rtb: [1, 8] };
+const TO_HIT = [-20, -10, 0, 10, 20, 30];
+const MAX_DISTANCE = 6;
+const TWINNED = new Set();        // innate keys a request control shares (`main`)
+
+function option(args, name, fallback) {
+  const i = args.indexOf(name);
+  return i === -1 ? fallback : args[i + 1];
+}
+
+// mulberry32: a seeded generator of floats in [0, 1).
+function generator(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The marks a case can carry, from the version's control table: { id, side, key, kind, value }.
+// `side` is 'a', 'b' or null for the globals; `customOnly` marks those a roster side cannot state.
+function markUniverse(core) {
+  const marks = [];
+  for (const row of core.CONTROL_TABLES[VERSION]) {
+    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'innate',
+      'specialFlag'].includes(row.kind)) {
+      for (const side of ['a', 'b']) {
+        marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: row.kind,
+          customOnly: row.kind === 'innate' || row.kind === 'specialFlag' });
+      }
+    } else if (row.kind === 'globalRequest' || row.kind === 'global') {
+      if (row.key === 'rangedDist') continue;            // drawn with rangedCheck
+      const field = core.globalField(row.key);
+      if (field.type === 'bool') {
+        marks.push({ id: `g.${row.key}`, side: null, key: row.key, kind: row.kind, value: true });
+      } else if (field.type === 'select') {
+        const off = core.fieldValues(field)[0];
+        for (const value of core.fieldValues(field).filter(v => v !== off)) {
+          marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value });
+        }
+      } else {
+        throw new Error(`markUniverse: global ${row.key} is a ${field.type} control the sweep `
+          + 'does not draw');
+      }
+    }
+  }
+  const position = core.cardField('cityPosition');
+  for (const value of core.fieldValues(position).slice(1)) {
+    for (const side of ['a', 'b']) {
+      marks.push({ id: `${side}.cityPosition=${value}`, side, key: 'cityPosition', kind: 'position',
+        value });
+    }
+  }
+  return marks;
+}
+
+const int = (rand, [lo, hi]) => lo + Math.floor(rand() * (hi - lo + 1));
+const pick = (rand, list) => list[Math.floor(rand() * list.length)];
+
+// A side's unit: { unitName } for a roster unit, or a custom card's numbers.
+function drawUnit(rand, core) {
+  const levels = core.fieldValues(core.cardField('level'), VERSION);
+  const weapons = core.fieldValues(core.cardField('weapon'));
+  const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
+  if (rand() < 0.5) {
+    const record = pick(rand, core.roster);
+    unit.unitName = record.name;
+    unit.total = record.figures * record.hp;
+  } else {
+    for (const [key, range] of Object.entries(CUSTOM_RANGES)) unit[key] = int(rand, range);
+    unit.toHitMod = pick(rand, TO_HIT);
+    const types = core.fieldValues(core.cardField('rtbType'))
+      .filter(t => core.DOS_ATTACK_TYPES.includes(t));
+    unit.rtbType = rand() < 0.4 ? 'none' : pick(rand, types);
+    if (unit.rtbType === 'none') unit.rtb = 0;
+    unit.identity = { baseRace: pick(rand, core.versionBaseRaces(VERSION)),
+      baseFantastic: rand() < 0.3 };
+    unit.total = unit.figs * unit.hp;
+  }
+  unit.dmg = rand() < 0.6 ? 0 : int(rand, [1, Math.max(1, unit.total - 1)]);
+  return unit;
+}
+
+// The marks of `universe` a case with units `units` can carry.
+function eligible(universe, units) {
+  return universe.filter(m => !m.customOnly || !units[m.side].unitName);
+}
+
+// Draws `count` distinct marks of `pool`, at most one value of each key per side.
+function drawMarks(rand, pool, count) {
+  const chosen = [];
+  const keys = new Set();
+  const left = [...pool];
+  while (chosen.length < count && left.length) {
+    const mark = left.splice(Math.floor(rand() * left.length), 1)[0];
+    const slot = `${mark.side}.${mark.key}`;
+    if (keys.has(slot)) continue;
+    keys.add(slot);
+    chosen.push(mark);
+  }
+  return chosen;
+}
+
+function pairs(marks) {
+  const ids = marks.map(m => m.id).sort();
+  const out = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) out.push(`${ids[i]}|${ids[j]}`);
+  return out;
+}
+
+// The fixture for units `units` and marks `marks`.
+function fixture(rand, units, marks) {
+  const preset = { version: VERSION, summary: 'combination sweep case' };
+  for (const side of ['a', 'b']) {
+    const u = units[side];
+    const card = { level: u.level, weapon: u.weapon, dmg: u.dmg, abilities: {} };
+    if (u.unitName) preset[`${side}UnitName`] = u.unitName;
+    else {
+      for (const key of [...Object.keys(CUSTOM_RANGES), 'toHitMod', 'rtbType', 'identity']) {
+        card[key] = u[key];
+      }
+    }
+    const flags = {};
+    for (const m of marks.filter(x => x.side === side)) {
+      if (m.kind === 'position') card.cityPosition = m.value;
+      else if (m.kind === 'receivedBonus') card.abilities[m.key] = pick(rand, RECEIVED_BONUSES);
+      else if (m.kind === 'specialFlag') flags[m.key] = true;
+      else card.abilities[m.key] = true;
+    }
+    // An innate control that shares its key with a request control is stated beside it, as the
+    // applier requires (`assertPresetAbilityKeysUnambiguous`).
+    for (const key of Object.keys(card.abilities)) {
+      if (TWINNED.has(key)) card.abilities[`enchantment_${key}`] ??= false;
+    }
+    if (!u.unitName) {
+      const keys = ['stoningTouch', 'deathTouch', 'lifeSteal', 'poison', 'holyBonus',
+        'resistanceToAll'];
+      card.dosSpecial = { magnitude: Object.keys(flags).length ? int(rand, [1, 5]) : 0,
+        flags: Object.fromEntries(keys.map(k => [k, !!flags[k]])) };
+    }
+    preset[side] = card;
+  }
+  for (const m of marks.filter(x => x.side === null)) preset[m.key] = m.value;
+  if (preset.rangedCheck) preset.rangedDist = int(rand, [1, MAX_DISTANCE]);
+  return preset;
+}
+
+function generate(core, universe, seed, count, heavy) {
+  const rand = generator(seed);
+  const covered = new Set();
+  const cases = [];
+  for (let n = 0; n < count; n++) {
+    const isHeavy = n >= count - heavy;
+    let best = null;
+    for (let c = 0; c < (isHeavy ? 1 : CANDIDATES); c++) {
+      const units = { a: drawUnit(rand, core), b: drawUnit(rand, core) };
+      const pool = eligible(universe, units);
+      let marks;
+      if (isHeavy) marks = drawMarks(rand, pool, int(rand, HEAVY_MARKS));
+      else {
+        marks = ['a', 'b'].flatMap(side => drawMarks(rand, pool.filter(m => m.side === side),
+          int(rand, COVER_MARKS)));
+        marks.push(...drawMarks(rand, pool.filter(m => m.side === null), int(rand, COVER_GLOBALS)));
+      }
+      const gain = pairs(marks).filter(p => !covered.has(p)).length;
+      if (!best || gain > best.gain) best = { units, marks, gain };
+    }
+    for (const p of pairs(best.marks)) covered.add(p);
+    cases.push({ name: `sweep${seed}_${String(n).padStart(3, '0')}`, kind: isHeavy ? 'heavy' : 'covering',
+      marks: best.marks.map(m => m.id), preset: fixture(rand, best.units, best.marks) });
+  }
+  const universePairs = (() => {
+    // Pairs a case can carry: two marks of different slots, a customOnly mark's pairs included.
+    let n = 0;
+    for (let i = 0; i < universe.length; i++) {
+      for (let j = i + 1; j < universe.length; j++) {
+        if (universe[i].side === universe[j].side && universe[i].key === universe[j].key) continue;
+        n++;
+      }
+    }
+    return n;
+  })();
+  return { cases, covered: covered.size, universePairs };
+}
+
+function census(list) {
+  const out = {};
+  for (const why of list) out[why] = (out[why] || 0) + 1;
+  return Object.entries(out).sort((x, y) => y[1] - x[1]);
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const seed = Number(option(args, '--seed', '1'));
+  const count = Number(option(args, '--cases', '50'));
+  const heavy = Number(option(args, '--heavy', String(Math.round(count * 0.3))));
+  const hours = Number(option(args, '--hours', '1'));
+  const seconds = option(args, '--seconds', '120');
+  const out = option(args, '--out', path.join(os.homedir(), '.cache', 'mom131-combination-sweep',
+    `seed-${seed}`));
+  const passed = ['--seconds', seconds];
+  if (args.includes('--no-cache')) passed.push('--no-cache');
+  const cache = option(args, '--cache', undefined);
+  if (cache !== undefined) passed.push('--cache', cache);
+
+  const prepared = prepareRealm(VERSION);
+  const { realm, context } = prepared;
+  useRealm(prepared);
+  const core = bindings(context, ['CONTROL_TABLES', 'VERSION_DATA', 'versionBaseRaces',
+    'fieldValues', 'cardField', 'globalField', 'DOS_RANGED_TYPES', 'THROWN_TYPES', 'GAZE_TYPES']);
+  core.DOS_ATTACK_TYPES = [...core.DOS_RANGED_TYPES, ...core.THROWN_TYPES, ...core.GAZE_TYPES];
+  core.roster = Object.values(core.VERSION_DATA[VERSION]).filter(u => !u.isHero);
+  const universe = markUniverse(core);
+  for (const m of universe) {
+    if (m.kind === 'innate' && universe.some(x => x.key === `enchantment_${m.key}`)) TWINNED.add(m.key);
+  }
+  const { cases, covered, universePairs } = generate(core, universe, seed, count, heavy);
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'cases.json'), JSON.stringify(cases, null, 1));
+
+  const started = Date.now();
+  const results = [];
+  for (const c of cases) {
+    if ((Date.now() - started) / 3600e3 >= hours) break;
+    const t0 = Date.now();
+    const result = { name: c.name, kind: c.kind, marks: c.marks };
+    if (c.name in realm.PRESETS) throw new Error(`${c.name} is already a fixture`);
+    try {
+      realm.presetToCardState(c.name, c.preset);
+    } catch (err) {
+      result.invalid = err.message;
+      results.push(result);
+      continue;
+    }
+    realm.PRESETS[c.name] = c.preset;
+    try {
+      const records = compareFixtures(realm, [c.name], false);
+      if (records.pending.length) result.pending = records.pending[0].reasons;
+      const skip = Object.keys(records.skipped)[0];
+      if (skip) result.skip = skip;
+      const r = records.report[0];
+      if (r) {
+        if (r.error) result.recordsError = r.error;
+        else {
+          result.recordsAgree = r.agree;
+          if (!r.agree) {
+            result.recordsDiff = Object.fromEntries(Object.entries(r.sides)
+              .map(([side, rows]) => [side, rows.filter(x => !x.ok)]).filter(([, rows]) => rows.length));
+          }
+        }
+      }
+      if (!result.pending && !result.skip) {
+        const a = compareFixture(realm, c.name, passed);
+        if (a.skip) result.attackSkip = a.skip;
+        else {
+          result.method = a.method;
+          result.oracleSeconds = a.timing.seconds;
+          if (a.error) result.attackError = a.error.split('\n').pop();
+          else {
+            result.attackAgree = a.agree;
+            result.attackRecordsAgree = a.recordsAgree;
+            if (!a.agree || !a.recordsAgree) {
+              result.attackDiff = Object.fromEntries(Object.entries(a.sides).filter(([, s]) => s.fail)
+                .map(([side, s]) => [side, { calcMean: s.calcMean, engineMean: s.engineMean,
+                  worst: s.worst }]));
+              result.records = a.records.rows;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      result.halt = err.stack.split('\n').slice(0, 3).join(' | ');
+    } finally {
+      delete realm.PRESETS[c.name];
+    }
+    result.wallSeconds = (Date.now() - t0) / 1000;
+    results.push(result);
+    process.stderr.write(`[${results.length}/${cases.length}] ${c.name} (${c.kind}): `
+      + `${verdict(result)}, ${result.wallSeconds.toFixed(1)} s\n`);
+    fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
+  }
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
+  summary(results, cases, covered, universePairs, universe, out, (Date.now() - started) / 1000);
+}
+
+function verdict(r) {
+  if (r.invalid) return 'invalid';
+  if (r.halt) return 'HALT';
+  if (r.pending) return 'pending';
+  if (r.skip || r.attackSkip) return 'skipped';
+  const parts = [r.recordsError ? 'records ERROR' : r.recordsAgree ? 'records agree' : 'RECORDS DISAGREE'];
+  if (r.attackError) parts.push('attack ERROR');
+  else if (r.attackAgree !== undefined) {
+    parts.push(r.attackAgree && r.attackRecordsAgree ? 'attack agree' : 'ATTACK DISAGREES');
+  }
+  if (r.method) parts.push(r.method);
+  return parts.join(', ');
+}
+
+function summary(results, cases, covered, universePairs, universe, out, wall) {
+  const count = f => results.filter(f).length;
+  const compared = results.filter(r => r.attackAgree !== undefined || r.attackError);
+  const sampled = compared.filter(r => r.method === 'sample');
+  console.log(`MoM 1.31 combination sweep: ${results.length} of ${cases.length} cases run in `
+    + `${(wall / 60).toFixed(1)} min; results in ${out}`);
+  console.log(`marks: ${universe.length}; pairs marked together: ${covered} of ${universePairs} `
+    + `(${(100 * covered / universePairs).toFixed(1)}%) over all ${cases.length} generated cases`);
+  console.log(`invalid ${count(r => r.invalid)}; halted ${count(r => r.halt)}; pending `
+    + `${count(r => r.pending)}; skipped by the mapping ${count(r => r.skip || r.attackSkip)}`);
+  console.log(`records: agree ${count(r => r.recordsAgree === true)}; disagree `
+    + `${count(r => r.recordsAgree === false)}; oracle errors ${count(r => r.recordsError)}`);
+  console.log(`attack: compared ${compared.length}; agree ${count(r => r.attackAgree && r.attackRecordsAgree)}; `
+    + `disagree ${count(r => r.attackAgree === false || r.attackRecordsAgree === false)}; oracle errors `
+    + `${count(r => r.attackError)}; enumeration timeouts ${sampled.length} of ${compared.length}`);
+  const secs = compared.map(r => r.oracleSeconds).sort((x, y) => x - y);
+  if (secs.length) {
+    console.log(`oracle seconds per compared case: median ${secs[secs.length >> 1].toFixed(1)}, `
+      + `max ${secs[secs.length - 1].toFixed(0)}, total ${secs.reduce((s, x) => s + x, 0).toFixed(0)}`);
+  }
+  for (const [title, list] of [
+    ['invalid, by reason', results.filter(r => r.invalid).map(r => r.invalid)],
+    ['pending, by unsupported input', results.filter(r => r.pending).flatMap(r => r.pending)],
+    ['skipped, by reason', results.filter(r => r.skip || r.attackSkip).map(r => r.skip || r.attackSkip)],
+    ['halted', results.filter(r => r.halt).map(r => r.halt)],
+    ['oracle errors', results.filter(r => r.recordsError || r.attackError)
+      .map(r => r.recordsError || r.attackError)]]) {
+    if (!list.length) continue;
+    console.log(`\n${title}:`);
+    for (const [why, n] of census(list)) console.log(`  ${n}  ${why}`);
+  }
+  const bad = results.filter(r => r.recordsAgree === false || r.attackAgree === false
+    || r.attackRecordsAgree === false);
+  for (const r of bad) {
+    console.log(`\n${r.name} (${r.kind}): ${verdict(r)}; marks ${r.marks.join(' ')}`);
+    if (r.recordsDiff) {
+      for (const [side, rows] of Object.entries(r.recordsDiff)) {
+        console.log(`  ${side}: ` + rows.map(x => `${x.what} port ${x.port} engine ${x.engine}`).join('; '));
+      }
+    }
+    if (r.attackDiff) {
+      for (const [side, s] of Object.entries(r.attackDiff)) {
+        console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`);
+      }
+    }
+  }
+}
+
+main();

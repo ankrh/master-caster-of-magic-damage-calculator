@@ -61,7 +61,12 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      action state the stat routines do not read;
   5. when combat.square is stated, the end test (0x7B750, at 0x6B3EE), with the
      out-of-scope retreat answered no; only a continuing combat runs the combat
-     requests, each through the target screen and the resolver.
+     requests, each through the target screen and the resolver;
+  6. each unit's "damage", its Damage Taken, through the game's `BU_ApplyDamage`
+     (0x87389) as regular damage: the unit entered the combat undamaged and
+     received it after the combat start and before the click (the project
+     CLAUDE.md's Ruling on Damage Taken). A damage that leaves no figure standing
+     halts: the routine's elimination tail (0x8752F) is not run.
 Combat-time rules outside these routines (to-hit assembly, the defender To
 Block penalty, damage) are not run; `to_hit_*` below are only the stored
 fields.
@@ -140,6 +145,8 @@ CALC_BATTLEFIELD_BONUSES = 0x9A8AB
 CALC_UNIT_LEVEL = 0x9761F
 WATER_SIDE_STATUS = 0x9E979
 COMBAT_ENDED = 0x7B750
+BU_APPLY_DAMAGE = 0x87389         # far; (battle unit, near pointer to the three damage kinds)
+DS_DAMAGE_ARRAY = 0xFF20          # DGROUP: the damage kinds the Damage Taken call passes
 
 LAYOUTS = dos_record_layouts.load()
 _BU, _UNITS_L, _UT = LAYOUTS['BATTLE_UNIT'], LAYOUTS['_UNITS'], LAYOUTS['unit_types']
@@ -918,7 +925,6 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
             for item in range(item_count):
                 m.w16(slot + item_offset + item_width * item, 0xFFFF)
         m.w8(rec + UNIT_FIELD['Level'][0], num(u.get('level', 0)))
-        m.w8(rec + UNIT_FIELD['Damage'][0], num(u.get('damage', 0)))
         m.w8(rec + UNIT_FIELD['mutations'][0], num(u.get('mutations', 0)) | num(u.get('weapon', 0)))
         m.w32(rec + UNIT_FIELD['enchantments'][0], num(u.get('enchantments', 0)))
         if 'xp' in u:
@@ -1026,6 +1032,20 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
         trace.extend(casts.run(overland=False))
     if casts:
         m.casts = casts.outcomes
+    for i, u in enumerate(units):
+        damage = num(u.get('damage', 0))
+        if not damage:
+            continue
+        bu = bu_base + BU_STRIDE * i
+        hit_points = (m.mu.mem_read(bu + BU_FIELDS['Cur_Figures'][0], 1)[0]
+                      * m.mu.mem_read(bu + BU_FIELDS['hits'][0], 1)[0]
+                      - m.mu.mem_read(bu + BU_FIELDS['front_figure_damage'][0], 1)[0])
+        if damage >= hit_points:
+            raise SystemExit(f'unit {i}: damage {damage} leaves no figure standing')
+        for k, v in enumerate((damage, 0, 0)):
+            m.w16(m.ds(DS_DAMAGE_ARRAY + 2 * k), v)
+        m.call(BU_APPLY_DAMAGE, i, DS_DAMAGE_ARRAY)
+        trace.append('BU_ApplyDamage(%d): Damage Taken %d' % (i, damage))
     return m, bu_base, trace
 
 

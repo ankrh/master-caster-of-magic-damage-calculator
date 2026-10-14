@@ -560,18 +560,11 @@ function compareCasts(portRequests, requests, casts) {
   });
 }
 
-function main() {
-  const args = process.argv.slice(2);
-  const all = args.includes('--all');
-  const asJson = args.includes('--json');
-  const oracleOnly = args.includes('--oracle-only');
-  const only = args.filter(a => !a.startsWith('--'));
-  const prepared = prepareRealm(VERSION);
-  const { realm } = prepared;
-  useRealm(prepared);
-  const names = Object.keys(realm.PRESETS).filter(n =>
-    realm.PRESETS[n].version === VERSION && (!only.length || only.includes(n)));
-
+// The MoM 1.31 fixtures `names` of `realm.PRESETS` (the realm `useRealm` was given), each mapped,
+// run through the oracle in one batch and set beside the port's records: { report, skipped,
+// pending }, as `--json` prints them. With `oracleOnly`, a fixture the port does not prepare is
+// still run, and reported with the oracle's records alone.
+function compareFixtures(realm, names, oracleOnly) {
   const jobs = [];
   const skipped = {};
   const pending = [];
@@ -604,6 +597,22 @@ function main() {
       agree: Object.values(sides).every(rows => rows.every(r => r.ok)) });
   });
 
+  return { report, skipped, pending };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const all = args.includes('--all');
+  const asJson = args.includes('--json');
+  const oracleOnly = args.includes('--oracle-only');
+  const only = args.filter(a => !a.startsWith('--'));
+  const prepared = prepareRealm(VERSION);
+  const { realm } = prepared;
+  useRealm(prepared);
+  const names = Object.keys(realm.PRESETS).filter(n =>
+    realm.PRESETS[n].version === VERSION && (!only.length || only.includes(n)));
+  const { report, skipped, pending } = compareFixtures(realm, names, oracleOnly);
+
   if (asJson) { console.log(JSON.stringify({ report, skipped, pending }, null, 1)); return; }
   const compared = report.filter(r => r.sides);
   const bad = report.filter(r => r.error || (r.sides && !r.agree));
@@ -630,7 +639,8 @@ function main() {
   }
 }
 
-// tools/mom131_attack_compare.js reads the same card-to-engine mapping.
-module.exports = { VERSION, specFor, useRealm, cityOnSquare };
+// tools/mom131_attack_compare.js reads the same card-to-engine mapping, and
+// tools/mom131_combination_sweep.js compares its generated cases.
+module.exports = { VERSION, specFor, useRealm, cityOnSquare, compareFixtures };
 
 if (require.main === module) main();

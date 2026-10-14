@@ -212,8 +212,10 @@ function compareSide(calc, engine, mode, samples) {
   if (mode === 'sample') {
     const variance = realm.distributionStdDev(calc) ** 2;
     const se = Math.sqrt(variance / samples);
-    out.meanZ = se > 0 ? (out.engineMean - out.calcMean) / se
-      : (out.engineMean === out.calcMean ? 0 : Infinity);
+    // Means within the enumeration's tolerance agree: a deterministic total's calculated
+    // spread is rounding noise, which would make any rounding difference a large z.
+    const same = Math.abs(out.engineMean - out.calcMean) < 1e-9;
+    out.meanZ = same ? 0 : se > 0 ? (out.engineMean - out.calcMean) / se : Infinity;
     out.worst = Math.max(out.worst, Math.abs(out.meanZ));
     out.fail = fail || out.worst >= Z_LIMIT;
   } else {
@@ -314,9 +316,7 @@ function compareRecords(result, pmfs) {
 function main() {
   const args = process.argv.slice(2);
   const mode = option(args, '--mode', 'auto');
-  if (!['auto', 'enumerate', 'sample'].includes(mode)) throw new Error(`--mode ${mode}`);
   const samples = Number(option(args, '--samples', mode === 'auto' ? AUTO_SAMPLES : 20000));
-  const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
   const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache']);
   const all = args.includes('--all');
   const prepared = prepareRealm(VERSION);
@@ -328,55 +328,70 @@ function main() {
   if (!names.length) throw new Error('name at least one MoM 1.31 fixture, or pass --all');
   const report = [];
   for (const name of names) {
-    const preset = realm.PRESETS[name];
-    if (!preset) throw new Error(`no fixture ${name}`);
-    if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
-    const { state, result, pending } = resolvePreset(realm, name, preset);
-    if (pending) { report.push({ name, skip: `pending: ${pending.join('; ')}` }); continue; }
-    const r = specFor(state);
-    if (r.skip) { report.push({ name, skip: r.skip }); continue; }
-    const why = attackState(state, r.spec);
-    if (why) { report.push({ name, skip: why }); continue; }
-    let method = mode === 'sample' ? 'sample' : 'enumerate';
-    const calls = [runOracle(name, r.spec, method, args, samples, seconds)];
-    if (mode === 'auto' && calls[0].out.error && calls[0].out.error.includes(TIMEOUT)) {
-      method = 'sample';
-      calls.push(runOracle(name, r.spec, method, args, samples));
+    const entry = compareFixture(realm, name, args);
+    report.push(entry);
+    if (all && !entry.skip) {
+      const what = entry.error ? 'error' : `${entry.agree ? 'agree' : 'DISAGREE'}`
+        + `${entry.recordsAgree ? '' : ', RECORDS DISAGREE'}${entry.spent ? ', spent shots' : ''}`;
+      process.stderr.write(`[${report.length - 1}/${names.length}] ${name}: ${what}, `
+        + `${entry.method}, ${entry.timing.seconds.toFixed(1)} s oracle, `
+        + `${entry.timing.emulated ? 'emulated' : 'cached'}\n`);
     }
-    const out = calls[calls.length - 1].out;
-    const timing = { seconds: calls.reduce((s, c) => s + c.seconds, 0),
-      emulated: calls.filter(c => !c.cached).length, cached: calls.filter(c => c.cached).length };
-    const progress = (what) => {
-      if (all) {
-        process.stderr.write(`[${report.length}/${names.length}] ${name}: ${what}, ${method}, `
-          + `${timing.seconds.toFixed(1)} s oracle, ${timing.emulated ? 'emulated' : 'cached'}\n`);
-      }
-    };
-    if (out.error) { report.push({ name, error: out.error, timing }); progress('error'); continue; }
-    const pmfs = method === 'sample' ? out.sampled : out.game;
-    const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
-    const [ua, ub] = out.units;
-    const sides = {
-      toB: compareSide(result.sides.b.damage, capped(pmfs['defender total'].pmf, remaining(ub)),
-        method, samples),
-      toA: compareSide(result.sides.a.damage, capped(pmfs['attacker total'].pmf, remaining(ua)),
-        method, samples),
-      healToA: compareSide(result.sides.a.categories.healedDamage,
-        asArray(pmfs['attacker healed'].pmf), method, samples),
-      healToB: compareSide(result.sides.b.categories.healedDamage,
-        asArray(pmfs['defender healed'].pmf), method, samples),
-    };
-    // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
-    const records = compareRecords(result, pmfs);
-    const scope = (out.protocol || []).find(step => step.startsWith('wall-dispatch-only:')) || null;
-    const spent = (out.protocol || []).some(step => step.startsWith('spent shots:'));
-    report.push({ name, method, scope, spent, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
-      agree: Object.values(sides).every(x => !x.fail),
-      recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing });
-    const last = report[report.length - 1];
-    progress(`${last.agree ? 'agree' : 'DISAGREE'}${last.recordsAgree ? '' : ', RECORDS DISAGREE'}`
-      + (spent ? ', spent shots' : ''));
   }
+  print(report, args, names, samples, all);
+}
+
+// The comparison of the MoM 1.31 fixture `name` of `realm.PRESETS` (the realm `useRealm` was
+// given), under the command-line options `args` (see the header): { name, skip } for one not
+// compared, { name, error, method, timing } for an oracle error, and otherwise its sides and
+// records and whether each agrees.
+function compareFixture(realm, name, args) {
+  const mode = option(args, '--mode', 'auto');
+  if (!['auto', 'enumerate', 'sample'].includes(mode)) throw new Error(`--mode ${mode}`);
+  const samples = Number(option(args, '--samples', mode === 'auto' ? AUTO_SAMPLES : 20000));
+  const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
+  const preset = realm.PRESETS[name];
+  if (!preset) throw new Error(`no fixture ${name}`);
+  if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
+  const { state, result, pending } = resolvePreset(realm, name, preset);
+  if (pending) return { name, skip: `pending: ${pending.join('; ')}` };
+  const r = specFor(state);
+  if (r.skip) return { name, skip: r.skip };
+  const why = attackState(state, r.spec);
+  if (why) return { name, skip: why };
+  let method = mode === 'sample' ? 'sample' : 'enumerate';
+  const calls = [runOracle(name, r.spec, method, args, samples, seconds)];
+  if (mode === 'auto' && calls[0].out.error && calls[0].out.error.includes(TIMEOUT)) {
+    method = 'sample';
+    calls.push(runOracle(name, r.spec, method, args, samples));
+  }
+  const out = calls[calls.length - 1].out;
+  const timing = { seconds: calls.reduce((s, c) => s + c.seconds, 0),
+    emulated: calls.filter(c => !c.cached).length, cached: calls.filter(c => c.cached).length };
+  if (out.error) return { name, error: out.error, method, timing };
+  const pmfs = method === 'sample' ? out.sampled : out.game;
+  const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
+  const [ua, ub] = out.units;
+  const sides = {
+    toB: compareSide(result.sides.b.damage, capped(pmfs['defender total'].pmf, remaining(ub)),
+      method, samples),
+    toA: compareSide(result.sides.a.damage, capped(pmfs['attacker total'].pmf, remaining(ua)),
+      method, samples),
+    healToA: compareSide(result.sides.a.categories.healedDamage,
+      asArray(pmfs['attacker healed'].pmf), method, samples),
+    healToB: compareSide(result.sides.b.categories.healedDamage,
+      asArray(pmfs['defender healed'].pmf), method, samples),
+  };
+  // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
+  const records = compareRecords(result, pmfs);
+  const scope = (out.protocol || []).find(step => step.startsWith('wall-dispatch-only:')) || null;
+  const spent = (out.protocol || []).some(step => step.startsWith('spent shots:'));
+  return { name, method, scope, spent, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
+    agree: Object.values(sides).every(x => !x.fail),
+    recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing };
+}
+
+function print(report, args, names, samples, all) {
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
   const count = (f) => report.filter(f).length;
   console.log(`MoM 1.31 fixtures: ${names.length}; agree ${count(r => r.agree)}; `
@@ -418,4 +433,7 @@ function main() {
   }
 }
 
-main();
+// tools/mom131_combination_sweep.js compares its generated cases one at a time.
+module.exports = { compareFixture };
+
+if (require.main === module) main();
