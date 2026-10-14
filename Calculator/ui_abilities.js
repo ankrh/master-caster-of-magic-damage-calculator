@@ -552,16 +552,16 @@ function refreshControlLabels(version) {
 
 // Card conditions have one description for both cards and matrix rows.
 const MOM131_CONDITION_TOOLTIPS = {
-  Level: 'Each level also has the bonuses of the levels below it.\n'
-    + 'Regular: +1 melee, ranged, thrown, breath and gaze strength, +1 resistance.\n'
-    + 'Veteran: +1 defense and +1 resistance.\n'
-    + 'Elite: +1 melee, ranged, thrown, breath and gaze strength, +1 resistance,\n'
-    + '+1 HP and +10% To hit.\n'
-    + 'Ultra Elite: +1 defense, +1 resistance and +10% To hit.\n'
-    + 'Champion: +1 melee, ranged, thrown, breath and gaze strength,\n'
-    + '+1 resistance, +1 HP and +10% To hit.\n'
+  Level: 'Regular:     +1 melee/ranged, +1 resistance\n'
+    + 'Veteran:     +1 melee/ranged, +2 resistance, +1 defense\n'
+    + 'Elite:       +2 melee/ranged, +3 resistance, +1 defense, +1 HP, +10% To hit\n'
+    + 'Ultra Elite: +2 melee/ranged, +4 resistance, +2 defense, +1 HP, +20% To hit\n'
+    + 'Champion:    +3 melee/ranged, +5 resistance, +2 defense, +2 HP, +30% To hit\n'
+    + '"Ranged" includes thrown, breath and gaze strength.\n'
+    + 'Warlord and Crusade each add a level (see their tooltips).\n'
     + 'Has no effect on Fantastic units, which the game creates at level 0.\n'
-    + 'Units made Fantastic by Chaos Channels, Black Channels or Undead keep their level.',
+    + 'Units made Fantastic by Chaos Channels, Black Channels or Undead keep\n'
+    + 'their level.',
   HeroRank: 'Each rank above Hero: +1 melee, ranged, thrown, breath and gaze strength,\n'
     + '+1 resistance and +1 HP.\n'
     + 'Myrmidon, Commander, Lord and Super Hero: also +1 defense.\n'
