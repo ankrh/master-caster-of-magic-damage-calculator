@@ -6,15 +6,19 @@
 // Each id names a `:root[data-scheme]` block in `style.css`, the only place the colours are
 // written.
 const COLOUR_SCHEMES = Object.freeze([
+  { id: 'parchment', label: 'Parchment' },
+  { id: 'vellum', label: 'Vellum' },
   { id: 'stone', label: 'Stone and bronze' },
   { id: 'spellbook', label: 'Spellbook' },
-  { id: 'parchment', label: 'Parchment' },
   { id: 'slate', label: 'Slate' },
   { id: 'navy', label: 'Navy' },
+  { id: 'twilight', label: 'Twilight' },
+  { id: 'grove', label: 'Grove' },
+  { id: 'contrast', label: 'High contrast' },
 ]);
 
 // The scheme a viewer without a stored choice sees.
-const DEFAULT_COLOUR_SCHEME = 'stone';
+const DEFAULT_COLOUR_SCHEME = 'parchment';
 
 const COLOUR_SCHEME_KEY = 'colourScheme_v1';
 

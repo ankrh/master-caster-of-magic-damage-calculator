@@ -42,9 +42,9 @@
   --text: #2b2116; --muted: #6a5a42;
   --accent: #8c2f1c; --on-accent: #fffaf0;
   --total: #b0365e; --part: #9a6b00; --fear: #6b3fa0; --bar-alpha: 0.65;
-  --up: #22702a; --down: #b3261e;
-  --realm-life: #5b7387; --realm-death: #8b2fc9; --realm-chaos: #d4380d;
-  --realm-nature: #2e8b1e; --realm-sorcery: #1a5fd6; --realm-arcane: #9a7400;
+  --up: #1f6b27; --down: #b3261e;
+  --realm-life: #4a5f71; --realm-death: #8b2fc9; --realm-chaos: #ad300a;
+  --realm-nature: #276b19; --realm-sorcery: #1955c0; --realm-arcane: #745900;
   --shadow: #5a4a2a;
 }
 :root[data-scheme="slate"] {
@@ -67,6 +67,50 @@
   --up: #7ddc8a; --down: #ff8a7a;
   --realm-life: #ffffff; --realm-death: #ee82ee; --realm-chaos: #ff8026;
   --realm-nature: #5cc85c; --realm-sorcery: #66b2ff; --realm-arcane: #e6c020;
+  --shadow: #000000;
+}
+:root[data-scheme="vellum"] {
+  color-scheme: light;
+  --bg: #dde1df; --panel: #f4f5f2; --field: #ffffff; --border: #a9b0ad; --control-border: #6c7572;
+  --text: #1d2326; --muted: #515b5a;
+  --accent: #1f5f8b; --on-accent: #ffffff;
+  --total: #b0365e; --part: #8a6a00; --fear: #6b3fa0; --bar-alpha: 0.6;
+  --up: #1f6b27; --down: #b3261e;
+  --realm-life: #4c6173; --realm-death: #8b2fc9; --realm-chaos: #ad300a;
+  --realm-nature: #276b19; --realm-sorcery: #1a5acb; --realm-arcane: #745900;
+  --shadow: #3a4044;
+}
+:root[data-scheme="twilight"] {
+  color-scheme: dark;
+  --bg: #17142a; --panel: #241f3d; --field: #1a1630; --border: #403866; --control-border: #7468a8;
+  --text: #ebe7f7; --muted: #a9a1c6;
+  --accent: #6fd6c4; --on-accent: #17142a;
+  --total: #f06e95; --part: #d9b44f; --fear: #c49cff; --bar-alpha: 0.4;
+  --up: #86d98a; --down: #ff8577;
+  --realm-life: #f2efe8; --realm-death: #d6a2f5; --realm-chaos: #ff8f57;
+  --realm-nature: #7fd47a; --realm-sorcery: #85baff; --realm-arcane: #e6c862;
+  --shadow: #000000;
+}
+:root[data-scheme="grove"] {
+  color-scheme: dark;
+  --bg: #141c16; --panel: #1f2a22; --field: #17201a; --border: #38493c; --control-border: #6a806e;
+  --text: #e6eee4; --muted: #a2b4a2;
+  --accent: #f0c060; --on-accent: #141c16;
+  --total: #ef7090; --part: #7fc7d9; --fear: #c49cff; --bar-alpha: 0.4;
+  --up: #8fe08f; --down: #ff8577;
+  --realm-life: #f2efe8; --realm-death: #d39af0; --realm-chaos: #ff8f57;
+  --realm-nature: #8fdc7a; --realm-sorcery: #7fb6ff; --realm-arcane: #e6c862;
+  --shadow: #000000;
+}
+:root[data-scheme="contrast"] {
+  color-scheme: dark;
+  --bg: #000000; --panel: #0d0d0d; --field: #000000; --border: #8a8a8a; --control-border: #c8c8c8;
+  --text: #ffffff; --muted: #d0d0d0;
+  --accent: #ffd23f; --on-accent: #000000;
+  --total: #ff5c8a; --part: #ffa64d; --fear: #c69bff; --bar-alpha: 0.7;
+  --up: #5cff7a; --down: #ff6b6b;
+  --realm-life: #ffffff; --realm-death: #e0a0ff; --realm-chaos: #ff8c40;
+  --realm-nature: #6cf06c; --realm-sorcery: #7ac0ff; --realm-arcane: #ffd84a;
   --shadow: #000000;
 }
 /* An element's realm colour, by its `data-realm`. */
