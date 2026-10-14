@@ -661,7 +661,7 @@ function dosShownAttack(card) {
 // compute (dosNativeCard) and their no-effect marks `marks` (dosNoEffectMarks), each
 // `{ side, control, judge }` by its side ('a', 'b', or null for a global) and its control's key.
 // `judge()` returns the control's mark, `{ side, control, message, detail }`
-// (dosMatchupNoEffectExplanation), where both cards prepared again without it compute a card
+// (dosSameResultsExplanation), where both cards prepared again without it compute a card
 // that shows the same attack (dosShownAttack), and null otherwise. The judged controls are those
 // not marked already:
 // - each marked ability or enchantment control of a card (dosMarkedControls), save on a roster
@@ -682,7 +682,7 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
     const again = dosUnlessUnestablished(() =>
       dosShownAttack(dosNativeCard(portPrepareCards(a, b, fixed))));
     if (again !== shown) return null;
-    return { side, control, ...dosMatchupNoEffectExplanation(condition, label) };
+    return { side, control, ...dosSameResultsExplanation(condition, label) };
   } });
   const judgements = [];
   const states = { a: stateA, b: stateB };
@@ -705,11 +705,8 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
     const field = globalField(key);
     const off = fieldOffValue(field);
     if ((field.type === 'num' ? dosInteger(globals[key], key) : globals[key]) === off) continue;
-    const label = globalControlLabel(key, version);
-    const condition = field.type === 'bool' ? `without ${label}`
-      : `with ${label} at ${field.type === 'select'
-        ? field.options.find(([value]) => value === off)[1] : off}`;
-    judgements.push(judgement(null, key, condition, label,
+    judgements.push(judgement(null, key, dosGlobalOffCondition(key, version),
+      globalControlLabel(key, version),
       () => [stateA, stateB, { ...globals, [key]: fieldControlValue(field, off) }]));
   }
   return judgements;

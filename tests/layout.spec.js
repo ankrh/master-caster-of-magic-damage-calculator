@@ -208,8 +208,8 @@ test('the results strip states the means and brings the results into view', asyn
 
 // A marked control with no effect carries a "no effect" mark whose own tooltip, by pointer or
 // keyboard, gives the reason in plain words, naming no engine routine or address: for a refused
-// or unstored request, what the game does; for one that changes nothing the click reads, that it
-// is applied; for one this attack shows the same results without, that comparison. The control's tooltip does not, and the
+// or unstored request, that the game does not let the spell be cast on the unit; for any other,
+// that the attack's results are the same without it. The control's tooltip does not, and the
 // control stays enabled and undimmed. A card the port does not prepare shows no mark.
 test('a ticked control with no effect is marked and stays enabled', async ({ page }) => {
   const errors = await openCalculator(page);
@@ -239,15 +239,14 @@ test('a ticked control with no effect is marked and stays enabled', async ({ pag
   await mark('aAbil_holyWeapon').hover();
   await expect(tip).toContainText('No effect: only normal units may have this spell cast on '
     + 'them, and this unit is Fantastic or Undead.');
-  await expect(tip).toContainText('The game says: "Only normal units may have Holy Weapon cast on '
-    + 'them"');
+  await expect(tip).toContainText('The game does not let this spell be cast on this unit.');
   await expect(tip).not.toContainText('0x');
   // A click on the mark leaves its checkbox ticked.
   await mark('aAbil_holyWeapon').click();
   await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
   await mark('bAbil_vertigo').focus();
   await expect(tip).toContainText('No effect: no roll of the die can let this curse land');
-  await expect(tip).toContainText('A curse lands only when a ten-sided die rolls above');
+  await expect(tip).toContainText('The game does not let this spell be cast on this unit.');
 
   await setValue(page, 'bAbil_resistMagic', false);
   await expect(mark('bAbil_vertigo')).toHaveCount(0);
@@ -257,13 +256,14 @@ test('a ticked control with no effect is marked and stays enabled', async ({ pag
   // Holy Arms on Hell Hounds is admitted and changes nothing; True Light changes neither card.
   await setValue(page, 'aAbil_holyArms', true);
   await mark('aAbil_holyArms').focus();
-  await expect(tip).toContainText('No effect: Holy Arms changes nothing on the unit.');
+  await expect(tip).toContainText('No effect on this attack: its results are the same without '
+    + 'Holy Arms.');
   await setValue(page, 'trueLight', true);
   const globalMark = page.locator('#trueLightField .no-effect-mark');
   await globalMark.focus();
-  await expect(tip).toContainText('No effect: True Light is applied, but changes nothing this '
-    + 'attack uses.');
-  await expect(tip).toContainText('both units have the same stats and abilities');
+  await expect(tip).toContainText('No effect on this attack: its results are the same without '
+    + 'True Light.');
+  await expect(tip).toContainText('Every number this attack shows comes out exactly the same.');
   await setValue(page, 'trueLight', false);
   await expect(globalMark).toHaveCount(0);
 

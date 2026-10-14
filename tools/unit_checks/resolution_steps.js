@@ -475,8 +475,8 @@ function runRequestSiteChecks(ctx) {
   // Every entry with a fixed reason explains it in plain words (noEffectExplanation halts on text
   // that reads as code).
   const plain = evalInContext(ctx, `Object.values(DOS_REQUEST_REFUSALS)
-    .filter(entry => typeof entry.reason === 'string')
-    .every(entry => noEffectExplanation(entry.reason, entry.sentences).message)`);
+    .filter(reason => typeof reason === 'string')
+    .every(reason => noEffectExplanation(reason, '').message)`);
   assert(plain, 'every request site with a fixed reason is explained without code');
   // A probe's outcome that was refused or left unstored names its site as the table keys it:
   // card b's unit, with the fields `fields`, prepared beside a default card a.
@@ -584,7 +584,7 @@ function noEffectMarks(ctx, aFields, bFields, globals = {}) {
 function runNoEffectMarkChecks(ctx) {
   const fantastic = { identity: { baseFantastic: true, baseRace: 'Chaos' } };
   // A refused request is explained by its site's reason; an admitted one that changes nothing the
-  // click reads, as applied, or as changing nothing where it writes nothing.
+  // click reads, by the attack's results being the same without it.
   const refused = noEffectMarks(ctx, { abilities: { ironSkin: true, stoneSkin: true } }, {});
   assert(refused.keys === 'a:stoneSkin' && refused.marks[0].message
     === 'No effect: Stone Skin cannot be cast on a unit that has Iron Skin.',
@@ -592,11 +592,12 @@ function runNoEffectMarkChecks(ctx) {
   const guarded = noEffectMarks(ctx, { abilities: { missileImmunity: true, guardianWind: true } },
     {});
   assert(guarded.keys === 'a:guardianWind' && guarded.marks[0].message
-    === 'No effect: Guardian Wind is applied, but changes nothing this attack uses.',
+    === 'No effect on this attack: its results are the same without Guardian Wind.',
   'MoM 1.31: Guardian Wind on a Missile Immune unit has no effect, though it is applied');
   const arms = noEffectMarks(ctx, { ...fantastic, abilities: { holyArms: true } }, {});
   assert(arms.keys === 'a:holyArms'
-    && arms.marks[0].message === 'No effect: Holy Arms changes nothing on the unit.',
+    && arms.marks[0].message
+      === 'No effect on this attack: its results are the same without Holy Arms.',
     'MoM 1.31: Holy Arms on a Fantastic unit changes nothing');
   assertEqual(noEffectMarks(ctx, { abilities: { holyArms: true, lionheart: true } },
     { abilities: { crusade: true } }).keys, '',
