@@ -436,40 +436,6 @@ function renderRangedRiderGrid(grid, phase, sides) {
   renderRiderPanels(row, phase, phase.riders, sides);
 }
 
-// --- Life Steal Summary ---
-
-function renderLifeStealSummary(result, version) {
-  const el = document.getElementById('lifeStealSummary');
-  if (!el) return;
-
-  const { a, b } = result.sides;
-  const aLS = expectedDamage(a.categories.healedDamage);
-  const bLS = expectedDamage(b.categories.healedDamage);
-  const modernCombatHealing = isModernVersion(version);
-  const aRaw = expectedDamage(a.lifeStealDrain);
-  const bRaw = expectedDamage(b.lifeStealDrain);
-
-  if (aLS < 0.001 && bLS < 0.001 && aRaw < 0.001 && bRaw < 0.001) {
-    el.style.display = 'none';
-    el.innerHTML = '';
-    return;
-  }
-
-  let html = '';
-  const benefitLabel = modernCombatHealing
-    ? 'applied self-heal / bonus-HP benefit (including Bloodsucker)'
-    : 'applied self-heal / Extra-Hits benefit';
-  if (aLS >= 0.001 || aRaw >= 0.001) {
-    html += `<span>Attacker raw Life Steal drain: <strong>${aRaw.toFixed(3)}</strong>; ${benefitLabel}: <strong>${aLS.toFixed(3)}</strong></span>`;
-  }
-  if (bLS >= 0.001 || bRaw >= 0.001) {
-    if (html) html += ' &nbsp;|&nbsp; ';
-    html += `<span>Defender raw Life Steal drain: <strong>${bRaw.toFixed(3)}</strong>; ${benefitLabel}: <strong>${bLS.toFixed(3)}</strong></span>`;
-  }
-  el.style.display = '';
-  el.innerHTML = html;
-}
-
 // What the three damage categories are worth to a reader is their proportions, not their
 // magnitudes: `Combatheal` subtracts Irrecoverable damage out of the healable total before it
 // heals anything and never decrements it, and removes plain normal damage before undead
@@ -661,7 +627,6 @@ function renderResults(state, card) {
     { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
   renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, state.version);
   renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, state.version);
-  renderLifeStealSummary(result, state.version);
   renderResultsStrip(result.refusal ? 'refused' : 'computed');
 }
 

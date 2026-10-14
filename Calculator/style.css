@@ -1426,12 +1426,6 @@ select:disabled[data-tooltip] {
   color: var(--muted);
   font-weight: 400;
 }
-.life-steal-summary {
-  text-align: center;
-  font-size: 0.95rem;
-  color: var(--text);
-  padding: 0.4rem 0;
-}
 .combat-state-summary {
   border-top: 1px solid var(--border);
   margin-top: 0.85rem;

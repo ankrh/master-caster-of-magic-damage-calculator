@@ -553,8 +553,7 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines()) {
 // each side's facts by side (`sides.a`, `sides.b`) and the phase rows (dosNativeCardPhases). A
 // side states its remaining HP at the click, its hits per figure and its living figures; its
 // total damage distribution and its probability of having no figure standing at the end of the
-// click; the distribution of its Life Steal's summed raw drains; and its post-combat category
-// distributions (COMBAT_CATEGORY_METRICS), of which `healedDamage` is the HP its heals restored.
+// click; and its post-combat category distributions (COMBAT_CATEGORY_METRICS), of which `healedDamage` is the HP its heals restored.
 // A refused click and a Black-Sleeping attacker's run no phase, and their records stand as the
 // click found them.
 function dosNativeCardResult(run) {
@@ -569,7 +568,6 @@ function dosNativeCardResult(run) {
   const side = k => ({ remainingHp: remainingHp[k], hitsPerFigure: card.hits[k],
     figures: Math.max(0, card.figures[k] - Math.floor(card.damage[k] / card.hits[k])),
     damage: metric(k, 'damage'), destroyed: card.destroyed[k],
-    lifeStealDrain: metric(k, 'raw_drain'),
     categories: Object.fromEntries(Object.entries(COMBAT_CATEGORY_METRICS)
       .map(([key, name]) => [key, metric(k, name)])) });
   return { refusal: run.refusal, exchange: run.exchange, sides: { a: side(0), b: side(1) },
