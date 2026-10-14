@@ -16,6 +16,8 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 8.1 | **F783** | MoM 1.31 "no effect" checks (`dosNoEffectMarks`, `dosMatchupNoEffectJudgements`) leave a control unjudged, with no mark, when its without-control run halts on an unestablished source (the recorder's F398 unresolved-signedness refusal), instead of failing the page commit. Category: other. |
+| 8.2 | **F782** | MoM 1.31 signedness of `Grey_Defense` and the other `BATTLE_UNIT` fields the recorder still stores as unresolved (F398), Method B, then the store declarations ported, so preparations that store a negative value there no longer halt. Category: binary reconstruction. |
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
