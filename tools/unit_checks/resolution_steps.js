@@ -472,6 +472,12 @@ function runRequestSiteChecks(ctx) {
   const table = Object.keys(evalInContext(ctx, 'DOS_REQUEST_REFUSALS')).sort();
   assertEqual(JSON.stringify(table), JSON.stringify(native),
     'the request site table explains exactly the sites the native preparation can name');
+  // Every entry with a fixed reason explains it in plain words (noEffectExplanation halts on text
+  // that reads as code).
+  const plain = evalInContext(ctx, `Object.values(DOS_REQUEST_REFUSALS)
+    .filter(entry => typeof entry.reason === 'string')
+    .every(entry => noEffectExplanation(entry.reason, entry.sentences).message)`);
+  assert(plain, 'every request site with a fixed reason is explained without code');
   // A probe's outcome that was refused or left unstored names its site as the table keys it:
   // card b's unit, with the fields `fields`, prepared beside a default card a.
   const explain = evalInContext(ctx, 'dosRequestExplanation');
@@ -483,7 +489,7 @@ function runRequestSiteChecks(ctx) {
   const named = (fields, key, kind, site) => {
     const outcomes = unapplied(fields);
     return outcomes.length === 1 && outcomes[0].key === key && outcomes[0][kind] === site
-      && explain(outcomes[0]).detail.includes(`(${site})`);
+      && explain(outcomes[0]).message.startsWith('No effect: ');
   };
   assert(named({ abilities: { ironSkin: true, stoneSkin: true } }, 'stoneSkin', 'refused',
     '131:0xB311D'), 'MoM 1.31: Stone Skin beside Iron Skin is refused at the explained site 0xB311D');
@@ -505,7 +511,7 @@ function runRequestSiteChecks(ctx) {
     abilities: { undead: true } });
   assert(deathMarked.length === 1 && deathMarked[0].key === 'undead'
     && deathMarked[0].refused === 'ruling:UNDEAD_DEATH_RACE'
-    && /Undead marker's Ruling/.test(explain(deathMarked[0]).detail),
+    && /no game path makes this unit undead/.test(explain(deathMarked[0]).message),
   'MoM 1.31: the Undead marker on a Fantastic Death unit is refused by its Ruling, explained');
 }
 
@@ -577,18 +583,20 @@ function noEffectMarks(ctx, aFields, bFields, globals = {}) {
 
 function runNoEffectMarkChecks(ctx) {
   const fantastic = { identity: { baseFantastic: true, baseRace: 'Chaos' } };
-  // A refused request keeps its site's explanation; an admitted one that changes nothing the
-  // click reads is explained by its own writes, or as changing nothing where it writes nothing.
+  // A refused request is explained by its site's reason; an admitted one that changes nothing the
+  // click reads, as applied, or as changing nothing where it writes nothing.
   const refused = noEffectMarks(ctx, { abilities: { ironSkin: true, stoneSkin: true } }, {});
-  assert(refused.keys === 'a:stoneSkin' && /\(131:0xB311D\)/.test(refused.marks[0].detail),
-    'MoM 1.31: Stone Skin beside Iron Skin is marked once, with the site that refused it');
+  assert(refused.keys === 'a:stoneSkin' && refused.marks[0].message
+    === 'No effect: Stone Skin cannot be cast on a unit that has Iron Skin.',
+  'MoM 1.31: Stone Skin beside Iron Skin is marked once, with the reason it was refused');
   const guarded = noEffectMarks(ctx, { abilities: { missileImmunity: true, guardianWind: true } },
     {});
-  assert(guarded.keys === 'a:guardianWind' && /what it stores/.test(guarded.marks[0].message)
-    && /0xB3718 _UNITS\[0\]\.enchantments/.test(guarded.marks[0].detail),
-  'MoM 1.31: Guardian Wind on a Missile Immune unit has no effect, explained by its own store');
+  assert(guarded.keys === 'a:guardianWind' && guarded.marks[0].message
+    === 'No effect: Guardian Wind is applied, but changes nothing this attack uses.',
+  'MoM 1.31: Guardian Wind on a Missile Immune unit has no effect, though it is applied');
   const arms = noEffectMarks(ctx, { ...fantastic, abilities: { holyArms: true } }, {});
-  assert(arms.keys === 'a:holyArms' && arms.marks[0].message === 'No effect: changes nothing.',
+  assert(arms.keys === 'a:holyArms'
+    && arms.marks[0].message === 'No effect: Holy Arms changes nothing on the unit.',
     'MoM 1.31: Holy Arms on a Fantastic unit changes nothing');
   assertEqual(noEffectMarks(ctx, { abilities: { holyArms: true, lionheart: true } },
     { abilities: { crusade: true } }).keys, '',

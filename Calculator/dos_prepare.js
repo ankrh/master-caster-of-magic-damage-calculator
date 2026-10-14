@@ -695,7 +695,7 @@ function dosSameClickRead(prepared, again) {
 // - each request refused or left unstored (dosPreparedRequestOutcomes), explained by its site
 //   (dosRequestExplanation);
 // - each other marked control decided by preparation whose card, prepared again without it, the
-//   click reads the same (dosSameClickRead), explained by its own writes
+//   click reads the same (dosSameClickRead), explained by whether it writes anything of its own
 //   (dosNoEffectExplanation). A card's controls are those it attempts, not those that state the
 //   unit's own record (rosterRecordStatesAbility), and are judged on its own card, which alone
 //   reads them, where that card is prepared. A global is judged on both cards, where both are
@@ -722,7 +722,8 @@ function dosNoEffectMarks(stateA, stateB, globals, prepared) {
         [uiKey]: versionGatedClearedValue(def, version) } };
       const again = dosUnlessUnestablished(() => dosPrepareUnit(without, side, unit.context));
       if (!again || !dosSameClickRead([unit], [again])) continue;
-      marks.push({ side, control: uiKey, ...dosNoEffectExplanation([unit], uiKey) });
+      marks.push({ side, control: uiKey,
+        ...dosNoEffectExplanation([unit], uiKey, controlLabel(def, version)) });
     }
   }
   if (!prepared.a.supported || !prepared.b.supported) return marks;
@@ -739,7 +740,8 @@ function dosNoEffectMarks(stateA, stateB, globals, prepared) {
       .map(side => dosPrepareUnit(states[side], side, context)));
     if (!again || !dosSameClickRead([prepared.a, prepared.b], again)) continue;
     marks.push({ side: null, control: key,
-      ...dosNoEffectExplanation([prepared.a, prepared.b], key) });
+      ...dosNoEffectExplanation([prepared.a, prepared.b], key,
+        globalControlLabel(key, version)) });
   }
   return marks;
 }
