@@ -566,12 +566,15 @@ const MOM131_CONDITION_TOOLTIPS = {
     + '+1 resistance and +1 HP.\n'
     + 'Myrmidon, Commander, Lord and Super Hero: also +1 defense.\n'
     + 'Captain, Lord and Demi-God: also +10% To hit.',
-  Weapon: 'Magic, Mithril, Adamantium: magical weapons and +10% To hit for melee,\n'
-    + 'thrown, missile and boulder attacks.\n'
-    + 'Mithril: +1 to those attacks and +1 defense.\n'
-    + 'Adamantium: +2 to those attacks and +2 defense.\n'
+  Weapon: 'Magic:      +10% To hit\n'
+    + 'Mithril:    +10% To hit, +1 melee/ranged, +1 defense\n'
+    + 'Adamantium: +10% To hit, +2 melee/ranged, +2 defense\n'
+    + 'All three give magical weapons.\n'
+    + '"Ranged" here means only thrown, missile and boulder attacks.\n'
+    + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.\n'
     + 'Has no effect on Fantastic units except Zombies and Werewolves.\n'
-    + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.',
+    + 'Units made Fantastic by Chaos Channels, Black Channels or Undead keep\n'
+    + 'their weapons.',
   CityPosition: 'Where the unit stands in a city combat: outside the city, on one of the\n'
     + "twelve wall squares along the city's edge, or on one of the four inner\n"
     + 'squares.\n'
