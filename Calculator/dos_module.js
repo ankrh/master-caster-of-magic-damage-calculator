@@ -200,8 +200,34 @@ function dosNativeHaltError(wasm, halt) {
   const index = halt.index === DOS_NATIVE_NO_INDEX ? '' : `[${halt.index}]`;
   const site = halt.site ? dosNativeSite(wasm, halt.stated, halt.site, halt.address) : 'no site';
   const frame = halt.frame ? dosNativeString(wasm, halt.frame) : 'no routine frame';
-  return new Error(`record_put: ${field ? `${field.family}.${field.name}` : `field ${halt.field}`}`
-    + `${index} (${site}) would store ${halt.value}: ${message} (inside ${frame}).`);
+  const error = new Error(`record_put: ${field ? `${field.family}.${field.name}`
+    : `field ${halt.field}`}${index} (${site}) would store ${halt.value}: ${message} `
+    + `(inside ${frame}).`);
+  if (field && dosNativeUnresolvedValue(field, halt.value)) error.unestablishedSource = true;
+  return error;
+}
+
+// Whether the value `value` (a BigInt) stored into the field descriptor `field`
+// (DOS_NATIVE_RECORD_FIELDS) is one the recorder refuses because the field's signedness is
+// unresolved (F398): a value outside [0, half) of the field's width, which its two readings
+// would hold differently (record_put, native/recorder.c). The recorder's checks before that one,
+// of the store's cause, source and frame and its record's family, refuse a store whatever its
+// value, and a halt of one of them on such a value is recognised the same.
+function dosNativeUnresolvedValue(field, value) {
+  const half = 1n << BigInt(8 * field.width - 1);
+  return field.store === 'UNRESOLVED' && (value < 0n || value >= half);
+}
+
+// Runs `compute` and returns its result, or null where the module halts on a store whose value
+// is not established, its field's signedness being unresolved (`unestablishedSource`,
+// dosNativeHaltError). Any other throw propagates.
+function dosUnlessUnestablished(compute) {
+  try {
+    return compute();
+  } catch (error) {
+    if (!error.unestablishedSource) throw error;
+    return null;
+  }
 }
 
 // Calls the export `name` of `wasm` with `args` and returns its result: the one call every export

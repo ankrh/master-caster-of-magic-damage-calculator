@@ -701,7 +701,9 @@ function dosSameClickRead(prepared, again) {
 //   reads them, where that card is prepared. A global is judged on both cards, where both are
 //   prepared; a global the preparation input does not read (dosPreparationInput) is the click's
 //   own setting, and none of preparation's.
-// Each judgement prepares one card, or both, once more.
+// Each judgement prepares one card, or both, once more. A control whose card, prepared again
+// without it, is not supported or halts on a value not established (dosUnlessUnestablished) is
+// not marked.
 function dosNoEffectMarks(stateA, stateB, globals, prepared) {
   const marks = dosPreparedRequestOutcomes(prepared.a, prepared.b)
     .filter(outcome => !outcome.stored)
@@ -718,7 +720,8 @@ function dosNoEffectMarks(stateA, stateB, globals, prepared) {
       if (rosterRecordStatesAbility(def, version) || marked.has(`${side}:${uiKey}`)) continue;
       const without = { ...states[side], abilities: { ...states[side].abilities,
         [uiKey]: versionGatedClearedValue(def, version) } };
-      if (!dosSameClickRead([unit], [dosPrepareUnit(without, side, unit.context)])) continue;
+      const again = dosUnlessUnestablished(() => dosPrepareUnit(without, side, unit.context));
+      if (!again || !dosSameClickRead([unit], [again])) continue;
       marks.push({ side, control: uiKey, ...dosNoEffectExplanation([unit], uiKey) });
     }
   }
@@ -732,8 +735,9 @@ function dosNoEffectMarks(stateA, stateB, globals, prepared) {
     const context = dosCreatePreparationContext(stateA, stateB, { ...globals, [key]: off });
     if (['a', 'b'].every(side => input(states[side], side, context)
       === input(states[side], side, prepared[side].context))) continue;
-    const again = ['a', 'b'].map(side => dosPrepareUnit(states[side], side, context));
-    if (!dosSameClickRead([prepared.a, prepared.b], again)) continue;
+    const again = dosUnlessUnestablished(() => ['a', 'b']
+      .map(side => dosPrepareUnit(states[side], side, context)));
+    if (!again || !dosSameClickRead([prepared.a, prepared.b], again)) continue;
     marks.push({ side: null, control: key,
       ...dosNoEffectExplanation([prepared.a, prepared.b], key) });
   }

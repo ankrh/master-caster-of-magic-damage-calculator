@@ -670,6 +670,66 @@ function runMatchupNoEffectMarkChecks(ctx) {
   'MoM 1.31: the Large Shield row of a roster card\'s record is not judged');
 }
 
+// --- A judgement whose run without the control halts on an unestablished source ---
+//
+// `run()` with the calculator binding `name` replaced by `stub` (dosUnlessUnestablished,
+// Calculator/dos_module.js). A run that halts on an unestablished source leaves the control
+// unmarked; any other halt propagates.
+function withBinding(ctx, name, stub, run) {
+  const kept = ctx[name];
+  ctx[name] = stub;
+  try {
+    return run();
+  } finally {
+    ctx[name] = kept;
+  }
+}
+
+function runUnestablishedNoEffectChecks(ctx) {
+  const unestablished = () => {
+    throw Object.assign(new Error('record_put: unestablished'), { unestablishedSource: true });
+  };
+  const fault = () => { throw new Error('record_put: fault'); };
+  const prepMarks = (aFields, globals, stub) => {
+    const a = portCard131(ctx, 'a', { hp: 10, ...aFields });
+    const b = portCard131(ctx, 'b', { hp: 10 });
+    const fixed = portGlobals131(globals);
+    const prepared = ctx.portPrepareCards(a, b, fixed, { trace: true });
+    const marks = withBinding(ctx, 'dosPrepareUnit', stub,
+      () => ctx.dosNoEffectMarks(a, b, fixed, prepared));
+    return marks.map(mark => `${mark.side}:${mark.control}`).join(' ');
+  };
+  const fantastic = { identity: { baseFantastic: true, baseRace: 'Chaos' },
+    abilities: { holyArms: true } };
+  assertEqual(prepMarks(fantastic, {}, ctx.dosPrepareUnit), 'a:holyArms',
+    'MoM 1.31: Holy Arms on a Fantastic unit is marked where its run without it completes');
+  assertEqual(prepMarks(fantastic, {}, unestablished), '', 'MoM 1.31: a control whose card, '
+    + 'prepared again without it, halts on an unestablished source is not marked');
+  assertEqual(prepMarks({}, { trueLight: true }, unestablished), '', 'MoM 1.31: nor is a global');
+  let thrown = null;
+  try { prepMarks(fantastic, {}, fault); } catch (error) { thrown = error.message; }
+  assertEqual(thrown, 'record_put: fault', 'MoM 1.31: any other halt of a run without a control '
+    + 'propagates from the no-effect marks of preparation');
+  const a = portCard131(ctx, 'a', { hp: 10, atk: 5, def: 3, abilities: { longRange: true } });
+  const b = portCard131(ctx, 'b', { hp: 10, atk: 5, def: 3 });
+  const fixed = portGlobals131({ rangedDist: '2', cloudOfShadow: false });
+  const prepared = ctx.portPrepareCards(a, b, fixed, { trace: true });
+  const card = ctx.dosNativeCard(prepared);
+  const judgements = ctx.dosMatchupNoEffectJudgements(a, b, fixed, card,
+    ctx.dosNoEffectMarks(a, b, fixed, prepared));
+  const longRange = judgements.find(({ control }) => control === 'longRange');
+  assert(longRange.judge() !== null, 'MoM 1.31: Long Range has no effect on a melee click');
+  assertEqual(withBinding(ctx, 'portPrepareCards', unestablished, longRange.judge), null,
+    'MoM 1.31: a control whose attack, computed again without it, halts on an unestablished '
+      + 'source is not marked');
+  thrown = null;
+  try {
+    withBinding(ctx, 'portPrepareCards', fault, longRange.judge);
+  } catch (error) { thrown = error.message; }
+  assertEqual(thrown, 'record_put: fault', 'MoM 1.31: any other halt of an attack computed '
+    + 'without a control propagates from its judgement');
+}
+
 module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx);
   runConversionHoldBackChecks(ctx); runNoEffectMarkChecks(ctx);
-  runMatchupNoEffectMarkChecks(ctx); } };
+  runMatchupNoEffectMarkChecks(ctx); runUnestablishedNoEffectChecks(ctx); } };

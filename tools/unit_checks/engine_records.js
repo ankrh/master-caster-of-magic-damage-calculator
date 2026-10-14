@@ -8,16 +8,19 @@ const path = require('path');
 const { assert, assertEqual, assertIs, portCard131, portGlobals131 } = require('./assertions');
 const { evalInContext, loadCalculatorContext, repoRoot } = require('../calculator_sources');
 
-// Whether `run` halts with a message matching `pattern`.
+// Whether `run` halts with a message matching `pattern`; returns the error it throws.
 function assertHalts(run, pattern, message) {
   let halted = null;
+  let thrown;
   try {
     run();
   } catch (error) {
+    thrown = error;
     halted = String((error && error.message) || error);
   }
   assert(halted !== null && pattern.test(halted),
     `${message}; got ${halted === null ? 'no halt' : JSON.stringify(halted.slice(0, 200))}`);
+  return thrown;
 }
 
 // A card state the MoM 1.31 support table executes: a custom unit with no abilities.
@@ -93,12 +96,17 @@ function runRecorderChecks(ctx) {
   assertIs(store('hero_slots', 'Items', -1, { index: 2, mode: 1 }), -1,
     'the owned slot carries signed empty-item words');
 
-  const halts = (label, family, field, value, options, pattern) =>
-    assertHalts(() => store(family, field, value, options), pattern, label);
+  // Only the refusal of a field's unresolved signedness is an unestablished source
+  // (`unestablishedSource`, dosNativeHaltError, Calculator/dos_module.js).
+  const halts = (label, family, field, value, options, pattern, unestablished = false) => {
+    const error = assertHalts(() => store(family, field, value, options), pattern, label);
+    assertIs(!!(error && error.unestablishedSource), unestablished,
+      `${label}: the halt ${unestablished ? 'is' : 'is not'} an unestablished source`);
+  };
   halts('a field whose signedness F398 leaves unresolved refuses a negative value',
-    'BATTLE_UNIT', 'Gold_Melee', -1, {}, /signedness is unresolved/);
+    'BATTLE_UNIT', 'Gold_Melee', -1, {}, /signedness is unresolved/, true);
   halts('and a value above the half range', 'BATTLE_UNIT', 'Gold_Melee', 128, {},
-    /signedness is unresolved/);
+    /signedness is unresolved/, true);
   halts('the integer-HP deviation\'s field refuses a value outside its int32', 'BATTLE_UNIT',
     'hits', 2 ** 31, {}, /holds an int32/);
   halts('an index outside an array field halts', 'BATTLE_UNIT', 'damage', 0, { index: 3 },

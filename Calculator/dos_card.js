@@ -670,7 +670,8 @@ function dosShownAttack(card) {
 // - each global not at its off value, which it is judged at, save the Ranged attack control,
 //   which states the kind of click (CLAUDE.md, *Rulings*), not an effect.
 // A card not computed has no judgements. Each judgement prepares both cards and resolves the
-// click once more.
+// click once more; one that halts on a value not established (dosUnlessUnestablished) returns
+// null.
 function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
   if (!card.supported) return [];
   const shown = dosShownAttack(card);
@@ -678,7 +679,9 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
   const marked = new Set(marks.map(mark => `${mark.side}:${mark.control}`));
   const judgement = (side, control, condition, label, cards) => ({ side, control, judge: () => {
     const [a, b, fixed] = cards();
-    if (dosShownAttack(dosNativeCard(portPrepareCards(a, b, fixed))) !== shown) return null;
+    const again = dosUnlessUnestablished(() =>
+      dosShownAttack(dosNativeCard(portPrepareCards(a, b, fixed))));
+    if (again !== shown) return null;
     return { side, control, ...dosMatchupNoEffectExplanation(condition, label) };
   } });
   const judgements = [];
