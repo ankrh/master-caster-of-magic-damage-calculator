@@ -266,21 +266,19 @@ function dosClickExchange(admission) {
 // --- The no-effect marks' explanations ---
 //
 // Every no-effect mark (dosNoEffectMarks, `dos_prepare.js`; dosMatchupNoEffectJudgements,
-// `dos_card.js`) is explained, `{ message, detail }`, by one of two templates: a request the game
-// refuses or leaves without effect (dosRequestExplanation), and a control without which the
-// attack's results are the same (dosSameResultsExplanation). Both are in plain words and name no
-// engine routine, address or record field; the sites they explain are cited in the comments here.
-// The mark shows both on hover (`renderNoEffectMarks`, `ui.js`).
+// `dos_card.js`) is explained, `{ message }`, by one of two templates: a request the game refuses
+// or leaves without effect (dosRequestExplanation), and a control without which the attack's
+// results are the same (dosSameResultsExplanation). Both are in plain words and name no engine
+// routine, address or record field; the sites they explain are cited in the comments here. The
+// mark shows the message on hover (`renderNoEffectMarks`, `ui.js`).
 
-// The explanation `{ message, detail }` with the message `message` and the detail `detail`. Text
-// that reads as code (a hexadecimal address or a snake_case name) halts.
-function noEffectExplanation(message, detail) {
-  for (const text of [message, detail]) {
-    if (/0x[0-9A-Fa-f]|\b[A-Za-z0-9]+_[A-Za-z0-9_]+\b/.test(text)) {
-      throw new Error(`noEffectExplanation: ${JSON.stringify(text)} reads as code.`);
-    }
+// The explanation `{ message }` with the message `message`. A message that reads as code (a
+// hexadecimal address or a snake_case name) halts.
+function noEffectExplanation(message) {
+  if (/0x[0-9A-Fa-f]|\b[A-Za-z0-9]+_[A-Za-z0-9_]+\b/.test(message)) {
+    throw new Error(`noEffectExplanation: ${JSON.stringify(message)} reads as code.`);
   }
-  return { message, detail };
+  return { message };
 }
 
 // --- The sites at which a request is refused or left unstored ---
@@ -413,10 +411,9 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   ].map(([name, plain]) => [`ruling:${name}`, `no game path makes this unit undead: ${plain}`]),
 ]));
 
-// The explanation, `{ message, detail }`, of the request outcome `outcome` (dosNativeOutcomes)
-// that was refused or left unstored: `No effect: <reason>.`, by the site that did so, and that
-// the game does not let the spell be cast on the unit, or, for the Undead marker's Ruling, the
-// unit be made undead. An outcome naming no site, or a site with no entry, halts.
+// The explanation, `{ message }`, of the request outcome `outcome` (dosNativeOutcomes) that was
+// refused or left unstored: `No effect: <reason>.`, by the site that did so. An outcome naming no
+// site, or a site with no entry, halts.
 function dosRequestExplanation(outcome) {
   const site = outcome.refused || outcome.unstored;
   if (!site) {
@@ -429,15 +426,24 @@ function dosRequestExplanation(outcome) {
       + `unstored at ${site}, which the table does not explain.`);
   }
   return noEffectExplanation(
-    `No effect: ${typeof reason === 'function' ? reason(outcome) : reason}.`,
-    site.startsWith('ruling:') ? 'The game does not let this unit be made undead.'
-      : 'The game does not let this spell be cast on this unit.');
+    `No effect: ${typeof reason === 'function' ? reason(outcome) : reason}.`);
+}
+
+// The condition a card's ability or enchantment control `def` is judged at in `version`:
+// `without <label>`.
+function dosCardOffCondition(def, version) {
+  const label = controlLabel(def, version);
+  if (!label) {
+    throw new Error(`dosCardOffCondition: control '${controlDefUiKey(def)}' has no label.`);
+  }
+  return `without ${label}`;
 }
 
 // The condition the global `key` is judged at, its off value, in `version`: `without <label>`
 // for a checkbox, `with <label> at <off value>` otherwise.
 function dosGlobalOffCondition(key, version) {
   const label = globalControlLabel(key, version);
+  if (!label) throw new Error(`dosGlobalOffCondition: global '${key}' has no label.`);
   const field = globalField(key);
   const off = fieldOffValue(field);
   if (field.type === 'bool') return `without ${label}`;
@@ -445,14 +451,10 @@ function dosGlobalOffCondition(key, version) {
     ? field.options.find(([value]) => value === off)[1] : off}`;
 }
 
-// The explanation, `{ message, detail }`, of a marked control labelled `label` without which the
-// attack's results are the same, `condition` being `without <label>` or `with <label> at <off
-// value>` (dosGlobalOffCondition): judged on the prepared cards (dosNoEffectMarks, `dos_prepare.js`)
-// or on the attack (dosMatchupNoEffectJudgements, `dos_card.js`). The control may change another
-// attack.
-function dosSameResultsExplanation(condition, label) {
-  if (!label) throw new Error(`dosSameResultsExplanation: no label for '${condition}'.`);
-  return noEffectExplanation(`No effect on this attack: its results are the same ${condition}.`,
-    'Every number this attack shows comes out exactly the same. Against another unit or with '
-      + `other settings, ${label} may have an effect.`);
+// The explanation, `{ message }`, of a marked control without which the attack's results are the
+// same, `condition` (dosCardOffCondition, dosGlobalOffCondition): judged on the prepared cards
+// (dosNoEffectMarks, `dos_prepare.js`) or on the attack (dosMatchupNoEffectJudgements,
+// `dos_card.js`).
+function dosSameResultsExplanation(condition) {
+  return noEffectExplanation(`No effect on this attack: its results are the same ${condition}.`);
 }

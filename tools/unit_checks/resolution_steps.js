@@ -476,7 +476,7 @@ function runRequestSiteChecks(ctx) {
   // that reads as code).
   const plain = evalInContext(ctx, `Object.values(DOS_REQUEST_REFUSALS)
     .filter(reason => typeof reason === 'string')
-    .every(reason => noEffectExplanation(reason, '').message)`);
+    .every(reason => noEffectExplanation(reason).message)`);
   assert(plain, 'every request site with a fixed reason is explained without code');
   // A probe's outcome that was refused or left unstored names its site as the table keys it:
   // card b's unit, with the fields `fields`, prepared beside a default card a.
@@ -506,7 +506,7 @@ function runRequestSiteChecks(ctx) {
   assert(named({ abilities: { enchantment_magicImmunity: true, mindStorm: true } }, 'mindStorm',
     'unstored', '131:0x8246B'),
   'MoM 1.31: Mind Storm beside Magic Immunity is left unstored at the explained site 0x8246B');
-  // A Ruling's refusal is named `ruling:<name>`, and its detail names the Ruling.
+  // A Ruling's refusal is named `ruling:<name>`, and its message gives the Ruling's reason.
   const deathMarked = unapplied({ identity: { baseFantastic: true, baseRace: 'Death' },
     abilities: { undead: true } });
   assert(deathMarked.length === 1 && deathMarked[0].key === 'undead'
@@ -646,7 +646,7 @@ function runMatchupNoEffectMarkChecks(ctx) {
       + 'melee click, have no effect on it');
   const wallMark = walls.marks.find(mark => mark.control === 'cityWalls');
   assert(wallMark.message === 'No effect on this attack: its results are the same with City '
-    + 'walls at None.' && /another unit or with other settings, City walls may/.test(wallMark.detail),
+    + 'walls at None.',
   'MoM 1.31: a select global is judged at its off value, and the mark says so');
   assertEqual(matchupMarks(ctx, {}, { cityPosition: 'wall' }, { cityWalls: 'intact' }).keys, '',
     'MoM 1.31: city walls under the defender have an effect');

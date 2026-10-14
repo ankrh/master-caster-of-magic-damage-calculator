@@ -660,7 +660,7 @@ function dosShownAttack(card) {
 // that the page decides by computing the card again without them, given the card `card` they
 // compute (dosNativeCard) and their no-effect marks `marks` (dosNoEffectMarks), each
 // `{ side, control, judge }` by its side ('a', 'b', or null for a global) and its control's key.
-// `judge()` returns the control's mark, `{ side, control, message, detail }`
+// `judge()` returns the control's mark, `{ side, control, message }`
 // (dosSameResultsExplanation), where both cards prepared again without it compute a card
 // that shows the same attack (dosShownAttack), and null otherwise. The judged controls are those
 // not marked already:
@@ -677,12 +677,12 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
   const shown = dosShownAttack(card);
   const version = globals.version;
   const marked = new Set(marks.map(mark => `${mark.side}:${mark.control}`));
-  const judgement = (side, control, condition, label, cards) => ({ side, control, judge: () => {
+  const judgement = (side, control, condition, cards) => ({ side, control, judge: () => {
     const [a, b, fixed] = cards();
     const again = dosUnlessUnestablished(() =>
       dosShownAttack(dosNativeCard(portPrepareCards(a, b, fixed))));
     if (again !== shown) return null;
-    return { side, control, ...dosSameResultsExplanation(condition, label) };
+    return { side, control, ...dosSameResultsExplanation(condition) };
   } });
   const judgements = [];
   const states = { a: stateA, b: stateB };
@@ -695,8 +695,7 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
       if (roster && rosterRecordStatesAbility(def, version)) continue;
       const without = { ...state, abilities: { ...state.abilities,
         [uiKey]: versionGatedClearedValue(def, version) } };
-      const label = controlLabel(def, version);
-      judgements.push(judgement(side, uiKey, `without ${label}`, label,
+      judgements.push(judgement(side, uiKey, dosCardOffCondition(def, version),
         () => side === 'a' ? [without, stateB, globals] : [stateA, without, globals]));
     }
   }
@@ -706,7 +705,6 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
     const off = fieldOffValue(field);
     if ((field.type === 'num' ? dosInteger(globals[key], key) : globals[key]) === off) continue;
     judgements.push(judgement(null, key, dosGlobalOffCondition(key, version),
-      globalControlLabel(key, version),
       () => [stateA, stateB, { ...globals, [key]: fieldControlValue(field, off) }]));
   }
   return judgements;

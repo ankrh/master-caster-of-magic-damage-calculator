@@ -690,7 +690,7 @@ function dosSameClickRead(prepared, again) {
 
 // The page's marks of the controls the cards `stateA` and `stateB` and the globals `globals` mark
 // that have no effect, given their traced preparation `prepared` (portPrepareCards), each
-// `{ side, control, message, detail }`, by its side ('a', 'b', or null for a globals-frame
+// `{ side, control, message }`, by its side ('a', 'b', or null for a globals-frame
 // control) and its control's key:
 // - each request refused or left unstored (dosPreparedRequestOutcomes), explained by its site
 //   (dosRequestExplanation);
@@ -722,9 +722,8 @@ function dosNoEffectMarks(stateA, stateB, globals, prepared) {
         [uiKey]: versionGatedClearedValue(def, version) } };
       const again = dosUnlessUnestablished(() => dosPrepareUnit(without, side, unit.context));
       if (!again || !dosSameClickRead([unit], [again])) continue;
-      const label = controlLabel(def, version);
       marks.push({ side, control: uiKey,
-        ...dosSameResultsExplanation(`without ${label}`, label) });
+        ...dosSameResultsExplanation(dosCardOffCondition(def, version)) });
     }
   }
   if (!prepared.a.supported || !prepared.b.supported) return marks;
@@ -741,8 +740,7 @@ function dosNoEffectMarks(stateA, stateB, globals, prepared) {
       .map(side => dosPrepareUnit(states[side], side, context)));
     if (!again || !dosSameClickRead([prepared.a, prepared.b], again)) continue;
     marks.push({ side: null, control: key,
-      ...dosSameResultsExplanation(dosGlobalOffCondition(key, version),
-        globalControlLabel(key, version)) });
+      ...dosSameResultsExplanation(dosGlobalOffCondition(key, version)) });
   }
   return marks;
 }

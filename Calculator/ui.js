@@ -709,14 +709,14 @@ let renderedMatrixVersion = null;
 function renderNoEffectMarks(marks) {
   const removed = [...document.querySelectorAll('.no-effect-mark')];
   for (const mark of removed) mark.remove();
-  for (const { side, control, message, detail } of marks) {
+  for (const { side, control, message } of marks) {
     const item = side === null ? document.getElementById(control + 'Field')
       : document.getElementById(abilityControlId(side, { uiKey: control }))?.closest('.abil-item');
     if (!item) {
       throw new Error(`renderNoEffectMarks: control '${control}' on side ${side} has no item.`);
     }
     item.insertAdjacentHTML('beforeend', '<span class="no-effect-mark" tabindex="0" '
-      + `data-tooltip="${escHtmlAttr(`${message}\n\n${detail}`)}">no effect</span>`);
+      + `data-tooltip="${escHtmlAttr(message)}">no effect</span>`);
     // A click on the mark reads it; it does not toggle the checkbox its item labels.
     item.lastElementChild.addEventListener('click', e => e.preventDefault());
   }
