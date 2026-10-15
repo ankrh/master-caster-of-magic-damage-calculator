@@ -88,6 +88,10 @@ const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_co
 //     taken in row order over the 21x22 grid (the defender's square first), the first on which
 //     the game's click handler reaches a BU_AttackTarget call, or the first when none does (the
 //     oracle's `cell_candidates`), as the port's conventions state them (`dos_translate.js`).
+//     Where both positions are outside, only the first pair is passed: no wall, gate, Wall of
+//     Fire or Wall of Darkness lies between two squares outside the 4x4, and the distance is
+//     the click's, so every pair gets the game's decision on the first (checked on 26 sweep
+//     cases, 20 pairs spread over each candidate list, every decision equal to the first's);
 //   - where no pair of squares realizes the positions or the distance, the game has no click to
 //     run: the project CLAUDE.md's City positions Ruling refuses the matchup, with zero damage to
 //     both sides. This instrument's own geometry decides that, and the calculator's card is held
@@ -118,7 +122,8 @@ function attackState(state, spec) {
         && Math.max(Math.abs(x - b[0]), Math.abs(y - b[1])) === dist)) pairs.push([a, b]);
     }
     if (!pairs.length) return { ruling: `no squares of the positions at distance ${dist}` };
-    candidates = pairs;
+    candidates = state.a.cityPosition === 'outside' && state.b.cityPosition === 'outside'
+      ? pairs.slice(0, 1) : pairs;
     const w = word || 0;
     spec.battlefield = { walled: word === null ? 0 : 1,
       walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
