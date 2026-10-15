@@ -195,7 +195,11 @@ function compareSide(calc, engine, mode, samples) {
     const e = realm.distributionProbabilityAt(engine, v);
     const row = { dmg: v, calc: +c.toFixed(6), engine: +e.toFixed(6) };
     if (mode === 'sample') {
-      if (c * samples < RARE_COUNT) {
+      if (Math.abs(e - c) < 1e-9) {
+        // Within the enumeration's tolerance: a certain bin's spread is 0 and any rounding
+        // difference would be an infinite z.
+        row.z = 0;
+      } else if (c * samples < RARE_COUNT) {
         row.p = poissonTwoSided(Math.round(e * samples), c * samples);
         fail = fail || row.p < P_LIMIT;
       } else {

@@ -217,6 +217,7 @@ class Machine:
         mu.hook_add(UC_HOOK_INTR, self._intr)
         # The per-instruction hook also makes unicorn honour the CS:IP that _intr writes.
         self.step_hook = mu.hook_add(UC_HOOK_CODE, self._step)
+        self.relabelled = False                     # Casts.relabel: players 0 and 1 exchanged
         self.restart_at = None                      # (CS, IP) an interrupt hook asks run_from() to restart at
         self.paused = False                         # a hook stopped the run on purpose
         self.heap_next = HEAP * 16
@@ -383,11 +384,14 @@ class Machine:
 #     the overland routine takes the player argument 0 (its human branch, 131:0xB3041), the player
 #     0 word 0x9F1C holds the spell (0xB2A03, and the picker's copy at 0x5020E), and the combat
 #     caster routine's human screen is the one called (131:0x83C69). The target is on the side
-#     the spell addresses: while the screen runs, the byte its owner test reads (the picker's
-#     `_UNITS[].owner_idx` against `g_BD8C`, 131:0x50410; the combat screen's
-#     `controller_idx == 0`, 131:0x85F0F) is stated 0 when the caster's player is the target's
-#     and 1 otherwise, and the card's value is written back after. Every other read of a unit's
-#     owner or controller reads the card's; the resolver's caster argument is 0x14 plus the
+#     the spell addresses, which the screens' owner tests read (the picker's `_UNITS[].owner_idx`
+#     against `g_BD8C`, 131:0x50410; the combat screen's `controller_idx == 0`, 131:0x85F0F). A
+#     cast by player 1 therefore runs with the two players relabelled (`relabel`): for the whole
+#     overland cast routine, and for the combat target screen, everything this state indexes by
+#     player is exchanged between players 0 and 1, so that the caster is player 0 and every unit,
+#     record and table still belongs to its own player under the new labels. Exchanging again
+#     after the call restores the labels, and moves anything the call wrote under them to its
+#     player. The resolver runs with the card's labels; its caster argument is 0x14 plus the
 #     casting player (131:0x81DCC);
 #   - a unit curse is assumed to have succeeded its resistance roll: the resolver's Random(10) is
 #     answered 10, the face on which the curse lands whenever any face does. It fails only where
@@ -640,12 +644,57 @@ class Casts:
         for lin, data in snap:
             self.m.mu.mem_write(lin, data)
 
-    def stated_side(self, lin, caster):
-        """The owner or controller byte at `lin` as the screen reads it (the target-screen
-        Ruling); returns the card's value, to write back."""
-        card = struct.unpack('<b', self.m.mu.mem_read(lin, 1))[0]
-        self.m.w8(lin, 0 if card == caster else 1)
-        return card
+    def relabel(self):
+        """Exchange players 0 and 1 in everything the state indexes by player (see *Cast
+        requests*): the two player records (Warlord, Globals, hero slots, the spell word), every
+        unit's `owner_idx` and battle unit's `controller_idx`, the combat attacker and defender
+        words, the two hero banks, and each side-maxima table's two entries; and the side the
+        received bonuses join (`Machine.relabelled`). Its own inverse."""
+        m = self.m
+        if m.r16(m.ds(DS_NUM_PLAYERS)) != 2:
+            raise RuntimeError('relabel: the state has other than two players')
+        p0, p1 = m.ds(_PL['base']), m.ds(_PL['base'] + PLAYER_STRIDE)
+        r0, r1 = bytes(m.mu.mem_read(p0, PLAYER_STRIDE)), bytes(m.mu.mem_read(p1, PLAYER_STRIDE))
+        m.mu.mem_write(p0, r1)
+        m.mu.mem_write(p1, r0)
+        flips = [self.unit_base + UNIT_STRIDE * i + UNIT_FIELD['owner_idx'][0]
+                 for i in range(self.n_units)]
+        flips += [self.bu_base + BU_STRIDE * i + BU_FIELDS['controller_idx'][0]
+                  for i in range(self.n_units)]
+        for lin in flips:
+            v = m.mu.mem_read(lin, 1)[0]
+            if v not in (0, 1):
+                raise RuntimeError(f'relabel: player byte {v} at {lin:#x}')
+            m.w8(lin, 1 - v)
+        for name in (DS_ATTACKER, DS_DEFENDER):
+            v = m.r16(m.ds(name))
+            if v not in (0, 1):
+                raise RuntimeError(f'relabel: combat side word {v}')
+            m.w16(m.ds(name), 1 - v)
+        h0, h1 = m.ds(DS_HEROES), m.ds(DS_HEROES + 4)
+        b0, b1 = bytes(m.mu.mem_read(h0, 4)), bytes(m.mu.mem_read(h1, 4))
+        m.mu.mem_write(h0, b1)
+        m.mu.mem_write(h1, b0)
+        for pointer in (DS_LEADERSHIP, DS_RESIST_PRAYER, DS_HOLY_BONUS):
+            table = m.r16(m.ds(pointer)) + 16 * m.r16(m.ds(pointer + 2))
+            w0, w1 = m.r16(table), m.r16(table + 2)
+            m.w16(table, w1)
+            m.w16(table + 2, w0)
+        m.relabelled = not m.relabelled
+
+    def relabelled_call(self, fa, *words, setup=None):
+        """`call`, with the players relabelled for a cast by player 1; `setup`, if given, writes
+        the call's inputs under the labels the call runs with."""
+        swap = self.cast['caster'] == 1
+        if swap:
+            self.relabel()
+        try:
+            if setup:
+                setup()
+            return self.call(fa, *words)
+        finally:
+            if swap:
+                self.relabel()
 
     def call(self, fa, *words):
         m = self.m
@@ -694,20 +743,16 @@ class Casts:
         m, cast = self.m, self.cast
         if cast['target'] is None:
             raise SystemExit(f'{cast["name"]}: an overland request names its target')
-        owner = self.unit_base + UNIT_STRIDE * cast['target'] + UNIT_FIELD['owner_idx'][0]
         for off, v in PICKER_FIELDS.items():
             m.w16(m.ds(off), v)
         row, col = PICKER_CELL
         m.w16(m.ds(PICKER_ROW), row)
         m.w16(m.ds(PICKER_COL), col)
         m.w16(m.ds(PICKER_CELL_TABLE + row * 2 * PICKER_COLUMNS + col * 2), cast['target'])
-        m.w16(m.ds(DS_PLAYER_SPELL), cast['spell'])          # player 0's word
         self.first_event, self.cancel_event = PICKER_MAP_FIELD, PICKER_CANCEL_FIELD
-        card = self.stated_side(owner, cast['caster'])
-        try:
-            self.call(OVERLAND_CAST, 0)
-        finally:
-            m.w8(owner, card)
+        # Player 0's word, in the player record: written once the caster is player 0.
+        self.relabelled_call(OVERLAND_CAST, 0,
+                             setup=lambda: m.w16(m.ds(DS_PLAYER_SPELL), cast['spell']))
         if cast['reroll']:
             return None
         if cast['events'] != 1:
@@ -730,12 +775,8 @@ class Casts:
                 m.mu.mem_write(m.ds(row), bytes([GRID_EMPTY]) * GRID_WIDTH)
             m.w8(m.ds(REQUEST_GRID + GRID_WIDTH * square[1] + square[0]), cast['target'])
             self.first_event, self.cancel_event = SCREEN_GRID_FIELD, SCREEN_CANCEL_FIELD
-            controller = bu + BU_FIELDS['controller_idx'][0]
-            card = self.stated_side(controller, cast['caster'])
-            try:
-                target = self.call(TARGET_SCREEN, cast['spell'], REQUEST_SQUARE, REQUEST_SQUARE + 2)
-            finally:
-                m.w8(controller, card)
+            target = self.relabelled_call(TARGET_SCREEN, cast['spell'], REQUEST_SQUARE,
+                                          REQUEST_SQUARE + 2)
             if target == SCREEN_CANCELLED:
                 return 'target screen'
             if target != cast['target']:
@@ -860,7 +901,8 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
         for entry in received:
             for field, pointer in (('holy_bonus', DS_HOLY_BONUS),
                                    ('resistance_to_all', DS_RESIST_PRAYER)):
-                slot = m.r16(m.ds(pointer)) + 16 * m.r16(m.ds(pointer + 2)) + 2 * num(entry['owner'])
+                slot = (m.r16(m.ds(pointer)) + 16 * m.r16(m.ds(pointer + 2))
+                        + 2 * (num(entry['owner']) ^ m.relabelled))
                 candidate = num(entry[field])
                 current = m.r16(slot)
                 if current >= 0x8000:

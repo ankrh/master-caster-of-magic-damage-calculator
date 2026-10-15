@@ -84,11 +84,8 @@
 //     the stages. A request whose admission before an implicit conversion would make that
 //     conversion's admission fail is not held back: the stated conversions run no tests the
 //     requests can change. The combat requests follow every card's stages;
-//   - the oracle's overland and combat casts restate the target's owner or controller byte for
-//     the whole call, 0 when it is the caster's side and 1 otherwise (tools/mom131_oracle.py,
-//     `Casts.stated_side`), so during a cast by player 1 the byte names the other player, and
-//     the cast's reads of the owner's Warlord and Crusade take that player's; a spec where the
-//     two players' Warlord or Crusade differ and player 1 casts is skipped;
+//   - a cast by player 1 runs through the human player's screens with the two players
+//     relabelled (tools/mom131_oracle.py, *Cast requests*, `Casts.relabel`);
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires
 //     or Blur is cast by the marked unit's own player, and a marked curse or Black Prayer by the
 //     other player; a unit spell targets the marked unit;
@@ -434,19 +431,6 @@ function specFor(state) {
   }
   const casts = stagedRequests(requests, staged, order.conversions);
   if (casts.length) spec.requests = casts;
-  // The instrument temporarily restates owner/controller for the whole player-1 cast. A hero
-  // helper within it would then read another wizard's generated bank, which this card does not
-  // state. The calculator's target-screen player argument has no such instrument limitation.
-  if (spec.units.some(u => u.hero) && requests.some(r => r.caster === 1)) {
-    return skip('a hero with a player-1 cast: the oracle temporarily changes its record bank');
-  }
-  // A cast by player 1 reads the other player's Warlord and Crusade (see the header).
-  const [p0, p1] = spec.players;
-  if (requests.some(r => r.caster === 1)
-      && (p0.warlord !== p1.warlord
-        || !!p0.globals[PLAYER_GLOBALS.crusade] !== !!p1.globals[PLAYER_GLOBALS.crusade])) {
-    return skip('a cast by player 1 while the players\' Warlord or Crusade differ');
-  }
   return { spec };
 }
 
